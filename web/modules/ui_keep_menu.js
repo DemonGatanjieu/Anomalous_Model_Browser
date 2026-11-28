@@ -17,10 +17,12 @@ import { keepImageAsCombo, keepImagePrompts, keptKey, loadKeptImages } from './i
 
 const NO_WORKFLOW = 'Image has no reusable UI workflow'; // the inspect route's message
 
+// Line drawings in the text colour: a node graph, stacked layers, lines of text.
+const svg = body => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const KINDS = Object.freeze([
-    { kind: 'recipe', icon: '🪡', keep: keepImageAsRecipe, open: (owner, item) => owner.openRecipeByFilename(item.filename), remove: '/anomalous/delete_recipe' },
-    { kind: 'combo', icon: '🧩', keep: keepImageAsCombo, open: (owner, item) => owner.openComboByFilename(item.filename), remove: '/anomalous/delete_notebook' },
-    { kind: 'prompt', icon: '✍️', keep: keepImagePrompts, open: owner => owner.openPromptStudio(), remove: '/anomalous/delete_material' },
+    { kind: 'recipe', icon: svg('<rect x="1.75" y="2.25" width="4.5" height="4" rx="1"/><rect x="9.75" y="2.25" width="4.5" height="4" rx="1"/><rect x="5.75" y="9.75" width="4.5" height="4" rx="1"/><path d="M4 6.25v1.5c0 .55.45 1 1 1h.75M12 6.25v1.5c0 .55-.45 1-1 1h-.75"/>'), keep: keepImageAsRecipe, open: (owner, item) => owner.openRecipeByFilename(item.filename), remove: '/anomalous/delete_recipe' },
+    { kind: 'combo', icon: svg('<path d="M8 1.75 14.25 5 8 8.25 1.75 5Z"/><path d="m1.75 8 6.25 3.25L14.25 8M1.75 11 8 14.25 14.25 11"/>'), keep: keepImageAsCombo, open: (owner, item) => owner.openComboByFilename(item.filename), remove: '/anomalous/delete_notebook' },
+    { kind: 'prompt', icon: svg('<path d="M2.5 4h11M2.5 8h11M2.5 12h6.5"/>'), keep: keepImagePrompts, open: owner => owner.openPromptStudio(), remove: '/anomalous/delete_material' },
 ]);
 
 let closeOpenMenu = null;
@@ -212,7 +214,9 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
         const copy = el('span', 'anomalous-keep-row-copy');
         copy.append(el('strong', '', t(`keepAs_${spec.kind}`)),
             el('span', '', item ? t('keepKeptAs', { name: item.name }) : t(`keepAs_${spec.kind}Hint`)));
-        row.append(el('span', 'anomalous-keep-row-icon', spec.icon), copy, el('span', 'anomalous-keep-row-mark', item ? '✓' : ''));
+        const icon = el('span', 'anomalous-keep-row-icon');
+        icon.innerHTML = spec.icon; // static markup only
+        row.append(icon, copy, el('span', 'anomalous-keep-row-mark', item ? '✓' : ''));
         let usePicks;
         const picks = spec.kind === 'recipe' ? options.outputSelections : spec.kind === 'combo' ? options.comboSelections : null;
         if (!item && picks?.length) {

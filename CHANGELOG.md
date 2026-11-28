@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 图库卡片更安静：鼠标移上去时卡片不再整体浮起，底部浮出一层淡影托住按钮；删除键平时是深色小圆，只在指上时变红；「查看参数」不再变成粉红色。收藏后星星会轻轻弹一下，收藏菜单换成统一的线条图标并柔和展开，收藏提示里的名字框和其它输入框一个样式。窄窗口的图库不再横向滚动；用键盘 Tab 到卡片按钮时能看到焦点，触屏上按钮常显。
+- Gallery cards are quieter: no lift under the pointer, a soft shade rises behind the tools, Delete is a dark glass circle that turns red only when pointed at, and View Parameters no longer turns pink. The star bounces once when something is kept; the keep menu uses line icons and eases in; the combo name box in the kept toast matches other inputs. A narrow gallery no longer scrolls sideways; card tools show keyboard focus and stay visible on touch screens.
+
 - 大图工作台更清爽：「模型」页每个文件前有颜色点——绿色是已核对、黄色是只有同名或同大小的线索、红色是指纹不符、虚线框是本地没有；去掉分组标题里的表情和紫色权重牌。顶栏去掉和 × 重复的返回键，× 平时不再是红色；画面两侧箭头在第一张和最后一张时自动隐去；「原尺寸」现在真的按一比一显示；打开工作流成功后只弹轻提示，不再要点确定。
 - The image workbench is calmer. In Models each file has a coloured dot: green verified, amber a name or size clue only, red a fingerprint mismatch, a dashed card when the file is not local; group titles lose their emoji and LoRA weights their purple tag. The header drops the back button that duplicated ×, and × is no longer red at rest; the side arrows fade out at the first and last picture; Actual size now really shows one picture pixel per screen pixel; opening the workflow on the canvas confirms with a toast instead of a dialog.
 

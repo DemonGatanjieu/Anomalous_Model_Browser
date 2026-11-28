@@ -306,13 +306,13 @@
     overflow-y: auto;
     display: grid;
     /* Fit ~4 items per row on expanded screens */
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
     gap: 15px;
     align-content: flex-start;
 }
 
 #anomalous-container.anomalous-docked .anomalous-gallery-grid {
-    grid-template-columns: repeat(auto-fill, minmax(182px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 182px), 1fr));
     gap: 8px;
     padding: 10px;
 }
@@ -321,25 +321,42 @@
     height: 180px;
 }
 
+/* A gallery card (ui_gallery_card.js) stays still under the pointer: its border and shadow deepen, a
+   shade rises from its bottom edge, and its tools fade in. The star (top left) stays once something is
+   kept; Delete (top right) is a quiet glass button that only turns red under the pointer. */
 .anomalous-gallery-card {
     position: relative;
     background: var(--amb-bg-page);
     border: 1px solid var(--amb-border-strong);
-    border-radius: 8px;
+    border-radius: var(--amb-radius-card);
     overflow: hidden;
     cursor: pointer;
-    /* Damped transition to prevent strobe effect */
-    transition: all 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
     height: 250px;
     display: flex;
     flex-direction: column;
 }
 
 .anomalous-gallery-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--amb-border-strong);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-    transition-delay: 0.08s;
+    border-color: var(--amb-border-hover);
+    box-shadow: 0 6px 18px rgba(var(--amb-shadow-rgb), 0.28);
+}
+
+.anomalous-gallery-card:not(.is-video)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 64px;
+    background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.45));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+
+.anomalous-gallery-card:hover::after,
+.anomalous-gallery-card:focus-within::after {
+    opacity: 1;
 }
 
 .theme-abyssal-scarlet .anomalous-gallery-card:hover {
@@ -369,23 +386,31 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    background: rgba(220, 53, 69, 0.85);
-    color: white;
-    border: none;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    font-size: 16px;
-    cursor: pointer;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    background: rgba(15, 20, 30, 0.72);
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
     opacity: 0;
-    transition: all 0.2s;
+    transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.anomalous-gallery-card:hover .anomalous-gallery-delete {
+.anomalous-gallery-card:hover .anomalous-gallery-delete,
+.anomalous-gallery-card:focus-within .anomalous-gallery-delete {
     opacity: 1;
+}
+
+.anomalous-gallery-delete:hover {
+    border-color: rgba(248, 113, 113, 0.7);
+    background: rgba(185, 28, 28, 0.9);
+    color: #fff;
 }
 
 .anomalous-gallery-details {
@@ -431,7 +456,7 @@
 .anomalous-gallery-details:hover {
     background: rgba(20, 29, 44, 0.94);
     border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
-    color: var(--amb-danger-text);
+    color: #fff;
     box-shadow: 0 4px 16px color-mix(in srgb, var(--amb-link) 25%, transparent);
     transform: translateY(-1px);
 }
@@ -458,8 +483,23 @@
 }
 
 .anomalous-gallery-delete svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
+}
+
+/* The tools over a picture, reached with Tab, show where the focus is. */
+.anomalous-gallery-card :is(.anomalous-gallery-details, .anomalous-gallery-keep, .anomalous-gallery-compare, .anomalous-gallery-delete):focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+
+/* Without a pointer that hovers (touch screens), the tools stay shown. */
+@media (hover: none) {
+    .anomalous-gallery-card :is(.anomalous-gallery-details, .anomalous-gallery-keep, .anomalous-gallery-compare, .anomalous-gallery-delete) {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+    }
 }
 
 /* The star (ui_gallery_card.js): keep the image as a workflow, a combo or its prompts. */
@@ -498,6 +538,19 @@
     transform: scale(1.08);
 }
 
+/* Just kept: the star gives one small bounce. */
+.anomalous-gallery-keep.is-popped {
+    animation: amb-star-pop 0.36s var(--amb-ease-out);
+}
+
+@keyframes amb-star-pop {
+    40% { transform: scale(1.32); }
+    to { transform: scale(1); }
+}
+
+/* A picture of tens of megapixels keeps its badge beside the star. */
+.anomalous-gallery-card:has(> .anomalous-gallery-keep) > .anomalous-gallery-huge-badge { left: 46px; }
+
 #anomalous-gallery-panel.is-cover-selecting .anomalous-gallery-keep {
     display: none;
 }
@@ -521,9 +574,14 @@
     width: min(320px, calc(100vw - 16px));
     padding: 8px;
     border: 1px solid var(--amb-border-strong);
-    border-radius: var(--amb-radius-card, 10px);
+    border-radius: var(--amb-radius-panel);
     background: var(--amb-bg-card);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 12px 32px rgba(var(--amb-shadow-rgb), 0.4);
+    transition: opacity var(--amb-motion-enter) var(--amb-ease-out), translate var(--amb-motion-enter) var(--amb-ease-out);
+}
+
+@starting-style {
+    .anomalous-keep-menu { opacity: 0; translate: 0 -4px; }
 }
 
 .anomalous-keep-menu-title,
@@ -555,8 +613,25 @@
 .anomalous-keep-row.is-danger { color: var(--amb-danger); }
 
 .anomalous-keep-row-icon {
+    display: flex;
     flex: none;
-    font-size: 18px;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--amb-radius-card);
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    color: var(--amb-text-soft);
+}
+
+.anomalous-keep-row-icon svg { width: 16px; height: 16px; }
+
+.anomalous-keep-row:hover .anomalous-keep-row-icon,
+.anomalous-keep-row:focus-visible .anomalous-keep-row-icon { color: var(--amb-link); }
+
+.anomalous-keep-row.is-kept .anomalous-keep-row-icon {
+    background: color-mix(in srgb, var(--amb-ok) 16%, transparent);
+    color: var(--amb-ok-text);
 }
 
 .anomalous-keep-row-copy {
@@ -624,11 +699,6 @@
 .anomalous-keep-remove:hover {
     border-color: rgba(248, 113, 113, 0.6);
     color: var(--amb-danger-text);
-}
-
-.anomalous-gallery-delete:hover {
-    background: #ff0000;
-    transform: scale(1.1);
 }
 
 .anomalous-gallery-sentinel {

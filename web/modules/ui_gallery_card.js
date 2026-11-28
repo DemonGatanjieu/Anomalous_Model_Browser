@@ -160,6 +160,11 @@ function keepButton(owner, image) {
     const star = button('anomalous-gallery-keep', t('galleryKeep'), () => openKeepMenu(owner, star, image, {
         onKept: (kept) => {
             mark(kept);
+            if (star.classList.contains('is-kept')) {
+                star.classList.remove('is-popped');
+                void star.offsetWidth; // restarts the bounce on a second keep
+                star.classList.add('is-popped');
+            }
             // Cards drawn later (another page) read the same list.
             owner.galleryKept?.then(map => map.set(keptKey(image), { ...kept })).catch(() => {});
         },
@@ -171,6 +176,7 @@ function keepButton(owner, image) {
         const kinds = ['recipe', 'combo', 'prompt'].filter(kind => kept?.[kind]).map(kind => t(`keepNoun_${kind}`));
         star.title = done ? t('galleryKeptAs', { list: kinds.join(t('listJoin')) }) : t('galleryKeep');
     };
+    star.addEventListener('animationend', () => star.classList.remove('is-popped'));
     mark(null);
     owner.galleryKept?.then(map => mark(map.get(keptKey(image)))).catch(() => {});
     return star;
