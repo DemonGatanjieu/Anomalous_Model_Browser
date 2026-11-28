@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型详情的「关联搭配」改成更好扫读的卡片：搭配名就是入口，保存位置是名字旁的小标签，LoRA 一行一个、权重靠右，关闭或旁路的行变淡，筛选命中的那行高亮。「作品」页去掉每张图下常驻的「设为封面」，改为鼠标移到图上再出现；标题去掉模型扩展名，右上角换成 ×。
+- Related combos in model details reads more easily: the combo name is the link, where it was saved is a small tag, one LoRA per line with its weights on the right, Off and Bypassed lines dimmed, and the filter's match highlighted. In Outputs, Set Cover appears on the picture under the pointer instead of under every card; the title drops the model's extension and closes with ×.
+
 - 大图工作台的胶片栏复用图库缩略图。切换到相邻图片时，提前加载中央画面所需的预览。同名图片更新后，重新打开可读到新版缩略图和参数。
 - The workbench filmstrip reuses gallery thumbnails. Adjacent pictures preload at the resolution used on the main stage. Reopening a replaced gallery image picks up its updated thumbnail and parameters.
 
