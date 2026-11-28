@@ -318,7 +318,7 @@ async function loadWorkbenchImage(index) {
     }
 
     // 6. Check cache or load metadata
-    const cacheKey = item.url || (item.subfolder ? `${item.subfolder}/${item.filename}` : item.filename);
+    const cacheKey = JSON.stringify([item.url || [item.subfolder, item.filename], item.mtime]);
     const cached = getCachedMetadata(cacheKey);
 
     if (cached) {
@@ -339,27 +339,24 @@ async function loadWorkbenchImage(index) {
     }
 
     try {
-        const sourceImage = item.sourceImage || {
-            type: 'output',
-            filename: item.filename,
-            subfolder: item.subfolder || '',
-        };
-
-        const inspectPayload = await fetch('/anomalous/inspect_image_material', {
+        const sourceImage = materialSourceImage(item);
+        let inspectPayload = {};
+        let clientWorkflow = null;
+        if (/\.png$/i.test(sourceImage.filename)) {
+            const response = await fetch('/anomalous/inspect_image_material', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ source_image: sourceImage }),
                 signal,
-            }).then(r => jsonResponse(r, 'material inspection failed')).catch(() => ({}));
-
-        if (signal.aborted) return;
-
-        // Current backends return the already validated workflow, avoiding a
-        // second full-image ArrayBuffer in the browser. Direct PNG parsing is
-        // retained only as a compatibility fallback before a server restart.
-        const clientWorkflow = inspectPayload.workflow
-            || await parsePngMetadataFromUrl(item.url, { signal }).catch(() => null);
-        if (signal.aborted) return;
+            });
+            // A PNG without a reusable UI workflow can still carry an API prompt.
+            if (response.status !== 400 && response.status !== 404) {
+                inspectPayload = await jsonResponse(response, 'material inspection failed');
+            }
+            clientWorkflow = inspectPayload.workflow || await parsePngMetadataFromUrl(item.url, { signal });
+            if (signal.aborted) return;
+            if (response.status === 404 && !clientWorkflow) await jsonResponse(response, 'material inspection failed');
+        }
 
         const compactPayload = compactInspectPayload(inspectPayload, Boolean(clientWorkflow));
         const clientDetails = extractWorkflowDetails(clientWorkflow);

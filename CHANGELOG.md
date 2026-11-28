@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 大图工作台的胶片栏复用图库缩略图。切换到相邻图片时，提前加载中央画面所需的预览。同名图片更新后，重新打开可读到新版缩略图和参数。
+- The workbench filmstrip reuses gallery thumbnails. Adjacent pictures preload at the resolution used on the main stage. Reopening a replaced gallery image picks up its updated thumbnail and parameters.
+
 - 在模型的关联搭配中按名称或 LoRA 路径筛选。匹配到预览之外的 LoRA 时，卡片会显示其路径。搭配与作品的筛选框均在中文候选词确认后查询。
 - Filter related combos by name or LoRA path. A matching LoRA beyond the preview appears on its card. Combo and output filters query after IME text is committed.
 

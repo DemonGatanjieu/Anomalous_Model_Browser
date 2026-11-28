@@ -108,6 +108,7 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                         filename: imgData.filename,
                         subfolder: imgData.subfolder || '',
                         media_type: imgData.media_type,
+                        mtime: imgData.mtime,
                         url: `/view?filename=${q_file}&subfolder=${q_sub}&type=output`,
                         sourceImage: {
                             type: 'output',

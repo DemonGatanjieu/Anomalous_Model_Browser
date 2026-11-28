@@ -5,6 +5,8 @@
 import { translate } from './locales.js';
 import { text } from './ui_dom.js';
 import { fileBaseName } from './material_inspector.js';
+import { outputThumbnail } from './ui_kept_toast.js';
+import { shownUrl } from './ui_gallery_viewer.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -18,7 +20,7 @@ export function preloadAdjacentImages(items, currentIndex) {
             const url = items[idx]?.url;
             if (url) {
                 const img = new Image();
-                img.src = url;
+                img.src = shownUrl(url);
             }
         }
     }
@@ -262,8 +264,10 @@ export function extendFilmstripRail(rail, items, onNavigate, workbench) {
         thumbWrap.title = `${number}. ${fileBaseName(item.filename)}`;
 
         const thumbImg = document.createElement('img');
-        thumbImg.src = item.url;
         thumbImg.loading = 'lazy';
+        thumbImg.src = item.sourceImage?.type === 'output'
+            ? outputThumbnail({ ...item.sourceImage, mtime: item.mtime })
+            : item.url;
         thumbImg.alt = '';
         thumbWrap.appendChild(thumbImg);
 
