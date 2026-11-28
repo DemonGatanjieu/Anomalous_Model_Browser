@@ -9,6 +9,37 @@ import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
+export function modelPlace(owner, model) {
+    const folder = String(model.subfolder ?? owner.currentSubfolder ?? '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+    return { type: model.type ?? owner.currentType, path_idx: Number(model.path_idx ?? owner.currentPathIdx ?? 0),
+        subfolder: '/' + folder, filename: model.filename };
+}
+
+export function modelPlaceLabel(place) {
+    const path = [place.subfolder.slice(1), place.filename].filter(Boolean).join('/');
+    return `${place.type} [${place.path_idx + 1}]/${path}`;
+}
+
+/** Refresh exactly the edited model, provided its details are still open when the request returns. */
+export async function refreshModelDetail(owner, place, filename = place.filename) {
+    const opened = owner.currentDetailModel;
+    await owner.loadModels?.();
+    if (!opened || owner.currentDetailModel !== opened) return;
+    const current = modelPlace(owner, opened);
+    if (current.type !== place.type || current.path_idx !== place.path_idx || current.subfolder !== place.subfolder
+        || (current.filename !== place.filename && current.filename !== filename)) return;
+    const rel = place.subfolder === '/' ? filename : place.subfolder.slice(1) + '/' + filename;
+    try {
+        const response = await fetch('/anomalous/scan_model?' + new URLSearchParams({ type: place.type, path_idx: place.path_idx, rel }));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const { model } = await response.json();
+        if (owner.currentDetailModel === opened && owner.detailPanel.getClientRects().length) owner.showDetail(model);
+    } catch (error) {
+        console.warn('[AMB] Could not refresh model details:', error);
+        showWorkbenchToast(t('coverRefreshFailed'));
+    }
+}
+
 /** `where`: { type, path_idx, subfolder } as the browser lists it; no `filename`: the folder itself. */
 export async function openModelFolder(where, filename = '') {
     try {

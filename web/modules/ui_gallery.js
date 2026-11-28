@@ -5,6 +5,7 @@
  */
 
 import { translate } from './locales.js';
+import { modelPlace, modelPlaceLabel } from './model_location.js';
 import { createGalleryCard } from './ui_gallery_card.js';
 import { showGalleryViewer } from './ui_gallery_viewer.js';
 import { loadKeptImages } from './image_keep.js';
@@ -154,7 +155,7 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
 
 
 export function showGallerySelectMode(model) {
-        this.gallerySelectModel = model;
+        this.gallerySelectModel = { ...model, ...modelPlace(this, model) };
         this.grid.style.display = 'none';
         this.detailPanel.style.display = 'none';
         this.galleryPanel.style.display = 'flex';
@@ -177,7 +178,8 @@ export function showGallerySelectMode(model) {
         banner.replaceChildren();
         const bannerPrefix = document.createTextNode(t('gallerySelectingCoverPrefix'));
         const bannerModel = document.createElement('span');
-        bannerModel.textContent = model.filename;
+        bannerModel.textContent = modelPlaceLabel(this.gallerySelectModel);
+        bannerModel.style.overflowWrap = 'anywhere';
         bannerModel.style.color = '#ff0';
         const bannerSuffix = document.createTextNode(t('gallerySelectingCoverSuffix'));
         const cancelSelect = document.createElement('button');

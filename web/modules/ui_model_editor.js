@@ -11,6 +11,7 @@ import { translate } from './locales.js';
 import { isPhysicalRenameProtectedType } from './model_policies.js';
 import { detectPlatform, normalizeUrl } from './model_source_links.js';
 import { usableSourceUrl } from './model_source_data.js';
+import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
 
 const t = (key, params) => translate(key, params);
@@ -42,17 +43,6 @@ function field(parent, label, control, under = [], input = control) {
     box.append(name, control, ...under);
     parent.append(box);
     return box;
-}
-
-/** The model's own place, as the cover and metadata routes take it. */
-function placeOf(owner, model) {
-    const sub = String(model.subfolder ?? '').replace(/^\/+/, '');
-    return {
-        type: model.type || owner.currentType,
-        path_idx: model.path_idx ?? owner.currentPathIdx ?? 0,
-        subfolder: model.subfolder == null ? owner.currentSubfolder || '/' : sub ? `/${sub}` : '/',
-        filename: model.filename,
-    };
 }
 
 async function postJson(url, body) {
@@ -189,24 +179,10 @@ async function applyCover(place, change) {
     }
 }
 
-/** After a save: the grid again, and the details of this model when they are open. */
-async function refresh(owner, model, place, filename) {
-    owner.loadModels?.();
-    const open = owner.currentDetailModel;
-    if (!open || (open.filename !== model.filename && open.filename !== filename)) return;
-    const rel = [place.subfolder.replace(/^\/+|\/+$/g, ''), filename].filter(Boolean).join('/');
-    const params = new URLSearchParams({ type: place.type, path_idx: place.path_idx, rel });
-    const data = await fetch(`/anomalous/scan_model?${params}`).then(res => res.json()).catch(() => ({}));
-    if (data.model) {
-        owner.currentDetailModel = data.model;
-        owner.showDetail(data.model);
-    }
-}
-
 export function showEditModal(model) {
     const owner = this;
     const meta = model.metadata || {};
-    const place = placeOf(owner, model);
+    const place = modelPlace(owner, model);
     let coverChange = null;
     let busy = false;
 
@@ -338,7 +314,7 @@ export function showEditModal(model) {
             return fail(t('modelEditSaveFailed', { error: failure.message }));
         }
         close();
-        await refresh(owner, model, place, filename);
+        await refreshModelDetail(owner, place, filename);
     }
 
     async function resetAll() {
@@ -348,7 +324,7 @@ export function showEditModal(model) {
             const data = await postJson('/anomalous/update_metadata', { ...place, custom_name: '', custom_notes: '', ai_note: '', reset_cover: true, physical_rename: false });
             close();
             if (data.cover_reset === false) alert(t(data.cover_reset_source === 'preserved_current' ? 'modelEditResetCoverKept' : 'modelEditResetCoverFailed'));
-            await refresh(owner, model, place, model.filename);
+            await refreshModelDetail(owner, place);
         } catch (failure) {
             setBusy(false);
             fail(t('modelEditSaveFailed', { error: failure.message }));

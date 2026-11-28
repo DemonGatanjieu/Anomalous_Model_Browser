@@ -119,6 +119,23 @@ class SidecarTests(unittest.TestCase):
         self.assertEqual(len(done["failed"]), 1)
         self.assertEqual(json.loads(Path(base + ".info").read_text())["id"], 3)  # nothing overwritten
 
+    def test_cover_target_uses_the_selected_root_and_requires_an_existing_model(self):
+        second = self.dir / "second"
+        second.mkdir()
+        self.model("same.safetensors")
+        (second / "same.safetensors").write_bytes(b"second")
+        with mock.patch.object(model_media.folder_paths, "get_folder_paths", return_value=[self.models, second]):
+            params = {"type": "loras", "filename": "same.safetensors"}
+            for index in (1, "1"):
+                self.assertEqual(model_media._cover_target(dict(params, path_idx=index)), (str(second), params["filename"]))
+            for index in ("wrong", True, -1, 0.5, 2):
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    model_media._cover_target(dict(params, path_idx=index))
+            with self.assertRaises(ValueError):
+                model_media._cover_target(dict(params, filename="same.preview.png"))
+            with self.assertRaises(FileNotFoundError):
+                model_media._cover_target(dict(params, filename="missing.safetensors"))
+
     def test_custom_cover_replacement_keeps_previous_bytes_and_rolls_back_failure(self):
         base = self.model("my.safetensors")
         png = Path(base + ".preview.png")

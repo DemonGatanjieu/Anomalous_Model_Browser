@@ -10,7 +10,7 @@ import urllib.parse
 from aiohttp import web
 import folder_paths
 
-from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
+from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
 try:
     from ..model_sidecars import backups, is_civitai_cover, target as sidecar_target
 except ImportError:
@@ -74,33 +74,43 @@ async def _handle_custom_cover(target_dir, filename, save_func, source_ext='.png
             os.remove(staged)
 
 
+def _cover_target(data):
+    index = data.get('path_idx', 0)
+    if isinstance(index, str) and index.isascii() and index.isdecimal():
+        index = int(index)
+    if type(index) is not int:
+        raise ValueError("Invalid model root")
+    _, directory = resolve_folder_subdir(data.get('type', 'checkpoints'), index, data.get('subfolder', '/'))
+    filename = require_filename(data.get('filename'))
+    if not is_model_file(filename):
+        raise ValueError("Expected a model filename")
+    if not os.path.isfile(os.path.join(directory, filename)):
+        raise FileNotFoundError(filename)
+    return directory, filename
+
+
 async def api_set_custom_cover(request):
     try:
         data = await request.json()
-        folder_type = data.get('type', 'checkpoints')
-        subfolder = data.get('subfolder', '/')
-        filename = data.get('filename', '')
-        source_image = data.get('source_image', '')
-        try: path_idx = int(data.get('path_idx', 0))
-        except: path_idx = 0
-
+        if not isinstance(data, dict):
+            return web.json_response({"status": "error", "message": "Expected a cover request"}, status=400)
         try:
-            filename = require_filename(filename)
-            _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+            target_dir, filename = _cover_target(data)
+            source_image = data.get('source_image', '')
             output_dir = folder_paths.get_output_directory()
             src_path = resolve_within(output_dir, source_image)
-        except (ValueError, KeyError):
+        except FileNotFoundError:
+            return web.json_response({"status": "error", "message": "Model not found"}, status=404)
+        except (ValueError, KeyError, TypeError):
             return web.json_response({"status": "error", "message": "Invalid request parameters"}, status=400)
-        if not os.path.exists(src_path):
-            return web.json_response({"status": "error", "message": "Source image not found in output directory"})
+        if not os.path.isfile(src_path):
+            return web.json_response({"status": "error", "message": "Source image not found in output directory"}, status=404)
             
         source_ext = os.path.splitext(src_path)[1].lower()
         if source_ext not in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.webm', '.mov', '.avi'}:
             return web.json_response({"status": "error", "message": "Unsupported cover format"}, status=415)
             
         async def save_copy(dest_path):
-            import shutil
-            import asyncio
             await asyncio.to_thread(shutil.copy2, src_path, dest_path)
             
         await _handle_custom_cover(target_dir, filename, save_copy, source_ext)
@@ -113,19 +123,13 @@ async def api_set_custom_cover(request):
 async def api_upload_custom_cover(request):
     try:
         data = await request.post()
-        folder_type = data.get('type', 'checkpoints')
-        subfolder = data.get('subfolder', '/')
-        filename = data.get('filename', '')
-        try: path_idx = int(data.get('path_idx', 0))
-        except: path_idx = 0
-        
         image_field = data.get('image')
-
         try:
-            filename = require_filename(filename)
-            _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
-        except (ValueError, KeyError):
-            return web.json_response({"status": "error", "message": "Invalid request parameters"}, status=400)
+            target_dir, filename = _cover_target(data)
+        except FileNotFoundError:
+            return web.json_response({"status": "error", "message": "Model not found"}, status=404)
+        except (ValueError, KeyError, TypeError):
+            return web.json_response({"status": "error", "message": "Invalid model location"}, status=400)
         if image_field is None:
             return web.json_response({"status": "error", "message": "Image is required"}, status=400)
         

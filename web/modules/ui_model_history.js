@@ -1,6 +1,7 @@
 import { translate as t } from './locales.js';
 import { jsonResponse, text } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
+import { modelPlace, modelPlaceLabel, refreshModelDetail } from './model_location.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { showImageWorkbench } from './ui_gallery_detail.js';
 import { anomalousConfirm, anomalousAlert } from './ui_dialog.js';
@@ -63,21 +64,17 @@ function picture(parent, owner, images, index, compact, paging = null) {
 }
 
 async function setCover(owner, model, image) {
-    if (!await anomalousConfirm(t('gallerySetCoverConfirm'))) return;
+    const place = modelPlace(owner, model);
+    if (!await anomalousConfirm(t('gallerySetCoverConfirm', { model: modelPlaceLabel(place) }))) return;
     try {
         const response = await fetch('/anomalous/set_custom_cover', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: model.type, path_idx: model.path_idx, subfolder: model.subfolder,
-                filename: model.filename, source_image: [image.subfolder, image.filename].filter(Boolean).join('/') }),
+            body: JSON.stringify({ ...place, source_image: [image.subfolder, image.filename].filter(Boolean).join('/') }),
         });
         const result = await jsonResponse(response, t('galleryErrorPrefix'));
         if (result.status !== 'success') throw new Error(result.message || t('galleryErrorPrefix'));
         showWorkbenchToast(t('galleryCoverSuccess'));
-        if (owner.currentDetailModel === model) {
-            await owner.loadModels();
-            const updated = owner.models.find(m => m.filename === model.filename);
-            if (updated && owner.currentDetailModel === model) owner.showDetail(updated);
-        }
+        await refreshModelDetail(owner, place);
     } catch (error) {
         await anomalousAlert(error.message);
     }

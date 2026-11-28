@@ -19,6 +19,7 @@ import { isComparePicked, pressCompare } from './ui_param_compare.js';
 import { openGalleryCardMenu } from './gallery_card_menu.js';
 import { isGalleryVideo } from './gallery_filter.js';
 import { formatSize } from './file_size.js';
+import { refreshModelDetail } from './model_location.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 
 const DETAILS_ICON = `<svg class="anomalous-gallery-details-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="5" x2="8" y2="5"></line><line x1="12" y1="5" x2="14" y2="5"></line><circle cx="10" cy="5" r="2"></circle><line x1="2" y1="11" x2="4" y2="11"></line><line x1="8" y1="11" x2="14" y2="11"></line><circle cx="6" cy="11" r="2"></circle></svg>`;
@@ -50,9 +51,9 @@ async function useAsCover(owner, image) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                type: owner.currentType,
-                path_idx: owner.currentPathIdx,
-                subfolder: owner.currentSubfolder,
+                type: model.type,
+                path_idx: model.path_idx,
+                subfolder: model.subfolder,
                 filename: model.filename,
                 source_image: image.subfolder ? `${image.subfolder}/${image.filename}` : image.filename,
             }),
@@ -63,19 +64,15 @@ async function useAsCover(owner, image) {
         await anomalousAlert(t('galleryErrorPrefix') + error.message);
         return;
     }
+    if (owner.gallerySelectModel !== model) return;
     owner.gallerySelectModel = null;
     const banner = document.getElementById('anomalous-gallery-select-banner');
     if (banner) banner.style.display = 'none';
     owner.galleryPanel.classList.remove('is-cover-selecting');
     owner.galleryPanel.style.display = 'none';
-    await owner.loadModels();
-    const updated = owner.models.find(m => m.filename === model.filename);
-    if (owner.currentDetailModel && owner.currentDetailModel.filename === model.filename) {
-        owner.detailPanel.style.display = 'flex';
-        if (updated) owner.showDetail(updated);
-    } else {
-        owner.grid.style.display = 'grid';
-    }
+    if (owner.currentDetailModel) owner.detailPanel.style.display = 'flex';
+    else owner.grid.style.display = 'grid';
+    await refreshModelDetail(owner, model);
 }
 
 /** The gallery page's pictures: what its cards step through and drop a deleted one from, and where ⇄'s bar goes. */

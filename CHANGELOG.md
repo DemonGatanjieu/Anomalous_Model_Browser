@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从模型作品或图库换封面时，会显示模型类别、根目录序号和相对路径。同名模型分别更新，原封面保留在本地。
+- Cover selection shows the model type, numbered root and relative path. Models with the same name keep separate covers, with the previous image preserved locally.
+
 - 从模型作品进入大图后，可按方向键跨页；计数显示当前图片在全部筛选结果中的位置。
 - Step across model history pages in the image workbench and see the position within the filtered results.
 

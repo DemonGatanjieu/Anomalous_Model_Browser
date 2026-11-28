@@ -189,6 +189,7 @@ export function anomalousConfirm(message, title = 'Anomalous', options = {}) {
         text.style.margin = '0';
         text.style.lineHeight = '1.5';
         text.style.whiteSpace = 'pre-wrap';
+        text.style.overflowWrap = 'anywhere';
         text.style.color = 'var(--amb-text-soft)';
         
         const footer = document.createElement('div');
