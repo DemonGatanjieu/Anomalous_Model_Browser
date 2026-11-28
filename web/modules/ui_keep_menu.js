@@ -54,7 +54,7 @@ function keptMessage(spec, result) {
 
 async function keep(owner, spec, sourceImage, kept, { name, onKept, beforeOpen, outputSelections }) {
     try {
-        const result = await spec.keep(sourceImage, { name, ...(spec.kind === 'recipe' && { outputSelections }) });
+        const result = await spec.keep(sourceImage, { name, outputSelections });
         if (result.empty) {
             await anomalousAlert(t('keepNoPrompt'));
             return;
@@ -184,17 +184,18 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
             el('span', '', item ? t('keepKeptAs', { name: item.name }) : t(`keepAs_${spec.kind}Hint`)));
         row.append(el('span', 'anomalous-keep-row-icon', spec.icon), copy, el('span', 'anomalous-keep-row-mark', item ? '✓' : ''));
         let usePicks;
-        if (spec.kind === 'recipe' && !item && options.outputSelections?.length) {
+        const picks = spec.kind === 'recipe' ? options.outputSelections : spec.kind === 'combo' ? options.comboSelections : null;
+        if (!item && picks?.length) {
             const label = el('label', 'amb-keep-verified');
             usePicks = document.createElement('input');
             usePicks.type = 'checkbox';
             usePicks.checked = true;
-            label.append(usePicks, el('span', '', t('keepVerifiedPaths', { count: options.outputSelections.length })));
+            label.append(usePicks, el('span', '', t('keepVerifiedPaths', { count: picks.length })));
             const hint = copy.lastElementChild;
             const update = () => {
-                const paths = options.outputSelections.map(pick => pick.rel);
+                const paths = picks.map(pick => pick.rel);
                 hint.classList.toggle('amb-keep-paths', usePicks.checked);
-                hint.textContent = usePicks.checked ? paths.slice(0, 2).join(' · ') + (paths.length > 2 ? ' …' : '') : t('keepOriginalPaths');
+                hint.textContent = usePicks.checked ? paths.slice(0, 2).join(' · ') + (paths.length > 2 ? ' …' : '') : t(spec.kind === 'combo' ? 'keepComboDefaultPaths' : 'keepOriginalPaths');
                 hint.title = usePicks.checked ? paths.join('\n') : hint.textContent;
             };
             usePicks.onchange = update;
@@ -204,7 +205,7 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
         row.onclick = () => {
             close();
             if (!item) {
-                void keep(owner, spec, sourceImage, kept, { ...options, outputSelections: usePicks?.checked ? options.outputSelections : [] });
+                void keep(owner, spec, sourceImage, kept, { ...options, outputSelections: usePicks?.checked ? picks : [] });
                 return;
             }
             options.beforeOpen?.();

@@ -93,9 +93,9 @@ export function freeComboName(name, combos) {
 }
 
 /** Saves combo `data` under a free name from `wanted`. Returns { filename, name }. */
-async function saveCombo(data, wanted) {
+async function saveCombo(data, wanted, selections = []) {
     const name = String(wanted || 'Combo').trim().slice(0, 100) || 'Combo';
-    const response = await post('/anomalous/save_notebook', { action: 'keep', name, data });
+    const response = await post('/anomalous/save_notebook', { action: 'keep', name, data, output_selections: selections });
     return jsonResponse(response, 'keep combo');
 }
 
@@ -106,7 +106,7 @@ async function saveCombo(data, wanted) {
  * without a sampler to read from gives a combo of its main model, LoRAs and positive prompt.
  * Returns { filename, name, existed, missing }.
  */
-export async function keepImageAsCombo(sourceImage, { name = '' } = {}) {
+export async function keepImageAsCombo(sourceImage, { name = '', outputSelections = [] } = {}) {
     const found = await loadKeptImages(undefined, sourceImage, 'combo');
     const kept = found.get(keptKey(sourceImage))?.combo;
     if (kept) return { filename: kept.filename, name: kept.name, existed: true, missing: [] };
@@ -114,12 +114,13 @@ export async function keepImageAsCombo(sourceImage, { name = '' } = {}) {
     const prompt = image.metadata.promptPositive.join('\n');
     // Loaded only here: it reaches the canvas modules (no DOM in this file, and tests import it).
     const { keepGraphNodes } = await import('./image_keep_nodes.js');
-    const nodes = await readDetached(image.workflow, graph => keepGraphNodes(graph, localModels));
+    const nodes = await readDetached(image.workflow, graph => keepGraphNodes(graph, localModels, outputSelections));
     if (nodes) {
         const title = comboTitle({ prompt, mainModel: nodes.mainModel, loras: nodes.loras, fallback: image.name });
-        const saved = await saveCombo({ ...nodes.data, source_image: sourceImage }, name || title);
+        const saved = await saveCombo({ ...nodes.data, source_image: sourceImage }, name || title, nodes.selected);
         return { ...saved, missing: nodes.missing, missingKept: true };
     }
+    if (outputSelections.length) throw new Error('output_selection_changed');
     return keepSimpleCombo(sourceImage, image, prompt, name);
 }
 

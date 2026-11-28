@@ -12,6 +12,7 @@ import threading
 from aiohttp import web
 import folder_paths
 from .evolution_engine import ENGINE, index_db, invoke
+from .recipe_output import OutputSelectionChanged, apply_combo_selections
 from .recipe_schema import _normalise_source_image
 from .trash import move_to_trash
 from .utils import atomic_write_json, require_filename, resolve_within
@@ -178,7 +179,7 @@ def _save_notebook(filename, data):
         atomic_write_json(resolve_within(get_notebooks_dir(), filename), data, MAX_NOTEBOOK_BYTES)
 
 
-def _keep_combo(data, name):
+def _keep_combo(data, name, selections=()):
     source = _normalise_source_image(data.get("source_image"))
     if not source:
         raise ValueError("Missing source image")
@@ -189,6 +190,8 @@ def _keep_combo(data, name):
         existing = combo_for_image(source)
         if existing:
             return {**existing, "existed": True}
+        if selections:
+            apply_combo_selections(data, source, selections)
         directory = get_notebooks_dir()
         for n in count(1):
             title = stem if n == 1 else f"{stem} {n}"
@@ -218,7 +221,10 @@ async def api_save_notebook(request):
             if action == "rename":
                 await asyncio.to_thread(_rename_combo, _note_filename(payload.get("filename")), name.strip())
                 return web.json_response({"status": "success", "name": name.strip()})
-            result = await asyncio.to_thread(_keep_combo, payload.get("data"), name.strip())
+            selections = payload.get("output_selections", [])
+            if not isinstance(selections, list):
+                raise ValueError("Invalid selections")
+            result = await asyncio.to_thread(_keep_combo, payload.get("data"), name.strip(), selections)
             return web.json_response({"status": "success", **result})
         if action is not None:
             raise ValueError("Unknown notebook action")
@@ -232,7 +238,9 @@ async def api_save_notebook(request):
             raise ValueError("Invalid notebook")
         await asyncio.to_thread(_save_notebook, filename, data)
         return web.json_response({"status": "success"})
-    except (AttributeError, TypeError, ValueError):
+    except OutputSelectionChanged:
+        return web.json_response({"message": "output_selection_changed"}, status=409)
+    except (AttributeError, KeyError, IndexError, TypeError, ValueError):
         return web.json_response({"status": "error", "message": "Invalid notebook"}, status=400)
     except FileNotFoundError:
         return web.json_response({"message": "Notebook not found"}, status=404)

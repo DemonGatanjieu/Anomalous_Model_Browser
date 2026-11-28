@@ -45,6 +45,27 @@ class OutputRecipeTests(unittest.TestCase):
         workflow["extra"]["anomalous_hashes"]["7_" + result["widget_value"]] = {"hash": self.digest}
         self.recipe = {"source_image": {"filename": "a.png", "subfolder": "", "type": "output"}, "workflow": workflow}
 
+    def test_combo_keeps_only_the_selected_rgthree_row(self):
+        rows = [{"on": True, "lora": "old.safetensors", "strength": 0, "strengthTwo": -0.5},
+                {"on": False, "lora": "old.safetensors", "strength": 0.8}]
+        node = {"id": 7, "type": "Power Lora Loader (rgthree)", "widgets_values": rows}
+        source = {"nodes": [node], "extra": {"anomalous_hashes": {"7_old.safetensors": {"hash": self.digest}}}}
+        combo = {"structure": {"nodes": [{"key": "n1", "type": node["type"], "rows": copy.deepcopy(rows)}],
+                 "slots": [{"kind": "model", "node": "n1", "id": "s1", "widget": "lora_1", "field": "lora"}]},
+                 "values": {"s1": "old.safetensors"}}
+        pick = {**self.pick, "slot": "s1", "widget": "lora_1"}
+        with mock.patch("api.material_assets._image_payload", return_value=(None, None, {"workflow": source})):
+            with self.assertRaises(recipe_output.OutputSelectionChanged):
+                recipe_output.apply_combo_selections(combo, {}, [{**pick, "widget_index": 1}])
+            self.path.write_bytes(b"changed")
+            with self.assertRaises(recipe_output.OutputSelectionChanged):
+                recipe_output.apply_combo_selections(combo, {}, [pick])
+            self.path.write_bytes(b"original model")
+            pick["receipt"] = output_models._inspect(pick, True)["receipt"]
+            recipe_output.apply_combo_selections(combo, {}, [pick])
+        self.assertEqual(combo["values"]["s1"], "A/new.safetensors")
+        self.assertEqual(combo["structure"]["nodes"][0]["rows"], [{**rows[0], "lora": "A/new.safetensors"}, rows[1]])
+
     def test_create_only_preserves_existing_recipe(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, "recipe.json")

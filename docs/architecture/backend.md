@@ -837,6 +837,6 @@ The notebook reader skips hidden migration records and selects the first matchin
 in list order. Without the binary, lookup uses the existing Python notebook reader.
 `POST /anomalous/save_notebook` with `action=keep` checks the source and publishes
 a new filename exclusively under the host lock. `action=rename` updates only the name
-on the current disk record. `GET /anomalous/notebooks?filename=…` reads one record. Delta parsing and recipe keep semantics
+on the current disk record. Verified model choices on structured combo keeps are rechecked against the source PNG slot, file identity and ComfyUI folder priority before creating the record. The host patches only the matching model widget or active LoRA row and slot value; receipts are never persisted. `GET /anomalous/notebooks?filename=…` reads one record. Delta parsing and recipe keep semantics
 are described in [Workflow Recipes](recipes.md). A successful model verification returns a
 process-local receipt and the platform-native workflow widget value.

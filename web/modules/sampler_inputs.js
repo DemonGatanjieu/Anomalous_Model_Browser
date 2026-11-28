@@ -8,6 +8,10 @@
  * No DOM; `graph` is a LiteGraph graph (or anything with nodes and getLink / links).
  */
 
+import { readDetached } from './detached_graph.js';
+import { nodeModelValues } from './recipe_identity.js';
+import { fedByLink, isModelWidget, slashes } from './combo_slots.js';
+
 const FEEDS = new Set(['model', 'positive', 'negative', 'conditioning']);
 const CUT = new Set(['IMAGE', 'LATENT', 'MASK']);
 
@@ -43,4 +47,27 @@ export function samplerSideNodes(graph) {
         for (const input of byId.get(id).inputs || []) follow(input);
     }
     return nodes.filter(node => kept.has(node.id));
+}
+
+/** Verified model slots the active sampler chain can carry into a combo. */
+export function comboSelections(workflow, picks) {
+    if (!picks.length) return [];
+    return readDetached(workflow, graph => {
+        const chain = new Map(samplerSideNodes(graph).filter(node => node.mode !== 2 && node.mode !== 4)
+            .map(node => [String(node.id), node]));
+        const source = new Map(workflow.nodes.map(node => [String(node.id), node]));
+        return picks.flatMap(pick => {
+            const node = chain.get(String(pick.node_id));
+            if (!node) return [];
+            const slot = nodeModelValues(source.get(String(node.id))).find(([index]) => index === pick.widget_index);
+            if (!slot || slot[3] !== pick.original) return [];
+            const row = node.type === 'Power Lora Loader (rgthree)';
+            const widget = row ? node.widgets?.find(w => w.name === slot[2])
+                : node.widgets?.filter(w => w.serialize !== false)[pick.widget_index];
+            const value = row ? widget?.value?.lora : widget?.value;
+            if (!widget || fedByLink(node, widget) || (row ? widget.value.on === false : !isModelWidget(widget))
+                || slashes(value) !== slashes(pick.original)) return [];
+            return [{ ...pick, widget: widget.name }];
+        });
+    });
 }

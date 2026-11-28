@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从大图收藏搭配时可以带入采样链上已核对的模型路径，保留 LoRA 权重、关闭行与旁路模式。
+- Keep verified paths on the sampler chain while preserving LoRA strengths, disabled rows and bypass modes.
+
 - 从图里收藏搭配、改名和打开都可按单条记录完成。同时收藏同一张图复用一份搭配，不同出图遇到同名会自动编号。
 - Keep, rename and open a combo directly from a picture. Concurrent saves in one host reuse the same combo for that picture and number colliding filenames.
 

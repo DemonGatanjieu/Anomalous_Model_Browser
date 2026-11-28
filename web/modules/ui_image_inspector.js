@@ -366,7 +366,7 @@ export async function renderImageInspectorContent(context, data, item) {
         <span>${cleanSaveLabel}</span>
     `;
     saveMaterialBtn.title = t('workbenchKeepHint');
-    saveMaterialBtn.onclick = () => openKeep(saveMaterialBtn, item);
+    saveMaterialBtn.onclick = () => openKeep(saveMaterialBtn, item, clientWorkflow);
     toolbar.appendChild(saveMaterialBtn);
 
     wb.sideBodyEl.appendChild(toolbar);

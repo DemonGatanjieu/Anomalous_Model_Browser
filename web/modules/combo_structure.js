@@ -86,6 +86,7 @@ export async function captureStructure(picked, { labelFor } = {}) {
             size: Array.isArray(node.size) ? [Math.round(node.size[0]), Math.round(node.size[1])] : null,
             widgets: (node.widgets || []).filter(widget => widget.name && widget.type !== 'button' && storable(widget.value))
                 .map(widget => [widget.name, widget.value]),
+            ...(Number.isInteger(node.mode) && node.mode !== 0 ? { mode: node.mode } : {}),
             ...(rows.length ? { rows } : {}),
         });
         for (const widget of models) {
@@ -141,7 +142,7 @@ export async function captureStructure(picked, { labelFor } = {}) {
             });
         });
     }
-    return { structure: { version: STRUCTURE_VERSION, nodes, links, slots, open }, values, dropped };
+    return { structure: { version: STRUCTURE_VERSION, nodes, links, slots, open }, values, dropped, nodeKeys: keys };
 }
 
 /** The drop-down's own spelling of a model path (folders with \ on Windows), else the path as given. */
@@ -175,6 +176,7 @@ export function buildStructure(structure, values = {}) {
         const node = globalThis.LiteGraph.createNode(item.type);
         app.graph.add(node);
         if (item.title) node.title = item.title;
+        if (Number.isInteger(item.mode)) node.mode = item.mode;
         made.set(item.key, node);
         placed.push({ node, relX: item.pos?.[0] || 0, relY: item.pos?.[1] || 0 });
         const slotNames = new Set(structure.slots.filter(slot => slot.node === item.key).map(slot => slot.widget));

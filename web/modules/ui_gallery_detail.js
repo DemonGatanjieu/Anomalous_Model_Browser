@@ -13,6 +13,7 @@ import { openOutputModel } from './ui_output_models.js';
  */
 import { app } from '../../../scripts/app.js';
 import { translate } from './locales.js';
+import { comboSelections } from './sampler_inputs.js';
 import { openKeepMenu } from './ui_keep_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
@@ -366,9 +367,10 @@ function renderInspectorContent(data, item) {
 }
 
 /** Keep: the keep menu for the image shown (ui_keep_menu.js); what is kept is named after its prompt. */
-function openKeep(anchor, item) {
+function openKeep(anchor, item, workflow) {
+    const picks = [...wb.recipePicks.values()];
     void openKeepMenu(wb?.owner, anchor, materialSourceImage(item), {
-        beforeOpen: dismissWorkbench, outputSelections: [...wb.recipePicks.values()], signal: wb.abortController.signal,
+        beforeOpen: dismissWorkbench, outputSelections: picks, comboSelections: comboSelections(workflow, picks), signal: wb.abortController.signal,
     });
 }
 
