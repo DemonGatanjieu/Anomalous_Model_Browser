@@ -35,6 +35,7 @@ function restoreWorkspaceReturnPanel(owner) {
 }
 
 export function closeWorkspace() {
+    this.dismissInspectedImage?.();
     this.recipeDetailFinish?.('closed');
     const abandonedRecipeModel = typeof this.recipeModelReturn === 'function';
     this.recipeModelReturn = null;
@@ -88,17 +89,21 @@ export function bindBrowserEscape(owner) {
         // Voice-over lets go of its picked lines with this Esc (ui_script_director.js).
         if (owner.modal.querySelector('.anomalous-sd-line-card.is-picked')) return;
         // A model's Outputs window lies over its details inside the browser: Esc closes it, as its ✖ does.
-        if (owner.closeModelHistory) {
+        if (owner.closeModelHistory && !owner.modal.querySelector('.amb-history-panel')?.hidden) {
             owner.closeModelHistory();
             return;
         }
         const back = [...owner.modal.querySelectorAll(BACK_BUTTONS)].find(button => button.getClientRects().length);
-        if (back) back.click();
+        if (back) {
+            if (owner.dismissInspectedImage) e.stopImmediatePropagation();
+            back.click();
+        }
         else owner.close();
     }, true);
 }
 
 export function hideAllPanels() {
+    this.dismissInspectedImage?.();
     this.assistantHistoryRequest?.abort();
     this.closeModelHistory?.();
     const abandonedRecipeModel = typeof this.recipeModelReturn === 'function';

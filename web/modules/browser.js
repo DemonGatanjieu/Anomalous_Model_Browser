@@ -189,6 +189,7 @@ export class AnomalousBrowser {
     }
 
     close() {
+        this.dismissInspectedImage?.();
         this.assistantHistoryRequest?.abort();
         this.closeModelHistory?.();
         this.flushCanvasActivity?.();

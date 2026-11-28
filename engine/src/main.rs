@@ -1,3 +1,4 @@
+mod candidates;
 mod history;
 mod png;
 
@@ -9,6 +10,11 @@ use std::path::PathBuf;
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Health,
+    ModelCandidates {
+        roots: Vec<PathBuf>,
+        refs: Vec<candidates::Reference>,
+        extensions: Vec<String>,
+    },
     ModelImages {
         root: PathBuf,
         db: PathBuf,
@@ -33,6 +39,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let request: Request = serde_json::from_slice(&input)?;
     match request {
+        Request::ModelCandidates {
+            roots,
+            refs,
+            extensions,
+        } => serde_json::to_writer(
+            io::stdout().lock(),
+            &candidates::find(&roots, &refs, &extensions)?,
+        )?,
         Request::ModelImages {
             root,
             db,

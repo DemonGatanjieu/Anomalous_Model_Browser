@@ -19,6 +19,7 @@ const ENGINES = { deepl: 'DeepL', google: 'Google', mymemory: 'MyMemory' };
 const engineNames = list => String(list).split(/,\s*/).map(name => ENGINES[name] || name).join(', ');
 
 export function showDetail(model) {
+        this.currentDetailModel = model;
         if (this.currentDetailObserver) {
             this.currentDetailObserver.disconnect();
             this.currentDetailObserver = null;

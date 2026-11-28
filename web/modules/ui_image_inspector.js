@@ -4,13 +4,10 @@
 
 import { translate } from './locales.js';
 import { text } from './ui_dom.js';
+import { outputModelList } from './ui_output_models.js';
 import { buildPromptsStation } from './ui_prompt_candidates.js';
 import {
     fileBaseName,
-    appendLocalPreview,
-    modelCustomNotes,
-    resolveLocalModels,
-    lookupLocalModel,
     detailedBlocksFromWorkflow,
     materialNodeHeading,
     renderDetailedNodeCards,
@@ -160,81 +157,6 @@ function buildSpecsGrid(params, blocks, item, suggestedName, context) {
 
 
 /**
- * Build Models & LoRAs Section
- */
-function buildModelsSection(orderedRefs, groups, onOpenModel) {
-    const wrap = document.createElement('div');
-    wrap.className = 'anomalous-workbench-models-wrap';
-
-    if (!orderedRefs || !orderedRefs.length) {
-        const empty = text(wrap, 'div', t('workbenchNoModels'), 'anomalous-workbench-muted');
-        empty.style.padding = '12px';
-        return wrap;
-    }
-
-    const renderGroup = (title, items, tagClass) => {
-        if (!items || !items.length) return;
-        const groupEl = document.createElement('div');
-        groupEl.className = 'anomalous-workbench-model-group';
-        text(groupEl, 'div', title, 'anomalous-workbench-model-group-title');
-
-        for (const item of items) {
-            const row = document.createElement('div');
-            row.className = 'anomalous-workbench-model-card';
-
-            appendLocalPreview(row, item.localModel?.preview_url, 'anomalous-workbench-model-thumb');
-
-            const info = document.createElement('div');
-            info.className = 'anomalous-workbench-model-info';
-
-            const rawVal = String(item.saved_value || item.name || 'Unknown');
-            const fileName = fileBaseName(rawVal);
-            const nameEl = text(info, 'span', fileName, 'anomalous-workbench-model-name');
-            nameEl.title = rawVal;
-
-            if (item.loraWeights) {
-                const badge = text(info, 'span', `Model: ${item.loraWeights.strengthModel} · CLIP: ${item.loraWeights.strengthClip}`, 'anomalous-workbench-lora-badge');
-                badge.title = 'LoRA Weight & CLIP Strength';
-            }
-
-            const notes = modelCustomNotes(item.localModel);
-            if (notes) text(info, 'span', notes, 'anomalous-workbench-model-notes');
-
-            row.appendChild(info);
-
-            const actions = document.createElement('div');
-            actions.className = 'anomalous-workbench-model-actions';
-            text(actions, 'span', item.category || 'model', `anomalous-workbench-model-tag ${tagClass}`);
-
-            if (item.localModel) {
-                const viewBtn = document.createElement('button');
-                viewBtn.type = 'button';
-                viewBtn.className = 'anomalous-workbench-mini-action-btn';
-                viewBtn.textContent = t('workbenchLocateModel');
-                viewBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    onOpenModel(item.localModel);
-                };
-                actions.appendChild(viewBtn);
-            }
-
-            row.appendChild(actions);
-            groupEl.appendChild(row);
-        }
-
-        wrap.appendChild(groupEl);
-    };
-
-    renderGroup(t('materialModelBase') || '主模型 / UNet', groups.base, 'is-base');
-    renderGroup(t('materialModelLora') || 'LoRA 微调层', groups.lora, 'is-lora');
-    renderGroup(t('materialModelClip') || '文本编码器 (CLIP)', groups.clip, 'is-clip');
-    renderGroup(t('materialModelVae') || 'VAE 编码器', groups.vae, 'is-vae');
-    renderGroup(t('materialModelOther') || '其它模型组件', groups.other, 'is-other');
-
-    return wrap;
-}
-
-/**
  * Build Workflow Nodes Section
  */
 function buildWorkflowNodesSection(blocks, clientWorkflow, item, suggestedName, context) {
@@ -355,7 +277,7 @@ export async function renderImageInspectorContent(context, data, item) {
     // Group models
     const allModelRefs = Array.isArray(inspectPayload.model_references) ? [...inspectPayload.model_references] : [];
     const addIfNotExists = (refItem) => {
-        const clean = (val) => String(val || '').replace(/\\/g, '/').split('/').pop().toLowerCase();
+        const clean = (val) => String(val || '').replace(/\\/g, '/').toLowerCase();
         const target = clean(refItem.saved_value || refItem.name);
         if (!target) return;
         if (!allModelRefs.some(m => clean(m.saved_value || m.name) === target)) {
@@ -390,15 +312,6 @@ export async function renderImageInspectorContent(context, data, item) {
             groups.other.push(ref);
         }
     }
-
-    const orderedRefs = [...groups.base, ...groups.lora, ...groups.clip, ...groups.vae, ...groups.other];
-
-    const applyResolvedModels = localModels => {
-        for (const reference of orderedRefs) {
-            reference.localModel = lookupLocalModel(localModels, reference.saved_value || reference.name);
-        }
-    };
-    if (data._localModels) applyResolvedModels(data._localModels);
 
     const recipe = wb?.owner?.recipeDetailPayload?.recipe;
     const recipeOverrides = recipe?.params?.promptRoleOverrides || recipe?.data?.params?.promptRoleOverrides || {};
@@ -470,7 +383,7 @@ export async function renderImageInspectorContent(context, data, item) {
     ];
 
     const tabPanels = {};
-    let ensureModelsResolved = () => {};
+    const modelList = outputModelList(groups, clientWorkflow, openMaterialLocalModel, wb.abortController.signal);
 
     tabs.forEach(tDef => {
         const tabBtn = document.createElement('button');
@@ -486,7 +399,7 @@ export async function renderImageInspectorContent(context, data, item) {
             tabBtn.classList.add('is-active');
             Object.values(tabPanels).forEach(p => p.style.display = 'none');
             if (tabPanels[tDef.id]) tabPanels[tDef.id].style.display = 'flex';
-            if (tDef.id === 'models') ensureModelsResolved();
+            if (tDef.id === 'models') void modelList.load();
             if (tDef.id === 'prompts') station.activate();
             else station.deactivate();
         };
@@ -518,26 +431,10 @@ export async function renderImageInspectorContent(context, data, item) {
     const modelsPanel = document.createElement('div');
     modelsPanel.className = 'anomalous-workbench-tab-panel';
     modelsPanel.style.display = wb.activeTab === 'models' ? 'flex' : 'none';
-    modelsPanel.appendChild(buildModelsSection(orderedRefs, groups, (m) => openMaterialLocalModel(m)));
+    modelsPanel.appendChild(modelList.root);
     tabPanels.models = modelsPanel;
     wb.sideBodyEl.appendChild(modelsPanel);
-    ensureModelsResolved = () => {
-        if (data._localModels) return;
-        if (!data._localModelsPromise) {
-            data._localModelsPromise = resolveLocalModels(orderedRefs.map(reference => reference.saved_value || reference.name))
-                .then(localModels => {
-                    data._localModels = localModels;
-                    return localModels;
-                })
-                .catch(() => ({}));
-        }
-        data._localModelsPromise.then(localModels => {
-            if (!modelsPanel.isConnected) return;
-            applyResolvedModels(localModels);
-            modelsPanel.replaceChildren(buildModelsSection(orderedRefs, groups, model => openMaterialLocalModel(model)));
-        });
-    };
-    if (wb.activeTab === 'models') ensureModelsResolved();
+    if (wb.activeTab === 'models') void modelList.load();
 
     // Panel 4: Nodes Section
     const nodesPanel = document.createElement('div');

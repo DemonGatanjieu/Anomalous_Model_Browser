@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 大图的「模型」可区分重名、查找改名文件，点选一个文件后可用出图记录中的 SHA-256 核对，返回时保留原图和选择。
+- The workbench now lists candidate folders for duplicate or renamed models. Verify one file against the image’s recorded SHA-256 and return directly to the same image.
+
 - 模型「作品」使用本地增量索引，按页看缩略图。当前节点的作品可直接打开大图工作台。
 - 换封面先写入暂存文件，保留原封面；发布失败会还原。
 - Cover changes stage the new file and keep prior previews for recovery.

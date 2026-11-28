@@ -58,7 +58,7 @@ ComfyUI started with `--listen` lets other devices on the network open the page.
 look; every change under `/anomalous/` answers only the computer ComfyUI runs on. One
 middleware (`api/local_guard.py`, registered first in `setup_routes`) decides it for all routes:
 a request other than GET must be local unless its path is in `OPEN_POSTS` (reads sent as POST:
-`resolve_paths_to_previews`, `resolve_hash_batch`, `inspect_image_material`); a GET is open
+`resolve_paths_to_previews`, `resolve_hash_batch`, `inspect_image_material`, `output_models/candidates`, `output_models/open`); a GET is open
 unless its path is in `LOCAL_GETS` (`backup/file`, `version/releases`, `import/folders`,
 `civitai_check`: the first-run setup's one request to Civitai, `api/network_check.py`).
 `GET /anomalous/quick_index` (`api/quick_index.py`) is an open read like `/anomalous/models`:
@@ -818,3 +818,14 @@ moves prior user previews into a fresh `.amb/amb-next-covers/previous-*/` direct
 beside the model, preserving names and bytes. A known Civitai cover uses its
 existing recoverable backup name. A failed publish restores the prior active
 previews. Cover and model-import publication share `rename_new` in `api/path_utils.py`.
+
+`api/output_models.py` resolves library folders from registered ComfyUI types. The
+three POST routes under `/anomalous/output_models/` accept relative selections.
+`candidates` groups requests by model category and looks up names and recorded sizes;
+`open` returns the selected catalog detail. `verify` compares one file’s SHA-256
+with the image record in a background thread, rejects overlapping verifications,
+and follows the host's local-change permission. A mismatch returns no model.
+`engine/src/candidates.rs` traverses each requested root once per batch. It ignores
+hidden AMB directories and directory links and returns up to twelve candidates per
+reference, ordered by path, name and size. An optional relative-path filter searches all matches. Browsing reads filesystem attributes,
+preview locations and local notes. The model body is only hashed on request.

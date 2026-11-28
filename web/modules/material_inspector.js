@@ -1,4 +1,4 @@
-import { text, jsonResponse } from './ui_dom.js';
+import { text } from './ui_dom.js';
 /** Shared image metadata and node-parameter inspection for the library and workbench. */
 import { translate } from './locales.js';
 import { hasLinkedPromptText, promptNodeIndex, resolveWorkflowPromptText } from './prompt_link_resolve.js';
@@ -10,10 +10,6 @@ export function fileBaseName(value) {
 
 function previewIsVideo(url) {
     return /\.(?:mp4|webm)(?:$|\?|&|#)/i.test(url || '');
-}
-
-export function modelCustomNotes(model) {
-    return String(model?.metadata?.custom_notes || '').trim();
 }
 
 function bindHoverPreviewVideo(video) {
@@ -46,23 +42,6 @@ export function appendLocalPreview(parent, url, className) {
     }
     parent.appendChild(wrap);
     return wrap;
-}
-
-export async function resolveLocalModels(paths) {
-    const unique = [...new Set((paths || []).filter(Boolean))];
-    if (!unique.length) return {};
-    const response = await fetch('/anomalous/resolve_paths_to_previews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paths: unique, exact_only: false }),
-    });
-    const payload = await jsonResponse(response, 'preview resolve failed');
-    return payload.models || {};
-}
-
-export function lookupLocalModel(localModels, path) {
-    if (!path || !localModels) return null;
-    return localModels[path] || localModels[fileBaseName(path)] || null;
 }
 
 /**

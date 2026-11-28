@@ -98,7 +98,7 @@ def _info_base(file_path, base_path):
     return base_path
 
 
-def _read_metadata(file_path):
+def _read_metadata(file_path, *, inspect_header=True):
     base_path = os.path.splitext(file_path)[0]
     info_base = _info_base(file_path, base_path)
     metadata = {
@@ -194,7 +194,7 @@ def _read_metadata(file_path):
     if scan is not None:
         metadata["info_source"] = "local" if is_unmatched(scan) else "civitai"
         metadata["unmatched_reason"] = unmatched_reason(scan)
-    if scan is None:
+    if scan is None and inspect_header:
         found = inspect_file(file_path)
         if not metadata["baseModel"]:
             metadata["base_guess"] = found.get("base") or ""

@@ -100,7 +100,7 @@
     outline-offset: -2px;
 }
 .amb-history-pages { justify-content: center; margin-top: auto; }
-.amb-history-pages[hidden] { display: none; }
+.amb-history-panel[hidden], .amb-history-pages[hidden] { display: none; }
 .amb-history-strip .amb-history-grid {
     margin-top: 6px;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 82px), 1fr));

@@ -27,6 +27,7 @@ PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Real-IP", "X-Forwarded-Host"
 LOCAL_NAMES = ("localhost",)
 # Reads sent as POST (their lists are long): open to other devices too. They write nothing.
 OPEN_POSTS = frozenset({
+    "/anomalous/output_models/candidates", "/anomalous/output_models/open",
     "/anomalous/resolve_paths_to_previews",
     "/anomalous/resolve_hash_batch",
     "/anomalous/inspect_image_material",

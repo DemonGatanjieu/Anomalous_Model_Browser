@@ -105,12 +105,17 @@ export function showGeneratedGallery(model) {
     let offset = 0;
     const container = this.modal.querySelector('#anomalous-container');
     const below = [...container.children].filter(child => !child.inert);
-    for (const child of below) child.inert = true;
+    this.suspendModelHistory = suspended => {
+        panel.hidden = suspended;
+        for (const child of below) child.inert = !suspended;
+    };
+    this.suspendModelHistory(false);
     this.closeModelHistory = () => {
         scope.dispose();
         panel.remove();
         for (const child of below) child.inert = false;
         this.closeModelHistory = null;
+        this.suspendModelHistory = null;
         if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
     container.append(panel);

@@ -1,3 +1,4 @@
+import { openOutputModel } from './ui_output_models.js';
 /**
  * ui_gallery_detail.js
  * Professional Image Detail Studio Workbench for ComfyUI.
@@ -192,11 +193,14 @@ function compareWithCanvas(item) {
  */
 function dismissWorkbench() {
     if (!wb) return;
+    wb.returnFromModel?.();
     if (wb.panZoom) wb.panZoom.cleanup();
     if (wb.abortController) wb.abortController.abort();
     if (wb.overlay) wb.overlay.remove();
     if (wb.onKeyDown) window.removeEventListener('keydown', wb.onKeyDown);
+    const trigger = wb.trigger;
     wb = null;
+    if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
 }
 
 /**
@@ -355,7 +359,7 @@ function renderInspectorContent(data, item) {
         saveSelectedBlocks,
         copyToClipboard,
         loadWorkflowToComfyCanvas,
-        openMaterialLocalModel,
+        openMaterialLocalModel: (model, button) => openOutputModel(wb, model, button, dismissWorkbench),
         openKeep,
     }, data, item);
 }
@@ -363,42 +367,6 @@ function renderInspectorContent(data, item) {
 /** Keep: the keep menu for the image shown (ui_keep_menu.js); what is kept is named after its prompt. */
 function openKeep(anchor, item) {
     void openKeepMenu(wb?.owner, anchor, materialSourceImage(item), { beforeOpen: dismissWorkbench });
-}
-
-/**
- * Open local model detail safely from workbench
- */
-function openMaterialLocalModel(model) {
-    if (!model || !wb || typeof wb.owner?.showDetail !== 'function') return;
-    const owner = wb.owner;
-    wb.overlay.classList.add('is-suspended');
-    wb.inspectingModel = true;
-
-    const previousReturn = owner.recipeModelReturn;
-    owner.recipeModelReturn = () => {
-        owner.recipeModelReturn = previousReturn;
-        if (wb) {
-            wb.inspectingModel = false;
-            wb.overlay.classList.remove('is-suspended');
-        }
-        if (owner.detailPanel) {
-            owner.detailPanel.style.display = 'none';
-            owner.stopMediaInContainer?.(owner.detailPanel);
-            owner.detailPanel.replaceChildren();
-        }
-        owner.modal?.classList.add('visible');
-    };
-
-    owner.historyStack = [];
-    owner.currentType = model.type || owner.currentType;
-    owner.currentPathIdx = model.path_idx ?? model.path_index ?? 0;
-    owner.currentSubfolder = model.subfolder || '/';
-    owner.currentDetailModel = model;
-    owner.modal?.classList.add('visible');
-    for (const panel of [owner.grid, owner.galleryPanel, owner.doctorPanel, owner.assistantPanel, owner.paramPanel, owner.nbPanel]) {
-        if (panel) panel.style.display = 'none';
-    }
-    owner.showDetail(model);
 }
 
 /**
@@ -441,7 +409,8 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
         loadMore: options.loadMore || null,
         activeTab: 'specs',
         isFilmstripVisible: true,
-        inspectingModel: false,
+        returnFromModel: null,
+        trigger: document.activeElement,
         abortController: null,
         selectedNodeIds: new Set(),
     };
@@ -564,7 +533,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
 
     // Keyboard navigation listener
     const onKeyDown = (e) => {
-        if (wb.inspectingModel) return;
+        if (wb.returnFromModel) return;
         if (document.querySelector('.anomalous-dialog-overlay')) return;
         if (isTyping(e.target)) return;
 
