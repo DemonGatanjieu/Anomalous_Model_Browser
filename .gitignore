@@ -87,3 +87,6 @@ AI_SYSTEM_TEMPLATE.md
 grep_doctor.txt
 test_folders.json
 *.bat
+
+# Local experimental engine build
+/engine/target/

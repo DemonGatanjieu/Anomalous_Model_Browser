@@ -33,6 +33,7 @@ OPEN_POSTS = frozenset({
 })
 # GETs that are more than a read: a backup of all your data, a call to GitHub, your folders.
 LOCAL_GETS = frozenset({
+    "/anomalous/evolution/health",
     "/anomalous/backup/file",
     "/anomalous/version/releases",
     "/anomalous/tts_version/releases",

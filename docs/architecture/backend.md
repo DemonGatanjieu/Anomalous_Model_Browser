@@ -792,3 +792,11 @@ Keep product wording precise: deletion cleans sidecars; rename migrates them.
   string or pass them as command-line arguments on Windows.
 - `tests/` holds the plugin's tests (how to run them: `docs/guides/testing.md`,
   `tools/run_tests.mjs`). Runtime code never imports it.
+
+## Experimental native engine
+
+`api/evolution_engine.py` runs the release executable built from `engine/src/main.rs`.
+A single bounded JSON request goes over inherited stdin, the reply over stdout, and
+errors over stderr with a failing exit code. There is no listener or idle worker.
+The host fixes the executable path and reaps the child on completion or timeout.
+Local GET `/anomalous/evolution/health` checks the actual protocol version.
