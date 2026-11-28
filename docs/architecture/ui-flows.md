@@ -390,3 +390,5 @@ AI 这边：没有合适的已存工作流时，`list_workflows` 给它这里能
 The output workbench keeps a combo by source image. Its confirmation lets the creator edit the name in place and open the saved combo directly. Enter finishes a rename after IME composition, Escape restores the saved name, and Open waits for any pending rename. On failure the field retains the proposed name for retry. The workbench offers verified paths on the combo row only for active model widgets upstream of a sampler. Disconnected nodes, linked widget inputs, disabled rows and bypassed loaders keep their own behavior. New structures retain the node execution mode when reapplied.
 
 In the combo editor the source thumbnail opens the full-size viewer. Image parameters opens the same output in the workbench over the editor, with focus returning to the trigger. The host checks image availability on demand; a missing source leaves the combo editable.
+
+In the picture’s Keep menu, Up/Down cycle between its three destinations, Home/End choose the first/last, and Tab reaches each individual checkbox or remove button. Scrolling or resizing repositions the open menu. Escape restores the invoking control.

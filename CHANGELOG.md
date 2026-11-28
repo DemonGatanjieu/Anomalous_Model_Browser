@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 打开图片的收藏菜单时，Rust 一次查询配方、搭配和提示词。上下方向键切换收藏目标，菜单会随窗口大小调整。
+- One Rust request finds all three keeps for a picture. Arrow keys move between destinations and the open menu follows window resizing.
+
 - 搭配编辑器的「出图参数」可直接打开来源图的工作台，关闭后回到原搭配。
 - Open source image parameters directly from a combo and return to the same editor.
 

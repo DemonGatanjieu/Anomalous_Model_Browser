@@ -39,7 +39,8 @@ function place(menu, anchor) {
     const left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8));
     const below = box.bottom + 6;
     menu.style.left = `${left}px`;
-    menu.style.top = `${below + height > window.innerHeight - 8 ? Math.max(8, box.top - height - 6) : below}px`;
+    const top = below + height > window.innerHeight - 8 ? box.top - height - 6 : below;
+    menu.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
 }
 
 /** The models a new combo names that this computer lacks: kept by the picture's name (nodes), or left out. */
@@ -137,21 +138,50 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
     const onPointer = (event) => {
         if (!menu.contains(event.target) && !anchor.contains(event.target)) close();
     };
+    let layoutFrame = 0;
+    const reanchor = event => {
+        if (layoutFrame || (event.type === 'scroll' && menu.contains(event.target))) return;
+        layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = 0;
+            if (anchor.isConnected && anchor.getClientRects().length) place(menu, anchor);
+            else close();
+        });
+    };
     const onKey = (event) => {
         if (event.key === 'Escape') {
             event.stopImmediatePropagation();
             close();
             anchor.focus({ preventScroll: true });
+            return;
         }
+        if (!menu.contains(event.target) || !event.target.matches('.anomalous-keep-row')) return;
+        const rows = [...menu.querySelectorAll('.anomalous-keep-row')];
+        const index = rows.indexOf(event.target);
+        let next;
+        switch (event.key) {
+            case 'ArrowDown': next = (index + 1) % rows.length; break;
+            case 'ArrowUp': next = (index + rows.length - 1) % rows.length; break;
+            case 'Home': next = 0; break;
+            case 'End': next = rows.length - 1; break;
+            default: return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        rows[next].focus();
     };
     const close = () => {
         menu.remove();
         anchor.setAttribute('aria-expanded', 'false');
         options.signal?.removeEventListener('abort', close);
+        cancelAnimationFrame(layoutFrame);
+        window.removeEventListener('resize', reanchor);
+        window.removeEventListener('scroll', reanchor, true);
         window.removeEventListener('pointerdown', onPointer, true);
         window.removeEventListener('keydown', onKey, true);
         if (closeOpenMenu === close) closeOpenMenu = null;
     };
+    window.addEventListener('resize', reanchor);
+    window.addEventListener('scroll', reanchor, true);
     window.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('keydown', onKey, true);
     closeOpenMenu = close;

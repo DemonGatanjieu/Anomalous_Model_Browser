@@ -4,7 +4,7 @@ use std::{
     collections::HashMap,
     fs,
     io::Read,
-    path::Path,
+    path::{Path, PathBuf},
     time::{Duration, UNIX_EPOCH},
 };
 
@@ -21,6 +21,24 @@ pub enum Kind {
     #[default]
     Recipe,
     Combo,
+    Prompt,
+}
+
+#[derive(Deserialize)]
+pub struct Store {
+    root: PathBuf,
+    db: PathBuf,
+}
+
+#[derive(Deserialize)]
+struct Material {
+    kind: Option<String>,
+    timestamp: Option<f64>,
+    source: Option<MaterialSource>,
+}
+#[derive(Deserialize)]
+struct MaterialSource {
+    image: Option<Source>,
 }
 
 #[derive(Deserialize)]
@@ -50,13 +68,11 @@ pub struct Lookup {
     parsed: usize,
 }
 
-pub fn lookup(
+fn reconcile(
     root: &Path,
     db: &Path,
-    folder: &str,
-    filename: &str,
     kind: Kind,
-) -> Result<Lookup, Box<dyn std::error::Error>> {
+) -> Result<(Connection, usize), Box<dyn std::error::Error>> {
     let mut conn = Connection::open(db)?;
     conn.busy_timeout(Duration::from_secs(30))?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -82,15 +98,15 @@ pub fn lookup(
         let key = entry
             .file_name()
             .into_string()
-            .map_err(|_| "non-UTF-8 recipe filename")?;
-        if matches!(kind, Kind::Combo) && key.starts_with('.') {
+            .map_err(|_| "non-UTF-8 record filename")?;
+        if !matches!(kind, Kind::Recipe) && key.starts_with('.') {
             continue;
         }
         let metadata = entry.metadata()?;
         let metadata = if crate::history::is_link(&metadata) {
             let target = path.canonicalize()?;
             if !target.starts_with(&root) {
-                return Err(format!("recipe link leaves its folder: {key}").into());
+                return Err(format!("record link leaves its folder: {key}").into());
             }
             target.metadata()?
         } else {
@@ -106,18 +122,26 @@ pub fn lookup(
         }
         const LIMIT: u64 = 32 * 1024 * 1024;
         if bytes > LIMIT as i64 {
-            return Err(format!("recipe exceeds 32 MiB: {key}").into());
+            return Err(format!("record exceeds 32 MiB: {key}").into());
         }
         buffer.clear();
         fs::File::open(&path)?
             .take(LIMIT + 1)
             .read_to_end(&mut buffer)?;
         if buffer.len() as i64 != bytes {
-            return Err(format!("recipe changed during lookup: {key}").into());
+            return Err(format!("record changed during lookup: {key}").into());
         }
         // Serde skips workflow, thumbnails and parameter trees without constructing them.
         let recipe = match kind {
             Kind::Recipe => serde_json::from_slice(&buffer),
+            Kind::Prompt => serde_json::from_slice::<Material>(&buffer).map(|m| Recipe {
+                name: String::new(),
+                timestamp: m.timestamp.unwrap_or_default(),
+                source_image: m
+                    .source
+                    .filter(|_| m.kind.as_deref() == Some("prompt_plan"))
+                    .and_then(|s| s.image),
+            }),
             Kind::Combo => serde_json::from_slice::<Combo>(&buffer).map(|combo| Recipe {
                 name: combo
                     .name
@@ -149,7 +173,19 @@ pub fn lookup(
     for removed in known.keys() {
         tx.execute("DELETE FROM recipes WHERE file=?1", [removed])?;
     }
-    let recipe = tx
+    tx.commit()?;
+    Ok((conn, parsed))
+}
+
+pub fn lookup(
+    root: &Path,
+    db: &Path,
+    folder: &str,
+    filename: &str,
+    kind: Kind,
+) -> Result<Lookup, Box<dyn std::error::Error>> {
+    let (conn, parsed) = reconcile(root, db, kind)?;
+    let recipe = conn
         .query_row(
             "SELECT file,name FROM recipes WHERE folder=? AND image=?
         ORDER BY created DESC,file LIMIT 1",
@@ -162,8 +198,42 @@ pub fn lookup(
             },
         )
         .optional()?;
-    tx.commit()?;
     Ok(Lookup { recipe, parsed })
+}
+
+#[derive(Serialize)]
+pub struct Menu {
+    recipe: Option<Kept>,
+    combo: Option<Kept>,
+    prompt_files: Result<Vec<String>, String>,
+}
+
+fn prompt_files(
+    store: &Store,
+    folder: &str,
+    image: &str,
+) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let (conn, _) = reconcile(&store.root, &store.db, Kind::Prompt)?;
+    Ok(conn
+        .prepare(
+            "SELECT file FROM recipes WHERE folder=? AND image=? ORDER BY created DESC,file DESC",
+        )?
+        .query_map(params![folder, image], |r| r.get(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+pub fn menu(
+    recipe: Store,
+    combo: Store,
+    prompt: Store,
+    folder: &str,
+    image: &str,
+) -> Result<Menu, Box<dyn std::error::Error>> {
+    Ok(Menu {
+        recipe: lookup(&recipe.root, &recipe.db, folder, image, Kind::Recipe)?.recipe,
+        combo: lookup(&combo.root, &combo.db, folder, image, Kind::Combo)?.recipe,
+        prompt_files: prompt_files(&prompt, folder, image).map_err(|e| e.to_string()),
+    })
 }
 
 #[cfg(test)]
@@ -216,6 +286,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(combo.recipe.unwrap().filename, "a.json");
+        let prompt = Store {
+            root: root.clone(),
+            db: scratch.join("prompt.sqlite"),
+        };
+        for file in ["older.json", "z-prompt.json"] {
+            fs::write(root.join(file), r#"{"kind":"prompt_plan","timestamp":7,"source":{"image":{"filename":"1.png","subfolder":"A"}}}"#).unwrap();
+        }
+        assert_eq!(
+            prompt_files(&prompt, "A", "1.png").unwrap(),
+            ["z-prompt.json", "older.json"]
+        );
         fs::remove_dir_all(scratch).unwrap();
     }
 }

@@ -6,18 +6,51 @@ the image). Each is {filename, name}, or null when the image was not kept as tha
 import asyncio
 import logging
 import subprocess
+from pathlib import Path
 
 from aiohttp import web
 
-from .material_store import _list_materials, get_materials_dir
-from .notebooks import _list_notebooks, combo_for_image
+from .evolution_engine import ENGINE, index_db, invoke
+from .material_store import _list_materials, _summary_for_path, get_materials_dir
+from .path_utils import resolve_within
+from .notebooks import _list_notebooks, combo_for_image, get_notebooks_dir
 from .recipe_store import _list_recipes, get_recipes_dir, recipe_for_image
 from .recipe_schema import _normalise_source_image
 
 KINDS = ("recipe", "combo", "prompt")
 
 
+def _indexed_image(source):
+    materials = Path(get_materials_dir()).resolve()
+    stores = {}
+    for kind, root in (("recipe", Path(get_recipes_dir()).resolve()),
+                       ("combo", Path(get_notebooks_dir()).resolve()), ("prompt", materials)):
+        stores[kind] = {"root": str(root), "db": index_db(kind + "-sources-v1", root)}
+    result = invoke({"op": "kept_image", **stores, "filename": source["filename"], "subfolder": source["subfolder"]})
+    candidates = result["prompt_files"]
+    image = {"filename": source["filename"], "subfolder": source["subfolder"]}
+    if "Err" in candidates:
+        logging.getLogger(__name__).warning("Prompt index unavailable, reading materials: %s", candidates["Err"])
+        records = _list_materials(materials)
+    else:
+        records = _prompt_records(materials, candidates["Ok"])
+    prompt = next(({"filename": record["filename"], "name": record["name"]} for record in records
+                   if record.get("kind") == "prompt_plan" and record.get("source_image") == image), None)
+    row = {**image, "recipe": result["recipe"], "combo": result["combo"], "prompt": prompt}
+    return [row] if any(row[k] for k in KINDS) else []
+
+
+def _prompt_records(materials, filenames):
+    for filename in filenames:
+        try:
+            yield _summary_for_path(resolve_within(materials, filename))
+        except (OSError, ValueError) as error:
+            logging.getLogger(__name__).info("Skipping unreadable prompt material %s: %s", filename, error)
+
+
 def _kept_images(source=None, kind=None):
+    if source and kind is None and ENGINE.is_file():
+        return _indexed_image(source)
     kept = {}
 
     def mark(image, kind, filename, name):

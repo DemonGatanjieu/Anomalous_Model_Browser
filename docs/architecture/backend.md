@@ -833,6 +833,11 @@ preview locations and local notes. The model body is only hashed on request.
 GET `/anomalous/kept_images?filename=…&subfolder=…` reports one picture, with optional
 `kind=recipe` or `kind=combo` to look up just one type. Combos share the Rust JSON
 projection with recipes and keep a separate `user/amb-next/combo-sources-v1` cache.
+A whole image menu uses one `kept_image` worker call with three independent cache files.
+The prompt material index keeps only source-image associations and timestamps. Matching
+candidates are validated by the existing material reader in descending timestamp and filename
+order. If prompt indexing fails, the host logs the reason and consults the existing material
+list. The gallery-wide list and single-kind requests retain their contracts.
 The notebook reader skips hidden migration records and selects the first matching filename
 in list order. Without the binary, lookup uses the existing Python notebook reader.
 `POST /anomalous/save_notebook` with `action=keep` checks the source and publishes

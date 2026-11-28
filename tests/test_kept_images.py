@@ -33,6 +33,7 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
             (kept_images, "get_materials_dir", lambda: str(self.materials)),
             (kept_images, "get_recipes_dir", lambda: str(self.recipes)),
             (notebooks, "get_notebooks_dir", lambda: str(self.notebooks)),
+            (kept_images, "get_notebooks_dir", lambda: str(self.notebooks)),
         ):
             patcher = mock.patch.object(target, name, value)
             patcher.start()
@@ -64,6 +65,18 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(notebooks.combo_for_image(IMAGE)["name"], "New")
         response = await notebooks.api_get_notebooks(SimpleNamespace(query={"filename": "../x.json"}))
         self.assertEqual(response.status, 400)
+
+    async def test_combined_menu_validates_only_prompt_candidates(self):
+        prompt = {"kind": "prompt_plan", "name": "Forest", "source": {"image": IMAGE}, "plan": {"parts": []}}
+        (self.materials / "older.json").write_text(json.dumps(prompt), encoding="utf-8")
+        (self.materials / "bad.json").write_text(json.dumps({**prompt, "plan": "bad"}), encoding="utf-8")
+        result = {"recipe": None, "combo": None, "prompt_files": {"Ok": ["bad.json", "older.json"]}}
+        with mock.patch.object(kept_images, "invoke", return_value=result) as worker, \
+                mock.patch.object(kept_images, "index_db", return_value="cache"), \
+                mock.patch.object(kept_images, "_list_materials", side_effect=AssertionError("full listing")):
+            self.assertEqual(kept_images._indexed_image(IMAGE)[0]["prompt"], {"filename": "older.json", "name": "Forest"})
+            self.assertEqual(worker.call_count, 1)
+            self.assertEqual(worker.call_args.args[0]["op"], "kept_image")
 
     async def test_nothing_kept(self):
         self.assertEqual(await self._kept(), [])

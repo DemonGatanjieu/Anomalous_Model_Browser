@@ -11,6 +11,13 @@ use std::path::PathBuf;
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Health,
+    KeptImage {
+        recipe: recipe_sources::Store,
+        combo: recipe_sources::Store,
+        prompt: recipe_sources::Store,
+        subfolder: String,
+        filename: String,
+    },
     RecipeSource {
         #[serde(default)]
         kind: recipe_sources::Kind,
@@ -48,6 +55,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let request: Request = serde_json::from_slice(&input)?;
     match request {
+        Request::KeptImage {
+            recipe,
+            combo,
+            prompt,
+            subfolder,
+            filename,
+        } => serde_json::to_writer(
+            io::stdout().lock(),
+            &recipe_sources::menu(recipe, combo, prompt, &subfolder, &filename)?,
+        )?,
         Request::RecipeSource {
             kind,
             root,
