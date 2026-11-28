@@ -10,7 +10,7 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate as t } from './locales.js';
+import { supportedLocales, translate as t } from './locales.js';
 import { STRUCTURED, chainOrder, fixedNodes, missingTypes, structureKey, structureSummary } from './combo_slots.js';
 import { captureStructure } from './combo_structure.js';
 import { installedLoraNodes } from './lora_nodes.js';
@@ -68,12 +68,15 @@ export function slotLabel({ kind, folder, index, role }) {
     return index ? `${name} ${index}` : name;
 }
 
-/** Whether a slot still has a name made for it (now or by an older version), not one the user gave. */
+/** Whether a slot still has a name made for it (now, in another language or by an older version), not one the user gave. */
 function isDefaultLabel(slot) {
     const label = String(slot.label || '').trim();
     if (!label || label === slot.widget) return true;
-    if (slot.kind === 'text') return ['comboSlotPositive', 'comboSlotNegative', 'comboSlotText'].some(key => label === t(key));
-    const names = [slotLabel({ kind: 'model', folder: slot.folder }), slot.folder ? typeLabel({ type: slot.folder }) : t('comboSlotModel')];
+    // A combo kept with English names shows Chinese ones in Chinese ("Main model" is 主模型), and back.
+    const keys = slot.kind === 'text' ? ['comboSlotPositive', 'comboSlotNegative', 'comboSlotText'] : [SLOT_NAMES[slot.folder], 'comboSlotModel'];
+    const made = supportedLocales.flatMap(locale => keys.filter(Boolean).map(key => t(key, {}, locale)));
+    if (slot.kind === 'text') return made.includes(label);
+    const names = [...made, slotLabel({ kind: 'model', folder: slot.folder }), slot.folder ? typeLabel({ type: slot.folder }) : t('comboSlotModel')];
     return names.some(name => new RegExp(`^${escapeRe(name)}( \\d+)?$`).test(label));
 }
 

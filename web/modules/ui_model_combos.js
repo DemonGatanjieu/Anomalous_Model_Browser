@@ -66,6 +66,7 @@ export function modelComboSection(owner, model) {
     const list = text(section, 'div', '', 'amb-model-combo-list');
     const nav = text(section, 'div', '', 'amb-model-combo-pages');
     const place = modelPlace(owner, model);
+    const modelName = model.metadata?.custom_name || String(model.filename || '').replace(/\.[^.]+$/, '');
     const rel = [place.subfolder.slice(1), place.filename].filter(Boolean).join('/');
     let offset = 0;
     let request;
@@ -120,7 +121,7 @@ export function modelComboSection(owner, model) {
                 if (document.activeElement !== target || !visible()) return;
                 pane.scrollTop = scrollTop;
                 if (edited) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            });
+            }, modelName);
         } catch (error) {
             if (!signal.aborted && visible()) status.textContent = error.message;
         }

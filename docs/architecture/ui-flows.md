@@ -399,4 +399,4 @@ The model Works grid passes its filter, offset, total and page reader into the w
 
 Cover selection carries the model type, root index, subfolder and filename from the model into the gallery. The editor and Works refresh details by that same location after saving. Both cover endpoints check the selected root and the model file before staging an image.
 
-模型详情的「关联搭配」仅在展开后请求一页。可用搭配名或 LoRA 路径筛选全部页，卡片也会列出八行预览之外命中的路径。按已保存的模型类别与相对路径匹配；普通搭配有根目录序号时也要相符。节点搭配的行按保存顺序展示，使用槽位当前记录的模型值，显示已记录的权重和关闭、旁路状态。每张卡片的名字旁用小标签标明保存时的「模型目录 N」或「只记了相对路径」，LoRA 一行一个，权重靠右，关闭和旁路的行变淡，筛选命中的那行带强调色。已知核心加载器的固定模型也参与匹配；连线接管的模型框和权重不用于判断。点搭配名进入原编辑器。用「← 返回关联搭配」或 Esc 回到原页。仅查看时恢复原卡片焦点与滚动位置；编辑后等保存成功，再从索引刷新该页。
+模型详情的「关联搭配」仅在展开后请求一页。可用搭配名或 LoRA 路径筛选全部页，卡片也会列出八行预览之外命中的路径。按已保存的模型类别与相对路径匹配；普通搭配有根目录序号时也要相符。节点搭配的行按保存顺序展示，使用槽位当前记录的模型值，显示已记录的权重和关闭、旁路状态。每张卡片的名字旁用小标签标明保存时的「模型目录 N」或「只记了相对路径」，LoRA 一行一个，权重靠右，关闭和旁路的行变淡，筛选命中的那行带强调色。已知核心加载器的固定模型也参与匹配；连线接管的模型框和权重不用于判断。点搭配名进入原编辑器。用「← 返回 {name} 的关联搭配」（写着来自哪个模型）或 Esc 回到原页。仅查看时恢复原卡片焦点与滚动位置；编辑后等保存成功，再从索引刷新该页。

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从模型详情打开搭配后，返回按钮会写明回到哪个模型（「← 返回 某模型 的关联搭配」）。英文界面下存的搭配，切到中文后「Main model」「Model」这类默认名会显示成「主模型」「模型」，反过来也一样；你自己起的名字不受影响。收藏菜单、收藏提示和搭配编辑器里几处拗口的说明改成了更自然的中英文。
+- Back from a combo opened in model details names the model it returns to. Default slot names follow the interface language even when the combo was kept in the other one (Main model shows as 主模型 in Chinese, and back); names you gave stay. Several hints in the keep menu, the kept toast and the combo editor read more naturally in both languages.
+
 - 图库卡片更安静：鼠标移上去时卡片不再整体浮起，底部浮出一层淡影托住按钮；删除键平时是深色小圆，只在指上时变红；「查看参数」不再变成粉红色。收藏后星星会轻轻弹一下，收藏菜单换成统一的线条图标并柔和展开，收藏提示里的名字框和其它输入框一个样式。窄窗口的图库不再横向滚动；用键盘 Tab 到卡片按钮时能看到焦点，触屏上按钮常显。
 - Gallery cards are quieter: no lift under the pointer, a soft shade rises behind the tools, Delete is a dark glass circle that turns red only when pointed at, and View Parameters no longer turns pink. The star bounces once when something is kept; the keep menu uses line icons and eases in; the combo name box in the kept toast matches other inputs. A narrow gallery no longer scrolls sideways; card tools show keyboard focus and stay visible on touch screens.
 
