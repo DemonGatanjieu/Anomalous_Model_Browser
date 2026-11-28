@@ -845,3 +845,5 @@ a new filename exclusively under the host lock. `action=rename` updates only the
 on the current disk record. Verified model choices on structured combo keeps are rechecked against the source PNG slot, file identity and ComfyUI folder priority before creating the record. The host patches only the matching model widget or active LoRA row and slot value; receipts are never persisted. `GET /anomalous/notebooks?filename=…` reads one record. Delta parsing and recipe keep semantics
 are described in [Workflow Recipes](recipes.md). A successful model verification returns a
 process-local receipt and the platform-native workflow widget value.
+
+The model_images endpoint accepts an optional literal path substring named filter. Count and page queries apply the same predicate to the cached relative PNG path. Filtering accepts both path separator styles and ASCII case variants.

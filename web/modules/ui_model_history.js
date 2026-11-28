@@ -8,8 +8,9 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const PAGE = 36;
 
-async function historyPage(filename, offset, limit, refresh, signal) {
+async function historyPage(filename, offset, limit, refresh, signal, filter = '') {
     const params = new URLSearchParams({ model_name: filename, offset, limit, refresh: refresh ? '1' : '0' });
+    if (filter) params.set('filter', filter);
     const res = await fetch(`/anomalous/model_images?${params}`, { signal });
     if (!res.ok) {
         if (res.headers.get('content-type')?.includes('application/json')) {
@@ -95,6 +96,23 @@ export function showGeneratedGallery(model) {
     panel.setAttribute('aria-labelledby', heading.id);
     const refresh = button(head, t('refresh'), () => load(0, true));
     const close = button(head, t('galleryClose'), () => this.closeModelHistory());
+    const filter = document.createElement('input');
+    filter.type = 'search';
+    filter.className = 'amb-history-filter';
+    filter.placeholder = t('historyFilter');
+    filter.setAttribute('aria-label', filter.placeholder);
+    filter.maxLength = 128;
+    panel.append(filter);
+    let timer;
+    let request;
+    function schedule() {
+        clearTimeout(timer);
+        request?.abort();
+        timer = setTimeout(() => load(0), 180);
+    }
+    filter.oninput = event => { if (!event.isComposing) schedule(); };
+    filter.oncompositionend = schedule;
+    scope.onDispose(() => { clearTimeout(timer); request?.abort(); });
     const status = text(panel, 'div', '', 'amb-history-status');
     status.setAttribute('role', 'status');
     const grid = text(panel, 'div', '', 'amb-history-grid');
@@ -121,11 +139,16 @@ export function showGeneratedGallery(model) {
     container.append(panel);
     close.focus();
     async function load(start, force = false) {
+        clearTimeout(timer);
+        request?.abort();
+        request = new AbortController();
+        const { signal } = request;
+        const query = filter.value.trim();
         refresh.disabled = prev.disabled = next.disabled = true;
         status.textContent = t('galleryScanning');
         try {
-            const page = await historyPage(model.filename, start, PAGE, force, scope.signal);
-            if (scope.signal.aborted) return;
+            const page = await historyPage(model.filename, start, PAGE, force, signal, query);
+            if (signal.aborted) return;
             if (start && start >= page.total) return await load(0);
             offset = start;
             grid.replaceChildren();
@@ -135,7 +158,7 @@ export function showGeneratedGallery(model) {
                 picture(card, owner, page.images, i, false);
                 button(card, t('gallerySetCover'), () => setCover(owner, model, image), 'amb-history-cover');
             });
-            const summary = page.total ? t('historyMatches', { count: page.total }) : t('galleryNoModelImages');
+            const summary = page.total ? t('historyMatches', { count: page.total }) : t(query ? 'historyNoFiltered' : 'galleryNoModelImages');
             status.textContent = page.skipped ? summary + ' · ' + t('historySkipped', { count: page.skipped }) : summary;
             status.title = page.issue || '';
             foot.hidden = page.total <= PAGE;
@@ -143,13 +166,13 @@ export function showGeneratedGallery(model) {
             prev.disabled = !offset;
             next.disabled = offset + PAGE >= page.total;
         } catch (error) {
-            if (!scope.signal.aborted) {
+            if (!signal.aborted) {
                 status.textContent = error.message;
                 grid.replaceChildren();
                 foot.hidden = true;
             }
         } finally {
-            refresh.disabled = false;
+            if (!signal.aborted) refresh.disabled = false;
         }
     }
     const owner = this;

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型「作品」可按出图文件名或目录筛选全部匹配图片，支持中文目录。
+- Filter the full model Works history by output filename or folder.
+
 - 打开图片的收藏菜单时，Rust 一次查询配方、搭配和提示词。上下方向键切换收藏目标，菜单会随窗口大小调整。
 - One Rust request finds all three keeps for a picture. Arrow keys move between destinations and the open menu follows window resizing.
 

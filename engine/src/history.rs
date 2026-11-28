@@ -152,8 +152,11 @@ pub fn page(
     offset: u32,
     limit: u32,
     refresh: bool,
+    filter: &str,
 ) -> Result<Page> {
-    if model.is_empty()
+    if filter.len() > 512
+        || filter.contains('\0')
+        || model.is_empty()
         || model.len() > 1024
         || model.contains(['/', '\\', '\0'])
         || !(1..=100_000).contains(&limit)
@@ -187,16 +190,19 @@ pub fn page(
         0
     };
     let name = model.to_lowercase();
-    let total = tx.query_row("SELECT count(*) FROM refs WHERE model=?", [&name], |r| {
-        r.get(0)
-    })?;
+    let filter = filter.trim().replace('\\', "/").to_ascii_lowercase();
+    let total = tx.query_row(
+        "SELECT count(*) FROM refs WHERE model=?1 AND (?2='' OR instr(lower(path),?2)>0)",
+        params![name, filter],
+        |r| r.get(0),
+    )?;
     let (skipped, issue) = tx.query_row(
         "SELECT count(*),min(path || ': ' || issue) FROM files WHERE issue IS NOT NULL",
         [],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let images = tx.prepare("SELECT path,stamp FROM refs WHERE model=? ORDER BY stamp DESC,path DESC LIMIT ? OFFSET ?")?
-        .query_map(params![name,limit,offset], |r| {
+    let images = tx.prepare("SELECT path,stamp FROM refs WHERE model=?1 AND (?2='' OR instr(lower(path),?2)>0) ORDER BY stamp DESC,path DESC LIMIT ?3 OFFSET ?4")?
+        .query_map(params![name,filter,limit,offset], |r| {
             let path: String = r.get(0)?;
             let (subfolder, filename) = path.rsplit_once('/').unwrap_or(("", &path));
             Ok(Image { subfolder:subfolder.to_owned(), filename:filename.to_owned(), mtime:r.get::<_,i64>(1)? as f64 / 1e9 })

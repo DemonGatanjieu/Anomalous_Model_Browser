@@ -38,6 +38,8 @@ enum Request {
         offset: u32,
         limit: u32,
         refresh: bool,
+        #[serde(default)]
+        filter: String,
     },
 }
 
@@ -90,8 +92,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             offset,
             limit,
             refresh,
+            filter,
         } => {
-            let page = history::page(&root, &db, &model, offset, limit, refresh)?;
+            let page = history::page(&root, &db, &model, offset, limit, refresh, &filter)?;
             serde_json::to_writer(io::stdout().lock(), &page)?;
         }
         Request::Health => serde_json::to_writer(

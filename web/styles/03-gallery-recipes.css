@@ -34,6 +34,16 @@
     overflow-wrap: anywhere;
     font-size: 1.15em;
 }
+.amb-history-filter {
+    align-self: flex-start;
+    width: min(100%, 30em);
+    box-sizing: border-box;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+}
 .amb-history-status, .amb-history-range {
     color: var(--amb-text-soft);
     font-size: .9em;

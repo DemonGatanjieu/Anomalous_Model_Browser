@@ -21,7 +21,7 @@ async def request(query):
 
 class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
     async def test_invalid_request_and_missing_release(self):
-        for query in ("limit=201", "model_name=x&offset=-1", "model_name=%00", "refresh=please"):
+        for query in ("limit=201", "model_name=x&offset=-1", "model_name=%00", "refresh=please", "filter=%00", "filter=" + "x" * 513):
             self.assertEqual((await request(query)).status, 400)
         with tempfile.TemporaryDirectory() as scratch, patch.object(model_history, "ENGINE", Path(scratch) / "missing"):
             response = await request("model_name=sample.gguf")
@@ -49,6 +49,10 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(uri.path, "/view")
                 self.assertEqual(parse_qs(uri.query), {"type": ["output"], "filename": [pic.name],
                                                        "subfolder": ["nested/第二层"]})
+                filtered = await request("model_name=model.gguf&filter=nESTed%2F%E7%AC%AC%E4%BA%8C%E5%B1%82")
+                self.assertEqual(json.loads(filtered.body)["total"], 1)
+                wildcard = await request("model_name=model.gguf&filter=%25")
+                self.assertEqual(json.loads(wildcard.body)["total"], 0)
                 warm = await request("model_name=model.gguf&limit=1&offset=1")
                 self.assertEqual(json.loads(warm.body)["images"], [])
                 self.assertEqual(json.loads(warm.body)["parsed"], 0)
