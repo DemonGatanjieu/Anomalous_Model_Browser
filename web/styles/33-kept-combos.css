@@ -56,6 +56,9 @@
 
 .anomalous-combo-hero-frame.is-image { cursor: zoom-in; }
 
+.amb-combo-source-status { font-size: 0.85em; overflow-wrap: anywhere; }
+.amb-combo-source-status:empty { display: none; }
+
 .anomalous-combo-hero-frame img {
     width: 100%;
     height: 100%;
@@ -348,6 +351,6 @@
 
 @container anomalous-combo (max-width: 520px) {
     .anomalous-combo-hero { flex-direction: column; }
-    .anomalous-combo-hero-picture { flex-direction: row; align-items: flex-end; width: auto; }
+    .anomalous-combo-hero-picture { flex-flow: row wrap; align-items: flex-end; width: auto; }
     .anomalous-combo-hero-frame { width: 96px; }
 }

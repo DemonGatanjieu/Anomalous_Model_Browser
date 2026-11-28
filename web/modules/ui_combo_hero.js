@@ -10,6 +10,7 @@
 import { translate as t } from './locales.js';
 import { anomalousPrompt } from './ui_dialog.js';
 import { outputThumbnail } from './ui_kept_toast.js';
+import { outputImageUrl } from './ui_recipe_media.js';
 import { STRUCTURED } from './combo_slots.js';
 import { structuredComboMeta } from './ui_combo_structure.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
@@ -111,10 +112,9 @@ export function createComboHero(ctx, notebook) {
     const pictureBox = el('div', 'anomalous-combo-hero-picture');
     const frame = image ? button('anomalous-combo-hero-frame is-image', undefined, () => openImage()) : el('div', 'anomalous-combo-hero-frame');
     if (image) frame.title = t('comboFromImageOpen');
-    const openImage = () => {
-        const query = new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '' });
-        ctx.showGalleryViewer?.(`/view?${query}&type=output`);
-    };
+    const source = image && { ...image, type: 'output' };
+    const url = outputImageUrl(source);
+    const openImage = () => ctx.showGalleryViewer?.(url);
     const drawPicture = () => {
         const src = image ? outputThumbnail(image)
             : data.kind === STRUCTURED ? structuredComboMeta(data).cover : comboModelCover(data.mainModel);
@@ -130,7 +130,33 @@ export function createComboHero(ctx, notebook) {
         frame.append(img);
     };
     pictureBox.append(frame);
-    if (image) pictureBox.append(button('anomalous-combo-hero-view', `🖼 ${t('comboSeePicture')}`, openImage));
+    if (image) {
+        const status = el('span', 'amb-combo-source-status');
+        status.setAttribute('role', 'status');
+        const inspect = button('anomalous-combo-hero-view', t('comboSourceParams'), async () => {
+            if (inspect.getAttribute('aria-busy') === 'true') return;
+            inspect.setAttribute('aria-busy', 'true');
+            status.textContent = '';
+            try {
+                const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+                if (response.status === 404) {
+                    status.textContent = t('comboSourceMissing');
+                    return;
+                }
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const { showImageWorkbench } = await import('./ui_gallery_detail.js');
+                if (!inspect.isConnected || !inspect.getClientRects().length) return;
+                inspect.focus({ preventScroll: true });
+                await showImageWorkbench(ctx, source, url);
+            } catch (error) {
+                console.warn('[AMB] Could not open the combo source:', error);
+                status.textContent = t('comboSourceRetry');
+            } finally {
+                inspect.removeAttribute('aria-busy');
+            }
+        });
+        pictureBox.append(inspect, status);
+    }
 
     const info = el('div', 'anomalous-combo-hero-info');
     const eyebrow = el('span', 'anomalous-combo-hero-eyebrow', image ? t('comboEyebrowKept') : t('comboEyebrow'));

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 搭配编辑器的「出图参数」可直接打开来源图的工作台，关闭后回到原搭配。
+- Open source image parameters directly from a combo and return to the same editor.
+
 - 从大图收藏搭配时可以带入采样链上已核对的模型路径，保留 LoRA 权重、关闭行与旁路模式。
 - Keep verified paths on the sampler chain while preserving LoRA strengths, disabled rows and bypass modes.
 
