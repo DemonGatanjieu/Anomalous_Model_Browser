@@ -1,5 +1,5 @@
 use crate::recipe_sources::{Kind, reconcile};
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -289,6 +289,7 @@ struct Match {
     loras: Vec<Layer>,
     layers: i64,
     root: Option<i64>,
+    matching_lora: Option<String>,
 }
 #[derive(Serialize)]
 pub struct Page {
@@ -303,6 +304,7 @@ fn preview(
     file: String,
     name: String,
     root: Option<i64>,
+    filter: &str,
 ) -> Result<Match, Error> {
     let layers = conn.query_row(
         "SELECT COUNT(*) FROM refs WHERE file=? AND folder='loras'",
@@ -323,12 +325,25 @@ fn preview(
             })
         })?
         .collect::<rusqlite::Result<_>>()?;
+    // Explain a hit beyond the eight visible LoRAs without sending the entire stack.
+    let matching_lora = if !filter.is_empty() && layers > 8 {
+        conn.query_row(
+            "SELECT rel FROM refs WHERE file=? AND folder='loras'
+                        AND instr(lower(rel),lower(replace(?,char(92),'/')))>0 ORDER BY pos LIMIT 1",
+            params![file, filter],
+            |row| row.get(0),
+        )
+        .optional()?
+    } else {
+        None
+    };
     Ok(Match {
         filename: file,
         name,
         loras,
         layers,
         root,
+        matching_lora,
     })
 }
 
@@ -339,31 +354,37 @@ pub fn page(
     rel: &str,
     index: i64,
     offset: u32,
+    filter: &str,
 ) -> Result<Page, Error> {
     let (mut conn, parsed) = reconcile(root, db, Kind::ModelCombos)?;
     let tx = conn.transaction()?;
-    let filter = "FROM refs WHERE folder=?1 AND rel=?2 AND (root IS NULL OR root=?3)";
+    let hits = "FROM (
+            SELECT file,max(root) AS root FROM refs
+            WHERE folder=?1 AND rel=?2 AND (root IS NULL OR root=?3) GROUP BY file
+        ) hits JOIN recipes USING(file)";
+    let matches = "WHERE ?4='' OR instr(lower(recipes.name),lower(?4))>0 OR EXISTS (
+        SELECT 1 FROM refs layer WHERE layer.file=hits.file AND layer.folder='loras'
+        AND instr(lower(layer.rel),lower(replace(?4,char(92),'/')))>0)";
     let folder = category(folder);
     let total = tx.query_row(
-        &format!("SELECT count(DISTINCT file) {filter}"),
-        params![folder, rel, index],
-        |r| r.get(0),
+        &format!("SELECT count(*) {hits} {matches}"),
+        params![folder, rel, index, filter],
+        |row| row.get(0),
     )?;
-    let skipped = tx.query_row("SELECT count(*) FROM issues", [], |r| r.get(0))?;
+    let skipped = tx.query_row("SELECT count(*) FROM issues", [], |row| row.get(0))?;
     let sql = format!(
-        "SELECT hits.file,recipes.name,hits.root FROM
-        (SELECT file,max(root) AS root {filter} GROUP BY file) hits JOIN recipes USING(file)
-        ORDER BY recipes.name COLLATE NOCASE,hits.file LIMIT 12 OFFSET ?4"
+        "SELECT hits.file,recipes.name,hits.root {hits} {matches}
+                       ORDER BY recipes.name COLLATE NOCASE,hits.file LIMIT 12 OFFSET ?5"
     );
     let files = tx
         .prepare(&sql)?
-        .query_map(params![folder, rel, index, offset], |row| {
+        .query_map(params![folder, rel, index, filter, offset], |row| {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let matches = files
         .into_iter()
-        .map(|(file, name, root)| preview(&tx, file, name, root))
+        .map(|(file, name, root)| preview(&tx, file, name, root, filter))
         .collect::<Result<_, _>>()?;
     Ok(Page {
         matches,

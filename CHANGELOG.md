@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 在模型的关联搭配中按名称或 LoRA 路径筛选。匹配到预览之外的 LoRA 时，卡片会显示其路径。搭配与作品的筛选框均在中文候选词确认后查询。
+- Filter related combos by name or LoRA path. A matching LoRA beyond the preview appears on its card. Combo and output filters query after IME text is committed.
+
 - 从模型详情打开搭配后，返回或 Esc 会回到原页和卡片。快速切换时，提示词修改保存到实际编辑的搭配。
 - Return from a related combo to the same model page and card. Prompt edits stay with their combo when switching quickly.
 

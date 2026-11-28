@@ -136,10 +136,10 @@ async def api_get_notebooks(request):
 _model_combo_gate = asyncio.Lock()
 
 
-def _model_combos(folder, rel, index, offset):
+def _model_combos(folder, rel, index, offset, search):
     root = Path(get_notebooks_dir()).resolve()
     return invoke({"op": "model_combos", "db": index_db("combo-models-v2", root),
-                   "root": str(root), "folder": folder, "rel": rel, "index": index, "offset": offset})
+                   "root": str(root), "folder": folder, "rel": rel, "index": index, "offset": offset, "filter": search})
 
 
 async def api_model_combos(request):
@@ -148,6 +148,9 @@ async def api_model_combos(request):
         rel = request.query["rel"].replace("\\", "/")
         index = int(request.query["path_idx"])
         offset = int(request.query.get("offset", 0))
+        search = request.query.get("filter", "").strip()
+        if len(search.encode()) > 512 or "\x00" in search:
+            raise ValueError
         if (not folder or len(folder) > 128 or not 0 <= index <= 65535 or not 0 <= offset <= 2**31 - 1
                 or len(rel.encode()) > 4096 or any(part in ("", ".", "..") for part in rel.split("/"))):
             raise ValueError
@@ -157,7 +160,7 @@ async def api_model_combos(request):
         return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
     try:
         async with _model_combo_gate:
-            page = await asyncio.to_thread(_model_combos, folder, rel, index, offset)
+            page = await asyncio.to_thread(_model_combos, folder, rel, index, offset, search)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
         logging.warning("Anomalous: model combo lookup failed: %s", error)
         return web.json_response({"message": "Model combo lookup failed"}, status=503)

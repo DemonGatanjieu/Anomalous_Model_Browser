@@ -381,6 +381,8 @@
 }
 .amb-model-combos > summary { cursor: pointer; font-weight: 600; }
 .amb-model-combos > p, .amb-model-combo-card small { color: var(--amb-text-soft); }
+.amb-model-combo-search { margin-block-start: 8px; }
+.amb-model-combo-hit { display: block; overflow-wrap: anywhere; }
 .amb-model-combo-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));

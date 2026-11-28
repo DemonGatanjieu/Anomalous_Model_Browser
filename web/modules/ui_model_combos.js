@@ -31,6 +31,9 @@ function renderMatch(list, item, open) {
         if (fields.length) text(row, 'small', fields.join(' · '));
     }
     if (item.layers > item.loras.length) text(card, 'small', t('modelComboMore', { count: item.layers - item.loras.length }));
+    if (item.matching_lora && !item.loras.some(layer => layer.rel === item.matching_lora)) {
+        text(card, 'small', t('modelComboLayerHit', { path: item.matching_lora }), 'amb-model-combo-hit');
+    }
 }
 
 /** Load one page only while the disclosure is open. The editor reads the original note on selection. */
@@ -38,6 +41,14 @@ export function modelComboSection(owner, model) {
     const section = document.createElement('details');
     section.className = 'amb-model-combos';
     const summary = text(section, 'summary', t('modelComboTitle'));
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'amb-model-combo-search';
+    search.placeholder = t('modelComboSearch');
+    search.setAttribute('aria-label', search.placeholder);
+    search.maxLength = 128;
+    search.hidden = true;
+    section.append(search);
     const status = text(section, 'p', '');
     status.setAttribute('role', 'status');
     const list = text(section, 'div', '', 'amb-model-combo-list');
@@ -50,6 +61,20 @@ export function modelComboSection(owner, model) {
     const previous = button(nav, t('historyPrevious'), () => load(Math.max(0, offset - 12)));
     const next = button(nav, t('historyNext'), () => load(offset + 12));
     const visible = () => section.open && section.isConnected && section.getClientRects().length > 0;
+
+    let timer;
+    function schedule() {
+        clearTimeout(timer);
+        opening?.abort();
+        request?.abort();
+        nav.hidden = true;
+        list.replaceChildren();
+        status.textContent = t('loading');
+        timer = setTimeout(() => load(0), 180);
+    }
+    search.oninput = event => { if (!event.isComposing) schedule(); };
+    search.addEventListener('compositionstart', () => clearTimeout(timer));
+    search.addEventListener('compositionend', schedule);
 
     async function open(filename, trigger) {
         opening?.abort();
@@ -97,16 +122,19 @@ export function modelComboSection(owner, model) {
         previous.disabled = next.disabled = true;
         try {
             const params = new URLSearchParams({ type: place.type, path_idx: place.path_idx, rel, offset: start });
+            const query = search.value.trim();
+            if (query) params.set('filter', query);
             const response = await fetch('/anomalous/notebooks/by_model?' + params, { signal });
             const page = await response.json();
             if (!response.ok) throw new Error(page.code === 'engine_missing' ? t('historyBuildEngine') : t('modelComboFailed', { status: response.status }));
             if (signal.aborted || !section.isConnected) return;
             if (start && start >= page.total) return load(Math.floor(Math.max(0, page.total - 1) / 12) * 12);
             offset = start;
+            search.hidden = !query && !page.total && document.activeElement !== search;
             list.replaceChildren();
             for (const item of page.matches) renderMatch(list, item, open);
             const range = `${start + 1}–${start + page.matches.length} / ${page.total}`;
-            status.textContent = [page.total ? t('modelComboRange', { range }) : t('modelComboEmpty'),
+            status.textContent = [page.total ? t('modelComboRange', { range }) : t(query ? 'modelComboNoMatch' : 'modelComboEmpty'),
                 page.skipped ? t('modelComboSkipped', { count: page.skipped }) : ''].filter(Boolean).join(' · ');
             nav.hidden = page.total <= 12;
             previous.disabled = offset === 0;
@@ -123,6 +151,7 @@ export function modelComboSection(owner, model) {
     section.ontoggle = () => {
         if (section.open) void load(0);
         else {
+            clearTimeout(timer);
             opening?.abort();
             request?.abort();
             list.replaceChildren();

@@ -34,6 +34,8 @@ enum Request {
         rel: String,
         index: i64,
         offset: u32,
+        #[serde(default)]
+        filter: String,
     },
     ModelCandidates {
         roots: Vec<PathBuf>,
@@ -93,9 +95,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             rel,
             index,
             offset,
+            filter,
         } => serde_json::to_writer(
             io::stdout().lock(),
-            &combo_models::page(&root, &db, &folder, &rel, index, offset)?,
+            &combo_models::page(&root, &db, &folder, &rel, index, offset, &filter)?,
         )?,
         Request::ModelCandidates {
             roots,

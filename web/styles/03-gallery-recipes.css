@@ -34,7 +34,7 @@
     overflow-wrap: anywhere;
     font-size: 1.15em;
 }
-.amb-history-filter {
+.amb-history-filter, .amb-model-combo-search {
     align-self: flex-start;
     width: min(100%, 30em);
     box-sizing: border-box;

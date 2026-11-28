@@ -43,10 +43,10 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
     ));
     let root = temp.join("notes");
     fs::create_dir_all(&root).unwrap();
-    let find = |rel: &str, index: i32| {
+    let filtered = |rel: &str, index: i32, filter: &str| {
         let query = json!({
             "op": "model_combos", "root": root, "db": temp.join("index.sqlite"),
-            "folder": "loras", "rel": rel, "index": index, "offset": 0,
+            "folder": "loras", "rel": rel, "index": index, "offset": 0, "filter": filter,
         });
         let output = request(&serde_json::to_vec(&query).unwrap());
         assert!(
@@ -56,6 +56,7 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
         );
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
+    let find = |rel: &str, index: i32| filtered(rel, index, "");
     let model = "brush.safetensors";
     fs::write(
         root.join("simple.json"),
@@ -106,6 +107,23 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
     assert_eq!(find("stale.safetensors", 0)["total"], 0);
     assert_eq!(find("guess.safetensors", 0)["total"], 0);
     assert_eq!(find("old.safetensors", 0)["total"], 0);
+    let mut long = vec![json!({"filename":"brush.safetensors","subfolder":"set"}); 8];
+    long.push(json!({"filename":"纸纹_50%.safetensors","subfolder":"画集"}));
+    fs::write(
+        root.join("stack.json"),
+        json!({"name":"Paper","loras":long}).to_string(),
+    )
+    .unwrap();
+    let ninth = filtered("set/brush.safetensors", 1, r"画集\纸纹_50%");
+    assert_eq!(ninth["total"], 1);
+    assert_eq!(ninth["matches"][0]["loras"].as_array().unwrap().len(), 8);
+    assert_eq!(
+        ninth["matches"][0]["matching_lora"],
+        "画集/纸纹_50%.safetensors"
+    );
+    assert_eq!(filtered("set/brush.safetensors", 1, "PAPER")["total"], 1);
+    assert_eq!(filtered("set/brush.safetensors", 1, "纸纹X50")["total"], 0);
+    fs::remove_file(root.join("stack.json")).unwrap();
     fs::write(root.join("slots.json"), b"{}").unwrap();
     fs::remove_file(root.join("invalid.json")).unwrap();
     let changed = find("set/brush.safetensors", 0);

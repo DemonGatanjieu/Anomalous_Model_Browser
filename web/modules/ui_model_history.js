@@ -110,7 +110,8 @@ export function showGeneratedGallery(model) {
         timer = setTimeout(() => load(0), 180);
     }
     filter.oninput = event => { if (!event.isComposing) schedule(); };
-    filter.oncompositionend = schedule;
+    filter.addEventListener('compositionstart', () => clearTimeout(timer));
+    filter.addEventListener('compositionend', schedule);
     scope.onDispose(() => { clearTimeout(timer); request?.abort(); });
     const status = text(panel, 'div', '', 'amb-history-status');
     status.setAttribute('role', 'status');
