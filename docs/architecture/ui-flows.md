@@ -399,4 +399,4 @@ The model Works grid passes its filter, offset, total and page reader into the w
 
 Cover selection carries the model type, root index, subfolder and filename from the model into the gallery. The editor and Works refresh details by that same location after saving. Both cover endpoints check the selected root and the model file before staging an image.
 
-模型详情的「关联搭配」仅在展开后请求一页。按已保存的模型类别与相对路径匹配；普通搭配有根目录序号时也要相符。节点搭配的行按保存顺序展示，使用槽位当前记录的模型值，显示已记录的权重和关闭、旁路状态。点搭配名进入原编辑器。
+模型详情的「关联搭配」仅在展开后请求一页。按已保存的模型类别与相对路径匹配；普通搭配有根目录序号时也要相符。节点搭配的行按保存顺序展示，使用槽位当前记录的模型值，显示已记录的权重和关闭、旁路状态。每项标明保存的根目录或「仅记录相对路径」。已知核心加载器的固定模型也参与匹配；连线接管的模型框和权重不用于判断。点搭配名进入原编辑器。

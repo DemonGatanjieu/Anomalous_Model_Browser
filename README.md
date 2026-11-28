@@ -31,9 +31,9 @@
 
 ---
 
-**AMB-Next 实验分支** · 在实验插件目录构建作品索引后，打开「模型 → 作品」，或从「当前节点」点缩略图查看参数。大图的「模型」可按文件夹区分重名文件，并用出图记录中的 SHA-256 核对所选模型。确认后用「收藏 → 整个工作流」可将这些本地路径带入新配方。模型详情里的「关联搭配」按保存路径查找搭配，展开即可查看 LoRA 顺序、权重与旁路状态，点名称进入编辑器。[演进记录](EVOLUTION_LOG.md)
+**AMB-Next 实验分支** · 在实验插件目录构建作品索引后，打开「模型 → 作品」，或从「当前节点」点缩略图查看参数。大图的「模型」可按文件夹区分重名文件，并用出图记录中的 SHA-256 核对所选模型。确认后用「收藏 → 整个工作流」可将这些本地路径带入新配方。模型详情里的「关联搭配」按保存路径查找搭配，展开即可查看 LoRA 顺序、权重与旁路状态，区分已记录的根目录和仅有相对路径的引用。点名称进入编辑器。[演进记录](EVOLUTION_LOG.md)
 
-**AMB-Next experiment** · Build the output index in the experimental plugin directory, then open **Models → Outputs** or click a thumbnail in **Current node** to inspect its settings. The workbench’s **Models** tab shows folders for ambiguous names and can verify a selected file against the SHA-256 recorded in the image. **Keep → The whole workflow** lets you save those verified paths in the new recipe. In model details, expand **Related combos** to see the saved LoRA order, weights and bypass states. Select a combo name to open its editor.
+**AMB-Next experiment** · Build the output index in the experimental plugin directory, then open **Models → Outputs** or click a thumbnail in **Current node** to inspect its settings. The workbench’s **Models** tab shows folders for ambiguous names and can verify a selected file against the SHA-256 recorded in the image. **Keep → The whole workflow** lets you save those verified paths in the new recipe. In model details, expand **Related combos** to see the saved LoRA order, weights and bypass states. Each match indicates whether the combo recorded the model root or just a relative path. Select a combo name to open its editor.
 
 ```sh
 cargo build --release --locked --manifest-path engine/Cargo.toml

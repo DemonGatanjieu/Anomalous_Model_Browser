@@ -392,6 +392,7 @@
     background: var(--amb-bg-card);
     overflow-wrap: anywhere;
 }
+.amb-model-combo-evidence { display: block; margin-block: 2px 4px; }
 .amb-model-combo-card h4 { margin: 0; }
 .amb-model-combo-card button { max-width: 100%; white-space: normal; text-align: start; }
 .amb-model-combo-layers { margin: 4px 0; padding-inline-start: 1.6em; }

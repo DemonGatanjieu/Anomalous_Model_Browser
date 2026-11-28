@@ -44,7 +44,11 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
     let root = temp.join("notes");
     fs::create_dir_all(&root).unwrap();
     let find = |rel: &str, index: i32| {
-        let output=request(&serde_json::to_vec(&json!({"op":"model_combos","root":root,"db":temp.join("index.sqlite"),"folder":"loras","rel":rel,"index":index,"offset":0})).unwrap());
+        let query = json!({
+            "op": "model_combos", "root": root, "db": temp.join("index.sqlite"),
+            "folder": "loras", "rel": rel, "index": index, "offset": 0,
+        });
+        let output = request(&serde_json::to_vec(&query).unwrap());
         assert!(
             output.status.success(),
             "{}",
@@ -58,9 +62,15 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
         json!({"loras":[{"path_idx":1,"subfolder":"set","filename":model}]}).to_string(),
     )
     .unwrap();
-    fs::write(root.join("slots.json"),json!({"kind":"nodes","values":{"s":"set\\brush.safetensors"},"structure":{
-        "nodes":[{"key":"n","mode":4,"rows":[{"lora":"old.safetensors","on":false,"strength":0,"strengthTwo":-0.75}]}],
-        "slots":[{"node":"n","id":"s","widget":"lora_1","field":"lora","kind":"model","folder":"loras"}]}}).to_string()).unwrap();
+    let slots = json!({
+        "kind": "nodes",
+        "values": { "s": "set\\brush.safetensors" },
+        "structure": {
+            "nodes": [{"key":"n", "mode":4, "rows":[{"lora":"old.safetensors","on":false,"strength":0,"strengthTwo":-0.75}]}],
+            "slots": [{"node":"n","id":"s","widget":"lora_1","field":"lora","kind":"model","folder":"loras"}]
+        }
+    });
+    fs::write(root.join("slots.json"), slots.to_string()).unwrap();
     fs::write(root.join("invalid.json"), b"{").unwrap();
     let page = find("set/brush.safetensors", 0);
     assert_eq!(
@@ -74,6 +84,27 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
     let warm = find("set/brush.safetensors", 1);
     assert_eq!(warm["total"], 2);
     assert_eq!(warm["parsed"], 0);
+    assert_eq!(warm["matches"][0]["root"], 1);
+    assert!(warm["matches"][1]["root"].is_null());
+    let fixed = json!({
+        "kind":"nodes","structure":{
+            "slots":[],
+            "nodes":[
+                {"key":"fixed","type":"LoraLoader","widgets":[["lora_name","locked.safetensors"],["strength_model",0],["strength_clip",0.5]]},
+                {"key":"wired","type":"LoraLoader","widgets":[["lora_name","stale.safetensors"]]},
+                {"key":"stack","rows":[{"lora":"stale.safetensors","strength":1}]},
+                {"key":"custom","type":"CustomLoader","widgets":[["lora_name","guess.safetensors"]]}
+            ],
+            "links":[{"to":"wired","toName":"lora_name"},{"to":"stack","toName":"lora_1"},{"to":"fixed","toName":"strength_clip"}]
+        }
+    });
+    fs::write(root.join("fixed.json"), fixed.to_string()).unwrap();
+    let fixed = find("locked.safetensors", 0);
+    assert_eq!(fixed["total"], 1);
+    assert_eq!(fixed["matches"][0]["loras"][0]["model"], 0.0);
+    assert!(fixed["matches"][0]["loras"][0]["clip"].is_null());
+    assert_eq!(find("stale.safetensors", 0)["total"], 0);
+    assert_eq!(find("guess.safetensors", 0)["total"], 0);
     assert_eq!(find("old.safetensors", 0)["total"], 0);
     fs::write(root.join("slots.json"), b"{}").unwrap();
     fs::remove_file(root.join("invalid.json")).unwrap();

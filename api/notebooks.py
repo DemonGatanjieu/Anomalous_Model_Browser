@@ -138,7 +138,7 @@ _model_combo_gate = asyncio.Lock()
 
 def _model_combos(folder, rel, index, offset):
     root = Path(get_notebooks_dir()).resolve()
-    return invoke({"op": "model_combos", "db": index_db("combo-models-v1", root),
+    return invoke({"op": "model_combos", "db": index_db("combo-models-v2", root),
                    "root": str(root), "folder": folder, "rel": rel, "index": index, "offset": offset})
 
 

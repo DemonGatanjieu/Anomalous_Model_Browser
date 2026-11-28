@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 关联搭配也能找到核心加载器里固定保存的模型。每项显示搭配是否记录了根目录，连线接管的模型值和权重会略过。
+- Related combos also finds fixed selections in core loaders. Each match shows whether the root was saved. Linked model and weight inputs are omitted.
+
 - 模型详情新增「关联搭配」。展开即可比较各搭配记录的 LoRA 与权重，点名字打开编辑器。
 - Expand Related combos in model details to compare saved LoRAs and weights and open a combo by name.
 

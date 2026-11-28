@@ -2,7 +2,10 @@ use crate::recipe_sources::{Kind, reconcile};
 use rusqlite::{Connection, Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::HashMap, path::Path};
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+};
 
 type Error = Box<dyn std::error::Error>;
 
@@ -32,10 +35,21 @@ struct Note {
 struct Structure {
     nodes: Vec<Node>,
     slots: Vec<Slot>,
+    #[serde(default)]
+    links: Vec<Link>,
+}
+
+#[derive(Deserialize)]
+struct Link {
+    to: String,
+    #[serde(rename = "toName")]
+    input: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Node {
+    #[serde(default, rename = "type")]
+    node_type: String,
     key: String,
     #[serde(default)]
     widgets: Vec<(String, Value)>,
@@ -71,6 +85,22 @@ struct Reference {
     clip: Option<f64>,
     off: bool,
     mode: Option<i32>,
+}
+
+// Fixed widgets lack a slot declaration. Only built-in loaders have known folder semantics.
+fn fixed_folder(node_type: &str, widget: &str) -> Option<&'static str> {
+    match (node_type, widget) {
+        ("CheckpointLoader" | "CheckpointLoaderSimple", "ckpt_name") => Some("checkpoints"),
+        ("LoraLoader" | "LoraLoaderModelOnly", "lora_name") => Some("loras"),
+        ("UNETLoader", "unet_name") => Some("diffusion_models"),
+        ("VAELoader", "vae_name") => Some("vae"),
+        ("CLIPLoader", "clip_name") => Some("text_encoders"),
+        ("DualCLIPLoader", "clip_name1" | "clip_name2") => Some("text_encoders"),
+        ("CLIPVisionLoader", "clip_name") => Some("clip_vision"),
+        ("ControlNetLoader", "control_net_name") => Some("controlnet"),
+        ("UpscaleModelLoader", "model_name") => Some("upscale_models"),
+        _ => None,
+    }
 }
 
 fn references(note: &Note) -> Vec<Reference> {
@@ -110,18 +140,40 @@ fn references(note: &Note) -> Vec<Reference> {
             slots.insert((slot.node.as_str(), slot.widget.as_str()), slot);
         }
     }
+    let linked: HashSet<_> = structure
+        .links
+        .iter()
+        .map(|link| (link.to.as_str(), link.input.as_deref().unwrap_or("")))
+        .collect();
     for node in &structure.nodes {
-        let widgets: HashMap<_, _> = node.widgets.iter().map(|(k, v)| (k.as_str(), v)).collect();
-        let slot = |k: &str| slots.get(&(node.key.as_str(), k)).copied();
+        let key = node.key.as_str();
+        let is_linked = |name: &str| linked.contains(&(key, name));
+        let slot = |name: &str| slots.get(&(key, name)).copied();
+        let widgets: HashMap<_, _> = node
+            .widgets
+            .iter()
+            .filter(|(name, _)| !is_linked(name))
+            .map(|(name, value)| (name.as_str(), value))
+            .collect();
         for (key, saved) in &node.widgets {
-            let Some(chosen) = slot(key) else { continue };
-            if chosen.field.is_some() {
+            let chosen = slot(key);
+            if is_linked(key) || chosen.is_some_and(|s| s.field.is_some()) {
                 continue;
             }
-            let Some(folder) = chosen.folder.as_deref().filter(|f| !f.is_empty()) else {
+            let folder = chosen
+                .and_then(|s| s.folder.as_deref())
+                .filter(|f| !f.is_empty())
+                .or_else(|| {
+                    if is_linked("") {
+                        None
+                    } else {
+                        fixed_folder(&node.node_type, key)
+                    }
+                });
+            let Some(folder) = folder else {
                 continue;
             };
-            let value = note.values.get(&chosen.id).unwrap_or(saved);
+            let value = chosen.and_then(|s| note.values.get(&s.id)).unwrap_or(saved);
             let Some(rel) = value.as_str() else { continue };
             let mut reference = Reference {
                 folder: category(folder).into(),
@@ -157,6 +209,9 @@ fn references(note: &Note) -> Vec<Reference> {
         }
         for (i, row) in node.rows.iter().enumerate() {
             let key = format!("lora_{}", i + 1);
+            if is_linked(&key) {
+                continue;
+            }
             let value = slot(&key)
                 .and_then(|s| note.values.get(&s.id))
                 .unwrap_or(&row["lora"]);
@@ -233,6 +288,7 @@ struct Match {
     name: String,
     loras: Vec<Layer>,
     layers: i64,
+    root: Option<i64>,
 }
 #[derive(Serialize)]
 pub struct Page {
@@ -242,7 +298,12 @@ pub struct Page {
     parsed: usize,
 }
 
-fn preview(conn: &Connection, file: String, name: String) -> Result<Match, Error> {
+fn preview(
+    conn: &Connection,
+    file: String,
+    name: String,
+    root: Option<i64>,
+) -> Result<Match, Error> {
     let layers = conn.query_row(
         "SELECT COUNT(*) FROM refs WHERE file=? AND folder='loras'",
         [&file],
@@ -267,6 +328,7 @@ fn preview(conn: &Connection, file: String, name: String) -> Result<Match, Error
         name,
         loras,
         layers,
+        root,
     })
 }
 
@@ -280,28 +342,28 @@ pub fn page(
 ) -> Result<Page, Error> {
     let (mut conn, parsed) = reconcile(root, db, Kind::ModelCombos)?;
     let tx = conn.transaction()?;
-    let filter =
-        "SELECT DISTINCT file FROM refs WHERE folder=?1 AND rel=?2 AND (root IS NULL OR root=?3)";
+    let filter = "FROM refs WHERE folder=?1 AND rel=?2 AND (root IS NULL OR root=?3)";
     let folder = category(folder);
     let total = tx.query_row(
-        &format!("SELECT count(*) FROM ({filter})"),
+        &format!("SELECT count(DISTINCT file) {filter}"),
         params![folder, rel, index],
         |r| r.get(0),
     )?;
     let skipped = tx.query_row("SELECT count(*) FROM issues", [], |r| r.get(0))?;
     let sql = format!(
-        "SELECT file,name FROM recipes WHERE file IN ({filter})
-                       ORDER BY name COLLATE NOCASE,file LIMIT 12 OFFSET ?4"
+        "SELECT hits.file,recipes.name,hits.root FROM
+        (SELECT file,max(root) AS root {filter} GROUP BY file) hits JOIN recipes USING(file)
+        ORDER BY recipes.name COLLATE NOCASE,hits.file LIMIT 12 OFFSET ?4"
     );
     let files = tx
         .prepare(&sql)?
         .query_map(params![folder, rel, index, offset], |row| {
-            Ok((row.get(0)?, row.get(1)?))
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let matches = files
         .into_iter()
-        .map(|(file, name)| preview(&tx, file, name))
+        .map(|(file, name, root)| preview(&tx, file, name, root))
         .collect::<Result<_, _>>()?;
     Ok(Page {
         matches,

@@ -14,6 +14,7 @@ function renderMatch(list, item, open) {
     const card = text(list, 'article', '', 'amb-model-combo-card');
     const heading = text(card, 'h4', '');
     button(heading, item.name, () => open(item.filename));
+    text(card, 'small', item.root == null ? t('modelComboPathOnly') : t('modelComboRoot', { index: item.root + 1 }), 'amb-model-combo-evidence');
     if (!item.layers) {
         text(card, 'small', t('comboNoLora'));
         return;
