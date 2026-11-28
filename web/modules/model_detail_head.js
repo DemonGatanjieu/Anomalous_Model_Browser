@@ -17,6 +17,7 @@ import { cardPosterUrl, cardPreviewUrl } from './ui_grid.js';
 import { typeLabel } from './ui_model_types.js';
 import { handModelToAi } from './ui_ai_handoff.js';
 import { openRetype } from './ui_model_retype.js';
+import { modelComboSection } from './ui_model_combos.js';
 import { detailVersionRow } from './ui_model_versions.js';
 
 function el(tag, className, text) {
@@ -118,6 +119,6 @@ export function createDetailHead(owner, model, onBack, onOpen) {
         button('anomalous-detail-action', `✦ ${t('aiHand')}`, () => handModelToAi(owner, model, where), t('aiHandHint')),
     );
 
-    head.append(crumb, named, actions);
+    head.append(crumb, named, actions, modelComboSection(owner, model));
     return head;
 }

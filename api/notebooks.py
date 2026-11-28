@@ -133,6 +133,37 @@ async def api_get_notebooks(request):
         return web.json_response({"status": "error", "message": "Could not load notebooks"}, status=500)
 
 
+_model_combo_gate = asyncio.Lock()
+
+
+def _model_combos(folder, rel, index, offset):
+    root = Path(get_notebooks_dir()).resolve()
+    return invoke({"op": "model_combos", "db": index_db("combo-models-v1", root),
+                   "root": str(root), "folder": folder, "rel": rel, "index": index, "offset": offset})
+
+
+async def api_model_combos(request):
+    try:
+        folder = request.query["type"]
+        rel = request.query["rel"].replace("\\", "/")
+        index = int(request.query["path_idx"])
+        offset = int(request.query.get("offset", 0))
+        if (not folder or len(folder) > 128 or not 0 <= index <= 65535 or not 0 <= offset <= 2**31 - 1
+                or len(rel.encode()) > 4096 or any(part in ("", ".", "..") for part in rel.split("/"))):
+            raise ValueError
+    except (KeyError, ValueError):
+        return web.json_response({"message": "Invalid model location or offset"}, status=400)
+    if not ENGINE.is_file():
+        return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
+    try:
+        async with _model_combo_gate:
+            page = await asyncio.to_thread(_model_combos, folder, rel, index, offset)
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        logging.warning("Anomalous: model combo lookup failed: %s", error)
+        return web.json_response({"message": "Model combo lookup failed"}, status=503)
+    return web.json_response(page, headers={"Cache-Control": "no-store"})
+
+
 def _combo_nodes(data, node_type):
     """The nodes of type `node_type` in combo `data`: [{title, role, values: {box name: value}}]. A combo with a
     structure keeps every box by its name and what its slots hold now; a plain one has only its prompt."""

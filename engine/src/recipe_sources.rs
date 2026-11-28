@@ -21,6 +21,8 @@ pub enum Kind {
     #[default]
     Recipe,
     Combo,
+    #[serde(skip)]
+    ModelCombos,
     Prompt,
 }
 
@@ -68,7 +70,7 @@ pub struct Lookup {
     parsed: usize,
 }
 
-fn reconcile(
+pub(crate) fn reconcile(
     root: &Path,
     db: &Path,
     kind: Kind,
@@ -82,6 +84,9 @@ fn reconcile(
         folder TEXT, image TEXT, name TEXT NOT NULL, created REAL NOT NULL
     ); CREATE INDEX IF NOT EXISTS source ON recipes(folder,image,created);",
     )?;
+    if matches!(kind, Kind::ModelCombos) {
+        crate::combo_models::schema(&tx)?;
+    }
     let mut known: HashMap<String, (i64, i64)> = tx
         .prepare("SELECT file,modified,bytes FROM recipes")?
         .query_map([], |row| Ok((row.get(0)?, (row.get(1)?, row.get(2)?))))?
@@ -121,6 +126,18 @@ fn reconcile(
             continue;
         }
         const LIMIT: u64 = 32 * 1024 * 1024;
+        if matches!(kind, Kind::ModelCombos) && bytes > 2 * 1024 * 1024 {
+            tx.execute("DELETE FROM refs WHERE file=?", [&key])?;
+            tx.execute(
+                "INSERT OR REPLACE INTO recipes VALUES(?,?,?,NULL,NULL,?,0)",
+                params![key, stamp, bytes, key],
+            )?;
+            tx.execute(
+                "INSERT OR REPLACE INTO issues VALUES(?,?)",
+                params![key, "Combo exceeds 2 MiB"],
+            )?;
+            continue;
+        }
         if bytes > LIMIT as i64 {
             return Err(format!("record exceeds 32 MiB: {key}").into());
         }
@@ -141,6 +158,11 @@ fn reconcile(
                     .source
                     .filter(|_| m.kind.as_deref() == Some("prompt_plan"))
                     .and_then(|s| s.image),
+            }),
+            Kind::ModelCombos => Ok(Recipe {
+                name: crate::combo_models::record(&tx, &key, &buffer)?,
+                timestamp: 0.0,
+                source_image: None,
             }),
             Kind::Combo => serde_json::from_slice::<Combo>(&buffer).map(|combo| Recipe {
                 name: combo

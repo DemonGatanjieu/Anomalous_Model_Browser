@@ -521,17 +521,16 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
     host.replaceChildren(toolbar, card);
     for (const fit of fits) fit();
 
-    // Covers of models chosen on the canvas, looked up once and kept with the combo.
+    // Fill missing thumbnails in memory. A later user edit saves them with the combo.
     const lacking = structure.slots.filter(slot => slot.kind === 'model' && !data.covers[slot.id] && !isNone(data.values[slot.id]));
-    if (lacking.length) {
-        void Promise.all(lacking.map(async (slot) => {
-            const url = await coverOf(data.values[slot.id]);
-            if (!url || owner.currentNotebook !== note) return false;
+    for (const slot of lacking) {
+        const path = data.values[slot.id];
+        void coverOf(path).then(url => {
+            if (!url || owner.currentNotebook !== note || data.values[slot.id] !== path) return;
             data.covers[slot.id] = url;
             const thumb = host.querySelector(`[data-slot="${slot.id}"] .anomalous-structure-thumb`);
             thumb?.replaceWith(drawThumb(slot));
-            return true;
-        })).then(found => { if (found.some(Boolean) && owner.currentNotebook === note) save(true); });
+        });
     }
 }
 

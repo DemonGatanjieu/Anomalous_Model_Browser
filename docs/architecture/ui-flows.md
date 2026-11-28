@@ -398,3 +398,5 @@ The model Works panel filters all indexed matches by a relative path substring. 
 The model Works grid passes its filter, offset, total and page reader into the workbench. Crossing a page boundary fetches one page, replaces the filmstrip and retains absolute numbering. Closing restores the grid and the invoking thumbnail.
 
 Cover selection carries the model type, root index, subfolder and filename from the model into the gallery. The editor and Works refresh details by that same location after saving. Both cover endpoints check the selected root and the model file before staging an image.
+
+模型详情的「关联搭配」仅在展开后请求一页。按已保存的模型类别与相对路径匹配；普通搭配有根目录序号时也要相符。节点搭配的行按保存顺序展示，使用槽位当前记录的模型值，显示已记录的权重和关闭、旁路状态。点搭配名进入原编辑器。

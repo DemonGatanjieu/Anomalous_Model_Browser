@@ -372,6 +372,31 @@
     margin-bottom: 18px;
 }
 
+.amb-model-combos {
+    margin-block: 6px;
+    padding-block: 8px;
+    border-block: 1px solid var(--amb-border);
+    color: var(--amb-text-main);
+    min-width: 0;
+}
+.amb-model-combos > summary { cursor: pointer; font-weight: 600; }
+.amb-model-combos > p, .amb-model-combo-card small { color: var(--amb-text-soft); }
+.amb-model-combo-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 8px;
+}
+.amb-model-combo-card {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--amb-bg-card);
+    overflow-wrap: anywhere;
+}
+.amb-model-combo-card h4 { margin: 0; }
+.amb-model-combo-card button { max-width: 100%; white-space: normal; text-align: start; }
+.amb-model-combo-layers { margin: 4px 0; padding-inline-start: 1.6em; }
+.amb-model-combo-layers small { display: block; font-variant-numeric: tabular-nums; }
+
 .anomalous-detail-back {
     align-self: flex-start;
     margin-left: -6px;

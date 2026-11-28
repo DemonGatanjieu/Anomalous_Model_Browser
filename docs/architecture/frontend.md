@@ -530,3 +530,5 @@ rather than plain `<select>` dropdowns, as model choices share `ui_ai_model_pick
   their cover thumbnails/videos, readiness indicators, parameter summaries and
   model labels, hydrated from `/anomalous/recipes`.
 - Preserves scroll position and selection ring across search filtering and hydration.
+
+`ui_model_combos.js` owns the on-demand Related combos disclosure in the model detail header, including pagination, saved LoRA previews and opening the existing combo editor.

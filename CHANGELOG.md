@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型详情新增「关联搭配」。展开即可比较各搭配记录的 LoRA 与权重，点名字打开编辑器。
+- Expand Related combos in model details to compare saved LoRAs and weights and open a combo by name.
+
 - 从模型作品或图库换封面时，会显示模型类别、根目录序号和相对路径。同名模型分别更新，原封面保留在本地。
 - Cover selection shows the model type, numbered root and relative path. Models with the same name keep separate covers, with the previous image preserved locally.
 

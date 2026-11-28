@@ -1,4 +1,5 @@
 mod candidates;
+mod combo_models;
 mod history;
 mod png;
 mod recipe_sources;
@@ -25,6 +26,14 @@ enum Request {
         db: PathBuf,
         subfolder: String,
         filename: String,
+    },
+    ModelCombos {
+        root: PathBuf,
+        db: PathBuf,
+        folder: String,
+        rel: String,
+        index: i64,
+        offset: u32,
     },
     ModelCandidates {
         roots: Vec<PathBuf>,
@@ -76,6 +85,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         } => serde_json::to_writer(
             io::stdout().lock(),
             &recipe_sources::lookup(&root, &db, &subfolder, &filename, kind)?,
+        )?,
+        Request::ModelCombos {
+            root,
+            db,
+            folder,
+            rel,
+            index,
+            offset,
+        } => serde_json::to_writer(
+            io::stdout().lock(),
+            &combo_models::page(&root, &db, &folder, &rel, index, offset)?,
         )?,
         Request::ModelCandidates {
             roots,

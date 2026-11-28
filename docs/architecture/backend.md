@@ -847,3 +847,5 @@ are described in [Workflow Recipes](recipes.md). A successful model verification
 process-local receipt and the platform-native workflow widget value.
 
 The model_images endpoint accepts an optional literal path substring named filter. Count and page queries apply the same predicate to the cached relative PNG path. Filtering accepts both path separator styles and ASCII case variants.
+
+`engine/src/combo_models.rs` projects plain combo model records, saved model slots and Power LoRA rows into a separate SQLite index. The shared record reconciler reparses changed JSON and drops removed files. GET `/anomalous/notebooks/by_model` matches category and relative path, and root index when recorded. The host supplies the combo directory and the database under `amb-next/combo-models-v1`. Each page returns up to 12 combos and eight LoRA rows per preview. Invalid or oversized records are counted; the index retains their diagnostics.
