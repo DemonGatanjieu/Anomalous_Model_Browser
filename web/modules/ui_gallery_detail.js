@@ -216,10 +216,10 @@ async function loadWorkflowToComfyCanvas(workflow) {
     try {
         const cloned = JSON.parse(JSON.stringify(workflow));
         await app.loadGraphData(cloned);
-        await anomalousAlert(t('workbenchLoadSuccess') || '工作流已成功加载到 ComfyUI 画布！');
+        showWorkbenchToast(t('workbenchLoadSuccess'));
     } catch (e) {
         console.error('Failed to load workflow to canvas:', e);
-        await anomalousAlert(`${t('workbenchLoadFailed') || '无法加载工作流到画布：'}${e.message || e}`);
+        await anomalousAlert(`${t('workbenchLoadFailed')}${e.message || e}`);
     }
 }
 
@@ -284,11 +284,15 @@ async function loadWorkbenchImage(index) {
         wb.headerEl = newHeader;
     }
 
-    // 2. Update Image & reset pan/zoom
+    // 2. Update Image & reset pan/zoom; the side arrows rest at the first and last picture.
     if (wb.stageImg) {
         wb.stageImg.src = shownUrl(item.url);
+        wb.stageImg.alt = fileBaseName(item.filename);
         if (wb.panZoom) wb.panZoom.reset();
     }
+    const position = index + (wb.paging?.start ?? 0);
+    wb.floatPrev.disabled = position <= 0;
+    wb.floatNext.disabled = position >= (wb.paging?.total ?? total) - 1;
 
     // 3. Update Filmstrip Active item
     if (wb.filmstripEl) {
@@ -329,13 +333,9 @@ async function loadWorkbenchImage(index) {
     // Render loading state in side body
     if (wb.sideBodyEl) {
         wb.sideBodyEl.replaceChildren();
-        const loadingBox = document.createElement('div');
-        loadingBox.className = 'anomalous-workbench-loading-box';
-        loadingBox.innerHTML = `
-            <div class="anomalous-workbench-spinner"></div>
-            <span>${t('materialInspecting') || '正在读取图片中的工作流与参数…'}</span>
-        `;
-        wb.sideBodyEl.appendChild(loadingBox);
+        const loadingBox = text(wb.sideBodyEl, 'div', '', 'anomalous-workbench-loading-box');
+        text(loadingBox, 'div', '', 'anomalous-workbench-spinner');
+        text(loadingBox, 'span', t('materialInspecting'));
     }
 
     try {
@@ -379,7 +379,7 @@ async function loadWorkbenchImage(index) {
         console.warn('Workbench metadata fetch error:', err);
         if (wb.sideBodyEl) {
             wb.sideBodyEl.replaceChildren();
-            text(wb.sideBodyEl, 'div', t('materialInspectError') || '无法解析此图片的生图参数。', 'anomalous-workbench-error-box');
+            text(wb.sideBodyEl, 'div', t('materialInspectError'), 'anomalous-workbench-error-box');
         }
     }
 }
@@ -487,62 +487,35 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
     const img = document.createElement('img');
     img.className = 'anomalous-workbench-stage-img';
     img.src = shownUrl(items[currentIndex].url);
-    img.alt = 'Workbench Stage';
+    img.alt = fileBaseName(items[currentIndex].filename);
     wb.stageImg = img;
     stage.appendChild(img);
 
-    // Floating Nav Arrows on canvas edges
-    const floatPrev = document.createElement('button');
-    floatPrev.type = 'button';
-    floatPrev.className = 'anomalous-workbench-float-nav is-prev';
-    floatPrev.innerHTML = '‹';
-    floatPrev.title = t('workbenchPrev') || '上一张 (←)';
-    floatPrev.onclick = (e) => {
-        e.stopPropagation();
-        loadWorkbenchImage(wb.currentIndex - 1);
+    // The stage's buttons: the arrows at its sides (resting at the first and last picture), the zoom bar.
+    const stageButton = (parent, label, title, onClick, className = '') => {
+        const node = text(parent, 'button', label, className);
+        node.type = 'button';
+        if (title) {
+            node.title = title;
+            node.setAttribute('aria-label', title);
+        }
+        node.onclick = (e) => {
+            e.stopPropagation();
+            onClick();
+        };
+        return node;
     };
+    wb.floatPrev = stageButton(stageArea, '‹', t('workbenchPrev'), () => loadWorkbenchImage(wb.currentIndex - 1), 'anomalous-workbench-float-nav is-prev');
+    stageArea.append(stage);
+    wb.floatNext = stageButton(stageArea, '›', t('workbenchNext'), () => loadWorkbenchImage(wb.currentIndex + 1), 'anomalous-workbench-float-nav is-next');
 
-    const floatNext = document.createElement('button');
-    floatNext.type = 'button';
-    floatNext.className = 'anomalous-workbench-float-nav is-next';
-    floatNext.innerHTML = '›';
-    floatNext.title = t('workbenchNext') || '下一张 (→)';
-    floatNext.onclick = (e) => {
-        e.stopPropagation();
-        loadWorkbenchImage(wb.currentIndex + 1);
-    };
-
-    stageArea.append(floatPrev, stage, floatNext);
-
-    // Floating Canvas Zoom Toolbar (Bottom-Right of stage)
     const panZoom = setupStagePanZoom(stage, img);
     wb.panZoom = panZoom;
-
-    const zoomBar = document.createElement('div');
-    zoomBar.className = 'anomalous-workbench-zoom-bar';
-
-    const fitBtn = document.createElement('button');
-    fitBtn.type = 'button';
-    fitBtn.textContent = t('workbenchZoomFit') || '适应窗口';
-    fitBtn.onclick = () => panZoom.reset();
-
-    const actualBtn = document.createElement('button');
-    actualBtn.type = 'button';
-    actualBtn.textContent = t('workbenchZoomReset') || '1:1';
-    actualBtn.onclick = () => { panZoom.reset(); panZoom.zoomIn(); };
-
-    const zoomInBtn = document.createElement('button');
-    zoomInBtn.type = 'button';
-    zoomInBtn.textContent = '+';
-    zoomInBtn.onclick = () => panZoom.zoomIn();
-
-    const zoomOutBtn = document.createElement('button');
-    zoomOutBtn.type = 'button';
-    zoomOutBtn.textContent = '−';
-    zoomOutBtn.onclick = () => panZoom.zoomOut();
-
-    zoomBar.append(fitBtn, actualBtn, zoomOutBtn, zoomInBtn);
-    stageArea.appendChild(zoomBar);
+    const zoomBar = text(stageArea, 'div', '', 'anomalous-workbench-zoom-bar');
+    stageButton(zoomBar, t('workbenchZoomFit'), '', () => panZoom.reset());
+    stageButton(zoomBar, t('workbenchZoomReset'), '', () => panZoom.actual());
+    stageButton(zoomBar, '−', t('workbenchZoomOut'), () => panZoom.zoomOut());
+    stageButton(zoomBar, '+', t('workbenchZoomIn'), () => panZoom.zoomIn());
 
     // 4A. Left Vertical Filmstrip Rail
     const filmstripRail = buildFilmstripRail(items, currentIndex, (idx) => loadWorkbenchImage(idx), wb);

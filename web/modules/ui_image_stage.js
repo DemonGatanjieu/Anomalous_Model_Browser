@@ -9,6 +9,8 @@ import { outputThumbnail } from './ui_kept_toast.js';
 import { shownUrl } from './ui_gallery_viewer.js';
 
 const t = (key, params) => translate(key, params);
+// The thumbnail rail's switch: a frame with a column of thumbnails on its left.
+const RAIL_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M5.75 2.75v10.5M3.25 5.5h1M3.25 8h1M3.25 10.5h1"/></svg>';
 
 /**
  * Preload adjacent images for smooth instant transitions
@@ -37,14 +39,6 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     // Left info
     const leftWrap = document.createElement('div');
     leftWrap.className = 'anomalous-workbench-header-left';
-
-    const backBtn = document.createElement('button');
-    backBtn.type = 'button';
-    backBtn.className = 'anomalous-workbench-back-btn';
-    backBtn.innerHTML = '‹';
-    backBtn.title = `${t('close') || '关闭'} (Esc)`;
-    backBtn.onclick = () => onDismiss?.();
-    leftWrap.appendChild(backBtn);
 
     const titleBox = document.createElement('div');
     titleBox.className = 'anomalous-workbench-title-box';
@@ -75,8 +69,9 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'anomalous-workbench-nav-btn';
-    prevBtn.innerHTML = '‹';
-    prevBtn.title = t('workbenchPrev') || '上一张 (←)';
+    prevBtn.textContent = '‹';
+    prevBtn.title = t('workbenchPrev');
+    prevBtn.setAttribute('aria-label', prevBtn.title);
     const position = index + (workbench?.paging?.start ?? 0);
     const count = workbench?.paging?.total ?? total;
     prevBtn.disabled = position <= 0;
@@ -89,8 +84,9 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'anomalous-workbench-nav-btn';
-    nextBtn.innerHTML = '›';
-    nextBtn.title = t('workbenchNext') || '下一张 (→)';
+    nextBtn.textContent = '›';
+    nextBtn.title = t('workbenchNext');
+    nextBtn.setAttribute('aria-label', nextBtn.title);
     nextBtn.disabled = position >= count - 1;
     nextBtn.onclick = () => onNavigate(index + 1);
 
@@ -101,50 +97,26 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     const rightWrap = document.createElement('div');
     rightWrap.className = 'anomalous-workbench-header-right';
 
-    // Toggle Filmstrip button
-    const filmstripToggle = document.createElement('button');
-    filmstripToggle.type = 'button';
-    filmstripToggle.className = workbench?.isFilmstripVisible
-        ? 'anomalous-workbench-tool-btn is-active'
-        : 'anomalous-workbench-tool-btn';
-    filmstripToggle.innerHTML = '🎞️';
-    filmstripToggle.title = t('workbenchFilmstrip') || (window.anomalous_browser_lang === 'zh' ? '侧栏缩略图' : 'Thumbnail Rail');
-    filmstripToggle.onclick = () => {
+    // The header's tools: icons with their names as tooltips and for screen readers.
+    const tool = (className, label, title, onClick) => {
+        const node = text(rightWrap, 'button', label, className);
+        node.type = 'button';
+        node.title = title;
+        node.setAttribute('aria-label', title);
+        node.onclick = onClick;
+        return node;
+    };
+    const filmstripToggle = tool('anomalous-workbench-tool-btn', '', t('workbenchFilmstrip'), () => {
         if (!workbench) return;
         workbench.isFilmstripVisible = !workbench.isFilmstripVisible;
-        filmstripToggle.classList.toggle('is-active', workbench.isFilmstripVisible);
+        filmstripToggle.setAttribute('aria-pressed', String(workbench.isFilmstripVisible));
         if (workbench.filmstripEl) workbench.filmstripEl.classList.toggle('is-hidden', !workbench.isFilmstripVisible);
-    };
-    rightWrap.appendChild(filmstripToggle);
-
-    if (onCompare) {
-        const compareBtn = document.createElement('button');
-        compareBtn.type = 'button';
-        compareBtn.className = 'anomalous-workbench-tool-btn';
-        compareBtn.textContent = '⇄';
-        compareBtn.title = t('compareWithCanvas');
-        compareBtn.onclick = () => onCompare(item);
-        rightWrap.appendChild(compareBtn);
-    }
-
-    if (onHandToAi) {
-        const handBtn = document.createElement('button');
-        handBtn.type = 'button';
-        handBtn.className = 'anomalous-workbench-tool-btn';
-        handBtn.textContent = '✦';
-        handBtn.title = t('aiHandHint');
-        handBtn.onclick = () => onHandToAi(item);
-        rightWrap.appendChild(handBtn);
-    }
-
-    // Close button
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'anomalous-workbench-close-btn';
-    closeBtn.innerHTML = '×';
-    closeBtn.title = `${t('close') || '关闭'} (Esc)`;
-    closeBtn.onclick = () => onDismiss?.();
-    rightWrap.appendChild(closeBtn);
+    });
+    filmstripToggle.innerHTML = RAIL_ICON; // static markup only
+    filmstripToggle.setAttribute('aria-pressed', String(Boolean(workbench?.isFilmstripVisible)));
+    if (onCompare) tool('anomalous-workbench-tool-btn', '⇄', t('compareWithCanvas'), () => onCompare(item));
+    if (onHandToAi) tool('anomalous-workbench-tool-btn', '✦', t('aiHandHint'), () => onHandToAi(item));
+    tool('anomalous-workbench-close-btn', '×', `${t('close')} (Esc)`, () => onDismiss?.());
 
     header.appendChild(rightWrap);
     return header;
@@ -221,6 +193,14 @@ export function setupStagePanZoom(stage, img) {
 
     return {
         reset: resetTransform,
+        // One picture pixel to one screen pixel: the fitted image is drawn smaller than its file.
+        actual: () => {
+            const shown = img.clientWidth * (window.devicePixelRatio || 1);
+            scale = shown ? Math.min(8, Math.max(0.2, img.naturalWidth / shown)) : 1;
+            translateX = 0;
+            translateY = 0;
+            applyTransform();
+        },
         zoomIn: () => { scale = Math.min(8, scale + 0.3); applyTransform(); },
         zoomOut: () => { scale = Math.max(0.2, scale - 0.3); applyTransform(); },
         cleanup: () => {

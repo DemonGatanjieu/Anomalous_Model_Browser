@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 大图工作台更清爽：「模型」页每个文件前有颜色点——绿色是已核对、黄色是只有同名或同大小的线索、红色是指纹不符、虚线框是本地没有；去掉分组标题里的表情和紫色权重牌。顶栏去掉和 × 重复的返回键，× 平时不再是红色；画面两侧箭头在第一张和最后一张时自动隐去；「原尺寸」现在真的按一比一显示；打开工作流成功后只弹轻提示，不再要点确定。
+- The image workbench is calmer. In Models each file has a coloured dot: green verified, amber a name or size clue only, red a fingerprint mismatch, a dashed card when the file is not local; group titles lose their emoji and LoRA weights their purple tag. The header drops the back button that duplicated ×, and × is no longer red at rest; the side arrows fade out at the first and last picture; Actual size now really shows one picture pixel per screen pixel; opening the workflow on the canvas confirms with a toast instead of a dialog.
+
 - 模型详情的「关联搭配」改成更好扫读的卡片：搭配名就是入口，保存位置是名字旁的小标签，LoRA 一行一个、权重靠右，关闭或旁路的行变淡，筛选命中的那行高亮。「作品」页去掉每张图下常驻的「设为封面」，改为鼠标移到图上再出现；标题去掉模型扩展名，右上角换成 ×。
 - Related combos in model details reads more easily: the combo name is the link, where it was saved is a small tag, one LoRA per line with its weights on the right, Off and Bypassed lines dimmed, and the filter's match highlighted. In Outputs, Set Cover appears on the picture under the pointer instead of under every card; the title drops the model's extension and closes with ×.
 
