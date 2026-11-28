@@ -54,25 +54,34 @@ export function showKeptComboToast(image, kept, { message, onRenamed, onOpen }) 
         clearTimeout(timer);
         if (!toast.matches(':hover') && !toast.contains(document.activeElement)) timer = setTimeout(close, 12000);
     };
-    const rename = async () => {
+    let pendingRename;
+    const rename = () => {
+        if (pendingRename) return pendingRename;
         const wanted = input.value.trim();
         if (!wanted || wanted === saved) {
             input.value = saved;
-            return;
+            return true;
         }
-        try {
-            saved = await renameCombo(kept.filename, wanted);
+        input.readOnly = true;
+        pendingRename = renameCombo(kept.filename, wanted).then(name => {
+            saved = name;
             input.value = saved;
             line.textContent = t('keepRenamed', { name: saved });
             onRenamed?.(saved);
-        } catch (error) {
+            return true;
+        }).catch(error => {
             console.error('[AMB] Could not rename the kept combo:', error);
-            input.value = saved;
             line.textContent = t('keepRenameFailed');
-        }
+            return false;
+        }).finally(() => {
+            input.readOnly = false;
+            pendingRename = null;
+        });
+        return pendingRename;
     };
     input.onkeydown = (event) => {
         event.stopPropagation(); // the canvas and the browser keep their keys
+        if (event.isComposing || input.readOnly) return;
         if (event.key === 'Enter') {
             event.preventDefault();
             input.blur();
@@ -84,7 +93,10 @@ export function showKeptComboToast(image, kept, { message, onRenamed, onOpen }) 
     };
     input.onblur = () => void rename();
     open.onclick = async () => {
-        await rename();
+        if (!await rename()) {
+            input.focus();
+            return;
+        }
         close();
         onOpen?.();
     };

@@ -10,14 +10,14 @@ import subprocess
 from aiohttp import web
 
 from .material_store import _list_materials, get_materials_dir
-from .notebooks import _list_notebooks
+from .notebooks import _list_notebooks, combo_for_image
 from .recipe_store import _list_recipes, get_recipes_dir, recipe_for_image
 from .recipe_schema import _normalise_source_image
 
 KINDS = ("recipe", "combo", "prompt")
 
 
-def _kept_images(source=None, recipe_only=False):
+def _kept_images(source=None, kind=None):
     kept = {}
 
     def mark(image, kind, filename, name):
@@ -31,16 +31,23 @@ def _kept_images(source=None, recipe_only=False):
             entry[kind] = {"filename": filename, "name": str(name or "")}
 
     if source:
+        if kind == "combo":
+            return [{**source, "combo": combo_for_image(source)}]
         recipe = recipe_for_image(get_recipes_dir(), source)
         if recipe:
             mark(source, "recipe", recipe["filename"], recipe["name"])
-        if recipe_only:
+        if kind == "recipe":
             return [{"subfolder": source["subfolder"], "filename": source["filename"], "recipe": recipe}]
     else:
         for recipe in _list_recipes(get_recipes_dir()):
             mark(recipe["data"].get("source_image"), "recipe", recipe["filename"], recipe["data"].get("name"))
-    for note in _list_notebooks():
-        mark(note["data"].get("source_image"), "combo", note["filename"], note["name"])
+    if source:
+        combo = combo_for_image(source)
+        if combo:
+            mark(source, "combo", combo["filename"], combo["name"])
+    else:
+        for note in _list_notebooks():
+            mark(note["data"].get("source_image"), "combo", note["filename"], note["name"])
     for material in _list_materials(get_materials_dir()):
         if material.get("kind") == "prompt_plan":
             mark(material.get("source_image"), "prompt", material["filename"], material.get("name"))
@@ -61,7 +68,7 @@ async def api_kept_images(request):
     except ValueError:
         return web.json_response({"message": "Invalid output image"}, status=400)
     try:
-        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind") == "recipe")
+        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind"))
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         logging.getLogger(__name__).warning("Kept-image lookup failed: %s", error)
         return web.json_response({"status": "error", "message": "Could not list kept images"}, status=503)

@@ -15,6 +15,20 @@ struct Source {
     subfolder: String,
 }
 
+#[derive(Default, Deserialize, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    #[default]
+    Recipe,
+    Combo,
+}
+
+#[derive(Deserialize)]
+struct Combo {
+    name: Option<String>,
+    source_image: Option<Source>,
+}
+
 #[derive(Deserialize)]
 struct Recipe {
     #[serde(default)]
@@ -41,6 +55,7 @@ pub fn lookup(
     db: &Path,
     folder: &str,
     filename: &str,
+    kind: Kind,
 ) -> Result<Lookup, Box<dyn std::error::Error>> {
     let mut conn = Connection::open(db)?;
     conn.busy_timeout(Duration::from_secs(30))?;
@@ -68,6 +83,9 @@ pub fn lookup(
             .file_name()
             .into_string()
             .map_err(|_| "non-UTF-8 recipe filename")?;
+        if matches!(kind, Kind::Combo) && key.starts_with('.') {
+            continue;
+        }
         let metadata = entry.metadata()?;
         let metadata = if crate::history::is_link(&metadata) {
             let target = path.canonicalize()?;
@@ -98,7 +116,17 @@ pub fn lookup(
             return Err(format!("recipe changed during lookup: {key}").into());
         }
         // Serde skips workflow, thumbnails and parameter trees without constructing them.
-        let recipe: Recipe = serde_json::from_slice(&buffer).map_err(|e| format!("{key}: {e}"))?;
+        let recipe = match kind {
+            Kind::Recipe => serde_json::from_slice(&buffer),
+            Kind::Combo => serde_json::from_slice::<Combo>(&buffer).map(|combo| Recipe {
+                name: combo
+                    .name
+                    .unwrap_or_else(|| key.strip_suffix(".json").unwrap_or(&key).to_owned()),
+                timestamp: 0.0,
+                source_image: combo.source_image,
+            }),
+        }
+        .map_err(|e| format!("{key}: {e}"))?;
         let (subfolder, image) = recipe
             .source_image
             .as_ref()
@@ -162,7 +190,7 @@ mod tests {
         put("first.json", "A", 1);
         put("second.json", "A", 2);
         put("other.json", "B", 3);
-        let query = || lookup(&root, &db, "A", "1.png");
+        let query = || lookup(&root, &db, "A", "1.png", Kind::Recipe);
         let first = query().unwrap();
         assert_eq!(first.parsed, 3);
         assert_eq!(first.recipe.unwrap().filename, "second.json");
@@ -176,6 +204,18 @@ mod tests {
         fs::remove_file(root.join("bad.json")).unwrap();
         fs::remove_file(root.join("first.json")).unwrap();
         assert!(query().unwrap().recipe.is_none());
+        put("z.json", "A", 99);
+        put("a.json", "A", 1);
+        fs::write(root.join(".legacy_imported.json"), b"ignored").unwrap();
+        let combo = lookup(
+            &root,
+            &scratch.join("combo.sqlite"),
+            "A",
+            "1.png",
+            Kind::Combo,
+        )
+        .unwrap();
+        assert_eq!(combo.recipe.unwrap().filename, "a.json");
         fs::remove_dir_all(scratch).unwrap();
     }
 }

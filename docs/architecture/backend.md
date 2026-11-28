@@ -831,6 +831,12 @@ reference, ordered by path, name and size. An optional relative-path filter sear
 preview locations and local notes. The model body is only hashed on request.
 
 GET `/anomalous/kept_images?filename=…&subfolder=…` reports one picture, with optional
-`kind=recipe` to skip combos and prompt materials. Delta parsing and recipe keep semantics
+`kind=recipe` or `kind=combo` to look up just one type. Combos share the Rust JSON
+projection with recipes and keep a separate `user/amb-next/combo-sources-v1` cache.
+The notebook reader skips hidden migration records and selects the first matching filename
+in list order. Without the binary, lookup uses the existing Python notebook reader.
+`POST /anomalous/save_notebook` with `action=keep` checks the source and publishes
+a new filename exclusively under the host lock. `action=rename` updates only the name
+on the current disk record. `GET /anomalous/notebooks?filename=…` reads one record. Delta parsing and recipe keep semantics
 are described in [Workflow Recipes](recipes.md). A successful model verification returns a
 process-local receipt and the platform-native workflow widget value.

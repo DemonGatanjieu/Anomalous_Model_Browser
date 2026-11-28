@@ -12,6 +12,8 @@ use std::path::PathBuf;
 enum Request {
     Health,
     RecipeSource {
+        #[serde(default)]
+        kind: recipe_sources::Kind,
         root: PathBuf,
         db: PathBuf,
         subfolder: String,
@@ -47,13 +49,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let request: Request = serde_json::from_slice(&input)?;
     match request {
         Request::RecipeSource {
+            kind,
             root,
             db,
             subfolder,
             filename,
         } => serde_json::to_writer(
             io::stdout().lock(),
-            &recipe_sources::lookup(&root, &db, &subfolder, &filename)?,
+            &recipe_sources::lookup(&root, &db, &subfolder, &filename, kind)?,
         )?,
         Request::ModelCandidates {
             roots,

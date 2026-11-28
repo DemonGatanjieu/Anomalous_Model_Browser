@@ -48,6 +48,23 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         response = await kept_images.api_kept_images(SimpleNamespace(query={}))
         return json.loads(response.text)["images"]
 
+    async def test_keep_combo_claims_name_and_rename_preserves_latest_values(self):
+        from concurrent.futures import ThreadPoolExecutor
+        data = {"source_image": IMAGE, "values": [0, -0.4, False]}
+        (self.notebooks / "Cloud.json").write_bytes(b'{"name":"Original"}')
+        with mock.patch.object(notebooks, "ENGINE", self.notebooks / "missing"), ThreadPoolExecutor(4) as pool:
+            saves = list(pool.map(lambda _: notebooks._keep_combo(data, "Cloud"), range(4)))
+            self.assertEqual(sum(not x["existed"] for x in saves), 1)
+            self.assertEqual({x["filename"] for x in saves}, {"Cloud 2.json"})
+            self.assertEqual((self.notebooks / "Cloud.json").read_bytes(), b'{"name":"Original"}')
+            filename = saves[0]["filename"]
+            notebooks._save_notebook(filename, {**data, "values": [False, 0, -1]})
+            notebooks._rename_combo(filename, "New")
+            self.assertEqual(notebooks._get_note(filename)["data"]["values"], [False, 0, -1])
+            self.assertEqual(notebooks.combo_for_image(IMAGE)["name"], "New")
+        response = await notebooks.api_get_notebooks(SimpleNamespace(query={"filename": "../x.json"}))
+        self.assertEqual(response.status, 400)
+
     async def test_nothing_kept(self):
         self.assertEqual(await self._kept(), [])
 

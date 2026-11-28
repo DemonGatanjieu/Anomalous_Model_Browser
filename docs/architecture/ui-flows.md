@@ -386,3 +386,5 @@ AI 这边：没有合适的已存工作流时，`list_workflows` 给它这里能
 ## 还没统一的
 
 - `node tools/ui_map.mjs build` 的最后一节列出没有文件用到的文字（2026-10-25 清理过一次，当时为 0），清理前先确认不是拼出来的 key、也不是后端错误信息当 key 用的（`t(error.message)`）。
+
+The output workbench keeps a combo by source image. Its confirmation lets the creator edit the name in place and open the saved combo directly. Enter finishes a rename after IME composition, Escape restores the saved name, and Open waits for any pending rename. On failure the field retains the proposed name for retry.

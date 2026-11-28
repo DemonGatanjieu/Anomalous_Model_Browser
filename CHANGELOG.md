@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从图里收藏搭配、改名和打开都可按单条记录完成。同时收藏同一张图复用一份搭配，不同出图遇到同名会自动编号。
+- Keep, rename and open a combo directly from a picture. Concurrent saves in one host reuse the same combo for that picture and number colliding filenames.
+
 - 从大图收藏整个工作流时，可将已核对的本地模型路径存入新配方。重复点击会打开同一份配方。
 - Keep a picture’s workflow with its verified local model paths. A per-image index finds existing recipes on repeat saves.
 

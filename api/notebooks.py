@@ -3,10 +3,16 @@ import hashlib
 import json
 import logging
 import os
+import re
+import subprocess
+from itertools import count
+from pathlib import Path
 import threading
 
 from aiohttp import web
 import folder_paths
+from .evolution_engine import ENGINE, index_db, invoke
+from .recipe_schema import _normalise_source_image
 from .trash import move_to_trash
 from .utils import atomic_write_json, require_filename, resolve_within
 
@@ -84,11 +90,45 @@ def _list_notebooks():
         return notebooks
 
 
+def combo_for_image(source):
+    with _notebooks_lock:
+        if ENGINE.is_file():
+            root = Path(get_notebooks_dir()).resolve()
+            result = invoke({"op": "recipe_source", "kind": "combo", "root": str(root),
+                             "db": index_db("combo-sources-v1", root), "filename": source["filename"],
+                             "subfolder": source["subfolder"]})
+            return result["recipe"]
+        for note in _list_notebooks():
+            image = note["data"].get("source_image") or {}
+            if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source["subfolder"]):
+                return {"filename": note["filename"], "name": note["name"]}
+        return None
+
+
+def _get_note(filename):
+    data = _read_notebook(resolve_within(get_notebooks_dir(), filename))
+    return {"filename": filename, "name": data.get("name", filename[:-5]), "data": data}
+
+
+def _note_filename(value):
+    filename = require_filename(value)
+    if filename.startswith(".") or not filename.endswith(".json"):
+        raise ValueError("Invalid notebook filename")
+    return filename
+
+
 async def api_get_notebooks(request):
     try:
+        if "filename" in request.query:
+            filename = _note_filename(request.query["filename"])
+            return web.json_response({"notebook": await asyncio.to_thread(_get_note, filename)})
         notebooks = await asyncio.to_thread(_list_notebooks)
         return web.json_response({"notebooks": notebooks})
-    except (OSError, ValueError):
+    except FileNotFoundError:
+        return web.json_response({"message": "Notebook not found"}, status=404)
+    except ValueError:
+        return web.json_response({"message": "Invalid notebook"}, status=400)
+    except OSError:
         return web.json_response({"status": "error", "message": "Could not load notebooks"}, status=500)
 
 
@@ -138,9 +178,50 @@ def _save_notebook(filename, data):
         atomic_write_json(resolve_within(get_notebooks_dir(), filename), data, MAX_NOTEBOOK_BYTES)
 
 
+def _keep_combo(data, name):
+    source = _normalise_source_image(data.get("source_image"))
+    if not source:
+        raise ValueError("Missing source image")
+    stem = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", name).strip(" .") or "Combo"
+    if re.fullmatch(r"(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\..*)?", stem, re.I):
+        stem = "_" + stem
+    with _notebooks_lock:
+        existing = combo_for_image(source)
+        if existing:
+            return {**existing, "existed": True}
+        directory = get_notebooks_dir()
+        for n in count(1):
+            title = stem if n == 1 else f"{stem} {n}"
+            filename = title + ".json"
+            try:
+                atomic_write_json(os.path.join(directory, filename), {**data, "source_image": source, "name": title},
+                                  MAX_NOTEBOOK_BYTES, create_only=True)
+            except FileExistsError:
+                continue
+            return {"name": title, "filename": filename, "existed": False}
+
+
+def _rename_combo(filename, name):
+    with _notebooks_lock:
+        note = _get_note(filename)
+        _save_notebook(filename, {**note["data"], "name": name})
+
+
 async def api_save_notebook(request):
     try:
         payload = await request.json()
+        action = payload.get("action")
+        if action in ("keep", "rename"):
+            name = payload.get("name")
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100:
+                raise ValueError("Invalid combo name")
+            if action == "rename":
+                await asyncio.to_thread(_rename_combo, _note_filename(payload.get("filename")), name.strip())
+                return web.json_response({"status": "success", "name": name.strip()})
+            result = await asyncio.to_thread(_keep_combo, payload.get("data"), name.strip())
+            return web.json_response({"status": "success", **result})
+        if action is not None:
+            raise ValueError("Unknown notebook action")
         filename = require_filename(payload.get("filename", ""))
         if filename.startswith("."):
             raise ValueError("Invalid notebook filename")
@@ -153,7 +234,10 @@ async def api_save_notebook(request):
         return web.json_response({"status": "success"})
     except (AttributeError, TypeError, ValueError):
         return web.json_response({"status": "error", "message": "Invalid notebook"}, status=400)
-    except OSError:
+    except FileNotFoundError:
+        return web.json_response({"message": "Notebook not found"}, status=404)
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        logging.warning("Could not save combo: %s", error)
         return web.json_response({"status": "error", "message": "Could not save notebook"}, status=500)
 
 

@@ -87,7 +87,7 @@ def require_filename(filename):
     return filename
 
 
-def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024):
+def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024, *, create_only=False):
     encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(encoded) > max_bytes:
         raise ValueError("JSON record is too large")
@@ -97,7 +97,10 @@ def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024):
             output.write(encoded)
             output.flush()
             os.fsync(output.fileno())
-        os.replace(temporary, path)
+        if create_only:
+            rename_new(temporary, path)
+        else:
+            os.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
             os.remove(temporary)

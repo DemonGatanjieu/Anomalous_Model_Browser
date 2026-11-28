@@ -8,7 +8,7 @@
 
 import { translate } from './locales.js';
 import { renderComboList } from './ui_combos.js';
-import { listCombos } from './image_keep.js';
+import { getCombo } from './image_keep.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -82,7 +82,7 @@ export function openCombo(note) {
 /** Opens the combo saved as `filename` (from a toast after keeping an image as a combo). */
 export async function openComboByFilename(filename) {
     this.show?.();
-    const note = (await listCombos()).find(item => item.filename === filename);
+    const note = await getCombo(filename);
     if (note) await this.openCombo(note);
     else await this.showNotebooks();
 }

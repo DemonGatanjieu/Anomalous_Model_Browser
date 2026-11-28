@@ -31,8 +31,8 @@ const post = (url, body) => fetch(url, {
 export const keptKey = image => `${image?.subfolder || ''}\n${image?.filename || ''}`;
 
 /** Map(keptKey → { recipe, combo, prompt }), each { filename, name } or null. */
-export async function loadKeptImages(signal, image) {
-    const query = image ? '?' + new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '' }) : '';
+export async function loadKeptImages(signal, image, kind) {
+    const query = image ? '?' + new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '', ...(kind && { kind }) }) : '';
     const response = await fetch('/anomalous/kept_images' + query, { cache: 'no-store', signal });
     const { images = [] } = await jsonResponse(response, 'list kept images');
     return new Map(images.map(item => [keptKey(item), item]));
@@ -76,7 +76,11 @@ export async function listCombos() {
     return (await jsonResponse(response, 'list combos')).notebooks || [];
 }
 
-const sameImage = (a, b) => Boolean(a?.filename && b?.filename) && keptKey(a) === keptKey(b);
+export async function getCombo(filename) {
+    const response = await fetch('/anomalous/notebooks?' + new URLSearchParams({ filename }), { cache: 'no-store' });
+    if (response.status === 404) return null;
+    return (await jsonResponse(response, 'open combo')).notebook;
+}
 
 /** `name`, or `name 2`, `name 3`… so a new combo never overwrites another one's file. */
 export function freeComboName(name, combos) {
@@ -89,12 +93,10 @@ export function freeComboName(name, combos) {
 }
 
 /** Saves combo `data` under a free name from `wanted`. Returns { filename, name }. */
-async function saveCombo(data, wanted, combos) {
-    const comboName = freeComboName(wanted, combos);
-    const filename = `${comboName}.json`;
-    const response = await post('/anomalous/save_notebook', { filename, name: comboName, data: { ...data, name: comboName } });
-    if ((await jsonResponse(response, 'save combo')).status !== 'success') throw new Error('combo save failed');
-    return { filename, name: comboName };
+async function saveCombo(data, wanted) {
+    const name = String(wanted || 'Combo').trim().slice(0, 100) || 'Combo';
+    const response = await post('/anomalous/save_notebook', { action: 'keep', name, data });
+    return jsonResponse(response, 'keep combo');
 }
 
 /**
@@ -105,8 +107,8 @@ async function saveCombo(data, wanted, combos) {
  * Returns { filename, name, existed, missing }.
  */
 export async function keepImageAsCombo(sourceImage, { name = '' } = {}) {
-    const combos = await listCombos();
-    const kept = combos.find(note => sameImage(note.data?.source_image, sourceImage));
+    const found = await loadKeptImages(undefined, sourceImage, 'combo');
+    const kept = found.get(keptKey(sourceImage))?.combo;
     if (kept) return { filename: kept.filename, name: kept.name, existed: true, missing: [] };
     const image = await readImage(sourceImage);
     const prompt = image.metadata.promptPositive.join('\n');
@@ -115,14 +117,14 @@ export async function keepImageAsCombo(sourceImage, { name = '' } = {}) {
     const nodes = await readDetached(image.workflow, graph => keepGraphNodes(graph, localModels));
     if (nodes) {
         const title = comboTitle({ prompt, mainModel: nodes.mainModel, loras: nodes.loras, fallback: image.name });
-        const saved = await saveCombo({ ...nodes.data, source_image: sourceImage }, name || title, combos);
-        return { ...saved, existed: false, missing: nodes.missing, missingKept: true };
+        const saved = await saveCombo({ ...nodes.data, source_image: sourceImage }, name || title);
+        return { ...saved, missing: nodes.missing, missingKept: true };
     }
-    return keepSimpleCombo(sourceImage, image, prompt, name, combos);
+    return keepSimpleCombo(sourceImage, image, prompt, name);
 }
 
 /** The older kind of combo: the image's main model, LoRAs and positive prompt. */
-async function keepSimpleCombo(sourceImage, image, prompt, name, combos) {
+async function keepSimpleCombo(sourceImage, image, prompt, name) {
     const main = image.metadata.baseModel || '';
     const loraPaths = [...new Set((image.metadata.loras || []).map(lora => lora.name).filter(Boolean))];
     const [mains, loras] = await Promise.all([
@@ -138,19 +140,16 @@ async function keepSimpleCombo(sourceImage, image, prompt, name, combos) {
         promptEn: prompt,
         promptZh: '',
         source_image: sourceImage,
-    }, name || comboTitle({ prompt, mainModel, loras: localLoras, fallback: image.name }), combos);
+    }, name || comboTitle({ prompt, mainModel, loras: localLoras, fallback: image.name }));
     const missing = [...(main && !mainModel ? [main] : []), ...loraPaths.filter(path => !loras[path])];
-    return { ...saved, existed: false, missing };
+    return { ...saved, missing };
 }
 
 /** Gives the combo kept in `filename` the name `name` (its file keeps its name). Returns the name. */
 export async function renameCombo(filename, name) {
     const wanted = String(name || '').trim().slice(0, 100);
-    const note = (await listCombos()).find(item => item.filename === filename);
-    if (!wanted || !note) throw new Error('combo rename failed');
-    const response = await post('/anomalous/save_notebook', { filename, data: { ...note.data, name: wanted } });
-    if ((await jsonResponse(response, 'rename combo')).status !== 'success') throw new Error('combo rename failed');
-    return wanted;
+    const response = await post('/anomalous/save_notebook', { action: 'rename', filename, name: wanted });
+    return (await jsonResponse(response, 'rename combo')).name;
 }
 
 /** The image's positive and negative prompts as its workflow has them: { positive, negative }. */
