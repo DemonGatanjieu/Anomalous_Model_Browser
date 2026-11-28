@@ -31,9 +31,9 @@
 
 ---
 
-**AMB-Next 实验分支** · 在实验插件目录构建作品索引后，打开「模型 → 作品」，或从「当前节点」点缩略图查看参数。大图的「模型」可按文件夹区分重名文件，并用出图记录中的 SHA-256 核对所选模型。[演进记录](EVOLUTION_LOG.md)
+**AMB-Next 实验分支** · 在实验插件目录构建作品索引后，打开「模型 → 作品」，或从「当前节点」点缩略图查看参数。大图的「模型」可按文件夹区分重名文件，并用出图记录中的 SHA-256 核对所选模型。确认后用「收藏 → 整个工作流」可将这些本地路径带入新配方。[演进记录](EVOLUTION_LOG.md)
 
-**AMB-Next experiment** · Build the output index in the experimental plugin directory, then open **Models → Outputs** or click a thumbnail in **Current node** to inspect its settings. The workbench’s **Models** tab shows folders for ambiguous names and can verify a selected file against the SHA-256 recorded in the image.
+**AMB-Next experiment** · Build the output index in the experimental plugin directory, then open **Models → Outputs** or click a thumbnail in **Current node** to inspect its settings. The workbench’s **Models** tab shows folders for ambiguous names and can verify a selected file against the SHA-256 recorded in the image. **Keep → The whole workflow** lets you save those verified paths in the new recipe.
 
 ```sh
 cargo build --release --locked --manifest-path engine/Cargo.toml

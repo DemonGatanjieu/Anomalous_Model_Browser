@@ -829,3 +829,8 @@ and follows the host's local-change permission. A mismatch returns no model.
 hidden AMB directories and directory links and returns up to twelve candidates per
 reference, ordered by path, name and size. An optional relative-path filter searches all matches. Browsing reads filesystem attributes,
 preview locations and local notes. The model body is only hashed on request.
+
+GET `/anomalous/kept_images?filename=…&subfolder=…` reports one picture, with optional
+`kind=recipe` to skip combos and prompt materials. Delta parsing and recipe keep semantics
+are described in [Workflow Recipes](recipes.md). A successful model verification returns a
+process-local receipt and the platform-native workflow widget value.

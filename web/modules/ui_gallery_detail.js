@@ -229,6 +229,7 @@ async function loadWorkbenchImage(index) {
 
     wb.currentIndex = index;
     wb.selectedNodeIds = new Set();
+    wb.recipePicks = new Map();
     const item = wb.items[index];
     const total = wb.items.length;
 
@@ -366,7 +367,9 @@ function renderInspectorContent(data, item) {
 
 /** Keep: the keep menu for the image shown (ui_keep_menu.js); what is kept is named after its prompt. */
 function openKeep(anchor, item) {
-    void openKeepMenu(wb?.owner, anchor, materialSourceImage(item), { beforeOpen: dismissWorkbench });
+    void openKeepMenu(wb?.owner, anchor, materialSourceImage(item), {
+        beforeOpen: dismissWorkbench, outputSelections: [...wb.recipePicks.values()], signal: wb.abortController.signal,
+    });
 }
 
 /**
@@ -533,7 +536,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
 
     // Keyboard navigation listener
     const onKeyDown = (e) => {
-        if (wb.returnFromModel) return;
+        if (wb.returnFromModel || e.target?.closest?.('.anomalous-keep-menu')) return;
         if (document.querySelector('.anomalous-dialog-overlay')) return;
         if (isTyping(e.target)) return;
 

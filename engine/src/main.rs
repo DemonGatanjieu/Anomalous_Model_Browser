@@ -1,6 +1,7 @@
 mod candidates;
 mod history;
 mod png;
+mod recipe_sources;
 
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
@@ -10,6 +11,12 @@ use std::path::PathBuf;
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Health,
+    RecipeSource {
+        root: PathBuf,
+        db: PathBuf,
+        subfolder: String,
+        filename: String,
+    },
     ModelCandidates {
         roots: Vec<PathBuf>,
         refs: Vec<candidates::Reference>,
@@ -39,6 +46,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let request: Request = serde_json::from_slice(&input)?;
     match request {
+        Request::RecipeSource {
+            root,
+            db,
+            subfolder,
+            filename,
+        } => serde_json::to_writer(
+            io::stdout().lock(),
+            &recipe_sources::lookup(&root, &db, &subfolder, &filename)?,
+        )?,
         Request::ModelCandidates {
             roots,
             refs,

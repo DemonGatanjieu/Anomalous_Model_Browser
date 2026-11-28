@@ -3,6 +3,9 @@
 import asyncio
 import copy
 import json
+import logging
+import subprocess
+import threading
 import os
 import time
 import uuid
@@ -29,7 +32,9 @@ from .recipe_schema import (
     _model_roots, _normalise_focus_params, _preserve_model_reference_fields,
     _resolve_exact_model_reference, _updated_recipe, _workflow_identity_for_reference,
 )
+from .recipe_output import OutputSelectionChanged, validate_output_selections
 from .recipe_store import (
+    recipe_for_image,
     _archive_recipe, _delete_recipe_with_history, _history_dir, _list_recipe_history,
     _list_recipes, _read_recipe, _write_recipe, get_recipes_dir,
 )
@@ -79,40 +84,65 @@ async def api_get_recipes(request):
     return web.json_response({"recipes": recipes})
 
 
+_image_keep_lock = threading.Lock()
+
+
+def _save_new_recipe(recipe, recipes_dir, verify_identities):
+    filename = f"recipe_{int(time.time())}_{uuid.uuid4().hex}.json"
+    destinations = (os.path.join(recipes_dir, filename), _recipe_assets_dir(recipes_dir, filename),
+                    _history_dir(recipes_dir, filename))
+    if any(os.path.lexists(path) for path in destinations):
+        raise FileExistsError(filename)
+    recipe["created_timestamp"] = recipe["updated_timestamp"] = recipe["timestamp"]
+    recipe = _enrich_recipe(recipe, recipes_dir, filename, True, False, verify_identities)
+    _write_recipe(recipes_dir, filename, recipe, create_only=True)
+    return {"status": "success", "filename": filename, "receipt": _recipe_receipt(recipe, filename)}
+
+
+def _keep_recipe(recipe, recipes_dir, selections, verify_identities):
+    with _image_keep_lock:
+        existing = recipe_for_image(recipes_dir, recipe["source_image"])
+        if existing:
+            return {"status": "success", "existed": True, **existing}
+        if selections:
+            validate_output_selections(recipe, selections)
+        return _save_new_recipe(recipe, recipes_dir, verify_identities)
+
+
 async def api_save_recipe(request):
     try:
         payload = await request.json()
-        verify_identities = payload.get("verify_model_identities", False)
-        if not isinstance(verify_identities, bool):
-            raise ValueError("Invalid verification preference")
         recipe = _normalise_recipe(payload)
-    except (ValueError, json.JSONDecodeError):
+        verify = payload.get("verify_model_identities", False)
+        keep = payload.get("keep_source", False)
+        picks = payload.get("output_selections", [])
+        if type(verify) is not bool or type(keep) is not bool or not isinstance(picks, list):
+            raise ValueError("Invalid save options")
+        if (keep and not recipe.get("source_image")) or (picks and not keep):
+            raise ValueError("Missing source image for keep")
+    except (AttributeError, ValueError):
         return web.json_response({"status": "error", "message": "Invalid recipe"}, status=400)
-    except Exception:
-        return web.json_response({"status": "error", "message": "Invalid request"}, status=400)
-
-    filename = f"recipe_{int(time.time())}_{uuid.uuid4().hex[:8]}.json"
     try:
         recipes_dir = get_recipes_dir()
-        recipe["created_timestamp"] = recipe["timestamp"]
-        recipe["updated_timestamp"] = recipe["timestamp"]
-        recipe = await asyncio.to_thread(
-            _enrich_recipe,
-            recipe,
-            recipes_dir,
-            filename,
-            True,
-            False,
-            verify_identities,
-        )
-        await asyncio.to_thread(_write_recipe, recipes_dir, filename, recipe)
-    except (OSError, ValueError):
+        if keep:
+            result = await asyncio.to_thread(_keep_recipe, recipe, recipes_dir, picks, verify)
+        else:
+            result = await asyncio.to_thread(_save_new_recipe, recipe, recipes_dir, verify)
+        return web.json_response(result)
+    except FileExistsError as error:
+        logging.getLogger(__name__).warning("Recipe filename already in use: %s", error)
+        return web.json_response({"status": "error", "message": "Recipe filename already in use. Retry saving."}, status=409)
+    except (OutputSelectionChanged, FileNotFoundError) as error:
+        if keep and picks:
+            logging.getLogger(__name__).info("Output selection unavailable: %s", error)
+            return web.json_response({"status": "error", "code": "output_selection_changed"}, status=409)
         return web.json_response({"status": "error", "message": "Could not save recipe"}, status=500)
-    return web.json_response({
-        "status": "success",
-        "filename": filename,
-        "receipt": _recipe_receipt(recipe, filename),
-    })
+    except ValueError as error:
+        logging.getLogger(__name__).info("Invalid recipe: %s", error)
+        return web.json_response({"status": "error", "message": "Invalid recipe data"}, status=400)
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        logging.getLogger(__name__).warning("Could not save recipe: %s", error)
+        return web.json_response({"status": "error", "message": "Could not save recipe"}, status=500)
 
 
 async def api_delete_recipe(request):

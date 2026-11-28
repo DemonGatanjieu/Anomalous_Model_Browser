@@ -25,6 +25,24 @@ recipe: a taken name gets " (2)", nothing is replaced. Assets and versions are m
 first and the recipe file last; a failure removes this import's own new folders and leaves
 no half recipe.
 
+## Keeping a verified model from a picture (AMB-Next)
+
+The workbench keeps successful SHA-256 selections by node ID and widget index for the current
+picture. The Keep menu lets the creator use those paths in the new workflow or retain the
+original names. When a node stores values both by position and by widget name, the workbench
+uses the detached graph's serialized widget order to update the matching name. Both the new
+recipe and its initial preset retain the picture's original node fields. The original
+PNG, canvas and unselected widgets retain their values. An existing recipe opens directly.
+`api/recipe_output.py` compares each selected slot and fingerprint with the PNG at save time.
+The host checks the verification receipt, file attributes and ComfyUI folder priority before
+writing assets. Verification receipts expire on host restart and stay out of the recipe.
+
+`engine/src/recipe_sources.rs` indexes recipe filename, display name, timestamp and source
+picture in `user/amb-next/recipe-sources-v1/`. Each lookup checks the recipe directory and only
+reads new or changed JSON files. Unchanged size and modification time reuse the indexed record.
+Concurrent image keeps in one host share a check-and-create lock. One existing entry wins,
+including on retry. The full gallery list still uses the compatibility endpoint.
+
 ## Product and data model
 
 Workspace contains Combos (formerly Prompt Notes) and Workflow Recipes.

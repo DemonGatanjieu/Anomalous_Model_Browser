@@ -434,6 +434,9 @@
 }
 
 .anomalous-keep-menu {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
     position: fixed;
     z-index: calc(var(--amb-z-popup) + 1);
     display: flex;
@@ -488,6 +491,17 @@
     min-width: 0;
 }
 
+.amb-keep-verified {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 6px 4px;
+    padding: 5px 2px;
+    color: var(--amb-text-soft);
+    font-size: 12px;
+    cursor: pointer;
+}
+
 .anomalous-keep-row-copy strong {
     font-size: 13px;
 }
@@ -505,6 +519,8 @@
     color: var(--amb-ok-text);
     font-weight: 700;
 }
+
+.anomalous-keep-row-copy .amb-keep-paths { white-space: normal; overflow-wrap: anywhere; }
 
 /* A kept row with its Remove beside it. */
 .anomalous-keep-line {

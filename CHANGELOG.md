@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从大图收藏整个工作流时，可将已核对的本地模型路径存入新配方。重复点击会打开同一份配方。
+- Keep a picture’s workflow with its verified local model paths. A per-image index finds existing recipes on repeat saves.
+
 - 大图的「模型」可区分重名、查找改名文件，点选一个文件后可用出图记录中的 SHA-256 核对，返回时保留原图和选择。
 - The workbench now lists candidate folders for duplicate or renamed models. Verify one file against the image’s recorded SHA-256 and return directly to the same image.
 

@@ -1,6 +1,6 @@
 /** Pure helpers for recipe model references and provenance labels. */
 
-const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|bin|sft)$/i;
+const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|bin|sft|gguf)$/i;
 const VERIFIABLE_RECIPE_MODEL_CATEGORIES = new Set([
     'checkpoint',
     'lora',

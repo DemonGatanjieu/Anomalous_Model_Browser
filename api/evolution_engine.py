@@ -1,5 +1,7 @@
 """One request per native process. Only the host constructs executable and filesystem paths."""
 import asyncio
+import hashlib
+import folder_paths
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,13 @@ from aiohttp import web
 ENGINE = Path(__file__).resolve().parents[1] / "engine" / "target" / "release" / (
     "amb-engine.exe" if os.name == "nt" else "amb-engine"
 )
+
+
+def index_db(namespace, root):
+    key = hashlib.sha256(os.path.normcase(str(root)).encode()).hexdigest()
+    cache = Path(folder_paths.get_user_directory()) / "amb-next" / namespace
+    cache.mkdir(parents=True, exist_ok=True)
+    return str(cache / (key + ".sqlite"))
 
 
 def invoke(payload, timeout=120):

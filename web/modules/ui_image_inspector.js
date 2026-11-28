@@ -383,7 +383,7 @@ export async function renderImageInspectorContent(context, data, item) {
     ];
 
     const tabPanels = {};
-    const modelList = outputModelList(groups, clientWorkflow, openMaterialLocalModel, wb.abortController.signal);
+    const modelList = outputModelList(groups, clientWorkflow, openMaterialLocalModel, wb.abortController.signal, wb.recipePicks);
 
     tabs.forEach(tDef => {
         const tabBtn = document.createElement('button');

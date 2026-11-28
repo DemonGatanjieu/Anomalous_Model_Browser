@@ -48,12 +48,13 @@ const missingWords = result => t(result.missingKept ? 'keepComboMissingNamed' : 
 function keptMessage(spec, result) {
     if (result.existed) return t('keepExisted', { name: result.name });
     const message = t(`keptAs_${spec.kind}`, { name: result.name });
+    if (result.presetUnconfirmed) return message + ' ' + t('keepPresetUnconfirmed');
     return result.missing?.length ? `${message} ${missingWords(result)}` : message;
 }
 
-async function keep(owner, spec, sourceImage, kept, { name, onKept, beforeOpen }) {
+async function keep(owner, spec, sourceImage, kept, { name, onKept, beforeOpen, outputSelections }) {
     try {
-        const result = await spec.keep(sourceImage, { name });
+        const result = await spec.keep(sourceImage, { name, ...(spec.kind === 'recipe' && { outputSelections }) });
         if (result.empty) {
             await anomalousAlert(t('keepNoPrompt'));
             return;
@@ -80,7 +81,9 @@ async function keep(owner, spec, sourceImage, kept, { name, onKept, beforeOpen }
         showWorkbenchToast(keptMessage(spec, result), { label: t('keepOpen'), run: openKept });
     } catch (error) {
         console.error(`[AMB] Could not keep the image as ${spec.kind}:`, error);
-        await anomalousAlert(t(error?.message === NO_WORKFLOW ? 'keepNoWorkflow' : 'keepFailed'));
+        const cause = error?.message;
+        await anomalousAlert(t(cause === 'output_selection_changed' ? 'keepSelectionExpired' :
+            cause === NO_WORKFLOW ? 'keepNoWorkflow' : 'keepFailed'));
     }
 }
 
@@ -123,7 +126,10 @@ export function closeKeepMenu() {
 export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
     closeKeepMenu();
     const menu = el('div', 'anomalous-keep-menu');
-    menu.setAttribute('role', 'menu');
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', t('keepMenuTitle'));
+    menu.dataset.anomalousEscape = '';
+    anchor.setAttribute('aria-expanded', 'true');
     menu.append(el('p', 'anomalous-keep-menu-title', t('keepMenuTitle')), el('p', 'anomalous-keep-menu-wait', t('loading')));
     document.body.append(menu);
     place(menu, anchor);
@@ -132,12 +138,16 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
         if (!menu.contains(event.target) && !anchor.contains(event.target)) close();
     };
     const onKey = (event) => {
-        if (event.key !== 'Escape') return;
-        event.stopPropagation();
-        close();
+        if (event.key === 'Escape') {
+            event.stopImmediatePropagation();
+            close();
+            anchor.focus({ preventScroll: true });
+        }
     };
     const close = () => {
         menu.remove();
+        anchor.setAttribute('aria-expanded', 'false');
+        options.signal?.removeEventListener('abort', close);
         window.removeEventListener('pointerdown', onPointer, true);
         window.removeEventListener('keydown', onKey, true);
         if (closeOpenMenu === close) closeOpenMenu = null;
@@ -145,12 +155,22 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
     window.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('keydown', onKey, true);
     closeOpenMenu = close;
+    options.signal?.addEventListener('abort', close, { once: true });
 
     let kept = {};
     try {
-        kept = (await loadKeptImages()).get(keptKey(sourceImage)) || {};
+        kept = (await loadKeptImages(options.signal, sourceImage)).get(keptKey(sourceImage)) || {};
     } catch (error) {
+        if (closeOpenMenu !== close) return;
         console.warn('[AMB] Could not read what this image was kept as:', error);
+        menu.querySelector('.anomalous-keep-menu-wait').textContent = t('keepLookupFailed');
+        const retry = el('button', 'anomalous-keep-row', t('refresh'));
+        retry.type = 'button';
+        retry.onclick = () => openKeepMenu(owner, anchor, sourceImage, options);
+        menu.append(retry);
+        retry.focus();
+        place(menu, anchor);
+        return;
     }
     if (closeOpenMenu !== close) return;
     kept = { recipe: kept.recipe || null, combo: kept.combo || null, prompt: kept.prompt || null };
@@ -159,22 +179,39 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
         const item = kept[spec.kind];
         const row = el('button', `anomalous-keep-row${item ? ' is-kept' : ''}`);
         row.type = 'button';
-        row.setAttribute('role', 'menuitem');
         const copy = el('span', 'anomalous-keep-row-copy');
         copy.append(el('strong', '', t(`keepAs_${spec.kind}`)),
             el('span', '', item ? t('keepKeptAs', { name: item.name }) : t(`keepAs_${spec.kind}Hint`)));
         row.append(el('span', 'anomalous-keep-row-icon', spec.icon), copy, el('span', 'anomalous-keep-row-mark', item ? '✓' : ''));
+        let usePicks;
+        if (spec.kind === 'recipe' && !item && options.outputSelections?.length) {
+            const label = el('label', 'amb-keep-verified');
+            usePicks = document.createElement('input');
+            usePicks.type = 'checkbox';
+            usePicks.checked = true;
+            label.append(usePicks, el('span', '', t('keepVerifiedPaths', { count: options.outputSelections.length })));
+            const hint = copy.lastElementChild;
+            const update = () => {
+                const paths = options.outputSelections.map(pick => pick.rel);
+                hint.classList.toggle('amb-keep-paths', usePicks.checked);
+                hint.textContent = usePicks.checked ? paths.slice(0, 2).join(' · ') + (paths.length > 2 ? ' …' : '') : t('keepOriginalPaths');
+                hint.title = usePicks.checked ? paths.join('\n') : hint.textContent;
+            };
+            usePicks.onchange = update;
+            update();
+            menu.append(row, label);
+        }
         row.onclick = () => {
             close();
             if (!item) {
-                void keep(owner, spec, sourceImage, kept, options);
+                void keep(owner, spec, sourceImage, kept, { ...options, outputSelections: usePicks?.checked ? options.outputSelections : [] });
                 return;
             }
             options.beforeOpen?.();
             spec.open(owner, item);
         };
         if (!item) {
-            menu.append(row);
+            if (!usePicks) menu.append(row);
             continue;
         }
         const line = el('div', 'anomalous-keep-line');
@@ -189,4 +226,5 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
         menu.append(line);
     }
     place(menu, anchor);
+    menu.querySelector('.anomalous-keep-row')?.focus({ preventScroll: true });
 }

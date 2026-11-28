@@ -5,7 +5,8 @@
  * canvas of its own first, so its recipe is summarised exactly like one saved from the canvas.
  */
 
-import { captureRecipeDraft } from './recipe_parser.js';
+import { workflowWithOutputModels } from './recipe_provenance.js';
+import { captureRecipeDraft, withoutSaves } from './recipe_parser.js';
 import { promptTitle } from './prompt_composition.js';
 import { outputImageUrl, previewIsVideo } from './ui_recipe_media.js';
 import { jsonResponse } from './ui_dom.js';
@@ -94,6 +95,7 @@ export async function persistRecipe(draft, details, editing = null) {
     const response = await post(editing ? '/anomalous/update_recipe' : '/anomalous/save_recipe', {
         ...(editing ? { filename: editing.filename } : {}),
         name: details.name,
+        ...(details.keepSource ? { keep_source: true, output_selections: details.outputSelections } : {}),
         tags: details.tags,
         notes: details.notes,
         params: draft.metadata,
@@ -105,9 +107,10 @@ export async function persistRecipe(draft, details, editing = null) {
         verify_model_identities: details.verifyModelIdentities,
     });
     const payload = await response.json();
-    if (!response.ok || payload.status !== 'success') throw new Error('recipe save request failed');
+    if (!response.ok || payload.status !== 'success') throw new Error(payload.code || 'recipe save request failed');
     const filename = payload.filename || editing?.filename;
-    if (filename) {
+    let presetUnconfirmed = false;
+    if (filename && !payload.existed) {
         try {
             const parameterResponse = await post('/anomalous/save_parameter', {
                 name: details.name,
@@ -121,24 +124,24 @@ export async function persistRecipe(draft, details, editing = null) {
         } catch (error) {
             // Recipe persistence is already successful; a snapshot failure
             // must not make the user retry and create a duplicate recipe.
+            presetUnconfirmed = true;
             console.warn('Could not save the recipe parameter snapshot:', error);
         }
     }
-    return { payload, filename };
+    return { payload, filename, presetUnconfirmed };
 }
-
-const sameImage = (a, b) => Boolean(a?.filename && b?.filename) && a.filename === b.filename && (a.subfolder || '') === (b.subfolder || '');
 
 /**
  * Keeps an output image's workflow as a recipe; an image kept before gives that recipe back
  * (`existed`). `workflow` when the caller has it, else it is read from the image.
  * Returns { filename, name, existed }.
  */
-export async function keepImageAsRecipe(sourceImage, { name = '', tags = [], workflow = null } = {}) {
+export async function keepImageAsRecipe(sourceImage, { name = '', tags = [], workflow = null, outputSelections = [] } = {}) {
     if (sourceImage) {
-        const { recipes = [] } = await jsonResponse(await fetch('/anomalous/recipes', { cache: 'no-store' }), 'list recipes');
-        const kept = recipes.find(recipe => sameImage(recipe.data?.source_image, sourceImage));
-        if (kept) return { filename: kept.filename, name: kept.data?.name || '', existed: true };
+        const query = new URLSearchParams({ filename: sourceImage.filename, subfolder: sourceImage.subfolder || '', kind: 'recipe' });
+        const response = await fetch(`/anomalous/kept_images?${query}`, { cache: 'no-store' });
+        const { images } = await jsonResponse(response, 'look up kept recipe');
+        if (images[0]?.recipe) return { ...images[0].recipe, existed: true };
     }
     let suggested = '';
     if (!workflow) {
@@ -146,13 +149,24 @@ export async function keepImageAsRecipe(sourceImage, { name = '', tags = [], wor
         workflow = info.workflow;
         suggested = info.suggested_name || '';
     }
+    if (outputSelections.length) {
+        const selectedNodes = new Set(outputSelections.map(pick => String(pick.node_id)));
+        const hasNamed = workflow.nodes.some(node => selectedNodes.has(String(node.id)) && node.widgets_values_named);
+        workflow = hasNamed ? readDetached(workflow, graph => workflowWithOutputModels(workflow, outputSelections, (id, index) => {
+            const widgets = graph.getNodeById(id)?.widgets?.filter(widget => widget.serialize !== false) || [];
+            const name = widgets[index]?.name;
+            return widgets.filter(widget => widget.name === name).length === 1 ? name : null;
+        })) : workflowWithOutputModels(workflow, outputSelections);
+    }
     const draft = readDetached(workflow, captureRecipeDraft);
+    // The host supplies a fresh graph ID and summary. Keep the picture's own serialized node fields.
+    draft.workflow = { ...withoutSaves(workflow), id: draft.workflow.id };
     const recipeName = String(name || promptTitle(draft.metadata.promptPositive?.[0]) || suggested || sourceImage?.filename || 'Workflow').trim().slice(0, 120);
-    const { filename } = await persistRecipe(draft, {
-        name: recipeName, tags, notes: '', sourceImage,
+    const { filename, payload, presetUnconfirmed } = await persistRecipe(draft, {
+        name: recipeName, tags, notes: '', sourceImage, keepSource: Boolean(sourceImage), outputSelections,
         saveModelPreviewSnapshots: true, verifyModelIdentities: false,
     });
-    return { filename, name: recipeName, existed: false };
+    return { filename, name: payload.name ?? recipeName, existed: Boolean(payload.existed), presetUnconfirmed };
 }
 
 /** How many whole workflows are still kept as materials. */

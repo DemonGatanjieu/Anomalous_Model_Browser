@@ -1,8 +1,6 @@
 """Read-only output history. Paths are derived exclusively from ComfyUI, never the URL."""
 import asyncio
-import hashlib
 import logging
-import os
 from pathlib import Path
 import subprocess
 from urllib.parse import urlencode
@@ -10,17 +8,14 @@ from urllib.parse import urlencode
 from aiohttp import web
 import folder_paths
 
-from .evolution_engine import ENGINE, invoke
+from .evolution_engine import ENGINE, index_db, invoke
 
 _gate = asyncio.Lock()
 
 
 def _page(model, offset, limit, refresh):
     root = Path(folder_paths.get_output_directory()).resolve()
-    key = hashlib.sha256(os.path.normcase(str(root)).encode()).hexdigest()
-    cache = Path(folder_paths.get_user_directory()) / "amb-next" / "model-history-v1"
-    cache.mkdir(parents=True, exist_ok=True)
-    page = invoke({"op": "model_images", "root": str(root), "db": str(cache / (key + ".sqlite")),
+    page = invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
                    "model": model, "offset": offset, "limit": limit, "refresh": refresh})
     for image in page["images"]:
         image["url"] = "/view?" + urlencode({"filename": image["filename"], "type": "output",

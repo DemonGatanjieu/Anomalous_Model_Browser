@@ -31,8 +31,9 @@ const post = (url, body) => fetch(url, {
 export const keptKey = image => `${image?.subfolder || ''}\n${image?.filename || ''}`;
 
 /** Map(keptKey → { recipe, combo, prompt }), each { filename, name } or null. */
-export async function loadKeptImages(signal) {
-    const response = await fetch('/anomalous/kept_images', { cache: 'no-store', signal });
+export async function loadKeptImages(signal, image) {
+    const query = image ? '?' + new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '' }) : '';
+    const response = await fetch('/anomalous/kept_images' + query, { cache: 'no-store', signal });
     const { images = [] } = await jsonResponse(response, 'list kept images');
     return new Map(images.map(item => [keptKey(item), item]));
 }

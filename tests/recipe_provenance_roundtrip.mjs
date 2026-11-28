@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
     findWorkflowHashRecord,
     mergeRecipeHashRecords,
+    workflowWithOutputModels,
     remapWorkflowHashRecords,
 } from '../web/modules/recipe_provenance.js';
 
@@ -31,4 +32,23 @@ assert.equal(mergedCount, 2);
 assert.ok(graph.extra.anomalous_hashes['1_host.safetensors'], 'host provenance is preserved');
 assert.ok(graph.extra.anomalous_hashes['19_styles/detail.safetensors'], 'appended node gets remapped provenance');
 
+const stack = { nodes: [{ id: 5, type: 'Power Lora Loader (rgthree)', widgets_values: [
+    { on: true, lora: 'old.gguf', strength: 0, strengthTwo: -0.35 }, { on: false, lora: 'old.gguf', strength: 1.8 },
+] }], extra: { anomalous_hashes: { '5_old.gguf': { hash, size: 18 } } } };
+const choice = { node_id: 5, widget_index: 0, original: 'old.gguf', widget_value: 'set/new.gguf', sha256: hash };
+const copy = workflowWithOutputModels(stack, [choice]);
+assert.deepEqual(copy.nodes[0].widgets_values, [
+    { on: true, lora: 'set/new.gguf', strength: 0, strengthTwo: -0.35 }, { on: false, lora: 'old.gguf', strength: 1.8 },
+]);
+assert.equal(stack.nodes[0].widgets_values[0].lora, 'old.gguf');
+assert.deepEqual(remapWorkflowHashRecords(copy, new Map([['5', 9]]))['9_set/new.gguf'], { hash, size: 18 });
+assert.throws(() => workflowWithOutputModels(stack, [{ ...choice, widget_index: 1 }]), /output_selection_changed/);
+assert.throws(() => workflowWithOutputModels(stack, [{ ...choice, sha256: 'b'.repeat(64) }]), /output_selection_changed/);
+const named = structuredClone(stack);
+named.nodes[0].widgets_values_named = { active: { ...stack.nodes[0].widgets_values[0], detail: 'keep' }, off: 'old.gguf' };
+const namedCopy = workflowWithOutputModels(named, [choice], () => 'active');
+assert.deepEqual(namedCopy.nodes[0].widgets_values_named, {
+    active: { on: true, lora: 'set/new.gguf', strength: 0, strengthTwo: -0.35, detail: 'keep' }, off: 'old.gguf',
+});
+assert.throws(() => workflowWithOutputModels(named, [choice], () => null), /output_selection_changed/);
 console.log('recipe provenance roundtrip: ok');

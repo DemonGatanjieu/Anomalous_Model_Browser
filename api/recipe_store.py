@@ -6,9 +6,14 @@ import shutil
 import tempfile
 import time
 import uuid
+from pathlib import Path
+from threading import Lock
+
+from .evolution_engine import ENGINE, index_db, invoke
 
 import folder_paths
 
+from .path_utils import rename_new
 from .recipe_constants import MAX_HISTORY_VERSIONS
 from .recipe_images import _recipe_assets_dir
 from .trash import move_to_trash
@@ -54,7 +59,25 @@ def _list_recipes(recipes_dir, with_workflow=False):
     return recipes
 
 
-def _write_recipe(recipes_dir, filename, recipe):
+_lookup_lock = Lock()
+
+
+def recipe_for_image(recipes_dir, source):
+    root = Path(recipes_dir).resolve()
+    if ENGINE.is_file():
+        with _lookup_lock:
+            result = invoke({"op": "recipe_source", "root": str(root), "db": index_db("recipe-sources-v1", root),
+                             "filename": source["filename"], "subfolder": source.get("subfolder", "")})
+        return result["recipe"]
+    # Existing Python installations can keep images before building the optional engine.
+    for entry in _list_recipes(recipes_dir):
+        image = entry["data"].get("source_image") or {}
+        if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source.get("subfolder", "")):
+            return {"filename": entry["filename"], "name": entry["data"].get("name", "")}
+    return None
+
+
+def _write_recipe(recipes_dir, filename, recipe, *, create_only=False):
     path = resolve_within(recipes_dir, filename)
     fd, temp_path = tempfile.mkstemp(prefix=".recipe-", suffix=".tmp", dir=recipes_dir)
     try:
@@ -62,7 +85,10 @@ def _write_recipe(recipes_dir, filename, recipe):
             json.dump(recipe, recipe_file, ensure_ascii=False, separators=(",", ":"))
             recipe_file.flush()
             os.fsync(recipe_file.fileno())
-        os.replace(temp_path, path)
+        if create_only:
+            rename_new(temp_path, path)
+        else:
+            os.replace(temp_path, path)
     finally:
         if os.path.exists(temp_path):
             try:

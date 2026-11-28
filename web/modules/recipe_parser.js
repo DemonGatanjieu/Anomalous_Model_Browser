@@ -488,7 +488,7 @@ export function extractRecipeMetadata(graph, resolvedPromptTexts = null) {
  * of truth; metadata is only a bounded presentation layer.
  */
 /** `workflow` without the key of the saves it belongs to (ui_snapshot_bar.js): a card opened later is a canvas of its own. */
-function withoutSaves(workflow) {
+export function withoutSaves(workflow) {
     if (!workflow?.extra?.anomalous_saves) return workflow;
     const { anomalous_saves: key, ...extra } = workflow.extra;
     return { ...workflow, extra };

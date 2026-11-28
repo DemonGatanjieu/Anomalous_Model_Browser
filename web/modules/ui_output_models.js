@@ -28,7 +28,8 @@ function snapshot(ref, workflow) {
         size: sha256 && Number.isSafeInteger(size) && size >= 0 ? size : null };
 }
 
-function candidateRow(group, item, ref, match, open, signal) {
+function candidateRow(group, item, ref, match, open, signal, picks) {
+    const slot = JSON.stringify([item.node_id, item.widget_index]);
     const row = text(group, 'div', '', 'anomalous-workbench-model-card');
     const info = text(row, 'div', '', 'anomalous-workbench-model-info');
     text(info, 'strong', fileBaseName(ref.name), 'anomalous-workbench-model-name').title = ref.name;
@@ -91,6 +92,7 @@ function candidateRow(group, item, ref, match, open, signal) {
         form.onsubmit = async event => {
             event.preventDefault();
             if (submit.disabled) return;
+            picks.delete(slot);
             submit.disabled = input.disabled = select.disabled = true;
             action.hidden = true;
             status.textContent = t('outputModelLoading');
@@ -110,11 +112,12 @@ function candidateRow(group, item, ref, match, open, signal) {
             }
         };
     }
-    if (select) select.onchange = describe;
+    if (select) select.onchange = () => { picks.delete(slot); describe(); };
     describe();
     action.onclick = async () => {
         const candidate = selected();
         const verify = canVerify(candidate);
+        picks.delete(slot);
         action.disabled = true;
         if (filterButton) filterButton.disabled = true;
         if (select) select.disabled = true;
@@ -125,7 +128,14 @@ function candidateRow(group, item, ref, match, open, signal) {
             }, signal);
             if (signal.aborted || !row.isConnected) return;
             if (verify && !result.verified) { status.textContent = t('outputModelMismatch'); return; }
-            if (verify) status.textContent = t('outputModelVerified');
+            if (verify) {
+                status.textContent = t('outputModelVerified');
+                if (item.node_id != null && Number.isInteger(item.widget_index) && result.receipt) {
+                    picks.set(slot, { node_id: item.node_id, widget_index: item.widget_index, original: ref.name,
+                        rel: candidate.rel, type: candidate.type, path_idx: candidate.path_idx, sha256: ref.sha256,
+                        widget_value: result.widget_value, receipt: result.receipt });
+                }
+            }
             else describe();
             open(result.model, action);
         } catch (error) {
@@ -138,7 +148,7 @@ function candidateRow(group, item, ref, match, open, signal) {
     };
 }
 
-export function outputModelList(groups, workflow, onOpen, signal) {
+export function outputModelList(groups, workflow, onOpen, signal, picks) {
     const root = document.createElement('div');
     root.className = 'anomalous-workbench-models-wrap';
     const headings = { base: 'materialModelBase', lora: 'materialModelLora', clip: 'materialModelClip',
@@ -164,7 +174,7 @@ export function outputModelList(groups, workflow, onOpen, signal) {
                 if (!items.length) continue;
                 const group = text(root, 'section', '', 'anomalous-workbench-model-group');
                 text(group, 'div', t(headings[key]), 'anomalous-workbench-model-group-title');
-                for (const item of items) { candidateRow(group, item, refs[i], matches[i], onOpen, signal); i++; }
+                for (const item of items) { candidateRow(group, item, refs[i], matches[i], onOpen, signal, picks); i++; }
             }
         } catch (error) {
             if (signal.aborted) return;

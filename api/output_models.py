@@ -1,6 +1,8 @@
 """Locate a PNG's recorded model in registered library folders. Hash bytes only on an explicit local request."""
 import asyncio
 import hashlib
+import hmac
+import secrets
 import json
 import logging
 import os
@@ -27,6 +29,7 @@ CATEGORIES = {
 }
 HASHABLE = (".safetensors", ".sft", ".gguf")
 _hash_gate = Lock()
+_receipt_key = secrets.token_bytes(32)
 _scan_gate = asyncio.Lock()
 
 
@@ -128,6 +131,31 @@ def _selection(data):
     return kind, index, base, path
 
 
+def _stamp(stat):
+    # Windows can report different creation times for the handle and the same path.
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def _receipt(path, digest, stamp):
+    record = json.dumps([os.path.normcase(path), digest, stamp]).encode()
+    return hmac.digest(_receipt_key, record, "sha256").hex()
+
+
+def validate_recipe_pick(pick, category, sha256):
+    kind, _, base, path = _selection(pick)
+    if kind not in CATEGORIES.get(category, ()) or not path.lower().endswith(HASHABLE):
+        raise ValueError("Wrong model category")
+    safe = resolve_within(base, os.path.relpath(path, base))
+    receipt = pick.get("receipt")
+    if not isinstance(receipt, str) or not re.fullmatch(r"[a-f0-9]{64}", receipt):
+        raise ValueError("Invalid verification receipt")
+    if not hmac.compare_digest(receipt, _receipt(safe, sha256, _stamp(os.stat(safe)))):
+        raise ValueError("Model verification expired")
+    resolved = folder_paths.get_full_path(kind, pick["rel"])
+    if not resolved or not os.path.samefile(resolved, safe):
+        raise ValueError("A higher priority library folder contains this filename")
+
+
 def _inspect(data, verify):
     kind, index, base, path = _selection(data)
     if verify:
@@ -138,17 +166,17 @@ def _inspect(data, verify):
             raise ValueError
         # The file itself must be inside the registered root before reading its bytes.
         safe = resolve_within(base, os.path.relpath(path, base))
-        def stamp(stat):
-            # Windows can report different creation times for the handle and the same path.
-            return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
         with open(safe, "rb") as stream:
-            before = stamp(os.fstat(stream.fileno()))
+            before = _stamp(os.fstat(stream.fileno()))
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        if stamp(os.stat(path)) != before:
+        if _stamp(os.stat(path)) != before:
             raise RuntimeError("Model changed while hashing")
         if digest != expected.lower():
             return {"verified": False}
-    return {"verified": verify, "model": _model_info_for_path(kind, index, base, path)}
+    result = {"verified": verify, "model": _model_info_for_path(kind, index, base, path)}
+    if verify:
+        result.update(receipt=_receipt(safe, digest, before), widget_value=os.path.relpath(path, base))
+    return result
 
 
 class VerificationBusy(Exception):
