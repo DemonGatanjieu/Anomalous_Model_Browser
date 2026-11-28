@@ -394,3 +394,5 @@ In the combo editor the source thumbnail opens the full-size viewer. Image param
 In the picture’s Keep menu, Up/Down cycle between its three destinations, Home/End choose the first/last, and Tab reaches each individual checkbox or remove button. Scrolling or resizing repositions the open menu. Escape restores the invoking control.
 
 The model Works panel filters all indexed matches by a relative path substring. Typing resets the page; composition finishes before a query is sent. Replacing or closing the view cancels pending presentation updates.
+
+The model Works grid passes its filter, offset, total and page reader into the workbench. Crossing a page boundary fetches one page, replaces the filmstrip and retains absolute numbering. Closing restores the grid and the invoking thumbnail.

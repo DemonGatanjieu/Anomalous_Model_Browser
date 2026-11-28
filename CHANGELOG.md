@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从模型作品进入大图后，可按方向键跨页；计数显示当前图片在全部筛选结果中的位置。
+- Step across model history pages in the image workbench and see the position within the filtered results.
+
 - 模型「作品」可按出图文件名或目录筛选全部匹配图片，支持中文目录。
 - Filter the full model Works history by output filename or folder.
 

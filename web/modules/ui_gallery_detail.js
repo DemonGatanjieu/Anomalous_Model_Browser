@@ -194,6 +194,7 @@ function compareWithCanvas(item) {
  */
 function dismissWorkbench() {
     if (!wb) return;
+    wb.pageRequest?.abort();
     wb.returnFromModel?.();
     if (wb.panZoom) wb.panZoom.cleanup();
     if (wb.abortController) wb.abortController.abort();
@@ -226,7 +227,38 @@ async function loadWorkflowToComfyCanvas(workflow) {
  * Load and render a specific image in the workbench
  */
 async function loadWorkbenchImage(index) {
-    if (!wb || !wb.items || index < 0 || index >= wb.items.length) return;
+    if (!wb) return;
+    if (index < 0 || index >= wb.items.length) {
+        const current = wb;
+        const paging = current.paging;
+        const position = (paging?.start ?? 0) + index;
+        if (!paging || position < 0 || position >= paging.total || current.pageRequest) return;
+        const request = new AbortController();
+        current.pageRequest = request;
+        try {
+            const page = await paging.read(position, request.signal);
+            if (request.signal.aborted || wb !== current) return;
+            if (position >= page.total || !page.items.length) {
+                showWorkbenchToast(t('historyPageChanged'));
+                return;
+            }
+            current.items = page.items;
+            current.paging = { ...paging, start: page.start, total: page.total };
+            index = position - page.start;
+            current.currentIndex = index;
+            const rail = buildFilmstripRail(page.items, index, loadWorkbenchImage, current);
+            current.filmstripEl.replaceWith(rail);
+            current.filmstripEl = rail;
+        } catch (error) {
+            if (!request.signal.aborted) showWorkbenchToast(error.message);
+            return;
+        } finally {
+            if (current.pageRequest === request) current.pageRequest = null;
+        }
+    } else {
+        wb.pageRequest?.abort();
+        wb.pageRequest = null;
+    }
 
     wb.currentIndex = index;
     wb.selectedNodeIds = new Set();
@@ -412,6 +444,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
         items,
         currentIndex,
         loadMore: options.loadMore || null,
+        paging: options.paging || null,
         activeTab: 'specs',
         isFilmstripVisible: true,
         returnFromModel: null,
@@ -469,7 +502,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
     floatPrev.title = t('workbenchPrev') || '上一张 (←)';
     floatPrev.onclick = (e) => {
         e.stopPropagation();
-        if (wb.currentIndex > 0) loadWorkbenchImage(wb.currentIndex - 1);
+        loadWorkbenchImage(wb.currentIndex - 1);
     };
 
     const floatNext = document.createElement('button');
@@ -479,7 +512,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
     floatNext.title = t('workbenchNext') || '下一张 (→)';
     floatNext.onclick = (e) => {
         e.stopPropagation();
-        if (wb.currentIndex < wb.items.length - 1) loadWorkbenchImage(wb.currentIndex + 1);
+        loadWorkbenchImage(wb.currentIndex + 1);
     };
 
     stageArea.append(floatPrev, stage, floatNext);
@@ -547,10 +580,10 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
             dismissWorkbench();
         } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
             e.preventDefault();
-            if (wb.currentIndex > 0) loadWorkbenchImage(wb.currentIndex - 1);
+            loadWorkbenchImage(wb.currentIndex - 1);
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
             e.preventDefault();
-            if (wb.currentIndex < wb.items.length - 1) loadWorkbenchImage(wb.currentIndex + 1);
+            loadWorkbenchImage(wb.currentIndex + 1);
         }
     };
 

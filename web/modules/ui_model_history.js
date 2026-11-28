@@ -29,13 +29,15 @@ function button(parent, label, action, cls = 'amb-history-action') {
     return node;
 }
 
-function picture(parent, owner, images, index, compact) {
+const workbenchItems = images => images.map(item => ({ ...item, sourceImage: {
+    type: 'output', filename: item.filename, subfolder: item.subfolder,
+} }));
+
+function picture(parent, owner, images, index, compact, paging = null) {
     const image = images[index];
     const open = button(parent, '', () => {
-        const items = images.map(item => ({ ...item, sourceImage: {
-            type: 'output', filename: item.filename, subfolder: item.subfolder,
-        } }));
-        void showImageWorkbench(owner, items[index].sourceImage, image.url, { items, currentIndex: index });
+        const items = workbenchItems(images);
+        void showImageWorkbench(owner, items[index].sourceImage, image.url, { items, currentIndex: index, paging });
     }, 'amb-history-picture');
     open.title = [image.subfolder, image.filename].filter(Boolean).join('/');
     open.setAttribute('aria-label', open.title);
@@ -153,9 +155,17 @@ export function showGeneratedGallery(model) {
             offset = start;
             grid.replaceChildren();
             grid.scrollTop = 0;
+            const paging = {
+                start, total: page.total,
+                read: async (position, signal) => {
+                    const nextStart = Math.floor(position / PAGE) * PAGE;
+                    const nextPage = await historyPage(model.filename, nextStart, PAGE, false, signal, query);
+                    return { start: nextStart, total: nextPage.total, items: workbenchItems(nextPage.images) };
+                },
+            };
             page.images.forEach((image, i) => {
                 const card = text(grid, 'article', '', 'amb-history-card');
-                picture(card, owner, page.images, i, false);
+                picture(card, owner, page.images, i, false, paging);
                 button(card, t('gallerySetCover'), () => setCover(owner, model, image), 'amb-history-cover');
             });
             const summary = page.total ? t('historyMatches', { count: page.total }) : t(query ? 'historyNoFiltered' : 'galleryNoModelImages');

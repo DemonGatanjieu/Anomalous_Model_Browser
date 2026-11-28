@@ -75,19 +75,21 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     prevBtn.className = 'anomalous-workbench-nav-btn';
     prevBtn.innerHTML = '‹';
     prevBtn.title = t('workbenchPrev') || '上一张 (←)';
-    prevBtn.disabled = index <= 0;
+    const position = index + (workbench?.paging?.start ?? 0);
+    const count = workbench?.paging?.total ?? total;
+    prevBtn.disabled = position <= 0;
     prevBtn.onclick = () => onNavigate(index - 1);
 
     const counter = document.createElement('span');
     counter.className = 'anomalous-workbench-counter';
-    counter.textContent = `${index + 1} / ${total}`;
+    counter.textContent = `${position + 1} / ${count}`;
 
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'anomalous-workbench-nav-btn';
     nextBtn.innerHTML = '›';
     nextBtn.title = t('workbenchNext') || '下一张 (→)';
-    nextBtn.disabled = index >= total - 1;
+    nextBtn.disabled = position >= count - 1;
     nextBtn.onclick = () => onNavigate(index + 1);
 
     centerWrap.append(prevBtn, counter, nextBtn);
@@ -256,7 +258,8 @@ export function extendFilmstripRail(rail, items, onNavigate, workbench) {
         thumbWrap.className = idx === workbench.currentIndex
             ? 'anomalous-workbench-filmstrip-thumb is-active'
             : 'anomalous-workbench-filmstrip-thumb';
-        thumbWrap.title = `${idx + 1}. ${fileBaseName(item.filename)}`;
+        const number = idx + 1 + (workbench.paging?.start ?? 0);
+        thumbWrap.title = `${number}. ${fileBaseName(item.filename)}`;
 
         const thumbImg = document.createElement('img');
         thumbImg.src = item.url;
@@ -266,7 +269,7 @@ export function extendFilmstripRail(rail, items, onNavigate, workbench) {
 
         const badge = document.createElement('span');
         badge.className = 'anomalous-workbench-thumb-index';
-        badge.textContent = String(idx + 1);
+        badge.textContent = String(number);
         thumbWrap.appendChild(badge);
 
         thumbWrap.onclick = (e) => {
