@@ -119,6 +119,43 @@ class SidecarTests(unittest.TestCase):
         self.assertEqual(len(done["failed"]), 1)
         self.assertEqual(json.loads(Path(base + ".info").read_text())["id"], 3)  # nothing overwritten
 
+    def test_custom_cover_replacement_keeps_previous_bytes_and_rolls_back_failure(self):
+        base = self.model("my.safetensors")
+        png = Path(base + ".preview.png")
+        jpg = Path(base + ".preview.jpg")
+        png.write_bytes(b"previous png")
+        jpg.write_bytes(b"previous jpeg")
+        actual_rename = model_media.rename_new
+
+        def fail_publication(source, dest):
+            if str(source).endswith(".part"):
+                raise OSError("injected publication failure")
+            return actual_rename(source, dest)
+
+        async def save(path):
+            Path(path).write_bytes(b"new")
+
+        async def partial(path):
+            Path(path).write_bytes(b"incomplete")
+            raise OSError("injected staging failure")
+
+        async def apply(writer):
+            await model_media._handle_custom_cover(str(self.models), "my.safetensors", writer)
+
+        with self.assertRaisesRegex(OSError, "staging failure"):
+            asyncio.run(apply(partial))
+        with mock.patch.object(model_media, "rename_new", side_effect=fail_publication):
+            with self.assertRaisesRegex(OSError, "publication failure"):
+                asyncio.run(apply(save))
+        self.assertEqual((png.read_bytes(), jpg.read_bytes()), (b"previous png", b"previous jpeg"))
+        asyncio.run(apply(save))
+        self.assertEqual(png.read_bytes(), b"new")
+        self.assertFalse(jpg.exists())
+        saved = self.models / ".amb" / "amb-next-covers"
+        self.assertEqual(sorted(p.read_bytes() for p in saved.rglob("*.preview.*")),
+                         [b"previous jpeg", b"previous png"])
+        self.assertEqual(list(self.models.glob("*.part")), [])
+
     def test_a_new_cover_keeps_civitais_picture_aside_to_bring_back(self):
         self.set_layout("hidden")
         base = self.model("a.safetensors")
@@ -129,8 +166,7 @@ class SidecarTests(unittest.TestCase):
         async def save(path):
             Path(path).write_bytes(b"my own picture")
 
-        with mock.patch.object(model_media, "move_to_trash"):
-            asyncio.run(model_media._handle_custom_cover(str(self.models), "a.safetensors", save))
+        asyncio.run(model_media._handle_custom_cover(str(self.models), "a.safetensors", save))
         self.assertEqual(Path(base + ".preview.png").read_bytes(), b"my own picture")
         self.assertEqual((self.models / ".amb" / "a.civitai_bak.png").read_bytes(), b"civitai a")
         covers = model_media._model_covers("loras", 0, str(self.models), base + ".safetensors")

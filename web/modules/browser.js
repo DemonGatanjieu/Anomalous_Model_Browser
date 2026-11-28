@@ -7,7 +7,8 @@ import { createDOM, renderSidebar, loadFolders } from './ui_sidebar.js';
 import { closeWorkspace, hideAllPanels } from './ui_browser_navigation.js';
 import { triggerDirectModelScan } from './scan_runner.js';
 import { openScanPage, renderScanPage, leaveScanPage } from './ui_scan_page.js';
-import { loadGalleryImages, refreshGalleryImages, showGeneratedGallery, showGallerySelectMode } from './ui_gallery.js';
+import { loadGalleryImages, refreshGalleryImages, showGallerySelectMode } from './ui_gallery.js';
+import { showGeneratedGallery, loadAssistantHistory } from './ui_model_history.js';
 import { showGalleryViewer } from './ui_gallery_viewer.js';
 import { showNotebooks, openCombo, openComboByFilename, refreshNotebooks, saveCurrentNotebook, deleteCurrentNotebook } from './ui_notebooks.js';
 import { renderNotebookEditor } from './ui_notebook_editor.js';
@@ -22,7 +23,7 @@ import { setAiFloatBrowserOpen } from './ui_ai_float.js';
 import { showImageWorkbench } from './ui_gallery_detail.js';
 import { openDoctorPage } from './ui_doctor.js';
 import { showModelSources } from './ui_model_sources.js';
-import { initAssistantPanel, renderAssistantModelCard, _loadAssistantHistory, diagnoseNode, openCurrentNode, openLoraInsertionPicker } from './ui_node_assistant.js';
+import { initAssistantPanel, renderAssistantModelCard, diagnoseNode, openCurrentNode, openLoraInsertionPicker } from './ui_node_assistant.js';
 import { _openGalleryReplacer, findModelComboWidget } from './ui_node_model_picker.js';
 import { promptBoxes } from './prompt_boxes.js';
 import { followsSelection, pageForNode } from './shell_open_rules.js';
@@ -188,6 +189,8 @@ export class AnomalousBrowser {
     }
 
     close() {
+        this.assistantHistoryRequest?.abort();
+        this.closeModelHistory?.();
         this.flushCanvasActivity?.();
         leavePromptPage();
         closeUpdateGuide(this);
@@ -228,7 +231,7 @@ AnomalousBrowser.prototype.diagnoseNode = diagnoseNode;
 AnomalousBrowser.prototype.openCurrentNode = function () { openCurrentNode(this); };
 AnomalousBrowser.prototype.initAssistantPanel = initAssistantPanel;
 AnomalousBrowser.prototype.renderAssistantModelCard = renderAssistantModelCard;
-AnomalousBrowser.prototype._loadAssistantHistory = _loadAssistantHistory;
+AnomalousBrowser.prototype._loadAssistantHistory = loadAssistantHistory;
 AnomalousBrowser.prototype._openGalleryReplacer = _openGalleryReplacer;
 AnomalousBrowser.prototype.openLoraInsertionPicker = openLoraInsertionPicker;
 

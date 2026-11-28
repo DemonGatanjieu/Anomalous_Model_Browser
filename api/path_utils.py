@@ -101,3 +101,25 @@ def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024):
     finally:
         if os.path.exists(temporary):
             os.remove(temporary)
+
+
+def rename_new(source, dest):
+    """Publish a file under an unclaimed name, including on filesystems without hard links."""
+    if os.name == "nt":
+        os.rename(source, dest)
+        return
+    try:
+        os.link(source, dest, follow_symlinks=False)
+    except FileExistsError:
+        raise
+    except OSError:  # no hard links here (FAT, some network shares)
+        # Claim the name atomically before renaming over our own reservation.
+        with open(dest, "xb") as reservation:
+            try:
+                os.replace(source, dest)
+            except OSError:
+                if os.path.samestat(os.fstat(reservation.fileno()), os.lstat(dest)):
+                    os.unlink(dest)
+                raise
+        return
+    os.remove(source)

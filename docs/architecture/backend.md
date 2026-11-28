@@ -800,3 +800,21 @@ A single bounded JSON request goes over inherited stdin, the reply over stdout, 
 errors over stderr with a failing exit code. There is no listener or idle worker.
 The host fixes the executable path and reaps the child on completion or timeout.
 Local GET `/anomalous/evolution/health` checks the actual protocol version.
+
+`api/model_history.py` derives the output root and the database under
+`user/amb-next/model-history-v1/<root digest>.sqlite`. GET `/anomalous/model_images`
+accepts a model filename, offset, limit (1–200) and refresh (0/1); omitting limit
+preserves the full legacy list. The response retains each original URL and adds
+filename, subfolder, mtime, total, skipped, issue and the number of parsed files.
+`engine/src/history.rs` reconciles additions, replacements and removals in one SQLite
+transaction. Reuse lasts ten seconds between visits; Refresh reconciles immediately.
+Up to four workers read changed PNGs. Links and Windows reparse points are excluded.
+`engine/src/png.rs` reads ComfyUI prompt chunks, skips pixel payloads and limits
+chunk count, text size and inflation. A bad PNG contributes to the skipped count.
+An incomplete directory walk rolls back. Filename matches are not hash verification.
+
+On this branch `api/model_media.py` stages a custom cover before publication. It
+moves prior user previews into a fresh `.amb/amb-next-covers/previous-*/` directory
+beside the model, preserving names and bytes. A known Civitai cover uses its
+existing recoverable backup name. A failed publish restores the prior active
+previews. Cover and model-import publication share `rename_new` in `api/path_utils.py`.

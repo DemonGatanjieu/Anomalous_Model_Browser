@@ -217,82 +217,6 @@ if (textNotes) {
             });
     }
 
-export function _loadAssistantHistory(filename, container, model) {
-        fetch('/anomalous/model_images?model_name=' + encodeURIComponent(filename) + '&t=' + Date.now())
-            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-            .then(data => {
-                const images = data.images || [];
-                if (images.length === 0) return;
-
-                const section = document.createElement('div');
-                section.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
-
-                // Section header with count + full gallery button
-                const sectionHeader = document.createElement('div');
-                sectionHeader.style.cssText = 'display:flex;align-items:center;justify-content:space-between;';
-                const sectionTitle = document.createElement('div');
-                sectionTitle.style.cssText = 'color:var(--amb-text-muted);font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;';
-                sectionTitle.textContent = t('assistantHistoryTitle', { count: images.length });
-                sectionHeader.appendChild(sectionTitle);
-
-                // "View all" button if model is available
-if (model) {
-                    const viewAllBtn = document.createElement('button');
-                    viewAllBtn.textContent = t('assistantViewAll');
-                    viewAllBtn.style.cssText = 'background:transparent;border:1px solid var(--amb-border-strong);color:var(--amb-text-main);font-size:11px;padding:3px 8px;border-radius:4px;cursor:pointer;transition:all 0.2s;';
-                    viewAllBtn.onmouseover = () => { viewAllBtn.style.background = 'rgba(var(--amb-ink-rgb), 0.1)'; };
-                    viewAllBtn.onmouseout = () => { viewAllBtn.style.background = 'transparent'; };
-                    viewAllBtn.onclick = () => this.showGeneratedGallery(model);
-                    sectionHeader.appendChild(viewAllBtn);
-                }
-                section.appendChild(sectionHeader);
-
-                const grid = document.createElement('div');
-                grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;';
-                images.slice(0, 16).forEach(img => {
-                    const card = document.createElement('div');
-                    card.style.cssText = 'border-radius:6px;overflow:hidden;aspect-ratio:1;background:var(--amb-bg-page);cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;';
-                    card.onmouseover = () => { 
-                        card.style.transform = 'scale(1.05)'; card.style.boxShadow = '0 4px 12px rgba(0,0,0,0.5)'; 
-                        const v = card.querySelector('video'); if (v) v.play().catch(()=>{}); 
-                    };
-                    card.onmouseout = () => { 
-                        card.style.transform = 'scale(1)'; card.style.boxShadow = 'none'; 
-                        const v = card.querySelector('video'); if (v) v.pause(); 
-                    };
-                    const imgUrl = img.url || img;
-                    const isVid = /\.(mp4|webm)(?:$|\?|&|#)/i.test(imgUrl);
-                    if (isVid) {
-                        const vidEl = document.createElement('video');
-                        vidEl.src = imgUrl; vidEl.muted = true; vidEl.loop = true; vidEl.autoplay = false; vidEl.playsInline = true; vidEl.preload = 'metadata';
-                        vidEl.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-                        card.appendChild(vidEl);
-                    } else {
-                        const imgEl = document.createElement('img');
-                        imgEl.src = imgUrl;
-                        imgEl.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-                        imgEl.loading = 'lazy';
-                        card.appendChild(imgEl);
-                    }
-if (img.workflow) {
-                        card.title = t('assistantRestoreWorkflow');
-                        card.onclick = () => {
-                            try {
-                                const wf = typeof img.workflow === 'string' ? JSON.parse(img.workflow) : img.workflow;
-                                if (app && app.loadGraphData) app.loadGraphData(wf);
-                            } catch (e) { }
-                        };
-} else if (model) {
-                        card.title = t('assistantViewGallery');
-                        card.onclick = () => this.showGeneratedGallery(model);
-                    }
-                    grid.appendChild(card);
-                });
-                section.appendChild(grid);
-                container.appendChild(section);
-            }).catch(() => { });
-    }
-
 function getInsertionCapabilityMessage(capability) {
     const messages = {
         missing_graph_or_node: 'doctorGraphUnavailable',
@@ -341,6 +265,8 @@ export function openCurrentNode(owner) {
 }
 
 export function diagnoseNode(node) {
+        this.assistantHistoryRequest?.abort();
+        this.assistantHistoryRequest = new AbortController();
         if (!this.assistantPanelInitialized) {
             this.initAssistantPanel();
         }

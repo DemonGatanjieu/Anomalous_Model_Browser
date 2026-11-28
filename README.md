@@ -31,6 +31,14 @@
 
 ---
 
+**AMB-Next 实验分支** · 在实验插件目录构建作品索引后，打开「模型 → 作品」，或从「当前节点」点缩略图查看参数。[演进记录](EVOLUTION_LOG.md)
+
+**AMB-Next experiment** · Build the output index in the experimental plugin directory, then open **Models → Outputs** or click a thumbnail in **Current node** to inspect its settings.
+
+```sh
+cargo build --release --locked --manifest-path engine/Cargo.toml
+```
+
 <h2 id="english">🇬🇧 English</h2>
 
 <!-- guide:idea -->

@@ -1,10 +1,22 @@
+mod history;
+mod png;
+
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
+use std::path::PathBuf;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Health,
+    ModelImages {
+        root: PathBuf,
+        db: PathBuf,
+        model: String,
+        offset: u32,
+        limit: u32,
+        refresh: bool,
+    },
 }
 
 #[derive(Serialize)]
@@ -21,6 +33,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let request: Request = serde_json::from_slice(&input)?;
     match request {
+        Request::ModelImages {
+            root,
+            db,
+            model,
+            offset,
+            limit,
+            refresh,
+        } => {
+            let page = history::page(&root, &db, &model, offset, limit, refresh)?;
+            serde_json::to_writer(io::stdout().lock(), &page)?;
+        }
         Request::Health => serde_json::to_writer(
             io::stdout().lock(),
             &Health {

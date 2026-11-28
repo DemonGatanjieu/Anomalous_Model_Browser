@@ -1,0 +1,173 @@
+import { translate as t } from './locales.js';
+import { jsonResponse, text } from './ui_dom.js';
+import { createViewScope } from './ui_lifecycle.js';
+import { outputThumbnail } from './ui_kept_toast.js';
+import { showImageWorkbench } from './ui_gallery_detail.js';
+import { anomalousConfirm, anomalousAlert } from './ui_dialog.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
+
+const PAGE = 36;
+
+async function historyPage(filename, offset, limit, refresh, signal) {
+    const params = new URLSearchParams({ model_name: filename, offset, limit, refresh: refresh ? '1' : '0' });
+    const res = await fetch(`/anomalous/model_images?${params}`, { signal });
+    if (!res.ok) {
+        if (res.headers.get('content-type')?.includes('application/json')) {
+            const failure = await res.json();
+            if (failure.code === 'engine_missing') throw new Error(t('historyBuildEngine'));
+        }
+        throw new Error(`${t('galleryLoadImagesError')} (HTTP ${res.status})`);
+    }
+    return res.json();
+}
+
+function button(parent, label, action, cls = 'amb-history-action') {
+    const node = text(parent, 'button', label, cls);
+    node.type = 'button';
+    node.onclick = action;
+    return node;
+}
+
+function picture(parent, owner, images, index, compact) {
+    const image = images[index];
+    const open = button(parent, '', () => {
+        const items = images.map(item => ({ ...item, sourceImage: {
+            type: 'output', filename: item.filename, subfolder: item.subfolder,
+        } }));
+        void showImageWorkbench(owner, items[index].sourceImage, image.url, { items, currentIndex: index });
+    }, 'amb-history-picture');
+    open.title = [image.subfolder, image.filename].filter(Boolean).join('/');
+    open.setAttribute('aria-label', open.title);
+    const thumbnail = document.createElement('img');
+    thumbnail.src = outputThumbnail(image);
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+    thumbnail.draggable = false;
+    open.draggable = true;
+    open.ondragstart = event => {
+        const original = new URL(image.url, location.href).href;
+        event.dataTransfer.setData('text/uri-list', original);
+        event.dataTransfer.setData('text/plain', original);
+    };
+    open.append(thumbnail);
+    if (!compact) {
+        const label = text(open, 'span', '', 'amb-history-name');
+        // ComfyUI numbers siblings at the end. Keep that part readable in a narrow card.
+        const suffix = image.filename.match(/\d+_?\.[^.]+$/)?.[0] || '';
+        text(label, 'span', image.filename.slice(0, image.filename.length - suffix.length), 'amb-history-prefix');
+        if (suffix) text(label, 'span', suffix);
+    }
+}
+
+async function setCover(owner, model, image) {
+    if (!await anomalousConfirm(t('gallerySetCoverConfirm'))) return;
+    try {
+        const response = await fetch('/anomalous/set_custom_cover', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: model.type, path_idx: model.path_idx, subfolder: model.subfolder,
+                filename: model.filename, source_image: [image.subfolder, image.filename].filter(Boolean).join('/') }),
+        });
+        const result = await jsonResponse(response, t('galleryErrorPrefix'));
+        if (result.status !== 'success') throw new Error(result.message || t('galleryErrorPrefix'));
+        showWorkbenchToast(t('galleryCoverSuccess'));
+        if (owner.currentDetailModel === model) {
+            await owner.loadModels();
+            const updated = owner.models.find(m => m.filename === model.filename);
+            if (updated && owner.currentDetailModel === model) owner.showDetail(updated);
+        }
+    } catch (error) {
+        await anomalousAlert(error.message);
+    }
+}
+
+export function showGeneratedGallery(model) {
+    this.closeModelHistory?.();
+    const returnFocus = document.activeElement;
+    const scope = createViewScope();
+    const panel = document.createElement('section');
+    panel.id = 'anomalous-generated-gallery-overlay';
+    panel.className = 'amb-history-panel';
+    panel.setAttribute('role', 'dialog');
+    const head = text(panel, 'header', '', 'amb-history-head');
+    const name = model.metadata?.custom_name || model.name || model.filename;
+    const heading = text(head, 'h2', t('galleryHistoryTitle', { name }), 'amb-history-heading');
+    heading.id = 'amb-history-title';
+    panel.setAttribute('aria-labelledby', heading.id);
+    const refresh = button(head, t('refresh'), () => load(0, true));
+    const close = button(head, t('galleryClose'), () => this.closeModelHistory());
+    const status = text(panel, 'div', '', 'amb-history-status');
+    status.setAttribute('role', 'status');
+    const grid = text(panel, 'div', '', 'amb-history-grid');
+    const foot = text(panel, 'footer', '', 'amb-history-pages');
+    const prev = button(foot, t('historyPrevious'), () => load(offset - PAGE));
+    const range = text(foot, 'span', '', 'amb-history-range');
+    const next = button(foot, t('historyNext'), () => load(offset + PAGE));
+    let offset = 0;
+    const container = this.modal.querySelector('#anomalous-container');
+    const below = [...container.children].filter(child => !child.inert);
+    for (const child of below) child.inert = true;
+    this.closeModelHistory = () => {
+        scope.dispose();
+        panel.remove();
+        for (const child of below) child.inert = false;
+        this.closeModelHistory = null;
+        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    };
+    container.append(panel);
+    close.focus();
+    async function load(start, force = false) {
+        refresh.disabled = prev.disabled = next.disabled = true;
+        status.textContent = t('galleryScanning');
+        try {
+            const page = await historyPage(model.filename, start, PAGE, force, scope.signal);
+            if (scope.signal.aborted) return;
+            if (start && start >= page.total) return await load(0);
+            offset = start;
+            grid.replaceChildren();
+            grid.scrollTop = 0;
+            page.images.forEach((image, i) => {
+                const card = text(grid, 'article', '', 'amb-history-card');
+                picture(card, owner, page.images, i, false);
+                button(card, t('gallerySetCover'), () => setCover(owner, model, image), 'amb-history-cover');
+            });
+            const summary = page.total ? t('historyMatches', { count: page.total }) : t('galleryNoModelImages');
+            status.textContent = page.skipped ? summary + ' · ' + t('historySkipped', { count: page.skipped }) : summary;
+            status.title = page.issue || '';
+            foot.hidden = page.total <= PAGE;
+            range.textContent = `${offset + 1}–${offset + page.images.length} / ${page.total}`;
+            prev.disabled = !offset;
+            next.disabled = offset + PAGE >= page.total;
+        } catch (error) {
+            if (!scope.signal.aborted) {
+                status.textContent = error.message;
+                grid.replaceChildren();
+                foot.hidden = true;
+            }
+        } finally {
+            refresh.disabled = false;
+        }
+    }
+    const owner = this;
+    foot.hidden = true;
+    return load(0);
+}
+
+export async function loadAssistantHistory(filename, container, model) {
+    const signal = this.assistantHistoryRequest?.signal;
+    if (!container.isConnected || signal?.aborted) return;
+    const section = text(container, 'section', '', 'amb-history-strip');
+    // Each assistant card owns its section; a replaced card cannot publish a late response.
+    try {
+        const page = await historyPage(filename, 0, 16, false, signal);
+        if (!section.isConnected) return;
+        if (!page.total && !page.skipped) { section.remove(); return; }
+        const head = text(section, 'header', '', 'amb-history-head');
+        text(head, 'strong', t('assistantHistoryTitle', { count: page.total }), 'amb-history-heading');
+        if (model) button(head, t('assistantViewAll'), () => this.showGeneratedGallery(model));
+        if (page.skipped) text(section, 'span', t('historySkipped', { count: page.skipped }), 'amb-history-status');
+        const grid = text(section, 'div', '', 'amb-history-grid');
+        page.images.forEach((_, i) => picture(grid, this, page.images, i, true));
+    } catch (error) {
+        if (!signal?.aborted) section.textContent = error.message;
+    }
+}

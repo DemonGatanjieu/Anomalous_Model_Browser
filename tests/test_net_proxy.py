@@ -81,7 +81,7 @@ class NetProxyTest(unittest.TestCase):
         self.assertEqual(Proxy.seen, ["http://civitai.invalid/api/v1/models?limit=1"])
 
     def test_the_scan_process_gets_the_proxy(self):
-        with mock.patch.dict(os.environ, {"HTTPS_PROXY": ""}, clear=False):
+        with mock.patch.object(os, "environ", {**os.environ, "HTTPS_PROXY": ""}):
             self.assertEqual(net_proxy.child_env().get("HTTPS_PROXY"), "")  # nothing saved: unchanged
             self.save("127.0.0.1:7890")
             env = net_proxy.child_env()

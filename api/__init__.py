@@ -1,5 +1,5 @@
 from . import (
-    activity_log, evolution_engine, audio_catalog, folder_types, gallery_routes, materials, media_routes, model_catalog,
+    activity_log, evolution_engine, model_history, audio_catalog, folder_types, gallery_routes, materials, media_routes, model_catalog,
     model_folder, model_media, model_metadata, model_resolution, model_type_listing, kept_images, quick_index, node_material, recipe_packages, recipes, scan_choice, scan_report, scan_summary,
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
@@ -151,7 +151,7 @@ def setup_routes(app):
     app.router.add_post('/anomalous/set_custom_cover', model_media.api_set_custom_cover)
     app.router.add_post('/anomalous/upload_custom_cover', model_media.api_upload_custom_cover)
     app.router.add_get('/anomalous/model_covers', model_media.api_model_covers)
-    app.router.add_get('/anomalous/model_images', media_routes.api_get_model_images)
+    app.router.add_get('/anomalous/model_images', model_history.api_get_model_images)
     app.router.add_post('/anomalous/resolve_paths_to_previews', model_catalog.api_resolve_paths_to_previews)
     app.router.add_get('/anomalous/scan_summary', scan_summary.api_scan_summary)
     app.router.add_get('/anomalous/scan_matched', scan_summary.api_scan_matched)

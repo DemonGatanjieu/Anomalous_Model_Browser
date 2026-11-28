@@ -12,7 +12,6 @@ original, it gets a placeholder with the picture's size instead.
 import asyncio
 import collections
 import hashlib
-import json
 import logging
 import os
 import struct
@@ -21,7 +20,6 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.parse
 
 from aiohttp import web
 import folder_paths
@@ -448,77 +446,3 @@ async def api_clear_cache(request):
         return web.json_response({"status": "success"})
     except Exception as e:
         return web.json_response({"status": "error", "message": str(e)})
-
-
-def read_png_text_fast(path):
-    try:
-        with open(path, 'rb') as f:
-            signature = f.read(8)
-            if signature != b'\x89PNG\r\n\x1a\n':
-                return None
-            while True:
-                length_bytes = f.read(4)
-                if not length_bytes: break
-                length = struct.unpack('>I', length_bytes)[0]
-                chunk_type = f.read(4)
-                if chunk_type == b'tEXt':
-                    data = f.read(length)
-                    keyword, text = data.split(b'\0', 1)
-                    if keyword == b'prompt':
-                        return text.decode('utf-8', errors='ignore')
-                else:
-                    f.seek(length, 1)
-                f.seek(4, 1)
-    except Exception:
-        pass
-    return None
-
-
-async def api_get_model_images(request):
-    model_name = request.rel_url.query.get('model_name', '')
-    if not model_name:
-        return web.json_response({'images': []})
-        
-    base_target = os.path.basename(model_name).lower()
-    
-    # We will search the output directory
-    output_dir = folder_paths.get_output_directory()
-    if not os.path.exists(output_dir):
-        return web.json_response({'images': []})
-        
-    def find_images():
-        matched_images = []
-        for root, _, files in os.walk(output_dir):
-            for file in files:
-                if not file.lower().endswith('.png'):
-                    continue
-                full_path = os.path.join(root, file)
-                prompt_text = read_png_text_fast(full_path)
-                if not prompt_text:
-                    continue
-                try:
-                    prompt_data = json.loads(prompt_text)
-                    matched = any(
-                        os.path.basename(v).lower() == base_target
-                        for node in prompt_data.values()
-                        if isinstance(node, dict) and 'class_type' in node
-                        for v in node.get('inputs', {}).values()
-                        if isinstance(v, str)
-                    )
-                    if not matched:
-                        continue
-                    rel_path = os.path.relpath(root, output_dir).replace('\\', '/')
-                    if rel_path == '.':
-                        rel_path = ''
-                    url = f'/view?filename={urllib.parse.quote(file)}&type=output'
-                    if rel_path:
-                        url += f'&subfolder={urllib.parse.quote(rel_path)}'
-                    matched_images.append({'url': url, 'mtime': os.path.getmtime(full_path)})
-                except (OSError, ValueError, TypeError, json.JSONDecodeError):
-                    pass
-        matched_images.sort(key=lambda x: x['mtime'], reverse=True)
-        return matched_images
-
-    matched_images = await asyncio.to_thread(find_images)
-    
-    return web.json_response({'images': matched_images})

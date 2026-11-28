@@ -3,6 +3,8 @@
 import asyncio
 import os
 import shutil
+import tempfile
+import threading
 import urllib.parse
 
 from aiohttp import web
@@ -10,10 +12,10 @@ import folder_paths
 
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 try:
-    from ..model_sidecars import backups, is_civitai_cover, keep_aside
+    from ..model_sidecars import backups, is_civitai_cover, target as sidecar_target
 except ImportError:
-    from model_sidecars import backups, is_civitai_cover, keep_aside
-from .trash import move_to_trash
+    from model_sidecars import backups, is_civitai_cover, target as sidecar_target
+from .path_utils import rename_new
 from .utils import model_file_within, require_filename, resolve_folder_subdir, resolve_within
 
 def _cache_token(file_path):
@@ -23,33 +25,53 @@ def _cache_token(file_path):
         return 0
 
 
+_cover_publish = threading.Lock()
+
+
+def _publish_cover(base, dest, staged):
+    """Preserve each active preview before claiming its name; competing saves serialize here."""
+    folder = os.path.dirname(base)
+    with _cover_publish:
+        covers = [base + suffix for suffix in PREVIEW_SUFFIXES if os.path.lexists(base + suffix)]
+        if any(os.path.islink(path) or not os.path.isfile(path) for path in covers):
+            raise ValueError("Cannot replace a linked or non-file cover")
+        civitai = None if backups(base) else next((p for p in covers if is_civitai_cover(p, base, [])), None)
+        recovery = None
+        moved = []
+        try:
+            for old in covers:
+                if old == civitai:
+                    saved = sidecar_target(base, '.civitai_bak' + os.path.splitext(old)[1])
+                    saved = resolve_within(folder, os.path.relpath(saved, folder))
+                else:
+                    if recovery is None:
+                        store = resolve_within(folder, '.amb', 'amb-next-covers')
+                        os.makedirs(store, exist_ok=True)
+                        recovery = tempfile.mkdtemp(prefix='previous-', dir=store)
+                    saved = os.path.join(recovery, os.path.basename(old))
+                rename_new(old, saved)
+                moved.append((old, saved))
+            rename_new(staged, dest)
+        except (OSError, ValueError):
+            for old, saved in reversed(moved):
+                rename_new(saved, old)
+            raise
+        finally:
+            if recovery and not os.listdir(recovery):
+                os.rmdir(recovery)
+
+
 async def _handle_custom_cover(target_dir, filename, save_func, source_ext='.png'):
-    base_name = os.path.splitext(filename)[0]
-    
-    # Always save custom covers with a .preview.[ext] suffix so standard nodes recognize them as covers.
-    if source_ext.startswith('.preview.'):
-        preview_ext = source_ext
-    else:
-        preview_ext = f".preview{source_ext}"
-        
-    dest_path = os.path.join(target_dir, f"{base_name}{preview_ext}")
-    
-    # Civitai's picture, when it is the cover, is kept aside first, to bring back from the editor.
-    base = os.path.join(target_dir, base_name)
-    covers = [path for path in (os.path.join(target_dir, f"{base_name}{ext}") for ext in PREVIEW_SUFFIXES) if os.path.isfile(path)]
-    if not backups(base):
-        civitai = next((path for path in covers if is_civitai_cover(path, base, [])), None)
-        if civitai:
-            keep_aside(base, civitai)
-
-    # Only one cover is active: the others go to the Recycle Bin (a failure keeps them).
-    older = [os.path.join(target_dir, f"{base_name}{ext}") for ext in PREVIEW_SUFFIXES]
+    base = os.path.join(target_dir, os.path.splitext(filename)[0])
+    dest = base + (source_ext if source_ext.startswith('.preview.') else '.preview' + source_ext)
+    fd, staged = tempfile.mkstemp(prefix='.amb-next-cover-', suffix='.part', dir=target_dir)
+    os.close(fd)
     try:
-        move_to_trash(*[path for path in older if path != dest_path])
-    except OSError as e:
-        print(f"[Anomalous Browser] Old cover kept: {e}")
-
-    await save_func(dest_path)
+        await save_func(staged)
+        await asyncio.to_thread(_publish_cover, base, dest, staged)
+    finally:
+        if os.path.exists(staged):
+            os.remove(staged)
 
 
 async def api_set_custom_cover(request):

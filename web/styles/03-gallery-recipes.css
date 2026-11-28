@@ -7,6 +7,107 @@
     background: var(--bg-color, var(--amb-bg-card));
 }
 
+/* A model's outputs, over its details. The grid is the only scrolling region. */
+.amb-history-panel {
+    container-type: inline-size;
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--amb-z-popup) - 1);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: clamp(10px, 2.5%, 24px);
+    color: var(--amb-text-main);
+    background: var(--amb-bg-panel);
+    overflow: hidden;
+}
+.amb-history-head, .amb-history-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.amb-history-heading {
+    flex: 1 1 12em;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 1.15em;
+}
+.amb-history-status, .amb-history-range {
+    color: var(--amb-text-soft);
+    font-size: .9em;
+}
+.amb-history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+    gap: 12px;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow: auto;
+    min-height: 0;
+    padding: 2px;
+    scrollbar-gutter: stable;
+}
+.amb-history-card {
+    min-width: 0;
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    background: var(--amb-bg-card);
+    overflow: hidden;
+}
+.amb-history-picture {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    text-align: start;
+    cursor: pointer;
+}
+.amb-history-picture img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+@container (max-width: 460px) {
+    .amb-history-panel .amb-history-heading { flex-basis: 100%; }
+}
+.amb-history-name {
+    display: flex;
+    padding: 8px 8px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.amb-history-prefix {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.amb-history-action, .amb-history-cover {
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    border: 1px solid var(--amb-border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    cursor: pointer;
+}
+.amb-history-cover { margin: 2px 4px 4px; color: var(--amb-text-soft); border: 0; }
+.amb-history-action:disabled { opacity: .45; cursor: default; }
+.amb-history-picture:focus-visible, .amb-history-action:focus-visible, .amb-history-cover:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: -2px;
+}
+.amb-history-pages { justify-content: center; margin-top: auto; }
+.amb-history-pages[hidden] { display: none; }
+.amb-history-strip .amb-history-grid {
+    margin-top: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 82px), 1fr));
+    gap: 6px;
+}
+.amb-history-strip .amb-history-picture { border-radius: 6px; overflow: hidden; }
+
 /* The search, and All / Pictures / Videos beside it (ui_gallery_filter.js) once there are videos. */
 .anomalous-gallery-header {
     display: flex;

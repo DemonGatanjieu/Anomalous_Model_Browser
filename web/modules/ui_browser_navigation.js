@@ -88,9 +88,8 @@ export function bindBrowserEscape(owner) {
         // Voice-over lets go of its picked lines with this Esc (ui_script_director.js).
         if (owner.modal.querySelector('.anomalous-sd-line-card.is-picked')) return;
         // A model's Outputs window lies over its details inside the browser: Esc closes it, as its ✖ does.
-        const outputs = document.getElementById('anomalous-generated-gallery-overlay');
-        if (outputs?.getClientRects().length) {
-            outputs.style.display = 'none';
+        if (owner.closeModelHistory) {
+            owner.closeModelHistory();
             return;
         }
         const back = [...owner.modal.querySelectorAll(BACK_BUTTONS)].find(button => button.getClientRects().length);
@@ -100,6 +99,8 @@ export function bindBrowserEscape(owner) {
 }
 
 export function hideAllPanels() {
+    this.assistantHistoryRequest?.abort();
+    this.closeModelHistory?.();
     const abandonedRecipeModel = typeof this.recipeModelReturn === 'function';
     this.recipeModelReturn = null;
     if (abandonedRecipeModel) {

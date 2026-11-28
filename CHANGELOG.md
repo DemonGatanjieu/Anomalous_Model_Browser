@@ -1,5 +1,12 @@
 # 📈 Anomalous Model Browser Changelog
 
+## AMB-Next · 本地实验 / Local experiment
+
+- 模型「作品」使用本地增量索引，按页看缩略图。当前节点的作品可直接打开大图工作台。
+- 换封面先写入暂存文件，保留原封面；发布失败会还原。
+- Cover changes stage the new file and keep prior previews for recovery.
+- Model Outputs uses an incremental local index and paged thumbnails. Open an output directly from Current node to inspect its settings.
+
 ## v1.64.4 — 2026-11-28
 
 - 修复示例工作流与做法积木（如 Anima Tile 精修、只重画人物）误报「缺模型」的问题：现在优先按精确文件大小 + SHA-256 指纹识别 `block_models.json` 里的推荐模型（从镜像站下载、改过名字或放在子文件夹里也能认出来），未命中已知指纹时再用兼容版本号和 `.safetensors` 文件头兜底，不再因为只认单一文件名而漏检。
