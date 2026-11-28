@@ -19,7 +19,7 @@ import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { typeLabel } from './ui_model_types.js';
 import { showTranslation, translationTarget } from './ui_translation_peek.js';
 
-const SAVE_WAIT_MS = 500;
+import { scheduleComboSave } from './ui_notebooks.js';
 const MAX_PATHS = 4; // models folders a type may have (extra_model_paths)
 const TEXT_MAX_PX = 260; // a prompt box grows with its text up to this, then scrolls
 const FIXED_MAX_CHARS = 40; // longer saved values are not listed beside a model
@@ -333,11 +333,9 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
     data.covers ||= {};
     const structure = data.structure || { nodes: [], links: [], slots: [] };
     const nodeOf = new Map(structure.nodes.map(item => [item.key, item]));
-    let timer = 0;
     const save = (now = false) => {
-        clearTimeout(timer);
-        if (now) void owner.saveCurrentNotebook();
-        else timer = setTimeout(() => void owner.saveCurrentNotebook(), SAVE_WAIT_MS);
+        if (now) void owner.saveCurrentNotebook(note);
+        else scheduleComboSave(owner, note);
     };
 
     // Slots in flow order: by node along the links, then by their place on the node.

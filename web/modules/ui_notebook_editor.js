@@ -10,6 +10,7 @@ import { translate } from './locales.js';
 import { escapeHtml } from './safe_dom.js';
 import { STRUCTURED } from './combo_slots.js';
 import { renderStructuredCombo } from './ui_combo_structure.js';
+import { scheduleComboSave } from './ui_notebooks.js';
 import { createComboHero } from './ui_combo_hero.js';
 import { createComboModels } from './ui_combo_models.js';
 
@@ -18,7 +19,8 @@ const t = (key, params) => translate(key, params);
 /**
  * Prompt composer section with bilingual dual pane and compact inline tools.
  */
-function createPromptSection(ctx, data) {
+function createPromptSection(ctx, note) {
+    const data = note.data;
     const card = document.createElement('div');
     card.id = 'amb-nb-sec-prompt';
     card.className = 'anomalous-nb-card anomalous-nb-prompt-card anomalous-nb-prompt-section';
@@ -48,10 +50,7 @@ function createPromptSection(ctx, data) {
 
     let visualDebounceTimer = null;
     // One save after a burst (typing, or every tag's translation arriving), not one per change.
-    const saveSoon = () => {
-        clearTimeout(ctx.pTimeout);
-        ctx.pTimeout = setTimeout(() => ctx.saveCurrentNotebook(), 500);
-    };
+    const saveSoon = () => scheduleComboSave(ctx, note);
     const updateVisualTags = () => {
         const txt = rawArea.value;
         if (!txt.trim()) {
@@ -137,7 +136,7 @@ function createPromptSection(ctx, data) {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ text: tag, target_lang: data.targetLang || 'zh-CN' })
                 }).then(r => r.json()).then(d => {
-                    if (d.translated) {
+                    if (d.translated && ctx.currentNotebook === note && card.isConnected) {
                         data.translations[tag] = d.translated;
                         txtR.innerText = d.translated;
                         saveSoon();
@@ -244,7 +243,7 @@ export function renderNotebookEditor() {
         const data = this.currentNotebook.data || (this.currentNotebook.data = {});
         const hero = createComboHero(this, this.currentNotebook);
         if (data.kind === STRUCTURED) return renderStructuredCombo(this, this.nbEditor, this.currentNotebook, hero);
-        this.nbEditor.replaceChildren(hero, createComboModels(this, data), createPromptSection(this, data));
+        this.nbEditor.replaceChildren(hero, createComboModels(this, data), createPromptSection(this, this.currentNotebook));
     } catch (err) {
         console.error('[AMB] Error rendering notebook editor:', err);
         if (this.nbEditor) {

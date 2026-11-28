@@ -76,8 +76,8 @@ export async function listCombos() {
     return (await jsonResponse(response, 'list combos')).notebooks || [];
 }
 
-export async function getCombo(filename) {
-    const response = await fetch('/anomalous/notebooks?' + new URLSearchParams({ filename }), { cache: 'no-store' });
+export async function getCombo(filename, signal) {
+    const response = await fetch('/anomalous/notebooks?' + new URLSearchParams({ filename }), { cache: 'no-store', signal });
     if (response.status === 404) return null;
     return (await jsonResponse(response, 'open combo')).notebook;
 }

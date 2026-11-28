@@ -531,4 +531,4 @@ rather than plain `<select>` dropdowns, as model choices share `ui_ai_model_pick
   model labels, hydrated from `/anomalous/recipes`.
 - Preserves scroll position and selection ring across search filtering and hydration.
 
-`ui_model_combos.js` owns the on-demand Related combos disclosure in the model detail header, including pagination, saved LoRA previews and opening the existing combo editor.
+`ui_model_combos.js` owns the on-demand Related combos disclosure in the model detail header, including pagination, saved LoRA previews and focus restoration when returning from the combo editor. The notebook workspace flushes pending edits for the originating note before returning. Viewing a combo preserves the existing model page without a new lookup.

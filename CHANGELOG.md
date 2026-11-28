@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从模型详情打开搭配后，返回或 Esc 会回到原页和卡片。快速切换时，提示词修改保存到实际编辑的搭配。
+- Return from a related combo to the same model page and card. Prompt edits stay with their combo when switching quickly.
+
 - 关联搭配也能找到核心加载器里固定保存的模型。每项显示搭配是否记录了根目录，连线接管的模型值和权重会略过。
 - Related combos also finds fixed selections in core loaders. Each match shows whether the root was saved. Linked model and weight inputs are omitted.
 

@@ -272,7 +272,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         const result = closeWorkspace.apply(this, args);
         rail.setActive(railOf(current)); // a tool's page lights its tool again
         setTitle(current);
-        if (current === 'prompts') owner.goTo('prompts'); // its studio stopped when the workspace opened
+        if (current === 'prompts' && !args[0]?.returnToModel) owner.goTo('prompts'); // its studio stopped when the workspace opened
         return result;
     };
 

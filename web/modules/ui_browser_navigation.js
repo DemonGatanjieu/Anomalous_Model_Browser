@@ -34,12 +34,13 @@ function restoreWorkspaceReturnPanel(owner) {
     if (!hasVisiblePanel && owner.grid) owner.grid.style.display = 'grid';
 }
 
-export function closeWorkspace() {
+export function closeWorkspace({ returnToModel = false } = {}) {
+    if (this.comboBack) this.comboBack.onclick = null;
     this.dismissInspectedImage?.();
     this.recipeDetailFinish?.('closed');
-    const abandonedRecipeModel = typeof this.recipeModelReturn === 'function';
-    this.recipeModelReturn = null;
+    const abandonedRecipeModel = !returnToModel && typeof this.recipeModelReturn === 'function';
     if (abandonedRecipeModel) {
+        this.recipeModelReturn = null;
         this.recipeReturnState = null;
         delete this.recipeDetailPayload;
         if (this.recipeListContainer) this.recipeListContainer.style.display = '';
@@ -58,7 +59,8 @@ export function closeWorkspace() {
     if (this.notebookBody) this.notebookBody.style.display = 'none';
     if (this.recipeContainer) this.recipeContainer.style.display = 'none';
     if (this.nbPanel) this.nbPanel.style.display = 'none';
-    restoreWorkspaceReturnPanel(this);
+    if (returnToModel) this.detailPanel.style.display = 'flex';
+    else restoreWorkspaceReturnPanel(this);
 }
 
 // The back buttons of the pages one level down: a model's details, one combo, one recipe.
@@ -103,6 +105,7 @@ export function bindBrowserEscape(owner) {
 }
 
 export function hideAllPanels() {
+    if (this.comboBack) this.comboBack.onclick = null;
     this.dismissInspectedImage?.();
     this.assistantHistoryRequest?.abort();
     this.closeModelHistory?.();

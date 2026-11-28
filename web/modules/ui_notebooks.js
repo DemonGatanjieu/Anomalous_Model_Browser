@@ -1,7 +1,7 @@
 /**
  * The Combos page (搭配) as a workspace over the current page, filling it like Workflows: the
  * list of combos (ui_combos.js), or one combo in its editor (ui_notebook_editor.js) under a bar
- * with Back to the list (Esc presses it; the rail and Esc close the page);
+ * with Back to its source (the list or the invoking model card; Esc presses it);
  * saving and deleting a combo (the files under workflows/anomalous_notebooks, which the
  * code still calls notebooks: combos were Prompt Notes before).
  */
@@ -20,7 +20,6 @@ function buildComboWorkspace(owner) {
     owner.comboBack = document.createElement('button');
     owner.comboBack.type = 'button';
     owner.comboBack.className = 'anomalous-btn-ghost anomalous-nb-back';
-    owner.comboBack.onclick = () => owner.showNotebooks();
     owner.comboHeader.append(owner.comboBack);
 
     const body = document.createElement('div');
@@ -40,7 +39,8 @@ function buildComboWorkspace(owner) {
  * Opens the Combos workspace on its list, or with `editor` on `this.currentNotebook` in the
  * editor.
  */
-export async function showNotebooks({ editor = false } = {}) {
+export async function showNotebooks({ editor = false, returnToModel } = {}) {
+    const outerWorkspace = this.workspaceReturnState;
     this.recipeDetailFinish?.('closed');
     this.modal?.classList.add('visible');
     if (this.nbPanel && this.nbPanel.style.display !== 'flex' && !this.workspaceReturnState) {
@@ -61,12 +61,33 @@ export async function showNotebooks({ editor = false } = {}) {
     this.markWorkspace?.('combos');
 
     const editing = editor && Boolean(this.currentNotebook);
-    this.comboBack.textContent = t('comboBack');
+    this.comboBack.disabled = false;
+    this.comboBack.textContent = t(returnToModel ? 'modelComboBack' : 'comboBack');
+    this.comboBack.onclick = async () => {
+        const note = this.currentNotebook;
+        const back = this.comboBack.onclick;
+        this.comboBack.disabled = true;
+        try {
+            if (!await finishComboSave(this, note)) return;
+            if (this.comboBack.onclick !== back || !this.comboBack.getClientRects().length || !this.modal.classList.contains('visible')) return;
+            if (!returnToModel) return await this.showNotebooks();
+            this.currentNotebook = null;
+            this.closeWorkspace({ returnToModel: true });
+            this.workspaceReturnState = outerWorkspace;
+            await returnToModel(writes.has(note));
+        } finally {
+            if (this.comboBack.onclick === back) {
+                this.comboBack.disabled = false;
+                if (document.activeElement === document.body) this.comboBack.focus({ preventScroll: true });
+            }
+        }
+    };
     this.comboHeader.hidden = !editing;
     this.comboList.hidden = editing;
     this.nbEditor.hidden = !editing;
     if (editing) {
         this.renderNotebookEditor();
+        if (returnToModel) this.comboBack.focus({ preventScroll: true });
         return;
     }
     this.currentNotebook = null;
@@ -74,9 +95,9 @@ export async function showNotebooks({ editor = false } = {}) {
 }
 
 /** Opens `note` in the editor. */
-export function openCombo(note) {
+export function openCombo(note, returnToModel) {
     this.currentNotebook = note;
-    return this.showNotebooks({ editor: true });
+    return this.showNotebooks({ editor: true, returnToModel });
 }
 
 /** Opens the combo saved as `filename` (from a toast after keeping an image as a combo). */
@@ -94,9 +115,31 @@ export async function refreshNotebooks() {
     }
 }
 
-export async function saveCurrentNotebook() {
-    if (!this.currentNotebook) return false;
-    const body = JSON.stringify(this.currentNotebook);
+const timers = new WeakMap();
+const writes = new WeakMap();
+
+export function scheduleComboSave(owner, note) {
+    clearTimeout(timers.get(note));
+    timers.set(note, setTimeout(() => owner.saveCurrentNotebook(note), 500));
+}
+
+async function finishComboSave(owner, note) {
+    let write = writes.get(note);
+    if (timers.has(note) || write?.failed) owner.saveCurrentNotebook(note);
+    do {
+        write = writes.get(note);
+        if (write && !await write.done) return false;
+        if (timers.has(note)) owner.saveCurrentNotebook(note);
+    } while (writes.get(note) !== write);
+    return true;
+}
+
+export async function saveCurrentNotebook(note = this.currentNotebook) {
+    if (!note) return false;
+    clearTimeout(timers.get(note));
+    timers.delete(note);
+    const body = JSON.stringify(note);
+    const write = { failed: false };
     this.notebookSaveQueue = (this.notebookSaveQueue || Promise.resolve()).then(async () => {
         try {
             const response = await fetch('/anomalous/save_notebook', {
@@ -104,11 +147,16 @@ export async function saveCurrentNotebook() {
             });
             const result = await response.json();
             if (!response.ok || result.status !== 'success') throw new Error('notebook save failed');
-            this.nbSaveStatus?.remove();
-            this.nbSaveStatus = null;
+            if (this.currentNotebook === note) {
+                this.nbSaveStatus?.remove();
+                this.nbSaveStatus = null;
+            }
             await this.refreshNotebooks();
             return true;
         } catch (error) {
+            write.failed = true;
+            console.warn('[AMB] Could not save combo:', note.filename, error);
+            if (this.currentNotebook !== note) return false;
             if (this.nbEditor && !this.nbEditor.hidden && !this.nbSaveStatus?.isConnected) {
                 this.nbSaveStatus = document.createElement('p');
                 this.nbSaveStatus.setAttribute('role', 'alert');
@@ -118,21 +166,26 @@ export async function saveCurrentNotebook() {
             return false;
         }
     });
-    return this.notebookSaveQueue;
+    write.done = this.notebookSaveQueue;
+    writes.set(note, write);
+    return write.done;
 }
 
 /** Deletes the open combo (its file goes to the Recycle Bin) and goes back to the list. */
 export async function deleteCurrentNotebook() {
     if (!this.currentNotebook) return;
+    const note = this.currentNotebook;
     try {
-        await this.notebookSaveQueue;
+        if (!await finishComboSave(this, note) || this.currentNotebook !== note) return;
         const response = await fetch('/anomalous/delete_notebook', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename: this.currentNotebook.filename }),
+            body: JSON.stringify({ filename: note.filename }),
         });
         if (!response.ok || (await response.json()).status !== 'success') throw new Error('notebook delete failed');
-        await this.showNotebooks();
+        clearTimeout(timers.get(note));
+        timers.delete(note);
+        if (this.currentNotebook === note) await this.showNotebooks();
     } catch (e) {
         console.error('[AMB] Error deleting combo:', e);
     }
