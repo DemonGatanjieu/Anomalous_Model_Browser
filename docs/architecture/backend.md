@@ -270,6 +270,8 @@ descriptions. Its picks go to `/anomalous/scan_all` as `targets`, like a list pa
 
 ## MCP endpoint
 
+`get_model` can expand two read-only Rust indexes on request. `recent_outputs` lists up to three relative PNG paths matched by the recorded model basename. `related_combos` matches model type, relative path and recorded root where available. Each expansion includes its own total and any skipped count or lookup error. Private tasks seal whole output paths and combo names. Both expansions are omitted for hidden model entries. `check_workflow_models(brief=true)` reads the task tab once for problem model rows and unwired inputs. The default retains ready model rows.
+
 A call's arguments pass `ai_sealed.expand` first (tokens back to their texts, for the tool only;
 the record keeps the tokens), and every tools/call result passes `ai_privacy.guard` last, after
 the run's pictures, the user's messages (including `api/ai_sealed_notes.py` per-token brief notes

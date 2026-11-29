@@ -15,7 +15,7 @@ import { translate as t } from './locales.js';
 import { diffSnapshots, snapshotGraph } from './activity_diff.js';
 import { postCanvasActivity } from './activity_log.js';
 import { keepUndo, workflowKey } from './canvas_undo.js';
-import { canvasBrief, line as briefLine } from './mcp_canvas_brief.js';
+import { canvasBrief, line as briefLine, unwired } from './mcp_canvas_brief.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
 import { findRoles } from './canvas_roles.js';
 import { onTaskTab } from './mcp_task_tab.js';
@@ -312,8 +312,16 @@ function entryView(entry) {
 const CHECK_MEANING = 'ready: present; changed: present but a different file than when saved; fixable: found for sure (fix_workflow_models puts it back); '
     + 'candidate: a likely file, for the user to confirm in Model Check; ambiguous / conflict / missing: not found.';
 
-async function checkModels() {
+async function checkModels({ brief = false } = {}) {
+    const g = currentGraph();
+    const version = g._version;
     const entries = await checkWorkflowModels({ refresh: false });
+    if (brief) {
+        if (g !== currentGraph() || g._version !== version) throw new Error('Canvas changed. Run check_workflow_models again.');
+        const problems = entries.filter(isProblem);
+        return { checked: entries.length, problems: problems.length, models: problems.map(entryView),
+            canvas: { node_count: g._nodes.length, ...unwired(g) }, ...(problems.length ? { meaning: CHECK_MEANING } : {}) };
+    }
     return { models: entries.map(entryView), problems: entries.filter(isProblem).length, meaning: CHECK_MEANING };
 }
 

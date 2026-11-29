@@ -6,12 +6,14 @@ loads it where it is. So the AI picks the right node at once, or has the model m
 searching ComfyUI itself. move_model moves one model with its covers and notes as Tidy does,
 behind the "files" gate (the user says yes first unless they let it go ahead)."""
 
+import logging
 import os
+import subprocess
 import threading
 
 import folder_paths
 
-from . import mcp_canvas_edit, mcp_fit, mcp_tools, model_advice, model_guide, model_placement
+from . import model_history, notebooks, mcp_canvas_edit, mcp_fit, mcp_tools, model_advice, model_guide, model_placement
 from .mcp_actions import _action
 from .mcp_tools import _LIMIT, _QUERY, ToolError
 from .model_constants import MODEL_EXTENSIONS
@@ -140,9 +142,11 @@ def search_models(ctx, query="", type="", base_model="", source="", limit=20):
     return _compact(found)
 
 
-def get_model(ctx, model_id, include_cover=False):
+def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_combos=False):
+    if not isinstance(recent_outputs, bool) or not isinstance(related_combos, bool):
+        raise ToolError("recent_outputs and related_combos take JSON true or false.")
     detail, extra = mcp_tools.get_model(model_id, include_cover)
-    folder_type, _idx, _base, path = mcp_tools._resolve_model(model_id)
+    folder_type, index, base, path = mcp_tools._resolve_model(model_id)
     examples = model_advice.author_examples(path, folder_type, detail.get("sha256", ""))
     if examples:
         detail["author_examples"] = examples
@@ -153,6 +157,32 @@ def get_model(ctx, model_id, include_cover=False):
     use = model_guide.usage(folder_type, detail.get("base_model") or meta.get("base_guess") or "")
     if use:
         detail["usage"] = use
+    if recent_outputs:
+        try:
+            page = model_history.history_page(os.path.basename(path), 0, 3, False, "")
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+            logging.getLogger(__name__).warning("Model output history unavailable: %s", error)
+            detail["recent_outputs"] = {"error": "Index unavailable. Use search_images with the model filename."}
+        else:
+            detail["recent_outputs"] = {"total": page["total"], "images": [
+                "/".join(filter(None, (row["subfolder"], row["filename"]))) for row in page["images"]
+            ]}
+            if page["skipped"]:
+                detail["recent_outputs"]["unreadable_pngs"] = page["skipped"]
+    if related_combos:
+        rel = os.path.relpath(path, base).replace(os.sep, "/")
+        try:
+            page = notebooks._model_combos(folder_type, rel, index, 0, "")
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+            logging.getLogger(__name__).warning("Model combo index unavailable: %s", error)
+            detail["related_combos"] = {"error": "Index unavailable. Use list_combos with the model filename."}
+        else:
+            detail["related_combos"] = {"total": page["total"], "combos": [
+                {"name": row["name"], "root_recorded": row["root"] is not None, "lora_layers": row["layers"]}
+                for row in page["matches"][:3]
+            ]}
+            if page["skipped"]:
+                detail["related_combos"]["unreadable_combos"] = page["skipped"]
     return _about(ctx, detail), extra
 
 
@@ -198,11 +228,12 @@ MODEL_TOOLS = dict([
                            "description": "Where the model's information came from."},
                 "limit": _LIMIT}, read_only=True),
     _action("get_model", "Model details",
-            "Everything known about one model: Civitai name, version and link, trigger words (or header_words, guessed "
-            "from its training tags), base model, description, the user's notes, author_examples (settings its "
-            "author's pictures used: a good start), usage (files it needs, notes on its family), and loaded_by (or "
-            "belongs_in and placement) as in search_models. include_cover attaches its cover.",
+            "Model metadata, trigger words (header_words are inferred), author_examples for weights/settings, "
+            "usage and compatible loaders. include_cover attaches its cover. recent_outputs adds the three latest "
+            "indexed PNG paths by filename (same-name copies may share hits). related_combos lists up to three saved matches by model path.",
             get_model, {"model_id": {"type": "string", "description": "From search_models."},
+                        "related_combos": {"type": "boolean", "default": False},
+                        "recent_outputs": {"type": "boolean", "default": False},
                         "include_cover": {"type": "boolean", "default": False}}, ["model_id"], read_only=True),
     _action("move_model", "Move a model to its folder",
             "Moves a model the user has in the wrong models folder (search_models says belongs_in) to where it loads, "

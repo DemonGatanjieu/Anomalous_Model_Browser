@@ -518,6 +518,13 @@ class CardAndPromptTests(unittest.TestCase):
 
 
 class ArgumentTests(unittest.TestCase):
+    def test_two_prompt_boxes_get_an_actionable_error_before_the_page(self):
+        with mock.patch.object(mcp_actions, "ask_page") as page:
+            result = mcp_tools.call_tool(mcp_server.TOOLS, "set_prompt", {"positive": "day", "negative": "rain"}, CTX)
+        page.assert_not_called()
+        self.assertTrue(result["isError"])
+        self.assertIn('set_prompt(prompt="...", role="negative")', result["content"][0]["text"])
+
     def test_a_wrong_argument_is_answered_with_what_the_tool_takes(self):
         result = rpc("tools/call", {"name": "set_prompt", "arguments": {"text": "一只猫", "colour": "red"}}, "set_prompt")["result"]
         self.assertTrue(result["isError"])

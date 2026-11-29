@@ -104,8 +104,10 @@ def place_combo(ctx, name):
     return _page("place_combo", {"name": str(name)})
 
 
-def check_workflow_models(ctx):
-    return _page("check_models", timeout=90)
+def check_workflow_models(ctx, brief=False):
+    if not isinstance(brief, bool):
+        raise ToolError("brief takes JSON true or false.")
+    return _page("check_models", {"brief": brief}, timeout=90)
 
 
 def fix_workflow_models(ctx):
@@ -388,53 +390,48 @@ def _action(name, title, description, run, properties=None, required=(), destruc
 
 ACTIONS = dict([
     _action("describe_canvas", "Read the canvas",
-            "The workflow open in ComfyUI now: each node's id, type, title, settings, which prompt box is "
-            "positive or negative, and where its inputs come from. Call it before changing settings; "
-            "get_situation gives the canvas in brief (a line a node, what is still unwired and what fits it).",
+            "Read node IDs, types, titles, settings, prompt roles and connections before editing. get_situation "
+            "gives a shorter overview; check_workflow_models(brief=true) checks files and wiring.",
             describe_canvas, read_only=True),
     _action("set_prompt", "Write a prompt",
-            "Writes text into the workflow's positive or negative prompt box (or the one on node_id). "
-            "mode=append adds to what is there. One Ctrl+Z step.",
+            "Set one prompt box: prompt is the text, role is positive or negative. node_id selects a box; "
+            "mode=append keeps existing text. One undo.",
             set_prompt, {"prompt": _PROMPT, "role": {"type": "string", "enum": ["positive", "negative"], "default": "positive"},
                          "node_id": _NODE, "mode": {"type": "string", "enum": ["replace", "append"], "default": "replace"},
                          "rewrite": {"type": "string", "description": "How the user's local helper changes prompt first."}},
             ["prompt"], destructive=True),
     _action("set_model", "Swap a node's model",
-            "Puts a model into a loader node (checkpoint, LoRA, VAE…) on the canvas, replacing the one it had. "
-            "base_model_note in the answer: a LoRA and the main model are for different base models.",
+            "Replace a loader’s model (checkpoint, LoRA, VAE…) by model_id. base_model_note flags a LoRA/base "
+            "mismatch.",
             set_model, {"node_id": _NODE, "model_id": _MODEL}, ["node_id", "model_id"], destructive=True),
     _action("add_lora", "Add a LoRA",
-            "Inserts a LoRA loader after after_node_id (default: the main model loader, past its LoRAs) and moves "
-            "what that node fed behind it; the CLIP line too when the LoRA trains the text encoder. base_model_note in "
-            "the answer: the LoRA is for another base model than the main model.",
+            "Insert after after_node_id (default: end of the main loader's LoRA chain). Reconnect downstream "
+            "MODEL and, for text-encoder LoRAs, CLIP. base_model_note flags a base mismatch.",
             add_lora, {"model_id": _MODEL, "after_node_id": _NODE,
                        "strength_model": {"type": "number", "default": 1.0}, "strength_clip": {"type": "number", "default": 1.0}},
             ["model_id"]),
     _action("place_combo", "Place a combo",
-            "Adds one of the user's combos (list_combos) to the canvas as a new wired group: model loader, LoRAs, "
-            "positive and negative prompt, or a node-structure combo's own nodes and links. Nothing already there "
-            "changes; ports to nodes outside the combo (sampler…) stay open.",
+            "Place a list_combos name as a new wired group: model, LoRAs and prompts, or its saved nodes and "
+            "links. Existing nodes stay intact; connect external ports yourself.",
             place_combo, {"name": {"type": "string", "description": "Combo name from list_combos."}}, ["name"]),
     _action("check_workflow_models", "Check missing models",
-            "Models the open workflow names that this computer lacks, and which Anomalous can put back (the same "
-            "file by hash, or a likely one).",
-            check_workflow_models, read_only=True),
+            "Inspect missing or changed models. brief=true gives just problems plus unwired canvas inputs and "
+            "matching sockets. Hash matches are certain; candidates need user confirmation.",
+            check_workflow_models, {"brief": {"type": "boolean", "default": False}}, read_only=True),
     _action("fix_workflow_models", "Fix missing models",
             "Puts back every missing model found by hash; likely ones are left to the user. One Ctrl+Z step.",
             fix_workflow_models, destructive=True),
     _action("download_missing_models", "Download missing models",
-            "Downloads the models the open workflow is missing whose source is certain: Civitai found by the "
-            "workflow's fingerprint, or a file link the workflow carries. A file name alone is never used. Files go "
-            "where the user's download settings say and are checked against the fingerprint before use; finished "
-            "ones are put into their nodes. names limits it to those files. Large files take a while.",
+            "Download missing workflow files only from a fingerprint-matched Civitai source or embedded file "
+            "link, never a filename guess. Use the user's download folders, verify fingerprints and fill nodes on "
+            "completion. names limits files; track with run_status(downloads=true).",
             download_missing_models, {"names": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_LIMIT,
                                                 "description": "Only these model file names (default: all missing)."}},
             open_world=True),
     _action("download_model", "Download a model",
-            "Downloads one model into this computer's models folder of `type` (loras, checkpoints, vae, "
-            "diffusion_models, text_encoders, upscale_models…): from url (a Civitai model-version link, or a Hugging "
-            "Face / GitHub link to the file) or by its Civitai hash. folder is a subfolder inside that type's folder "
-            "(default: the user's download settings); name the file name (default: the site's). Never replaces a file.",
+            "Download into type (e.g. checkpoints, loras, vae). Give a Civitai version URL/hash or a Hugging "
+            "Face/GitHub file URL. folder defaults to the user's download settings, name to the site's filename. "
+            "Never overwrites.",
             download_model, {"type": {"type": "string"}, "url": {"type": "string"}, "hash": {"type": "string"},
                              "folder": {"type": "string"}, "name": {"type": "string"}}, ["type"], open_world=True),
     _action("run_workflow", "Run the workflow, or a job sheet",

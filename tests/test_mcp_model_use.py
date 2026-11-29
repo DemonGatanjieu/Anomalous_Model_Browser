@@ -96,6 +96,26 @@ class ModelUseTests(unittest.TestCase):
         self.assertEqual(lora["usage"]["family"], "Pony")
         self.assertNotIn("needs", lora["usage"], "a LoRA needs no text encoder of its own")
 
+    def test_model_relations_are_opt_in_and_a_failed_index_is_not_an_empty_result(self):
+        mid = self.put("controlnet", "depth.safetensors", CONTROL)
+        with mock.patch.object(mcp_tools, "get_metadata", return_value={}), \
+                mock.patch.object(mcp_model_use.model_history, "history_page", side_effect=OSError("offline")) as outputs, \
+                mock.patch.object(mcp_model_use.notebooks, "_model_combos", return_value={
+                    "total": 8, "matches": [{"name": str(i), "root": None if i == 0 else 0, "layers": i} for i in range(8)],
+                    "skipped": 1}) as combos:
+            plain, _ = mcp_model_use.get_model(CTX, mid)
+            self.assertNotIn("recent_outputs", plain)
+            self.assertNotIn("sha256", plain)
+            outputs.assert_not_called()
+            combos.assert_not_called()
+            detail, _ = mcp_model_use.get_model(CTX, mid, recent_outputs=True, related_combos=True)
+            self.assertIn("search_images", detail["recent_outputs"]["error"])
+            page = detail["related_combos"]
+            self.assertEqual((page["total"], len(page["combos"]), page["unreadable_combos"]), (8, 3, 1))
+            self.assertEqual(page["combos"][0], {"name": "0", "root_recorded": False, "lora_layers": 0})
+            self.assertTrue(page["combos"][1]["root_recorded"])
+            combos.assert_called_once_with("controlnet", "depth.safetensors", 0, 0, "")
+
     def test_the_search_answer_stays_readable(self):
         lora = lambda at: {"model_id": f"loras:0:style/l{at}.safetensors", "name": f"Style {at}", "file": f"l{at}.safetensors",  # noqa: E731
                            "type": "loras", "folder": "style", "base_model": "Illustrious",

@@ -370,7 +370,7 @@ def get_answers(ctx, panel=None, wait_seconds=0, task=None):
         raise ToolError(str(error))
 
 
-_TASK_PROP = {"type": "string", "description": "begin_task's id (optional)."}
+_TASK_PROP = {"type": "string", "description": "ID from begin_task."}
 
 
 def _task_tool(name, title, description, run, properties, required=()):

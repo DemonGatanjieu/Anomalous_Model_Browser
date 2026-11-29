@@ -222,8 +222,8 @@ def get_model(model_id, include_cover=False):
     folder_type, path_idx, base_dir, file_path = _resolve_model(model_id)
     meta = get_metadata(file_path)
     detail = _model_brief(folder_type, path_idx, base_dir, file_path, meta)
-    detail.update({
-        "trigger_words": list(meta.get("trainedWords") or []),
+    detail["trigger_words"] = list(meta.get("trainedWords") or [])
+    optional = {
         "civitai_name": meta.get("name") or "",
         "version": meta.get("version_name") or "",
         "civitai_url": meta.get("civitai_url") or "",
@@ -232,7 +232,8 @@ def get_model(model_id, include_cover=False):
         "fields_set_by_user": list(meta.get("user_fields") or []),
         "description": _text(meta.get("description")),
         "sha256": meta.get("hash") or "",
-    })
+    }
+    detail.update((key, value) for key, value in optional.items() if value)
     if meta.get("info_source") == "local":
         detail["why_not_on_civitai"] = meta.get("unmatched_reason") or "unknown"
     if meta.get("ai_about"):
@@ -484,7 +485,7 @@ def _schema(properties=None, required=()):
     return schema
 
 
-_QUERY = {"type": "string", "description": "Words that must all appear; empty lists all."}
+_QUERY = {"type": "string", "description": "Match all words; empty lists all."}
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": MAX_LIMIT, "default": 20}
 
 
@@ -499,10 +500,10 @@ def _tool(name, title, description, run, properties=None, required=()):
 
 TOOLS = dict([
     _tool("library_overview", "Library overview",
-          "How many models of each type and base model the user has, how many are scanned, and how many "
-          "combos, workflow recipes and saved prompts they kept. A good first call.", library_overview),
+          "Counts by model type, base and scan status, plus saved combos, workflows and prompts. Start here for "
+          "a library overview.", library_overview),
     _tool("scan_report", "Scan status",
-          "Which models are matched on Civitai, which are not and why, which were never scanned, and what the last scan did.",
+          "Civitai matches, unmatched reasons, unscanned models and last scan results.",
           scan_report),
     _tool("search_images", "Search output images",
           "Output images, newest first, by words in their prompt, model or settings (a LoRA name, 'seed:123'). "
@@ -517,20 +518,21 @@ TOOLS = dict([
                            "include_image": {"type": "boolean", "default": False},
                            "folder": {"type": "string", "enum": ["output", "input", "temp"], "default": "output"}}, ["image"]),
     _tool("list_combos", "Combos",
-          "The user's combos (搭配): a main model, LoRAs and a prompt kept together, or (kind \"node "
-          "structure\") model nodes and text nodes saved from the canvas with their links, listed by slot.", list_combos,
+          "Saved combos: base model, LoRAs and prompt, or named model/text slots and linked nodes for a node "
+          "structure.", list_combos,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_workflows", "Workflow recipes",
-          "The user's saved workflow recipes: route, tags, notes, plans; settings when few match. `examples`: official ones by name, opened and run like saved ones.", list_workflows,
+          "Saved workflows with route, tags, notes and plans; settings for short lists. Official examples also "
+          "open and run by name.", list_workflows,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_saved_prompts", "Saved prompts",
-          "Prompts the user saved in the Prompt Studio, with positive and negative text.", list_saved_prompts,
+          "Prompt Studio plans with positive and negative text.", list_saved_prompts,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("search_audio", "Generated audio",
-          "Speech the user generated (Anomalous TTS), newest first, with its text, voice and seed.", search_audio,
+          "Generated speech, newest first, with text, voice and seed.", search_audio,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("recent_activity", "Activity log",
-          "What Anomalous changed recently, newest first: canvas edits it made and files it saved, scanned or deleted.",
+          "Recent canvas edits and saved, scanned or deleted files, newest first.",
           recent_activity, {"limit": {**_LIMIT, "default": 10}, "source": {"type": "string", "enum": ["canvas", "file"]}}),
 ])
 
@@ -552,6 +554,8 @@ def call_tool(tools, name, arguments, ctx=None):
     if unknown or missing:
         wrong = "; ".join(part for part in (unknown and f"Unknown arguments {sorted(unknown)}", missing and f"missing {missing}") if part)
         takes = ", ".join(key + (" (needed)" if key in spec.get("required", []) else "") for key in spec["properties"] if key != "task")
+        if name == "set_prompt" and unknown.intersection({"positive", "negative"}):
+            return _failure(f'{wrong}. Set one box per call: set_prompt(prompt="...", role="negative"); use role="positive" for the other box.')
         return _failure(f"{wrong}. {name} takes: {takes or 'nothing'}.")
     try:
         value = tool["run"](ctx, **arguments) if tool.get("context") else tool["run"](**arguments)

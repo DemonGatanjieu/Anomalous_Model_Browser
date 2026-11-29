@@ -22,7 +22,7 @@ MODEL_FILE = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft", "
 MODEL_ID = re.compile(r"[\w-]+:\d+:.+")
 LOOSE = re.compile(r"[^\s\"'<>|*?,;()\[\]{}]+\.(?:safetensors|gguf|ckpt|pth|pt|bin|sft|onnx)\b", re.IGNORECASE)
 ENTRY_DROPS = ("name", "file", "folder", "rel", "cover", "civitai_name", "version", "civitai_url", "download_link", "sha256",
-               "description", "user_notes")
+               "description", "user_notes", "recent_outputs", "related_combos")
 WORD_KEYS = {"trigger_words", "words"}  # a hidden model's trigger words can name what it draws: tokens, as a prompt's
 TOKEN = re.compile(r"\[(?:P|img|M)\d+\]")
 NAME_KEYS = {"name", "names", "more_names", "model", "models", "main_model", "loras", "label", "labels"}

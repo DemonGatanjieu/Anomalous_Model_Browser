@@ -166,10 +166,13 @@ def _walk(value, seals, info, keys):
                         else _walk(text, seals, info, keys) for name, text in item.items()}
         elif key in row_keys and (isinstance(item, str) or isinstance(item, list) and all(isinstance(text, str) for text in item)):
             out[key] = seal_text(seals, item)
+        elif model_row and key == "recent_outputs" and isinstance(item, dict) and "images" in item:
+            out[key] = {**item, "images": [seals.seal(path, "img") for path in item["images"]]}
         elif key == "canvas_tab" and isinstance(item, dict) and isinstance(item.get("name"), str):
             out[key] = {**item, "name": seal_text(seals, item["name"])}  # its note names the tab too: hidden once this is sealed
         elif key in NAMED and isinstance(item, list):
-            out[key] = [{**named, **{part: seal_text(seals, named[part]) for part in ("name", "filename") if part in named}}
+            out[key] = [{**named, **{part: seals.cover(named[part]) for part in ("name", "filename")
+                                    if isinstance(named.get(part), str) and _sealable(named[part])}}
                         if isinstance(named, dict) else named for named in _walk(item, seals, info, keys)]
         else:
             out[key] = _walk(item, seals, info, keys)

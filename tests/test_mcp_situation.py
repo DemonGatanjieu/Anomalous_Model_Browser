@@ -49,7 +49,7 @@ class SituationTests(unittest.TestCase):
         self.assertIn("run_status", mcp_situation._next(nothing, {"state": "running"}, BRIEF))
         self.assertIn("canvas.errors", mcp_situation._next(nothing, {"state": "error"}, {"errors": [{"node": 3}]}))
         missing = {"errors": [{"node": 66, "error": "Value not in list: unet_name: 'z.safetensors' not in []"}]}
-        self.assertIn("check_workflow_models", mcp_situation._next(nothing, {"state": "error"}, missing))
+        self.assertIn("check_workflow_models(brief=true)", mcp_situation._next(nothing, {"state": "error"}, missing))
         self.assertIn("zoom_image", mcp_situation._next(nothing, {"state": "done", "pictures": ["a.png"]}, {"unwired": []}))
         self.assertIn("task.asked", mcp_situation._next(nothing, {"state": "none"}, {"unwired": []}))
         self.assertIn("open_workflow", mcp_situation._next(nothing, {"state": "none"}, {"node_count": 0, "unwired": []}), "an empty canvas")

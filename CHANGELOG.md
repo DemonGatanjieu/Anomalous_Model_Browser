@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 可在模型详情里同时查最近出图和关联搭配，也可以一次核对当前画布缺少的模型与连线。工具表更短，同时填写正负提示词参数时会得到下一次调用的写法。
+- AI clients can request recent outputs and related combos with model details, or check missing models and open sockets together. The tool list is shorter and a mistaken two-box prompt call now shows how to address each box.
+
 - 单份搭配 JSON 损坏时，图库收藏菜单仍显示可用的配方、搭配和提示词。
 - The gallery Keep menu stays available when an individual combo file is corrupt.
 

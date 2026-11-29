@@ -13,14 +13,10 @@ from .evolution_engine import ENGINE, index_db, invoke
 _gate = asyncio.Lock()
 
 
-def _page(model, offset, limit, refresh, path_filter):
+def history_page(model, offset, limit, refresh, path_filter):
     root = Path(folder_paths.get_output_directory()).resolve()
-    page = invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
+    return invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
                    "model": model, "filter": path_filter, "offset": offset, "limit": limit, "refresh": refresh})
-    for image in page["images"]:
-        image["url"] = "/view?" + urlencode({"filename": image["filename"], "type": "output",
-                                             "subfolder": image["subfolder"]})
-    return page
 
 
 async def api_get_model_images(request):
@@ -45,8 +41,11 @@ async def api_get_model_images(request):
         return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
     try:
         async with _gate:
-            page = await asyncio.to_thread(_page, model, offset, limit, query.get("refresh") == "1", path_filter)
+            page = await asyncio.to_thread(history_page, model, offset, limit, query.get("refresh") == "1", path_filter)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         logging.getLogger(__name__).warning("Model history unavailable: %s", error)
         return web.json_response({"message": "Model history unavailable", "detail": type(error).__name__}, status=503)
+    for image in page["images"]:
+        image["url"] = "/view?" + urlencode({"filename": image["filename"], "type": "output",
+                                             "subfolder": image["subfolder"]})
     return web.json_response(page, headers={"Cache-Control": "no-store"})

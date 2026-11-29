@@ -53,6 +53,27 @@ class PrivacyTests(unittest.TestCase):
         plain = {"content": [{"type": "text", "text": "{}"}], "structuredContent": {}}
         self.assertNotIn("privacy", ai_privacy.guard(plain, True)["structuredContent"], "nothing taken, nothing said")
 
+    def test_model_history_masks_complete_paths_and_combo_names_on_both_channels(self):
+        mid = "checkpoints:0:known.safetensors"
+        path, combo = "private study/secret frame.png", "named by user.safetensors"
+        def result():
+            data = {"model_id": mid, "recent_outputs": {"total": 1, "images": [path]},
+                    "related_combos": {"total": 1, "combos": [{"name": combo, "lora_layers": 0}]}}
+            return {"content": [{"type": "text", "text": json.dumps(data)}], "structuredContent": data}
+
+        task = self.task(True)
+        with mock.patch.object(ai_privacy, "model_rules_of", return_value=False):
+            sealed = ai_privacy.guard(result(), True, task, tool="get_model")
+        masked = sealed["structuredContent"]
+        self.assertEqual(json.loads(sealed["content"][0]["text"]), masked)
+        self.assertRegex(masked["recent_outputs"]["images"][0], r"^\[img\d+\]$")
+        self.assertRegex(masked["related_combos"]["combos"][0]["name"], r"^\[P\d+\]$")
+        with mock.patch.object(ai_privacy.ai_model_choice, "marks", return_value={"hidden": [mid]}):
+            hidden = ai_privacy.guard(result(), False, self.task(False), tool="get_model")
+        self.assertNotIn("recent_outputs", json.dumps(hidden))
+        self.assertNotIn("related_combos", json.dumps(hidden))
+        self.assertNotIn(mid, json.dumps(hidden))
+
     def test_no_tool_lets_a_picture_through_for_a_private_task(self):
         task = self.task(True)
         with mock.patch.object(mcp_server, "call_tool", side_effect=with_picture), \

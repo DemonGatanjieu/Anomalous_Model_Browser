@@ -43,8 +43,8 @@ def _next(summary, run, canvas, record=None):
     if run.get("state") in ("queued", "running", "asking", "allowed"):
         return "A run is going: run_status(wait_seconds=55) waits for it; do not run again."
     if any("not in list" in str(item.get("error")) for item in canvas.get("errors") or ()):
-        return ("A model or file the workflow names is not on this computer: check_workflow_models says which and what "
-                "can stand in (fix_workflow_models, download_missing_models); do not guess other choices.")
+        return ("Use check_workflow_models(brief=true) for missing models and open inputs. Use fix_workflow_models "
+                "for certain matches; the user confirms candidates in Model Check.")
     if canvas.get("errors"):
         return "ComfyUI shows errors on the canvas: fix the nodes in canvas.errors (set_values, connect_nodes, run_workflow image=), then run_workflow."
     if canvas.get("unwired"):
@@ -104,7 +104,7 @@ SITUATION_TOOLS = {
         "description": "The whole picture in one call: the task (what the user asked last, what waits for them, decisions, "
                        "pictures), the canvas in brief (flow chains, inputs nothing feeds and what fits them, errors), the "
                        "latest run, and next: the one thing to do now. Call it first in a new chat, and whenever unsure.",
-        "inputSchema": _schema({"task": {"type": "string", "description": "begin_task's id (optional)."}}),
+        "inputSchema": _schema({"task": {"type": "string", "description": "ID from begin_task."}}),
         "annotations": {"title": "Where things stand", "readOnlyHint": True, "destructiveHint": False,
                         "idempotentHint": True, "openWorldHint": False},
     }},
