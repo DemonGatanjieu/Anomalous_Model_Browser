@@ -157,6 +157,8 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
     use = model_guide.usage(folder_type, detail.get("base_model") or meta.get("base_guess") or "")
     if use:
         detail["usage"] = use
+    if not recent_outputs and not related_combos:
+        detail["also_available"] = "get_model: recent_outputs=true or related_combos=true"
     if recent_outputs:
         try:
             page = model_history.history_page(os.path.basename(path), 0, 3, False, "")
@@ -227,19 +229,18 @@ MODEL_TOOLS = dict([
                 "source": {"type": "string", "enum": ["civitai", "inferred_from_file", "not_scanned"],
                            "description": "Where the model's information came from."},
                 "limit": _LIMIT}, read_only=True),
-    _action("get_model", "Model details",
-            "Model metadata, trigger words (header_words are inferred), author_examples for weights/settings, "
-            "usage and compatible loaders. include_cover attaches its cover. recent_outputs adds the three latest "
-            "indexed PNG paths by filename (same-name copies may share hits). related_combos lists up to three saved matches by model path.",
+    _action("get_model", "Model details, outputs and combos",
+            "Have a model_id? recent_outputs=true returns the count and latest 3 PNG paths by model filename "
+            "(same-name copies share hits). related_combos=true finds saved combos by path. Includes loaders, "
+            "usage, trigger words, inferred header_words and author_examples for weights/settings. include_cover attaches the cover.",
             get_model, {"model_id": {"type": "string", "description": "From search_models."},
                         "related_combos": {"type": "boolean", "default": False},
                         "recent_outputs": {"type": "boolean", "default": False},
                         "include_cover": {"type": "boolean", "default": False}}, ["model_id"], read_only=True),
     _action("move_model", "Move a model to its folder",
-            "Moves a model the user has in the wrong models folder (search_models says belongs_in) to where it loads, "
-            "with its covers and notes, as Anomalous's Tidy view does; never over a file. The answer gives its new "
-            "model_id and loaded_by; the canvas lists it from then on.",
+            "Move a misfiled model with covers and notes to belongs_in from search_models. Never overwrites. "
+            "Returns the new model_id and compatible loaders (loaded_by).",
             move_model, {"model_id": {"type": "string", "description": "From search_models."},
-                         "to_type": {"type": "string", "description": "The models folder to move it to: belongs_in from search_models."}},
+                         "to_type": {"type": "string", "description": "Use belongs_in from search_models."}},
             ["model_id", "to_type"], destructive=True),
 ])

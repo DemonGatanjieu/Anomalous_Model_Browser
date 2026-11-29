@@ -518,6 +518,13 @@ class CardAndPromptTests(unittest.TestCase):
 
 
 class ArgumentTests(unittest.TestCase):
+    def test_image_search_with_a_model_id_points_to_the_index(self):
+        for key in ("model", "model_id"):
+            with self.subTest(key=key):
+                result = mcp_tools.call_tool(mcp_server.TOOLS, "search_images", {key: "checkpoints:0:x.sft"}, CTX)
+                self.assertTrue(result["isError"])
+                self.assertIn("get_model(model_id=…, recent_outputs=true)", result["content"][0]["text"])
+
     def test_two_prompt_boxes_get_an_actionable_error_before_the_page(self):
         with mock.patch.object(mcp_actions, "ask_page") as page:
             result = mcp_tools.call_tool(mcp_server.TOOLS, "set_prompt", {"positive": "day", "negative": "rain"}, CTX)

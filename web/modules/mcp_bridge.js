@@ -320,7 +320,7 @@ async function checkModels({ brief = false } = {}) {
         if (g !== currentGraph() || g._version !== version) throw new Error('Canvas changed. Run check_workflow_models again.');
         const problems = entries.filter(isProblem);
         return { checked: entries.length, problems: problems.length, models: problems.map(entryView),
-            canvas: { node_count: g._nodes.length, ...unwired(g) }, ...(problems.length ? { meaning: CHECK_MEANING } : {}) };
+            canvas: { node_count: g._nodes.length, ...unwired(g) }, ...(problems.length ? { meaning: CHECK_MEANING + ' fits matches socket types only; check upstream models before running.' } : {}) };
     }
     return { models: entries.map(entryView), problems: entries.filter(isProblem).length, meaning: CHECK_MEANING };
 }

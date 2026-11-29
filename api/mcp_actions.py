@@ -414,9 +414,9 @@ ACTIONS = dict([
             "Place a list_combos name as a new wired group: model, LoRAs and prompts, or its saved nodes and "
             "links. Existing nodes stay intact; connect external ports yourself.",
             place_combo, {"name": {"type": "string", "description": "Combo name from list_combos."}}, ["name"]),
-    _action("check_workflow_models", "Check missing models",
-            "Inspect missing or changed models. brief=true gives just problems plus unwired canvas inputs and "
-            "matching sockets. Hash matches are certain; candidates need user confirmation.",
+    _action("check_workflow_models", "Check model files and wiring",
+            "Use brief=true for missing models AND open inputs with upstream outputs that fit. Omit brief for "
+            "all model states. Hash matches are certain; candidates need user confirmation.",
             check_workflow_models, {"brief": {"type": "boolean", "default": False}}, read_only=True),
     _action("fix_workflow_models", "Fix missing models",
             "Puts back every missing model found by hash; likely ones are left to the user. One Ctrl+Z step.",

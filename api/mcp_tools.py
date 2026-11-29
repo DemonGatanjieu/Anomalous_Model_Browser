@@ -506,8 +506,8 @@ TOOLS = dict([
           "Civitai matches, unmatched reasons, unscanned models and last scan results.",
           scan_report),
     _tool("search_images", "Search output images",
-          "Output images, newest first, by words in their prompt, model or settings (a LoRA name, 'seed:123'). "
-          "with_pictures attaches the first 6 (512 px).",
+          "Search prompt/model/settings text (e.g. 'seed:123'), newest first. For a model_id use get_model(recent_outputs=true). "
+          "with_pictures attaches up to six 512px previews.",
           search_images, {"query": _QUERY, "limit": _LIMIT, "page": {"type": "integer", "minimum": 1, "default": 1},
                           "with_pictures": {"type": "boolean", "default": False}}),
     _tool("get_image_info", "Image generation settings",
@@ -554,6 +554,9 @@ def call_tool(tools, name, arguments, ctx=None):
     if unknown or missing:
         wrong = "; ".join(part for part in (unknown and f"Unknown arguments {sorted(unknown)}", missing and f"missing {missing}") if part)
         takes = ", ".join(key + (" (needed)" if key in spec.get("required", []) else "") for key in spec["properties"] if key != "task")
+        if name == "search_images" and unknown.intersection({"model_id", "model"}):
+            return _failure(f"{wrong}. Use get_model(model_id=…, recent_outputs=true) for that model's count and latest paths. "
+                            "For text search use search_images(query=…, limit=…).")
         if name == "set_prompt" and unknown.intersection({"positive", "negative"}):
             return _failure(f'{wrong}. Set one box per call: set_prompt(prompt="...", role="negative"); use role="positive" for the other box.')
         return _failure(f"{wrong}. {name} takes: {takes or 'nothing'}.")

@@ -239,3 +239,7 @@ Antigravity 的命令行里 `--model=flash` 仍是 M322（上面那两轮的“�
 | High（M525） | 51 | 5（10%） | 0 | 3/3 | 2/3 | 和 Medium 差不多；第 3 题选了 Anima 模型，提交后没等跑完就结束这一轮，让用户“好了告诉我”（和 3.8 的 high 档一样的习惯） |
 
 三句卡片的话两档都看得懂，照着做了。所有档都还会把 `set_prompt` 的参数猜成 positive/negative，报错后下一次就改对。顺手改：“先试一次”和“跑我存的预设”的任务文字末尾带句号，接到“用 Anomalous 帮我：…。”里成了两个句号，去掉了。
+
+## 2026-11-29 · 模型追溯与画布接线专项
+
+Antigravity 的 Gemini 3.8 Flash Medium，在 AMB-Next 隔离库的最终两题分别用 1 次和 3 次调用答对。前者给出模型详情、最近三张与总数；后者除缺模清单外还核实了各上游的连线与文件就绪状态。初试出现把 model_id 或 model 传给 search_images 的错误，现有明确纠正。各轮预算、结果体积、真实 token 计数和样本限制见根目录 EVOLUTION_LOG.md 的 Iteration 20。本次是只读诊断题。
