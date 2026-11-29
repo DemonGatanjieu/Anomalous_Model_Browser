@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 时间线里 AI 放的面板（蓝图、提问、对比……）从大卡片变成一行，行尾一个「打开」。
+- A panel the AI shows takes one slim line in the timeline, with Open at its end, instead of a card.
+
 - AI 工作台的时间线更像聊天：每一步前的「留言 / 画布 / 面板」小标签换成一个小圆点，时间指上去才出现；任务名下面只写做出了什么，AI 软件名、时间、步数放进悬停提示。
 - The timeline reads more like a conversation: a step's kind is a small dot instead of a word chip, times show on hover, and the line under the task name says what came of it, with the app, time and step count in its tooltip.
 
