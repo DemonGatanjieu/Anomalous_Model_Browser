@@ -655,7 +655,6 @@
 .anomalous-ai-priv-note:focus-within { border-color: var(--amb-link); }
 .anomalous-ai-priv-note-input { flex: 1; min-width: 0; height: 32px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--amb-text-main); font: inherit; font-size: 12.5px; }
 .anomalous-ai-priv-note-state { flex: none; color: var(--amb-ok-text, var(--amb-ok)); font-size: 11px; white-space: nowrap; }
-.anomalous-ai-priv-empty { padding: 10px 0; border-top: 1px solid var(--amb-border); color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.5; }
 /* A hidden prompt as Prompt Studio's chips (ui_ai_privacy_adjust.renderHiddenPrompt): green ones go to the AI. */
 .anomalous-ai-priv-prompt { display: flex; flex-direction: column; gap: 7px; }
 .anomalous-ai-priv-prompt-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; color: var(--amb-text-dim); font-size: 11.5px; }

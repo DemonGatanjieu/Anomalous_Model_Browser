@@ -308,7 +308,8 @@ function drawStage(task, arrived = null, tabsKey = '') {
         tabs: state.tabs,
         tabsKey,
     }, arrived);
-    if (hadStage !== willHaveStage) layout();
+    const shows = state.page.classList.contains('uses-tabs') && willHaveStage && state.stage.tab === 'stage'; // a narrow window's tab
+    if (hadStage !== willHaveStage || state.page.classList.contains('shows-stage') !== shows) layout();
 }
 
 /** "Panels & results" brought to panel `panelId`, or to the results with 'results'. */

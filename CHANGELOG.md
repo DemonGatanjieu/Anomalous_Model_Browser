@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 窄窗口里点任务名下面“做出了…”那行，右栏真的切到成果（以前只是标签亮了，页面还停在时间线）；「‹ 所有任务」不再在长标题旁折成两行；任务列表抽屉加宽，名字放得下；新任务的标题下面写开始时间，不再写「0 步」。
+- In a narrow window the line counting what a task made now really shows the results (the tab used to light while the timeline stayed); "‹ All tasks" no longer breaks beside a long title; the task drawer is wider so names fit; a new task shows when it started instead of "0 steps".
+
 - 左栏任务列表：任务名大一号、加粗、一行；第二行只在有话要说时出现（等你回答、有一步没做成、进行中、暂停），做完的任务只剩名字；前面的大方块缩成小标记，「共 N 个」变成灰色小字。一屏多露出 3 个任务。
 - Task list: the name is larger and bolder on one line; a second line shows only when it says something (waiting for you, a failed step, working, paused), so a finished task is its name alone; the big squares became small marks and the family count is quiet grey. Three more tasks fit on screen.
 

@@ -1054,7 +1054,7 @@ html.amb-theme-light .anomalous-ai-message {
 }
 
 .anomalous-ai.is-narrow.peeks .anomalous-ai-tasks {
-    width: min(72%, 440px);
+    width: min(max(72%, 100% - 56px), 440px); /* a phone-narrow page keeps only a strip of the task beside it, room for the names */
     border-right: 1px solid var(--amb-border);
     box-shadow: 10px 0 28px rgba(0, 0, 0, 0.4);
 }

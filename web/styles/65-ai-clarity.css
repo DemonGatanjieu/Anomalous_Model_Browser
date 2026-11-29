@@ -226,3 +226,5 @@
 
 /* The task column's head stays one line in every language: its title and New task never break. */
 .anomalous-ai-tasks-title, .anomalous-ai-tasks-head .anomalous-ai-new-task { white-space: nowrap; }
+/* A narrow window's "‹ All tasks" never breaks beside a long title (the title gives way). */
+.anomalous-ai-back { flex: none; white-space: nowrap; }

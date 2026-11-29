@@ -103,8 +103,9 @@ export function drawTaskHead(header, task, ctx) {
     titleLine.append(name, tools);
     // What came of it shows (changes, pictures, questions); the app, when it began and how many steps go to the tooltip.
     const counts = taskCounts(ctx.summary).map(item => t(item.key, item.values));
-    const meta = [task.client, `${dayLabel(task.started)} ${timeLabel(task.started)}`, t('aiStepCount', { count: (task.steps || []).length }), ...counts].filter(Boolean);
-    const said = el('div', 'anomalous-ai-task-meta', (counts.length ? counts : meta.slice(1, 2)).join(' · '));
+    const started = `${dayLabel(task.started)} ${timeLabel(task.started)}`;
+    const meta = [task.client, started, t('aiStepCount', { count: (task.steps || []).length }), ...counts].filter(Boolean);
+    const said = el('div', 'anomalous-ai-task-meta', counts.length ? counts.join(' · ') : started); // a task with no AI yet has no client: not "0 steps"
     said.title = meta.join(' · ');
     const sub = el('div', 'anomalous-ai-task-sub');
     sub.append(said, ...copyLink(task, ctx.showCanvas), taskLinks(task, { open: ctx.open, changed: ctx.refresh }));

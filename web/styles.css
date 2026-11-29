@@ -35,7 +35,7 @@
 @import url("./styles/34-voice-over-panel.css?v=20261021-sample");
 @import url("./styles/35-voice-over-drafts.css?v=20261020-drafts");
 @import url("./styles/36-reference-audio.css?v=20261020-remove");
-@import url("./styles/37-ai-workbench.css?v=20261130-task-rows");
+@import url("./styles/37-ai-workbench.css?v=20261130-drawer");
 @import url("./styles/38-ai-panels.css?v=20261124-ai-wb-google");
 @import url("./styles/39-ai-stage.css?v=20261021-stage");
 @import url("./styles/40-ai-side.css?v=20261130-board");
@@ -63,4 +63,4 @@
 @import url("./styles/62-ai-sealed-veil.css?v=20261120-veil");
 @import url("./styles/63-ai-float.css?v=20261124-ai-wb-google");
 @import url("./styles/64-review-console.css?v=20261124-sandbox");
-@import url("./styles/65-ai-clarity.css?v=20261130-board");
+@import url("./styles/65-ai-clarity.css?v=20261130-walk");
