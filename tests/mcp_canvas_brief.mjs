@@ -73,6 +73,16 @@ serial._nodes[0].inputs = [socket('loop', 'IMAGE', 4)];
 serial.links[4] = { origin_id: 4 };
 assert.equal(flowChains(serial).chains.length, 1, 'a malformed cyclic graph still terminates');
 assert(flowChains(serial).chains[0].length <= 240);
+const upstream = graph([
+    node(1, 'Loader', [], [out('MODEL')]), node(2, 'Wrapper', [socket('model', 'MODEL', 1)], [out('MODEL')]),
+    node(3, 'SecondBad', [], [out('MODEL')]), node(4, 'Good', [], [out('MODEL')]),
+    node(5, 'Sampler', [socket('model', 'MODEL')]),
+], { 1: { origin_id: '1' } });
+const checked = unwired(upstream, 8, [1, 3]);
+assert.deepEqual(checked.unwired[0].fits, ['#4 MODEL', '#1 MODEL', '#2 MODEL']);
+assert.deepEqual(checked.check_model_at, { 1: 1, 2: 1 });
+assert.deepEqual(unwired(upstream).unwired[0].fits, ['#1 MODEL', '#2 MODEL', '#3 MODEL']);
+
 const branches = graph([node(1, 'Source'), ...Array.from({ length: 20 }, (_, i) =>
     node(i + 2, 'Target', [socket(i % 2 ? 'positive' : 'negative', 'CONDITIONING', i + 1)]))],
     Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, { origin_id: 1 }])));

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 检查画布断线时，优先看到没有已知模型异常的上游；其余候选会指向需要核对的模型节点。
+- The AI canvas preflight lists connections without known model issues first and identifies which upstream loader needs checking for the other suggestions.
+
 - AI 可在模型详情里同时查最近出图和关联搭配，也可以一次核对当前画布缺少的模型与连线。工具表更短，同时填写正负提示词参数时会得到下一次调用的写法。
 - AI clients can request recent outputs and related combos with model details, or check missing models and open sockets together. The tool list is shorter and a mistaken two-box prompt call now shows how to address each box.
 

@@ -318,9 +318,10 @@ async function checkModels({ brief = false } = {}) {
     const entries = await checkWorkflowModels({ refresh: false });
     if (brief) {
         if (g !== currentGraph() || g._version !== version) throw new Error('Canvas changed. Run check_workflow_models again.');
-        const problems = entries.filter(isProblem);
+        const problems = entries.filter(entry => entry.state !== 'ready');
         return { checked: entries.length, problems: problems.length, models: problems.map(entryView),
-            canvas: { node_count: g._nodes.length, ...unwired(g) }, ...(problems.length ? { meaning: CHECK_MEANING + ' fits matches socket types only; check upstream models before running.' } : {}) };
+            canvas: { node_count: g._nodes.length, ...unwired(g, undefined, problems.map(entry => entry.node.id)) },
+            ...(problems.length ? { meaning: CHECK_MEANING + ' fits matches socket types; check_model_at maps a candidate to an upstream model issue, including itself.' } : {}) };
     }
     return { models: entries.map(entryView), problems: entries.filter(isProblem).length, meaning: CHECK_MEANING };
 }

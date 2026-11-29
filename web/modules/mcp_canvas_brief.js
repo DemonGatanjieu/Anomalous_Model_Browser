@@ -52,9 +52,38 @@ export function line(g, node) {
     return text.length > LINE_CHARS ? `${text.slice(0, LINE_CHARS - 1)}…` : text;
 }
 
+/** Trace one nearest model issue per node along existing links. An issue is evidence to inspect, not a run verdict. */
+function upstreamModelIssues(g, problemIds) {
+    const source = new Map(problemIds.map(id => [String(id), id]));
+    if (!source.size) return source;
+    const children = new Map();
+    for (const node of g._nodes) {
+        for (const input of node.inputs || []) {
+            const parent = input.link != null && linkOf(g, input.link);
+            if (!parent) continue;
+            const id = String(parent.origin_id);
+            if (!children.has(id)) children.set(id, []);
+            children.get(id).push(String(node.id));
+        }
+    }
+    const queue = [...source.keys()];
+    for (let i = 0; i < queue.length; i++) {
+        const parent = queue[i];
+        for (const child of children.get(parent) || []) {
+            if (source.has(child)) continue;
+            source.set(child, source.get(parent));
+            queue.push(child);
+        }
+    }
+    return source;
+}
+
 /** The inputs a run needs that nothing feeds, each with up to three outputs on the canvas that fit (none that would make a loop). */
-export function unwired(g, limit = MAX_UNWIRED) {
+export function unwired(g, limit = MAX_UNWIRED, problemIds = []) {
     const nodes = g._nodes || [];
+    const issues = upstreamModelIssues(g, problemIds);
+    const candidates = issues.size ? [...nodes.filter(n => !issues.has(String(n.id))), ...nodes.filter(n => issues.has(String(n.id)))] : nodes;
+    const checkModelAt = {};
     const out = [];
     let total = 0;
     for (const node of nodes) {
@@ -64,15 +93,18 @@ export function unwired(g, limit = MAX_UNWIRED) {
             total += 1;
             if (out.length >= limit) continue;
             const fits = [];
-            for (const other of nodes) {
-                if (other === node || off(other) || fits.length >= MAX_FITS || fedBy(g, other, node.id)) continue;
+            for (const other of candidates) {
+                if (other === node || off(other)) continue;
                 const slot = (other.outputs || []).findIndex(output => typesFit(output.type, input.type));
-                if (slot >= 0) fits.push(`#${other.id} ${other.outputs[slot].name}`);
+                if (slot < 0 || fedBy(g, other, node.id)) continue;
+                fits.push(`#${other.id} ${other.outputs[slot].name}`);
+                if (issues.has(String(other.id))) checkModelAt[other.id] = issues.get(String(other.id));
+                if (fits.length === MAX_FITS) break;
             }
             out.push({ node: node.id, input: input.name, type: String(input.type), ...(fits.length ? { fits } : {}) });
         }
     }
-    return { unwired: out, ...(total > out.length ? { more_unwired: total - out.length } : {}) };
+    return { unwired: out, ...(Object.keys(checkModelAt).length ? { check_model_at: checkModelAt } : {}), ...(total > out.length ? { more_unwired: total - out.length } : {}) };
 }
 
 /**
