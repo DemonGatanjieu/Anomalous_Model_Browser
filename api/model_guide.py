@@ -66,6 +66,22 @@ def words(path, folder_type, meta):
     return list(meta.get("headerWords") or []) or header_words_of(path)
 
 
+def trigger_guide(path, meta, *, header=True):
+    """Explicit trigger lines override author metadata. Free-form notes stay advice."""
+    note = meta.get("ai_note") or ""
+    lines = re.findall(r"(?im)^\s*(?:core trigger(?: words?)?|trigger(?: words?)?|核心触发词|触发词)\s*[:：]\s*(.+)$", note)
+    source = "ai_note" if lines else "civitai"
+    entries = lines or meta.get("trainedWords") or []
+    if not entries and header:
+        source, entries = "header_guess", words(path, "loras", meta)
+    tags = list(dict.fromkeys(tag.strip() for entry in entries if isinstance(entry, str)
+                             for tag in re.split("[,，;；]", entry) if tag.strip()))
+    # A lone short author tag is actionable. Lists, prose and header guesses are choices.
+    core = tags[0] if len(tags) == 1 and source != "header_guess" and re.fullmatch(
+        r"[\w-]+(?: [\w-]+){0,2}", tags[0]) and len(tags[0]) <= 48 else None
+    return source, tags, core
+
+
 def usage(folder_type, base):
     """For the AI: the family's notes and the files it needs here, {} when nothing is known."""
     family = profile(base)

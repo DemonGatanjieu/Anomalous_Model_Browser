@@ -23,7 +23,8 @@ import { recordCanvasStep } from './canvas_history.js';
 import { chainEnd, loraChain, mainModelLoaders, modelLineStart, planLoraInsertion, spliceLora } from './graph_splice.js';
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
 import { downloadFrom, downloadMissing } from './model_download.js';
-import { promptBoxes, replaceFragment } from './prompt_boxes.js';
+import { inferModelFolderTypes } from './model_policies.js';
+import { activePositiveBoxes, hasTrigger, promptBoxes, replaceFragment } from './prompt_boxes.js';
 import { findModelComboWidget, getNativeWidgetValues, setWidgetValue } from './ui_node_model_picker.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { openListedModel } from './ui_scan_lists.js';
@@ -260,7 +261,7 @@ function defaultModelEnd(g) {
  * graph_splice.js planLoraInsertion places it: the CLIP line goes through it only when the
  * file has text-encoder weights (`textEncoder`, read from its header by the server).
  */
-function addLora({ model, text_encoder: textEncoder, after_node_id: afterId, strength_model: strengthModel, strength_clip: strengthClip }, getOwner) {
+function addLora({ model, triggers = [], core, fill_trigger: fillTrigger, text_encoder: textEncoder, after_node_id: afterId, strength_model: strengthModel, strength_clip: strengthClip }, getOwner) {
     return recorded(getOwner, 'mcpDidLora', (g) => {
         const modelEnd = afterId != null ? nodeById(afterId) : defaultModelEnd(g);
         const plan = planLoraInsertion(g, modelEnd, 'after', { textEncoder });
@@ -275,11 +276,30 @@ function addLora({ model, text_encoder: textEncoder, after_node_id: afterId, str
             const item = node.widgets?.find(w => w.name === name);
             if (item && Number.isFinite(strength)) setWidgetValue(node, item, strength);
         }
-        spliceLora({ graph: g, plan, anchorNode: modelEnd, insertedNode: node });
+        const boxes = activePositiveBoxes(g);
+        const present = triggers.map(word => boxes.some(box => hasTrigger(box.widget.value, word)));
+        const fill = fillTrigger && core && boxes.length === 1 && !present[0];
+        spliceLora({ graph: g, plan, anchorNode: modelEnd, insertedNode: node, afterConnect() {
+            if (!fill) return;
+            const { widget, node: encoder } = boxes[0];
+            const old = widget.value;
+            const value = old + (old.trim() ? ', ' : '') + core;
+            try {
+                setWidgetValue(encoder, widget, value);
+                widget.callback?.(value, app.canvas, encoder, app.canvas?.graph_mouse, null);
+                encoder.onWidgetChanged?.(widget.name, value, old, widget);
+            } catch (error) {
+                setWidgetValue(encoder, widget, old);
+                throw error;
+            }
+            present[0] = true;
+        } });
         recordCanvasStep(app);
         return {
             node_id: node.id, node_type: node.type, lora: value, model_from: modelEnd.id, ...(clipEnd ? { clip_from: clipEnd.id } : {}),
             line: modelLine(g, node),
+            ...(triggers.length ? { trigger_present: present } : {}),
+            ...(fillTrigger ? { trigger_fill: fill ? 'added' : !core ? 'manual_choice' : boxes.length !== 1 ? 'choose_box' : 'already_present' } : {}),
             ...(textEncoder && !clipEnd ? { note: 'The LoRA has text-encoder weights but no single CLIP source was found; only the model is patched.' } : {}),
             toast: { name: value.split(/[\\/]/).pop() },
         };
@@ -323,7 +343,10 @@ async function checkModels({ brief = false } = {}) {
     if (brief) {
         if (g !== currentGraph() || g._version !== version) throw new Error('Canvas changed. Run check_workflow_models again.');
         const problems = entries.filter(entry => entry.state !== 'ready');
-        return { checked: entries.length, problems: problems.length, models: problems.map(entryView),
+        const loras = entries.filter(entry => inferModelFolderTypes(entry.node, entry.widget).includes('loras') && entry.node.mode !== 2 && entry.node.mode !== 4);
+        return { ...(loras.length ? { _loras: loras.map(e => [e.node.id, e.value]),
+            _positive: activePositiveBoxes(g).map(box => box.widget.value) } : {}),
+            checked: entries.length, problems: problems.length, models: problems.map(entryView),
             canvas: { node_count: g._nodes.length, ...unwired(g, undefined, problems.map(entry => entry.node.id)) },
             ...(problems.length ? { meaning: CHECK_MEANING + ' fits matches socket types; check_model_at maps a candidate to an upstream model issue, including itself.' } : {}) };
     }

@@ -159,3 +159,13 @@ export function replaceFragment(old, find, replacement) {
     }
     return old.slice(0, at) + replacement + old.slice(at + find.length);
 }
+
+export function activePositiveBoxes(graph) {
+    return graph._nodes.filter(node => node.mode !== 2 && node.mode !== 4)
+        .flatMap(node => promptBoxes(node).filter(box => box.role === 'positive').map(box => ({ node, widget: box.widget })));
+}
+
+export function hasTrigger(text, word) {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'iu').test(text);
+}

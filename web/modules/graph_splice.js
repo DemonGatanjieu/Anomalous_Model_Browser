@@ -241,7 +241,7 @@ const originalLinks = plan => plan.outputs.flatMap(output => output.links.map(li
  * as one graph change. All or nothing: on a failed connection the node goes and the original
  * links come back.
  */
-export function spliceLora({ graph, plan, anchorNode, insertedNode }) {
+export function spliceLora({ graph, plan, anchorNode, insertedNode, afterConnect }) {
     const slots = assertInsertedNodeSlots(insertedNode, plan.outputs.map(output => output.type));
     const original = originalLinks(plan);
     let added = false;
@@ -255,6 +255,7 @@ export function spliceLora({ graph, plan, anchorNode, insertedNode }) {
             connectOrThrow(output.node, output.slot, insertedNode, input, output.type);
             for (const link of output.links) connectOrThrow(insertedNode, out, link.targetNode, link.targetSlot, output.type);
         }
+        afterConnect?.();
         return insertedNode;
     } catch (error) {
         if (added) graph.remove?.(insertedNode);

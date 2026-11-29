@@ -73,6 +73,23 @@ class PrivacyTests(unittest.TestCase):
             self.assertEqual(page.call_args.args[1]["find"], old)
             self.assertNotIn(old, json.dumps(result))
 
+    def test_added_hidden_trigger_is_sealed_on_receipt_and_later_canvas_reads(self):
+        mid, word = "loras:0:fixture.safetensors", "ember_phrase"
+        task = self.task(False)
+        def answer(data):
+            return {"structuredContent": data, "content": [{"type": "text", "text": json.dumps(data)}]}
+        with mock.patch.object(ai_privacy.ai_model_choice, "marks", return_value={"hidden": [mid], "shown": []}), \
+                mock.patch.object(ai_privacy.ai_model_choice, "words_of", return_value={mid: [word]}):
+            for private in (False, True):
+                result = ai_privacy.guard(answer({"guidance": {"model_id": mid, "trigger_words": [word],
+                    "user_notes": "Trigger: " + word}, "trigger_present": [True]}), private, task, tool="add_lora")
+                self.assertNotIn(word, json.dumps(result).lower())
+                self.assertNotIn("fixture.safetensors", json.dumps(result))
+                self.assertIn("[P", json.dumps(result))
+                canvas = ai_privacy.guard(answer({"settings": {"text": "wide shot, " + word.upper()}}),
+                                          private, task, tool="describe_canvas")
+                self.assertNotIn(word, json.dumps(canvas).lower())
+
     def test_model_history_masks_complete_paths_and_combo_names_on_both_channels(self):
         mid = "checkpoints:0:known.safetensors"
         path, combo = "private study/secret frame.png", "named by user.safetensors"

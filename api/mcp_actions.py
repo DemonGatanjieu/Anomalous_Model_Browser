@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import ai_bases, ai_darkroom, ai_gates, ai_plans, job_sheets, mcp_fill, model_advice, run_refusal
+from . import ai_bases, ai_darkroom, ai_gates, ai_plans, job_sheets, mcp_fill, model_advice, model_guide, run_refusal
 from .lora_info import trains_text_encoder
 from .mcp_bridge import PageRefused, PageUnavailable, ask_page
 from .mcp_tools import MAX_LIMIT, ToolError, _resolve_model, _schema
@@ -92,13 +92,32 @@ def set_model(ctx, node_id, model_id):
     return _base_note(result, folder_type, file_path)
 
 
-def add_lora(ctx, model_id, after_node_id=None, strength_model=1.0, strength_clip=1.0):
+def add_lora(ctx, model_id, after_node_id=None, strength_model=1.0, strength_clip=1.0, fill_trigger=False):
     folder_type, _idx, base_dir, file_path = _resolve_model(model_id)
     if folder_type != "loras":
         raise ToolError("add_lora takes a model from the loras folder.")
+    if not isinstance(fill_trigger, bool):
+        raise ToolError("fill_trigger takes true or false.")
+    meta = model_guide.get_metadata(file_path)
+    source, tags, core = model_guide.trigger_guide(file_path, meta)
+    examples = model_advice.author_examples(file_path, "loras", meta.get("hash", "")).get("lora_weight")
+    advice = {"model_id": model_id}
+    if tags:
+        advice.update(trigger_words=tags[:4], trigger_source=source)
+        if len(tags) > 4:
+            advice["more_words"] = len(tags) - 4
+    if note := meta.get("ai_note"):
+        advice["user_notes"] = note[:240]
+    if examples:
+        weights = [float(w) for w in examples.split("–")]
+        advice["example_weight"] = examples
+        if not min(weights) <= float(strength_model) <= max(weights):
+            advice["outside_example_weight"] = True
     result = _page("add_lora", {"model": {"type": folder_type, "path": _rel(base_dir, file_path)},
+                                "triggers": tags[:4], "core": core, "fill_trigger": fill_trigger,
                                 "text_encoder": trains_text_encoder(file_path), "after_node_id": after_node_id,
                                 "strength_model": float(strength_model), "strength_clip": float(strength_clip)})
+    result["guidance"] = advice
     return _base_note(result, folder_type, file_path)
 
 
@@ -109,7 +128,17 @@ def place_combo(ctx, name):
 def check_workflow_models(ctx, brief=False):
     if not isinstance(brief, bool):
         raise ToolError("brief takes JSON true or false.")
-    return _page("check_models", {"brief": brief}, timeout=90)
+    result = _page("check_models", {"brief": brief}, timeout=90)
+    positive = result.pop("_positive", [])
+    warnings = []
+    for node, name in result.pop("_loras", []):
+        for path in model_advice.lora_paths([name]):
+            _, _, core = model_guide.trigger_guide(path, model_guide.get_metadata(path), header=False)
+            if core and not any(re.search(r"(?<!\w)" + re.escape(core) + r"(?!\w)", text, re.I) for text in positive):
+                warnings.append(node)
+    if warnings:
+        result["missing_core_trigger_at"] = warnings
+    return result
 
 
 def fix_workflow_models(ctx):
@@ -406,9 +435,8 @@ ACTIONS = dict([
             "mismatch.",
             set_model, {"node_id": _NODE, "model_id": _MODEL}, ["node_id", "model_id"], destructive=True),
     _action("add_lora", "Add a LoRA",
-            "Insert after after_node_id (default: end of the main loader's LoRA chain). Reconnect downstream "
-            "MODEL and, for text-encoder LoRAs, CLIP. base_model_note flags a base mismatch.",
-            add_lora, {"model_id": _MODEL, "after_node_id": _NODE,
+            "Insert in MODEL/CLIP chain. Returns trigger presence, notes and example weight. fill_trigger adds one unambiguous core tag.",
+            add_lora, {"model_id": _MODEL, "after_node_id": _NODE, "fill_trigger": {"type": "boolean"},
                        "strength_model": {"type": "number", "default": 1.0}, "strength_clip": {"type": "number", "default": 1.0}},
             ["model_id"]),
     _action("place_combo", "Place a combo",

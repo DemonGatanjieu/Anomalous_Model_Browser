@@ -15,7 +15,7 @@ import os
 
 from aiohttp import web
 
-from . import ai_tasks, ai_toolbox_catalog, mcp_tools
+from . import ai_tasks, ai_toolbox_catalog, mcp_tools, model_guide
 from .activity_log import ACTIVITY_DETAIL
 from .description_parts import MAX_PARTS, paragraphs
 from .metadata import get_metadata
@@ -85,10 +85,12 @@ def words_of(model_ids):
     out = {}
     for model_id in dict.fromkeys(str(item) for item in model_ids or [] if item):
         try:
-            meta = get_metadata(mcp_tools._resolve_model(model_id)[3])
+            path = mcp_tools._resolve_model(model_id)[3]
+            meta = get_metadata(path)
         except ToolError:
             continue
-        words = [str(word) for word in (meta.get("trainedWords") or meta.get("headerWords") or []) if str(word).strip()]
+        selected = model_guide.trigger_guide(path, meta)[1] if model_id.startswith("loras:") else []
+        words = list(dict.fromkeys([*selected, *(meta.get("trainedWords") or []), *(meta.get("headerWords") or [])]))
         if words:
             out[model_id] = words
     return out

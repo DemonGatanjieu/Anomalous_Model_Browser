@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 挂载 LoRA 后可直接查看触发词来源和作者示例权重，按需补入一个核心词。
+- Adding a LoRA reports trigger sources and example weights, with optional single-tag fill.
+
 - AI 可只替换或删除一处提示词，保留周围文字、换行和权重。
 - AI can replace or delete one exact prompt fragment while preserving the surrounding text and weights.
 

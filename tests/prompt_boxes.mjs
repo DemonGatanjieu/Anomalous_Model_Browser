@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { replaceFragment, partnerBox, planPromptFill, promptBoxes, promptMissing, promptNameRole, typeTakesPrompt, wiredRole } from '../web/modules/prompt_boxes.js';
+import { hasTrigger, replaceFragment, partnerBox, planPromptFill, promptBoxes, promptMissing, promptNameRole, typeTakesPrompt, wiredRole } from '../web/modules/prompt_boxes.js';
 
 const multiline = ['STRING', { multiline: true }];
 globalThis.LiteGraph = { registered_node_types: {
@@ -116,3 +116,7 @@ assert.equal(replaceFragment('one, two, three', 'two, ', ''), 'one, three');
 for (const [old, find] of [['ababa', 'aba'], ['two two', 'two'], ['blue', 'gray'], ['blue', '']]) {
     assert.throws(() => replaceFragment(old, find, 'x'), /one exact match/);
 }
+
+assert.ok(hasTrigger('(EMBER_INK:0.9)', 'ember_ink'));
+assert.ok(hasTrigger('lens, z.a+', 'z.a+'));
+assert.equal(hasTrigger('amber_inked', 'amber_ink'), false);

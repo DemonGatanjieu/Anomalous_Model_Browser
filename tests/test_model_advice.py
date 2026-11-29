@@ -81,6 +81,16 @@ class BaseModelTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def test_preflight_warns_without_exposing_the_canvas_or_blocking(self):
+        def check(prompt):
+            page = {"checked": 1, "problems": 0, "_positive": [prompt], "_loras": [[8, "style"]]}
+            with mock.patch.object(mcp_actions, "_page", return_value=page), mock.patch.object(
+                    model_advice, "lora_paths", return_value=["style"]), mock.patch.object(
+                    mcp_actions.model_guide, "get_metadata", return_value={"trainedWords": ["ember_ink"]}):
+                return mcp_actions.check_workflow_models({}, brief=True)
+        self.assertEqual(check("landscape"), {"checked": 1, "problems": 0, "missing_core_trigger_at": [8]})
+        self.assertEqual(check("(EMBER_INK:0.9)"), {"checked": 1, "problems": 0})
+
     def test_families(self):
         self.assertEqual(model_advice.family("SDXL 1.0"), model_advice.family("Pony"))
         self.assertEqual(model_advice.family("Illustrious"), "SDXL")
@@ -104,6 +114,15 @@ class BaseModelTests(unittest.TestCase):
         self.assertIsNone(model_advice.lora_note("plain", {"model": "main"}))
         self.assertIsNone(model_advice.lora_note("lora", {"model": "not_there"}))
         self.assertIsNone(model_advice.lora_note("flux_d", {"model": "flux_s"}))
+
+    def test_trigger_priority_and_conservative_fill(self):
+        guide = mcp_actions.model_guide.trigger_guide
+        self.assertEqual(guide("x", {"ai_note": "Sketch\n触发词：ink_line", "trainedWords": ["outfit"]}),
+                         ("ai_note", ["ink_line"], "ink_line"))
+        self.assertEqual(guide("x", {"trainedWords": ["outfit A, outfit B"]}),
+                         ("civitai", ["outfit A", "outfit B"], None))
+        self.assertEqual(guide("x", {"headerWords": ["guessed"]}), ("header_guess", ["guessed"], None))
+        self.assertIsNone(guide("x", {"trainedWords": ["a long sentence about a very specific costume"]})[2])
 
     def test_add_lora_and_set_model_answer_with_the_note(self):
         self.bases(**{"old.safetensors": "SD 1.5", "main.safetensors": "SDXL 1.0"})

@@ -219,9 +219,21 @@ def mask(result, task_id, info, tool="", models=False, prompts=True):
     seals = Seals(task_id)
     data = result.get("structuredContent")
     masked = None
+    # A locally inserted trigger also occurs outside model entries on later canvas reads.
+    hidden_ids = models.get("private_ids", []) if isinstance(models, dict) else []
+    protected = None
+    if hidden_ids:
+        from .ai_model_choice import words_of
+        words = {word for values in words_of(mid for mid in hidden_ids if mid.startswith("loras:")).values()
+                 for word in values if isinstance(word, str) and word.strip()}
+        if words:
+            protected = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(words, key=len, reverse=True))) + r")(?!\w)", re.IGNORECASE)
 
     def hidden(value):
         value = _hide_models(value, seals, models)
+        if protected:
+            value = _strings(value, lambda text: protected.sub(lambda match: seals.seal(match[0]), text)
+                             if not TOKEN.fullmatch(text) else text)
         return _strings(value, lambda text: _hide(seals, text)) if prompts else value
 
     def whole(value):
