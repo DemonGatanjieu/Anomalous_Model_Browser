@@ -51,7 +51,8 @@ function stateChip(status) {
 
 /**
  * The ⋯'s items only the head has: the canvas the AI works on, taking its changes back, "Stuck?"; while it is
- * the user's turn (`asking`), Pause and the canvas card too, out of the head so the answer is what stands out.
+ * the user's turn, or no AI has come yet (`quiet`), Pause and the canvas card too, out of the head so the
+ * answer, or the sentence to copy, is what stands out.
  */
 function headItems(task, ctx, asking) {
     return [
@@ -85,7 +86,7 @@ export function drawTaskHead(header, task, ctx) {
     if (header.dataset.headKey === key) return;
     header.dataset.headKey = key;
     const stage = headStage(task, ctx.status);
-    const asking = stage === 'asking';
+    const asking = stage === 'asking' || stage === 'ready'; // the user's move: their answer, or the sentence to copy
     header.dataset.stage = stage;
     const titleLine = el('div', 'anomalous-ai-task-title-line');
     const name = el('div', 'anomalous-ai-task-name');
