@@ -42,16 +42,7 @@ enum Request {
         refs: Vec<candidates::Reference>,
         extensions: Vec<String>,
     },
-    ModelImages {
-        root: PathBuf,
-        db: PathBuf,
-        model: String,
-        offset: u32,
-        limit: u32,
-        refresh: bool,
-        #[serde(default)]
-        filter: String,
-    },
+    ModelImages(history::Query),
 }
 
 #[derive(Serialize)]
@@ -108,17 +99,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             io::stdout().lock(),
             &candidates::find(&roots, &refs, &extensions)?,
         )?,
-        Request::ModelImages {
-            root,
-            db,
-            model,
-            offset,
-            limit,
-            refresh,
-            filter,
-        } => {
-            let page = history::page(&root, &db, &model, offset, limit, refresh, &filter)?;
-            serde_json::to_writer(io::stdout().lock(), &page)?;
+        Request::ModelImages(query) => {
+            serde_json::to_writer(io::stdout().lock(), &history::page(query)?)?
         }
         Request::Health => serde_json::to_writer(
             io::stdout().lock(),

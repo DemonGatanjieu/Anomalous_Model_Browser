@@ -169,7 +169,9 @@ The main surfaces are:
   file keeps the workflow's name. When a download ends, the model lists reload, nodes
   still naming that model get the file (one Ctrl+Z step each), and once nothing is
   downloading the new files are scanned in one targeted scan.
-  `ui_node_assistant.js` owns the current-node panel. `ui_model_history.js` owns its recent output thumbnails and the model detail history, with paged results and direct workbench navigation; `ui_node_model_picker.js`
+  `ui_node_assistant.js` owns the current-node panel. `ui_model_history.js` owns its recent output thumbnails and the model detail history, with paged results and direct workbench navigation. While the panel is open, a decrease
+  in ComfyUI's queue refreshes the top of the first page. Reading further down,
+  focusing a card or filter, and opening the workbench keep the current view in place. `ui_node_model_picker.js`
   owns the native-widget model replacer, and `ui_node_parameters.js` with
   `node_parameter_sets.js` own the panel's one list of saved values for the node type;
   `ui_apply_receipt.js` is the receipt with Undo after a panel writes to a node.

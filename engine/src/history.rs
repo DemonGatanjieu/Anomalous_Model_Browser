@@ -1,8 +1,8 @@
 use crate::png;
 use rayon::prelude::*;
-use rusqlite::{Connection, Transaction, TransactionBehavior, params};
-use serde::Serialize;
-use std::collections::HashMap;
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -46,6 +46,14 @@ pub(crate) fn is_link(metadata: &fs::Metadata) -> bool {
     }
 }
 
+fn output_key(root: &Path, path: &Path) -> Result<String> {
+    Ok(path
+        .strip_prefix(root)?
+        .to_str()
+        .ok_or("non-UTF-8 output name")?
+        .replace(std::path::MAIN_SEPARATOR, "/"))
+}
+
 fn sync(tx: &Transaction<'_>, root: &Path) -> Result<usize> {
     let mut known: HashMap<String, (i64, i64)> = tx
         .prepare("SELECT path,stamp,bytes FROM files")?
@@ -75,7 +83,7 @@ fn sync(tx: &Transaction<'_>, root: &Path) -> Result<usize> {
         {
             continue;
         }
-        let metadata = fs::symlink_metadata(path)?;
+        let metadata = entry.metadata()?;
         if is_link(&metadata) {
             if entry.file_type().is_dir() {
                 walk.skip_current_dir();
@@ -89,11 +97,7 @@ fn sync(tx: &Transaction<'_>, root: &Path) -> Result<usize> {
         if files > MAX_FILES {
             return Err("output directory exceeds 100000 PNGs".into());
         }
-        let key = path
-            .strip_prefix(root)?
-            .to_str()
-            .ok_or("non-UTF-8 output name")?
-            .replace(std::path::MAIN_SEPARATOR, "/");
+        let key = output_key(root, path)?;
         let stamp = i64::try_from(metadata.modified()?.duration_since(UNIX_EPOCH)?.as_nanos())?;
         let bytes = i64::try_from(metadata.len())?;
         if known.remove(&key) != Some((stamp, bytes)) {
@@ -105,17 +109,22 @@ fn sync(tx: &Transaction<'_>, root: &Path) -> Result<usize> {
             });
         }
     }
-    let count = changed.len();
     let mut remove = tx.prepare("DELETE FROM files WHERE path=?1")?;
     for removed in known.keys() {
         remove.execute([removed])?;
     }
+    write_changes(tx, root, &changed)
+}
+
+fn write_changes(tx: &Transaction<'_>, root: &Path, changed: &[Changed]) -> Result<usize> {
+    let count = changed.len();
     if count == 0 {
         return Ok(0);
     }
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(std::thread::available_parallelism()?.get().min(4))
         .build()?;
+    let mut remove = tx.prepare("DELETE FROM files WHERE path=?1")?;
     let mut insert = tx.prepare("INSERT INTO files(path,stamp,bytes,issue) VALUES(?,?,?,?)")?;
     let mut link = tx.prepare("INSERT INTO refs(model,path,stamp) VALUES(?,?,?)")?;
     for batch in changed.chunks(32) {
@@ -145,15 +154,109 @@ fn sync(tx: &Transaction<'_>, root: &Path) -> Result<usize> {
     Ok(count)
 }
 
-pub fn page(
-    root: &Path,
-    db: &Path,
-    model: &str,
+/// ComfyUI reports saved files through its job history. Inspect these without walking
+/// unrelated outputs. Missing or linked entries are reconciled by the next full scan.
+fn sync_saved(tx: &Transaction<'_>, root: &Path, saved: BTreeSet<&String>) -> Result<usize> {
+    let mut known = tx.prepare("SELECT stamp,bytes FROM files WHERE path=?1")?;
+    let mut changed = Vec::new();
+    let mut checked = BTreeSet::new();
+    for hint in saved {
+        let mut path = root.to_owned();
+        let mut metadata = None;
+        for part in hint.split('/') {
+            if part.is_empty() || part == "." || part == ".." || part.contains([':', '\\', '\0']) {
+                return Err("invalid saved output path".into());
+            }
+            path.push(part);
+            match fs::symlink_metadata(&path) {
+                Ok(info) if !is_link(&info) => metadata = Some(info),
+                Ok(_) => {
+                    metadata = None;
+                    break;
+                }
+                Err(err)
+                    if matches!(
+                        err.kind(),
+                        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+                    ) =>
+                {
+                    metadata = None;
+                    break;
+                }
+                Err(err) => return Err(err.into()),
+            }
+        }
+        let Some(info) = metadata.filter(|m| m.is_file()) else {
+            continue;
+        };
+        if !path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("png"))
+        {
+            continue;
+        }
+        // Use the spelling stored on disk, as the directory walk does on Windows.
+        let path = path.canonicalize()?;
+        let key = output_key(root, &path)?;
+        if !checked.insert(key.clone()) {
+            continue;
+        }
+        let stamp = i64::try_from(info.modified()?.duration_since(UNIX_EPOCH)?.as_nanos())?;
+        let bytes = i64::try_from(info.len())?;
+        let previous = known
+            .query_row([&key], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?;
+        if previous != Some((stamp, bytes)) {
+            changed.push(Changed {
+                path,
+                key,
+                stamp,
+                bytes,
+            });
+        }
+    }
+    let parsed = write_changes(tx, root, &changed)?;
+    if parsed > 0
+        && tx.query_row("SELECT count(*) FROM files", [], |r| r.get::<_, i64>(0))?
+            > MAX_FILES as i64
+    {
+        return Err("output directory exceeds 100000 PNGs".into());
+    }
+    Ok(parsed)
+}
+
+#[derive(Deserialize)]
+struct SavedJob {
+    id: String,
+    paths: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Query {
+    root: PathBuf,
+    db: PathBuf,
+    model: String,
     offset: u32,
     limit: u32,
     refresh: bool,
-    filter: &str,
-) -> Result<Page> {
+    #[serde(default)]
+    filter: String,
+    #[serde(default)]
+    jobs: Vec<SavedJob>,
+}
+
+pub fn page(query: Query) -> Result<Page> {
+    let Query {
+        root,
+        db,
+        model,
+        offset,
+        limit,
+        refresh,
+        filter,
+        jobs,
+    } = query;
     if filter.len() > 512
         || filter.contains('\0')
         || model.is_empty()
@@ -169,6 +272,7 @@ pub fn page(
     conn.execute_batch("PRAGMA foreign_keys=ON;")?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute_batch("CREATE TABLE IF NOT EXISTS state(last_sync INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS seen_job(id TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, stamp INTEGER NOT NULL, bytes INTEGER NOT NULL, issue TEXT);
       CREATE TABLE IF NOT EXISTS refs(model TEXT NOT NULL,path TEXT NOT NULL REFERENCES files(path) ON DELETE CASCADE,stamp INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS by_model ON refs(model,stamp DESC,path DESC);
@@ -181,14 +285,32 @@ pub fn page(
     };
     let last: Option<i64> = tx.query_row("SELECT max(last_sync) FROM state", [], |r| r.get(0))?;
     let age = now()?;
-    let parsed = if refresh || last.is_none_or(|t| !(0..10).contains(&(age - t))) {
+    let seen: Option<String> = tx
+        .query_row("SELECT id FROM seen_job", [], |r| r.get(0))
+        .optional()?;
+    let cursor = jobs.iter().position(|job| Some(&job.id) == seen.as_ref());
+    let pending = &jobs[cursor.map_or(0, |i| i + 1)..];
+    let gap = jobs.len() == 8 && cursor.is_none();
+    let full = refresh || gap || pending.iter().any(|job| job.paths.is_none());
+    let parsed = if full || last.is_none_or(|t| !(0..10).contains(&(age - t))) {
         let parsed = sync(&tx, &root)?;
         tx.execute("DELETE FROM state", [])?;
         tx.execute("INSERT INTO state VALUES(?)", [now()?])?;
         parsed
+    } else if !pending.is_empty() {
+        let paths = pending
+            .iter()
+            .filter_map(|job| job.paths.as_ref())
+            .flatten()
+            .collect();
+        sync_saved(&tx, &root, paths)?
     } else {
         0
     };
+    if let Some(last_job) = pending.last() {
+        tx.execute("DELETE FROM seen_job", [])?;
+        tx.execute("INSERT INTO seen_job VALUES(?)", [&last_job.id])?;
+    }
     let name = model.to_lowercase();
     let filter = filter.trim().replace('\\', "/").to_ascii_lowercase();
     let total = tx.query_row(

@@ -41,9 +41,9 @@ fn reconcile_changed_moved_and_removed_outputs() {
     ));
     let root = scratch.join("output").join("组");
     fs::create_dir_all(&root).unwrap();
-    let page = |name: &str, refresh| {
+    let query = |name: &str, refresh, runs: &[&str], saved: Option<&[&str]>| {
         let req = json!({"op":"model_images","root":root.parent(),"db":scratch.join("index.sqlite"),
-            "model":name, "offset":0, "limit":1,"refresh":refresh});
+            "model":name, "offset":0, "limit":1,"refresh":refresh,"jobs":runs.iter().map(|id| json!({"id":id,"paths":saved})).collect::<Vec<_>>()});
         let mut child = Command::new(env!("CARGO_BIN_EXE_amb-engine"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -64,6 +64,7 @@ fn reconcile_changed_moved_and_removed_outputs() {
         );
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
+    let page = |name: &str, refresh| query(name, refresh, &[], None);
     let path = root.join("my image.png");
     write_png(&path, "LoRA.gguf");
     fs::write(root.join("broken.png"), [0u8; 8]).unwrap();
@@ -83,5 +84,23 @@ fn reconcile_changed_moved_and_removed_outputs() {
     assert_eq!(changed["parsed"], 2);
     fs::remove_file(&path).unwrap();
     assert_eq!(page("new.safetensors", true)["total"], 0);
+    // A saved job arrives inside the snapshot window. Replaying its receipt is idempotent.
+    write_png(&root.join("live.png"), "live.gguf");
+    write_png(&root.join("external.png"), "outside.gguf");
+    let live = query(
+        "live.gguf",
+        false,
+        &["job-a"],
+        Some(&["组/live.png", "组/LIVE.PNG", "missing.png"]),
+    );
+    assert_eq!(live["parsed"], 1);
+    assert_eq!(live["total"], 1);
+    assert_eq!(query("outside.gguf", false, &["job-a"], None)["total"], 0);
+    // Oversized receipt reconciles once. Later hot requests reuse that snapshot.
+    assert_eq!(query("outside.gguf", false, &["job-b"], None)["parsed"], 1);
+    write_png(&root.join("later.png"), "outside.gguf");
+    assert_eq!(query("outside.gguf", false, &["job-b"], None)["total"], 1);
+    let gap = ["c", "d", "e", "f", "g", "h", "i", "j"];
+    assert_eq!(query("outside.gguf", false, &gap, Some(&[]))["total"], 2);
     fs::remove_dir_all(scratch).unwrap();
 }

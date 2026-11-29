@@ -810,7 +810,11 @@ accepts a model filename, offset, limit (1–200) and refresh (0/1); omitting li
 preserves the full legacy list. The response retains each original URL and adds
 filename, subfolder, mtime, total, skipped, issue and the number of parsed files.
 `engine/src/history.rs` reconciles additions, replacements and removals in one SQLite
-transaction. Reuse lasts ten seconds between visits; Refresh reconciles immediately.
+transaction. Between full checks (ten seconds or manual Refresh), the host supplies PNG
+names from the last eight completed ComfyUI jobs. A new job updates its saved files and
+the job cursor in the same transaction. A gap or oversized receipt triggers one full
+check. Direct filesystem edits are picked up by the next full check. Clients never
+supply output paths. Windows reconciliation reuses metadata from directory enumeration.
 Up to four workers read changed PNGs. Links and Windows reparse points are excluded.
 `engine/src/png.rs` reads ComfyUI prompt chunks, skips pixel payloads and limits
 chunk count, text size and inflation. A bad PNG contributes to the skipped count.

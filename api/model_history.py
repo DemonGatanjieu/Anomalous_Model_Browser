@@ -1,5 +1,6 @@
 """Read-only output history. Paths are derived exclusively from ComfyUI, never the URL."""
 import asyncio
+import json
 import logging
 from pathlib import Path
 import subprocess
@@ -13,10 +14,56 @@ from .evolution_engine import ENGINE, index_db, invoke
 _gate = asyncio.Lock()
 
 
+def recent_saved():
+    """Keep only PNG hints from completed jobs. An oversized batch requests one full scan."""
+    from server import PromptServer
+    host = getattr(PromptServer, "instance", None)
+    if host is None:
+        return []
+    history = host.prompt_queue.get_history(max_items=8, map_function=lambda job: job.get("outputs", {}))
+    return saved_jobs(history)
+
+
+def saved_jobs(history):
+    jobs = []
+    budget = 32000  # Leave space in the 64 KiB native request. Prefer the newest jobs.
+    for job, outputs in reversed(history.items()):
+        paths = saved_paths(outputs, budget)
+        if paths is not None:
+            budget -= len(json.dumps(paths))
+        jobs.append({"id": job, "paths": paths})
+    return jobs[::-1]
+
+
+def saved_paths(outputs, budget):
+    paths = {}
+    if not isinstance(outputs, dict):
+        return []
+    for node in outputs.values():
+        images = node.get("images") if isinstance(node, dict) else None
+        if not isinstance(images, list):
+            continue
+        for image in images:
+            if not isinstance(image, dict) or image.get("type") != "output":
+                continue
+            name, folder = image.get("filename"), image.get("subfolder", "")
+            if not isinstance(name, str) or not name.lower().endswith(".png") or not isinstance(folder, str):
+                continue
+            parts = [*folder.replace("\\", "/").split("/"), name] if folder else [name]
+            if any(not part or part in (".", "..") or any(c in part for c in ":/\\\x00") for part in parts):
+                continue
+            paths["/".join(parts)] = None
+            if len(paths) > 128:
+                return None
+    saved = list(paths)
+    return saved if len(json.dumps(saved)) <= budget else None
+
+
 def history_page(model, offset, limit, refresh, path_filter):
     root = Path(folder_paths.get_output_directory()).resolve()
     return invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
-                   "model": model, "filter": path_filter, "offset": offset, "limit": limit, "refresh": refresh})
+                   "model": model, "filter": path_filter, "offset": offset, "limit": limit,
+                   "refresh": refresh, "jobs": recent_saved()})
 
 
 async def api_get_model_images(request):

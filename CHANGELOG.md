@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型详情的「作品」在首屏自动显示刚保存的 PNG；翻页、往下看图或操作卡片时保留当前位置。
+- A model’s Works panel shows newly saved PNGs at the top. Browsing later pages, scrolling or using a card keeps your place.
+
 - MCP 接线可识别 Flash 常写的 `from_node` 和 `to_node`，并在回执给出标准参数名。
 - MCP accepts `from_node` and `to_node` when wiring nodes and returns the canonical names in the receipt.
 

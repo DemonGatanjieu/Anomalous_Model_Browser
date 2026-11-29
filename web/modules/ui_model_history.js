@@ -1,3 +1,4 @@
+import { api } from '../../../scripts/api.js';
 import { translate as t } from './locales.js';
 import { jsonResponse, text } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
@@ -124,6 +125,24 @@ export function showGeneratedGallery(model) {
     const range = text(foot, 'span', '', 'amb-history-range');
     const next = button(foot, t('historyNext'), () => load(offset + PAGE));
     let offset = 0;
+    let shown;
+    let pendingSave = false;
+    let remaining;
+    const atLatest = () => !offset && !panel.hidden && grid.scrollTop === 0
+        && !grid.contains(document.activeElement) && document.activeElement !== filter
+        && !document.getElementById('anomalous-workbench-overlay');
+    function updateAfterSave() {
+        if (!pendingSave || refresh.disabled || !atLatest()) return;
+        pendingSave = false;
+        void load(0, false, true);
+    }
+    scope.listen(api, 'status', ({ detail }) => {
+        const count = detail?.exec_info?.queue_remaining;
+        if (!Number.isInteger(count)) return;
+        if (count < remaining || (remaining === undefined && count === 0)) pendingSave = true;
+        remaining = count;
+        updateAfterSave();
+    });
     const container = this.modal.querySelector('#anomalous-container');
     const below = [...container.children].filter(child => !child.inert);
     this.suspendModelHistory = suspended => {
@@ -141,17 +160,22 @@ export function showGeneratedGallery(model) {
     };
     container.append(panel);
     close.focus();
-    async function load(start, force = false) {
+    async function load(start, force = false, background = false) {
         clearTimeout(timer);
         request?.abort();
         request = new AbortController();
         const { signal } = request;
         const query = filter.value.trim();
-        refresh.disabled = prev.disabled = next.disabled = true;
-        status.textContent = t('galleryScanning');
+        refresh.disabled = true;
+        if (!background) prev.disabled = next.disabled = true;
+        if (!background) status.textContent = t('galleryScanning');
         try {
             const page = await historyPage(model.filename, start, PAGE, force, signal, query);
             if (signal.aborted) return;
+            if (background && (!atLatest() || filter.value.trim() !== query)) return;
+            const signature = JSON.stringify([page.images, page.total, page.skipped, page.issue]);
+            if (background && signature === shown) return;
+            shown = signature;
             if (start && start >= page.total) return await load(0);
             offset = start;
             grid.replaceChildren();
@@ -179,11 +203,17 @@ export function showGeneratedGallery(model) {
         } catch (error) {
             if (!signal.aborted) {
                 status.textContent = error.message;
-                grid.replaceChildren();
-                foot.hidden = true;
+                shown = undefined;
+                if (!background) {
+                    grid.replaceChildren();
+                    foot.hidden = true;
+                }
             }
         } finally {
-            if (!signal.aborted) refresh.disabled = false;
+            if (!signal.aborted) {
+                refresh.disabled = false;
+                updateAfterSave();
+            }
         }
     }
     const owner = this;

@@ -20,6 +20,16 @@ async def request(query):
 
 
 class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
+    def test_saved_paths_accept_only_output_pngs_and_bound_large_receipts(self):
+        def receipt(*images):
+            return {"job-1": {"node": {"images": list(images)}, "text": {"images": 7}}}
+        image = {"type": "output", "filename": "one.png", "subfolder": "nested\\inside"}
+        mixed = receipt(image, image, dict(image, type="temp"), dict(image, filename="no.jpg"),
+                        dict(image, subfolder="../outside"), dict(image, filename="/outside.png"))
+        self.assertEqual(model_history.saved_jobs(mixed), [{"id": "job-1", "paths": ["nested/inside/one.png"]}])
+        many = receipt(*(dict(image, filename=f"{i}.png") for i in range(129)))
+        self.assertEqual(model_history.saved_jobs(many), [{"id": "job-1", "paths": None}])
+
     async def test_invalid_request_and_missing_release(self):
         for query in ("limit=201", "model_name=x&offset=-1", "model_name=%00", "refresh=please", "filter=%00", "filter=" + "x" * 513):
             self.assertEqual((await request(query)).status, 400)
