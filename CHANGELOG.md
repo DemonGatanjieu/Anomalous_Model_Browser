@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 工作台的时间线更像聊天：每一步前的「留言 / 画布 / 面板」小标签换成一个小圆点，时间指上去才出现；任务名下面只写做出了什么，AI 软件名、时间、步数放进悬停提示。
+- The timeline reads more like a conversation: a step's kind is a small dot instead of a word chip, times show on hover, and the line under the task name says what came of it, with the app, time and step count in its tooltip.
+
 - AI 工作台左栏只当目录：顶上是「AI 的任务」和「新任务」，筛选收成「全部 ▾」，有等你回答或出错的任务时旁边各亮一个小胶囊；「连接 AI」「先问我」和最近来过的 AI 挪到栏底。
 - The task column reads like a table of contents: title and New task on top, the filters in one "All" menu with a chip only for questions waiting or failures, and Connect an AI, Ask first and the last AI at its foot.
 

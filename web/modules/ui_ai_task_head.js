@@ -101,10 +101,11 @@ export function drawTaskHead(header, task, ctx) {
     tools.append(privacyButton(task, ctx.refresh), ...(asking ? [] : [...pauseTool(task, ctx.refresh), ...pipTool(task, ctx)]),
         taskMenu(task, { ...ctx.actions, extra: headItems(task, ctx, asking) }));
     titleLine.append(name, tools);
-    const meta = [task.client, `${dayLabel(task.started)} ${timeLabel(task.started)}`, t('aiStepCount', { count: (task.steps || []).length }),
-        ...taskCounts(ctx.summary).map(item => t(item.key, item.values))].filter(Boolean);
-    const said = el('div', 'anomalous-ai-task-meta', meta.join(' · '));
-    said.title = said.textContent;
+    // What came of it shows (changes, pictures, questions); the app, when it began and how many steps go to the tooltip.
+    const counts = taskCounts(ctx.summary).map(item => t(item.key, item.values));
+    const meta = [task.client, `${dayLabel(task.started)} ${timeLabel(task.started)}`, t('aiStepCount', { count: (task.steps || []).length }), ...counts].filter(Boolean);
+    const said = el('div', 'anomalous-ai-task-meta', (counts.length ? counts : meta.slice(1, 2)).join(' · '));
+    said.title = meta.join(' · ');
     const sub = el('div', 'anomalous-ai-task-sub');
     sub.append(said, ...copyLink(task, ctx.showCanvas), taskLinks(task, { open: ctx.open, changed: ctx.refresh }));
     header.replaceChildren(ctx.tabs(), titleLine, sub,

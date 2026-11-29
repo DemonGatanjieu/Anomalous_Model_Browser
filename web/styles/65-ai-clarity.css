@@ -167,3 +167,24 @@
 .anomalous-ai-task-filter-pick:focus-visible { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
 .anomalous-ai-task-filters > .anomalous-ai-task-filter { border: 1px solid var(--amb-border); }
 .anomalous-ai-task-filters > .anomalous-ai-task-filter.is-asks { border-color: color-mix(in srgb, var(--amb-warn) 40%, transparent); }
+
+/* The timeline reads like a conversation (ui_ai_step_body.js drawStepRow): a step's kind is a small dot in its
+   colour, not a word chip (the words stay for screen readers); its time and duration show on the row under the
+   pointer or the keyboard (always on a touch screen). */
+.anomalous-ai-step-line > .anomalous-ai-kind {
+    flex: none;
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--kind) 70%, transparent);
+    color: transparent;
+    font-size: 0;
+}
+@media (hover: hover) {
+    .anomalous-ai-step > .anomalous-ai-step-when { opacity: 0; transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
+    .anomalous-ai-step:hover > .anomalous-ai-step-when,
+    .anomalous-ai-step:focus-within > .anomalous-ai-step-when { opacity: 1; }
+}
