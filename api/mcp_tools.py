@@ -24,7 +24,7 @@ import folder_paths
 from .activity_log import list_entries
 from .audio_catalog import _gallery_page as _audio_page
 from .gallery_routes import _gallery_listing
-from .image_search import read_png_text
+from .image_search import _load_json, read_png_text
 from .kept_images import _kept_images
 from .material_store import _list_materials, _read_material, get_materials_dir
 from .media_routes import _build_card_thumbnail
@@ -252,13 +252,18 @@ def get_model(model_id, include_cover=False):
 
 
 def library_overview():
-    by_type, by_base = {}, {}
+    by_type, by_base, drawing = {}, {}, {}
     for folder_type, _idx, _base, file_path in _each_model():
         by_type[folder_type] = by_type.get(folder_type, 0) + 1
         base = get_metadata(file_path).get("baseModel") or "unknown"
         by_base[base] = by_base.get(base, 0) + 1
+        if base != "unknown" and folder_type in ("checkpoints", "diffusion_models", "unet", "loras"):
+            group = drawing.setdefault(base, {})
+            group[folder_type] = group.get(folder_type, 0) + 1
+    largest = sorted(drawing, key=lambda base: (-sum(drawing[base].values()), base))[:8]
     summary = _summarize()
     return {
+        **({"top_drawing_families": {base: drawing[base] for base in largest}} if largest else {}),
         "models_by_type": dict(sorted(by_type.items(), key=lambda item: -item[1])),
         "models_by_base_model": dict(sorted(by_base.items(), key=lambda item: -item[1])[:20]),
         "scan": {key: summary[key] for key in ("total", "matched", "unmatched", "new", "pending")},
@@ -330,10 +335,9 @@ def get_image_info(image, include_image=False, folder="output"):
     rel, path = _resolve_image(image)
     info = {"image": rel, "created": _when(os.path.getmtime(path))}
     chunks = read_png_text(path) if path.lower().endswith(".png") else {}
-    try:
-        prompt = json.loads(chunks.get("prompt") or "null")
-    except ValueError:
-        prompt = None
+    prompt = _load_json(chunks.get("prompt"))
+    workflow = _load_json(chunks.get("workflow"))
+    info["workflow_embedded"] = isinstance(workflow, dict) and isinstance(workflow.get("nodes"), list)
     if isinstance(prompt, dict):
         nodes, models = [], set()
         for node_id, node in list(prompt.items())[:80]:
@@ -349,12 +353,15 @@ def get_image_info(image, include_image=False, folder="output"):
                     inputs[key] = value
             nodes.append({"id": node_id, "type": node.get("class_type"), "inputs": inputs})
         info.update(models_used=sorted(models), nodes=nodes)
-    if chunks.get("workflow"):
+    if chunks.get("workflow") and not info["workflow_embedded"]:
+        info["workflow_note"] = "Stored workflow has no readable canvas node list."
+    if info["workflow_embedded"]:
         info["to_change_it"] = f"open_workflow(workflow='{rel}') opens the workflow that made it, as it was"
     elif chunks.get("parameters"):
         info["parameters"] = _text(chunks["parameters"], 4000)
-    else:
-        info["note"] = "No generation settings are stored in this image."
+    elif not info.get("nodes"):
+        info["note"] = ("Stored prompt metadata is unreadable." if chunks.get("prompt") and not isinstance(prompt, dict)
+                        else "No supported PNG generation settings found.")
     kept = _kept_lookup().get(tuple(rel.rsplit("/", 1)) if "/" in rel else ("", rel))
     if kept:
         info["kept_as"] = kept
@@ -500,8 +507,7 @@ def _tool(name, title, description, run, properties=None, required=()):
 
 TOOLS = dict([
     _tool("library_overview", "Library overview",
-          "Counts by model type, base and scan status, plus saved combos, workflows and prompts. Start here for "
-          "a library overview.", library_overview),
+          "Explore inventory: top drawing families by component, model/scan counts and saved assets. For a name, search_models.", library_overview),
     _tool("scan_report", "Scan status",
           "Civitai matches, unmatched reasons, unscanned models and last scan results.",
           scan_report),

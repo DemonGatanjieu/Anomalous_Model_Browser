@@ -101,7 +101,7 @@ def _about(ctx, model):
 
 def _compact(found):
     """search_models' answer small enough to be read (mcp_fit.BUDGET): what a model_id says already
-    (file, folder, type) left out, loaded_by once for a type when its models share it, a few trigger
+    (file, folder) left out, loaded_by once for a type when its models share it, a few trigger
     words, and as many models as fit, the rest by name (more_names), so one answer shows all there is
     and the AI need not search again to see the rest."""
     models, kinds = found["models"], {}
@@ -112,12 +112,17 @@ def _compact(found):
     for model in models:
         for key in ("file", "folder"):
             model.pop(key, None)
-        if model.pop("type") in shared:
+        if model["type"] in shared:
             model.pop("loaded_by")
         words = model.get("trigger_words") or []
-        if len(words) > SEARCH_WORDS:
+        if not words:
+            model.pop("trigger_words", None)
+        elif len(words) > SEARCH_WORDS:
             model.update(trigger_words=words[:SEARCH_WORDS], more_trigger_words=len(words) - SEARCH_WORDS)
     answer = {"total_matches": found["total_matches"], **({"loaded_by": shared} if shared else {}), "models": models}
+    if models:
+        answer["evidence"] = ("Use these catalog rows to answer type, base and local-note questions directly. "
+                              "Loader menus are recorded; successful loading was not tested.")
     everything = list(models)
     while mcp_fit.size(answer) > mcp_fit.BUDGET and len(models) > 1:
         models.pop()
@@ -220,8 +225,8 @@ def move_model(ctx, model_id, to_type):
 
 MODEL_TOOLS = dict([
     _action("search_models", "Search models",
-            "Model files by name, trigger word or base model: model_id, and loaded_by (the node types that list "
-            "the file). A misfiled one comes with belongs_in: nothing loads it where it is.",
+            "Find or choose by name, type, base and note. Answer from matching rows. loaded_by means listed, load untested; "
+            "belongs_in flags a misplaced file.",
             search_models, {
                 "query": _QUERY,
                 "type": {"type": "string", "description": "A models folder: checkpoints, loras, vae…"},
@@ -230,9 +235,8 @@ MODEL_TOOLS = dict([
                            "description": "Where the model's information came from."},
                 "limit": _LIMIT}, read_only=True),
     _action("get_model", "Model details, outputs and combos",
-            "Have a model_id? recent_outputs=true returns the count and latest 3 PNG paths by model filename "
-            "(same-name copies share hits). related_combos=true finds saved combos by path. Includes loaders, "
-            "usage, trigger words, inferred header_words and author_examples for weights/settings. include_cover attaches the cover.",
+            "For details absent from search: version, usage, full triggers, author examples or cover. Only for history, "
+            "recent_outputs=true counts and lists latest 3 PNGs by filename (copies share hits); related_combos=true finds combos by path.",
             get_model, {"model_id": {"type": "string", "description": "From search_models."},
                         "related_combos": {"type": "boolean", "default": False},
                         "recent_outputs": {"type": "boolean", "default": False},

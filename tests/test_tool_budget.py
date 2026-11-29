@@ -14,7 +14,7 @@ sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 from api import mcp_server  # noqa: E402
 
 MAX_TOOLS = 53
-MAX_CHARS = 42500  # full list in tools/list, measured with json.dumps below
+MAX_CHARS = 42400  # full list in tools/list, measured with json.dumps below
 MAX_DESCRIPTION = 700  # a tool's own description; details an AI needs only now and then go to read_guide
 MAX_REQUIRED = 2  # what a call needs at least; the rest has a default
 INSTRUCTIONS_CHARS = 3400

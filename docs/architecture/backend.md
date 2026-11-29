@@ -270,6 +270,8 @@ descriptions. Its picks go to `/anomalous/scan_all` as `targets`, like a list pa
 
 ## MCP endpoint
 
+`library_overview.top_drawing_families` counts registered drawing components by recorded base label in the existing inventory pass. It includes the eight largest labeled groups and preserves the original inventory totals. `search_models` retains the folder type when a hidden model ID is sealed. Loader menu membership is catalog evidence. Actual loading requires a separate run. For output images, `get_image_info.workflow_embedded` records whether the stored workflow JSON has a canvas node list. Saved sampler inputs can be present independently.
+
 For comparison sheets and source-coordinate grids, `api/mcp_look.py` resolves the gallery paths and delegates decoding, crops, rulers and JPEG encoding to `engine/src/proof_sheet.rs`. The MCP privacy guard processes the image attachment before delivery.
 
 

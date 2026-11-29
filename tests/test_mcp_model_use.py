@@ -131,7 +131,8 @@ class ModelUseTests(unittest.TestCase):
         self.assertEqual(len(got["more_names"]) + len(got["models"]), 41, "every model is there, the rest by name")
         self.assertEqual(got["more_names"][-1], "Wrong")
         self.assertEqual((got["models"][0]["trigger_words"], got["models"][0]["more_trigger_words"]), (["word0", "word1", "word2", "word3"], 5))
-        self.assertFalse({"file", "folder", "type"} & set(got["models"][0]), "the model_id says them")
+        self.assertFalse({"file", "folder"} & set(got["models"][0]), "the model_id says them")
+        self.assertEqual(got["models"][0]["type"], "loras", "type stays readable even when the id is sealed")
         shared = mcp_model_use._compact({"total_matches": 2, "models": [lora(0), lora(1)]})
         self.assertEqual((shared["loaded_by"], "loaded_by" in shared["models"][0]), ({"loras": ["LoraLoader"]}, False), "said once")
 

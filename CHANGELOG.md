@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 选模型时可以按底模家族查看主模型和 LoRA 数量，直接从搜索结果取得类型与本地备注。图库查询可区分只有采样记录与完全没有生成设置的 PNG。
+- Model discovery now shows component counts by base family and keeps the type visible in search. Image details distinguish PNGs with recorded sampler inputs from PNGs without generation settings.
+
 - AI 可按采样阶段和已挂 LoRA 的文件名调参，旁路和恢复一组节点，并在移除标准 LoRA 时接回下游。
 - The AI can target a sampling stage or a loaded LoRA by filename, bypass and restore a group, and reconnect downstream inputs when removing a standard LoRA.
 

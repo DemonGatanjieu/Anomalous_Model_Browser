@@ -145,6 +145,22 @@ class ToolTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_overview_crosses_base_labels_with_drawing_components_in_one_pass(self):
+        rows = [("loras", "SDXL"), ("checkpoints", "SDXL"), ("loras", "SDXL"), ("vae", "SDXL"),
+                ("loras", ""), ("unet", "Flux")] + [("checkpoints", f"Tie {i}") for i in range(9)]
+        assets = [(kind, 0, "root", str(i)) for i, (kind, _) in enumerate(rows)]
+        with mock.patch.object(mcp_tools, "_each_model", return_value=iter(assets)), mock.patch.object(
+                mcp_tools, "get_metadata", side_effect=lambda path: {"baseModel": rows[int(path)][1]}) as meta, mock.patch.object(
+                mcp_tools, "_summarize", return_value=dict.fromkeys(("total", "matched", "unmatched", "new", "pending"), 0)), mock.patch.object(mcp_tools, "_list_notebooks", return_value=[]), mock.patch.object(
+                mcp_tools, "_list_recipes", return_value=[]), mock.patch.object(mcp_tools, "get_recipes_dir", return_value="unused"), mock.patch.object(
+                mcp_tools, "_list_materials", return_value=[]), mock.patch.object(mcp_tools, "get_materials_dir", return_value="unused"):
+            report = mcp_tools.library_overview()
+        families = report["top_drawing_families"]
+        self.assertEqual(list(families), ["SDXL", "Flux"] + [f"Tie {i}" for i in range(6)])
+        self.assertEqual(families["SDXL"], {"loras": 2, "checkpoints": 1})
+        self.assertEqual((report["models_by_base_model"]["SDXL"], report["models_by_base_model"]["unknown"]), (4, 1))
+        self.assertEqual(meta.call_count, len(assets))
+
     def test_search_and_detail_of_models(self):
         (self.root / "sub").mkdir()
         lora = self.root / "sub" / "neon_city.safetensors"
@@ -198,6 +214,36 @@ class ToolTests(unittest.TestCase):
             self.assertEqual(data["kept_as"], {"combo": "C"})
             self.assertIn("open_workflow(workflow='out.png')", data["to_change_it"], "it says the workflow it carries opens")
             self.assertTrue(mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "../out.png"})["isError"])
+
+    def test_image_info_distinguishes_saved_sampler_settings_missing_and_unreadable_metadata(self):
+        from PIL import Image, PngImagePlugin
+        sampler = json.dumps({"7": {"class_type": "KSampler", "inputs": {"seed": 81033, "steps": 23}}})
+        with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), mock.patch.object(
+                mcp_tools, "_kept_images", return_value=[]):
+            for prompt, expected in [(sampler, None), (None, "No supported PNG generation settings"), ("{broken", "unreadable")]:
+                info = PngImagePlugin.PngInfo()
+                if prompt is not None:
+                    info.add_text("prompt", prompt)
+                Image.new("RGB", (8, 8)).save(self.root / "sample.png", pnginfo=info)
+                result = mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "sample.png"})
+                data = result["structuredContent"]
+                self.assertFalse(data["workflow_embedded"])
+                self.assertNotIn("to_change_it", data)
+                if expected:
+                    self.assertIn(expected, data["note"])
+                else:
+                    self.assertEqual(data["nodes"][0]["inputs"], {"seed": 81033, "steps": 23})
+                    self.assertNotIn("note", data)
+
+            info = PngImagePlugin.PngInfo()
+            info.add_text("prompt", sampler)
+            info.add_text("workflow", "{broken")
+            Image.new("RGB", (8, 8)).save(self.root / "sample.png", pnginfo=info)
+            data = mcp_tools.get_image_info("sample.png")[0]
+            self.assertFalse(data["workflow_embedded"])
+            self.assertIn("workflow_note", data)
+            self.assertNotIn("to_change_it", data)
+            self.assertEqual(data["nodes"][0]["inputs"]["steps"], 23)
 
     def test_a_picture_in_the_input_folder_and_its_mask(self):
         from PIL import Image
