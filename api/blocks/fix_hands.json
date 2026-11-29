@@ -16,6 +16,20 @@
     "zh": "整张图放大到约 400 万像素（小图 2 倍）轻轻重画，让手变大；再把每只手放大重画后贴回去：有 SAM3 模型时先按文字找出贴着手形的轮廓重画一遍，再用手部检测框补修一遍。",
     "en": "The whole picture is enlarged to about 4 megapixels (2× for a small one) and redrawn lightly, so the hands grow; then each hand is redrawn larger and pasted back: with the SAM3 model here, first inside the outline it finds by the word, then once more in the box the hand detector finds."
   },
+  "guide": {
+    "zh": {
+      "what": "先把整张图放大让手变大，再一只只修手。",
+      "fits": "手画坏了、普通细化修不好的时候（备选）。",
+      "canvas": "加一段放大重画，再接手部检测和修手的节点。",
+      "needs": "要装 Impact-Pack 和 Impact-Subpack 插件和手部检测模型；有 SAM3 模型时修得更准。"
+    },
+    "en": {
+      "what": "Enlarges the whole picture so hands get bigger, then fixes each hand.",
+      "fits": "Broken hands the usual detailing cannot fix (fallback).",
+      "canvas": "An enlarging redraw, then hand detection and hand-fixing nodes.",
+      "needs": "The Impact-Pack and Impact-Subpack packs and a hand detection model; a SAM3 model makes it more precise."
+    }
+  },
   "source": {
     "zh": "参考作者的「先放大重画」和「手部精修」两步合在一起，2026-10-29 在 RTX 4050 上试出这组数；SAM3 按文字找手那一轮照他的连法，2026-11-03 加入",
     "en": "The reference author's light redraw after enlarging and his hand detailing, put together; these numbers tried on an RTX 4050 on 2026-10-29; the SAM3 pass finding hands by the word follows his wiring, added on 2026-11-03"

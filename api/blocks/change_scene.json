@@ -10,6 +10,20 @@
     "zh": "自动抠出人物，只按新场景重画背景。",
     "en": "Cuts the character out and redraws only the background as the new scene."
   },
+  "guide": {
+    "zh": {
+      "what": "人物原样留着，只把背景换成你写的新场景。",
+      "fits": "人物满意、想换个地方的图。",
+      "canvas": "加上自动抠人物、重画背景、再合起来的节点。",
+      "needs": "要装抠图插件 inspyrenet-rembg。"
+    },
+    "en": {
+      "what": "Keeps the character and redraws only the background as the new scene you describe.",
+      "fits": "A character you like in a place you want to change.",
+      "canvas": "Nodes that cut out the character, redraw the background and put them together.",
+      "needs": "The inspyrenet-rembg cut-out pack."
+    }
+  },
   "source": {
     "zh": "常见的“抠图换背景”做法：inspyrenet-rembg 抠人物，反选成背景，用 ComfyUI 自带的局部重绘节点只重画背景",
     "en": "The common cut-out-and-replace-the-background way: inspyrenet-rembg finds the character, its inverse is the background, ComfyUI's own inpainting nodes redraw only that"

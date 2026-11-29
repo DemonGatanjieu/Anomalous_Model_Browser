@@ -10,6 +10,20 @@
     "zh": "把圈出的地方连同周围一圈裁出来放大重画，再贴回去，适合小地方。",
     "en": "Crops the marked area with a margin, redraws it larger and pastes it back: for small spots."
   },
+  "guide": {
+    "zh": {
+      "what": "把圈出的地方连同周围一圈裁出来放大重画，再贴回原图。",
+      "fits": "手指、眼睛这种小地方，比直接重画更清楚。",
+      "canvas": "加一组「裁切 → 重画 → 缝回去」的节点。",
+      "needs": "要装 Inpaint-CropAndStitch 插件；Anima 模型还要一个局部重绘的 LLLite。"
+    },
+    "en": {
+      "what": "Cuts out the circled area with a margin, enlarges and redraws it, then stitches it back.",
+      "fits": "Small spots like fingers or eyes: sharper than a plain repaint.",
+      "canvas": "A crop, redraw and stitch group of nodes.",
+      "needs": "The Inpaint-CropAndStitch pack; on Anima, an inpainting LLLite too."
+    }
+  },
   "source": {
     "zh": "参考工作流的「局部重绘」组，和节点包自带的示例一致",
     "en": "The reference workflow's repaint group, as the pack's own example"

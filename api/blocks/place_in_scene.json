@@ -11,6 +11,20 @@
     "zh": "把人物抠出来贴进你给的背景图，再轻轻重画让它融进去。",
     "en": "Pastes the cut-out character into a given picture, then lightly redraws so it fits."
   },
+  "guide": {
+    "zh": {
+      "what": "把人物抠出来，放进你给的另一张背景图，再轻轻重画让它融进去。",
+      "fits": "已经有一张想用的背景图。",
+      "canvas": "加上抠人物、贴进背景、轻重画的节点；会多一个读背景图的节点。",
+      "needs": "要装抠图插件 inspyrenet-rembg，还要一张背景图。"
+    },
+    "en": {
+      "what": "Cuts the character out, puts it into a background picture you give, then redraws lightly so it blends.",
+      "fits": "You already have the background you want.",
+      "canvas": "Cut-out, paste and light redraw nodes, plus a node that reads the background picture.",
+      "needs": "The inspyrenet-rembg pack and a background picture."
+    }
+  },
   "source": {
     "zh": "常见的“抠图合成再重绘融合”做法：inspyrenet-rembg 抠人物，ComfyUI 自带的节点缩放、贴图和局部重绘",
     "en": "The common cut-out, composite and blend-by-redrawing way: inspyrenet-rembg finds the character, ComfyUI's own nodes scale, paste and redraw"

@@ -11,6 +11,20 @@
     "zh": "用放大模型放到 1.25 倍，再轻轻重画补细节。",
     "en": "An upscale model to 1.25×, then a light redraw for detail."
   },
+  "guide": {
+    "zh": {
+      "what": "把图放大一点（1.25 倍），再轻轻重画补细节。",
+      "fits": "想稍微大一点、清楚一点，又不想改画面。",
+      "canvas": "在出图后面接「放大模型 → 轻重画 → 保存」，原图也留着。",
+      "needs": "一个放大模型（没有会提示下载）。"
+    },
+    "en": {
+      "what": "Enlarges the picture a little (1.25x), then redraws lightly for detail.",
+      "fits": "A bit bigger and sharper without changing the picture.",
+      "canvas": "Upscale model, light redraw and Save after your graph; the first picture is kept.",
+      "needs": "An upscale model (you are offered a download if there is none)."
+    }
+  },
   "source": {
     "zh": "参考工作流的「通用放大」组",
     "en": "The reference workflow's general upscale group"

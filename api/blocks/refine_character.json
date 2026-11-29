@@ -12,6 +12,20 @@
     "zh": "自动抠出人物，换另一个模型只重画人物，边缘慢慢减弱，场景原样不动；Anima 上有 Tile 时照着原图的线条画，可以改得更多。另存一张。",
     "en": "Cuts the character out; another model redraws only it, fading out at its edge, the scene left as it was; on Anima with the Tile it follows the picture's lines and may change more. Saved beside it."
   },
+  "guide": {
+    "zh": {
+      "what": "换一个模型只重画人物，场景原样不动。",
+      "fits": "背景满意，人物想画得更好。",
+      "canvas": "加上抠人物、只重画人物的一段；边缘慢慢过渡。",
+      "needs": "要装抠图插件 inspyrenet-rembg，和另一个主模型。"
+    },
+    "en": {
+      "what": "Redraws only the character with another model; the scene stays.",
+      "fits": "The background is right, the character could be better.",
+      "canvas": "Cut-out and a redraw of the character only, with a soft edge.",
+      "needs": "The inspyrenet-rembg pack and a second main model."
+    }
+  },
   "source": {
     "zh": "常见的抠图加渐变遮罩局部重画（ComfyUI 自带的 Differential Diffusion），强度按 2026-11-10 的人物重画对照定",
     "en": "The common cut-out with a graded-mask repaint (ComfyUI's own Differential Diffusion), its strength from a character redraw comparison of 2026-11-10"

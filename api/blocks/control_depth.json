@@ -11,6 +11,20 @@
     "zh": "读出参考图的深度，照着它的构图画。",
     "en": "Reads a picture's depth and draws to its layout."
   },
+  "guide": {
+    "zh": {
+      "what": "读出参考图的远近关系，照着它的构图画新图。",
+      "fits": "想要同样的构图和空间感，内容换掉。",
+      "canvas": "加上读深度、深度控制的节点；会多一个读参考图的节点。",
+      "needs": "要装 controlnet_aux 插件，和一个深度控制模型。"
+    },
+    "en": {
+      "what": "Reads how near and far things are in a reference picture and follows that layout.",
+      "fits": "The same layout and depth with new content.",
+      "canvas": "Depth reading and depth control nodes, plus a node that reads the reference.",
+      "needs": "The controlnet_aux pack and a depth control model."
+    }
+  },
   "source": {
     "zh": "参考工作流的「底图控制网」组（作者默认用深度）",
     "en": "The reference workflow's ControlNet group (depth, its default)"

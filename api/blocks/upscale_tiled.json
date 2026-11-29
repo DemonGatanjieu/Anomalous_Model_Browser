@@ -12,6 +12,20 @@
     "zh": "放大 2 倍，按小块逐块重画，多大的图都放得下。",
     "en": "2×, redrawn tile by tile, for any size."
   },
+  "guide": {
+    "zh": {
+      "what": "放大 2 倍，切成小块一块块重画，再大的图显存也够用。",
+      "fits": "要大图，显卡显存不多。",
+      "canvas": "加一个分块放大节点（Ultimate SD Upscale）。",
+      "needs": "要装 UltimateSDUpscale 插件，和一个放大模型。"
+    },
+    "en": {
+      "what": "Enlarges 2x and redraws in small tiles, so even big pictures fit in memory.",
+      "fits": "A large picture on a small graphics card.",
+      "canvas": "A tiled upscale node (Ultimate SD Upscale).",
+      "needs": "The UltimateSDUpscale pack and an upscale model."
+    }
+  },
   "source": {
     "zh": "节点包 UltimateSDUpscale 自带的示例",
     "en": "UltimateSDUpscale's own example"

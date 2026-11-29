@@ -339,6 +339,10 @@ app that reads the disk can open the output folder and the task records (their `
 texts) by itself; `ai_callers.reads_disk(client)` names the known ones and `api_get` passes it to the
 page as `reads_disk` along with `privacy_models` (`ai_privacy.hides_models()`).
 
+A block file's `guide` ({zh, en}: what, fits, canvas, needs) is plain words for people: `reference_blocks.status`
+hands it to the Ways panel (`GET /anomalous/ai_blocks`) and nothing an AI is handed carries it (directory, begin_task,
+`lookup("ways")`, tools/list), which `tests/test_reference_blocks.py` checks, so the tool budget is untouched.
+
 Skills (`api/ai_skills.py`, one data file each in `api/skills/`) are advice an agent fetches
 for a kind of job, beside the blocks that build nodes. A skill holds judgment only: which blocks
 there are and when each fits comes from the blocks' own files ("when"), listed with the skill's

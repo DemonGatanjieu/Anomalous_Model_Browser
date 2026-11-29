@@ -1,5 +1,6 @@
 """Ready-made blocks (api/reference_blocks.py) and add_nodes(block=…): what the AI is offered, what a
 block needs here, and the group the page is asked to build. No ComfyUI, no page."""
+import json
 import os
 import sys
 import tempfile
@@ -92,6 +93,22 @@ class BlockTests(unittest.TestCase):
                     self.assertTrue(block[field]["zh"] and block[field]["en"])
                 self.assertIn(block["job"], reference_blocks.JOBS)
                 self.assertTrue(block["short"] and block["after"])
+
+    def test_the_plain_guide_is_for_people_only(self):
+        # Every block says in plain words what it is for, what it suits, the canvas and its needs, in both languages;
+        # the panel gets it, and nothing an AI is handed carries it (the tool budget stays as it was).
+        from api import ai_message_refs, mcp_server
+        status = {item["name"]: item for item in reference_blocks.status(EVERYTHING)}
+        handed = json.dumps([mcp_server._tool_list(True), reference_blocks.directory(None), reference_blocks.directory(EVERYTHING),
+                             [ai_message_refs.lookup("ways", name) for name in reference_blocks.BLOCKS]], ensure_ascii=False)
+        for name, block in reference_blocks.BLOCKS.items():
+            with self.subTest(block=name):
+                for lang in ("zh", "en"):
+                    self.assertEqual(set(block["guide"][lang]), {"what", "fits", "canvas", "needs"})
+                    self.assertTrue(all(block["guide"][lang].values()))
+                    for words in block["guide"][lang].values():
+                        self.assertNotIn(words, handed)
+                self.assertEqual(status[name]["guide"], block["guide"])
 
     def test_a_repaint_block_is_the_group_with_the_users_picture(self):
         nodes = reference_blocks.nodes_of("inpaint_crop_stitch", EVERYTHING, " anomalous_inpaint_ab.png ")

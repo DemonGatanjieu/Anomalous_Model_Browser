@@ -10,6 +10,20 @@
     "zh": "只用 ComfyUI 自带的节点重画圈出的地方，没装别的包时用。",
     "en": "ComfyUI's own nodes only: for when the packs above are missing."
   },
+  "guide": {
+    "zh": {
+      "what": "只重画你圈出来的那一块，别的地方不动。",
+      "fits": "小改动：换个表情、去掉杂物、补一块。",
+      "canvas": "在原来的出图节点旁加上读遮罩、局部重画的节点，接回原来的保存。",
+      "needs": "不用装别的插件，ComfyUI 自带的节点就行；要先在图上圈好地方。"
+    },
+    "en": {
+      "what": "Redraws only the part you circled; the rest stays.",
+      "fits": "Small changes: a face, a stray object, a patch.",
+      "canvas": "Mask and repaint nodes beside your graph, wired to its Save.",
+      "needs": "Nothing to install, ComfyUI's own nodes; circle the area first."
+    }
+  },
   "source": {
     "zh": "ComfyUI 官方的局部重绘做法",
     "en": "ComfyUI's own way to inpaint"

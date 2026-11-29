@@ -12,6 +12,20 @@
     "zh": "放大时用 Tile 钉住画面，重画得更狠、细节更多。放大这一段有自己的一份模型（默认和底图同一个，LoRA 一起带上），想换第二个模型只要换这一格；Anima 上用 Anima 的 Tile LLLite。",
     "en": "A Tile holds the picture while it is enlarged and redrawn, so the redraw can go stronger: more detail. The redraw has its own copy of the model (the base's, its LoRAs too); a second model is one swap of that loader. On Anima, Anima's Tile LLLite holds it."
   },
+  "guide": {
+    "zh": {
+      "what": "放大时用 Tile 把画面“钉住”，可以重画得更狠、细节更多，构图不跑。",
+      "fits": "想要明显更多细节的放大。",
+      "canvas": "放大后接一段带 Tile 控制的重画；这一段可以单独换模型。",
+      "needs": "一个 Tile 控制模型（SDXL 用 Tile/Union ControlNet，Anima 用 Tile LLLite）和一个放大模型。"
+    },
+    "en": {
+      "what": "Holds the picture with Tile while enlarging, so the redraw can go further without moving things.",
+      "fits": "An upscale with clearly more detail.",
+      "canvas": "A redraw held by Tile after the enlargement; that stage can have its own model.",
+      "needs": "A Tile control model (Tile/Union ControlNet for SDXL, Tile LLLite for Anima) and an upscale model."
+    }
+  },
   "source": {
     "zh": "参考工作流的「通用放大」组（平铺控制网 0.6，到 80% 的步数）和它的放大加载器；Anima 是你验证过的两段放大卡（潜空间 1.22 倍 + Tile LLLite，降噪 0.85）",
     "en": "The reference workflow's general upscale (tile ControlNet 0.6, to 80% of the steps) and its upscale loader; on Anima the user's tested two-pass card (latent 1.22x, Tile LLLite, denoise 0.85)"

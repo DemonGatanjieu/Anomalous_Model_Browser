@@ -11,6 +11,20 @@
     "zh": "换另一个模型把整张图轻轻重画一遍，另存一张（单文件模型和 Anima 都行）。",
     "en": "Another model lightly redraws the whole picture, saved beside it (a single-file checkpoint or an Anima model)."
   },
+  "guide": {
+    "zh": {
+      "what": "换一个模型把整张图轻轻重画一遍，构图基本不变，另存一张。",
+      "fits": "构图满意、想换种画风或质感。",
+      "canvas": "在原来的出图后面接一段「换模型重画」，原图照样保存。",
+      "needs": "另一个主模型（单文件模型或 Anima 都行）。"
+    },
+    "en": {
+      "what": "Redraws the whole picture lightly with another model; the layout stays; saved as a new picture.",
+      "fits": "The layout is right, the style or finish is not.",
+      "canvas": "A redraw with another model after your graph; the first picture is still saved.",
+      "needs": "A second main model (single-file or Anima)."
+    }
+  },
   "source": {
     "zh": "参考工作流的「Refiner 管线」：精修时可以换一个底模加载器，配一套独立的 LoRA 堆",
     "en": "The reference workflow's refiner: a base model loader of its own for refining, with a separate LoRA stack"

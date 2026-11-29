@@ -11,6 +11,20 @@
     "zh": "用轮廓线钉住构图，按新画风整张重画。",
     "en": "Outlines hold the layout while the whole picture is redrawn in a new style."
   },
+  "guide": {
+    "zh": {
+      "what": "用轮廓线钉住构图，按新画风整张重画。",
+      "fits": "构图要留、画风全换。",
+      "canvas": "加上读轮廓、轮廓控制、整张重画的节点。",
+      "needs": "一个 Union ControlNet 控制模型。"
+    },
+    "en": {
+      "what": "Holds the layout by its outlines and redraws the whole picture in a new style.",
+      "fits": "Keep the layout, change the style completely.",
+      "canvas": "Outline reading, outline control and a full redraw.",
+      "needs": "A Union ControlNet control model."
+    }
+  },
   "source": {
     "zh": "常见的“控制网 + 以图生图”换风格做法，轮廓用 Union 控制网的 canny 模式",
     "en": "The common ControlNet-plus-img2img restyle, the outlines through the union ControlNet's canny mode"

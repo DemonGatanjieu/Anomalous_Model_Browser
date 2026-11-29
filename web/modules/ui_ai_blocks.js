@@ -1,9 +1,11 @@
 /**
  * The side column's Ways view (做法, ui_ai_side_views.js): the ready-made blocks Anomalous builds for
  * the AI (api/reference_blocks.py, a data file a block). First the ones that can run here, by use, a short
- * row each: its name, a line of what it does, a switch the user turns it off with, so the AI is not offered
- * it, and a button that picks it for this task alone (the AI is told, and add_nodes builds it for that use).
- * A row opens for the rest: all its words, where it came from, how it was tried (the card, a run's time)
+ * row each: its name (pressed, the row opens), a plain line of what it is for (the block's "guide", words
+ * for people only), a "For the AI" switch the user turns it off with, so the AI is not offered it, and a
+ * button that picks it for this task alone (the AI is told, and add_nodes builds it for that use). Open, a
+ * row says what pictures it suits, what lands on the canvas and what it needs first, then how AMB builds
+ * it (its "about"), where it came from, how it was tried (the card, a run's time)
  * and the models it recommends (api/block_models.json), each here or a button downloading it, link and
  * SHA256 from the list. Then the skills (api/ai_skills.py): advice the AI fetches for a kind of job, each
  * with its switch too; for a private task only the private task's skill, as that is all its AI gets. Last,
@@ -35,6 +37,8 @@ function el(tag, className, text) {
 }
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
+// A block's words for people ({what, fits, canvas, needs}) in the page's language; {} when it has none.
+const guideOf = block => (resolveLocale() === 'zh' ? block.guide?.zh : block.guide?.en) || block.guide?.en || block.guide?.zh || {};
 
 async function ask(body) {
     const answer = await fetch('/anomalous/ai_blocks', body ? {
@@ -121,6 +125,15 @@ function recommended(block, owner) {
     return box;
 }
 
+/** What the block suits, what lands on the canvas, what it needs first: a short list, each with its label. */
+function guideList(guide) {
+    const rows = [['fits', 'aiBlocksGuideFits'], ['canvas', 'aiBlocksGuideCanvas'], ['needs', 'aiBlocksGuideNeeds']].filter(([key]) => guide[key]);
+    if (!rows.length) return null;
+    const list = el('dl', 'anomalous-ai-block-guide');
+    for (const [key, label] of rows) list.append(el('dt', '', t(label)), el('dd', '', guide[key]));
+    return list;
+}
+
 /** The switch that turns `item` on or off for the AI; `key`: {name} for a block, {skill} for a skill. */
 function onSwitch(item, key, redraw) {
     const toggle = el('input', 'anomalous-ai-block-switch');
@@ -139,7 +152,11 @@ function onSwitch(item, key, redraw) {
         }
         redraw();
     };
-    return toggle;
+    // Its words beside it, so a person knows whose switch it is: the AI's, not this task's.
+    const wrap = el('label', 'anomalous-ai-block-switch-wrap');
+    wrap.title = toggle.title;
+    wrap.append(toggle, el('span', 'anomalous-ai-block-switch-words', t('aiBlocksSwitchShort')));
+    return wrap;
 }
 
 /** The button that picks `block` for task `task` or takes it back; `changed()` after (the task is read again, and the view with it). */
@@ -162,14 +179,15 @@ function useButton(block, task, changed) {
 }
 
 /**
- * A row: the title with a button that opens it, a line of `about` (all of it once open), then `rest`
- * (nodes shown only while it is open) and `always` (shown either way); `key` keeps it open across a redraw.
+ * A row: the title, itself the button that opens it, a line of `lead` (else its `about`; all of it once open),
+ * then `rest` (nodes shown only while it is open) and `always` (shown either way); `key` keeps it open across a redraw.
  */
-function row(item, key, { classes = '', headExtra = [], rest = [], always = [], toggle }) {
+function row(item, key, { classes = '', headExtra = [], rest = [], always = [], toggle, lead = '' }) {
     const node = el('div', `anomalous-ai-block${item.on ? '' : ' is-off'}${classes}${opened.has(key) ? ' is-open' : ''}`);
     const body = el('div', 'anomalous-ai-block-body');
     const head = el('div', 'anomalous-ai-block-head');
-    const open = el('button', 'anomalous-ai-block-open', '▸');
+    const open = el('button', 'anomalous-ai-block-open');
+    open.append(el('span', 'anomalous-ai-block-chevron', '▸'), el('span', 'anomalous-ai-block-title', words(item.title)));
     open.type = 'button';
     open.title = t('aiBlocksDetails');
     open.setAttribute('aria-label', `${t('aiBlocksDetails')}: ${words(item.title)}`);
@@ -181,17 +199,21 @@ function row(item, key, { classes = '', headExtra = [], rest = [], always = [], 
         node.classList.toggle('is-open', now);
         open.setAttribute('aria-expanded', String(now));
     };
-    head.append(open, el('span', 'anomalous-ai-block-title', words(item.title)), ...headExtra);
+    const actions = el('div', 'anomalous-ai-block-actions'); // "Use it this time" and the AI's switch, on the name's line
+    actions.append(...headExtra, toggle);
+    head.append(open, actions);
     const more = el('div', 'anomalous-ai-block-more');
     more.append(...rest);
-    body.append(head, el('div', 'anomalous-ai-block-about', words(item.about)), ...always, more);
-    node.append(body, toggle);
+    body.append(head, el('div', 'anomalous-ai-block-about', lead || words(item.about)), ...always, more);
+    node.append(body);
     return node;
 }
 
 function blockRow(block, ctx, redraw, task) {
-    // Where it came from, how it was tried, its models: shown once the row is opened.
-    const rest = [];
+    // What it suits, the canvas, its needs, then how AMB builds it, where it came from, how it was tried, its models: once opened.
+    const guide = guideOf(block);
+    const rest = [guideList(guide)].filter(Boolean);
+    if (guide.what && words(block.about)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksHow', { how: words(block.about) })));
     if (block.better_with?.length) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksBetterWith', { names: block.better_with.join(', ') })));
     if (words(block.source)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksSource', { source: words(block.source) })));
     rest.push(...[tested(block), recommended(block, ctx.owner)].filter(Boolean));
@@ -201,6 +223,7 @@ function blockRow(block, ctx, redraw, task) {
         rest,
         always: block.usable ? [] : [lacks(block, ctx.owner)],
         toggle: onSwitch(block, { name: block.name }, redraw),
+        lead: guide.what,
     });
 }
 

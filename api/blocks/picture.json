@@ -11,6 +11,20 @@
     "zh": "在空画布上按模型的家族搭好出图的节点：SDXL 一类是一个 checkpoint，Anima 是模型、文本编码器、VAE 三个文件；设置用验证过的那一套。",
     "en": "Builds the nodes that make a picture on an empty canvas, by the model's family: one checkpoint for SDXL and its kin, the model, text encoder and VAE files for Anima; with the tested settings."
   },
+  "guide": {
+    "zh": {
+      "what": "从一句话出一张新图。",
+      "fits": "什么都还没有、想从零开始画的时候。",
+      "canvas": "在空白画布上搭好一整套出图节点：读模型、写提示词、定尺寸、出图、保存。",
+      "needs": "一个主模型。SDXL 一类一个文件就够；Anima 要模型、文本编码器、VAE 三个文件。"
+    },
+    "en": {
+      "what": "Makes a new picture from words.",
+      "fits": "Starting from nothing.",
+      "canvas": "A whole picture graph on an empty canvas: the model, the prompt boxes, the size, the sampler and Save.",
+      "needs": "A main model. One file for SDXL and its kin; Anima needs its model, text encoder and VAE files."
+    }
+  },
   "source": {
     "zh": "ComfyUI 的默认出图流程；Anima 的设置来自你验证过的两段放大卡的底图那一段",
     "en": "ComfyUI's default text-to-image graph; Anima's settings from the base pass of the user's tested two-pass card"

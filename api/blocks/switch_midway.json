@@ -12,6 +12,20 @@
     "zh": "前面的步数用原模型定下构图，后面的步数换另一个模型接着画完，画风和细节跟着它走。",
     "en": "The first steps keep the model's composition, then another model draws the rest, with its look and detail."
   },
+  "guide": {
+    "zh": {
+      "what": "前面几步用原模型定构图，后面换另一个模型接着画完。",
+      "fits": "想要 A 模型的构图、B 模型的画风和细节。",
+      "canvas": "出图那一段拆成前后两段采样，各用各的模型。",
+      "needs": "另一个主模型，要和原模型是同一家族。"
+    },
+    "en": {
+      "what": "The first steps settle the layout with your model; another model finishes the rest.",
+      "fits": "One model's layout with another's style and detail.",
+      "canvas": "The sampling split in two, each half with its own model.",
+      "needs": "A second main model of the same family."
+    }
+  },
   "source": {
     "zh": "复现 Aaalice 双模型路线时用的接力（两个 KSampler Advanced 分段），本机三组对比验证过",
     "en": "The relay used to reproduce the Aaalice two-model route (two KSampler Advanced parts), checked in three local comparisons"

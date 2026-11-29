@@ -1,6 +1,7 @@
 /* The side column's Ways view (ui_ai_blocks.js): the ready-made blocks that can run here by job,
-   a short row each (a line of its words until it is opened) with its switch for the AI; the skills;
-   then, folded, the blocks lacking something (greyed), each saying what. */
+   a short row each (its name opens it; a plain line of what it is for until then) with its "For the AI"
+   switch; open, what it suits, the canvas and its needs as a short list; the skills; then, folded, the
+   blocks lacking something (greyed), each saying what. */
 
 .anomalous-ai-blocks { display: flex; flex-direction: column; gap: 14px; }
 .anomalous-ai-blocks-note { color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.5; }
@@ -12,11 +13,14 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 9px 11px;
+    padding: 10px 12px;
     border: 1px solid var(--amb-border);
-    border-radius: 9px;
-    background: rgba(var(--amb-ink-rgb), 0.03);
+    border-radius: var(--amb-radius-card);
+    background: var(--amb-bg-card);
+    transition: border-color var(--amb-motion-enter) var(--amb-ease-out);
 }
+.anomalous-ai-block:hover,
+.anomalous-ai-block:focus-within { border-color: var(--amb-border-strong); }
 .anomalous-ai-block.is-missing { background: none; border-style: dashed; }
 .anomalous-ai-block.is-missing .anomalous-ai-block-title,
 .anomalous-ai-block.is-missing .anomalous-ai-block-about,
@@ -24,26 +28,48 @@
 .anomalous-ai-block.is-off .anomalous-ai-block-about { color: var(--amb-text-soft); opacity: 0.75; }
 .anomalous-ai-block-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .anomalous-ai-block-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.anomalous-ai-block-actions { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .anomalous-ai-block-title { color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; }
+/* The name is the way in: pressed, the row opens (the chevron turns). */
 .anomalous-ai-block-open {
-    flex: none;
-    width: 16px;
-    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
     margin-left: -4px;
-    padding: 0;
+    padding: 1px 4px;
     border: 0;
+    border-radius: var(--amb-radius-control);
     background: none;
     color: var(--amb-text-soft);
     font: inherit;
-    font-size: 12px;
-    line-height: 20px;
+    text-align: left;
     cursor: pointer;
-    transition: transform 0.12s ease;
 }
-.anomalous-ai-block-open:hover { color: var(--amb-text-main); }
-.anomalous-ai-block.is-open .anomalous-ai-block-open { transform: rotate(90deg); }
-.anomalous-ai-block-about { color: var(--amb-text-main); font-size: 12.5px; line-height: 1.5; }
-.anomalous-ai-block:not(.is-open) .anomalous-ai-block-about { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.anomalous-ai-block-chevron { flex: none; font-size: 11px; transition: transform var(--amb-motion-enter) var(--amb-ease-out); }
+.anomalous-ai-block-open:hover .anomalous-ai-block-title { color: var(--amb-link); }
+.anomalous-ai-block-open:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-ai-block.is-open .anomalous-ai-block-chevron { transform: rotate(90deg); }
+.anomalous-ai-block-about { color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.55; }
+.anomalous-ai-block:not(.is-open) .anomalous-ai-block-about { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-ai-block.is-open .anomalous-ai-block-about { color: var(--amb-text-main); }
+/* Open: what it suits, the canvas, what it needs; a label column and the words. */
+.anomalous-ai-block-guide {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 10px;
+    margin: 4px 0 2px;
+    padding: 8px 10px;
+    border-radius: var(--amb-radius-control);
+    background: rgba(var(--amb-ink-rgb), 0.04);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.anomalous-ai-block-guide dt { color: var(--amb-text-muted); }
+.anomalous-ai-block-guide dd { margin: 0; color: var(--amb-text-main); }
+/* A narrow window: each label over its words. */
+.anomalous-ai.is-narrow .anomalous-ai-block-guide { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.anomalous-ai.is-narrow .anomalous-ai-block-guide dd + dt { margin-top: 6px; }
 .anomalous-ai-block-source { color: var(--amb-text-soft); font-size: 11.5px; }
 .anomalous-ai-block-lacks { display: flex; flex-wrap: wrap; gap: 6px; }
 .anomalous-ai-block-lack {
@@ -57,7 +83,9 @@
 }
 .anomalous-ai-block-lack.is-pack { cursor: pointer; }
 .anomalous-ai-block-lack.is-pack:hover { background: color-mix(in srgb, var(--amb-warn) 14%, transparent); }
-.anomalous-ai-block-switch { flex: none; width: 16px; height: 16px; margin-top: 2px; accent-color: var(--amb-link); cursor: pointer; }
+.anomalous-ai-block-switch { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--amb-link); cursor: pointer; }
+.anomalous-ai-block-switch-wrap { flex: none; display: inline-flex; align-items: center; gap: 5px; color: var(--amb-text-muted); font-size: 11.5px; white-space: nowrap; cursor: pointer; }
+.anomalous-ai-block-switch-wrap:hover { color: var(--amb-text-main); }
 .anomalous-ai-block-models { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-ai-block-model {
     padding: 2px 8px;
@@ -80,6 +108,6 @@
 .anomalous-ai-blocks-missing > .anomalous-ai-block + .anomalous-ai-block { margin-top: 6px; }
 
 /* Picks a way for the task shown (ui_ai_blocks.js useButton). */
-.anomalous-ai-block-use { margin-left: auto; padding: 1px 8px; border: 1px solid var(--amb-border-strong); border-radius: 6px; background: none; color: var(--amb-text-soft); font: inherit; font-size: 11.5px; cursor: pointer; }
+.anomalous-ai-block-use { padding: 1px 8px; border: 1px solid var(--amb-border-strong); border-radius: 6px; background: none; color: var(--amb-text-soft); font: inherit; font-size: 11.5px; cursor: pointer; }
 .anomalous-ai-block-use:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
 .anomalous-ai-block-use.is-on { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 16%, transparent); color: var(--amb-text-main); }

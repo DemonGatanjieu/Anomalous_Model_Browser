@@ -11,6 +11,20 @@
     "zh": "换成 LanPaint 的采样器，边缘融合最好，但慢。",
     "en": "LanPaint's sampler: the best blend at the edges, but slow."
   },
+  "guide": {
+    "zh": {
+      "what": "换一种更细心的采样方式来重画圈出的地方，接缝最自然。",
+      "fits": "边缘要融得看不出来的时候；不赶时间。",
+      "canvas": "把重画那一步的采样器换成 LanPaint 的。",
+      "needs": "要装 LanPaint 插件。比普通重画慢不少。"
+    },
+    "en": {
+      "what": "Redraws the circled area with a more careful sampler, so the seam disappears.",
+      "fits": "When the edge must not show and time is no issue.",
+      "canvas": "The redraw step's sampler becomes LanPaint's.",
+      "needs": "The LanPaint pack. Much slower than a plain repaint."
+    }
+  },
   "source": {
     "zh": "节点包 LanPaint 自带的 SDXL 示例",
     "en": "LanPaint's own SDXL example"

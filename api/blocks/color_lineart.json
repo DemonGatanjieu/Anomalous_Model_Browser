@@ -11,6 +11,20 @@
     "zh": "给黑白线稿上色，颜色和画风写在提示词里。",
     "en": "Colours a line drawing; the prompt says the colours and style."
   },
+  "guide": {
+    "zh": {
+      "what": "给黑白线稿上色；颜色和画风写在提示词里。",
+      "fits": "自己画的或现成的线稿。",
+      "canvas": "加上线稿控制的节点，按线稿重画成彩图。",
+      "needs": "一个线稿控制模型（SDXL 用 Union ControlNet，Anima 用 lineart LLLite）。"
+    },
+    "en": {
+      "what": "Colours a black-and-white line drawing; colours and style go in the prompt.",
+      "fits": "Line art, yours or found.",
+      "canvas": "Line control nodes that redraw the lines as a coloured picture.",
+      "needs": "A line control model (Union ControlNet for SDXL, lineart LLLite for Anima)."
+    }
+  },
   "source": {
     "zh": "Union 控制网的线稿模式（参考工作流作者的控制网组用的就是 Union）",
     "en": "The union ControlNet's lineart mode (the reference workflow's ControlNet group uses a union model)"

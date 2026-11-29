@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 「出图方法」面板说人话：每个方法先用一句话说它是干嘛的，点名字展开看「适合什么图」「画布上会多出什么」「要先有什么模型或插件」；开关旁写明「给 AI 用」。这些说明只给你看，不发给 AI。
+- The Ways panel speaks plainly: each way says what it is for, and its name opens what pictures it suits, what lands on the canvas and what it needs first; its switch says "For the AI". These words stay on the page and never go to the AI.
+
 - AI 工作台按任务走到哪一步只亮该点的按钮：隐私关着时只留一个小盾牌；轮到你回答或允许时，「暂停」「缩到画布上看变化」收进 ⋯；确认卡片露着时，底部那行不再重复「允许 / 不要」。确认卡片上的设置改用中文名，不再出现 `wait_seconds` 这样的内部参数；「新路线」提醒只用当前语言。
 - The AI workbench shows the buttons that fit the task's stage: privacy off is a small shield; while it is your turn, Pause and Float move into ⋯; the strip over the message box no longer repeats Allow and No while the approval card is on screen. The card names settings in words and leaves out internal ones such as `wait_seconds`; the new-route reminder shows in one language.
 

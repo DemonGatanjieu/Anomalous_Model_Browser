@@ -3,7 +3,9 @@ crops around the marked area and stitches it back, an upscale, a ControlNet, fac
 detailing): a light model names one (add_nodes block=…) and Anomalous builds it on the canvas,
 spliced into the workflow there. Each block is a data file in api/blocks/ (<name>.json), so a
 new way of working is a new file: what the AI is told (job, short, after), what the user's
-panel shows (title, about, source, in both languages, web/modules/ui_ai_blocks.js), the packs
+panel shows (title, about, source, in both languages, web/modules/ui_ai_blocks.js; "guide": what it
+is for, what pictures it suits, what lands on the canvas, what it needs, in plain words for people
+only: status() hands it to the panel, nothing an AI gets carries it), the packs
 and models it needs, and its nodes, a group in ComfyUI's API form (mcp_canvas_edit.add_nodes)
 whose links may name roles the page finds on the canvas by their sockets
 (web/modules/canvas_roles.js): "$sampler" (the KSampler), "$decode" (the node decoding its
@@ -189,7 +191,7 @@ def status(info):
         lacking = {pack for kind, pack in block["packs"].items() if kind not in info}
         models = [] if lacking else _missing_models(block, info)
         extras = sorted({pack for kind, pack in (block.get("extras") or {}).items() if kind not in info})
-        out.append({"name": name, "job": block["job"], "title": block["title"], "about": block["about"],
+        out.append({"name": name, "job": block["job"], "title": block["title"], "about": block["about"], "guide": block.get("guide") or {},
                     "source": block.get("source") or {}, "packs": [{"name": pack, "installed": pack not in lacking} for pack in packs],
                     "better_with": extras, "recommended": recommended(block), "tested": block.get("tested") or {},
                     "models": models, "usable": not lacking and not models, "on": name not in off,

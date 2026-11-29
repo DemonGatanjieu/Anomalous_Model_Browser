@@ -11,6 +11,20 @@
     "zh": "读出一张图的标签，交给 AI 当文字用。",
     "en": "Reads a picture's tags and hands them to the AI as words."
   },
+  "guide": {
+    "zh": {
+      "what": "读出一张图里有什么，变成一串标签给 AI 写提示词用。",
+      "fits": "想照着一张图的内容写提示词。",
+      "canvas": "加一个读标签的节点，不出新图。",
+      "needs": "要装 WD14-Tagger 插件。"
+    },
+    "en": {
+      "what": "Reads what is in a picture as a list of tags the AI can use for a prompt.",
+      "fits": "Writing a prompt after a picture's content.",
+      "canvas": "A tagger node; no new picture.",
+      "needs": "The WD14-Tagger pack."
+    }
+  },
   "source": {
     "zh": "参考工作流的「图像反推」组",
     "en": "The reference workflow's interrogation group"

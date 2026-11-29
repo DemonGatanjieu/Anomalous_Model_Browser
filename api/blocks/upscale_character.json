@@ -12,6 +12,20 @@
     "zh": "背景本来就虚化的图用：整张用放大模型拉大，背景不再动；自动抠出人物，只裁出那一块重画再缝回去。虚化原样保住，人物变清楚；Anima 上有 Tile 时照着原图的线条画。背景清楚的图请用「Tile 锁图放大」。",
     "en": "For a picture whose background is blurred on purpose: an upscale model enlarges it all and the background stays as it is; the character is cut out and only its crop is redrawn and stitched back. The blur is kept, the character gets sharper; on Anima with the Tile it follows the picture's lines. A sharp background: Upscale held by Tile."
   },
+  "guide": {
+    "zh": {
+      "what": "整张图放大，但只重画人物；本来虚化的背景保持原样。",
+      "fits": "背景本来就是虚的（景深）图。背景清楚的图用「Tile 锁图放大」。",
+      "canvas": "加上放大、抠人物、只重画人物再缝回的节点。",
+      "needs": "要装抠图插件 inspyrenet-rembg 和 Inpaint-CropAndStitch，还有一个放大模型。"
+    },
+    "en": {
+      "what": "Enlarges the whole picture but redraws only the character; a blurred background stays blurred.",
+      "fits": "Pictures with a soft, out-of-focus background. Sharp backgrounds: Upscale held by Tile.",
+      "canvas": "Enlarge, cut-out, character redraw and stitch nodes.",
+      "needs": "The inspyrenet-rembg and Inpaint-CropAndStitch packs, and an upscale model."
+    }
+  },
   "source": {
     "zh": "2026-11-10 的虚化背景放大对照：整张重画把远处的铁轨和树画清楚了，景深没了；整张拉大、只重画人物保住了虚化，只裁人物来重画最快",
     "en": "A blurred-background upscale comparison of 2026-11-10: a whole redraw drew the far tracks and trees sharp and the depth was lost; enlarging it all and redrawing only the character kept the blur, a crop of the character the fastest"

@@ -10,6 +10,20 @@
     "zh": "出图后找出脸和手，各自放大重画再贴回去。",
     "en": "After a picture is made, faces and hands are found, redrawn larger and pasted back."
   },
+  "guide": {
+    "zh": {
+      "what": "出图后自动找到脸和手，各自放大重画再贴回去。",
+      "fits": "全身图、人物小，脸和手糊的时候。",
+      "canvas": "在出图后面接脸部、手部细化节点。",
+      "needs": "要装 Impact-Pack 和 Impact-Subpack 插件，和脸、手检测模型。"
+    },
+    "en": {
+      "what": "After the picture, finds faces and hands, enlarges and redraws each, and puts them back.",
+      "fits": "Full-body pictures with small, blurry faces and hands.",
+      "canvas": "Face and hand detailer nodes after your graph.",
+      "needs": "The Impact-Pack and Impact-Subpack packs, and face and hand detection models."
+    }
+  },
   "source": {
     "zh": "参考工作流的「部位细化」组",
     "en": "The reference workflow's detailing group"

@@ -11,6 +11,20 @@
     "zh": "抠掉背景，存成透明背景的 PNG。",
     "en": "Cuts the background away into a transparent PNG."
   },
+  "guide": {
+    "zh": {
+      "what": "抠掉背景，存成透明背景的 PNG。",
+      "fits": "要做贴图、头像、素材。",
+      "canvas": "加一个抠图节点和一个保存透明图的节点。",
+      "needs": "要装抠图插件 inspyrenet-rembg。"
+    },
+    "en": {
+      "what": "Removes the background and saves a PNG with a transparent background.",
+      "fits": "Stickers, avatars, assets.",
+      "canvas": "A cut-out node and a node saving the transparent picture.",
+      "needs": "The inspyrenet-rembg cut-out pack."
+    }
+  },
   "source": {
     "zh": "参考工作流的「背景移除」组，换成你装的 inspyrenet-rembg",
     "en": "The reference workflow's background removal, with your inspyrenet-rembg"
