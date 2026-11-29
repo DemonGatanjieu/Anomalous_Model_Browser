@@ -1,6 +1,6 @@
-"""The tool budget: what AI apps are handed stays small enough for a light model (Gemini Flash is the
-yardstick). On 2026-10-26 Gemini 3.8 Flash ran about 570 calls over the full set in Antigravity with
-hardly a wrong one, so the set as it is, is the ceiling: a new tool, or a longer description, has to
+"""The tool budget: what AI apps are handed stays small enough for the current
+light-model benchmark in docs/architecture/tool-exam.md. On 2026-10-26 Gemini 3.8 Flash ran about
+570 calls over the full set in Antigravity with hardly a wrong one, so the set as it is, is the ceiling: a new tool, or a longer description, has to
 make room by merging or cutting. Raise a number here only together with a new Flash run that
 shows it still goes well (docs/architecture/tool-exam.md)."""
 import json
