@@ -11,6 +11,8 @@
  * with its switch too; for a private task only the private task's skill, as that is all its AI gets. Last,
  * folded, the blocks that lack a node pack or a model, each saying what (a pack opens ComfyUI-Manager's
  * list searched for it). GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
+ * Browsing is the default: rows without their switches (one turned off says "AI won't use it"), the skills
+ * folded; "Manage" in the head shows every switch and the count the AI is offered, "Done" goes back.
  * Read ahead when the page shows a task, so the view opens with it; read again quietly each time the view
  * comes up, and drawn anew only when something changed, so it stays as it was left (where it was scrolled
  * to); the rows and the fold left open are kept across a redraw.
@@ -28,6 +30,8 @@ let shown = null; // { blocks, jobs } last read, or { error }
 let redrawView = null; // draws the view again, once it was shown
 const opened = new Set(); // the rows left open: a block's name, a skill's as "skill:<name>"
 let missingOpen = false; // whether the fold of blocks lacking something was left open
+let skillsOpen = false; // whether the fold of skills was left open
+let managing = false; // the switches shown ("Manage"), else browsing
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -152,7 +156,7 @@ function onSwitch(item, key, redraw) {
         }
         redraw();
     };
-    // Its words beside it, so a person knows whose switch it is: the AI's, not this task's.
+    // Its words beside it, so a person knows whose switch it is: the AI's, not this task's. Shown while managing.
     const wrap = el('label', 'anomalous-ai-block-switch-wrap');
     wrap.title = toggle.title;
     wrap.append(toggle, el('span', 'anomalous-ai-block-switch-words', t('aiBlocksSwitchShort')));
@@ -200,7 +204,7 @@ function row(item, key, { classes = '', headExtra = [], rest = [], always = [], 
         open.setAttribute('aria-expanded', String(now));
     };
     const actions = el('div', 'anomalous-ai-block-actions'); // "Use it this time" and the AI's switch, on the name's line
-    actions.append(...headExtra, toggle);
+    actions.append(...headExtra, ...(item.on ? [] : [el('span', 'anomalous-ai-block-offtag', t('aiBlocksOffTag'))]), toggle);
     head.append(open, actions);
     const more = el('div', 'anomalous-ai-block-more');
     more.append(...rest);
@@ -227,12 +231,15 @@ function blockRow(block, ctx, redraw, task) {
     });
 }
 
-/** The skills of the task's kind (`private`): a title, what it advises, its switch. */
+/** The skills of the task's kind (`private`), folded: a title, what it advises, its switch. */
 function skillsGroup(skills, redraw, isPrivate) {
-    const group = el('div', 'anomalous-ai-blocks-group');
-    group.append(el('div', 'anomalous-ai-blocks-job', t('aiSkillsHeading')),
+    const mine = skills.filter(item => Boolean(item.private_only) === isPrivate);
+    const group = el('details', 'anomalous-ai-blocks-missing anomalous-ai-blocks-skills');
+    group.open = skillsOpen || managing;
+    group.ontoggle = () => { if (!managing) skillsOpen = group.open; };
+    group.append(el('summary', '', t('aiSkillsFold', { count: mine.length })),
         el('div', 'anomalous-ai-blocks-note', t(isPrivate ? 'aiSkillsNotePrivate' : 'aiSkillsNote')));
-    for (const skill of skills.filter(item => Boolean(item.private_only) === isPrivate)) {
+    for (const skill of mine) {
         group.append(row(skill, `skill:${skill.name}`, { toggle: onSwitch(skill, { skill: skill.name }, redraw) }));
     }
     return group;
@@ -248,7 +255,7 @@ function missingFold(blocks, ctx, redraw, task) {
 }
 
 function listBox(ctx, redraw, task) {
-    const body = el('div', 'anomalous-ai-stage-body anomalous-ai-blocks');
+    const body = el('div', `anomalous-ai-stage-body anomalous-ai-blocks${managing ? ' is-managing' : ''}`);
     if (!shown) {
         body.append(el('div', 'anomalous-ai-stage-empty', t('aiBlocksReading')));
         return body;
@@ -258,7 +265,7 @@ function listBox(ctx, redraw, task) {
         return body;
     }
     const offered = shown.blocks.filter(block => block.usable && block.on).length;
-    body.append(el('div', 'anomalous-ai-blocks-note', t('aiBlocksNote', { count: offered, total: shown.blocks.length })));
+    body.append(el('div', 'anomalous-ai-blocks-note', managing ? t('aiBlocksNote', { count: offered, total: shown.blocks.length }) : t('aiBlocksBrowse')));
     if (shown.note) body.append(el('div', 'anomalous-ai-blocks-note is-error', shown.note));
     const jobs = [...new Set([...shown.jobs, ...shown.blocks.map(block => block.job)])];
     const inOrder = jobs.flatMap(job => shown.blocks.filter(block => block.job === job));
@@ -282,7 +289,15 @@ function listBox(ctx, redraw, task) {
 export function renderBlocksView(pane, ctx, { fresh, draw, task }) {
     redrawView = () => {
         const top = pane.querySelector('.anomalous-ai-blocks')?.scrollTop || 0;
-        pane.replaceChildren(sideHead(t('aiSideBlocks'), ctx.close), listBox(ctx, redrawView, task));
+        const manage = el('button', `anomalous-ai-blocks-manage${managing ? ' is-on' : ''}`, t(managing ? 'aiBlocksManageDone' : 'aiBlocksManage'));
+        manage.type = 'button';
+        manage.title = t('aiBlocksManageHint');
+        manage.setAttribute('aria-pressed', String(managing));
+        manage.onclick = () => {
+            managing = !managing;
+            redrawView();
+        };
+        pane.replaceChildren(sideHead(t('aiSideBlocks'), ctx.close, manage), listBox(ctx, redrawView, task));
         const list = pane.querySelector('.anomalous-ai-blocks');
         if (list) list.scrollTop = top;
     };

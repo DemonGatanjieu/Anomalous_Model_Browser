@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 「出图方法」平时是一份清爽的菜单：没有边框和开关，被关掉的写「AI 不用」；要开关时点「管理」。「给 AI 的建议」默认折起。
+- The Ways panel reads like a menu: no frames or switches, a way turned off says "AI won't use it"; Manage shows the switches. The advice for the AI starts folded.
+
 - AI 工作台第一次打开：最上面就是「先把 AI 连上 AMB」，六张起手卡片排在后面，「新任务」变成一行字；起手页顶上那排六个模式按钮收成标题旁的「换一种」，只留底部一个「取消」。
 - The AI page's first look puts connecting an AI first, the six starter cards after it and New task as a line of words; a starter page switches ways from "Another way" beside its title instead of six pills, with one Cancel at the foot.
 
