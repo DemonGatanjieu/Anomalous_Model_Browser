@@ -23,11 +23,26 @@ pub struct Image {
     filename: String,
     subfolder: String,
     mtime: f64,
+    #[serde(skip)]
+    stamp: i64,
+}
+
+impl Image {
+    fn bookmark(&self) -> String {
+        let separator = if self.subfolder.is_empty() { "" } else { "/" };
+        format!(
+            "{}:{}{}{}",
+            self.stamp, self.subfolder, separator, self.filename
+        )
+    }
 }
 
 #[derive(Serialize)]
 pub struct Page {
     images: Vec<Image>,
+    start: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bounds: Option<[String; 2]>,
     total: u32,
     skipped: u32,
     issue: Option<String>,
@@ -232,12 +247,20 @@ struct SavedJob {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Adjacent {
+    Before(i64, String),
+    After(i64, String),
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Query {
     root: PathBuf,
     db: PathBuf,
     model: String,
     offset: u32,
+    adjacent: Option<Adjacent>,
     limit: u32,
     refresh: bool,
     #[serde(default)]
@@ -252,6 +275,7 @@ pub fn page(query: Query) -> Result<Page> {
         db,
         model,
         offset,
+        adjacent,
         limit,
         refresh,
         filter,
@@ -323,15 +347,44 @@ pub fn page(query: Query) -> Result<Page> {
         [],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
+    // Count from the same ordering key even when the original file was removed.
+    // The direction enum selects the operator; all request data stays bound.
+    let (start, limit) = if let Some(edge) = adjacent {
+        let (stamp, path, operator) = match &edge {
+            Adjacent::Before(stamp, path) => (stamp, path, ">"),
+            Adjacent::After(stamp, path) => (stamp, path, ">="),
+        };
+        let rank: u32 = tx.query_row(
+            &format!(
+                "SELECT count(*) FROM refs WHERE model=?1 AND (stamp,path) {operator} (?3,?4)
+             AND (?2='' OR instr(lower(path),?2)>0)"
+            ),
+            params![name, filter, stamp, path],
+            |r| r.get(0),
+        )?;
+        match edge {
+            Adjacent::Before(..) => (rank.saturating_sub(limit), limit.min(rank)),
+            Adjacent::After(..) => (rank, limit),
+        }
+    } else {
+        (offset, limit)
+    };
     let images = tx.prepare("SELECT path,stamp FROM refs WHERE model=?1 AND (?2='' OR instr(lower(path),?2)>0) ORDER BY stamp DESC,path DESC LIMIT ?3 OFFSET ?4")?
-        .query_map(params![name,filter,limit,offset], |r| {
+        .query_map(params![name,filter,limit,start], |r| {
             let path: String = r.get(0)?;
             let (subfolder, filename) = path.rsplit_once('/').unwrap_or(("", &path));
-            Ok(Image { subfolder:subfolder.to_owned(), filename:filename.to_owned(), mtime:r.get::<_,i64>(1)? as f64 / 1e9 })
-        })?.collect::<rusqlite::Result<_>>()?;
+            let stamp: i64 = r.get(1)?;
+            Ok(Image { subfolder:subfolder.to_owned(), filename:filename.to_owned(), mtime:stamp as f64 / 1e9, stamp })
+        })?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let bounds = images
+        .first()
+        .zip(images.last())
+        .map(|(first, last)| [first.bookmark(), last.bookmark()]);
     tx.commit()?;
     Ok(Page {
         images,
+        bounds,
+        start,
         total,
         skipped,
         issue,

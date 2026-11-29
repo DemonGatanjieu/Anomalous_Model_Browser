@@ -236,15 +236,16 @@ async function loadWorkbenchImage(index) {
         const request = new AbortController();
         current.pageRequest = request;
         try {
-            const page = await paging.read(position, request.signal);
+            const backward = index < 0;
+            const page = await paging.read(backward, request.signal);
             if (request.signal.aborted || wb !== current) return;
-            if (position >= page.total || !page.items.length) {
+            if (!page.items.length) {
                 showWorkbenchToast(t('historyPageChanged'));
                 return;
             }
             current.items = page.items;
-            current.paging = { ...paging, start: page.start, total: page.total };
-            index = position - page.start;
+            current.paging = page.paging;
+            index = backward ? page.items.length - 1 : 0;
             current.currentIndex = index;
             const rail = buildFilmstripRail(page.items, index, loadWorkbenchImage, current);
             current.filmstripEl.replaceWith(rail);

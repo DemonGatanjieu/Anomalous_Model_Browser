@@ -1,11 +1,12 @@
 """Exercise the history route, including ComfyUI's filesystem boundary and its legacy URL shape."""
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from aiohttp.test_utils import make_mocked_request
 from PIL import Image, PngImagePlugin
@@ -31,7 +32,9 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(model_history.saved_jobs(many), [{"id": "job-1", "paths": None}])
 
     async def test_invalid_request_and_missing_release(self):
-        for query in ("limit=201", "model_name=x&offset=-1", "model_name=%00", "refresh=please", "filter=%00", "filter=" + "x" * 513):
+        for query in ("limit=201", "model_name=x&offset=-1", "model_name=%00", "refresh=please", "filter=%00", "filter=" + "x" * 513,
+                      "after=abc", "before=1:", "after=9223372036854775808:x", "after=1:a&before=1:b",
+                      "before=1:a&before=1:b", "after=1:a&offset=1", "after=1:%00"):
             self.assertEqual((await request(query)).status, 400)
         with tempfile.TemporaryDirectory() as scratch, patch.object(model_history, "ENGINE", Path(scratch) / "missing"):
             response = await request("model_name=sample.gguf")
@@ -69,3 +72,45 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(pic.read_bytes(), before)
             self.assertEqual(list(output.rglob("*.sqlite")), [])
             self.assertEqual(len(list((user / "amb-next" / "model-history-v1").glob("*.sqlite"))), 1)
+
+    @unittest.skipUnless(model_history.ENGINE.is_file(), "build the release engine for native integration")
+    async def test_neighbors_survive_inserts_tied_timestamps_and_a_removed_boundary(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch) / "output"
+            group = output / "组 & %"
+            group.mkdir(parents=True)
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("prompt", json.dumps({"1": {"class_type": "Loader", "inputs": {"ckpt_name": "a.gguf"}}}))
+            stamp = 1_700_000_000_000_000_100
+
+            def save(path, ns=stamp):
+                Image.new("RGB", (2, 2)).save(path, pnginfo=meta)
+                os.utime(path, ns=(ns, ns))
+
+            async def page(**query):
+                response = await request(urlencode(dict(model_name="a.gguf", filter=group.name, limit=2, **query)))
+                self.assertEqual(response.status, 200, response.body)
+                return json.loads(response.body)
+
+            for name in ["a", "b", "c", "d"]:
+                save(group / (name + ".png"))
+            save(output / "unrelated.png")
+            with patch.object(model_history.folder_paths, "get_output_directory", return_value=str(output)), \
+                    patch.object(model_history.folder_paths, "get_user_directory", return_value=scratch):
+                initial = await page()
+                edge = initial["bounds"][1]
+                self.assertEqual(edge, f"{(group / 'c.png').stat().st_mtime_ns}:{group.name}/c.png")
+                save(group / "new.png", stamp + 10_000)
+                (group / "c.png").unlink()
+                # Insert another tied filename above the removed boundary.
+                save(group / "cc.png")
+                older = await page(after=edge, refresh=1)
+                self.assertEqual((older["start"], older["total"]), (3, 5))
+                self.assertEqual([i["filename"] for i in older["images"]], ["b.png", "a.png"])
+                newer = await page(before=older["bounds"][0])
+                self.assertEqual((newer["start"], newer["total"]), (1, 5))
+                self.assertEqual([i["filename"] for i in newer["images"]], ["d.png", "cc.png"])
+                first = await page(before=newer["bounds"][0])
+                self.assertEqual((first["start"], len(first["images"])), (0, 1))
+                self.assertFalse((await page(before=first["bounds"][0]))["images"])
+                self.assertFalse((await page(after=older["bounds"][1]))["images"])

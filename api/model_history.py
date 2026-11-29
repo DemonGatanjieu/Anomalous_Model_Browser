@@ -59,11 +59,11 @@ def saved_paths(outputs, budget):
     return saved if len(json.dumps(saved)) <= budget else None
 
 
-def history_page(model, offset, limit, refresh, path_filter):
+def history_page(model, offset, limit, refresh, path_filter, adjacent=None):
     root = Path(folder_paths.get_output_directory()).resolve()
     return invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
                    "model": model, "filter": path_filter, "offset": offset, "limit": limit,
-                   "refresh": refresh, "jobs": recent_saved()})
+                   "refresh": refresh, "jobs": recent_saved(), "adjacent": adjacent})
 
 
 async def api_get_model_images(request):
@@ -75,6 +75,14 @@ async def api_get_model_images(request):
         if len(path_filter.encode()) > 512 or "\x00" in path_filter:
             raise ValueError("Invalid path filter")
         offset = int(query.get("offset", "0"))
+        adjacent = None
+        for direction in ("before", "after"):
+            if direction in query:
+                stamp, sep, key = query[direction].partition(":")
+                if (adjacent or offset or len(query.getall(direction)) != 1 or not sep or not key or "\x00" in key
+                        or not stamp.isascii() or not stamp.isdigit() or len(stamp) > 19 or int(stamp) > 2**63 - 1):
+                    raise ValueError("Invalid history bookmark")
+                adjacent = {direction: [int(stamp), key]}
         limit = int(query["limit"]) if "limit" in query else 100_000
         if not 0 <= offset <= 100_000 or not 1 <= limit <= (200 if "limit" in query else 100_000):
             raise ValueError
@@ -88,7 +96,7 @@ async def api_get_model_images(request):
         return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
     try:
         async with _gate:
-            page = await asyncio.to_thread(history_page, model, offset, limit, query.get("refresh") == "1", path_filter)
+            page = await asyncio.to_thread(history_page, model, offset, limit, query.get("refresh") == "1", path_filter, adjacent)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         logging.getLogger(__name__).warning("Model history unavailable: %s", error)
         return web.json_response({"message": "Model history unavailable", "detail": type(error).__name__}, status=503)

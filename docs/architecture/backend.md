@@ -809,12 +809,17 @@ Local GET `/anomalous/evolution/health` checks the actual protocol version.
 accepts a model filename, offset, limit (1–200) and refresh (0/1); omitting limit
 preserves the full legacy list. The response retains each original URL and adds
 filename, subfolder, mtime, total, skipped, issue and the number of parsed files.
+Each nonempty page supplies its zero-based start and the first and last bookmarks in
+sort order. Supply the first as `before` for newer neighbors or the last as `after`
+for older ones, with offset zero and the same filter. Bookmarks encode the exact
+nanosecond timestamp in decimal and the relative index key after the first colon.
+The rank and rows come from one transaction even if the original row has been removed.
 `engine/src/history.rs` reconciles additions, replacements and removals in one SQLite
 transaction. Between full checks (ten seconds or manual Refresh), the host supplies PNG
 names from the last eight completed ComfyUI jobs. A new job updates its saved files and
 the job cursor in the same transaction. A gap or oversized receipt triggers one full
-check. Direct filesystem edits are picked up by the next full check. Clients never
-supply output paths. Windows reconciliation reuses metadata from directory enumeration.
+check. Direct filesystem edits are picked up by the next full check. Only the host selects paths for filesystem reads. Bookmark
+keys are bound as SQL text. Windows reconciliation reuses metadata from directory enumeration.
 Up to four workers read changed PNGs. Links and Windows reparse points are excluded.
 `engine/src/png.rs` reads ComfyUI prompt chunks, skips pixel payloads and limits
 chunk count, text size and inflation. A bad PNG contributes to the skipped count.

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型「作品」里，即使有新图排到前面，缩略图翻页和大图左右键也会接着原来的作品翻，序号同步更新。
+- In a model’s Works, the grid and full-size viewer follow neighboring pictures across pages as new outputs arrive. The counter and thumbnail numbers update together.
+
 - 模型详情的「作品」在首屏自动显示刚保存的 PNG；翻页、往下看图或操作卡片时保留当前位置。
 - A model’s Works panel shows newly saved PNGs at the top. Browsing later pages, scrolling or using a card keeps your place.
 
