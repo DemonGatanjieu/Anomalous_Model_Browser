@@ -36,7 +36,12 @@ function candidateRow(group, item, ref, match, open, signal, picks) {
     if (item.loraWeights) text(info, 'span', t('outputModelLoraWeights', item.loraWeights), 'anomalous-workbench-lora-badge');
     const status = text(info, 'span', '', 'amb-lineage-status');
     status.setAttribute('role', 'status');
-    if (!match.total) { status.textContent = t('outputModelMissing'); return; }
+    // The card's state colours its status line: ok (verified), clue (name or size only), warn, bad, missing, choose, busy.
+    const say = (state, message) => {
+        row.dataset.state = state;
+        status.textContent = message;
+    };
+    if (!match.total) { say('missing', t('outputModelMissing')); return; }
 
     const label = candidate => `${candidate.type} [${candidate.path_idx + 1}] / ${candidate.rel}`;
     const first = match.candidates[0];
@@ -70,10 +75,10 @@ function candidateRow(group, item, ref, match, open, signal, picks) {
     const describe = () => {
         const c = selected();
         action.hidden = !c;
-        if (!c) { status.textContent = t('outputModelAmbiguous'); return; }
+        if (!c) { say('choose', t('outputModelAmbiguous')); return; }
         const named = fileBaseName(c.rel).toLowerCase() === fileBaseName(ref.name).toLowerCase();
         const wrongSize = ref.size !== null && ref.size !== c.bytes;
-        status.textContent = t(wrongSize ? 'outputModelWrongSize' : named ? 'outputModelName' : 'outputModelSize');
+        say(wrongSize ? 'warn' : 'clue', t(wrongSize ? 'outputModelWrongSize' : named ? 'outputModelName' : 'outputModelSize'));
         action.textContent = t(canVerify(c) ? 'outputModelVerifyOpen' : 'workbenchLocateModel');
     };
     if (match.total > choices.length) {
@@ -95,7 +100,7 @@ function candidateRow(group, item, ref, match, open, signal, picks) {
             picks.delete(slot);
             submit.disabled = input.disabled = select.disabled = true;
             action.hidden = true;
-            status.textContent = t('outputModelLoading');
+            say('busy', t('outputModelLoading'));
             try {
                 const filter = input.value.trim();
                 const { name, size, category } = ref;
@@ -104,9 +109,9 @@ function candidateRow(group, item, ref, match, open, signal, picks) {
                 fillChoices(result);
                 if (choices.length === 1) select.value = '0';
                 describe();
-                if (!result.total) status.textContent = t('outputModelFilterEmpty');
+                if (!result.total) say('missing', t('outputModelFilterEmpty'));
             } catch (error) {
-                if (!signal.aborted) status.textContent = error.message;
+                if (!signal.aborted) say('bad', error.message);
             } finally {
                 submit.disabled = input.disabled = select.disabled = false;
             }
@@ -121,15 +126,15 @@ function candidateRow(group, item, ref, match, open, signal, picks) {
         action.disabled = true;
         if (filterButton) filterButton.disabled = true;
         if (select) select.disabled = true;
-        status.textContent = t(verify ? 'outputModelVerifying' : 'outputModelLoading');
+        say('busy', t(verify ? 'outputModelVerifying' : 'outputModelLoading'));
         try {
             const result = await request(verify ? 'verify' : 'open', {
                 type: candidate.type, path_idx: candidate.path_idx, rel: candidate.rel, sha256: ref.sha256,
             }, signal);
             if (signal.aborted || !row.isConnected) return;
-            if (verify && !result.verified) { status.textContent = t('outputModelMismatch'); return; }
+            if (verify && !result.verified) { say('bad', t('outputModelMismatch')); return; }
             if (verify) {
-                status.textContent = t('outputModelVerified');
+                say('ok', t('outputModelVerified'));
                 if (item.node_id != null && Number.isInteger(item.widget_index) && result.receipt) {
                     picks.set(slot, { node_id: item.node_id, widget_index: item.widget_index, original: ref.name,
                         rel: candidate.rel, type: candidate.type, path_idx: candidate.path_idx, sha256: ref.sha256,
@@ -139,7 +144,7 @@ function candidateRow(group, item, ref, match, open, signal, picks) {
             else describe();
             open(result.model, action);
         } catch (error) {
-            if (!signal.aborted) status.textContent = error.message;
+            if (!signal.aborted) say('bad', error.message);
         } finally {
             action.disabled = false;
             if (filterButton) filterButton.disabled = false;

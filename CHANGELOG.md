@@ -5,6 +5,18 @@
 - 从作品打开模型详情后，可以按 Enter 返回作品。关闭大图工作台时，焦点回到原图库卡片，包括通过右键菜单打开的作品。
 - Press Enter to return from a model to its image. Closing the workbench restores focus to the original gallery card, including when opened from its context menu.
 
+- 从模型详情打开搭配后，返回按钮会写明回到哪个模型（「← 返回 某模型 的关联搭配」）。英文界面下存的搭配，切到中文后「Main model」「Model」这类默认名会显示成「主模型」「模型」，反过来也一样；你自己起的名字不受影响。收藏菜单、收藏提示和搭配编辑器里几处拗口的说明改成了更自然的中英文。
+- Back from a combo opened in model details names the model it returns to. Default slot names follow the interface language even when the combo was kept in the other one (Main model shows as 主模型 in Chinese, and back); names you gave stay. Several hints in the keep menu, the kept toast and the combo editor read more naturally in both languages.
+
+- 图库卡片更安静：鼠标移上去时卡片不再整体浮起，底部浮出一层淡影托住按钮；删除键平时是深色小圆，只在指上时变红；「查看参数」不再变成粉红色。收藏后星星会轻轻弹一下，收藏菜单换成统一的线条图标并柔和展开，收藏提示里的名字框和其它输入框一个样式。窄窗口的图库不再横向滚动；用键盘 Tab 到卡片按钮时能看到焦点，触屏上按钮常显。
+- Gallery cards are quieter: no lift under the pointer, a soft shade rises behind the tools, Delete is a dark glass circle that turns red only when pointed at, and View Parameters no longer turns pink. The star bounces once when something is kept; the keep menu uses line icons and eases in; the combo name box in the kept toast matches other inputs. A narrow gallery no longer scrolls sideways; card tools show keyboard focus and stay visible on touch screens.
+
+- 大图工作台更清爽：「模型」页每个文件前有颜色点——绿色是已核对、黄色是只有同名或同大小的线索、红色是指纹不符、虚线框是本地没有；去掉分组标题里的表情和紫色权重牌。顶栏去掉和 × 重复的返回键，× 平时不再是红色；画面两侧箭头在第一张和最后一张时自动隐去；「原尺寸」现在真的按一比一显示；打开工作流成功后只弹轻提示，不再要点确定。
+- The image workbench is calmer. In Models each file has a coloured dot: green verified, amber a name or size clue only, red a fingerprint mismatch, a dashed card when the file is not local; group titles lose their emoji and LoRA weights their purple tag. The header drops the back button that duplicated ×, and × is no longer red at rest; the side arrows fade out at the first and last picture; Actual size now really shows one picture pixel per screen pixel; opening the workflow on the canvas confirms with a toast instead of a dialog.
+
+- 模型详情的「关联搭配」改成更好扫读的卡片：搭配名就是入口，保存位置是名字旁的小标签，LoRA 一行一个、权重靠右，关闭或旁路的行变淡，筛选命中的那行高亮。「作品」页去掉每张图下常驻的「设为封面」，改为鼠标移到图上再出现；标题去掉模型扩展名，右上角换成 ×。
+- Related combos in model details reads more easily: the combo name is the link, where it was saved is a small tag, one LoRA per line with its weights on the right, Off and Bypassed lines dimmed, and the filter's match highlighted. In Outputs, Set Cover appears on the picture under the pointer instead of under every card; the title drops the model's extension and closes with ×.
+
 - 大图工作台的胶片栏复用图库缩略图。切换到相邻图片时，提前加载中央画面所需的预览。同名图片更新后，重新打开可读到新版缩略图和参数。
 - The workbench filmstrip reuses gallery thumbnails. Adjacent pictures preload at the resolution used on the main stage. Reopening a replaced gallery image picks up its updated thumbnail and parameters.
 

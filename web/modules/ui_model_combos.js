@@ -10,29 +10,41 @@ function button(parent, label, action) {
     return node;
 }
 
+/** One LoRA line: its folder dimmed, its name, the saved weights on the right, Off / Bypassed as a tag. */
+function renderLayer(layers, layer, hit) {
+    const row = text(layers, 'li', '');
+    row.classList.toggle('is-hit', hit);
+    const cut = layer.rel.lastIndexOf('/') + 1;
+    const name = text(row, 'span', '', 'amb-model-combo-lora');
+    name.title = layer.rel;
+    if (cut) text(name, 'span', layer.rel.slice(0, cut), 'amb-model-combo-dir');
+    name.append(layer.rel.slice(cut).replace(/\.safetensors$/i, ''));
+    const state = layer.mode === 4 ? 'modelComboBypassed' : layer.off || layer.mode === 2 ? 'modelComboOff' : '';
+    row.classList.toggle('is-off', Boolean(state));
+    if (state) text(row, 'span', t(state), 'amb-model-combo-state');
+    const weights = [layer.model !== null ? t('modelComboStrength', { value: layer.model }) : '', layer.clip !== null ? `CLIP ${layer.clip}` : ''];
+    if (weights.some(Boolean)) text(row, 'span', weights.filter(Boolean).join(' · '), 'amb-model-combo-weights');
+}
+
 function renderMatch(list, item, open) {
     const card = text(list, 'article', '', 'amb-model-combo-card');
-    const heading = text(card, 'h4', '');
-    const trigger = button(heading, item.name, (event) => open(item.filename, event.currentTarget));
+    const head = text(card, 'header', '', 'amb-model-combo-head');
+    const heading = text(head, 'h4', '', 'amb-model-combo-title');
+    const trigger = text(heading, 'button', item.name, 'amb-model-combo-name');
+    trigger.type = 'button';
+    trigger.onclick = event => open(item.filename, event.currentTarget);
     trigger.dataset.filename = item.filename;
-    text(card, 'small', item.root == null ? t('modelComboPathOnly') : t('modelComboRoot', { index: item.root + 1 }), 'amb-model-combo-evidence');
+    const evidence = text(head, 'span', item.root == null ? t('modelComboPathOnly') : t('modelComboRoot', { index: item.root + 1 }), 'amb-model-combo-evidence');
+    evidence.title = item.root == null ? t('modelComboPathOnlyHint') : t('modelComboRootHint', { index: item.root + 1 });
     if (!item.layers) {
-        text(card, 'small', t('comboNoLora'));
+        text(card, 'p', t('comboNoLora'), 'amb-model-combo-note');
         return;
     }
     const layers = text(card, 'ol', '', 'amb-model-combo-layers');
-    for (const layer of item.loras) {
-        const row = text(layers, 'li', layer.rel);
-        const fields = [];
-        if (layer.model !== null) fields.push(t('modelComboStrength', { value: layer.model }));
-        if (layer.clip !== null) fields.push(`CLIP ${layer.clip}`);
-        if (layer.off || layer.mode === 2) fields.push(t('modelComboOff'));
-        if (layer.mode === 4) fields.push(t('modelComboBypassed'));
-        if (fields.length) text(row, 'small', fields.join(' · '));
-    }
-    if (item.layers > item.loras.length) text(card, 'small', t('modelComboMore', { count: item.layers - item.loras.length }));
+    for (const layer of item.loras) renderLayer(layers, layer, layer.rel === item.matching_lora);
+    if (item.layers > item.loras.length) text(card, 'p', t('modelComboMore', { count: item.layers - item.loras.length }), 'amb-model-combo-note');
     if (item.matching_lora && !item.loras.some(layer => layer.rel === item.matching_lora)) {
-        text(card, 'small', t('modelComboLayerHit', { path: item.matching_lora }), 'amb-model-combo-hit');
+        text(card, 'p', t('modelComboLayerHit', { path: item.matching_lora }), 'amb-model-combo-hit');
     }
 }
 
@@ -49,11 +61,12 @@ export function modelComboSection(owner, model) {
     search.maxLength = 128;
     search.hidden = true;
     section.append(search);
-    const status = text(section, 'p', '');
+    const status = text(section, 'p', '', 'amb-model-combo-status');
     status.setAttribute('role', 'status');
     const list = text(section, 'div', '', 'amb-model-combo-list');
-    const nav = text(section, 'div', '');
+    const nav = text(section, 'div', '', 'amb-model-combo-pages');
     const place = modelPlace(owner, model);
+    const modelName = model.metadata?.custom_name || String(model.filename || '').replace(/\.[^.]+$/, '');
     const rel = [place.subfolder.slice(1), place.filename].filter(Boolean).join('/');
     let offset = 0;
     let request;
@@ -108,7 +121,7 @@ export function modelComboSection(owner, model) {
                 if (document.activeElement !== target || !visible()) return;
                 pane.scrollTop = scrollTop;
                 if (edited) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            });
+            }, modelName);
         } catch (error) {
             if (!signal.aborted && visible()) status.textContent = error.message;
         }

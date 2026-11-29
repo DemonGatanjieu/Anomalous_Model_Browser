@@ -31,7 +31,6 @@ function buildSpecsGrid(params, blocks, item, suggestedName, context) {
         if (val == null || val === '') return;
         const card = document.createElement('div');
         card.className = options.wide ? 'anomalous-workbench-spec-card is-wide' : 'anomalous-workbench-spec-card';
-        if (options.accent) card.classList.add(`is-${options.accent}`);
 
         const headerRow = document.createElement('div');
         headerRow.className = 'anomalous-workbench-spec-header';
@@ -42,7 +41,7 @@ function buildSpecsGrid(params, blocks, item, suggestedName, context) {
             card.classList.add('is-copyable');
             card.setAttribute('role', 'button');
             card.tabIndex = 0;
-            card.title = t('materialClickToCopy') || '点击复制数值';
+            card.title = t('materialClickToCopy');
 
             copyIndicator = document.createElement('span');
             copyIndicator.className = 'anomalous-workbench-copy-indicator';
@@ -112,13 +111,13 @@ function buildSpecsGrid(params, blocks, item, suggestedName, context) {
         grid.appendChild(card);
     };
 
-    addTile(t('materialParamSeed') || '种子 (Seed)', params.seed, { copyable: true, mono: true, accent: 'seed' });
-    addTile(t('recipeCardSpecsSteps') || '采样步数 (Steps)', params.steps != null ? t('workbenchStepsValue', { count: params.steps }) : null, { });
-    addTile('CFG Scale', params.cfg, { });
-    addTile(t('materialDenoise') || '重绘降噪 (Denoise)', params.denoise, { });
-    addTile(t('recipeCardSpecsSampler') || '采样器 (Sampler)', params.sampler_name, { });
-    addTile(t('materialScheduler') || '调度器 (Scheduler)', params.scheduler, { });
-    addTile(t('recipeCardSpecsResolution') || '分辨率 (Resolution)', params.resolution, { wide: true, mono: true, accent: 'res' });
+    addTile(t('materialParamSeed'), params.seed, { copyable: true, mono: true });
+    addTile(t('recipeCardSpecsSteps'), params.steps != null ? t('workbenchStepsValue', { count: params.steps }) : null);
+    addTile('CFG', params.cfg);
+    addTile(t('materialDenoise'), params.denoise);
+    addTile(t('recipeCardSpecsSampler'), params.sampler_name);
+    addTile(t('materialScheduler'), params.scheduler);
+    addTile(t('recipeCardSpecsResolution'), params.resolution, { wide: true, mono: true });
 
     const generationBlocks = [samplerBlock, sizeBlock].filter(Boolean);
     if (generationBlocks.length) {
@@ -213,10 +212,10 @@ function buildWorkflowNodesSection(blocks, clientWorkflow, item, suggestedName, 
     const copyJsonBtn = document.createElement('button');
     copyJsonBtn.type = 'button';
     copyJsonBtn.className = 'anomalous-workbench-mini-action-btn';
-    copyJsonBtn.textContent = `📋 ${t('workbenchCopyWorkflowJson') || '复制完整工作流 JSON'}`;
+    copyJsonBtn.textContent = t('workbenchCopyWorkflowJson');
     copyJsonBtn.onclick = () => {
         if (clientWorkflow) {
-            copyToClipboard(JSON.stringify(clientWorkflow, null, 2), copyJsonBtn, t('workbenchCopiedWorkflowJson'), `📋 ${t('workbenchCopyWorkflowJson') || '复制完整工作流 JSON'}`);
+            copyToClipboard(JSON.stringify(clientWorkflow, null, 2), copyJsonBtn, t('workbenchCopiedWorkflowJson'), t('workbenchCopyWorkflowJson'));
         }
     };
     jsonActionRow.appendChild(copyJsonBtn);
@@ -349,9 +348,7 @@ export async function renderImageInspectorContent(context, data, item) {
         </svg>
         <span>${t('materialOpenWorkflow')}</span>
     `;
-    loadCanvasBtn.title = window.anomalous_browser_lang === 'zh'
-        ? '将这张图片中包含的完整工作流直接还原到 ComfyUI 画布'
-        : 'Restore the full workflow from this image directly to ComfyUI canvas';
+    loadCanvasBtn.title = t('materialOpenWorkflowHint');
     loadCanvasBtn.onclick = () => loadWorkflowToComfyCanvas(clientWorkflow || inspectPayload.workflow);
     toolbar.appendChild(loadCanvasBtn);
 
@@ -374,12 +371,13 @@ export async function renderImageInspectorContent(context, data, item) {
     // Segmented Tabs
     const tabsBar = document.createElement('div');
     tabsBar.className = 'anomalous-workbench-tabs-bar';
+    tabsBar.setAttribute('role', 'group');
 
     const tabs = [
-        { id: 'specs', label: t('workbenchTabOverview') || '核心参数', icon: '<svg style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>' },
-        { id: 'prompts', label: t('workbenchTabPrompts') || '提示词', icon: '<svg style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
-        { id: 'models', label: t('workbenchTabModels') || '模型与LoRA', icon: '<svg style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' },
-        { id: 'nodes', label: t('workbenchTabNodes') || '工作流节点', icon: '<svg style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>' },
+        { id: 'specs', label: t('workbenchTabOverview'), icon: '<svg class="anomalous-workbench-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>' },
+        { id: 'prompts', label: t('workbenchTabPrompts'), icon: '<svg class="anomalous-workbench-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
+        { id: 'models', label: t('workbenchTabModels'), icon: '<svg class="anomalous-workbench-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' },
+        { id: 'nodes', label: t('workbenchTabNodes'), icon: '<svg class="anomalous-workbench-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>' },
     ];
 
     const tabPanels = {};
@@ -391,12 +389,16 @@ export async function renderImageInspectorContent(context, data, item) {
         tabBtn.className = (wb.activeTab === tDef.id)
             ? 'anomalous-workbench-tab-btn is-active'
             : 'anomalous-workbench-tab-btn';
-        tabBtn.innerHTML = `${tDef.icon}<span>${tDef.label}</span>`;
+        tabBtn.innerHTML = tDef.icon; // static markup only
+        text(tabBtn, 'span', tDef.label);
+        tabBtn.setAttribute('aria-pressed', String(wb.activeTab === tDef.id));
 
         tabBtn.onclick = () => {
             wb.activeTab = tDef.id;
-            tabsBar.querySelectorAll('.anomalous-workbench-tab-btn').forEach(b => b.classList.remove('is-active'));
-            tabBtn.classList.add('is-active');
+            tabsBar.querySelectorAll('.anomalous-workbench-tab-btn').forEach(b => {
+                b.classList.toggle('is-active', b === tabBtn);
+                b.setAttribute('aria-pressed', String(b === tabBtn));
+            });
             Object.values(tabPanels).forEach(p => p.style.display = 'none');
             if (tabPanels[tDef.id]) tabPanels[tDef.id].style.display = 'flex';
             if (tDef.id === 'models') void modelList.load();

@@ -89,19 +89,22 @@ export function showGeneratedGallery(model) {
     panel.className = 'amb-history-panel';
     panel.setAttribute('role', 'dialog');
     const head = text(panel, 'header', '', 'amb-history-head');
-    const name = model.metadata?.custom_name || model.name || model.filename;
+    const name = model.metadata?.custom_name || String(model.name || model.filename).replace(/\.(safetensors|sft|gguf|ckpt|pt|pth|bin)$/i, '');
     const heading = text(head, 'h2', t('galleryHistoryTitle', { name }), 'amb-history-heading');
     heading.id = 'amb-history-title';
     panel.setAttribute('aria-labelledby', heading.id);
     const refresh = button(head, t('refresh'), () => load(0, true));
-    const close = button(head, t('galleryClose'), () => this.closeModelHistory());
+    const close = button(head, '×', () => this.closeModelHistory(), 'amb-history-close');
+    close.title = `${t('close')} (Esc)`;
+    close.setAttribute('aria-label', t('close'));
+    const tools = text(panel, 'div', '', 'amb-history-tools');
     const filter = document.createElement('input');
     filter.type = 'search';
     filter.className = 'amb-history-filter';
     filter.placeholder = t('historyFilter');
     filter.setAttribute('aria-label', filter.placeholder);
     filter.maxLength = 128;
-    panel.append(filter);
+    tools.append(filter);
     let timer;
     let request;
     function schedule() {
@@ -113,7 +116,7 @@ export function showGeneratedGallery(model) {
     filter.addEventListener('compositionstart', () => clearTimeout(timer));
     filter.addEventListener('compositionend', schedule);
     scope.onDispose(() => { clearTimeout(timer); request?.abort(); });
-    const status = text(panel, 'div', '', 'amb-history-status');
+    const status = text(tools, 'div', '', 'amb-history-status');
     status.setAttribute('role', 'status');
     const grid = text(panel, 'div', '', 'amb-history-grid');
     const foot = text(panel, 'footer', '', 'amb-history-pages');

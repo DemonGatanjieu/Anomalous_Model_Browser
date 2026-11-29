@@ -37,9 +37,9 @@ function buildComboWorkspace(owner) {
 
 /**
  * Opens the Combos workspace on its list, or with `editor` on `this.currentNotebook` in the
- * editor.
+ * editor. With `returnToModel` Back goes to the model `modelName` it came from.
  */
-export async function showNotebooks({ editor = false, returnToModel } = {}) {
+export async function showNotebooks({ editor = false, returnToModel, modelName = '' } = {}) {
     const outerWorkspace = this.workspaceReturnState;
     this.recipeDetailFinish?.('closed');
     this.modal?.classList.add('visible');
@@ -62,7 +62,7 @@ export async function showNotebooks({ editor = false, returnToModel } = {}) {
 
     const editing = editor && Boolean(this.currentNotebook);
     this.comboBack.disabled = false;
-    this.comboBack.textContent = t(returnToModel ? 'modelComboBack' : 'comboBack');
+    this.comboBack.textContent = returnToModel ? t('modelComboBack', { name: modelName }) : t('comboBack');
     this.comboBack.onclick = async () => {
         const note = this.currentNotebook;
         const back = this.comboBack.onclick;
@@ -94,10 +94,10 @@ export async function showNotebooks({ editor = false, returnToModel } = {}) {
     await renderComboList(this, this.comboList);
 }
 
-/** Opens `note` in the editor. */
-export function openCombo(note, returnToModel) {
+/** Opens `note` in the editor; from a model's Related combos, Back says that model's name. */
+export function openCombo(note, returnToModel, modelName) {
     this.currentNotebook = note;
-    return this.showNotebooks({ editor: true, returnToModel });
+    return this.showNotebooks({ editor: true, returnToModel, modelName });
 }
 
 /** Opens the combo saved as `filename` (from a toast after keeping an image as a combo). */
