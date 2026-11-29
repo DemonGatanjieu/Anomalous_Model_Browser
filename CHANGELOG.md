@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从作品打开模型详情后，可以按 Enter 返回作品。关闭大图工作台时，焦点回到原图库卡片，包括通过右键菜单打开的作品。
+- Press Enter to return from a model to its image. Closing the workbench restores focus to the original gallery card, including when opened from its context menu.
+
 - 大图工作台的胶片栏复用图库缩略图。切换到相邻图片时，提前加载中央画面所需的预览。同名图片更新后，重新打开可读到新版缩略图和参数。
 - The workbench filmstrip reuses gallery thumbnails. Adjacent pictures preload at the resolution used on the main stage. Reopening a replaced gallery image picks up its updated thumbnail and parameters.
 

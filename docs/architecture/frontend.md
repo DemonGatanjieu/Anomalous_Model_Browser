@@ -120,7 +120,7 @@ The main surfaces are:
   The filmstrip shares the output grid’s thumbnail URL and available file timestamp. Adjacent
   stage previews use the same URL as the selected picture. Only PNGs enter workflow inspection;
   file timestamps also distinguish revisions in the workbench metadata cache.
-  `ui_output_models.js` loads library candidates on the Models tab, reads SHA-256 from the embedded workflow and opens the selected model with a return to the same image.
+  `ui_output_models.js` loads library candidates on the Models tab, reads SHA-256 from the embedded workflow and opens the selected model with focus on Back to image. Returning restores the model action; closing the gallery workbench restores the originating card’s details button. The gallery can recover this button by output path after a redraw, using the card’s layout position to restore its scroll offset.
   `web/modules/ui_prompt_candidates.js` renders the image Prompts panel and fetches candidate fields on activation with the current image lifetime.
   `web/modules/prompt_candidate_visibility.js` keeps up to 512 versioned field identities per browser and synchronizes active tabs. Unstable fields and unavailable storage use session memory.
 - Workspace: Combos (搭配, formerly Prompt Notes) and Workflow Recipes. The combo list, workspace/persistence, editing, and canvas use are separated

@@ -37,6 +37,7 @@ function button(className, label, onClick, title = '') {
 
 /** Where back leads, as the crumb says it; true second when it leads off the models page. */
 function backLabel(owner) {
+    if (owner.dismissInspectedImage) return [t('detailBackImage'), true];
     const last = owner.historyStack.at(-1);
     if (last?.type === 'doctor') return [t('detailBackDoctor'), true];
     if (last?.type === 'assistant') return [t('detailBackAssistant'), true];

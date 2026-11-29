@@ -92,10 +92,23 @@ function galleryPagePictures(owner) {
     };
 }
 
-function openWorkbench(owner, image, url, pictures) {
+export function galleryCardReturn(trigger) {
+    const grid = trigger.closest('.anomalous-gallery-grid');
+    const url = trigger.dataset.ambOutputUrl;
+    const offset = grid && trigger.closest('.anomalous-gallery-card').offsetTop - grid.scrollTop;
+    return () => {
+        const target = trigger.isConnected ? trigger : grid?.querySelector(`[data-amb-output-url="${CSS.escape(url)}"]`);
+        if (!target?.getClientRects().length) return;
+        if (grid) grid.scrollTop = target.closest('.anomalous-gallery-card').offsetTop - offset;
+        target.focus({ preventScroll: true });
+    };
+}
+
+function openWorkbench(owner, image, url, pictures, trigger) {
     const list = pictures.items();
     const index = list.findIndex(item => sameItem(item, image));
     void showImageWorkbench(owner, image, url, {
+        returnFocus: galleryCardReturn(trigger),
         items: list,
         currentIndex: Math.max(0, index),
         loadMore: pictures.loadMore,
@@ -219,12 +232,14 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         previewInPlace(owner, card, url);
         return card;
     }
+    const openDetails = () => {
+        if (!owner.gallerySelectModel) openWorkbench(owner, image, url, pictures, details);
+    };
+    const details = button('anomalous-gallery-details', t('materialViewDetails'), openDetails);
     card.addEventListener('contextmenu', (event) => {
-        if (!owner.gallerySelectModel) openGalleryCardMenu(event, image, { owner, openDetails: () => openWorkbench(owner, image, url, pictures) });
+        if (!owner.gallerySelectModel) openGalleryCardMenu(event, image, { owner, openDetails });
     });
-    const details = button('anomalous-gallery-details', t('materialViewDetails'), () => {
-        if (!owner.gallerySelectModel) openWorkbench(owner, image, url, pictures);
-    });
+    details.dataset.ambOutputUrl = url;
     details.innerHTML = DETAILS_ICON; // static markup only
     details.append(Object.assign(document.createElement('span'), { textContent: t('materialViewParameters') }));
 

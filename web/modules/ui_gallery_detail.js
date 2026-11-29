@@ -200,9 +200,9 @@ function dismissWorkbench() {
     if (wb.abortController) wb.abortController.abort();
     if (wb.overlay) wb.overlay.remove();
     if (wb.onKeyDown) window.removeEventListener('keydown', wb.onKeyDown);
-    const trigger = wb.trigger;
+    const returnFocus = wb.returnFocus;
     wb = null;
-    if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+    returnFocus();
 }
 
 /**
@@ -435,7 +435,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
         }
     }
 
-    // Initialize workbench singleton
+    const trigger = document.activeElement;
     wb = {
         owner,
         items,
@@ -445,7 +445,9 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
         activeTab: 'specs',
         isFilmstripVisible: true,
         returnFromModel: null,
-        trigger: document.activeElement,
+        returnFocus: options.returnFocus ?? (() => {
+            if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
+        }),
         abortController: null,
         selectedNodeIds: new Set(),
     };
@@ -593,4 +595,5 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
 
     // Start loading current item metadata
     loadWorkbenchImage(currentIndex);
+    wb.headerEl.querySelector('.anomalous-workbench-back-btn').focus({ preventScroll: true });
 }

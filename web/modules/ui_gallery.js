@@ -6,7 +6,7 @@
 
 import { translate } from './locales.js';
 import { modelPlace, modelPlaceLabel } from './model_location.js';
-import { createGalleryCard } from './ui_gallery_card.js';
+import { createGalleryCard, galleryCardReturn } from './ui_gallery_card.js';
 import { showGalleryViewer } from './ui_gallery_viewer.js';
 import { loadKeptImages } from './image_keep.js';
 import { createSearchChips } from './ui_search_chips.js';
@@ -20,9 +20,7 @@ export async function refreshGalleryImages() {
     if (this.galleryLoading || this.galleryRefreshLoading) return;
     this.galleryRefreshLoading = true;
     try {
-        const scrollTop = this.galleryGrid?.scrollTop || 0;
-        await this.loadGalleryImages(1, true);
-        if (this.galleryGrid) this.galleryGrid.scrollTop = scrollTop;
+        await this.loadGalleryImages(1, true, { keepScroll: true });
     } catch (error) {
         console.warn('Could not refresh output gallery:', error);
     } finally {
@@ -62,7 +60,7 @@ export function createGallerySearchBar(owner) {
     return header;
 }
 
-export async function loadGalleryImages(page = 1, reset = false, { refresh = reset } = {}) {
+export async function loadGalleryImages(page = 1, reset = false, { refresh = reset, keepScroll = false } = {}) {
         if (this.galleryLoading) {
             // A newer query arrived while loading: run it once the current request settles.
             if (reset) this.galleryReloadPending = true;
@@ -90,6 +88,10 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                 this.gallerySearchCount.textContent = query && Number.isFinite(data.total) ? t('gallerySearchCount', { count: data.total }) : '';
             }
 
+            const scroll = keepScroll ? this.galleryGrid.scrollTop : null;
+            const focused = document.activeElement;
+            const returnFocus = reset && this.galleryGrid.contains(focused) && focused.matches('[data-amb-output-url]')
+                ? galleryCardReturn(focused) : null;
             if (reset) {
                 // Clear existing cards
                 const cards = this.galleryGrid.querySelectorAll('.anomalous-gallery-card');
@@ -127,6 +129,8 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                     this.galleryGrid.insertBefore(createGalleryCard(this, imgData, { showViewer: showGalleryViewer }), this.gallerySentinel);
                 }
 
+                if (scroll !== null) this.galleryGrid.scrollTop = scroll;
+                returnFocus?.();
                 this.galleryCurrentPage = page;
                 this.galleryHasMore = page < data.pages;
 

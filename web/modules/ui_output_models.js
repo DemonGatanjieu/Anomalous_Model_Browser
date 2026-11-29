@@ -223,4 +223,5 @@ export function openOutputModel(current, model, restoreFocus, dismiss) {
         if (panel) panel.style.display = 'none';
     }
     owner.showDetail(model);
+    owner.detailPanel.querySelector('.anomalous-detail-back').focus();
 }
