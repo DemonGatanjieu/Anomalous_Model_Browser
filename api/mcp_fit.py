@@ -42,10 +42,22 @@ def fit(result, name):
         items.pop()
         left = data[key][len(items):]
         named = [str(item["name"])[:NAME] for item in left if item.get("name")]
-        kept["left_out"] = (f"{len(left)} more {key} left out to keep this answer readable in the chat"
-                            + (" (more_names)" if named else "") + ": a narrower query, a smaller limit or the next page lists them")
+        kept["left_out"] = f"{len(left)} more {key} omitted." + (" Narrow the query to find other matches."
+                if name in ("list_combos", "list_workflows", "list_saved_prompts", "search_images", "search_audio") else "")
         if named:
             kept["more_names"] = named  # what there is, to ask for by name
     if len(items) < len(data[key]):
+        names = kept.get("more_names")
+        if names and size(kept) > BUDGET:
+            # Keep complete name entries within the remaining UTF-8 budget. Reserve space for the count.
+            kept["more_names"] = []
+            kept["names_omitted"] = len(names)
+            used = size(kept)
+            for label in names:
+                used += size(label) + bool(kept["more_names"])  # JSON string and its preceding comma
+                if used > BUDGET:
+                    break
+                kept["more_names"].append(label)
+            kept["names_omitted"] -= len(kept["more_names"])
         retext(result, kept)
     return result
