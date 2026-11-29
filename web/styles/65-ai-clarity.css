@@ -124,3 +124,10 @@
 }
 .anomalous-canvas-change-everyday { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--amb-border); color: var(--amb-text-muted); font-size: 12px; line-height: 1.55; }
 .anomalous-canvas-changes-title + .anomalous-canvas-change-everyday { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Privacy overview with privacy off (ui_ai_privacy_overview.js): the doors, then one folded line for the tables;
+   no single/side-by-side switch, as nothing is kept back to set beside what the AI got. */
+.is-private-off .anomalous-ai-priv-layouts { display: none; }
+.anomalous-ai-priv-fold { display: flex; flex-direction: column; gap: 12px; }
+.anomalous-ai-priv-fold > summary { width: max-content; color: var(--amb-text-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.anomalous-ai-priv-fold > summary:hover { color: var(--amb-text-main); }

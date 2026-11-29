@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 「隐私一览」在隐私关着时只剩一屏摘要：四格现状、一个开关和「一键用推荐设置」，逐项明细折起来；哪一类什么都没藏就只显示一栏。
+- With privacy off, the privacy overview is one screen: four tiles, one switch and Use recommended settings, the item-by-item tables folded; a kind with nothing kept back shows one column.
+
 - AI 改画布的记录更安静：常用节点合成一行，节点名不带编号，连线写成「model 现在接 …（原来接 …）」，步骤标题写节点在画布上的名字；「在画布上找到」指上去才出现。
 - An AI's canvas changes read quieter: everyday nodes share one line, names drop their #id, a link says which input now comes from which node, step titles use the node's canvas name, and Find on canvas shows on hover.
 

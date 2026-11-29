@@ -79,7 +79,7 @@ function kindTable(kind, { single, pairs }, split) {
     head.append(icon(KINDS[kind], 15), el('span', '', t(`aiPrivacyKind_${kind}`)));
     box.append(head);
     const rows = split ? [...(pairs || single.map(row => [null, row]))] : [];
-    if (!rows.length) {
+    if (!rows.length || !rows.some(([left]) => left)) { // nothing of this kind stays here: one column, no empty side
         box.append(...single);
         return box;
     }
@@ -101,7 +101,11 @@ function door(kind, state, lines, table) {
     const say = el('span', 'anomalous-ai-priv-door-lines');
     say.append(el('i', 'anomalous-ai-priv-door-dot'), ...lines.filter(Boolean).map(line => el('span', '', line)));
     button.append(name, say);
-    button.onclick = () => table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    button.onclick = () => {
+        const fold = table.closest('details');
+        if (fold) fold.open = true; // privacy off: the tables are folded until asked for
+        table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     return button;
 }
 
@@ -139,6 +143,8 @@ async function saveNotesPatch(taskId, patch) {
 }
 
 /** Open the Privacy Overview modal for `task`. */
+let detailsOpen = false; // privacy off: whether the item-by-item fold was left open
+
 export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
     if (!task) return;
     const body = el('div', 'anomalous-ai-priv-overview');
@@ -263,7 +269,8 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
         if (onTogglePrivacy) {
             switches.append(switchRow(t('aiPrivacySwitchMain'), overview.private, (input) => { close(); void onTogglePrivacy(input.checked); }));
         }
-        const modelSwitch = switches.appendChild(switchRow(t('aiPrivacyHideModels'), overview.privacyModels, async (input) => {
+        // Hiding the names of models not picked is a rule of private tasks: with privacy off it shows once it is on.
+        const modelSwitch = switchRow(t('aiPrivacyHideModels'), overview.privacyModels, async (input) => {
             input.disabled = true;
             try {
                 await postPrivacyRule(task, { action: 'model_rule', privacy_models: input.checked });
@@ -273,7 +280,8 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
                 input.checked = !input.checked;
                 await anomalousAlert(error.message);
             }
-        }));
+        });
+        if (overview.private) switches.append(modelSwitch);
         modelSwitch.title = t('aiPrivacyLocksLine');
         head.append(mark, copy, switches);
         const parts = [head];
@@ -378,7 +386,18 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
             door('messages', messages.length ? 'eye' : 'none', [messages.length ? t('aiPrivacyDoorMessages', { count: messages.length }) : t('aiPrivacyDoorNone')], tables.messages),
             door('other', 'eye', [t('aiPrivacyDoorSeen')], tables.other),
         );
-        parts.push(doors, ...Object.values(tables).filter(Boolean));
+        // Privacy off, nothing is kept back: the doors say how each kind stands, the tables fold under one line.
+        const all = Object.values(tables).filter(Boolean);
+        if (overview.private) {
+            parts.push(doors, ...all);
+        } else {
+            const fold = el('details', 'anomalous-ai-priv-fold');
+            fold.open = detailsOpen;
+            fold.ontoggle = () => { detailsOpen = fold.open; };
+            fold.append(el('summary', '', t('aiPrivacyDetailsFold')), ...all);
+            parts.push(doors, fold);
+        }
+        body.closest('.anomalous-ai-connect-dialog')?.classList.toggle('is-private-off', !overview.private);
 
         const foot = el('div', 'anomalous-ai-priv-foot');
         doneBtn = el('button', 'anomalous-ai-tool anomalous-ai-priv-done', t(dirtyTokens.size > 0 ? 'aiPrivacyOverviewSaveClose' : 'aiPrivacyOverviewSaveDone'));
@@ -405,6 +424,7 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
     });
     const dialog = body.closest('.anomalous-ai-connect-dialog');
     dialog?.classList.add('is-privacy-overview');
+    dialog?.classList.toggle('is-private-off', task.private !== true);
     dialog?.classList.toggle('is-split', readLayout() === 'split' && window.matchMedia(WIDE).matches);
     // One column or side by side, beside the close button; the choice stays in this browser.
     const layouts = el('div', 'anomalous-ai-priv-layouts');
