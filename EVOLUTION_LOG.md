@@ -243,3 +243,14 @@ Antigravity 的 gemini-3.8-flash-medium 共调用 AMB 六次。第一次 connect
 Gemini 3.8 Flash Medium 用了三次工具调用。读画布后第一次接线用了 from_node、to_node，两个名字均被拒绝；收到提示后用标准字段接对 #2 MODEL → #6 model。本次 CLI 报告 35.88 秒、29,472 total_tokens。核对前后画布，只有这根新增连线，节点和参数一致，全程没有生成任务。账户五小时余量无法从这个数字推算。
 
 根据这个样本，接线现接受这两个明确的方向别名，在关卡和任务记录之前归一化。重复指定同一端点、传未知字段或非法节点 ID 仍报错。修复后通过本机 MCP 在原始断线画布重放相同别名，一次接通，回执说明标准名；前后快照再次核对一致。修复后未再花外部模型额度。下一次外部实考可用新画布验证首次接线成功率。
+
+## Iteration 23 · OpenCode 与 Antigravity 的同题对照
+
+沿用第 22 轮题面、CPU 隔离库和 core 工具表。开考前比对两个初始画布，节点 ID、类型、参数和连线一致。OpenCode 免费端在调用工具前返回 429；经用户同意改用已配置的 DeepSeek 官方 API，仅做一题。
+
+| 客户端 / 模型 | 工具调用 | 第一次接线 | 最终画布 |
+| --- | ---: | --- | --- |
+| Antigravity / Gemini 3.8 Flash Medium（第 22 轮） | 3 | 参数名 from_node、to_node 被当时的版本拒绝；第二次成功 | 仅新增 #2 MODEL → #6 model |
+| OpenCode / deepseek/deepseek-flash | 3 | 先查情况及缺模，再用标准 from_node_id、to_node_id 一次接成 | 仅新增同一根线 |
+
+两次真实画布快照均验证原连线和所有节点参数保留，GPU 任务为零。DeepSeek 的三步账目合计 input 3,205、output 290、cache.read 4,864；OpenCode 估算费用约 $0.000682。Antigravity 报告 total_tokens 29,472，两个宿主的上下文和缓存记账方式不同。Gemini 的别名在当前版本也能接通（上轮本机回放已验证）；本轮 DeepSeek 使用标准名，没有走此兼容路径。单题适合验证接线契约，无法据此评出整体模型强弱。以后改动必填参数时可重复此对照。

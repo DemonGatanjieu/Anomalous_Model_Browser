@@ -251,3 +251,7 @@ Gemini 3.8 Flash Medium 在隔离画布前有两个同类型输出，只有第�
 ## 2026-11-29 · 精简工具表的单根接线复测
 
 Flash 读取画布后用 from_node、to_node 代替 from_node_id、to_node_id，收到报错后接对。根据这次实考，AMB 已识别两个明确的方向别名。本机 MCP 在真实画布用该写法一次接通；本轮未重复外部开考。超时样本、实际调用与预算见 EVOLUTION_LOG.md 的 Iteration 22。
+
+## 2026-11-29 · OpenCode 的 DeepSeek 接线对照
+
+同一初始画布和题面，官方 API 的 deepseek-flash 先查画布情况与模型状态，首次 connect_nodes 即使用标准参数。三次工具调用，零失败，前后快照只有指定连线变化。与上轮 Gemini 的参数区别、客户端账目及对照限制见 EVOLUTION_LOG.md 的 Iteration 23。
