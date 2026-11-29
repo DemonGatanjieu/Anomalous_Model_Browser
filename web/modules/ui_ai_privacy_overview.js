@@ -4,8 +4,11 @@
  * - a head saying which privacy settings are in use (the recommended ones: both switches on, one press
  *   away), with its two switches (pictures and prompts kept from the AI, unchosen models hidden)
  * - a row of doors, one per kind (prompts, models, pictures, messages, the rest): how many, and a dot saying
- *   whether the AI gets only tokens (warm), reads them (green) or both; a press scrolls to that kind's table
- * - one table per kind, each row with a badge at its left (ui_ai_privacy_rows.js): a lock with the token the
+ *   whether the AI gets only tokens (warm), reads them (green) or both; a press scrolls to that kind's table. A
+ *   kind with nothing in it says so on its door and has no table (nor does one whose table would only repeat
+ *   its door: pictures with privacy off, all sent as usual)
+ * - open at once, nothing folded (the user came to see this): one table per kind that has something, each row
+ *   with a badge at its left (ui_ai_privacy_rows.js): a lock with the token the
  *   AI gets, or an eye where it reads the thing as it is. Prompts (as Prompt Studio's chips, words let
  *   through), models (their name switch, what the AI gets of them, the materials window on them), pictures
  *   (kept here, released: a boxed part or a stand-in), messages as the AI got them (ui_ai_privacy_messages.js)
@@ -92,20 +95,18 @@ function kindTable(kind, { single, pairs }, split) {
     return box;
 }
 
-/** A door to `table`: the kind, a dot (`state`: lock, eye, mixed or none) and a line or two of how it stands. */
+/** A door to `table`: the kind, a dot (`state`: lock, eye, mixed or none) and a line or two of how it stands; without a table, only that. */
 function door(kind, state, lines, table) {
-    const button = el('button', `anomalous-ai-priv-door is-${state}`);
-    button.type = 'button';
+    const button = el(table ? 'button' : 'div', `anomalous-ai-priv-door is-${state}${table ? '' : ' is-still'}`);
     const name = el('span', 'anomalous-ai-priv-door-name');
     name.append(icon(KINDS[kind], 14), el('span', '', t(`aiPrivacyKind_${kind}`)));
     const say = el('span', 'anomalous-ai-priv-door-lines');
     say.append(el('i', 'anomalous-ai-priv-door-dot'), ...lines.filter(Boolean).map(line => el('span', '', line)));
     button.append(name, say);
-    button.onclick = () => {
-        const fold = table.closest('details');
-        if (fold) fold.open = true; // privacy off: the tables are folded until asked for
-        table.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
+    if (table) {
+        button.type = 'button';
+        button.onclick = () => table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     return button;
 }
 
@@ -143,8 +144,6 @@ async function saveNotesPatch(taskId, patch) {
 }
 
 /** Open the Privacy Overview modal for `task`. */
-let detailsOpen = false; // privacy off: whether the item-by-item fold was left open
-
 export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
     if (!task) return;
     const body = el('div', 'anomalous-ai-priv-overview');
@@ -250,7 +249,7 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
         const copy = el('div', 'anomalous-ai-priv-head-copy');
         copy.append(el('strong', '', t(`aiPrivacyHead${state}`)), el('span', '', t(`aiPrivacyHead${state}Sub`)));
         if (!recommended && onTogglePrivacy) {
-            copy.append(linkButton(t('aiPrivacyUseRecommended'), async (event) => {
+            copy.append(linkButton(t('aiPrivacyUseRecommended'), async (event) => { // the one thing to do here: a real button
                 event.currentTarget.disabled = true;
                 try {
                     if (!overview.privacyModels) await postPrivacyRule(task, { action: 'model_rule', privacy_models: true });
@@ -264,6 +263,7 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
                 close();
                 void onTogglePrivacy(true);
             }, 'shield'));
+            copy.lastChild.classList.add('is-lead');
         }
         const switches = el('div', 'anomalous-ai-priv-switches');
         if (onTogglePrivacy) {
@@ -296,7 +296,7 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
         // Prompts: each hidden one with its token; words let through; side by side, mirrored slot by slot.
         const prompts = overview.hidden.prompts.map(item => promptRow(item, task, rowCtx));
         const exposed = overview.exposedPrompts.slice(-4).reverse().map(item => trow(eyeBadge(), el('div', 'anomalous-ai-priv-row-value', item.text)));
-        const promptSingle = prompts.length || exposed.length ? [...prompts, ...exposed] : [el('div', 'anomalous-ai-priv-empty', t('aiPrivacyPromptsNone'))];
+        const promptSingle = [...prompts, ...exposed];
         const promptPairs = mirrors ? [...mirrors.left.map((left, at) => [left, mirrors.right[at]]), ...exposed.map(row => [null, row])] : null;
 
         const models = overview.modelCatalog.map(model => modelRow(model, task, rowCtx));
@@ -344,8 +344,9 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
         const more = messages.length > listed.length
             ? linkButton(t('aiPrivacyShowAllMessages', { count: messages.length }), () => { allMessages = true; draw(); }, 'chevronDown') : null;
         const notesRow = trow(eyeBadge(), labelled(t('aiPrivacyVisibleNotes'), visibleNotesList));
-        const messageSingle = [...(messages.length ? listed.map(preview) : [el('div', 'anomalous-ai-priv-empty', t('aiPrivacyVisibleMessagesNone'))]), ...(more ? [more] : []), notesRow];
-        const messagePairs = split ? [...listed.map(msg => [original(msg), preview(msg)]), ...(more ? [[null, more]] : []), [null, notesRow]] : null;
+        const noted = Object.values(draftNotes).some(text => String(text || '').trim());
+        const messageSingle = [...listed.map(preview), ...(more ? [more] : []), ...(noted ? [notesRow] : [])];
+        const messagePairs = split ? [...listed.map(msg => [original(msg), preview(msg)]), ...(more ? [[null, more]] : []), ...(noted ? [[null, notesRow]] : [])] : null;
 
         const canvas = [t('aiPrivacyVisibleCanvasDesc')];
         const other = [
@@ -353,11 +354,13 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
             trow(eyeBadge(), labelled(t('aiPrivacyVisibleCanvas'), ...canvas)),
         ];
 
+        // A table only for a kind with something in it (privacy off, the pictures' would only repeat their door).
         const tables = {
-            prompts: kindTable('prompts', { single: promptSingle, pairs: promptPairs }, split),
+            prompts: promptSingle.length ? kindTable('prompts', { single: promptSingle, pairs: promptPairs }, split) : null,
             models: models.length ? kindTable('models', { single: models, pairs: models.map((row, at) => [row, modelSeesRow(overview.modelCatalog[at])]) }, split) : null,
-            pictures: kindTable('pictures', { single: pictures.flatMap(pair => pair.filter(Boolean)), pairs: pictures }, split),
-            messages: kindTable('messages', { single: messageSingle, pairs: messagePairs }, split),
+            pictures: overview.private || overview.hidden.pictures.length
+                ? kindTable('pictures', { single: pictures.flatMap(pair => pair.filter(Boolean)), pairs: pictures }, split) : null,
+            messages: messageSingle.length ? kindTable('messages', { single: messageSingle, pairs: messagePairs }, split) : null,
             other: kindTable('other', { single: other }, split),
         };
 
@@ -385,17 +388,7 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
             door('messages', messages.length ? 'eye' : 'none', [messages.length ? t('aiPrivacyDoorMessages', { count: messages.length }) : t('aiPrivacyDoorNone')], tables.messages),
             door('other', 'eye', [t('aiPrivacyDoorSeen')], tables.other),
         );
-        // Privacy off, nothing is kept back: the doors say how each kind stands, the tables fold under one line.
-        const all = Object.values(tables).filter(Boolean);
-        if (overview.private) {
-            parts.push(doors, ...all);
-        } else {
-            const fold = el('details', 'anomalous-ai-priv-fold');
-            fold.open = detailsOpen;
-            fold.ontoggle = () => { detailsOpen = fold.open; };
-            fold.append(el('summary', '', t('aiPrivacyDetailsFold')), ...all);
-            parts.push(doors, fold);
-        }
+        parts.push(doors, ...Object.values(tables).filter(Boolean));
         body.closest('.anomalous-ai-connect-dialog')?.classList.toggle('is-private-off', !overview.private);
 
         const foot = el('div', 'anomalous-ai-priv-foot');

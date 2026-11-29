@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 隐私一览打开就全摊开，不再折起来；没东西的类别（还没有提示词、留言）只在上面那一格写「没有」，下面不画空卡片；隐私关着时「图」不再重复一张“照常发给 AI”的卡片。「一键用推荐设置」变成实心按钮。
+- Privacy overview opens with everything showing, nothing folded; a kind with nothing in it says None on its card and gets no empty table, and with privacy off the pictures table no longer repeats "sent as usual". Use the recommended settings is a solid button.
+
 - 右栏只剩两个入口：「面板与成果」一页从上往下是等你处理的（挑图、提问）、这次做出的图和工作流、AI 放过的其他面板；「素材与出图方法」上面是交给 AI 的东西，下面是出图方法。「更多」菜单和单独的节点结构页去掉了，节点结构在跑图那一步下面展开看，/节点结构 直接跳过去。挑图在右栏里两张一排。
 - The right column has two pages: Panels & results (what waits for you, then what the task made, then the AI's other panels) and Materials & ways (what the AI is handed, then the ways). The More menu and the separate node map page are gone: a run's node map opens under its step, and /map goes there. Pictures to pick sit two to a row.
 
