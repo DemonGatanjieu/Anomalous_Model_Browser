@@ -21,6 +21,8 @@ import { translate as t } from './locales.js';
 import { setWidgetValue } from './ui_node_model_picker.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { addWires, applyWires, groupWires, pairWires, reachesOutput, validateWires } from './canvas_wiring.js';
+import { readFlow } from './recipe_flow.js';
+import { removeLoadedLora, switchBypass } from './graph_splice.js';
 import { workflowKey } from './canvas_undo.js';
 import { findRoles, placeRoles } from './canvas_roles.js';
 
@@ -52,6 +54,22 @@ function apply(node, plan) {
         widget.callback?.(value, app.canvas, node, app.canvas?.graph_mouse, null);
         node.onWidgetChanged?.(widget.name, value, old, widget);
     }
+}
+
+function oneTarget(nodes, target) {
+    if (nodes.length === 1) return nodes[0];
+    throw new Error(nodes.length ? `Multiple ${target} matches: ${nodes.map(n => n.id ?? n.sampler).join(', ')}. Use node_id.`
+        : `No matching ${target} on this canvas. describe_canvas lists the nodes.`);
+}
+
+function loadedLora(g, name) {
+    const wanted = name.replaceAll('\\', '/');
+    const nodes = g._nodes.filter(node => {
+        if (!['LoraLoader', 'LoraLoaderModelOnly'].includes(node.type)) return false;
+        const file = node.widgets?.find(w => w.name === 'lora_name')?.value?.replaceAll('\\', '/');
+        return file === wanted || (!wanted.includes('/') && file?.split('/').pop() === wanted);
+    });
+    return oneTarget(nodes, 'LoRA');
 }
 
 function inputSlot(node, input) {
@@ -219,8 +237,14 @@ export function canvasEditActions({ recorded, nodeById }) {
     }
 
     /** One node's settings (node_id), or settings by name for whichever nodes have them (mcp_fill.js valuesPlan). */
-    function setValues({ node_id: nodeId, values }, getOwner) {
+    function setValues({ node_id: nodeId, values, stage, lora }, getOwner) {
         return recorded(getOwner, 'mcpDidValues', async (g) => {
+            if (stage) {
+                const kind = stage === 'refine' ? 'continue' : stage;
+                const stages = readFlow(g.serialize()).stages.filter(s => s.kind === kind && s.state === 'run');
+                nodeId = oneTarget(stages, stage).sampler;
+            }
+            if (lora) nodeId = loadedLora(g, lora).id;
             const plans = await withFreshChoices(() => (nodeId != null
                 ? [{ node: nodeById(nodeId), plan: valuePlan(nodeById(nodeId), values) }] : valuesPlan(g, values)));
             const count = plans.reduce((sum, { plan }) => sum + plan.length, 0);
@@ -240,9 +264,19 @@ export function canvasEditActions({ recorded, nodeById }) {
         });
     }
 
-    function removeNodes({ node_ids: ids }, getOwner) {
-        return recorded(getOwner, 'mcpDidRemove', (g) => {
-            const nodes = [...new Set(ids)].map(nodeById);
+    function removeNodes({ node_ids: ids, mode = 'remove', lora }, getOwner) {
+        return recorded(getOwner, mode === 'remove' ? 'mcpDidRemove' : 'mcpDidMode', (g) => {
+            const nodes = lora ? [loadedLora(g, lora)] : [...new Set(ids)].map(nodeById);
+            if (mode !== 'remove') {
+                const changed = switchBypass(g, nodes, mode === 'bypass');
+                if (changed.length) recordCanvasStep(app);
+                return { mode, changed: changed.map(n => n.id), toast: { count: changed.length } };
+            }
+            if (lora) {
+                removeLoadedLora(g, nodes[0]);
+                recordCanvasStep(app);
+                return { removed: [nodes[0].id], reconnected: true, toast: { count: 1 } };
+            }
             g.beforeChange?.();
             for (const node of nodes) g.remove(node);
             g.afterChange?.();

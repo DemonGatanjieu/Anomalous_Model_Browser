@@ -274,3 +274,67 @@ export function removeSpliced({ graph, plan, insertedNode }) {
     graph.remove(insertedNode);
     restoreConnections(original);
 }
+
+/** Every connected output needs one live input of its exact type to bypass it. */
+export function throughLinks(graph, node) {
+    const paths = [];
+    for (const [out, output] of (node.outputs || []).entries()) {
+        if (!output.links?.length) continue;
+        const inputs = (node.inputs || []).filter(i => i.link != null && i.type === output.type);
+        if (inputs.length !== 1 || output.type === '*') throw new Error(`Node ${node.id} has no unique through input for ${output.type}.`);
+        const source = inputSource(graph, node, node.inputs.indexOf(inputs[0]));
+        const links = outputLinks(graph, node, out);
+        if (!source || links.length !== output.links.length) throw new Error(`Node ${node.id} has an unresolved wire.`);
+        paths.push({ source, out, links, type: output.type });
+    }
+    if (!paths.length) throw new Error(`Node ${node.id} has no connected through output.`);
+    return paths;
+}
+
+/** Restore only modes this operation changed. Pre-existing bypasses in the same selection stay bypassed. */
+export function switchBypass(graph, nodes, bypass) {
+    const changed = [];
+    for (const node of nodes) {
+        if (bypass && node.mode === 4) continue;
+        if (!bypass && !node.properties?.amb_mcp_bypass) continue;
+        if (node.mode !== (bypass ? 0 : 4)) throw new Error(`Node ${node.id} has a mode set elsewhere. Its mode was kept.`);
+        if (bypass) throughLinks(graph, node);
+        changed.push(node);
+    }
+    if (changed.length) {
+        graph.beforeChange?.();
+        for (const node of changed) {
+            node.mode = bypass ? 4 : 0;
+            if (bypass) node.properties.amb_mcp_bypass = true;
+            else delete node.properties.amb_mcp_bypass;
+        }
+        graph.afterChange?.();
+        graph.setDirtyCanvas?.(true, true);
+    }
+    return changed;
+}
+
+/** Put the existing LoRA's consumers back on its MODEL / CLIP sources before removing it. */
+export function removeLoadedLora(graph, node) {
+    const paths = throughLinks(graph, node);
+    const attempted = [];
+    graph.beforeChange?.(node);
+    try {
+        for (const { source, out, links, type } of paths) {
+            for (const link of links) {
+                attempted.push({ out, link, type });
+                connectOrThrow(source.node, source.slot, link.targetNode, link.targetSlot, type);
+            }
+        }
+        graph.remove(node);
+    } catch (error) {
+        for (const { out, link, type } of attempted.reverse()) {
+            if (inputSource(graph, link.targetNode, link.targetSlot)?.node !== node) {
+                connectOrThrow(node, out, link.targetNode, link.targetSlot, type);
+            }
+        }
+        throw error;
+    } finally {
+        graph.afterChange?.();
+    }
+}

@@ -161,6 +161,21 @@ class BuildToolTests(unittest.TestCase):
                 mcp_canvas_edit.add_nodes({}, bad)
         self.assertEqual(self.page.call_count, 1)
 
+    def test_semantic_targets_are_exclusive_and_bypass_is_explicit(self):
+        mcp_canvas_edit.set_values({}, stage="upscale", values={"denoise": 0.41})
+        self.assertEqual(self.page.call_args.args, ("set_values", {"stage": "upscale", "values": {"denoise": 0.41}}))
+        mcp_canvas_edit.remove_nodes({}, lora="ink.safetensors", mode="restore")
+        self.assertEqual(self.page.call_args.args, ("remove_nodes", {"lora": "ink.safetensors", "mode": "restore"}))
+        for args in ({"stage": "late"}, {"node_id": 1, "stage": "base"}, {"lora": "ink", "stage": "refine"},
+                     {"lora": "ink", "values": {"ckpt_name": "other"}}):
+            with self.assertRaises(ToolError):
+                mcp_canvas_edit.set_values({}, **args)
+        with self.assertRaises(ToolError):
+            mcp_canvas_edit.remove_nodes({}, [1], mode="bypas")
+        with self.assertRaises(ToolError):
+            mcp_canvas_edit.remove_nodes({}, [1], lora="ink.safetensors")
+        self.assertEqual(self.page.call_count, 2)
+
     def test_settings_by_name_or_for_one_node(self):
         mcp_canvas_edit.set_values({}, values={"steps": 30, "12": {"denoise": 0.5}})
         self.assertEqual(self.page.call_args[0], ("set_values", {"node_id": None, "values": {"steps": 30, "12": {"denoise": 0.5}}}))

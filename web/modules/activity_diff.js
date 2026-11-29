@@ -44,7 +44,7 @@ export function snapshotGraph(graph) {
             widgets[widget.name] = valueText(widget.value);
         }
         const links = (node.inputs || []).map(input => input?.link ?? '').join(',');
-        nodes.set(String(node.id), { type: node.type || '', title: node.title || node.type || '', widgets, links, sources: sourcesOf(graph, node) });
+        nodes.set(String(node.id), { type: node.type || '', title: node.title || node.type || '', widgets, mode: node.mode ?? 0, links, sources: sourcesOf(graph, node) });
     }
     return nodes;
 }
@@ -64,6 +64,8 @@ export function diffSnapshots(before, after) {
             changes.push({ kind: 'added', node: nodeLabel(id, now), type: now.type });
             continue;
         }
+        if (was.mode !== now.mode) changes.push({ kind: 'changed', node: nodeLabel(id, now), type: now.type,
+            widget: 'mode', before: String(was.mode), after: String(now.mode) });
         for (const name of new Set([...Object.keys(was.widgets), ...Object.keys(now.widgets)])) {
             if (was.widgets[name] === now.widgets[name]) continue;
             changes.push({

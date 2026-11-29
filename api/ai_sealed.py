@@ -40,7 +40,7 @@ PROMPT_KEYS = {"prompt", "prompts", "positive", "negative", "positive_prompt", "
 # ("opened": the tab a workflow opened on, named after the card and preset it came from; "workflow": the canvas
 # a task works on, a tab named after the user's own workflow, as is the tab Anomalous makes for the task: canvas_tab)
 NAMED = ("combos", "workflows", "prompts")  # lists of what the user named: each one's name and tags are theirs
-TOOL_KEYS = {"get_model": {"user_notes"}, "place_combo": {"name"},
+TOOL_KEYS = {"get_model": {"user_notes"}, "add_lora": {"user_notes"}, "place_combo": {"name"},
              **{tool: {"more_names"} for tool in ("list_combos", "list_workflows", "list_saved_prompts")}}
 MIN_SEALED = 3  # shorter texts are not looked for elsewhere (they would match inside other words)
 MAX_PROMPTS = 8
@@ -220,7 +220,21 @@ def mask(result, task_id, info, tool="", models=False, prompts=True):
     data = result.get("structuredContent")
     masked = None
     # A locally inserted trigger also occurs outside model entries on later canvas reads.
-    hidden_ids = models.get("private_ids", []) if isinstance(models, dict) else []
+    hidden_ids = set(models.get("private_ids", [])) if isinstance(models, dict) else set()
+    # A private task may hide every model by default, without individual library marks.
+    def noted_loras(item):
+        if isinstance(item, dict):
+            mid = item.get("model_id")
+            if isinstance(mid, str) and mid.startswith("loras:") and item.get("note_for_ai"):
+                yield mid
+            for part in item.values():
+                yield from noted_loras(part)
+        elif isinstance(item, list):
+            for part in item:
+                yield from noted_loras(part)
+
+    if isinstance(models, dict) and models.get("hides_all"):
+        hidden_ids.update(set(noted_loras(data)) - set(models.get("public_ids", [])))
     protected = None
     if hidden_ids:
         from .ai_model_choice import words_of

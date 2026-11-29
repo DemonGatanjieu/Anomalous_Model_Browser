@@ -29,7 +29,7 @@ export function keepUndo(entryId, workflow, before, after) {
             changes.push({ kind: 'added', id, type: now.type });
             continue;
         }
-        if (was.links !== now.links) return;
+        if (was.links !== now.links || was.mode !== now.mode) return;
         for (const name of new Set([...Object.keys(was.widgets), ...Object.keys(now.widgets)])) {
             if (was.widgets[name] === now.widgets[name]) continue;
             if (!(name in was.widgets) || !(name in now.widgets)) return;

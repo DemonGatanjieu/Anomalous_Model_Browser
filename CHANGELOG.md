@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 可按采样阶段和已挂 LoRA 的文件名调参，旁路和恢复一组节点，并在移除标准 LoRA 时接回下游。
+- The AI can target a sampling stage or a loaded LoRA by filename, bypass and restore a group, and reconnect downstream inputs when removing a standard LoRA.
+
 - zoom_image 可将最多四张图的同一区域排成一张对照图，用原图百分比标尺定位重绘区域。
 - zoom_image can compare the same crop across up to four images on one sheet with source-coordinate rulers.
 

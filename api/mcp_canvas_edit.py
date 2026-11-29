@@ -379,7 +379,25 @@ def connect_nodes(ctx, from_node_id, to_node_id, input=None, output=None, replac
                                          "to_node_id": _id(to_node_id, "to_node_id"), "input": input, "replace": replace}))
 
 
-def set_values(ctx, node_id=None, values=None):
+def _lora_name(lora):
+    if not isinstance(lora, str) or not lora.strip() or len(lora) > 1024:
+        raise ToolError("lora takes the loaded filename or model_id.")
+    if lora.startswith("loras:"):
+        _, _, root, path = _resolve_model(lora)
+        return os.path.relpath(path, root).replace(os.sep, "/")
+    return lora
+
+
+def set_values(ctx, node_id=None, values=None, stage=None, lora=None):
+    if stage is not None or lora is not None:
+        if sum(x is not None for x in (node_id, stage, lora)) != 1:
+            raise ToolError("Choose one target: node_id, stage or lora.")
+        if stage is not None and stage not in ("base", "upscale", "refine"):
+            raise ToolError("stage takes base, upscale or refine.")
+        target = {"stage": stage} if stage is not None else {"lora": _lora_name(lora)}
+        if lora is not None and (not isinstance(values, dict) or set(values) - {"strength_model", "strength_clip"}):
+            raise ToolError("LoRA weights are strength_model and strength_clip.")
+        return _page("set_values", {**target, "values": mcp_fill.flat_values(values)})
     if node_id is None:
         return _page("set_values", {"node_id": None, "values": mcp_fill.node_values(values)})
     if not values:
@@ -387,10 +405,19 @@ def set_values(ctx, node_id=None, values=None):
     return _page("set_values", {"node_id": _id(node_id, "node_id"), "values": mcp_fill.flat_values(values)})
 
 
-def remove_nodes(ctx, node_ids):
+def remove_nodes(ctx, node_ids=None, mode="remove", lora=None):
+    if mode not in ("remove", "bypass", "restore"):
+        raise ToolError("mode takes bypass, restore or remove.")
+    if lora is not None:
+        if node_ids is not None:
+            raise ToolError("Choose lora or node_ids.")
+        return _page("remove_nodes", {"lora": _lora_name(lora), "mode": mode})
     if not isinstance(node_ids, list) or not 0 < len(node_ids) <= MAX_REMOVE:
         raise ToolError(f"node_ids lists 1 to {MAX_REMOVE} node ids.")
-    return _next(_page("remove_nodes", {"node_ids": [_id(item, "node_ids") for item in node_ids]}))
+    ids = [_id(item, "node_ids") for item in node_ids]
+    if mode != "remove":
+        return _page("remove_nodes", {"node_ids": ids, "mode": mode})
+    return _next(_page("remove_nodes", {"node_ids": ids}))
 
 
 def new_workflow(ctx, name="", nodes=None):
@@ -404,7 +431,7 @@ def open_workflow(ctx, workflow):
     return _page("open_workflow", mcp_fill.opening(workflow)[0], timeout=60)
 
 
-_NODE_ID = {"type": "integer", "description": "A node id."}
+_NODE_ID = {"type": "integer"}
 _VALUES = {"type": "object", "description": "{setting: value}; a choice exactly as listed."}
 _NEIGHBOURS = {"oneOf": [_NODE_ID, {"type": "array", "items": _NODE_ID, "minItems": 1, "maxItems": 8}]}
 
@@ -450,13 +477,14 @@ CANVAS_TOOLS = dict([
                             "to_node_id": _NODE_ID, "input": {"type": "string"}, "replace": {"type": "boolean"}},
             ["from_node_id", "to_node_id"]),
     _action("set_values", "Change a node's settings",
-            "Changes settings of any node, a third party's too, checked against what each takes: {setting: value} "
-            "goes to the one node that has it; name the node when several do: {\"12\": {\"denoise\": 0.5}}; or "
-            "node_id with its settings. Prompts: set_prompt; models: set_model. One Ctrl+Z step.",
-            set_values, {"node_id": _NODE_ID, "values": _VALUES}, ["values"], destructive=True),
-    _action("remove_nodes", "Remove nodes",
-            "Removes nodes from the open workflow, with their wires. One Ctrl+Z step.",
-            remove_nodes, {"node_ids": {"type": "array", "items": _NODE_ID, "maxItems": MAX_REMOVE}}, ["node_ids"],
+            'Set {setting:value} by node_id, unique stage, or loaded lora filename (strength_model/strength_clip). '
+            'Without a target, infer a unique widget or use {"12":{"denoise":0.5}}.',
+            set_values, {"node_id": _NODE_ID, "stage": {"enum": ["base", "upscale", "refine"]},
+                         "lora": {"type": "string"}, "values": _VALUES}, ["values"], destructive=True),
+    _action("remove_nodes", "Remove or bypass nodes",
+            "node_ids: remove with wires, or bypass/restore keeping wires. lora: loaded filename; removal reconnects its chain.",
+            remove_nodes, {"node_ids": {"type": "array", "items": _NODE_ID, "maxItems": MAX_REMOVE},
+                           "lora": {"type": "string"}, "mode": {"enum": ["remove", "bypass", "restore"]}},
             destructive=True),
     _action("new_workflow", "Start a new workflow",
             "Opens a new workflow tab, the user's open one untouched: blank, or built from nodes in ComfyUI's API "

@@ -444,8 +444,8 @@ ACTIONS = dict([
             "links. Existing nodes stay intact; connect external ports yourself.",
             place_combo, {"name": {"type": "string", "description": "Combo name from list_combos."}}, ["name"]),
     _action("check_workflow_models", "Check model files and wiring",
-            "Use brief=true for missing models AND open inputs with upstream outputs that fit. Omit brief for "
-            "all model states. Hash matches are certain; candidates need user confirmation.",
+            "brief=true: missing models, unwired inputs, fitting outputs and missing core LoRA tags (advisory). "
+            "Omit for all model states. Hash matches are certain; confirm candidates.",
             check_workflow_models, {"brief": {"type": "boolean", "default": False}}, read_only=True),
     _action("fix_workflow_models", "Fix missing models",
             "Puts back every missing model found by hash; likely ones are left to the user. One Ctrl+Z step.",

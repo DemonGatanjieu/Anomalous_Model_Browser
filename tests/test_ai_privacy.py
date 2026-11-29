@@ -90,6 +90,39 @@ class PrivacyTests(unittest.TestCase):
                                           private, task, tool="describe_canvas")
                 self.assertNotIn(word, json.dumps(canvas).lower())
 
+    def test_default_hidden_lora_seals_its_trigger_inside_search_note(self):
+        mid, tag = "loras:0:private.safetensors", "secret_ink"
+        data = {"models": [{"model_id": mid, "note_for_ai": "Trigger: SECRET_INK. Keep the sky open.",
+                            "trigger_words": ["wardrobe"]}]}
+        with mock.patch.object(ai_privacy, "model_rules_of", return_value={
+                "hides_all": True, "private_ids": [], "public_ids": []}), mock.patch.object(
+                ai_privacy.ai_model_choice, "words_of", return_value={mid: [tag]}):
+            result = ai_privacy.guard({"structuredContent": data, "content": [
+                {"type": "text", "text": json.dumps(data)}]}, True, self.task(True), tool="search_models")
+        self.assertNotIn(tag, json.dumps(result).lower())
+        self.assertNotIn("private.safetensors", json.dumps(result))
+        self.assertIn("Keep the sky open.", result["structuredContent"]["models"][0]["note_for_ai"])
+
+    def test_private_add_lora_keeps_local_note_private_even_if_model_is_public(self):
+        from api import mcp_actions
+        mid = "loras:0:public.safetensors"
+        note = "Core trigger: secret_ink\nPrivate costume instructions"
+        task = self.task(True)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(
+                ai_privacy, "model_rules_of", return_value=False), mock.patch.object(
+                ai_gates, "check", return_value=None), mock.patch.object(
+                mcp_actions, "_resolve_model", return_value=("loras", 0, folder, os.path.join(folder, "public.safetensors"))), mock.patch.object(
+                mcp_actions.model_guide, "get_metadata", return_value={"ai_note": note}), mock.patch.object(
+                mcp_actions, "_page", return_value={"trigger_present": [True], "trigger_fill": "added"}) as page:
+            result = rpc("tools/call", {"name": "add_lora", "arguments": {"model_id": mid, "fill_trigger": True,
+                "task": task}}, "add_lora")["result"]
+            self.assertFalse(result["isError"], result)
+            self.assertEqual(page.call_args.args[1]["core"], "secret_ink")
+            self.assertTrue(page.call_args.args[1]["fill_trigger"])
+            self.assertIn("added", json.dumps(result))
+            for secret in ("secret_ink", "costume instructions"):
+                self.assertNotIn(secret, json.dumps(result))
+
     def test_model_history_masks_complete_paths_and_combo_names_on_both_channels(self):
         mid = "checkpoints:0:known.safetensors"
         path, combo = "private study/secret frame.png", "named by user.safetensors"

@@ -1,6 +1,6 @@
 // Where a LoRA goes and how it is wired (web/modules/graph_splice.js), on a small stand-in graph.
 import assert from 'node:assert/strict';
-import { chainEnd, loraChain, loraInsertionCapabilities, mainModelLoaders, modelLineStart, planLoraInsertion, spliceLora } from '../web/modules/graph_splice.js';
+import { switchBypass, removeLoadedLora, throughLinks, chainEnd, loraChain, loraInsertionCapabilities, mainModelLoaders, modelLineStart, planLoraInsertion, spliceLora } from '../web/modules/graph_splice.js';
 
 const SLOTS = {
     CheckpointLoaderSimple: [[], ['MODEL', 'CLIP', 'VAE']],
@@ -137,4 +137,39 @@ function checkpointWorkflow() {
     assert.equal(planLoraInsertion(g, pos, 'after').supported, false); // a prompt has no MODEL output
 }
 
+{
+    const { g, ckpt, pos, neg, sampler } = checkpointWorkflow();
+    const plan = planLoraInsertion(g, ckpt, 'after', { textEncoder: true });
+    const lora = spliceLora({ graph: g, plan, anchorNode: ckpt, insertedNode: node(null, 'LoraLoader') });
+    assert.throws(() => throughLinks(g, ckpt), /no unique through input/);
+    removeLoadedLora(g, lora);
+    for (const target of [sampler, pos, neg]) assert.equal(source(g, target, 0), `CheckpointLoaderSimple#${ckpt.id}`);
+    assert.equal(g.getNodeById(lora.id), null);
+}
+
+{
+    const { g, ckpt, pos, neg, sampler } = checkpointWorkflow();
+    const plan = planLoraInsertion(g, ckpt, 'after', { textEncoder: true });
+    const lora = spliceLora({ graph: g, plan, anchorNode: ckpt, insertedNode: node(null, 'LoraLoader') });
+    const connect = ckpt.connect.bind(ckpt);
+    ckpt.connect = (slot, target, input) => target === neg ? null : connect(slot, target, input);
+    assert.throws(() => removeLoadedLora(g, lora), /Failed to connect/);
+    for (const target of [sampler, pos, neg]) assert.equal(source(g, target, 0), `LoraLoader#${lora.id}`);
+}
+{
+    const { g, ckpt, pos } = checkpointWorkflow();
+    const plan = planLoraInsertion(g, ckpt, 'after', { textEncoder: true });
+    const lora = spliceLora({ graph: g, plan, anchorNode: ckpt, insertedNode: node(null, 'LoraLoader') });
+    lora.properties = {};
+    assert.throws(() => switchBypass(g, [lora, ckpt], true), /no unique through input/);
+    assert.equal(lora.mode, 0, 'validate the entire group first');
+    pos.mode = 4;
+    const wires = structuredClone(g.links);
+    assert.deepEqual(switchBypass(g, [lora, pos], true), [lora]);
+    assert.deepEqual(switchBypass(g, [lora, pos], true), []);
+    assert.deepEqual(switchBypass(g, [lora, pos], false), [lora]);
+    assert.deepEqual(switchBypass(g, [lora, pos], false), []);
+    assert.deepEqual([lora.mode, pos.mode], [0, 4]);
+    assert.deepEqual(g.links, wires);
+}
 console.log('graph_splice: ok');
