@@ -40,6 +40,8 @@ PROMPT_KEYS = {"prompt", "prompts", "positive", "negative", "positive_prompt", "
 # ("opened": the tab a workflow opened on, named after the card and preset it came from; "workflow": the canvas
 # a task works on, a tab named after the user's own workflow, as is the tab Anomalous makes for the task: canvas_tab)
 NAMED = ("combos", "workflows", "prompts")  # lists of what the user named: each one's name and tags are theirs
+SAVED_TEXT = {"combos": {"name", "slot", "text", "nodes", "prompt", "prompt_preview"},
+              "workflows": {"name", "plans", "route", "tags", "notes", "settings"}}
 TOOL_KEYS = {"get_model": {"user_notes"}, "add_lora": {"user_notes"}, "place_combo": {"name"},
              **{tool: {"more_names"} for tool in ("list_combos", "list_workflows", "list_saved_prompts")}}
 MIN_SEALED = 3  # shorter texts are not looked for elsewhere (they would match inside other words)
@@ -149,6 +151,24 @@ def seal_text(seals, value):
     return value
 
 
+def _saved_text(value, fields, seals):
+    """Private saved-card text, including a message attachment or text ending in a model suffix."""
+    if isinstance(value, list):
+        return [_saved_text(item, fields, seals) for item in value]
+    if not isinstance(value, dict):
+        return value
+    result = {}
+    for key, item in value.items():
+        if key not in fields:
+            result[key] = _saved_text(item, fields, seals)
+        elif key == "route" and isinstance(item, str) and (passes := re.fullmatch(r"(\d+ pass(?:es)?)(?:: (.*))?", item, re.S)):
+            # The pass count is structural. The rest can include user-written node titles.
+            result[key] = passes[1] + (": " + seals.cover(passes[2]) if passes[2] else "")
+        else:
+            result[key] = _strings(item, lambda s: seals.cover(s) if _sealable(s) else s)
+    return result
+
+
 def _walk(value, seals, info, keys):
     if isinstance(value, list):
         return [_walk(item, seals, info, keys) for item in value]
@@ -158,7 +178,15 @@ def _walk(value, seals, info, keys):
     node_type = value.get("class_type") or value.get("type")
     model_row = isinstance(value.get("model_id"), str)
     row_keys = keys | TOOL_KEYS["get_model"] if model_row else keys
+    ref_kind = value.get("kind") if "details" in value else None
     for key, item in value.items():
+        if key in SAVED_TEXT:
+            item = _saved_text(item, SAVED_TEXT[key], seals)
+        elif ref_kind in ("combos", "workflows"):
+            if key == "details":
+                item = _saved_text(item, SAVED_TEXT[ref_kind], seals)
+            elif key == "id" and isinstance(item, str) and _sealable(item):
+                item = seals.cover(item)
         if model_row and key == "description":
             continue  # its author's words stay home; the paragraphs the user picked go as "about_for_ai" (ai_model_choice.py)
         if key in ("settings", "inputs", "widgets") and isinstance(item, dict) and isinstance(node_type, str):

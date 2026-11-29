@@ -42,9 +42,19 @@ class ModelHeadsTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def stop_timer(self):
+        timer = model_heads._timer
+        if timer:
+            timer.cancel()
+            timer.join()
+
+    def flush(self):
+        # save() clears the timer reference. Join it while cache_path still points at this test.
+        self.stop_timer()
+        model_heads.save()
+
     def tearDown(self):
-        if model_heads._timer:
-            model_heads._timer.cancel()
+        self.stop_timer()
         self.temp.cleanup()
 
     def test_a_header_is_read_once_per_file_version_also_after_a_restart(self):
@@ -53,7 +63,7 @@ class ModelHeadsTests(unittest.TestCase):
         first = model_heads.inspect(str(model))
         self.assertEqual(model_heads.inspect(str(model)), first)
         self.assertEqual(len(self.reads), 1)
-        model_heads.save()
+        self.flush()
         model_heads._heads = None  # ComfyUI restarted
         self.assertEqual(model_heads.inspect(str(model)), first)
         self.assertEqual(len(self.reads), 1)
@@ -66,7 +76,7 @@ class ModelHeadsTests(unittest.TestCase):
         model = self.dir / "style.safetensors"
         write_model(model)
         model_heads.inspect(str(model))
-        model_heads.save()
+        self.flush()
         model_heads._heads = None
         with mock.patch.object(model_heads, "RULES", model_heads.RULES + 1):  # the rules changed
             model_heads.inspect(str(model))

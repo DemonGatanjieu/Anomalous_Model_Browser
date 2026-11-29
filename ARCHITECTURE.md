@@ -230,7 +230,7 @@ covered by the `styles.css` manifest.
   `initialize`-based ones; this computer only, Host and Origin checked against DNS
   rebinding). `api/mcp_tools.py` holds the reading tools (summarised views over the same
   stores the pages use: models, scans, output images, combos, recipes, saved prompts,
-  generated audio, activity log) and `call_tool`; `api/mcp_actions.py` the acting ones:
+  generated audio, activity log) and `call_tool`. `api/mcp_combo_view.py` reads saved combo slots and LoRA controls for lookup and the materials picker. `api/mcp_actions.py` handles
   canvas actions done by the open page, scans and Anomalous TTS speech through this
   server's own routes. `api/mcp_bridge.py` (the page that did the last action gets the next first,
   so a second ComfyUI tab never takes half a task) hands a canvas action to the page over

@@ -472,7 +472,7 @@ Message `@` and `+` references (`api/ai_message_refs.py`: `models`, `combos`, `w
 as `user_note` without overwriting `nodes`/`packs` `note`, an optional `attached: True` on what
 the picker put on the message, and `lookup("ways", name)` returning
 `{name, title, about, call}` from `reference_blocks`) resolve combo/workflow names with the internal
-`exact_name` filter in `mcp_tools` before limiting results; public list-tool searches remain fuzzy.
+`exact_name` filter in `mcp_tools` before limiting results; public combo and recipe queries also prefer an exact saved name, then match all search words. Multi-match combo previews use recorded models and a short prompt excerpt. Named node-combo slots expose recorded core/rgthree LoRA controls in saved order. Recipe lookup uses one card scan for routes and parameter-set membership.
 An attached ref of a kind the picks hold is handed over, not only pointed at (`ai_toolbox.handed`;
 a picture is not, a way has to be a block): `ai_panels.leave_message` calls `ai_toolbox.hand_over`
 under the lock that stores the step, which puts it on the task's picks (the task's own, else the

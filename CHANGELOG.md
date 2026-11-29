@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 可比较搭配候选，点名查看已存 LoRA 权重和行开关；点名配方直接返回该卡的设置。
+- Combo search shows short candidates. Exact names retrieve recorded LoRA controls or the saved workflow settings.
+
 - AI 选模型时可以按底模家族查看主模型和 LoRA 数量，直接从搜索结果取得类型与本地备注。图库查询可区分只有采样记录与完全没有生成设置的 PNG。
 - Model discovery now shows component counts by base family and keeps the type visible in search. Image details distinguish PNGs with recorded sampler inputs from PNGs without generation settings.
 

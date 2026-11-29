@@ -33,6 +33,7 @@ from .picture_mask import input_facts
 from .mcp_arguments import prepare_arguments, renaming_note
 from .model_catalog import _iter_search_models
 from .model_constants import MEDIA_EXTENSIONS, MODEL_EXTENSIONS, PREVIEW_SUFFIXES
+from .mcp_combo_view import candidate, combo_view
 from .notebooks import _list_notebooks
 from .parameters import _read_parameter_notebooks, get_parameters_dir
 from .path_utils import model_file_within, resolve_folder_subdir, resolve_within
@@ -386,49 +387,27 @@ def search_audio(query="", limit=20):
 
 # ---------------------------------------------------------------- what the user kept
 
-def _model_name(model):
-    if isinstance(model, dict):
-        return model.get("filename") or model.get("name") or ""
-    return str(model or "")
-
-
-def combo_view(note):
-    """A combo (one of _list_notebooks) as the AI and the materials picker see it, with its LoRAs and texts."""
-    data = note.get("data") or {}
-    if data.get("kind") == "nodes":  # its own node structure: model and text slots by their names
-        structure = data.get("structure") or {}
-        values = data.get("values") or {}
-        slots = structure.get("slots") or []
-        models = [{"slot": s.get("label") or s.get("widget"), "folder": s.get("folder") or "",
-                   "file": os.path.basename(str(values.get(s["id"]) or "").replace("\\", "/"))}
-                  for s in slots if s.get("kind") == "model"]
-        texts = [{"slot": s.get("label") or s.get("widget"), "text": _text(values.get(s["id"]), 400)}
-                 for s in slots if s.get("kind") == "text"]
-        combo = {"name": note.get("name"), "kind": "node structure", "models": models, "texts": texts,
-                 "nodes": [n.get("name") or n.get("type") for n in structure.get("nodes") or []],
-                 "main_model": models[0]["file"] if models else "", "prompt": texts[0]["text"] if texts else ""}
-        return combo, [model["file"] for model in models[1:]] + [text["text"] for text in texts[1:]]
-    loras = [_model_name(lora) for lora in data.get("loras") or []]
-    return {"name": note.get("name"), "base_model": data.get("baseModel") or "", "main_model": _model_name(data.get("mainModel")),
-            "loras": loras, "prompt": _text(data.get("promptEn"), 800)}, loras
-
-
 def list_combos(query="", limit=20, *, exact_name=False):
     terms, found = _terms(query), []
-    for note in _list_notebooks():
+    notes = _list_notebooks()
+    named = [note for note in notes if note["name"] == query]
+    source = named if named or exact_name else notes
+    for note in source:
         combo, loras = combo_view(note)
-        if exact_name and combo["name"] != query:
-            continue
-        if not exact_name and not _matches(terms, combo["name"], combo["main_model"], combo["prompt"], " ".join(loras)):
-            continue
-        found.append(combo)
-    return {"total_matches": len(found), "combos": found[:_limit(limit)]}
+        data = note["data"]
+        if named or _matches(terms, combo["name"], combo["main_model"], data.get("promptEn"), *loras,
+                             *(data.get("values") or {}).values()):
+            found.append(combo)
+    page = found[:_limit(limit)]
+    return {"total_matches": len(found), "combos": [candidate(card) for card in page] if len(found) > 1 and not named else page}
 
 
-def plans():
+def plans(recipes=None):
     """Each saved workflow's 方案: the parameter sets saved under it with values unlike its own (saving a workflow
     keeps one equal to them, which the Workflows page leaves out too): {workflow file name: [(set file name, set name)]}."""
-    own = {recipe["filename"]: (recipe["data"].get("parameter_signature") or {}).get("value") for recipe in _list_recipes(get_recipes_dir())}
+    if recipes is None:
+        recipes = _list_recipes(get_recipes_dir())
+    own = {recipe["filename"]: (recipe["data"].get("parameter_signature") or {}).get("value") for recipe in recipes}
     out = {}
     for notebook in _read_parameter_notebooks(get_parameters_dir()):
         workflow = notebook["data"].get("recipe_filename")
@@ -438,20 +417,23 @@ def plans():
 
 
 def list_workflows(query="", limit=20, *, exact_name=False):
-    terms, found, saved_plans = _terms(query), [], plans()
-    for recipe in _list_recipes(get_recipes_dir(), with_workflow=True):
+    recipes = _list_recipes(get_recipes_dir(), with_workflow=True)
+    named = [r for r in recipes if (r["data"].get("name") or r["filename"]) == query]
+    terms, found, saved_plans = _terms(query), [], plans(recipes)
+    source = named if named or exact_name else recipes
+    for recipe in source:
         data = recipe.get("data") or {}
         name = data.get("name") or recipe["filename"]
         params = json.dumps(data.get("params") or {}, ensure_ascii=False)
         own = [f"{name} / {plan}" for _file, plan in saved_plans.get(recipe["filename"], [])][:MAX_PLANS]
-        if exact_name and name != query:
-            continue
-        if not exact_name and not _matches(terms, name, " ".join(data.get("tags") or []), data.get("notes"), params, " ".join(own)):
+        if not named and not _matches(terms, name, " ".join(data.get("tags") or []), data.get("notes"), params, " ".join(own)):
             continue
         found.append({"name": name, "route": workflow_route.line(data.get("workflow")), "tags": data.get("tags") or [],
                       "notes": _text(data.get("notes"), 500), "saved": _when((data.get("timestamp") or 0) / 1000),
                       "settings": params if len(params) <= MAX_TEXT else params[:MAX_TEXT] + "…",
                       **({"plans": own} if own else {})})  # run_workflow(workflow=one of them) runs it with that set
+    if named:
+        return {"total_matches": len(found), "workflows": found[:_limit(limit)]}
     fits = (lambda item: item["name"] == query) if exact_name else (lambda item: _matches(terms, item["name"], item["title"], item["notes"]))
     return example_workflows.answer(found, fits, _limit(limit))
 
@@ -524,12 +506,10 @@ TOOLS = dict([
                            "include_image": {"type": "boolean", "default": False},
                            "folder": {"type": "string", "enum": ["output", "input", "temp"], "default": "output"}}, ["image"]),
     _tool("list_combos", "Combos",
-          "Saved combos: base model, LoRAs and prompt, or named model/text slots and linked nodes for a node "
-          "structure.", list_combos,
+          "Browse without query to choose by model/prompt. Exact name reads slots and recorded LoRA weights/switches.", list_combos,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_workflows", "Workflow recipes",
-          "Saved workflows with route, tags, notes and plans; settings for short lists. Official examples also "
-          "open and run by name.", list_workflows,
+          "Browse without query to choose by tags/route. Exact name reads settings/plans. Examples open/run by name.", list_workflows,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_saved_prompts", "Saved prompts",
           "Prompt Studio plans with positive and negative text.", list_saved_prompts,

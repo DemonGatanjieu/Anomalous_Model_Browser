@@ -154,6 +154,16 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual([item["name"] for item in listed["workflows"]], ["Mine"])
         self.assertEqual(len(listed["examples"]), len(examples.ORDER), "named, so an AI with no card for the job knows of them")
 
+    def test_exact_saved_name_returns_settings_before_example_discovery(self):
+        recipes = [{"filename": name + ".json", "data": {"name": name, "params": {"steps": 25}}}
+                   for name in ("Study Dusk", "Study D")]
+        with mock.patch.object(examples, "for_ai", side_effect=AssertionError("exact saved lookup sampled official examples")):
+            result = self.listed("Study D", recipes=recipes)
+        self.assertEqual(result["total_matches"], 1)
+        self.assertEqual(result["workflows"][0]["name"], "Study D")
+        self.assertIn("25", result["workflows"][0]["settings"])
+        self.assertNotIn("examples", result)
+
     def test_they_are_found_in_the_words_people_use(self):
         for query, name in (("图生图", "Example: picture to picture"), ("img2img", "Example: picture to picture"), ("文生图", "Example: text to picture")):
             with self.subTest(query=query):

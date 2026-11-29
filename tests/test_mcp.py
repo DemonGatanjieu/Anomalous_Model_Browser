@@ -442,6 +442,33 @@ class NodeComboTests(unittest.TestCase):
         self.assertEqual(combo["nodes"], ["UNet", "CLIPTextEncode"])
 
 
+    def test_combo_candidates_and_named_recorded_controls(self):
+        slots = [
+            {"id": "s1", "node": "power", "kind": "model", "folder": "loras", "widget": "lora_2", "field": "lora"},
+            {"id": "s2", "node": "core", "kind": "model", "folder": "loras", "widget": "lora_name"},
+            {"id": "s3", "node": "clip", "kind": "text", "widget": "text"},
+        ]
+        nodes = [{"key": "power", "mode": 4, "rows": [None, {"on": False, "strength": 0, "strengthTwo": None}]},
+                 {"key": "core", "type": "LoraLoader", "widgets": [["strength_model", 0.5], ["strength_clip", -0.25]]}]
+        card = {"name": "Ink", "data": {"kind": "nodes", "values": {"s1": "a.pt", "s2": "b.pt", "s3": "portrait"},
+                                        "structure": {"slots": slots, "nodes": nodes}}}
+        other = {"name": "Ink night", "data": {"loras": ["v1.pt", {"filename": "v2.pt"}], "promptEn": "portrait, " * 100}}
+        with mock.patch.object(mcp_tools, "_list_notebooks", return_value=[other, card]):
+            candidates = mcp_tools.list_combos("portrait")["combos"]
+            self.assertEqual([x["loras"] for x in candidates], [["v1.pt", "v2.pt"], ["a.pt", "b.pt"]])
+            self.assertNotIn("texts", candidates[1])
+            self.assertNotIn("main_model", candidates[1])  # a LoRA-only structure has no checkpoint
+            self.assertLess(len(candidates[0]["prompt_preview"]), 100)
+            models = mcp_tools.list_combos("Ink", limit=1)["combos"][0]["models"]
+            self.assertEqual(models[0], {"slot": "lora_2", "folder": "loras", "file": "a.pt",
+                                         "strength_model": 0, "on": False, "node_state": "bypassed"})
+            self.assertEqual((models[1]["strength_model"], models[1]["strength_clip"]), (0.5, -0.25))
+            self.assertNotIn("on", models[1])
+            card["data"]["structure"]["links"] = [{"to": "core", "toName": "strength_clip"}]
+            self.assertNotIn("strength_clip", mcp_tools.list_combos("Ink")["combos"][0]["models"][1])
+            self.assertEqual(mcp_tools.list_combos("Ink night")["combos"][0]["loras"], ["v1.pt", "v2.pt"])
+
+
 class DownloadToolTests(unittest.TestCase):
     def test_status_is_summarised(self):
         jobs = {"jobs": [{"rel": "Flux/a.safetensors", "type": "loras", "state": "running", "error": "", "received": 50,

@@ -79,6 +79,27 @@ class SealedTests(unittest.TestCase):
         self.task = ai_tasks.begin_task("test", "private", new_task=True)["id"]
         ai_privacy.set_private(self.task, True)
 
+    def test_saved_candidates_and_named_controls_in_private_results(self):
+        for tool, key, fields in (
+            ("list_combos", "combos", {"prompt_preview": "canaryPreview", "texts": [{"slot": "canaryLabel", "text": "canaryText mask.safetensors"}],
+             "nodes": ["canaryNode"], "models": [{"file": "canarylora v2.safetensors", "strength_model": 0, "on": False}]}),
+            ("list_workflows", "workflows", {"plans": ["canaryName / canaryPlan"], "route": "2 passes: base on canaryRoute", "settings": "canaryParams"}),
+        ):
+            data = {key: [{"name": "canaryName", **fields}]}
+            result = {"structuredContent": data, "content": [{"type": "text", "text": json.dumps(data)}]}
+            masked = ai_sealed.mask(result, self.task, INFO, tool, True)
+            self.assertNotIn("canary", json.dumps(masked))
+            attached = {"refs": [{"kind": key, "id": "canaryName", "details": data[key][0]}]}
+            result = ai_sealed.mask({"structuredContent": attached}, self.task, INFO, "get_task", True)
+            self.assertNotIn("canary", json.dumps(result))
+            row = masked["structuredContent"][key][0]
+            self.assertEqual(ai_sealed.expand(self.task, row["name"]), "canaryName")
+            if key == "workflows":
+                self.assertTrue(row["route"].startswith("2 passes: [P"))
+            if key == "combos":
+                self.assertIs(row["models"][0]["on"], False)
+                self.assertEqual(row["models"][0]["strength_model"], 0)
+
     def test_a_text_is_one_token_and_comes_back(self):
         seals = ai_sealed.Seals(self.task)
         token = seals.seal("canarypos, 1girl")

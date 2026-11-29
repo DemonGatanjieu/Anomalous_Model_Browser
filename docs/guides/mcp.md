@@ -89,8 +89,8 @@ claude mcp add --transport http anomalous http://127.0.0.1:8188/anomalous/mcp
 | zoom_image | 把一张图的某一块放大给 AI 看（手、脸、接缝、标注的区域），也可以把两张图的同一块并排比较（改之前和改之后）。输出、输入、预览图都能看，只看不改。AI 不必再自己写代码裁图、比图 |
 | scan_report | 哪些模型匹配上了 C 站，哪些没有、原因是什么，哪些还没扫，上次扫描做了什么 |
 | search_images / get_image_info | 按提示词、模型、参数找出图；读取图中保存的生成参数，可选附缩略图。仅带 ComfyUI 执行参数的 PNG 也可查采样值，带画布工作流时另外提供打开入口。`folder=input` 时看 ComfyUI 输入文件夹里的图（比如你标注时 AMB 存的重绘遮罩图）：尺寸、要重画的区域在哪、占多大，也能附上图，不用 AI 自己跑命令去看 |
-| list_combos | 你的搭配（主模型 + LoRA + 提示词） |
-| list_workflows | 你存下的工作流，带路线、标签、备注和它的预设（写成“工作流名 / 预设名”），匹配的卡少时带主要设置；还列出官方示例的名字 |
+| list_combos | 按词找搭配时比较主模型、LoRA 和提示词片段；传入完整搭配名可查节点槽位及已保存的标准或 rgthree LoRA 权重、行开关 |
+| list_workflows | 你存下的工作流，带路线、标签、备注和它的预设（写成“工作流名 / 预设名”），匹配的卡少时带主要设置；点名已存配方直接取设置，浏览时也能发现官方示例 |
 | list_saved_prompts | 提示词工坊里存的提示词 |
 | search_audio | 用 Anomalous TTS 生成过的语音，带台词和角色 |
 | recent_activity | 插件最近改过什么（操作记录） |

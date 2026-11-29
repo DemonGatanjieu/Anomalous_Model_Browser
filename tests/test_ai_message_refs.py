@@ -71,7 +71,7 @@ class RefsTests(unittest.TestCase):
         with mock.patch.object(mcp_tools, '_list_notebooks', return_value=combos), \
                 mock.patch.object(mcp_tools, '_list_recipes', return_value=recipes):
             for kind, lister in [('combos', mcp_tools.list_combos), ('workflows', mcp_tools.list_workflows)]:
-                self.assertNotIn('cat', [item['name'] for item in lister('cat', 5)[kind]])
+                self.assertEqual([item['name'] for item in lister('cat', 5)[kind]], ['cat'])
                 result = ai_message_refs.message_of({'refs': [{'kind': kind, 'id': 'cat', 'label': 'cat'}]})
                 self.assertEqual(result['refs'][0]['details']['name'], 'cat')
                 self.assertIsNone(ai_message_refs.lookup(kind, 'missing'))

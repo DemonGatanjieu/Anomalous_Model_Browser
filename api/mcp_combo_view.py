@@ -1,0 +1,81 @@
+"""Read the model slots and recorded LoRA controls of a saved combo, in capture order."""
+
+import os
+import re
+
+
+def _excerpt(text, limit):
+    text = str(text or "").strip()
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def _model_name(model):
+    if isinstance(model, dict):
+        return model.get("filename") or model.get("name") or ""
+    return str(model or "")
+
+
+def _controls(node, slot, linked):
+    if slot.get("folder") != "loras":
+        return {}
+    mode = {2: "muted", 4: "bypassed"}.get(node.get("mode"))
+    controls = {"node_state": mode} if mode else {}
+    if slot.get("field") == "lora":
+        row_id = re.fullmatch(r"lora_([1-9][0-9]{0,8})", str(slot.get("widget") or ""))
+        rows = node.get("rows") or []
+        index = int(row_id[1]) - 1 if row_id else -1
+        if isinstance(rows, list) and 0 <= index < len(rows) and isinstance(rows[index], dict):
+            row = rows[index]
+            for field, key in (("strength", "strength_model"), ("strengthTwo", "strength_clip")):
+                if type(row.get(field)) in (int, float):
+                    controls[key] = row[field]
+            if isinstance(row.get("on"), bool):
+                controls["on"] = row["on"]
+    elif node.get("type") in ("LoraLoader", "LoraLoaderModelOnly") and slot.get("widget") == "lora_name":
+        for entry in node.get("widgets") or []:
+            if isinstance(entry, (list, tuple)) and len(entry) == 2:
+                key, value = entry
+                if key in ("strength_model", "strength_clip") and (node["key"], key) not in linked and type(value) in (int, float):
+                    controls[key] = value
+    return controls
+
+
+def combo_view(note):
+    """Return a readable card and the LoRA filenames used by the materials picker."""
+    data = note.get("data") or {}
+    if data.get("kind") == "nodes":
+        structure = data.get("structure") or {}
+        nodes = structure.get("nodes") or []
+        by_key = {node["key"]: node for node in nodes if "key" in node}
+        linked = {(link.get("to"), link.get("toName")) for link in structure.get("links") or []}
+        values = data.get("values") or {}
+        models, texts = [], []
+        for slot in structure.get("slots") or []:
+            label = slot.get("label") or slot.get("widget")
+            value = values.get(slot["id"])
+            if slot.get("kind") == "model":
+                file = os.path.basename(str(value or "").replace("\\", "/"))
+                models.append({"slot": label, "folder": slot.get("folder") or "", "file": file,
+                               **_controls(by_key.get(slot.get("node"), {}), slot, linked)})
+            elif slot.get("kind") == "text":
+                texts.append({"slot": label, "text": _excerpt(value, 400)})
+        main = next((m["file"] for m in models if m["folder"] in ("checkpoints", "diffusion_models", "unet")), "")
+        return {"name": note["name"], "kind": "node structure", "models": models, "texts": texts,
+                "nodes": [n.get("name") or n.get("type") for n in nodes], "main_model": main,
+                "prompt": texts[0]["text"] if texts else ""}, [m["file"] for m in models if m["folder"] == "loras"]
+    loras = [_model_name(lora) for lora in data.get("loras") or []]
+    return {"name": note.get("name"), "base_model": data.get("baseModel") or "", "main_model": _model_name(data.get("mainModel")),
+            "loras": loras, "prompt": _excerpt(data.get("promptEn"), 800)}, loras
+
+
+def candidate(card):
+    """Enough of each matching combo to choose which name to inspect."""
+    files = [m["file"] for m in card.get("models", []) if m["folder"] == "loras"]
+    prompt = card["prompt"]
+    if len(prompt) > 96:
+        # Keep complete clauses so the preview never cuts through a model name or trigger phrase.
+        boundary = max((m.start() for m in re.finditer(r"[,，;；。\n]", prompt[:96])), default=0)
+        prompt = prompt[:boundary] + "…" if boundary else ""
+    return {key: value for key, value in (("name", card["name"]), ("kind", card.get("kind")),
+            ("main_model", card["main_model"]), ("base_model", card.get("base_model")),
+            ("loras", card.get("loras", files)), ("prompt_preview", prompt)) if value}
