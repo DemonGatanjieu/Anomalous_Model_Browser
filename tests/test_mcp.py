@@ -537,7 +537,7 @@ class ArgumentTests(unittest.TestCase):
         self.assertTrue(result["isError"])
         text = result["content"][0]["text"]
         self.assertIn("Unknown arguments ['colour', 'text']; missing ['prompt']", text)
-        self.assertIn("set_prompt takes: prompt (needed), role, node_id, mode, rewrite", text, "the AI corrects itself in one go")
+        self.assertIn("set_prompt takes: prompt (needed), role, node_id, find, mode, rewrite", text, "the AI corrects itself in one go")
 
     def test_connection_endpoint_aliases_are_directional_and_never_overwrite_an_explicit_id(self):
         tool = mcp_server.TOOLS["connect_nodes"]

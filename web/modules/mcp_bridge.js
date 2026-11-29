@@ -23,7 +23,7 @@ import { recordCanvasStep } from './canvas_history.js';
 import { chainEnd, loraChain, mainModelLoaders, modelLineStart, planLoraInsertion, spliceLora } from './graph_splice.js';
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
 import { downloadFrom, downloadMissing } from './model_download.js';
-import { promptBoxes } from './prompt_boxes.js';
+import { promptBoxes, replaceFragment } from './prompt_boxes.js';
 import { findModelComboWidget, getNativeWidgetValues, setWidgetValue } from './ui_node_model_picker.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { openListedModel } from './ui_scan_lists.js';
@@ -213,10 +213,14 @@ function findPromptBox(role, nodeId) {
     return found[0];
 }
 
-function setPrompt({ text, role, node_id: nodeId, mode }, getOwner) {
+function setPrompt({ text, role, node_id: nodeId, mode, find }, getOwner) {
     return recorded(getOwner, role === 'negative' ? 'mcpDidNegative' : 'mcpDidPositive', () => {
         const { node, box } = findPromptBox(role, nodeId);
         const old = String(box.widget.value || '');
+        if (find !== undefined) {
+            writeWidget(node, box.widget, replaceFragment(old, find, text));
+            return { node_id: node.id, role: box.role || role, edited: true };
+        }
         const value = mode === 'append' && old.trim() ? `${old.replace(/[\s,]+$/, '')}, ${text}` : text;
         writeWidget(node, box.widget, value);
         return { node_id: node.id, role: box.role || role, before: short(old), after: short(value) };

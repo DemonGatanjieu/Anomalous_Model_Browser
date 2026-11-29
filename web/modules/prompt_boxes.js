@@ -150,3 +150,12 @@ export function partnerBox(node, role, graph = node?.graph) {
     }
     return found.length === 1 ? found[0] : null;
 }
+
+/** Change exactly one literal occurrence, keeping surrounding whitespace and punctuation. */
+export function replaceFragment(old, find, replacement) {
+    const at = old.indexOf(find);
+    if (!find || at < 0 || old.lastIndexOf(find) !== at) {
+        throw new Error('Need one exact match. Use a longer unique fragment or select the intended node_id.');
+    }
+    return old.slice(0, at) + replacement + old.slice(at + find.length);
+}

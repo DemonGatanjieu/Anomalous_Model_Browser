@@ -53,6 +53,26 @@ class PrivacyTests(unittest.TestCase):
         plain = {"content": [{"type": "text", "text": "{}"}], "structuredContent": {}}
         self.assertNotIn("privacy", ai_privacy.guard(plain, True)["structuredContent"], "nothing taken, nothing said")
 
+    def test_private_prompt_edit_requires_a_known_sealed_fragment(self):
+        task = self.task(True)
+        old = "private indigo lighthouse"
+        seals = mcp_server.ai_sealed.Seals(task)
+        token = seals.seal(old)
+        seals.save()
+        def edit(find):
+            return rpc("tools/call", {"name": "set_prompt", "arguments": {
+                "task": task, "prompt": "warm lights", "find": find}}, "set_prompt")["result"]
+        from api import mcp_actions
+        with mock.patch.object(ai_gates, "check", return_value=None), mock.patch.object(
+                mcp_actions, "_page", return_value={"edited": True, "node_id": 3}) as page:
+            for guess in ("indigo", "[P999]", ""):
+                self.assertTrue(edit(guess)["isError"])
+            page.assert_not_called()
+            result = edit(token)
+            self.assertFalse(result["isError"], result)
+            self.assertEqual(page.call_args.args[1]["find"], old)
+            self.assertNotIn(old, json.dumps(result))
+
     def test_model_history_masks_complete_paths_and_combo_names_on_both_channels(self):
         mid = "checkpoints:0:known.safetensors"
         path, combo = "private study/secret frame.png", "named by user.safetensors"

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 可只替换或删除一处提示词，保留周围文字、换行和权重。
+- AI can replace or delete one exact prompt fragment while preserving the surrounding text and weights.
+
 - 模型「作品」里，即使有新图排到前面，缩略图翻页和大图左右键也会接着原来的作品翻，序号同步更新。
 - In a model’s Works, the grid and full-size viewer follow neighboring pictures across pages as new outputs arrive. The counter and thumbnail numbers update together.
 

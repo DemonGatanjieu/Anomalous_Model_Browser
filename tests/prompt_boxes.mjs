@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { partnerBox, planPromptFill, promptBoxes, promptMissing, promptNameRole, typeTakesPrompt, wiredRole } from '../web/modules/prompt_boxes.js';
+import { replaceFragment, partnerBox, planPromptFill, promptBoxes, promptMissing, promptNameRole, typeTakesPrompt, wiredRole } from '../web/modules/prompt_boxes.js';
 
 const multiline = ['STRING', { multiline: true }];
 globalThis.LiteGraph = { registered_node_types: {
@@ -110,3 +110,9 @@ const text = value => ({ name: 'text', value });
 }
 
 console.log('prompt boxes: definition, wiring roles, partners and filling OK');
+
+assert.equal(replaceFragment('蓝色，  red roof\n(beam:1.2)', 'red roof', '$&'), '蓝色，  $&\n(beam:1.2)');
+assert.equal(replaceFragment('one, two, three', 'two, ', ''), 'one, three');
+for (const [old, find] of [['ababa', 'aba'], ['two two', 'two'], ['blue', 'gray'], ['blue', '']]) {
+    assert.throws(() => replaceFragment(old, find, 'x'), /one exact match/);
+}

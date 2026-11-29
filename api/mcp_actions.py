@@ -60,12 +60,14 @@ def describe_canvas(ctx):
     return _page("describe_canvas")
 
 
-def set_prompt(ctx, prompt, role="positive", node_id=None, mode="replace", rewrite=""):
+def set_prompt(ctx, prompt, role="positive", node_id=None, mode="replace", rewrite="", find=None):
     if role not in ("positive", "negative") or mode not in ("replace", "append"):
         raise ToolError("role is positive or negative; mode is replace or append.")
+    if find is not None and (not isinstance(find, str) or not find or mode != "replace" or not isinstance(prompt, str)):
+        raise ToolError('Use find="old text", prompt="new text" (empty to delete), with mode=replace.')
     if rewrite:  # the user's local helper writes it, where the AI app may not read the text (ai_darkroom.py)
         prompt = ai_darkroom.write(str(prompt), str(rewrite))
-    return _page("set_prompt", {"text": str(prompt), "role": role, "node_id": node_id, "mode": mode})
+    return _page("set_prompt", {"text": str(prompt), "role": role, "node_id": node_id, "mode": mode, **({"find": find} if find is not None else {})})
 
 
 def _base_note(result, folder_type, file_path):
@@ -390,14 +392,13 @@ def _action(name, title, description, run, properties=None, required=(), destruc
 
 ACTIONS = dict([
     _action("describe_canvas", "Read the canvas",
-            "Read node IDs, types, titles, settings, prompt roles and connections before editing. get_situation "
+            "Node IDs, types, settings, prompt roles and wiring. get_situation "
             "gives a shorter overview; check_workflow_models(brief=true) checks files and wiring.",
             describe_canvas, read_only=True),
     _action("set_prompt", "Write a prompt",
-            "Set one prompt box: prompt is the text, role is positive or negative. node_id selects a box; "
-            "mode=append keeps existing text. One undo.",
+            'Edit one box: set_prompt(find="old",prompt="new"). Use prompt="" to delete. Omit find to replace all; mode=append adds.',
             set_prompt, {"prompt": _PROMPT, "role": {"type": "string", "enum": ["positive", "negative"], "default": "positive"},
-                         "node_id": _NODE, "mode": {"type": "string", "enum": ["replace", "append"], "default": "replace"},
+                         "node_id": _NODE, "find": {"type": "string"}, "mode": {"type": "string", "enum": ["replace", "append"], "default": "replace"},
                          "rewrite": {"type": "string", "description": "How the user's local helper changes prompt first."}},
             ["prompt"], destructive=True),
     _action("set_model", "Swap a node's model",
