@@ -138,3 +138,32 @@
     .anomalous-ai-float .anomalous-ai-float-btn.is-extra { transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
     .anomalous-ai-float:not(:hover):not(:focus-within) .anomalous-ai-float-btn.is-extra:not(.is-on) { visibility: hidden; opacity: 0; }
 }
+
+/* The task column as a table of contents (ui_ai_task_list.js): title and New task; one small filter menu with
+   a chip only for questions waiting or failures; the list; at the foot, which AI came last and two small
+   buttons, Connect an AI and Ask first. */
+.anomalous-ai-tasks-list { flex: 1 1 auto; min-height: 0; }
+.anomalous-ai-tasks-actions { flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--amb-border); }
+.anomalous-ai-tasks-actions .anomalous-ai-visit { flex: 1; }
+.anomalous-ai-tasks-actions .anomalous-ai-tasks-ways { display: flex; gap: 2px; }
+.anomalous-ai-tasks-actions .anomalous-ai-way { height: 26px; padding: 0 8px; background: none; font-size: 12px; }
+.anomalous-ai-tasks-actions .anomalous-ai-way:hover { background: rgba(var(--amb-ink-rgb), 0.08); }
+.anomalous-ai-task-filters { align-items: center; gap: 6px; padding: 0; background: none; }
+.anomalous-ai-task-filter-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.anomalous-ai-task-filter-pick:hover,
+.anomalous-ai-task-filter-pick:focus-visible { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
+.anomalous-ai-task-filters > .anomalous-ai-task-filter { border: 1px solid var(--amb-border); }
+.anomalous-ai-task-filters > .anomalous-ai-task-filter.is-asks { border-color: color-mix(in srgb, var(--amb-warn) 40%, transparent); }

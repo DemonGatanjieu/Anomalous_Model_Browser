@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 工作台左栏只当目录：顶上是「AI 的任务」和「新任务」，筛选收成「全部 ▾」，有等你回答或出错的任务时旁边各亮一个小胶囊；「连接 AI」「先问我」和最近来过的 AI 挪到栏底。
+- The task column reads like a table of contents: title and New task on top, the filters in one "All" menu with a chip only for questions waiting or failures, and Connect an AI, Ask first and the last AI at its foot.
+
 - 画布上的 AI 挂牌更安静：平时只留「收成一条」「回到完整 AI 工作台」和关闭，捎句话、暂停、置顶到桌面在鼠标移上去时出现；做完时不再写两遍「完成」。
 - The canvas card is quieter: fold, open the workbench and close stay, while message, pause and the desktop window show on hover; a finished card no longer says Done twice.
 

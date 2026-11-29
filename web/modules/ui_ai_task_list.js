@@ -21,6 +21,7 @@ import { openConnectGuide } from './ui_ai_connect.js';
 import { openGates } from './ui_ai_gate.js';
 import { syncRows } from './sync_rows.js';
 import { taskTitle } from './ai_task_title.js';
+import { openPopupMenu } from './ui_popup_menu.js';
 
 const STATE_ICONS = { waiting: 'sparkle', idle: 'clock', live: 'thinking', asks: 'question', error: 'alert', done: 'check', halted: 'stop', paused: 'pause' };
 const FILTERS = { all: () => true, live: state => ['live', 'waiting', 'idle'].includes(state), asks: state => state === 'asks', error: state => state === 'error' };
@@ -117,12 +118,12 @@ function taskItem(summary, view, place) {
     return item;
 }
 
-/** Which AI came last, and when: from the newest task an AI worked on. */
+/** Which AI came last: its name by a green dot (when, in the tooltip); a grey dot when none has. */
 function lastVisit(tasks) {
     const latest = tasks.find(task => task.client);
     const box = el('div', `anomalous-ai-visit${latest ? ' is-known' : ''}`);
-    box.append(el('span', 'anomalous-ai-visit-dot'),
-        el('span', 'anomalous-ai-visit-text', latest ? t('aiLastVisit', { client: latest.client, when: `${dayLabel(latest.updated)} ${timeLabel(latest.updated)}` }) : t('aiNoVisit')));
+    box.append(el('span', 'anomalous-ai-visit-dot'), el('span', 'anomalous-ai-visit-text', latest ? latest.client : t('aiNoVisit')));
+    if (latest) box.title = t('aiLastVisit', { client: latest.client, when: `${dayLabel(latest.updated)} ${timeLabel(latest.updated)}` });
     return box;
 }
 
@@ -134,19 +135,33 @@ function listHead(box, count) {
     return head;
 }
 
+/** The column's foot: which AI came last, then "Connect an AI" and "Ask first" as two small buttons. */
 function listActions(box, tasks) {
     const actions = el('div', 'anomalous-ai-tasks-actions');
     const ways = el('div', 'anomalous-ai-tasks-ways');
     ways.append(iconButton('anomalous-ai-way', 'plug', t('aiConnect'), openConnectGuide, { title: t('aiConnectHint') }),
         iconButton('anomalous-ai-way', 'shield', t('aiGates'), openGates, { title: t('aiGatesHint') }));
-    actions.append(ways, lastVisit(tasks));
+    actions.append(lastVisit(tasks), ways);
     return actions;
 }
 
-/** The quick filters with their counts (`counts`: [key, count] of those to show). */
+/**
+ * The filter: one small menu button with what is shown ("All ▾", every filter and its count in its menu), and
+ * beside it a chip only for what wants the user (questions waiting, failures), which filters with one press.
+ * `counts`: [key, count] of those to show.
+ */
 function filterChips(box, counts) {
     const filters = el('div', 'anomalous-ai-task-filters');
-    for (const [key, count] of counts) {
+    const pick = el('button', 'anomalous-ai-task-filter-pick');
+    pick.type = 'button';
+    pick.setAttribute('aria-haspopup', 'menu');
+    pick.append(el('span', '', t(`aiTaskFilter_${filter}`)), icon('chevronDown', 12));
+    pick.onclick = () => openPopupMenu(pick, counts.map(([key, count]) => ({
+        label: `${t(`aiTaskFilter_${key}`)} · ${count}`, checked: filter === key,
+        run: () => { filter = key; renderTaskList(box, box.aiView); },
+    })));
+    filters.append(pick);
+    for (const [key, count] of counts.filter(([key]) => key === 'asks' || key === 'error')) {
         const chip = el('button', `anomalous-ai-task-filter is-${key}${filter === key ? ' is-on' : ''}`);
         chip.type = 'button';
         chip.append(el('span', '', t(`aiTaskFilter_${key}`)), el('span', 'anomalous-ai-task-filter-count', String(count)));
@@ -174,9 +189,9 @@ export function renderTaskList(box, view) {
     const latest = view.tasks.find(task => task.client);
     syncRows(box, [
         { key: `head ${view.tasks.length}`, make: () => listHead(box, view.tasks.length) },
-        { key: JSON.stringify(['actions', latest?.client, latest?.updated]), make: () => listActions(box, view.tasks) },
         ...(counts.length > 1 ? [{ key: JSON.stringify(['filters', filter, counts]), make: () => filterChips(box, counts) }] : []),
         { key: 'list', make: () => el('div', 'anomalous-ai-tasks-list') },
+        { key: JSON.stringify(['actions', latest?.client, latest?.updated]), make: () => listActions(box, view.tasks) },
     ]);
     // Newest first, under a heading for each day (today, yesterday, a date).
     const items = filter === 'all' ? taskFamilies(view.tasks)
