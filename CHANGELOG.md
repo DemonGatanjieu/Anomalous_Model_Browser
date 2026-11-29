@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 往画布加了不常见的节点（比如“跳层引导”）时，工作台用一句人话说它是干嘛的，旁边可以「先绕过对比」，再点「恢复使用」；连续几步折起来时也会提示「AI 加了 N 个不常见的节点」。尺寸改得很大时提醒一次会更慢、更吃显存；数字改动整个对比，不再拆成单个数字。
+- When the AI adds a less common node (such as skip layer guidance), the workbench says in plain words what it does and offers Bypass to compare, then Use it again; a folded run of steps says how many such nodes it added. A size set very large is flagged once as slower and heavier; numbers compare whole instead of digit by digit.
+
 - 「出图方法」面板说人话：每个方法先用一句话说它是干嘛的，点名字展开看「适合什么图」「画布上会多出什么」「要先有什么模型或插件」；开关旁写明「给 AI 用」。这些说明只给你看，不发给 AI。
 - The Ways panel speaks plainly: each way says what it is for, and its name opens what pictures it suits, what lands on the canvas and what it needs first; its switch says "For the AI". These words stay on the page and never go to the AI.
 

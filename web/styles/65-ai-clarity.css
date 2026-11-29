@@ -44,3 +44,50 @@
 .anomalous-ai-gate-more > summary { width: max-content; cursor: pointer; }
 .anomalous-ai-gate-more > summary:hover { color: var(--amb-text-main); }
 .anomalous-ai-gate-more > .anomalous-ai-gate-lines { margin-top: 6px; }
+
+/* An AI's canvas change, in plain words (ui_canvas_changes.js, node_guide.js): what a less common node does,
+   with "Bypass to compare" beside it; a node AMB has no words for, or a size grown big, in the warning tint. */
+.anomalous-canvas-node-guide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: var(--amb-radius-control);
+    background: color-mix(in srgb, var(--amb-link) 7%, transparent);
+    color: var(--amb-text-main);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+.anomalous-canvas-node-guide-text { flex: 1 1 240px; min-width: 0; }
+.anomalous-canvas-node-guide.is-unknown,
+.anomalous-canvas-node-guide.is-size { background: color-mix(in srgb, var(--amb-warn) 10%, transparent); }
+.anomalous-canvas-node-guide.is-bypassed .anomalous-canvas-node-guide-text { color: var(--amb-text-muted); }
+.anomalous-canvas-bypass { flex: none; }
+/* A folded chain that added such nodes says so; pressed, it opens to their words (ui_ai_chain.js). */
+.anomalous-ai-chain-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border: 1px solid color-mix(in srgb, var(--amb-warn) 35%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--amb-warn) 9%, transparent);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.anomalous-ai-chain-notice:hover { border-color: var(--amb-warn); }
+.anomalous-ai-chain-notice:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+/* A narrow window: the steps inside an opened chain drop their number and time (the chain row has the times)
+   and the receipts their side padding, so the words keep a readable width. */
+.anomalous-ai.is-narrow .anomalous-ai-chain-steps { padding-left: 0; }
+.anomalous-ai.is-narrow .anomalous-ai-chain-steps .anomalous-ai-step { grid-template-columns: minmax(0, 1fr); }
+.anomalous-ai.is-narrow .anomalous-ai-chain-steps .anomalous-ai-step-dot,
+.anomalous-ai.is-narrow .anomalous-ai-chain-steps .anomalous-ai-step-when { display: none; }
+.anomalous-ai.is-narrow .anomalous-ai-step.is-chain > .anomalous-ai-step-body { padding-inline: 8px; }
+.anomalous-ai.is-narrow .anomalous-canvas-changes { padding-inline: 8px; }

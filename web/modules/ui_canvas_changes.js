@@ -4,13 +4,16 @@
  * first: the tags taken out (red, struck) and put in (green), with their meaning on request
  * (prompt_gloss.js, the translation service), then both texts with those tags marked. Other
  * text shows the part that differs marked in both; a value cut short in the log loses its cut
- * tag at either end, so a half tag is never called changed.
+ * tag at either end, so a half tag is never called changed. Numbers show whole (never marked digit by
+ * digit), with a word when a size grew big. A node added that is not an everyday one says in plain words
+ * what it does (node_guide.js) and, given `bypass`, offers to bypass it on the canvas to compare.
  */
 import { translate as t } from './locales.js';
 import { changeLine } from './activity_log.js';
 import { textDifference } from './param_compare.js';
 import { promptTagsOf } from './prompt_tags.js';
 import { fetchGlosses, glossOf, pageGlossLang } from './prompt_gloss.js';
+import { bothNumbers, nodeGuide, sizeNotes } from './node_guide.js';
 
 const CUT = '…';
 
@@ -113,7 +116,34 @@ function values(change, diff) {
     return box;
 }
 
-function changeRow(change, locate) {
+/**
+ * The plain words for a node added, and with `bypass` ({state(change): true/false, null when the node is not on
+ * the canvas shown; toggle(change): its new state or null}) a button that bypasses it to compare, or brings it back.
+ */
+function nodeWords(change, bypass) {
+    const guide = nodeGuide(change.type);
+    if (!guide) return null;
+    const box = el('div', `anomalous-canvas-node-guide${guide.known ? '' : ' is-unknown'}`);
+    box.append(el('div', 'anomalous-canvas-node-guide-text', guide.text));
+    const state = guide.tune && bypass ? bypass.state(change) : null;
+    if (typeof state === 'boolean') {
+        const toggle = button('anomalous-ai-link anomalous-canvas-bypass', '', () => {
+            const now = bypass.toggle(change);
+            if (typeof now === 'boolean') paint(now);
+        });
+        const paint = (on) => {
+            toggle.textContent = t(on ? 'nodeGuideRestore' : 'nodeGuideBypass');
+            toggle.setAttribute('aria-pressed', String(on));
+            box.classList.toggle('is-bypassed', on);
+        };
+        toggle.title = t('nodeGuideBypassHint');
+        paint(state);
+        box.append(toggle);
+    }
+    return box;
+}
+
+function changeRow(change, locate, bypass, sizes) {
     const row = el('div', `anomalous-canvas-change is-${change.kind}`);
     const head = el('div', 'anomalous-canvas-change-head');
     head.append(el('span', 'anomalous-canvas-change-node', change.node));
@@ -122,11 +152,13 @@ function changeRow(change, locate) {
     row.append(head);
     if (change.kind !== 'changed') {
         row.append(el('div', 'anomalous-canvas-change-description', changeLine(change)));
+        const words = change.kind === 'added' ? nodeWords(change, bypass) : null;
+        if (words) row.append(words);
         return row;
     }
     const before = String(change.before ?? '');
     const after = String(change.after ?? '');
-    const diff = before && after ? textDifference(whole(before), whole(after)) : null;
+    const diff = before && after && !bothNumbers(change) ? textDifference(whole(before), whole(after)) : null;
     if (diff?.tags) {
         // A prompt: what changed comes first; both texts, marked, under it.
         row.append(tagChips(diff));
@@ -138,11 +170,13 @@ function changeRow(change, locate) {
         row.append(full);
     } else {
         row.append(values(change, diff && (diff.aPart || diff.bPart) ? diff : null));
+        const size = sizes?.get(change);
+        if (size) row.append(el('div', 'anomalous-canvas-node-guide is-size', size));
     }
     return row;
 }
 
-export function canvasChanges(entry, { locate = null } = {}) {
+export function canvasChanges(entry, { locate = null, bypass = null } = {}) {
     const box = el('div', 'anomalous-canvas-changes');
     const changes = (entry?.detail?.changes || []).filter(change => change.kind !== 'opened');
     if (!changes.length) {
@@ -150,12 +184,13 @@ export function canvasChanges(entry, { locate = null } = {}) {
         return box;
     }
     box.append(el('div', 'anomalous-canvas-changes-title', t('aiCanvasReceipt', { count: entry.detail.total || changes.length })));
-    box.append(...changes.slice(0, 3).map(change => changeRow(change, locate)));
+    const sizes = sizeNotes(changes);
+    box.append(...changes.slice(0, 3).map(change => changeRow(change, locate, bypass, sizes)));
     if (changes.length > 3) {
         const more = el('details', 'anomalous-canvas-change-more');
         more.append(el('summary', '', t('aiMoreChanges', { count: changes.length - 3 })));
         more.addEventListener('toggle', () => {
-            if (more.open && more.children.length === 1) more.append(...changes.slice(3).map(change => changeRow(change, locate)));
+            if (more.open && more.children.length === 1) more.append(...changes.slice(3).map(change => changeRow(change, locate, bypass, sizes)));
         });
         box.append(more);
     }

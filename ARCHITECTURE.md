@@ -830,7 +830,11 @@ covered by the `styles.css` manifest.
   Thumbnails load initially, metadata only after an explicit action. `ui_canvas_changes.js`
   renders the activity record's bounded before/after receipt for both the AI timeline and
   `ui_activity.js`, with a caller-owned locate action. Missing records show unavailable;
-  receipts never reconstruct history from the current graph. The workbench retains only
+  receipts never reconstruct history from the current graph. Numbers show whole, with a word when
+  a width or height grew to 1536 or more; an added node that is not an everyday one carries plain
+  words from `node_guide.js` (its class type's `nodeGuide_*` key, or a note that AMB has none), and
+  on the AI timeline a "Bypass to compare" toggle (ComfyUI's mode 4) when that node is on the canvas
+  shown. These words are the page's only; no AI is handed them. The workbench retains only
   its selected task's activity entries and ignores superseded refresh/navigation responses.
 - `api/backup.py` is Settings → Backup (`/anomalous/backup/*`): one .zip of the user's stores
   (recipes, combos, materials, parameters, saves, optionally ComfyUI's saved workflows), the plugin

@@ -94,6 +94,30 @@ export function locateNode(id, note) {
     app.canvas.setDirty?.(true, true);
 }
 
+/** The node a canvas change names, on the canvas shown and of the type it was added as; else null. */
+function changedNode(change) {
+    const graph = app.canvas?.graph || app.graph;
+    const id = changeNodeId(change);
+    const node = id === null ? null : graph?.getNodeById?.(Number(id)) ?? graph?.getNodeById?.(id);
+    return node && (!change.type || node.type === change.type) ? node : null;
+}
+
+/** Bypass for an AI's node from its change (ui_canvas_changes.js): as ComfyUI's own (mode 4), on the canvas shown. */
+const BYPASS = {
+    state: (change) => {
+        const node = changedNode(change);
+        return node ? node.mode === 4 : null;
+    },
+    toggle: (change) => {
+        const node = changedNode(change);
+        if (!node) return null;
+        node.mode = node.mode === 4 ? 0 : 4;
+        node.graph?.change?.();
+        app.canvas?.setDirty?.(true, true);
+        return node.mode === 4;
+    },
+};
+
 /** A progress event for step `progress.step` drawn into `root` in place; false when it is not shown there. */
 export function updateRunProgress(root, progress) {
     const row = [...(root?.querySelectorAll('[data-step-ids]') || [])].find(item => item.dataset.stepIds.split(' ').includes(progress.step));
@@ -132,7 +156,7 @@ export function resultLinks(step, changed = () => {}) {
             links.append(chip);
         } else if (result.type === 'canvas') {
             const entry = shared.entries.get(result.activity);
-            box.append(canvasChanges(entry, { locate: change => locateNode(changeNodeId(change), note) }));
+            box.append(canvasChanges(entry, { locate: change => locateNode(changeNodeId(change), note), bypass: BYPASS }));
             if (entry) {
                 // One node changed: its own row above already finds it.
                 if ((entry.detail?.changes || []).length > 1) links.append(iconButton('anomalous-ai-link', 'target', t('activityLocate'), () => locate(entry, note), { size: 14 }));

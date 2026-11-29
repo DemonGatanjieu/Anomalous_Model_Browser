@@ -2,7 +2,8 @@
  * The folded rows of the AI workbench's timeline (ai_task_view.js groupSteps says which): reads
  * that follow each other as one line ("looked things up 5 times: …") opening to a line each, and a
  * chain of the AI's work (reads, canvas changes, decisions) as one row: how many steps, what they
- * did as chips, the last one while the AI is at it, and undo for its canvas changes. A chain opens
+ * did as chips, the last one while the AI is at it, and undo for its canvas changes; when its changes added
+ * nodes that are not everyday ones (node_guide.js), a line says so and opens it to their words. A chain opens
  * to its steps as the timeline draws them; which chains are open is kept while the page lives, so
  * the AI's next steps, which draw the row again, do not shut one.
  */
@@ -15,6 +16,7 @@ import { canUndo, undoEntry } from './canvas_undo.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { iconButton } from './ui_ai_icons.js';
 import { chainTools, foldLooks, lookTools, stepDetail, toolKey } from './ai_task_view.js';
+import { nodeGuide } from './node_guide.js';
 
 const opened = new Set(); // the first step of each chain the user opened
 
@@ -57,6 +59,12 @@ export function looksRow(steps, number) {
 function changesOf(steps, entries) {
     return steps.flatMap(step => (step.results || []).filter(result => result.type === 'canvas'))
         .map(result => entries.get(result.activity)).filter(Boolean).reverse();
+}
+
+/** How many nodes the canvas changes of `steps` added that have plain words to read (not everyday ones). */
+function unusualCount(steps, entries) {
+    return changesOf(steps, entries).flatMap(entry => entry.detail?.changes || [])
+        .filter(change => change.kind === 'added' && nodeGuide(change.type)).length;
 }
 
 /** How many of the canvas changes `steps` made can be undone now. */
@@ -130,7 +138,12 @@ export function chainRow(steps, number, ctx) {
         show(true);
     };
     show(opened.has(key));
-    body.append(head, ...(undoHint ? [undoHint] : []), chips, inside);
+    const unusual = unusualCount(steps, ctx.entries);
+    const notice = unusual ? iconButton('anomalous-ai-chain-notice', 'info', t('aiChainUnusual', { count: unusual }), () => {
+        row.reveal();
+        inside.querySelector('.anomalous-canvas-node-guide')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, { size: 14 }) : null;
+    body.append(head, ...(undoHint ? [undoHint] : []), chips, ...(notice ? [notice] : []), inside);
     const [first, last] = [timeLabel(steps[0].at), timeLabel(steps.at(-1).at)];
     row.append(body, el('div', 'anomalous-ai-step-when', first === last ? first : `${first}–${last}`));
     return row;
