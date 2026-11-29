@@ -411,7 +411,6 @@ export function buildPrivacyOverview(task) {
             title: String(task?.title || '').trim(),
             messages: collectVisibleMessages(task, { hideModels: privacyModels, publicModels, privateModels }),
             notes: noteItems,
-            decisionsCount: Array.isArray(task?.decisions) ? task.decisions.length : 0,
         },
     };
 }

@@ -9,7 +9,7 @@
 
 import { translate as t } from './locales.js';
 import { formatModelRef, parsePictureRef } from './ai_privacy_view.js';
-import { showStepRow } from './ui_ai_decisions.js';
+import { showStepRow } from './ui_ai_shared.js';
 import { icon } from './ui_ai_icons.js';
 import { renderMessageSealer } from './ui_ai_privacy_adjust.js';
 

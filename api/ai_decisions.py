@@ -1,9 +1,8 @@
-"""A task's key decisions, kept in Anomalous to look back on ("决策"). Talk may happen anywhere,
-in the AI's own chat too; what was settled is kept here: the AI records it (log_decision: what,
-why, what was left out, who decided, the steps it is about), and what the user decided in
-Anomalous itself is read from the task's own steps (a panel answer, a gate's allow or no, the
-materials handed over, the canvas mode, a stop). decisions() lists both, oldest first; gap() says
-how much the AI did since its last recorded decision, for a quiet reminder."""
+"""A task's key decisions, for an AI picking the task up again (begin_task, get_situation) and for a task going on
+from it (ai_task_links.py): what the user decided in Anomalous itself, read from the task's own steps (a panel answer,
+a gate's allow or no, the materials handed over, the canvas mode, a stop), and what an AI recorded with log_decision
+(no longer listed since 2026-11-30, still answered for an app with an older list; old tasks keep theirs). decisions()
+lists both, oldest first; lines() says them in a line each. The workbench shows them only as the timeline's steps."""
 
 import time
 import uuid
@@ -80,17 +79,6 @@ def decisions(task):
         elif tool in ("user_stop", "user_halt"):
             out.append({"type": "pause" if step.get("pause") else tool[5:], "step": step["id"], "at": step["at"]})
     return sorted(out, key=lambda item: item["at"])
-
-
-def gap(task):
-    """Runs and canvas changes of the AI since its last recorded decision ({runs, canvas}), or None when there are none."""
-    runs = canvas = 0
-    for step in reversed((task or {}).get("steps") or []):
-        if step.get("kind") == "decision":
-            break
-        runs += step.get("kind") == "run"
-        canvas += step.get("kind") == "canvas"
-    return {"runs": runs, "canvas": canvas} if runs or canvas else None
 
 
 def lines(task, limit=12):

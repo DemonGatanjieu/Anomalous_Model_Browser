@@ -11,8 +11,7 @@
  * elsewhere), a run's shape at full size, the materials picker, or what the task made. The head (ui_ai_task_head.js) stays on top while
  * the timeline scrolls. The task list folds from the title bar's button and peeks from it.
  * Under a task's title, the task it goes on from and those going on from it (ui_ai_task_links.js).
- * A step's words are ui_ai_step_body.js's; a decision the AI records shows as a card and the
- * side column's "Decisions" view lists all of the task's (ui_ai_decisions.js).
+ * A step's words are ui_ai_step_body.js's; a decision an AI recorded is one light line there.
  * A task opens at its newest step and stays there as steps come in while the user reads at the
  * foot; read further up, it stays put and a button over the message box leads down (ui_ai_newest.js).
  * Under the timeline the user can write to the AI on that task; the message waits until the AI

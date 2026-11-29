@@ -21,7 +21,7 @@ import { formatSize } from './file_size.js';
 import { imageResults } from './ui_ai_images.js';
 import { icon, iconButton } from './ui_ai_icons.js';
 import { openComboNamed, openModel, playButton } from './ui_ai_results.js';
-import { showStepRow } from './ui_ai_decisions.js';
+import { showStepRow } from './ui_ai_shared.js';
 import { renderRunRecipe } from './ui_ai_run_recipe.js';
 import { sideHead } from './ui_ai_side.js';
 

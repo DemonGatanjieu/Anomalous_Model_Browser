@@ -9,7 +9,7 @@ import json
 
 from aiohttp import web
 
-from . import activity_log, ai_callers, ai_darkroom, ai_decisions, ai_gates, ai_marks, ai_model_choice, ai_pictures, ai_privacy, ai_sealed_adjust, ai_sealed_notes, ai_sent, ai_run_control, ai_task_canvas, ai_task_changes, ai_task_links, ai_tasks, ai_toolbox
+from . import activity_log, ai_callers, ai_darkroom, ai_gates, ai_marks, ai_model_choice, ai_pictures, ai_privacy, ai_sealed_adjust, ai_sealed_notes, ai_sent, ai_run_control, ai_task_canvas, ai_task_changes, ai_task_links, ai_tasks, ai_toolbox
 
 
 async def api_list(request):
@@ -55,7 +55,6 @@ def _task_json(task_id):
         task["privacy_models_source"] = "task" if has_models_override else "default"
         task.update(ai_sealed_adjust.model_lists(task))  # its models the user chose to show or hide by name (ai_model_choice.py)
         task["reads_disk"] = ai_callers.reads_disk(task.get("client"))  # an app privacy mode cannot keep from the files
-        task["decisions"], task["decisions_gap"] = ai_decisions.decisions(task), ai_decisions.gap(task)
         task["links"] = ai_task_links.links(task["id"])  # the task it goes on from, those going on from it
         notes = ai_sealed_notes.notes_of(task)
         if notes:

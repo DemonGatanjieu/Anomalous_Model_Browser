@@ -544,12 +544,11 @@ def attach_pending(result, client, task_id=None):
         data["still_waiting"] = waiting
     data["user_notice"] = (
         "The user sent new input in the AI workbench. Read user_messages / user_answers and follow them; you may "
-        "reply in your chat or in Anomalous (report(reply_to=<its id>)), but once you and the user settle what to do, "
-        "record it with log_decision so the decision stays in Anomalous; "
+        "reply in your chat or in Anomalous (report(reply_to=<its id>)); "
         "kind=change messages are changes the user made themselves while you worked: keep them, do not undo them; "
         "kind=marks messages are places the user marked on a picture to change (the marked picture is attached): "
         "say what you see and how you would fix it (show_panel can show the picture with your own marks), "
-        "ask_user which fix to do, and log_decision the fix chosen (related: the marks' id); "
+        "and ask_user which fix to do; "
         "kind=toolbox messages are the nodes, combos, workflows, prompts, models and ways the user picked for you to use; "
         "kind=route messages are the starting route the user chose in Anomalous and Anomalous already built on the task's tab, with what to call next; "
         "kind=stop: the user stopped your run, so do not run it again until they say what to change; "

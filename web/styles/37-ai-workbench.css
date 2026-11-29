@@ -397,7 +397,7 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 
 /* A task's tools (ui_ai_task_head.js): how a run goes while one does, privacy, Pause, then ⋯ for the rest (ui_ai_task_menu.js). */
 .anomalous-ai-task-tools {
-    position: relative; /* the list of tasks to go on from (47-ai-decisions.css) opens under the ⋯ */
+    position: relative; /* the list of tasks to go on from (47-ai-task-links.css) opens under the ⋯ */
     display: flex;
     flex-wrap: wrap;
     align-items: center;

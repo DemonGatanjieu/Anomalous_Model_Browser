@@ -666,13 +666,15 @@ covered by the `styles.css` manifest.
   (an `outside_files` step; the AI is told with its answer), and keeps `log_outside`, the AI's
   own word on a command or script it ran; both are steps of kind `outside`.
   `tests/test_ai_outside.py`.
-  `api/ai_decisions.py` keeps a task's key decisions: `log_decision` (the AI records what was
-  settled, why, what was left out, who decided, the steps it is about; a `decision` step), and
-  the user's own choices read from the task's steps (panel answers, gates, materials from `user_toolbox` or handed-over `user_message` attachments, pre-built routes — `user_route`, `ai_panels._collect` `kind: "route"` —, the canvas
-  mode — `ai_task_canvas.set_mode` adds a `user_canvas` step — and stops); `GET` of a task adds
-  `decisions` and `decisions_gap` (runs and canvas changes since the AI's last one), begin_task
-  repeats them to an AI picking the task up. `ui_ai_decisions.js` draws the card and the side
-  column's Decisions view. `tests/test_ai_decisions.py`. `api/ai_callers.py` names who calls (the
+  `api/ai_decisions.py` reads a task's key decisions for an AI picking it up (begin_task's and
+  get_situation's `decisions`, a task going on from it): the user's own choices read from the task's steps (panel answers, gates, materials from `user_toolbox` or handed-over `user_message` attachments, pre-built routes — `user_route`, `ai_panels._collect` `kind: "route"` —, the canvas
+  mode — `ai_task_canvas.set_mode` adds a `user_canvas` step — and stops), and `decision` steps
+  an AI recorded with `log_decision`. That tool left the list on 2026-11-30 (52 tools): the
+  user's choices are kept as they make them and the AI says its own in `report`, so it only
+  doubled the timeline; `mcp_task_tools.RETIRED_TOOLS` keeps it answered for an app holding an
+  older list (`mcp_server._callable`), never an unknown tool. The page has no Decisions view any
+  more: a `decision` step is one light line in the timeline (`ui_ai_step_body.js`).
+  `tests/test_ai_decisions.py`. `api/ai_callers.py` names who calls (the
   app from its client info or User-Agent, a session, a task it names); an app whose task ended or
   paused goes on in the task the user wrote to and it has not read (`ai_tasks._take_replied`,
   which opens it again). `api/ai_task_links.py` keeps which task

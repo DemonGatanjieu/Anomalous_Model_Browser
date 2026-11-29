@@ -2,7 +2,7 @@
  * What a step of the AI workbench's timeline says under its title, by what it is, and the timeline
  * row itself (`drawStepRow`): the user's own steps (marks on a picture, materials, a change made in
  * Anomalous, pictures handed over, a stop, the canvas mode, privacy mode, their word on a run, a message
- * with the pictures it carries) each with whether the AI has it (ui_ai_delivery.js), a decision (ui_ai_decisions.js),
+ * with the pictures it carries) each with whether the AI has it (ui_ai_delivery.js), a decision an AI recorded (one light line),
  * what happened outside Anomalous (pictures changed, the AI's own word: api/ai_outside.py), a
  * skill the AI went by (api/ai_skills.py) and, under a run, the skills fetched before it, or
  * the AI's note laid out (a long one folded until asked). What was hidden from the AI shows veiled, the tokens in
@@ -23,7 +23,6 @@ import { standinStep } from './ui_ai_released.js';
 import { toolboxStep } from './ui_ai_toolbox_step.js';
 import { canvasChanges } from './ui_canvas_changes.js';
 import { deliveryState } from './ui_ai_delivery.js';
-import { decisionCard } from './ui_ai_decisions.js';
 import { imageResults } from './ui_ai_images.js';
 import { renderHiddenText, sealedParts } from './ai_hide_mark.js';
 import { tokensAsWords } from './ui_ai_sealed_veil.js';
@@ -183,6 +182,21 @@ function outsideLog(step) {
     return [box];
 }
 
+/**
+ * A decision an AI recorded (log_decision: off the list since 2026-11-30, still answered for an app with an older
+ * one; old tasks keep theirs): one light line, "📌 Style: cool and warm", its why and what was not chosen quietly under it.
+ */
+function decisionLine(record) {
+    const line = el('div', 'anomalous-ai-decision');
+    const said = el('div', 'anomalous-ai-decision-text');
+    said.append(icon('pin', 13), el('span', '', [record.title, record.decision].filter(Boolean).join(t('wordColon'))));
+    line.append(said);
+    const why = [record.reason && t('aiDecisionWhy', { reason: record.reason }),
+        record.rejected?.length && t('aiDecisionRejected', { options: record.rejected.join(t('listSeparator')) })].filter(Boolean);
+    if (why.length) line.append(el('div', 'anomalous-ai-decision-why', why.join(' · ')));
+    return line;
+}
+
 /** A change the user made in Anomalous while the AI worked (an activity entry), and whether the AI knows. */
 function userChange(step, entries) {
     const box = el('div', 'anomalous-ai-user-change');
@@ -221,7 +235,7 @@ export function stepBody(step, ctx) {
             ...(step.text ? [note(step.text, ctx.sealed)] : [])];
     }
     default:
-        if (step.kind === 'decision') return [decisionCard(step.decision || {}, ctx.numberOf)];
+        if (step.kind === 'decision') return [decisionLine(step.decision || {})];
         if (step.kind === 'user') return userMessageStep(step, ctx);
         return step.text ? [note(step.text, ctx.sealed)] : [];
     }

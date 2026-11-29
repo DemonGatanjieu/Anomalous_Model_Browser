@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 右栏不再有「定下的事」这一页：你的选择本来就是时间线上的一步，AI 记下的取舍在时间线里是带 📌 的一行（为什么、没选什么写在下面一行小字）。AI 的工具单少了「记录决定」，从 53 个减到 52 个；还拿着旧工具单的 AI 调它照样有回执。
+- The Settled page is gone from the right column: your choices are steps in the timeline already, and a decision an AI recorded is one pinned line there (why and what was not chosen under it). The AI's tool list drops log_decision, 53 to 52 tools; an app holding the older list still gets an answer when it calls it.
+
 - 窄窗口和侧边停靠时，「时间线 / 面板 / 素材 / 成果 / 更多」保持一行、可以左右滑；任务名下面那行换行显示，不再把链接截成半个。
 - In narrow and docked windows the Timeline/Panels/Materials/Results/More tabs stay one row that slides, and the line under the task name wraps instead of cutting its links.
 

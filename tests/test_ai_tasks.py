@@ -14,7 +14,7 @@ PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 
 from api import action_catalog, activity_log, ai_callers, ai_panels, ai_task_changes, ai_task_runs, ai_tasks, ai_tasks_routes, mcp_task_tools  # noqa: E402
-from api.mcp_server import TOOLS  # noqa: E402
+from api.mcp_server import RETIRED_TOOLS, TOOLS  # noqa: E402
 from api.ai_task_handoff import AFTER_DONE, REPLY_FRESH
 
 TMP = tempfile.mkdtemp(prefix="amb_ai_tasks_")
@@ -291,11 +291,12 @@ class TaskTests(unittest.TestCase):
 
     def test_every_tool_is_in_the_catalog(self):
         self.assertEqual(set(TOOLS) - set(action_catalog.TOOLS), set())
-        self.assertEqual(set(action_catalog.TOOLS) - set(TOOLS), set(), "no entries for tools that are gone")
+        # a tool off the list but still answered (RETIRED_TOOLS) keeps its entry: its calls are still steps
+        self.assertEqual(set(action_catalog.TOOLS) - set(TOOLS) - set(RETIRED_TOOLS), set(), "no entries for tools that are gone")
         for tool, what in action_catalog.TOOLS.items():
             self.assertIn(what.stage, (None, *action_catalog.STAGES), tool)
             self.assertIn(what.gate, (None, *action_catalog.GATES), tool)
-            read_only = TOOLS[tool]["spec"].get("annotations", {}).get("readOnlyHint", True)
+            read_only = {**TOOLS, **RETIRED_TOOLS}[tool]["spec"].get("annotations", {}).get("readOnlyHint", True)
             if what.gate:
                 self.assertFalse(read_only, f"{tool} is guarded but says it only reads")
         self.assertEqual(ai_tasks.list_tasks(), [])

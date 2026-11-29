@@ -1,10 +1,11 @@
-"""A task's key decisions (ai_decisions.py): the AI records them with log_decision, the user's own
-choices in Anomalous are read from the task's steps, and an AI picking the task up hears them."""
+"""A task's key decisions (ai_decisions.py): the user's own choices in Anomalous are read from the task's steps,
+an AI picking the task up hears them, and log_decision, off the list since 2026-11-30, is still answered for an app
+holding an older list."""
 import time
 import unittest
 
 from test_ai_tasks import isolate, ok
-from api import ai_decisions, ai_gates, ai_panels, ai_task_canvas, ai_tasks, ai_toolbox, mcp_task_tools
+from api import ai_decisions, ai_gates, ai_panels, ai_task_canvas, ai_tasks, ai_toolbox, mcp_server, mcp_task_tools
 from api.mcp_tools import ToolError
 
 
@@ -13,6 +14,13 @@ class DecisionTests(unittest.TestCase):
         isolate()
         self.task = ai_tasks.begin_task("A", "水彩少女")["id"]
         self.ctx = {"client": "A", "task": self.task}
+
+    def test_log_decision_is_off_the_list_but_still_answered(self):
+        listed = {tool["name"] for tool in mcp_server._tool_list(True)["tools"]}
+        self.assertNotIn("log_decision", listed)
+        self.assertIn("log_decision", mcp_server.RETIRED_TOOLS, "an app with an older list gets an answer, not an unknown tool")
+        self.assertIs(mcp_server._callable("log_decision"), mcp_server.RETIRED_TOOLS)
+        self.assertNotIn("log_decision", " ".join(tool["description"] for tool in mcp_server._tool_list(True)["tools"]))
 
     def test_the_ai_records_what_was_settled_and_what_it_is_about(self):
         run = ai_tasks.record("A", "run_workflow", {}, ok({}), time.time())
@@ -49,13 +57,7 @@ class DecisionTests(unittest.TestCase):
         self.assertIn('The user answered "选风格？": 水彩', begun["decisions"])
         self.assertTrue(shown["id"])
 
-    def test_a_gate_answer_is_a_decision_and_the_gap_counts_work_since_the_last_one(self):
-        self.assertIsNone(ai_decisions.gap(ai_tasks.get_task(self.task)))
-        ai_tasks.record("A", "run_workflow", {}, ok({}), time.time())
-        ai_tasks.record("A", "set_values", {}, ok({}), time.time())
-        self.assertEqual(ai_decisions.gap(ai_tasks.get_task(self.task)), {"runs": 1, "canvas": 1})
-        mcp_task_tools.log_decision(self.ctx, "步数", "30 步")
-        self.assertIsNone(ai_decisions.gap(ai_tasks.get_task(self.task)))
+    def test_a_gate_answer_is_a_decision(self):
         with ai_tasks._lock:
             task = ai_tasks._load()[self.task]
             task["steps"].append({"id": "g1", "at": time.time(), "tool": "download_model", "kind": "download", "ok": True,

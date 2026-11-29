@@ -4,7 +4,7 @@
  * (panels, materials, results), the rest in "More" (a menu, each with a line of what it is; the button takes
  * the name of the one shown); counts are quiet, a dot says something new waits. The views: the stage (the AI's panels, ui_ai_side.js), the
  * shape of a run at full size (ui_ai_run_map.js; the newest run, or one picked from the list or
- * from its step in the timeline), the task's decisions (ui_ai_decisions.js), what the task gives its
+ * from its step in the timeline), what the task gives its
  * AI (ui_ai_given.js; its "Add materials" and the message box's "+" open the picker's window,
  * ui_ai_toolbox.js), what the task made (ui_ai_outputs.js), or the ready-made ways the AI may use
  * (ui_ai_blocks.js).
@@ -26,7 +26,6 @@ import { runMapBox } from './ui_ai_run_map.js';
 import { openToolbox, syncToolboxTask } from './ui_ai_toolbox.js';
 import { renderGivenView } from './ui_ai_given.js';
 import { panelSteps, renderStage, sideHead } from './ui_ai_side.js';
-import { renderDecisionsView } from './ui_ai_decisions.js';
 import { renderOutputsView } from './ui_ai_outputs.js';
 import { readBlocksAhead, renderBlocksView } from './ui_ai_blocks.js';
 
@@ -47,9 +46,9 @@ export function sideWidth() {
 
 export const VIEWS = {
     stage: ['chat', 'aiStage'], toolbox: ['box', 'aiToolbox'], outputs: ['image', 'aiSideOutputs'],
-    map: ['nodes', 'aiSideMap'], decisions: ['checks', 'aiSideDecisions'], blocks: ['blocks', 'aiSideBlocks'],
+    map: ['nodes', 'aiSideMap'], blocks: ['blocks', 'aiSideBlocks'],
 };
-const MORE = ['map', 'decisions', 'blocks']; // looked at now and then: in "More"
+const MORE = ['map', 'blocks']; // looked at now and then: in "More"
 
 
 function el(tag, className, text) {
@@ -282,7 +281,6 @@ export function drawSide(box, task, side, ctx, arrived = null) {
         panes.stage.replaceChildren(sideHead(t('aiStage'), ctx.close), body);
     }
     if (side.view === 'map') renderMapView(panes.map, task, side, ctx);
-    if (side.view === 'decisions') renderDecisionsView(panes.decisions, task, ctx);
     if (side.view === 'outputs') renderOutputsView(panes.outputs, task, ctx);
     if (side.view === 'toolbox') {
         renderGivenView(panes.toolbox, task, { close: ctx.close, owner: ctx.owner, changed: ctx.changed,

@@ -33,12 +33,14 @@ from .mcp_guide import GUIDE_TOOLS
 from .mcp_model_use import MODEL_TOOLS
 from .mcp_look import LOOK_TOOLS
 from .mcp_situation import SITUATION_TOOLS
-from .mcp_task_tools import TASK_TOOLS
+from .mcp_task_tools import RETIRED_TOOLS, TASK_TOOLS
 from .mcp_tools import TOOLS as READ_TOOLS, ToolError, call_tool, retext
 from .mcp_arguments import prepare_arguments, renaming_note
 
 TOOLS = {**READ_TOOLS, **MODEL_TOOLS, **LOOK_TOOLS, **ACTIONS, **CANVAS_TOOLS, **TASK_TOOLS, **SITUATION_TOOLS, **GUIDE_TOOLS,
          **mcp_apps.APP_TOOLS}
+# A call may name a listed tool or one taken off the list that an app's older list still has (RETIRED_TOOLS).
+_callable = lambda name: TOOLS if name in TOOLS else RETIRED_TOOLS  # noqa: E731
 CAPABILITIES = {
     "tools": {"listChanged": False}, "prompts": {"listChanged": False}, "resources": {"listChanged": False},
     "extensions": {mcp_apps.EXTENSION: {"mimeTypes": [mcp_apps.MIME]}},  # the card in the conversation (mcp_apps.py)
@@ -195,18 +197,19 @@ def _modern_header_problem(request, method, params, version):
 async def _call(params, request, names=None):
     name = params.get("name")
     raw_arguments = params.get("arguments") or {}
-    if not isinstance(name, str) or name not in TOOLS or not isinstance(raw_arguments, dict):
+    if not isinstance(name, str) or name not in _callable(name) or not isinstance(raw_arguments, dict):
         return None
+    tools = _callable(name)
     arguments = dict(raw_arguments)
     client = ai_callers.client_of(request.headers, params)
     session = ai_callers.session_of(request.headers, params)
     task_id = ai_callers.task_of(request.headers, params, arguments)
-    if "task" in arguments and "task" not in TOOLS[name]["spec"]["inputSchema"].get("properties", {}):
+    if "task" in arguments and "task" not in tools[name]["spec"]["inputSchema"].get("properties", {}):
         arguments.pop("task", None)
-    arguments, renamed = prepare_arguments(TOOLS[name]["spec"]["inputSchema"], arguments)
+    arguments, renamed = prepare_arguments(tools[name]["spec"]["inputSchema"], arguments)
     ctx = {"base_url": f"{request.scheme}://{request.host}", "client": client, "session": session, "task": task_id}  # loopback, checked in api_mcp
     started = time.time()
-    read_only = bool(TOOLS[name]["spec"].get("annotations", {}).get("readOnlyHint", True))
+    read_only = bool(tools[name]["spec"].get("annotations", {}).get("readOnlyHint", True))
     step_ref = await asyncio.to_thread(
         ai_tasks.begin_step, client, name, arguments, started, read_only, session=session, task_id=task_id,
     )
@@ -236,7 +239,7 @@ async def _call(params, request, names=None):
                     "Private edit: use one known [P] token for find, or append new words with mode=append."}]}
         if result is None:
             async with _slots:
-                result = await asyncio.to_thread(call_tool, TOOLS, name, call_arguments, ctx)
+                result = await asyncio.to_thread(call_tool, tools, name, call_arguments, ctx)
     except BaseException as error:
         failed_result = {"content": [{"type": "text", "text": f"{name} failed: {error}"}], "isError": True}
         await asyncio.to_thread(

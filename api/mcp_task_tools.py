@@ -224,7 +224,7 @@ def _answer_of(ctx, panel_id, wait_seconds):
             return {"answered": False, "panel": panel_id, **answer}
     except ai_panels.PanelError as error:
         raise ToolError(str(error))
-    out = {"answered": True, "panel": panel_id, "next": "Go on with the user's answer; log_decision it when it settles a choice."}
+    out = {"answered": True, "panel": panel_id, "next": "Go on with the user's answer."}
     if answer.get("messages"):
         out["messages"] = answer["messages"]
     if given.get("inpaint_image"):
@@ -232,7 +232,7 @@ def _answer_of(ctx, panel_id, wait_seconds):
     elif given.get("note"):
         out["next"] = given["note"]
     if given.get("skipped"):
-        out.update(skipped=True, note="The user left this to you: decide it yourself, log_decision what you chose and "
+        out.update(skipped=True, note="The user left this to you: decide it yourself, say what you chose in report and "
                                       "go on. Do not ask the same again.")
     elif given.get("text"):
         out["text"] = given["text"]
@@ -390,6 +390,19 @@ def _question_with_images(run):
     return call
 
 
+# No longer listed (2026-11-30): the user's own choices are kept as they make them and the AI says its own in report,
+# so a decision tool only doubled what the timeline shows. An app that fetched the list before still calls it: answered
+# as before (a decision step, ai_decisions.py), never an unknown tool.
+RETIRED_TOOLS = dict([
+    _task_tool("log_decision", "Record a decision", "No longer listed: say your choices in report.",
+               log_decision, {"title": {"type": "string"}, "decision": {"type": "string"}, "reason": {"type": "string"},
+                              "rejected": {"type": "array", "items": {"type": "string"}, "maxItems": ai_decisions.MAX_REJECTED},
+                              "by": {"type": "string", "enum": list(ai_decisions.BY), "default": "user"},
+                              "related": {"type": "array", "items": {"type": "string"}, "maxItems": ai_decisions.MAX_RELATED},
+                              "task": _TASK_PROP},
+               ["title", "decision"]),
+])
+
 TASK_TOOLS = dict([
     _task_tool("track_run", "Track an externally submitted run",
                "Only right after YOU queued a prompt another way (/prompt, a script): attaches the prompt_ids it "
@@ -421,16 +434,6 @@ TASK_TOOLS = dict([
                              "files": {"type": "array", "items": {"type": "string"}, "maxItems": ai_outside.MAX_FILES},
                              "task": _TASK_PROP},
                ["what"]),
-    _task_tool("log_decision", "Record a decision",
-               "Records a settled decision of the task (a style, a model, a fix, what to drop) where the user looks "
-               "back on it: title, decision, reason, rejected options, by (user, ai or together), related step ids. "
-               "The user's own choices in Anomalous are kept already.",
-               log_decision, {"title": {"type": "string"}, "decision": {"type": "string"}, "reason": {"type": "string"},
-                              "rejected": {"type": "array", "items": {"type": "string"}, "maxItems": ai_decisions.MAX_REJECTED},
-                              "by": {"type": "string", "enum": list(ai_decisions.BY), "default": "user"},
-                              "related": {"type": "array", "items": {"type": "string"}, "maxItems": ai_decisions.MAX_RELATED},
-                              "task": _TASK_PROP},
-               ["title", "decision"]),
     _task_tool("show_panel", "Show the user a panel",
                "Draws a panel in the AI workbench, in Anomalous's own style, from blocks: to compare pictures side by "
                "side, present models with their covers, lay out settings, a table, and to ask (buttons or a line of "

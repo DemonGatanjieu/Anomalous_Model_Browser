@@ -348,7 +348,6 @@ export function openPrivacyOverview(task, { onTogglePrivacy, onChanged } = {}) {
         const messagePairs = split ? [...listed.map(msg => [original(msg), preview(msg)]), ...(more ? [[null, more]] : []), [null, notesRow]] : null;
 
         const canvas = [t('aiPrivacyVisibleCanvasDesc')];
-        if (overview.visible.decisionsCount > 0) canvas.push(t('aiPrivacyVisibleDecisions', { n: overview.visible.decisionsCount }));
         const other = [
             trow(eyeBadge(), labelled(t('aiPrivacyVisibleTitle'), overview.visible.title || t('aiPrivacyVisibleTitleEmpty'))),
             trow(eyeBadge(), labelled(t('aiPrivacyVisibleCanvas'), ...canvas)),
