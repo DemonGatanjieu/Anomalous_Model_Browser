@@ -139,6 +139,11 @@ function rehearsedStop(ctx, stopping) {
 function endLine(task, view, ctx) {
     const outcome = floatOutcome(task);
     const counts = [outcome.images && t('aiCountImages', { count: outcome.images }), outcome.canvas && t('aiCountCanvas', { count: outcome.canvas })].filter(Boolean);
+    // Done: the head already says so, so the line says what came of it; a step that failed keeps its words.
+    if (view.kind === 'done' && counts.length) {
+        return row('anomalous-ai-float-line is-done',
+            row('anomalous-ai-float-row', icon('check', 14), words(counts.join(' · ')), button('anomalous-ai-float-results', t('aiFloatResults'), ctx.open)));
+    }
     return row(`anomalous-ai-float-line is-${view.kind}`,
         row('anomalous-ai-float-row', icon(view.kind === 'error' ? 'alert' : 'check', 14), words(t(`aiState_${view.kind}`)),
             button('anomalous-ai-float-results', t('aiFloatResults'), ctx.open)),

@@ -131,3 +131,10 @@
 .anomalous-ai-priv-fold { display: flex; flex-direction: column; gap: 12px; }
 .anomalous-ai-priv-fold > summary { width: max-content; color: var(--amb-text-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .anomalous-ai-priv-fold > summary:hover { color: var(--amb-text-main); }
+
+/* The canvas card (ui_ai_float.js): its now-and-then tools step back until the card is under the pointer or the
+   keyboard; a message line open keeps its button. Fold, the full workbench and close always show. */
+@media (hover: hover) {
+    .anomalous-ai-float .anomalous-ai-float-btn.is-extra { transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
+    .anomalous-ai-float:not(:hover):not(:focus-within) .anomalous-ai-float-btn.is-extra:not(.is-on) { visibility: hidden; opacity: 0; }
+}

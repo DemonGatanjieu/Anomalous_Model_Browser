@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 画布上的 AI 挂牌更安静：平时只留「收成一条」「回到完整 AI 工作台」和关闭，捎句话、暂停、置顶到桌面在鼠标移上去时出现；做完时不再写两遍「完成」。
+- The canvas card is quieter: fold, open the workbench and close stay, while message, pause and the desktop window show on hover; a finished card no longer says Done twice.
+
 - 「隐私一览」在隐私关着时只剩一屏摘要：四格现状、一个开关和「一键用推荐设置」，逐项明细折起来；哪一类什么都没藏就只显示一栏。
 - With privacy off, the privacy overview is one screen: four tiles, one switch and Use recommended settings, the item-by-item tables folded; a kind with nothing kept back shows one column.
 

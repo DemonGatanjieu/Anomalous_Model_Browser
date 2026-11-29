@@ -195,21 +195,23 @@ function headView(task, view) {
     name.title = taskTitle(task);
     const titles = el('div', 'anomalous-ai-float-titles');
     titles.append(name, el('span', 'anomalous-ai-float-brief'));
+    // Message, Pause and the desktop window are now-and-then tools (is-extra): they show while the card is under
+    // the pointer or the keyboard (always on a touch screen); fold, the full workbench and close always do.
     const tools = el('div', 'anomalous-ai-float-tools');
     if (!state.folded && !task.ended) {
-        const say = floatTool('chat', t('aiFloatSay'), () => toggleSay(), { extra: ' is-say' });
+        const say = floatTool('chat', t('aiFloatSay'), () => toggleSay(), { extra: ' is-say is-extra' });
         say.setAttribute('aria-expanded', String(state.sayOpen));
         tools.append(say);
     }
     if (!state.folded && canHalt(task)) {
         const act = rehearsal();
         const pause = act ? () => act({ type: 'pause' }) : () => void pauseTask(task, () => readAgain(task.id));
-        tools.append(floatTool('pause', t('aiPause'), pause, { title: `${t('aiPause')} · ${t('aiPauseHint')}` }));
+        tools.append(floatTool('pause', t('aiPause'), pause, { title: `${t('aiPause')} · ${t('aiPauseHint')}`, extra: ' is-extra' }));
     }
     const desktop = isDesktopPipOpen();
     if (supportsDesktopPip()) {
         tools.append(desktop ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
-            : floatTool('popout', t('aiFloatPopout'), () => void popOut()));
+            : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { extra: ' is-extra' }));
     }
     if (!desktop) tools.append(floatTool(state.folded ? 'chevronDown' : 'chevronUp', t(state.folded ? 'aiFloatUnfold' : 'aiFloatFold'), () => setFolded(!state.folded)));
     tools.append(floatTool('expand', t('aiFloatOpen'), () => openWorkbench(task)));
