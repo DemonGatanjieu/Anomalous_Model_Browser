@@ -433,7 +433,7 @@ covered by the `styles.css` manifest.
   is wrong and the tool that fixes it. `tests/test_run_refusal.py`, `tests/mcp_run.mjs`.
   `api/ai_toolbox.py` keeps what the user hands the AI to work with in a task ("给 AI 的素材",
   `web/modules/ui_ai_toolbox.js`: the one picker, a large window opened from the message box's "+"
-  (`ui_ai_plus.js` via `ui_ai_side_views.js`) or the materials view's "Add materials"; it places the task badge and search in
+  (`ui_ai_plus.js` via `ui_ai_side_views.js`) or the materials part's "Add materials"; it places the task badge and search in
   the modal header and the kinds (models, ways, combos, workflows, prompts, node types) in the top
   toolbar beside the filters all / given / favourites / recent, with a compact 3-column body
   (facets, card grid with base model chips and folded model versions, and detail pane with live
@@ -454,7 +454,7 @@ covered by the `styles.css` manifest.
   the rest in one answer from `api/ai_toolbox_catalog.py` (combos, workflows with covers and prompts,
   prompts saved or inside combos and workflows as `combo:<name>` / `workflow:<name>`, models with
   covers), read ahead when a task header is drawn and kept a minute.
-  `web/modules/ui_ai_given.js` is the side column's materials view (the switch's "Materials", `/素材`): what the
+  `web/modules/ui_ai_given.js` is the materials part of "Materials & ways" (`/素材`; the ways under it): what the
   task gives its AI by kind, first the pictures handed over (its `about`, `user_pictures` steps, pictures on sent
   messages), then each pick with its × (the picks posted without it; favourites standing in become the task's own),
   the mode as two buttons, the unsent message's things said over them; "Add materials" opens the picker, "Add
@@ -693,12 +693,12 @@ covered by the `styles.css` manifest.
   `ai_run_recipe.js` and `ui_ai_run_recipe.js` extracting and showing each run's actual `LoadImage` thumbnails,
   models/LoRAs, sampler settings, prompts, and parameter deltas aligned with privacy tokens above each run's
   generated pictures) is what the whole task made: a line over the
-  timeline counting it, and the side column's Results view (`ai_task_view.taskOutputs`: the
+  timeline counting it (pressed, "Panels & results" scrolls to its results), and the results part of that page (`drawOutputs`, `ai_task_view.taskOutputs`: the
   pictures by the step that brought them, the workflow, the combos, the newest picture's prompts,
   the models used and download requests — `ai_tasks.results_of` names the downloads — and the sounds),
   which keeps what made the newest picture as a recipe, a combo or a saved prompt through the
-  keep menu's own `keepPictureAs`; its button counts what came since it was last seen
-  (`stage.outputsSeen`). `ui_ai_blocks.js` is the side column's Ways view (做法): the ready-made
+  keep menu's own `keepPictureAs`; the page's button gets a dot for what came since it was last seen
+  (`stage.outputsSeen`). `ui_ai_blocks.js` is the ways part of "Materials & ways" (出图方法, "Manage" beside its heading): the ready-made
   blocks that can run here by job (GET /anomalous/ai_blocks, `reference_blocks.status`), a short row each
   (a line of its words from its data file, the rest once opened) with a switch that keeps it from the AI
   (POST, `user/anomalous/ai_blocks.json`); then the skills (`ai_skills.status`), each with the same
@@ -706,22 +706,25 @@ covered by the `styles.css` manifest.
   others), as the AI gets; last, folded, the blocks lacking a pack (a way into ComfyUI-Manager) or a
   model, each saying what. For a run the AI did not wait
   for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
-  and the lines over the message box are about it meanwhile. `ui_ai_side.js` is the
-  stage, the column on the right where the AI's panels are shown (the timeline keeps a card per
-  panel, with what it holds from `ai_task_view.panelGist` and "Show on the right", which says
-  "on the right now" while the panel is in view there, an IntersectionObserver of the stage): like the timeline it reads from the top down, the task's panels in
-  the order they came with their step numbers, the newest at the bottom. Opening a task,
-  new/updated latest panels and late image loads follow the bottom while the reader is there;
-  reading earlier content pauses follow, with a "See latest" button to resume. Timeline links
-  instead locate the requested panel's start. The stage's close button hides it for the selected
-  task (`stage.hidden`); updates of a panel preserve that choice and its DOM/drafts, a new panel
-  reopens it (`bringStage`) unless the user turned "Open on new panels" off (localStorage
-  `anomalous_ai_stage_auto`; in a narrow window it lights the stage's tab instead). A timeline panel
-  link reopens it; selecting a different task resets it. The stage is one view of the side
-  column: `ui_ai_side_views.js` is the switch in the window title bar, AI page only (stage, a run's
-  node map at full size with a list of the runs, the decisions, what the task gives its AI, the
-  results; the shown one again closes the column), one pane per view kept between switches
-  (each under `ui_ai_side.sideHead`).
+  and the lines over the message box are about it meanwhile. `ui_ai_side.js` is "Panels &
+  results" (面板与成果), one page on the right read by what wants the user first: the panels with a
+  question still open ("Waiting for you"), then what the task made (`ui_ai_outputs.drawOutputs`), then
+  the AI's other panels, newest first, each part hidden while empty and one line when all are. The
+  timeline keeps a slim line per panel (what it holds from `ai_task_view.panelGist`, "Open", "on the
+  right now" while the panel is in view there, an IntersectionObserver of the page). A panel item is
+  drawn again only when it changed, kept by id across the parts (`place` moves it only when the order
+  changed, so drafts and focus stay); answered, it moves down. A new panel out of view puts "New
+  panel ↓" in the head; timeline links and the results line scroll to their part (`stage.focus`: a
+  panel id or 'results'). Closing hides the column for the selected task (`stage.hidden`); a new
+  panel reopens it (`bringStage`) only if the user turned "Open on new panels" on at the page's foot
+  (localStorage `anomalous_ai_stage_auto`; in a narrow window it lights the tab instead); selecting a
+  different task resets it. `ui_ai_side_views.js` is the switch in the window title bar, AI page only:
+  two pages, "Panels & results" and "Materials & ways" (`ui_ai_given.js` over `ui_ai_blocks.js` in one
+  scrolling body); the shown one again closes the column; one pane per page kept between switches (each
+  under `ui_ai_side.sideHead`). Until 2026-11-30 there were six views (panels, materials, results, a
+  run's node map at full size, decisions, ways) with three in a "More" menu: the node map now opens
+  only under its run step (the "map" command goes to the newest, `openNewestMap`), decisions are
+  timeline steps.
   The task's header stays on top while the timeline scrolls. In a window too narrow
   for three columns the timeline and the side column are two tabs (a panel that asks brings the stage
   forward). The side column is a card whose left-edge grip sets its width (`--ai-side-w`, kept;

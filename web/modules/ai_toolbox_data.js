@@ -175,7 +175,7 @@ export function loadCatalog({ fresh = false, fetcher = globalThis.fetch } = {}) 
 /** What is kept now (even when old), or null: a window shows it at once while loadCatalog refreshes. */
 export const keptCatalog = () => kept?.items || null;
 
-/** What way `name` (a pick from the Ways view) is called in `locale`, once the catalogue was read; else its name. */
+/** What way `name` (a pick from the ways) is called in `locale`, once the catalogue was read; else its name. */
 export function wayTitle(name, locale) {
     const title = kept?.ways?.[name];
     return title?.[locale] || title?.en || title?.zh || name;

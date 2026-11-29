@@ -1,5 +1,5 @@
 /**
- * The AI workbench's materials view (ui_ai_side_views.js shows it in the side column): what a task gives
+ * The materials part of "Materials & ways" (ui_ai_side_views.js shows it in the right column, the ways under it): what a task gives
  * its AI, at one look and by kind. First the pictures handed over (named when the task started, sent from
  * the gallery, or attached to a message), then the picks (api/ai_toolbox.py: models, ways, combos,
  * workflows, prompts, node types and packs, or the favourites standing in while the task has none of its
@@ -14,12 +14,10 @@ import { resolveLocale, translate as t } from './locales.js';
 import { PICK_KINDS, fetchUsableWays, keptCatalog, loadCatalog, prefetchToolbox, wayTitle } from './ai_toolbox_data.js';
 import { emptyPicks, keyOf, standingInWithFavorites, taskEffectivePicks, totalPicks } from './ai_toolbox_state.js';
 import { taskTitle } from './ai_task_title.js';
-import { emptyState } from './ui_ai_art.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { pictureGrid } from './ui_ai_gallery_pick.js';
 import { icon, iconButton } from './ui_ai_icons.js';
 import { imageCard } from './ui_ai_images.js';
-import { sideHead } from './ui_ai_side.js';
 import { coverUrl, kindIcon } from './ui_ai_toolbox_cards.js';
 import { packItems, pageNodes, renderModes } from './ui_ai_toolbox_sources.js';
 import { standInCover } from './ui_ai_toolbox_icons.js';
@@ -74,7 +72,7 @@ export function givenPictures(task) {
     return [...seen.values()];
 }
 
-/** How many things `task` gives its AI (the switch's badge); reads the picker's catalogue ahead. */
+/** How many things `task` gives its AI (the page's count); reads the picker's catalogue ahead. */
 export function givenCount(task) {
     prefetchToolbox();
     return totalPicks(task.toolbox, PICK_KINDS) + givenPictures(task).length;
@@ -240,7 +238,7 @@ function addPictures(task, ctx) {
 }
 
 /**
- * The view into `pane` for `task`. `ctx`: {close, owner, changed(), message() (the task's message box),
+ * The part into `pane` (a holder in the page) for `task`. `ctx`: {owner, changed(), message() (the task's message box),
  * openPicker()}. Drawn again only when what it shows changed (`force`: names or favourites came in).
  */
 export function renderGivenView(pane, task, ctx, force = false) {
@@ -278,7 +276,7 @@ export function renderGivenView(pane, task, ctx, force = false) {
     }
     const name = namer(picks || {});
     const sections = [picturesPart(pictures, task, ctx), ...SHOWN_KINDS.filter(kind => picks?.[kind]?.length).map(kind => kindPart(kind, picks[kind], name, picks, task, ctx))].filter(Boolean);
-    parts.push(...(sections.length ? sections : [emptyState('board', t('aiGivenNone'))]));
+    parts.push(...(sections.length ? sections : [el('div', 'anomalous-ai-given-none', t('aiGivenNone'))])); // one line: the buttons under it say what to do
     if (!task.ended) {
         const actions = el('div', 'anomalous-ai-given-actions');
         actions.append(button('anomalous-ai-given-add is-primary', [icon('plus', 15), t('aiGivenAdd')], () => {
@@ -288,8 +286,5 @@ export function renderGivenView(pane, task, ctx, force = false) {
             button('anomalous-ai-given-add', [icon('image', 15), t('aiGivenAddPictures')], () => addPictures(task, ctx)));
         parts.push(actions);
     }
-    const body = el('div', 'anomalous-ai-stage-body anomalous-ai-given');
-    body.append(...parts);
-    const total = el('span', 'anomalous-ai-given-total', count + pictures.length || '');
-    pane.replaceChildren(sideHead(t('aiToolboxTitle'), ctx.close, total), body);
+    pane.replaceChildren(el('div', 'anomalous-ai-board-head', t('aiToolbox')), ...parts);
 }

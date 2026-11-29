@@ -1,16 +1,15 @@
 /**
- * What an AI task made, as the side column's Results view (ui_ai_side_views.js), newest first:
+ * What an AI task made, the results part of "Panels & results" (ui_ai_side.js), newest first:
  * the pictures by the step that brought them, with the gallery's tools on each (ui_ai_images.js);
  * the workflow (the task's own tab or the open canvas) and the combos it placed; the newest
  * picture's prompts; the models it used and downloaded; the sounds. What made the newest picture
  * (its whole workflow, its combo, its prompts) is kept from here as that picture's keep menu
  * keeps it (ui_keep_menu.js). Over the timeline a line counts what the task made and leads to the
- * view (drawOutputsLine); the view's button in the switch counts what came since it was last
- * seen (newOutputs). The rules are ai_task_view.js taskOutputs.
+ * results (drawOutputsLine); the page's tab gets a dot for what came since it was last seen
+ * (newOutputs). The rules are ai_task_view.js taskOutputs.
  */
 
-import { translate as t } from './locales.js';
-import { emptyState } from './ui_ai_art.js';
+import { resolveLocale, translate as t } from './locales.js';
 import { timeLabel } from './activity_log.js';
 import { newestPicture, outputCount, pictureKey, taskOutputs } from './ai_task_view.js';
 import { imagePrompts } from './image_keep.js';
@@ -23,7 +22,6 @@ import { icon, iconButton } from './ui_ai_icons.js';
 import { openComboNamed, openModel, playButton } from './ui_ai_results.js';
 import { showStepRow } from './ui_ai_shared.js';
 import { renderRunRecipe } from './ui_ai_run_recipe.js';
-import { sideHead } from './ui_ai_side.js';
 
 const RUNS_SHOWN = 6; // steps with pictures drawn at first; the earlier ones on request
 const PROMPTS_KEPT = 20;
@@ -67,7 +65,7 @@ function countWords(task, outputs) {
 }
 
 /**
- * How many things the task made since the Results view was last seen (`shown`: it is on screen
+ * How many things the task made since the results were last seen (`shown`: it is on screen
  * now, so everything is seen); what a task had when it was opened is not new.
  */
 export function newOutputs(side, task, shown) {
@@ -260,20 +258,26 @@ function soundsPart(outputs) {
 }
 
 /**
- * What `task` made into `pane`. `ctx`: {owner, numberOf(stepId), close(), showCanvas()}. Drawn
- * again only when that changed, so the view stays where it was scrolled while the AI works.
+ * What `task` made into `holder` (the results part of "Panels & results"): a quiet heading that counts it, then each
+ * kind; nothing (and hidden) while it made nothing. `ctx`: {owner, numberOf(stepId), showCanvas()}. Drawn again only
+ * when that changed, so the page stays where it was scrolled while the AI works. Returns whether there is anything.
  */
-export function renderOutputsView(pane, task, ctx) {
+export function drawOutputs(holder, task, ctx) {
     const outputs = taskOutputs(task);
     const where = workflowOf(task, outputs);
-    const key = JSON.stringify([task.id, task.private, task.sealed, outputs.runs.map(run => [run.step.id, ctx.numberOf(run.step.id), run.pictures, run.step.map, run.step.changes]),
+    const words = countWords(task, outputs);
+    const key = JSON.stringify([resolveLocale(), task.id, task.private, task.sealed, outputs.runs.map(run => [run.step.id, ctx.numberOf(run.step.id), run.pictures, run.step.map, run.step.changes]),
         outputs.combos, outputs.models, outputs.downloads, outputs.audio, outputs.canvas, where]);
-    if (pane.dataset.key === key) return;
-    pane.dataset.key = key;
-    const newest = newestPicture(outputs);
-    const parts = [picturesPart(outputs, task, ctx), workflowPart(where, outputs, newest, ctx), combosPart(outputs, newest, ctx),
-        newest && promptsPart(newest, ctx), modelsPart(outputs), soundsPart(outputs)].filter(Boolean);
-    const body = el('div', 'anomalous-ai-stage-body anomalous-ai-outputs');
-    body.append(...(parts.length ? parts : [emptyState('frame', t('aiOutNone'))]));
-    pane.replaceChildren(sideHead(t('aiSideOutputs'), ctx.close), body);
+    if (holder.dataset.key !== key) {
+        holder.dataset.key = key;
+        const newest = newestPicture(outputs);
+        const parts = [picturesPart(outputs, task, ctx), workflowPart(where, outputs, newest, ctx), combosPart(outputs, newest, ctx),
+            newest && promptsPart(newest, ctx), modelsPart(outputs), soundsPart(outputs)].filter(Boolean);
+        const head = el('div', 'anomalous-ai-board-head', [t('aiSideOutputs'), ...words].join(' · '));
+        const list = el('div', 'anomalous-ai-board-list anomalous-ai-outputs');
+        list.append(...parts);
+        holder.replaceChildren(...(parts.length ? [head, list] : []));
+        holder.hidden = !parts.length;
+    }
+    return !holder.hidden;
 }

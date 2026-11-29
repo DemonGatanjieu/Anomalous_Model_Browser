@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 右栏只剩两个入口：「面板与成果」一页从上往下是等你处理的（挑图、提问）、这次做出的图和工作流、AI 放过的其他面板；「素材与出图方法」上面是交给 AI 的东西，下面是出图方法。「更多」菜单和单独的节点结构页去掉了，节点结构在跑图那一步下面展开看，/节点结构 直接跳过去。挑图在右栏里两张一排。
+- The right column has two pages: Panels & results (what waits for you, then what the task made, then the AI's other panels) and Materials & ways (what the AI is handed, then the ways). The More menu and the separate node map page are gone: a run's node map opens under its step, and /map goes there. Pictures to pick sit two to a row.
+
 - 右栏不再有「定下的事」这一页：你的选择本来就是时间线上的一步，AI 记下的取舍在时间线里是带 📌 的一行（为什么、没选什么写在下面一行小字）。AI 的工具单少了「记录决定」，从 53 个减到 52 个；还拿着旧工具单的 AI 调它照样有回执。
 - The Settled page is gone from the right column: your choices are steps in the timeline already, and a decision an AI recorded is one pinned line there (why and what was not chosen under it). The AI's tool list drops log_decision, 53 to 52 tools; an app holding the older list still gets an answer when it calls it.
 

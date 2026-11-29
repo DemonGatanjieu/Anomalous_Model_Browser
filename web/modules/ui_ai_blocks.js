@@ -1,5 +1,5 @@
 /**
- * The side column's Ways view (做法, ui_ai_side_views.js): the ready-made blocks Anomalous builds for
+ * The ways part of "Materials & ways" (出图方法, ui_ai_side_views.js), under what the task hands its AI: the ready-made blocks Anomalous builds for
  * the AI (api/reference_blocks.py, a data file a block). First the ones that can run here, by use, a short
  * row each: its name (pressed, the row opens), a plain line of what it is for (the block's "guide", words
  * for people only), a "For the AI" switch the user turns it off with, so the AI is not offered it, and a
@@ -12,15 +12,14 @@
  * folded, the blocks that lack a node pack or a model, each saying what (a pack opens ComfyUI-Manager's
  * list searched for it). GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
  * Browsing is the default: rows without their switches (one turned off says "AI won't use it"), the skills
- * folded; "Manage" in the head shows every switch and the count the AI is offered, "Done" goes back.
- * Read ahead when the page shows a task, so the view opens with it; read again quietly each time the view
- * comes up, and drawn anew only when something changed, so it stays as it was left (where it was scrolled
- * to); the rows and the fold left open are kept across a redraw.
+ * folded; "Manage" beside the part's heading shows every switch and the count the AI is offered, "Done" goes back.
+ * Read ahead when the page shows a task, so the part opens with it; read again quietly each time the page
+ * comes up, and drawn anew only when something changed, so it stays as it was left; the rows and the fold left
+ * open are kept across a redraw.
  */
 
 import { resolveLocale, translate as t } from './locales.js';
 import { anomalousAlert } from './ui_dialog.js';
-import { sideHead } from './ui_ai_side.js';
 import { openManager } from './ui_pack_usage.js';
 import { downloadFrom } from './model_download.js';
 import { formatSize } from './file_size.js';
@@ -255,7 +254,7 @@ function missingFold(blocks, ctx, redraw, task) {
 }
 
 function listBox(ctx, redraw, task) {
-    const body = el('div', `anomalous-ai-stage-body anomalous-ai-blocks${managing ? ' is-managing' : ''}`);
+    const body = el('div', `anomalous-ai-blocks${managing ? ' is-managing' : ''}`);
     if (!shown) {
         body.append(el('div', 'anomalous-ai-stage-empty', t('aiBlocksReading')));
         return body;
@@ -283,12 +282,14 @@ function listBox(ctx, redraw, task) {
 }
 
 /**
- * The view into `pane`; `ctx`: {close, owner, changed}. `fresh`: the view was just opened, so the list is read
- * again; `draw`: what is in `pane` is not this view's yet; `task`: the task shown (a private one has its own skills).
+ * The part into `holder`: its heading ("Ways", "Manage" beside it), then the list. `ctx`: {owner, changed}.
+ * `fresh`: the page was just opened, so the list is read again; `draw`: what is in `holder` is not this task's yet;
+ * `task`: the task shown (a private one has its own skills). The page keeps where it was scrolled to.
  */
-export function renderBlocksView(pane, ctx, { fresh, draw, task }) {
+export function renderBlocksView(holder, ctx, { fresh, draw, task }) {
     redrawView = () => {
-        const top = pane.querySelector('.anomalous-ai-blocks')?.scrollTop || 0;
+        const scroller = holder.closest('.anomalous-ai-stage-body');
+        const top = scroller?.scrollTop || 0;
         const manage = el('button', `anomalous-ai-blocks-manage${managing ? ' is-on' : ''}`, t(managing ? 'aiBlocksManageDone' : 'aiBlocksManage'));
         manage.type = 'button';
         manage.title = t('aiBlocksManageHint');
@@ -297,9 +298,10 @@ export function renderBlocksView(pane, ctx, { fresh, draw, task }) {
             managing = !managing;
             redrawView();
         };
-        pane.replaceChildren(sideHead(t('aiSideBlocks'), ctx.close, manage), listBox(ctx, redrawView, task));
-        const list = pane.querySelector('.anomalous-ai-blocks');
-        if (list) list.scrollTop = top;
+        const head = el('div', 'anomalous-ai-board-head');
+        head.append(el('span', '', t('aiSideBlocks')), manage);
+        holder.replaceChildren(head, listBox(ctx, redrawView, task));
+        if (scroller) scroller.scrollTop = top;
     };
     if (fresh || !shown) read();
     if (draw) redrawView();

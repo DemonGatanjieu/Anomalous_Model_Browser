@@ -1,33 +1,26 @@
 /**
- * The AI workbench's side column shows one view at a time, picked by the switch at the top right
- * of the window (its title bar, on the AI page only), as an app's side panel is: the three used most named
- * (panels, materials, results), the rest in "More" (a menu, each with a line of what it is; the button takes
- * the name of the one shown); counts are quiet, a dot says something new waits. The views: the stage (the AI's panels, ui_ai_side.js), the
- * shape of a run at full size (ui_ai_run_map.js; the newest run, or one picked from the list or
- * from its step in the timeline), what the task gives its
- * AI (ui_ai_given.js; its "Add materials" and the message box's "+" open the picker's window,
- * ui_ai_toolbox.js), what the task made (ui_ai_outputs.js), or the ready-made ways the AI may use
- * (ui_ai_blocks.js).
- * Picking the view that is shown closes the column. Each view keeps its own pane, so going back
- * finds it as it was: a scrolled stage. The column is a
- * card of its own beside the timeline; its left edge drags it wider or narrower (kept on this
- * browser, the timeline keeps room; the whole gap beside the card catches the pointer, and the
- * arrow keys move it when focused), a double click there puts the usual width back.
+ * The AI workbench's right column shows one of two pages, picked by the switch at the top right of the window (its
+ * title bar, on the AI page only): "Panels & results" (ui_ai_side.js: what waits for the user, what the task made,
+ * the AI's other panels) and "Materials & ways" (what the task hands its AI, ui_ai_given.js, its "Add materials"
+ * and the message box's "+" opening the picker's window, ui_ai_toolbox.js; under it the ready-made ways the AI may
+ * use, ui_ai_blocks.js). A run's shape is not a page: it opens under its run step in the timeline (ui_ai_run_map.js).
+ * A dot on a page's button says something waits there (a question, a new or changed panel, new results); the
+ * materials count is quiet. Picking the page that is shown closes the column. Each page keeps its own pane, so going
+ * back finds it as it was. The column is a card of its own beside the timeline; its left edge drags it wider or
+ * narrower (kept on this browser, the timeline keeps room; the whole gap beside the card catches the pointer, and
+ * the arrow keys move it when focused), a double click there puts the usual width back.
  *
- * `side` is the workbench's stage state (ui_ai_side.js): `view`, `mapStep`, `hidden`, `tab`.
+ * `side` is the workbench's state of the column (ui_ai_side.js): `view`, `hidden`, `tab`, `focus`.
  */
 
-import { resolveLocale, translate as t } from './locales.js';
-import { emptyState } from './ui_ai_art.js';
-import { timeLabel } from './activity_log.js';
+import { translate as t } from './locales.js';
+import { outputCount, taskOutputs } from './ai_task_view.js';
 import { icon } from './ui_ai_icons.js';
-import { openPopupMenu } from './ui_popup_menu.js';
-import { runMapBox } from './ui_ai_run_map.js';
 import { openToolbox, syncToolboxTask } from './ui_ai_toolbox.js';
-import { renderGivenView } from './ui_ai_given.js';
+import { givenCount, renderGivenView } from './ui_ai_given.js';
 import { panelSteps, renderStage, sideHead } from './ui_ai_side.js';
-import { renderOutputsView } from './ui_ai_outputs.js';
 import { readBlocksAhead, renderBlocksView } from './ui_ai_blocks.js';
+import { scrollToStep } from './ui_ai_step_body.js';
 
 const WIDTH_KEY = 'anomalous.aiSideWidth';
 const WIDTH = { min: 340, start: 440 };
@@ -44,12 +37,7 @@ export function sideWidth() {
     }
 }
 
-export const VIEWS = {
-    stage: ['chat', 'aiStage'], toolbox: ['box', 'aiToolbox'], outputs: ['image', 'aiSideOutputs'],
-    map: ['nodes', 'aiSideMap'], blocks: ['blocks', 'aiSideBlocks'],
-};
-const MORE = ['map', 'blocks']; // looked at now and then: in "More"
-
+export const VIEWS = { stage: ['tray', 'aiSideBoard'], toolbox: ['box', 'aiSideGiven'] };
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -59,28 +47,37 @@ function el(tag, className, text) {
 }
 
 /** The runs of `task` whose shape was read, oldest first. */
-export const mappedRuns = task => (task?.steps || []).filter(step => step.map?.boxes?.length);
+const mappedRuns = task => (task?.steps || []).filter(step => step.map?.boxes?.length);
+
+/** The "map" command: the newest run's shape, opened under its step in `timeline` (a narrow window shows the timeline first). */
+export function openNewestMap(task, timeline) {
+    const run = mappedRuns(task).at(-1);
+    if (!run || !timeline) return;
+    document.querySelector('.anomalous-ai.shows-stage .anomalous-ai-tabs > .anomalous-ai-side-btn')?.click();
+    scrollToStep(timeline, run.id);
+    const row = [...timeline.querySelectorAll('[data-step-ids]')].findLast(item => item.dataset.stepIds.split(' ').includes(run.id));
+    const more = row?.querySelector('.anomalous-ai-run-map-more');
+    if (more) more.open = true;
+}
 
 /**
- * The switch: a button per view used most and "More" for the rest, lit for the one shown (`shown`: the column is
- * on screen); `badges`: stage {count, unread}, asking question count, toolbox material count, outputs unseen count.
- * A count says how many there are, quietly; a dot that something waits (a question, an unread panel, new results).
- * `onPick(view)`.
+ * The switch: a button per page, lit for the one shown (`shown`: the column is on screen); `badges`: stage
+ * {count, unread}, asking question count, toolbox material count, outputs unseen count. A dot says something waits
+ * (a question, a changed panel, new results); the materials count is quiet. `onPick(view)`.
  */
 export function sideSwitch(side, shown, badges, onPick) {
     const bar = el('div', 'anomalous-ai-side-switch');
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', t('aiSideSwitch'));
     for (const [view, [name, label]] of Object.entries(VIEWS)) {
-        if (MORE.includes(view)) continue;
         const on = shown && side.view === view;
         const stage = view === 'stage';
         const unread = stage && badges.stage.unread;
-        const count = stage ? badges.stage.count : view === 'toolbox' ? badges.toolbox : 0;
-        const fresh = view === 'outputs' ? badges.outputs : 0;
+        const fresh = stage ? badges.outputs : 0;
+        const count = stage ? 0 : badges.toolbox;
         const node = el('button', `anomalous-ai-side-btn${on ? ' is-on' : ''}${stage && badges.asking ? ' is-asking' : ''}${unread ? ' is-unread' : ''}${fresh ? ' is-new' : ''}`);
         node.type = 'button';
-        const description = [t(label), stage && count ? t('aiStagePanels', { count }) : '', unread ? t('aiStageUnread') : '',
+        const description = [t(label), stage && badges.asking ? t('aiCountAsks', { count: badges.asking }) : '', unread ? t('aiStageUnread') : '',
             fresh ? t('aiSideNew', { count: fresh }) : ''].filter(Boolean).join(' · ');
         node.title = on ? `${description} · ${t('aiSideHide')}` : description;
         node.setAttribute('aria-label', description);
@@ -90,28 +87,12 @@ export function sideSwitch(side, shown, badges, onPick) {
         node.onclick = () => onPick(view);
         bar.append(node);
     }
-    bar.append(moreButton(side, shown, onPick));
     return bar;
 }
 
-/** "More": a menu of the views looked at now and then; while one of them is shown, the button bears its name. */
-function moreButton(side, shown, onPick) {
-    const current = shown && MORE.includes(side.view) ? side.view : '';
-    const node = el('button', `anomalous-ai-side-btn is-more${current ? ' is-on' : ''}`);
-    node.type = 'button';
-    node.setAttribute('aria-haspopup', 'menu');
-    node.title = current ? `${t(VIEWS[current][1])} · ${t('aiSideMoreHint')}` : t('aiSideMoreHint');
-    node.append(icon(current ? VIEWS[current][0] : 'blocks', 15), el('span', 'anomalous-ai-side-btn-label', t(current ? VIEWS[current][1] : 'aiSideMore')),
-        icon('chevronDown', 12));
-    node.onclick = () => openPopupMenu(node, MORE.map(view => ({
-        label: t(VIEWS[view][1]), note: t(`${VIEWS[view][1]}Note`), checked: view === current, run: () => onPick(view),
-    })));
-    return node;
-}
-
 /**
- * With no room for the column beside the timeline: the timeline and every view as tabs, with their
- * words, in place of the title bar's switch. A panel that came meanwhile lights the stage's tab.
+ * With no room for the column beside the timeline: the timeline and both pages as tabs, with their
+ * words, in place of the title bar's switch. A panel that came meanwhile lights its page's tab.
  */
 export function viewTabs(side, shown, badges, onPick, onTimeline) {
     const bar = el('div', 'anomalous-ai-tabs');
@@ -128,7 +109,7 @@ export function viewTabs(side, shown, badges, onPick, onTimeline) {
     return bar;
 }
 
-let connectedPage = null; // connectSide's `page`: where the materials view and the picker get the task's message box from
+let connectedPage = null; // connectSide's `page`: where the materials part and the picker get the task's message box from
 
 /** The picker's window for `task`, on `kind` (else the one shown last); a model's own page opens from it, its Back comes back. */
 function openPicker(task, changed, kind = null) {
@@ -153,10 +134,10 @@ export function pickView(side, view, shown, task, redraw, changed, openKind = nu
     redraw();
 }
 
-/** Whether the column is on screen: not closed, and its view has something (the stage: panels, or
- * the user asked for it, and sees it is empty). */
+/** Whether the column is on screen: not closed, and its page has something (Panels & results: a panel or a result,
+ * or the user asked for it and sees it is empty). */
 export function sideShown(side, task) {
-    return !side.hidden && (side.view !== 'stage' || panelSteps(task).length > 0 || Boolean(side.asked));
+    return !side.hidden && (side.view !== 'stage' || panelSteps(task).length > 0 || outputCount(taskOutputs(task)) > 0 || Boolean(side.asked));
 }
 
 /** The grip on the column's left edge: drag to resize (the timeline keeps its room), double click for the usual width. */
@@ -210,7 +191,7 @@ function grip(box) {
     return node;
 }
 
-/** The side column's panes into `box` (once): the narrow window's tabs, the grip, then one pane per view. */
+/** The column's panes into `box` (once): the narrow window's tabs, the grip, then one pane per page. */
 function sidePanes(box) {
     if (!box.querySelector(':scope > .anomalous-ai-side-pane')) {
         box.replaceChildren(el('div', 'anomalous-ai-tabs'), grip(box), ...Object.keys(VIEWS).map(view => {
@@ -223,47 +204,46 @@ function sidePanes(box) {
 }
 
 /**
- * A run's shape at full size into `pane`: the run `side.mapStep` (null: the newest, following
- * new runs), a list to pick another. `ctx`: {locateNode, numberOf, close}. Drawn again only
- * when what it shows changed, so a scrolled diagram stays while the AI works.
+ * "Materials & ways" into `pane` for `task`: the head (the count of what the AI is given, ×), then one scrolling body
+ * with what the task hands its AI and, under it, the ways. `opened`: the page just came up, so the ways are read again.
  */
-export function renderMapView(pane, task, side, ctx) {
-    const runs = mappedRuns(task);
-    const run = runs.find(step => step.id === side.mapStep) || runs.at(-1);
-    const key = JSON.stringify([task.id, run?.id, run?.map, run?.changes, runs.length]);
-    if (pane.dataset.key === key) return;
-    pane.dataset.key = key;
-    const more = [];
-    if (runs.length > 1) {
-        const pick = el('select', 'anomalous-ai-side-map-pick');
-        pick.setAttribute('aria-label', t('aiSideMapPick'));
-        for (const step of [...runs].reverse()) {
-            const option = el('option', '', t('aiSideMapRun', { number: ctx.numberOf(step.id), time: timeLabel(step.at) }));
-            option.value = step.id;
-            option.selected = step.id === run.id;
-            pick.append(option);
-        }
-        pick.onchange = () => {
-            side.mapStep = pick.value === runs.at(-1).id ? null : pick.value;
-            renderMapView(pane, task, side, ctx);
-        };
-        more.push(pick);
+function renderGivenPage(pane, task, ctx, opened) {
+    if (!pane.parts || pane.dataset.taskId !== task.id) {
+        pane.dataset.taskId = task.id;
+        const body = el('div', 'anomalous-ai-stage-body anomalous-ai-given-page');
+        pane.parts = { head: el('div'), given: el('div', 'anomalous-ai-board-part anomalous-ai-given'), ways: el('div', 'anomalous-ai-board-part is-ways') };
+        body.append(pane.parts.given, pane.parts.ways);
+        pane.replaceChildren(pane.parts.head, body);
     }
-    const body = el('div', 'anomalous-ai-stage-body anomalous-ai-side-map');
-    body.append(run ? runMapBox(run, ctx, true) : el('div', 'anomalous-ai-stage-empty', t('aiSideMapNone')));
-    pane.replaceChildren(sideHead(t('aiSideMap'), ctx.close, ...more), body);
+    const count = givenCount(task);
+    const headKey = JSON.stringify([t('aiSideGiven'), count]);
+    if (pane.parts.head.dataset.key !== headKey) {
+        const head = sideHead(t('aiSideGiven'), ctx.close, el('span', 'anomalous-ai-given-total', count || ''));
+        head.dataset.key = headKey;
+        pane.parts.head.replaceWith(head);
+        pane.parts.head = head;
+    }
+    renderGivenView(pane.parts.given, task, { close: ctx.close, owner: ctx.owner, changed: ctx.changed,
+        message: () => connectedPage?.message(), openPicker: () => openPicker(task, ctx.changed) });
+    // The ways: read again when the page comes up, drawn the first time and when what they show of the task changed.
+    const shows = JSON.stringify([task.id, task.private === true, Boolean(task.ended), task.toolbox?.ways || []]);
+    const draw = !pane.parts.ways.childElementCount || pane.parts.ways.dataset.shows !== shows;
+    if (opened || draw) {
+        pane.parts.ways.dataset.shows = shows;
+        renderBlocksView(pane.parts.ways, ctx, { fresh: opened, draw, task });
+    }
 }
 
 /**
- * The column into `box` for `task`: the view picked, the tabs of a window with no room for it
- * (`ctx.tabs()`), the stage drawn while there are panels, the run's shape while it is the view.
- * `ctx`: the stage's (ui_ai_side.js renderStage) with `close()`, `owner` and `changed()`. The picker's window
- * open on it gets the task as the page has it now.
+ * The column into `box` for `task`: the page picked, the tabs of a window with no room for it (`ctx.tabs()`).
+ * "Panels & results" is drawn whatever is shown (it keeps what the badges and the timeline's lines say); the
+ * materials page while it is the one shown. `ctx`: the page's (ui_ai_side.js renderStage) with `close()`, `owner`
+ * and `changed()`. The picker's window open on it gets the task as the page has it now.
  */
 export function drawSide(box, task, side, ctx, arrived = null) {
     const panes = sidePanes(box);
     syncToolboxTask(task);
-    const opened = panes.blocks.hidden && side.view === 'blocks'; // the ways are read again when the view comes up
+    const opened = panes.toolbox.hidden && side.view === 'toolbox'; // the ways are read again when the page comes up
     for (const [view, pane] of Object.entries(panes)) pane.hidden = view !== side.view;
     const tabsEl = box.querySelector(':scope > .anomalous-ai-tabs');
     if (tabsEl && (!ctx.tabsKey || tabsEl.dataset.tabsKey !== ctx.tabsKey)) {
@@ -271,40 +251,12 @@ export function drawSide(box, task, side, ctx, arrived = null) {
         nextTabs.dataset.tabsKey = ctx.tabsKey || '';
         tabsEl.replaceWith(nextTabs);
     }
-    if (panelSteps(task).length) {
-        delete panes.stage.dataset.emptyKey;
-        renderStage(panes.stage, task, side, ctx, arrived);
-    } else if (panes.stage.dataset.emptyKey !== resolveLocale()) {
-        panes.stage.dataset.emptyKey = resolveLocale();
-        const body = el('div', 'anomalous-ai-stage-body');
-        body.append(emptyState('board', t('aiStageNone')));
-        panes.stage.replaceChildren(sideHead(t('aiStage'), ctx.close), body);
-    }
-    if (side.view === 'map') renderMapView(panes.map, task, side, ctx);
-    if (side.view === 'outputs') renderOutputsView(panes.outputs, task, ctx);
-    if (side.view === 'toolbox') {
-        renderGivenView(panes.toolbox, task, { close: ctx.close, owner: ctx.owner, changed: ctx.changed,
-            message: () => connectedPage?.message(), openPicker: () => openPicker(task, ctx.changed) });
-    }
-    // The ways and skills: read again when the view comes up, drawn the first time and when what they show of the task changed.
-    const shows = JSON.stringify([task.id, task.private === true, Boolean(task.ended), task.toolbox?.ways || []]);
-    const draw = !panes.blocks.childElementCount || panes.blocks.dataset.shows !== shows;
-    if (side.view === 'blocks' && (opened || draw)) {
-        panes.blocks.dataset.shows = shows;
-        renderBlocksView(panes.blocks, ctx, { fresh: opened, draw, task });
-    } else readBlocksAhead();
+    renderStage(panes.stage, task, side, ctx, arrived);
+    if (side.view === 'toolbox') renderGivenPage(panes.toolbox, task, ctx, opened);
+    else readBlocksAhead();
 }
 
-/**
- * Once: `page` is {side, task(), redraw(), message() (the task's message box, whose `refs` the picker puts
- * things on and the materials view says), owner()}. Returns how a run's step shows its shape in the
- * column at full size.
- */
+/** Once: `page` is {task(), message() (the task's message box, whose `refs` the picker puts things on and the materials part says), owner()}. */
 export function connectSide(page) {
     connectedPage = page;
-    return (stepId) => {
-        const newest = mappedRuns(page.task()).at(-1)?.id;
-        Object.assign(page.side, { view: 'map', mapStep: stepId === newest ? null : stepId, hidden: false, tab: 'stage' });
-        page.redraw();
-    };
 }

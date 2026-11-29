@@ -1,14 +1,15 @@
 /**
  * The AI workbench page: what AI apps did through Anomalous's MCP endpoint (api/ai_tasks.py).
  * The tasks on the left, newest first; on the right one task: its title and counts, a line
- * counting what it made that opens the Results view (ui_ai_outputs.js), then its steps as a timeline,
+ * counting what it made that opens its results (ui_ai_outputs.js), then its steps as a timeline,
  * the AI's work in a row folded into one (ui_ai_chain.js), each step with what it made and where that leads (the picture
  * in the viewer, the model's page, the combo, the canvas change found or undone). A task the
  * AI is still working on grows by itself ("anomalous.ai_task" events) and says so at the foot.
- * The column on the right shows one view, picked by the switch at the top right
- * in the window's title bar (ui_ai_side_views.js): the stage with the panels the AI drew (ui_ai_side.js; a line in the
- * timeline brings it there, its questions are answered there, a toast says so while the user is
- * elsewhere), a run's shape at full size, the materials picker, or what the task made. The head (ui_ai_task_head.js) stays on top while
+ * The column on the right shows one of two pages, picked by the switch at the top right
+ * in the window's title bar (ui_ai_side_views.js): "Panels & results" (ui_ai_side.js: what waits for the user, what
+ * the task made, the AI's other panels; a panel's line in the timeline brings it there, its questions are answered
+ * there) or "Materials & ways" (what the task hands its AI, the ways it may use). A run's shape opens under its run
+ * step; the "map" command goes to the newest one. The head (ui_ai_task_head.js) stays on top while
  * the timeline scrolls. The task list folds from the title bar's button and peeks from it.
  * Under a task's title, the task it goes on from and those going on from it (ui_ai_task_links.js).
  * A step's words are ui_ai_step_body.js's; a decision an AI recorded is one light line there.
@@ -48,7 +49,7 @@ import { openMarker } from './ui_ai_marker.js';
 import { givenCount } from './ui_ai_given.js';
 import { drawStepRow, scrollToStep } from './ui_ai_step_body.js';
 import { chainRow, looksRow, undoChanges } from './ui_ai_chain.js';
-import { TIMELINE_MIN, connectSide, drawSide, pickView, sideShown, sideSwitch, sideWidth, viewTabs } from './ui_ai_side_views.js';
+import { TIMELINE_MIN, connectSide, drawSide, openNewestMap, pickView, sideShown, sideSwitch, sideWidth, viewTabs } from './ui_ai_side_views.js';
 import { executionStatus } from './ui_ai_status.js';
 import { drawTaskHead } from './ui_ai_task_head.js';
 import { openStuck } from './ui_ai_stuck.js';
@@ -201,7 +202,7 @@ function renderTask() {
                 await refresh();
                 box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); // what one sent, in view
             }, { task: () => state.task, commands: () => taskCommands({ task: () => state.task, undo: () => undoAll(state.task), newTask,
-                side: view => pickView(state.stage, view, false, state.task, renderTask, refresh), changed: refresh }),
+                side: view => (view === 'map' ? openNewestMap(state.task, state.view?.timeline) : pickView(state.stage, view, false, state.task, renderTask, refresh)), changed: refresh }),
             mark: (image, sent) => openMarker(image, task.id, () => { sent(); void refresh(); }, { secret: Boolean(state.task?.private) }),
             openMaterials: kind => pickView(state.stage, 'toolbox', false, state.task, renderTask, () => void refresh(), kind), changed: () => void refresh() }),
             seen: (task.steps || []).length, newest: newestButton(box), now: nowStrip(), dock: el('div', 'anomalous-ai-dock'),
@@ -224,7 +225,7 @@ function renderTask() {
     bringStage(state.stage, news, state.page.classList.contains('is-tabbed') || state.page.classList.contains('is-narrow'), typing);
     const asking = panelSteps(task).reduce((sum, step) => sum + openQuestions(step), 0);
     const shown = sideShown(state.stage, task) && !(state.page.classList.contains('is-tabbed') && state.stage.tab !== 'stage');
-    const unseen = newOutputs(state.stage, task, shown && state.stage.view === 'outputs');
+    const unseen = newOutputs(state.stage, task, shown && state.stage.view === 'stage');
     const badges = { stage: stageBadge(task, state.stage, shown && state.stage.view === 'stage'), asking, toolbox: givenCount(task), outputs: unseen };
     const usesTabs = state.page.classList.contains('uses-tabs');
     const tabsKey = JSON.stringify([resolveLocale(), shown, usesTabs, state.stage.tab, state.stage.view, badges, Boolean(state.stage.lit)]);
@@ -242,7 +243,7 @@ function renderTask() {
         canUndoAll, undoAll: () => undoAll(task), open: (id) => { state.pinned = true; void select(id); } });
 
     drawFlowMap(view.flow, task, stepId => scrollToStep(view.timeline, stepId));
-    drawOutputsLine(view.made, task, () => pickView(state.stage, 'outputs', false, state.task, renderTask, () => void refresh()));
+    drawOutputsLine(view.made, task, () => showOnStage('results'));
 
     // Numbered in the order they happened, so the timeline reads 1, 2, 3 from the top.
     const items = groupSteps(task.steps);
@@ -310,6 +311,7 @@ function drawStage(task, arrived = null, tabsKey = '') {
     if (hadStage !== willHaveStage) layout();
 }
 
+/** "Panels & results" brought to panel `panelId`, or to the results with 'results'. */
 function showOnStage(panelId) {
     if (!state.task) return;
     focusPanel(state.stage, panelId);
@@ -392,15 +394,12 @@ async function select(id) {
 /** Pictures on the AI page can be marked for the task shown (ui_ai_marker.js). */
 setMarker(image => state.task && openMarker(image, state.task.id, () => void refresh(), { secret: Boolean(state.task.private) }));
 
-/**
- * The side column's materials view and the picker get the task's message box from here; a run's step opens its
- * shape there. Connected when the page is first drawn, not when this file loads: ui_ai_toolbox.js is in an import
- * cycle with this file and ComfyUI loads every file of the plugin as an extension, so either may run first.
- */
+/** The materials part and the picker get the task's message box from here, once the page is first drawn (an import cycle with ui_ai_toolbox.js). */
+let connected = false;
 function connectSideOnce() {
-    shared.openMap ||= connectSide({
-        side: state.stage, task: () => state.task, redraw: () => renderTask(), message: () => state.view?.message, owner: () => state.owner,
-    });
+    if (connected) return;
+    connected = true;
+    connectSide({ task: () => state.task, message: () => state.view?.message, owner: () => state.owner });
 }
 
 // ---------------------------------------------------------------- the page

@@ -116,11 +116,6 @@
     flex: 1;
 }
 
-.anomalous-ai-stage-count {
-    color: var(--amb-text-soft);
-    font-size: 12px;
-}
-
 .anomalous-ai-stage-close {
     flex: 0 0 30px;
     height: 30px;
@@ -177,7 +172,6 @@
 }
 .anomalous-ai-stage-auto.is-on .anomalous-ai-stage-auto-track { background: var(--amb-link); }
 .anomalous-ai-stage-auto.is-on .anomalous-ai-stage-auto-track::after { transform: translateX(11px); }
-.anomalous-ai.is-tabbed .anomalous-ai-stage-auto-label { display: none; }
 
 .anomalous-ai-stage-new {
     padding: 4px 10px;
@@ -698,3 +692,24 @@
 }
 
 .anomalous-ai-welcome .anomalous-ai-hint { width: 100%; }
+
+/* "Panels & results" and "Materials & ways" (ui_ai_side.js, ui_ai_side_views.js): one scrolling page of parts, each
+   under a quiet heading; what waits for the user on top, warm; nothing drawn for a part with nothing in it. */
+.anomalous-ai-stage-body.anomalous-ai-board, .anomalous-ai-stage-body.anomalous-ai-given-page { gap: 26px; }
+.anomalous-ai-board-part { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.anomalous-ai-board-part[hidden] { display: none; }
+.anomalous-ai-board-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--amb-text-soft);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+}
+.anomalous-ai-board-head > span:first-child { flex: 1; min-width: 0; }
+.anomalous-ai-board-part.is-wait > .anomalous-ai-board-head { color: var(--amb-warn); }
+.anomalous-ai-board-list { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.anomalous-ai-board-empty[hidden] { display: none; }
+.anomalous-ai-board-foot { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 4px; }
+.anomalous-ai-board-part.is-ways { padding-top: 20px; border-top: 1px solid var(--amb-border); }

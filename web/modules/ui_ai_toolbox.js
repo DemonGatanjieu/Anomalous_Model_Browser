@@ -1,7 +1,7 @@
 /**
  * "给 AI 的素材": the one picker for what the user hands the AI in a task (api/ai_toolbox.py),
- * opened by the message box's "+" (ui_ai_plus.js) or the materials view's "Add materials"
- * (ui_ai_given.js, the side column's list of what the task gives its AI). A large window: a search over
+ * opened by the message box's "+" (ui_ai_plus.js) or the materials part's "Add materials"
+ * (ui_ai_given.js, the right column's list of what the task gives its AI). A large window: a search over
  * everything, the kinds on the left (models, ways, combos, workflows, prompts, node types), the
  * filters all / given / favourites / recent, a second column to narrow by source, type or job
  * (ui_ai_toolbox_sources.js), the base model chips and a model's versions on one card as the

@@ -208,3 +208,8 @@
 .anomalous-ai-tabs .anomalous-ai-side-btn { flex: 1 0 auto; white-space: nowrap; }
 .anomalous-ai.is-narrow .anomalous-ai-task-sub { flex-wrap: wrap; row-gap: 4px; }
 .anomalous-ai.is-narrow .anomalous-ai-task-sub .anomalous-ai-task-links { flex-wrap: wrap; }
+
+/* The right column's pages (ui_ai_side.js, ui_ai_side_views.js): pictures to pick two to a row, so a question is
+   not taller than the screen; no materials yet is one quiet line over the two buttons that add them. */
+.anomalous-ai-stage .anomalous-ai-picks-grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 8px; }
+.anomalous-ai-given-none { color: var(--amb-text-dim); font-size: 12.5px; }

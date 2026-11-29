@@ -38,12 +38,12 @@
 @import url("./styles/37-ai-workbench.css?v=20261124-ai-wb-google");
 @import url("./styles/38-ai-panels.css?v=20261124-ai-wb-google");
 @import url("./styles/39-ai-stage.css?v=20261021-stage");
-@import url("./styles/40-ai-side.css?v=20261124-ai-wb-google");
+@import url("./styles/40-ai-side.css?v=20261130-board");
 @import url("./styles/41-ai-results.css?v=20261024-results2");
 @import url("./styles/42-ai-flow.css?v=20261124-ai-wb-google");
 @import url("./styles/43-ai-toolbox.css?v=20261117-cards2");
 @import url("./styles/44-ai-status.css?v=20261124-ai-wb-google");
-@import url("./styles/45-ai-side-views.css?v=20261120-sideswitch");
+@import url("./styles/45-ai-side-views.css?v=20261130-two-pages");
 @import url("./styles/46-ai-mention.css?v=20261124-ai-wb-google");
 @import url("./styles/47-ai-task-links.css?v=20261130-light-decision");
 @import url("./styles/48-ai-blocks.css?v=20261130-guide");
@@ -63,4 +63,4 @@
 @import url("./styles/62-ai-sealed-veil.css?v=20261120-veil");
 @import url("./styles/63-ai-float.css?v=20261124-ai-wb-google");
 @import url("./styles/64-review-console.css?v=20261124-sandbox");
-@import url("./styles/65-ai-clarity.css?v=20261130-node-words");
+@import url("./styles/65-ai-clarity.css?v=20261130-board");

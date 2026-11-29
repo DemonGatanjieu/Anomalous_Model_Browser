@@ -4,7 +4,7 @@
  * (saved prompts, in Prompt Studio), each row saying where it goes; one kept already shows ✓ and
  * opens it, and its Remove moves what was kept to the Recycle Bin after a confirmation.
  * Keeping runs recipe_save.js / image_keep.js and says what happened in a toast with Open
- * (also without the menu, keepPictureAs: the AI workbench's Results view).
+ * (also without the menu, keepPictureAs: the AI workbench's results).
  */
 
 import { translate as t } from './locales.js';

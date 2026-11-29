@@ -3,15 +3,13 @@
  * model, how many LoRAs, the size, the steps), what changed since the run before as chips, and,
  * opened, its nodes as boxes and links drawn by the stage's diagram (ui_ai_stage.js), each box
  * locating its node on the canvas. The words are the user's language, made here from the facts
- * the server read; show_run_map puts the same on the stage (a "run_map" block), and the step's
- * "see it large" shows it in the side column (ui_ai_side_views.js). Opened, it is told simply
+ * the server read; show_run_map puts the same on a panel (a "run_map" block). Opened, it is told simply
  * (ui_ai_run_story.js: which model and LoRAs feed which sampler, from where, to where) or drawn
  * in full; the user's choice of the two is kept on this browser.
  */
 
 import { translate as t } from './locales.js';
 import { diagram } from './ui_ai_stage.js';
-import { iconButton } from './ui_ai_icons.js';
 import { runStory } from './ui_ai_run_story.js';
 
 const LABELLED = new Set(['MODEL', 'LATENT', 'IMAGE', 'CONDITIONING', 'UPSCALE_MODEL', 'MASK', 'CONTROL_NET']);
@@ -101,8 +99,8 @@ function fitDiagram(wrap) {
     new ResizeObserver(apply).observe(wrap);
 }
 
-/** Under a run step (or on the stage): the line, the changes, the boxes; null for a run without a map.
- * `ctx`: {locateNode(id), openSide(stepId) when it can be seen large}; `open` shows the boxes at once. */
+/** Under a run step (or on a panel): the line, the changes, the boxes; null for a run without a map.
+ * `ctx`: {locateNode(id)}; `open` shows the boxes at once. */
 export function runMapBox(step, ctx, open = false) {
     if (!step?.map?.boxes?.length) return null;
     const box = el('div', 'anomalous-ai-run-map');
@@ -117,12 +115,6 @@ export function runMapBox(step, ctx, open = false) {
     more.open = open;
     const head = el('summary', 'anomalous-ai-run-map-head');
     head.append(el('span', 'anomalous-ai-run-map-title', t('aiMapTitle')), el('span', 'anomalous-ai-run-map-line', mapLine(step.map)));
-    if (ctx.openSide) {
-        head.append(iconButton('anomalous-ai-side-open', 'sidebar', t('aiMapOpenSide'), (event) => {
-            event.preventDefault(); // not the summary's open and close
-            ctx.openSide(step.id);
-        }, { size: 14 }));
-    }
     more.append(head);
     let drawn = false;
     const draw = () => {

@@ -34,7 +34,7 @@ export function taskCommands(ctx) {
     const commands = [
         running.length && { id: 'stop', icon: 'stop', run: act(async () => { for (const step of running) await post(`${base}/runs/${encodeURIComponent(step.id)}/stop`); }) },
         { id: 'undo', icon: 'undo', run: ctx.undo },
-        { id: 'stage', icon: 'panel', run: () => ctx.side('stage') },
+        { id: 'stage', icon: 'tray', run: () => ctx.side('stage') },
         { id: 'map', icon: 'nodes', run: () => ctx.side('map') },
         { id: 'toolbox', icon: 'sparkle', run: () => ctx.side('toolbox') },
         { id: 'tab', icon: 'copy', run: act(() => post(base, { canvas: 'new' })) },

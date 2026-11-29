@@ -4,7 +4,7 @@
  * its models (their page), the combo, the spoken audio (▶), the canvas
  * change (found on the canvas, undone while it can be), the scan; and a run's progress while it
  * goes with its stop button and size warnings (ui_ai_run_live.js, kept live by
- * updateRunProgress from the server's events). The task's Results view (ui_ai_outputs.js) uses
+ * updateRunProgress from the server's events). The task's results (ui_ai_outputs.js) use
  * the same model, combo and audio ways.
  * `shared` is set by the workbench: the browser (`owner`), the task shown (`taskId`) and the
  * activity entries of the task's canvas steps.
@@ -136,7 +136,7 @@ export function resultLinks(step, changed = () => {}) {
     if (step.tool === 'run_workflow' && step.state === 'running') box.append(liveRun({ state: 'submitting', ...step.progress, step: step.id, stopping: step.stop || step.progress?.stopping }));
     const sizes = step.tool === 'run_workflow' ? estimateBox(step.estimate) : null;
     if (sizes) box.append(sizes);
-    const shape = step.tool === 'run_workflow' ? runMapBox(step, { locateNode: id => locateNode(id, null), openSide: shared.openMap }) : null;
+    const shape = step.tool === 'run_workflow' ? runMapBox(step, { locateNode: id => locateNode(id, null) }) : null;
     if (shape) box.append(shape);
     const pictures = (step.results || []).filter(result => result.type === 'image');
     if (pictures.length) box.append(imageResults(pictures, shared.owner));

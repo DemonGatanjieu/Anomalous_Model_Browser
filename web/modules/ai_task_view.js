@@ -279,7 +279,7 @@ export function taskResults(task) {
 }
 
 /**
- * What a task made, for the side column's Results view, each thing once: `runs` (the steps that
+ * What a task made, for the results on "Panels & results", each thing once: `runs` (the steps that
  * brought pictures, newest first, with their pictures), the combos placed, the models used, the
  * downloads, the sounds, and `canvas`, how many canvas changes.
  */
