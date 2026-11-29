@@ -76,7 +76,7 @@ def get_notebooks_dir():
     return directory
 
 
-def _list_notebooks():
+def _list_notebooks(warnings=None):
     with _notebooks_lock:
         directory = get_notebooks_dir()
         notebooks = []
@@ -85,21 +85,29 @@ def _list_notebooks():
                 continue
             try:
                 data = _read_notebook(resolve_within(directory, filename))
+                image = data.get("source_image")
+                if image is not None and not isinstance(image, dict):
+                    raise ValueError("Invalid combo source image")
                 notebooks.append({"filename": filename, "name": data.get("name", filename[:-5]), "data": data})
-            except (OSError, ValueError):
-                continue
+            except (OSError, ValueError) as error:
+                logging.getLogger(__name__).warning("Skipping unreadable combo %s: %s", filename, error)
+                if warnings is not None:
+                    skipped = warnings.setdefault("skipped_combos", {"count": 0, "first_file": filename})
+                    skipped["count"] += 1
         return notebooks
 
 
-def combo_for_image(source):
+def combo_for_image(source, warnings=None):
     with _notebooks_lock:
         if ENGINE.is_file():
             root = Path(get_notebooks_dir()).resolve()
             result = invoke({"op": "recipe_source", "kind": "combo", "root": str(root),
                              "db": index_db("combo-sources-v1", root), "filename": source["filename"],
                              "subfolder": source["subfolder"]})
+            if warnings is not None and result.get("skipped_combos"):
+                warnings["skipped_combos"] = result["skipped_combos"]
             return result["recipe"]
-        for note in _list_notebooks():
+        for note in _list_notebooks(warnings):
             image = note["data"].get("source_image") or {}
             if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source["subfolder"]):
                 return {"filename": note["filename"], "name": note["name"]}

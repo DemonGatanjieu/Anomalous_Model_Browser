@@ -78,6 +78,21 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(worker.call_count, 1)
             self.assertEqual(worker.call_args.args[0]["op"], "kept_image")
 
+    async def test_corrupt_combo_does_not_hide_kept_items(self):
+        (self.notebooks / "good.json").write_text(json.dumps({"name": "Good", "source_image": IMAGE}))
+        broken = self.notebooks / "broken.json"
+        broken.write_bytes(b"{")
+        with mock.patch.object(kept_images, "ENGINE", self.notebooks / "no-engine"), \
+                mock.patch.object(notebooks, "ENGINE", self.notebooks / "no-engine"):
+            for query in ({}, IMAGE, {**IMAGE, "kind": "combo"}):
+                with self.assertLogs(notebooks.__name__, level="WARNING"):
+                    response = await kept_images.api_kept_images(SimpleNamespace(query=query))
+                self.assertEqual(response.status, 200)
+                data = json.loads(response.text)
+                self.assertEqual(data["images"][0]["combo"]["name"], "Good")
+                self.assertEqual(data["skipped_combos"], {"count": 1, "first_file": "broken.json"})
+            self.assertEqual(broken.read_bytes(), b"{")
+
     async def test_nothing_kept(self):
         self.assertEqual(await self._kept(), [])
 

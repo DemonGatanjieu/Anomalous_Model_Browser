@@ -20,13 +20,15 @@ from .recipe_schema import _normalise_source_image
 KINDS = ("recipe", "combo", "prompt")
 
 
-def _indexed_image(source):
+def _indexed_image(source, warnings=None):
     materials = Path(get_materials_dir()).resolve()
     stores = {}
     for kind, root in (("recipe", Path(get_recipes_dir()).resolve()),
                        ("combo", Path(get_notebooks_dir()).resolve()), ("prompt", materials)):
         stores[kind] = {"root": str(root), "db": index_db(kind + "-sources-v1", root)}
     result = invoke({"op": "kept_image", **stores, "filename": source["filename"], "subfolder": source["subfolder"]})
+    if warnings is not None and result.get("skipped_combos"):
+        warnings["skipped_combos"] = result["skipped_combos"]
     candidates = result["prompt_files"]
     image = {"filename": source["filename"], "subfolder": source["subfolder"]}
     if "Err" in candidates:
@@ -48,9 +50,9 @@ def _prompt_records(materials, filenames):
             logging.getLogger(__name__).info("Skipping unreadable prompt material %s: %s", filename, error)
 
 
-def _kept_images(source=None, kind=None):
+def _kept_images(source=None, kind=None, warnings=None):
     if source and kind is None and ENGINE.is_file():
-        return _indexed_image(source)
+        return _indexed_image(source, warnings)
     kept = {}
 
     def mark(image, kind, filename, name):
@@ -65,7 +67,7 @@ def _kept_images(source=None, kind=None):
 
     if source:
         if kind == "combo":
-            return [{**source, "combo": combo_for_image(source)}]
+            return [{**source, "combo": combo_for_image(source, warnings)}]
         recipe = recipe_for_image(get_recipes_dir(), source)
         if recipe:
             mark(source, "recipe", recipe["filename"], recipe["name"])
@@ -75,11 +77,11 @@ def _kept_images(source=None, kind=None):
         for recipe in _list_recipes(get_recipes_dir()):
             mark(recipe["data"].get("source_image"), "recipe", recipe["filename"], recipe["data"].get("name"))
     if source:
-        combo = combo_for_image(source)
+        combo = combo_for_image(source, warnings)
         if combo:
             mark(source, "combo", combo["filename"], combo["name"])
     else:
-        for note in _list_notebooks():
+        for note in _list_notebooks(warnings):
             mark(note["data"].get("source_image"), "combo", note["filename"], note["name"])
     for material in _list_materials(get_materials_dir()):
         if material.get("kind") == "prompt_plan":
@@ -101,8 +103,9 @@ async def api_kept_images(request):
     except ValueError:
         return web.json_response({"message": "Invalid output image"}, status=400)
     try:
-        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind"))
+        warnings = {}
+        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind"), warnings)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         logging.getLogger(__name__).warning("Kept-image lookup failed: %s", error)
         return web.json_response({"status": "error", "message": "Could not list kept images"}, status=503)
-    return web.json_response({"status": "success", "images": images})
+    return web.json_response({"status": "success", "images": images, **warnings})

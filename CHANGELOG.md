@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 单份搭配 JSON 损坏时，图库收藏菜单仍显示可用的配方、搭配和提示词。
+- The gallery Keep menu stays available when an individual combo file is corrupt.
+
 - 从作品打开模型详情后，可以按 Enter 返回作品。关闭大图工作台时，焦点回到原图库卡片，包括通过右键菜单打开的作品。
 - Press Enter to return from a model to its image. Closing the workbench restores focus to the original gallery card, including when opened from its context menu.
 

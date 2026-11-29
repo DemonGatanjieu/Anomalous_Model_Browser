@@ -135,7 +135,7 @@ nor ones nearly every picture has, and the toast lets the user rename it at once
 (`/anomalous/save_prompt_plan` stores `source.image`; the same plan saved again answers 409
 with the existing one). The image's workflow is laid on a detached graph and read with
 `extractRecipeMetadata`, so prompts follow the wiring as in a recipe. `GET
-/anomalous/kept_images` (`api/kept_images.py`) lists each image's recipe, combo and prompt;
+/anomalous/kept_images` (`api/kept_images.py`) lists each image's recipe, combo and prompt. Partial combo results include `skipped_combos` (count and first filename);
 the star is filled when any exists, and a kept row opens it or removes it: what was kept goes to
 the Recycle Bin through its own delete route (`delete_recipe`, `delete_notebook`,
 `delete_material`) after a confirmation, and the star follows.

@@ -191,7 +191,9 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
 
     let kept = {};
     try {
-        kept = (await loadKeptImages(options.signal, sourceImage)).get(keptKey(sourceImage)) || {};
+        kept = (await loadKeptImages(options.signal, sourceImage, undefined, ({ count, first_file }) => {
+            menu.append(el('p', 'anomalous-keep-menu-wait', t('keepSkippedCombos', { count, file: first_file })));
+        })).get(keptKey(sourceImage)) || {};
     } catch (error) {
         if (closeOpenMenu !== close) return;
         console.warn('[AMB] Could not read what this image was kept as:', error);

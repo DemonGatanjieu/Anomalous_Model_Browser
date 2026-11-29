@@ -65,7 +65,15 @@ pub struct Kept {
 }
 
 #[derive(Serialize)]
+pub struct SkippedCombos {
+    count: i64,
+    first_file: String,
+}
+
+#[derive(Serialize)]
 pub struct Lookup {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    skipped_combos: Option<SkippedCombos>,
     recipe: Option<Kept>,
     parsed: usize,
 }
@@ -84,6 +92,11 @@ pub(crate) fn reconcile(
         folder TEXT, image TEXT, name TEXT NOT NULL, created REAL NOT NULL
     ); CREATE INDEX IF NOT EXISTS source ON recipes(folder,image,created);",
     )?;
+    if matches!(kind, Kind::Combo) {
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS issues(file TEXT PRIMARY KEY, message TEXT NOT NULL)",
+        )?;
+    }
     if matches!(kind, Kind::ModelCombos) {
         crate::combo_models::schema(&tx)?;
     }
@@ -138,6 +151,13 @@ pub(crate) fn reconcile(
             )?;
             continue;
         }
+        if matches!(kind, Kind::Combo) {
+            tx.execute("DELETE FROM issues WHERE file=?", [&key])?;
+            if bytes > LIMIT as i64 {
+                record_bad_combo(&tx, &key, stamp, bytes, "Combo exceeds 32 MiB")?;
+                continue;
+            }
+        }
         if bytes > LIMIT as i64 {
             return Err(format!("record exceeds 32 MiB: {key}").into());
         }
@@ -171,8 +191,16 @@ pub(crate) fn reconcile(
                 timestamp: 0.0,
                 source_image: combo.source_image,
             }),
-        }
-        .map_err(|e| format!("{key}: {e}"))?;
+        };
+        let recipe = match recipe {
+            Ok(recipe) => recipe,
+            Err(error) if matches!(kind, Kind::Combo) => {
+                record_bad_combo(&tx, &key, stamp, bytes, &error.to_string())?;
+                parsed += 1;
+                continue;
+            }
+            Err(error) => return Err(format!("{key}: {error}").into()),
+        };
         let (subfolder, image) = recipe
             .source_image
             .as_ref()
@@ -193,10 +221,28 @@ pub(crate) fn reconcile(
         parsed += 1;
     }
     for removed in known.keys() {
+        if matches!(kind, Kind::Combo) {
+            tx.execute("DELETE FROM issues WHERE file=?", [removed])?;
+        }
         tx.execute("DELETE FROM recipes WHERE file=?1", [removed])?;
     }
     tx.commit()?;
     Ok((conn, parsed))
+}
+
+fn record_bad_combo(
+    tx: &rusqlite::Transaction,
+    file: &str,
+    stamp: i64,
+    bytes: i64,
+    message: &str,
+) -> rusqlite::Result<()> {
+    tx.execute(
+        "INSERT OR REPLACE INTO recipes VALUES(?,?,?,NULL,NULL,?,0)",
+        params![file, stamp, bytes, file],
+    )?;
+    tx.execute("INSERT INTO issues VALUES(?,?)", params![file, message])?;
+    Ok(())
 }
 
 pub fn lookup(
@@ -220,11 +266,32 @@ pub fn lookup(
             },
         )
         .optional()?;
-    Ok(Lookup { recipe, parsed })
+    let skipped_combos = if matches!(kind, Kind::Combo) {
+        conn.query_row(
+            "SELECT count(*),min(file) FROM issues HAVING count(*)>0",
+            [],
+            |r| {
+                Ok(SkippedCombos {
+                    count: r.get(0)?,
+                    first_file: r.get(1)?,
+                })
+            },
+        )
+        .optional()?
+    } else {
+        None
+    };
+    Ok(Lookup {
+        recipe,
+        parsed,
+        skipped_combos,
+    })
 }
 
 #[derive(Serialize)]
 pub struct Menu {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    skipped_combos: Option<SkippedCombos>,
     recipe: Option<Kept>,
     combo: Option<Kept>,
     prompt_files: Result<Vec<String>, String>,
@@ -251,9 +318,11 @@ pub fn menu(
     folder: &str,
     image: &str,
 ) -> Result<Menu, Box<dyn std::error::Error>> {
+    let combo = lookup(&combo.root, &combo.db, folder, image, Kind::Combo)?;
     Ok(Menu {
+        skipped_combos: combo.skipped_combos,
         recipe: lookup(&recipe.root, &recipe.db, folder, image, Kind::Recipe)?.recipe,
-        combo: lookup(&combo.root, &combo.db, folder, image, Kind::Combo)?.recipe,
+        combo: combo.recipe,
         prompt_files: prompt_files(&prompt, folder, image).map_err(|e| e.to_string()),
     })
 }
@@ -308,6 +377,22 @@ mod tests {
         )
         .unwrap();
         assert_eq!(combo.recipe.unwrap().filename, "a.json");
+        let combo_db = scratch.join("combo.sqlite");
+        fs::write(root.join("a.json"), "{").unwrap();
+        let damaged = || lookup(&root, &combo_db, "A", "1.png", Kind::Combo).unwrap();
+        let partial = damaged();
+        assert_eq!(partial.recipe.unwrap().filename, "z.json");
+        assert_eq!(partial.skipped_combos.unwrap().first_file, "a.json");
+        assert_eq!(damaged().parsed, 0);
+        assert_eq!(fs::read(root.join("a.json")).unwrap(), b"{");
+        put("a.json", "A", 12);
+        let restored = damaged();
+        assert_eq!(restored.recipe.unwrap().filename, "a.json");
+        assert!(restored.skipped_combos.is_none());
+        fs::write(root.join("z.json"), "[]").unwrap();
+        assert_eq!(damaged().skipped_combos.unwrap().count, 1);
+        fs::remove_file(root.join("z.json")).unwrap();
+        assert!(damaged().skipped_combos.is_none());
         let prompt = Store {
             root: root.clone(),
             db: scratch.join("prompt.sqlite"),
