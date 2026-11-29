@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 左栏任务列表：任务名大一号、加粗、一行；第二行只在有话要说时出现（等你回答、有一步没做成、进行中、暂停），做完的任务只剩名字；前面的大方块缩成小标记，「共 N 个」变成灰色小字。一屏多露出 3 个任务。
+- Task list: the name is larger and bolder on one line; a second line shows only when it says something (waiting for you, a failed step, working, paused), so a finished task is its name alone; the big squares became small marks and the family count is quiet grey. Three more tasks fit on screen.
+
 - 隐私一览打开就全摊开，不再折起来；没东西的类别（还没有提示词、留言）只在上面那一格写「没有」，下面不画空卡片；隐私关着时「图」不再重复一张“照常发给 AI”的卡片。「一键用推荐设置」变成实心按钮。
 - Privacy overview opens with everything showing, nothing folded; a kind with nothing in it says None on its card and gets no empty table, and with privacy off the pictures table no longer repeats "sent as usual". Use the recommended settings is a solid button.
 

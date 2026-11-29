@@ -58,21 +58,22 @@ html.amb-theme-light .anomalous-ai-tasks {
 .anomalous-ai-tasks-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     padding: 0 10px 14px;
     overflow-y: auto;
 }
 
-/* A task: a block of its own, its small picture, its name and time over one line of where it stands. */
+/* A task, as a modern sidebar's: a small mark, its name (the main line) and time, a quieter second line only
+   when something needs saying (ui_ai_task_list.js standing). */
 .anomalous-ai-task-row {
     position: relative;
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: 24px minmax(0, 1fr);
     align-items: center;
     gap: 10px;
-    padding: 8px 10px;
+    padding: 7px 10px;
     border: 1px solid transparent;
-    border-radius: 16px;
+    border-radius: 10px;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -103,10 +104,10 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 24px;
+    height: 24px;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: 7px;
     background: rgba(var(--amb-ink-rgb), 0.06);
 }
 
@@ -116,17 +117,19 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
     object-fit: cover;
 }
 
-/* Without a picture, the state's icon fills the square on the state's colour. */
+/* Without a picture, the state's icon fills the square on the state's colour; finished or quiet, only a faint glyph. */
 .anomalous-ai-task-thumb > .anomalous-ai-state-icon {
     width: 100%;
     height: 100%;
     border-radius: 0;
 }
+.anomalous-ai-task-thumb:has(> .anomalous-ai-state-icon:is(.is-done, .is-idle)) { background: none; }
+.anomalous-ai-task-thumb > .anomalous-ai-state-icon:is(.is-done, .is-idle) { background: none; color: var(--amb-text-dim); opacity: 0.8; }
 
 .anomalous-ai-task-row-main {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
 }
 
@@ -172,7 +175,7 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 }
 
 .anomalous-ai-tasks-day {
-    padding: 10px 10px 3px;
+    padding: 14px 10px 4px;
     color: var(--amb-text-dim);
     font-size: 11px;
     font-weight: 600;
@@ -210,7 +213,9 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
     flex: 1;
     overflow: hidden;
     color: var(--amb-text-main);
-    font-size: 13px;
+    font-size: 13.5px;
+    font-weight: 550;
+    line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -219,12 +224,14 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
     flex: none;
     color: var(--amb-text-dim);
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
 }
 
 .anomalous-ai-task-row-standing {
     overflow: hidden;
     color: var(--amb-text-dim);
     font-size: 11.5px;
+    line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

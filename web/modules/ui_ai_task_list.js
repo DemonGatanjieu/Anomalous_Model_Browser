@@ -73,19 +73,20 @@ function taskThumb(summary, status) {
     return box;
 }
 
-/** Where a task stands in a few words: its state (left out when the questions say it), the questions waiting
- * for the user, or, once it stopped, the first thing it did. */
-function standing(summary, status, place) {
-    const counts = taskCounts(summary);
-    const asks = counts.find(item => item.key === 'aiCountAsks');
-    const done = counts.find(item => item.key !== 'aiCountAsks' && item.key !== 'aiCountErrors');
-    const words = status === 'asks' && asks ? [] : [t(`aiState_${status}`)];
-    if (asks) words.push(t(asks.key, asks.values));
-    else if (done && ['done', 'halted', 'paused'].includes(status)) words.push(t(done.key, done.values));
-    return [place.follows ? t('aiTaskFollows') : '', ...words].filter(Boolean).join(' · ');
+/** The one thing worth a second line under a task's name, or '' (a finished or quiet task is its name alone):
+ * the questions waiting for the user, a step that failed, the AI working or waiting to take it, a halt or pause. */
+function standing(summary, status) {
+    const asks = taskCounts(summary).find(item => item.key === 'aiCountAsks');
+    if (asks) return t(asks.key, asks.values);
+    return status === 'done' || status === 'idle' ? '' : t(`aiState_${status}`);
 }
 
-/** `place`: where it stands in the list: `size` of its family, `follows` when no family shows that, `day` when not the heading's. */
+/**
+ * A task's row, as a modern sidebar's: its name (the main line, one line), the time quietly at the right, and only
+ * when something needs saying a smaller line under it (standing). At the left a small mark: its last picture, else
+ * its state's icon (coloured only when it wants the user or works). `place`: where it stands in the list: `size` of
+ * its family, `day` when not the heading's.
+ */
 function taskRow(summary, view, place) {
     const status = taskState(summary);
     const row = el('button', `anomalous-ai-task-row is-${status}${summary.id === view.selected ? ' is-current' : ''}`);
@@ -94,15 +95,18 @@ function taskRow(summary, view, place) {
     row.onpointerenter = () => view.onHover?.(summary);
     row.onpointerleave = () => view.onLeave?.();
     const when = [place.day, timeLabel(summary.updated)].filter(Boolean).join(' ');
-    row.title = [taskTitle(summary), summary.client, when, t('aiStepCount', { count: summary.steps })].filter(Boolean).join(' · ');
+    const counts = taskCounts(summary).filter(item => item.key !== 'aiCountAsks').map(item => t(item.key, item.values));
+    row.title = [taskTitle(summary), t(`aiState_${status}`), ...counts, summary.client, when, place.follows ? t('aiTaskFollows') : '']
+        .filter(Boolean).join(' · ');
     const top = el('div', 'anomalous-ai-task-row-top');
     top.append(el('span', 'anomalous-ai-task-row-title', taskTitle(summary)));
     if (place.size > 1) top.append(el('span', 'anomalous-ai-task-family', t('aiTaskFamily', { count: place.size })));
     if (status === 'live' && summary.cover) top.append(icon('thinking', 13, 'anomalous-ai-live-mark'));
     top.append(el('span', 'anomalous-ai-task-row-time', when));
     const words = el('div', 'anomalous-ai-task-row-main');
-    const line = el('div', `anomalous-ai-task-row-standing is-${summary.asks > 0 ? 'asks' : status}`, standing(summary, status, place));
-    words.append(top, line);
+    const said = standing(summary, status);
+    words.append(top);
+    if (said) words.append(el('div', `anomalous-ai-task-row-standing is-${summary.asks > 0 ? 'asks' : status}`, said));
     row.append(taskThumb(summary, status), words);
     return row;
 }

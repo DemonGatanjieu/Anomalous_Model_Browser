@@ -223,3 +223,6 @@
    not taller than the screen; no materials yet is one quiet line over the two buttons that add them. */
 .anomalous-ai-stage .anomalous-ai-picks-grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 8px; }
 .anomalous-ai-given-none { color: var(--amb-text-dim); font-size: 12.5px; }
+
+/* The task column's head stays one line in every language: its title and New task never break. */
+.anomalous-ai-tasks-title, .anomalous-ai-tasks-head .anomalous-ai-new-task { white-space: nowrap; }

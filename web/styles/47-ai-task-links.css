@@ -63,7 +63,7 @@
 .anomalous-ai-task-item { position: relative; display: flex; flex-direction: column; }
 .anomalous-ai-task-item.is-child { margin-left: 18px; }
 .anomalous-ai-task-item.is-child::before { content: ""; position: absolute; top: -3px; bottom: 0; left: -9px; width: 1px; background: var(--amb-border-strong); }
-.anomalous-ai-task-family { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--amb-link) 14%, transparent); color: var(--amb-link); font-size: 11px; line-height: 17px; }
+.anomalous-ai-task-family { flex: none; color: var(--amb-text-dim); font-size: 11px; line-height: 17px; } /* quiet: the rows hanging under it say the rest */
 
 /* Each task's more button: on the task the pointer is on, and always on the one shown. */
 .anomalous-ai-task-more { position: absolute; top: 7px; right: 7px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--amb-text-soft); font: inherit; font-size: 15px; line-height: 24px; cursor: pointer; opacity: 0; }
