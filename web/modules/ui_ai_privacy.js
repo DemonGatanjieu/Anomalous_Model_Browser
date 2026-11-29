@@ -48,9 +48,11 @@ export function openTaskPrivacy(task, changed) {
 export function privacyButton(task, changed) {
     const level = task.private !== true ? 'off' : task.privacy_models !== false ? 'on' : 'custom';
     const wrap = el('span', 'anomalous-ai-privacy-wrap');
-    const chip = el('button', `anomalous-ai-privacy is-${level}`);
+    // Off is how most tasks run: then only the shield shows, its words in the tooltip; on or changed, the whole button.
+    const chip = el('button', `anomalous-ai-privacy is-${level}${level === 'off' ? ' is-quiet' : ''}`);
     chip.type = 'button';
-    chip.title = t(`aiPrivacyBtnHint_${level}`);
+    chip.title = level === 'off' ? `${t('aiPrivacyBtn_off')} · ${t('aiPrivacyBtnGo')}\n${t('aiPrivacyBtnHint_off')}` : t(`aiPrivacyBtnHint_${level}`);
+    if (level === 'off') chip.setAttribute('aria-label', `${t('aiPrivacyBtn_off')} · ${t('aiPrivacyBtnGo')}`);
     const state = el('span', 'anomalous-ai-privacy-state');
     state.append(icon(level === 'off' ? 'shield' : 'lock', 15), el('span', '', t(`aiPrivacyBtn_${level}`)));
     const go = el('span', 'anomalous-ai-privacy-go');

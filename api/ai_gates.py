@@ -68,6 +68,7 @@ LEVELS = {
 WAIT_SECONDS = 50  # below the minute many AI apps give a tool call
 ALLOWED_SECONDS = 30 * 60  # an Allow the AI did not wait for holds this long for the same call
 MAX_ARGS = 8
+QUIET_ARGS = ("task", "wait_seconds")  # a call's own plumbing: never a line on the card the user answers
 
 _decided = threading.Condition(ai_tasks._lock)
 
@@ -231,11 +232,10 @@ def set_level(name):
 
 
 def describe(tool, arguments):
-    """What a call would do, as [{label, value}] for the card the user answers."""
+    """What a call would do, as [{label, value}] for the card the user answers; how long the call itself
+    waits (wait_seconds) is the AI's business, not part of what it would do, so it is left out."""
     out = []
-    for key, value in list((arguments or {}).items())[:MAX_ARGS]:
-        if key == "task":
-            continue
+    for key, value in [(key, value) for key, value in (arguments or {}).items() if key not in QUIET_ARGS][:MAX_ARGS]:
         if key == "model_id":  # its name, and the folder it is in
             value = " · ".join(filter(None, (ai_tasks._model_result(value).get("name") or value, str(value).split(":")[0])))
         out.append({"label": key, "value": ai_tasks._short(value, 400)})

@@ -67,12 +67,23 @@ export function gateCard(step, taskId, changed) {
     card.append(el('div', 'anomalous-ai-gate-title', t(`aiGateQ_${asked.gate}`)),
         el('div', 'anomalous-ai-gate-why', t(`aiGateWhy_${asked.gate}`)));
     if (asked.lines?.length) {
-        const lines = el('dl', 'anomalous-ai-gate-lines');
-        for (const line of asked.lines) {
-            const label = t(`aiGateArg_${line.label}`);
-            lines.append(el('dt', '', label === `aiGateArg_${line.label}` ? line.label : label), el('dd', '', line.value));
+        // Settings with a name in words show; the rest (a setting's own name only) fold under "More details".
+        const named = asked.lines.filter(line => t(`aiGateArg_${line.label}`) !== `aiGateArg_${line.label}`);
+        const rest = asked.lines.filter(line => !named.includes(line));
+        const list = items => {
+            const lines = el('dl', 'anomalous-ai-gate-lines');
+            for (const line of items) {
+                const label = t(`aiGateArg_${line.label}`);
+                lines.append(el('dt', '', label === `aiGateArg_${line.label}` ? line.label : label), el('dd', '', line.value));
+            }
+            return lines;
+        };
+        if (named.length) card.append(list(named));
+        if (rest.length) {
+            const more = el('details', 'anomalous-ai-gate-more');
+            more.append(el('summary', '', t('aiGateMore', { count: rest.length })), list(rest));
+            card.append(more);
         }
-        card.append(lines);
     }
     const reason = el('input', 'anomalous-ai-gate-reason');
     reason.placeholder = t('aiGateReason');

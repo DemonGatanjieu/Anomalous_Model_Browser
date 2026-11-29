@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 工作台按任务走到哪一步只亮该点的按钮：隐私关着时只留一个小盾牌；轮到你回答或允许时，「暂停」「缩到画布上看变化」收进 ⋯；确认卡片露着时，底部那行不再重复「允许 / 不要」。确认卡片上的设置改用中文名，不再出现 `wait_seconds` 这样的内部参数；「新路线」提醒只用当前语言。
+- The AI workbench shows the buttons that fit the task's stage: privacy off is a small shield; while it is your turn, Pause and Float move into ⋯; the strip over the message box no longer repeats Allow and No while the approval card is on screen. The card names settings in words and leaves out internal ones such as `wait_seconds`; the new-route reminder shows in one language.
+
 - AI 可比较搭配候选，点名查看已存 LoRA 权重和行开关；点名配方直接返回该卡的设置。
 - Combo search shows short candidates. Exact names retrieve recorded LoRA controls or the saved workflow settings.
 

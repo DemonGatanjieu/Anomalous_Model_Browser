@@ -214,6 +214,7 @@ export function stepBody(step, ctx) {
     case 'user_verdict': return [said(t(`aiVerdictSaid_${step.verdict}`) + (step.issues?.length
         ? t('aiIssuesSaid', { issues: step.issues.map(name => t(`aiIssue_${name}`)).join(t('aiIssueJoin')) }) : '')), deliveryState(step)];
     case 'use_skill': return [skillUsed(step)];
+    case 'new_route': return [note(t('aiNewRouteNote'), ctx.sealed)]; // the record keeps both languages; the page says it in one
     case 'run_workflow': {
         const used = skillsBefore(ctx.steps, step).map(item => words(item.title));
         return [...(used.length ? [el('div', 'anomalous-ai-skill-used', t('aiRunSkills', { names: [...new Set(used)].join(' · ') }))] : []),

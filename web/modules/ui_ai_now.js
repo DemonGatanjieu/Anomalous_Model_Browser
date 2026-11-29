@@ -61,6 +61,7 @@ function statusLine(task, ctx) {
     const gate = (task.steps || []).findLast(step => step.state === 'asking' && step.gate);
     if (gate) {
         const line = el('div', 'anomalous-ai-now-line is-gate');
+        line.dataset.gate = gate.id;
         const answer = decision => async () => {
             line.querySelectorAll('button').forEach((node) => { node.disabled = true; });
             try {
@@ -188,6 +189,31 @@ function statusLineKey(task) {
 }
 
 /**
+ * While the timeline's own card for the gate the strip asks about is on screen, the strip's line steps back
+ * (`is-shadowed`): Allow and No show once, where the details are; scrolled away, the line comes back.
+ * Looked for after the timeline is drawn; a card drawn anew later counts as gone, so the line shows.
+ */
+function shadowByCard(strip, status, again = false) {
+    strip.cardWatch?.disconnect();
+    strip.card = null;
+    if (!again) status.classList.remove('is-shadowed'); // the same gate's card drawn anew: as it was until it is seen
+    const id = status.firstChild?.dataset?.gate;
+    if (!id || typeof IntersectionObserver !== 'function') return;
+    setTimeout(() => {
+        const card = strip.closest('.anomalous-ai')?.querySelector(`[data-step-ids~="${CSS.escape(id)}"] .anomalous-ai-gate`);
+        if (!card || status.firstChild?.dataset?.gate !== id) {
+            status.classList.remove('is-shadowed');
+            return;
+        }
+        strip.card = card;
+        strip.cardWatch = new IntersectionObserver(([entry]) => {
+            status.classList.toggle('is-shadowed', entry.isIntersecting && entry.intersectionRatio >= 0.6);
+        }, { threshold: [0, 0.6, 1] });
+        strip.cardWatch.observe(card);
+    }, 0);
+}
+
+/**
  * The strip, made once per task view; `update(task, ctx)` with ctx {refresh(), openStage(),
  * showStep(id), stuck()}, kept for the next update: a run's progress coming in alone updates it with
  * `update(task)`, as it moves the run's bar on the timeline.
@@ -205,6 +231,9 @@ export function nowStrip() {
         if (line.dataset.key !== lineKey) {
             line.dataset.key = lineKey;
             line.replaceChildren(...[statusLine(task, ctx)].filter(Boolean));
+            shadowByCard(strip, line);
+        } else if (strip.card && !strip.card.isConnected) {
+            shadowByCard(strip, line, true);
         }
         const asks = task.ended || haltOf(task) ? [] : openAsks(task);
         const held = asks.findIndex(({ step, block }) => hasDraft(task.id, step.id, block.id));

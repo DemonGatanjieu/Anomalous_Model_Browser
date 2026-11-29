@@ -15,7 +15,7 @@ import { taskStatus } from './ai_task_status.js';
 import { taskTitle } from './ai_task_title.js';
 import { taskCounts } from './ai_task_view.js';
 import { floatAiTask } from './ui_ai_float.js';
-import { canHalt, haltTask, pauseTool } from './ui_ai_halt.js';
+import { canHalt, haltTask, pauseTask, pauseTool } from './ui_ai_halt.js';
 import { iconButton } from './ui_ai_icons.js';
 import { privacyButton } from './ui_ai_privacy.js';
 import { executionStatus } from './ui_ai_status.js';
@@ -26,6 +26,15 @@ import { stateIcon } from './ui_ai_task_list.js';
 import { taskMenu } from './ui_ai_task_menu.js';
 
 const RUNNING = ['submitting', 'queued', 'running'];
+// The head's stage (data-stage, styles 65-ai-clarity.css): what the task waits on, so only what fits it stands out.
+const STAGES = { waiting: 'ready', live: 'working', asks: 'asking', paused: 'held', halted: 'held', done: 'done', error: 'done', idle: 'idle' };
+
+/** Where `task` stands for its head: ready (no AI yet), working, running, asking (the user's turn), held, done, idle. */
+export function headStage(task, status) {
+    const run = taskStatus(task);
+    if (status === 'live' && run.run && RUNNING.includes(run.state)) return 'running';
+    return STAGES[status] || 'idle';
+}
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -40,9 +49,14 @@ function stateChip(status) {
     return chip;
 }
 
-/** The ⋯'s items only the head has: the canvas the AI works on, taking its changes back, "Stuck?". */
-function headItems(task, ctx) {
+/**
+ * The ⋯'s items only the head has: the canvas the AI works on, taking its changes back, "Stuck?"; while it is
+ * the user's turn (`asking`), Pause and the canvas card too, out of the head so the answer is what stands out.
+ */
+function headItems(task, ctx, asking) {
     return [
+        ...(asking && canHalt(task) ? [{ label: t('aiPause'), title: t('aiPauseHint'), run: () => void pauseTask(task, ctx.refresh) }] : []),
+        ...(asking && !task.ended && ctx.showCanvas ? [{ label: t('aiTaskPip'), run: () => floatAiTask(task, ctx.showCanvas) }] : []),
         ...canvasModeItems(task, ctx.refresh),
         ...(canHalt(task) ? [{ label: t('aiHalt'), title: t('aiHaltHint'), run: () => void haltTask(task, ctx.entries, ctx.refresh) }] : []),
         ...(ctx.canUndoAll ? [{ label: t('aiUndoAll'), run: ctx.undoAll }] : []),
@@ -70,6 +84,9 @@ export function drawTaskHead(header, task, ctx) {
         Object.keys(task.sealed || {}).length]);
     if (header.dataset.headKey === key) return;
     header.dataset.headKey = key;
+    const stage = headStage(task, ctx.status);
+    const asking = stage === 'asking';
+    header.dataset.stage = stage;
     const titleLine = el('div', 'anomalous-ai-task-title-line');
     const name = el('div', 'anomalous-ai-task-name');
     const back = el('button', 'anomalous-ai-back', `‹ ${t('aiAllTasks')}`);
@@ -80,7 +97,8 @@ export function drawTaskHead(header, task, ctx) {
     name.append(back, title, stateChip(ctx.status));
     const tools = el('div', 'anomalous-ai-task-tools');
     if (run.run && RUNNING.includes(run.state)) tools.append(executionStatus(task, ctx.refresh));
-    tools.append(privacyButton(task, ctx.refresh), ...pauseTool(task, ctx.refresh), ...pipTool(task, ctx), taskMenu(task, { ...ctx.actions, extra: headItems(task, ctx) }));
+    tools.append(privacyButton(task, ctx.refresh), ...(asking ? [] : [...pauseTool(task, ctx.refresh), ...pipTool(task, ctx)]),
+        taskMenu(task, { ...ctx.actions, extra: headItems(task, ctx, asking) }));
     titleLine.append(name, tools);
     const meta = [task.client, `${dayLabel(task.started)} ${timeLabel(task.started)}`, t('aiStepCount', { count: (task.steps || []).length }),
         ...taskCounts(ctx.summary).map(item => t(item.key, item.values))].filter(Boolean);

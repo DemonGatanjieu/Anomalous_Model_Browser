@@ -1,0 +1,46 @@
+/* The AI workbench, quieter (UI_CRAFT_NOTES.md §9): what fits the task's stage stands out, the rest steps back
+   without going away. The head says its stage in data-stage (ui_ai_task_head.js headStage). */
+
+/* Privacy off, as most tasks are: just the shield, its words in the tooltip. On or changed: the whole button. */
+.anomalous-ai-privacy.is-quiet {
+    width: 32px;
+    justify-content: center;
+    border-color: transparent;
+    background: none;
+}
+.anomalous-ai-privacy.is-quiet .anomalous-ai-privacy-state { padding: 0; background: none; }
+.anomalous-ai-privacy.is-quiet .anomalous-ai-privacy-state > span:last-child,
+.anomalous-ai-privacy.is-quiet .anomalous-ai-privacy-go { display: none; }
+.anomalous-ai-privacy.is-quiet:hover,
+.anomalous-ai-privacy.is-quiet:focus-visible { border-color: transparent; background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
+.anomalous-ai-privacy.is-quiet:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+
+/* The user's turn: the state chip in the head leads, so the answer below is where the eye goes. */
+.anomalous-ai-task-head[data-stage="asking"] .anomalous-ai-state { box-shadow: 0 0 0 1px color-mix(in srgb, var(--amb-warn) 45%, transparent); }
+
+/* The strip over the message box steps back while the timeline's own gate card is on screen (ui_ai_now.js). */
+.anomalous-ai-now-status.is-shadowed { display: none; }
+
+/* A narrow window: the gate's words keep their own line, the buttons go under them. */
+.anomalous-ai.is-narrow .anomalous-ai-now-line.is-gate { flex-wrap: wrap; row-gap: 6px; }
+.anomalous-ai.is-narrow .anomalous-ai-now-line.is-gate .anomalous-ai-now-words { flex: 1 1 calc(100% - 30px); white-space: normal; }
+
+/* The ready page: one big button (copy the sentence); the notification switch and the starters are quiet words. */
+.anomalous-ai-waiting .anomalous-ai-notify {
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+}
+.anomalous-ai-waiting .anomalous-ai-notify:hover,
+.anomalous-ai-waiting .anomalous-ai-notify:focus-visible { background: none; color: var(--amb-link); text-decoration: underline; }
+.anomalous-ai-ready-quick-pill { border-color: transparent; background: none; color: var(--amb-text-soft); }
+.anomalous-ai-ready-quick-pill:hover,
+.anomalous-ai-ready-quick-pill:focus-visible { border-color: var(--amb-border); background: rgba(var(--amb-ink-rgb), 0.05); color: var(--amb-text-main); }
+
+/* The approval card's settings with no name in words, folded. */
+.anomalous-ai-gate-more { margin: 2px 0 8px; color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-ai-gate-more > summary { width: max-content; cursor: pointer; }
+.anomalous-ai-gate-more > summary:hover { color: var(--amb-text-main); }
+.anomalous-ai-gate-more > .anomalous-ai-gate-lines { margin-top: 6px; }
