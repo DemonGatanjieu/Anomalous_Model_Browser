@@ -91,3 +91,26 @@
 .anomalous-ai.is-narrow .anomalous-ai-chain-steps .anomalous-ai-step-when { display: none; }
 .anomalous-ai.is-narrow .anomalous-ai-step.is-chain > .anomalous-ai-step-body { padding-inline: 8px; }
 .anomalous-ai.is-narrow .anomalous-canvas-changes { padding-inline: 8px; }
+
+/* The AI page with no task yet (ui_ai_ready.js welcomePage): connecting leads, the only filled button;
+   the starter cards come after under a quiet line; "Or write a task of your own" is words. */
+.anomalous-ai-welcome-art { width: 88px; height: 88px; }
+.anomalous-ai-welcome > .anomalous-ai-hint.is-lead {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 6px 0 26px;
+    border-color: color-mix(in srgb, var(--amb-link) 50%, var(--amb-border));
+}
+.anomalous-ai-hint.is-lead .anomalous-ai-hint-open {
+    height: 36px;
+    padding: 0 18px;
+    border: 0;
+    background: var(--amb-btn-primary-bg, var(--amb-link));
+    color: var(--amb-btn-primary-text, #fff);
+    font-weight: 700;
+}
+.anomalous-ai-hint.is-lead .anomalous-ai-hint-open:hover { background: var(--amb-btn-primary-hover, var(--amb-link)); }
+.anomalous-ai-welcome-then { align-self: flex-start; margin: 0 0 8px 4px; color: var(--amb-text-muted); font-size: 12.5px; }
+.anomalous-ai-new-task.is-quiet { height: auto; padding: 4px 8px; background: none; color: var(--amb-text-soft); font-weight: 500; box-shadow: none; }
+.anomalous-ai-new-task.is-quiet:hover,
+.anomalous-ai-new-task.is-quiet:focus-visible { background: none; color: var(--amb-link); text-decoration: underline; }

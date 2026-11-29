@@ -121,16 +121,20 @@ export function waitingView(task, ctx) {
 }
 
 /**
- * The page with no task yet: what it is for, then the home page's six starter cards (ui_ai_starters.js);
- * `onPickStarter(id)` opens a card's starter workspace, `onNew` starts a task of the user's own.
+ * The page with no task yet: one line of what it is for, then the one thing to do first, connecting an AI
+ * (its card leads, the only filled button), then the home page's six starter cards as where to go after
+ * (ui_ai_starters.js), and last, in quiet words, a task of the user's own. `onPickStarter(id)` opens a
+ * card's starter workspace, `onNew` starts a task of the user's own.
  */
 export function welcomePage(onNew, onPickStarter) {
     const box = el('div', 'anomalous-ai-welcome');
     const picture = el('img', 'anomalous-ai-welcome-art');
     picture.src = new URL('../assets/ai_tasks_empty.webp', import.meta.url).href;
     picture.alt = '';
+    const connect = connectHint();
+    connect.classList.add('is-lead');
     box.append(picture, el('h2', 'anomalous-ai-welcome-title', t('aiWelcomeTitle')), el('p', 'anomalous-ai-welcome-body', t('aiWelcomeBody')),
-        starterGrid(readStarters(), onPickStarter),
-        iconButton('anomalous-ai-new-task', 'plus', t('aiNewTask'), onNew, { title: t('aiNewTaskHint') }), connectHint());
+        connect, el('div', 'anomalous-ai-welcome-then', t('aiWelcomeThen')), starterGrid(readStarters(), onPickStarter),
+        iconButton('anomalous-ai-new-task is-quiet', 'plus', t('aiWelcomeOwn'), onNew, { title: t('aiNewTaskHint') }));
     return box;
 }

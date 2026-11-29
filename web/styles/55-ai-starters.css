@@ -600,8 +600,8 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
 
 /* In-workbench starter workspace (ui_ai_starter_sheet.js renderStarterComposer inside .anomalous-ai-task). */
 .anomalous-ai-composer { display: flex; flex: 1 0 auto; flex-direction: column; gap: 16px; min-width: 0; }
-.anomalous-ai-composer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--amb-border); }
-.anomalous-ai-composer-tabs { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; min-width: 0; }
+/* Only "‹ All tasks" now (a narrow window): the ways to start moved beside the title ("Another way"). */
+.anomalous-ai-composer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .anomalous-ai-composer-tab {
     display: inline-flex;
     align-items: center;
@@ -618,7 +618,23 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
 }
 .anomalous-ai-composer-tab:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
 .anomalous-ai-composer-tab.is-on { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 650; }
-.anomalous-ai-composer-close { margin-left: auto; }
+.anomalous-ai-composer-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.anomalous-ai-composer-swap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: none;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.anomalous-ai-composer-swap:hover,
+.anomalous-ai-composer-swap:focus-visible { border-color: var(--amb-link); color: var(--amb-text-main); }
+.anomalous-ai-composer-swap:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
 .anomalous-ai-composer-head { display: flex; align-items: center; gap: 14px; }
 .anomalous-ai-composer-title-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .anomalous-ai-composer-title { margin: 0; color: var(--amb-text-main); font-size: 18px; font-weight: 700; }

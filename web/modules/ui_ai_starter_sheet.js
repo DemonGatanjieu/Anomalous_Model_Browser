@@ -24,6 +24,7 @@ import { promptFetch } from './ui_ai_prompt_fetch.js';
 import { applyTaskRoute, startFromSection } from './ui_ai_start_from.js';
 import { startSteps } from './ui_ai_start_steps.js';
 import { createViewScope } from './ui_lifecycle.js';
+import { openPopupMenu } from './ui_popup_menu.js';
 
 const NEW_TAB = { canvas: 'new' };
 const MAX_SEALED = 1500;
@@ -311,21 +312,14 @@ export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwi
 
     const bar = el('div', 'anomalous-ai-composer-bar');
     const back = button('anomalous-ai-back', `‹ ${t('aiAllTasks')}`, () => onBack?.());
-    const tabs = el('div', 'anomalous-ai-composer-tabs');
-    tabs.setAttribute('role', 'toolbar');
-    tabs.setAttribute('aria-label', t('aiStartTitle'));
-    for (const id of COMPOSER_STARTERS) {
-        const item = STARTERS.find(s => s.id === id);
-        if (!item) continue;
-        const tab = el('button', `anomalous-ai-composer-tab${id === card.id ? ' is-on' : ''}`);
-        tab.type = 'button';
-        tab.setAttribute('aria-pressed', String(id === card.id));
-        tab.append(icon(item.icon, 14), el('span', '', t(`aiStart_${id}_title`)));
-        tab.onclick = () => { if (id !== card.id) onSwitch?.(id); };
-        tabs.append(tab);
-    }
-    const closeBtn = button('anomalous-ai-link anomalous-ai-composer-close', t('dialogCancel'), () => onCancel?.());
-    bar.append(back, tabs, closeBtn);
+    bar.append(back);
+    // The other ways to start, from one quiet button beside the title: picked once, switched now and then.
+    const swap = el('button', 'anomalous-ai-composer-swap');
+    swap.type = 'button';
+    swap.setAttribute('aria-haspopup', 'menu');
+    swap.append(el('span', '', t('aiStartAnother')), icon('chevronDown', 12));
+    swap.onclick = () => openPopupMenu(swap, COMPOSER_STARTERS.filter(id => id !== card.id && STARTERS.some(item => item.id === id))
+        .map(id => ({ label: t(`aiStart_${id}_title`), note: t(`aiStart_${id}_body`), run: () => onSwitch?.(id) })));
 
     const head = el('div', 'anomalous-ai-composer-head');
     const art = el('img', 'anomalous-ai-start-sheet-art');
@@ -335,8 +329,9 @@ export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwi
     fadeIn(art);
     const titleWords = el('div', 'anomalous-ai-composer-title-words');
     const readyHolder = el('div', 'anomalous-ai-composer-ready');
-    titleWords.append(el('h2', 'anomalous-ai-composer-title', t(`aiStart_${card.id}_title`)),
-        el('p', 'anomalous-ai-composer-sub', t(`aiStart_${card.id}_body`)), readyHolder);
+    const titleRow = el('div', 'anomalous-ai-composer-title-row');
+    titleRow.append(el('h2', 'anomalous-ai-composer-title', t(`aiStart_${card.id}_title`)), swap);
+    titleWords.append(titleRow, el('p', 'anomalous-ai-composer-sub', t(`aiStart_${card.id}_body`)), readyHolder);
     head.append(art, titleWords);
 
     const scroll = el('div', 'anomalous-ai-composer-scroll');

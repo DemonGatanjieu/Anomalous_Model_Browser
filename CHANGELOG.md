@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 工作台第一次打开：最上面就是「先把 AI 连上 AMB」，六张起手卡片排在后面，「新任务」变成一行字；起手页顶上那排六个模式按钮收成标题旁的「换一种」，只留底部一个「取消」。
+- The AI page's first look puts connecting an AI first, the six starter cards after it and New task as a line of words; a starter page switches ways from "Another way" beside its title instead of six pills, with one Cancel at the foot.
+
 - AI 往画布加了不常见的节点（比如“跳层引导”）时，工作台用一句人话说它是干嘛的，旁边可以「先绕过对比」，再点「恢复使用」；连续几步折起来时也会提示「AI 加了 N 个不常见的节点」。尺寸改得很大时提醒一次会更慢、更吃显存；数字改动整个对比，不再拆成单个数字。
 - When the AI adds a less common node (such as skip layer guidance), the workbench says in plain words what it does and offers Bypass to compare, then Use it again; a folded run of steps says how many such nodes it added. A size set very large is flagged once as slower and heavier; numbers compare whole instead of digit by digit.
 
