@@ -539,6 +539,22 @@ class ArgumentTests(unittest.TestCase):
         self.assertIn("Unknown arguments ['colour', 'text']; missing ['prompt']", text)
         self.assertIn("set_prompt takes: prompt (needed), role, node_id, mode, rewrite", text, "the AI corrects itself in one go")
 
+    def test_connection_endpoint_aliases_are_directional_and_never_overwrite_an_explicit_id(self):
+        tool = mcp_server.TOOLS["connect_nodes"]
+        def call(args):
+            return mcp_tools.call_tool({"connect_nodes": tool}, "connect_nodes", args, CTX)
+        with mock.patch("api.mcp_canvas_edit._page", return_value={}) as page:
+            result = call({"from_node": 2, "to_node": 6, "input": "model"})
+            self.assertFalse(result["isError"])
+            self.assertIn("to_node as to_node_id", result["structuredContent"]["arguments_note"])
+            sent = page.call_args.args[1]
+            self.assertEqual((sent["from_node_id"], sent["to_node_id"], sent["input"]), (2, 6, "model"))
+            page.reset_mock()
+            for args in ({"from_node": 2, "from_node_id": 1, "to_node": 6},
+                         {"from_node": True, "to_node": 6}, {"from_node": 2, "destination": 6}):
+                self.assertTrue(call(args)["isError"])
+            page.assert_not_called()
+
     def test_the_one_needed_argument_under_another_name_is_taken(self):
         tools = {"open": {"spec": {"inputSchema": {"properties": {"workflow": {"type": "string"}, "seed": {"type": "integer"}},
                                                    "required": ["workflow"]}},

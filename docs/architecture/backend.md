@@ -518,7 +518,8 @@ modern requests).
 
 `api/mcp_arguments.py` owns unambiguous required-argument renaming: one needed argument missing,
 one unknown argument whose name is a known other name for it (ALIASES, from the tool exams) and
-whose value has its type. A same-typed value under any other name is not taken. The MCP server normalizes
+whose value has its type. For connect_nodes, from_node and to_node map to their respective missing endpoint IDs,
+individually or together. Conflicting spellings stay errors. A same-typed value under any other name is not taken. The MCP server normalizes
 before recording a step or checking a gate, so the approval signature, displayed arguments,
 execution and result references all use the same names. Direct `mcp_tools.call_tool` callers
 use the same normalization; the successful receipt tells the AI which name was corrected.

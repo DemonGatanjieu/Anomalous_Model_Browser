@@ -443,10 +443,9 @@ CANVAS_TOOLS = dict([
                         "plan": {"type": "array", "maxItems": 6, "items": {"type": "object"},
                                  "description": "Steps, the picture first: [{use: 'picture', model}, {use: 'refine', model}, {use: 'detail'}, {use: 'upscale'}]; use and want as above."}}),
     _action("connect_nodes", "Wire two nodes",
-            "Wires two nodes: every unique matching type, and same-type sockets of the same name (positive to "
-            "positive). Anything ambiguous (a lone CONDITIONING into positive or negative, wildcards) changes "
-            "nothing and lists the choices; then give output and input. replace:true lets it replace wires. One "
-            "Ctrl+Z step.",
+            'Use canvas IDs: connect_nodes(from_node_id=12, to_node_id=27, input="model"). Without slots, '
+            "wire unique type/name matches. Ambiguous: no changes; retry with output and input. "
+            "replace=true allows rewiring. One undo.",
             connect_nodes, {"from_node_id": _NODE_ID, "output": {"type": "string", "description": "Optional output slot number or name."},
                             "to_node_id": _NODE_ID, "input": {"type": "string"}, "replace": {"type": "boolean"}},
             ["from_node_id", "to_node_id"]),

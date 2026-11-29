@@ -247,3 +247,7 @@ Antigravity 的 Gemini 3.8 Flash Medium，在 AMB-Next 隔离库的最终两题�
 ## 2026-11-29 · 单根模型线修复与首图
 
 Gemini 3.8 Flash Medium 在隔离画布前有两个同类型输出，只有第二个加载器的文件存在。题目要求保留全部参数、只补一根线并提交一张图。模型用了六次调用，含一次漏填节点 ID 的接线错误；随后连接正确，首次提交生成成功。PNG 内嵌工作流和初始画布逐项核对，模型节点与采样参数均吻合。详细条件及单样本限制见 EVOLUTION_LOG.md 的 Iteration 21。
+
+## 2026-11-29 · 精简工具表的单根接线复测
+
+Flash 读取画布后用 from_node、to_node 代替 from_node_id、to_node_id，收到报错后接对。根据这次实考，AMB 已识别两个明确的方向别名。本机 MCP 在真实画布用该写法一次接通；本轮未重复外部开考。超时样本、实际调用与预算见 EVOLUTION_LOG.md 的 Iteration 22。

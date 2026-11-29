@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- MCP 接线可识别 Flash 常写的 `from_node` 和 `to_node`，并在回执给出标准参数名。
+- MCP accepts `from_node` and `to_node` when wiring nodes and returns the canonical names in the receipt.
+
 - AI 检查画布断线时，优先看到没有已知模型异常的上游；其余候选会指向需要核对的模型节点。
 - The AI canvas preflight lists connections without known model issues first and identifies which upstream loader needs checking for the other suggestions.
 

@@ -12,13 +12,17 @@ ALIASES = {  # needed argument -> other names that mean it
     "model_id": {"model", "id"},
     "node_id": {"node", "id"},
 }
+WIRE_IDS = {"from_node": "from_node_id", "to_node": "to_node_id"}
 JSON_TYPES = {"string": (str,), "integer": (int,), "number": (int, float), "boolean": (bool,), "array": (list,), "object": (dict,)}
 
 
 def prepare_arguments(spec, arguments):
-    """Return (arguments, (wrong, right) or None), without changing the caller's dictionary."""
+    """Return the arguments and any unambiguous name changes, keeping the caller's dictionary intact."""
     unknown = set(arguments) - set(spec["properties"])
     missing = [key for key in spec.get("required", []) if key not in arguments]
+    if unknown and unknown <= WIRE_IDS.keys() and {WIRE_IDS[k] for k in unknown} == set(missing):
+        renamed = {k: WIRE_IDS[k] for k in arguments if k in unknown}
+        return {renamed.get(k, k): v for k, v in arguments.items()}, renamed
     if len(unknown) != 1 or len(missing) != 1:
         return arguments, None
     wrong, right = next(iter(unknown)), missing[0]
@@ -30,8 +34,9 @@ def prepare_arguments(spec, arguments):
         return arguments, None
     corrected = {key: value for key, value in arguments.items() if key != wrong}
     corrected[right] = value
-    return corrected, (wrong, right)
+    return corrected, {wrong: right}
 
 
 def renaming_note(name, renamed):
-    return f"Took {renamed[0]} as {renamed[1]}: {name} calls it {renamed[1]}."
+    changes = ", ".join(f"{before} as {after}" for before, after in renamed.items())
+    return f"Took {changes} for {name}."
