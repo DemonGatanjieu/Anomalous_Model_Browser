@@ -2,6 +2,7 @@ mod candidates;
 mod combo_models;
 mod history;
 mod png;
+mod proof_sheet;
 mod recipe_sources;
 
 use serde::{Deserialize, Serialize};
@@ -43,6 +44,7 @@ enum Request {
         extensions: Vec<String>,
     },
     ModelImages(history::Query),
+    ProofSheet(proof_sheet::Query),
 }
 
 #[derive(Serialize)]
@@ -101,6 +103,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         )?,
         Request::ModelImages(query) => {
             serde_json::to_writer(io::stdout().lock(), &history::page(query)?)?
+        }
+        Request::ProofSheet(query) => {
+            serde_json::to_writer(io::stdout().lock(), &proof_sheet::render(query)?)?
         }
         Request::Health => serde_json::to_writer(
             io::stdout().lock(),

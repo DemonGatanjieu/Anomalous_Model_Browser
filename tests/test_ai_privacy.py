@@ -111,6 +111,26 @@ class PrivacyTests(unittest.TestCase):
         self.assertNotIn("related_combos", json.dumps(hidden))
         self.assertNotIn(mid, json.dumps(hidden))
 
+    def test_private_grid_and_comparison_return_no_picture_or_filenames(self):
+        from PIL import Image
+        from api import mcp_look, mcp_tools
+        if not mcp_look.evolution_engine.ENGINE.is_file():
+            self.skipTest("release engine required")
+        task = self.task(True)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(
+                mcp_tools.folder_paths, "get_output_directory", return_value=folder), mock.patch.object(
+                ai_gates, "check", return_value=None):
+            names = ["private-roof.png", "private-shore.png"]
+            for name in names:
+                Image.new("RGB", (160, 96), "red").save(Path(folder, name))
+            result = rpc("tools/call", {"name": "zoom_image", "arguments": {"image": names[0],
+                "compare_with": names[1:], "grid": True, "task": task}}, "zoom_image")["result"]
+            self.assertFalse(result["isError"], result)
+            self.assertEqual(len(result["structuredContent"]["panels"]), 2)
+            self.assertTrue(all(item["type"] == "text" for item in result["content"]))
+            for secret in [*names, "/9j/"]:
+                self.assertNotIn(secret, json.dumps(result))
+
     def test_no_tool_lets_a_picture_through_for_a_private_task(self):
         task = self.task(True)
         with mock.patch.object(mcp_server, "call_tool", side_effect=with_picture), \

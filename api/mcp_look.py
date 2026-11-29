@@ -6,9 +6,11 @@ to allow it). The region is in fractions of the picture, as the user's marks giv
 
 import base64
 import io
+import subprocess
 
 from PIL import Image
 
+from . import evolution_engine
 from .mcp_tools import ToolError, _resolve_folder_image, _tool
 
 MIN_SIZE, MAX_SIZE, DEFAULT_SIZE = 256, 1024, 768
@@ -48,12 +50,40 @@ def _part(path, region, size):
     return facts, {"type": "image", "data": base64.b64encode(data.getvalue()).decode("ascii"), "mimeType": "image/jpeg"}
 
 
-def zoom_image(image, region=None, folder="output", compare_with="", compare_folder="", size=DEFAULT_SIZE):
+def _sheet(paths, region, size, grid):
+    region = {} if region is None else region
+    keys = ("x", "y", "width", "height")
+    if not isinstance(region, dict) or region.keys() - set(keys):
+        raise ToolError("region takes x, y, width, height as fractions.")
+    fractions = [region.get(key, default) for key, default in zip(keys, (0, 0, 1, 1))]
+    if any(type(v) not in (int, float) or not 0 <= v <= 1 for v in fractions) or min(fractions[2:]) <= 0:
+        raise ToolError("Use fractions 0-1 and a positive crop size.")
+    if not evolution_engine.ENGINE.is_file():
+        raise ToolError("Build the AMB release engine to use a comparison sheet or grid.")
+    try:
+        result = evolution_engine.invoke({"op": "proof_sheet", "paths": paths, "region": fractions, "size": size, "grid": grid}, timeout=30)
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+        raise ToolError("Cannot render sheet. Use readable PNG/JPEG/WebP up to 32 MP and a crop at least 8 pixels across.") from error
+    return {"panels": result["panels"], **({"grid": "source percent, x right / y down"} if grid else {})}, [
+        {"type": "image", "data": result["data"], "mimeType": "image/jpeg"}]
+
+
+def zoom_image(image, region=None, folder="output", compare_with="", compare_folder="", size=DEFAULT_SIZE, grid=False):
     try:
         size = min(MAX_SIZE, max(MIN_SIZE, int(size)))
     except (TypeError, ValueError):
         raise ToolError(f"size is {MIN_SIZE}-{MAX_SIZE} pixels.")
+    if folder not in ("input", "output", "temp") or compare_folder not in ("", "input", "output", "temp"):
+        raise ToolError("Put subfolders in image/compare_with (e.g. album/a.png). folder selects output, input or temp.")
     rel, path = _resolve_folder_image(image, folder)
+    if not isinstance(grid, bool) or not isinstance(compare_with, (str, list)):
+        raise ToolError("grid takes true/false; compare_with takes a filename or 1-3 filenames.")
+    if isinstance(compare_with, list) or grid:
+        others = compare_with if isinstance(compare_with, list) else [compare_with] if compare_with else []
+        if (isinstance(compare_with, list) and not others) or len(others) > 3 or any(not isinstance(n, str) or not n for n in others):
+            raise ToolError("compare_with lists 1-3 picture names.")
+        paths = [path, *(_resolve_folder_image(n, compare_folder or folder)[1] for n in others)]
+        return _sheet(paths, region, size, grid)
     facts, item = _part(path, region, size)
     answer = {"image": rel, "folder": folder, **facts}
     extra = [item]
@@ -73,15 +103,11 @@ _FOLDER = {"type": "string", "enum": ["output", "input", "temp"], "default": "ou
 
 LOOK_TOOLS = dict([
     _tool("zoom_image", "Look closer at a picture",
-          "Part of a picture larger, at full detail (a hand, a face, a seam). folder: output, input or temp. "
-          "compare_with: a second picture, the same region beside it. Use it instead of cropping with code; "
-          "change pictures only by running a workflow, never by editing their files. A private task: the "
-          "user's local helper's checks instead (local_check).",
-          zoom_image, {"image": {"type": "string", "description": "As the other tools name it."},
-                       "region": _REGION, "folder": _FOLDER,
-                       "compare_with": {"type": "string", "description": "A second picture."},
-                       "compare_folder": {"type": "string", "enum": ["output", "input", "temp"],
-                                          "description": "Default: folder."},
+          "Inspect a crop. compare_with: filename for two attachments, or 1-3 names for one sheet in reading order. "
+          "grid labels original-image percentages for repaint. Sheets: PNG/JPEG/WebP. Private: local checks only.",
+          zoom_image, {"image": {"type": "string", "description": "Relative name including subfolder."}, "region": _REGION, "folder": _FOLDER, "grid": {"type": "boolean"},
+                       "compare_with": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "maxItems": 3}]},
+                       "compare_folder": {"type": "string", "enum": ["output", "input", "temp"]},
                        "size": {"type": "integer", "minimum": MIN_SIZE, "maximum": MAX_SIZE, "default": DEFAULT_SIZE}},
           ["image"]),
 ])

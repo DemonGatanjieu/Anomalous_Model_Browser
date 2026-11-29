@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- zoom_image 可将最多四张图的同一区域排成一张对照图，用原图百分比标尺定位重绘区域。
+- zoom_image can compare the same crop across up to four images on one sheet with source-coordinate rulers.
+
 - 挂载 LoRA 后可直接查看触发词来源和作者示例权重，按需补入一个核心词。
 - Adding a LoRA reports trigger sources and example weights, with optional single-tag fill.
 
