@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 窄窗口和侧边停靠时，「时间线 / 面板 / 素材 / 成果 / 更多」保持一行、可以左右滑；任务名下面那行换行显示，不再把链接截成半个。
+- In narrow and docked windows the Timeline/Panels/Materials/Results/More tabs stay one row that slides, and the line under the task name wraps instead of cutting its links.
+
 - 时间线里 AI 放的面板（蓝图、提问、对比……）从大卡片变成一行，行尾一个「打开」。
 - A panel the AI shows takes one slim line in the timeline, with Open at its end, instead of a card.
 

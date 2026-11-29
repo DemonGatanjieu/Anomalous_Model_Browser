@@ -200,3 +200,11 @@
 .anomalous-ai-panel-line .anomalous-ai-side-open .anomalous-tb-icon { display: none; }
 .anomalous-ai-panel-line .anomalous-ai-side-open:hover,
 .anomalous-ai-panel-line .anomalous-ai-side-open:focus-visible { background: none; text-decoration: underline; }
+
+/* Narrow windows: the timeline and side views stay one row of tabs that slides sideways (no second row), and
+   the line under the task name wraps instead of cutting its links in half. */
+.anomalous-ai-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.anomalous-ai-tabs::-webkit-scrollbar { display: none; }
+.anomalous-ai-tabs .anomalous-ai-side-btn { flex: 1 0 auto; white-space: nowrap; }
+.anomalous-ai.is-narrow .anomalous-ai-task-sub { flex-wrap: wrap; row-gap: 4px; }
+.anomalous-ai.is-narrow .anomalous-ai-task-sub .anomalous-ai-task-links { flex-wrap: wrap; }
