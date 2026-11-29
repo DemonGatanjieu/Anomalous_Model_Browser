@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 改画布的记录更安静：常用节点合成一行，节点名不带编号，连线写成「model 现在接 …（原来接 …）」，步骤标题写节点在画布上的名字；「在画布上找到」指上去才出现。
+- An AI's canvas changes read quieter: everyday nodes share one line, names drop their #id, a link says which input now comes from which node, step titles use the node's canvas name, and Find on canvas shows on hover.
+
 - 「出图方法」平时是一份清爽的菜单：没有边框和开关，被关掉的写「AI 不用」；要开关时点「管理」。「给 AI 的建议」默认折起。
 - The Ways panel reads like a menu: no frames or switches, a way turned off says "AI won't use it"; Manage shows the switches. The advice for the AI starts folded.
 

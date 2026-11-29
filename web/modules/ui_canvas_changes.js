@@ -7,6 +7,9 @@
  * tag at either end, so a half tag is never called changed. Numbers show whole (never marked digit by
  * digit), with a word when a size grew big. A node added that is not an everyday one says in plain words
  * what it does (node_guide.js) and, given `bypass`, offers to bypass it on the canvas to compare.
+ * Kept quiet: everyday nodes added are one line ("Added 7 everyday nodes: …"), names show without their
+ * "#id" (the tooltip keeps it), a link says which input now comes from which node in words, and "Find on
+ * canvas" shows on a row under the pointer or the keyboard.
  */
 import { translate as t } from './locales.js';
 import { changeLine } from './activity_log.js';
@@ -143,15 +146,40 @@ function nodeWords(change, bypass) {
     return box;
 }
 
+/** A node's name as logged without its "#id" and output type ("KSampler #5", "Loader #1 · MODEL" → "KSampler", "Loader"). */
+const plainName = text => String(text ?? '').replace(/\s·\s[A-Z_]+$/, '').replace(/\s#[^#\s]+$/, '');
+
+/** A change that is not a setting's new value, in words: a link by its input, a node added or removed. */
+function plainLine(change) {
+    if (change.kind === 'wired') {
+        const [before, after] = [plainName(change.before), plainName(change.after)];
+        const key = !after ? 'aiChangeWiredCut' : before ? 'aiChangeWiredNow' : 'aiChangeWiredNew';
+        return t(key, { input: change.widget, before, after });
+    }
+    if (change.kind === 'added') return t('aiChangeAddedShort');
+    if (change.kind === 'removed') return t('aiChangeRemovedShort');
+    return changeLine(change);
+}
+
+/** Everyday nodes added, in one line: their names, a count beside one added more than once. */
+function everydayLine(changes) {
+    const counts = new Map();
+    for (const change of changes) counts.set(plainName(change.node), (counts.get(plainName(change.node)) || 0) + 1);
+    const names = [...counts].map(([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join(t('listSeparator'));
+    return el('div', 'anomalous-canvas-change-everyday', t('aiChangeEveryday', { count: changes.length, names }));
+}
+
 function changeRow(change, locate, bypass, sizes) {
     const row = el('div', `anomalous-canvas-change is-${change.kind}`);
     const head = el('div', 'anomalous-canvas-change-head');
-    head.append(el('span', 'anomalous-canvas-change-node', change.node));
+    const name = el('span', 'anomalous-canvas-change-node', plainName(change.node));
+    name.title = change.node;
+    head.append(name);
     if (change.widget) head.append(el('span', 'anomalous-canvas-change-widget', change.widget));
     if (locate && change.kind !== 'removed') head.append(button('anomalous-ai-link', t('activityLocate'), () => locate(change)));
     row.append(head);
     if (change.kind !== 'changed') {
-        row.append(el('div', 'anomalous-canvas-change-description', changeLine(change)));
+        row.append(el('div', 'anomalous-canvas-change-description', plainLine(change)));
         const words = change.kind === 'added' ? nodeWords(change, bypass) : null;
         if (words) row.append(words);
         return row;
@@ -185,15 +213,19 @@ export function canvasChanges(entry, { locate = null, bypass = null } = {}) {
     }
     box.append(el('div', 'anomalous-canvas-changes-title', t('aiCanvasReceipt', { count: entry.detail.total || changes.length })));
     const sizes = sizeNotes(changes);
-    box.append(...changes.slice(0, 3).map(change => changeRow(change, locate, bypass, sizes)));
-    if (changes.length > 3) {
+    // Two or more everyday nodes added (a new picture's loader, prompts, sampler…) say so in one line; the rest get rows.
+    const everyday = changes.filter(change => change.kind === 'added' && !nodeGuide(change.type));
+    const rows = everyday.length > 1 ? changes.filter(change => !everyday.includes(change)) : changes;
+    box.append(...rows.slice(0, 3).map(change => changeRow(change, locate, bypass, sizes)));
+    if (rows.length > 3) {
         const more = el('details', 'anomalous-canvas-change-more');
-        more.append(el('summary', '', t('aiMoreChanges', { count: changes.length - 3 })));
+        more.append(el('summary', '', t('aiMoreChanges', { count: rows.length - 3 })));
         more.addEventListener('toggle', () => {
-            if (more.open && more.children.length === 1) more.append(...changes.slice(3).map(change => changeRow(change, locate, bypass, sizes)));
+            if (more.open && more.children.length === 1) more.append(...rows.slice(3).map(change => changeRow(change, locate, bypass, sizes)));
         });
         box.append(more);
     }
+    if (everyday.length > 1) box.append(everydayLine(everyday));
     if (entry.detail.total > changes.length) box.append(el('div', 'anomalous-canvas-change-note', t('activityMore', { count: entry.detail.total - changes.length })));
     if (changes.some(change => String(change.before ?? '').includes(CUT) || String(change.after ?? '').includes(CUT))) {
         box.append(el('div', 'anomalous-canvas-change-note', t('aiChangeExcerpt')));

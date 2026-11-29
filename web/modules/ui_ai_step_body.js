@@ -227,6 +227,20 @@ export function stepBody(step, ctx) {
     }
 }
 
+/**
+ * A step's few words; for a canvas step that added a node named by its class ("SkipLayerGuidanceDiTSimple"),
+ * that node's name as the canvas shows it, from the step's own record ("跳过层引导（DiT简化）").
+ */
+function shownDetail(step, ctx) {
+    const detail = stepDetail(step);
+    if (!detail || step.kind !== 'canvas') return detail;
+    for (const result of step.results || []) {
+        const added = (ctx.entries?.get?.(result.activity)?.detail?.changes || []).find(change => change.kind === 'added' && change.type === detail);
+        if (added) return String(added.node).replace(/\s#[^#\s]+$/, '');
+    }
+    return detail;
+}
+
 /** One step row of the timeline; `number` is its place in the task (the dot shows it). */
 export function drawStepRow(step, number, ctx) {
     const running = step.state === 'running';
@@ -236,7 +250,7 @@ export function drawStepRow(step, number, ctx) {
     const body = el('div', 'anomalous-ai-step-body');
     const line = el('div', 'anomalous-ai-step-line');
     line.append(el('span', 'anomalous-ai-kind', t(`aiKind_${step.kind}`)), el('span', 'anomalous-ai-step-title', t(step.pause ? 'aiTool_user_pause' : toolKey(step.tool))));
-    const detail = ['panel', 'outside'].includes(step.kind) || step.tool === 'user_activity' ? '' : stepDetail(step); // their body says it
+    const detail = ['panel', 'outside'].includes(step.kind) || step.tool === 'user_activity' ? '' : shownDetail(step, ctx); // their body says it
     const { task } = ctx;
     if (detail) {
         const text = el('span', 'anomalous-ai-step-detail', detail);
