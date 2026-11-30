@@ -3,13 +3,15 @@
  * GET /anomalous/notebooks keeps, formerly Prompt Notes), or of the model and text nodes saved
  * from the canvas with their links (ui_combo_structure.js), as a card with its model's cover
  * (a combo kept from an output image shows that image, its model's cover in a corner badge)
- * and Put on canvas (notebook_canvas.js: a new group of nodes that follows the pointer). A card
- * opens the combo in its editor (ui_notebook_editor.js), and dragged onto the canvas becomes a
- * new group of nodes where it is dropped; ✦ hands it to an AI (ui_ai_handoff.js). New names one and opens it.
+ * and the foot every saved-asset card has (asset_card_foot.js): Put on canvas (notebook_canvas.js: a new
+ * group of nodes that follows the pointer) and ⋯ (hand it to an AI, ui_ai_handoff.js; delete). A card opens
+ * the combo in its editor (ui_notebook_editor.js), and dragged onto the canvas becomes a new group of nodes
+ * where it is dropped. New names one and opens it.
  */
 
 import { translate as t } from './locales.js';
-import { anomalousPrompt } from './ui_dialog.js';
+import { anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
+import { assetCardFoot } from './asset_card_foot.js';
 import { freeComboName, listCombos, readCombos } from './image_keep.js';
 import { bindMaterialDrag } from './material_drag.js';
 import { STRUCTURED } from './combo_slots.js';
@@ -85,20 +87,18 @@ function comboCard(owner, note) {
         el('p', 'anomalous-combo-prompt', (structured ? structured.prompt : String(data.promptEn || '').trim()) || t('comboNoPrompt')),
     );
     if (structured?.hint) body.append(el('span', 'anomalous-combo-hint', structured.hint));
-    const use = button('anomalous-btn-primary anomalous-combo-use', t('comboUse'), (event) => {
-        event.stopPropagation();
-        owner.currentNotebook = note;
-        owner.sendNotebookToCanvas();
-    });
-    use.title = t('comboUseHint');
-    const hand = button('anomalous-combo-ai', `✦ ${t('aiHand')}`, (event) => {
-        event.stopPropagation();
-        void handComboToAi(owner, note);
-    });
-    hand.title = t('aiHandHint');
-    const buttons = el('div', 'anomalous-combo-buttons');
-    buttons.append(use, hand);
-    body.append(buttons);
+    body.append(assetCardFoot({
+        label: t('comboUse'),
+        title: t('comboUseHint'),
+        onUse: () => {
+            owner.currentNotebook = note;
+            owner.sendNotebookToCanvas();
+        },
+        menu: () => [
+            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(owner, note) },
+            { label: t('deleteNotebook'), danger: true, run: () => void deleteCombo(owner, note) },
+        ],
+    }));
     card.append(cover(structured ? { preview_url: structured.cover } : data.mainModel, data.source_image), body);
     bindMaterialDrag(card, owner, {
         payload: () => ({ type: 'combo', filename: note.filename, dragHint: t('comboDragHint'), dragTargetHint: t('comboDragCanvas') }),
@@ -110,6 +110,22 @@ function comboCard(owner, note) {
         },
     });
     return card;
+}
+
+/** Deletes a combo from its card, once asked (its file goes to the Recycle Bin), and draws the list again. */
+async function deleteCombo(owner, note) {
+    if (!await anomalousConfirm(t('comboDeleteConfirm', { name: note.name }))) return;
+    try {
+        const response = await fetch('/anomalous/delete_notebook', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: note.filename }),
+        });
+        if (!response.ok || (await response.json()).status !== 'success') throw new Error('combo delete failed');
+    } catch (error) {
+        console.error('[AMB] Could not delete combo:', error);
+    }
+    if (owner.comboList?.isConnected && !owner.comboList.hidden) await renderComboList(owner, owner.comboList);
 }
 
 /** Asks for a name, saves an empty combo and opens it. */
@@ -127,8 +143,8 @@ export async function newCombo(owner, loraNode = 'core') {
 }
 
 /**
- * Fills `host` with the search box, ? (what a combo is; shown by itself while there are none),
- * New and a card per combo matching the search.
+ * Fills `host` with the search box, New, what a combo is (only while there are none) and a card per
+ * combo matching the search.
  */
 export async function renderComboList(owner, host) {
     const bar = el('div', 'anomalous-combo-bar');
@@ -138,14 +154,7 @@ export async function renderComboList(owner, host) {
     search.value = owner.comboQuery || '';
     const lead = el('p', 'anomalous-combo-lead', t('comboLead'));
     lead.hidden = true;
-    const help = button('anomalous-combo-help', '?', () => {
-        lead.hidden = !lead.hidden;
-        help.setAttribute('aria-expanded', String(!lead.hidden));
-    });
-    help.title = t('comboHelp');
-    help.setAttribute('aria-label', t('comboHelp'));
-    help.setAttribute('aria-expanded', 'false');
-    bar.append(search, help,
+    bar.append(search,
         button('anomalous-btn-primary', t('comboNew'), () => void chooseNewCombo(owner, (loraNode) => newCombo(owner, loraNode))), lead);
     const grid = el('div', 'anomalous-combo-grid');
     host.replaceChildren(bar, grid);

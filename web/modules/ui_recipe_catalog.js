@@ -12,6 +12,8 @@ import { refreshSaves, savesToggle, setSavesView } from './ui_saves_list.js';
 import { attachRecipeDrop } from './ui_recipe_drop.js';
 
 const t = (key, params) => translate(key, params);
+// Share and import: a tray with an arrow out and an arrow in.
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V3M5 6l3-3 3 3M16 3v8M13 8l3 3 3-3"/><path d="M4 14v6h16v-6"/></svg>';
 
 /**
  * A strip offering to move the whole workflows kept as materials (before stars made recipes)
@@ -119,11 +121,13 @@ function buildWorkflowBar(owner) {
 
     bar.append(savesToggle(owner), owner.savesTitle);
 
-    // Share and import (ui_share.js): share codes, workflow files, images, backups.
-    const share = appendText(bar, 'button', '⇅', 'anomalous-wf-icon-btn');
+    // Share and import (ui_share.js): share codes, workflow files, images, backups. Said in words (only its
+    // icon in a narrow window, the words then its name), not ⇅.
+    const share = appendText(bar, 'button', '', 'anomalous-wf-filter anomalous-wf-share');
     share.type = 'button';
-    share.title = t('toolWorkflowTransferTitle');
-    share.setAttribute('aria-label', share.title);
+    share.innerHTML = SHARE_ICON; // static markup only
+    const shareLabel = appendText(share, 'span', t('toolWorkflowTransferTitle'));
+    share.setAttribute('aria-label', shareLabel.textContent);
     share.onclick = () => openShareDialog(owner);
 
     const save = appendText(bar, 'button', `+ ${t('recipeSaveCurrent')}`, 'anomalous-wf-save');
@@ -134,8 +138,8 @@ function buildWorkflowBar(owner) {
     owner.refreshRecipeBarLanguage = () => {
         searchInput.placeholder = t('recipeSearchPlaceholder');
         showViewButton();
-        share.title = t('toolWorkflowTransferTitle');
-        share.setAttribute('aria-label', share.title);
+        shareLabel.textContent = t('toolWorkflowTransferTitle');
+        share.setAttribute('aria-label', shareLabel.textContent);
         save.textContent = `+ ${t(owner.recipeEditing ? 'recipeUpdateCurrent' : 'recipeSaveCurrent')}`;
         if (owner.savesToggle) owner.savesToggle.textContent = t(owner.savesListOn ? 'savesListBack' : 'savesListToggle');
         updateRecipeFilterControls(owner);

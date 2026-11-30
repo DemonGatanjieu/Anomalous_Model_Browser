@@ -1293,8 +1293,10 @@ covered by the `styles.css` manifest.
   latents or masks), and `image_keep_nodes.js` saves them with `captureStructure`, every value
   as the image had it, models renamed to where they are on this computer; a workflow with no
   sampler gives the older main model + LoRAs + prompt combo.
+- `asset_card_foot.js`: the foot every saved-asset card shares (Workflows and Combos): one quiet canvas button,
+  always in the same place, and ⋯ (hand to AI, edit, export, delete); neither lets its press open the details.
 - `ui_combos.js` renders the Combos page's list (搭配: a main model, LoRAs and a prompt, formerly Prompt Notes): search,
-  ? (what a combo is), New, and a card per combo with its model's cover (one kept from an output image shows that image, the model's cover as a badge) and Put on canvas; a card opens the combo's editor, and dragged onto the
+  New (what a combo is, only while there are none), and a card per combo with its model's cover (one kept from an output image shows that image, the model's cover as a badge) and the shared foot (Put on canvas; ⋯ hand to AI, delete, asked once); a card opens the combo's editor, and dragged onto the
   canvas (`material_drag.js`) becomes a new group of nodes where it is dropped. Combos keep the notes' files.
   A combo can instead hold a node structure (`data.kind === 'nodes'`): `combo_structure.js`
   captures the canvas's picked nodes (subgraphs aside) with the links between them and puts
@@ -1451,8 +1453,8 @@ covered by the `styles.css` manifest.
   `ui_recipe_catalog.js` is the Workflows page: one bar (search, the filter menu with kind and tag,
   the count, grid or list, share and import, save the canvas), the list, the empty page's three-step
   guide (`renderRecipeEmptyGuide`) and the catalog-wide model readiness check
-  (`resolveCatalogRecipeReadiness`). `ui_recipe_cards.js` exports `createRecipeCardFace` (the reusable cover with readiness state (`getRecipeReadiness`: a dot, or words when some are missing), 功能模块 for partial workflows, name, steps/sampler/LoRAs/size meta line, and model row; also reused by `web/modules/ui_workflow_pick.js`'s visual workflow card selector in AI starter/preset flows) and `createRecipeCard` adding Open and ⋯ (edit, export, delete)
-  as two small buttons in the cover's corner on hover; a press anywhere else opens the details, a drag opens it on
+  (`resolveCatalogRecipeReadiness`). `ui_recipe_cards.js` exports `createRecipeCardFace` (the reusable cover with readiness state (`getRecipeReadiness`: a dot, or words when some are missing), 功能模块 for partial workflows, name, steps/sampler/LoRAs/size meta line, and model row; also reused by `web/modules/ui_workflow_pick.js`'s visual workflow card selector in AI starter/preset flows) and `createRecipeCard` adding the shared foot (`asset_card_foot.js`: Open in new canvas, or Append for a partial
+  one; ⋯ hand to AI, edit, export, delete); a press anywhere else or Enter opens the details, a drag opens it on
   the canvas. Opening a workflow on the canvas hides the browser and leaves the Workflows list in place. Its styles are
   `styles/28-workflows.css`. `ui_popup_menu.js` is the small menu under a button they share,
   `ui_recipe_save_dialog.js` is saving the canvas as a workflow (the cover chosen on the left from the canvas,

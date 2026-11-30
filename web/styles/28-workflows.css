@@ -180,46 +180,61 @@
     font-size: 11px;
 }
 
-.anomalous-wf-actions {
-    position: absolute;
-    top: calc(var(--wf-cover-height) - 38px);
-    right: 8px;
+/* The foot every saved-asset card shares (asset_card_foot.js; workflows and combos): the canvas button, quiet,
+   always in the same place, and ⋯. The page's one strong button stays its Save / New. */
+.anomalous-asset-foot {
     display: flex;
+    align-items: center;
     gap: 6px;
-    opacity: 0;
-    transform: translateY(4px);
-    pointer-events: none;
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    min-width: 0;
+    margin-top: auto;
+    padding-top: 6px;
 }
 
-.anomalous-wf-card:hover .anomalous-wf-actions,
-.anomalous-wf-card:focus-within .anomalous-wf-actions {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
+.anomalous-asset-use {
+    min-width: 0;
+    height: 28px;
+    padding: 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: var(--amb-radius-control, 8px);
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
-.anomalous-wf-open,
-.anomalous-wf-more {
-    width: 30px;
-    height: 30px;
+.anomalous-asset-use:hover { border-color: var(--amb-link); color: var(--amb-link); }
+
+.anomalous-asset-more {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 50%;
-    background: rgba(15, 20, 30, 0.88);
-    color: #f3f4f6;
-    font-size: 15px;
+    border: none;
+    border-radius: var(--amb-radius-control, 8px);
+    background: transparent;
+    color: var(--amb-text-muted);
+    font-size: 16px;
     line-height: 1;
+    cursor: pointer;
 }
 
-.anomalous-wf-open { font-size: 11px; }
+.anomalous-asset-more:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
 
-.anomalous-wf-open:hover,
-.anomalous-wf-more:hover { background: rgba(30, 38, 56, 0.96); }
-.anomalous-wf-open:hover { border-color: var(--amb-link); color: #fff; }
+.anomalous-asset-use:focus-visible,
+.anomalous-asset-more:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+
+.anomalous-wf-card:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 
 .anomalous-wf-info {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 3px;
     min-width: 0;
@@ -278,14 +293,17 @@
 
 .anomalous-wf-list.is-list .anomalous-wf-info {
     flex: 1;
-    padding: 6px 90px 6px 14px;
+    padding: 6px 200px 6px 14px;
 }
 
 .anomalous-wf-list.is-list .anomalous-wf-extras { display: none; }
 
-.anomalous-wf-list.is-list .anomalous-wf-actions {
-    top: 17px;
+.anomalous-wf-list.is-list .anomalous-asset-foot {
+    position: absolute;
+    top: 50%;
     right: 12px;
+    padding: 0;
+    transform: translateY(-50%);
 }
 
 /* Abyssal Scarlet: wine cards, crimson on hover. */
@@ -621,12 +639,22 @@
     .anomalous-wfs-choices { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
 }
 
+.anomalous-wf-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.anomalous-wf-share svg { flex: none; }
+
 @container (max-width: 540px) {
     .anomalous-wf-bar { flex-wrap: wrap; }
     .anomalous-wf-search { flex-basis: 100%; }
+    .anomalous-wf-share { width: 32px; padding: 0; justify-content: center; }
+    .anomalous-wf-share span { display: none; }
 }
 
 @container (max-width: 560px) {
-    .anomalous-wf-list.is-list .anomalous-wf-info { padding-right: 14px; }
-    .anomalous-wf-list.is-list .anomalous-wf-actions { display: none; }
+    .anomalous-wf-list.is-list .anomalous-wf-info { padding-right: 48px; }
+    .anomalous-wf-list.is-list .anomalous-asset-use { display: none; }
 }

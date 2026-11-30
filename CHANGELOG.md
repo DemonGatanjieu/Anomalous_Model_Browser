@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 工作流和搭配的卡片一个用法：卡片下面左边一个“放到画布”（工作流是“新画布打开”或“追加到画布”），右边“⋯”收着交给 AI、编辑、导出、删除；点卡片其余地方看详情。搭配页的“?”去掉；工作流页的“⇅”改成“分享与导入”。英文下“缺几个模型”不再露出占位符。
+- Workflow and combo cards work the same way: a quiet Put on canvas (Open in New Canvas or Append to Canvas for workflows) at the bottom left, ⋯ with Hand to AI, Edit, Export and Delete at the right; the rest of the card opens its details. The Combos page's ? is gone; the Workflows page's ⇅ reads Share and import. In English a card says "2 models missing" instead of a raw placeholder.
+
 - 主按钮一个样子：搭配详情的“放到画布”、工作流“更新”窗口的“更新”都是深色主按钮；“取消”不再是红色。工作流没写备注时显示“+ 写备注”。
 - One look for the main action: Put on canvas on a combo and Update in the workflow dialog are the dark primary button; Cancel is no longer red. A workflow without a note shows "+ Add a note".
 

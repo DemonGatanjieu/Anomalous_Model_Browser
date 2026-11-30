@@ -1,11 +1,10 @@
 /**
  * A Workflow Recipe's card on the Workflows page: its cover (a dot when its models are all
  * here, words when some are missing; 功能模块 marks a partial workflow), its name, a line of
- * its steps, sampler, LoRAs and size, and its model. Two small buttons in the cover's corner,
- * Open (or append, for a partial one) and ⋯ (edit, export, delete), show while the pointer is
- * on the card; a press anywhere else opens its details, and the card drags onto the canvas.
- * The page lays cards as a grid or a list
- * (styles/28-workflows.css).
+ * its steps, sampler, LoRAs and size, and its model. Its foot is the one every saved-asset card has
+ * (asset_card_foot.js): Open in new canvas (Append to canvas, for a partial one) and ⋯ (hand to AI,
+ * edit, export, delete); a press anywhere else, or Enter, opens its details, and the card drags onto
+ * the canvas. The page lays cards as a grid or a list (styles/28-workflows.css).
  */
 
 import { app } from "../../../scripts/app.js";
@@ -16,7 +15,8 @@ import { applyRecipeToCanvas, showRecipeDetail } from "./ui_recipe_detail.js";
 import { exportRecipePackage } from "./ui_recipe_package.js";
 import { appendText } from "./ui_recipe_detail_dom.js";
 import { appendRecipeCover, outputImageUrl, previewIsVideo, recipeAssetUrl, safeThumbnail } from "./ui_recipe_media.js";
-import { openPopupMenu } from "./ui_popup_menu.js";
+import { assetCardFoot } from "./asset_card_foot.js";
+import { handWorkflowToAi } from "./ui_ai_handoff.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -84,9 +84,8 @@ export function getRecipeReadiness(recipeData) {
         }
     }
     if (missing > 0) {
-        const tmpl = t('recipeStatusMissing');
-        const label = tmpl.includes('{count}') ? tmpl.replace('{count}', String(missing)) : `${missing} ${tmpl}`;
-        return { status: 'missing', label };
+        // With its count, so English says "2 models missing" (the {count|model|models} form needs it).
+        return { status: 'missing', label: t('recipeStatusMissing', { count: missing }) };
     }
     if (unverified > 0) {
         return { status: 'warning', label: `${unverified} ${t('recipeStatusUnverified')}` };
@@ -117,36 +116,27 @@ async function deleteRecipe(owner, recipe) {
     await owner.refreshRecipes();
 }
 
-/** Open / append and ⋯: small buttons in the cover's corner, so a press meant for the details does not open the canvas. */
-function cardActions(owner, recipe, services, isPartial) {
-    const actions = document.createElement('div');
-    actions.className = 'anomalous-wf-actions';
-    const open = appendText(actions, 'button', isPartial ? '+' : '▶', 'anomalous-wf-open');
-    open.type = 'button';
-    open.title = t(isPartial ? 'recipeCardPrimaryActionTooltipPartial' : 'recipeCardPrimaryActionTooltipComplete');
-    open.setAttribute('aria-label', t(isPartial ? 'recipeAppendCanvas' : 'recipeOpenCanvas'));
-    open.onclick = (event) => {
-        event.stopPropagation();
-        runRecipeCardAction(open, async () => {
+/** The card's foot: Open (Append, for a partial one) and ⋯ (hand to AI, edit, export, delete). */
+function cardFoot(owner, recipe, services, isPartial) {
+    const name = recipe?.data?.name || t('recipeUntitled');
+    const foot = assetCardFoot({
+        label: t(isPartial ? 'recipeAppendCanvas' : 'recipeOpenCanvas'),
+        title: t(isPartial ? 'recipeCardPrimaryActionTooltipPartial' : 'recipeCardPrimaryActionTooltipComplete'),
+        onUse: open => runRecipeCardAction(open, async () => {
             const graph = app.graph;
             const fullRecipe = await services.fetchRecipeData(recipe.filename);
             if (app.graph !== graph) throw new Error('materialTargetChanged');
             await applyRecipeToCanvas(owner, fullRecipe);
-        }, isPartial ? 'recipeAppendError' : 'recipeOpenError');
-    };
-    const more = appendText(actions, 'button', '⋯', 'anomalous-wf-more');
-    more.type = 'button';
-    more.title = t('notebookMore');
-    more.setAttribute('aria-label', t('notebookMore'));
-    more.onclick = (event) => {
-        event.stopPropagation();
-        openPopupMenu(more, [
+        }, isPartial ? 'recipeAppendError' : 'recipeOpenError'),
+        menu: () => [
+            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handWorkflowToAi(owner, name) },
             { label: t('recipeEdit'), run: () => runRecipeCardAction(more, () => services.editRecipe(owner, recipe?.data || {}, recipe.filename), 'recipeUpdateError') },
             { label: t('recipeExport'), run: () => exportRecipePackage(recipe) },
             { label: t('recipeDelete'), danger: true, run: () => runRecipeCardAction(more, () => deleteRecipe(owner, recipe), 'recipeDeleteError') },
-        ]);
-    };
-    return actions;
+        ],
+    });
+    const more = foot.querySelector('.anomalous-asset-more');
+    return foot;
 }
 
 /** The model's line; the parameter set count joins it on the right (ui_param_set_keys.js). */
@@ -204,8 +194,15 @@ export function createRecipeCardFace(recipe, { coverExtra = null, infoExtra = nu
 
 export function createRecipeCard(owner, recipe, services) {
     const data = recipe?.data || {};
-    const { card, cover, isPartial } = createRecipeCardFace(recipe, { dragHint: true });
-    cover.after(cardActions(owner, recipe, services, isPartial));
+    const { card, info, isPartial } = createRecipeCardFace(recipe, { dragHint: true });
+    info.append(cardFoot(owner, recipe, services, isPartial));
+    card.tabIndex = 0;
+    card.onkeydown = (event) => {
+        if (event.target === card && ['Enter', ' '].includes(event.key)) {
+            event.preventDefault();
+            card.click();
+        }
+    };
 
     card.onclick = () => runRecipeCardAction(card, async () => {
         const bundle = await services.fetchRecipeBundle(recipe.filename);
