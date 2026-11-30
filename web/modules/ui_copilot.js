@@ -43,7 +43,7 @@ import { aiTourOnce } from './ui_ai_tour.js';
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
 const READ_MS = 300;
 const BEAT_MS = 1000;
-const SWITCH_COUNT = 8;
+const SWITCH_COUNT = 10;
 
 const state = {
     getBrowser: null, root: null, parts: null, taskId: null, task: null, tasks: [], entries: new Map(),
@@ -90,7 +90,9 @@ function build() {
     const lock = tool('eye', t('copilotLensOpenTitle'), () => setLens(!state.lens), 'is-lock');
     const canvas = el('button', 'anomalous-copilot-canvas-button');
     canvas.type = 'button';
-    canvas.append(icon('nodes', 15), el('span', '', t('copilotSeeCanvas')));
+    canvas.append(icon('nodes', 15), el('span', 'anomalous-copilot-canvas-label', t('copilotSeeCanvas')));
+    canvas.title = t('copilotSeeCanvas');
+    canvas.setAttribute('aria-label', t('copilotSeeCanvas'));
     canvas.onclick = () => fold();
     tools.append(shelf, lock, canvas, tool('chevronDown', t('copilotFold'), () => fold(), 'is-fold'), tool('close', t('close'), () => closeCopilot()));
     head.append(switcher, tools);
@@ -189,11 +191,21 @@ function messageFor(task) {
     return box;
 }
 
+/** "2 waiting" on the switcher; in a narrow co-pilot only the number. */
+function badge(count) {
+    const node = el('span', 'anomalous-copilot-switch-badge', String(count));
+    node.append(el('span', 'anomalous-copilot-switch-badge-word', t('copilotOthersWaitWord')));
+    return node;
+}
+
 function drawHead() {
     const { switcher, shelf, lock } = state.parts;
     const task = state.task;
-    switcher.replaceChildren(el('span', 'anomalous-copilot-switch-name', task ? taskTitle(task) : t('copilotNewTask')), icon('chevronDown', 14));
-    switcher.title = t('copilotSwitchTitle');
+    // Other tasks waiting on the user show on the switcher itself: going over to them is one press away.
+    const others = state.tasks.filter(item => item.asks > 0 && item.id !== state.taskId).length;
+    switcher.replaceChildren(el('span', 'anomalous-copilot-switch-name', task ? taskTitle(task) : t('copilotNewTask')),
+        ...(others ? [badge(others)] : []), icon('chevronDown', 14));
+    switcher.title = others ? t('copilotOthersWaitTitle', { count: others }) : t('copilotSwitchTitle');
     const count = task ? pictureCount(task) : 0;
     shelf.hidden = !task;
     shelf.classList.toggle('is-on', state.shelf);
@@ -402,14 +414,13 @@ function toggleSwitcher() {
     fresh.append(icon('plus', 15), el('span', '', t('copilotNewTask')));
     fresh.onclick = () => openCopilot(null);
     rows.push(fresh);
-    for (const summary of state.tasks.slice(0, SWITCH_COUNT)) {
-        const status = taskState(summary);
-        const row = el('button', `anomalous-copilot-menu-row is-${summary.asks > 0 ? 'asks' : status}${summary.id === state.taskId ? ' is-current' : ''}`);
-        row.type = 'button';
-        row.append(el('span', 'anomalous-copilot-home-task-dot'), el('span', 'anomalous-copilot-menu-name', taskTitle(summary)),
-            el('span', 'anomalous-copilot-menu-state', summary.asks > 0 ? t('aiCountAsks', { count: summary.asks }) : t(`aiState_${status}`)));
-        row.onclick = () => openCopilot(summary.id);
-        rows.push(row);
+    // Those waiting on the user first, under their own heading, then the newest of the rest.
+    const waiting = state.tasks.filter(item => item.asks > 0);
+    const rest = state.tasks.filter(item => !(item.asks > 0)).slice(0, Math.max(3, SWITCH_COUNT - waiting.length));
+    for (const [group, list] of [['copilotMenuWaiting', waiting], ['copilotMenuRecent', rest]]) {
+        if (!list.length) continue;
+        rows.push(el('div', 'anomalous-copilot-menu-label', t(group)));
+        rows.push(...list.map(switchRow));
     }
     const all = el('button', 'anomalous-copilot-menu-row is-all');
     all.type = 'button';
@@ -420,12 +431,25 @@ function toggleSwitcher() {
     menu.hidden = false;
 }
 
+/** One task in the switcher: its dot, name and where it stands. */
+function switchRow(summary) {
+    {
+        const status = taskState(summary);
+        const row = el('button', `anomalous-copilot-menu-row is-${summary.asks > 0 ? 'asks' : status}${summary.id === state.taskId ? ' is-current' : ''}`);
+        row.type = 'button';
+        row.append(el('span', 'anomalous-copilot-home-task-dot'), el('span', 'anomalous-copilot-menu-name', taskTitle(summary)),
+            el('span', 'anomalous-copilot-menu-state', summary.asks > 0 ? t('aiCountAsks', { count: summary.asks }) : t(`aiState_${status}`)));
+        row.onclick = () => openCopilot(summary.id);
+        return row;
+    }
+}
+
 // --- reading -----------------------------------------------------------------------------------
 
 async function refresh(soon = false) {
     const id = state.taskId;
     try {
-        const [tasks, task] = await Promise.all([fetchTasks(40).catch(() => state.tasks), id ? readTask(id) : null]);
+        const [tasks, task] = await Promise.all([fetchTasks(100).catch(() => state.tasks), id ? readTask(id) : null]);
         state.tasks = tasks;
         if (id !== state.taskId) return;
         state.task = task;

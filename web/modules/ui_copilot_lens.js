@@ -8,7 +8,7 @@
  */
 
 import { translate as t } from './locales.js';
-import { matchingTokenFor, maskTextForView } from './ai_privacy_view.js';
+import { buildPrivacyOverview, matchingTokenFor, maskTextForView } from './ai_privacy_view.js';
 import { icon } from './ui_ai_icons.js';
 import { openTaskPrivacy, setPrivacy } from './ui_ai_privacy.js';
 
@@ -61,6 +61,11 @@ export function lensBar(task, { changed, leave }) {
             () => setPrivacy(task, task.private !== true, changed)),
         button('anomalous-copilot-lens-fine', t('copilotLensFine'), () => openTaskPrivacy(task, changed)),
     );
-    bar.append(head, say, actions);
+    bar.append(head, say);
+    const { hidden } = buildPrivacyOverview(task); // how much is kept back, at a glance (the table is one press away)
+    if (task.private === true && hidden.total > 0) {
+        bar.append(el('div', 'anomalous-copilot-lens-count', t('copilotLensHidden', { prompts: hidden.prompts.length, models: hidden.models.length, pictures: hidden.pictures.length })));
+    }
+    bar.append(actions);
     return bar;
 }

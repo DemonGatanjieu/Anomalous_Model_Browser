@@ -529,3 +529,18 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-menu-here { display: flex; gap: 4px; padding: 2px 4px 6px; margin-bottom: 4px; border-bottom: 1px solid var(--amb-border); }
 .anomalous-copilot-menu-act { height: 26px; padding: 0 10px; color: var(--amb-text-soft); background: rgba(var(--amb-ink-rgb), 0.055); border: 0; border-radius: 999px; font-size: 12px !important; }
 .anomalous-copilot-menu-act:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.1); }
+
+/* Other tasks waiting on the user, on the switcher; the switcher's headings; a first-timer's three steps; what privacy keeps back. */
+.anomalous-copilot-switch-badge { flex: none; margin-left: 4px; padding: 1px 8px; color: var(--cp-warm-text); background: var(--cp-warm); border-radius: 999px; font-size: 11px !important; font-weight: 700; }
+.anomalous-copilot.is-full .anomalous-copilot-switch-badge-word { display: none; }
+/* A narrow co-pilot keeps room for the task's name: the canvas button shows its words only when there is room. */
+@container (max-width: 380px) { .anomalous-copilot-canvas-label { display: none; } }
+.anomalous-copilot { container-type: inline-size; }
+.anomalous-copilot-switch-badge-word { white-space: pre; }
+.anomalous-copilot-menu-label { padding: 8px 10px 2px; color: var(--amb-text-dim); font-size: 11px; font-weight: 600; }
+.anomalous-copilot-home-steps { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--cp-link-soft); border-radius: 14px; }
+.anomalous-copilot-home-steps-title { color: var(--amb-text-main); font-weight: 650; }
+.anomalous-copilot-home-steps-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; color: var(--amb-text-soft); }
+.anomalous-copilot-home-steps-list > li.is-first { color: var(--amb-text-main); font-weight: 600; } /* a list item still, so it keeps its number */
+.anomalous-copilot-home-steps-list > li.is-first > .anomalous-copilot-chip { margin-left: 8px; vertical-align: middle; }
+.anomalous-copilot-lens-count { color: var(--amb-text-main); font-size: 12.5px; font-weight: 600; }

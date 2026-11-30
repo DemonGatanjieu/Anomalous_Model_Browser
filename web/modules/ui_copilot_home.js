@@ -37,12 +37,25 @@ function goingOn(tasks) {
     return [...waiting, ...rest].slice(0, GO_ON);
 }
 
+/** For someone who never connected an AI app: the three steps, the first one a button. */
+function firstSteps(connect) {
+    const box = el('div', 'anomalous-copilot-home-steps');
+    box.append(el('div', 'anomalous-copilot-home-steps-title', t('copilotStepsTitle')));
+    const list = el('ol', 'anomalous-copilot-home-steps-list');
+    const first = el('li', 'is-first');
+    first.append(el('span', '', t('copilotStep1')), button('anomalous-copilot-chip is-strong', t('copilotConnect'), connect));
+    list.append(first, el('li', '', t('copilotStep2')), el('li', '', t('copilotStep3')));
+    box.append(list);
+    return box;
+}
+
 /**
  * Draws the start into `box`. `ctx`: {tasks (summaries, newest first), connected, canvasName, start(text),
  * open(id), allTasks(), connect()}.
  */
 export function drawHome(box, ctx) {
     const page = el('div', 'anomalous-copilot-home');
+    if (!ctx.connected) page.append(firstSteps(ctx.connect));
     page.append(el('h2', 'anomalous-copilot-home-title', t('copilotHomeTitle')));
     const field = el('textarea', 'anomalous-copilot-home-input');
     field.rows = 3;
@@ -78,11 +91,6 @@ export function drawHome(box, ctx) {
     }
     wishes.append(chips);
     page.append(wishes);
-    if (!ctx.connected) {
-        const connect = el('div', 'anomalous-copilot-home-connect');
-        connect.append(icon('plug', 16), el('span', '', t('copilotNeverConnected')), button('anomalous-copilot-chip', t('copilotConnect'), ctx.connect));
-        page.append(connect);
-    }
     const tasks = goingOn(ctx.tasks);
     if (tasks.length) {
         const list = el('div', 'anomalous-copilot-home-tasks');
