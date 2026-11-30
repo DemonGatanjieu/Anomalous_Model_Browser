@@ -21,7 +21,13 @@
     color: var(--amb-text-muted);
     font: inherit;
     font-size: 13.5px;
+    white-space: nowrap;
     cursor: pointer;
+}
+
+/* A narrow window: the three tabs stay one line each, a little tighter. */
+@container (max-width: 560px) {
+    .anomalous-model-tab { padding-inline: 9px; }
 }
 
 .anomalous-model-tab:hover { border-bottom-color: color-mix(in srgb, var(--amb-link) 45%, transparent); color: var(--amb-text-main); }

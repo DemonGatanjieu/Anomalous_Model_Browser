@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 窄窗口里 AMB 的关闭按钮不会再被挤出窗口：标题先缩短，按钮都留着；窄于 560 时“说明”只剩图标，模型页的搜索框单独一行。
+- In a narrow window AMB's close button is never pushed out: the title shortens first and every button stays; below 560 px Guide is its icon and the models search gets a row of its own.
+
 - 模型详情的按钮下面直接是一排“作品 (N)”：这个模型最新出过的图，点图看大图和参数，“查看全部 →”看全部；“作品”按钮去掉。模型卡片的名字只写一次（没扫描的不再把文件名写两遍）。
 - A model's details show its newest outputs in a row under the buttons (Outputs (N)); a picture opens with its parameters, View all → shows the rest; the Outputs button is gone. A model card says its name once (an unscanned one no longer shows its file name twice).
 
