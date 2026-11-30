@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 模型“作品”全部图片的窗口：底部翻页条成了独立的实底栏（上面一条分隔线），图片只在它上方滚动，点翻页条附近不会再打开图片。
+- A model's every-output window: the pager is a solid bar of its own (a line above it), the pictures scroll only above it, and a press near the pager never opens a picture.
+
 - 设置页、扫描页不再重复顶栏的标题，设置页最上面就是“← 返回”和四个标签。窄窗口里设置页不再横向滚动（图库格式、下载位置的选项会换行）。
 - The settings and scan pages no longer repeat the header's title; settings opens straight on "← Back" and its four tabs. In a narrow window the settings page no longer scrolls sideways (the gallery formats and download place choices wrap).
 

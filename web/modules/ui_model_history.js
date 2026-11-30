@@ -132,6 +132,8 @@ export function showGeneratedGallery(model) {
     status.setAttribute('role', 'status');
     const grid = text(panel, 'div', '', 'amb-history-grid');
     const foot = text(panel, 'footer', '', 'amb-history-pages');
+    // The pages are a bar of their own: a press on them, between the buttons too, never reaches a picture.
+    for (const kind of ['pointerdown', 'click']) foot.addEventListener(kind, event => event.stopPropagation());
     let bounds;
     const prev = button(foot, t('historyPrevious'), () => load({ edge: { before: bounds[0] } }));
     const range = text(foot, 'span', '', 'amb-history-range');

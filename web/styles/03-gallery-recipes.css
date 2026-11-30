@@ -8,18 +8,19 @@
 }
 
 /* A model's outputs (ui_model_history.js), over its details: the title with Refresh and ×, the
-   filter with the count beside it, the pictures (the only scrolling region) and the pages. Set as
-   cover sits on a picture, dark like the gallery's labels, and shows with the pointer or the focus
-   on its card (always on touch screens). */
+   filter with the count beside it, the pictures (the only scrolling region) and the pages. Four grid
+   rows, so the pictures can never run under the pages: they scroll inside their own row, and the
+   pages are a solid bar of their own under them. Set as cover sits on a picture, dark like the
+   gallery's labels, and shows with the pointer or the focus on its card (always on touch screens). */
 .amb-history-panel {
     container-type: inline-size;
     position: absolute;
     inset: 0;
     z-index: calc(var(--amb-z-popup) - 1);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     gap: 14px;
-    padding: clamp(12px, 3%, 28px);
+    padding: clamp(12px, 3%, 28px) clamp(12px, 3%, 28px) 0;
     color: var(--amb-text-main);
     background: var(--amb-bg-panel);
     overflow: hidden;
@@ -175,7 +176,15 @@
     outline: 2px solid var(--amb-link);
     outline-offset: -2px;
 }
-.amb-history-pages { justify-content: center; margin-top: auto; }
+.amb-history-pages {
+    position: relative;
+    z-index: 1;
+    justify-content: center;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--amb-border);
+    background: var(--amb-bg-panel);
+}
+.amb-history-panel > .amb-history-grid { contain: paint; }
 .amb-history-panel[hidden], .amb-history-pages[hidden] { display: none; }
 .amb-history-strip .amb-history-grid {
     margin-top: 6px;
