@@ -102,6 +102,22 @@ class ImageSearchTests(unittest.TestCase):
         self.assertEqual(self.names('667b5e3bede5a2fd'), ['a.png', 'b.png'])
         self.assertEqual(self.names('deadbeef'), [])
 
+    def test_foreign_metadata_preserves_readable_neighbors_in_search_and_detail(self):
+        from api import mcp_tools
+        prompt = json.loads(PROMPT)
+        prompt["7"] = {"class_type": "Legacy", "inputs": ["unknown"]}
+        prompt["8"] = {"class_type": {}, "inputs": {}}
+        _png(self.root / "partial.png", prompt=json.dumps(prompt), workflow=json.dumps({"extra": [1]}))
+        rows = self.images + [{"filename": "partial.png", "subfolder": ""}]
+        found = image_search.filter_images(str(self.root), rows, "steps:25")
+        self.assertEqual([i["filename"] for i in found], ["a.png", "partial.png"])
+        with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), mock.patch.object(
+                mcp_tools, "_kept_images", return_value=[]):
+            info, _ = mcp_tools.get_image_info("partial.png")
+        self.assertEqual(info["unreadable_nodes"], 2)
+        self.assertEqual([n["id"] for n in info["nodes"]], ["3", "4", "6"])
+        self.assertEqual(info["nodes"][0]["inputs"]["steps"], 25)
+
     def test_records_are_cached_by_mtime(self):
         self.names('cat')
         with mock.patch.object(image_search, 'build_record', side_effect=AssertionError('re-read')):

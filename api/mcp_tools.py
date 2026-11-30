@@ -24,7 +24,7 @@ import folder_paths
 from .activity_log import list_entries
 from .audio_catalog import _gallery_page as _audio_page
 from .gallery_routes import _gallery_listing
-from .image_search import _load_json, read_png_text
+from .image_search import _load_json, prompt_nodes, read_png_text
 from .kept_images import _kept_images
 from .material_store import _list_materials, _read_material, get_materials_dir
 from .media_routes import _build_card_thumbnail
@@ -340,18 +340,24 @@ def get_image_info(image, include_image=False, folder="output"):
     info["workflow_embedded"] = isinstance(workflow, dict) and isinstance(workflow.get("nodes"), list)
     if isinstance(prompt, dict):
         nodes, models = [], set()
-        for node_id, node in list(prompt.items())[:80]:
-            if not isinstance(node, dict):
+        readable = 0
+        for node_id, kind, values in prompt_nodes(prompt):
+            readable += 1
+            if len(nodes) >= 80:
                 continue
             inputs = {}
-            for key, value in (node.get("inputs") or {}).items():
+            for key, value in values.items():
                 if isinstance(value, str):
                     inputs[key] = _text(value, 2000) if len(value) > 2000 else value
                     if value.lower().endswith(MODEL_EXTENSIONS):
                         models.add(value.replace("\\", "/"))
                 elif isinstance(value, (int, float, bool)):
                     inputs[key] = value
-            nodes.append({"id": node_id, "type": node.get("class_type"), "inputs": inputs})
+            nodes.append({"id": node_id, "type": kind, "inputs": inputs})
+        if readable < len(prompt):
+            info["unreadable_nodes"] = len(prompt) - readable
+        if readable > len(nodes):
+            info["more_nodes"] = readable - len(nodes)
         info.update(models_used=sorted(models), nodes=nodes)
     if chunks.get("workflow") and not info["workflow_embedded"]:
         info["workflow_note"] = "Stored workflow has no readable canvas node list."

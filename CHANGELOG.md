@@ -2,6 +2,8 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 外部 PNG 的个别节点参数格式异常时，图库仍能搜到同图的有效参数；AI 读详情时可见跳过的节点数。
+- Gallery searches retain readable settings in partially malformed PNG records. Image details count unreadable nodes.
 - 图库和 AI 按批次文件名找图时，直接从文件列表返回已匹配的图片。
 - Gallery and AI searches can match batch filenames without opening their PNGs.
 - 超过快照上限的大图库每页只遍历一次输出目录，图片列表和视频切换入口来自同一批文件。

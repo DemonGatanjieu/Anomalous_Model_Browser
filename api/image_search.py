@@ -75,6 +75,15 @@ def _normalise_model_ref(value):
     return {ref, ref.rsplit("/", 1)[-1]}
 
 
+def prompt_nodes(prompt):
+    """Readable nodes from a PNG's API prompt; old or foreign entries can share the same object."""
+    for node_id, node in prompt.items():
+        if isinstance(node, dict) and isinstance(kind := node.get("class_type"), str):
+            inputs = node.get("inputs", {})
+            if isinstance(inputs, dict):
+                yield node_id, kind, inputs
+
+
 def build_record(path):
     """Searchable text, recorded model hashes, referenced model files and node types for one image."""
     name = os.path.basename(path)
@@ -89,13 +98,10 @@ def build_record(path):
             chunks = {}
         prompt = _load_json(chunks.get("prompt"))
         if isinstance(prompt, dict):
-            for node in prompt.values():
-                if not isinstance(node, dict):
-                    continue
-                texts.append(str(node.get("class_type", "")))
-                if isinstance(node.get("class_type"), str):
-                    types.add(node["class_type"])
-                for key, value in (node.get("inputs") or {}).items():
+            for _, kind, inputs in prompt_nodes(prompt):
+                texts.append(kind)
+                types.add(kind)
+                for key, value in inputs.items():
                     if isinstance(value, dict) and isinstance(value.get("lora"), str):
                         value = value["lora"]  # a row of rgthree's Power Lora Loader
                     if isinstance(value, str):
@@ -105,7 +111,8 @@ def build_record(path):
                     elif isinstance(value, (int, float)) and not isinstance(value, bool) and key in NUMERIC_KEYS:
                         texts.append(f"{key}:{value} {value}")
         workflow = _load_json(chunks.get("workflow"))
-        recorded = (workflow or {}).get("extra", {}).get("anomalous_hashes") if isinstance(workflow, dict) else None
+        extra = workflow.get("extra") if isinstance(workflow, dict) else None
+        recorded = extra.get("anomalous_hashes") if isinstance(extra, dict) else None
         if isinstance(recorded, dict):
             for key, entry in recorded.items():
                 sha = entry.get("hash") if isinstance(entry, dict) else entry
