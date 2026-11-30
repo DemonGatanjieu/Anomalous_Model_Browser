@@ -31,11 +31,10 @@ const post = (url, body) => fetch(url, {
 export const keptKey = image => `${image?.subfolder || ''}\n${image?.filename || ''}`;
 
 /** Map(keptKey → { recipe, combo, prompt }), each { filename, name } or null. */
-export async function loadKeptImages(signal, image, kind, onSkipped) {
+export async function loadKeptImages(signal, image, kind) {
     const query = image ? '?' + new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '', ...(kind && { kind }) }) : '';
     const response = await fetch('/anomalous/kept_images' + query, { cache: 'no-store', signal });
-    const { images, skipped_combos } = await jsonResponse(response, 'list kept images');
-    if (skipped_combos) onSkipped?.(skipped_combos);
+    const { images } = await jsonResponse(response, 'list kept images');
     return new Map(images.map(item => [keptKey(item), item]));
 }
 
@@ -71,10 +70,16 @@ async function localModels(paths, types) {
     return Object.fromEntries(Object.entries(models).map(([path, { file_path, ...model }]) => [path, model]));
 }
 
+/** Every combo ([{ filename, name, data }]), and the combo files that could not be read ({ count, first_file } or null). */
+export async function readCombos() {
+    const response = await fetch('/anomalous/notebooks', { cache: 'no-store' });
+    const data = await jsonResponse(response, 'list combos');
+    return { combos: data.notebooks || [], skipped: data.skipped_combos || null };
+}
+
 /** Every combo: [{ filename, name, data }]. */
 export async function listCombos() {
-    const response = await fetch('/anomalous/notebooks', { cache: 'no-store' });
-    return (await jsonResponse(response, 'list combos')).notebooks || [];
+    return (await readCombos()).combos;
 }
 
 export async function getCombo(filename, signal) {

@@ -100,17 +100,15 @@ def _list_notebooks(warnings=None):
         return notebooks
 
 
-def combo_for_image(source, warnings=None):
+def combo_for_image(source):
     with _notebooks_lock:
         if ENGINE.is_file():
             root = Path(get_notebooks_dir()).resolve()
             result = invoke({"op": "recipe_source", "kind": "combo", "root": str(root),
                              "db": index_db("combo-sources-v1", root), "filename": source["filename"],
                              "subfolder": source["subfolder"]})
-            if warnings is not None and result.get("skipped_combos"):
-                warnings["skipped_combos"] = result["skipped_combos"]
             return result["recipe"]
-        for note in _list_notebooks(warnings):
+        for note in _list_notebooks():
             image = note["data"].get("source_image") or {}
             if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source["subfolder"]):
                 return {"filename": note["filename"], "name": note["name"]}
@@ -134,8 +132,10 @@ async def api_get_notebooks(request):
         if "filename" in request.query:
             filename = _note_filename(request.query["filename"])
             return web.json_response({"notebook": await asyncio.to_thread(_get_note, filename)})
-        notebooks = await asyncio.to_thread(_list_notebooks)
-        return web.json_response({"notebooks": notebooks})
+        # Files that could not be read are counted for the Combos page ({count, first_file} as skipped_combos).
+        warnings = {}
+        notebooks = await asyncio.to_thread(_list_notebooks, warnings)
+        return web.json_response({"notebooks": notebooks, **warnings})
     except FileNotFoundError:
         return web.json_response({"message": "Notebook not found"}, status=404)
     except ValueError:

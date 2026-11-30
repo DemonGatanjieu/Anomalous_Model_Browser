@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 搭配文件坏了读不了时，搭配页上方一行字说有几份、第一份叫什么；不再在每张图的收藏菜单里提醒。
+- Combo files that cannot be read are counted on the Combos page (with the first file's name), no longer in every picture's Keep menu.
+
 - 图库列出出图文件夹快了 8 倍（1 万张 160 → 20 毫秒）：直接用走文件夹时拿到的大小和时间，不再逐个文件去问。
 - The gallery lists the output folder 8x faster (10,000 files: 160 → 20 ms): it uses the sizes and times the folder listing already gives instead of asking per file.
 

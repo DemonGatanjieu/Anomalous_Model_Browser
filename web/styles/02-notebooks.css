@@ -111,6 +111,13 @@
     display: none;
 }
 
+.anomalous-combo-skipped {
+    margin: 0 0 12px;
+    color: var(--amb-warn-text);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
 .anomalous-combo-lead {
     flex: 1 1 100%;
     margin: 0;

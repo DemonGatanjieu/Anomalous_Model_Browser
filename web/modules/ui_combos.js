@@ -10,7 +10,7 @@
 
 import { translate as t } from './locales.js';
 import { anomalousPrompt } from './ui_dialog.js';
-import { freeComboName, listCombos } from './image_keep.js';
+import { freeComboName, listCombos, readCombos } from './image_keep.js';
 import { bindMaterialDrag } from './material_drag.js';
 import { STRUCTURED } from './combo_slots.js';
 import { chooseNewCombo, structuredComboMeta } from './ui_combo_structure.js';
@@ -153,8 +153,11 @@ export async function renderComboList(owner, host) {
 
     let combos;
     try {
-        combos = await listCombos();
+        let skipped;
+        ({ combos, skipped } = await readCombos());
         if (!combos.length) lead.hidden = false;
+        // Combo files that could not be read: said here, where the combos are, not over every picture's Keep menu.
+        if (skipped) bar.after(el('p', 'anomalous-combo-skipped', t('comboSkipped', { count: skipped.count, file: skipped.first_file })));
     } catch (error) {
         console.error('[AMB] Could not list combos:', error);
         grid.replaceChildren(el('p', 'anomalous-combo-empty', t('comboLoadError')));

@@ -43,6 +43,22 @@ class SavedListTests(unittest.TestCase):
         self.assertEqual([item["name"] for item in listed], ["First", "Second"])
         self.assertEqual(warnings["skipped_combos"], {"count": 1, "first_file": "c.json"})
 
+    def test_combos_route_says_what_it_could_not_read(self):
+        # The Combos page shows the count and the first file (GET /anomalous/notebooks skipped_combos).
+        from types import SimpleNamespace
+        import asyncio
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(notebooks, "get_notebooks_dir", return_value=folder):
+            _write(folder, "good.json", {"name": "Good"})
+            _write(folder, "broken.json", "{")
+            with self.assertLogs(notebooks.__name__, level="WARNING"):
+                response = asyncio.run(notebooks.api_get_notebooks(SimpleNamespace(query={})))
+            data = json.loads(response.text)
+            _write(folder, "broken.json", {"name": "Mended"})
+            mended = json.loads(asyncio.run(notebooks.api_get_notebooks(SimpleNamespace(query={}))).text)
+        self.assertEqual([item["name"] for item in data["notebooks"]], ["Good"])
+        self.assertEqual(data["skipped_combos"], {"count": 1, "first_file": "broken.json"})
+        self.assertNotIn("skipped_combos", mended)
+
     def test_workflows_listed_newest_first_without_their_graph(self):
         with tempfile.TemporaryDirectory() as folder:
             _write(folder, "old.json", {"name": "Old", "timestamp": 1, "workflow": {"nodes": []}})
