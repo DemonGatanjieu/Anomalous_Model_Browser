@@ -212,7 +212,7 @@ function headView(task, view) {
     const desktop = isDesktopPipOpen();
     if (supportsDesktopPip()) {
         tools.append(desktop ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
-            : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { extra: ' is-extra' }));
+            : floatTool('popout', t('aiFloatPopout'), () => void popOut())); // always in sight, not only on hover
     }
     if (!desktop) tools.append(floatTool(state.folded ? 'chevronDown' : 'chevronUp', t(state.folded ? 'aiFloatUnfold' : 'aiFloatFold'), () => setFolded(!state.folded)));
     tools.append(floatTool('expand', t('aiFloatOpen'), () => openWorkbench(task)));
@@ -428,6 +428,9 @@ export function floatAiTask(task, closeBrowser) {
     state.drawOnClose = true;
     closeBrowser?.();
 }
+
+/** The co-pilot's Desktop window: the card (floated just before) in a window over every app, from the user's press. */
+export const popOutAiCard = () => popOut();
 
 /** Drops a task floated during workbench rehearsal and puts the former canvas card back. */
 export function dropPreviewFloatTask() {

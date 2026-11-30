@@ -4,13 +4,16 @@
  * pictures show as the tokens the AI saw ([P1], [M1], [img1]) and as grey blocks, the rest as written
  * (ai_privacy_view.js maskTextForView). Over the conversation a bar says where privacy stands, switches
  * it, and opens the item-by-item settings (Privacy Overview, ui_ai_privacy_overview.js: which model or
- * prompt piece goes to the AI as written) so no control is lost.
+ * prompt piece goes to the AI as written) so no control is lost. The head's privacy button says where
+ * privacy stands in words (a lock and "Privacy on", a shield and "Privacy off"); pressed, a menu turns it
+ * on or off, previews the task as the AI sees it, and opens the item-by-item settings.
  */
 
 import { translate as t } from './locales.js';
 import { buildPrivacyOverview, matchingTokenFor, maskTextForView } from './ai_privacy_view.js';
 import { icon } from './ui_ai_icons.js';
 import { openTaskPrivacy, setPrivacy } from './ui_ai_privacy.js';
+import { openPopupMenu } from './ui_popup_menu.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -27,6 +30,30 @@ function button(className, label, onClick) {
 }
 
 let versions = 0;
+
+/** The head's privacy button for `task` (hidden without one): its state in words, lit while the AI view is on. */
+export function drawPrivacyButton(node, task, lensOn) {
+    const on = task?.private === true;
+    node.hidden = !task;
+    node.classList.toggle('is-private', on);
+    node.classList.toggle('is-lens', Boolean(lensOn));
+    const label = t(on ? 'copilotPrivacyOn' : 'copilotPrivacyOff');
+    node.replaceChildren(icon(on ? 'lock' : 'shield', 15), el('span', 'anomalous-copilot-privacy-label', label));
+    node.title = t('copilotPrivacyMenuTitle');
+    node.setAttribute('aria-label', `${label} · ${node.title}`);
+    node.setAttribute('aria-haspopup', 'menu');
+}
+
+/** The privacy button's menu: on or off (with what that means), preview as the AI sees it, the fine settings. */
+export function openPrivacyMenu(anchor, task, { lensOn, setLens, changed }) {
+    const on = task.private === true;
+    openPopupMenu(anchor, [
+        { label: t(on ? 'copilotPrivacyTurnOff' : 'copilotPrivacyTurnOn'), note: t(on ? 'copilotLensPrivate' : 'copilotLensOpen'),
+            run: () => void setPrivacy(task, !on, changed) },
+        { label: t(lensOn ? 'copilotLensLeave' : 'copilotLensPreview'), run: () => setLens(!lensOn) },
+        { label: t('copilotLensFine'), run: () => void openTaskPrivacy(task, changed) },
+    ]);
+}
 
 /** What the stream needs to draw `task` as its AI saw it: `words(text, step)` and `pictureToken(image)` ('' when the AI saw it). */
 export function makeLens(task) {

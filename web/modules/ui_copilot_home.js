@@ -2,7 +2,9 @@
  * The AI co-pilot with no task open (ui_copilot.js): one question, "What should the AI help with?", a
  * big box to say it in, and ways to begin from the canvas beside it (the canvas hand-off's wishes,
  * ui_ai_canvas_hand.js). Under them the few tasks worth going on with (waiting on the user first, then
- * the newest) and the way to every task. Someone who never connected an AI sees how, right there.
+ * the newest) and the way to every task. Someone who never connected an AI sees how, right there. Privacy
+ * mode is a switch right under the box, so a task can be private from its first word (remembered in this
+ * browser); while it is on, Hide seals chosen words of the box.
  */
 
 import { translate as t } from './locales.js';
@@ -10,8 +12,18 @@ import { taskTitle } from './ai_task_title.js';
 import { taskState } from './ai_task_view.js';
 import { CANVAS_WISHES } from './ui_ai_canvas_hand.js';
 import { icon } from './ui_ai_icons.js';
+import { hideButton } from './ai_hide_mark.js';
 
 const GO_ON = 4;
+const PRIVATE_KEY = 'anomalous_copilot_start_private';
+
+function readPrivate() {
+    try { return localStorage.getItem(PRIVATE_KEY) === '1'; } catch { return false; }
+}
+
+function writePrivate(on) {
+    try { localStorage.setItem(PRIVATE_KEY, on ? '1' : '0'); } catch { /* this visit only */ }
+}
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -49,9 +61,36 @@ function firstSteps(connect) {
     return box;
 }
 
+/** Privacy before the first word: the switch, a line on what it does, and Hide for chosen words of `field`. */
+function privacyRow(field) {
+    const row = el('div', 'anomalous-copilot-home-privacy');
+    const toggle = el('button', 'anomalous-copilot-home-privacy-switch');
+    toggle.type = 'button';
+    toggle.setAttribute('role', 'switch');
+    const say = el('span', 'anomalous-copilot-home-privacy-say');
+    const hide = hideButton(field, (words) => { say.textContent = words; });
+    let on = readPrivate();
+    const show = () => {
+        toggle.setAttribute('aria-checked', String(on));
+        toggle.classList.toggle('is-on', on);
+        toggle.replaceChildren(icon(on ? 'lock' : 'shield', 15), el('span', '', t(on ? 'copilotStartPrivateOn' : 'copilotStartPrivateOff')));
+        say.textContent = t(on ? 'copilotStartPrivateSay' : 'copilotStartPrivateOffSay');
+        hide.hidden = !on;
+        row.classList.toggle('is-on', on);
+    };
+    toggle.onclick = () => {
+        on = !on;
+        writePrivate(on);
+        show();
+    };
+    show();
+    row.append(toggle, hide, say);
+    return { row, isOn: () => on };
+}
+
 /**
  * Draws the start into `box`. `ctx`: {tasks (summaries, newest first), connected, canvasName, start(text),
- * open(id), allTasks(), connect()}.
+ * open(id), allTasks(), connect()}; start's second argument is {secret} when privacy mode is on.
  */
 export function drawHome(box, ctx) {
     const page = el('div', 'anomalous-copilot-home');
@@ -61,11 +100,12 @@ export function drawHome(box, ctx) {
     field.rows = 3;
     field.maxLength = 1000;
     field.placeholder = t('copilotHomePlaceholder');
+    const privacy = privacyRow(field);
     const go = button('anomalous-copilot-home-go', icon('arrowUp', 18), () => {
         const text = field.value.trim();
         if (!text) return field.focus();
         go.disabled = true;
-        void Promise.resolve(ctx.start(text)).finally(() => { go.disabled = false; });
+        void Promise.resolve(ctx.start(text, { secret: privacy.isOn() })).finally(() => { go.disabled = false; });
     });
     go.title = t('copilotHomeGo');
     go.setAttribute('aria-label', t('copilotHomeGo'));
@@ -78,7 +118,7 @@ export function drawHome(box, ctx) {
     });
     const ask = el('div', 'anomalous-copilot-home-ask');
     ask.append(field, go);
-    page.append(ask);
+    page.append(ask, privacy.row);
     const wishes = el('div', 'anomalous-copilot-home-wishes');
     wishes.append(el('div', 'anomalous-copilot-home-label', ctx.canvasName ? t('copilotFromCanvasNamed', { name: ctx.canvasName }) : t('copilotFromCanvas')));
     const chips = el('div', 'anomalous-copilot-home-chips');

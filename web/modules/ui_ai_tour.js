@@ -28,7 +28,7 @@ export const AI_TOUR = Object.freeze([
     step('talk', '#anomalous-copilot .anomalous-copilot-body', '💬', 'left'),
     step('turn', '#anomalous-copilot .anomalous-copilot-foot', '✋', 'left'),
     step('results', '#anomalous-copilot .anomalous-copilot-shelf-button', '🖼️', 'bottom'),
-    step('lens', '#anomalous-copilot .anomalous-copilot-tool.is-lock', '👁️', 'bottom'),
+    step('lens', '#anomalous-copilot .anomalous-copilot-privacy', '🔒', 'bottom'),
 ]);
 
 function seen(key) {

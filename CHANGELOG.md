@@ -18,6 +18,12 @@
 
 ### 全部改动 / Every change
 
+- 隐私回到明面：副驾驶起手页的输入框下面有「隐私模式：开 / 关」，开着时任务从第一句起就是隐私的（名字只叫“隐私任务”，原话作为第一条留言，可选中词点“藏”）；任务顶栏的小眼睛换成带字的“🔒 隐私 开 / 🛡 隐私 关”，点开是开关隐私、用 AI 视角预览、逐项细调。
+- Privacy in plain sight: the co-pilot's start has "Privacy mode: on / off" under its box, so a task can be private from its first word (named just "Private task", the words its first message, Hide for chosen words); the head's bare eye becomes a "Privacy on / off" button with a lock or shield whose menu turns privacy on or off, previews the task as the AI sees it, and opens the fine settings.
+
+- 副驾驶：顶栏多了“展开宽窗 / 缩回贴边”，宽窗盖住画布大半，详看长对话和图；“桌面小窗”入口直接放在顶栏，画布挂牌上的“置顶到桌面”也不再只在鼠标移上去时出现。字整体调大：正文 14.5px，最小的辅助字 12.5px；任务名放不下时按钮排到第二行，不再把任务名挤没。
+- Co-pilot: the head gains Wide view / Back to the edge (most of the canvas, to read a long task and its pictures) and a Desktop window entry; the canvas card's Pop out to desktop no longer waits for the pointer. Type is larger throughout: body 14.5px, the smallest notes 12.5px; when the task name and the buttons do not fit, the buttons take a second line instead of squeezing the name out.
+
 - 模型“作品”全部图片的窗口：底部翻页条成了独立的实底栏（上面一条分隔线），图片只在它上方滚动，点翻页条附近不会再打开图片。
 - A model's every-output window: the pager is a solid bar of its own (a line above it), the pictures scroll only above it, and a press near the pager never opens a picture.
 
