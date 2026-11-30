@@ -1,0 +1,184 @@
+/**
+ * The AI co-pilot's rules without DOM (ui_copilot*.js draw them): a task's record (api/ai_tasks.py) told
+ * as a conversation a person follows, not as the AI's calls. What the user said, what the AI said, one
+ * line for a stretch of work on the canvas (the nodes it added, the settings it changed, what it looked
+ * at on the way), the pictures a run made, a question or an approval it waits for, and quiet lines for
+ * the rest. Also what the user owes now (the turn), what the AI is doing now (the beat), and every
+ * picture the task made, round by round. Words are locale keys with their values: the page says them.
+ */
+
+import { QUESTIONS, pictureKey, uniquePictures } from './ai_task_view.js';
+import { floatState, gateOf } from './ai_float_state.js';
+import { haltOf } from './ai_task_status.js';
+
+const ASKS = [...QUESTIONS, 'plan']; // a plan card waits for the user's nod too
+const WORK = new Set(['look', 'canvas', 'skill']); // the AI going about the work: told as one line
+
+const list = value => (Array.isArray(value) ? value : []);
+const panelOf = step => (step?.panel && typeof step.panel === 'object' ? step.panel : null);
+const imagesOf = step => uniquePictures(list(step?.results).filter(result => result?.type === 'image' && result.filename));
+const nodeId = change => /#([^#\s]+)$/.exec(String(change?.node || ''))?.[1] || null;
+const nodeName = change => String(change?.node || '').replace(/\s*#[^#\s]+$/, '') || change?.type || '';
+
+/** Failed steps that no later success made good (as ai_float_state.js unresolvedFailures counts them): their ids. */
+export function unresolvedIds(steps) {
+    const laterOk = new Set();
+    const laterTools = new Set();
+    const ids = new Set();
+    for (const step of [...list(steps)].reverse()) {
+        const target = step.recovery_target ?? null;
+        const key = JSON.stringify([step.tool, target]);
+        if (step.ok && (step.state == null || step.state === 'done')) {
+            laterOk.add(key);
+            laterTools.add(step.tool);
+        } else if (!step.ok && step.state !== 'asking' && !laterOk.has(key) && !(target === null && laterTools.has(step.tool))) {
+            ids.add(step.id);
+        }
+    }
+    return ids;
+}
+
+/** One stretch of work: what changed on the canvas (from the activity entries, else the steps' own words) and what was looked at. */
+function workEvent(steps, entries, failed) {
+    const added = [];
+    const nodes = new Set();
+    let changed = 0;
+    let removed = 0;
+    let wired = 0;
+    const looks = [];
+    for (const step of steps) {
+        if (step.kind !== 'canvas') {
+            const stage = step.kind === 'skill' ? 'skill' : step.stage || 'situation';
+            if (!looks.includes(stage)) looks.push(stage);
+            continue;
+        }
+        if (!step.ok) continue;
+        const known = list(step.results).filter(result => result?.type === 'canvas' && entries?.get?.(result.activity));
+        if (!known.length) {
+            const named = /^(?:add_node|add_nodes):\s*(.+)$/.exec(step.summary || '')?.[1];
+            if (named) added.push({ id: null, type: named, name: named });
+            else if (['set_values', 'set_prompt', 'set_value'].includes(step.tool)) changed += 1;
+            continue;
+        }
+        for (const result of known) {
+            for (const change of list(entries.get(result.activity)?.detail?.changes)) {
+                const id = nodeId(change);
+                if (id) nodes.add(id);
+                if (change.kind === 'added') added.push({ id, type: change.type, name: nodeName(change) });
+                else if (change.kind === 'removed') removed += 1;
+                else if (change.kind === 'wired') wired += 1;
+                else changed += 1;
+            }
+        }
+    }
+    const canvas = steps.some(step => step.kind === 'canvas' && step.ok);
+    return { type: canvas ? 'work' : 'looked', key: `work:${steps[0].id}`, at: steps[0].at, steps, looks, added, changed, removed, wired,
+        nodes: [...nodes], failed: steps.filter(step => failed.has(step.id)) };
+}
+
+/**
+ * `task`'s record as the co-pilot tells it, oldest first. `entries`: activity entries by id (the canvas
+ * changes' details), when read. Each event has a `key` (steady across redraws), a `type` and `at`.
+ */
+export function taskEvents(task, entries = new Map()) {
+    const steps = list(task?.steps);
+    const failed = unresolvedIds(steps);
+    const events = [];
+    let work = [];
+    const flush = () => {
+        if (work.length) events.push(workEvent(work, entries, failed));
+        work = [];
+    };
+    for (const step of steps) {
+        if (step.gate && step.state === 'asking') {
+            flush();
+            events.push({ type: 'gate', key: `gate:${step.id}`, at: step.at, step });
+            continue;
+        }
+        if (WORK.has(step.kind)) {
+            work.push(step);
+            continue;
+        }
+        flush();
+        const base = { key: `${step.kind}:${step.id}`, at: step.at, step };
+        if (step.kind === 'user') {
+            if (['user_message', 'user_pictures'].includes(step.tool)) events.push({ ...base, type: 'you', text: String(step.text || ''), refs: list(step.refs), images: imagesOf(step) });
+            else events.push({ ...base, type: 'mark' }); // the user's own switches and choices: one quiet line each
+        } else if (step.kind === 'note') {
+            if (step.tool === 'report') events.push({ ...base, type: 'ai', text: String(step.text || ''), images: imagesOf(step) });
+            else events.push({ ...base, type: 'mark', text: String(step.text || '') });
+        } else if (step.kind === 'run') {
+            events.push({ ...base, type: 'run', state: step.state || (step.ok ? 'done' : 'error'), images: imagesOf(step), failed: failed.has(step.id) });
+        } else if (step.kind === 'panel') {
+            const panel = panelOf(step);
+            if (!panel) continue;
+            const asks = list(panel.blocks).filter(block => ASKS.includes(block?.type));
+            events.push({ ...base, type: asks.length ? 'ask' : 'show', panel, asks });
+        } else if (step.kind === 'decision') {
+            events.push({ ...base, type: 'mark', text: [step.decision?.title, step.decision?.decision || step.text].filter(Boolean).join(' → ') });
+        } else if (step.kind === 'outside') {
+            events.push({ ...base, type: 'mark', text: String(step.summary || '') });
+        } else {
+            events.push({ ...base, type: 'did', images: imagesOf(step), failed: failed.has(step.id) });
+        }
+    }
+    flush();
+    sayPicturesOnce(events);
+    return events;
+}
+
+/**
+ * The same pictures said once: when the AI shows pictures and then asks to pick among them, its message
+ * keeps its words and the pictures stand only in the pick (`picturesBelow`).
+ */
+function sayPicturesOnce(events) {
+    events.forEach((event, at) => {
+        if (event.type !== 'ask') return;
+        const items = new Set(event.asks.filter(block => block.type === 'picks').flatMap(block => list(block.items)).filter(item => item?.filename).map(pictureKey));
+        if (!items.size) return;
+        const before = events.slice(0, at).reverse().find(item => !['looked', 'mark'].includes(item.type));
+        if (before?.type === 'ai' && before.images.length && before.images.every(image => items.has(pictureKey(image)))) before.picturesBelow = true;
+    });
+}
+
+/** What the user owes now, first: a gate waiting for an OK, then the oldest question nobody answered; null for none. */
+export function turnOf(task) {
+    if (!task || task.ended || haltOf(task)) return null;
+    const gate = gateOf(task);
+    if (gate) return { type: 'gate', step: gate, key: `gate:${gate.id}` };
+    for (const step of list(task.steps)) {
+        const panel = panelOf(step);
+        if (step.kind !== 'panel' || !panel || panel.closed) continue;
+        const block = list(panel.blocks).find(item => ASKS.includes(item?.type) && !(step.answers || {})[item.id]);
+        if (block) return { type: 'ask', step, block, key: `ask:${step.id}:${block.id}` };
+    }
+    return null;
+}
+
+/**
+ * What the AI is doing now, for the beat over the conversation: `kind` (ai_float_state.js floatState:
+ * waiting, gate, run, tool, ask, thinking, idle, halt, done, error), the step it is on, the seconds since
+ * a run started, and whether it is busy (the beat moves).
+ */
+export function beatOf(task, at = Date.now() / 1000) {
+    const state = floatState(task, at);
+    const busy = ['run', 'tool', 'thinking'].includes(state.kind);
+    return { kind: state.kind, step: state.step, seconds: state.status?.seconds ?? 0, busy, progress: state.kind === 'run' ? state.step?.progress || null : null };
+}
+
+/** Every picture the task made, one round per run (or report) that made some, newest first: {key, at, images}. */
+export function pictureRounds(task) {
+    const rounds = [];
+    for (const step of list(task?.steps)) {
+        if (!['run', 'note'].includes(step.kind)) continue;
+        const images = imagesOf(step);
+        if (images.length) rounds.push({ key: step.id, at: step.at, images, step });
+    }
+    return rounds.reverse();
+}
+
+/** How many pictures `task` made (pictureRounds, counted once each). */
+export const pictureCount = task => uniquePictures(pictureRounds(task).flatMap(round => round.images)).length;
+
+/** The newest picture `task` made, for its card in the list of every task; null before its first. */
+export const newestTaskPicture = task => pictureRounds(task)[0]?.images.at(-1) || null;

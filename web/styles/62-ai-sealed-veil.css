@@ -23,17 +23,7 @@
     font-weight: 700;
     vertical-align: 1px;
 }
-.anomalous-ai-sealed-token {
-    margin: 0 1px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--amb-warn) 20%, transparent);
-    color: var(--amb-warn-text, var(--amb-warn));
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    white-space: nowrap;
-}
+
 .anomalous-ai-sealed-span.is-veiled,
 .anomalous-ai-prompt-text.is-veiled { cursor: pointer; }
 .anomalous-ai-sealed-span.is-veiled .anomalous-ai-sealed-words,

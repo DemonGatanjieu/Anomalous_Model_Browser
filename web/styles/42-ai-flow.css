@@ -1,69 +1,4 @@
-/* The flow over an AI task (ui_ai_flow.js), the step that waits for the user's OK and the Gates
-   window (ui_ai_gate.js), and the window after handing something to an AI (ui_ai_handoff.js). */
-.anomalous-ai-flow { display: flex; flex-direction: column; gap: 4px; }
-.anomalous-ai-flow-done,
-.anomalous-ai-flow-plan {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px;
-}
 
-/* The blueprint's line: what the AI means to do; steps not done yet are dashed. */
-.anomalous-ai-flow-label {
-    margin-right: 4px;
-    padding: 2px 9px;
-    border: 0;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
-    color: var(--amb-link);
-    font: inherit;
-    font-size: 11px;
-    cursor: pointer;
-}
-.anomalous-ai-flow-stage.is-ahead { border: 1px dashed var(--amb-border-strong); background: transparent; color: var(--amb-text-dim); }
-.anomalous-ai-flow-stage.is-ahead .anomalous-ai-flow-mark { background: transparent; border: 1px solid var(--amb-text-dim); box-sizing: border-box; }
-.anomalous-ai-flow-stage.is-skipped { color: var(--amb-text-dim); }
-.anomalous-ai-flow-stage.is-skipped .anomalous-ai-flow-words { text-decoration: line-through; }
-
-.anomalous-ai-flow-arrow { color: var(--amb-text-dim); }
-
-.anomalous-ai-flow-stage {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.045);
-    color: var(--amb-text-soft);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.anomalous-ai-flow-stage:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
-
-.anomalous-ai-flow-mark {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--amb-text-dim);
-}
-
-.anomalous-ai-flow-stage.is-done .anomalous-ai-flow-mark { background: var(--amb-ok); }
-.anomalous-ai-flow-stage.is-running .anomalous-ai-flow-mark { background: var(--amb-link); }
-@media (prefers-reduced-motion: no-preference) {
-    .anomalous-ai-flow-stage.is-running .anomalous-ai-flow-mark { animation: anomalous-ai-flow-pulse 1.2s ease-in-out infinite; }
-}
-.anomalous-ai-flow-stage.is-error .anomalous-ai-flow-mark { background: var(--amb-danger); }
-.anomalous-ai-flow-stage.is-asking {
-    border-color: var(--amb-warn);
-    background: color-mix(in srgb, var(--amb-warn) 14%, transparent);
-    color: var(--amb-text-main);
-}
-.anomalous-ai-flow-stage.is-asking .anomalous-ai-flow-mark { background: var(--amb-warn); }
-.anomalous-ai-flow-count { color: var(--amb-text-dim); font-size: 11px; }
 
 @keyframes anomalous-ai-flow-pulse { 50% { opacity: 0.35; } }
 
@@ -256,8 +191,6 @@
     cursor: pointer;
 }
 .anomalous-ai-toolset-save:disabled { opacity: 0.5; cursor: default; }
-
-@media (prefers-reduced-motion: reduce) { .anomalous-ai-flow-stage.is-running .anomalous-ai-flow-mark { animation: none; } }
 
 /* The canvas handed to an AI (ui_ai_canvas_hand.js): ready wishes as chips, the line, where it goes. */
 .anomalous-ai-handoff-text { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
@@ -699,27 +632,3 @@
 .anomalous-ai-priv-done, .anomalous-ai-tool.is-primary { background: var(--amb-link); border-color: var(--amb-link); color: #fff; font-weight: 600; }
 .anomalous-ai-priv-done { padding: 6px 18px; }
 .anomalous-ai-tool.is-primary:disabled { opacity: 0.48; cursor: default; }
-
-/* Results view per-run input & parameters recipe card (ui_ai_run_recipe.js). */
-.anomalous-ai-out-recipe { margin: 4px 0 6px; border: 1px solid var(--amb-border); border-radius: 8px; background: rgba(var(--amb-ink-rgb), 0.025); padding: 4px 8px; }
-.anomalous-ai-out-recipe-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--amb-text-soft); padding: 2px 0; }
-.anomalous-ai-out-recipe-tag { padding: 1px 6px; border-radius: 999px; background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); font-size: 11px; font-weight: 500; }
-.anomalous-ai-out-recipe-tag.is-diff { background: color-mix(in srgb, var(--amb-warn) 16%, transparent); color: var(--amb-warn); }
-.anomalous-ai-out-recipe-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 4px; border-top: 1px solid var(--amb-border); margin-top: 4px; }
-.anomalous-ai-out-recipe-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: start; gap: 6px; font-size: 11.5px; }
-.anomalous-ai-out-recipe-label { color: var(--amb-text-dim); padding-top: 2px; }
-.anomalous-ai-out-input-imgs { display: flex; flex-wrap: wrap; gap: 6px; }
-.anomalous-ai-out-input-img { display: flex; align-items: center; gap: 6px; padding: 3px 7px 3px 3px; border: 1px solid var(--amb-border); border-radius: 7px; background: rgba(var(--amb-ink-rgb), 0.04); min-width: 0; max-width: 100%; }
-.anomalous-ai-out-input-thumb { width: 34px; height: 34px; border-radius: 5px; object-fit: cover; flex: none; background: rgba(var(--amb-ink-rgb), 0.06); }
-.anomalous-ai-out-input-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.anomalous-ai-out-input-file { font-size: 11.5px; color: var(--amb-text-main); font-weight: 600; overflow-wrap: anywhere; }
-.anomalous-ai-out-recipe-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.anomalous-ai-out-rchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); font-size: 11.5px; overflow-wrap: anywhere; }
-.anomalous-ai-out-rchip.is-model { background: color-mix(in srgb, #a487f5 18%, transparent); font-weight: 600; }
-.anomalous-ai-out-rchip.is-lora { background: color-mix(in srgb, #a487f5 13%, transparent); }
-.anomalous-ai-out-rchip.is-diff { background: color-mix(in srgb, var(--amb-warn) 14%, transparent); color: var(--amb-warn); }
-.anomalous-ai-out-token { padding: 0 5px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--amb-warn) 45%, transparent); color: var(--amb-warn); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 700; }
-.anomalous-ai-out-rprompts { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.anomalous-ai-out-rprompt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; font-size: 11.5px; color: var(--amb-text-soft); line-height: 1.4; }
-.anomalous-ai-out-rprompt-role { font-weight: 600; color: var(--amb-text-main); }
-.anomalous-ai-out-rprompt-text { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: clip; overflow-wrap: anywhere; }

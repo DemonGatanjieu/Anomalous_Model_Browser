@@ -84,8 +84,7 @@ covered by the `styles.css` manifest.
   (Pause in the head, `take_back` false: nothing is taken back and the AI is told so; Stop and take back in the
   ⋯; `web/modules/ui_ai_halt.js`): its runs stop, a step waiting for an OK is answered
   no, and the AI gets the halt before it can act again (`ai_gates.check`). It also keeps the user's word on a
-  finished run (`set_verdict`; the buttons under its pictures are `web/modules/ui_ai_verdict.js`, with what
-  is off a click each under "not quite right", `ISSUES`),
+  finished run (`set_verdict`, `ISSUES`; the page's buttons for it left with the old workbench on 2026-11-30, the route stays),
   told to the AI as a `user_verdict` step. `tests/test_ai_run_watch.py`.
 - `api/ai_run_map.py` reads a run's shape from the prompt ComfyUI queued (plumbing wired
   through; boxes with a role and facts, links with ComfyUI's types) and what changed since the
@@ -97,8 +96,7 @@ covered by the `styles.css` manifest.
   the Gates window or per task): `mcp_bridge.ask_page` gives canvas actions the task's tab,
   `web/modules/mcp_task_tab.js` brings it to the front by clicking ComfyUI's tab (the store
   alone would not load its graph) or copies the open workflow into a new one before the first
-  change; `web/modules/ui_ai_task_canvas.js` is the two to pick from in the task's ⋯ (with what each
-  means) and the "Show the AI's copy" link among the task's facts.
+  change; a task started from the co-pilot works on the canvas open now (`canvas: current`).
   `api/ai_privacy.py` is privacy mode: a task kept private (its own switch, else the Gates
   window's default for new tasks) sends the AI none of its pictures and no prompt text. mcp_server.py
   hands every result to `guard` last, so no tool or later addition (run pictures, the user's
@@ -114,7 +112,7 @@ covered by the `styles.css` manifest.
   card's sealed prompt (styles `styles/60-ai-prompt-take.css`);
   its first field is the gist, the picture in words the AI may read, handed on as written but for the
   words the user marked to hide, which go as tokens inside it; `web/modules/ai_hide_mark.js` is that
-  mark, its Hide button marking words in the focused chip note field or message input, and `sealedParts` / `renderHiddenText` rendering `[P*]` sealed segments in timeline messages (`ui_ai_step_body.js`, with a line under the bubble saying what the AI got: the same words with its tokens, `[M*]` too for a route), ref notes, and prompt-box gists (`ai_sealed.seal_marked` seals marked words in both text and ref notes);
+  mark, its Hide button marking words in the focused chip note field or message input, and `sealedParts` / `renderHiddenText` rendering `[P*]` sealed segments in messages (with a line under the bubble saying what the AI got: the same words with its tokens, `[M*]` too for a route), ref notes, and prompt-box gists (`ai_sealed.seal_marked` seals marked words in both text and ref notes);
   in the conversation `web/modules/ui_ai_sealed_veil.js` veils what was hidden (blurred until pointed at, a press keeps it
   shown; styles `styles/62-ai-sealed-veil.css`) and shows the tokens in the AI's notes as what they stand for (`tokensAsWords`;
   `api/mcp_server.py` records a report's text as the AI wrote it, `KEEPS_TOKENS`, while other arguments reach their tool expanded);
@@ -433,7 +431,7 @@ covered by the `styles.css` manifest.
   is wrong and the tool that fixes it. `tests/test_run_refusal.py`, `tests/mcp_run.mjs`.
   `api/ai_toolbox.py` keeps what the user hands the AI to work with in a task ("给 AI 的素材",
   `web/modules/ui_ai_toolbox.js`: the one picker, a large window opened from the message box's "+"
-  (`ui_ai_plus.js` via `ui_ai_side_views.js`) or the materials part's "Add materials"; it places the task badge and search in
+  (`ui_ai_plus.js`, the co-pilot's message box) or the materials part's "Add materials"; it places the task badge and search in
   the modal header and the kinds (models, ways, combos, workflows, prompts, node types) in the top
   toolbar beside the filters all / given / favourites / recent, with a compact 3-column body
   (facets, card grid with base model chips and folded model versions, and detail pane with live
@@ -454,12 +452,7 @@ covered by the `styles.css` manifest.
   the rest in one answer from `api/ai_toolbox_catalog.py` (combos, workflows with covers and prompts,
   prompts saved or inside combos and workflows as `combo:<name>` / `workflow:<name>`, models with
   covers), read ahead when a task header is drawn and kept a minute.
-  `web/modules/ui_ai_given.js` is the materials part of "Materials & ways" (`/素材`; the ways under it): what the
-  task gives its AI by kind, first the pictures handed over (its `about`, `user_pictures` steps, pictures on sent
-  messages), then each pick with its × (the picks posted without it; favourites standing in become the task's own),
-  the mode as two buttons, the unsent message's things said over them; "Add materials" opens the picker, "Add
-  pictures" a gallery grid (`ui_ai_gallery_pick.pictureGrid`) handed straight to the task
-  (`POST /anomalous/ai_tasks/{id}/pictures`). Its count is the switch's badge (`givenCount`).
+  (What a task was handed shows as one line over the co-pilot's conversation, `ui_copilot_stream.givenLine`.)
   `web/modules/ui_ai_toolbox_cards.js` draws the cards (in the large window a bar over the cover on the pointer
   or focus, Put on the message and a model's own page, and a picked card's note to the AI on the card,
   `cardExtras`; the detail pane follows a card the pointer rests on, PEEK_DELAY, and keeps a pressed one
@@ -468,7 +461,7 @@ covered by the `styles.css` manifest.
   (including the live message remark box with Hide support) and the full modal's picked-chips bar
   (`renderPickedBar`); `web/modules/ui_ai_toolbox_sources.js` renders the kind tabs (`renderKindRail`),
   filter pills (`renderFilterTabs`), compact subhead (`renderSubhead`), facets, base chips, and
-  pack bar while indexing LiteGraph node types and custom node packs; `web/modules/ui_ai_toolbox_step.js` is the timeline row of a `user_toolbox` step;
+  pack bar while indexing LiteGraph node types and custom node packs; 
   `web/modules/ui_ai_toolbox_icons.js`
   each pack's badge, and the illustrations (`web/assets/toolbox_*.webp`, made
   with ChatGPT): the empty selection and the stand-in cover of a combo, workflow or model. Favourites (`anomalous/ai_toolbox.json`) stand in until the user picks for
@@ -566,13 +559,10 @@ covered by the `styles.css` manifest.
   Options Anomalous makes name a page word (`label_key`). `tests/test_ai_repaint.py`.
   `web/modules/ui_ai_gate.js` draws the card under a step that asks and the Gates window (the safety level first, the
   single settings folded under it, "restore every default": POST {reset: true});
-  `ui_ai_flow.js` the flow over a task (its stages in order, each done, running, waiting or
-  failed; a stage leads to its first step; a job sheet's run with how far it is), and under it the blueprint's line
-  (`ai_task_view.js` planFlow: the newest plan card's kept steps, then picking a base, lit as the bases run, the pick
-  and the whole run after the card go; coming steps dashed; read from the steps, nothing asked of the AI). `ui_ai_handoff.js` is "Hand to AI" on a model's
+  `ui_ai_handoff.js` is "Hand to AI" on a model's
   page, an output image's inspector and a combo card: a task the user starts with `about`
   (the model's `model_id`, the image, the combo's name; checked in `ai_tasks.start_task`, with an optional `beforeNote` hook before leaving the first note),
-  which `begin_task` hands to the AI; after creating the task it opens directly on the AI workbench (`openAiTask`) instead of popping an intermediate handoff dialog. `ui_ai_canvas_hand.js` is "Hand to
+  which `begin_task` hands to the AI; after creating the task it opens it in the co-pilot beside the canvas (`openAiTask`). `ui_ai_canvas_hand.js` is "Hand to
   AI…" in a node's and the empty canvas's right-click menu: ready wishes for the canvas or the node, sent to the task
   an AI is on now as a message or as a new task about the canvas (`about` {type: canvas, tab}: `ai_task_canvas.spec`
   gives the page that tab as `from`, so the task's reads, runs and copy start from it, `mcp_task_tab.js`); a run that
@@ -587,14 +577,35 @@ covered by the `styles.css` manifest.
   `mcp_server.py` starts an in-flight `"running"` step before each call and updates the same step in place when it finishes or fails (the app's name from its client
   info or User-Agent); `api/mcp_task_tools.py` holds the AI's own tools for it, `begin_task`
   and `report` (a note, with pictures from the output folder it made another way).
-  `web/modules/ui_ai_workbench.js` is the page (rail entry `ai`): the tasks, one task's
-  results strip and timeline with links (picture viewer, model page, combo, canvas locate and
-  undo, scan page, ▶ for audio), updated live; also the home page's "What the AI did lately"
-  and the rail's dot (`owner.railNews`). A task's parts stay in the page between redraws: a
-  step is drawn again only when it changed or the language did (`syncRows`, returning whether rows changed; `watchScrollIdle` keeps background 5 s polls and WS refreshes out of active scrolling until `scrollend`), unchanging task heads (`ui_ai_task_head.js`), flow chips (`ui_ai_flow.js`), titlebar switches/tabs/empty stage (`ui_ai_side_views.js`), stage heads (`ui_ai_side.js`), now/status bars (`ui_ai_now.js`), message hints (`ui_ai_message.js`), task list rows (`ui_ai_task_list.js`), welcome state, and live starter composers (`state.composer.key`) are preserved in place without resetting scrollTop unless fresh or extending at the foot, so a scrolled diagram or strip and
-  half-typed text survive the AI's steps coming in. `ui_ai_message.js` is the message box, made
-  once per task and docked at the foot of its column (in view while the timeline scrolls; a task
-  opens at its newest step, and `ui_ai_newest.js` is the button back to it over the box): a growing input, `+` (`ui_ai_plus.js`), the gallery button beside it (no separate materials button), exposes `box.refs` (`ui_ai_mention.js` with `MAX_REFS = 12` and `swap` keeping per-ref note), records sent picker items via `recordRecent`, and
+  `web/modules/ui_copilot.js` is the AI co-pilot, where working with an AI happens: a column docked at
+  the canvas's right edge in `.graph-canvas-panel` (the canvas stays in view and in use; below a 720 px canvas it
+  takes the width and "Canvas" folds it into the canvas card, `ui_ai_float.setAiFloatCopilotOpen` keeping the card
+  away while it is open). Its head: the task's name as the switcher (rename, remove, new task, recent tasks, all
+  tasks), "Results" (`ui_copilot_shelf.js`: every picture of the task, round by round, newest first), the lock (the
+  AI view, `ui_copilot_lens.js`: the whole conversation as the AI got it, `ai_privacy_view.maskTextForView` and the
+  task's `sealed` tokens, pictures as grey blocks; a bar with the privacy switch and Privacy Overview for the
+  item-by-item settings), fold, close. Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
+  from `ai_float_state.floatState`) with Pause or Stop. Then the conversation (`ui_copilot_stream.js`, drawing
+  `copilot_events.taskEvents`: the user's words right, the AI's words and pictures left; a stretch of looking and
+  canvas work as one line of what changed from the activity entries, with "Show on canvas" and Undo; a run with
+  its pictures and what it was made with, `ai_run_recipe.recipeOfRun`; a question; panels the AI showed drawn by
+  `ui_ai_panel.renderPanel`; quiet lines for the rest; pictures shown and then picked among stand once, in the
+  pick). Each event keeps its node while its signature holds. At the foot "your turn" (`ui_copilot_turn.js`,
+  `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a
+  choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
+  box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box that starts a task on the
+  canvas open now, the canvas hand-off's wishes, the tasks to go on with). `ui_copilot_glow.js` lets the nodes the
+  AI just touched glow on the canvas (outlines in a layer over it that follows pan and zoom; the graph itself is
+  untouched) and "Show on canvas" brings them into the part the co-pilot leaves free. `copilot_events.js` holds the
+  rules without DOM (`tests/copilot_events.mjs`). The page's "anomalous.ai_task" event keeps it current.
+  `web/modules/ui_ai_workbench.js` is the AI page in AMB's window (rail entry `ai`): every task as a grid of cards
+  (its newest picture, name and state; those waiting on the user first), opening one closes the window and
+  opens it in the co-pilot (`openAiTask`); the ways the AI may use (`ui_ai_blocks.js`); a home page starter card
+  laid out here first (`openAiStarter`, `ui_ai_starter_sheet.js`). Also the home page's "What the AI did lately"
+  and the rail's dot (`owner.railNews`). Until 2026-11-30 this page was the workbench itself: a task list, a
+  timeline and a side column of panels, results and materials (removed, with their modules).
+  `ui_ai_message.js` is the message box, made
+  once per task and docked at the co-pilot's foot: a growing input, `+` (`ui_ai_plus.js`), the gallery button beside it (no separate materials button), exposes `box.refs` (`ui_ai_mention.js` with `MAX_REFS = 12` and `swap` keeping per-ref note), records sent picker items via `recordRecent`, and
   over it what the message carries (`ui_ai_tray.js`: pictures to mark up with
   `ui_ai_marker.js` or leave out, and chips of attached or `@`-named items each with an optional one-line note box whose placeholder switches in privacy mode), and over that what the task needs or
   does now (`ui_ai_now.js`: a gate to allow, a run's progress with stop, the AI's open question
@@ -653,14 +664,10 @@ covered by the `styles.css` manifest.
   output folder's ai_inbox (`POST /anomalous/ai_pictures/upload`, `ai_pictures.save_upload`). `web/modules/ai_chat_plus.js` holds the DOM-free logic (per-ref note sanitization and `attached: true` serialization; `tests/ai_chat_plus.mjs`). `web/modules/ui_ai_plus.js` is the 4-row "+" menu (`models`, `ways`, `other` -> `combos|workflows|prompts|nodes` else `combos`, opening or switching the single picker in the side column; plus shared `ui_ai_start_from.openBuildRouteWindow` dialog, and `@` hint). `ui_ai_mention.js` holds those refs
   and gives it "@" (the task's pictures, the gallery's newest and those its search finds,
   combos, models, active usable ways, workflows, prompts, node packs and node types from the materials picker's
-  data) and "/" (`ui_ai_commands.js`: stop, undo, side views, new task, build a new one via shared dialog, canvas mode, words to
-  fill in); `ui_ai_gallery_pick.js` is the gallery grid pictures are attached from.
+  data) `ui_ai_gallery_pick.js` is the gallery grid pictures are attached from.
   `api/ai_message_refs.py` checks what the message names (`models`, `combos`, `workflows`, `prompts`, `nodes`, `packs`, `ways`, `pictures`, optional `note` up to 200 chars -> `user_note`, and `attached: True` -> handed over into task picks with `handed: True`) and gives each to the AI
   with the message (in full — `lookup("ways", ...)` gives name, title, about and `reference_blocks.call` —, pictures attached; get_toolbox shares its `lookup`),
-  `tests/test_ai_message_refs.py`. `ui_ai_step_body.js` draws each timeline row (`drawStepRow`, `scrollToStep`) and what a step says under its
-  title (the user's own steps with attached non-picture ref chips and user notes beside their names, pictures, whether the AI has them, a decision's card, the AI's note, a
-  skill fetched and, under a run, the skills fetched before it (`ai_task_view.skillsBefore`), what
-  happened outside Anomalous). `api/ai_outside.py` is that last: when the AI calls (never in the
+  `tests/test_ai_message_refs.py`. The co-pilot's conversation tells the user's own steps, the AI's notes, the skills it fetched and what happened outside Anomalous. `api/ai_outside.py` is that last: when the AI calls (never in the
   background) it looks at the top of the output and input folders, by the files' own times, for
   pictures no ComfyUI run saved and pictures rewritten in place since the AI's previous call
   (an `outside_files` step; the AI is told with its answer), and keeps `log_outside`, the AI's
@@ -673,7 +680,7 @@ covered by the `styles.css` manifest.
   user's choices are kept as they make them and the AI says its own in `report`, so it only
   doubled the timeline; `mcp_task_tools.RETIRED_TOOLS` keeps it answered for an app holding an
   older list (`mcp_server._callable`), never an unknown tool. The page has no Decisions view any
-  more: a `decision` step is one light line in the timeline (`ui_ai_step_body.js`).
+  more: a `decision` step of an old record is one quiet line in the co-pilot's conversation (`ui_copilot_stream.js`).
   `tests/test_ai_decisions.py`. `api/ai_callers.py` names who calls (the
   app from its client info or User-Agent, a session, a task it names); an app whose task ended or
   paused goes on in the task the user wrote to and it has not read (`ai_tasks._take_replied`,
@@ -682,23 +689,10 @@ covered by the `styles.css` manifest.
   with the ⋯'s "goes on from"; New task always starts one of its own; changed or taken off by the user, never a loop); `GET` of a
   task adds `links` {from, next}, begin_task gives an AI the task it continues and what was
   decided there (`continues`). `ui_ai_task_links.js` shows them under the task's title and picks
-  one to link; `ui_ai_task_head.js` is a task's head: title, state, the privacy button, Pause, the run's status while one goes,
-  ⋯ (its own items first), and the facts line; `ui_ai_task_menu.js` is the ⋯ of a task, in its head and on its row, and what it does; `ui_ai_halt.js` is Pause and
+  one to link; `ui_ai_task_menu.js` is what renaming and removing a task do (the co-pilot's switcher); `ui_ai_halt.js` is Pause and
   Stop and take back (asks, has the server halt the task, then closes the copy made for it, `mcp_task_tab.js` closeCopy,
-  or undoes what of the AI's changes on another tab still can be); `ui_ai_stuck.js` is "Stuck?" (in the ⋯, and at the end of
-  the row over the message box once the AI stopped): a window with what the task waits for now (`ai_stuck.js`, from the task as the page has it; `tests/ai_stuck.mjs`),
-  the line to send the AI where it is the AI's move, when an AI app last called, and the usual causes Anomalous cannot see; removing a task
-  (`ai_task_links.remove`) joins those after it to the one before. `tests/test_ai_task_links.py`. `ui_ai_recent.js` the home page's list, `ui_ai_results.js` what a
-  step made and where it leads, `ui_ai_shared.js` what the page's parts share. `ui_ai_outputs.js` (with
-  `ai_run_recipe.js` and `ui_ai_run_recipe.js` extracting and showing each run's actual `LoadImage` thumbnails,
-  models/LoRAs, sampler settings, prompts, and parameter deltas aligned with privacy tokens above each run's
-  generated pictures) is what the whole task made: a line over the
-  timeline counting it (pressed, "Panels & results" scrolls to its results), and the results part of that page (`drawOutputs`, `ai_task_view.taskOutputs`: the
-  pictures by the step that brought them, the workflow, the combos, the newest picture's prompts,
-  the models used and download requests — `ai_tasks.results_of` names the downloads — and the sounds),
-  which keeps what made the newest picture as a recipe, a combo or a saved prompt through the
-  keep menu's own `keepPictureAs`; the page's button gets a dot for what came since it was last seen
-  (`stage.outputsSeen`). `ui_ai_blocks.js` is the ways part of "Materials & ways" (出图方法, "Manage" beside its heading): the ready-made
+  or undoes what of the AI's changes on another tab still can be); removing a task
+  (`ai_task_links.remove`) joins those after it to the one before. `tests/test_ai_task_links.py`. `ui_ai_recent.js` the home page's list, `ui_ai_shared.js` what the page's parts share. `ai_run_recipe.js` extracts what a run was made with (models, LoRAs, sampler settings, prompts, aligned with privacy tokens) for the co-pilot's "Made with" line. `ui_ai_blocks.js` is the ways the AI may use (出图方法, on the AI page of AMB's window, "Manage" beside its heading): the ready-made
   blocks that can run here by job (GET /anomalous/ai_blocks, `reference_blocks.status`), a short row each
   (a line of its words from its data file, the rest once opened) with a switch that keeps it from the AI
   (POST, `user/anomalous/ai_blocks.json`); then the skills (`ai_skills.status`), each with the same
@@ -706,32 +700,8 @@ covered by the `styles.css` manifest.
   others), as the AI gets; last, folded, the blocks lacking a pack (a way into ComfyUI-Manager) or a
   model, each saying what. For a run the AI did not wait
   for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
-  and the lines over the message box are about it meanwhile. `ui_ai_side.js` is "Panels &
-  results" (面板与成果), one page on the right read by what wants the user first: the panels with a
-  question still open ("Waiting for you"), then what the task made (`ui_ai_outputs.drawOutputs`), then
-  the AI's other panels, newest first, each part hidden while empty and one line when all are. The
-  timeline keeps a slim line per panel (what it holds from `ai_task_view.panelGist`, "Open", "on the
-  right now" while the panel is in view there, an IntersectionObserver of the page). A panel item is
-  drawn again only when it changed, kept by id across the parts (`place` moves it only when the order
-  changed, so drafts and focus stay); answered, it moves down. A new panel out of view puts "New
-  panel ↓" in the head; timeline links and the results line scroll to their part (`stage.focus`: a
-  panel id or 'results'). Closing hides the column for the selected task (`stage.hidden`); a new
-  panel reopens it (`bringStage`) only if the user turned "Open on new panels" on at the page's foot
-  (localStorage `anomalous_ai_stage_auto`; in a narrow window it lights the tab instead); selecting a
-  different task resets it. `ui_ai_side_views.js` is the switch in the window title bar, AI page only:
-  two pages, "Panels & results" and "Materials & ways" (`ui_ai_given.js` over `ui_ai_blocks.js` in one
-  scrolling body); the shown one again closes the column; one pane per page kept between switches (each
-  under `ui_ai_side.sideHead`). Until 2026-11-30 there were six views (panels, materials, results, a
-  run's node map at full size, decisions, ways) with three in a "More" menu: the node map now opens
-  only under its run step (the "map" command goes to the newest, `openNewestMap`), decisions are
-  timeline steps.
-  The task's header stays on top while the timeline scrolls. In a window too narrow
-  for three columns the timeline and the side column are two tabs (a panel that asks brings the stage
-  forward). The side column is a card whose left-edge grip sets its width (`--ai-side-w`, kept;
-  the timeline keeps `TIMELINE_MIN`). The task list folds from the title bar's list button
-  (`headerLeadTools`, `listToggle`); folded, the list stays laid out out of sight, and pointing at
-  the button (or moving left onto the page's left edge) slides it over the page at once.
-  `ui_ai_task_list.js` draws it (New task, Connect an AI
+  and the lines over the message box are about it meanwhile.
+  `ui_ai_task_list.js` (now only the review console's rehearsal of a list) draws a task list (New task, Connect an AI
   and the gates, which AI came last, quick filters by state, the tasks by day with a state
   icon each, those going on from a task under it by `ai_task_view.taskFamilies`), making anew only the rows that changed, all of them after a switch of language (`web/modules/sync_rows.js` `syncRows` + `watchScrollIdle`, the timeline's
   way too). The list restores its filter and wide folding after workbench rehearsal. `web/modules/ai_task_cache.js` fetches/posts tasks (`fetchTasks`, `postTask`, `readTask`) and caches/fetches activity entries (`keptEntries`, `missingEntries`): a task picked shows at
@@ -753,7 +723,7 @@ covered by the `styles.css` manifest.
   until one has ever come. `ui_ai_starters.js` is the home page's "Let the AI do it"
   (a bar under the tool cards, folded until opened, remembered in the browser: the app that came last, a warning when its
   list is a short one, shown folded too, six starter cards; drawn at once, what needs `GET /anomalous/ai_starters` fills in
-  when read; `starterGrid` gives the same six cards to the AI workbench's page with no task, `ui_ai_ready.js` welcomePage): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) jump directly into the AI workbench (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` inside the spacious right column with a live mode-switcher bar (so zero intermediate home popups are shown; empty tasks and welcomePage also link into it). `ui_ai_starter_sheet.js`
+  when read; `starterGrid` gives the six cards): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
   holds `STARTERS`, `cardTags`, and the mode composers (fields, readiness lines, what Start ensures; live gallery preview beside "How should it change?" in `picture`, and `privateFields` in one uncluttered scroll with `sealFlow` / LoRAs), creating a
   prepared task with its switches set (a new tab; privacy for the private card) through `ui_ai_handoff.js` `startTask`;
   a card's tags name only what Anomalous makes sure of. The private card puts the prompt the AI gets as a token
@@ -779,10 +749,7 @@ covered by the `styles.css` manifest.
   control that only shows up later (a run's verdict, the undo of the AI's canvas changes, a private task's Hide).
   The workbench rehearsal suppresses automatic tours and their saved receipts. `ui_ai_panel.js` clears
   rehearsal-only answer drafts on reset and exit.
-  `ui_ai_ready.js` is that
-  waiting task's one page (exported `aboutStrip` keeps handed items visible in the timeline afterwards too): the sentence to copy (full first-time `sentenceForAi` when unconnected, visible directly in the conversation area instead of folded away), `task.about`, and what the user sent so far; what to say
-  first and pictures go in the message box. The pictures (`web/assets/ai_*.webp`)
-  were made with ChatGPT. `ai_task_view.js` holds
+  The AI pages' pictures (`web/assets/ai_*.webp`) were made with ChatGPT. `ai_task_view.js` holds
   its rules without DOM (folding reads and chains of the AI's work, tool words, counts, result addresses,
   including inline preview URLs for results outside the output folder);
   `ai_task_title.js` names a task on every page: its given title, else the one Anomalous took from the AI's

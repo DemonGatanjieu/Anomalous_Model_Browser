@@ -1,10 +1,9 @@
 /**
  * Notes for a newcomer to the AI workbench, in two kinds and never as paragraphs on the page:
- * - the workbench's tour (the spotlight tour of ui_spotlight_tour.js with its own steps): a new task,
- *   connecting, the gates, the list, a task's ⋯, the timeline and the message box. It runs by itself the
- *   first time the workbench shows a task, and again from the home page's "How it works" (startAiTour).
- *   A task list the user folded away slides in for the tour (as the title bar's button peeks it) and
- *   folds again when the tour ends.
+ * - the co-pilot's tour (the spotlight tour of ui_spotlight_tour.js with its own steps, ui_copilot.js): it works
+ *   beside the canvas, the beat, the conversation, your turn and the message box, every picture, the AI view.
+ *   It runs by itself the first time the co-pilot shows a task, and again from the home page's "How it works"
+ *   (startAiTour). A step whose part is not there (no pictures yet) is left out.
  * - firstHint(): one line under a control that only shows up later (a run's verdict, undo for the AI's
  *   canvas changes, the Hide button of a private task), shown until the user says Got it.
  * What was seen is remembered in this browser only; without storage the notes simply come again.
@@ -24,13 +23,12 @@ export function setAiTourSuppressed(on) {
 }
 const step = (id, targetSelector, icon, position) => ({ id, targetSelector, icon, position, titleKey: `aiTour_${id}_title`, bodyKey: `aiTour_${id}_body` });
 export const AI_TOUR = Object.freeze([
-    step('new', '.anomalous-ai-tasks .anomalous-ai-new-task', '➕', 'right'),
-    step('connect', '.anomalous-ai-tasks-ways .anomalous-ai-way:nth-child(1)', '🔌', 'right'),
-    step('gates', '.anomalous-ai-tasks-ways .anomalous-ai-way:nth-child(2)', '🛡️', 'right'),
-    step('list', '.anomalous-ai-tasks .anomalous-ai-task-filters', '📋', 'right'),
-    step('menu', '.anomalous-ai-task-head .anomalous-ai-task-menu', '⋯', 'bottom'),
-    step('timeline', '.anomalous-ai-timeline', '🕘', 'left'),
-    step('message', '.anomalous-ai-task .anomalous-ai-message', '💬', 'top'),
+    step('beside', '#anomalous-copilot .anomalous-copilot-switch', '🧭', 'left'),
+    step('beat', '#anomalous-copilot .anomalous-copilot-beat', '💓', 'left'),
+    step('talk', '#anomalous-copilot .anomalous-copilot-body', '💬', 'left'),
+    step('turn', '#anomalous-copilot .anomalous-copilot-foot', '✋', 'left'),
+    step('results', '#anomalous-copilot .anomalous-copilot-shelf-button', '🖼️', 'bottom'),
+    step('lens', '#anomalous-copilot .anomalous-copilot-tool.is-lock', '👁️', 'bottom'),
 ]);
 
 function seen(key) {
@@ -51,45 +49,33 @@ function remember(key, id) {
     }
 }
 
-/** Whether the workbench shows a task at its full size (not mid-animation, not folded into tabs). */
-const settled = page => (page.querySelector('.anomalous-ai-timeline')?.getBoundingClientRect().width || 0) > 200;
-
-const PEEK_MS = 220; // the folded list's slide-in (45-ai-side-views.css) is over by then
+/** Whether the co-pilot shows a task, laid out (not mid-animation). */
+const settled = page => !page.hidden && Boolean(page.querySelector('.anomalous-copilot-beat:not([hidden])')) && page.getBoundingClientRect().width > 200;
 
 /** Starts the tour; resolves whether it started. */
 export function startAiTour() {
-    const page = document.querySelector('.anomalous-ai');
-    const folded = Boolean(page?.classList.contains('tasks-collapsed') && !page.classList.contains('is-narrow'));
-    const unfold = () => { if (folded) page.classList.remove('is-peeking'); };
-    if (folded) page.classList.add('is-peeking');
-    return new Promise((done) => {
-        setTimeout(() => {
-            const started = startSpotlightTour(null, { steps: AI_TOUR, onClose: unfold });
-            if (!started) unfold();
-            done(started);
-        }, folded ? PEEK_MS : 0);
-    });
+    return Promise.resolve(startSpotlightTour(null, { steps: AI_TOUR }));
 }
 
-/** The tour as soon as the workbench shows a task (after going there from the home page); gives up after a few seconds. */
+/** The tour as soon as the co-pilot shows a task (after going there from the home page); gives up after a few seconds. */
 export function tourWhenShown(tries = 20) {
-    const page = document.querySelector('.anomalous-ai');
+    const page = document.querySelector('#anomalous-copilot');
     if (page && settled(page)) {
-        remember(TOUR_KEY, 'workbench');
+        remember(TOUR_KEY, 'copilot');
         void startAiTour();
     } else if (tries > 0) {
         setTimeout(() => tourWhenShown(tries - 1), 200);
     }
 }
 
-/** The tour by itself, once, when `page` (the workbench) shows a task and nothing else is in front; after the
- * window has finished opening, since a tour started in its animation points at a squeezed layout. */
+/** The tour by itself, once, when `page` (the co-pilot) shows a task and nothing else is in front; after it has
+ * settled, since a tour started while it draws points at a layout still moving. */
 export function aiTourOnce(page) {
-    if (suppressed || seen(TOUR_KEY).has('workbench') || isSpotlightTourActive() || !page?.isConnected) return;
+    if (suppressed || seen(TOUR_KEY).has('copilot') || isSpotlightTourActive() || !page?.isConnected) return;
     clearTimeout(tourTimer);
     tourTimer = setTimeout(() => {
         if (suppressed || !page.isConnected || isSpotlightTourActive() || !settled(page)) return;
-        void startAiTour().then(started => started && remember(TOUR_KEY, 'workbench'));
+        void startAiTour().then(started => started && remember(TOUR_KEY, 'copilot'));
     }, 900);
 }
 

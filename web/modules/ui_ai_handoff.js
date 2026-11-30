@@ -2,8 +2,8 @@
  * Handing something in Anomalous to an AI: "✦ Hand to AI" on a model's page, on an output
  * image's inspector, on a combo card and on a saved workflow's page. The user says what they want (prefilled), Anomalous
  * starts a task with it (POST /anomalous/ai_tasks, `about` naming the model, image or combo, so
- * the AI gets their ids from begin_task) and opens that task directly on the AI workbench, where the
- * waiting view keeps the first message, handed items and the sentence to copy for the AI.
+ * the AI gets their ids from begin_task) and opens that task in the co-pilot beside the canvas (ui_copilot.js),
+ * which says, until an AI takes it, the sentence to copy for the AI.
  * Pictures (the inspector's ✦, a gallery card's menu) can instead go to the task open now: the AI
  * gets the pictures themselves and what made them (POST /anomalous/ai_tasks/{id}/pictures). The canvas
  * (ui_ai_canvas_hand.js) starts its tasks here too.
@@ -60,8 +60,6 @@ export async function startTask(owner, title, about, leave = null, switches = {}
     }
     if (rehearsal?.aborted) return;
     leave?.();
-    owner?.show?.();
-    if (!owner?.goTo) return;
     // The workbench is loaded on demand: importing at top level closes a cycle (tests/load_order.mjs).
     const { openAiTask } = await import('./ui_ai_workbench.js');
     if (rehearsal?.aborted) return;

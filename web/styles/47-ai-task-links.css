@@ -2,10 +2,6 @@
    (ui_ai_step_body.js): one light line, its why quietly under it. */
 
 .anomalous-ai-step.is-decision { --kind: #e0a63c; }
-.anomalous-ai-decision { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
-.anomalous-ai-decision-text { display: flex; align-items: baseline; gap: 6px; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; line-height: 1.5; }
-.anomalous-ai-decision-text > svg { flex: none; align-self: center; color: #e0a63c; }
-.anomalous-ai-decision-why { padding-left: 19px; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.5; }
 
 /* Under a task's title: the task it goes on from, those going on from it, or a way to link one. */
 .anomalous-ai-task-links { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

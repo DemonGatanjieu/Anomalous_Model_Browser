@@ -299,72 +299,6 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 
 .anomalous-ai-task > * { flex-shrink: 0; }
 
-/* The message box's dock: at the foot of the column however short the timeline, and in view while
-   it scrolls (the column's bottom padding is its own), the timeline fading out behind it. */
-.anomalous-ai-dock {
-    position: sticky;
-    bottom: -28px;
-    z-index: 3;
-    margin: auto 0 -28px;
-    padding: 16px 0 28px;
-    background: linear-gradient(to bottom, transparent, var(--amb-bg-page) 16px);
-}
-
-.anomalous-ai-task-head {
-    position: sticky;
-    top: -24px; /* stays on top while the timeline scrolls (the column's own top padding) */
-    z-index: 2;
-    background: var(--amb-bg-page); /* the window's own, so the header is no band of its own */
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 20px 0 14px;
-    border-bottom: 1px solid color-mix(in srgb, var(--amb-border) 65%, transparent);
-    margin: -24px 0 18px;
-}
-
-/* Two lines however wide: the name and the tools; what it is and what it goes on from. */
-.anomalous-ai-task-title-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
-}
-
-.anomalous-ai-task-name {
-    display: flex;
-    flex: 1 1 14em;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.anomalous-ai-task-title {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--amb-text-main);
-    font-size: 18px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.anomalous-ai-task-sub {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.anomalous-ai-task-sub .anomalous-ai-task-links { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; }
-
-/* The side column open: what the words of the state and the way to the copy say is in their icons and tooltips. */
-.anomalous-ai-task-head.is-tight .anomalous-ai-state { padding: 2px; }
-.anomalous-ai-task-head.is-tight .anomalous-ai-state > span:not(.anomalous-ai-state-icon),
-.anomalous-ai-dock.is-tight .anomalous-ai-call-lead { display: none; }
-
 .anomalous-ai-back {
     display: none;
     padding: 4px 10px;
@@ -402,16 +336,6 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 
 .anomalous-ai-state .anomalous-ai-state-icon { width: 18px; height: 18px; background: none; color: inherit; }
 
-/* A task's tools (ui_ai_task_head.js): how a run goes while one does, privacy, Pause, then ⋯ for the rest (ui_ai_task_menu.js). */
-.anomalous-ai-task-tools {
-    position: relative; /* the list of tasks to go on from (47-ai-task-links.css) opens under the ⋯ */
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-}
-
 .anomalous-ai-tool {
     display: inline-flex;
     align-items: center;
@@ -430,44 +354,10 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 
 .anomalous-ai-tool:hover { border-color: transparent; background: rgba(var(--amb-ink-rgb), 0.11); color: var(--amb-text-main); }
 .anomalous-ai-tool.is-icon { width: 32px; padding: 0; justify-content: center; }
-/* In a task's head the tools are soft pills without frames, Pause and ⋯ round icons. */
-.anomalous-ai-task-tools .anomalous-ai-tool { border-color: transparent; border-radius: 999px; }
+
 /* The privacy button (ui_ai_privacy.js) is 61-ai-privacy-button.css. */
 /* Pause (ui_ai_halt.js): stops the AI, takes nothing back. */
 .anomalous-ai-pause:hover { border-color: var(--amb-warn); background: color-mix(in srgb, var(--amb-warn) 10%, transparent); color: var(--amb-text-main); }
-/* The way to the AI's copy of the canvas, among the task's facts (ui_ai_task_canvas.js): a link, not a button. */
-.anomalous-ai-canvas-tab { display: inline-flex; flex: none; align-items: center; gap: 4px; white-space: nowrap; }
-.anomalous-ai-link.anomalous-ai-canvas-tab { padding: 0; border: 0; background: none; color: var(--amb-link); }
-.anomalous-ai-link.anomalous-ai-canvas-tab:hover,
-.anomalous-ai-link.anomalous-ai-canvas-tab:focus-visible { text-decoration: underline; }
-
-.anomalous-ai-task-meta {
-    flex: 0 1 auto;
-    min-width: 6em;
-    overflow: hidden;
-    color: var(--amb-text-dim);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* The line over the timeline: the stages it went through, and what it made. */
-.anomalous-ai-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
-.anomalous-ai-summary > :not(:empty) { margin-bottom: 14px; }
-.anomalous-ai-made-holder { margin-left: auto; }
-.anomalous-ai.uses-tabs .anomalous-ai-made-holder { margin-left: 0; }
-
-/* The AI app calls by an older tool list: how to have it fetch the new one. */
-.anomalous-ai-task-stale {
-    margin-top: 6px;
-    padding: 8px 12px;
-    border: 1px solid color-mix(in srgb, var(--amb-warn) 32%, transparent);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--amb-warn) 12%, transparent);
-    color: var(--amb-warn-text);
-    font-size: 12.5px;
-    line-height: 1.5;
-}
 
 /* A way somewhere or something to do under a step: a small button that looks pressable, its icon in the link colour. */
 .anomalous-ai-link {
@@ -496,12 +386,6 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 
 .anomalous-ai-link.is-danger {
     color: var(--amb-danger-text);
-}
-
-.anomalous-ai-link-done,
-.anomalous-ai-link-note {
-    color: var(--amb-text-dim);
-    font-size: 12px;
 }
 
 /* ---------- the timeline (minimal dialogue flow) ---------- */
@@ -542,14 +426,6 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 .anomalous-ai-step.is-outside { --kind: var(--amb-warn); }
 .anomalous-ai-step.is-skill { --kind: var(--amb-accent); }
 
-/* What happened outside Anomalous (ui_ai_step_body.js): the pictures changed, or the AI's own word. */
-.anomalous-ai-outside-list { margin: 4px 0 0; padding-left: 18px; color: var(--amb-text-main); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.anomalous-ai-outside-who { margin-top: 6px; color: var(--amb-text-dim); font-size: 12px; }
-.anomalous-ai-skill-used { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.5; }
-.anomalous-ai-skill-used strong { color: var(--amb-text-main); font-weight: 600; }
-.anomalous-ai-outside-log { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
-.anomalous-ai-outside-log dt { color: var(--amb-text-dim); }
-.anomalous-ai-outside-log dd { margin: 0; color: var(--amb-text-main); white-space: pre-wrap; overflow-wrap: anywhere; }
 .anomalous-ai-step.is-failed { --kind: var(--amb-danger); }
 .anomalous-ai-step.is-user { --kind: var(--amb-link); }
 
@@ -570,42 +446,6 @@ html.amb-theme-light .anomalous-ai-task-row.is-current {
 html.amb-theme-light .anomalous-ai-user-text {
     background: color-mix(in srgb, var(--amb-link) 11%, var(--amb-bg-card));
 }
-
-/* The sealed marks and the tokens beside them are 62-ai-sealed-veil.css. */
-.anomalous-ai-sealed-bar {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px 8px;
-    align-self: flex-start;
-    color: var(--amb-warn-text, var(--amb-warn));
-    font-size: 12px;
-}
-/* Under a message with hidden words: what the AI got instead (ui_ai_step_body.receivedLine). */
-.anomalous-ai-received {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: baseline;
-    gap: 2px 8px;
-    padding: 2px 4px;
-    color: var(--amb-text-soft);
-    font-size: 12px;
-    line-height: 1.6;
-}
-.anomalous-ai-received-label {
-    color: var(--amb-text-dim);
-    white-space: nowrap;
-}
-.anomalous-ai-received-label::before { content: '↳ '; }
-.anomalous-ai-received-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.anomalous-ai-received.is-folded .anomalous-ai-received-text {
-    display: -webkit-box;
-    overflow: clip;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-}
-.anomalous-ai-received > .anomalous-ai-fold-toggle { grid-column: 2; justify-self: start; }
 
 .anomalous-ai-message-hint {
     padding: 0 6px;
@@ -718,37 +558,6 @@ html.amb-theme-light .anomalous-ai-message {
     min-width: 0;
 }
 
-.anomalous-ai-step-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-    min-width: 0;
-    color: var(--amb-text-main);
-    font-size: 13px;
-}
-
-.anomalous-ai-kind {
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--kind) 14%, transparent);
-    color: var(--amb-text-main);
-    font-size: 11px;
-    font-weight: 550;
-}
-
-.anomalous-ai-step-title {
-    font-weight: 600;
-}
-
-.anomalous-ai-step-detail {
-    overflow: hidden;
-    max-width: 100%;
-    color: var(--amb-text-soft);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .anomalous-ai-step-when {
     display: flex;
     flex-direction: column;
@@ -785,47 +594,6 @@ html.amb-theme-light .anomalous-ai-message {
     font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 .anomalous-ai-note-text hr { margin: 10px 0; border: 0; border-top: 1px solid var(--amb-border); }
-
-/* A reply and what it answers point at each other. */
-.anomalous-ai-reply-link {
-    display: inline-flex;
-    align-self: flex-start;
-    align-items: center;
-    gap: 5px;
-    margin-top: 6px;
-    padding: 3px 10px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    color: var(--amb-text-soft);
-    font: inherit;
-    font-size: 11.5px;
-    cursor: pointer;
-}
-.anomalous-ai-reply-link:hover { background: rgba(var(--amb-ink-rgb), 0.11); color: var(--amb-text-main); }
-.anomalous-ai-reply-link.is-replied { border-color: color-mix(in srgb, var(--amb-ok) 40%, transparent); background: color-mix(in srgb, var(--amb-ok) 12%, transparent); color: var(--amb-ok-text); }
-
-.anomalous-ai-step-cancelled {
-    align-self: flex-start;
-    margin-top: 6px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.08);
-    color: var(--amb-text-soft);
-    font-size: 12px;
-}
-/* An AI's step that did not go is an everyday thing, it tries another way: a mark, not a wall of red. */
-.anomalous-ai-step-error {
-    padding-left: 8px;
-    border-left: 2px solid color-mix(in srgb, var(--amb-danger) 70%, transparent);
-    color: var(--amb-text-soft);
-    font-size: 12px;
-}
-
-.anomalous-ai-step-running {
-    color: var(--amb-ok-text);
-    font-size: 12.5px;
-}
 
 @keyframes anomalous-ai-breathe {
     50% { opacity: 0.45; }
@@ -917,101 +685,18 @@ html.amb-theme-light .anomalous-ai-message {
 .anomalous-ai-chain-steps .anomalous-ai-step { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; }
 .anomalous-ai-chain-steps .anomalous-ai-step > .anomalous-ai-step-dot { display: flex; width: 20px; height: 20px; margin-top: -1px; border: none; background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-dim); font-size: 10px; font-weight: 600; box-shadow: none; }
 
-.anomalous-ai-results {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.anomalous-ai-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
-}
-
-.anomalous-ai-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 260px;
-    padding: 4px 11px;
-    overflow: hidden;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.anomalous-ai-chip:hover:not(:disabled) {
-    background: rgba(var(--amb-ink-rgb), 0.11);
-}
-
-.anomalous-ai-chip.is-model { background: color-mix(in srgb, var(--ai-canvas) 14%, transparent); }
-.anomalous-ai-chip.is-combo { background: color-mix(in srgb, var(--ai-run) 14%, transparent); }
-.anomalous-ai-chip.is-audio { background: color-mix(in srgb, var(--ai-speech) 14%, transparent); cursor: default; }
-
-.anomalous-ai-play {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--amb-text-main);
-    font-size: 11px;
-    cursor: pointer;
-}
-
-.anomalous-ai-empty-task {
-    padding: 24px 0;
-    color: var(--amb-text-dim);
-    font-size: 13px;
-}
-
 /* ---------- no task yet ---------- */
 .anomalous-ai.is-empty {
     display: flex;
     overflow-y: auto;
 }
 
-/* Centred by its margins, so a page taller than the window scrolls from its top. */
-.anomalous-ai-welcome {
-    container: amb-ai-welcome / inline-size;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    box-sizing: border-box;
-    width: min(780px, 100%);
-    margin: auto;
-    padding: 28px 24px;
-    text-align: center;
-}
-
-.anomalous-ai-welcome-art { width: 120px; height: 120px; object-fit: contain; }
-.anomalous-ai-welcome > .anomalous-ai-new-task { margin-bottom: 22px; }
-/* The home page's six starter cards (55-ai-starters.css), the page's main part. */
-.anomalous-ai-welcome > .anomalous-ai-start-cards { width: 100%; margin: 4px 0 20px; }
-
-.anomalous-ai-welcome-title {
-    margin: 0 0 8px;
-    color: var(--amb-text-main);
-    font-size: 20px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-}
-
-.anomalous-ai-welcome-body,
 .anomalous-ai-welcome-hint {
     margin: 0 0 14px;
     color: var(--amb-text-soft);
     font-size: 13px;
     line-height: 1.7;
 }
-
-.anomalous-ai-welcome-body { max-width: 560px; }
 
 .anomalous-ai-welcome-hint {
     color: var(--amb-text-dim);
@@ -1083,9 +768,6 @@ html.amb-theme-light .anomalous-ai-message {
     padding: 14px 16px 24px;
 }
 
-/* The foot of the column follows its padding, or the timeline shows under the message box. */
-.anomalous-ai.is-narrow .anomalous-ai-dock { bottom: -24px; margin-bottom: -24px; padding-bottom: 24px; }
-
 /* ---------- home: what the AI did lately ---------- */
 .anomalous-ai-recent-list {
     display: flex;
@@ -1138,62 +820,23 @@ html.amb-theme-light .anomalous-ai-message {
     font-size: 11px;
 }
 
-/* A long note of the AI's, folded to its first lines (ui_ai_step_body.js). */
-.anomalous-ai-fold { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.anomalous-ai-fold > :first-child { max-width: 100%; }
-.anomalous-ai-fold.is-folded > :first-child { max-height: 10.5em; overflow: hidden; -webkit-mask-image: linear-gradient(black 55%, transparent); mask-image: linear-gradient(black 55%, transparent); }
-.anomalous-ai-fold-toggle { padding: 3px 10px; border: 0; border-radius: 999px; background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); font: inherit; font-size: 12px; cursor: pointer; }
-.anomalous-ai-fold-toggle:hover, .anomalous-ai-fold-toggle:focus-visible { background: rgba(var(--amb-ink-rgb), 0.14); }
-
 /* A short window (ui_ai_workbench.js layout: the page under SHORT_PX, not maximised): less room
    around the task's head, the message box's hint only for a failure (its words are the input's
    tooltip), a waiting task's picture smaller and nearer the top. */
 .anomalous-ai.is-short .anomalous-ai-task { padding-top: 12px; }
-.anomalous-ai.is-short .anomalous-ai-task-head {
-    top: -12px;
-    margin: -12px 0 12px;
-    padding: 12px 0 10px;
-}
-.anomalous-ai.is-short .anomalous-ai-task-title { font-size: 16px; }
-.anomalous-ai.is-short .anomalous-ai-task-meta { font-size: 11.5px; }
-.anomalous-ai.is-short .anomalous-ai-dock { padding-top: 10px; }
-.anomalous-ai.is-short .anomalous-ai-message-hint:not(.is-error) { display: none; }
-.anomalous-ai.is-short .anomalous-ai-waiting { margin-top: 8px; }
 
-/* The user's word on a finished run (ui_ai_verdict.js), under its pictures. */
-.anomalous-ai-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.anomalous-ai-verdict-ask { color: var(--amb-text-soft); font-size: 12.5px; }
-.anomalous-ai-verdict-pick {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 12px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    color: var(--amb-text-soft);
-    font: inherit;
-    font-size: 12.5px;
-    cursor: pointer;
-}
-.anomalous-ai-verdict-pick:hover { background: rgba(var(--amb-ink-rgb), 0.11); color: var(--amb-text-main); }
-.anomalous-ai-verdict-pick:disabled { cursor: progress; opacity: 0.7; }
-.anomalous-ai-verdict-pick.is-good.is-chosen { border-color: color-mix(in srgb, var(--amb-ok) 55%, transparent); background: color-mix(in srgb, var(--amb-ok) 18%, transparent); color: var(--amb-text-main); }
-.anomalous-ai-verdict-issues { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.anomalous-ai-verdict-pick.is-issue.is-chosen,
-.anomalous-ai-verdict-pick.is-bad.is-chosen { border-color: color-mix(in srgb, var(--amb-warn) 55%, transparent); background: color-mix(in srgb, var(--amb-warn) 18%, transparent); color: var(--amb-text-main); }
+.anomalous-ai.is-short .anomalous-ai-message-hint:not(.is-error) { display: none; }
 
 @media (forced-colors: active) {
     .anomalous-ai-task-row.is-current,
-    .anomalous-ai-panel,
-    .anomalous-ai-panel-option,
-    .anomalous-ai-message,
-    .anomalous-ai-now-line,
-    .anomalous-ai-now-ask,
-    .anomalous-ai-stage,
-    .anomalous-ai-start-card,
-    .anomalous-ai-waiting-step,
-    .anomalous-ai-step.is-chain > .anomalous-ai-step-body {
+.anomalous-ai-panel,
+.anomalous-ai-panel-option,
+.anomalous-ai-message,
+.anomalous-ai-now-line,
+.anomalous-ai-now-ask,
+.anomalous-ai-stage,
+.anomalous-ai-start-card,
+.anomalous-ai-step.is-chain > .anomalous-ai-step-body {
         border: 1px solid ButtonBorder;
     }
     .anomalous-ai-message-send { border: 1px solid ButtonText; }

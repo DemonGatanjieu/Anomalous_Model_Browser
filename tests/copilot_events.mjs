@@ -1,0 +1,102 @@
+// The AI co-pilot's conversation (web/modules/copilot_events.js): a task's steps told as what a person
+// follows, what the user owes now, what the AI is doing now, and every picture round by round.
+import assert from 'node:assert/strict';
+import { beatOf, newestTaskPicture, pictureCount, pictureRounds, taskEvents, turnOf, unresolvedIds } from '../web/modules/copilot_events.js';
+
+const NOW = 10_000;
+const step = (id, extra = {}) => ({ id, tool: 'describe_canvas', kind: 'look', stage: 'canvas', ok: true, state: 'done', at: NOW - 50, results: [], ...extra });
+const task = (steps, extra = {}) => ({ id: 't', title: 'T', started: NOW - 600, ended: null, waiting: false, steps, ...extra });
+const image = name => ({ type: 'image', filename: name, subfolder: '', folder: 'output' });
+const picks = (id, answers = {}) => step(id, { tool: 'show_panel', kind: 'panel', panel: { title: 'Pick', blocks: [
+    { id: 'h', type: 'heading', text: 'Four drafts' },
+    { id: 'pick', type: 'picks', question: 'Which one?', items: [{ id: 'p0', ...image('a.png') }, { id: 'p1', ...image('b.png') }] },
+] }, answers });
+
+// The user's words, the AI's words with pictures, a run.
+const said = taskEvents(task([
+    step('u1', { kind: 'user', tool: 'user_message', text: 'Make it bigger' }),
+    step('r1', { kind: 'note', tool: 'report', text: 'Four drafts ready.', results: [image('a.png'), image('b.png'), image('a.png')] }),
+    step('run1', { kind: 'run', tool: 'run_workflow', results: [image('c.png')] }),
+]));
+assert.deepEqual(said.map(event => event.type), ['you', 'ai', 'run']);
+assert.equal(said[0].text, 'Make it bigger');
+assert.equal(said[1].images.length, 2, 'a picture named twice shows once');
+assert.equal(said[2].images[0].filename, 'c.png');
+
+// A stretch of looking and changing the canvas is one line: what was added, changed and looked at.
+const entries = new Map([
+    ['e1', { detail: { changes: [{ kind: 'added', node: 'Upscale #12', type: 'ImageScaleBy' }, { kind: 'wired', node: 'Upscale #12', type: 'ImageScaleBy' }] } }],
+    ['e2', { detail: { changes: [{ kind: 'changed', node: 'Size #4', type: 'EmptyLatentImage', widget: 'width', before: '512', after: '1024' }] } }],
+]);
+const worked = taskEvents(task([
+    step('l1', { stage: 'model' }),
+    step('c1', { kind: 'canvas', tool: 'add_node', summary: 'add_node: ImageScaleBy', results: [{ type: 'canvas', activity: 'e1' }] }),
+    step('l2', { stage: 'canvas' }),
+    step('c2', { kind: 'canvas', tool: 'set_values', results: [{ type: 'canvas', activity: 'e2' }] }),
+    step('c3', { kind: 'canvas', tool: 'connect_nodes', ok: false, state: 'error', error: 'bad' }),
+    step('u2', { kind: 'user', tool: 'user_message', text: 'ok' }),
+]), entries);
+assert.deepEqual(worked.map(event => event.type), ['work', 'you']);
+const work = worked[0];
+assert.deepEqual(work.added, [{ id: '12', type: 'ImageScaleBy', name: 'Upscale' }]);
+assert.equal(work.changed, 1);
+assert.equal(work.wired, 1);
+assert.deepEqual(work.nodes.sort(), ['12', '4']);
+assert.deepEqual(work.looks, ['model', 'canvas']);
+assert.deepEqual(work.failed.map(item => item.id), ['c3'], 'a failure nothing made good stays');
+
+// Without the entries yet, a node's name comes from the step's own words.
+const early = taskEvents(task([step('c1', { kind: 'canvas', tool: 'add_node', summary: 'add_node: ImageScaleBy', results: [{ type: 'canvas', activity: 'e1' }] })]));
+assert.equal(early[0].added[0].name, 'ImageScaleBy');
+
+// Only looking is a quieter line of its own.
+assert.equal(taskEvents(task([step('l1')]))[0].type, 'looked');
+
+// A failure later made good is not one.
+assert.deepEqual([...unresolvedIds([step('a', { tool: 'set_prompt', ok: false, state: 'error' }), step('b', { tool: 'set_prompt' })])], []);
+
+// Pictures shown and then picked among stand once, in the pick.
+const twice = taskEvents(task([step('r1', { kind: 'note', tool: 'report', text: 'Pick one', results: [image('a.png'), image('b.png')] }), step('l9'), picks('p1')]));
+assert.ok(twice[0].picturesBelow);
+const other = taskEvents(task([step('r1', { kind: 'note', tool: 'report', text: 'Look', results: [image('z.png')] }), picks('p1')]));
+assert.ok(!other[0].picturesBelow, 'other pictures stay where they were shown');
+assert.equal(taskEvents(task([step('u', { kind: 'user', tool: 'user_privacy', privacy: true })]))[0].type, 'mark');
+assert.equal(taskEvents(task([step('u', { kind: 'user', tool: 'user_pictures', results: [image('q.png')] })]))[0].type, 'you');
+
+// Panels: with a question it is an ask, without one a card to look at.
+const asked = taskEvents(task([picks('p1'), step('s1', { tool: 'show_panel', kind: 'panel', panel: { title: 'Plan', blocks: [{ id: 't', type: 'table', rows: [] }] } })]));
+assert.deepEqual(asked.map(event => event.type), ['ask', 'show']);
+assert.equal(asked[0].asks[0].id, 'pick');
+
+// What the user owes: a gate first, then the oldest open question; none once answered, ended or halted.
+const gate = step('g1', { kind: 'run', tool: 'run_workflow', state: 'asking', gate: { gate: 'gpu', lines: [] } });
+assert.equal(turnOf(task([picks('p1')])).block.id, 'pick');
+assert.equal(turnOf(task([picks('p1'), gate])).type, 'gate');
+assert.equal(turnOf(task([picks('p1', { pick: { choice: ['p0'] } })])), null);
+assert.equal(turnOf(task([picks('p1')], { ended: NOW })), null);
+assert.equal(turnOf(task([picks('p1'), step('h', { kind: 'user', tool: 'user_halt', pause: true })])), null);
+assert.equal(taskEvents(task([gate]))[0].type, 'gate', 'a waiting gate is its own event');
+
+// The beat: what the AI is doing now.
+assert.equal(beatOf(task([step('u', { kind: 'user', tool: 'user_message' })], { waiting: true }), NOW).kind, 'waiting');
+const running = beatOf(task([step('run', { kind: 'run', tool: 'run_workflow', state: 'running', at: NOW - 42, progress: { state: 'running', percent: 40 } })]), NOW);
+assert.equal(running.kind, 'run');
+assert.equal(running.seconds, 42);
+assert.ok(running.busy);
+assert.equal(running.progress.percent, 40);
+assert.equal(beatOf(task([gate]), NOW).kind, 'gate');
+assert.equal(beatOf(task([step('a')], { ended: NOW }), NOW).kind, 'done');
+
+// Every picture, newest round first.
+const rounds = pictureRounds(task([
+    step('run1', { kind: 'run', tool: 'run_workflow', at: 1, results: [image('a.png'), image('b.png')] }),
+    step('l1'),
+    step('run2', { kind: 'run', tool: 'run_workflow', at: 2, results: [image('c.png')] }),
+    step('r1', { kind: 'note', tool: 'report', at: 3, results: [image('a.png')] }),
+]));
+assert.deepEqual(rounds.map(round => round.key), ['r1', 'run2', 'run1']);
+assert.equal(pictureCount(task(rounds.map(round => round.step))), 3, 'a picture shown again counts once');
+assert.equal(newestTaskPicture(task([step('run1', { kind: 'run', tool: 'run_workflow', results: [image('a.png'), image('b.png')] })])).filename, 'b.png');
+assert.equal(newestTaskPicture(task([])), null);
+
+console.log('copilot events: ok');

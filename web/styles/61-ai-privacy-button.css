@@ -31,9 +31,7 @@
 .anomalous-ai-privacy:focus-visible { border-color: var(--privacy-tone); outline: 0; }
 .anomalous-ai-privacy:hover .anomalous-ai-privacy-go,
 .anomalous-ai-privacy:focus-visible .anomalous-ai-privacy-go { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
-.anomalous-ai-task-head.is-tight .anomalous-ai-privacy-go-words,
 .anomalous-ai.is-narrow .anomalous-ai-privacy-go-words { display: none; }
-.anomalous-ai-task-head.is-tight .anomalous-ai-privacy-go,
 .anomalous-ai.is-narrow .anomalous-ai-privacy-go { padding: 0 5px; }
 .anomalous-ai-privacy-reach { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--amb-text-dim); cursor: pointer; }
 .anomalous-ai-privacy-reach:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-warn); }

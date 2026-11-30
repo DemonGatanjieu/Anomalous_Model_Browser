@@ -1,0 +1,531 @@
+/* The AI co-pilot beside the canvas (ui_copilot*.js) and the AI page's grid of every task (ui_ai_workbench.js).
+   Docked at the canvas's right edge inside the canvas's own panel, under ComfyUI's menus and AMB's window. */
+
+.anomalous-copilot {
+    --cp-tonal: rgba(var(--amb-ink-rgb), 0.055);
+    --cp-tonal-strong: rgba(var(--amb-ink-rgb), 0.09);
+    --cp-link-soft: color-mix(in srgb, var(--amb-link) 16%, transparent);
+    --cp-link-text: color-mix(in srgb, var(--amb-link) 80%, var(--amb-text-main));
+    --cp-warm: color-mix(in srgb, var(--amb-warn, #d97706) 16%, transparent);
+    --cp-warm-text: color-mix(in srgb, var(--amb-warn, #d97706) 75%, var(--amb-text-main));
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    bottom: 62px; /* ComfyUI's own canvas tools (zoom, fit, minimap) stay in reach under it */
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    width: clamp(340px, 30vw, 440px);
+    overflow: hidden;
+    color: var(--amb-text-main);
+    background: color-mix(in srgb, var(--amb-bg-panel) 97%, transparent);
+    border: 1px solid var(--amb-border);
+    border-radius: 18px;
+    box-shadow: 0 18px 44px rgba(var(--amb-shadow-rgb), 0.38), 0 2px 8px rgba(var(--amb-shadow-rgb), 0.18);
+    backdrop-filter: blur(16px);
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: auto;
+    color-scheme: dark;
+}
+html.amb-theme-light .anomalous-copilot { color-scheme: light; }
+.anomalous-copilot[hidden] { display: none; }
+/* Across a narrow canvas: clear of ComfyUI's own bars at its top and foot, and of AMB's floating button. */
+.anomalous-copilot.is-full { inset: 52px 0 58px; width: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: none; }
+body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
+.anomalous-copilot.is-full .anomalous-copilot-shelf-label { display: none; }
+.anomalous-copilot-switch { min-width: 96px; }
+.anomalous-copilot-shelf-count { font-variant-numeric: tabular-nums; }
+.anomalous-copilot button { font: inherit; cursor: pointer; }
+
+/* The head: the task's name (the switcher), then Results, the lock, fold and close. */
+.anomalous-copilot-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 10px 6px 12px;
+}
+.anomalous-copilot-switch {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 8px;
+    color: var(--amb-text-main);
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    font-size: 14.5px !important;
+    font-weight: 650;
+    text-align: left;
+}
+.anomalous-copilot-switch:hover { background: var(--cp-tonal); }
+.anomalous-copilot-switch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-switch .anomalous-tb-icon { flex: none; color: var(--amb-text-dim); }
+.anomalous-copilot-head-tools { display: flex; flex: none; align-items: center; gap: 2px; }
+.anomalous-copilot-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: var(--amb-text-soft);
+    background: none;
+    border: 0;
+    border-radius: 10px;
+}
+.anomalous-copilot-tool:hover { color: var(--amb-text-main); background: var(--cp-tonal); }
+.anomalous-copilot-tool.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); }
+.anomalous-copilot-tool.is-lock.is-private { color: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-copilot-shelf-button,
+.anomalous-copilot-canvas-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 10px;
+    color: var(--amb-text-soft);
+    background: var(--cp-tonal);
+    border: 0;
+    border-radius: 999px;
+    font-size: 12px !important;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.anomalous-copilot-shelf-button:hover,
+.anomalous-copilot-canvas-button:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
+.anomalous-copilot-shelf-button.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); }
+.anomalous-copilot-shelf-button[hidden] { display: none; }
+.anomalous-copilot-canvas-button { display: none; }
+.anomalous-copilot.is-full .anomalous-copilot-canvas-button { display: inline-flex; }
+.anomalous-copilot.is-full .anomalous-copilot-tool.is-fold { display: none; }
+
+/* The switcher's list of tasks. */
+.anomalous-copilot-menu {
+    position: absolute;
+    top: 52px;
+    left: 10px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    width: min(320px, calc(100% - 20px));
+    max-height: min(420px, 70%);
+    padding: 6px;
+    overflow-y: auto;
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 14px;
+    box-shadow: 0 14px 34px rgba(var(--amb-shadow-rgb), 0.35);
+}
+.anomalous-copilot-menu[hidden] { display: none; }
+.anomalous-copilot-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    color: var(--amb-text-main);
+    background: none;
+    border: 0;
+    border-radius: 9px;
+    text-align: left;
+}
+.anomalous-copilot-menu-row:hover { background: var(--cp-tonal); }
+.anomalous-copilot-menu-row.is-current { background: var(--cp-link-soft); }
+.anomalous-copilot-menu-row.is-new { color: var(--cp-link-text); font-weight: 600; }
+.anomalous-copilot-menu-row.is-all { justify-content: space-between; color: var(--amb-text-soft); }
+.anomalous-copilot-menu-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-menu-state { flex: none; color: var(--amb-text-dim); font-size: 11.5px; }
+.anomalous-copilot-menu-row.is-asks .anomalous-copilot-menu-state { color: var(--cp-warm-text); }
+
+/* The beat: what the AI does now. */
+.anomalous-copilot-beat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    margin: 0 12px 4px;
+    padding: 5px 6px 5px 12px;
+    color: var(--amb-text-soft);
+    background: var(--cp-tonal);
+    border-radius: 999px;
+    font-size: 12.5px;
+}
+.anomalous-copilot-beat[hidden] { display: none; }
+.anomalous-copilot-beat-dot { flex: none; width: 8px; height: 8px; background: var(--amb-text-dim); border-radius: 50%; }
+.anomalous-copilot-beat.is-busy .anomalous-copilot-beat-dot { background: var(--amb-ok); animation: anomalous-copilot-pulse 1.6s ease-in-out infinite; }
+.anomalous-copilot-beat.is-gate,
+.anomalous-copilot-beat.is-ask { color: var(--cp-warm-text); background: var(--cp-warm); }
+.anomalous-copilot-beat.is-gate .anomalous-copilot-beat-dot,
+.anomalous-copilot-beat.is-ask .anomalous-copilot-beat-dot { background: var(--amb-warn, #d97706); }
+.anomalous-copilot-beat.is-error .anomalous-copilot-beat-dot { background: var(--amb-danger); }
+.anomalous-copilot-beat.is-done .anomalous-copilot-beat-dot { background: var(--amb-ok); }
+.anomalous-copilot-beat.is-waiting .anomalous-copilot-beat-dot { background: var(--amb-link); animation: anomalous-copilot-pulse 2.4s ease-in-out infinite; }
+.anomalous-copilot-beat-words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-beat-clock { flex: none; color: var(--amb-text-dim); font-variant-numeric: tabular-nums; }
+.anomalous-copilot-beat-bar,
+.anomalous-copilot-bar { position: relative; flex: none; width: 64px; height: 4px; overflow: hidden; background: var(--cp-tonal-strong); border-radius: 4px; }
+.anomalous-copilot-bar { width: 100%; }
+.anomalous-copilot-beat-bar > i,
+.anomalous-copilot-bar > i { position: absolute; inset: 0 auto 0 0; background: var(--amb-ok); border-radius: inherit; transition: width 0.4s ease; }
+.anomalous-copilot-beat-bar.is-unknown > i,
+.anomalous-copilot-bar.is-unknown > i { width: 30%; animation: anomalous-copilot-slide 1.4s ease-in-out infinite; }
+.anomalous-copilot-beat-act {
+    flex: none;
+    height: 24px;
+    padding: 0 10px;
+    color: var(--amb-text-soft);
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    font-size: 11.5px !important;
+}
+.anomalous-copilot-beat .anomalous-ai-run-stop { flex: none; }
+@keyframes anomalous-copilot-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+@keyframes anomalous-copilot-slide { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+    .anomalous-copilot-beat-dot, .anomalous-copilot-beat-bar > i, .anomalous-copilot-bar > i { animation: none !important; }
+}
+
+/* The conversation. */
+.anomalous-copilot-body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 8px 14px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    clip-path: inset(0);
+}
+.anomalous-copilot-stream { display: flex; flex-direction: column; gap: 14px; }
+.anomalous-copilot-stream[hidden], .anomalous-copilot-tail[hidden] { display: none; }
+
+.anomalous-copilot-you { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.anomalous-copilot-bubble {
+    max-width: 86%;
+    padding: 9px 13px;
+    color: var(--amb-text-main);
+    background: var(--cp-link-soft);
+    border-radius: 16px 16px 5px 16px;
+    overflow-wrap: anywhere;
+}
+.anomalous-copilot-bubble .anomalous-copilot-pics { margin-top: 8px; }
+.anomalous-copilot-refs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.anomalous-copilot-ref { padding: 1px 8px; background: var(--amb-bg-card); border-radius: 999px; font-size: 11.5px; }
+.anomalous-copilot-unread { color: var(--amb-text-dim); font-size: 11px; }
+
+.anomalous-copilot-ai { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; }
+.anomalous-copilot-ai-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--amb-link), color-mix(in srgb, var(--amb-link) 50%, #c084fc));
+    border-radius: 50%;
+}
+.anomalous-copilot-ai.is-work .anomalous-copilot-ai-mark,
+.anomalous-copilot-ai.is-run .anomalous-copilot-ai-mark,
+.anomalous-copilot-ai.is-did .anomalous-copilot-ai-mark { color: var(--amb-text-soft); background: var(--cp-tonal-strong); }
+.anomalous-copilot-ai-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.anomalous-copilot-ai-text { color: var(--amb-text-main); overflow-wrap: anywhere; }
+.anomalous-copilot-ai-text p { margin: 0 0 6px; }
+.anomalous-copilot-ai-text p:last-child { margin-bottom: 0; }
+
+.anomalous-copilot-quiet { padding-left: 34px; color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-copilot-quiet[hidden] { display: none; }
+.anomalous-copilot-below { color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-copilot-quiet.is-failed { color: var(--amb-danger-text, var(--amb-danger)); }
+
+.anomalous-copilot-work { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px 9px 12px; background: var(--cp-tonal); border-radius: 12px; }
+.anomalous-copilot-work-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
+.anomalous-copilot-work-head > .anomalous-tb-icon { flex: none; color: var(--amb-text-soft); }
+.anomalous-copilot-work-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.anomalous-copilot-work-what { color: var(--amb-text-main); font-weight: 550; }
+.anomalous-copilot-work-looks { color: var(--amb-text-dim); font-size: 11.5px; }
+.anomalous-copilot-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--amb-danger-text, var(--amb-danger)); font-size: 12px; }
+.anomalous-copilot-failed-why { flex-basis: 100%; color: var(--amb-text-dim); font-size: 11.5px; }
+
+.anomalous-copilot-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 11px;
+    color: var(--cp-link-text);
+    background: var(--cp-link-soft);
+    border: 0;
+    border-radius: 999px;
+    font-size: 12px !important;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.anomalous-copilot-chip:hover { filter: brightness(1.12); }
+.anomalous-copilot-chip.is-strong { color: var(--amb-btn-primary-text, #fff); background: var(--amb-btn-primary-bg, var(--amb-link)); }
+.anomalous-copilot-link { align-self: flex-start; padding: 2px 0; color: var(--cp-link-text); background: none; border: 0; font-size: 12.5px !important; font-weight: 600; }
+.anomalous-copilot-link:hover { text-decoration: underline; }
+
+.anomalous-copilot-run { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; background: var(--cp-tonal); border-radius: 12px; }
+.anomalous-copilot-run-line { display: flex; align-items: center; gap: 8px; }
+.anomalous-copilot-run-line > span:first-child { color: var(--amb-text-main); font-weight: 600; }
+.anomalous-copilot-run-words { flex: 1; min-width: 0; overflow: hidden; color: var(--amb-text-dim); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-run-clock { color: var(--amb-text-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.anomalous-copilot-made { color: var(--amb-text-soft); font-weight: 600; }
+
+/* Pictures: big, a pick among them pressed in place. */
+.anomalous-copilot-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
+.anomalous-copilot-pic {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    background: var(--cp-tonal-strong);
+    border: 0;
+    border-radius: 12px;
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    transition: outline-color 0.15s ease, transform 0.15s ease;
+}
+.anomalous-copilot-pic > img,
+.anomalous-copilot-pic > video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.anomalous-copilot-pic:hover > img { transform: scale(1.02); transition: transform 0.25s ease; }
+.anomalous-copilot-pics.is-open .anomalous-copilot-pic:hover { outline-color: color-mix(in srgb, var(--amb-link) 55%, transparent); }
+.anomalous-copilot-pic.is-picked { outline: 3px solid var(--amb-link); outline-offset: -3px; }
+.anomalous-copilot-pic.is-gone::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--amb-text-dim); }
+.anomalous-copilot-pic.is-veiled { display: grid; place-items: center; background: repeating-linear-gradient(135deg, var(--cp-tonal-strong) 0 10px, var(--cp-tonal) 10px 20px); }
+.anomalous-copilot-pic-token { padding: 2px 8px; color: var(--amb-text-soft); background: var(--amb-bg-card); border-radius: 999px; font: 600 12px ui-monospace, monospace; }
+.anomalous-copilot-pic-number {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 20px;
+}
+.anomalous-copilot-pic-check {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    color: var(--amb-on-link, #fff);
+    background: var(--amb-link);
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 22px;
+}
+.anomalous-copilot-pic-tag {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    padding: 1px 8px;
+    color: #fff;
+    background: color-mix(in srgb, var(--amb-ok) 80%, black);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* A question in the conversation; the answer goes in the turn bar. */
+.anomalous-copilot-ask-title { color: var(--amb-text-main); font-weight: 650; }
+.anomalous-copilot-question { display: flex; align-items: flex-start; gap: 6px; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; }
+.anomalous-copilot-question > .anomalous-tb-icon { flex: none; margin-top: 2px; color: var(--cp-warm-text); }
+.anomalous-copilot-question.is-answered > .anomalous-tb-icon { color: var(--amb-text-dim); }
+.anomalous-copilot-options-peek { color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-copilot-answered { align-self: flex-start; padding: 3px 10px; color: var(--amb-text-soft); background: var(--cp-tonal); border-radius: 999px; font-size: 12px; }
+.anomalous-copilot-waits { color: var(--cp-warm-text); font-size: 12px; }
+.anomalous-copilot-ai.is-card .anomalous-ai-panel,
+.anomalous-copilot-ai.is-ask .anomalous-ai-panel { margin: 0; padding: 10px 12px; background: var(--cp-tonal); border: 0; border-radius: 12px; box-shadow: none; }
+.anomalous-copilot-ai .anomalous-ai-panel-foot { display: none; }
+
+/* No AI has the task yet. */
+.anomalous-copilot-handoff { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--cp-link-soft); border-radius: 14px; }
+.anomalous-copilot-handoff-title { color: var(--amb-text-main); font-weight: 650; }
+.anomalous-copilot-handoff-say { color: var(--amb-text-soft); font-size: 12.5px; }
+.anomalous-copilot-handoff-line { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: var(--amb-bg-card); border-radius: 10px; }
+.anomalous-copilot-handoff-sentence { flex: 1; min-width: 0; color: var(--amb-text-soft); font-size: 12px; overflow-wrap: anywhere; }
+
+/* The AI view's bar. */
+.anomalous-copilot-lens-holder:empty { display: none; }
+.anomalous-copilot-lens { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed var(--amb-border-strong); border-radius: 12px; }
+.anomalous-copilot-lens.is-private { border-color: color-mix(in srgb, var(--amb-ok) 55%, transparent); }
+.anomalous-copilot-lens-head { display: flex; align-items: center; gap: 6px; }
+.anomalous-copilot-lens-title { flex: 1; color: var(--amb-text-main); font-weight: 650; }
+.anomalous-copilot-lens-leave { padding: 2px 8px; color: var(--amb-text-soft); background: var(--cp-tonal); border: 0; border-radius: 999px; font-size: 11.5px !important; }
+.anomalous-copilot-lens-say { color: var(--amb-text-soft); font-size: 12px; }
+.anomalous-copilot-lens-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-copilot-lens-switch,
+.anomalous-copilot-lens-fine { height: 28px; padding: 0 12px; color: var(--amb-text-main); background: var(--amb-bg-card); border: 1px solid var(--amb-border); border-radius: 999px; font-size: 12px !important; font-weight: 600; }
+.anomalous-copilot-lens-switch.is-on { color: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-copilot-lens-fine { color: var(--cp-link-text); }
+
+/* The foot: your turn over the message box. */
+.anomalous-copilot-foot { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent); }
+.anomalous-copilot-foot[hidden] { display: none; }
+.anomalous-copilot-message .anomalous-ai-message { margin: 0; }
+.anomalous-copilot-turn { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--cp-warm); border-radius: 14px; }
+.anomalous-copilot-turn[hidden] { display: none; }
+.anomalous-copilot-turn-head { display: flex; align-items: center; gap: 6px; color: var(--amb-text-main); font-weight: 650; }
+.anomalous-copilot-turn-head > .anomalous-tb-icon { flex: none; color: var(--cp-warm-text); }
+.anomalous-copilot-turn-tag { flex: none; padding: 1px 8px; color: var(--amb-bg-card); background: var(--cp-warm-text); border-radius: 999px; font-size: 11px; font-weight: 700; }
+.anomalous-copilot-turn-question { min-width: 0; overflow-wrap: anywhere; }
+.anomalous-copilot-turn-actions,
+.anomalous-copilot-turn-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.anomalous-copilot-turn-status { flex: 1; min-width: 120px; color: var(--amb-text-soft); font-size: 12.5px; }
+.anomalous-copilot-turn-go,
+.anomalous-copilot-option {
+    height: 30px;
+    padding: 0 14px;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    font-size: 12.5px !important;
+    font-weight: 600;
+}
+.anomalous-copilot-turn-go { color: var(--amb-btn-primary-text, #fff); background: var(--amb-btn-primary-bg, var(--amb-link)); border-color: transparent; }
+.anomalous-copilot-turn-go:disabled { opacity: 0.45; cursor: default; }
+.anomalous-copilot-option:hover { border-color: var(--amb-border-hover); }
+.anomalous-copilot-option.is-recommended { border-color: color-mix(in srgb, var(--amb-ok) 60%, transparent); }
+.anomalous-copilot-option.is-picked { color: var(--cp-link-text); background: var(--cp-link-soft); border-color: var(--amb-link); }
+.anomalous-copilot-turn-skip { height: 30px; padding: 0 10px; color: var(--amb-text-soft); background: none; border: 0; border-radius: 999px; font-size: 12px !important; }
+.anomalous-copilot-turn-skip:hover { background: var(--cp-tonal); }
+.anomalous-copilot-turn-hint { color: var(--amb-text-dim); font-size: 11.5px; }
+.anomalous-copilot-turn-error:empty { display: none; }
+.anomalous-copilot-turn-error { color: var(--amb-danger-text, var(--amb-danger)); font-size: 12px; }
+.anomalous-copilot-turn .anomalous-ai-gate { margin: 0; background: none; border: 0; padding: 0; }
+
+/* The start. */
+.anomalous-copilot-home { display: flex; flex-direction: column; gap: 18px; padding: 18px 4px 8px; }
+.anomalous-copilot-home-title { margin: 0; color: var(--amb-text-main); font-size: 21px; font-weight: 680; letter-spacing: -0.01em; }
+.anomalous-copilot-home-ask {
+    position: relative;
+    display: flex;
+    padding: 12px 12px 12px 14px;
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 18px;
+    box-shadow: 0 6px 18px rgba(var(--amb-shadow-rgb), 0.12);
+}
+.anomalous-copilot-home-ask:focus-within { border-color: color-mix(in srgb, var(--amb-link) 60%, transparent); }
+.anomalous-copilot-home-input {
+    flex: 1;
+    min-height: 72px;
+    padding: 0;
+    color: var(--amb-text-main);
+    background: none;
+    border: 0;
+    outline: none;
+    resize: none;
+    font: inherit;
+    font-size: 14px;
+}
+.anomalous-copilot-home-go {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: var(--amb-btn-primary-text, #fff);
+    background: var(--amb-btn-primary-bg, var(--amb-link));
+    border: 0;
+    border-radius: 50%;
+}
+.anomalous-copilot-home-label { margin-bottom: 8px; color: var(--amb-text-dim); font-size: 12px; font-weight: 600; }
+.anomalous-copilot-home-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-copilot-chip.is-wish { color: var(--amb-text-main); background: var(--cp-tonal); font-weight: 500; }
+.anomalous-copilot-chip.is-wish:hover { background: var(--cp-tonal-strong); filter: none; }
+.anomalous-copilot-home-connect { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--amb-text-soft); background: var(--cp-link-soft); border-radius: 12px; }
+.anomalous-copilot-home-connect > span:nth-child(2) { flex: 1; }
+.anomalous-copilot-home-tasks { display: flex; flex-direction: column; gap: 2px; }
+.anomalous-copilot-home-task { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 10px; color: var(--amb-text-main); background: none; border: 0; border-radius: 10px; text-align: left; }
+.anomalous-copilot-home-task:hover { background: var(--cp-tonal); }
+.anomalous-copilot-home-task-dot { flex: none; width: 7px; height: 7px; background: var(--amb-text-dim); border-radius: 50%; }
+.is-asks > .anomalous-copilot-home-task-dot { background: var(--amb-warn, #d97706); }
+.is-live > .anomalous-copilot-home-task-dot { background: var(--amb-ok); }
+.is-error > .anomalous-copilot-home-task-dot { background: var(--amb-danger); }
+.anomalous-copilot-home-task-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-home-task-state { flex: none; color: var(--amb-text-dim); font-size: 11.5px; }
+.anomalous-copilot-home-task.is-asks .anomalous-copilot-home-task-state { color: var(--cp-warm-text); }
+
+/* Every picture of the task. */
+.anomalous-copilot-shelf-holder { display: flex; flex-direction: column; gap: 12px; }
+.anomalous-copilot-shelf-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 10px; margin: -8px -14px 0; padding: 10px 14px; background: color-mix(in srgb, var(--amb-bg-panel) 96%, transparent); }
+.anomalous-copilot-back { display: inline-flex; align-items: center; gap: 2px; padding: 4px 10px 4px 6px; color: var(--amb-text-soft); background: var(--cp-tonal); border: 0; border-radius: 999px; font-size: 12px !important; white-space: nowrap; }
+.anomalous-copilot-shelf-title { color: var(--amb-text-main); font-weight: 650; }
+.anomalous-copilot-shelf { display: flex; flex-direction: column; gap: 16px; }
+.anomalous-copilot-shelf-round-head { margin-bottom: 6px; color: var(--amb-text-dim); font-size: 12px; font-weight: 600; }
+.anomalous-copilot-shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+
+/* Nodes the AI just touched, glowing on the canvas. */
+.anomalous-copilot-glow { position: absolute; inset: 0; z-index: 999; overflow: hidden; pointer-events: none; }
+.anomalous-copilot-glow-ring {
+    position: absolute;
+    border: 2px solid color-mix(in srgb, var(--amb-link) 85%, white);
+    border-radius: 12px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--amb-link) 30%, transparent), 0 0 22px 4px color-mix(in srgb, var(--amb-link) 45%, transparent);
+    animation: anomalous-copilot-glow 1.2s ease-in-out infinite;
+}
+@keyframes anomalous-copilot-glow { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--amb-link) 18%, transparent), 0 0 30px 8px color-mix(in srgb, var(--amb-link) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .anomalous-copilot-glow-ring { animation: none; } }
+
+/* The AI page in AMB's window: every task as a grid. */
+.anomalous-ai-archive { display: flex; flex-direction: column; gap: 18px; width: 100%; height: 100%; padding: 22px 26px 28px; overflow-y: auto; }
+.anomalous-ai-archive-desk { display: flex; flex-direction: column; width: 100%; height: 100%; overflow-y: auto; }
+.anomalous-ai-archive-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.anomalous-ai-archive-title { margin: 0; color: var(--amb-text-main); font-size: 20px; font-weight: 680; }
+.anomalous-ai-archive-lead { margin: 4px 0 0; color: var(--amb-text-dim); font-size: 12.5px; }
+.anomalous-ai-archive-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-ai-archive-actions .anomalous-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+.anomalous-ai-archive-connect { color: var(--amb-text-soft); background: rgba(var(--amb-ink-rgb), 0.06); border: 0; }
+.anomalous-ai-archive-connect:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.1); }
+.anomalous-ai-archive-empty { padding: 40px 0; color: var(--amb-text-dim); text-align: center; }
+.anomalous-ai-archive-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.anomalous-ai-archive-card { display: flex; flex-direction: column; gap: 8px; padding: 0 0 6px; color: var(--amb-text-main); background: none; border: 0; border-radius: 14px; text-align: left; cursor: pointer; }
+.anomalous-ai-archive-cover {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    border-radius: 14px;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.anomalous-ai-archive-cover > img { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-ai-archive-card:hover .anomalous-ai-archive-cover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 60%, transparent); }
+.anomalous-ai-archive-card.is-asks .anomalous-ai-archive-cover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-warn, #d97706) 70%, transparent); }
+.anomalous-ai-archive-count { position: absolute; right: 8px; bottom: 8px; padding: 1px 8px; color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 999px; font-size: 11px; font-weight: 600; }
+.anomalous-ai-archive-words { display: flex; flex-direction: column; gap: 1px; padding: 0 4px; min-width: 0; }
+.anomalous-ai-archive-name { overflow: hidden; font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-ai-archive-state { color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-ai-archive-card.is-asks .anomalous-ai-archive-state { color: color-mix(in srgb, var(--amb-warn, #d97706) 75%, var(--amb-text-main)); }
+.anomalous-ai-archive-card.is-error .anomalous-ai-archive-state { color: var(--amb-danger-text, var(--amb-danger)); }
+.anomalous-ai-archive-cover > .anomalous-ai-state-icon { width: 48px; height: 48px; border-radius: 14px; }
+
+/* Small parts: the work line's tools, what a run used, what was handed, the switcher's own actions. */
+.anomalous-copilot-work-tools { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 4px; padding-left: 24px; }
+.anomalous-copilot-chip.is-quiet { color: var(--amb-text-soft); background: var(--amb-bg-card); }
+.anomalous-copilot-used { color: var(--amb-text-dim); font-size: 11.5px; overflow-wrap: anywhere; }
+.anomalous-copilot-given-holder:empty { display: none; }
+.anomalous-copilot-given { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-copilot-menu-here { display: flex; gap: 4px; padding: 2px 4px 6px; margin-bottom: 4px; border-bottom: 1px solid var(--amb-border); }
+.anomalous-copilot-menu-act { height: 26px; padding: 0 10px; color: var(--amb-text-soft); background: rgba(var(--amb-ink-rgb), 0.055); border: 0; border-radius: 999px; font-size: 12px !important; }
+.anomalous-copilot-menu-act:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.1); }

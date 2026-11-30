@@ -4,7 +4,8 @@
 /* The picker's colours, for the window and its popups: one flat window (AMB's dialog gradient shaded
    a window this wide unevenly), faint fills on the ink colour, the accent at three strengths, and a hue
    per kind for its small tags. */
-.anomalous-ai-connect-dialog.is-toolbox, .anomalous-tb, .anomalous-ai-given {
+.anomalous-ai-connect-dialog.is-toolbox,
+.anomalous-tb {
     --tb-fill: rgba(var(--amb-ink-rgb), 0.04);
     --tb-fill-strong: rgba(var(--amb-ink-rgb), 0.075);
     --tb-tint: color-mix(in srgb, var(--amb-link) 12%, transparent);
@@ -465,29 +466,7 @@
     cursor: pointer;
 }
 .anomalous-tb-done:hover { filter: brightness(1.08); }
-.anomalous-tb-chips { display: flex; flex: 1; gap: 6px; min-width: 0; padding: 2px 0; overflow-x: auto; }
-.anomalous-tb-chips.is-static { flex-wrap: wrap; overflow: visible; }
-.anomalous-tb-chip {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    max-width: 230px;
-    height: 30px;
-    padding: 0 4px 0 6px;
-    border: 1px solid var(--amb-border);
-    border-radius: 9px;
-    background: var(--tb-fill);
-    color: var(--amb-text-main);
-    font-size: 12px;
-}
-.anomalous-tb-chips.is-static .anomalous-tb-chip { padding-right: 9px; }
-.anomalous-tb-chip img { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
-.anomalous-tb-chip.is-combos { border-color: color-mix(in srgb, var(--tb-hue-combos) 45%, transparent); }
-.anomalous-tb-chip.is-workflows { border-color: color-mix(in srgb, var(--tb-hue-workflows) 45%, transparent); }
-.anomalous-tb-chip.is-prompts { border-color: color-mix(in srgb, var(--tb-hue-prompts) 45%, transparent); }
-.anomalous-tb-chip.is-models { border-color: color-mix(in srgb, var(--tb-hue-models) 45%, transparent); }
-.anomalous-tb-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .anomalous-tb-modes { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--amb-border); border-radius: 12px; }
 .anomalous-tb-mode {
     display: inline-flex;
@@ -507,11 +486,6 @@
 .anomalous-tb-mode.is-on { background: var(--tb-tint-strong); color: var(--amb-text-main); }
 .anomalous-tb-mode.is-on:last-child { background: color-mix(in srgb, var(--amb-warn) 22%, transparent); }
 .anomalous-tb-mode:disabled { opacity: 0.45; cursor: default; }
-
-/* The timeline row of a pick. */
-.anomalous-tb-step { display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
-.anomalous-tb-step-mode { display: inline-flex; align-items: center; gap: 6px; color: var(--amb-text-soft); font-size: 12px; }
-.anomalous-tb-step-mode.is-only { color: var(--amb-warn); }
 
 @media (max-width: 1000px) {
     .anomalous-tb-main { grid-template-columns: 156px minmax(0, 1fr); }

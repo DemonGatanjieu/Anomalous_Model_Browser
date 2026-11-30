@@ -42,6 +42,7 @@ const state = {
     watching: null,    // the task the card showed while it went on: its end shows once
     keys: { id: null, list: [] }, // what waited on the user at the last draw: something new unfolds the card
     browserOpen: false,
+    copilotOpen: false, // the co-pilot beside the canvas shows the task (ui_copilot.js): the card is its folded self
     heard: false,      // an AI task event came since the page loaded: AMB's closing looks again
     folded: false,
     pos: null,         // where the user dragged it in the canvas, or null: the top middle
@@ -289,7 +290,7 @@ function draw() {
     clearTimeout(state.wakeTimer);
     const task = shownTask();
     state.dismissed = liftDismissal(state.dismissed, task);
-    const show = shouldShowFloat({ task, browserOpen: state.browserOpen, pinnedTaskId: state.pinned, dismissed: state.dismissed, watching: state.watching });
+    const show = shouldShowFloat({ task, browserOpen: state.browserOpen || state.copilotOpen, pinnedTaskId: state.pinned, dismissed: state.dismissed, watching: state.watching });
     if (!show) return void hide();
     if (!task.ended && !task.chat_only) state.watching = task.id; // one in an AI app's chat goes with its gate
     if (state.folded && hasNewAttention(state.keys.id === task.id ? state.keys.list : [], task)) setFolded(false, false); // something new to decide: in reach
@@ -367,7 +368,7 @@ function heard(event) {
         if (card?.isConnected) draw();
         return;
     }
-    if (state.browserOpen) return; // the window shows it; its closing looks again
+    if (state.browserOpen || state.copilotOpen) return; // the window or the co-pilot shows it; their closing looks again
     state.pending.add(detail.id);
     clearTimeout(state.readTimer);
     state.readTimer = setTimeout(() => {
@@ -384,7 +385,7 @@ async function lookAgain() {
     const ids = new Set([state.pinned, state.task?.id, !previewTask(newest) && shouldAutoShowOnBoot(newest) ? newest.id : null].filter(Boolean));
     for (const id of ids) {
         const task = await readTask(id).catch(() => null);
-        if (state.browserOpen || state.preview) return;
+        if (state.browserOpen || state.copilotOpen || state.preview) return;
         if (task && (!previewTask(task) || state.pinned === id)) state.task = pickTracked(state.task, task, { pinnedTaskId: state.pinned });
     }
     draw();
@@ -453,6 +454,22 @@ export function setAiFloatBrowserOpen(open) {
         return;
     }
     if (state.preview) return void draw(); // the rehearsal comes back
+    if (state.drawOnClose) {
+        state.drawOnClose = false;
+        draw();
+    }
+    if (state.task || state.pinned || state.heard) void lookAgain();
+}
+
+/** The co-pilot opened beside the canvas (the card steps back) or folded or closed (it comes back for a task at work); ui_copilot.js. */
+export function setAiFloatCopilotOpen(open) {
+    state.copilotOpen = Boolean(open);
+    if (state.copilotOpen) {
+        state.watching = null;
+        hide();
+        return;
+    }
+    if (state.browserOpen || state.preview) return;
     if (state.drawOnClose) {
         state.drawOnClose = false;
         draw();

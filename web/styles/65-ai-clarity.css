@@ -15,29 +15,12 @@
 .anomalous-ai-privacy.is-quiet:focus-visible { border-color: transparent; background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
 .anomalous-ai-privacy.is-quiet:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
 
-/* The user's turn: the state chip in the head leads, so the answer below is where the eye goes. */
-.anomalous-ai-task-head[data-stage="asking"] .anomalous-ai-state { box-shadow: 0 0 0 1px color-mix(in srgb, var(--amb-warn) 45%, transparent); }
-
 /* The strip over the message box steps back while the timeline's own gate card is on screen (ui_ai_now.js). */
 .anomalous-ai-now-status.is-shadowed { display: none; }
 
 /* A narrow window: the gate's words keep their own line, the buttons go under them. */
 .anomalous-ai.is-narrow .anomalous-ai-now-line.is-gate { flex-wrap: wrap; row-gap: 6px; }
 .anomalous-ai.is-narrow .anomalous-ai-now-line.is-gate .anomalous-ai-now-words { flex: 1 1 calc(100% - 30px); white-space: normal; }
-
-/* The ready page: one big button (copy the sentence); the notification switch and the starters are quiet words. */
-.anomalous-ai-waiting .anomalous-ai-notify {
-    padding: 2px 4px;
-    border: 0;
-    background: none;
-    color: var(--amb-text-muted);
-    font-size: 12px;
-}
-.anomalous-ai-waiting .anomalous-ai-notify:hover,
-.anomalous-ai-waiting .anomalous-ai-notify:focus-visible { background: none; color: var(--amb-link); text-decoration: underline; }
-.anomalous-ai-ready-quick-pill { border-color: transparent; background: none; color: var(--amb-text-soft); }
-.anomalous-ai-ready-quick-pill:hover,
-.anomalous-ai-ready-quick-pill:focus-visible { border-color: var(--amb-border); background: rgba(var(--amb-ink-rgb), 0.05); color: var(--amb-text-main); }
 
 /* The approval card's settings with no name in words, folded. */
 .anomalous-ai-gate-more { margin: 2px 0 8px; color: var(--amb-text-muted); font-size: 12px; }
@@ -92,15 +75,6 @@
 .anomalous-ai.is-narrow .anomalous-ai-step.is-chain > .anomalous-ai-step-body { padding-inline: 8px; }
 .anomalous-ai.is-narrow .anomalous-canvas-changes { padding-inline: 8px; }
 
-/* The AI page with no task yet (ui_ai_ready.js welcomePage): connecting leads, the only filled button;
-   the starter cards come after under a quiet line; "Or write a task of your own" is words. */
-.anomalous-ai-welcome-art { width: 88px; height: 88px; }
-.anomalous-ai-welcome > .anomalous-ai-hint.is-lead {
-    box-sizing: border-box;
-    width: 100%;
-    margin: 6px 0 26px;
-    border-color: color-mix(in srgb, var(--amb-link) 50%, var(--amb-border));
-}
 .anomalous-ai-hint.is-lead .anomalous-ai-hint-open {
     height: 36px;
     padding: 0 18px;
@@ -110,7 +84,7 @@
     font-weight: 700;
 }
 .anomalous-ai-hint.is-lead .anomalous-ai-hint-open:hover { background: var(--amb-btn-primary-hover, var(--amb-link)); }
-.anomalous-ai-welcome-then { align-self: flex-start; margin: 0 0 8px 4px; color: var(--amb-text-muted); font-size: 12.5px; }
+
 .anomalous-ai-new-task.is-quiet { height: auto; padding: 4px 8px; background: none; color: var(--amb-text-soft); font-weight: 500; box-shadow: none; }
 .anomalous-ai-new-task.is-quiet:hover,
 .anomalous-ai-new-task.is-quiet:focus-visible { background: none; color: var(--amb-link); text-decoration: underline; }
@@ -178,21 +152,6 @@
 .anomalous-ai-task-filters > .anomalous-ai-task-filter { border: 1px solid var(--amb-border); }
 .anomalous-ai-task-filters > .anomalous-ai-task-filter.is-asks { border-color: color-mix(in srgb, var(--amb-warn) 40%, transparent); }
 
-/* The timeline reads like a conversation (ui_ai_step_body.js drawStepRow): a step's kind is a small dot in its
-   colour, not a word chip (the words stay for screen readers); its time and duration show on the row under the
-   pointer or the keyboard (always on a touch screen). */
-.anomalous-ai-step-line > .anomalous-ai-kind {
-    flex: none;
-    align-self: center;
-    width: 7px;
-    height: 7px;
-    padding: 0;
-    overflow: hidden;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--kind) 70%, transparent);
-    color: transparent;
-    font-size: 0;
-}
 @media (hover: hover) {
     .anomalous-ai-step > .anomalous-ai-step-when { opacity: 0; transition: opacity var(--amb-motion-enter) var(--amb-ease-out); }
     .anomalous-ai-step:hover > .anomalous-ai-step-when,
@@ -204,25 +163,15 @@
 .anomalous-ai-panel-line { gap: 4px 10px; padding: 7px 12px; border-color: transparent; border-radius: var(--amb-radius-card); background: rgba(var(--amb-ink-rgb), 0.035); }
 .anomalous-ai-panel-line:hover { background: rgba(var(--amb-ink-rgb), 0.06); }
 .anomalous-ai-panel-line.is-asking { border-color: color-mix(in srgb, var(--amb-warn) 35%, transparent); background: color-mix(in srgb, var(--amb-warn) 8%, transparent); }
-.anomalous-ai-panel-line-icon { width: 22px; height: 22px; border-radius: 7px; background: none; }
-.anomalous-ai-panel-line-words { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+
 .anomalous-ai-panel-line .anomalous-ai-side-open { padding: 2px 6px; border: 0; background: none; color: var(--amb-link); font-weight: 500; }
 .anomalous-ai-panel-line .anomalous-ai-side-open .anomalous-tb-icon { display: none; }
 .anomalous-ai-panel-line .anomalous-ai-side-open:hover,
 .anomalous-ai-panel-line .anomalous-ai-side-open:focus-visible { background: none; text-decoration: underline; }
 
-/* Narrow windows: the timeline and side views stay one row of tabs that slides sideways (no second row), and
-   the line under the task name wraps instead of cutting its links in half. */
-.anomalous-ai-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-.anomalous-ai-tabs::-webkit-scrollbar { display: none; }
-.anomalous-ai-tabs .anomalous-ai-side-btn { flex: 1 0 auto; white-space: nowrap; }
-.anomalous-ai.is-narrow .anomalous-ai-task-sub { flex-wrap: wrap; row-gap: 4px; }
-.anomalous-ai.is-narrow .anomalous-ai-task-sub .anomalous-ai-task-links { flex-wrap: wrap; }
-
 /* The right column's pages (ui_ai_side.js, ui_ai_side_views.js): pictures to pick two to a row, so a question is
    not taller than the screen; no materials yet is one quiet line over the two buttons that add them. */
 .anomalous-ai-stage .anomalous-ai-picks-grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 8px; }
-.anomalous-ai-given-none { color: var(--amb-text-dim); font-size: 12.5px; }
 
 /* The task column's head stays one line in every language: its title and New task never break. */
 .anomalous-ai-tasks-title, .anomalous-ai-tasks-head .anomalous-ai-new-task { white-space: nowrap; }

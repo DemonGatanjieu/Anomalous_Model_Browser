@@ -17,7 +17,14 @@ import { openConnectGuide } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
 import { againLine } from './ui_ai_preset_sheet.js';
 import { STARTERS, cardTags } from './ui_ai_starter_sheet.js';
-import { openAiStarter } from './ui_ai_workbench.js';
+import { openAiStarter, openAiTask } from './ui_ai_workbench.js';
+import { fetchTasks } from './ai_task_cache.js';
+
+/** "How it works": the newest task beside the canvas (the start when there is none), where the tour shows it. */
+async function openNewestBeside(owner) {
+    const [newest] = await fetchTasks(1).catch(() => []);
+    openAiTask(owner, newest?.id || null);
+}
 import { tourWhenShown } from './ui_ai_tour.js';
 
 const OPEN_KEY = 'anomalous_home_ai_open'; // '1' once the user opened the bar; folded otherwise
@@ -61,7 +68,7 @@ function appLine(owner, app) {
     line.append(el('span', 'anomalous-ai-visit-dot'),
         el('span', '', app ? t('aiLastVisit', { client: app.client, when: `${dayLabel(app.when)} ${timeLabel(app.when)}` }) : t('aiNoVisit')),
         button('anomalous-home-link', t('aiConnect'), () => openConnectGuide()));
-    if (app) line.append(button('anomalous-home-link', t('aiStartHowItWorks'), () => { owner.goTo('ai'); setTimeout(tourWhenShown, 700); }));
+    if (app) line.append(button('anomalous-home-link', t('aiStartHowItWorks'), () => { openNewestBeside(owner); setTimeout(tourWhenShown, 700); }));
     const lines = [line];
     if (app && (app.tools === 'core' || app.tools === 'mine')) lines.push(el('div', 'anomalous-ai-start-warn', t('aiStartShortList', { client: app.client })));
     return lines;

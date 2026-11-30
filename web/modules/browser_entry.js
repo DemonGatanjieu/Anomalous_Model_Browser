@@ -5,6 +5,7 @@ import { canvasMenuItems, nodeMenuItems } from './canvas_menu.js';
 import { watchSaves } from './ui_snapshot_bar.js';
 import { watchJobSheetCard } from './ui_job_sheet.js';
 import { watchAiFloat } from './ui_ai_float.js';
+import { watchCopilot } from './ui_copilot.js';
 import { watchRunErrors } from './ui_ai_canvas_hand.js';
 import { openQuickSearch } from './ui_quick_search.js';
 import {
@@ -219,6 +220,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
         watchSaves(ensureBrowser);
         watchJobSheetCard(ensureBrowser);
         watchAiFloat(ensureBrowser);
+        watchCopilot(ensureBrowser);
         watchRunErrors(ensureBrowser);
         // The review console (ui_review_console.js), for checking what needs an AI or a first-time user: no
         // button anywhere, loaded only when Ctrl+Shift+Alt+G is pressed or the address ends in #amb-review.

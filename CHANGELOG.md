@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 工作台从零重做成“画布旁的副驾驶”：贴在画布右边，不再盖住画布，AI 加的节点在画布上当场亮起来；一条对话讲完所有事（AI 的机器步骤合成人话，比如「画布多了 2 个节点」，带「在画布上看」和「撤销这些改动」）；挑图直接点对话里的图，“轮到你”只在留言框上面一个地方；顶上一行心跳永远说 AI 在干嘛；「成果」一眼看完整个任务的全部图；眼睛（锁）切到 AI 视角，看 AI 真正收到的样子，隐私开关和逐项细调都在那里。AMB 窗口里的 AI 页变成“你和 AI 做过的事”大图格子，加上「AI 能用的出图方法」。给 AI 的工具一个没变，旧任务照常打开。
+- The AI workbench is redone from a clean sheet as a co-pilot beside the canvas: docked at its right edge, never over it, nodes the AI adds glow on the canvas; one conversation tells everything (the AI's calls told as plain events such as "Added 2 nodes", with Show on canvas and Undo); a pick is made by pressing the picture in the conversation, and "Your turn" has one place, over the message box; a beat line always says what the AI is doing; "Results" shows every picture of the task at once; the eye (or lock) switches to the AI view, the conversation as the AI got it, with the privacy switch and item-by-item settings. The AI page in AMB's window becomes a grid of every task, plus "Ways the AI may use". The AI's tools are unchanged; old tasks open as before.
+
 - 窄窗口里点任务名下面“做出了…”那行，右栏真的切到成果（以前只是标签亮了，页面还停在时间线）；「‹ 所有任务」不再在长标题旁折成两行；任务列表抽屉加宽，名字放得下；新任务的标题下面写开始时间，不再写「0 步」。
 - In a narrow window the line counting what a task made now really shows the results (the tab used to light while the timeline stayed); "‹ All tasks" no longer breaks beside a long title; the task drawer is wider so names fit; a new task shows when it started instead of "0 steps".
 
