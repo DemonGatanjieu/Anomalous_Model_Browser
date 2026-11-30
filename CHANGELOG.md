@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 从图上存下提示词后点“打开”，提示词页直接把那一条滚到眼前、框一下，和打开存下的工作流、搭配一样。
+- Opening a prompt just kept from a picture brings that saved prompt into view on the Prompts page, marked a moment, as opening a kept workflow or combo shows that one.
+
 - 工作流详情不摆空框：没有预设时不再放“还没有预设”说明框（“+ 新预设”就能存）；没出过图就不放空的出图区；模型卡只在写了备注时显示备注，其余一个“+ 备注”；☆ 说明缩成一句。窄窗口不再左右滚。
 - A workflow's details lose their empty boxes: no "No presets yet" box (+ New preset saves one), no empty pictures box, a model shows its note only when it has one (else a small "+ Note"), and the ☆ hint is one short line. A narrow window no longer scrolls sideways.
 

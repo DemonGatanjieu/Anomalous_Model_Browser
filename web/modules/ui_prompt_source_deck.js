@@ -6,7 +6,9 @@
  * dragged out onto the canvas (prompt_card_drag.js); a saved one is renamed or deleted from its
  * preview. The saved list is checked again every 30 seconds and when the window comes back.
  * A card is drawn as a notebook page: its role on the bound spine, its title, its first tags;
- * the one open as the reference wears a ribbon (`setOpen`).
+ * the one open as the reference wears a ribbon (`setOpen`). `showSavedPrompt(filename)` (a prompt just
+ * kept from a picture, opened from its Keep menu) brings that saved card into view, marked a moment,
+ * as opening a kept workflow or combo shows that one.
  */
 
 import { translate as t } from './locales.js';
@@ -37,6 +39,16 @@ function button(className, label, title, onClick) {
 }
 
 const SHOWN_TAGS = 8; // first tags on a card; two ruled lines show what fits, the head counts them all
+
+// The saved prompt to bring into view once a deck shows it, and the decks open now (the page, the drawer).
+let wanted = '';
+const decks = new Set();
+
+/** Brings the saved prompt `filename` into view in the open deck, or in the next one drawn. */
+export function showSavedPrompt(filename) {
+    wanted = String(filename || '');
+    for (const reveal of decks) void reveal();
+}
 
 /** Fills `parent`; `onPick(card)` takes a clicked card, `onAdd(card)` one added whole from its preview.
  * Returns { sync(), setOpen(id) } (the card open as the reference, or null). */
@@ -164,6 +176,7 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
         const item = el('div', `anomalous-ps-card is-${role}`);
         item.classList.toggle('is-open', card.id === openId);
         item.dataset.cardId = card.id;
+        if (card.filename) item.dataset.filename = card.filename;
         const tags = promptTagsOf(card.content).map(tag => tagWeight(tag).core.trim()).filter(Boolean);
         const head = el('div', 'anomalous-ps-card-head');
         head.append(el('span', 'anomalous-ps-card-title', card.title),
@@ -203,7 +216,29 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
         const matches = card => !keyword || card.title.toLowerCase().includes(keyword) || card.content.toLowerCase().includes(keyword);
         group(t('promptDeckPresets'), presets.filter(matches));
         group(t('promptDeckSaved'), saved.filter(matches), t(keyword ? 'promptDeckNoMatch' : 'promptDeckSavedEmpty'));
+        markWanted();
     }
+
+    // The kept prompt asked for: its card centred and marked (a search hiding it is cleared first).
+    function markWanted() {
+        if (!wanted) return;
+        const item = [...list.querySelectorAll('.anomalous-ps-card')].find(node => node.dataset.filename === wanted);
+        if (!item) return;
+        wanted = '';
+        item.classList.add('is-fresh');
+        item.scrollIntoView({ block: 'center' });
+        setTimeout(() => item.classList.remove('is-fresh'), 2400);
+    }
+    const reveal = async () => {
+        if (keyword && wanted) {
+            keyword = '';
+            search.value = '';
+        }
+        await sync();
+        renderList();
+    };
+    decks.add(reveal);
+    scope.onDispose(() => decks.delete(reveal));
 
     let controller = null;
     let timer = null;

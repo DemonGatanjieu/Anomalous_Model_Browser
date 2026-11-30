@@ -356,6 +356,9 @@
 
 /* A card is a notebook page: a bound spine in the role's colour with holes punched through it,
    faint ruled lines under its first tags; the card open as the reference wears a ribbon. */
+/* A saved prompt just kept from a picture and opened (ui_prompt_source_deck.js showSavedPrompt): marked a moment. */
+.anomalous-ps-card.is-fresh { outline: 2px solid var(--amb-link); outline-offset: 2px; transition: outline-color 0.4s ease; }
+
 .anomalous-ps-card {
     --anomalous-ps-card-role: var(--amb-ok);
     position: relative;
