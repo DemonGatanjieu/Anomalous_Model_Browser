@@ -91,9 +91,11 @@ def _format(filename):
 
 
 def _gallery_listing(output_dir, refresh, query, media="image", hidden=frozenset()):
-    """Outputs, newest first. `media`: "image" (the default, for callers that show pictures),
-    "video" or "all"; `hidden`: format names left out (see _format)."""
-    images = _gallery_images(output_dir, refresh)
+    return _filter_listing(output_dir, _gallery_images(output_dir, refresh), query, media, hidden)
+
+
+def _filter_listing(output_dir, images, query, media, hidden):
+    """Filter a single newest-first snapshot by media, format and generation metadata."""
     if media != "all" or hidden:
         images = [item for item in images
                   if media in ("all", item["media_type"]) and _format(item["filename"]) not in hidden]
@@ -104,12 +106,13 @@ def _gallery_page_source(output_dir, refresh, query, media, hidden, kept_only=Fa
     """The listing (only the images kept as a recipe, combo or prompt when `kept_only`), and
     whether the output folder has any video (the gallery offers its Pictures / Videos switch
     only then)."""
-    images = _gallery_listing(output_dir, refresh, query, media, hidden)
+    snapshot = _gallery_images(output_dir, refresh)
+    images = _filter_listing(output_dir, snapshot, query, media, hidden)
     if kept_only:
         from .kept_images import kept_keys  # here: kept_images reaches back to this module through the stores
         kept = kept_keys()
         images = [item for item in images if (item.get("subfolder") or "", item["filename"]) in kept]
-    has_videos = any(item["media_type"] == "video" for item in _gallery_images(output_dir))
+    has_videos = any(item["media_type"] == "video" for item in snapshot)
     return images, has_videos
 
 

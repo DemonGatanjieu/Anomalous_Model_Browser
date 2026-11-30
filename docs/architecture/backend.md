@@ -708,7 +708,7 @@ could not follow (`left`), clears the file-list caches and logs `model_move`. Re
 
 The output gallery keeps one ordered directory snapshot for at most ten seconds
 and 50,000 images. Page requests reuse it; explicit refresh and image deletion
-invalidate it immediately. Larger inventories are returned normally but not cached.
+invalidate it immediately. Larger inventories are returned normally but not cached. A page filters one inventory and derives its video switch from that same snapshot.
 
 Metadata and embedded safetensors-header hashes may be cached only in a bounded
 cache. The key includes the model's real path and the physical `size`, `mtime_ns`,

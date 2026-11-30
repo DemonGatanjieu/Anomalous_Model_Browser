@@ -69,6 +69,19 @@ class ListingIndexTests(unittest.TestCase):
                 self.assertEqual(collect.call_count, 3)
 
 
+    def test_uncached_page_and_video_switch_share_one_inventory(self):
+        from api import gallery_routes
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ("a.png", "b.mp4"):
+                Path(directory, name).touch()
+            with mock.patch.object(gallery_routes, "MAX_CACHED_GALLERY_IMAGES", 1), mock.patch.object(
+                    gallery_routes, "_collect_gallery_images", wraps=gallery_routes._collect_gallery_images) as walk:
+                rows, video = gallery_routes._gallery_page_source(directory, True, "", "image", frozenset())
+                self.assertEqual(([r["filename"] for r in rows], video, walk.call_count), (["a.png"], True, 1))
+                Path(directory, "b.mp4").unlink()
+                _, video = gallery_routes._gallery_page_source(directory, False, "", "image", frozenset())
+                self.assertEqual((video, walk.call_count), (False, 2))
+
     def test_gallery_lists_pictures_unless_asked_and_hides_formats(self):
         from api import gallery_routes
         with tempfile.TemporaryDirectory() as directory:
