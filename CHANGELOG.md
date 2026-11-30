@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 工作台判断 AI 能看到的模型时只读取模型目录，打开素材选择器也会复用这批模型。
+- Model visibility checks now share model rows with the materials picker without opening unrelated libraries.
+
 - 并行操作私密任务时，各个提示词和图片代号能稳定回填对应原文。
 - Concurrent private calls retain the correct prompt and image for each returned token.
 

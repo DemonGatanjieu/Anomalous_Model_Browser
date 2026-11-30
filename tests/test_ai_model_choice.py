@@ -58,8 +58,8 @@ class ModelChoiceTests(unittest.TestCase):
             mock.patch.object(ai_privacy, "_path", lambda: os.path.join(self.temp.name, "ai_privacy.json")),
             mock.patch.object(ai_sealed_models, "_library", side_effect=lambda: self.library),
             mock.patch.object(mcp_tools, "_image_content", return_value={"type": "image", "data": "", "mimeType": "image/png"}),
-            mock.patch.object(ai_toolbox_catalog, "everything", side_effect=lambda fresh=False: {"models": [
-                {**model, "ai_name": ai_model_choice.view(model["id"])["name"]} for model in self.library]}),
+            mock.patch.object(ai_toolbox_catalog, "models", side_effect=lambda fresh=False: [
+                {**model, "ai_name": ai_model_choice.view(model["id"])["name"]} for model in self.library]),
         ):
             patch.start()
             self.addCleanup(patch.stop)

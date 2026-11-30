@@ -59,7 +59,7 @@ def marks():
     out = {"hidden": [], "shown": []}
     if not chosen():
         return out
-    for model in ai_toolbox_catalog.everything()["models"]:
+    for model in ai_toolbox_catalog.models():
         if model.get("ai_name") in NAMES:
             out[model["ai_name"]].append(model["id"])
     return out

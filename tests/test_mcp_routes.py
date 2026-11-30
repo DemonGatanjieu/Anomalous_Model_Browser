@@ -127,7 +127,7 @@ class StartFromRouteTests(unittest.TestCase):
             {"id": "diffusion_models:0:flux.safetensors", "name": "flux_d", "type": "diffusion_models", "base": "Flux.1 D"},
         ]
         with mock.patch.object(mcp_routes.ai_toolbox, "favorites", return_value={"models": [B, A]}), \
-                mock.patch.object(ai_toolbox_catalog, "everything", return_value={"models": catalog}):
+                mock.patch.object(ai_toolbox_catalog, "models", return_value=catalog):
             got = mcp_routes.main_models()
         self.assertEqual([item["model_id"] for item in got], [B, A, "checkpoints:0:zeta.safetensors"],
                          "a LoRA and a Flux model are no model a new picture starts from")

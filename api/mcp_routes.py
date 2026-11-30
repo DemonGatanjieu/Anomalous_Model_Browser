@@ -82,7 +82,7 @@ def main_models():
     liked = ai_toolbox.favorites().get("models") or []
     order = {model_id: at for at, model_id in enumerate(liked)}
     out = []
-    for item in ai_toolbox_catalog.everything()["models"]:
+    for item in ai_toolbox_catalog.models():
         model_id = item["id"]
         meta = item.get("metadata") or {}
         base = item.get("base") or meta.get("base_guess") or ""

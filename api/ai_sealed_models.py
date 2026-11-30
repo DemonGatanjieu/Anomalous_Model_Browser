@@ -34,7 +34,7 @@ SEPARATORS = re.compile(r"[\s_\-]+")
 
 def _library():
     """The library's models [{id, name, file}] as the materials picker lists them (read at most every few seconds)."""
-    return ai_toolbox_catalog.everything()["models"]
+    return ai_toolbox_catalog.models()
 
 
 def _distinct(name):

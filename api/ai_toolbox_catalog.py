@@ -23,6 +23,8 @@ MAX_TEXT = 1500
 MAX_THUMBNAIL = 60_000  # an inline thumbnail larger than this is left out; the cover asset or the default stands in
 _cache = {"at": 0.0, "data": None}
 _lock = threading.Lock()
+_model_lock = threading.Lock()
+_model_cache = {"at": 0.0, "data": None}
 
 
 def _join(texts, limit=MAX_TEXT):
@@ -81,18 +83,32 @@ def prompt_entries(combos, workflows):
     return entries
 
 
+def models(fresh=False):
+    """Model rows shared by privacy, model selection and the full materials picker."""
+    with _model_lock:
+        if fresh or _model_cache["data"] is None or time.monotonic() - _model_cache["at"] > CACHE_SECONDS:
+            rows = _models()
+            _model_cache.update(at=time.monotonic(), data=rows)
+        return _model_cache["data"]
+
+
 def forget():
     """Read anew next time: what the user lets AIs see of a model changed (ai_model_choice.py)."""
     with _lock:
-        _cache["data"] = None
+        with _model_lock:
+            _model_cache["data"] = None
+            _cache["data"] = None
 
 
 def everything(fresh=False):
     """{combos, workflows, prompts, models, ways}, read at most every CACHE_SECONDS."""
     with _lock:
+        rows = models(fresh)
         if fresh or _cache["data"] is None or time.monotonic() - _cache["at"] > CACHE_SECONDS:
             combos, workflows = _combos(), _workflows()
             _cache.update(at=time.monotonic(), data={"combos": combos, "workflows": workflows,
                                                      "ways": {name: block["title"] for name, block in reference_blocks.BLOCKS.items()},
-                                                     "prompts": prompt_entries(combos, workflows), "models": _models()})
+                                                     "prompts": prompt_entries(combos, workflows), "models": rows})
+        elif _cache["data"]["models"] is not rows:
+            _cache["data"] = {**_cache["data"], "models": rows}
         return _cache["data"]

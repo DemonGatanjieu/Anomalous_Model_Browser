@@ -109,6 +109,8 @@ class ToolboxTests(unittest.TestCase):
     def test_the_picker_gets_everything_in_one_answer_and_prompts_inside_combos_and_workflows(self):
         from api import ai_toolbox_catalog as catalog
 
+        catalog.forget()
+        self.addCleanup(catalog.forget)
         combos = [{"name": "赛博少女", "model": "a.safetensors", "loras": [], "base": "", "prompt": "1girl, neon", "structure": False,
                    "cover": "/anomalous/image?x", "image": None}]
         flows = [{"name": "高清修复", "filename": "f.json", "tags": ["SDXL"], "prompt": "city", "negative": "blurry"},
@@ -124,7 +126,26 @@ class ToolboxTests(unittest.TestCase):
         self.assertEqual((box["prompts"][0]["positive"], box["prompts"][0]["negative"]), ("city", "blurry"))
         self.assertIn("workflow:<name>", ai_toolbox.words(ai_toolbox.effective(ai_tasks.get_task(self.task))))
         self.assertIs(ai_toolbox.catalog("all"), data, "kept a few seconds")
-        catalog._cache.update(at=0.0, data=None)
+
+    def test_privacy_and_picker_share_model_rows_without_opening_other_libraries(self):
+        from api import ai_toolbox_catalog as catalog
+
+        catalog.forget()
+        self.addCleanup(catalog.forget)
+        with mock.patch.object(catalog, "_models", side_effect=[[{"id": "old"}], [{"id": "new"}]]) as scan, \
+                mock.patch.object(catalog, "_combos", return_value=[]) as combos, \
+                mock.patch.object(catalog, "_workflows", return_value=[]) as flows, \
+                mock.patch.object(catalog, "prompt_entries", return_value=[]) as prompts:
+            first = catalog.models()
+            for other in (combos, flows, prompts):
+                other.assert_not_called()
+            self.assertIs(catalog.everything()["models"], first)
+            self.assertIs(catalog.models(), first)
+            second = catalog.models(fresh=True)
+            self.assertIs(catalog.everything()["models"], second)
+            self.assertEqual(scan.call_count, 2)
+            for other in (combos, flows, prompts):
+                other.assert_called_once()
 
     def test_a_way_joins_the_picks_as_they_stand_and_wins_its_use(self):
         ai_toolbox.pick(self.task, {"nodes": ["FaceDetailer"]}, "only")
