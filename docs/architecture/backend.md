@@ -318,7 +318,7 @@ Gates default; turning the default off pins the tasks it covered); a call with n
 private while the default is on or a private task is unfinished. The card's `app_task_view`
 gives a private task no pictures. `tests/test_ai_privacy.py` calls every tool with a picture
 in its result and checks none leaves; `tests/test_ai_sealed.py` does the same with canary
-prompts, picture names and model names. Gallery results seal the complete relative image path, saved-as titles and the freeform A1111/Forge generation block before serializing either MCP representation. Open tasks preserve the first 4,000 characters verbatim and flag longer blocks; when models are marked hidden, foreign angle-bracket tags are sealed because their aliases may differ from local filenames.
+prompts, picture names and model names. MCP attachments use rendered WebP pixels, including the first frame when the gallery card links to an animation. Original-file bytes stay local. Gallery results seal the complete relative image path, saved-as titles and the freeform A1111/Forge generation block before serializing either MCP representation. Open tasks preserve the first 4,000 characters verbatim and flag longer blocks; when models are marked hidden, foreign angle-bracket tags are sealed because their aliases may differ from local filenames.
 The darkroom helper (`ai_darkroom.py`, an extension, off until the user picks a model in the Gates
 window; `user/anomalous/ai_darkroom.json` {url, model, vision}) is a model on this computer that
 reads what the AI app may not. Its address must be loopback (127.0.0.1, localhost, ::1; checked when

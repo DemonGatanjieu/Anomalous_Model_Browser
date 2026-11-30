@@ -23,11 +23,11 @@ import folder_paths
 
 from .activity_log import list_entries
 from .audio_catalog import _gallery_page as _audio_page
-from .gallery_routes import _gallery_listing
+from .gallery_routes import GALLERY_IMAGE_EXTENSIONS, _gallery_listing
 from .image_search import _load_json, prompt_nodes, read_png_text
 from .kept_images import _kept_images
 from .material_store import _list_materials, _read_material, get_materials_dir
-from .media_routes import _build_card_thumbnail
+from .media_routes import attachment_webp
 from .metadata import get_metadata
 from .picture_mask import input_facts
 from .mcp_arguments import prepare_arguments, renaming_note
@@ -110,14 +110,14 @@ def _resolve_model(model_id):
     return folder_type, path_idx, base_dir, file_path
 
 
-def _resolve_image(image):
+def _resolve_image(image, extensions=IMAGE_TYPES):
     """The output image at `image` ('subfolder/file.png'), checked to stay inside the output folder."""
     rel = str(image or "").replace("\\", "/").strip("/")
     try:
         path = resolve_within(folder_paths.get_output_directory(), rel)
     except ValueError:
         raise ToolError("image is a path under ComfyUI's output folder, as search_images returns it.")
-    if os.path.splitext(path)[1].lower() not in IMAGE_TYPES or not os.path.isfile(path):
+    if os.path.splitext(path)[1].lower() not in extensions or not os.path.isfile(path):
         raise ToolError("No output image found. Use search_images to find a current picture.")
     return rel, path
 
@@ -141,18 +141,8 @@ def _resolve_folder_image(image, folder):
 
 def _image_content(path):
     """An MCP image item: the 512 px thumbnail the gallery uses, or None when too big or unreadable."""
-    thumb = _build_card_thumbnail(path)
-    if not thumb:
-        return None
-    try:
-        with open(thumb, "rb") as source:
-            data = source.read(MAX_IMAGE_BYTES + 1)
-    except OSError:
-        return None
-    if len(data) > MAX_IMAGE_BYTES:
-        return None
-    mime = IMAGE_TYPES.get(os.path.splitext(thumb)[1].lower(), "image/webp")
-    return {"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": mime}
+    data = attachment_webp(path, MAX_IMAGE_BYTES)
+    return {"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": "image/webp"} if data else None
 
 
 def _kept_lookup():
@@ -317,7 +307,12 @@ def search_images(query="", limit=20, page=1, with_pictures=False):
         return found
     pictures = []  # the first few themselves, in the order listed, so an AI that sees pictures need not ask for each
     for entry in found["images"][:MAX_SEARCH_PICTURES]:
-        item = _image_content(_resolve_image(entry["image"])[1])
+        try:
+            _, path = _resolve_image(entry["image"], GALLERY_IMAGE_EXTENSIONS)
+        except ToolError:  # missing since the listing, or outside the output root
+            entry["attached"] = False
+            continue
+        item = _image_content(path)
         entry["attached"] = bool(item)
         if item:
             pictures.append(item)
@@ -332,7 +327,7 @@ def get_image_info(image, include_image=False, folder="output"):
         if include_image:
             info["image_attached"] = bool(extra)
         return info, extra
-    rel, path = _resolve_image(image)
+    rel, path = _resolve_image(image, GALLERY_IMAGE_EXTENSIONS)
     info = {"image": rel, "created": _when(os.path.getmtime(path))}
     chunks = read_png_text(path) if path.lower().endswith(".png") else {}
     prompt = _load_json(chunks.get("prompt"))

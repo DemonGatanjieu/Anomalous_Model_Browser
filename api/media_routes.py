@@ -12,6 +12,7 @@ original, it gets a placeholder with the picture's size instead.
 import asyncio
 import collections
 import hashlib
+import io
 import logging
 import os
 import struct
@@ -237,6 +238,35 @@ def _build_card_thumbnail(source_path):
         made = _build_card_thumbnail_impl(source_path)
     # Outside the slots: a huge decode takes long and must not hold the other cards up.
     return shrunk_in_child(source_path, CARD_THUMBNAIL_EDGE) if made is _TOO_LARGE else made
+
+
+def attachment_webp(path, max_bytes):
+    """A bounded, metadata-free preview for MCP. A gallery card may point to the original."""
+    from PIL import Image, ImageOps
+
+    path = os.fspath(path)
+    thumb = _build_card_thumbnail(path)
+    if not thumb:
+        return None
+    try:
+        if thumb != path:
+            with open(thumb, "rb") as source:
+                data = source.read(max_bytes + 1)  # AMB's rendered WebP
+        else:
+            if os.path.getsize(path) > max_bytes:
+                return None
+            with _thumbnail_generation_slots, Image.open(path) as picture:
+                if picture.width * picture.height > 32_000_000:  # bound in-process decoding of original animation frames
+                    return None
+                picture.thumbnail((CARD_THUMBNAIL_EDGE, CARD_THUMBNAIL_EDGE), Image.Resampling.LANCZOS)
+                pixels = ImageOps.exif_transpose(picture).convert("RGBA")
+                pixels.info.clear()
+                output = io.BytesIO()
+                pixels.save(output, "WEBP", lossless=True)
+                data = output.getvalue()
+        return data if len(data) <= max_bytes else None
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
 
 
 def shrunk_in_child(source_path, edge, kind=''):

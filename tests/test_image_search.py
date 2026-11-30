@@ -1,3 +1,5 @@
+import base64
+import io
 import json
 from pathlib import Path
 import sys
@@ -129,6 +131,39 @@ class ImageSearchTests(unittest.TestCase):
                 info, _ = mcp_tools.get_image_info("forge.png")
                 self.assertEqual(info["parameters"], text[:4000])
                 self.assertEqual(info.get("parameters_truncated", False), size > 4000)
+
+    def test_mixed_gallery_attaches_only_pixels_and_keeps_missing_rows(self):
+        from api import gallery_routes, mcp_tools
+        with tempfile.TemporaryDirectory() as media:
+            path = Path(media, "batch.png")
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("workflow", "attachment-only-canary")
+            original = Image.new("RGBA", (20, 14), (10, 20, 30, 101))
+            original.save(path, pnginfo=meta)
+            source = path.read_bytes()
+            original.save(Path(media, "batch.gif"))
+            stale = Path(media, "batch-gone.png")
+            stale.touch()
+            gallery_routes._gallery_images(media, refresh=True)
+            stale.unlink()
+            with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=media), mock.patch.object(
+                    mcp_tools, "_kept_images", return_value=[]):
+                page, pictures = mcp_tools.search_images("batch", with_pictures=True)
+                info, detail = mcp_tools.get_image_info("batch.png", include_image=True)
+                self.assertTrue(info["image_attached"])
+                self.assertTrue(mcp_tools.get_image_info("batch.gif", include_image=True)[0]["image_attached"])
+            self.assertEqual({row["image"]: row["attached"] for row in page["images"]},
+                             {"batch.png": True, "batch.gif": True, stale.name: False})
+            self.assertEqual(len(pictures), 2)
+            for item in pictures + detail:
+                data = base64.b64decode(item["data"])
+                self.assertNotIn(b"attachment-only-canary", data)
+                with Image.open(io.BytesIO(data)) as shown:
+                    self.assertEqual((item["mimeType"], shown.format, shown.size), ("image/webp", "WEBP", (20, 14)))
+                    self.assertNotIn("workflow", shown.info)
+            with Image.open(io.BytesIO(base64.b64decode(detail[0]["data"]))) as shown:
+                self.assertEqual(shown.convert("RGBA").tobytes(), original.tobytes())
+            self.assertEqual(path.read_bytes(), source)
 
     def test_records_are_cached_by_mtime(self):
         self.names('cat')
