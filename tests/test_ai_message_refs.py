@@ -93,6 +93,24 @@ class RefsTests(unittest.TestCase):
         plan = {"version": 2, "parts": [{"category": "specific", "role": "positive", "positive": "，ink,  "}]}
         self.assertEqual(prompt_plan_text(plan, "positive"), "ink")
 
+    def test_long_prompt_files_are_only_exposed_to_the_local_picker(self):
+        from api import ai_toolbox_catalog as catalog, mcp_tools
+
+        catalog.forget()
+        self.addCleanup(catalog.forget)
+        summary = {"filename": "local-private.json", "name": "Study", "kind": "prompt_plan"}
+        with mock.patch.object(mcp_tools, "_list_materials", return_value=[summary]), \
+                mock.patch.object(mcp_tools, "_read_material", return_value={"plan": {"positive": "A" * 1400}}), \
+                mock.patch.object(catalog, "_combos", return_value=[]), mock.patch.object(catalog, "_workflows", return_value=[]), \
+                mock.patch.object(catalog, "_models", return_value=[]):
+            public = mcp_tools.list_saved_prompts("Study")["prompts"][0]
+            self.assertNotIn("material_file", public)
+            cold = ai_message_refs.lookup("prompts", "Study")
+            local, = catalog.everything()["prompts"]
+            self.assertEqual(local["material_file"], summary["filename"])
+            self.assertEqual(ai_message_refs.lookup("prompts", "Study"), cold)
+            self.assertNotIn("material_file", cold)
+
     def test_search_uses_complete_literal_text_before_clipping_the_preview(self):
         from api import mcp_tools
 

@@ -443,7 +443,7 @@ def list_workflows(query="", limit=20, *, exact_name=False):
     return example_workflows.answer(found, fits, _limit(limit))
 
 
-def saved_prompts(query="", *, exact_name=False):
+def saved_prompts(query="", *, exact_name=False, local_picker=False):
     """Exact saved names win over substring matches, as for combos and workflows."""
     directory = get_materials_dir()
     plans = [s for s in _list_materials(directory) if s.get("kind") == "prompt_plan" and not s.get("moved_to_recipe")]
@@ -465,6 +465,8 @@ def saved_prompts(query="", *, exact_name=False):
                 row.setdefault("truncated", []).append(key)
                 text = text[:limit] + "…"
             row[key] = text
+        if local_picker and "truncated" in row:
+            row["material_file"] = summary["filename"]
         yield row
 
 

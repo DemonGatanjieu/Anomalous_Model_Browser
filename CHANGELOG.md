@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 取用长提示词时加载整份所选方案，输入框容量不足时保留原有草稿。
+- Taking a long saved prompt now loads the selected plan in full and preserves both drafts when a field would overflow.
+
 - 副驾驶和工坊按相同规则读取新旧提示词块，复用方案时可以取到启用的正负词。
 - The copilot composes active blocks in saved plans using Prompt Studio’s version and track rules.
 

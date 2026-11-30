@@ -74,7 +74,7 @@ def _models():
 
 def prompt_entries(combos, workflows):
     """The prompts the picker lists: saved ones (id = name), then those of combos and workflows."""
-    return [{"id": row["name"], "source": "saved", **row} for row in mcp_tools.saved_prompts()] + _embedded_prompts(combos, workflows)
+    return [{"id": row["name"], "source": "saved", **row} for row in mcp_tools.saved_prompts(local_picker=True)] + _embedded_prompts(combos, workflows)
 
 
 def _embedded_prompts(combos, workflows):
@@ -89,7 +89,8 @@ def prompt_by_id(name):
     """A picked prompt, including the existing combo: and workflow: namespaces."""
     with _lock:
         if _cache["data"] is not None and time.monotonic() - _cache["at"] <= CACHE_SECONDS:
-            return next((row for row in _cache["data"]["prompts"] if row["id"] == name), None)
+            row = next((item for item in _cache["data"]["prompts"] if item["id"] == name), None)
+            return {key: value for key, value in row.items() if key != "material_file"} if row else None
     row = next(mcp_tools.saved_prompts(name, exact_name=True), None)
     if row:
         return {"id": row["name"], "source": "saved", **row}

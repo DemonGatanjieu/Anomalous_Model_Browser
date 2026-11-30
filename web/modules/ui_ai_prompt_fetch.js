@@ -11,6 +11,7 @@
  * (ai_toolbox_data.js) gives them. Nothing leaves the page: the AI gets the field as a token, as it would typed text.
  */
 
+import { loadMaterialPrompts } from './material_prompt_data.js';
 import { translate as t } from './locales.js';
 import { keptCatalog, loadCatalog, searchItems } from './ai_toolbox_data.js';
 import { aiWindow } from './ui_ai_connect.js';
@@ -33,14 +34,9 @@ function el(tag, className, text) {
     return node;
 }
 
-/** `text` after what `field` holds (a comma between), as far as the field takes. */
-function put(field, text) {
-    const value = String(text || '').trim();
-    if (!field || !value) return;
+function joinedPrompt(field, text) {
     const now = field.value.trim();
-    const joined = now ? `${now}${/[,，]$/.test(now) ? ' ' : ', '}${value}` : value;
-    field.value = field.maxLength > 0 ? joined.slice(0, field.maxLength) : joined;
-    field.dispatchEvent(new Event('input', { bubbles: true }));
+    return now ? now + (/[,，]$/.test(now) ? ' ' : ', ') + text.trim() : text.trim();
 }
 
 /** A prompt's comma parts, as its chips. */
@@ -102,18 +98,44 @@ function openPromptWindow(use, from) {
     main.append(list, detail);
     body.append(bar, main);
 
-    const take = () => {
-        if (!chosen) return;
-        use(chosen);
-        close();
+    let reading = null;
+    const hint = el('span', 'anomalous-ai-pick-hint', t('aiPromptFetchHint'));
+    const take = async () => {
+        if (!chosen || reading) return;
+        let entry = chosen;
+        if (entry.material_file) {
+            const request = new AbortController();
+            reading = request;
+            useButton.disabled = true;
+            hint.textContent = t('aiPromptFetchLoading');
+            try {
+                const text = await loadMaterialPrompts(entry.material_file, request.signal);
+                if (request.signal.aborted) return;
+                entry = { ...entry, ...text };
+            } catch (error) {
+                if (!request.signal.aborted) hint.textContent = t('materialDetailLoadError');
+                return;
+            } finally {
+                if (reading === request) {
+                    reading = null;
+                    useButton.disabled = false;
+                }
+            }
+        }
+        const limit = use(entry);
+        if (limit) hint.textContent = limit;
+        else close();
     };
     const foot = el('div', 'anomalous-ai-prompt-take-foot');
     const useButton = el('button', 'anomalous-ai-start-go', t('aiPromptFetchUse'));
     useButton.type = 'button';
     useButton.onclick = take;
-    foot.append(el('span', 'anomalous-ai-pick-hint', t('aiPromptFetchHint')), useButton);
+    foot.append(hint, useButton);
 
-    const close = aiWindow(t('aiPromptFetchTitle'), body, () => from?.focus());
+    const close = aiWindow(t('aiPromptFetchTitle'), body, () => {
+        reading?.abort();
+        from?.focus();
+    });
     body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-prompt-take');
 
     const found = () => searchItems(entries[source], search.value).slice(0, SHOWN);
@@ -165,7 +187,13 @@ function openPromptWindow(use, from) {
     }
 
     function choose(entry) {
-        if (entry !== chosen) Object.assign(expanded, { positive: false, negative: false });
+        if (entry !== chosen) {
+            reading?.abort();
+            reading = null;
+            useButton.disabled = false;
+            hint.textContent = t('aiPromptFetchHint');
+            Object.assign(expanded, { positive: false, negative: false });
+        }
         chosen = entry;
         for (const card of list.querySelectorAll('.anomalous-ai-prompt-card')) {
             const on = card.dataset.id === entry?.id;
@@ -268,8 +296,19 @@ export function promptFetch({ target, negative = () => null }) {
     button.append(icon('prompts', 13), el('span', '', t('aiPromptFetch')));
     button.onclick = () => openPromptWindow((entry) => {
         const field = target();
-        put(field, entry.positive);
-        if (entry.negative && !negative()?.value.trim()) put(negative(), entry.negative); // once, not again with each prompt
+        const neg = negative();
+        const edits = [];
+        if (field && entry.positive?.trim()) edits.push([field, joinedPrompt(field, entry.positive), 'aiPromptFetchPositiveHead']);
+        if (neg && !neg.value.trim() && entry.negative?.trim()) edits.push([neg, entry.negative.trim(), 'aiPromptFetchNegativeHead']);
+        for (const [input, value, label] of edits) {
+            if (input.maxLength >= 0 && value.length > input.maxLength) {
+                return t(label) + ' · ' + value.length + ' > ' + input.maxLength;
+            }
+        }
+        for (const [input, value] of edits) {
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         requestAnimationFrame(() => field?.focus());
     }, button);
     return { button };

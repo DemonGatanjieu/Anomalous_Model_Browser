@@ -539,3 +539,5 @@ rather than plain `<select>` dropdowns, as model choices share `ui_ai_model_pick
 - Preserves scroll position and selection ring across search filtering and hydration.
 
 `ui_model_combos.js` owns the on-demand Related combos disclosure in the model detail header, including pagination, saved LoRA previews and focus restoration when returning from the combo editor. The notebook workspace flushes pending edits for the originating note before returning. Viewing a combo preserves the existing model page without a new lookup.
+
+`ui_ai_prompt_fetch.js` 对带 `material_file` 的本地预览调用已有 `loadMaterialPrompts()`，选另一个方案或关窗即取消请求。`ai_toolbox_catalog.prompt_by_id()` 从缓存返回给外部任务时也会移除这个本地文件名。
