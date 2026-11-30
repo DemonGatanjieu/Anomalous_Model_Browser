@@ -77,11 +77,27 @@ class RefsTests(unittest.TestCase):
                 self.assertIsNone(ai_message_refs.lookup(kind, 'missing'))
             self.assertEqual(ai_message_refs.lookup('workflows', 'unnamed.json')['name'], 'unnamed.json')
 
+    def test_saved_prompt_blocks_match_the_studio_tracks(self):
+        from api.material_schema import prompt_plan_text
+
+        parts = [{"category": "style", "positive": "ink", "negative": "fog"},
+                 {"category": "style", "role": "positive", "positive": "dusk", "negative": "wrong track"},
+                 {"category": "style", "positive": "off", "enabled": False}]
+        for version, raw, positive in ((2, "", "ink,\ndusk"), (2, " edited ", " edited "),
+                                       (1, "edited", "ink\ndusk\nedited"), (1, "ink\ndusk", "ink\ndusk"),
+                                       (1, "ink,\ndusk", "ink,\ndusk")):
+            with self.subTest(version=version, raw=raw):
+                plan = {"version": version, "positive": raw, "parts": parts}
+                self.assertEqual(prompt_plan_text(plan, "positive"), positive)
+                self.assertEqual(prompt_plan_text(plan, "negative"), "fog")
+        plan = {"version": 2, "parts": [{"category": "specific", "role": "positive", "positive": "，ink,  "}]}
+        self.assertEqual(prompt_plan_text(plan, "positive"), "ink")
+
     def test_search_uses_complete_literal_text_before_clipping_the_preview(self):
         from api import mcp_tools
 
-        pos = "  <lora:ink:0.7>  &amp;\\n" + "a" * 1200 + " tail"
-        neg = "fog\\n  <raw>"
+        pos = "  <lora:ink:0.7>  &amp;\n" + "a" * 1200 + " tail"
+        neg = "fog\n  <raw>"
         summary = {"filename": "sample.json", "name": "study", "kind": "prompt_plan"}
         with mock.patch.object(mcp_tools, "_list_materials", return_value=[summary]), \
                 mock.patch.object(mcp_tools, "_read_material", return_value={"plan": {"positive": pos, "negative": neg}}):

@@ -878,3 +878,5 @@ Private token allocation reserves each new mapping under the task storage lock. 
 `list_saved_prompts` 使用与搭配相同的精确名称优先规则；`prompt_by_id` 优先复用选择器缓存，冷查时只读命中的素材，保留已有的搭配、配方提示词 ID 和同名优先级。
 
 保存的方案按原文检索；MCP 预览保留字面标记及换行，超长字段通过 `truncated` 列出。私密任务封存文字，普通任务存在隐藏模型时，正面和负面文字中的尖括号标记单独封存。
+
+`material_schema.prompt_plan_text()` 依据 `web/modules/prompt_composition.js` 的版本、分轨、开关及已合成判断读取本地方案；已有正文直接采用时保留其字面空白。

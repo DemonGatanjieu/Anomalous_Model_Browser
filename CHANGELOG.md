@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 副驾驶和工坊按相同规则读取新旧提示词块，复用方案时可以取到启用的正负词。
+- The copilot composes active blocks in saved plans using Prompt Studio’s version and track rules.
+
 - 读取保存的提示词会保留 LoRA 标记和换行，也可搜索超出预览的文字。
 - Saved prompt searches preserve literal adapter tags and line breaks, and match text beyond the preview.
 

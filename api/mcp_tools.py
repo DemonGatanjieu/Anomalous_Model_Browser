@@ -26,6 +26,7 @@ from .audio_catalog import _gallery_page as _audio_page
 from .gallery_routes import GALLERY_IMAGE_EXTENSIONS, _gallery_listing
 from .image_search import _load_json, prompt_nodes, read_png_text
 from .kept_images import kept_page
+from .material_schema import prompt_plan_text
 from .material_store import _list_materials, _read_material, get_materials_dir
 from .media_routes import attachment_webp
 from .metadata import get_metadata
@@ -454,7 +455,7 @@ def saved_prompts(query="", *, exact_name=False):
         except (OSError, ValueError) as error:
             logging.getLogger(__name__).warning("Skipping saved prompt %s: %s", summary["filename"], error)
             continue
-        positive, negative = plan.get("positive", ""), plan.get("negative", "")
+        positive, negative = prompt_plan_text(plan, "positive"), prompt_plan_text(plan, "negative")
         tags = summary.get("tags") or []
         if terms and not named and not _matches(terms, summary["name"], " ".join(tags), positive, negative):
             continue

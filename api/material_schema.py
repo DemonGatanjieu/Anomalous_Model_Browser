@@ -30,6 +30,8 @@ _PROMPT_PASSTHROUGH = {
     "conditioningsetareastrength", "conditioningsetmask", "conditioningsettimesteprange",
     "conditioningzeroout",
 }
+# Commas and JavaScript whitespace at the edges of a Prompt Studio block.
+_PROMPT_EDGES = ",， \t\n\r\v\f\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 _PROMPT_ROLES = {"positive", "negative", "both", "ignored", "unknown"}
 _MAX_PROMPT_UPSTREAM = 96
 
@@ -502,6 +504,32 @@ def _normalise_prompt_plan(plan):
             raise ValueError("Prompt part name is too long")
         result["parts"].append(item)
     return result
+
+
+def prompt_plan_text(plan, role):
+    """Compose a stored positive or negative track as Prompt Studio does (prompt_composition.js)."""
+    raw = plan.get(role, "")
+    parts = plan.get("parts", [])
+    if not parts:
+        return raw
+    version = plan.get("version")
+    modern = isinstance(version, int) and version >= 2
+    if modern and raw.strip():
+        return raw
+    active = []
+    for part in parts:
+        track = part.get("track") or part.get("role")
+        if part.get("enabled", True) and (track == role or not track and part.get(role)):
+            active.append(part)
+    chunks = [(part.get("content") if isinstance(part.get("content"), str) else part.get(role, "")).strip()
+              for part in active]
+    assembled = ",\n".join(filter(None, (chunk.strip(_PROMPT_EDGES) for chunk in chunks)))
+    if modern:
+        return assembled
+    if not active or (raw.strip() and raw.strip() in (assembled, "\n".join(filter(None, chunks)))):
+        return raw
+    legacy = [part.get(role) or part.get("content", "") for part in active]
+    return "\n".join(chunk for chunk in [*legacy, raw.strip()] if isinstance(chunk, str) and chunk)
 
 
 def _material_category(material):
