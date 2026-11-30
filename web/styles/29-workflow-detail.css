@@ -665,6 +665,21 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     cursor: zoom-in;
 }
 
+/* The picture is the button that opens it large with its parameters. */
+.anomalous-wfd-image-open {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.anomalous-wfd-image-open:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: -3px;
+}
+
 .anomalous-wfd-image.is-compare-picked {
     border-color: var(--amb-link);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 45%, transparent);

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 图库、工作流详情、存档里的图，点一下就进大图工作台：大图和参数在一起，左右键换图；不用再把鼠标移上去找“查看参数”。视频和没保存的预览照旧只放大。
+- A picture in the gallery, a workflow's details or a save opens the image workbench when pressed: the picture large with its parameters, arrows to the next; no more hovering for View parameters. Videos and unsaved previews still just open large.
+
 - AI 工作台从零重做成“画布旁的副驾驶”：贴在画布右边，不再盖住画布，AI 加的节点在画布上当场亮起来；一条对话讲完所有事（AI 的机器步骤合成人话，比如「画布多了 2 个节点」，带「在画布上看」和「撤销这些改动」）；挑图直接点对话里的图，“轮到你”只在留言框上面一个地方；顶上一行心跳永远说 AI 在干嘛；「成果」一眼看完整个任务的全部图；眼睛（锁）切到 AI 视角，看 AI 真正收到的样子，隐私开关和逐项细调都在那里。AMB 窗口里的 AI 页变成“你和 AI 做过的事”大图格子，加上「AI 能用的出图方法」。给 AI 的工具一个没变，旧任务照常打开。
 - The AI workbench is redone from a clean sheet as a co-pilot beside the canvas: docked at its right edge, never over it, nodes the AI adds glow on the canvas; one conversation tells everything (the AI's calls told as plain events such as "Added 2 nodes", with Show on canvas and Undo); a pick is made by pressing the picture in the conversation, and "Your turn" has one place, over the message box; a beat line always says what the AI is doing; "Results" shows every picture of the task at once; the eye (or lock) switches to the AI view, the conversation as the AI got it, with the privacy switch and item-by-item settings. The AI page in AMB's window becomes a grid of every task, plus "Ways the AI may use". The AI's tools are unchanged; old tasks open as before.
 - 副驾驶补上对照时发现的三处：别的任务在等你回答时，任务名旁写几个在等，点开的列表里「等你的」排最前；从没连过 AI 的人，起手页最上面是「第一次用？三步让 AI 接手」；隐私开着时，AI 视角里一行写藏了几段提示词、几个模型、几张图。窄窗口里任务名不再被挤没。

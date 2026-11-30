@@ -1,12 +1,12 @@
 /**
- * One output's card in the gallery: the picture (opens the viewer, or becomes a
- * model's cover while one is being chosen; drags onto the canvas), Parameters (the image
- * workbench), the star (ui_keep_menu.js: keep it as a workflow, a combo or its prompts;
+ * One output's card in the gallery: the picture (opens the image workbench, large with its
+ * parameters and the arrows through the page; or becomes a model's cover while one is being
+ * chosen; drags onto the canvas), the star (ui_keep_menu.js: keep it as a workflow, a combo or its prompts;
  * filled once kept as anything), ⇄ (compare its parameters with another image's or the
  * canvas, ui_param_compare.js), Delete (to the Recycle Bin, after a confirmation) and the
  * right-click menu (gallery_card_menu.js: insert as a Load Image node, parameters). A video's
  * card shows its first frame with a ▶ badge, plays muted in place (previewInPlace) and with
- * sound in the viewer; it has no Parameters, star, ⇄ or menu (those read a picture). The cards
+ * sound in the viewer; it has no star, ⇄ or menu (those read a picture). The cards
  * of other pictures than the gallery page's say so with `pictures` (a save's, ui_saves_pictures.js).
  */
 
@@ -22,7 +22,6 @@ import { formatSize } from './file_size.js';
 import { refreshModelDetail } from './model_location.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 
-const DETAILS_ICON = `<svg class="anomalous-gallery-details-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="5" x2="8" y2="5"></line><line x1="12" y1="5" x2="14" y2="5"></line><circle cx="10" cy="5" r="2"></circle><line x1="2" y1="11" x2="4" y2="11"></line><line x1="8" y1="11" x2="14" y2="11"></line><circle cx="6" cy="11" r="2"></circle></svg>`;
 const PLAY_ICON = '<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
 // From these the card says "very large" (as gallery_routes.py's PREVIEW_PIXELS, PREVIEW_BYTES).
 const HUGE_PIXELS = 36_000_000;
@@ -209,7 +208,7 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
     const img = document.createElement('img');
     img.src = outputThumbnail({ ...image, mtime: imgData.mtime }); // drags and the viewer use the original
     img.loading = 'lazy';
-    img.title = isVideo ? t('galleryViewVideo') : t('materialViewOriginal');
+    img.title = isVideo ? t('galleryViewVideo') : t('galleryOpenPicture');
     // The card is dragged, not the <img>: Chrome adds a dragged <img> as a file, and ComfyUI
     // would load that thumbnail (no workflow in it) instead of fetching the original's link.
     img.draggable = false;
@@ -225,11 +224,11 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         setTimeout(() => owner.modal?.classList.add('anomalous-material-dragging'), 0);
     });
     card.addEventListener('dragend', () => owner.modal?.classList.remove('anomalous-material-dragging'));
-    img.onclick = () => (owner.gallerySelectModel ? useAsCover(owner, image) : showViewer(url, isVideo));
     const remove = button('anomalous-gallery-delete', t('galleryDelete'), () => deleteImage(owner, image, card, pictures));
     remove.innerHTML = DELETE_ICON; // static markup only
 
     if (isVideo) {
+        img.onclick = () => (owner.gallerySelectModel ? useAsCover(owner, image) : showViewer(url, true));
         const badge = document.createElement('span');
         badge.className = 'anomalous-gallery-video-badge';
         badge.innerHTML = PLAY_ICON; // static markup only
@@ -238,18 +237,25 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         previewInPlace(owner, card, url);
         return card;
     }
+    // The picture is what you press (or Tab to and Enter): large, with its parameters, the arrows through the page.
     const openDetails = () => {
-        if (!owner.gallerySelectModel) openWorkbench(owner, image, url, pictures, details);
+        if (!owner.gallerySelectModel) openWorkbench(owner, image, url, pictures, img);
     };
-    const details = button('anomalous-gallery-details', t('materialViewDetails'), openDetails);
+    img.onclick = () => (owner.gallerySelectModel ? useAsCover(owner, image) : openDetails());
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', t('galleryOpenPicture'));
+    img.dataset.ambOutputUrl = url;
+    img.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        img.click();
+    });
     card.addEventListener('contextmenu', (event) => {
         if (!owner.gallerySelectModel) openGalleryCardMenu(event, image, { owner, openDetails });
     });
-    details.dataset.ambOutputUrl = url;
-    details.innerHTML = DETAILS_ICON; // static markup only
-    details.append(Object.assign(document.createElement('span'), { textContent: t('materialViewParameters') }));
 
-    card.append(img, details, remove);
+    card.append(img, remove);
     if ((imgData.width || 0) * (imgData.height || 0) > HUGE_PIXELS || imgData.bytes > HUGE_BYTES) {
         card.append(Object.assign(document.createElement('span'), {
             className: 'anomalous-gallery-huge-badge', textContent: t('galleryHuge', { bytes: formatSize(imgData.bytes) }),

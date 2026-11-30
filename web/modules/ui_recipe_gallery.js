@@ -1,7 +1,7 @@
 /**
- * A workflow's pictures: the grid of output images (thumbnails; the picture opens the viewer,
- * 参数 the image workbench, ⇄ the parameter comparison) used for all its pictures and for one
- * parameter set's, and the "all pictures" view of a workflow's details.
+ * A workflow's pictures: the grid of output images (thumbnails; the picture opens the image
+ * workbench, large with its parameters; ⇄ the parameter comparison) used for all its pictures
+ * and for one parameter set's, and the "all pictures" view of a workflow's details.
  */
 
 import { translate } from './locales.js';
@@ -58,23 +58,22 @@ export function renderImageGrid(parent, owner, images, { compareOthers = [], foc
         const card = document.createElement('article');
         card.className = 'anomalous-wfd-image';
         if (isComparePicked(owner, sourceImage)) card.classList.add('is-compare-picked');
+        const open = button(card, '', 'anomalous-wfd-image-open');
+        open.title = t('galleryOpenPicture');
+        open.setAttribute('aria-label', t('galleryOpenPicture'));
+        open.onclick = () => openGalleryImageDetail(owner, images, sourceImage, url);
         const image = document.createElement('img');
         image.src = outputThumbnailUrl(sourceImage);
-        image.alt = t('recipeGalleryOpenImage');
+        image.alt = '';
         image.loading = 'lazy';
-        image.onclick = () => owner.showGalleryViewer?.(url);
-        const details = button(card, t('materialViewParameters'), 'anomalous-wfd-image-btn');
-        details.onclick = (event) => {
-            event.stopPropagation();
-            openGalleryImageDetail(owner, images, sourceImage, url);
-        };
+        open.append(image);
         const compare = button(card, '⇄', 'anomalous-wfd-image-btn is-compare');
         compare.title = t('compareCardTitle');
         compare.onclick = (event) => {
             event.stopPropagation();
             pressCompare(owner, sourceImage, card, { host: parent, others: compareOthers, focus });
         };
-        card.prepend(image);
+        card.prepend(open);
         grid.appendChild(card);
     }
     parent.appendChild(grid);
