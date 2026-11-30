@@ -9,18 +9,6 @@
 .anomalous-header-page-tools { display: none; }
 #anomalous-container[data-page="ai"] .anomalous-header-page-tools { display: flex; align-items: center; margin-right: 4px; }
 #anomalous-container[data-page="ai"] #anomalous-list-toggle { display: none !important; }
-#anomalous-header .anomalous-ai-list-toggle { width: 28px; padding: 0 !important; }
-#anomalous-header .anomalous-ai-list-toggle svg { width: 16px !important; height: 16px !important; }
-
-/* The task list folded away (laid out out of sight, 40-ai-side.css): the title bar's button or the
-   page's left edge slides it over the page for a moment, from the next frame on. */
-.anomalous-ai.tasks-collapsed.is-peeking:not(.is-narrow) .anomalous-ai-tasks {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition: opacity 0.08s linear, transform 0.12s ease-out, visibility 0s;
-}
-@media (prefers-reduced-motion: reduce) { .anomalous-ai.tasks-collapsed .anomalous-ai-tasks { transition: none; } }
 
 /* Scrollbars on the AI page, materials picker, and AI dialog windows: thin, and seen only while the pointer
    is over what scrolls (their room is kept, so nothing moves when they show). */

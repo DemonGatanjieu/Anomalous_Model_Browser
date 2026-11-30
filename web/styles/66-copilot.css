@@ -453,8 +453,6 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-home-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .anomalous-copilot-chip.is-wish { color: var(--amb-text-main); background: var(--cp-tonal); font-weight: 500; }
 .anomalous-copilot-chip.is-wish:hover { background: var(--cp-tonal-strong); filter: none; }
-.anomalous-copilot-home-connect { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--amb-text-soft); background: var(--cp-link-soft); border-radius: 12px; }
-.anomalous-copilot-home-connect > span:nth-child(2) { flex: 1; }
 .anomalous-copilot-home-tasks { display: flex; flex-direction: column; gap: 2px; }
 .anomalous-copilot-home-task { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 10px; color: var(--amb-text-main); background: none; border: 0; border-radius: 10px; text-align: left; }
 .anomalous-copilot-home-task:hover { background: var(--cp-tonal); }

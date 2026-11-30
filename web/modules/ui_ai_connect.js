@@ -134,27 +134,6 @@ function appWays(apps, url) {
     apps.append(el('div', 'anomalous-ai-connect-app', 'Cherry Studio'), el('div', 'anomalous-ai-connect-note', t('aiConnectCherry', { url })));
 }
 
-/** The card for an AI not connected yet: connecting is done once; its button opens the guide in place. */
-export function connectHint(title = '') {
-    const card = el('div', 'anomalous-ai-hint');
-    const words = el('div', 'anomalous-ai-hint-words');
-    words.append(el('div', 'anomalous-ai-hint-title', t('aiHintTitle')), el('p', 'anomalous-ai-hint-body', t('aiHintBody')));
-    const guide = el('div', 'anomalous-ai-hint-guide');
-    guide.hidden = true;
-    const open = iconButton('anomalous-ai-hint-open', 'plug', t('aiHintOpen'), () => {
-        if (!guide.children.length) guide.append(connectGuide(title));
-        guide.hidden = !guide.hidden;
-        open.setAttribute('aria-expanded', String(!guide.hidden));
-        open.lastChild.textContent = t(guide.hidden ? 'aiHintOpen' : 'aiHintClose');
-    });
-    open.setAttribute('aria-expanded', 'false');
-    words.append(open);
-    const row = el('div', 'anomalous-ai-hint-row');
-    row.append(art('connect', 'anomalous-ai-hint-art'), words);
-    card.append(row, guide);
-    return card;
-}
-
 /** A window over the page with `title` and `body` (Esc, ×, or the backdrop closes it); returns close. */
 export function aiWindow(title, body, onClose = null) {
     const overlay = el('div', 'anomalous-ai-connect-overlay');

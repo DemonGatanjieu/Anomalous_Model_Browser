@@ -256,7 +256,6 @@ html.amb-theme-light .anomalous-ai-panel {
     word-break: break-word;
 }
 
-
 /* Questions: buttons that send at a press, or a line of text; "let the AI decide" in the head. */
 .anomalous-ai-panel-ask {
     display: flex;
@@ -527,11 +526,6 @@ html.amb-theme-light .anomalous-ai-panel {
     display: none;
 }
 
-.anomalous-ai-step.is-panel {
-    --kind: var(--amb-link);
-}
-
-.anomalous-ai-task-row-standing.is-asks,
 .anomalous-ai-state.is-asks {
     color: var(--amb-warn-text);
 }

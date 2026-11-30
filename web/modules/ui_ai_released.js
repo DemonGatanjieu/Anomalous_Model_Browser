@@ -7,7 +7,6 @@
  */
 
 import { translate as t } from './locales.js';
-import { deliveryState } from './ui_ai_delivery.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -39,13 +38,6 @@ export function releasedThumbs(taskId, items, owner) {
         row.append(open);
     }
     return row;
-}
-
-/** The timeline's row body for a stand-in the user released: the picture, what it is, whether the AI has it. */
-export function standinStep(step, taskId, owner) {
-    const box = el('div', 'anomalous-ai-standin-step');
-    box.append(releasedThumbs(taskId, step.released || [], owner), el('div', 'anomalous-ai-user-text', t('aiStandinStepWords')), deliveryState(step));
-    return box;
 }
 
 const STANDIN_ERRORS = new Set(['no_picture', 'reads_picture', 'no_prompt', 'unreachable', 'refused', 'failed', 'busy']);

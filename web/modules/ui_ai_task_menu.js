@@ -8,10 +8,6 @@
 import { translate as t } from './locales.js';
 import { forgetTask } from './ai_task_cache.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
-import { notifyState, toggleNotify } from './ui_ai_notify.js';
-import { openSent } from './ui_ai_sent.js';
-import { pickTaskLink } from './ui_ai_task_links.js';
-import { openPopupMenu } from './ui_popup_menu.js';
 import { taskTitle } from './ai_task_title.js';
 
 /**
@@ -34,30 +30,3 @@ export function menuActions(task, { tasks, post, refresh, removed, followUp }) {
     } };
 }
 
-/** The menu of `task` (its full record) under `anchor`; the rest from menuActions, `extra` (the head's) first. */
-export function openTaskMenu(anchor, task, { tasks, rename, remove, changed, followUp, extra = [] }) {
-    const place = anchor.getBoundingClientRect(); // the head is drawn anew every few seconds: the button may be another by the time a row is chosen
-    openPopupMenu(anchor, [
-        ...extra,
-        ...(extra.length ? [{ heading: t('aiTaskMenuTask') }] : []),
-        { label: t('aiRename'), run: rename },
-        // A task an AI never took is replaced by the next one started: nothing to go on from yet.
-        ...(followUp && task.steps?.length ? [{ label: t('aiTaskFollowUp'), note: t('aiTaskFollowUpNote'), run: followUp }] : []),
-        ...(task.links?.from ? [] : [{ label: t('aiTaskLink'), title: t('aiTaskLinkHint'), run: () => pickTaskLink(place, task, tasks, changed) }]),
-        ...(task.private || Object.keys(task.sealed || {}).length ? [{ label: t('aiSent'), title: t('aiSentHint'), run: () => void openSent(task) }] : []),
-        ...(notifyState() === 'none' ? [] : [{ label: t(notifyState() === 'on' ? 'aiNotifyTurnOff' : 'aiNotifyTurnOn'), title: t('aiNotifyHint'),
-            run: () => void toggleNotify() }]),
-        { label: t('aiRemove'), danger: true, run: remove },
-    ]);
-}
-
-/** The button in the head of `task`. */
-export function taskMenu(task, actions) {
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'anomalous-ai-tool is-icon anomalous-ai-task-menu';
-    more.textContent = '⋯';
-    more.title = t('notebookMore');
-    more.onclick = () => openTaskMenu(more, task, actions);
-    return more;
-}

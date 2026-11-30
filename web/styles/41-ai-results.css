@@ -6,54 +6,6 @@
     gap: 12px;
 }
 
-.anomalous-ai-image-card {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    margin: 0;
-    border: 1px solid var(--amb-border);
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--amb-bg-panel);
-}
-
-.anomalous-ai-image-preview {
-    position: relative;
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: rgba(var(--amb-ink-rgb), 0.04);
-    cursor: zoom-in;
-}
-
-.anomalous-ai-image-preview img,
-.anomalous-ai-image-preview video {
-    display: block;
-    width: 100%;
-    height: 210px;
-    object-fit: contain;
-}
-
-.anomalous-ai-video-label {
-    position: absolute;
-    inset: auto 8px 8px;
-    padding: 5px 8px;
-    border-radius: 6px;
-    background: var(--amb-bg-panel);
-    color: var(--amb-text-main);
-    font-size: 12px;
-}
-
-.anomalous-ai-image-caption {
-    padding: 6px 10px 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--amb-text-dim);
-    font-size: 11.5px;
-}
-
 .anomalous-ai-action {
     min-height: 30px;
     padding: 5px 10px;
@@ -73,21 +25,16 @@
 /* Pictures the user's message carries: a row of small cards, with the same tools. */
 .anomalous-ai-image-results.is-said { margin-top: 6px; }
 .anomalous-ai-image-results.is-said .anomalous-ai-image-grid { grid-template-columns: repeat(auto-fill, 168px); gap: 8px; }
-.anomalous-ai-image-results.is-said .anomalous-ai-image-preview img { height: 150px; object-fit: cover; }
 
 /* The Results view's pictures: small, in rows that wrap. */
 .anomalous-ai-image-results.is-compact .anomalous-ai-image-grid {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 8px;
 }
-.anomalous-ai-image-card.is-compact { border-radius: 8px; }
-.anomalous-ai-image-card.is-compact img,
-.anomalous-ai-image-card.is-compact video { height: 96px; object-fit: cover; }
 
 /* A picture's tick (to compare two) and tools (inspector, compare with the canvas, keep): over its
    corners, the tools only while the pointer is on the picture (always on touch screens). */
 .anomalous-ai-pic { position: relative; }
-.anomalous-ai-image-frame,
 .anomalous-ai-panel-frame,
 .anomalous-ai-pick-frame { display: block; min-width: 0; }
 
@@ -146,9 +93,6 @@
 .anomalous-ai-pic-tool:hover:not(:disabled) { border-color: var(--amb-link); background: rgba(0, 0, 0, 0.75); }
 .anomalous-ai-tick.is-on:hover { background: var(--amb-link); }
 .anomalous-ai-pic-tool:disabled { opacity: 0.4; cursor: default; }
-
-.anomalous-ai-image-card.is-compact .anomalous-ai-pic-tools { display: none; }
-.anomalous-ai-image-card.is-compact .anomalous-ai-tick { top: 4px; left: 4px; width: 22px; height: 22px; font-size: 11px; }
 
 @media (hover: none) {
     .anomalous-ai-tick,
@@ -277,4 +221,3 @@
     text-align: center;
     cursor: help;
 }
-.anomalous-ai-image-card.is-gone .anomalous-ai-image-caption { color: var(--amb-text-dim); text-decoration: line-through; }

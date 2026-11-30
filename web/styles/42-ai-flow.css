@@ -2,14 +2,6 @@
 
 @keyframes anomalous-ai-flow-pulse { 50% { opacity: 0.35; } }
 
-.anomalous-ai-step.is-flash > .anomalous-ai-step-body {
-    border-radius: 8px;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 60%, transparent);
-}
-
-/* A step that waits for the user's OK. */
-.anomalous-ai-step.is-asking > .anomalous-ai-step-dot { border-color: var(--amb-warn); color: var(--amb-warn); }
-
 .anomalous-ai-gate {
     display: flex;
     flex-direction: column;
@@ -301,17 +293,6 @@
 .anomalous-ai-run-map-line { flex: 1 1 140px; min-width: 0; overflow: hidden; color: var(--amb-text-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .anomalous-ai-run-map-more > .anomalous-ai-diagram-wrap { margin: 0 10px; }
 .anomalous-ai-run-map-note { padding: 2px 11px 9px; color: var(--amb-text-dim); font-size: 11px; }
-/* How big the run's samplers work, and what is too big for the card. */
-.anomalous-ai-estimate { display: flex; flex-direction: column; gap: 6px; max-width: 620px; margin: 6px 0 4px; }
-.anomalous-ai-estimate.is-warn {
-    padding: 9px 11px;
-    border: 1px solid color-mix(in srgb, var(--amb-warn) 45%, transparent);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--amb-warn) 10%, transparent);
-}
-.anomalous-ai-estimate-warning { display: flex; gap: 8px; color: var(--amb-warn-text); font-size: 12.5px; line-height: 1.55; }
-.anomalous-ai-estimate-warning .anomalous-tb-icon { margin-top: 2px; }
-.anomalous-ai-estimate-sizes { color: var(--amb-text-dim); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
 /* Marking a picture for the AI (ui_ai_marker.js), and the marks sent, in the timeline. */
 .anomalous-ai-marker-overlay {
@@ -370,9 +351,7 @@
 .anomalous-ai-marker-mode-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .anomalous-ai-marker-mode-name { font-size: 12.5px; font-weight: 600; }
 .anomalous-ai-marker-mode-why { color: var(--amb-text-dim); font-size: 11.5px; line-height: 1.5; }
-.anomalous-ai-marks-mode { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--amb-link) 14%, transparent); color: var(--amb-text-main); font-size: 11.5px; }
-.anomalous-ai-marks-mode.is-local { background: rgba(255, 64, 160, 0.16); }
-.anomalous-ai-marks-inpaint { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: rgba(255, 64, 160, 0.16); color: var(--amb-text-main); font-size: 11.5px; }
+
 .anomalous-ai-marker-color { width: 22px; height: 22px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
 .anomalous-ai-marker-color.is-on { border-color: var(--amb-text-main); }
 .anomalous-ai-marker-stage { position: relative; align-self: center; max-width: 100%; line-height: 0; }
@@ -424,11 +403,6 @@
 .anomalous-ai-marker-send:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 760px) { .anomalous-ai-marker-body { grid-template-columns: 1fr; } }
 
-.anomalous-ai-marks-sent { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
-.anomalous-ai-marks-sent-picture { padding: 0; border: 1px solid var(--amb-border); border-radius: 10px; overflow: hidden; background: none; cursor: zoom-in; }
-.anomalous-ai-marks-sent-picture img { display: block; width: 220px; height: 220px; object-fit: contain; background: rgba(var(--amb-ink-rgb), 0.04); }
-.anomalous-ai-marks-sent-words { display: flex; flex: 1 1 220px; flex-direction: column; gap: 6px; min-width: 0; }
-.anomalous-ai-marks-sent-notes { margin: 0; padding-left: 20px; color: var(--amb-text-main); font-size: 12.5px; line-height: 1.7; }
 .anomalous-ai-pic-tool.is-mark { border-color: color-mix(in srgb, var(--amb-warn) 70%, transparent); }
 .anomalous-ai-marker-whole { flex: none; }
 

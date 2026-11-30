@@ -19,6 +19,7 @@ import { renderPanel } from './ui_ai_panel.js';
 import { progressWords, stopButton, clock } from './ui_ai_run_live.js';
 import { recipeOfRun } from './ai_run_recipe.js';
 import { undoableCount } from './ui_ai_chain.js';
+import { firstHint } from './ui_ai_tour.js';
 
 const ASKING = new Set(['choices', 'input', 'picks', 'prompts', 'plan']); // the rest of a panel is drawn by the panel's own card
 
@@ -142,6 +143,8 @@ function work(event, ctx) {
     if (undoableCount(event.steps, ctx.entries)) tools.append(button('anomalous-copilot-chip is-quiet', t('copilotUndo'), () => ctx.undo(event.steps)));
     if (tools.childElementCount) head.append(tools);
     card.append(head);
+    const hint = tools.childElementCount > 1 ? firstHint('undo', t('copilotFirstUndo')) : null; // once: undo is there
+    if (hint) card.append(hint);
     const failed = failedLines(event.failed);
     if (failed) card.append(failed);
     return aiRow('is-work', card);
@@ -222,7 +225,7 @@ function ask(event, ctx) {
     if (!own) return aiRow('is-card', renderPanel(event.step, ctx.panelCtx)); // a plan, prompts: the card answers itself
     const body = [];
     if (info.length) body.push(renderPanel({ ...event.step, panel: { ...event.panel, blocks: info } }, ctx.panelCtx));
-    else if (event.panel.title && !event.asks.some(block => sameWords(block.question, event.panel.title))) {
+    else if (event.panel.title && !event.asks.some(block => !block.question || sameWords(block.question, event.panel.title))) {
         body.push(el('div', 'anomalous-copilot-ask-title', event.panel.title)); // a question asked alone has its words as the title too: said once
     }
     for (const block of event.asks) {

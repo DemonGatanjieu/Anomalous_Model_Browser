@@ -19,10 +19,6 @@ const ticked = new Map(); // picture key → output picture, oldest first
 const listeners = new Set();
 let marker = null; // (image) => marks it for the AI; set while the AI page shows a task
 
-export function setMarker(open) {
-    marker = open;
-}
-
 function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -143,43 +139,6 @@ export function gonePicture(image) {
     box.title = t('aiPictureGoneHint', { name: [image.subfolder, image.filename].filter(Boolean).join('/') });
     box.append(icon('image', 22), el('span', 'anomalous-ai-gone-words', t('aiPictureGone')));
     return box;
-}
-
-/** `set`: the pictures shown with it, which the workbench's arrows go through (else it alone). */
-export function imageCard(image, owner, { compact = false, set = null } = {}) {
-    const card = el('figure', `anomalous-ai-image-card${compact ? ' is-compact' : ''}${image.gone ? ' is-gone' : ''}`);
-    if (image.gone) {
-        card.append(gonePicture(image));
-        if (!compact) card.append(el('figcaption', 'anomalous-ai-image-caption', image.filename));
-        return card;
-    }
-    const open = button('anomalous-ai-image-preview', '', () => openPictures(owner, set || [image], image),
-        `${t(outputPicture(image) ? 'aiOpenPictures' : 'aiOpenPicture')} · ${image.filename}`);
-    const media = el(isVideo(image) ? 'video' : 'img', '');
-    if (isVideo(image)) {
-        media.src = outputUrl(image);
-        media.preload = 'none';
-        media.muted = true;
-    } else {
-        media.loading = 'lazy';
-        showPicture(media, image);
-        media.alt = image.filename;
-        media.onerror = () => { // deleted while the page was open
-            card.classList.add('is-gone');
-            card.querySelector('.anomalous-ai-image-frame')?.replaceWith(gonePicture(image));
-        };
-    }
-    open.append(media);
-    if (isVideo(image)) open.append(el('span', 'anomalous-ai-video-label', t('aiVideoResult')));
-    const frame = el('div', 'anomalous-ai-image-frame');
-    frame.append(open);
-    card.append(decoratePicture(frame, image, owner));
-    if (!compact) {
-        const caption = el('figcaption', 'anomalous-ai-image-caption', image.filename);
-        caption.title = [image.subfolder, image.filename].filter(Boolean).join('/');
-        card.append(caption);
-    }
-    return card;
 }
 
 /** Bounded initial DOM; more results are drawn only when requested. `set`: what the arrows go through (else these). */

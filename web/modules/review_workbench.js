@@ -4,7 +4,6 @@ import { clearTaskCache } from './ai_task_cache.js';
 import { dropPreviewFloatTask } from './ui_ai_float.js';
 import { dropPreviewPanelDrafts } from './ui_ai_panel.js';
 import { setAiTourSuppressed } from './ui_ai_tour.js';
-import { setTaskListRehearsal } from './ui_ai_task_list.js';
 import { holdRehearsalDialogs } from './ui_dialog.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { holdWorkbenchStorage } from './review_sandbox.js';
@@ -82,7 +81,6 @@ export function enterWorkbenchRehearsal(scene, { getBrowser, onChange, percent }
     } else {
         session = { store: createWorkbenchStore({ scene, locale: resolveLocale(), percent }), getBrowser, onChange };
         holdWorkbenchStorage(true);
-        setTaskListRehearsal(true);
         setAiTourSuppressed(true);
         registerReviewFetch('workbench', 10, handleFetch);
     }
@@ -137,7 +135,6 @@ export function exitWorkbenchRehearsal({ unloading = false } = {}) {
     clearTaskCache();
     dropPreviewPanelDrafts();
     try {
-        setTaskListRehearsal(false);
         dropPreviewFloatTask();
         const browser = getBrowser?.();
         if (!unloading && browser?.currentShellPage?.() === 'ai') {

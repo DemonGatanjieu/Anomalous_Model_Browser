@@ -20,10 +20,11 @@ import { taskState } from './ai_task_view.js';
 import { fetchTasks, keptEntries, keptTask, missingEntries, postTask, readTask } from './ai_task_cache.js';
 import { beatOf, pictureCount, taskEvents, turnOf } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
-import { messageBox } from './ui_ai_message.js';
+import { messageBox, updateMessageBox } from './ui_ai_message.js';
+import { notifyLine } from './ui_ai_notify.js';
 import { sendAnswer } from './ui_ai_panel.js';
 import { openPictures } from './ui_ai_images.js';
-import { canHalt, pauseTask } from './ui_ai_halt.js';
+import { canHalt, haltTask, pauseTask } from './ui_ai_halt.js';
 import { clock, progressWords, stopButton } from './ui_ai_run_live.js';
 import { openConnectGuide, sentenceForAi } from './ui_ai_connect.js';
 import { floatAiTask, setAiFloatCopilotOpen } from './ui_ai_float.js';
@@ -296,6 +297,8 @@ function drawTail() {
         connect.onclick = () => openConnectGuide();
         card.append(connect);
     }
+    const notify = notifyLine(); // a desktop notice when the AI wants the user, while they are elsewhere
+    if (notify) card.append(notify);
     box.replaceChildren(card);
 }
 
@@ -353,6 +356,10 @@ function drawTask() {
     const box = messageFor(task);
     if (box.parentElement !== message) message.replaceChildren(box);
     const field = box.querySelector('textarea');
+    // The line under the box says when the AI reads it, or that an ended task's AI will not come back.
+    const status = taskState(state.tasks.find(item => item.id === task.id) || { steps: (task.steps || []).length, ended: task.ended });
+    updateMessageBox(box, Boolean(task.ended), status);
+    if (box.note) box.note.hidden = !(task.ended || status === 'waiting'); // while the AI works, the beat says it already
     if (field) field.placeholder = state.answering && current?.block?.type === 'input' ? t('copilotAnswerHere') : t('copilotMessagePlaceholder');
     state.parts.foot.hidden = false;
     aiTourOnce(state.root); // a newcomer's tour, once
@@ -407,7 +414,8 @@ function toggleSwitcher() {
     if (state.task) {
         const actions = menuActions(state.task, { tasks: state.tasks, post: postTask, refresh: () => refresh(), removed: () => openCopilot(null), followUp: null });
         const here = el('div', 'anomalous-copilot-menu-here');
-        for (const [key, run] of [['aiRename', actions.rename], ['aiRemove', actions.remove]]) {
+        const halt = canHalt(state.task) ? [['aiHalt', () => haltTask(state.task, state.entries, () => void refresh())]] : [];
+        for (const [key, run] of [['aiRename', actions.rename], ...halt, ['aiRemove', actions.remove]]) {
             const act = el('button', 'anomalous-copilot-menu-act', t(key));
             act.type = 'button';
             act.onclick = () => {
@@ -552,7 +560,6 @@ export function closeCopilot(cardBack = true) {
     if (cardBack) setAiFloatCopilotOpen(false);
 }
 
-export const copilotTaskId = () => (isOpen() ? state.taskId : null);
 
 /** Once, from browser_entry.js: `getBrowser()` gives AMB's window. */
 export function watchCopilot(getBrowser) {

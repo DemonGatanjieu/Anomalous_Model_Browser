@@ -69,11 +69,6 @@ function read() {
     });
 }
 
-/** Reads the list before the view is opened, once. */
-export function readBlocksAhead() {
-    if (!shown) read();
-}
-
 /** What the block lacks, a line each: its packs (each a way into the Manager) and its models. */
 function lacks(block, owner) {
     const box = el('div', 'anomalous-ai-block-lacks');

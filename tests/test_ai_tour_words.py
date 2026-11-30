@@ -19,7 +19,7 @@ class TourWordsTests(unittest.TestCase):
             self.assertEqual(words.count(f"        {key}: "), 2, key)
 
     def test_each_first_time_line_sits_under_its_control(self):
-        uses = {"undo": "ui_ai_chain.js", "hide": "ui_ai_message.js"}
+        uses = {"undo": "ui_copilot_stream.js", "hide": "ui_ai_message.js"}
         words = (MODULES / "locales.js").read_text(encoding="utf-8")
         for hint, module in uses.items():
             code = (MODULES / module).read_text(encoding="utf-8")

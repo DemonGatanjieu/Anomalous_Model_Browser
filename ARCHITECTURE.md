@@ -638,7 +638,7 @@ covered by the `styles.css` manifest.
   windows. `review_workbench.js` runs the six AI workbench scenes through
   the normal task, timeline, composer and Stage views. It owns scene selection, live progress, locale refresh and
   teardown. The preset's view scope closes its pending AI windows, menus and confirmations through
-  `ui_dialog.js`, `ui_ai_connect.js`, `ui_popup_menu.js` and `ui_ai_task_links.js`. Task handoff
+  `ui_dialog.js`, `ui_ai_connect.js` and `ui_popup_menu.js`. Task handoff
   (`ui_ai_handoff.js`) checks the scope between requests, and `ui_ai_notify.js` keeps the preview
   notification switch in memory. `review_workbench_data.js` owns the DOM-free fixtures and in-memory AI API. Preview writes update
   that store, and results carry inline SVG `preview_url`s for the rail, timeline, lightbox and Results view.
@@ -691,8 +691,8 @@ covered by the `styles.css` manifest.
   a task goes on from (`from`: set when an AI begins a new task while on another, or by the user
   with the ⋯'s "goes on from"; New task always starts one of its own; changed or taken off by the user, never a loop); `GET` of a
   task adds `links` {from, next}, begin_task gives an AI the task it continues and what was
-  decided there (`continues`). `ui_ai_task_links.js` shows them under the task's title and picks
-  one to link; `ui_ai_task_menu.js` is what renaming and removing a task do (the co-pilot's switcher); `ui_ai_halt.js` is Pause and
+  decided there (`continues`). (the co-pilot does not show these links;
+  the old page's `ui_ai_task_links.js` went with it on 2026-11-30); `ui_ai_task_menu.js` is what renaming and removing a task do (the co-pilot's switcher); `ui_ai_halt.js` is Pause and
   Stop and take back (asks, has the server halt the task, then closes the copy made for it, `mcp_task_tab.js` closeCopy,
   or undoes what of the AI's changes on another tab still can be); removing a task
   (`ai_task_links.remove`) joins those after it to the one before. `tests/test_ai_task_links.py`. `ui_ai_recent.js` the home page's list, `ui_ai_shared.js` what the page's parts share. `ai_run_recipe.js` extracts what a run was made with (models, LoRAs, sampler settings, prompts, aligned with privacy tokens) for the co-pilot's "Made with" line. `ui_ai_blocks.js` is the ways the AI may use (出图方法, on the AI page of AMB's window, "Manage" beside its heading): the ready-made
@@ -704,10 +704,7 @@ covered by the `styles.css` manifest.
   model, each saying what. For a run the AI did not wait
   for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
   and the lines over the message box are about it meanwhile.
-  `ui_ai_task_list.js` (now only the review console's rehearsal of a list) draws a task list (New task, Connect an AI
-  and the gates, which AI came last, quick filters by state, the tasks by day with a state
-  icon each, those going on from a task under it by `ai_task_view.taskFamilies`), making anew only the rows that changed, all of them after a switch of language (`web/modules/sync_rows.js` `syncRows` + `watchScrollIdle`, the timeline's
-  way too). The list restores its filter and wide folding after workbench rehearsal. `web/modules/ai_task_cache.js` fetches/posts tasks (`fetchTasks`, `postTask`, `readTask`) and caches/fetches activity entries (`keptEntries`, `missingEntries`): a task picked shows at
+  `web/modules/ai_task_cache.js` fetches/posts tasks (`fetchTasks`, `postTask`, `readTask`) and caches/fetches activity entries (`keptEntries`, `missingEntries`): a task picked shows at
   once from there (read ahead while the pointer rests on its row) and again, what changed, when the
   server answers. Rehearsal boundaries clear this cache, and a late read cannot refill it. The stage's pictures, like the
   timeline's, load the 512 px thumbnail first and the file itself only when shown larger. `ui_ai_icons.js` is the AI pages' one set of line icons (including the shared animated `thinking` halo-star used across the AI workbench and canvas card) and the icon button, while `ui_ai_now.js` also shows a between-steps thinking bar while the AI was active within `ACTIVE_SECONDS`.

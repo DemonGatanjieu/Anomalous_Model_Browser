@@ -9,12 +9,10 @@ import { fetchActivity } from './activity_log.js';
 import { activityIds } from './ai_task_view.js';
 
 const KEEP = 8;
-const AHEAD_MS = 90; // the pointer passing over the list reads nothing
 
 const kept = new Map(); // task id -> its record as last read, the latest last
 const reading = new Map(); // task id -> the read on its way
 const unknownEntries = new Set(); // activity ids the log no longer has: not asked for again
-let aheadTimer = null;
 let cacheGeneration = 0;
 
 /** Changing rehearsal contexts discards old reads, including those still on their way. */
@@ -23,8 +21,6 @@ export function clearTaskCache() {
     kept.clear();
     reading.clear();
     unknownEntries.clear();
-    clearTimeout(aheadTimer);
-    aheadTimer = null;
 }
 
 function keep(id, task) {
@@ -88,16 +84,6 @@ export function readTask(id) {
 
 /** Task `id` as last read, or null. */
 export const keptTask = id => kept.get(id) || null;
-
-/** The pointer rests on task `id` in the list: read it ahead (once it has stayed a moment). */
-export function readAhead(id) {
-    clearTimeout(aheadTimer);
-    aheadTimer = setTimeout(() => { if (!reading.has(id)) readTask(id).catch(() => {}); }, AHEAD_MS);
-}
-
-export function stopReadAhead() {
-    clearTimeout(aheadTimer);
-}
 
 /** A task removed: not shown again from here. */
 export function forgetTask(id) {

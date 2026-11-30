@@ -119,24 +119,3 @@ export function runProgress(progress, stop = null) {
     return box;
 }
 
-/** The size each sampler of a run works at, and what is too big for the card; null when nothing to say. */
-export function estimateBox(estimate) {
-    const warnings = estimate?.warnings || [];
-    const samplers = estimate?.samplers || [];
-    if (!warnings.length && !samplers.length) return null;
-    const box = el('div', `anomalous-ai-estimate${warnings.length ? ' is-warn' : ''}`);
-    for (const warning of warnings) {
-        const item = el('div', 'anomalous-ai-estimate-warning');
-        item.append(icon('alert', 15), el('span', '', t(`aiRunWarn_${warning.kind}`, {
-            title: warning.title, width: warning.width, height: warning.height, steps: warning.steps ?? '?',
-            megapixels: warning.megapixels ?? '', megabytes: warning.megabytes ?? '', comfort: estimate.comfort_mp ?? '',
-        })));
-        box.append(item);
-    }
-    if (samplers.length) {
-        box.append(el('div', 'anomalous-ai-estimate-sizes', t('aiRunSizes', {
-            sizes: samplers.map(item => `${item.title} ${item.width}×${item.height}${item.batch > 1 ? ` ×${item.batch}` : ''}${item.steps ? ` · ${t('aiRunSteps', { steps: item.steps })}` : ''}`).join('; '),
-        })));
-    }
-    return box;
-}

@@ -16,9 +16,7 @@
 
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
-import { releasedThumbs } from './ui_ai_released.js';
 import { pictureShown } from './ai_task_view.js';
-import { deliveryState } from './ui_ai_delivery.js';
 
 const TOOLS = [['box', '□'], ['circle', '○'], ['arrow', '↗'], ['pen', '✎'], ['mask', '▧']];
 const MASK_COLOR = 'rgba(255, 64, 160, 0.45)';
@@ -402,25 +400,3 @@ export function openMarker(image, taskId, sent, { secret = false } = {}) {
     document.body.append(overlay);
 }
 
-/** The timeline's row body for marks the user sent: the marked picture, how to change it, the notes, whether the AI has them. */
-export function marksStep(step, taskId, owner) {
-    const box = el('div', 'anomalous-ai-marks-sent');
-    const url = `/anomalous/ai_tasks/${encodeURIComponent(taskId)}/marks/${encodeURIComponent(step.marked)}`;
-    const open = button('anomalous-ai-marks-sent-picture', '', () => owner?.showGalleryViewer?.(url, false), t('aiOpenPicture'));
-    const picture = el('img');
-    picture.src = url;
-    picture.alt = step.image?.filename || '';
-    picture.loading = 'lazy';
-    open.append(picture);
-    const notes = el('ol', 'anomalous-ai-marks-sent-notes');
-    for (const mark of step.marks || []) notes.append(el('li', '', mark.note || t('aiMarkNoNote')));
-    box.append(open, el('div', 'anomalous-ai-marks-sent-words'));
-    const words = box.lastChild;
-    if (step.note) words.append(el('div', 'anomalous-ai-user-text', step.note));
-    const mode = step.mode || (step.inpaint ? 'local' : ''); // marks sent before there was a choice: none, or a mask
-    if (mode) words.append(el('div', `anomalous-ai-marks-mode is-${mode}`, t('aiMarkModeChosen', { mode: t(`aiMarkMode_${mode}`) })));
-    if (step.inpaint) words.append(el('div', 'anomalous-ai-marks-inpaint', t('aiMarkInpaintReady', { file: step.inpaint })));
-    if (step.released?.length) words.append(el('div', 'anomalous-ai-marks-released', t('aiMarkReleasedLine', { count: step.released.length })), releasedThumbs(taskId, step.released, owner));
-    words.append(notes, deliveryState(step));
-    return box;
-}
