@@ -10,7 +10,8 @@
  * (ui_copilot_lens.js) words and pictures are drawn as the AI got them.
  */
 
-import { translate as t } from './locales.js';
+import { resolveLocale, translate as t } from './locales.js';
+import { oneLanguage } from './copilot_events.js';
 import { toolKey, outputUrl, isVideo } from './ai_task_view.js';
 import { noteNode } from './ai_text_format.js';
 import { icon } from './ui_ai_icons.js';
@@ -116,7 +117,7 @@ function failedLines(failed) {
     if (!failed.length) return null;
     const box = el('div', 'anomalous-copilot-failed');
     box.append(icon('alert', 13), el('span', '', t('copilotFailed', { count: failed.length })),
-        el('span', 'anomalous-copilot-failed-why', String(failed.at(-1).error || failed.at(-1).summary || '').slice(0, 140)));
+        el('span', 'anomalous-copilot-failed-why', oneLanguage(failed.at(-1).error || failed.at(-1).summary || '', resolveLocale()).slice(0, 160)));
     return box;
 }
 
@@ -215,7 +216,9 @@ function ask(event, ctx) {
     if (!own) return aiRow('is-card', renderPanel(event.step, ctx.panelCtx)); // a plan, prompts: the card answers itself
     const body = [];
     if (info.length) body.push(renderPanel({ ...event.step, panel: { ...event.panel, blocks: info } }, ctx.panelCtx));
-    else body.push(el('div', 'anomalous-copilot-ask-title', event.panel.title || ''));
+    else if (event.panel.title && !event.asks.some(block => block.question === event.panel.title)) {
+        body.push(el('div', 'anomalous-copilot-ask-title', event.panel.title)); // a question asked alone has its words as the title too: said once
+    }
     for (const block of event.asks) {
         const answer = (event.step.answers || {})[block.id];
         const question = el('div', `anomalous-copilot-question${answer ? ' is-answered' : ''}`);

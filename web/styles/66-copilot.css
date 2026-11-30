@@ -410,6 +410,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-turn-error:empty { display: none; }
 .anomalous-copilot-turn-error { color: var(--amb-danger-text, var(--amb-danger)); font-size: 12px; }
 .anomalous-copilot-turn .anomalous-ai-gate { margin: 0; background: none; border: 0; padding: 0; }
+.anomalous-copilot-turn .anomalous-ai-gate-title { display: none; } /* the turn's own head asks it already */
 
 /* The start. */
 .anomalous-copilot-home { display: flex; flex-direction: column; gap: 18px; padding: 18px 4px 8px; }

@@ -296,7 +296,7 @@ function drawTail() {
 function streamCtx(task) {
     return {
         taskId: task.id, task, entries: state.entries, owner: owner(), lens: state.lens ? makeLens(task) : null, picked, pick,
-        undo: async (steps) => { if (await undoChanges(steps, state.entries, t('aiChainUndo'), 'aiChainUndoConfirm')) void refresh(); },
+        undo: async (steps) => { if (await undoChanges(steps, state.entries, t('copilotUndo'), 'copilotUndoConfirm')) void refresh(); },
         openPictures: viewPictures, showNodes: ids => showNodes(ids, covered()), changed: () => void refresh(),
         panelCtx: { taskId: task.id, owner: owner(), openPicture: () => {}, openModel: () => {}, locateNode: id => showNodes([id], covered()),
             stepOf: id => (task.steps || []).find(step => step.id === id) || null, changed: () => void refresh(), sealed: task.sealed || {} },
@@ -328,7 +328,10 @@ function drawTask() {
         drawStream(stream, events, ctx);
         glowNew(events);
         drawTail();
-        if (state.stick || state.toFoot) body.scrollTop = body.scrollHeight;
+        if (state.stick || state.toFoot) {
+            body.scrollTop = body.scrollHeight;
+            requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); // once the foot under it has its height
+        }
         state.toFoot = false;
     }
     const current = turnOf(task);

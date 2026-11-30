@@ -105,4 +105,11 @@ assert.equal(pictureCount(task(rounds.map(round => round.step))), 3, 'a picture 
 assert.equal(newestTaskPicture(task([step('run1', { kind: 'run', tool: 'run_workflow', results: [image('a.png'), image('b.png')] })])).filename, 'b.png');
 assert.equal(newestTaskPicture(task([])), null);
 
-console.log('copilot events: ok');
+// Words kept in both languages are said in the page's one.
+import('../web/modules/copilot_events.js').then(({ oneLanguage }) => {
+    assert.equal(oneLanguage('ComfyUI 运行出错 / The run failed', 'zh'), 'ComfyUI 运行出错');
+    assert.equal(oneLanguage('ComfyUI 运行出错 / The run failed', 'en'), 'The run failed');
+    assert.equal(oneLanguage('a / b', 'zh'), 'a / b', 'no Chinese side: as it is');
+    assert.equal(oneLanguage('Unknown arguments', 'zh'), 'Unknown arguments');
+    console.log('copilot events: ok');
+});

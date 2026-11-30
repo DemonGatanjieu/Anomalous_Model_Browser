@@ -293,7 +293,7 @@
 .anomalous-btn-danger {
     position: relative;
     background: #7f1d1d;
-    color: var(--amb-lt-danger, #fecaca);
+    color: #fee2e2; /* light words on the dark red in both themes (the light theme's danger colour is a dark red) */
     border: 1px solid rgba(239, 68, 68, 0.35);
     height: 32px;
     padding: 0 14px;

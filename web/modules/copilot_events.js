@@ -180,6 +180,21 @@ export function beatOf(task, at = Date.now() / 1000) {
     return { kind: state.kind, step: state.step, seconds: state.status?.seconds ?? 0, busy, progress: state.kind === 'run' ? state.step?.progress || null : null };
 }
 
+/**
+ * Words Anomalous keeps in both languages ("ComfyUI 运行出错 / The run failed"), in the page's one: the side with
+ * Chinese characters for 'zh', the other for 'en'. Anything else as it is.
+ */
+export function oneLanguage(text, locale) {
+    const words = String(text ?? '');
+    const parts = words.split(' / ');
+    if (parts.length !== 2) return words;
+    const cjk = part => /[\u3400-\u9fff]/.test(part);
+    if (cjk(parts[0]) === cjk(parts[1])) return words;
+    const chinese = cjk(parts[0]) ? parts[0] : parts[1];
+    const other = cjk(parts[0]) ? parts[1] : parts[0];
+    return (String(locale || '').startsWith('zh') ? chinese : other).trim();
+}
+
 /** Every picture the task made, one round per run (or report) that made some, newest first: {key, at, images}. */
 export function pictureRounds(task) {
     const rounds = [];
