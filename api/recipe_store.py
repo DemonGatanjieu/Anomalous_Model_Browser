@@ -39,13 +39,15 @@ def _read_recipe(path):
 def _list_recipes(recipes_dir, with_workflow=False):
     recipes = []
     try:
+        recipes_dir = os.path.realpath(recipes_dir)
         with os.scandir(recipes_dir) as entries:
             for entry in entries:
                 if not entry.is_file() or not entry.name.endswith(".json"):
                     continue
                 try:
                     filename = require_filename(entry.name)
-                    data = _read_recipe(resolve_within(recipes_dir, filename))
+                    # A file listed in the folder is in it; only a link is resolved (it must point inside).
+                    data = _read_recipe(resolve_within(recipes_dir, filename) if entry.is_symlink() else entry.path)
                     if not isinstance(data, dict):
                         continue
                     # The graph can be much larger than all card data combined.

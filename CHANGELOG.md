@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 搭配多的时候，图库和搭配页打开快了几倍（1129 个搭配：收藏列表 1.4 → 0.3 秒，搭配列表 1.2 → 0.3 秒）：列文件夹时不再逐个文件算真实路径，只有链接才查它指向哪里。
+- With many combos the gallery and the Combos page open several times faster (1129 combos: kept list 1.4 → 0.3 s, combo list 1.2 → 0.3 s): listing a folder no longer resolves every file's real path; only a link is checked for where it points.
+
 - 问“在扫描吗”合成一个接口：页面每 3 秒只问一次（原来两次），AMB 关着又没在扫描时不问。旧的整库扫描状态接口去掉。
 - One scan status route: the page asks once every 3 s (it asked twice) and not at all while AMB is closed and nothing scans. The separate whole-library status route is gone.
 

@@ -78,13 +78,16 @@ def get_notebooks_dir():
 
 def _list_notebooks(warnings=None):
     with _notebooks_lock:
-        directory = get_notebooks_dir()
+        directory = os.path.realpath(get_notebooks_dir())
         notebooks = []
-        for filename in sorted(os.listdir(directory)):
-            if not filename.endswith(".json") or filename.startswith("."):
-                continue
+        with os.scandir(directory) as found:
+            entries = sorted((entry for entry in found if entry.name.endswith(".json") and not entry.name.startswith(".")),
+                             key=lambda entry: entry.name)
+        for entry in entries:
+            filename = entry.name
             try:
-                data = _read_notebook(resolve_within(directory, filename))
+                # A file listed in the folder is in it; only a link is resolved (where it points must stay inside).
+                data = _read_notebook(resolve_within(directory, filename) if entry.is_symlink() else entry.path)
                 image = data.get("source_image")
                 if image is not None and not isinstance(image, dict):
                     raise ValueError("Invalid combo source image")
