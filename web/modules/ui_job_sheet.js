@@ -1,34 +1,28 @@
 /**
- * The job sheet's card on the canvas (任务单): many runs of this canvas one after another. Opened from the
- * canvas's right-click menu (canvas_menu.js), it takes pasted prompts, a line each (or blocks parted by an
- * empty line), how many runs each gets, the seconds to rest between pictures and whether every prompt gets
- * the same seeds; no prompt runs the canvas as it is. Start keeps the canvas as it is then and the sheet runs
- * on this page (job_sheet_run.js). While it goes, from here or from the AI (run_workflow(sheet=…)), the card
- * shows where it stands, the newest pictures, pause / go on and stop, folded to a handle if wanted; a sheet
- * whose page is gone can go on from here. Ended, it can be changed and run again. Prompts in a language the
- * canvas's model cannot read are said once before it starts (prompt_language.js). What was typed is kept in
- * localStorage for this viewer. The server's words are api/job_sheets.py.
+ * The job sheet on the canvas (任务单): many runs of this canvas one after another, a frame (分镜) each. Opened
+ * from the canvas's right-click menu (canvas_menu.js) as a wide panel over the canvas: the editor before it runs
+ * (ui_job_sheet_editor.js), then where the sheet stands with pause / go on / stop and its newest pictures. Folded, it is a small card in the canvas's corner with the progress, the
+ * newest pictures and the same buttons, and a press opens the panel again; a sheet the AI gives
+ * (run_workflow(sheet=…)) shows there. A sheet whose page is gone can go on from here. Ended, it can be changed
+ * and run again, or a new one begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
  */
 
 import { api } from '../../../scripts/api.js';
-import { app } from '../../../scripts/app.js';
-import { MAX_COUNT, MAX_PAUSE, MAX_ROWS, MAX_TOTAL, bounded, jobOf, promptsOf, rowsOf, totalOf } from './job_sheet_plan.js';
-import { askSheet, clearSheet, jobSheet, onJobSheet, sheetPrompts, startSheet, watchJobSheet } from './job_sheet_run.js';
-import { firstTime, languageProblem } from './prompt_language.js';
+import { jobOf } from './job_sheet_plan.js';
+import { askSheet, clearSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
+import { createEditor, draftFromSheet } from './ui_job_sheet_editor.js';
 import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
 import { settle } from './ui_dom.js';
 
-const DRAFT_KEY = 'anomalous_job_sheet_draft';
 const SHOWN_PICTURES = 4;
 const WHAT_CHARS = 60;
 
 let card = null;
-let editing = false; // the form is open
-let folded = false;
-let problems = [];
-let checking = false;
-let shownId = ''; // the sheet the card showed going: a new one unfolds it; an older one that ended is not shown
+let panel = null;
+let view = null; // 'panel' | 'card' | null
+let editor = null; // the editor while the panel shows it
+let shownId = ''; // the sheet last shown going: a new one shows as the card; an older one that ended is not shown
 let ticker = null;
 let browser = () => null;
 
@@ -47,124 +41,45 @@ function button(className, label, run, title = '') {
     return node;
 }
 
-function readDraft() {
-    try {
-        return { text: '', blocks: false, count: 1, pause: 0, same: false, ...JSON.parse(globalThis.localStorage?.getItem(DRAFT_KEY) || '{}') };
-    } catch {
-        return { text: '', blocks: false, count: 1, pause: 0, same: false };
-    }
-}
-
-function keepDraft(draft) {
-    try {
-        globalThis.localStorage?.setItem(DRAFT_KEY, JSON.stringify(draft));
-    } catch { /* kept for this page only */ }
-}
-
 const going = sheet => sheet && !['done', 'stopped'].includes(sheet.state);
+const home = () => document.querySelector('.graph-canvas-panel') || document.body;
 
-/** The card, in the canvas's panel like the saves bar. */
-function mount() {
+/** A key typed in the panel is the panel's, never the canvas's; saving and the F keys still go through. */
+function keepKeys(node) {
+    node.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !event.target.closest('input, textarea, select')) return void fold();
+        const saving = (event.ctrlKey || event.metaKey) && ['s', 'S'].includes(event.key);
+        if (!saving && !/^F\d{1,2}$/.test(event.key)) event.stopPropagation();
+    });
+}
+
+function mountCard() {
     if (!card) {
         card = el('div', 'anomalous-job-sheet');
         card.id = 'anomalous-job-sheet';
         card.setAttribute('role', 'region');
     }
     card.setAttribute('aria-label', t('jobSheetTitle'));
-    const home = document.querySelector('.graph-canvas-panel') || document.body;
-    if (card.parentElement !== home) home.append(card);
+    if (card.parentElement !== home()) home().append(card);
     return card;
 }
 
-function head(extra = [], close = null) {
-    const row = el('div', 'anomalous-job-sheet-head');
-    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), ...extra);
-    if (close) row.append(close);
-    return row;
-}
-
-/** The form: what to run, how often, how far apart. */
-function form() {
-    const draft = readDraft();
-    const box = el('textarea', 'anomalous-job-sheet-text');
-    box.value = draft.text;
-    box.placeholder = t('jobSheetPlaceholder');
-    box.rows = 6;
-    const blocks = labeled('checkbox', t('jobSheetBlocks'), draft.blocks);
-    const count = labeled('number', t('jobSheetCountLabel'), draft.count, 1, MAX_COUNT);
-    const pause = labeled('number', t('jobSheetPauseLabel'), draft.pause, 0, MAX_PAUSE);
-    const same = labeled('checkbox', t('jobSheetSameSeeds'), draft.same);
-    const sum = el('div', 'anomalous-job-sheet-sum');
-    const said = el('div', 'anomalous-job-sheet-problems');
-    const start = button('anomalous-job-sheet-start', checking ? t('jobSheetChecking') : t('jobSheetStart'), () => void begin());
-    start.disabled = checking;
-    const read = () => {
-        const now = { text: box.value, blocks: blocks.input.checked, count: bounded(count.input.value, 1, MAX_COUNT, 1),
-            pause: bounded(pause.input.value, 0, MAX_PAUSE, 0), same: same.input.checked };
-        keepDraft(now);
-        return now;
-    };
-    const plan = () => {
-        const now = read();
-        const prompts = promptsOf(now.text, now.blocks);
-        const rows = rowsOf(prompts, now.count);
-        const total = totalOf(rows);
-        sum.textContent = prompts.length ? t('jobSheetSum', { rows: prompts.length, count: now.count, total }) : t('jobSheetSumPlain', { count: now.count });
-        const over = prompts.length > MAX_ROWS ? t('jobSheetTooManyRows', { most: MAX_ROWS }) : total > MAX_TOTAL ? t('jobSheetTooMany', { most: MAX_TOTAL, total }) : '';
-        sum.classList.toggle('is-bad', Boolean(over));
-        if (over) sum.textContent += ` · ${over}`;
-        start.disabled = checking || Boolean(over);
-        return { now, rows };
-    };
-    async function begin() {
-        const { now, rows } = plan();
-        checking = true;
-        problems = [];
-        draw();
-        try {
-            const root = app.rootGraph || app.graph;
-            const texts = sheetPrompts(rows, root);
-            const odd = firstTime(await languageProblem(root, texts), texts, 'user'); // said once: Start again runs it as written
-            if (odd) {
-                problems = [t('jobSheetLanguage', { model: odd.model, family: odd.family })];
-                return;
-            }
-            await startSheet({ rows, pause: now.pause, same_seeds: now.same, title: app.extensionManager?.workflow?.activeWorkflow?.filename || '' }, root.serialize());
-            editing = false;
-            folded = false;
-        } catch (error) {
-            problems = (error.problems || [t('jobSheetFailedStart', { why: String(error.message || error).slice(0, 300) })]).slice(0, 6);
-        } finally {
-            checking = false;
-            draw();
-        }
+function mountPanel() {
+    if (!panel) {
+        panel = el('section', 'anomalous-job-sheet-panel');
+        panel.id = 'anomalous-job-sheet-panel'; // an anomalous- id: Ctrl+Enter typed here is not ComfyUI's run (ui_key_guard.js)
+        panel.setAttribute('role', 'dialog');
+        keepKeys(panel);
     }
-    for (const input of [box, blocks.input, count.input, pause.input, same.input]) input.oninput = () => void plan();
-    plan();
-    said.textContent = problems.map(line => (line === 'no seed' ? t('jobSheetNoSeed') : line.replace(/^(\d+): /, (_, row) => `${t('jobSheetProblem', { row })}`))).join('\n');
-    const close = button('anomalous-job-sheet-icon', '×', () => { editing = false; problems = []; draw(); }, t('jobSheetClose'));
-    const knobs = el('div', 'anomalous-job-sheet-knobs');
-    knobs.append(count.label, pause.label);
-    const foot = el('div', 'anomalous-job-sheet-actions');
-    foot.append(sum, start);
-    return [head([], close), el('div', 'anomalous-job-sheet-lead', t('jobSheetLead')), box, blocks.label, knobs, same.label, foot, said,
-        el('div', 'anomalous-job-sheet-foot', t('jobSheetFoot'))];
+    panel.setAttribute('aria-label', t('jobSheetTitle'));
+    if (panel.parentElement !== home()) home().append(panel);
+    return panel;
 }
 
-function labeled(type, words, value, min, max) {
-    const label = el('label', `anomalous-job-sheet-field is-${type}`);
-    const input = el('input');
-    input.type = type;
-    if (type === 'checkbox') input.checked = Boolean(value);
-    else Object.assign(input, { min, max, step: 1, value: String(value) });
-    if (type === 'checkbox') label.append(input, el('span', '', words));
-    else label.append(el('span', '', words), input);
-    return { label, input };
-}
-
-/** What one row says, short: its prompt, else its settings. */
+/** What one row says, short: its own words, its prompt, else its settings. */
 function rowWords(row) {
-    if (row.prompt) return row.prompt.length > WHAT_CHARS ? `${row.prompt.slice(0, WHAT_CHARS)}…` : row.prompt;
+    const words = row.label || row.prompt;
+    if (words) return words.length > WHAT_CHARS ? `${words.slice(0, WHAT_CHARS)}…` : words;
     const flat = Object.entries(row.values || {}).flatMap(([key, value]) => (value && typeof value === 'object'
         ? Object.entries(value).map(([name, item]) => `#${key} ${name} ${item}`) : [`${key} ${value}`]));
     return flat.join(' · ') || t('jobSheetAsIs');
@@ -185,7 +100,7 @@ function nowLine(sheet, mine, resting) {
     return t('jobSheetNow', { row: job.row + 1, rows: sheet.rows.length, round: job.round + 1, count: row.count, what: rowWords(row) });
 }
 
-function pictures(sheet) {
+function newest(sheet) {
     const strip = el('div', 'anomalous-job-sheet-pictures');
     for (const item of (sheet.last || []).slice(-SHOWN_PICTURES)) {
         const picture = el('img', 'anomalous-job-sheet-picture');
@@ -193,18 +108,14 @@ function pictures(sheet) {
         picture.src = api.apiURL(`/view?${query}`);
         picture.alt = item.filename;
         picture.loading = 'lazy';
-        picture.dataset.key = item.filename;
         strip.append(picture);
     }
     return strip;
 }
 
-/** A going or ended sheet. */
-function status(sheet, mine, resting) {
+/** The progress and the buttons of a going or ended sheet (the panel's and the card's). */
+function standing(sheet, mine, resting, compact) {
     const live = going(sheet);
-    const who = [sheet.by === 'ai' ? t('jobSheetByAi') : '', sheet.title].filter(Boolean).join(' · ');
-    const fold = button('anomalous-job-sheet-icon', '⌄', () => { folded = true; draw(); }, t('jobSheetFold'));
-    const close = button('anomalous-job-sheet-icon', '×', () => void clearSheet().then(draw), t('jobSheetClose'));
     const bar = el('div', 'anomalous-job-sheet-progress');
     const fill = el('span');
     fill.style.width = `${Math.round((sheet.done / Math.max(1, sheet.total)) * 100)}%`;
@@ -218,76 +129,128 @@ function status(sheet, mine, resting) {
     else if (live && sheet.state === 'paused') actions.append(button('anomalous-job-sheet-start', t('jobSheetGo'), () => void askSheet('go')));
     else if (live) actions.append(button('anomalous-job-sheet-button', t('jobSheetPause'), () => void askSheet('pause'), t('jobSheetPauseHint')));
     if (live) actions.append(button('anomalous-job-sheet-button', t('jobSheetStop'), () => void askSheet('stop'), t('jobSheetStopHint')));
-    else actions.append(button('anomalous-job-sheet-start', t('jobSheetAgain'), () => again(sheet)));
-    if (sheet.pictures) actions.append(button('anomalous-job-sheet-button', t('jobSheetLook'), () => look()));
-    return [head([el('span', 'anomalous-job-sheet-who', who)], live ? fold : close), bar,
-        el('div', 'anomalous-job-sheet-counts', counts.join(' · ')), line, pictures(sheet), actions];
+    else {
+        actions.append(button('anomalous-job-sheet-start', t('jobSheetAgain'), () => again(sheet)),
+            button('anomalous-job-sheet-button', t('jobSheetNew'), () => begin(sheet)));
+    }
+    if (compact) actions.append(button('anomalous-job-sheet-button', t('jobSheetUnfold'), () => openPanel()));
+    const parts = [bar, el('div', 'anomalous-job-sheet-counts', counts.join(' · ')), line];
+    if (compact) parts.push(newest(sheet));
+    parts.push(actions);
+    return parts;
 }
 
-/** The ended sheet's prompts back in the form, to change and run again on the canvas as it is now. */
+function panelHead(sheet) {
+    const row = el('div', 'anomalous-job-sheet-head');
+    const who = sheet ? [sheet.by === 'ai' ? t('jobSheetByAi') : '', sheet.title].filter(Boolean).join(' · ') : '';
+    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), el('span', 'anomalous-job-sheet-who', who));
+    if (sheet && going(sheet)) row.append(button('anomalous-job-sheet-button', t('jobSheetFoldToCard'), () => fold(), t('jobSheetFold')));
+    row.append(button('anomalous-job-sheet-icon', '×', () => close(), t('jobSheetClose')));
+    return row;
+}
+
+/** The ended sheet's frames back in the editor, to change and run again on the canvas as it is now. */
 function again(sheet) {
-    const prompts = sheet.rows.filter(row => row.prompt).map(row => row.prompt);
-    const blocks = prompts.some(prompt => prompt.includes('\n'));
-    keepDraft({ ...readDraft(), text: prompts.join(blocks ? '\n\n' : '\n'), blocks, count: sheet.rows[0]?.count || 1, pause: sheet.pause, same: sheet.same_seeds });
-    void clearSheet().catch(() => {}).then(() => openJobSheet());
+    draftFromSheet(sheet);
+    begin(sheet);
 }
 
-function look() {
-    const owner = browser();
-    owner?.show({ page: 'gallery' });
+/** The editor for a new sheet; an ended one is cleared (its pictures stay in the gallery). */
+function begin(sheet) {
+    const open = () => {
+        editor = createEditor({ onStarted });
+        view = 'panel';
+        draw();
+    };
+    if (sheet && !going(sheet)) void clearSheet().catch(() => {}).then(open);
+    else open();
 }
 
-/** Draws the card as things stand: the form, a sheet, its handle, or nothing. */
+function onStarted() {
+    editor = null;
+    view = 'panel';
+    panel?.replaceChildren();
+    draw();
+}
+
+function fold() {
+    const { sheet } = jobSheet();
+    editor = null;
+    view = sheet && (going(sheet) || sheet.id === shownId) ? 'card' : null;
+    draw();
+}
+
+/** The panel's ×: the editor goes; a sheet stays as its card while it goes, and leaves the canvas once ended. */
+function close() {
+    const { sheet } = jobSheet();
+    editor = null;
+    view = sheet && going(sheet) ? 'card' : null;
+    draw();
+}
+
+function openPanel() {
+    view = 'panel';
+    draw();
+}
+
+/** Draws what shows now: the panel (editor or sheet), the card, or nothing. */
 function draw() {
     const { sheet, mine, resting } = jobSheet();
     if (sheet && sheet.id !== shownId && going(sheet)) {
         shownId = sheet.id;
-        folded = false;
-        editing = false;
+        if (view !== 'panel') view = 'card'; // a new sheet (the AI's too) shows in the corner; the panel open stays
     }
     clearTimeout(ticker);
     ticker = resting > 0 ? setTimeout(draw, 1000) : null; // the pause's countdown
-    if (editing && !going(sheet)) {
-        const box = mount();
-        box.classList.remove('is-folded');
-        // The form keeps what is typed: it is made again only when it was not on the card.
-        if (!box.dataset.form || checking !== (box.dataset.checking === '1')) {
-            box.replaceChildren(...form());
-            box.dataset.form = '1';
-            box.dataset.checking = checking ? '1' : '0';
+    if (view === 'panel' && !editor && !sheet) view = null;
+    if (view !== 'panel') panel?.remove();
+    if (view !== 'card' || !sheet) card?.remove();
+    if (view === 'panel') {
+        const box = mountPanel();
+        if (editor) {
+            if (!box.contains(editor.node)) box.replaceChildren(panelHead(null), editor.node);
+            return;
         }
+        let body = box.querySelector(':scope > .anomalous-job-sheet-body');
+        if (!body) {
+            body = el('div', 'anomalous-job-sheet-body');
+            body.append(el('div', 'anomalous-job-sheet-standing'), el('div', 'anomalous-job-sheet-pictures'));
+            box.replaceChildren(panelHead(sheet), body);
+        } else {
+            box.firstChild.replaceWith(panelHead(sheet));
+        }
+        settle(body.firstChild, standing(sheet, mine, resting, false));
+        body.lastChild.replaceWith(newest(sheet));
         return;
     }
-    if (!sheet || (!going(sheet) && sheet.id !== shownId)) {
-        card?.remove();
-        return;
+    if (view === 'card' && sheet) {
+        const box = mountCard();
+        const head = el('div', 'anomalous-job-sheet-head');
+        head.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')),
+            el('span', 'anomalous-job-sheet-who', sheet.by === 'ai' ? t('jobSheetByAi') : sheet.title || ''));
+        if (!going(sheet)) head.append(button('anomalous-job-sheet-icon', '×', () => { view = null; draw(); }, t('jobSheetClose')));
+        settle(box, [head, ...standing(sheet, mine, resting, true)]);
     }
-    const box = mount();
-    if (box.dataset.form) box.replaceChildren(); // the form's parts are no part of a sheet's
-    delete box.dataset.form;
-    box.classList.toggle('is-folded', folded);
-    if (folded) {
-        const label = `${t('jobSheetTitle')} ${sheet.done}/${sheet.total}${sheet.state === 'paused' ? ` · ${t('jobSheetPaused')}` : ''} ⌃`;
-        return void settle(box, [button('anomalous-job-sheet-unfold', label, () => { folded = false; draw(); }, t('jobSheetUnfold'))]);
-    }
-    settle(box, status(sheet, mine, resting));
 }
 
-/** Opens the card: the form, or the sheet going now. */
+/** Opens the job sheet: the panel with the sheet there is, else the editor. */
 export function openJobSheet() {
     const { sheet } = jobSheet();
-    editing = !going(sheet);
-    folded = false;
-    if (card) delete card.dataset.form;
-    draw();
+    if (sheet) {
+        editor = null;
+        view = 'panel';
+        return void draw();
+    }
+    begin(null);
 }
 
-/** Follows the sheet on this page; `getBrowser` gives AMB's window (for its gallery). */
+/** Follows the sheet on this page; `getBrowser` gives AMB's window (for its image workbench). */
 export function watchJobSheetCard(getBrowser) {
     browser = getBrowser;
     onJobSheet(draw);
     window.addEventListener('anomalous-language-change', () => {
-        if (card) delete card.dataset.form;
+        if (editor) editor = createEditor({ onStarted });
+        panel?.replaceChildren();
         draw();
     });
     void watchJobSheet(PAGE);

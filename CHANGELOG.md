@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 任务单升级成分镜工作台（编辑这一半）：宽面板代替角落窄框；每格的词有三种写法——拼在画布原词后（画风、角色留在画布上，每格只写动作和场景；原词里写 {slot} 或 {这里} 就放到那里）、替换画布原词、照画布原样连跑；能选写进哪个提示词框，看到框里现在是什么和“第 1 格合成后”的样子；分镜一格一张卡（#1、#2…，单独的跑几次和反向词、上移下移删除），也能批量粘贴拆成分镜；可填每格共用的反向词。开跑后能收成画布角落的挂牌。
+- The job sheet becomes a storyboard workbench (the editing half): a wide panel instead of the corner card; each frame's words go after the canvas's words (the look and the characters stay on the canvas; a {slot} or {这里} there takes them in its place), instead of them, or the canvas runs as it is; pick the prompt box they go into, see what it holds and frame 1 as it will be written; frames are cards (#1, #2…, with their own runs and negative, up / down / remove) or pasted all at once; a negative shared by every frame. Running, it folds to a card in the canvas's corner.
+
 - 任务单完整记下每一格每一轮出的图（不再只留最后 8 张；每轮最多 32 张、整单最多 5000 张，超出的照样计数），按格、按轮取回；每一格能定一张“定稿”，跑完的单子还能给某一格再抽几轮。AI 排的任务单照旧。
 - The job sheet keeps every picture of every frame and round (no longer only the last 8; up to 32 a run and 5000 a sheet, the rest still counted), read back by frame and round; each frame can have one chosen picture, and an ended sheet can draw a frame again. Sheets the AI gives work as before.
 
