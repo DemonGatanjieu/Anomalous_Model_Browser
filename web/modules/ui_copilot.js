@@ -75,9 +75,15 @@ function build() {
     const root = el('aside', 'anomalous-copilot');
     root.id = 'anomalous-copilot'; // an anomalous- id: Ctrl+Enter typed here is not ComfyUI's run (ui_key_guard.js)
     root.setAttribute('aria-label', t('copilotLabel'));
+    // A key pressed in here is the co-pilot's, never the canvas's (with a button focused, Delete would remove the
+    // selected node, Ctrl+A select them all, Ctrl+Z undo the canvas). Saving (Ctrl+S) and the F keys still go through.
     root.addEventListener('keydown', (event) => {
-        if (event.target.matches?.('input, textarea, [contenteditable]')) event.stopPropagation();
-        if (event.key === 'Escape' && state.shelf) closeShelf();
+        if (event.key === 'Escape') {
+            if (!state.parts.menu.hidden) state.parts.menu.hidden = true;
+            else if (state.shelf) closeShelf();
+        }
+        const save = (event.ctrlKey || event.metaKey) && ['s', 'S'].includes(event.key);
+        if (!save && !/^F\d{1,2}$/.test(event.key)) event.stopPropagation();
     });
     const head = el('header', 'anomalous-copilot-head');
     const switcher = el('button', 'anomalous-copilot-switch');
