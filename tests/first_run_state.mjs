@@ -103,8 +103,7 @@ const keys = new Set(seen.flatMap(item => [item.titleKey, item.bodyKey, item.pri
         'firstRunKeyPlaceholder', 'firstRunKeySave', 'firstRunKeyShow', 'firstRunKeyHide',
         'firstRunKeySaved', 'firstRunKeyCleared', 'firstRunKeySaveFailed', 'firstRunPreviewKeySaved',
         'firstRunMissingCoversHint', 'firstRunMissingCoversBtn',
-        'homeMoreTitle', 'homeMoreItemSaves', 'homeMoreItemCombos', 'homeMoreItemPrompts',
-        'homeMoreItemPreset', 'homeMoreItemVoices', 'homeFooterFirstRun',
+        'homeMoreTitle', 'homeHelpHint',
         'reviewFirstRunIdle', 'reviewFirstRunOffline', 'reviewFirstRunRunning', 'reviewFirstRunDoneMissing',
     ])
     .filter(Boolean));

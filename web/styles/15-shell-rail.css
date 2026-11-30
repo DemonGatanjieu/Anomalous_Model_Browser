@@ -689,40 +689,27 @@
     text-wrap: balance;
 }
 
-/* Collapsible "More tools" row on Home (ui_home.js): quiet bar when folded, small cards below when open. */
+/* "More tools" on Home (ui_home.js): always open, the tools the rail does not show, as small cards. */
 .anomalous-home-more {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 10px 14px;
+    padding: 12px 14px 14px;
     border: 1px solid var(--amb-border);
     border-radius: 12px;
     background: rgba(var(--amb-ink-rgb), 0.03);
 }
 
-.anomalous-home-more:not(.is-open):hover {
-    background: rgba(var(--amb-ink-rgb), 0.06);
-}
-
-.anomalous-home-more.is-open {
-    padding: 12px 14px 14px;
-    border-color: color-mix(in srgb, var(--amb-link) 24%, var(--amb-border));
-}
-
 .anomalous-home-more-head {
-    position: relative;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 6px 12px;
 }
 
 .anomalous-home-more-title {
     display: inline-flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: 8px;
     min-width: 0;
     margin: 0;
     color: var(--amb-text-main);
@@ -741,52 +728,12 @@
     height: 16px;
 }
 
-.anomalous-home-more-summary {
-    color: var(--amb-text-muted);
-    font-size: 0.86em;
-    font-weight: 400;
-}
-
-.anomalous-home-more.is-open .anomalous-home-more-summary {
-    display: none;
-}
-
-.anomalous-home-more-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 3px 8px 3px 11px;
-    border: 1px solid var(--amb-border);
-    border-radius: 999px;
-    background: none;
-    color: var(--amb-text-soft);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.anomalous-home-more-toggle::after {
-    content: "";
-    position: absolute;
-    inset: -10px -14px;
-    border-radius: 12px;
-}
-
-.anomalous-home-more-toggle:hover {
-    border-color: var(--amb-link);
-    color: var(--amb-text-main);
-}
-
-.anomalous-home-more-toggle > .anomalous-tb-icon {
-    transition: transform 0.15s ease;
-}
-
-.anomalous-home-more.is-open .anomalous-home-more-toggle > .anomalous-tb-icon {
-    transform: rotate(180deg);
-}
-
-.anomalous-home-more .anomalous-home-cards[hidden] {
-    display: none;
+/* A narrow window: the everyday cards keep a readable column (smaller picture, less padding). */
+@container (max-width: 520px) {
+    .anomalous-home { gap: 12px; padding: 20px 12px; }
+    .anomalous-home-title { font-size: 1.4em; }
+    .anomalous-home-main { gap: 4px 10px; padding: 12px; }
+    .anomalous-home-main-art { align-self: start; width: 44px; height: 44px; }
 }
 
 .anomalous-home-link {

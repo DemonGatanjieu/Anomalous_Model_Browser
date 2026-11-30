@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 主页不藏、不重复：“更多工具”不再折叠，只列侧栏上还没有的工具；页脚从七个链接缩成“界面导览”“帮助与反馈”“点个 Star”（其余都在设置的“备份与帮助”）。窄窗口里四张大卡不再挤成一条。
+- Home hides nothing and says nothing twice: More tools is always open and lists only tools the rail does not show; the footer goes from seven links to Tour, Help and feedback (the settings page's Backup & Help) and Star. In a narrow window the four main cards keep a readable column.
+
 - 从图上存下提示词后点“打开”，提示词页直接把那一条滚到眼前、框一下，和打开存下的工作流、搭配一样。
 - Opening a prompt just kept from a picture brings that saved prompt into view on the Prompts page, marked a moment, as opening a kept workflow or combo shows that one.
 
