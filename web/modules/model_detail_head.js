@@ -112,7 +112,6 @@ export function createDetailHead(owner, model, onBack, onOpen) {
         button('anomalous-detail-action', t('detailEdit'), () => owner.showEditModal(model)),
         button('anomalous-detail-action', t('detailFolder'), () => showInFolder(model, where),
             `${t('detailOpenFolder')}\n${model.file_path || model.filename}`),
-        button('anomalous-detail-action', t('detailOutputs'), () => owner.showGeneratedGallery(model), t('detailGeneratedGallery')),
         button('anomalous-detail-action', t('retypeAction'), () => openRetype(owner, {
             type: where.type, root: where.path_idx, name: name.textContent,
             rel: [String(where.subfolder || '').replace(/^\/+|\/+$/g, ''), model.filename].filter(Boolean).join('/'),
@@ -120,6 +119,9 @@ export function createDetailHead(owner, model, onBack, onOpen) {
         button('anomalous-detail-action', `✦ ${t('aiHand')}`, () => handModelToAi(owner, model, where), t('aiHandHint')),
     );
 
-    head.append(crumb, named, actions, modelComboSection(owner, model));
+    // What it made: one row of its newest outputs, View all for the rest (ui_model_history.js); none, nothing.
+    const works = el('div', 'anomalous-detail-works');
+    head.append(crumb, named, actions, works, modelComboSection(owner, model));
+    setTimeout(() => void owner.loadWorksStrip?.(model.filename, works, model)); // once the details are on the page
     return head;
 }

@@ -8,7 +8,7 @@ import { closeWorkspace, hideAllPanels } from './ui_browser_navigation.js';
 import { triggerDirectModelScan } from './scan_runner.js';
 import { openScanPage, renderScanPage, leaveScanPage } from './ui_scan_page.js';
 import { loadGalleryImages, refreshGalleryImages, showGallerySelectMode } from './ui_gallery.js';
-import { showGeneratedGallery, loadAssistantHistory } from './ui_model_history.js';
+import { showGeneratedGallery, loadAssistantHistory, loadWorksStrip } from './ui_model_history.js';
 import { showGalleryViewer } from './ui_gallery_viewer.js';
 import { showNotebooks, openCombo, openComboByFilename, refreshNotebooks, saveCurrentNotebook, deleteCurrentNotebook } from './ui_notebooks.js';
 import { renderNotebookEditor } from './ui_notebook_editor.js';
@@ -233,6 +233,7 @@ AnomalousBrowser.prototype.openCurrentNode = function () { openCurrentNode(this)
 AnomalousBrowser.prototype.initAssistantPanel = initAssistantPanel;
 AnomalousBrowser.prototype.renderAssistantModelCard = renderAssistantModelCard;
 AnomalousBrowser.prototype._loadAssistantHistory = loadAssistantHistory;
+AnomalousBrowser.prototype.loadWorksStrip = function (filename, container, model) { return loadWorksStrip(this, filename, container, model); };
 AnomalousBrowser.prototype._openGalleryReplacer = _openGalleryReplacer;
 AnomalousBrowser.prototype.openLoraInsertionPicker = openLoraInsertionPicker;
 

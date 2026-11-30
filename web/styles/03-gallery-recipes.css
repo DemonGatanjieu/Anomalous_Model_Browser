@@ -183,6 +183,21 @@
     gap: 6px;
 }
 .amb-history-strip .amb-history-picture { border-radius: 6px; overflow: hidden; }
+/* A model's details: its newest outputs in one row under the buttons, sliding sideways when more than fit. */
+.anomalous-detail-works:empty { display: none; }
+.anomalous-detail-works .amb-history-strip { margin: 14px 0 4px; }
+.anomalous-detail-works .amb-history-head { flex-wrap: nowrap; }
+.anomalous-detail-works .amb-history-heading { flex: 1 1 auto; font-size: 13px; font-weight: 600; color: var(--amb-text-main); }
+.anomalous-detail-works .amb-history-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: 96px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+}
 
 /* The search, and All / Pictures / Videos beside it (ui_gallery_filter.js) once there are videos. */
 .anomalous-gallery-header {

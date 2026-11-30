@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型详情的按钮下面直接是一排“作品 (N)”：这个模型最新出过的图，点图看大图和参数，“查看全部 →”看全部；“作品”按钮去掉。模型卡片的名字只写一次（没扫描的不再把文件名写两遍）。
+- A model's details show its newest outputs in a row under the buttons (Outputs (N)); a picture opens with its parameters, View all → shows the rest; the Outputs button is gone. A model card says its name once (an unscanned one no longer shows its file name twice).
+
 - 图库、工作流详情、存档里的图，点一下就进大图工作台：大图和参数在一起，左右键换图；不用再把鼠标移上去找“查看参数”。视频和没保存的预览照旧只放大。
 - A picture in the gallery, a workflow's details or a save opens the image workbench when pressed: the picture large with its parameters, arrows to the next; no more hovering for View parameters. Videos and unsaved previews still just open large.
 
