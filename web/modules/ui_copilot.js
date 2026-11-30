@@ -24,8 +24,7 @@ import { messageBox, updateMessageBox } from './ui_ai_message.js';
 import { notifyLine } from './ui_ai_notify.js';
 import { sendAnswer } from './ui_ai_panel.js';
 import { openPictures } from './ui_ai_images.js';
-import { canHalt, haltTask, pauseTask } from './ui_ai_halt.js';
-import { clock, progressWords, stopButton } from './ui_ai_run_live.js';
+import { canHalt, haltTask } from './ui_ai_halt.js';
 import { openConnectGuide, sentenceForAi } from './ui_ai_connect.js';
 import { floatAiTask, setAiFloatCopilotOpen } from './ui_ai_float.js';
 import { frontTab } from './ui_ai_canvas_hand.js';
@@ -34,6 +33,7 @@ import { openMarker } from './ui_ai_marker.js';
 import { undoChanges } from './ui_ai_chain.js';
 import { menuActions } from './ui_ai_task_menu.js';
 import { drawStream, givenLine } from './ui_copilot_stream.js';
+import { drawBeat } from './ui_copilot_beat.js';
 import { drawTurn } from './ui_copilot_turn.js';
 import { drawHome } from './ui_copilot_home.js';
 import { drawShelf } from './ui_copilot_shelf.js';
@@ -225,46 +225,6 @@ function drawHead() {
     lock.title = t(state.lens ? 'copilotLensLeave' : 'copilotLensOpenTitle');
 }
 
-/** The beat: what the AI does now, in one line, with what can be done about it. */
-function drawBeat() {
-    const box = state.parts.beat;
-    const task = state.task;
-    box.hidden = !task;
-    if (!task) return;
-    const beat = beatOf(task);
-    box.className = `anomalous-copilot-beat is-${beat.kind}${beat.busy ? ' is-busy' : ''}`;
-    const words = el('span', 'anomalous-copilot-beat-words');
-    let extra = null;
-    if (beat.kind === 'run') {
-        const { words: where, share } = progressWords(beat.progress || { state: 'submitting' });
-        words.textContent = t('copilotBeat_run', { where });
-        extra = el('span', 'anomalous-copilot-beat-bar');
-        const fill = el('i');
-        if (share === null) extra.classList.add('is-unknown');
-        else fill.style.width = `${Math.round(share * 100)}%`;
-        extra.append(fill);
-    } else if (beat.kind === 'tool' && beat.step) {
-        const named = t(`aiTool_${beat.step.tool}`);
-        words.textContent = t('copilotBeat_tool', { what: named.startsWith('aiTool_') ? beat.step.tool : named });
-    } else if (beat.kind === 'done') {
-        const count = pictureCount(task);
-        words.textContent = count ? t('copilotBeat_doneMade', { count }) : t('copilotBeat_done');
-    } else {
-        words.textContent = t(`copilotBeat_${beat.kind}`);
-    }
-    const dot = el('span', 'anomalous-copilot-beat-dot');
-    const parts = [dot, words];
-    if (extra) parts.push(extra);
-    if (beat.kind === 'run') parts.push(el('span', 'anomalous-copilot-beat-clock', clock(beat.seconds)), stopButton(task.id, beat.step.id, () => void refresh(), true));
-    else if (beat.busy && canHalt(task)) {
-        const pause = el('button', 'anomalous-copilot-beat-act', t('copilotPause'));
-        pause.type = 'button';
-        pause.onclick = () => pauseTask(task, () => void refresh());
-        parts.push(pause);
-    }
-    box.replaceChildren(...parts);
-}
-
 /** Under the conversation while no AI has taken the task: the sentence to give it, and how to connect one. */
 function drawTail() {
     const box = state.parts.tail;
@@ -381,7 +341,7 @@ function glowNew(events) {
 function draw() {
     if (!state.root) return;
     drawHead();
-    drawBeat();
+    drawBeat(state.parts.beat, state.task, () => void refresh());
     state.parts.menu.hidden = true;
     if (!state.task) {
         state.parts.lens.replaceChildren();
@@ -488,7 +448,7 @@ function scheduleBeat() {
     const beat = beatOf(state.task);
     if (!beat.busy && beat.kind !== 'waiting') return;
     state.beatTimer = setTimeout(() => {
-        drawBeat();
+        drawBeat(state.parts.beat, state.task, () => void refresh());
         scheduleBeat();
     }, BEAT_MS);
 }
@@ -500,7 +460,7 @@ function heard(event) {
         const step = detail.id === state.taskId && (state.task?.steps || []).find(item => item.id === detail.progress.step);
         if (step) {
             step.progress = detail.progress;
-            drawBeat();
+            drawBeat(state.parts.beat, state.task, () => void refresh());
             if (!state.shelf) drawStream(state.parts.stream, taskEvents(state.task, state.entries), streamCtx(state.task));
         }
         return;
@@ -559,7 +519,6 @@ export function closeCopilot(cardBack = true) {
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
 }
-
 
 /** Once, from browser_entry.js: `getBrowser()` gives AMB's window. */
 export function watchCopilot(getBrowser) {

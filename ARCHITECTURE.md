@@ -597,7 +597,8 @@ covered by the `styles.css` manifest.
   `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box that starts a task on the
-  canvas open now, the canvas hand-off's wishes, the tasks to go on with). `ui_copilot_glow.js` lets the nodes the
+  canvas open now, the canvas hand-off's wishes, the tasks to go on with). `ui_copilot_beat.js` draws the beat (when the
+  AI went quiet: for how long and "Copy a nudge", a line to send it back). `ui_copilot_glow.js` lets the nodes the
   AI just touched glow on the canvas (outlines in a layer over it that follows pan and zoom; the graph itself is
   untouched) and "Show on canvas" brings them into the part the co-pilot leaves free. `copilot_events.js` holds the
   rules without DOM (`tests/copilot_events.mjs`). The page's "anomalous.ai_task" event keeps it current.
