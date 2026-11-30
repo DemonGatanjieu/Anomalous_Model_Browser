@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 大图工作台右上角多了“纯净看图”（快捷键 F）：参数区和胶片栏收起，图片铺满居中；再点“显示参数”或再按 F 恢复，换图时保持。
+- The image workbench gains Picture only at its top right (key F): the parameters and film strip fold away and the picture fills the window, centred; Show details or F again brings them back, kept while moving between pictures.
+
 - 隐私回到明面：副驾驶起手页的输入框下面有「隐私模式：开 / 关」，开着时任务从第一句起就是隐私的（名字只叫“隐私任务”，原话作为第一条留言，可选中词点“藏”）；任务顶栏的小眼睛换成带字的“🔒 隐私 开 / 🛡 隐私 关”，点开是开关隐私、用 AI 视角预览、逐项细调。
 - Privacy in plain sight: the co-pilot's start has "Privacy mode: on / off" under its box, so a task can be private from its first word (named just "Private task", the words its first message, Hide for chosen words); the head's bare eye becomes a "Privacy on / off" button with a lock or shield whose menu turns privacy on or off, previews the task as the AI sees it, and opens the fine settings.
 

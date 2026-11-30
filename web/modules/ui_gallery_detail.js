@@ -24,6 +24,7 @@ import {
     buildFilmstripRail,
     extendFilmstripRail,
     preloadAdjacentImages,
+    togglePureView,
 } from './ui_image_stage.js';
 import { renderImageInspectorContent } from './ui_image_inspector.js';
 import { openParamCompare } from './ui_param_compare.js';
@@ -557,6 +558,9 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
             e.preventDefault();
             loadWorkbenchImage(wb.currentIndex + 1);
+        } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            togglePureView(wb); // picture only, and back
         }
     };
 

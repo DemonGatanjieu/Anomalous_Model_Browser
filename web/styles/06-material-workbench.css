@@ -499,6 +499,12 @@
 
 .anomalous-workbench-close-btn { font-size: 20px; }
 
+/* Picture only (ui_image_stage.js togglePureView): the button says it in words; the side panels fold away. */
+.anomalous-workbench-tool-btn.anomalous-workbench-pure-btn { width: auto; gap: 6px; padding: 0 10px; border-color: var(--amb-border); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.anomalous-workbench-dialog.is-pure .anomalous-workbench-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.anomalous-workbench-dialog.is-pure :is(.anomalous-workbench-inspector, .anomalous-workbench-filmstrip) { display: none; }
+.anomalous-workbench-dialog.is-pure .anomalous-workbench-stage-area { grid-row: 1; grid-column: 1; }
+
 .anomalous-workbench-tool-btn:hover {
     background: rgba(var(--amb-ink-rgb), 0.08);
     color: var(--amb-text-main);

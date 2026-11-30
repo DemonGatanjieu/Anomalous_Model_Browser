@@ -10,6 +10,30 @@ import { shownUrl } from './ui_gallery_viewer.js';
 
 const t = (key, params) => translate(key, params);
 // The thumbnail rail's switch: a frame with a column of thumbnails on its left.
+// Picture only: a frame with the side panels drawn in, the picture filling it.
+const PURE_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 5.5V3a1 1 0 0 1 1-1h2.5M10.5 2H13a1 1 0 0 1 1 1v2.5M14 10.5V13a1 1 0 0 1-1 1h-2.5M5.5 14H3a1 1 0 0 1-1-1v-2.5"/></svg>';
+
+/**
+ * Picture only (its header button, or F): the side panels (parameters, film strip) fold away and the picture
+ * fills the window centred; again, they come back. Kept while moving from picture to picture.
+ */
+export function togglePureView(workbench) {
+    if (!workbench?.dialog) return;
+    workbench.isPure = !workbench.isPure;
+    workbench.dialog.classList.toggle('is-pure', workbench.isPure);
+    for (const button of workbench.dialog.querySelectorAll('.anomalous-workbench-pure-btn')) drawPureButton(button, workbench.isPure);
+    requestAnimationFrame(() => workbench.panZoom?.reset());
+}
+
+function drawPureButton(button, pure) {
+    const label = translate(pure ? 'workbenchPureOff' : 'workbenchPure');
+    button.innerHTML = PURE_ICON; // static markup only
+    button.append(Object.assign(document.createElement('span'), { textContent: label }));
+    button.title = `${label} (F)`;
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(Boolean(pure)));
+}
+
 const RAIL_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M5.75 2.75v10.5M3.25 5.5h1M3.25 8h1M3.25 10.5h1"/></svg>';
 
 /**
@@ -114,6 +138,7 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     });
     filmstripToggle.innerHTML = RAIL_ICON; // static markup only
     filmstripToggle.setAttribute('aria-pressed', String(Boolean(workbench?.isFilmstripVisible)));
+    if (workbench) drawPureButton(tool('anomalous-workbench-tool-btn anomalous-workbench-pure-btn', '', '', () => togglePureView(workbench)), workbench.isPure);
     if (onCompare) tool('anomalous-workbench-tool-btn', '⇄', t('compareWithCanvas'), () => onCompare(item));
     if (onHandToAi) tool('anomalous-workbench-tool-btn', '✦', t('aiHandHint'), () => onHandToAi(item));
     tool('anomalous-workbench-close-btn', '×', `${t('close')} (Esc)`, () => onDismiss?.());
