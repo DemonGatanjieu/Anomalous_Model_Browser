@@ -153,15 +153,18 @@
     color: var(--amb-warn);
 }
 
-.anomalous-combo-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: auto;
+.anomalous-combo-hero-name-input {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--amb-link);
+    border-radius: var(--amb-radius-control);
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 1.2rem;
+    font-weight: 700;
 }
-
-.anomalous-combo-hero-use { padding: 8px 18px; font-size: 13px; }
 
 /* A combo's models (ui_combo_models.js): what is chosen, a grid only when asked for. */
 .anomalous-combo-section-head {

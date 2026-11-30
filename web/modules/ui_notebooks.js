@@ -1,7 +1,8 @@
 /**
  * The Combos page (搭配) as a workspace over the current page, filling it like Workflows: the
- * list of combos (ui_combos.js), or one combo in its editor (ui_notebook_editor.js) under a bar
- * with Back to its source (the list or the invoking model card; Esc presses it);
+ * list of combos (ui_combos.js), or one combo in its editor (ui_notebook_editor.js) under the bar
+ * a workflow's details have: Back to its source (the list or the invoking model card; Esc presses
+ * it), then Put on canvas and ⋯ (hand to AI, delete, asked once) at the right;
  * saving and deleting a combo (the files under workflows/anomalous_notebooks, which the
  * code still calls notebooks: combos were Prompt Notes before).
  */
@@ -9,6 +10,9 @@
 import { translate } from './locales.js';
 import { renderComboList } from './ui_combos.js';
 import { getCombo } from './image_keep.js';
+import { anomalousConfirm } from './ui_dialog.js';
+import { openPopupMenu } from './ui_popup_menu.js';
+import { handComboToAi } from './ui_ai_handoff.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -19,8 +23,37 @@ function buildComboWorkspace(owner) {
     owner.comboHeader.className = 'anomalous-nb-header';
     owner.comboBack = document.createElement('button');
     owner.comboBack.type = 'button';
-    owner.comboBack.className = 'anomalous-btn-ghost anomalous-nb-back';
-    owner.comboHeader.append(owner.comboBack);
+    owner.comboBack.className = 'anomalous-wfd-back anomalous-nb-back';
+    const actions = document.createElement('div');
+    actions.className = 'anomalous-combo-head-actions';
+    const use = document.createElement('button');
+    use.type = 'button';
+    use.className = 'anomalous-wfd-primary';
+    use.onclick = () => owner.sendNotebookToCanvas();
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'anomalous-wf-icon-btn';
+    more.textContent = '⋯';
+    more.setAttribute('aria-haspopup', 'menu');
+    more.onclick = () => {
+        const note = owner.currentNotebook;
+        if (!note) return;
+        openPopupMenu(more, [
+            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(owner, note) },
+            { label: t('deleteNotebook'), danger: true, run: async () => {
+                if (owner.currentNotebook === note && await anomalousConfirm(t('comboDeleteConfirm', { name: note.name }))) await owner.deleteCurrentNotebook();
+            } },
+        ]);
+    };
+    // Its words follow the language each time the editor opens.
+    owner.comboHeadWords = () => {
+        use.textContent = t('comboUse');
+        use.title = t('comboUseHint');
+        more.title = t('notebookMore');
+        more.setAttribute('aria-label', more.title);
+    };
+    actions.append(use, more);
+    owner.comboHeader.append(owner.comboBack, actions);
 
     const body = document.createElement('div');
     body.className = 'anomalous-nb-body';
@@ -83,6 +116,7 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
         }
     };
     this.comboHeader.hidden = !editing;
+    this.comboHeadWords?.();
     this.comboList.hidden = editing;
     this.nbEditor.hidden = !editing;
     if (editing) {

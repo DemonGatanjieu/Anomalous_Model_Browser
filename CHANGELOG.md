@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 工作流和搭配点开以后顶栏一个样：左边“← 全部工作流 / ← 全部搭配”，右边一个深色主按钮和“⋯”。搭配的名字就地改（回车保存，Esc 放回），不再弹窗口；搭配的删除收进“⋯”，问一句再删。工作流预设里的“应用到当前画布”改成次要按钮。
+- Opened, a workflow and a combo have the same bar: "← All workflows / ← All combos" at the left, one dark main button and ⋯ at the right. A combo is renamed in place (Enter keeps it, Esc puts the old name back), no dialog; its Delete moves into ⋯ and asks once. A preset's Apply to current workflow is a quiet button.
+
 - 工作流和搭配的卡片一个用法：卡片下面左边一个“放到画布”（工作流是“新画布打开”或“追加到画布”），右边“⋯”收着交给 AI、编辑、导出、删除；点卡片其余地方看详情。搭配页的“?”去掉；工作流页的“⇅”改成“分享与导入”。英文下“缺几个模型”不再露出占位符。
 - Workflow and combo cards work the same way: a quiet Put on canvas (Open in New Canvas or Append to Canvas for workflows) at the bottom left, ⋯ with Hand to AI, Edit, Export and Delete at the right; the rest of the card opens its details. The Combos page's ? is gone; the Workflows page's ⇅ reads Share and import. In English a card says "2 models missing" instead of a raw placeholder.
 

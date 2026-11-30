@@ -103,7 +103,7 @@ async function loadPictures(url, state) {
 function detailBar(owner, recipe, references, finish) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-wfd-bar';
-    const back = button(bar, `‹ ${t('recipeDetailBack')}`, 'anomalous-wfd-back');
+    const back = button(bar, t('recipeDetailBack'), 'anomalous-wfd-back');
     back.onclick = () => finish('back');
     const title = document.createElement('div');
     title.className = 'anomalous-wfd-title';

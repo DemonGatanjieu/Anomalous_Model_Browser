@@ -2,13 +2,13 @@
  * The head of a combo's editor (ui_notebook_editor.js, and the node-structure combos of
  * ui_combo_structure.js): its picture (the output image it was kept from, with See the
  * picture; else its main model's cover), its name with a Rename button (a click on the name
- * renames too; saved at once), what it holds as small chips (base model, main model, LoRAs;
- * a structure's models), Put on canvas and More (delete, asked twice). Every change in the
- * editor saves itself, so there is no Save button.
+ * renames too, in place: Enter or leaving keeps it, Esc puts the old name back; saved at once),
+ * and what it holds as small chips (base model, main model, LoRAs; a structure's models). Put on
+ * canvas and ⋯ sit in the bar above (ui_notebooks.js), where a workflow's details have them.
+ * Every change in the editor saves itself, so there is no Save button.
  */
 
 import { translate as t } from './locales.js';
-import { anomalousPrompt } from './ui_dialog.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { outputImageUrl } from './ui_recipe_media.js';
 import { STRUCTURED } from './combo_slots.js';
@@ -53,54 +53,6 @@ function chipsOf(data) {
         [data.mainModel ? comboModelName(data.mainModel) : t('comboNoMainModel'), data.mainModel ? '' : 'is-warn'],
         [loras ? t('comboLoraCount', { count: loras }) : t('comboNoLora'), ''],
     ].filter(([text]) => text);
-}
-
-/** More: delete, which asks once more on the button itself. */
-function moreMenu(ctx, hero) {
-    const wrapper = el('div', 'anomalous-nb-dropdown-wrapper');
-    const more = button('anomalous-nb-more-btn anomalous-combo-hero-more', `${t('notebookMore')} ▾`, (event) => {
-        event.stopPropagation();
-        const open = menu.classList.toggle('show');
-        more.classList.toggle('active', open);
-        if (!open) reset();
-    });
-    const menu = el('div', 'anomalous-nb-dropdown-menu');
-    const remove = button('anomalous-nb-dropdown-item anomalous-nb-dropdown-item-danger', `🗑️ ${t('deleteNotebook')}`, (event) => {
-        event.stopPropagation();
-        if (!remove.classList.contains('confirming')) {
-            remove.classList.add('confirming');
-            remove.textContent = `⚠️ ${t('delSure').replace(/^⚠️\s*/, '')}`;
-            timer = setTimeout(reset, 4000);
-            return;
-        }
-        reset();
-        close();
-        ctx.deleteCurrentNotebook();
-    });
-    let timer = 0;
-    const reset = () => {
-        clearTimeout(timer);
-        remove.classList.remove('confirming');
-        remove.textContent = `🗑️ ${t('deleteNotebook')}`;
-    };
-    const close = () => {
-        menu.classList.remove('show');
-        more.classList.remove('active');
-    };
-    const onClick = (event) => {
-        if (!hero.isConnected) {
-            document.removeEventListener('click', onClick);
-            return;
-        }
-        if (!wrapper.contains(event.target)) {
-            close();
-            reset();
-        }
-    };
-    document.addEventListener('click', onClick);
-    menu.append(remove);
-    wrapper.append(more, menu);
-    return wrapper;
 }
 
 /** The head for `notebook` ({ filename, name, data }); `ctx` is the browser. */
@@ -163,32 +115,50 @@ export function createComboHero(ctx, notebook) {
     const nameRow = el('div', 'anomalous-combo-hero-name-row');
     const name = el('h2', 'anomalous-combo-hero-name', notebook.name);
     name.title = t('comboRenameHint');
-    const renameButton = button('anomalous-combo-hero-rename', `✎ ${t('comboRename')}`, () => void rename());
-    const rename = async () => {
-        const wanted = String(await anomalousPrompt(t('comboRenameAsk'), notebook.name, t('comboRename')) || '').trim().slice(0, 100);
-        if (!wanted || wanted === notebook.name) return;
-        const before = notebook.name;
-        // In place: the editor below holds this same data object.
-        const named = (value) => {
-            notebook.name = value;
-            data.name = value;
-            name.textContent = value;
+    const renameButton = button('anomalous-combo-hero-rename', `✎ ${t('comboRename')}`, () => rename());
+    // In place, as a workflow's name: Enter or leaving keeps it, Esc puts the old one back.
+    const rename = () => {
+        if (nameRow.querySelector('input')) return;
+        const input = el('input', 'anomalous-combo-hero-name-input');
+        input.value = notebook.name;
+        input.maxLength = 100;
+        input.setAttribute('aria-label', t('comboRenameAsk'));
+        let done = false;
+        const finish = async (keep) => {
+            if (done) return;
+            done = true;
+            const wanted = input.value.trim().slice(0, 100);
+            input.replaceWith(name);
+            renameButton.hidden = false;
+            if (!keep || !wanted || wanted === notebook.name) return;
+            const before = notebook.name;
+            // In place: the editor below holds this same data object.
+            const named = (value) => {
+                notebook.name = value;
+                data.name = value;
+                name.textContent = value;
+            };
+            named(wanted);
+            if (!await ctx.saveCurrentNotebook()) named(before);
         };
-        named(wanted);
-        if (!await ctx.saveCurrentNotebook()) named(before);
+        input.onkeydown = (event) => {
+            event.stopPropagation();
+            if (event.key === 'Enter' && !event.isComposing) void finish(true);
+            if (event.key === 'Escape') void finish(false);
+        };
+        input.onblur = () => void finish(true);
+        name.replaceWith(input);
+        renameButton.hidden = true;
+        input.focus();
+        input.select();
     };
-    name.onclick = () => void rename();
+    name.onclick = () => rename();
     nameRow.append(name, renameButton);
 
     const chips = el('div', 'anomalous-combo-hero-chips');
     const drawChips = () => chips.replaceChildren(...chipsOf(data).map(([text, kind]) => el('span', `anomalous-combo-hero-chip ${kind}`.trim(), text)));
 
-    const actions = el('div', 'anomalous-combo-hero-actions');
-    const use = button('anomalous-btn-primary anomalous-combo-hero-use', t('comboUse'), () => ctx.sendNotebookToCanvas());
-    use.title = t('comboUseHint');
-    actions.append(use, moreMenu(ctx, hero));
-
-    info.append(eyebrow, nameRow, chips, actions);
+    info.append(eyebrow, nameRow, chips);
     hero.append(pictureBox, info);
     // The models part below calls this after each change.
     ctx.updateNotebookModelsSummary = () => {
