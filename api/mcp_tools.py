@@ -18,7 +18,6 @@ import json
 import logging
 import os
 import re
-import subprocess
 
 import folder_paths
 
@@ -26,7 +25,7 @@ from .activity_log import list_entries
 from .audio_catalog import _gallery_page as _audio_page
 from .gallery_routes import GALLERY_IMAGE_EXTENSIONS, _gallery_listing
 from .image_search import _load_json, prompt_nodes, read_png_text
-from .kept_images import _kept_images
+from .kept_images import kept_page
 from .material_store import _list_materials, _read_material, get_materials_dir
 from .media_routes import attachment_webp
 from .metadata import get_metadata
@@ -147,23 +146,9 @@ def _image_content(path):
 
 
 def _kept_lookup(page):
-    if not page:
-        return {}
-    source = page[0] if len(page) == 1 else None
-    warnings = {}
-    try:
-        rows = _kept_images(source, warnings=warnings)
-        if skipped := warnings.get("skipped_combos"):
-            logging.getLogger(__name__).warning("Skipped %s unreadable combos; first: %s", skipped["count"], skipped["first_file"])
-    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
-        if source is None:
-            raise
-        logging.getLogger(__name__).warning("Single-image keep lookup failed; reading saved cards: %s", error)
-        rows = _kept_images()
-    wanted = {(item["subfolder"], item["filename"]) for item in page}
     return {(item["subfolder"], item["filename"]): {kind: (value or {}).get("name") for kind, value in item.items()
                                                     if kind in ("recipe", "combo", "prompt") and value}
-            for item in rows if (item["subfolder"], item["filename"]) in wanted}
+            for item in kept_page(page)}
 
 
 def _model_brief(folder_type, path_idx, base_dir, file_path, meta):

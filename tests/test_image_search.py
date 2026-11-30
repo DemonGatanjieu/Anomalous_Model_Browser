@@ -11,7 +11,7 @@ from PIL import Image, PngImagePlugin
 
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
-from api import image_search, model_resolution
+from api import image_search, mcp_tools, model_resolution
 
 
 def _png(path, **texts):
@@ -105,7 +105,6 @@ class ImageSearchTests(unittest.TestCase):
         self.assertEqual(self.names('deadbeef'), [])
 
     def test_foreign_metadata_preserves_readable_neighbors_in_search_and_detail(self):
-        from api import mcp_tools
         prompt = json.loads(PROMPT)
         prompt["7"] = {"class_type": "Legacy", "inputs": ["unknown"]}
         prompt["8"] = {"class_type": {}, "inputs": {}}
@@ -114,17 +113,16 @@ class ImageSearchTests(unittest.TestCase):
         found = image_search.filter_images(str(self.root), rows, "steps:25")
         self.assertEqual([i["filename"] for i in found], ["a.png", "partial.png"])
         with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), mock.patch.object(
-                mcp_tools, "_kept_images", return_value=[]):
+                mcp_tools, "kept_page", return_value=[]):
             info, _ = mcp_tools.get_image_info("partial.png")
         self.assertEqual(info["unreadable_nodes"], 2)
         self.assertEqual([n["id"] for n in info["nodes"]], ["3", "4", "6"])
         self.assertEqual(info["nodes"][0]["inputs"]["steps"], 25)
 
     def test_foreign_generation_text_round_trips_and_marks_incomplete_previews(self):
-        from api import mcp_tools
         base = "two  spaces <lora:Ink:0.65>\nNegative prompt: fog\nSteps: 24"
         with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), mock.patch.object(
-                mcp_tools, "_kept_images", return_value=[]):
+                mcp_tools, "kept_page", return_value=[]):
             for size in (len(base), 4000, 4001):
                 text = base.ljust(size, "x")
                 _png(self.root / "forge.png", parameters=text)
@@ -147,7 +145,7 @@ class ImageSearchTests(unittest.TestCase):
             gallery_routes._gallery_images(media, refresh=True)
             stale.unlink()
             with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=media), mock.patch.object(
-                    mcp_tools, "_kept_images", return_value=[]):
+                    mcp_tools, "kept_page", return_value=[]):
                 page, pictures = mcp_tools.search_images("batch", with_pictures=True)
                 info, detail = mcp_tools.get_image_info("batch.png", include_image=True)
                 self.assertTrue(info["image_attached"])
@@ -166,16 +164,82 @@ class ImageSearchTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), source)
 
     def test_keeps_are_scoped_to_the_page_and_recover_from_an_index_error(self):
-        from api import mcp_tools
         source = {"subfolder": "a", "filename": "same.png"}
         row = {**source, "combo": {"name": "right"}}
         other = {**row, "subfolder": "b", "combo": {"name": "wrong"}}
-        with mock.patch.object(mcp_tools, "_kept_images", side_effect=[RuntimeError("unavailable"), [row, other]]) as read:
+        from api import kept_images
+        with mock.patch.object(kept_images, "ENGINE", Path(__file__)), mock.patch.object(
+                kept_images, "_indexed_images", side_effect=RuntimeError("unavailable")) as index, mock.patch.object(
+                kept_images, "_kept_images", return_value=[row, other]) as read:
             self.assertEqual(mcp_tools._kept_lookup([]), {})
+            index.assert_not_called()
             read.assert_not_called()
-            with self.assertLogs(mcp_tools.__name__, level="WARNING"):
+            with self.assertLogs(kept_images.__name__, level="WARNING"):
                 self.assertEqual(mcp_tools._kept_lookup([source]), {("a", "same.png"): {"combo": "right"}})
-            self.assertEqual(read.call_args_list, [mock.call(source, warnings={}), mock.call()])
+            read.assert_called_once_with()
+
+    def test_image_settings_come_from_the_png_and_stay_inside_output(self):
+        prompt = {"3": {"class_type": "KSampler", "inputs": {"seed": 42, "model": ["4", 0]}},
+                  "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sdxl/base.safetensors"}}}
+        info = PngImagePlugin.PngInfo()
+        info.add_text("prompt", json.dumps(prompt))
+        info.add_text("workflow", json.dumps({"nodes": [], "links": []}))
+        Image.new("RGB", (8, 8)).save(self.root / "out.png", pnginfo=info)
+        with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), \
+                mock.patch.object(mcp_tools, "kept_page", return_value=[{"subfolder": "", "filename": "out.png",
+                                                                             "recipe": None, "combo": {"name": "C"}, "prompt": None}]):
+            data = mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "out.png"})["structuredContent"]
+            self.assertEqual(data["models_used"], ["sdxl/base.safetensors"])
+            sampler = next(node for node in data["nodes"] if node["type"] == "KSampler")
+            self.assertEqual(sampler["inputs"], {"seed": 42})  # links are left out
+            self.assertEqual(data["kept_as"], {"combo": "C"})
+            self.assertIn("open_workflow(workflow='out.png')", data["to_change_it"], "it says the workflow it carries opens")
+            self.assertTrue(mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "../out.png"})["isError"])
+
+    def test_image_info_distinguishes_saved_sampler_settings_missing_and_unreadable_metadata(self):
+        sampler = json.dumps({"7": {"class_type": "KSampler", "inputs": {"seed": 81033, "steps": 23}}})
+        with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), mock.patch.object(
+                mcp_tools, "kept_page", return_value=[]):
+            for prompt, expected in [(sampler, None), (None, "No supported PNG generation settings"), ("{broken", "unreadable")]:
+                info = PngImagePlugin.PngInfo()
+                if prompt is not None:
+                    info.add_text("prompt", prompt)
+                Image.new("RGB", (8, 8)).save(self.root / "sample.png", pnginfo=info)
+                result = mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "sample.png"})
+                data = result["structuredContent"]
+                self.assertFalse(data["workflow_embedded"])
+                self.assertNotIn("to_change_it", data)
+                if expected:
+                    self.assertIn(expected, data["note"])
+                else:
+                    self.assertEqual(data["nodes"][0]["inputs"], {"seed": 81033, "steps": 23})
+                    self.assertNotIn("note", data)
+
+            info = PngImagePlugin.PngInfo()
+            info.add_text("prompt", sampler)
+            info.add_text("workflow", "{broken")
+            Image.new("RGB", (8, 8)).save(self.root / "sample.png", pnginfo=info)
+            data = mcp_tools.get_image_info("sample.png")[0]
+            self.assertFalse(data["workflow_embedded"])
+            self.assertIn("workflow_note", data)
+            self.assertNotIn("to_change_it", data)
+            self.assertEqual(data["nodes"][0]["inputs"]["steps"], 23)
+
+    def test_a_picture_in_the_input_folder_and_its_mask(self):
+        picture = Image.new("RGBA", (100, 50), (200, 100, 50, 255))
+        picture.paste((200, 100, 50, 0), (10, 5, 30, 25))  # transparent: LoadImage's MASK, what to repaint
+        picture.save(self.root / "anomalous_inpaint_x.png")
+        Image.new("RGB", (8, 8)).save(self.root / "plain.png")
+        with mock.patch.object(mcp_tools.folder_paths, "get_input_directory", return_value=str(self.root)):
+            data = mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "anomalous_inpaint_x.png", "folder": "input", "include_image": True})
+            info = data["structuredContent"]
+            self.assertEqual((info["folder"], info["width"], info["height"]), ("input", 100, 50))
+            self.assertEqual((info["mask"]["share"], info["mask"]["area"]), ("8.0%", "x 10-30%, y 10-50% of the picture"))
+            self.assertTrue(info["image_attached"])
+            plain = mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": "plain.png", "folder": "input"})["structuredContent"]
+            self.assertTrue(plain["mask"].startswith("none"))
+            for bad in ("../plain.png", "missing.png"):
+                self.assertTrue(mcp_tools.call_tool(mcp_tools.TOOLS, "get_image_info", {"image": bad, "folder": "input"})["isError"], bad)
 
     def test_records_are_cached_by_mtime(self):
         self.names('cat')

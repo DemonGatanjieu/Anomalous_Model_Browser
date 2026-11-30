@@ -20,26 +20,38 @@ from .recipe_schema import _normalise_source_image
 KINDS = ("recipe", "combo", "prompt")
 
 
-def _indexed_image(source, warnings=None):
+def _indexed_images(sources, warnings=None):
     materials = Path(get_materials_dir()).resolve()
     stores = {}
     for kind, root in (("recipe", Path(get_recipes_dir()).resolve()),
                        ("combo", Path(get_notebooks_dir()).resolve()), ("prompt", materials)):
         stores[kind] = {"root": str(root), "db": index_db(kind + "-sources-v1", root)}
-    result = invoke({"op": "kept_image", **stores, "filename": source["filename"], "subfolder": source["subfolder"]})
+    images = [{"filename": s["filename"], "subfolder": s["subfolder"]} for s in sources]
+    if len(images) == 1:
+        result = invoke({"op": "kept_image", **stores, **images[0]})
+        rows = [result]
+    else:
+        result = invoke({"op": "kept_page", **stores, "sources": images})
+        rows = result["rows"]
     if warnings is not None and result.get("skipped_combos"):
         warnings["skipped_combos"] = result["skipped_combos"]
-    candidates = result["prompt_files"]
-    image = {"filename": source["filename"], "subfolder": source["subfolder"]}
-    if "Err" in candidates:
-        logging.getLogger(__name__).warning("Prompt index unavailable, reading materials: %s", candidates["Err"])
-        records = _list_materials(materials)
-    else:
-        records = _prompt_records(materials, candidates["Ok"])
-    prompt = next(({"filename": record["filename"], "name": record["name"]} for record in records
-                   if record.get("kind") == "prompt_plan" and record.get("source_image") == image), None)
-    row = {**image, "recipe": result["recipe"], "combo": result["combo"], "prompt": prompt}
-    return [row] if any(row[k] for k in KINDS) else []
+    fallback = None
+    kept = []
+    for image, row in zip(images, rows, strict=True):
+        candidates = row["prompt_files"]
+        if "Err" in candidates:
+            if fallback is None:
+                logging.getLogger(__name__).warning("Prompt index unavailable, reading materials: %s", candidates["Err"])
+                fallback = _list_materials(materials)
+            records = fallback
+        else:
+            records = _prompt_records(materials, candidates["Ok"])
+        prompt = next(({"filename": record["filename"], "name": record["name"]} for record in records
+                       if record.get("kind") == "prompt_plan" and record.get("source_image") == image), None)
+        item = {**image, "recipe": row["recipe"], "combo": row["combo"], "prompt": prompt}
+        if any(item[k] for k in KINDS):
+            kept.append(item)
+    return kept
 
 
 def _prompt_records(materials, filenames):
@@ -52,7 +64,7 @@ def _prompt_records(materials, filenames):
 
 def _kept_images(source=None, kind=None, warnings=None):
     if source and kind is None and ENGINE.is_file():
-        return _indexed_image(source, warnings)
+        return _indexed_images([source], warnings)
     kept = {}
 
     def mark(image, kind, filename, name):
@@ -87,6 +99,24 @@ def _kept_images(source=None, kind=None, warnings=None):
         if material.get("kind") == "prompt_plan":
             mark(material.get("source_image"), "prompt", material["filename"], material.get("name"))
     return [{"subfolder": subfolder, "filename": filename, **entry} for (subfolder, filename), entry in kept.items()]
+
+
+def kept_page(page):
+    """The keeps on one MCP page. Older or unavailable workers can use the full card reader."""
+    if not page:
+        return []
+    if ENGINE.is_file():
+        warnings = {}
+        try:
+            rows = _indexed_images(page, warnings)
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+            logging.getLogger(__name__).warning("Gallery keep index unavailable; reading saved cards: %s", error)
+        else:
+            if skipped := warnings.get("skipped_combos"):
+                logging.getLogger(__name__).warning("Skipped %s unreadable combos; first: %s", skipped["count"], skipped["first_file"])
+            return rows
+    wanted = {(s["subfolder"], s["filename"]) for s in page}
+    return [row for row in _kept_images() if (row["subfolder"], row["filename"]) in wanted]
 
 
 def kept_keys():

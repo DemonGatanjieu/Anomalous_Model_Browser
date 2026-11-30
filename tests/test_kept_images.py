@@ -74,9 +74,25 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         with mock.patch.object(kept_images, "invoke", return_value=result) as worker, \
                 mock.patch.object(kept_images, "index_db", return_value="cache"), \
                 mock.patch.object(kept_images, "_list_materials", side_effect=AssertionError("full listing")):
-            self.assertEqual(kept_images._indexed_image(IMAGE)[0]["prompt"], {"filename": "older.json", "name": "Forest"})
+            self.assertEqual(kept_images._indexed_images([IMAGE])[0]["prompt"], {"filename": "older.json", "name": "Forest"})
             self.assertEqual(worker.call_count, 1)
             self.assertEqual(worker.call_args.args[0]["op"], "kept_image")
+
+    async def test_page_recovers_both_prompt_names_with_one_material_listing(self):
+        second = {**IMAGE, "subfolder": "night"}
+        for name, source in [("Day", IMAGE), ("Night", second)]:
+            (self.materials / (name + ".json")).write_text(json.dumps({
+                "kind": "prompt_plan", "name": name, "source": {"image": source}, "plan": {"parts": []}}))
+        rows = [{"combo": None, "recipe": None, "prompt_files": {"Err": "unreadable index"}}] * 2
+        with mock.patch.object(kept_images, "invoke", return_value={"rows": rows}) as worker, mock.patch.object(
+                kept_images, "index_db", return_value="cache"), mock.patch.object(
+                kept_images, "_list_materials", wraps=kept_images._list_materials) as read:
+            with self.assertLogs(kept_images.__name__, level="WARNING"):
+                result = kept_images._indexed_images([second, IMAGE])
+            self.assertEqual([r["prompt"]["name"] for r in result], ["Night", "Day"])
+            read.assert_called_once()
+            self.assertEqual(worker.call_args.args[0]["op"], "kept_page")
+            self.assertEqual(worker.call_count, 1)
 
     async def test_corrupt_combo_does_not_hide_kept_items(self):
         (self.notebooks / "good.json").write_text(json.dumps({"name": "Good", "source_image": IMAGE}))

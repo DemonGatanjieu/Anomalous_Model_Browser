@@ -9,7 +9,7 @@ use std::{
 };
 
 #[derive(Deserialize)]
-struct Source {
+pub struct Source {
     filename: String,
     #[serde(default)]
     subfolder: String,
@@ -245,6 +245,25 @@ fn record_bad_combo(
     Ok(())
 }
 
+fn first_kept(conn: &Connection, folder: &str, image: &str) -> rusqlite::Result<Option<Kept>> {
+    conn.query_row("SELECT file,name FROM recipes WHERE folder=? AND image=? ORDER BY created DESC,file LIMIT 1",
+        params![folder, image], |r| Ok(Kept { filename: r.get(0)?, name: r.get(1)? })).optional()
+}
+
+fn combo_issues(conn: &Connection) -> rusqlite::Result<Option<SkippedCombos>> {
+    conn.query_row(
+        "SELECT count(*),min(file) FROM issues HAVING count(*)>0",
+        [],
+        |r| {
+            Ok(SkippedCombos {
+                count: r.get(0)?,
+                first_file: r.get(1)?,
+            })
+        },
+    )
+    .optional()
+}
+
 pub fn lookup(
     root: &Path,
     db: &Path,
@@ -253,31 +272,9 @@ pub fn lookup(
     kind: Kind,
 ) -> Result<Lookup, Box<dyn std::error::Error>> {
     let (conn, parsed) = reconcile(root, db, kind)?;
-    let recipe = conn
-        .query_row(
-            "SELECT file,name FROM recipes WHERE folder=? AND image=?
-        ORDER BY created DESC,file LIMIT 1",
-            params![folder, filename],
-            |r| {
-                Ok(Kept {
-                    filename: r.get(0)?,
-                    name: r.get(1)?,
-                })
-            },
-        )
-        .optional()?;
+    let recipe = first_kept(&conn, folder, filename)?;
     let skipped_combos = if matches!(kind, Kind::Combo) {
-        conn.query_row(
-            "SELECT count(*),min(file) FROM issues HAVING count(*)>0",
-            [],
-            |r| {
-                Ok(SkippedCombos {
-                    count: r.get(0)?,
-                    first_file: r.get(1)?,
-                })
-            },
-        )
-        .optional()?
+        combo_issues(&conn)?
     } else {
         None
     };
@@ -298,11 +295,10 @@ pub struct Menu {
 }
 
 fn prompt_files(
-    store: &Store,
+    conn: &Connection,
     folder: &str,
     image: &str,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let (conn, _) = reconcile(&store.root, &store.db, Kind::Prompt)?;
     Ok(conn
         .prepare(
             "SELECT file FROM recipes WHERE folder=? AND image=? ORDER BY created DESC,file DESC",
@@ -318,12 +314,62 @@ pub fn menu(
     folder: &str,
     image: &str,
 ) -> Result<Menu, Box<dyn std::error::Error>> {
-    let combo = lookup(&combo.root, &combo.db, folder, image, Kind::Combo)?;
-    Ok(Menu {
-        skipped_combos: combo.skipped_combos,
-        recipe: lookup(&recipe.root, &recipe.db, folder, image, Kind::Recipe)?.recipe,
-        combo: combo.recipe,
-        prompt_files: prompt_files(&prompt, folder, image).map_err(|e| e.to_string()),
+    let source = Source {
+        filename: image.into(),
+        subfolder: folder.into(),
+    };
+    let mut result = page(recipe, combo, prompt, &[source])?;
+    let mut row = result.rows.remove(0); // one row per supplied source, in order
+    row.skipped_combos = result.skipped_combos;
+    Ok(row)
+}
+
+#[derive(Serialize)]
+pub struct Page {
+    rows: Vec<Menu>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    skipped_combos: Option<SkippedCombos>,
+}
+
+fn read_store(store: &Store, kind: Kind) -> Result<Connection, Box<dyn std::error::Error>> {
+    let (conn, _) = reconcile(&store.root, &store.db, kind)?;
+    // Keep one SQLite read snapshot for every row on this page. Closing the reader ends it.
+    conn.execute_batch("BEGIN DEFERRED")?;
+    Ok(conn)
+}
+
+pub fn page(
+    recipe: Store,
+    combo: Store,
+    prompt: Store,
+    sources: &[Source],
+) -> Result<Page, Box<dyn std::error::Error>> {
+    if !(1..=50).contains(&sources.len()) {
+        return Err("expected 1 to 50 gallery images".into());
+    }
+    let recipes = read_store(&recipe, Kind::Recipe)?;
+    let combos = read_store(&combo, Kind::Combo)?;
+    let prompts = read_store(&prompt, Kind::Prompt).map_err(|e| e.to_string());
+    let skipped_combos = combo_issues(&combos)?;
+    let mut rows = Vec::with_capacity(sources.len());
+    for Source {
+        subfolder,
+        filename,
+    } in sources
+    {
+        rows.push(Menu {
+            skipped_combos: None,
+            recipe: first_kept(&recipes, subfolder, filename)?,
+            combo: first_kept(&combos, subfolder, filename)?,
+            prompt_files: match &prompts {
+                Ok(conn) => prompt_files(conn, subfolder, filename).map_err(|e| e.to_string()),
+                Err(problem) => Err(problem.clone()),
+            },
+        });
+    }
+    Ok(Page {
+        rows,
+        skipped_combos,
     })
 }
 
@@ -401,7 +447,12 @@ mod tests {
             fs::write(root.join(file), r#"{"kind":"prompt_plan","timestamp":7,"source":{"image":{"filename":"1.png","subfolder":"A"}}}"#).unwrap();
         }
         assert_eq!(
-            prompt_files(&prompt, "A", "1.png").unwrap(),
+            prompt_files(
+                &reconcile(&prompt.root, &prompt.db, Kind::Prompt).unwrap().0,
+                "A",
+                "1.png"
+            )
+            .unwrap(),
             ["z-prompt.json", "older.json"]
         );
         fs::remove_dir_all(scratch).unwrap();

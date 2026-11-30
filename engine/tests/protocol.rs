@@ -133,3 +133,69 @@ fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
     assert_eq!(find("set/brush.safetensors", 1)["total"], 0);
     fs::remove_dir_all(temp).unwrap();
 }
+
+#[test]
+fn kept_page_agrees_with_single_image_and_preserves_order() {
+    use serde_json::{Value, json};
+    use std::fs;
+    let tmp = std::env::temp_dir().join(format!("amb-kept-page-{}", std::process::id()));
+    fs::create_dir_all(&tmp).unwrap();
+    let store = |kind: &str| {
+        let root = tmp.join(kind);
+        fs::create_dir_all(&root).unwrap();
+        json!({"root": root, "db": tmp.join(format!("{kind}.sqlite"))})
+    };
+    let mut query = json!({"op":"kept_page", "recipe":store("recipe"),"combo":store("combo"),"prompt":store("prompt")});
+    let a = json!({"filename":"same.png","subfolder":"A"});
+    let b = json!({"filename":"same.png","subfolder":"B"});
+    fs::write(
+        tmp.join("recipe/card.json"),
+        json!({"name":"saved","source_image":a}).to_string(),
+    )
+    .unwrap();
+    fs::write(
+        tmp.join("combo/set.json"),
+        json!({"name":"set","source_image":b}).to_string(),
+    )
+    .unwrap();
+    fs::write(tmp.join("combo/bad.json"), "{").unwrap();
+    fs::write(
+        tmp.join("prompt/words.json"),
+        json!({"kind":"prompt_plan","source":{"image":a}}).to_string(),
+    )
+    .unwrap();
+    let call = |q: &Value| {
+        let result = request(q.to_string().as_bytes());
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        serde_json::from_slice::<Value>(&result.stdout).unwrap()
+    };
+    for sources in [vec![], vec![a.clone(); 51]] {
+        query["sources"] = json!(sources);
+        assert!(!request(query.to_string().as_bytes()).status.success());
+    }
+    query["sources"] = json!([b, a, b]);
+    let page = call(&query);
+    assert_eq!(page["skipped_combos"]["count"], 1);
+    assert_eq!(page["rows"][0], page["rows"][2]);
+    assert_eq!(page["rows"][0]["combo"]["name"], "set");
+    assert_eq!(page["rows"][1]["recipe"]["name"], "saved");
+    assert_eq!(page["rows"][1]["prompt_files"]["Ok"], json!(["words.json"]));
+    for (i, source) in [(0, b), (1, a)] {
+        let mut single = query.clone();
+        single.as_object_mut().unwrap().remove("sources");
+        single["op"] = json!("kept_image");
+        single["subfolder"] = source["subfolder"].clone();
+        single["filename"] = source["filename"].clone();
+        let mut menu = call(&single);
+        assert_eq!(
+            menu.as_object_mut().unwrap().remove("skipped_combos"),
+            Some(page["skipped_combos"].clone())
+        );
+        assert_eq!(menu, page["rows"][i]);
+    }
+    fs::remove_dir_all(tmp).unwrap();
+}

@@ -20,6 +20,12 @@ enum Request {
         subfolder: String,
         filename: String,
     },
+    KeptPage {
+        recipe: recipe_sources::Store,
+        combo: recipe_sources::Store,
+        prompt: recipe_sources::Store,
+        sources: Vec<recipe_sources::Source>,
+    },
     RecipeSource {
         #[serde(default)]
         kind: recipe_sources::Kind,
@@ -70,6 +76,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         } => serde_json::to_writer(
             io::stdout().lock(),
             &recipe_sources::menu(recipe, combo, prompt, &subfolder, &filename)?,
+        )?,
+        Request::KeptPage {
+            recipe,
+            combo,
+            prompt,
+            sources,
+        } => serde_json::to_writer(
+            io::stdout().lock(),
+            &recipe_sources::page(recipe, combo, prompt, &sources)?,
         )?,
         Request::RecipeSource {
             kind,
