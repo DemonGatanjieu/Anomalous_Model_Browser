@@ -118,8 +118,7 @@ def _resolve_image(image):
     except ValueError:
         raise ToolError("image is a path under ComfyUI's output folder, as search_images returns it.")
     if os.path.splitext(path)[1].lower() not in IMAGE_TYPES or not os.path.isfile(path):
-        raise ToolError(f"No output image at {image}: it is not (or no longer) in ComfyUI's output folder; "
-                        "the user may have deleted it. search_images lists the pictures there.")
+        raise ToolError("Output picture unavailable. Use search_images to find a current picture.")
     return rel, path
 
 
@@ -136,7 +135,7 @@ def _resolve_folder_image(image, folder):
     except ValueError:
         raise ToolError(f"image is a path under ComfyUI's {folder} folder.")
     if os.path.splitext(path)[1].lower() not in IMAGE_TYPES or not os.path.isfile(path):
-        raise ToolError(f"No picture at {image} in ComfyUI's {folder} folder.")
+        raise ToolError(f"Picture unavailable in ComfyUI's {folder} folder.")
     return rel, path
 
 

@@ -100,6 +100,24 @@ class SealedTests(unittest.TestCase):
                 self.assertIs(row["models"][0]["on"], False)
                 self.assertEqual(row["models"][0]["strength_model"], 0)
 
+    def test_gallery_seals_whole_paths_and_foreign_prompt_blocks(self):
+        path = "private folder/private title.avif"
+        words = "positive canary, negative canary, Model: label.safetensors"
+        card = {"created": None, "image": path, "parameters": words, "kept_as": {"combo": "secret.safetensors"},
+                "to_change_it": f"open_workflow(workflow='{path}')"}
+        for tool, data in (("get_image_info", card), ("search_images", {"images": [card]})):
+            result = {"content": [{"type": "text", "text": json.dumps(data)}], "structuredContent": data}
+            masked = ai_privacy.guard(result, True, self.task, INFO, tool)
+            shown = masked["structuredContent"]
+            self.assertEqual(shown, json.loads(masked["content"][0]["text"]))
+            row = shown if tool == "get_image_info" else shown["images"][0]
+            self.assertEqual(ai_sealed.expand(self.task, row), card)
+            self.assertEqual(row["to_change_it"], f"open_workflow(workflow='{row['image']}')")
+            self.assertTrue(row["image"].startswith("[img"))
+            self.assertTrue(row["parameters"].startswith("[P"))
+            self.assertTrue(row["kept_as"]["combo"].startswith("[P"))
+            self.assertEqual(ai_privacy.guard(masked, True, self.task, INFO, tool)["structuredContent"], shown)
+
     def test_a_text_is_one_token_and_comes_back(self):
         seals = ai_sealed.Seals(self.task)
         token = seals.seal("canarypos, 1girl")

@@ -179,6 +179,16 @@ def _walk(value, seals, info, keys):
     model_row = isinstance(value.get("model_id"), str)
     row_keys = keys | TOOL_KEYS["get_model"] if model_row else keys
     ref_kind = value.get("kind") if "details" in value else None
+    if "created" in value and isinstance(path := value.get("image"), str) and path:
+        token = path if TOKEN.fullmatch(path) else seals.seal(path, "img")
+        value = {**value, "image": token}
+        if "to_change_it" in value:
+            value["to_change_it"] = value["to_change_it"].replace(path, token)
+        if isinstance(block := value.get("parameters"), str) and block and not TOKEN.fullmatch(block):
+            value["parameters"] = seals.cover(block)  # Forge/A1111 mixes freeform prompts and settings
+        if isinstance(kept := value.get("kept_as"), dict):
+            value["kept_as"] = {kind: seals.cover(name) if isinstance(name, str) and name and not TOKEN.fullmatch(name) else name
+                                for kind, name in kept.items()}
     for key, item in value.items():
         if key in SAVED_TEXT:
             item = _saved_text(item, SAVED_TEXT[key], seals)
