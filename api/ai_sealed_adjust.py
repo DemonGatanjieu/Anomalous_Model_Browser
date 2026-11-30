@@ -8,7 +8,6 @@ web/modules/ui_ai_privacy_overview.js):
 Pending notices arrive via begin_task / get_situation (`mark_seen`) or ai_panels._collect (`kind=privacy_adjust`)."""
 
 import os
-import re
 import time
 
 from . import ai_model_choice, ai_privacy, ai_sealed, ai_tasks
@@ -18,12 +17,6 @@ from .mcp_tools import ToolError
 MAX_ADJUST_QUEUE = 12
 MAX_EXPOSED = 20
 USER_WORDS = {"user_message", "user_route", "user_marks", "user_pictures", "user_toolbox"}  # steps that keep the user's own words
-
-
-def _next_token(sealed, legacy, kind="P"):
-    pattern = re.compile(rf"^\[{re.escape(kind)}(\d+)\]$")
-    used = [int(m.group(1)) for k in (sealed.keys() | legacy.keys()) if (m := pattern.match(k))]
-    return f"[{kind}{1 + max(used, default=len(used))}]"
 
 
 def _find_token(mapping, value, kind):
@@ -89,7 +82,7 @@ def _apply_model_rule(task, payload):
             if tok:
                 legacy.pop(tok, None)
             else:
-                tok = _next_token(sealed, legacy, "M")
+                tok = ai_sealed.next_token(sealed, legacy, "M")
             sealed[tok] = mid
         _queue_adjust(task, f"User kept a model private as token {tok}. Use {tok} going forward.")
     else:
@@ -153,7 +146,7 @@ def _apply_split_prompt(task, payload):
         if not hidden:
             view += text
             continue
-        tok = _find_token(sealed, text, "P") or _next_token(sealed, legacy, "P")
+        tok = _find_token(sealed, text, "P") or ai_sealed.next_token(sealed, legacy, "P")
         sealed[tok] = text
         kept.append(tok)
         view += tok
@@ -188,7 +181,7 @@ def _apply_seal_phrase(task, payload):
     phrase = str(payload.get("phrase") or "").strip()[:ai_sealed.MAX_PROMPT]
     if len(phrase) < 2:
         raise ValueError("Select at least 2 characters to hide.")
-    tok = _find_token(sealed, phrase, "P") or _next_token(sealed, legacy, "P")
+    tok = _find_token(sealed, phrase, "P") or ai_sealed.next_token(sealed, legacy, "P")
     sealed[tok] = phrase
     if step_id:
         for step in task.get("steps") or []:

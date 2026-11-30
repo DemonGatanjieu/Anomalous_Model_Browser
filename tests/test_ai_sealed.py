@@ -128,6 +128,27 @@ class SealedTests(unittest.TestCase):
         self.assertRegex(row["parameters"], r"^open words \[P\d+\]\nSteps: 24 \[P\d+\]$")
         self.assertEqual(ai_sealed.expand(self.task, row["parameters"]), block)
 
+    def test_overlapping_callers_keep_every_returned_token_across_reload(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        gate = Barrier(4)
+        def work(i):
+            seals = ai_sealed.Seals(self.task)
+            gate.wait(timeout=10)
+            tokens = [seals.cover("shared"), seals.cover(f"private {i}"), seals.seal(f"{i}.png", "img")]
+            gate.wait(timeout=10)
+            seals.save()
+            return tokens
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            rows = list(pool.map(work, range(4)))
+        self.assertEqual(len({row[0] for row in rows}), 1)
+        with ai_tasks._lock:
+            ai_tasks._tasks = None
+        for i, row in enumerate(rows):
+            self.assertEqual(ai_sealed.expand(self.task, row), ["shared", f"private {i}", f"{i}.png"])
+
     def test_a_text_is_one_token_and_comes_back(self):
         seals = ai_sealed.Seals(self.task)
         token = seals.seal("canarypos, 1girl")

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 并行操作私密任务时，各个提示词和图片代号能稳定回填对应原文。
+- Concurrent private calls retain the correct prompt and image for each returned token.
+
 - AI 查图时一次取回整页的收藏来源。单图和列表共用图库索引，空页直接返回；图库里的同名图按所在目录区分。
 - AI gallery queries retrieve saved sources for an entire result page in one native call. Empty pages skip the stores, and same-name pictures are distinguished by folder.
 - AI 图库预览只发送像素，小图的生成记录和 EXIF 留在本机。含 GIF、AVIF 或刚被移走的图片的搜索页可以逐张返回预览。

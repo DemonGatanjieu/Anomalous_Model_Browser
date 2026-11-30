@@ -53,6 +53,12 @@ MAX_PICTURES = 4
 _loose = {}  # tokens of calls tied to no task, while this ComfyUI runs
 
 
+def next_token(sealed, legacy, kind="P"):
+    pattern = re.compile(rf"^\[{re.escape(kind)}(\d+)\]$")
+    used = [int(m.group(1)) for k in (sealed.keys() | legacy.keys()) if (m := pattern.match(k))]
+    return f"[{kind}{1 + max(used, default=len(used))}]"
+
+
 class Seals:
     """The tokens of task `task_id` (None: the calls tied to no task); save() keeps new ones."""
 
@@ -60,7 +66,7 @@ class Seals:
         self.task_id = task_id
         with ai_tasks._lock:
             task = ai_tasks._load().get(task_id) if task_id else None
-            self.tokens = dict(task.get("sealed") or {}) if task else _loose
+            self.tokens = dict(task.get("sealed") or {}) if task else ({} if task_id else dict(_loose))
             self.legacy = dict(task.get("sealed_legacy") or {}) if task else {}
             views = dict(task.get("sealed_views") or {}) if task else {}
         self.texts = {text: token for token, text in self.tokens.items()}
@@ -73,11 +79,18 @@ class Seals:
         known = self.texts.get(text)
         if known and known.startswith(f"[{kind}"):
             return known
-        pattern = re.compile(rf"^\[{re.escape(kind)}(\d+)\]$")
-        used = [int(m.group(1)) for k in (self.tokens.keys() | self.legacy.keys()) if (m := pattern.match(k))]
-        token = f"[{kind}{1 + max(used, default=len(used))}]"
+        with ai_tasks._lock:
+            task = ai_tasks._load().get(self.task_id) if self.task_id else None
+            if self.task_id and task is None:
+                raise LookupError("Cannot seal text for a missing task")
+            active = task.setdefault("sealed", {}) if task else _loose
+            legacy = (task.get("sealed_legacy") or {}) if task else {}
+            token = next((key for key, original in active.items() if key.startswith(f"[{kind}") and original == text), None)
+            if token is None:
+                token = next_token(active, legacy, kind)
+                active[token] = text
+            self.changed = True  # persist this reservation even if another unfinished call made it
         self.tokens[token], self.texts[text] = text, token
-        self.changed = True
         return token
 
     def cover(self, text):
@@ -90,8 +103,7 @@ class Seals:
         with ai_tasks._lock:
             task = ai_tasks._load().get(self.task_id)
             if task:
-                task["sealed"] = self.tokens
-                ai_tasks._save(task)
+                ai_tasks._save(task)  # includes other calls’ reservations and any later user adjustments
 
 
 def expand(task_id, value):
