@@ -77,6 +77,25 @@ class RefsTests(unittest.TestCase):
                 self.assertIsNone(ai_message_refs.lookup(kind, 'missing'))
             self.assertEqual(ai_message_refs.lookup('workflows', 'unnamed.json')['name'], 'unnamed.json')
 
+    def test_saved_prompt_name_wins_over_substrings_and_embedded_ids(self):
+        from api import ai_toolbox_catalog as catalog, mcp_tools
+
+        catalog.forget()
+        self.addCleanup(catalog.forget)
+        names = ["cat extra", "cat", "combo:cat", "cat"]
+        summaries = [{"filename": str(i), "name": name, "kind": "prompt_plan"} for i, name in enumerate(names)]
+        with mock.patch.object(mcp_tools, "_list_materials", return_value=summaries), \
+                mock.patch.object(mcp_tools, "_read_material", return_value={"plan": {"positive": "actual"}}) as read, \
+                mock.patch.object(catalog, "_combos") as combos, mock.patch.object(catalog, "_models") as models:
+            result = mcp_tools.list_saved_prompts("cat", 1)
+            self.assertEqual((result["total_matches"], [p["name"] for p in result["prompts"]]), (2, ["cat"]))
+            self.assertEqual(read.call_count, 2)
+            self.assertEqual(ai_message_refs.lookup("prompts", "combo:cat")["source"], "saved")
+            self.assertIsNone(ai_message_refs.lookup("prompts", "gone"))
+            self.assertEqual(read.call_count, 3)
+            combos.assert_not_called()
+            models.assert_not_called()
+
     def test_ways_and_ref_notes_reach_the_ai(self):
         from api import reference_blocks
 

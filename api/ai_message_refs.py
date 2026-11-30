@@ -55,9 +55,9 @@ def lookup(kind, name):
         lister = mcp_tools.list_combos if kind == "combos" else mcp_tools.list_workflows
         return next(iter(lister(name, 1, exact_name=True)[kind]), None)
     if kind == "prompts":
-        from .ai_toolbox_catalog import everything
+        from .ai_toolbox_catalog import prompt_by_id
 
-        return next((entry for entry in everything()["prompts"] if entry["id"] == name), None)
+        return prompt_by_id(name)
     if kind == "models":
         try:
             found = mcp_tools.get_model(name)

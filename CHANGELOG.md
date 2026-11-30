@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 提示词搜索优先命中同名方案，副驾驶可以直接读取消息里点名的提示词。
+- Prompt search now prioritizes exact names, and chat references read the selected saved plan directly.
+
 - 工作台判断 AI 能看到的模型时只读取模型目录，打开素材选择器也会复用这批模型。
 - Model visibility checks now share model rows with the materials picker without opening unrelated libraries.
 

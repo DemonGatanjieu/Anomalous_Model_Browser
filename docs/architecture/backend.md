@@ -874,3 +874,5 @@ The model_images endpoint accepts an optional literal path substring named filte
 Private token allocation reserves each new mapping under the task storage lock. A caller flushes the current task at completion so overlapping responses and privacy adjustments retain their mappings.
 
 模型可见性、主模型选择和完整素材选择器共用 `ai_toolbox_catalog.models()` 的短时缓存。只有完整选择器会读取搭配、配方和素材。
+
+`list_saved_prompts` 使用与搭配相同的精确名称优先规则；`prompt_by_id` 优先复用选择器缓存，冷查时只读命中的素材，保留已有的搭配、配方提示词 ID 和同名优先级。

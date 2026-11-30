@@ -74,13 +74,30 @@ def _models():
 
 def prompt_entries(combos, workflows):
     """The prompts the picker lists: saved ones (id = name), then those of combos and workflows."""
-    entries = [{"id": prompt["name"], "name": prompt["name"], "source": "saved", "tags": prompt["tags"],
-                "positive": prompt["positive"], "negative": prompt["negative"]} for prompt in mcp_tools.saved_prompts()]
-    entries += [{"id": f"combo:{combo['name']}", "name": combo["name"], "source": "combo", "tags": [],
+    return [{"id": row["name"], "source": "saved", **row} for row in mcp_tools.saved_prompts()] + _embedded_prompts(combos, workflows)
+
+
+def _embedded_prompts(combos, workflows):
+    entries = [{"id": f"combo:{combo['name']}", "name": combo["name"], "source": "combo", "tags": [],
                  "positive": combo["prompt"], "negative": ""} for combo in combos if combo["prompt"]]
     entries += [{"id": f"workflow:{flow['name']}", "name": flow["name"], "source": "workflow", "tags": flow["tags"],
                  "positive": flow["prompt"], "negative": flow["negative"]} for flow in workflows if flow["prompt"] or flow["negative"]]
     return entries
+
+
+def prompt_by_id(name):
+    """A picked prompt, including the existing combo: and workflow: namespaces."""
+    with _lock:
+        if _cache["data"] is not None and time.monotonic() - _cache["at"] <= CACHE_SECONDS:
+            return next((row for row in _cache["data"]["prompts"] if row["id"] == name), None)
+    row = next(mcp_tools.saved_prompts(name, exact_name=True), None)
+    if row:
+        return {"id": row["name"], "source": "saved", **row}
+    prefix = name.partition(":")[0] if ":" in name else ""
+    if prefix in ("combo", "workflow"):
+        embedded = _embedded_prompts(_combos() if prefix == "combo" else [], _workflows() if prefix == "workflow" else [])
+        return next((row for row in embedded if row["id"] == name), None)
+    return None
 
 
 def models(fresh=False):

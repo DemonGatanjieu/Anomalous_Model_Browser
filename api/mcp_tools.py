@@ -442,25 +442,31 @@ def list_workflows(query="", limit=20, *, exact_name=False):
     return example_workflows.answer(found, fits, _limit(limit))
 
 
-def saved_prompts():
-    """Every saved prompt plan: {name, tags, positive, negative}."""
+def saved_prompts(query="", *, exact_name=False):
+    """Exact saved names win over substring matches, as for combos and workflows."""
     directory = get_materials_dir()
-    for summary in _list_materials(directory):
-        if summary.get("kind") != "prompt_plan" or summary.get("moved_to_recipe"):
-            continue
+    plans = [s for s in _list_materials(directory) if s.get("kind") == "prompt_plan" and not s.get("moved_to_recipe")]
+    named = [s for s in plans if s["name"] == query]
+    terms = _terms(query)
+    for summary in (named if named or exact_name else plans):
         try:
             plan = _read_material(os.path.join(directory, summary["filename"])).get("plan") or {}
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError) as error:
+            logging.getLogger(__name__).warning("Skipping saved prompt %s: %s", summary["filename"], error)
             continue
-        yield {"name": summary.get("name"), "tags": summary.get("tags") or [],
+        row = {"name": summary["name"], "tags": summary.get("tags") or [],
                "positive": _text(plan.get("positive"), 1200), "negative": _text(plan.get("negative"), 600)}
+        if named or _matches(terms, row["name"], " ".join(row["tags"]), row["positive"], row["negative"]):
+            yield row
 
 
 def list_saved_prompts(query="", limit=20):
-    terms = _terms(query)
-    found = [prompt for prompt in saved_prompts()
-             if _matches(terms, prompt["name"], " ".join(prompt["tags"]), prompt["positive"], prompt["negative"])]
-    return {"total_matches": len(found), "prompts": found[:_limit(limit)]}
+    page, total, size = [], 0, _limit(limit)
+    for row in saved_prompts(query):
+        total += 1
+        if len(page) < size:
+            page.append(row)
+    return {"total_matches": total, "prompts": page}
 
 
 def recent_activity(limit=10, source=""):
@@ -516,7 +522,7 @@ TOOLS = dict([
           "Browse without query to choose by tags/route. Exact name reads settings/plans. Examples open/run by name.", list_workflows,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_saved_prompts", "Saved prompts",
-          "Prompt Studio plans with positive and negative text.", list_saved_prompts,
+          "Saved positive/negative prompts. Exact name wins.", list_saved_prompts,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("search_audio", "Generated audio",
           "Generated speech, newest first, with text, voice and seed.", search_audio,
