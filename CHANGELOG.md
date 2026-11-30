@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 任务单的出图按分镜归拢（看图这一半）：“按分镜”一格一行，这一格所有轮次的图横排，“再抽一张”给这一格再跑一次；图上的 ☆ 设为这一格的定稿，“只看定稿”顺着看完整套分镜；“全部平铺”看整单。用图库的缩略图，点图打开图库的大图工作台（带参数、左右键换整个视图里的图、收藏、纯净看图）。
+- The job sheet's pictures by frame (the viewing half): "By frame" puts each frame on a line with every round's pictures and Draw again for one more; the star on a picture chooses it for its frame, "Chosen only" reads the whole storyboard through, "All pictures" shows the sheet as one grid. The gallery's thumbnails; a press opens the gallery's image workbench (parameters, arrows through the view, Keep, Picture only).
+
 - 任务单升级成分镜工作台（编辑这一半）：宽面板代替角落窄框；每格的词有三种写法——拼在画布原词后（画风、角色留在画布上，每格只写动作和场景；原词里写 {slot} 或 {这里} 就放到那里）、替换画布原词、照画布原样连跑；能选写进哪个提示词框，看到框里现在是什么和“第 1 格合成后”的样子；分镜一格一张卡（#1、#2…，单独的跑几次和反向词、上移下移删除），也能批量粘贴拆成分镜；可填每格共用的反向词。开跑后能收成画布角落的挂牌。
 - The job sheet becomes a storyboard workbench (the editing half): a wide panel instead of the corner card; each frame's words go after the canvas's words (the look and the characters stay on the canvas; a {slot} or {这里} there takes them in its place), instead of them, or the canvas runs as it is; pick the prompt box they go into, see what it holds and frame 1 as it will be written; frames are cards (#1, #2…, with their own runs and negative, up / down / remove) or pasted all at once; a negative shared by every frame. Running, it folds to a card in the canvas's corner.
 

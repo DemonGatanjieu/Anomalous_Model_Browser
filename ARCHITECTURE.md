@@ -331,7 +331,8 @@ covered by the `styles.css` manifest.
   canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its editor (where each frame's words go:
   after the canvas box's words or in its {slot}, instead of them, or the canvas as it is; frames as cards or pasted);
   `web/modules/job_sheet_frames.js` turns frames into rows (pure, `tests/job_sheet_frames.mjs`) and
-  `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes;
+  `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it
+  made by frame, chosen only or all, a star choosing a frame's picture, a press opening the gallery's image workbench,
   `web/modules/job_sheet_run.js` runs it on the page as saves run, from detached copies of the workflow kept at the start
   (the canvas stays as it is), the row filled in by `mcp_fill.js` fillPlan; with a rest the next run goes in once the one
   before has left ComfyUI's queue, with none one waits behind the one going. `web/modules/job_sheet_plan.js` holds the

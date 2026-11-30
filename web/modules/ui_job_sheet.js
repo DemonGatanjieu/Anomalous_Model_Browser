@@ -1,7 +1,8 @@
 /**
  * The job sheet on the canvas (任务单): many runs of this canvas one after another, a frame (分镜) each. Opened
  * from the canvas's right-click menu (canvas_menu.js) as a wide panel over the canvas: the editor before it runs
- * (ui_job_sheet_editor.js), then where the sheet stands with pause / go on / stop and its newest pictures. Folded, it is a small card in the canvas's corner with the progress, the
+ * (ui_job_sheet_editor.js), then where the sheet stands with pause / go on / stop and what it made, frame by
+ * frame (ui_job_sheet_results.js). Folded, it is a small card in the canvas's corner with the progress, the
  * newest pictures and the same buttons, and a press opens the panel again; a sheet the AI gives
  * (run_workflow(sheet=…)) shows there. A sheet whose page is gone can go on from here. Ended, it can be changed
  * and run again, or a new one begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
@@ -11,6 +12,7 @@ import { api } from '../../../scripts/api.js';
 import { jobOf } from './job_sheet_plan.js';
 import { askSheet, clearSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
 import { createEditor, draftFromSheet } from './ui_job_sheet_editor.js';
+import { drawResults } from './ui_job_sheet_results.js';
 import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
 import { settle } from './ui_dom.js';
@@ -214,13 +216,13 @@ function draw() {
         let body = box.querySelector(':scope > .anomalous-job-sheet-body');
         if (!body) {
             body = el('div', 'anomalous-job-sheet-body');
-            body.append(el('div', 'anomalous-job-sheet-standing'), el('div', 'anomalous-job-sheet-pictures'));
+            body.append(el('div', 'anomalous-job-sheet-standing'), el('div', 'anomalous-js-results'));
             box.replaceChildren(panelHead(sheet), body);
         } else {
             box.firstChild.replaceWith(panelHead(sheet));
         }
         settle(body.firstChild, standing(sheet, mine, resting, false));
-        body.lastChild.replaceWith(newest(sheet));
+        drawResults(body.lastChild, sheet, browser());
         return;
     }
     if (view === 'card' && sheet) {
