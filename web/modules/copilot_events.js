@@ -112,7 +112,7 @@ export function taskEvents(task, entries = new Map()) {
         } else if (step.kind === 'panel') {
             const panel = panelOf(step);
             if (!panel) continue;
-            const asks = list(panel.blocks).filter(block => ASKS.includes(block?.type));
+            const asks = list(panel.blocks).filter(block => ASKS.includes(block?.type) && block.id); // a question with no id cannot be answered
             events.push({ ...base, type: asks.length ? 'ask' : 'show', panel, asks });
         } else if (step.kind === 'decision') {
             events.push({ ...base, type: 'mark', text: [step.decision?.title, step.decision?.decision || step.text].filter(Boolean).join(' → ') });
@@ -163,7 +163,7 @@ export function turnOf(task) {
     for (const step of list(task.steps)) {
         const panel = panelOf(step);
         if (step.kind !== 'panel' || !panel || panel.closed) continue;
-        const block = list(panel.blocks).find(item => ASKS.includes(item?.type) && !(step.answers || {})[item.id]);
+        const block = list(panel.blocks).find(item => ASKS.includes(item?.type) && item.id && !(step.answers || {})[item.id]);
         if (block) return { type: 'ask', step, block, key: `ask:${step.id}:${block.id}` };
     }
     return null;

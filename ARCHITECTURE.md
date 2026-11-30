@@ -493,7 +493,10 @@ covered by the `styles.css` manifest.
   (`visibility: ["app"]`, never steps, never given the user's news). It never answers a gate:
   an OK is only given in Anomalous, so no tool an AI can reach grants one.
   User guide: `docs/guides/mcp.md`.
-- The AI workbench (1.62). `api/ai_tasks.py` keeps every MCP call as a step of a task (one
+- The AI workbench (1.62). `api/ai_task_summary.py` is a task's row for the lists (title, state, counts, newest
+  picture, open questions), reading a damaged record (a step that is not an object, a panel that is text) as
+  nothing rather than failing, so one bad file never empties the lists (`tests/test_ai_task_summary.py`).
+  `api/ai_tasks.py` keeps every MCP call as a step of a task (one
   file per task in the ComfyUI user folder, `anomalous/ai_tasks/`, the newest 300): a task is
   named by the AI (`begin_task`) or is one app's calls without a long pause (20 minutes); a
   step keeps the tool, a short summary, whether it worked and what it made (models, the combo,

@@ -52,7 +52,23 @@ export async function postTask(id, body, action = '') {
     return data;
 }
 
-/** Task `id` from the server (null when there is none); kept for keptTask. */
+/**
+ * A record as the pages can draw it: a step that is not an object (a damaged or hand-edited file) is left out,
+ * a panel that is not an object or results that are not a list count as none. The record itself is not changed.
+ */
+export function cleanTask(task) {
+    if (!task || typeof task !== 'object') return null;
+    const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
+    const steps = (Array.isArray(task.steps) ? task.steps : []).filter(isObject).map(step => ({
+        ...step,
+        ...(step.panel !== undefined && !isObject(step.panel) ? { panel: null } : {}),
+        ...(step.results !== undefined && !Array.isArray(step.results) ? { results: [] } : {}),
+        ...(step.answers !== undefined && !isObject(step.answers) ? { answers: {} } : {}),
+    }));
+    return { ...task, steps };
+}
+
+/** Task `id` from the server (null when there is none), cleaned (cleanTask); kept for keptTask. */
 export function readTask(id) {
     if (reading.has(id)) return reading.get(id);
     const read = fetch(`/anomalous/ai_tasks/${encodeURIComponent(id)}`)
@@ -61,8 +77,9 @@ export function readTask(id) {
             return response.json();
         })
         .then((data) => {
-            if (reading.get(id) === read) keep(id, data.task || null);
-            return data.task || null;
+            const task = cleanTask(data.task);
+            if (reading.get(id) === read) keep(id, task);
+            return task;
         })
         .finally(() => { if (reading.get(id) === read) reading.delete(id); });
     reading.set(id, read);

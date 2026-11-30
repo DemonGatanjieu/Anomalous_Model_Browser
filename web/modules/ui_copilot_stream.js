@@ -210,13 +210,19 @@ function answerLine(block, answer) {
     return el('div', 'anomalous-copilot-answered', t('copilotYouAnswered', { answer: String(words) }));
 }
 
+/** Whether a panel's title only repeats its question (whole, or cut short with "…"). */
+function sameWords(question, title) {
+    const head = String(title || '').replace(/[…\s.]+$/, '');
+    return Boolean(question && head) && String(question).startsWith(head);
+}
+
 function ask(event, ctx) {
     const info = (event.panel.blocks || []).filter(block => block && !ASKING.has(block.type));
     const own = event.asks.every(block => ['picks', 'choices', 'input'].includes(block.type));
     if (!own) return aiRow('is-card', renderPanel(event.step, ctx.panelCtx)); // a plan, prompts: the card answers itself
     const body = [];
     if (info.length) body.push(renderPanel({ ...event.step, panel: { ...event.panel, blocks: info } }, ctx.panelCtx));
-    else if (event.panel.title && !event.asks.some(block => block.question === event.panel.title)) {
+    else if (event.panel.title && !event.asks.some(block => sameWords(block.question, event.panel.title))) {
         body.push(el('div', 'anomalous-copilot-ask-title', event.panel.title)); // a question asked alone has its words as the title too: said once
     }
     for (const block of event.asks) {
@@ -225,9 +231,6 @@ function ask(event, ctx) {
         question.append(icon('question', 14), el('span', '', block.question || event.panel.title || ''));
         body.push(question);
         if (block.type === 'picks') body.push(pickGrid(event, block, ctx));
-        if (block.type === 'choices' && !answer && !event.panel.closed) {
-            body.push(el('div', 'anomalous-copilot-options-peek', (block.options || []).map(option => option.label).join(' / ')));
-        }
         const answered = answerLine(block, answer);
         if (answered) body.push(answered);
     }

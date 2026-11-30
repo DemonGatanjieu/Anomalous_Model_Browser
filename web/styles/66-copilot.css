@@ -347,7 +347,6 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-question { display: flex; align-items: flex-start; gap: 6px; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; }
 .anomalous-copilot-question > .anomalous-tb-icon { flex: none; margin-top: 2px; color: var(--cp-warm-text); }
 .anomalous-copilot-question.is-answered > .anomalous-tb-icon { color: var(--amb-text-dim); }
-.anomalous-copilot-options-peek { color: var(--amb-text-dim); font-size: 12px; }
 .anomalous-copilot-answered { align-self: flex-start; padding: 3px 10px; color: var(--amb-text-soft); background: var(--cp-tonal); border-radius: 999px; font-size: 12px; }
 .anomalous-copilot-waits { color: var(--cp-warm-text); font-size: 12px; }
 .anomalous-copilot-ai.is-card .anomalous-ai-panel,
@@ -381,9 +380,10 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-message .anomalous-ai-message { margin: 0; }
 .anomalous-copilot-turn { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--cp-warm); border-radius: 14px; }
 .anomalous-copilot-turn[hidden] { display: none; }
-.anomalous-copilot-turn-head { display: flex; align-items: center; gap: 6px; color: var(--amb-text-main); font-weight: 650; }
-.anomalous-copilot-turn-head > .anomalous-tb-icon { flex: none; color: var(--cp-warm-text); }
-.anomalous-copilot-turn-tag { flex: none; padding: 1px 8px; color: var(--amb-bg-card); background: var(--cp-warm-text); border-radius: 999px; font-size: 11px; font-weight: 700; }
+/* The question in two lines at most: it stands in full in the conversation just above. */
+.anomalous-copilot-turn-head { display: -webkit-box; overflow: hidden; color: var(--amb-text-main); font-weight: 650; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-copilot-turn-head > .anomalous-tb-icon { display: inline-block; margin: 0 4px; color: var(--cp-warm-text); vertical-align: -2px; }
+.anomalous-copilot-turn-tag { display: inline-block; padding: 1px 8px; color: var(--amb-bg-card); background: var(--cp-warm-text); border-radius: 999px; font-size: 11px; font-weight: 700; }
 .anomalous-copilot-turn-question { min-width: 0; overflow-wrap: anywhere; }
 .anomalous-copilot-turn-actions,
 .anomalous-copilot-turn-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -545,3 +545,14 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-home-steps-list > li.is-first { color: var(--amb-text-main); font-weight: 600; } /* a list item still, so it keeps its number */
 .anomalous-copilot-home-steps-list > li.is-first > .anomalous-copilot-chip { margin-left: 8px; vertical-align: middle; }
 .anomalous-copilot-lens-count { color: var(--amb-text-main); font-size: 12.5px; font-weight: 600; }
+
+/* Long words never push the column sideways: table cells, node names, questions and options wrap anywhere. */
+.anomalous-copilot .anomalous-ai-panel-table th,
+.anomalous-copilot .anomalous-ai-panel-table td,
+.anomalous-copilot-work-what,
+.anomalous-copilot-question > span,
+.anomalous-copilot-turn-question,
+.anomalous-copilot-quiet,
+.anomalous-copilot-used { overflow-wrap: anywhere; }
+.anomalous-copilot .anomalous-ai-panel-table { width: 100%; table-layout: fixed; }
+.anomalous-copilot-option { height: auto; min-height: 30px; padding: 5px 14px; white-space: normal; text-align: left; overflow-wrap: anywhere; }

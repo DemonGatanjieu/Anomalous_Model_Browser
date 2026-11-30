@@ -211,7 +211,7 @@ export function openAsks(task, kinds = QUESTIONS) {
     for (const step of [...panelSteps(task)].reverse()) {
         if (step.panel.closed) continue;
         for (const block of step.panel.blocks || []) {
-            if (kinds.includes(block?.type) && !(step.answers || {})[block.id]) out.push({ step, block });
+            if (kinds.includes(block?.type) && block.id && !(step.answers || {})[block.id]) out.push({ step, block }); // no id: nobody can answer it
         }
     }
     return out;

@@ -63,6 +63,9 @@ assert.ok(!other[0].picturesBelow, 'other pictures stay where they were shown');
 assert.equal(taskEvents(task([step('u', { kind: 'user', tool: 'user_privacy', privacy: true })]))[0].type, 'mark');
 assert.equal(taskEvents(task([step('u', { kind: 'user', tool: 'user_pictures', results: [image('q.png')] })]))[0].type, 'you');
 
+// A question without an id (a damaged record) cannot be answered: it waits for nobody.
+assert.equal(turnOf(task([step('p9', { tool: 'show_panel', kind: 'panel', panel: { title: 'x', blocks: [{ type: 'choices', options: [] }] }, answers: {} })])), null);
+
 // The same switch flipped again and again is one line: the latest, and how many times.
 const flips = taskEvents(task([true, false, true, false].map((on, at) => step(`v${at}`, { kind: 'user', tool: 'user_privacy', privacy: on }))));
 assert.equal(flips.length, 1);

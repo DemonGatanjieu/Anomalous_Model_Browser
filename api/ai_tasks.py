@@ -36,7 +36,8 @@ import uuid
 import folder_paths
 
 from . import action_catalog, activity_log
-from .ai_task_handoff import halted, just_done, latest_replied, recovery_target, unresolved
+from .ai_task_handoff import just_done, latest_replied, recovery_target
+from .ai_task_summary import RUN_WATCH_SECONDS, task_summary  # noqa: F401 (callers read them from here)
 from .path_utils import atomic_write_json
 
 FORMAT = 1
@@ -49,7 +50,6 @@ MAX_NOTE = 2000
 MAX_TITLE = 80
 INHERITED = ("privacy", "privacy_models")  # a task begun from another keeps its privacy switches (ai_privacy.py)
 MAX_RESULTS = 40
-RUN_WATCH_SECONDS = 30 * 60
 MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}
 
 # What each tool is (its kind, stage and gate) is action_catalog.py's.
@@ -106,6 +106,7 @@ def _load():
             except (OSError, ValueError):
                 continue
             if isinstance(task, dict) and task.get("format") == FORMAT and isinstance(task.get("id"), str):
+                _mend(task)
                 _tasks[task["id"]] = task
                 if _stop_running(task):
                     _save(task)
@@ -114,6 +115,21 @@ def _load():
         if waiting and _waiting[0] is None:
             _waiting[0] = max(waiting, key=lambda task: task.get("started", 0))["id"]
     return _tasks
+
+
+def _mend(task):
+    """A record damaged by hand or by an older version, made readable in memory (one bad file must not stop the
+    others loading, nor every AI's get_answers): steps that are not objects dropped, a panel, its blocks, results
+    and answers of the wrong shape emptied. Saved like that only when the task changes."""
+    task["steps"] = [step for step in task.get("steps") or [] if isinstance(step, dict)] if isinstance(task.get("steps"), list) else []
+    for step in task["steps"]:
+        if "panel" in step:
+            panel = step["panel"] if isinstance(step["panel"], dict) else {}
+            panel["blocks"] = [block for block in panel.get("blocks") or [] if isinstance(block, dict)] if isinstance(panel.get("blocks"), list) else []
+            step["panel"] = panel
+        for key, shape in (("results", list), ("answers", dict)):
+            if key in step and not isinstance(step[key], shape):
+                step[key] = shape()
 
 
 def _stop_running(task):
@@ -537,29 +553,6 @@ def report(client, text, images=None, done=False, now=None, session="", task_id=
 
 
 # ---------------------------------------------------------------- the page's view
-
-def task_summary(task, now=None):
-    now = time.time() if now is None else now
-    steps = task.get("steps") or []
-    kinds = {}
-    for step in steps:
-        kinds[step["kind"]] = kinds.get(step["kind"], 0) + 1
-    images = [item for step in steps for item in step.get("results") or [] if item.get("type") == "image"]
-    made = {(item.get("folder"), item.get("subfolder"), item.get("filename")) for step in steps if step.get("kind") == "run"
-            for item in step.get("results") or [] if item.get("type") == "image"}  # not a picture a report only shows
-    asks = sum(1 for step in steps if step.get("kind") == "panel" and not step["panel"].get("closed")
-               for block in step["panel"]["blocks"] if block.get("type") in ("choices", "input", "picks")
-               and block.get("id") and block["id"] not in step.get("answers", {}))
-    asks += sum(1 for step in steps if step.get("state") == "asking")
-    return {
-        "id": task["id"], "title": task.get("title") or "", "title_from": task.get("title_from") or "", "client": task.get("client") or ("" if task.get("waiting") else "AI"),
-        "started": task.get("started"), "updated": task.get("updated"), "ended": task.get("ended"),
-        "waiting": bool(task.get("waiting")) and not task.get("ended"),
-        "live": any(step.get("state") == "running" and now - step.get("at", 0) < RUN_WATCH_SECONDS for step in steps),
-        "steps": len(steps), "kinds": kinds, "errors": unresolved(steps), "halted": bool(halted(steps)),
-        "paused": bool((halted(steps) or {}).get("pause")),
-        "images": len(made), "cover": images[-1] if images else None, "asks": asks, "from": task.get("from"), "chat_only": bool(task.get("chat_only")),
-    }
 
 
 def list_tasks(limit=100):
