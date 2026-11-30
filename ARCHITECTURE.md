@@ -337,7 +337,12 @@ covered by the `styles.css` manifest.
   so run_status and the workbench follow it like a run (`tests/test_job_sheets.py`). Clearing or replacing a stale
   sheet stops its registered pending runs; a stop wins over a late pause report, and a queued run reported after
   stopping is cancelled. Attaching the AI step carries over the sheet's recent pictures once. Interrupted and
-  removed runs count as unsuccessful (`tests/test_job_sheet_edges.py`).
+  removed runs count as unsuccessful (`tests/test_job_sheet_edges.py`). Every run's pictures are kept by frame (row)
+  and round (`made`, capped per run and per sheet, read apart by `GET /anomalous/job_sheet/results` so the
+  `anomalous.job_sheet` word stays small); `runs` lists each run's frame and round so `POST job_sheet/more` can add
+  rounds of one frame at the end (an ended sheet goes again on the asking page, off the AI's ended step), and
+  `POST job_sheet/final` keeps the picture chosen for a frame; a row may carry `label`, the frame's own words
+  (`tests/test_job_sheet_frames.py`).
 - A model's author text from Civitai in its details opens folded as the user last left it and can be translated
   into the window's language: `web/modules/detail_intro.js` (`tests/detail_intro.mjs`) keeps the fold and picks the
   language, `api/description_translation.py` translates it paragraph by paragraph through

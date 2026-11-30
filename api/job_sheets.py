@@ -9,7 +9,13 @@ after a reload by itself. Stop takes the sheet's waiting runs out of ComfyUI's q
 running one. A sheet an AI gave (run_workflow(sheet=…), mcp_actions.py) is that call's step in the task: its
 progress, pictures and end are written on the step (ai_tasks.py), so run_status and the workbench follow it
 like a run. Kept in user/anomalous/job_sheet.json and its workflow beside it; every change goes to the pages
-as "anomalous.job_sheet"."""
+as "anomalous.job_sheet".
+
+Every run's pictures are kept by frame (row) and round (`made`, up to PER_RUN a run and KEPT in all; past them a
+run says how many were left out), read by the page apart (GET job_sheet/results) so the word sent on every
+change stays small. `runs` lists which row and round each run is, so a frame can be drawn again after the
+sheet ended (POST job_sheet/more, a new round of that row at the end); `finals` is the picture chosen for each
+frame (POST job_sheet/final). A row may carry `label`, the frame's own words, shown by the results."""
 
 import json
 import os
@@ -32,10 +38,13 @@ MAX_TEXT = 20000
 MAX_WORKFLOW = 20 * 1024 * 1024
 STALE = 45  # seconds without word from the page running a sheet: that page is gone
 LAST = 8  # newest pictures the card shows
+PER_RUN = 32  # pictures kept of one run
+KEPT = 5000  # pictures kept of a sheet
+MAX_LABEL = 500
 SEED_TOP = 1125899906842624  # ComfyUI's widest seed; web/modules/snapshot_plan.js
 ENDED = ("done", "stopped")
 WANTS = ("pause", "stop", "go")
-ROW_KEYS = ("prompt", "negative", "values", "count")
+ROW_KEYS = ("prompt", "negative", "values", "count", "label")
 PAGE = re.compile(r"^[0-9A-Za-z-]{8,64}$")
 SHEET, WORKFLOW = "job_sheet.json", "job_sheet_workflow.json"
 
@@ -63,13 +72,22 @@ def _stale(sheet, now=None):
     return (time.time() if now is None else now) - sheet.get("heard", 0) > STALE
 
 
+def _runs(sheet):
+    """[[row, round]] of every run, in order: kept since the sheet could grow; a sheet from before, rows in order."""
+    if isinstance(sheet.get("runs"), list):
+        return sheet["runs"]
+    return [[row, turn] for row, item in enumerate(sheet["rows"]) for turn in range(item["count"])]
+
+
 def public(sheet):
-    """What the pages and the AI see of `sheet`: all but the runs' ids, with the run going (`now`, its place in
-    the sheet) and whether its page is gone."""
+    """What the pages and the AI see of `sheet`: all but the runs' ids and the pictures kept by frame (read apart,
+    results()), with the run going (`now`, its place in the sheet) and whether its page is gone."""
     if not sheet:
         return None
     now = dict(sheet["ids"]).get(sheet["pending"][0]) if sheet["pending"] else None
-    return {**{key: value for key, value in sheet.items() if key != "ids"}, "now": now, "stale": _stale(sheet)}
+    shown = {key: value for key, value in sheet.items() if key not in ("ids", "made")}
+    return {**shown, "runs": _runs(sheet), "finals": sheet.get("finals") or {}, "made_rev": len(sheet.get("made") or []),
+            "now": now, "stale": _stale(sheet)}
 
 
 def _tell(sheet):
@@ -127,6 +145,12 @@ def rows_of(rows, count=1):
                 item["values"] = node_values(row["values"])
             except ToolError as error:
                 raise SheetError(f"Row {at}: {error}") from error
+        label = row.get("label")
+        if label is not None:
+            if not isinstance(label, str) or len(label) > MAX_LABEL:
+                raise SheetError(f"Row {at}: label is the frame's own words, up to {MAX_LABEL} characters.")
+            if label.strip():
+                item["label"] = label.strip()
         item["count"] = _count(row.get("count", count), f"Row {at}'s count")
         out.append(item)
     total = sum(item["count"] for item in out)
@@ -179,7 +203,8 @@ def start(body):
                  "same_seeds": bool(body.get("same_seeds")), "base": random.randrange(SEED_TOP - MAX_COUNT),
                  "total": sum(row["count"] for row in rows), "state": "running", "want": None, "at": 0, "done": 0,
                  "failed": 0, "pictures": 0, "last": [], "ids": [], "pending": [], "page": page, "heard": now,
-                 "started": now, "ended": None, "note": ""}
+                 "started": now, "ended": None, "note": "", "made": [], "finals": {}}
+        sheet["runs"] = _runs(sheet)
         atomic_write_json(_path(WORKFLOW), flow)
         _save(sheet)
     return public(sheet)
@@ -249,6 +274,7 @@ def report(body):
             made = _pictures(item[0]) if item[1] == "ok" else []
             pictures += made
             sheet["pictures"] += len(made)
+            _keep(sheet, item[0], item[1], made)
         if pictures:
             sheet["last"] = (sheet["last"] + pictures)[-LAST:]
         at = body.get("at")
@@ -267,6 +293,97 @@ def report(body):
         _sync_step(sheet, pictures)
     _drop(dropped)
     return public(sheet)
+
+
+def _keep(sheet, prompt_id, outcome, made):
+    """A finished run's pictures, kept by its frame and round (up to PER_RUN of a run, KEPT of the sheet)."""
+    index = dict(sheet["ids"]).get(prompt_id)
+    runs = _runs(sheet)
+    if not isinstance(index, int) or not 0 <= index < len(runs):
+        return
+    kept = sheet.setdefault("made", [])
+    room = max(0, KEPT - sum(len(entry["pictures"]) for entry in kept))
+    shown = made[:min(PER_RUN, room)]
+    row, turn = runs[index]
+    entry = {"run": index, "row": row, "round": turn, "outcome": outcome, "pictures": shown}
+    if len(made) > len(shown):
+        entry["cut"] = len(made) - len(shown)
+    kept.append(entry)
+
+
+def results(sheet_id):
+    """Every frame's rounds with their pictures: {id, frames: [{row, label, rounds: [{round, run, outcome, pictures,
+    cut?}]}], finals}; a frame not run yet has no rounds."""
+    sheet = _load()
+    if not sheet or sheet["id"] != sheet_id:
+        raise SheetError("This sheet is gone.")
+    frames = [{"row": at, "label": row.get("label") or row.get("prompt") or "", "rounds": []} for at, row in enumerate(sheet["rows"])]
+    for entry in sorted(sheet.get("made") or [], key=lambda item: (item["row"], item["round"], item["run"])):
+        if 0 <= entry["row"] < len(frames):
+            frames[entry["row"]]["rounds"].append({key: entry[key] for key in ("round", "run", "outcome", "pictures", "cut") if key in entry})
+    return {"id": sheet["id"], "frames": frames, "finals": sheet.get("finals") or {}}
+
+
+def _picture(value):
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not isinstance(value.get("filename"), str) or not value["filename"] or len(value["filename"]) > 255:
+        raise SheetError("picture is {filename, subfolder} of one of the sheet's pictures, or null.")
+    subfolder = value.get("subfolder") or ""
+    if not isinstance(subfolder, str) or len(subfolder) > 512:
+        raise SheetError("picture's subfolder is text.")
+    return {"filename": value["filename"], "subfolder": subfolder}
+
+
+def choose(sheet_id, row, picture):
+    """The picture chosen for frame `row` (null: none): it must be one this frame made."""
+    picture = _picture(picture)
+    with _lock:
+        sheet = _load()
+        if not sheet or sheet["id"] != sheet_id:
+            raise SheetError("This sheet is gone.")
+        if isinstance(row, bool) or not isinstance(row, int) or not 0 <= row < len(sheet["rows"]):
+            raise SheetError("row is the frame's place in the sheet, from 0.")
+        finals = sheet.setdefault("finals", {})
+        if picture is None:
+            finals.pop(str(row), None)
+        else:
+            made = [item for entry in sheet.get("made") or [] if entry["row"] == row for item in entry["pictures"]]
+            if not any(item.get("filename") == picture["filename"] and (item.get("subfolder") or "") == picture["subfolder"] for item in made):
+                raise SheetError("That picture is not one this frame made.")
+            finals[str(row)] = picture
+        _save(sheet)
+    return public(sheet)
+
+
+def more(sheet_id, row, count, page):
+    """`count` new rounds of frame `row`, at the end of the sheet. An ended sheet goes again, run by the asking
+    page (no longer on the AI's step: that run is over); a going one takes them after the runs it has.
+    Answers {sheet, run}: run means the asking page runs it from now on."""
+    count = _count(count, "count")
+    with _lock:
+        sheet = _load()
+        if not sheet or sheet["id"] != sheet_id:
+            raise SheetError("This sheet is gone.")
+        if isinstance(row, bool) or not isinstance(row, int) or not 0 <= row < len(sheet["rows"]):
+            raise SheetError("row is the frame's place in the sheet, from 0.")
+        runs = _runs(sheet)
+        if len(runs) + count > MAX_TOTAL:
+            raise SheetError(f"A sheet takes up to {MAX_TOTAL} runs.")
+        start_round = 1 + max((turn for at, turn in runs if at == row), default=-1)
+        sheet["runs"] = runs + [[row, start_round + turn] for turn in range(count)]
+        sheet["total"] = len(sheet["runs"])
+        run = False
+        if sheet["state"] in ENDED or _stale(sheet):
+            if not isinstance(page, str) or not PAGE.match(page):
+                raise SheetError("Draw again from a ComfyUI page: the sheet runs there.")
+            if sheet["state"] in ENDED:
+                sheet["step"] = None  # the AI's run step ended with the sheet; these rounds are the user's
+            sheet.update(state="running", want=None, page=page, heard=time.time(), ended=None, note="")
+            run = True
+        _save(sheet)
+        _sync_step(sheet)
+    return {"sheet": public(sheet), "run": run}
 
 
 def ask(sheet_id, want, page=None):
@@ -411,3 +528,14 @@ api_start = _answer(lambda body: {"sheet": start(body)})
 api_report = _answer(lambda body: {"sheet": report(body)})
 api_ask = _answer(lambda body: ask(body.get("id"), body.get("want"), body.get("page")))
 api_clear = _answer(lambda body: clear(body.get("id")) or {"sheet": None})
+api_final = _answer(lambda body: {"sheet": choose(body.get("id"), body.get("row"), body.get("picture"))})
+api_more = _answer(lambda body: more(body.get("id"), body.get("row"), body.get("count", 1), body.get("page")))
+
+
+async def api_results(request):
+    import asyncio
+
+    try:
+        return web.json_response(await asyncio.to_thread(results, request.query.get("id", "")))
+    except SheetError as error:
+        return web.json_response({"error": str(error)}, status=400)

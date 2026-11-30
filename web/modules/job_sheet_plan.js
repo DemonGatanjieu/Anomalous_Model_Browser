@@ -37,6 +37,13 @@ export function jobAt(rows, index) {
     return null;
 }
 
+/** Run `index` of `sheet`: its frame (row) and round, from the sheet's own list of runs (a frame drawn again comes
+ * at the end), else row by row as before. */
+export const jobOf = (sheet, index) => {
+    const run = sheet?.runs?.[index];
+    return Array.isArray(run) ? { row: run[0], round: run[1] } : jobAt(sheet?.rows || [], index);
+};
+
 /** The seed run `round` of a row gets: with the same seeds, round r has the same one in every row; else new ones (null). */
 export const seedOf = (sheet, round) => (sheet.same_seeds ? sheet.base + round : null);
 

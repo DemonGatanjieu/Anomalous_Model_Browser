@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 任务单完整记下每一格每一轮出的图（不再只留最后 8 张；每轮最多 32 张、整单最多 5000 张，超出的照样计数），按格、按轮取回；每一格能定一张“定稿”，跑完的单子还能给某一格再抽几轮。AI 排的任务单照旧。
+- The job sheet keeps every picture of every frame and round (no longer only the last 8; up to 32 a run and 5000 a sheet, the rest still counted), read back by frame and round; each frame can have one chosen picture, and an ended sheet can draw a frame again. Sheets the AI gives work as before.
+
 - 模型详情的“关联搭配”重做：每张卡左边是搭配的封面（和搭配页同一张图），右边只写搭配名和 LoRA 名称、权重（0、负数、关闭、旁路原样）；“模型目录 1 / 只记了相对路径”这类匹配来源挪进悬停提示；上面一行写“用到这个模型的 N 套搭配”。窄窗口里文字排到封面下面。
 - A model's Related combos, redone: each card shows the combo's picture (as on the Combos page) beside its name and its LoRAs with their weights (zero, negative, off and bypassed as saved); how it was matched ("models folder 1", "relative path only") moves into the card's tooltip; the line above says "5 combos use this model". In a narrow window the words go under the picture.
 

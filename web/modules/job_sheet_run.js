@@ -8,13 +8,14 @@
  * interrupted pauses the sheet and says why. Every change is reported to the server, and at least every
  * HEARTBEAT while it goes or waits; its word (`want`: pause, stop, go on, from any page or the AI) is acted on.
  * The tab that ran a sheet goes on with it after a reload; another page reads a going sheet every LOOK, so it
- * sees when the page running it is gone. No DOM.
+ * sees when the page running it is gone. The pictures kept by frame and round are read apart (sheetResults);
+ * a frame's chosen picture (chooseFinal) and new rounds of a frame (drawAgain) are asked of the server. No DOM.
  */
 
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { readDetached } from './detached_graph.js';
-import { jobAt, outcomeOf, restLeft, room, seedOf, slotsOf } from './job_sheet_plan.js';
+import { jobOf, outcomeOf, restLeft, room, seedOf, slotsOf } from './job_sheet_plan.js';
 import { fillPlan } from './mcp_fill.js';
 import { aiWords, canvasPrompts, firstTime, languageProblem } from './prompt_language.js';
 import { applySeeds, compiled, seedWidgets } from './snapshot_plan.js';
@@ -130,6 +131,30 @@ export async function askSheet(want) {
     if (run) await own();
 }
 
+/** Every frame's rounds with their pictures: {frames: [{row, label, rounds: [{round, run, outcome, pictures}]}], finals}. */
+export async function sheetResults(signal) {
+    if (!sheet) return null;
+    const response = await fetch(`/anomalous/job_sheet/results?id=${encodeURIComponent(sheet.id)}`, { signal, cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+}
+
+/** Frame `row`'s chosen picture ({filename, subfolder}; null: none). */
+export async function chooseFinal(row, picture) {
+    if (!sheet) return;
+    setSheet((await post('/final', { id: sheet.id, row, picture })).sheet);
+}
+
+/** `count` new rounds of frame `row`, at the end of the sheet; an ended sheet goes again, run by this page. */
+export async function drawAgain(row, count = 1) {
+    if (!sheet) return;
+    const { sheet: now, run } = await post('/more', { id: sheet.id, row, count, page });
+    if (run) ended = 0;
+    setSheet(now);
+    if (run) await own();
+}
+
 /** Takes away a sheet that is not going. */
 export async function clearSheet() {
     if (!sheet) return;
@@ -177,7 +202,7 @@ async function leftQueue() {
 }
 
 async function queueRun(index) {
-    const { row, round } = jobAt(sheet.rows, index);
+    const { row, round } = jobOf(sheet, index);
     return readDetached(flow, async (graph) => {
         fill(graph, sheet.rows[row]);
         applySeeds(graph, seedOf(sheet, round));

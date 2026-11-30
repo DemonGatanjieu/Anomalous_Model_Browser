@@ -12,7 +12,7 @@
 
 import { api } from '../../../scripts/api.js';
 import { app } from '../../../scripts/app.js';
-import { MAX_COUNT, MAX_PAUSE, MAX_ROWS, MAX_TOTAL, bounded, jobAt, promptsOf, rowsOf, totalOf } from './job_sheet_plan.js';
+import { MAX_COUNT, MAX_PAUSE, MAX_ROWS, MAX_TOTAL, bounded, jobOf, promptsOf, rowsOf, totalOf } from './job_sheet_plan.js';
 import { askSheet, clearSheet, jobSheet, onJobSheet, sheetPrompts, startSheet, watchJobSheet } from './job_sheet_run.js';
 import { firstTime, languageProblem } from './prompt_language.js';
 import { translate as t } from './locales.js';
@@ -178,7 +178,7 @@ function nowLine(sheet, mine, resting) {
         return why ? t('jobSheetPausedWhy', { why }) : t('jobSheetPaused');
     }
     if (resting > 0) return t('jobSheetResting', { seconds: Math.ceil(resting / 1000) });
-    const job = jobAt(sheet.rows, sheet.now ?? sheet.at);
+    const job = jobOf(sheet, sheet.now ?? sheet.at);
     if (!job) return '';
     const row = sheet.rows[job.row];
     if (sheet.rows.length === 1 && !row.prompt && !row.values) return t('jobSheetNowPlain', { round: job.round + 1, count: row.count });

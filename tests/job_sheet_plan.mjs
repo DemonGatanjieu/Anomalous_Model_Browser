@@ -1,6 +1,6 @@
 // The job sheet's rules (web/modules/job_sheet_plan.js): prompts from pasted text, rows, runs, seeds, outcomes.
 import assert from 'node:assert/strict';
-import { bounded, jobAt, outcomeOf, promptsOf, restLeft, room, rowsOf, seedOf, slotsOf, totalOf } from '../web/modules/job_sheet_plan.js';
+import { bounded, jobAt, jobOf, outcomeOf, promptsOf, restLeft, room, rowsOf, seedOf, slotsOf, totalOf } from '../web/modules/job_sheet_plan.js';
 
 // A line each; empty lines and spaces around go.
 assert.deepEqual(promptsOf('a cat\r\n\r\n  a dog  \nbird\n'), ['a cat', 'a dog', 'bird']);
@@ -25,6 +25,9 @@ assert.deepEqual(jobAt(rows, 2), { row: 0, round: 2 });
 assert.deepEqual(jobAt(rows, 3), { row: 1, round: 0 });
 assert.equal(jobAt(rows, 6), null);
 assert.deepEqual(jobAt([{ count: 1 }, { prompt: 'x', count: 2 }], 2), { row: 1, round: 1 });
+// The sheet's own list of runs wins: a frame drawn again after the sheet ended comes at the end.
+assert.deepEqual(jobOf({ rows, runs: [[0, 0], [1, 0], [0, 1]] }, 2), { row: 0, round: 1 });
+assert.deepEqual(jobOf({ rows }, 3), { row: 1, round: 0 }, 'a sheet from before: row by row');
 
 // The same seeds: round r of every row has the same one; else a new one each run.
 assert.equal(seedOf({ same_seeds: true, base: 100 }, 2), 102);
