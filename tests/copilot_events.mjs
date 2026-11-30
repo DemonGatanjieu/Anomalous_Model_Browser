@@ -63,6 +63,12 @@ assert.ok(!other[0].picturesBelow, 'other pictures stay where they were shown');
 assert.equal(taskEvents(task([step('u', { kind: 'user', tool: 'user_privacy', privacy: true })]))[0].type, 'mark');
 assert.equal(taskEvents(task([step('u', { kind: 'user', tool: 'user_pictures', results: [image('q.png')] })]))[0].type, 'you');
 
+// The same switch flipped again and again is one line: the latest, and how many times.
+const flips = taskEvents(task([true, false, true, false].map((on, at) => step(`v${at}`, { kind: 'user', tool: 'user_privacy', privacy: on }))));
+assert.equal(flips.length, 1);
+assert.equal(flips[0].times, 4);
+assert.equal(flips[0].step.privacy, false);
+
 // Panels: with a question it is an ask, without one a card to look at.
 const asked = taskEvents(task([picks('p1'), step('s1', { tool: 'show_panel', kind: 'panel', panel: { title: 'Plan', blocks: [{ id: 't', type: 'table', rows: [] }] } })]));
 assert.deepEqual(asked.map(event => event.type), ['ask', 'show']);

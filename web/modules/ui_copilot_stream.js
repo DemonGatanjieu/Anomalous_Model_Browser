@@ -260,7 +260,7 @@ function mark(event, ctx) {
             : step.kind === 'outside' ? t('copilotOutside', { text })
                 : text ? t('copilotNote', { text })
                     : named.startsWith('aiTool_') ? '' : named;
-    const line = el('div', 'anomalous-copilot-quiet', words);
+    const line = el('div', 'anomalous-copilot-quiet', words && event.times > 1 ? `${words}${t('copilotTimes', { count: event.times })}` : words);
     line.hidden = !words;
     return line;
 }

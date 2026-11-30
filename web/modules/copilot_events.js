@@ -124,7 +124,21 @@ export function taskEvents(task, entries = new Map()) {
     }
     flush();
     sayPicturesOnce(events);
-    return events;
+    return switchesOnce(events);
+}
+
+/** The user's same switch flipped again and again in a row (privacy on, off, on…): one line, the latest, and how many times. */
+function switchesOnce(events) {
+    const out = [];
+    for (const event of events) {
+        const last = out.at(-1);
+        if (event.type === 'mark' && last?.type === 'mark' && event.step.kind === 'user' && last.step.tool === event.step.tool) {
+            out[out.length - 1] = { ...event, times: (last.times || 1) + 1 };
+        } else {
+            out.push(event);
+        }
+    }
+    return out;
 }
 
 /**
