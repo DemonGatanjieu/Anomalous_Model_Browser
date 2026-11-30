@@ -118,6 +118,16 @@ class SealedTests(unittest.TestCase):
             self.assertTrue(row["kept_as"]["combo"].startswith("[P"))
             self.assertEqual(ai_privacy.guard(masked, True, self.task, INFO, tool)["structuredContent"], shown)
 
+    def test_foreign_adapter_tags_with_hidden_models_keep_the_rest_of_an_open_prompt(self):
+        block = "open words <lora:unmappedAlias:1>\nSteps: 24 <partial"
+        data = {"image": "out.png", "created": None, "parameters": block}
+        result = {"content": [{"type": "text", "text": json.dumps(data)}], "structuredContent": data}
+        masked = ai_sealed.mask(result, self.task, INFO, "get_image_info", {"private_ids": [LORA]}, prompts=False)
+        row = masked["structuredContent"]
+        self.assertEqual(json.loads(masked["content"][0]["text"]), row)
+        self.assertRegex(row["parameters"], r"^open words \[P\d+\]\nSteps: 24 \[P\d+\]$")
+        self.assertEqual(ai_sealed.expand(self.task, row["parameters"]), block)
+
     def test_a_text_is_one_token_and_comes_back(self):
         seals = ai_sealed.Seals(self.task)
         token = seals.seal("canarypos, 1girl")

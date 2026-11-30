@@ -289,6 +289,9 @@ def mask(result, task_id, info, tool="", models=False, prompts=True):
         return _strings(value, lambda text: _hide(seals, text)) if prompts else value
 
     def whole(value):
+        if not prompts and hidden_ids and tool == "get_image_info" and isinstance(value, dict) and isinstance(block := value.get("parameters"), str):
+            # Foreign adapter aliases need not match a local filename. Keep ordinary prompt text visible.
+            value = {**value, "parameters": re.sub(r"<[^>]*(?:>|$)", lambda match: seals.cover(match[0]), block)}
         return hidden(_walk(value, seals, info or {}, PROMPT_KEYS | TOOL_KEYS.get(tool, set())) if prompts else value)
     if isinstance(data, (dict, list)):
         masked = whole(data)

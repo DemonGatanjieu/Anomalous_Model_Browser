@@ -118,7 +118,7 @@ def _resolve_image(image):
     except ValueError:
         raise ToolError("image is a path under ComfyUI's output folder, as search_images returns it.")
     if os.path.splitext(path)[1].lower() not in IMAGE_TYPES or not os.path.isfile(path):
-        raise ToolError("Output picture unavailable. Use search_images to find a current picture.")
+        raise ToolError("No output image found. Use search_images to find a current picture.")
     return rel, path
 
 
@@ -364,7 +364,10 @@ def get_image_info(image, include_image=False, folder="output"):
     if info["workflow_embedded"]:
         info["to_change_it"] = f"open_workflow(workflow='{rel}') opens the workflow that made it, as it was"
     elif chunks.get("parameters"):
-        info["parameters"] = _text(chunks["parameters"], 4000)
+        raw = chunks["parameters"]
+        info["parameters"] = raw[:4000]
+        if len(raw) > 4000:
+            info["parameters_truncated"] = True
     elif not info.get("nodes"):
         info["note"] = ("Stored prompt metadata is unreadable." if chunks.get("prompt") and not isinstance(prompt, dict)
                         else "No supported PNG generation settings found.")

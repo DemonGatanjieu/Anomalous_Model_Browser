@@ -118,6 +118,18 @@ class ImageSearchTests(unittest.TestCase):
         self.assertEqual([n["id"] for n in info["nodes"]], ["3", "4", "6"])
         self.assertEqual(info["nodes"][0]["inputs"]["steps"], 25)
 
+    def test_foreign_generation_text_round_trips_and_marks_incomplete_previews(self):
+        from api import mcp_tools
+        base = "two  spaces <lora:Ink:0.65>\nNegative prompt: fog\nSteps: 24"
+        with mock.patch.object(mcp_tools.folder_paths, "get_output_directory", return_value=str(self.root)), mock.patch.object(
+                mcp_tools, "_kept_images", return_value=[]):
+            for size in (len(base), 4000, 4001):
+                text = base.ljust(size, "x")
+                _png(self.root / "forge.png", parameters=text)
+                info, _ = mcp_tools.get_image_info("forge.png")
+                self.assertEqual(info["parameters"], text[:4000])
+                self.assertEqual(info.get("parameters_truncated", False), size > 4000)
+
     def test_records_are_cached_by_mtime(self):
         self.names('cat')
         with mock.patch.object(image_search, 'build_record', side_effect=AssertionError('re-read')):

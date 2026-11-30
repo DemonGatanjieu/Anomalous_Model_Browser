@@ -2,6 +2,8 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 读取 Forge/A1111 参数时保留原始换行、空格与 LoRA 标签，并标记被截短的长文本。
+- Forge/A1111 parameters preserve line breaks, spacing and LoRA tags, and report truncated previews.
 - 外部 PNG 的个别节点参数格式异常时，图库仍能搜到同图的有效参数；AI 读详情时可见跳过的节点数。
 - Gallery searches retain readable settings in partially malformed PNG records. Image details count unreadable nodes.
 - 图库和 AI 按批次文件名找图时，直接从文件列表返回已匹配的图片。
