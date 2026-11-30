@@ -88,6 +88,14 @@ class ImageSearchTests(unittest.TestCase):
         self.assertEqual(self.names('abcdef1234'), ['c.png'], 'A1111 model hash text')
         self.assertEqual(self.names('plain'), ['plain.jpg'])
 
+    def test_batch_filename_hits_skip_metadata_and_mixed_terms_still_match(self):
+        with mock.patch.object(image_search, "read_png_text", wraps=image_search.read_png_text) as read:
+            self.assertEqual(self.names(".png"), ["a.png", "b.png", "c.png"])
+            read.assert_not_called()
+            self.assertEqual(self.names(["a.png", "city, neon"]), ["a.png"])
+            self.assertEqual(read.call_count, 3)
+            self.assertNotIn(str(self.root / "plain.jpg"), image_search._record_cache)
+
     def test_hash_matches_recorded_hashes_and_local_renamed_files(self):
         # a.png recorded the hash; b.png only names a local file whose scanned hash matches.
         self.assertEqual(self.names('667B5E3B'), ['a.png', 'b.png'])
@@ -97,7 +105,7 @@ class ImageSearchTests(unittest.TestCase):
     def test_records_are_cached_by_mtime(self):
         self.names('cat')
         with mock.patch.object(image_search, 'build_record', side_effect=AssertionError('re-read')):
-            images = [dict(image, mtime=image_search._record_cache[str(self.root / image['subfolder'] / image['filename'])][0])
+            images = [dict(image, mtime=(self.root / image['subfolder'] / image['filename']).stat().st_mtime)
                       for image in self.images]
             self.assertEqual([i['filename'] for i in image_search.filter_images(str(self.root), images, 'cat')], ['c.png'])
 

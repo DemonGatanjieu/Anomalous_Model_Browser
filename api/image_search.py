@@ -188,10 +188,14 @@ def filter_images(output_dir, images, query):
     hash_refs = {term: _local_models_for_hash(term) for term in terms if HASH_TERM.match(term)}
     matched = []
     for image in images:
-        record = cached_record(os.path.join(output_dir, image.get("subfolder", ""), image["filename"]), image.get("mtime"))
-        if record is None:
+        name = image["filename"].lower()
+        if all(term in name for term in terms):
+            matched.append(image)
             continue
-        if all(_term_matches(term, record, hash_refs) for term in terms):
+        if not name.endswith(".png"):
+            continue  # other formats contribute only their listed filename
+        record = cached_record(os.path.join(output_dir, image.get("subfolder", ""), image["filename"]), image.get("mtime"))
+        if record is not None and all(_term_matches(term, record, hash_refs) for term in terms):
             matched.append(image)
     return matched
 
