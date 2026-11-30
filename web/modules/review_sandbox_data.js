@@ -272,7 +272,7 @@ function finishScan(sandbox, now) {
     };
 }
 
-/** global_scan_status (and scan_status for one model) at `now`. */
+/** scan_status at `now`: the whole-library scan's (one model's is the same here). */
 export function scanStatus(sandbox, now) {
     settle(sandbox, now);
     const scan = sandbox.scan;
@@ -438,8 +438,8 @@ const GET = {
         return { models, total: models.length };
     },
     '/anomalous/last_scan': sandbox => sandbox.lastScan,
-    '/anomalous/global_scan_status': (sandbox, query, now) => scanStatus(sandbox, now),
-    '/anomalous/scan_status': (sandbox, query, now) => scanStatus(sandbox, now),
+    '/anomalous/scan_status': (sandbox, query, now) => (query.get('type')
+        ? { ...scanStatus(sandbox, now), global: scanStatus(sandbox, now) } : scanStatus(sandbox, now)),
     '/anomalous/all_hashes': sandbox => ({ hashes: hashIndex(sandbox) }),
     '/anomalous/resolve_hash': (sandbox, query) => resolveOne(sandbox, Object.fromEntries(query)),
     '/anomalous/placement/check': sandbox => ({ misplaced: [], duplicates: [], shared: [], unchecked: { groups: 0, bytes: 0 }, loose: [], checked: sandbox.models.length }),

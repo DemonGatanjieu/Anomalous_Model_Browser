@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 问“在扫描吗”合成一个接口：页面每 3 秒只问一次（原来两次），AMB 关着又没在扫描时不问。旧的整库扫描状态接口去掉。
+- One scan status route: the page asks once every 3 s (it asked twice) and not at all while AMB is closed and nothing scans. The separate whole-library status route is gone.
+
 - 模型检查先说结论：一句“用到 5 个模型：3 个在本机，1 个能直接换上，1 个要你处理。”，下面直接是按钮和要处理的模型；四个数字格和开头的说明去掉，换上的规则写在最下面。
 - Model check says what it found first: one sentence ("5 models used: 3 on this computer, 1 can be put back now, 1 needs you."), then the buttons and the models to handle; the four number tiles and the opening paragraph are gone, and the rule for putting a model back is at the bottom.
 

@@ -1182,7 +1182,9 @@ covered by the `styles.css` manifest.
   the "Let the AI do it" slot, a collapsible "More tools" bar holding canvas saves first and the other small cards, and one quiet footer
   line; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_shell_frame.js` owns dragging, resizing and keeping the
   floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the rail's scan
-  button, the progress panel and the model reload afterwards.
+  button, the progress panel and the model reload afterwards: one GET /anomalous/scan_status every 3 s (the folder at hand's
+  scan with the whole-library one under "global"; without a folder, the whole-library scan alone), none while the
+  browser is closed and no scan runs.
   The activity log (docs/decisions AD-018): `api/activity_log.py` keeps the entries
   (newest first, bounded, in the ComfyUI user folder), records this plugin's and
   Anomalous_TTS's successful write requests in a middleware, and serves

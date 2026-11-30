@@ -451,7 +451,7 @@ async function scanWithCheck() {
 async function followProgress() {
     while (state.phase === 'running') {
         try {
-            const status = await getJson('/anomalous/global_scan_status');
+            const status = await getJson('/anomalous/scan_status');
             state.progress = { current: Number(status.current) || 0, total: Number(status.total) || 0 };
             paintProgress();
         } catch { /* next poll tries again */ }
