@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 读取保存的提示词会保留 LoRA 标记和换行，也可搜索超出预览的文字。
+- Saved prompt searches preserve literal adapter tags and line breaks, and match text beyond the preview.
+
 - 提示词搜索优先命中同名方案，副驾驶可以直接读取消息里点名的提示词。
 - Prompt search now prioritizes exact names, and chat references read the selected saved plan directly.
 

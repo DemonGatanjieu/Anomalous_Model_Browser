@@ -77,6 +77,19 @@ class RefsTests(unittest.TestCase):
                 self.assertIsNone(ai_message_refs.lookup(kind, 'missing'))
             self.assertEqual(ai_message_refs.lookup('workflows', 'unnamed.json')['name'], 'unnamed.json')
 
+    def test_search_uses_complete_literal_text_before_clipping_the_preview(self):
+        from api import mcp_tools
+
+        pos = "  <lora:ink:0.7>  &amp;\\n" + "a" * 1200 + " tail"
+        neg = "fog\\n  <raw>"
+        summary = {"filename": "sample.json", "name": "study", "kind": "prompt_plan"}
+        with mock.patch.object(mcp_tools, "_list_materials", return_value=[summary]), \
+                mock.patch.object(mcp_tools, "_read_material", return_value={"plan": {"positive": pos, "negative": neg}}):
+            row, = mcp_tools.list_saved_prompts("tail")["prompts"]
+            self.assertEqual((row["positive"], row["negative"]), (pos[:1200] + "…", neg))
+            self.assertEqual(row["truncated"], ["positive"])
+            self.assertEqual(mcp_tools.list_saved_prompts("<lora:ink:0.7>")["prompts"], [row])
+
     def test_saved_prompt_name_wins_over_substrings_and_embedded_ids(self):
         from api import ai_toolbox_catalog as catalog, mcp_tools
 

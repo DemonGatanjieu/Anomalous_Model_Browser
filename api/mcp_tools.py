@@ -454,10 +454,17 @@ def saved_prompts(query="", *, exact_name=False):
         except (OSError, ValueError) as error:
             logging.getLogger(__name__).warning("Skipping saved prompt %s: %s", summary["filename"], error)
             continue
-        row = {"name": summary["name"], "tags": summary.get("tags") or [],
-               "positive": _text(plan.get("positive"), 1200), "negative": _text(plan.get("negative"), 600)}
-        if named or _matches(terms, row["name"], " ".join(row["tags"]), row["positive"], row["negative"]):
-            yield row
+        positive, negative = plan.get("positive", ""), plan.get("negative", "")
+        tags = summary.get("tags") or []
+        if terms and not named and not _matches(terms, summary["name"], " ".join(tags), positive, negative):
+            continue
+        row = {"name": summary["name"], "tags": tags}
+        for key, text, limit in (("positive", positive, 1200), ("negative", negative, 600)):
+            if len(text) > limit:
+                row.setdefault("truncated", []).append(key)
+                text = text[:limit] + "…"
+            row[key] = text
+        yield row
 
 
 def list_saved_prompts(query="", limit=20):

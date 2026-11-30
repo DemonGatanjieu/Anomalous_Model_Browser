@@ -191,6 +191,10 @@ def _walk(value, seals, info, keys):
     model_row = isinstance(value.get("model_id"), str)
     row_keys = keys | TOOL_KEYS["get_model"] if model_row else keys
     ref_kind = value.get("kind") if "details" in value else None
+    if "name" in value and "positive" in value and "negative" in value:
+        # Saved prompt rows may contain punctuation alone or literal text ending in a model suffix.
+        value = {**value, **{k: seals.cover(v) for k, v in value.items() if k in ("positive", "negative", "name", "id")
+                             and isinstance(v, str) and v and not TOKEN.fullmatch(v)}}
     if "created" in value and isinstance(path := value.get("image"), str) and path:
         token = path if TOKEN.fullmatch(path) else seals.seal(path, "img")
         value = {**value, "image": token}
@@ -204,6 +208,8 @@ def _walk(value, seals, info, keys):
     for key, item in value.items():
         if key in SAVED_TEXT:
             item = _saved_text(item, SAVED_TEXT[key], seals)
+        elif ref_kind == "prompts" and key == "id" and isinstance(item, str) and item and not TOKEN.fullmatch(item):
+            item = seals.cover(item)
         elif ref_kind in ("combos", "workflows"):
             if key == "details":
                 item = _saved_text(item, SAVED_TEXT[ref_kind], seals)
@@ -260,6 +266,17 @@ def _hide_models(value, seals, models):
     return ai_sealed_models.hide(value, seals) if models else value
 
 
+def _cover_adapter_tags(value, seals, fields):
+    """Foreign aliases in literal prompt text need not match a local model filename."""
+    if isinstance(value, list):
+        return [_cover_adapter_tags(item, seals, fields) for item in value]
+    if isinstance(value, dict):
+        return {key: re.sub(r"<[^>]*(?:>|$)", lambda match: seals.cover(match[0]), item)
+                if key in fields and isinstance(item, str) else _cover_adapter_tags(item, seals, fields)
+                for key, item in value.items()}
+    return value
+
+
 def mask(result, task_id, info, tool="", models=False, prompts=True):
     """Tool result `result` of a private task with its prompt text and picture names as tokens, and its
     models too when `models` says so (bool, or {hides_all, public_ids, private_ids}, ai_sealed_models.py).
@@ -301,9 +318,9 @@ def mask(result, task_id, info, tool="", models=False, prompts=True):
         return _strings(value, lambda text: _hide(seals, text)) if prompts else value
 
     def whole(value):
-        if not prompts and hidden_ids and tool == "get_image_info" and isinstance(value, dict) and isinstance(block := value.get("parameters"), str):
-            # Foreign adapter aliases need not match a local filename. Keep ordinary prompt text visible.
-            value = {**value, "parameters": re.sub(r"<[^>]*(?:>|$)", lambda match: seals.cover(match[0]), block)}
+        if not prompts and hidden_ids:
+            fields = {"positive", "negative", "parameters"} if tool == "get_image_info" else {"positive", "negative"}
+            value = _cover_adapter_tags(value, seals, fields)
         return hidden(_walk(value, seals, info or {}, PROMPT_KEYS | TOOL_KEYS.get(tool, set())) if prompts else value)
     if isinstance(data, (dict, list)):
         masked = whole(data)

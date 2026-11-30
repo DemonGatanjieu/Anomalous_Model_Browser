@@ -79,6 +79,21 @@ class SealedTests(unittest.TestCase):
         self.task = ai_tasks.begin_task("test", "private", new_task=True)["id"]
         ai_privacy.set_private(self.task, True)
 
+    def test_literal_prompt_aliases_and_private_reference_round_trip(self):
+        row = {"name": "Specific study", "id": "Specific study", "positive": "rose <lora:Foreign Alias:0.7>",
+               "negative": "literal words.safetensors"}
+        for data in ({"prompts": [row]}, {"refs": [{"kind": "prompts", "id": row["id"], "details": row}]}):
+            def answer():
+                return {"structuredContent": data, "content": [{"type": "text", "text": json.dumps(data)}]}
+            hidden = ai_sealed.mask(answer(), self.task, {}, "get_toolbox", {"private_ids": [LORA]}, prompts=False)
+            self.assertNotIn("Foreign Alias", json.dumps(hidden))
+            self.assertIn("rose ", json.dumps(hidden))
+            self.assertEqual(ai_sealed.expand(self.task, hidden["structuredContent"]), data)
+            private = ai_sealed.mask(answer(), self.task, {}, "get_toolbox")
+            for word in ("rose", "Foreign Alias", "literal words", "Specific study"):
+                self.assertNotIn(word, json.dumps(private))
+            self.assertEqual(ai_sealed.expand(self.task, private["structuredContent"]), data)
+
     def test_saved_candidates_and_named_controls_in_private_results(self):
         for tool, key, fields in (
             ("list_combos", "combos", {"prompt_preview": "canaryPreview", "texts": [{"slot": "canaryLabel", "text": "canaryText mask.safetensors"}],
