@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 模型详情的“关联搭配”重做：每张卡左边是搭配的封面（和搭配页同一张图），右边只写搭配名和 LoRA 名称、权重（0、负数、关闭、旁路原样）；“模型目录 1 / 只记了相对路径”这类匹配来源挪进悬停提示；上面一行写“用到这个模型的 N 套搭配”。窄窗口里文字排到封面下面。
+- A model's Related combos, redone: each card shows the combo's picture (as on the Combos page) beside its name and its LoRAs with their weights (zero, negative, off and bypassed as saved); how it was matched ("models folder 1", "relative path only") moves into the card's tooltip; the line above says "5 combos use this model". In a narrow window the words go under the picture.
+
 - 大图工作台右上角多了“纯净看图”（快捷键 F）：参数区和胶片栏收起，图片铺满居中；再点“显示参数”或再按 F 恢复，换图时保持。
 - The image workbench gains Picture only at its top right (key F): the parameters and film strip fold away and the picture fills the window, centred; Show details or F again brings them back, kept while moving between pictures.
 

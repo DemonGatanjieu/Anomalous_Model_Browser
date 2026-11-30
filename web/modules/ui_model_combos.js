@@ -1,7 +1,14 @@
+/**
+ * A model's Related combos (its details): the combos that use it, as cards with the combo's picture (as the Combos
+ * page shows it, read for the cards on screen only) and in plain words its name and its LoRAs with their saved
+ * weights, Off / Bypassed as a tag. How a combo was matched (the models folder it recorded, or only a relative
+ * path) is the card's tooltip, not its face. One page of 12 is read only while the disclosure is open.
+ */
 import { translate as t } from './locales.js';
 import { text } from './ui_dom.js';
 import { modelPlace } from './model_location.js';
 import { getCombo } from './image_keep.js';
+import { comboCover } from './ui_combos.js';
 
 function button(parent, label, action) {
     const node = text(parent, 'button', label, 'anomalous-detail-action');
@@ -10,15 +17,12 @@ function button(parent, label, action) {
     return node;
 }
 
-/** One LoRA line: its folder dimmed, its name, the saved weights on the right, Off / Bypassed as a tag. */
+/** One LoRA line: its name (the full path as its tooltip), the saved weights on the right, Off / Bypassed as a tag. */
 function renderLayer(layers, layer, hit) {
     const row = text(layers, 'li', '');
     row.classList.toggle('is-hit', hit);
-    const cut = layer.rel.lastIndexOf('/') + 1;
-    const name = text(row, 'span', '', 'amb-model-combo-lora');
+    const name = text(row, 'span', layer.rel.slice(layer.rel.lastIndexOf('/') + 1).replace(/\.safetensors$/i, ''), 'amb-model-combo-lora');
     name.title = layer.rel;
-    if (cut) text(name, 'span', layer.rel.slice(0, cut), 'amb-model-combo-dir');
-    name.append(layer.rel.slice(cut).replace(/\.safetensors$/i, ''));
     const state = layer.mode === 4 ? 'modelComboBypassed' : layer.off || layer.mode === 2 ? 'modelComboOff' : '';
     row.classList.toggle('is-off', Boolean(state));
     if (state) text(row, 'span', t(state), 'amb-model-combo-state');
@@ -26,26 +30,44 @@ function renderLayer(layers, layer, hit) {
     if (weights.some(Boolean)) text(row, 'span', weights.filter(Boolean).join(' · '), 'amb-model-combo-weights');
 }
 
+/** A card: the combo's picture and name (both open it), then its LoRAs. Returns the picture's slot. */
 function renderMatch(list, item, open) {
     const card = text(list, 'article', '', 'amb-model-combo-card');
-    const head = text(card, 'header', '', 'amb-model-combo-head');
-    const heading = text(head, 'h4', '', 'amb-model-combo-title');
-    const trigger = text(heading, 'button', item.name, 'amb-model-combo-name');
+    card.title = item.root == null ? t('modelComboPathOnlyHint') : t('modelComboRootHint', { index: item.root + 1 });
+    const thumb = text(card, 'button', '', 'amb-model-combo-thumb');
+    thumb.type = 'button';
+    thumb.tabIndex = -1; // the name is the keyboard's way in
+    thumb.setAttribute('aria-hidden', 'true');
+    const trigger = document.createElement('button');
+    thumb.onclick = () => open(item.filename, trigger);
+    const body = text(card, 'div', '', 'amb-model-combo-body');
+    const heading = text(body, 'h4', '', 'amb-model-combo-title');
+    trigger.className = 'amb-model-combo-name';
+    trigger.textContent = item.name;
+    heading.append(trigger);
     trigger.type = 'button';
     trigger.onclick = event => open(item.filename, event.currentTarget);
     trigger.dataset.filename = item.filename;
-    const evidence = text(head, 'span', item.root == null ? t('modelComboPathOnly') : t('modelComboRoot', { index: item.root + 1 }), 'amb-model-combo-evidence');
-    evidence.title = item.root == null ? t('modelComboPathOnlyHint') : t('modelComboRootHint', { index: item.root + 1 });
     if (!item.layers) {
-        text(card, 'p', t('comboNoLora'), 'amb-model-combo-note');
-        return;
+        text(body, 'p', t('comboNoLora'), 'amb-model-combo-note');
+        return thumb;
     }
-    const layers = text(card, 'ol', '', 'amb-model-combo-layers');
+    const layers = text(body, 'ol', '', 'amb-model-combo-layers');
     for (const layer of item.loras) renderLayer(layers, layer, layer.rel === item.matching_lora);
-    if (item.layers > item.loras.length) text(card, 'p', t('modelComboMore', { count: item.layers - item.loras.length }), 'amb-model-combo-note');
+    if (item.layers > item.loras.length) text(body, 'p', t('modelComboMore', { count: item.layers - item.loras.length }), 'amb-model-combo-note');
     if (item.matching_lora && !item.loras.some(layer => layer.rel === item.matching_lora)) {
-        text(card, 'p', t('modelComboLayerHit', { path: item.matching_lora }), 'amb-model-combo-hit');
+        text(body, 'p', t('modelComboLayerHit', { path: item.matching_lora }), 'amb-model-combo-hit');
     }
+    return thumb;
+}
+
+/** Each card's picture, read for the cards on this page only; a later page or a closed section stops them. */
+function fillCovers(slots, matches, signal) {
+    matches.forEach((item, index) => {
+        getCombo(item.filename, signal).then((note) => {
+            if (note && !signal.aborted && slots[index].isConnected) slots[index].replaceChildren(comboCover(note.data || {}));
+        }).catch(() => { /* the empty tinted box stays */ });
+    });
 }
 
 /** Load one page only while the disclosure is open. The editor reads the original note on selection. */
@@ -145,9 +167,9 @@ export function modelComboSection(owner, model) {
             offset = start;
             search.hidden = !query && !page.total && document.activeElement !== search;
             list.replaceChildren();
-            for (const item of page.matches) renderMatch(list, item, open);
-            const range = `${start + 1}–${start + page.matches.length} / ${page.total}`;
-            status.textContent = [page.total ? t('modelComboRange', { range }) : t(query ? 'modelComboNoMatch' : 'modelComboEmpty'),
+            fillCovers(page.matches.map(item => renderMatch(list, item, open)), page.matches, signal);
+            const range = page.total > 12 ? ` · ${start + 1}–${start + page.matches.length}` : '';
+            status.textContent = [page.total ? t('modelComboCount', { count: page.total }) + range : t(query ? 'modelComboNoMatch' : 'modelComboEmpty'),
                 page.skipped ? t('modelComboSkipped', { count: page.skipped }) : ''].filter(Boolean).join(' · ');
             nav.hidden = page.total <= 12;
             previous.disabled = offset === 0;

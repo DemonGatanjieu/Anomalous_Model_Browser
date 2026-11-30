@@ -64,6 +64,13 @@ function cover(model, image = null) {
     return box;
 }
 
+/** A combo's picture as its card shows it: the output it was kept from (its model's cover in a corner), else its
+ * main model's cover, a structure's own; an empty tinted box without one. Also the model details' Related combos. */
+export function comboCover(data = {}) {
+    const structured = data.kind === STRUCTURED ? structuredComboMeta(data) : null;
+    return cover(structured ? { preview_url: structured.cover } : data.mainModel, data.source_image);
+}
+
 function comboCard(owner, note) {
     const data = note.data || {};
     const card = el('article', 'anomalous-combo-card');
@@ -99,7 +106,7 @@ function comboCard(owner, note) {
             { label: t('deleteNotebook'), danger: true, run: () => void deleteCombo(owner, note) },
         ],
     }));
-    card.append(cover(structured ? { preview_url: structured.cover } : data.mainModel, data.source_image), body);
+    card.append(comboCover(data), body);
     bindMaterialDrag(card, owner, {
         payload: () => ({ type: 'combo', filename: note.filename, dragHint: t('comboDragHint'), dragTargetHint: t('comboDragCanvas') }),
         accepts: () => false,
