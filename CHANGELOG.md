@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 图库列出出图文件夹快了 8 倍（1 万张 160 → 20 毫秒）：直接用走文件夹时拿到的大小和时间，不再逐个文件去问。
+- The gallery lists the output folder 8x faster (10,000 files: 160 → 20 ms): it uses the sizes and times the folder listing already gives instead of asking per file.
+
 - 搭配多的时候，图库和搭配页打开快了几倍（1129 个搭配：收藏列表 1.4 → 0.3 秒，搭配列表 1.2 → 0.3 秒）：列文件夹时不再逐个文件算真实路径，只有链接才查它指向哪里。
 - With many combos the gallery and the Combos page open several times faster (1129 combos: kept list 1.4 → 0.3 s, combo list 1.2 → 0.3 s): listing a folder no longer resolves every file's real path; only a link is checked for where it points.
 

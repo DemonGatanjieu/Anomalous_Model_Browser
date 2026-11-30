@@ -36,32 +36,54 @@ _gallery_snapshot_lock = threading.Lock()
 _gallery_snapshot = {"root": None, "expires": 0, "images": []}
 
 
+def _walk_files(top):
+    """(subfolder, DirEntry) of every file under `top` (subfolder "a/b", "" for top itself), entered as os.walk
+    does by default (a folder link is not followed, a junction is). A DirEntry's stat comes with the listing on
+    Windows: no call per file."""
+    folders = [(top, "")]
+    while folders:
+        folder, rel = folders.pop()
+        try:
+            with os.scandir(folder) as found:
+                entries = list(found)
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                is_dir = entry.is_dir()
+            except OSError:
+                is_dir = False
+            if not is_dir:
+                yield rel, entry
+            elif not entry.is_symlink():
+                folders.append((entry.path, f"{rel}/{entry.name}" if rel else entry.name))
+
+
 def _collect_gallery_images(output_dir):
     images = []
-    for root, _, files in os.walk(output_dir):
-        for filename in files:
-            ext = os.path.splitext(filename)[1].lower()
-            if ext not in GALLERY_IMAGE_EXTENSIONS and ext not in GALLERY_VIDEO_EXTENSIONS:
-                continue
-            path = os.path.join(root, filename)
-            try:
-                stat = os.stat(path)
-            except OSError:
-                continue
-            subfolder = os.path.relpath(root, output_dir)
-            item = {
-                "filename": filename,
-                "subfolder": "" if subfolder == "." else subfolder.replace(os.sep, '/'),
-                "type": "output",
-                "mtime": stat.st_mtime,
-                "bytes": stat.st_size,
-                "media_type": "video" if ext in GALLERY_VIDEO_EXTENSIONS else "image",
-            }
-            # A big file's pixel size from its header: the card says it is a very large picture.
-            size = picture_size(path) if stat.st_size >= BIG_FILE_BYTES and ext in CARD_THUMBNAIL_STATIC_EXTENSIONS else None
-            if size:
-                item["width"], item["height"] = size
-            images.append(item)
+    for subfolder, entry in _walk_files(output_dir):
+        filename = entry.name
+        ext = os.path.splitext(filename)[1].lower()
+        if ext not in GALLERY_IMAGE_EXTENSIONS and ext not in GALLERY_VIDEO_EXTENSIONS:
+            continue
+        path = entry.path
+        try:
+            stat = entry.stat()
+        except OSError:
+            continue
+        item = {
+            "filename": filename,
+            "subfolder": subfolder,
+            "type": "output",
+            "mtime": stat.st_mtime,
+            "bytes": stat.st_size,
+            "media_type": "video" if ext in GALLERY_VIDEO_EXTENSIONS else "image",
+        }
+        # A big file's pixel size from its header: the card says it is a very large picture.
+        size = picture_size(path) if stat.st_size >= BIG_FILE_BYTES and ext in CARD_THUMBNAIL_STATIC_EXTENSIONS else None
+        if size:
+            item["width"], item["height"] = size
+        images.append(item)
     images.sort(key=lambda item: (item['mtime'], item['subfolder'], item['filename']), reverse=True)
     return images
 
