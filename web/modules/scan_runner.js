@@ -151,7 +151,7 @@ export async function startScan(owner, options) {
         if (options.targets) body.targets = options.targets;
         const data = await postJson('/anomalous/scan_all', body);
         updateScanProgress({ scanning: true, phase: 'preparing', recovered: data.recovered });
-        const status = await followScan('/anomalous/global_scan_status');
+        const status = await followScan('/anomalous/scan_status'); // without a folder: the whole-library scan
         const result = await fetchLastScan();
         if (status.interrupted) failScanProgress(t('scanProgressInterrupted'));
         else showScanResult(owner, result);

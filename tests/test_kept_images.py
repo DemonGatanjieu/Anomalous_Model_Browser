@@ -106,7 +106,7 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.status, 200)
                 data = json.loads(response.text)
                 self.assertEqual(data["images"][0]["combo"]["name"], "Good")
-                self.assertEqual(data["skipped_combos"], {"count": 1, "first_file": "broken.json"})
+                self.assertNotIn("skipped_combos", data)  # the Combos page says it (GET /anomalous/notebooks)
             self.assertEqual(broken.read_bytes(), b"{")
 
     async def test_nothing_kept(self):

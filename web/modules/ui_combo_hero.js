@@ -184,7 +184,7 @@ export function createComboHero(ctx, notebook) {
     const drawChips = () => chips.replaceChildren(...chipsOf(data).map(([text, kind]) => el('span', `anomalous-combo-hero-chip ${kind}`.trim(), text)));
 
     const actions = el('div', 'anomalous-combo-hero-actions');
-    const use = button('anomalous-btn-success anomalous-combo-hero-use', t('comboUse'), () => ctx.sendNotebookToCanvas());
+    const use = button('anomalous-btn-primary anomalous-combo-hero-use', t('comboUse'), () => ctx.sendNotebookToCanvas());
     use.title = t('comboUseHint');
     actions.append(use, moreMenu(ctx, hero));
 

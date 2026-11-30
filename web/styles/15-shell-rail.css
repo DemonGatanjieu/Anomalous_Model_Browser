@@ -476,6 +476,25 @@
     text-overflow: ellipsis;
 }
 
+/* A narrow window: the page title gives way (…) before any button does, so × stays in reach. Below 560px
+   Guide is its book alone, and the models search takes a row of its own under the title. */
+.anomalous-header-left { flex: 0 1 auto; }
+.anomalous-header-right { flex: none; }
+@container (max-width: 560px) {
+    #anomalous-header .anomalous-update-notice-label { display: none; }
+    #anomalous-header button.anomalous-update-notice-btn { justify-content: center; padding: 0 !important; }
+    [data-page="models"] #anomalous-header {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        height: auto !important;
+        min-height: 48px;
+        padding-block: 8px !important;
+    }
+    [data-page="models"] #anomalous-header .anomalous-header-left { flex: 1 1 0; }
+    [data-page="models"] #anomalous-header .anomalous-header-center { order: 3; flex: 1 0 100% !important; }
+    [data-page="models"] .anomalous-model-search { width: 100%; }
+}
+
 /* Home page */
 #anomalous-home-panel {
     flex: 1;

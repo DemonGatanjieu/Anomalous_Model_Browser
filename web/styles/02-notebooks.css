@@ -111,6 +111,13 @@
     display: none;
 }
 
+.anomalous-combo-skipped {
+    margin: 0 0 12px;
+    color: var(--amb-warn-text);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
 .anomalous-combo-lead {
     flex: 1 1 100%;
     margin: 0;
@@ -315,29 +322,6 @@
     background: #991b1b;
     border-color: rgba(239, 68, 68, 0.6);
     color: var(--amb-text-main);
-}
-
-.anomalous-btn-success {
-    position: relative;
-    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-    color: white;
-    border: 1px solid rgba(134, 239, 172, 0.4);
-    padding: 6px 14px;
-    border-radius: 3px 11px 3px 11px;
-    cursor: pointer;
-    font-size: 0.82rem;
-    font-weight: 600;
-    margin-left: 5px;
-    box-shadow: none;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    overflow: hidden;
-}
-
-.anomalous-btn-success:hover {
-    background: linear-gradient(135deg, #15803d 0%, #166534 100%);
-    border-color: #4ade80;
-    box-shadow: none;
-    transform: translateY(-1px);
 }
 
 /* Floating More Dropdown in Notebook Toolbar */

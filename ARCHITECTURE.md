@@ -1182,7 +1182,9 @@ covered by the `styles.css` manifest.
   the "Let the AI do it" slot, a collapsible "More tools" bar holding canvas saves first and the other small cards, and one quiet footer
   line; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_shell_frame.js` owns dragging, resizing and keeping the
   floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the rail's scan
-  button, the progress panel and the model reload afterwards.
+  button, the progress panel and the model reload afterwards: one GET /anomalous/scan_status every 3 s (the folder at hand's
+  scan with the whole-library one under "global"; without a folder, the whole-library scan alone), none while the
+  browser is closed and no scan runs.
   The activity log (docs/decisions AD-018): `api/activity_log.py` keeps the entries
   (newest first, bounded, in the ComfyUI user folder), records this plugin's and
   Anomalous_TTS's successful write requests in a middleware, and serves
@@ -1265,7 +1267,7 @@ covered by the `styles.css` manifest.
   shortcuts (the second keeps its old "materials" ids), their fallback when ComfyUI's keybinding does not fire, and the
   settings control that opens ComfyUI's keybinding editor.
 - `ui_model_sources.js` renders the Models page's Sources view (the last type chip): where each model is downloaded, for the open workflow or every model, with each link editable and saved in place; `model_source_links.js` owns its data and actions (collecting the workflow's models, resolving them here, saving a link to the model's information and the workflow, the canvas note and the clipboard list).
-- `ui_gallery_card.js` builds one output's gallery card (viewer, workbench, cover pick, drag, star, compare, delete; a video's card
+- `ui_gallery_card.js` builds one output's gallery card (the picture opens the workbench; cover pick, drag, star, compare, delete; a video's card
   plays in the viewer and has no workbench, star or menu); `gallery_filter.js` holds what the gallery lists (All / Pictures /
   Videos and the formats hidden in Settings, per browser) and `ui_gallery_filter.js` draws both controls;
   `gallery_card_menu.js` is its right-click menu (insert as a Load Image node reading the output file, parameters),
@@ -1426,7 +1428,7 @@ covered by the `styles.css` manifest.
   extracts prompt envelopes without model file paths and writes them (`fillPrompt`);
   text never crosses roles unless the user picked the box; writes are one undo step.
   Within recipe detail, `ui_recipe_versions.js` owns history comparison/restore,
-  `ui_recipe_gallery.js` owns the picture grid (thumbnails, 参数, ⇄ to compare) and the all-pictures view,
+  `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
   note, download page; finding missing models is Model Check's) and the recipe cover,
   `ui_recipe_metadata.js` owns inline persistence, and `ui_recipe_detail_dom.js` owns

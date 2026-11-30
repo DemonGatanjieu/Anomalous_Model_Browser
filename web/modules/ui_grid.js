@@ -16,6 +16,7 @@ import { MODEL_LOADERS } from './quick_search_data.js';
 import { groupByPage, pageId } from './model_versions.js';
 import { chosenVersion, isOpen, moveCards, openAllSwitch, setOpen, versionLabel, versionPin, versionsTab } from './ui_model_versions.js';
 import { createPageTip } from './ui_page_tip.js';
+import { anomalousAlert } from './ui_dialog.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -32,9 +33,10 @@ export function cardPosterUrl(previewUrl) {
 // The first screen of cards loads first; the rest waits until scrolled near.
 const EAGER_CARDS = 12;
 
+/** The card's name: the model's own (Civitai's, or one you gave it), else the file name without .safetensors. */
 function modelCardDisplayName(model) {
     const metadata = model?.metadata || {};
-    return metadata.custom_name || model?.filename || '';
+    return metadata.custom_name || String(model?.filename || '').replace(/\.safetensors$/i, '');
 }
 
 
@@ -132,11 +134,13 @@ export function modelCardFace(owner, model, index, pin = null) {
     title.textContent = modelCardDisplayName(model);
     labels.appendChild(title);
 
-    const physicalName = document.createElement('div');
-    physicalName.className = 'anomalous-card-filename';
-    physicalName.textContent = model.filename;
-    physicalName.removeAttribute('title');
-    labels.appendChild(physicalName);
+    // The file name under it, when it says more than the name above (a model scanned or named by you).
+    if (title.textContent !== model.filename.replace(/\.safetensors$/i, '')) {
+        const physicalName = document.createElement('div');
+        physicalName.className = 'anomalous-card-filename';
+        physicalName.textContent = model.filename;
+        labels.appendChild(physicalName);
+    }
     card.appendChild(labels);
     return card;
 }
@@ -158,7 +162,7 @@ function modelCard(owner, model, index, pin = null) {
     applyBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
     applyBtn.className = 'anomalous-card-action-btn action-apply anomalous-tooltip-target';
     applyBtn.removeAttribute('title');
-    applyBtn.setAttribute('data-amb-tooltip', window.anomalous_browser_lang === 'zh' ? '一键发布到画布' : 'Add Node to Canvas');
+    applyBtn.setAttribute('data-amb-tooltip', t('applyToCanvas'));
     applyBtn.setAttribute('data-amb-tooltip-pos', 'bottom');
     applyBtn.onclick = (e) => {
         e.stopPropagation();
@@ -172,7 +176,7 @@ function modelCard(owner, model, index, pin = null) {
     editBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`;
     editBtn.className = 'anomalous-card-action-btn action-edit anomalous-tooltip-target';
     editBtn.removeAttribute('title');
-    editBtn.setAttribute('data-amb-tooltip', window.anomalous_browser_lang === 'zh' ? '编辑模型信息' : 'Edit Model Info');
+    editBtn.setAttribute('data-amb-tooltip', t('cardEditTip'));
     editBtn.setAttribute('data-amb-tooltip-pos', 'bottom');
     editBtn.onclick = (e) => {
         e.stopPropagation();
@@ -186,7 +190,7 @@ function modelCard(owner, model, index, pin = null) {
     singleScanBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>`;
     singleScanBtn.className = 'anomalous-card-action-btn action-scan anomalous-tooltip-target';
     singleScanBtn.removeAttribute('title');
-    singleScanBtn.setAttribute('data-amb-tooltip', window.anomalous_browser_lang === 'zh' ? '立即精准扫描此模型' : 'Scan Model Directly');
+    singleScanBtn.setAttribute('data-amb-tooltip', t('cardScanTip'));
     singleScanBtn.setAttribute('data-amb-tooltip-pos', 'bottom');
     singleScanBtn.onclick = (e) => {
         e.stopPropagation();
@@ -342,13 +346,13 @@ export async function loadModels() {
 export function applyModelToCanvas(type, subfolder, model) {
         const nodeType = MODEL_LOADERS[type];
         if (!nodeType) {
-            alert(window.anomalous_browser_lang === 'zh' ? '当前类型暂不支持自动发布到画布' : 'Unsupported auto apply for this type');
+            void anomalousAlert(t('canvasNoLoader'));
             return;
         }
 
         const node = LiteGraph.createNode(nodeType);
         if (!node) {
-            alert((window.anomalous_browser_lang === 'zh' ? '创建节点失败: ' : 'Failed to create node: ') + nodeType);
+            void anomalousAlert(t('canvasNodeFailed', { node: nodeType }));
             return;
         }
 

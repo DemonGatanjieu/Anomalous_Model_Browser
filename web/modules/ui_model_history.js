@@ -227,8 +227,12 @@ export function showGeneratedGallery(model) {
     return load();
 }
 
-export async function loadAssistantHistory(filename, container, model) {
-    const signal = this.assistantHistoryRequest?.signal;
+/**
+ * The newest outputs of the model `filename` (up to 16) as a strip in `container`, with View all (the full
+ * view above, when `model` is known); nothing when it made none. Current node's card and a model's details
+ * show it; `signal` stops a late answer for a page that moved on.
+ */
+export async function loadWorksStrip(owner, filename, container, model, signal = null) {
     if (!container.isConnected || signal?.aborted) return;
     const section = text(container, 'section', '', 'amb-history-strip');
     // Each assistant card owns its section; a replaced card cannot publish a late response.
@@ -238,11 +242,16 @@ export async function loadAssistantHistory(filename, container, model) {
         if (!page.total && !page.skipped) { section.remove(); return; }
         const head = text(section, 'header', '', 'amb-history-head');
         text(head, 'strong', t('assistantHistoryTitle', { count: page.total }), 'amb-history-heading');
-        if (model) button(head, t('assistantViewAll'), () => this.showGeneratedGallery(model));
+        if (model) button(head, t('assistantViewAll'), () => owner.showGeneratedGallery(model));
         if (page.skipped) text(section, 'span', t('historySkipped', { count: page.skipped }), 'amb-history-status');
         const grid = text(section, 'div', '', 'amb-history-grid');
-        page.images.forEach((_, i) => picture(grid, this, page.images, i, true));
+        page.images.forEach((_, i) => picture(grid, owner, page.images, i, true));
     } catch (error) {
         if (!signal?.aborted) section.textContent = error.message;
     }
+}
+
+/** Current node's strip (the browser's method): stopped with the page's own request. */
+export function loadAssistantHistory(filename, container, model) {
+    return loadWorksStrip(this, filename, container, model, this.assistantHistoryRequest?.signal);
 }

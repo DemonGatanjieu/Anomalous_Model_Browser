@@ -247,24 +247,32 @@ def _protected_type_for_path(folder_path):
             continue
     return ""
 
-async def api_scan_status(request):
-    folder_type = request.query.get('type', 'checkpoints')
-    subfolder = request.query.get('subfolder', '/')
+def _global_scan_status():
+    """The whole-library scan's status (its marker and progress files sit in the plugin folder)."""
+    marker_file = os.path.join(PLUGIN_DIR, '.global_scan_in_progress')
+    progress_file = os.path.join(PLUGIN_DIR, '.global_scan_progress.json')
+    return _scan_status_payload(marker_file, progress_file, (progress_file,))
+
+
+def _folder_scan_status(query):
+    """One folder's scan (a model card's Scan): its status, and its result once, when it has ended."""
+    folder_type = query.get('type', 'checkpoints')
+    subfolder = query.get('subfolder', '/')
     try:
-        path_idx = int(request.query.get('path_idx', 0))
-    except:
+        path_idx = int(query.get('path_idx', 0))
+    except (TypeError, ValueError):
         path_idx = 0
     try:
         paths = folder_paths.get_folder_paths(folder_type)
     except Exception:
-        return web.json_response({"scanning": False})
+        return {"scanning": False}
     if not paths or path_idx < 0 or path_idx >= len(paths):
-        return web.json_response({"scanning": False})
+        return {"scanning": False}
     try:
         base_dir, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
     except ValueError:
-        return web.json_response({"scanning": False})
-    
+        return {"scanning": False}
+
     marker_file = os.path.join(target_dir, '.scan_in_progress')
     progress_file = os.path.join(target_dir, '.scan_progress.json')
     targets_file = os.path.join(target_dir, '.scan_targets.json')
@@ -274,11 +282,20 @@ async def api_scan_status(request):
     if not data["scanning"] and os.path.exists(result_file):
         try:
             with open(result_file, 'r', encoding='utf-8') as f:
-                data["result"] = __import__('json').load(f)
+                data["result"] = json.load(f)
             os.remove(result_file)
-        except:
+        except (OSError, ValueError):
             pass
-            
+    return data
+
+
+async def api_scan_status(request):
+    """GET /anomalous/scan_status: the whole-library scan's status; with `type` (`path_idx`, `subfolder`) that
+    folder's scan, with the whole-library one under "global": a page follows both with one request."""
+    if 'type' not in request.query:
+        return web.json_response(_global_scan_status())
+    data = _folder_scan_status(request.query)
+    data["global"] = _global_scan_status()
     return web.json_response(data)
 
 async def api_scan_folder(request):
@@ -469,9 +486,3 @@ async def api_scan_all(request):
         if claimed:
             _release_scan_marker(marker_file, artifacts)
         return web.json_response({"status": "error", "message": str(e)})
-
-
-async def api_global_scan_status(request):
-    marker_file = os.path.join(PLUGIN_DIR, '.global_scan_in_progress')
-    progress_file = os.path.join(PLUGIN_DIR, '.global_scan_progress.json')
-    return web.json_response(_scan_status_payload(marker_file, progress_file, (progress_file,)))

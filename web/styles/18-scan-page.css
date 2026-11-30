@@ -459,55 +459,6 @@ label.anomalous-scan-tile:hover { border-color: color-mix(in srgb, var(--amb-lin
     .anomalous-scan-state-chip.anomalous-scan-parts-chip { margin-left: 0; }
 }
 
-.anomalous-scan-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-}
-
-.anomalous-scan-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 14px;
-    border: 1px solid var(--amb-border);
-    border-radius: 12px;
-    background: rgba(var(--amb-ink-rgb), 0.03);
-    font: inherit;
-    text-align: left;
-}
-
-/* Unmatched and not scanned open their list. */
-button.anomalous-scan-stat {
-    cursor: pointer;
-}
-
-button.anomalous-scan-stat .anomalous-scan-stat-label::after {
-    content: ' ›';
-}
-
-button.anomalous-scan-stat:hover {
-    border-color: color-mix(in srgb, var(--amb-link) 40%, transparent);
-    background: rgba(var(--amb-ink-rgb), 0.06);
-}
-
-.anomalous-scan-stat-value {
-    color: var(--amb-text-main);
-    font-size: 1.5em;
-    font-variant-numeric: tabular-nums;
-}
-
-.anomalous-scan-stat-label {
-    color: var(--amb-text-muted);
-    font-size: 12px;
-}
-
-.anomalous-scan-stat.is-ok .anomalous-scan-stat-value { color: var(--amb-ok-text); }
-
-.anomalous-scan-stat.is-warn .anomalous-scan-stat-value { color: var(--amb-warn-text); }
-
-.anomalous-scan-stat.is-new .anomalous-scan-stat-value { color: var(--amb-link); }
-
 .anomalous-scan-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1063,7 +1014,6 @@ label.anomalous-scan-setting {
 }
 
 @container scanpage (max-width: 560px) {
-    .anomalous-scan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .anomalous-scan-row { flex-wrap: wrap; }
     .anomalous-scan-row > .anomalous-scan-row-actions { width: 100%; padding-left: 26px; }
 }

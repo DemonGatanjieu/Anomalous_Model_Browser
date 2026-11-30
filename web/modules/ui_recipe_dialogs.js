@@ -91,9 +91,10 @@ export function showRecipeEditDialog(owner, recipeData, filename, history) {
         const error = appendText(dialog, 'div', '', 'anomalous-recipe-dialog-error');
         const actions = document.createElement('div');
         actions.className = 'anomalous-recipe-actions';
-        const cancel = appendText(actions, 'button', t('recipeCancel'), 'anomalous-btn-danger');
-        const canvas = appendText(actions, 'button', t('recipeEditCanvas'), 'anomalous-btn-primary');
-        const save = appendText(actions, 'button', t('recipeUpdate'), 'anomalous-btn-success');
+        // Cancel is quiet (it deletes nothing), Update is the one main action.
+        const cancel = appendText(actions, 'button', t('recipeCancel'), 'anomalous-btn-ghost');
+        const canvas = appendText(actions, 'button', t('recipeEditCanvas'), 'anomalous-btn-ghost');
+        const save = appendText(actions, 'button', t('recipeUpdate'), 'anomalous-btn-primary');
         for (const button of [cancel, canvas, save]) button.type = 'button';
         const close = (value) => { overlay.remove(); resolve(value); };
         cancel.onclick = () => close(null);

@@ -162,6 +162,27 @@ class ScannerRecoveryTests(unittest.TestCase):
             self.assertTrue((Path(temp_dir) / ".scan_result.json").exists())
             finish.assert_called_once()
 
+    def test_one_status_route_answers_both_scans(self):
+        # Without a folder: the whole-library scan; with one: that folder's, the whole-library one under "global".
+        whole = {"scanning": True, "phase": "scanning", "current": 2, "total": 9}
+
+        class Plain:
+            query = {}
+
+        with tempfile.TemporaryDirectory() as temp_dir, \
+                mock.patch.object(scanner, "_global_scan_status", return_value=whole), \
+                mock.patch.object(scanner, "resolve_folder_subdir", return_value=(temp_dir, temp_dir)), \
+                mock.patch.object(scanner.folder_paths, "get_folder_paths", return_value=[temp_dir]):
+            alone = json.loads(asyncio.run(scanner.api_scan_status(Plain())).text)
+            both = json.loads(asyncio.run(scanner.api_scan_status(self.Request())).text)
+            (Path(temp_dir) / ".scan_result.json").write_text('{"counts": {"matched": 1}}', encoding="utf-8")
+            ended = json.loads(asyncio.run(scanner.api_scan_status(self.Request())).text)
+
+        self.assertEqual(alone, whole)
+        self.assertFalse(both["scanning"])
+        self.assertEqual(both["global"], whole)
+        self.assertEqual(ended["result"], {"counts": {"matched": 1}})
+
 
 if __name__ == "__main__":
     unittest.main()

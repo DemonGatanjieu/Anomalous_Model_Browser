@@ -20,7 +20,7 @@ from .recipe_schema import _normalise_source_image
 KINDS = ("recipe", "combo", "prompt")
 
 
-def _indexed_images(sources, warnings=None):
+def _indexed_images(sources):
     materials = Path(get_materials_dir()).resolve()
     stores = {}
     for kind, root in (("recipe", Path(get_recipes_dir()).resolve()),
@@ -33,8 +33,8 @@ def _indexed_images(sources, warnings=None):
     else:
         result = invoke({"op": "kept_page", **stores, "sources": images})
         rows = result["rows"]
-    if warnings is not None and result.get("skipped_combos"):
-        warnings["skipped_combos"] = result["skipped_combos"]
+    if skipped := result.get("skipped_combos"):
+        logging.getLogger(__name__).warning("Skipped %s unreadable combos; first: %s", skipped["count"], skipped["first_file"])
     fallback = None
     kept = []
     for image, row in zip(images, rows, strict=True):
@@ -62,9 +62,9 @@ def _prompt_records(materials, filenames):
             logging.getLogger(__name__).info("Skipping unreadable prompt material %s: %s", filename, error)
 
 
-def _kept_images(source=None, kind=None, warnings=None):
+def _kept_images(source=None, kind=None):
     if source and kind is None and ENGINE.is_file():
-        return _indexed_images([source], warnings)
+        return _indexed_images([source])
     kept = {}
 
     def mark(image, kind, filename, name):
@@ -79,7 +79,7 @@ def _kept_images(source=None, kind=None, warnings=None):
 
     if source:
         if kind == "combo":
-            return [{**source, "combo": combo_for_image(source, warnings)}]
+            return [{**source, "combo": combo_for_image(source)}]
         recipe = recipe_for_image(get_recipes_dir(), source)
         if recipe:
             mark(source, "recipe", recipe["filename"], recipe["name"])
@@ -89,11 +89,11 @@ def _kept_images(source=None, kind=None, warnings=None):
         for recipe in _list_recipes(get_recipes_dir()):
             mark(recipe["data"].get("source_image"), "recipe", recipe["filename"], recipe["data"].get("name"))
     if source:
-        combo = combo_for_image(source, warnings)
+        combo = combo_for_image(source)
         if combo:
             mark(source, "combo", combo["filename"], combo["name"])
     else:
-        for note in _list_notebooks(warnings):
+        for note in _list_notebooks():
             mark(note["data"].get("source_image"), "combo", note["filename"], note["name"])
     for material in _list_materials(get_materials_dir()):
         if material.get("kind") == "prompt_plan":
@@ -106,15 +106,10 @@ def kept_page(page):
     if not page:
         return []
     if ENGINE.is_file():
-        warnings = {}
         try:
-            rows = _indexed_images(page, warnings)
+            return _indexed_images(page)
         except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
             logging.getLogger(__name__).warning("Gallery keep index unavailable; reading saved cards: %s", error)
-        else:
-            if skipped := warnings.get("skipped_combos"):
-                logging.getLogger(__name__).warning("Skipped %s unreadable combos; first: %s", skipped["count"], skipped["first_file"])
-            return rows
     wanted = {(s["subfolder"], s["filename"]) for s in page}
     return [row for row in _kept_images() if (row["subfolder"], row["filename"]) in wanted]
 
@@ -133,9 +128,8 @@ async def api_kept_images(request):
     except ValueError:
         return web.json_response({"message": "Invalid output image"}, status=400)
     try:
-        warnings = {}
-        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind"), warnings)
+        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind"))
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         logging.getLogger(__name__).warning("Kept-image lookup failed: %s", error)
         return web.json_response({"status": "error", "message": "Could not list kept images"}, status=503)
-    return web.json_response({"status": "success", "images": images, **warnings})
+    return web.json_response({"status": "success", "images": images})

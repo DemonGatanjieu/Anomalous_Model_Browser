@@ -38,10 +38,16 @@ function button(className, label, onClick) {
 const fileName = (value) => String(value).split(/[\\/]/).pop();
 const nodeLabel = (entry) => `#${entry.node.id} ${entry.node.title || entry.node.type}`;
 
-function stat(value, label, tone) {
-    const box = el('div', `anomalous-scan-stat${tone ? ` is-${tone}` : ''}`);
-    box.append(el('strong', 'anomalous-scan-stat-value', String(value)), el('span', 'anomalous-scan-stat-label', label));
-    return box;
+/** The page's first line: how many models the workflow uses, then only the counts that are not zero. */
+function verdict(entries, here, fixable, missing) {
+    if (!entries.length) return t('doctorNoModels');
+    if (!missing && !fixable) return t('doctorAllHere', { count: entries.length });
+    const parts = [
+        here && t('doctorStatHere', { count: here }),
+        fixable && t('doctorStatFixable', { count: fixable }),
+        missing && t('doctorStatMissing', { count: missing }),
+    ].filter(Boolean);
+    return t('doctorStatUsed', { count: entries.length, parts: parts.join(t('doctorStatJoin')) });
 }
 
 function reason(entry) {
@@ -181,16 +187,11 @@ async function scanHint(owner, entries) {
     return box;
 }
 
-function head(page) {
-    page.append(el('h1', 'anomalous-scan-title', t('sidebarDoctor')), el('p', 'anomalous-scan-lead', t('doctorLead')));
-}
-
 /** Checks the open workflow and renders the page into `panel`; `refresh` reloads the model lists first. */
 export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
     const token = (panel._doctorRender = (panel._doctorRender || 0) + 1);
     if (refresh || !panel.firstChild) {
         const waiting = el('div', 'anomalous-scan-page');
-        head(waiting);
         waiting.append(el('p', 'anomalous-scan-muted', t('doctorChecking')));
         panel.replaceChildren(waiting);
     }
@@ -206,17 +207,14 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
     const here = entries.filter(entry => entry.state === 'ready' || entry.state === 'changed');
     const replaced = here.filter(entry => replacedFrom(entry.widget));
 
-    const page = el('div', 'anomalous-scan-page');
-    head(page);
-    const stats = el('div', 'anomalous-scan-stats');
+    // First what it found, in one sentence, and what can be done at once; then the models to handle; the
+    // explanations last (the page title already says what this page is).
+    const page = el('div', 'anomalous-scan-page anomalous-doctor-page');
     const missing = entries.filter(isProblem).length - fixable.length;
-    stats.append(
-        stat(entries.length, t('doctorStatUsed')),
-        stat(here.length, t('doctorStatHere'), 'ok'),
-        stat(fixable.length, t('doctorStatFixable'), fixable.length ? 'new' : ''),
-        stat(missing, t('doctorStatMissing'), missing ? 'bad' : ''),
-    );
-    page.append(stats);
+    const said = el('p', `anomalous-doctor-verdict${missing ? ' is-bad' : fixable.length ? ' is-new' : ' is-ok'}`,
+        verdict(entries, here.length, fixable.length, missing));
+    said.setAttribute('role', 'status');
+    page.append(said);
 
     const actions = el('div', 'anomalous-scan-actions');
     if (fixable.length) {
@@ -228,10 +226,6 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
     actions.append(button('anomalous-scan-secondary', t('doctorRecheck'), () => renderDoctorPage(owner, panel, { refresh: true })),
         button('anomalous-scan-secondary', t('doctorSources'), () => owner.showModelSources('workflow')));
     page.append(actions);
-    const verdict = !entries.length ? t('doctorNoModels')
-        : !entries.some(isProblem) ? t('doctorAllHere', { count: entries.length })
-            : t('doctorHowItWorks');
-    page.append(el('p', 'anomalous-scan-muted', verdict));
 
     const downloads = new Map();
     if (problems.length) page.append(card(t('doctorToHandle'), problems.map(entry => problemRow(owner, panel, entry, downloads))));
@@ -247,6 +241,7 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
         fold.append(el('summary', '', t('doctorHereList', { count: ready.length })), list);
         page.append(fold);
     }
+    if (entries.some(isProblem)) page.append(el('p', 'anomalous-scan-muted anomalous-doctor-how', t('doctorHowItWorks')));
     panel.replaceChildren(page);
     fillDownloads(owner, panel, downloads, actions, () => renderDoctorPage(owner, panel))
         .catch(error => console.warn('[AMB] Doctor: downloads unavailable.', error));

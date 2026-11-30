@@ -2,6 +2,33 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 主按钮一个样子：搭配详情的“放到画布”、工作流“更新”窗口的“更新”都是深色主按钮；“取消”不再是红色。工作流没写备注时显示“+ 写备注”。
+- One look for the main action: Put on canvas on a combo and Update in the workflow dialog are the dark primary button; Cancel is no longer red. A workflow without a note shows "+ Add a note".
+
+- 搭配文件坏了读不了时，搭配页上方一行字说有几份、第一份叫什么；不再在每张图的收藏菜单里提醒。
+- Combo files that cannot be read are counted on the Combos page (with the first file's name), no longer in every picture's Keep menu.
+
+- 图库列出出图文件夹快了 8 倍（1 万张 160 → 20 毫秒）：直接用走文件夹时拿到的大小和时间，不再逐个文件去问。
+- The gallery lists the output folder 8x faster (10,000 files: 160 → 20 ms): it uses the sizes and times the folder listing already gives instead of asking per file.
+
+- 搭配多的时候，图库和搭配页打开快了几倍（1129 个搭配：收藏列表 1.4 → 0.3 秒，搭配列表 1.2 → 0.3 秒）：列文件夹时不再逐个文件算真实路径，只有链接才查它指向哪里。
+- With many combos the gallery and the Combos page open several times faster (1129 combos: kept list 1.4 → 0.3 s, combo list 1.2 → 0.3 s): listing a folder no longer resolves every file's real path; only a link is checked for where it points.
+
+- 问“在扫描吗”合成一个接口：页面每 3 秒只问一次（原来两次），AMB 关着又没在扫描时不问。旧的整库扫描状态接口去掉。
+- One scan status route: the page asks once every 3 s (it asked twice) and not at all while AMB is closed and nothing scans. The separate whole-library status route is gone.
+
+- 模型检查先说结论：一句“用到 5 个模型：3 个在本机，1 个能直接换上，1 个要你处理。”，下面直接是按钮和要处理的模型；四个数字格和开头的说明去掉，换上的规则写在最下面。
+- Model check says what it found first: one sentence ("5 models used: 3 on this computer, 1 can be put back now, 1 needs you."), then the buttons and the models to handle; the four number tiles and the opening paragraph are gone, and the rule for putting a model back is at the bottom.
+
+- 窄窗口里 AMB 的关闭按钮不会再被挤出窗口：标题先缩短，按钮都留着；窄于 560 时“说明”只剩图标，模型页的搜索框单独一行。
+- In a narrow window AMB's close button is never pushed out: the title shortens first and every button stays; below 560 px Guide is its icon and the models search gets a row of its own.
+
+- 模型详情的按钮下面直接是一排“作品 (N)”：这个模型最新出过的图，点图看大图和参数，“查看全部 →”看全部；“作品”按钮去掉。模型卡片的名字只写一次（没扫描的不再把文件名写两遍）。
+- A model's details show its newest outputs in a row under the buttons (Outputs (N)); a picture opens with its parameters, View all → shows the rest; the Outputs button is gone. A model card says its name once (an unscanned one no longer shows its file name twice).
+
+- 图库、工作流详情、存档里的图，点一下就进大图工作台：大图和参数在一起，左右键换图；不用再把鼠标移上去找“查看参数”。视频和没保存的预览照旧只放大。
+- A picture in the gallery, a workflow's details or a save opens the image workbench when pressed: the picture large with its parameters, arrows to the next; no more hovering for View parameters. Videos and unsaved previews still just open large.
+
 - 取用长提示词时加载整份所选方案，输入框容量不足时保留原有草稿。
 - Taking a long saved prompt now loads the selected plan in full and preserves both drafts when a field would overflow.
 

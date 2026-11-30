@@ -59,10 +59,10 @@ assert.equal(get(sandbox, '/anomalous/civitai_check').key, 'set');
 // ---- a scan by the clock: preparing, scanning, done at 3 s
 assert.equal(post(sandbox, '/anomalous/scan_all', { offline_only: false }, 1000).body.status, 'ok');
 assert.equal(post(sandbox, '/anomalous/scan_all', {}, 1100).status, 409, 'one scan at a time');
-assert.deepEqual(['scanning', 'phase'].map(key => get(sandbox, '/anomalous/global_scan_status', 1300)[key]), [true, 'preparing']);
-assert.deepEqual(['scanning', 'phase', 'total'].map(key => get(sandbox, '/anomalous/global_scan_status', 2500)[key]), [true, 'scanning', 1]);
+assert.deepEqual(['scanning', 'phase'].map(key => get(sandbox, '/anomalous/scan_status', 1300)[key]), [true, 'preparing']);
+assert.deepEqual(['scanning', 'phase', 'total'].map(key => get(sandbox, '/anomalous/scan_status', 2500)[key]), [true, 'scanning', 1]);
 assert.ok(scanRunning(sandbox, 3999));
-assert.equal(get(sandbox, '/anomalous/global_scan_status', 4000).scanning, false);
+assert.equal(get(sandbox, '/anomalous/scan_status', 4000).scanning, false);
 const result = get(sandbox, '/anomalous/last_scan', 4000);
 assert.deepEqual([result.kind, result.counts.matched, result.files[0].status, result.files[0].cover], ['all', 1, 'matched', 'kept']);
 assert.deepEqual([get(sandbox, '/anomalous/scan_summary').matched, get(sandbox, '/anomalous/scan_summary').new], [1, 0]);

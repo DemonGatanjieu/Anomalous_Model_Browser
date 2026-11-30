@@ -32,15 +32,14 @@ export function image(url, className) {
 
 const newestFirst = save => [...save.pictures].reverse();
 
-/** One of `all`, a save's pictures: opens large, or with its parameters and the arrows through `all`. */
+/** One of `all`, a save's pictures: opens large with its parameters and the arrows through `all`; a preview (not saved) only large. */
 function pictureTile(owner, parent, all, picture) {
     const url = `/view?${new URLSearchParams({ filename: picture.filename, subfolder: picture.subfolder, type: picture.type })}`;
     const tile = appendText(parent, 'div', '', 'anomalous-wfd-image');
     const open = button(tile, '', 'anomalous-saves-picture');
-    open.onclick = () => showGalleryViewer(url);
+    open.title = picture.type === 'output' ? t('galleryOpenPicture') : '';
+    open.onclick = () => (picture.type === 'output' ? openGalleryImageDetail(owner, all, picture, url) : showGalleryViewer(url));
     open.append(image(thumbUrl(picture), ''));
-    if (picture.type !== 'output') return; // a preview: the parameters are read from saved pictures only
-    button(tile, t('materialViewParameters'), 'anomalous-wfd-image-btn').onclick = () => openGalleryImageDetail(owner, all, picture, url);
 }
 
 export function closeSaveGallery(owner) {
