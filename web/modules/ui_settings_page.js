@@ -483,8 +483,8 @@ function render(owner) {
         return;
     }
     page.append(
+        // No title of its own: the header over the page already says Settings.
         button('anomalous-scan-back', t('settingsBack'), () => leaveSettingsPage(owner)),
-        el('h1', 'anomalous-scan-title', t('sidebarSettings')),
         tabBar(owner, tab),
         ...CARDS[tab](owner, redraw),
     );

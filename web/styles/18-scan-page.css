@@ -1016,4 +1016,7 @@ label.anomalous-scan-setting {
 @container scanpage (max-width: 560px) {
     .anomalous-scan-row { flex-wrap: wrap; }
     .anomalous-scan-row > .anomalous-scan-row-actions { width: 100%; padding-left: 26px; }
+    /* A row's wide choices (the gallery's formats, where downloads go) wrap inside the page, not past it. */
+    .anomalous-scan-setting .anomalous-gallery-formats,
+    .anomalous-scan-setting .anomalous-download-folder-choice { flex-shrink: 1; min-width: 0; max-width: 100%; align-items: flex-start; }
 }

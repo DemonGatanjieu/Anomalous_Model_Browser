@@ -362,7 +362,8 @@ function mainPage(owner, panel, { summary, config, last, stale }, busy, progress
     about.append(el('summary', '', t('scanPageAboutLink')), el('p', 'anomalous-scan-lead', t('scanPageLead')),
         el('p', 'anomalous-scan-lead', t('scanPageBackground')));
     const head = el('div', 'anomalous-scan-head');
-    head.append(el('h1', 'anomalous-scan-title', t('scanPageTitle')), el('p', 'anomalous-scan-lead', t('scanPageLeadShort')), about);
+    // No title of its own: the header over the page already says Scan models.
+    head.append(el('p', 'anomalous-scan-lead', t('scanPageLeadShort')), about);
     page.append(head);
     if (stale && summary) {
         const note = el('p', 'anomalous-scan-updating', t('scanUpdating'));

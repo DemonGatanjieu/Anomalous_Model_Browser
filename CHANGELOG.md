@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 设置页、扫描页不再重复顶栏的标题，设置页最上面就是“← 返回”和四个标签。窄窗口里设置页不再横向滚动（图库格式、下载位置的选项会换行）。
+- The settings and scan pages no longer repeat the header's title; settings opens straight on "← Back" and its four tabs. In a narrow window the settings page no longer scrolls sideways (the gallery formats and download place choices wrap).
+
 - 主页不藏、不重复：“更多工具”不再折叠，只列侧栏上还没有的工具；页脚从七个链接缩成“界面导览”“帮助与反馈”“点个 Star”（其余都在设置的“备份与帮助”）。窄窗口里四张大卡不再挤成一条。
 - Home hides nothing and says nothing twice: More tools is always open and lists only tools the rail does not show; the footer goes from seven links to Tour, Help and feedback (the settings page's Backup & Help) and Star. In a narrow window the four main cards keep a readable column.
 
