@@ -8,7 +8,20 @@
     container: scanpanel / inline-size; /* the scan page's narrow padding (18-scan-page.css) */
 }
 
-.anomalous-scan-stat.is-bad .anomalous-scan-stat-value { color: var(--amb-danger-text); }
+/* The page's first line: what it found (ui_doctor.js verdict), coloured by the worst of it. */
+.anomalous-doctor-verdict {
+    margin: 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--amb-ok-text);
+    color: var(--amb-text-main);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.anomalous-doctor-verdict.is-new { border-left-color: var(--amb-link); }
+.anomalous-doctor-verdict.is-bad { border-left-color: var(--amb-danger-text); }
+.anomalous-doctor-page .anomalous-doctor-how { margin-top: 4px; }
 
 .anomalous-doctor-row {
     align-items: flex-start;

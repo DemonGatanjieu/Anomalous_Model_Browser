@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 模型检查先说结论：一句“用到 5 个模型：3 个在本机，1 个能直接换上，1 个要你处理。”，下面直接是按钮和要处理的模型；四个数字格和开头的说明去掉，换上的规则写在最下面。
+- Model check says what it found first: one sentence ("5 models used: 3 on this computer, 1 can be put back now, 1 needs you."), then the buttons and the models to handle; the four number tiles and the opening paragraph are gone, and the rule for putting a model back is at the bottom.
+
 - 窄窗口里 AMB 的关闭按钮不会再被挤出窗口：标题先缩短，按钮都留着；窄于 560 时“说明”只剩图标，模型页的搜索框单独一行。
 - In a narrow window AMB's close button is never pushed out: the title shortens first and every button stays; below 560 px Guide is its icon and the models search gets a row of its own.
 
