@@ -1,6 +1,22 @@
 # 📈 Anomalous Model Browser Changelog
 
-## AMB-Next · 本地实验 / Local experiment
+## v1.65.0 (A co-pilot beside the canvas) — 待发布 / unreleased
+
+### 亮点 / Highlights
+
+- **AI 副驾驶贴在画布旁边**：AI 工作台从零重做，在画布右边、不盖住画布；一条人话对话讲清 AI 做了什么，它加的节点在画布上亮一下，每一步可「在画布上看」「撤销这些改动」；要你拿主意时只在「轮到你」里问一次；点眼睛看 AI 收到的样子。AI 页改成「你和 AI 做过的事」。
+- **An AI co-pilot beside the canvas**: the AI workbench is rebuilt from scratch on the canvas's right, never over it; one plain-words conversation says what the AI did, the nodes it adds light up, each step offers Show on canvas and Undo these changes; it asks you once, in Your turn; the eye shows what the AI got. The AI page becomes What you and the AI did.
+
+- **模型画过什么一眼看到**：模型详情直接是一排「作品」（本机索引，由新加的原生小引擎建）；哪里的图点一下都是大图加参数，能按图里的指纹核对模型文件、带着核对过的路径收藏整个工作流；模型详情还有「关联搭配」。
+- **See what a model made**: a model's details open on its Outputs (a local index built by a small new native engine); a picture anywhere opens large with its parameters, can check its model files against the fingerprints saved in it and keep the whole workflow with those paths; model details also list Related combos.
+
+- **该快的地方快了**：图库列 1 万张图快 8 倍，上千个搭配时搭配页和收藏标记快约 4 倍，AMB 关着时不再问扫描进度。
+- **Faster where it adds up**: the gallery lists 10,000 pictures 8x faster, with a thousand combos the Combos page and keep marks open about 4x faster, and AMB no longer asks about scans while it is closed.
+
+- **工作流、搭配、提示词一个用法**，主页、模型检查和窄窗口更清爽；给 AI 的工具更准，隐私封得更全。
+- **Workflows, combos and prompts work alike**; Home, Model check and narrow windows are calmer; your AI's tools are sharper and privacy seals more.
+
+### 全部改动 / Every change
 
 - 设置页、扫描页不再重复顶栏的标题，设置页最上面就是“← 返回”和四个标签。窄窗口里设置页不再横向滚动（图库格式、下载位置的选项会换行）。
 - The settings and scan pages no longer repeat the header's title; settings opens straight on "← Back" and its four tabs. In a narrow window the settings page no longer scrolls sideways (the gallery formats and download place choices wrap).

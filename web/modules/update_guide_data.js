@@ -1,13 +1,13 @@
 // Content only. Maintenance checklist: docs/architecture/update-guide.md.
 // Change the ID only when users should see a new guide, never for typo fixes.
 export const CURRENT_UPDATE_GUIDE = Object.freeze({
-    id: '2026-10-quick-search-and-canvas-menu',
+    id: '2026-12-copilot-and-outputs',
     steps: Object.freeze([
-        { id: 'quick-search', icon: '⌨️', titleKey: 'updateGuideQuickSearchTitle', bodyKey: 'updateGuideQuickSearchBody' },
-        { id: 'canvas-menu', icon: '🖱️', titleKey: 'updateGuideCanvasMenuTitle', bodyKey: 'updateGuideCanvasMenuBody' },
-        { id: 'keep-combo', icon: '📌', titleKey: 'updateGuideKeepComboTitle', bodyKey: 'updateGuideKeepComboBody' },
-        { id: 'sidecars', icon: '🗂️', titleKey: 'updateGuideSidecarsTitle', bodyKey: 'updateGuideSidecarsBody' },
-        { id: 'voice-over', icon: '🎭', titleKey: 'updateGuideVoiceOverTitle', bodyKey: 'updateGuideVoiceOverBody' },
+        { id: 'copilot', icon: '🤖', titleKey: 'updateGuideCopilotTitle', bodyKey: 'updateGuideCopilotBody' },
+        { id: 'outputs', icon: '🖼️', titleKey: 'updateGuideOutputsTitle', bodyKey: 'updateGuideOutputsBody' },
+        { id: 'saved-alike', icon: '🗂️', titleKey: 'updateGuideSavedAlikeTitle', bodyKey: 'updateGuideSavedAlikeBody' },
+        { id: 'faster', icon: '⚡', titleKey: 'updateGuideFasterTitle', bodyKey: 'updateGuideFasterBody' },
+        { id: 'calmer', icon: '🏠', titleKey: 'updateGuideCalmerTitle', bodyKey: 'updateGuideCalmerBody' },
     ]),
 });
 
