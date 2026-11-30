@@ -2,6 +2,8 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- AI 点名查一张图的收藏来源时复用图库原生索引；搜索没有结果时直接返回空页。
+- Looking up a single picture reuses the gallery’s native saved-source index. Empty search pages skip the saved stores.
 - AI 图库预览只发送像素，小图的生成记录和 EXIF 留在本机。含 GIF、AVIF 或刚被移走的图片的搜索页可以逐张返回预览。
 - AI gallery attachments contain rendered pixels. Mixed-format results can preview GIF and AVIF; a missing image only loses its own preview.
 - 读取 Forge/A1111 参数时保留原始换行、空格与 LoRA 标签，并标记被截短的长文本。

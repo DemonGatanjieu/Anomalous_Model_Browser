@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import re
+import subprocess
 
 import folder_paths
 
@@ -145,10 +146,24 @@ def _image_content(path):
     return {"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": "image/webp"} if data else None
 
 
-def _kept_lookup():
+def _kept_lookup(page):
+    if not page:
+        return {}
+    source = page[0] if len(page) == 1 else None
+    warnings = {}
+    try:
+        rows = _kept_images(source, warnings=warnings)
+        if skipped := warnings.get("skipped_combos"):
+            logging.getLogger(__name__).warning("Skipped %s unreadable combos; first: %s", skipped["count"], skipped["first_file"])
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+        if source is None:
+            raise
+        logging.getLogger(__name__).warning("Single-image keep lookup failed; reading saved cards: %s", error)
+        rows = _kept_images()
+    wanted = {(item["subfolder"], item["filename"]) for item in page}
     return {(item["subfolder"], item["filename"]): {kind: (value or {}).get("name") for kind, value in item.items()
                                                     if kind in ("recipe", "combo", "prompt") and value}
-            for item in _kept_images()}
+            for item in rows if (item["subfolder"], item["filename"]) in wanted}
 
 
 def _model_brief(folder_type, path_idx, base_dir, file_path, meta):
@@ -293,8 +308,8 @@ def search_images(query="", limit=20, page=1, with_pictures=False):
         page = max(1, int(page))
     except (TypeError, ValueError):
         page = 1
-    kept = _kept_lookup()
     chosen = images[(page - 1) * limit:page * limit]
+    kept = _kept_lookup(chosen)
     found = {
         "total_matches": len(images), "page": page,
         "images": [{"image": "/".join(part for part in (item["subfolder"], item["filename"]) if part),
@@ -366,7 +381,8 @@ def get_image_info(image, include_image=False, folder="output"):
     elif not info.get("nodes"):
         info["note"] = ("Stored prompt metadata is unreadable." if chunks.get("prompt") and not isinstance(prompt, dict)
                         else "No supported PNG generation settings found.")
-    kept = _kept_lookup().get(tuple(rel.rsplit("/", 1)) if "/" in rel else ("", rel))
+    subfolder, _, filename = rel.rpartition("/")
+    kept = _kept_lookup([{"subfolder": subfolder, "filename": filename}]).get((subfolder, filename))
     if kept:
         info["kept_as"] = kept
     extra = []

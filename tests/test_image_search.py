@@ -165,6 +165,18 @@ class ImageSearchTests(unittest.TestCase):
                 self.assertEqual(shown.convert("RGBA").tobytes(), original.tobytes())
             self.assertEqual(path.read_bytes(), source)
 
+    def test_keeps_are_scoped_to_the_page_and_recover_from_an_index_error(self):
+        from api import mcp_tools
+        source = {"subfolder": "a", "filename": "same.png"}
+        row = {**source, "combo": {"name": "right"}}
+        other = {**row, "subfolder": "b", "combo": {"name": "wrong"}}
+        with mock.patch.object(mcp_tools, "_kept_images", side_effect=[RuntimeError("unavailable"), [row, other]]) as read:
+            self.assertEqual(mcp_tools._kept_lookup([]), {})
+            read.assert_not_called()
+            with self.assertLogs(mcp_tools.__name__, level="WARNING"):
+                self.assertEqual(mcp_tools._kept_lookup([source]), {("a", "same.png"): {"combo": "right"}})
+            self.assertEqual(read.call_args_list, [mock.call(source, warnings={}), mock.call()])
+
     def test_records_are_cached_by_mtime(self):
         self.names('cat')
         with mock.patch.object(image_search, 'build_record', side_effect=AssertionError('re-read')):
