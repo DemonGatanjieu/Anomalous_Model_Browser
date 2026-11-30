@@ -1274,6 +1274,22 @@ dialog.anomalous-gallery-viewer[open] {
     margin-right: auto;
 }
 
+/* The loader's name is small, under the model's own name. */
+.anomalous-recipe-model-reference-top > span { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+
+/* "+ Note" on a model a workflow uses: a quiet link, not a button on every card. */
+.anomalous-recipe-model-note-btn {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.anomalous-recipe-model-note-btn:hover { text-decoration: underline; }
+
 .anomalous-recipe-model-name {
     min-width: 0;
     max-width: 100%;

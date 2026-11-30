@@ -478,7 +478,7 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     .anomalous-wfd-focus.is-new { animation: none; }
 }
 
-/* A tip under a set's name: what sets are for, or where ⇄ is. */
+/* A tip under a preset's name: where ⇄ is. */
 .anomalous-wfd-tip {
     display: flex;
     align-items: center;
@@ -488,9 +488,6 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     border-radius: var(--amb-radius-panel);
     background: rgba(var(--amb-ink-rgb), 0.03);
 }
-
-.anomalous-wfd-tip-text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
-.anomalous-wfd-tip strong { color: var(--amb-text-main); font-size: 13px; }
 
 .anomalous-wfd-tip p {
     flex: 1;
@@ -590,8 +587,10 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
 
 .anomalous-wfd-prompt-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    min-width: 0;
     margin-bottom: 6px;
 }
 

@@ -2,6 +2,9 @@
 
 ## AMB-Next · 本地实验 / Local experiment
 
+- 工作流详情不摆空框：没有预设时不再放“还没有预设”说明框（“+ 新预设”就能存）；没出过图就不放空的出图区；模型卡只在写了备注时显示备注，其余一个“+ 备注”；☆ 说明缩成一句。窄窗口不再左右滚。
+- A workflow's details lose their empty boxes: no "No presets yet" box (+ New preset saves one), no empty pictures box, a model shows its note only when it has one (else a small "+ Note"), and the ☆ hint is one short line. A narrow window no longer scrolls sideways.
+
 - 工作流和搭配点开以后顶栏一个样：左边“← 全部工作流 / ← 全部搭配”，右边一个深色主按钮和“⋯”。搭配的名字就地改（回车保存，Esc 放回），不再弹窗口；搭配的删除收进“⋯”，问一句再删。工作流预设里的“应用到当前画布”改成次要按钮。
 - Opened, a workflow and a combo have the same bar: "← All workflows / ← All combos" at the left, one dark main button and ⋯ at the right. A combo is renamed in place (Enter keeps it, Esc puts the old name back), no dialog; its Delete moves into ⋯ and asks once. A preset's Apply to current workflow is a quiet button.
 

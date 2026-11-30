@@ -18,7 +18,7 @@ import { renderParameterNotebookEditor, renderPromptSection, renderRawNodesLazy 
 import { renderImageGrid } from './ui_recipe_gallery.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
 import { modelDisplayName, renderRecipeModels } from './ui_recipe_models.js';
-import { deleteSet, differenceNote, editNewSet, listedSets, renameSet, saveCanvasAsSet } from './ui_recipe_sets.js';
+import { deleteSet, differenceNote, editNewSet, renameSet } from './ui_recipe_sets.js';
 import { openParamCompare } from './ui_param_compare.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { focusTest } from './recipe_focus.js';
@@ -85,20 +85,6 @@ function modelsNote(references) {
     if (!references.some(ref => ref.currentAvailability)) return null;
     const missing = references.filter(ref => ref.currentAvailability === 'missing').length;
     return missing ? { text: t('recipeStatusMissing', { count: missing }), warn: true } : { text: t('recipeStatusReady') };
-}
-
-/** No saved set yet: what one is for, with Save the canvas at hand. */
-function noSetsTip(main, ctx) {
-    const tip = appendText(main, 'div', '', 'anomalous-wfd-tip');
-    const text = appendText(tip, 'div', '', 'anomalous-wfd-tip-text');
-    appendText(text, 'strong', t('workflowSetsTipTitle'));
-    appendText(text, 'p', t('workflowSetsTip'));
-    const save = button(tip, `+ ${t('workflowSetFromCanvas')}`, 'anomalous-wfd-tip-action');
-    save.onclick = async () => {
-        save.disabled = true;
-        await saveCanvasAsSet(ctx);
-        save.disabled = false;
-    };
 }
 
 /** On a saved set, until the viewer has pressed ⇄ or closed it: what ⇄ shows. */
@@ -223,9 +209,13 @@ function mainValues(main, params) {
     if (!box.querySelector('.anomalous-wfd-stats, .anomalous-wfd-model-lines')) appendText(box, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
 }
 
-/** The pictures made with these values, each ⇄ to compare (with the workflow's own values too, for a set). */
+/**
+ * The pictures made with these values, each ⇄ to compare (with the workflow's own values too, for a set).
+ * None yet: no empty box (the tab row's All pictures (0) already says it).
+ */
 function pictures(main, ctx, sides) {
     const { owner, parameterGallery, notebook } = ctx;
+    if (parameterGallery.status === 'ready' && !parameterGallery.images.length) return;
     const count = parameterGallery.status === 'ready' ? ` (${parameterGallery.images.length})` : '';
     const box = section(main, `${t('workflowSetPictures')}${count}`);
     if (parameterGallery.status === 'ready' && parameterGallery.images.length) {
@@ -235,9 +225,7 @@ function pictures(main, ctx, sides) {
         });
         return;
     }
-    const key = parameterGallery.status === 'error' ? 'recipeGalleryLoadError'
-        : parameterGallery.status === 'ready' ? 'workflowSetNoPictures' : 'recipeGalleryLoading';
-    appendText(box, 'p', t(key), 'anomalous-wfd-muted');
+    appendText(box, 'p', t(parameterGallery.status === 'error' ? 'recipeGalleryLoadError' : 'recipeGalleryLoading'), 'anomalous-wfd-muted');
 }
 
 /** Draws the set view into `main`. ctx: owner, recipe, parameterState, parameterGallery, references, notebook, openModel, rerender. */
@@ -250,8 +238,8 @@ export function renderSetView(main, ctx) {
     }
     const source = notebook?.data?.workflow ? notebook.data : recipe;
     const sides = setHead(main, ctx, notebook, source);
+    // No preset yet: nothing to say here; + New preset in the tab row above saves one from the canvas.
     if (notebook) compareTip(main);
-    else if (parameterState.status === 'ready' && !listedSets(recipe, parameterState.notebooks).length) noSetsTip(main, ctx);
     if (!notebook) renderRecipeInfo(main, owner, recipe);
     const focusSlot = document.createElement('div');
     focusSlot.className = 'anomalous-wfd-focus-slot';

@@ -232,9 +232,9 @@ function modelRow(owner, recipe, reference, openModel, rerender) {
         link.textContent = t('recipeModelDownloadPage');
         meta.appendChild(link);
     }
-    const noteText = appendText(meta, 'small', reference.user_note || t('recipeModelNoteEmpty'), 'anomalous-recipe-model-note anomalous-recipe-detail-muted');
-    noteText.title = reference.user_note || t('recipeModelNoteEmpty');
-    const noteButton = button(meta, t(reference.user_note ? 'recipeModelNoteEdit' : 'recipeModelNoteAdd'), 'anomalous-btn-ghost anomalous-recipe-model-note-btn');
+    // A note only when there is one; else a small "+ Note", not a button and a "no note" line on every model.
+    if (reference.user_note) appendText(meta, 'small', reference.user_note, 'anomalous-recipe-model-note anomalous-recipe-detail-muted').title = reference.user_note;
+    const noteButton = button(meta, t(reference.user_note ? 'recipeModelNoteEdit' : 'recipeModelNoteAdd'), 'anomalous-recipe-model-note-btn');
     noteButton.onclick = async () => {
         const note = await anomalousPrompt(t('recipeModelNotePrompt'), reference.user_note || '', t('recipeModelNoteTitle'),
             { multiline: true, maxLength: 1000, rows: 6 });
