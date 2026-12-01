@@ -1,0 +1,130 @@
+name: Build AMB engine
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and attach assets to. Leave blank to build artifacts only.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-${{ inputs.release_tag || github.ref }}
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+      tag: ${{ steps.ref.outputs.tag }}
+    steps:
+      - id: ref
+        env:
+          MANUAL_TAG: ${{ inputs.release_tag }}
+        run: |
+          ref="$GITHUB_SHA"
+          tag=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          if [[ -n "$MANUAL_TAG" ]]; then
+            tag="$MANUAL_TAG"
+            ref="refs/tags/$tag"
+          fi
+          if [[ -n "$tag" && ! "$tag" =~ ^v[0-9][a-zA-Z0-9._-]*$ ]]; then
+            echo "Invalid release tag" >&2
+            exit 1
+          fi
+          printf 'tag=%s\nref=%s\n' "$tag" "$ref" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            suffix: .exe
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            platform: linux-x86_64
+            suffix: ''
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            platform: macos-arm64
+            suffix: ''
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.ref }}
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+      - name: Build locked dependencies and verify the worker
+        shell: bash
+        working-directory: engine
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
+          SUFFIX: ${{ matrix.suffix }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        run: |
+          rustup target add "$TARGET"
+          cargo test --locked --target "$TARGET"
+          cargo build --locked --release --target "$TARGET"
+          worker="target/$TARGET/release/amb-engine$SUFFIX"
+          version=$(printf '%s' '{"op":"health"}' | "$worker" | python -c 'import json,sys; print(int(json.load(sys.stdin)["protocol_version"]))')
+          mkdir -p dist
+          cp "$worker" "dist/amb-engine-$PLATFORM-p$version$SUFFIX"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.platform }}
+          path: engine/dist/*
+          if-no-files-found: error
+
+  assets:
+    runs-on: ubuntu-24.04
+    needs: [source, build]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: engine-*
+          path: dist
+          merge-multiple: true
+      - name: Generate release checksums
+        working-directory: dist
+        run: |
+          shopt -s nullglob
+          engines=(amb-engine-*)
+          test "${#engines[@]}" -eq 3
+          sha256sum -- "${engines[@]}" > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-release-assets
+          path: dist/*
+          if-no-files-found: error
+      - name: Attach to GitHub Release
+        if: needs.source.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.source.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag --draft --generate-notes
+          fi

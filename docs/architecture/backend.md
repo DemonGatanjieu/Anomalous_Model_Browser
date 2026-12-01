@@ -849,6 +849,13 @@ size. Missing, incompatible and failed workers fall back to Python for output hi
 model candidates, combo references, source-image keeps and proof sheets. The Python
 history reader uses a bounded metadata cache and scans the directory on demand.
 
+A compatible local release build takes precedence over the per-platform, per-protocol
+worker in `user/amb-next/bin`. `POST /anomalous/evolution/download` requires a local,
+same-origin JSON confirmation. It uses the configured AMB proxy and only follows HTTPS
+redirects on the GitHub release hosts. The checked-in release tag fixes the source.
+Download, SHA-256 verification and a protocol probe all finish before atomic publication.
+There is no background download or request during startup. The sandbox denies this write.
+
 `api/model_history.py` derives the output root and the database under
 `user/amb-next/model-history-v1/<root digest>.sqlite`. GET `/anomalous/model_images`
 accepts a model filename, offset, limit (1–200) and refresh (0/1); omitting limit

@@ -46,14 +46,16 @@ def configured() -> str:
         return ""
 
 
-def urlopen(request, timeout, context=None):
+def urlopen(request, timeout, context=None, *, redirect=None):
     """urllib.request.urlopen through the saved proxy, when there is one."""
     proxy = configured()
-    if not proxy:
+    if not proxy and redirect is None:
         if context is None:
             return urllib.request.urlopen(request, timeout=timeout)
         return urllib.request.urlopen(request, timeout=timeout, context=context)
-    handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})]
+    handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})] if proxy else []
+    if redirect is not None:
+        handlers.append(redirect)
     if context is not None:
         handlers.append(urllib.request.HTTPSHandler(context=context))
     return urllib.request.build_opener(*handlers).open(request, timeout=timeout)

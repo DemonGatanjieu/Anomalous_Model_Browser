@@ -246,7 +246,8 @@ covered by the `styles.css` manifest.
   rules by section, and the fields of show_panel's blocks (show_panel itself only names them).
   Longer topics come in parts that fit an answer (`tests/test_mcp_guide.py`). run_status with
   `downloads=true` tells the model downloads (the former download_status).
-  `api/evolution_engine.py` negotiates the optional native worker protocol and dispatches fallbacks.
+  `api/evolution_engine.py` selects an optional native worker by platform and protocol and dispatches fallbacks.
+  `api/engine_download.py` installs official release workers on explicit local request.
   `api/engine_model_scan.py` implements bounded Python history and library lookups.
   `api/engine_combo_lookup.py` projects saved combo model references and previews in Python.
   `api/engine_proof_sheet.py` renders proof sheets and coordinate rulers in Pillow.

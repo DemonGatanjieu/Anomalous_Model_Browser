@@ -6,10 +6,13 @@ import json
 import logging
 import os
 from pathlib import Path
+import platform
 import subprocess
 
 from aiohttp import web
 import folder_paths
+
+from .path_utils import resolve_within
 
 EXPECTED_PROTOCOL_VERSION = 2
 ENGINE = Path(__file__).resolve().parents[1] / "engine" / "target" / "release" / (
@@ -50,17 +53,53 @@ def _probe(path, mtime_ns, size):
     return "ready", version
 
 
-def _selection():
+def platform_key():
+    machine, system = platform.machine().lower(), platform.system()
+    if machine in ("amd64", "x86_64") and system in ("Windows", "Linux"):
+        return f"{system.lower()}-x86_64"
+    if machine in ("arm64", "aarch64") and system == "Darwin":
+        return "macos-arm64"
+    return None
+
+
+def cached_engine():
+    key = platform_key()
+    if key is None:
+        return None
+    name = "amb-engine.exe" if key.startswith("windows-") else "amb-engine"
+    parts = ("amb-next", "bin", f"p{EXPECTED_PROTOCOL_VERSION}", key, name)
     try:
-        info = ENGINE.stat()
-        if not ENGINE.is_file():
-            return None, "not_executable", None
+        root = Path(folder_paths.get_user_directory()).resolve()
+        expected = root.joinpath(*parts)
+        resolved = Path(resolve_within(root, *parts))
+    except (OSError, ValueError):
+        return None
+    return expected if resolved == expected else None
+
+
+def probe(path):
+    try:
+        info = path.stat()
+        if not path.is_file():
+            return "not_executable", None
     except FileNotFoundError:
-        return None, "missing", None
+        return "missing", None
     except OSError:
-        return None, "not_executable", None
-    reason, version = _probe(ENGINE, info.st_mtime_ns, info.st_size)
-    return (ENGINE if reason == "ready" else None), reason, version
+        return "not_executable", None
+    return _probe(path, info.st_mtime_ns, info.st_size)
+
+
+def _selection():
+    reason, version = probe(ENGINE)
+    if reason == "ready":
+        return ENGINE, reason, version
+    if (cached := cached_engine()) is not None:
+        cached_reason, cached_version = probe(cached)
+        if cached_reason == "ready":
+            return cached, cached_reason, cached_version
+        if reason == "missing":
+            return None, cached_reason, cached_version
+    return None, reason, version
 
 
 def invoke(payload, timeout=120):

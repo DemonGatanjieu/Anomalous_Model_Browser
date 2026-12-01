@@ -1,5 +1,5 @@
 from . import (
-    activity_log, evolution_engine, model_history, output_models, audio_catalog, folder_types, gallery_routes, materials, media_routes, model_catalog,
+    activity_log, engine_download, evolution_engine, model_history, output_models, audio_catalog, folder_types, gallery_routes, materials, media_routes, model_catalog,
     model_folder, model_media, model_metadata, model_resolution, model_type_listing, kept_images, quick_index, node_material, recipe_packages, recipes, scan_choice, scan_report, scan_summary,
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
@@ -47,6 +47,7 @@ def setup_routes(app):
     app.router.add_post('/anomalous/output_models/open', output_models.api_model)
     app.router.add_post('/anomalous/output_models/verify', output_models.api_model)
     app.router.add_get('/anomalous/evolution/health', evolution_engine.api_health)
+    app.router.add_post('/anomalous/evolution/download', engine_download.api_download)
     app.router.add_get('/anomalous/access', local_guard.api_access)
     app.router.add_post('/anomalous/snapshot_check', snapshot_routes.api_snapshot_check)
     app.router.add_get('/anomalous/saves', workflow_saves.api_list)
