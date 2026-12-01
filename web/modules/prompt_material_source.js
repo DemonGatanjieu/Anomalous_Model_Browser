@@ -2,50 +2,34 @@
  * Prompt Studio's saved prompts: the prompt-kind material files, two cards each at most (its
  * positive and its negative text), and saving a new one. A prompt's first tag is its group (a job sheet frame is kept
  * under its workflow's name: the frame's first positive and negative as one prompt, each other box as one more).
- * The list is asked for every time; a prompt's text is read once, since a saved prompt's text never changes (only
- * its name).
+ * Each list batch includes full text for opening, searching and dragging the cards.
  */
 
-import { materialPromptText } from './material_prompt_data.js';
 import { categorizePromptSnippet } from './prompt_composition.js';
 import { jsonResponse } from './ui_dom.js';
-
-const texts = new Map(); // `${filename}|${timestamp}` -> { positive, negative }
-
-async function promptText(item, signal) {
-    const key = `${item.filename}|${item.timestamp || 0}`;
-    if (!texts.has(key)) {
-        const response = await fetch(`/anomalous/material_full?include_workflow=0&filename=${encodeURIComponent(item.filename)}`, { signal });
-        const payload = await jsonResponse(response, 'material load failed');
-        if (payload.status !== 'success') throw new Error('materialDetailLoadError');
-        texts.set(key, materialPromptText(payload));
-    }
-    return texts.get(key);
-}
 
 /** Every saved prompt as cards { id, filename, title, content, role, group }, newest first. */
 export async function loadPromptSourceCards(signal) {
     const cards = [];
     const seen = new Set();
-    let page = 1;
-    let pages = 1;
+    let offset = 0;
     do {
         signal.throwIfAborted();
-        const response = await fetch(`/anomalous/materials?category=prompts&limit=100&page=${page}`, { signal });
+        const response = await fetch(`/anomalous/materials?category=prompts&prompt_texts=1&prompt_offset=${offset}`, { signal });
         const payload = await jsonResponse(response, 'materialLoadError');
         if (payload.status !== 'success' || !Array.isArray(payload.materials)) throw new Error('materialLoadError');
-        pages = Number(payload.pages) || 1;
+        const next = payload.next_prompt_offset;
+        if (next !== null && (!Number.isSafeInteger(next) || next <= offset)) throw new Error('materialLoadError');
         for (const item of payload.materials) {
             if (seen.has(item.filename)) continue;
             seen.add(item.filename);
-            const prompts = await promptText(item, signal);
             for (const role of ['positive', 'negative']) {
-                const content = prompts[role]?.trim();
+                const content = item[role]?.trim();
                 if (content) cards.push({ id: `mat_${role}_${item.filename}`, filename: item.filename, title: item.name || item.filename, content, role, group: String(item.tags?.[0] || '') });
             }
         }
-        page++;
-    } while (page <= pages);
+        offset = next;
+    } while (offset !== null);
     signal.throwIfAborted();
     return cards;
 }

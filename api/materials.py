@@ -299,7 +299,8 @@ async def api_save_prompt_plan(request):
 async def api_get_materials(request):
     try:
         payload = await asyncio.to_thread(_query_materials, get_materials_dir(), dict(request.query))
-        return web.json_response(payload)
+        headers = {"Cache-Control": "no-store"} if request.query.get("prompt_texts") == "1" else None
+        return web.json_response(payload, headers=headers)
     except (TypeError, ValueError):
         return web.json_response({"status": "error", "message": "Invalid material filter"}, status=400)
     except OSError:

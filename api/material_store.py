@@ -15,10 +15,14 @@ from .material_assets import _material_assets_dir, _store_assets
 from .material_schema import (
     _is_prompt_node_type,
     _material_category,
+    _material_node_ids,
     _material_summary,
     _normalise_prompt_note,
     _normalise_prompt_plan,
+    _prompt_groups_from_roles,
+    _prompt_roles_for_workflow,
     _recipe_link_fingerprint,
+    prompt_plan_text,
 )
 from .recipe_constants import MAX_RECIPE_BYTES
 from .recipe_store import _read_recipe, get_recipes_dir
@@ -27,6 +31,8 @@ from .utils import atomic_write_json as _atomic_write_json, require_filename, re
 
 
 _material_write_lock = threading.RLock()
+_PROMPT_BATCH_LIMIT = 500
+_PROMPT_BATCH_BYTES = 2 * 1024 * 1024
 
 
 def get_materials_dir():
@@ -199,6 +205,37 @@ def _persist_material_files(materials_dir, filename, source_path, material, allo
             raise
 
 
+def _prompt_texts(material):
+    kind = material.get("kind")
+    if kind == "prompt_plan":
+        return {role: prompt_plan_text(material["plan"], role).strip() for role in ("positive", "negative")}
+    if kind in ("prompt_text", "prompt_note_bundle"):
+        return {"positive": material["note"].get("promptEn", "").strip(), "negative": ""}
+    workflow = material.get("workflow") or {}
+    roles = _prompt_roles_for_workflow(workflow, material.get("promptRoleOverrides"))
+    groups = _prompt_groups_from_roles(workflow, roles, _material_node_ids(material))
+    return {role: "\n".join(text for text in groups.get(role, []) if text.strip()).strip()
+            for role in ("positive", "negative")}
+
+
+def _prompt_batch(materials_dir, materials, start, limit):
+    """Budget the encoded prompt text across the page. An oversized card travels alone, intact."""
+    page, used, offset = [], 0, start
+    for item in materials[start:start + limit]:
+        try:
+            path = resolve_within(materials_dir, require_filename(item["filename"]))
+            texts = _prompt_texts(_read_material(path))
+        except (OSError, TypeError, ValueError):
+            texts = {"positive": "", "negative": ""}
+        cost = len(json.dumps(texts))
+        if page and used + cost > _PROMPT_BATCH_BYTES:
+            break
+        used += cost
+        offset += 1
+        page.append({**item, **texts})
+    return page, offset if offset < len(materials) else None
+
+
 def _query_materials(materials_dir, query):
     materials = _list_materials(materials_dir)
     all_tags = sorted({tag for material in materials for tag in material.get("tags", [])}, key=str.casefold)
@@ -208,6 +245,10 @@ def _query_materials(materials_dir, query):
     category = query.get("category", "all")
     if category not in ("all", "workflow", "params", "prompts"):
         raise ValueError("Invalid material category")
+    flag = query.get("prompt_texts", "0")
+    if flag not in ("0", "1") or (flag == "1" and category != "prompts"):
+        raise ValueError("Invalid prompt text flag")
+    include_texts = flag == "1"
     node_type = query.get("node_type", "")
     if len(node_type) > 200:
         raise ValueError("Invalid node type")
@@ -225,14 +266,22 @@ def _query_materials(materials_dir, query):
                  and (_material_category(material) == category if category != "all" else _material_category(material) != "workflow")
                  and (not node_type or node_type in material["node_types"])]
     total = len(materials)
-    limit = min(100, max(1, int(query.get("limit", 48))))
+    max_limit = _PROMPT_BATCH_LIMIT if include_texts else 100
+    limit = min(max_limit, max(1, int(query.get("limit", max_limit if include_texts else 48))))
     pages = max(1, (total + limit - 1) // limit)
     page = min(pages, max(1, int(query.get("page", 1))))
-    # Existing non-paginated callers retain their response; the library requests pages.
-    if "page" in query or "limit" in query:
+    extra = {}
+    if include_texts:
+        start = int(query.get("prompt_offset", (page - 1) * limit))
+        if start < 0:
+            raise ValueError("Invalid prompt offset")
+        materials, next_offset = _prompt_batch(materials_dir, materials, start, limit)
+        extra["next_prompt_offset"] = next_offset
+    elif "page" in query or "limit" in query:
+        # Existing non-paginated callers retain their response.
         materials = materials[(page - 1) * limit:page * limit]
     return {"status": "success", "materials": materials, "total": total,
-            "page": page, "pages": pages, "tags": all_tags}
+            "page": page, "pages": pages, "tags": all_tags, **extra}
 
 
 def _update_material_details(materials_dir, filename, name, tags, prompt_role_overrides=None,

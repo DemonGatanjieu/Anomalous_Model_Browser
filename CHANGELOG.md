@@ -24,6 +24,9 @@
 - 可通过显式本机接口安装 GitHub Release 的预编译引擎，安装前核对 SHA-256 和协议版本。
 - An explicit local endpoint can install a prebuilt GitHub Release worker after checking its SHA-256 and protocol version.
 
+- 「我存的」批量读取提示词正文，每批一次请求。打开、拖动和插入仍使用完整文字。
+- My prompts reads full saved prompts in one request per batch and keeps the full text available for opening, dragging and inserting.
+
 - AI 的几个窗口（副驾驶、宽窗、画布挂牌、桌面小窗）右上角的窗口按钮排成一个顺序：桌面小窗、变小、变大、关闭；变大是朝外的双箭头，变小是朝里的双箭头，鼠标停上去说清去哪；挂牌上的「置顶到桌面」也叫「桌面小窗」。
 - The AI's windows (the co-pilot, its wide view, the canvas card, the desktop window) keep their window buttons in one order: Desktop window, smaller, bigger, close; bigger is the outward arrows, smaller the inward ones, and the pointer says where each goes; the card's Pop out to desktop is called Desktop window too.
 
