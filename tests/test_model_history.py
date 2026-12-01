@@ -15,6 +15,9 @@ PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 from api import evolution_engine, model_history
 
+# The native tests need a release build the host would use: an old build is skipped (Python answers then), not failed.
+NATIVE = evolution_engine.probe(evolution_engine.ENGINE)[0] == "ready"
+
 
 async def request(query):
     return await model_history.api_get_model_images(make_mocked_request("GET", "/anomalous/model_images?" + query))
@@ -42,7 +45,7 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(response.status, 200)
             self.assertEqual(json.loads(response.body)["images"], [])
 
-    @unittest.skipUnless(evolution_engine.ENGINE.is_file(), "build the release engine for native integration")
+    @unittest.skipUnless(NATIVE, "build a compatible release engine for native integration")
     async def test_release_reads_output_only_and_preserves_nested_original_url(self):
         with tempfile.TemporaryDirectory() as scratch:
             output, user = Path(scratch) / "outputs", Path(scratch) / "user"
@@ -74,7 +77,7 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(list(output.rglob("*.sqlite")), [])
             self.assertEqual(len(list((user / "amb-next" / "model-history-v1").glob("*.sqlite"))), 1)
 
-    @unittest.skipUnless(evolution_engine.ENGINE.is_file(), "build the release engine for native integration")
+    @unittest.skipUnless(NATIVE, "build a compatible release engine for native integration")
     async def test_neighbors_survive_inserts_tied_timestamps_and_a_removed_boundary(self):
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch) / "output"
