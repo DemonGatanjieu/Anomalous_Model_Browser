@@ -21,7 +21,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    max-width: 260px;
+    max-width: 100%; /* at the boxes' foot there is room: "Auto · Google Translate (free)" whole */
     padding: 4px 10px;
     border: 1px solid var(--amb-border);
     border-radius: 999px;
