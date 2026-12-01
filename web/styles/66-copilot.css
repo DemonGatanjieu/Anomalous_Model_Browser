@@ -80,7 +80,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-tool-words { display: none; }
 .anomalous-copilot-head-split { display: none; }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-head-split:not([hidden]) { display: block; flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--amb-border); }
-.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-canvas-button { display: none; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool.is-fold { display: none; }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool:is(.is-wide, .is-desktop) { width: auto; gap: 6px; padding: 0 12px; color: var(--amb-text-soft); background: var(--cp-tonal); border-radius: 999px; }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool:is(.is-wide, .is-desktop):hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
@@ -177,8 +177,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 }
 .anomalous-copilot-home-privacy-say { flex: 1 1 100%; color: var(--amb-text-muted); font-size: 13px; line-height: 1.5; }
 .anomalous-copilot-home-privacy .anomalous-ai-hide-mark[hidden] { display: none; }
-.anomalous-copilot-shelf-button,
-.anomalous-copilot-canvas-button {
+.anomalous-copilot-shelf-button {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -192,13 +191,12 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
     font-weight: 600;
     white-space: nowrap;
 }
-.anomalous-copilot-shelf-button:hover,
-.anomalous-copilot-canvas-button:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
+.anomalous-copilot-shelf-button:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
 .anomalous-copilot-shelf-button.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); }
 .anomalous-copilot-shelf-button[hidden] { display: none; }
-/* Canvas folds the co-pilot into the canvas card: its words across a narrow canvas and in the wide view, its icon at the edge. */
-.anomalous-copilot:not(.is-full):not(.is-wide) .anomalous-copilot-canvas-label { display: none; }
-.anomalous-copilot:not(.is-full):not(.is-wide) .anomalous-copilot-canvas-button { width: 32px; padding: 0; justify-content: center; }
+/* Smaller (the canvas card): across a narrow canvas, where it is the way back to the canvas, "Canvas" in words too. */
+.anomalous-copilot.is-full .anomalous-copilot-tool.is-fold { width: auto; gap: 6px; padding: 0 12px; background: var(--cp-tonal); border-radius: 999px; }
+.anomalous-copilot.is-full .anomalous-copilot-tool.is-fold .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
 
 /* The switcher's list of tasks. */
 .anomalous-copilot-menu {
@@ -640,9 +638,6 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 /* Other tasks waiting on the user, on the switcher; the switcher's headings; a first-timer's three steps; what privacy keeps back. */
 .anomalous-copilot-switch-badge { flex: none; margin-left: 4px; padding: 1px 8px; color: var(--cp-warm-text); background: var(--cp-warm); border-radius: 999px; font-size: 13px !important; font-weight: 700; }
 .anomalous-copilot.is-full .anomalous-copilot-switch-badge-word { display: none; }
-/* A narrow co-pilot keeps room for the task's name: the canvas button shows its words only when there is room. */
-@container (max-width: 380px) { .anomalous-copilot-canvas-label { display: none; } }
-.anomalous-copilot { container-type: inline-size; }
 .anomalous-copilot-switch-badge-word { white-space: pre; }
 .anomalous-copilot-menu-label { padding: 8px 10px 2px; color: var(--amb-text-dim); font-size: 13px; font-weight: 600; }
 .anomalous-copilot-home-steps { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--cp-link-soft); border-radius: 14px; }

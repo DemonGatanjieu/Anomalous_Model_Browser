@@ -5,6 +5,7 @@
  * (ui_ai_float.js), which is the same thing small. From the top:
  * - the head: the task's name (pressed: rename, stop, remove, and docked the other tasks, a new one, every task:
  *   ui_copilot_tasks.js, which in the wide view is a rail at the left instead), its pictures at one look
+ *   (the window's buttons in the order every AI window keeps: the desktop window, smaller, bigger, close)
  *   ("Results", ui_copilot_shelf.js), the privacy button (on / off, the AI view, the fine settings;
  *   ui_copilot_lens.js), wide (a roomy view over most of the canvas to read a long task, and back to the
  *   edge), the desktop window (the canvas card over every app, ui_ai_float_pip.js), "Canvas" (fold), close;
@@ -103,16 +104,12 @@ function build() {
     const lock = el('button', 'anomalous-copilot-privacy');
     lock.type = 'button';
     lock.onclick = () => state.task && openPrivacyMenu(lock, state.task, { lensOn: state.lens, setLens, changed: () => void refresh() });
-    const canvas = el('button', 'anomalous-copilot-canvas-button');
-    canvas.type = 'button';
-    canvas.append(icon('nodes', 15), el('span', 'anomalous-copilot-canvas-label', t('copilotSeeCanvas')));
-    canvas.title = t('copilotSeeCanvas');
-    canvas.setAttribute('aria-label', t('copilotSeeCanvas'));
-    canvas.onclick = () => fold();
-    const wide = tool('expand', t('copilotWiden'), () => setWide(!state.wide), 'is-wide', true);
+    // The window's buttons, in the order the canvas card keeps too: desktop window, smaller, bigger, close.
+    const canvas = tool('shrink', t('copilotSeeCanvas'), () => fold(), 'is-fold', true); // smaller: the canvas card
+    const wide = tool('expand', t('copilotWiden'), () => setWide(!state.wide), 'is-wide', true); // bigger; wide: smaller
     const desk = tool('popout', t('copilotDesktop'), () => void toDesktop(), 'is-desktop', true);
     const split = el('span', 'anomalous-copilot-head-split'); // the wide view: the task's tools | the window's
-    tools.append(shelf, lock, split, wide, desk, canvas, tool('close', t('close'), () => closeCopilot()));
+    tools.append(shelf, lock, split, desk, canvas, wide, tool('close', t('close'), () => closeCopilot()));
     head.append(switcher, tools);
     const rail = el('nav', 'anomalous-copilot-rail');
     const menu = el('div', 'anomalous-copilot-menu');
@@ -142,7 +139,7 @@ function build() {
     ended.append(el('span', 'anomalous-copilot-ended-say'), write);
     foot.append(turn, ended, message);
     root.append(rail, head, menu, beat, body, foot);
-    state.parts = { rail, head, switcher, shelf, lock, split, wide, desk, menu, beat, body, lens, given, stream, tail, foot, turn, ended, message };
+    state.parts = { rail, head, switcher, shelf, lock, split, canvas, wide, desk, menu, beat, body, lens, given, stream, tail, foot, turn, ended, message };
     return root;
 }
 
@@ -159,7 +156,10 @@ function fit() {
     const home = state.root?.parentElement;
     if (!home) return;
     const width = home.getBoundingClientRect().width || window.innerWidth;
-    state.root.classList.toggle('is-full', width < NARROW_PX);
+    const full = width < NARROW_PX;
+    if (state.root.classList.contains('is-full') === full) return;
+    state.root.classList.toggle('is-full', full);
+    if (state.parts && !state.root.hidden) { drawHead(); drawRail(); } // the head's buttons and the rail follow at once
 }
 
 // --- what is shown ---------------------------------------------------------------------------
@@ -268,9 +268,12 @@ function drawHead() {
     desk.setAttribute('aria-label', desk.title);
     state.parts.rail.setAttribute('aria-label', t('copilotRailLabel'));
     const wideLabel = t(state.wide ? 'copilotDock' : 'copilotWiden');
-    wide.replaceChildren(icon(state.wide ? 'sidebar' : 'expand', 16), el('span', 'anomalous-copilot-tool-words', wideLabel));
-    wide.title = wideLabel;
-    wide.setAttribute('aria-label', wideLabel);
+    wide.replaceChildren(icon(state.wide ? 'shrink' : 'expand', 16), el('span', 'anomalous-copilot-tool-words', wideLabel));
+    wide.title = t(state.wide ? 'copilotDockTip' : 'copilotWidenTip'); // says where it goes: smaller or bigger
+    wide.setAttribute('aria-label', wide.title);
+    state.parts.canvas.title = t('copilotFoldTip');
+    state.parts.canvas.setAttribute('aria-label', state.parts.canvas.title);
+    state.parts.canvas.lastChild.textContent = t('copilotSeeCanvas');
     wide.setAttribute('aria-pressed', String(Boolean(state.wide)));
     desk.hidden = !task || !supportsDesktopPip();
 }

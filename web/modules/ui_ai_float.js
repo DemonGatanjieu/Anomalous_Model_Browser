@@ -212,10 +212,11 @@ function headView(task, view) {
     const desktop = isDesktopPipOpen();
     if (supportsDesktopPip()) {
         tools.append(desktop ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
-            : floatTool('popout', t('aiFloatPopout'), () => void popOut())); // always in sight, not only on hover
+            : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { title: t('copilotDesktopTip') })); // always in sight
     }
     if (!desktop) tools.append(floatTool(state.folded ? 'chevronDown' : 'chevronUp', t(state.folded ? 'aiFloatUnfold' : 'aiFloatFold'), () => setFolded(!state.folded)));
-    tools.append(floatTool('expand', t('aiFloatOpen'), () => openWorkbench(task)));
+    // In the co-pilot's order: desktop window, smaller (here folding into a line), bigger (the co-pilot), close.
+    tools.append(floatTool('expand', t('aiFloatOpen'), () => openWorkbench(task), { title: t('aiFloatOpenTip') }));
     if (!state.folded) tools.append(floatTool('close', t('aiFloatClose'), dismiss));
     head.append(badge, titles, tools);
     return head;

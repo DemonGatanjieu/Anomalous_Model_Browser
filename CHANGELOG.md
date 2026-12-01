@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- AI 的几个窗口（副驾驶、宽窗、画布挂牌、桌面小窗）右上角的窗口按钮排成一个顺序：桌面小窗、变小、变大、关闭；变大是朝外的双箭头，变小是朝里的双箭头，鼠标停上去说清去哪；挂牌上的「置顶到桌面」也叫「桌面小窗」。
+- The AI's windows (the co-pilot, its wide view, the canvas card, the desktop window) keep their window buttons in one order: Desktop window, smaller, bigger, close; bigger is the outward arrows, smaller the inward ones, and the pointer says where each goes; the card's Pop out to desktop is called Desktop window too.
+
 - 副驾驶的宽窗：一直撑到画布底下；左边一栏是任务记录（最上面「新任务」，下面「等你的」「最近的」，正在看的亮着，点一下就换过去，最底下「全部任务」，自己滚动），右边是这个任务，和贴边时一样从上到下、铺满剩下的宽度，不再两边留大片空白；任务名旁的小箭头只剩改名、移除这些。顶栏更清楚：「桌面小窗」不再带一长串说明（鼠标停上去才写），「缩回贴边」是普通的浅色按钮，「看画布」在宽窗里不出现，「成果」「隐私」和窗口那几个按钮之间隔一条细竖线。图一排好几张，不再放到半个屏幕那么大。宽窗时 ComfyUI 右下角的缩放按钮暂时盖在下面，缩回贴边就回来。任务已经结束时，底下的留言区收成一行「这个任务已经结束了；新的要求请回到 AI 软件里说。」和「仍要留言」，把高度留给看记录。
 - The co-pilot's wide view reaches down to the canvas's foot, the tasks in a rail at its left (New task, Waiting for you, Recent, the one open marked and a press away, All tasks at its foot, scrolling on its own) and the task on the right as when docked, filling the rest instead of leaving wide margins; the task's name then offers only rename, remove and the like. A calmer head: Desktop window without its long note (on the pointer instead), Back to the edge a plain quiet button, no Canvas in the wide view, a thin line between Results and privacy and the window's buttons. Pictures come several to a row instead of half a screen each. ComfyUI's zoom tools at the bottom right wait under it until it docks again. For a task that has ended, the message area is one line, "This task has ended; ask for more in the AI app." with Leave a message anyway, the height left for reading.
 
