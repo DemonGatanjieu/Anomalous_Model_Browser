@@ -117,7 +117,8 @@ def _python_combo_for_image(source):
     for note in _list_notebooks():
         image = note["data"].get("source_image") or {}
         if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source["subfolder"]):
-            return {"filename": note["filename"], "name": note["name"]}
+            filename, name = note["filename"], note["name"]
+            return {"filename": filename, "name": name if isinstance(name, str) else Path(filename).stem}
     return None
 
 

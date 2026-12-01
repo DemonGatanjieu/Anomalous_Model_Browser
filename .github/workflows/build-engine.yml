@@ -29,7 +29,7 @@ jobs:
         run: |
           ref="$GITHUB_SHA"
           tag=""
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v* ]]; then
             tag="$GITHUB_REF_NAME"
           fi
           if [[ -n "$MANUAL_TAG" ]]; then
@@ -62,7 +62,7 @@ jobs:
             suffix: ''
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           ref: ${{ needs.source.outputs.ref }}
           persist-credentials: false
@@ -84,10 +84,11 @@ jobs:
           cargo test --locked --target "$TARGET"
           cargo build --locked --release --target "$TARGET"
           worker="target/$TARGET/release/amb-engine$SUFFIX"
-          version=$(printf '%s' '{"op":"health"}' | "$worker" | python -c 'import json,sys; print(int(json.load(sys.stdin)["protocol_version"]))')
+          version=$(printf '%s' '{"op":"health"}' | "$worker" | sed -nE 's/.*"protocol_version":[[:space:]]*([0-9]+).*/\1/p')
+          [[ "$version" =~ ^[0-9]+$ ]]
           mkdir -p dist
           cp "$worker" "dist/amb-engine-$PLATFORM-p$version$SUFFIX"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           name: engine-${{ matrix.platform }}
           path: engine/dist/*
@@ -99,7 +100,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           pattern: engine-*
           path: dist
@@ -111,7 +112,7 @@ jobs:
           engines=(amb-engine-*)
           test "${#engines[@]}" -eq 3
           sha256sum -- "${engines[@]}" > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           name: engine-release-assets
           path: dist/*

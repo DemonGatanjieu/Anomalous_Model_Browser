@@ -131,7 +131,8 @@ def history_page(root, model, offset, limit, path_filter, adjacent):
     needle = ascii_lower(path_filter.replace("\\", "/"))
     name = model.lower()
     hits, skipped, files, parsed, issue = [], 0, 0, 0, None
-    for path, info in _entries(root, budget=[0]):
+    entries = _entries(root, budget=[0]) if root.is_dir() else ()
+    for path, info in entries:
         if path.suffix.lower() != ".png":
             continue
         files += 1

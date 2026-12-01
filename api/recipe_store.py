@@ -1,6 +1,7 @@
 """User-owned Workflow Recipe records and bounded history persistence."""
 
 import json
+import math
 import os
 import shutil
 import tempfile
@@ -19,6 +20,8 @@ from .recipe_constants import MAX_HISTORY_VERSIONS
 from .recipe_images import _recipe_assets_dir
 from .trash import move_to_trash
 from .utils import require_filename, resolve_within
+
+_MAX_INDEXED_RECIPE_BYTES = 32 * 1024 * 1024
 
 def get_recipes_dir():
     """Return the user-owned recipe directory, creating it if needed."""
@@ -48,8 +51,14 @@ def _list_recipes(recipes_dir, with_workflow=False):
                 try:
                     filename = require_filename(entry.name)
                     # A file listed in the folder is in it; only a link is resolved (it must point inside).
-                    data = _read_recipe(resolve_within(recipes_dir, filename) if entry.is_symlink() else entry.path)
+                    location = resolve_within(recipes_dir, filename) if entry.is_symlink() else entry.path
+                    if os.path.getsize(location) > _MAX_INDEXED_RECIPE_BYTES:
+                        continue
+                    data = _read_recipe(location)
                     if not isinstance(data, dict):
+                        continue
+                    timestamp = data.get("timestamp", 0)
+                    if type(timestamp) not in (int, float) or (type(timestamp) is float and not math.isfinite(timestamp)):
                         continue
                     # The graph can be much larger than all card data combined.
                     summary = data if with_workflow else {key: value for key, value in data.items() if key != "workflow"}
@@ -58,7 +67,7 @@ def _list_recipes(recipes_dir, with_workflow=False):
                     continue
     except OSError:
         return []
-    recipes.sort(key=lambda item: item["data"].get("timestamp", 0), reverse=True)
+    recipes.sort(key=lambda item: (-item["data"].get("timestamp", 0), item["filename"]))
     return recipes
 
 
@@ -80,7 +89,8 @@ def _python_recipe_for_image(recipes_dir, source):
     for entry in _list_recipes(recipes_dir):
         image = entry["data"].get("source_image")
         if isinstance(image, dict) and (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source.get("subfolder", "")):
-            return {"filename": entry["filename"], "name": entry["data"].get("name", "")}
+            name = entry["data"].get("name", "")
+            return {"filename": entry["filename"], "name": name if isinstance(name, str) else ""}
     return None
 
 

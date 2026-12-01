@@ -47,6 +47,8 @@ class FallbackTests(unittest.IsolatedAsyncioTestCase):
                 (recipes / "recipe.json").write_text(json.dumps({
                     "name": "My Recipe", "timestamp": 1, "source_image": source,
                 }), encoding="utf-8")
+                (recipes / "malformed.json").write_text(json.dumps({"name": "bad date", "timestamp": ["x"]}),
+                                                         encoding="utf-8")
                 (materials / "plan.json").write_text(json.dumps({
                     "name": "Words", "kind": "prompt_plan", "source": {"image": source}, "plan": {"parts": []},
                 }), encoding="utf-8")
@@ -102,6 +104,19 @@ class FallbackTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(sum(item["type"] == "image" for item in result["content"]), 1)
                 self.assertEqual(runner.call_count, 0 if name == "missing" else 1)
                 self.assertFalse((root / "user").exists())
+
+    def test_worker_claiming_current_protocol_still_falls_back_on_unknown_field(self):
+        with tempfile.TemporaryDirectory() as directory:
+            worker = Path(directory) / "worker.exe"
+            worker.touch()
+
+            def worker_response(path, payload, timeout):
+                if payload["op"] == "health":
+                    return {"protocol_version": engine.EXPECTED_PROTOCOL_VERSION}
+                raise RuntimeError("unknown field jobs")
+
+            with patch.object(engine, "ENGINE", worker), patch.object(engine, "_invoke", side_effect=worker_response):
+                self.assertEqual(engine.native_or(lambda: engine.invoke({"op": "model_images"}), lambda: "python"), "python")
 
     async def response(self, handler, request):
         response = await handler(request)
