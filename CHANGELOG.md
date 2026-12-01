@@ -1,6 +1,6 @@
 # 📈 Anomalous Model Browser Changelog
 
-## v1.65.0 (A co-pilot beside the canvas) — 待发布 / unreleased
+## v1.65.0 (A co-pilot beside the canvas) — 2026-12-02
 
 ### 亮点 / Highlights
 
