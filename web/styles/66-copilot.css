@@ -35,22 +35,53 @@ html.amb-theme-light .anomalous-copilot { color-scheme: light; }
 body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
 .anomalous-copilot.is-full .anomalous-copilot-shelf-label { display: none; }
 /* The wide view (the head's Wide view): over most of the canvas to read a long task quietly; the canvas's left edge
-   stays in sight. Down to the canvas's foot (ComfyUI's zoom tools come back when it docks again), one column as when
-   docked: the beat, the conversation (or the Results shelf) and the foot in a reading column in the middle, the scroll
-   bar at the panel's edge. */
+   stays in sight. Down to the canvas's foot (ComfyUI's zoom tools come back when it docks again). The tasks at its left
+   (ui_copilot_tasks.js, scrolling on their own); on the right the task as when docked, top to bottom. */
 .anomalous-copilot.is-wide:not(.is-full) {
     bottom: 8px;
     z-index: 1201; /* over ComfyUI's canvas tools (1200, in the same canvas panel), which it covers while wide */
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "rail head" "rail beat" "rail body" "rail foot";
     width: min(1120px, calc(100% - 96px));
 }
-.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-beat { width: min(840px, calc(100% - 24px)); margin-inline: auto; }
-.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-body > *,
-.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-foot > * { align-self: center; width: 100%; max-width: 840px; }
-/* Pictures stay pictures-sized: several to a row of the reading column, never two across it. */
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; }
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-body { grid-area: body; }
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; }
+.anomalous-copilot-rail { display: none; }
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-rail {
+    grid-area: rail;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+    padding: 10px 8px;
+    background: var(--cp-tonal);
+    border-right: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent);
+}
+.anomalous-copilot-rail-list { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* A task in the rail: its name on one line, where it stands under it (the rail is narrow). */
+.anomalous-copilot-rail-list > .anomalous-copilot-menu-row { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; row-gap: 1px; }
+.anomalous-copilot-rail-list > .anomalous-copilot-menu-row > .anomalous-copilot-menu-state { grid-column: 2; font-size: 12.5px; }
+.anomalous-copilot-rail-list > .anomalous-copilot-menu-row > .anomalous-copilot-home-task-dot { align-self: center; }
+/* The task's own menu (rename, stop, remove) beside the rail; its other tasks are the rail. */
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-menu { left: 260px; width: auto; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-menu-here { margin-bottom: 0; padding-bottom: 2px; border-bottom: 0; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-switch-badge { display: none; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-home-tasks { display: none; }
+/* Pictures stay pictures-sized: several to a row, never two across the whole column. */
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-pics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
+/* The wide view's head: the task's tools (Results, privacy) | the window's (Back to the edge, Desktop window, close) as
+   quiet pills with words; Canvas left out (Back to the edge and close are there). */
 .anomalous-copilot-tool-words { display: none; }
-.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool:is(.is-wide, .is-desktop) { width: auto; gap: 6px; padding: 0 10px; }
+.anomalous-copilot-head-split { display: none; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-head-split:not([hidden]) { display: block; flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--amb-border); }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-canvas-button { display: none; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool:is(.is-wide, .is-desktop) { width: auto; gap: 6px; padding: 0 12px; color: var(--amb-text-soft); background: var(--cp-tonal); border-radius: 999px; }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool:is(.is-wide, .is-desktop):hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .anomalous-copilot-tool[hidden] { display: none; }
 .anomalous-copilot-switch { min-width: 96px; }

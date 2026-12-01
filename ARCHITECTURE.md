@@ -612,8 +612,9 @@ covered by the `styles.css` manifest.
   tasks), "Results" (`ui_copilot_shelf.js`: every picture of the task, round by round, newest first), the lock (the
   AI view, `ui_copilot_lens.js`: the whole conversation as the AI got it, `ai_privacy_view.maskTextForView` and the
   task's `sealed` tokens, pictures as grey blocks; a bar with the privacy switch and Privacy Overview for the
-  item-by-item settings), wide (most of the canvas down to its foot, one column as docked, its beat, conversation or
-  Results and foot in a reading column about 840 px wide in the middle), the desktop window (it folds into
+  item-by-item settings), wide (most of the canvas down to its foot: the tasks as a rail at its left,
+  `ui_copilot_tasks.js`, which also makes the switcher's list when docked; the task as when docked on the right, its
+  switcher then only rename, stop, remove; Canvas left out of the head), the desktop window (it folds into
   the canvas card, `ui_ai_float.popOutAiCard`, and opens again when that window closes), fold, close. Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
   from `ai_float_state.floatState`) with Pause or Stop. Then the conversation (`ui_copilot_stream.js`, drawing
   `copilot_events.taskEvents`: the user's words right, the AI's words and pictures left; a stretch of looking and
