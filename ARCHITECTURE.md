@@ -327,10 +327,14 @@ covered by the `styles.css` manifest.
   An AI placing nodes itself is a new route (`ai_gates.route_rule`): one reminder a task, or the user's OK.
 - The job sheet (任务单): many runs of one canvas one after another, each row a prompt, settings by name or the canvas
   as it is, with its runs, and a rest between pictures if wanted (the viewers' prompt rotation and run interval).
-  `web/modules/ui_job_sheet.js` is its wide panel on the canvas, folded to a card in the corner (a node's and the empty
-  canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its editor (where each frame's words go:
-  after the canvas box's words or in its {slot}, instead of them, or the canvas as it is; frames as cards, pasted or
-  taken from saved prompts through `ui_ai_prompt_fetch.js` pickSavedPrompt, less the tags the canvas's words have);
+  `web/modules/ui_job_sheet.js` is its sidebar at the canvas's right (Wide view over most of the canvas; while it stands
+  at the side AMB's window keeps to its left, `--amb-sheet-room`), folded to a card in the corner (a node's and the
+  empty canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its short editor (one line for
+  where each frame's words go: after the canvas box's words or in its {slot}, instead of them, or the canvas as it is;
+  the canvas's words and the run settings each folded to one line; saved prompts through `ui_ai_prompt_fetch.js`
+  pickSavedPrompt, less the tags the canvas's words have); `web/modules/ui_job_sheet_frame_cards.js` its frames as
+  cards (a quiet ×n for a frame's own runs), pasted or from saved prompts; `web/modules/job_sheet_link.js` the one frame
+  Prompt Studio edits (pressed in the sheet; `ui_prompt_target.js` shows and writes it, `tests/job_sheet_link.mjs`);
   `web/modules/job_sheet_frames.js` turns frames into rows (pure, `tests/job_sheet_frames.mjs`) and
   `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it
   made by frame, chosen only or all, a star choosing a frame's picture (its prompts kept as a saved prompt through

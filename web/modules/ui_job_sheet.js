@@ -1,11 +1,15 @@
 /**
  * The job sheet on the canvas (任务单): many runs of this canvas one after another, a frame (分镜) each. Opened
- * from the canvas's right-click menu (canvas_menu.js) as a wide panel over the canvas: the editor before it runs
- * (ui_job_sheet_editor.js), then where the sheet stands with pause / go on / stop and what it made, frame by
- * frame (ui_job_sheet_results.js). Folded, it is a small card in the canvas's corner with the progress, the
- * newest pictures and the same buttons, and a press opens the panel again; a sheet the AI gives
- * (run_workflow(sheet=…)) shows there. A sheet whose page is gone can go on from here. Ended, it can be changed
- * and run again, or a new one begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
+ * from the canvas's right-click menu (canvas_menu.js) as a sidebar at the canvas's right, as the AI co-pilot
+ * stands: the editor before it runs (ui_job_sheet_editor.js), then where the sheet stands with pause / go on /
+ * stop and what it made, frame by frame (ui_job_sheet_results.js). Wide view (remembered) spreads it over most
+ * of the canvas to look through many pictures. AMB's floating button stays above it, and while it stands at the
+ * side AMB's window keeps to its left (--amb-sheet-room on the page, the body's anomalous-sheet-room), so
+ * Prompt Studio and the sheet stand side by side: a frame pressed in the sheet is what the studio edits
+ * (job_sheet_link.js). Folded, it is a small card in the canvas's corner with the progress, the newest pictures
+ * and the same buttons, and a press opens the sidebar again; a sheet the AI gives (run_workflow(sheet=…)) shows
+ * there. A sheet whose page is gone can go on from here. Ended, it can be changed and run again, or a new one
+ * begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
  */
 
 import { api } from '../../../scripts/api.js';
@@ -19,6 +23,8 @@ import { settle } from './ui_dom.js';
 
 const SHOWN_PICTURES = 4;
 const WHAT_CHARS = 60;
+const WIDE_KEY = 'anomalous_job_sheet_wide';
+const MIN_BESIDE = 560; // AMB's window beside the sidebar needs at least this much
 
 let card = null;
 let panel = null;
@@ -27,6 +33,9 @@ let editor = null; // the editor while the panel shows it
 let shownId = ''; // the sheet last shown going: a new one shows as the card; an older one that ended is not shown
 let ticker = null;
 let browser = () => null;
+let wide = (() => {
+    try { return globalThis.localStorage?.getItem(WIDE_KEY) === '1'; } catch { return false; }
+})();
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -70,9 +79,10 @@ function mountPanel() {
     if (!panel) {
         panel = el('section', 'anomalous-job-sheet-panel');
         panel.id = 'anomalous-job-sheet-panel'; // an anomalous- id: Ctrl+Enter typed here is not ComfyUI's run (ui_key_guard.js)
-        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('role', 'complementary');
         keepKeys(panel);
     }
+    panel.classList.toggle('is-wide', wide);
     panel.setAttribute('aria-label', t('jobSheetTitle'));
     if (panel.parentElement !== home()) home().append(panel);
     return panel;
@@ -145,7 +155,13 @@ function standing(sheet, mine, resting, compact) {
 function panelHead(sheet) {
     const row = el('div', 'anomalous-job-sheet-head');
     const who = sheet ? [sheet.by === 'ai' ? t('jobSheetByAi') : '', sheet.title].filter(Boolean).join(' · ') : '';
-    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), el('span', 'anomalous-job-sheet-who', who));
+    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), el('span', 'anomalous-job-sheet-who', who),
+        button('anomalous-job-sheet-button is-wide-toggle', t(wide ? 'jobSheetNarrow' : 'jobSheetWide'), () => {
+            wide = !wide;
+            try { globalThis.localStorage?.setItem(WIDE_KEY, wide ? '1' : '0'); } catch { /* this page only */ }
+            panel?.replaceChildren();
+            draw();
+        }, t(wide ? 'jobSheetNarrowHint' : 'jobSheetWideHint')));
     if (sheet && going(sheet)) row.append(button('anomalous-job-sheet-button', t('jobSheetFoldToCard'), () => fold(), t('jobSheetFold')));
     row.append(button('anomalous-job-sheet-icon', '×', () => close(), t('jobSheetClose')));
     return row;
@@ -157,10 +173,21 @@ function again(sheet) {
     begin(sheet);
 }
 
+/** The editor goes (its frame leaves Prompt Studio). */
+function dropEditor() {
+    editor?.dispose();
+    editor = null;
+}
+
+function newEditor() {
+    dropEditor();
+    editor = createEditor({ onStarted, openStudio: () => browser()?.openPromptStudio?.() });
+}
+
 /** The editor for a new sheet; an ended one is cleared (its pictures stay in the gallery). */
 function begin(sheet) {
     const open = () => {
-        editor = createEditor({ onStarted });
+        newEditor();
         view = 'panel';
         draw();
     };
@@ -169,7 +196,7 @@ function begin(sheet) {
 }
 
 function onStarted() {
-    editor = null;
+    dropEditor();
     view = 'panel';
     panel?.replaceChildren();
     draw();
@@ -177,7 +204,7 @@ function onStarted() {
 
 function fold() {
     const { sheet } = jobSheet();
-    editor = null;
+    dropEditor();
     view = sheet && (going(sheet) || sheet.id === shownId) ? 'card' : null;
     draw();
 }
@@ -185,7 +212,7 @@ function fold() {
 /** The panel's ×: the editor goes; a sheet stays as its card while it goes, and leaves the canvas once ended. */
 function close() {
     const { sheet } = jobSheet();
-    editor = null;
+    dropEditor();
     view = sheet && going(sheet) ? 'card' : null;
     draw();
 }
@@ -195,8 +222,22 @@ function openPanel() {
     draw();
 }
 
-/** Draws what shows now: the panel (editor or sheet), the card, or nothing. */
+/** While the sidebar stands at the canvas's right (not wide), AMB's window keeps to its left: the room it leaves. */
+function layoutRoom() {
+    const rect = view === 'panel' && !wide && panel?.isConnected ? panel.getBoundingClientRect() : null;
+    const room = rect ? Math.ceil(window.innerWidth - rect.left + 8) : 0;
+    const fits = Boolean(rect?.width) && window.innerWidth - room >= MIN_BESIDE;
+    document.body.classList.toggle('anomalous-sheet-room', fits);
+    if (fits) document.documentElement.style.setProperty('--amb-sheet-room', `${room}px`);
+}
+
 function draw() {
+    drawNow();
+    layoutRoom();
+}
+
+/** Draws what shows now: the sidebar (editor or sheet), the card, or nothing. */
+function drawNow() {
     const { sheet, mine, resting } = jobSheet();
     if (sheet && sheet.id !== shownId && going(sheet)) {
         shownId = sheet.id;
@@ -239,7 +280,7 @@ function draw() {
 export function openJobSheet() {
     const { sheet } = jobSheet();
     if (sheet) {
-        editor = null;
+        dropEditor();
         view = 'panel';
         return void draw();
     }
@@ -251,9 +292,10 @@ export function watchJobSheetCard(getBrowser) {
     browser = getBrowser;
     onJobSheet(draw);
     window.addEventListener('anomalous-language-change', () => {
-        if (editor) editor = createEditor({ onStarted });
+        if (editor) newEditor();
         panel?.replaceChildren();
         draw();
     });
+    window.addEventListener('resize', layoutRoom);
     void watchJobSheet(PAGE);
 }

@@ -1,6 +1,7 @@
-/* The job sheet (ui_job_sheet.js): a wide panel over the canvas (the editor, ui_job_sheet_editor.js, or the sheet
-   with what it made, ui_job_sheet_results.js), folded to a small card on the canvas's right above ComfyUI's canvas
-   tools. Body text 14px, nothing under 13px. */
+/* The job sheet (ui_job_sheet.js): a sidebar at the canvas's right, as the AI co-pilot stands (the editor,
+   ui_job_sheet_editor.js with its frames ui_job_sheet_frame_cards.js, or the sheet with what it made,
+   ui_job_sheet_results.js), Wide view over most of the canvas, folded to a small card on the canvas's right above
+   ComfyUI's canvas tools. Body text 14.5px, nothing under 13px. */
 .anomalous-job-sheet {
     position: absolute;
     right: 16px;
@@ -25,12 +26,12 @@
 .anomalous-job-sheet-panel {
     position: absolute;
     top: 8px;
+    right: 8px;
     bottom: 62px; /* ComfyUI's own canvas tools stay in reach under it */
-    left: 50%;
     z-index: 1002;
     display: flex;
     flex-direction: column;
-    width: min(1120px, calc(100% - 32px));
+    width: clamp(360px, 30vw, 460px);
     overflow: hidden;
     pointer-events: auto;
     color: var(--amb-text-main);
@@ -38,41 +39,54 @@
     border: 1px solid var(--amb-border-strong);
     border-radius: 16px;
     box-shadow: 0 18px 44px rgb(0 0 0 / 38%);
-    font-size: 14px;
+    font-size: 14.5px;
     line-height: 1.5;
-    transform: translateX(-50%);
 }
+/* Wide view, to look through many pictures: over most of the canvas, its left edge still in sight. */
+.anomalous-job-sheet-panel.is-wide { width: min(1120px, calc(100% - 96px)); }
 
-/* AMB's floating button would sit on the panel's title: it steps away while the panel is open, as for the co-pilot. */
-body:has(#anomalous-job-sheet-panel) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
+/* AMB's floating button stays above the sidebar, never under it. */
+body:has(#anomalous-job-sheet-panel) #anomalous-trigger-btn { z-index: 1003; }
 
-.anomalous-job-sheet-panel > .anomalous-job-sheet-head { flex: none; padding: 12px 16px; border-bottom: 1px solid var(--amb-border); }
-.anomalous-job-sheet-body,
-.anomalous-js-editor { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 18px 18px; overflow-y: auto; }
+/* Beside the sidebar AMB's window keeps to its left (ui_job_sheet.js sets --amb-sheet-room, from the sidebar's
+   left edge to the page's right, and the body's anomalous-sheet-room while there is room): Prompt Studio on the
+   left, the sheet on the right. Over the window's own place and size (inline styles from dragging and resizing,
+   the full window's own !important), hence !important; the sheet closed, the window is where it was. */
+body.anomalous-sheet-room #anomalous-container:not(.anomalous-docked) {
+    left: 0 !important;
+    top: 0 !important;
+    width: calc(100% - var(--amb-sheet-room)) !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    transform: none !important;
+}
+body.anomalous-sheet-room #anomalous-container.anomalous-docked { max-width: calc(100% - var(--amb-sheet-room)); }
+body.anomalous-sheet-room .anomalous-prompt-studio-drawer { max-width: calc(100vw - var(--amb-sheet-room)); }
+body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { right: var(--amb-sheet-room); }
+
+.anomalous-job-sheet-panel > .anomalous-job-sheet-head { flex: none; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--amb-border); }
+.anomalous-job-sheet-body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 16px 18px; overflow-y: auto; }
 .anomalous-job-sheet-standing { display: flex; flex-direction: column; gap: 8px; }
 
-.anomalous-job-sheet-head { display: flex; align-items: center; gap: 8px; }
-.anomalous-job-sheet-title { font-size: 15px; font-weight: 650; white-space: nowrap; }
+.anomalous-job-sheet-head { display: flex; align-items: center; gap: 6px; }
+.anomalous-job-sheet-title { font-size: 15.5px; font-weight: 650; white-space: nowrap; }
 .anomalous-job-sheet-who { flex: 1; min-width: 0; overflow: hidden; color: var(--amb-text-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 
-.anomalous-job-sheet-lead,
-.anomalous-job-sheet-foot { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.55; }
-.anomalous-job-sheet-foot { color: var(--amb-text-muted); }
-
 .anomalous-job-sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.anomalous-job-sheet-sum { flex: 1; min-width: 10em; color: var(--amb-text-soft); }
+.anomalous-job-sheet-sum { flex: 1; min-width: 8em; color: var(--amb-text-soft); }
 .anomalous-job-sheet-sum.is-bad,
 .anomalous-job-sheet-now.is-bad,
 .anomalous-job-sheet-problems { color: var(--amb-danger, #e5484d); }
-.anomalous-job-sheet-problems { white-space: pre-line; font-size: 13px; }
-.anomalous-job-sheet-problems:empty { display: none; }
+.anomalous-job-sheet-problems { flex: none; max-height: 30%; padding: 0 16px; overflow: auto; white-space: pre-line; font-size: 13.5px; }
+.anomalous-job-sheet-problems[hidden] { display: none; }
 
 .anomalous-job-sheet-start,
 .anomalous-job-sheet-button,
 .anomalous-job-sheet-icon,
 .anomalous-js-button,
 .anomalous-js-chip,
-.anomalous-js-icon {
+.anomalous-js-icon,
+.anomalous-js-add {
     min-height: 30px;
     padding: 0 12px;
     color: inherit;
@@ -85,73 +99,110 @@ body:has(#anomalous-job-sheet-panel) #anomalous-trigger-btn { visibility: hidden
     white-space: nowrap;
 }
 
-.anomalous-job-sheet-start { color: #1a1205; background: var(--amb-accent); border-color: transparent; font-weight: 650; }
+.anomalous-job-sheet-start { min-height: 34px; padding: 0 18px; color: #1a1205; background: var(--amb-accent); border-color: transparent; font-weight: 650; }
 .anomalous-job-sheet-start:disabled { opacity: 0.5; cursor: default; }
 .anomalous-job-sheet-icon { min-height: 28px; padding: 0 8px; color: var(--amb-text-muted); background: transparent; border: 0; font-size: 18px; }
 .anomalous-job-sheet-button:hover,
 .anomalous-job-sheet-icon:hover,
 .anomalous-js-button:hover,
 .anomalous-js-chip:hover,
-.anomalous-js-icon:hover { background: var(--amb-bg-card-hover); }
-.anomalous-js-chip { min-height: 28px; color: var(--amb-text-soft); border-style: dashed; }
-.anomalous-js-icon { width: 30px; padding: 0; }
+.anomalous-js-icon:hover,
+.anomalous-js-add:hover { background: var(--amb-bg-card-hover); }
+.anomalous-js-chip { min-height: 28px; padding: 0 10px; color: var(--amb-text-soft); background: transparent; }
+.anomalous-js-chip.is-studio { color: var(--amb-link); border-color: color-mix(in srgb, var(--amb-link) 45%, var(--amb-border)); }
+.anomalous-js-chip[hidden] { display: none; }
+.anomalous-js-icon { width: 28px; min-height: 28px; padding: 0; color: var(--amb-text-soft); background: transparent; border-color: transparent; }
 .anomalous-js-icon.is-danger:hover { color: var(--amb-danger-text, var(--amb-danger)); }
+.anomalous-js-add { width: 100%; min-height: 36px; color: var(--amb-text-soft); background: transparent; border-style: dashed; }
+.anomalous-js-add:disabled { opacity: 0.5; cursor: default; }
 
 .anomalous-job-sheet-progress { height: 6px; overflow: hidden; background: var(--amb-bg-input); border-radius: 3px; }
 .anomalous-job-sheet-progress > span { display: block; height: 100%; background: var(--amb-accent); transition: width 0.3s ease; }
-.anomalous-job-sheet-counts { color: var(--amb-text-soft); font-size: 13px; }
+.anomalous-job-sheet-counts { color: var(--amb-text-soft); font-size: 13.5px; }
 .anomalous-job-sheet-now { line-height: 1.5; overflow-wrap: anywhere; }
 
 .anomalous-job-sheet-pictures { display: flex; gap: 6px; }
 .anomalous-job-sheet-pictures:empty { display: none; }
 .anomalous-job-sheet-picture { width: 64px; height: 64px; object-fit: cover; background: var(--amb-bg-input); border-radius: 6px; }
 
-/* The editor's parts. */
-.anomalous-js-section { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--amb-border); border-radius: 12px; }
+/* The editor: what scrolls, then the problems and the foot (the sum and Start) that stay. */
+.anomalous-js-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.anomalous-js-editor-scroll { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 12px 14px; overflow-y: auto; }
+.anomalous-js-foot { display: flex; flex: none; align-items: center; gap: 10px; padding: 10px 14px 12px; border-top: 1px solid var(--amb-border); }
+.anomalous-js-section { display: flex; flex-direction: column; gap: 8px; }
 .anomalous-js-section[hidden] { display: none; }
 .anomalous-js-heading { margin: 0; font-size: 15px; font-weight: 650; }
-.anomalous-js-hint { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.55; }
+.anomalous-js-hint { margin: 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.55; }
+.anomalous-js-hint[hidden] { display: none; }
 .anomalous-js-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.anomalous-js-label { color: var(--amb-text-soft); }
-.anomalous-js-modes { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 3px; padding: 3px; background: rgba(var(--amb-ink-rgb), 0.06); border-radius: 10px; }
-.anomalous-js-mode { min-height: 30px; padding: 0 12px; color: var(--amb-text-soft); background: none; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13.5px; }
-.anomalous-js-mode.is-on { color: var(--amb-text-main); background: var(--amb-bg-card); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); font-weight: 650; }
-.anomalous-js-target,
+.anomalous-js-label { color: var(--amb-text-soft); font-size: 13px; }
+.anomalous-js-grow { flex: 1; }
+
+/* How the words go: one line of two picks, the canvas's words folded under it. */
+.anomalous-js-where { display: flex; flex-direction: column; gap: 6px; }
+.anomalous-js-where-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-js-pick { display: flex; flex: 1 1 150px; flex-direction: column; gap: 2px; min-width: 0; }
+.anomalous-js-pick[hidden] { display: none; }
+.anomalous-js-select,
 .anomalous-js-shared,
 .anomalous-js-frame-negative,
 .anomalous-js-field input,
-.anomalous-js-frame-runs {
-    min-height: 30px;
+.anomalous-js-runs-input {
+    box-sizing: border-box;
+    min-height: 32px;
     padding: 0 8px;
     color: inherit;
     background: var(--amb-bg-input);
     border: 1px solid var(--amb-border);
     border-radius: 8px;
     font: inherit;
-    font-size: 13.5px;
+    font-size: 14px;
 }
-.anomalous-js-target { flex: 1 1 260px; min-width: 0; max-width: 100%; }
-.anomalous-js-base { display: flex; flex-wrap: wrap; gap: 4px 8px; max-height: 7.5em; margin: 0; padding: 8px 10px; overflow: auto; background: var(--amb-bg-input); border-radius: 8px; font-size: 13px; }
-.anomalous-js-base:empty { display: none; }
-.anomalous-js-base-label { color: var(--amb-text-muted); }
-.anomalous-js-base-text { flex: 1 1 60%; overflow-wrap: anywhere; }
-.anomalous-js-slot { color: var(--amb-ok-text, var(--amb-ok)); font-weight: 600; }
-.anomalous-js-preview { font-size: 13.5px; }
-.anomalous-js-preview > summary { overflow: hidden; color: var(--amb-text-soft); text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.anomalous-js-preview-text { margin-top: 6px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--amb-bg-input); border-radius: 8px; }
+.anomalous-js-select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.anomalous-js-base,
+.anomalous-js-settings { background: var(--amb-bg-input); border-radius: 10px; }
+.anomalous-js-base[hidden] { display: none; }
+.anomalous-js-base-line,
+.anomalous-js-settings-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 7px 10px; cursor: pointer; }
+.anomalous-js-base-line,
+.anomalous-js-settings-line { list-style: none; }
+.anomalous-js-base-line::-webkit-details-marker,
+.anomalous-js-settings-line::-webkit-details-marker { display: none; }
+/* A flex summary has no marker of its own: a chevron says it opens. */
+.anomalous-js-base-line::before,
+.anomalous-js-settings-line::before { flex: none; width: 10px; color: var(--amb-text-muted); content: '▸'; }
+:is(.anomalous-js-base, .anomalous-js-settings)[open] > summary::before { content: '▾'; }
+.anomalous-js-base-text,
+.anomalous-js-settings-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-js-settings-sum { color: var(--amb-text-soft); font-size: 13.5px; }
+.anomalous-js-base-body,
+.anomalous-js-settings-body { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
+.anomalous-js-base-body > p { margin: 0; }
+.anomalous-js-base-whole,
+.anomalous-js-preview-text { padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--amb-bg-panel); border-radius: 8px; font-size: 13.5px; }
 .anomalous-js-preview-text.is-negative { color: var(--amb-text-soft); }
+.anomalous-js-slot { color: var(--amb-ok-text, var(--amb-ok)); font-size: 13.5px; font-weight: 600; }
 
-.anomalous-js-frames-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.anomalous-js-frames-head .anomalous-js-heading { flex: 1; }
+/* The frames. */
+.anomalous-js-frames-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.anomalous-js-frames-head .anomalous-js-heading { flex: 1 0 auto; white-space: nowrap; }
 .anomalous-js-frames { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.anomalous-js-frame { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 8px 10px; background: var(--amb-bg-card); border: 1px solid var(--amb-border); border-radius: 10px; }
+.anomalous-js-frame { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; background: var(--amb-bg-card); border: 1px solid var(--amb-border); border-radius: 12px; transition: border-color 0.15s, box-shadow 0.15s; }
+/* The frame Prompt Studio is editing now (job_sheet_link.js). */
+.anomalous-js-frame.is-linked { border-color: var(--amb-link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 40%, transparent); }
+.anomalous-js-frame-head { display: flex; align-items: center; gap: 6px; min-height: 28px; }
 .anomalous-js-frame-number { color: var(--amb-link); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.anomalous-js-frame-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.anomalous-js-frame-linked { display: none; padding: 1px 8px; color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 14%, transparent); border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.anomalous-js-frame.is-linked .anomalous-js-frame-linked { display: inline-block; }
+.anomalous-js-runs-chip { min-height: 24px; padding: 0 8px; color: var(--amb-text-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.anomalous-js-runs-chip:hover { border-color: var(--amb-border); }
+.anomalous-js-runs-chip.is-own { color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 12%, transparent); font-weight: 650; }
+.anomalous-js-runs-input { width: 64px; min-height: 26px; text-align: center; }
 .anomalous-js-frame-text,
 .anomalous-js-paste-text {
     box-sizing: border-box;
     width: 100%;
-    min-height: 56px;
+    min-height: 54px;
     padding: 6px 8px;
     color: inherit;
     background: var(--amb-bg-input);
@@ -162,29 +213,32 @@ body:has(#anomalous-job-sheet-panel) #anomalous-trigger-btn { visibility: hidden
     resize: vertical;
 }
 .anomalous-js-paste-text { min-height: 110px; }
+.anomalous-js-frame-negative { width: 100%; }
 .anomalous-js-frame-negative[hidden] { display: none; }
 .anomalous-js-frame-note { margin: 0; color: var(--amb-text-soft); font-size: 13px; }
-.anomalous-js-frame-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.anomalous-js-frame-runs-label { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--amb-text-soft); font-size: 13px; }
-.anomalous-js-frame-runs { width: 64px; text-align: center; }
+.anomalous-js-frame-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-js-paste { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--amb-bg-input); border-radius: 10px; }
 .anomalous-js-paste[hidden] { display: none; }
-.anomalous-js-knobs { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
-.anomalous-js-field { display: inline-flex; align-items: center; gap: 6px; color: var(--amb-text-soft); }
-.anomalous-js-field input { width: 64px; text-align: center; }
+
+/* The run settings, opened. */
+.anomalous-js-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--amb-text-soft); }
+.anomalous-js-field input { width: 72px; text-align: center; }
 .anomalous-js-check { display: inline-flex; align-items: center; gap: 6px; color: var(--amb-text-soft); cursor: pointer; }
-.anomalous-js-shared { flex: 1 1 280px; }
-.anomalous-js-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.anomalous-js-shared { width: 100%; }
 
 /* What the sheet made (ui_job_sheet_results.js): the gallery's cards (amb-history-*), a star for the chosen one. */
 .anomalous-js-results { display: flex; flex-direction: column; gap: 12px; }
 .anomalous-js-result-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.anomalous-js-modes { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 3px; padding: 3px; background: rgba(var(--amb-ink-rgb), 0.06); border-radius: 10px; }
+.anomalous-js-mode { min-height: 30px; padding: 0 12px; color: var(--amb-text-soft); background: none; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13.5px; }
+.anomalous-js-mode.is-on { color: var(--amb-text-main); background: var(--amb-bg-card); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); font-weight: 650; }
 .anomalous-js-result-count { color: var(--amb-text-muted); font-size: 13px; white-space: nowrap; }
 .anomalous-js-result-frame { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--amb-border); }
 .anomalous-js-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
 .anomalous-js-result-words { flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-js-result-strip { display: grid; grid-auto-columns: 150px; grid-auto-flow: column; gap: 10px; padding-bottom: 4px; overflow-x: auto; }
-.anomalous-js-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.anomalous-js-result-strip { display: grid; grid-auto-columns: 140px; grid-auto-flow: column; gap: 10px; padding-bottom: 4px; overflow-x: auto; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-result-strip { grid-auto-columns: 170px; }
+.anomalous-js-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .anomalous-js-result-finals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .anomalous-js-result-final { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .anomalous-js-result-final figcaption { overflow: hidden; color: var(--amb-text-soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -210,10 +264,17 @@ body:has(#anomalous-job-sheet-panel) #anomalous-trigger-btn { visibility: hidden
 .anomalous-js-star:hover { background: rgba(15, 17, 22, 0.9); }
 .anomalous-js-star.is-on { color: #f5c518; }
 
+/* Beside an open co-pilot on a wide screen, the sidebar stands to its left. */
+@media (min-width: 1100px) {
+    body:has(.anomalous-copilot:not([hidden]):not(.is-full):not(.is-wide)) .anomalous-job-sheet-panel:not(.is-wide) { right: calc(clamp(340px, 30vw, 440px) + 16px); }
+}
+
+/* A narrow canvas: across it, clear of ComfyUI's bars at its top and foot, as the co-pilot does. */
 @media (max-width: 640px) {
-    .anomalous-job-sheet-panel { top: 52px; bottom: 58px; width: 100%; border-radius: 14px 14px 0 0; }
+    .anomalous-job-sheet-panel,
+    .anomalous-job-sheet-panel.is-wide { top: 52px; right: 0; bottom: 58px; left: 0; width: auto; border-radius: 14px 14px 0 0; }
+    .anomalous-job-sheet-button.is-wide-toggle { display: none; } /* across the canvas already */
     .anomalous-job-sheet-body,
-    .anomalous-js-editor { padding: 12px; }
-    .anomalous-js-frame { grid-template-columns: 34px minmax(0, 1fr); }
+    .anomalous-js-editor-scroll { padding: 12px; }
     .anomalous-js-result-strip { grid-auto-columns: 120px; }
 }
