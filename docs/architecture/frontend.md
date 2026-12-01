@@ -377,7 +377,11 @@ is made again when the page is shown. There is no assembly board, block draft or
 The target (`ui_prompt_target.js`) is polled every 400 ms. Selecting another node with
 prompt boxes switches to it; empty canvas or a node without boxes keeps the current
 one; the ✕ beside the node's name switches to the draft; a node that leaves the open graph drops back to the
-draft. Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
+draft. A job sheet frame linked from the sheet's sidebar (`job_sheet_link.js`: a frame's box pressed, or its Prompt
+Studio button, which also opens the Prompts page) is the target while it stays linked: its words and its negative are
+the two boxes, read and written through the link, so the frame shows every change at once. A prompt node selected on
+the canvas or the ✕ lets the link go and the node edited before the frame (or the draft) comes back; a frame removed
+or the sheet's editor closed lets it go too. While a studio is open the sheet outlines the linked frame. Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
 Undo takes its own writes back newest first and stops with `materialUndoChanged` when a
 box changed elsewhere; switching target clears it. Box editors re-read their widget on
 each poll and redraw unless a tag is being edited, a translation is pending or the text
@@ -422,7 +426,8 @@ drawer the drag passes through to the boxes.
 | --- | --- |
 | `ui_prompt_composer.js` | Active drawer, docking width/side, Esc, trigger visibility and reopening the browser |
 | `ui_prompt_workbench.js` | Top bar, view and meanings switches (remembered), saving a box as a card |
-| `ui_prompt_target.js` | Which node or draft is edited, the poll, node/draft writes and the studio's Undo |
+| `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
+| `job_sheet_link.js` | The one job sheet frame Prompt Studio edits, and whether a studio is open to edit it |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |
 | `ui_prompt_source_deck.js` | Built-in and saved cards, search, new-card form, rename/delete and the sync request |
 | `ui_prompt_card_popover.js` | Card preview: hover corridor, pin, copy/add/rename/delete actions |

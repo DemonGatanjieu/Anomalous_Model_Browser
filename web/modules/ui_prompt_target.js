@@ -5,12 +5,16 @@
  * such node, kept while ComfyUI stays open. The node stays the target when the selection moves
  * to empty canvas or another kind of node; selecting another prompt node switches to it, and
  * the ✕ beside the node's name switches to the draft. The boxes follow edits made on the canvas.
+ * A job sheet frame linked to the studio (job_sheet_link.js: a frame's box pressed in the job sheet) is the
+ * target while it stays linked: its words and its negative as the two boxes, written back to the frame; a prompt
+ * node picked on the canvas or the ✕ lets it go, and the node edited before it (or the draft) comes back.
  */
 
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { materialNodeHeading } from './material_inspector.js';
 import { applyNodeMaterialValues, selectedMaterialNode } from './node_material_actions.js';
+import { attachStudio, linkedFrame, onFrameLink, unlinkFrame } from './job_sheet_link.js';
 import { promptBoxes } from './prompt_boxes.js';
 import { createPromptBoxEditor } from './ui_prompt_box_editor.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -56,8 +60,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     const head = el('header', 'anomalous-ps-target-head');
     const label = el('div', 'anomalous-ps-target-label');
     const labelText = el('span', 'anomalous-ps-target-name');
-    const toDraft = button('anomalous-ps-target-x', '✕', t('promptStudioUseDraftHint'), () => show(null));
-    toDraft.setAttribute('aria-label', t('promptStudioUseDraftHint'));
+    const toDraft = button('anomalous-ps-target-x', '✕', '', () => (frameLink ? unlinkFrame(frameLink) : show(null)));
     label.append(labelText, toDraft);
     const undoButton = button('anomalous-ps-mini', t('promptStudioUndo'), t('promptStudioUndoHint'), undo);
     head.append(label, undoButton);
@@ -67,6 +70,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     parent.append(panel);
 
     let targetNode = null;
+    let frameLink = null; // the job sheet frame edited (job_sheet_link.js)
+    let beforeLink = null; // the node edited before that frame, to go back to
     let seen = null; // the selection last looked at
     let editors = [];
     let history = [];
@@ -131,18 +136,45 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         });
     }
 
-    /** Edits `node`'s prompt boxes, or the draft (null). */
-    function show(node) {
-        targetNode = node;
+    /** A job sheet frame's words or negative (`role`), read and written through its link. */
+    function frameEditor(link, role) {
+        return createPromptBoxEditor({
+            role,
+            name: '',
+            getValue: () => link.read(role),
+            write(value) {
+                const before = link.read(role);
+                link.write(role, value);
+                setHistory([...history.slice(1 - MAX_UNDO), () => {
+                    if (link.read(role) !== value) throw new Error('materialUndoChanged');
+                    link.write(role, before);
+                }]);
+                return true;
+            },
+            refuse: card => refusal(card, role),
+            onSave: value => onSave(value, role),
+            prefs, drawer, scope,
+        });
+    }
+
+    /** Edits `node`'s prompt boxes, a job sheet frame (`link`), or the draft (neither). */
+    function show(node, link = null) {
+        targetNode = link ? null : node;
+        frameLink = link;
         setHistory([]);
-        const boxes = node ? promptBoxes(node) : [];
-        panel.classList.toggle('is-draft', !node);
-        toDraft.hidden = !node;
-        note.hidden = Boolean(node);
-        labelText.textContent = node
-            ? t('promptStudioEditing', { node: `${materialNodeHeading(node) || node.type} #${node.id}` })
-            : t('promptStudioDraft');
-        editors = node ? boxes.map(box => nodeEditor(node, box, boxes.length > 1)) : ['positive', 'negative'].map(draftEditor);
+        const boxes = targetNode ? promptBoxes(targetNode) : [];
+        panel.classList.toggle('is-draft', !targetNode && !link);
+        panel.classList.toggle('is-frame', Boolean(link));
+        toDraft.hidden = !targetNode && !link;
+        toDraft.title = t(link ? 'promptStudioLeaveFrameHint' : 'promptStudioUseDraftHint');
+        toDraft.setAttribute('aria-label', toDraft.title);
+        note.hidden = Boolean(targetNode);
+        note.textContent = t(link ? 'promptStudioFrameHint' : 'promptStudioDraftHint');
+        labelText.textContent = link ? link.label()
+            : targetNode ? t('promptStudioEditing', { node: `${materialNodeHeading(targetNode) || targetNode.type} #${targetNode.id}` })
+                : t('promptStudioDraft');
+        editors = link ? ['positive', 'negative'].map(role => frameEditor(link, role))
+            : targetNode ? boxes.map(box => nodeEditor(targetNode, box, boxes.length > 1)) : ['positive', 'negative'].map(draftEditor);
         boxesEl.replaceChildren(...editors.map(editor => editor.element));
         editors.forEach(editor => editor.render());
     }
@@ -151,16 +183,45 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         const selected = selectedMaterialNode(app);
         if (selected !== seen) {
             seen = selected;
-            if (selected && selected !== targetNode && promptBoxes(selected).length) { show(selected); return; }
+            if (selected && selected !== targetNode && promptBoxes(selected).length) {
+                if (frameLink) {
+                    beforeLink = selected; // the link let go comes back to this node
+                    unlinkFrame(frameLink);
+                } else show(selected);
+                return;
+            }
         }
         if (targetNode && !inOpenGraph(targetNode)) { show(null); return; }
+        if (frameLink) labelText.textContent = frameLink.label();
         editors.forEach(editor => editor.refresh());
     }
 
+    /** A frame linked in the job sheet takes the studio; the link let go gives back what was edited before. */
+    function follow(now) {
+        if (now && now !== frameLink) {
+            if (!frameLink) beforeLink = targetNode;
+            show(null, now);
+        } else if (!now && frameLink) {
+            const back = beforeLink && inOpenGraph(beforeLink) ? beforeLink : null;
+            beforeLink = null;
+            show(back);
+        }
+    }
+
     seen = selectedMaterialNode(app);
-    show(seen && promptBoxes(seen).length ? seen : null);
+    const start = seen && promptBoxes(seen).length ? seen : null;
+    if (linkedFrame()) {
+        beforeLink = start;
+        show(null, linkedFrame());
+    } else show(start);
     const timer = setInterval(tick, POLL_MS);
-    scope.onDispose(() => clearInterval(timer));
+    const stopFollowing = onFrameLink(follow);
+    const detach = attachStudio();
+    scope.onDispose(() => {
+        clearInterval(timer);
+        stopFollowing();
+        detach();
+    });
 
     /** The box a card goes into: the one of its role, or one that takes either; null when none does. */
     const editorFor = card => {

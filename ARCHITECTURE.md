@@ -1475,8 +1475,8 @@ covered by the `styles.css` manifest.
 - `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
   `ui_prompt_workbench.js` fills it: the top bar (tags or text view, the meanings' language) and
   saving a box as a card. `ui_prompt_target.js` decides what is edited, the prompt boxes of
-  the prompt node last selected on the canvas or a positive / negative draft, follows the
-  selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
+  the prompt node last selected on the canvas, a job sheet frame linked to it (`job_sheet_link.js`) or a positive /
+  negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
   box as tags (select, weight, edit, remove, reorder, drop, type, translate to English) or text.
   `prompt_tags.js` splits and joins a prompt's tags keeping their separators, and
   `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_source_deck.js`
