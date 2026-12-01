@@ -45,6 +45,7 @@ import { glowNodes, showNodes } from './ui_copilot_glow.js';
 import { aiTourOnce } from './ui_ai_tour.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
+const ROOMY_PX = 1000; // a canvas this wide: the wide view in two columns
 const READ_MS = 300;
 const BEAT_MS = 1000;
 const SWITCH_COUNT = 10;
@@ -147,6 +148,7 @@ function fit() {
     if (!home) return;
     const width = home.getBoundingClientRect().width || window.innerWidth;
     state.root.classList.toggle('is-full', width < NARROW_PX);
+    state.root.classList.toggle('is-roomy', width >= ROOMY_PX);
 }
 
 // --- what is shown ---------------------------------------------------------------------------
@@ -159,11 +161,14 @@ function setWide(on) {
     if (state.stick) requestAnimationFrame(() => state.parts.body.scrollTo({ top: state.parts.body.scrollHeight }));
 }
 
-/** The task's card in a desktop window over every app (Chrome / Edge): the co-pilot folds into it first. */
+/** The task's card in a desktop window over every app (Chrome / Edge): the co-pilot folds into it first and comes
+ * back when that window closes (unless open on something else by then); with no window given, it stays. */
 async function toDesktop() {
+    const id = state.taskId;
     if (!state.task) return;
     fold();
-    await popOutAiCard();
+    const opened = await popOutAiCard({ onBack: () => { if (!isOpen()) void openCopilot(id); } });
+    if (!opened) void openCopilot(id);
 }
 
 function setLens(on) {
@@ -368,6 +373,7 @@ function glowNew(events) {
 
 function draw() {
     if (!state.root) return;
+    state.root.classList.toggle('is-home', !state.task); // the start: one column in the wide view
     drawHead();
     drawBeat(state.parts.beat, state.task, () => void refresh());
     state.parts.menu.hidden = true;

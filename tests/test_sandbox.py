@@ -81,7 +81,7 @@ class SandboxTests(unittest.TestCase):
         own = mock.patch.object(material_store, "get_materials_dir", materials._store_get_materials_dir)
         own.start()
         self.addCleanup(own.stop)
-        sandbox._on[0] = None
+        sandbox._on[0] = False
         self.addCleanup(lambda: sandbox._on.__setitem__(0, False))
         self.before = tree(self.user)
 
@@ -114,11 +114,12 @@ class SandboxTests(unittest.TestCase):
 
     def test_a_restart_stays_inside_until_the_user_leaves(self):
         sandbox.enter()
-        sandbox._on[0] = None  # a new ComfyUI: read from the state file
+        sandbox._on[0] = False
+        sandbox.load()  # a new ComfyUI: read from the state file
         self.assertTrue(sandbox.is_on())
         self.assertTrue(sandbox.status()["since"])
         sandbox.leave()
-        sandbox._on[0] = None
+        sandbox.load()
         self.assertFalse(sandbox.is_on())
 
     def test_changes_reaching_outside_are_refused_and_the_copys_own_go_through(self):

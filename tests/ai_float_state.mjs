@@ -76,6 +76,8 @@ const ended = task('a', [step('s1')], { ended: NOW });
 assert.ok(shouldShowFloat({ task: ended, watching: 'a', at: NOW }), 'its end, to the card that watched it');
 assert.ok(!shouldShowFloat({ task: ended, at: NOW }), 'never a task that ended before');
 assert.ok(!shouldShowFloat({ task: ended, pinnedTaskId: 'a', at: NOW }), 'on the canvas but not watched end: no');
+assert.ok(shouldShowFloat({ task: ended, pinnedTaskId: 'a', watching: 'a', at: NOW }),
+    'an ended task the user puts there now (floatAiTask: the co-pilot folded small, its desktop window): shown');
 const waiting = task('w', [], { waiting: true });
 assert.ok(!shouldShowFloat({ task: waiting, at: NOW }));
 assert.ok(shouldShowFloat({ task: waiting, pinnedTaskId: 'w', at: NOW }), 'a waiting task the user put on the canvas');

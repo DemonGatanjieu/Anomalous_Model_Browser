@@ -18,6 +18,12 @@
 
 ### 全部改动 / Every change
 
+- 副驾驶的宽窗：一直撑到画布底下；画布够宽时分成左右两栏，左边是对话、占满整个高度，右边是 AI 在干嘛、「轮到你」和留言框，不再有一大块横在中间把对话挤扁；图一排四张左右，不再放到半个屏幕那么大。宽窗时 ComfyUI 右下角的缩放按钮暂时盖在下面，缩回贴边就回来。
+- The co-pilot's wide view reaches down to the canvas's foot, and on a canvas wide enough it has two columns: the conversation on the left, its whole height, and on the right what the AI does, Your turn and the message box, no longer a band across the middle squeezing the conversation; pictures come four or so to a row instead of half a screen each. ComfyUI's zoom tools at the bottom right wait under it until it docks again.
+
+- 副驾驶的「桌面小窗」接好了：AI 已经做完的任务点了不再什么都没了（以前副驾驶收起来、挂牌没出来、小窗也没开），「看画布」也一样会留下挂牌；小窗关掉或点「放回画布」，回到原来开着的副驾驶；浏览器不给小窗时副驾驶留在原处。挑图时的提示改成「点对话里的一张图来选」，宽窗里图在左边也说得通。
+- The co-pilot's Desktop window is wired through: on a task the AI has finished it no longer leaves nothing behind (the co-pilot folded, no card, no window), and Canvas leaves the card there too; closing the window or Return to canvas brings the co-pilot back as it was, and with no window given the co-pilot stays. A pick now says "Press a picture in the conversation", true in the wide view too.
+
 - 沙盒：设置 →「备份与帮助」→「进入沙盒」（ComfyUI 菜单里也有），之后存的提示词、工作流、搭配、任务单、AI 任务都进一份副本，整个窗口四周一圈蓝色虚线，底下的小标签写着几点进来的；「退出沙盒」整份扔掉，原来的东西一点不变。改模型资料、下载、改设置这些会动到外面的事在沙盒里会被拦下并说明；关掉改过的任务单时是「留着」或「不要了」，不写工作流文件。适合先试一遍“存一张词卡”“把这一格都存进去”长什么样。
 - The sandbox: Settings → Backup & Help → Enter the sandbox (also in ComfyUI's menu), and the prompts, workflows, combos, job sheets and AI tasks you save go to a copy, a dashed blue line round the window and a tag at the bottom saying since when; Leave the sandbox throws the copy away and what you had is as it was. What would reach outside (model notes, downloads, settings) is refused there with the reason, and closing a changed job sheet offers Keep or Don't keep it without writing the workflow's file. Handy to see what keeping one card or a whole frame looks like first.
 

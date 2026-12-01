@@ -5,7 +5,7 @@ combos, parameter notes, saved workflows, and user/anomalous with AI tasks, job 
 activity log, its thumbnail cache left out) to user/anomalous_sandbox. From then on every store
 reads and writes there: each asks home() for the user folder. Leaving throws the copy away, so the
 real folders are as they were on entering. The state is a file in the copy: a restart stays in the
-sandbox until it is left.
+sandbox until it is left (load, as ComfyUI starts).
 
 What would change things outside the copy (model files and the notes beside them, scans, downloads,
 moving or importing models, AMB's settings, version switches, backups, caches, deleting pictures
@@ -70,7 +70,7 @@ MESSAGE = ("沙盒里不做这件事：它会改到沙盒外面的东西（模�
            " versions, backups). Leave the sandbox to do it.")
 
 _lock = threading.Lock()
-_on = [None]  # None until read from the state file
+_on = [False]  # read from the state file once, as ComfyUI starts (load)
 
 
 def real_user_directory():
@@ -86,9 +86,13 @@ def _state_path():
     return os.path.join(root(), STATE)
 
 
+def load():
+    """Whether the sandbox was left on, from its state file: once, as ComfyUI starts (setup_routes), before
+    any store is asked for its folder. Code loaded without it (tests) works on the real folders."""
+    _on[0] = os.path.isfile(_state_path())
+
+
 def is_on():
-    if _on[0] is None:
-        _on[0] = os.path.isfile(_state_path())
     return _on[0]
 
 

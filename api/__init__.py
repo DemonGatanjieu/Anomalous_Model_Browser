@@ -33,6 +33,7 @@ async def no_cache_extension_middleware(request, handler):
     return response
 
 def setup_routes(app):
+    sandbox.load()  # first: every store asks it where its folder is
     model_heads.keep_on_disk()
     if hasattr(app, 'middlewares') and no_cache_extension_middleware not in app.middlewares:
         app.middlewares.append(no_cache_extension_middleware)

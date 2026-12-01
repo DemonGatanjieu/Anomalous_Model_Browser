@@ -26,6 +26,7 @@ function paintTheme(doc) {
  * false when the browser refused the window.
  */
 export async function openDesktopPip(card, { title, onReturn } = {}) {
+    if (!card) return false;
     if (isDesktopPipOpen()) {
         pipWin.focus();
         return true;

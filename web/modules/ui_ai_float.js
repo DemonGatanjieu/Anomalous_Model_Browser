@@ -332,14 +332,18 @@ function dismiss() {
     state.preview?.onDismiss?.();
 }
 
-/** The card in a desktop window over every app (from the click: the browser asks for one), unfolded so the tag shows. */
-async function popOut() {
+/** The card in a desktop window over every app (from the click: the browser asks for one), unfolded so the tag
+ * shows. Resolves whether it went there; `onBack()` after it came back to the canvas when that window closed. */
+async function popOut({ onBack } = {}) {
     if (state.folded) setFolded(false);
+    if (!card?.isConnected) draw(); // just floated from the co-pilot: on the canvas first
+    if (!card?.isConnected) return false;
     state.stopDrag?.();
     state.resize?.disconnect(); // the window's frame sizes it now
     state.resize = null;
-    await openDesktopPip(card, { title: taskTitle(shownTask()), onReturn: draw });
+    const opened = await openDesktopPip(card, { title: taskTitle(shownTask()), onReturn: () => { draw(); onBack?.(); } });
     draw(); // in its window, or still on the canvas when the browser gave none
+    return opened;
 }
 
 /** The full workbench on this task (AMB's window opens on the AI page; the card steps back), in ComfyUI's own window. */
@@ -423,14 +427,15 @@ export function floatAiTask(task, closeBrowser) {
     state.task = task;
     state.pinned = task.id;
     state.dismissed = null;
-    state.watching = task.ended ? null : task.id;
+    state.watching = task.id; // put here now, by the user: shown even when it ended (the co-pilot folded small)
     setFolded(false, false);
     state.drawOnClose = true;
     closeBrowser?.();
 }
 
-/** The co-pilot's Desktop window: the card (floated just before) in a window over every app, from the user's press. */
-export const popOutAiCard = () => popOut();
+/** The co-pilot's Desktop window: the card (floated just before) in a window over every app, from the user's press.
+ * Resolves whether it went there; `onBack()` once it comes back by the window's own close or Return to canvas. */
+export const popOutAiCard = options => popOut(options);
 
 /** Drops a task floated during workbench rehearsal and puts the former canvas card back. */
 export function dropPreviewFloatTask() {

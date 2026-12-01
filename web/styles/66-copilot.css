@@ -34,8 +34,31 @@ html.amb-theme-light .anomalous-copilot { color-scheme: light; }
 .anomalous-copilot.is-full { inset: 52px 0 58px; width: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: none; }
 body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
 .anomalous-copilot.is-full .anomalous-copilot-shelf-label { display: none; }
-/* The wide view (the head's Wide view): over most of the canvas to read a long task; the canvas's left edge stays in sight. */
-.anomalous-copilot.is-wide:not(.is-full) { width: min(1120px, calc(100% - 96px)); }
+/* The wide view (the head's Wide view): over most of the canvas to read a long task; the canvas's left edge stays in
+   sight. Down to the canvas's foot (ComfyUI's zoom tools come back when it docks again). On a canvas with room for it
+   (is-roomy, ui_copilot.js fit) two columns: the conversation on the left, its whole height; on the right where the AI
+   stands, your turn and the message box, so nothing runs across the middle. With no task (the start) one column. */
+.anomalous-copilot.is-wide:not(.is-full) {
+    bottom: 8px;
+    z-index: 1201; /* over ComfyUI's canvas tools (1200, in the same canvas panel), which it covers while wide */
+    width: min(1120px, calc(100% - 96px));
+}
+.anomalous-copilot.is-wide.is-roomy:not(.is-full) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 400px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "head head" "body beat" "body foot";
+}
+.anomalous-copilot.is-wide.is-roomy.is-home:not(.is-full) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "beat" "body"; }
+.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
+.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; margin: 8px 12px 0; }
+.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-body { grid-area: body; border-right: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent); }
+.anomalous-copilot.is-wide.is-roomy.is-home:not(.is-full) > .anomalous-copilot-body { border-right: 0; }
+.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 0; }
+.anomalous-copilot.is-wide.is-roomy:not(.is-full) .anomalous-copilot-message { margin-top: auto; } /* at the column's foot, your turn above it */
+/* Pictures stay pictures-sized: four or so to a row, never two across the whole column. */
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-pics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
 .anomalous-copilot-tool-words { display: none; }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool:is(.is-wide, .is-desktop) { width: auto; gap: 6px; padding: 0 10px; }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
