@@ -7,6 +7,7 @@
  */
 
 import { translate } from './locales.js';
+import { translatePromptText } from './translation_service.js';
 import { escapeHtml } from './safe_dom.js';
 import { STRUCTURED } from './combo_slots.js';
 import { renderStructuredCombo } from './ui_combo_structure.js';
@@ -132,16 +133,14 @@ function createPromptSection(ctx, note) {
             fragment.appendChild(tagRow);
 
             if (!data.translations[tag]) {
-                fetch('/anomalous/translate', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: tag, target_lang: data.targetLang || 'zh-CN' })
-                }).then(r => r.json()).then(d => {
-                    if (d.translated && ctx.currentNotebook === note && card.isConnected) {
+                // By the provider chosen in Prompt Studio; a failure is not kept as the tag's meaning.
+                translatePromptText(tag, { targetLang: data.targetLang || 'zh-CN' }).then(d => {
+                    if (d.ok && d.translated && ctx.currentNotebook === note && card.isConnected) {
                         data.translations[tag] = d.translated;
                         txtR.innerText = d.translated;
                         saveSoon();
                     }
-                }).catch(() => { });
+                });
             }
         });
         dualPane.replaceChildren(fragment);

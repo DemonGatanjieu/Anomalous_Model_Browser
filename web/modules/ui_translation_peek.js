@@ -6,6 +6,7 @@
 
 import { translate as t } from './locales.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
+import { translationFailedText } from './ui_translation_source.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -92,7 +93,7 @@ export async function showTranslation(anchor, text) {
 
     const result = await translatePromptText(text, { targetLang: target, signal: controller.signal });
     if (result.cancelled || !panel.isConnected) return;
-    body.textContent = result.ok ? result.translated : t('comboTranslationFailed');
+    body.textContent = result.ok ? result.translated : result.engine ? translationFailedText(result) : t('comboTranslationFailed');
     body.classList.toggle('is-bad', !result.ok);
     copy.disabled = !result.ok;
 }

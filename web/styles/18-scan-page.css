@@ -480,6 +480,12 @@ label.anomalous-scan-tile:hover { border-color: color-mix(in srgb, var(--amb-lin
     transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
+/* Hidden until wanted (a key's Remove, the engine's Install): the display above would keep them in sight. */
+.anomalous-scan-primary[hidden],
+.anomalous-scan-secondary[hidden] {
+    display: none;
+}
+
 .anomalous-scan-primary {
     border: 1px solid transparent;
     background: var(--amb-btn-primary-bg);
@@ -726,6 +732,18 @@ label.anomalous-scan-setting {
 .anomalous-scan-tag.is-off {
     background: rgba(var(--amb-ink-rgb), 0.06);
     color: var(--amb-text-muted);
+}
+
+/* What a setting's button just did (a DeepL key tried, the fast engine installed), under its row's help. */
+.anomalous-scan-said {
+    color: var(--amb-ok-text);
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.anomalous-scan-said.is-bad {
+    color: var(--amb-warn-text);
 }
 
 .anomalous-scan-switch {

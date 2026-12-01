@@ -1,7 +1,9 @@
-"""Prompt translation (POST /anomalous/translate): DeepL when the user saved a key in Settings
--> Translation, else Google's free endpoint, else MyMemory (translate_chain, also the model details'
-description_translation.py). When DeepL was asked and failed, the answer says why (`deepl_error`) while
-another provider still translates."""
+"""Prompt translation (POST /anomalous/translate {text, target_lang, provider}): with `provider` "auto"
+(the default) DeepL when the user saved a key in Settings -> Translation, else Google's free endpoint, else
+MyMemory (translate_chain, also the model details' description_translation.py). When DeepL was asked and
+failed, the answer says why (`deepl_error`) while another provider still translates; `engine` names the one
+that did. A provider the user chose ("deepl", "google", "mymemory") is the only one asked: when it does not
+translate, the answer is an error that names it and why (`code`), never another provider's words."""
 
 import asyncio
 import json
@@ -16,6 +18,20 @@ try:
     from ..net_proxy import urlopen
 except ImportError:  # loaded outside the package (tests)
     from net_proxy import urlopen
+
+
+PROVIDERS = ("auto", "deepl", "google", "mymemory")
+# Why a provider the user chose did not translate: DeepL's own (_deepl_error) and no key, a language it
+# does not take, or "failed" with the provider's words.
+_DEEPL_CODES = ("bad_key", "quota", "busy")
+
+
+class ProviderError(Exception):
+    """The provider the user chose did not translate: `engine` names it, `code` says why."""
+
+    def __init__(self, engine, code, detail=""):
+        super().__init__(detail or code)
+        self.engine, self.code = engine, code
 
 
 _DEEPL_TARGETS = {
@@ -140,6 +156,31 @@ def translate_chain(text, tl):
     return translated, "mymemory", deepl_error
 
 
+def translate_by(text, tl, provider):
+    """`text` in `tl` by `provider` alone ("deepl", "google" or "mymemory"), as the user chose it;
+    ProviderError when it does not translate. Blocking: call in a thread."""
+    if provider == "deepl":
+        key = _deepl_key()
+        if not key:
+            raise ProviderError("deepl", "no_key")
+        try:
+            translated = _translate_with_deepl(text, tl, key)
+        except Exception as e:  # noqa: BLE001 - said in the answer, not hidden behind another provider
+            why = _deepl_error(e)
+            raise ProviderError("deepl", why if why in _DEEPL_CODES else "failed", why) from e
+        if translated is None:
+            raise ProviderError("deepl", "unsupported_language", tl)
+    else:
+        ask = _translate_with_google if provider == "google" else _translate_with_mymemory
+        try:
+            translated = ask(text, tl)
+        except Exception as e:  # noqa: BLE001 - said in the answer, not hidden behind another provider
+            raise ProviderError(provider, "failed", str(e) or type(e).__name__) from e
+    if not translated:
+        raise ProviderError(provider, "failed", "empty")
+    return translated
+
+
 async def api_translate(request):
     try:
         data = await request.json()
@@ -148,13 +189,28 @@ async def api_translate(request):
     if not isinstance(data, dict):
         return web.json_response({"status": "error", "message": "Invalid request body"}, status=400)
     text = str(data.get("text", "")).strip()
+    provider = data.get("provider") or "auto"
+    if provider not in PROVIDERS:
+        return web.json_response({"status": "error", "code": "unknown_provider",
+                                  "message": f"provider is one of {', '.join(PROVIDERS)}"}, status=400)
     try:
         tl = str(data.get("target_lang", "zh-CN")).strip()
         if not text:
-            return web.json_response({"translated": "", "status": "success"})
+            return web.json_response({"translated": "", "status": "success", "provider": provider})
+        if provider != "auto":
+            translated = await asyncio.to_thread(translate_by, text, tl, provider)
+            return web.json_response({"translated": translated, "status": "success", "provider": provider,
+                                      "engine": provider})
         translated, engine, deepl_error = await asyncio.to_thread(translate_chain, text, tl)
         why = {"deepl_error": deepl_error} if deepl_error else {}
-        return web.json_response({"translated": translated, "status": "success", "engine": engine, **why})
+        return web.json_response({"translated": translated, "status": "success", "provider": provider,
+                                  "engine": engine, **why})
+    except ProviderError as e:
+        print(f"[Anomalous] {e.engine} did not translate: {e}")
+        why = {"deepl_error": e.code} if e.engine == "deepl" else {}
+        return web.json_response({"translated": text, "status": "error", "provider": provider, "engine": e.engine,
+                                  "code": e.code, "error": str(e), **why})
     except Exception as e:
         print(f"[Anomalous] All translation providers failed: {e}")
-        return web.json_response({"translated": text, "error": str(e), "status": "error"})
+        return web.json_response({"translated": text, "error": str(e), "code": "failed", "status": "error",
+                                  "provider": provider})

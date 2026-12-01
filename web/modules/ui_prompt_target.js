@@ -55,9 +55,10 @@ function refusal(card, boxRole) {
 /**
  * Fills `parent`. `owner` keeps the draft; `prefs` is the studio's { view, glossLang };
  * `onSave(text, role)` keeps a box's text as a card, `onSaveFrame(keep)` a job sheet frame's boxes (the link's keep());
- * `onFrame(linked)` says whether a job sheet frame is edited now. Returns { addCard(card, text), valueFor(card), render() }.
+ * `onFrame(linked)` says whether a job sheet frame is edited now; `foot`, when given, stays at the column's foot (the
+ * translation source pill). Returns { addCard(card, text), valueFor(card), render() }.
  */
-export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame }) {
+export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, foot = null }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
     const panel = el('section', 'anomalous-ps-target');
     // Turned away from the job sheet to a canvas node: the way back, pinned at the top.
@@ -82,6 +83,11 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
     const boxesEl = el('div', 'anomalous-ps-boxes');
     panel.append(back, head, tabsEl, note, boxesEl);
+    if (foot) {
+        const footer = el('footer', 'anomalous-ps-target-foot');
+        footer.append(foot);
+        panel.append(footer);
+    }
     parent.append(panel);
 
     let targetNode = null;

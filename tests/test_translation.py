@@ -81,5 +81,86 @@ class DeepLTests(unittest.TestCase):
         self.assertIn("DEEPL_API_KEY", backup.SECRET_KEYS)
 
 
+def ask(body):
+    response = asyncio.run(translation_routes.api_translate(FakeRequest(body)))
+    return response.status, answer(response)
+
+
+def refused(code):
+    def deepl(text, tl, key):
+        raise urllib.error.HTTPError("https://api-free.deepl.com", code, "", {}, None)
+    return deepl
+
+
+class ChosenProviderTests(unittest.TestCase):
+    """A provider the user chose in Prompt Studio is the only one asked; Auto keeps its chain."""
+
+    def test_auto_is_the_default_and_names_the_provider_that_translated(self):
+        with mock.patch.object(translation_routes, "_deepl_key", return_value="bad:fx"), \
+                mock.patch.object(translation_routes, "_translate_with_deepl", refused(456)), \
+                mock.patch.object(translation_routes, "_translate_with_google", return_value="一个女孩"):
+            status, data = ask({"text": "a girl", "target_lang": "zh-CN"})
+        self.assertEqual(status, 200)
+        self.assertEqual((data["provider"], data["engine"], data["deepl_error"]), ("auto", "google", "quota"))
+
+    def test_a_chosen_provider_is_the_only_one_asked(self):
+        with mock.patch.object(translation_routes, "_deepl_key", return_value="good:fx"), \
+                mock.patch.object(translation_routes, "_translate_with_deepl") as deepl, \
+                mock.patch.object(translation_routes, "_translate_with_google") as google, \
+                mock.patch.object(translation_routes, "_translate_with_mymemory", return_value="一个女孩") as mymemory:
+            status, data = ask({"text": "a girl", "target_lang": "zh-CN", "provider": "mymemory"})
+        deepl.assert_not_called()
+        google.assert_not_called()
+        mymemory.assert_called_once_with("a girl", "zh-CN")
+        self.assertEqual(status, 200)
+        self.assertEqual((data["status"], data["provider"], data["engine"], data["translated"]),
+                         ("success", "mymemory", "mymemory", "一个女孩"))
+
+    def test_a_chosen_provider_that_fails_is_an_error_not_another_providers_words(self):
+        def down(text, tl):
+            raise TimeoutError("timed out")
+
+        with mock.patch.object(translation_routes, "_translate_with_google", down), \
+                mock.patch.object(translation_routes, "_translate_with_mymemory") as mymemory:
+            status, data = ask({"text": "a girl", "target_lang": "zh-CN", "provider": "google"})
+        mymemory.assert_not_called()
+        self.assertEqual(status, 200)
+        self.assertEqual((data["status"], data["engine"], data["code"], data["error"], data["translated"]),
+                         ("error", "google", "failed", "timed out", "a girl"))
+        self.assertNotIn("deepl_error", data)
+
+    def test_deepl_chosen_without_a_key_says_so(self):
+        with mock.patch.object(translation_routes, "_deepl_key", return_value=""), \
+                mock.patch.object(translation_routes, "_translate_with_deepl") as deepl, \
+                mock.patch.object(translation_routes, "_translate_with_google") as google:
+            _, data = ask({"text": "a girl", "provider": "deepl"})
+        deepl.assert_not_called()
+        google.assert_not_called()
+        self.assertEqual((data["status"], data["engine"], data["code"], data["deepl_error"]), ("error", "deepl", "no_key", "no_key"))
+
+    def test_deepl_chosen_says_why_it_did_not_translate(self):
+        for http, code in ((403, "bad_key"), (456, "quota"), (429, "busy"), (500, "failed")):
+            with self.subTest(http=http), \
+                    mock.patch.object(translation_routes, "_deepl_key", return_value="k:fx"), \
+                    mock.patch.object(translation_routes, "_translate_with_deepl", refused(http)), \
+                    mock.patch.object(translation_routes, "_translate_with_google") as google:
+                _, data = ask({"text": "a girl", "provider": "deepl"})
+            google.assert_not_called()
+            self.assertEqual((data["status"], data["code"], data["deepl_error"]), ("error", code, code))
+        with mock.patch.object(translation_routes, "_deepl_key", return_value="k:fx"):
+            _, data = ask({"text": "xin chào", "target_lang": "vi", "provider": "deepl"})
+        self.assertEqual(data["code"], "unsupported_language")  # DeepL does not take Vietnamese here
+
+    def test_an_unknown_provider_is_refused(self):
+        status, data = ask({"text": "a girl", "provider": "bing"})
+        self.assertEqual((status, data["code"]), (400, "unknown_provider"))
+
+    def test_nothing_to_translate_asks_nobody(self):
+        with mock.patch.object(translation_routes, "translate_by") as chosen:
+            _, data = ask({"text": "  ", "provider": "google"})
+        chosen.assert_not_called()
+        self.assertEqual((data["status"], data["translated"]), ("success", ""))
+
+
 if __name__ == "__main__":
     unittest.main()

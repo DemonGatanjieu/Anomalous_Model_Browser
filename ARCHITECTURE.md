@@ -1499,8 +1499,13 @@ covered by the `styles.css` manifest.
   the current cover or recent pictures as thumbnails; name, tags, notes and the fingerprint choice on the right;
   the name defaults to the canvas's saved workflow name), `ui_recipe_dialogs.js` the edit dialog, and `ui_recipe_media.js` owns shared cover helpers. Detail sessions synchronize detected model availability back to `owner.recipeRecords` via `syncRecipeReferencesToCatalog`.
 - `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
-  `ui_prompt_workbench.js` fills it: the top bar (tags or text view, the meanings' language) and
-  saving a box as a card. `ui_prompt_target.js` decides what is edited, the prompt boxes of
+  `ui_prompt_workbench.js` fills it: the top bar (tags or text view, the meanings' language) and saving a box
+  as a card, and hands the boxes' column its foot, the translation source pill. `ui_translation_source.js` is that
+  pill: which provider translates
+  prompts in plain words (in Auto the one that did, a fall back or a failure marked with why) and its menu to
+  choose Auto, DeepL, Google Translate (free) or MyMemory (free), with the way to the DeepL key in Settings;
+  `translation_provider.js` remembers the choice in this browser and what the last answer said, and
+  `translation_service.js` sends it with every translation (`tests/translation_source.mjs`). `ui_prompt_target.js` decides what is edited, the prompt boxes of
   the prompt node last selected on the canvas, a job sheet frame linked to it (`job_sheet_link.js`: a tab for each
   of its boxes, the draft never shown while the sheet is open, the way back pinned when turned away to a node) or a
   positive / negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one

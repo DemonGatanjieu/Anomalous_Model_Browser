@@ -439,6 +439,8 @@ drawer the drag passes through to the boxes.
 | --- | --- |
 | `ui_prompt_composer.js` | Active drawer, docking width/side, Esc, trigger visibility and reopening the browser |
 | `ui_prompt_workbench.js` | Top bar, view and meanings switches (remembered), saving a box as a card |
+| `ui_translation_source.js` | The translation source pill and its menu (Auto, DeepL, Google Translate (free), MyMemory (free)), the way to the DeepL key, the words for a failed translation |
+| `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
 | `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |

@@ -492,14 +492,17 @@ function render(owner) {
     panel.replaceChildren(page);
     panel.scrollTop = top;
     const target = owner.settingsSection;
+    const focus = owner.settingsFocus;
     if (!target) return;
     owner.settingsSection = '';
+    owner.settingsFocus = '';
     requestAnimationFrame(() => {
         const card = page.querySelector(`[data-settings-section="${CSS.escape(target)}"]`);
         if (!card) return;
         // The cards below may still be filling in: room for this one to reach the top meanwhile.
         page.style.minHeight = `${card.getBoundingClientRect().top - page.getBoundingClientRect().top + panel.clientHeight}px`;
         card.scrollIntoView({ block: 'start', behavior: 'smooth' }); // below the tabs (the card's scroll-margin-top)
+        if (focus) card.querySelector(`[data-settings-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
     });
 }
 
@@ -507,9 +510,10 @@ export function isSettingsPageOpen(owner) {
     return Boolean(owner.settingsPanel && owner.settingsPanel.style.display !== 'none');
 }
 
-/** Opens the page (at `tab`, an old tab's name too, scrolled to its card `section`; else the tab seen
- * last); `keepReturn`: drawn again in place (language change), Back still goes where it went. */
-export function openSettingsPage(owner, { keepReturn = false, tab = '', section = '' } = {}) {
+/** Opens the page (at `tab`, an old tab's name too, scrolled to its card `section`, there `focus` given
+ * focus: the box marked data-settings-focus; else the tab seen last); `keepReturn`: drawn again in place
+ * (language change), Back still goes where it went. */
+export function openSettingsPage(owner, { keepReturn = false, tab = '', section = '', focus = '' } = {}) {
     if (!keepReturn && !isSettingsPageOpen(owner)) {
         owner.settingsReturn = owner.currentShellPage?.() || 'home';
         owner.settingsView = '';
@@ -518,6 +522,7 @@ export function openSettingsPage(owner, { keepReturn = false, tab = '', section 
         const target = resolveSettingsTarget(tab, section);
         owner.settingsTab = target.tab;
         owner.settingsSection = target.section;
+        owner.settingsFocus = focus;
         owner.settingsView = '';
     }
     owner.enterToolPage?.('settings');

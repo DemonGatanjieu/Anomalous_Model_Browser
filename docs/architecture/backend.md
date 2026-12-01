@@ -158,7 +158,9 @@ with `v`, the picture's mtime, is sent to be kept by the browser for good, so a 
 one without is revalidated), the viewers'
 `output_preview` (the picture, or a cached 4096 px copy of a very large one) and deletion (searched through `image_search.py`, which reads
 PNG text chunks only and caches per-image records by mtime), `translation_routes.py`
-owns provider fallback, `folder_types.py` owns configured visibility and scan scope, and `audio_catalog.py`
+owns provider fallback in Auto (DeepL with a saved key, Google, MyMemory; `engine` names the one that translated,
+`deepl_error` why DeepL did not) and the one provider the user chose (`provider`: asked alone, and its failure is
+an error naming it with a `code`, never another provider's words), `folder_types.py` owns configured visibility and scan scope, and `audio_catalog.py`
 owns generated audio: the output-audio history, temp Preview Audio results and
 their copy into `output/audio/`, deletion, and streaming from the output and temp
 folders only. Character voices are the Anomalous_TTS node's data and never pass

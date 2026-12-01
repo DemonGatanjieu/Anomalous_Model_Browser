@@ -1,8 +1,11 @@
 /**
- * Prompt translation: the backend /anomalous/translate bridge (DeepL when a key is set, then
- * Google, then MyMemory) with an in-memory cache, and which text needs translating to English
- * before it goes into a prompt.
+ * Prompt translation: the backend /anomalous/translate bridge, by the provider the user chose
+ * (translation_provider.js: Auto is DeepL when a key is set, then Google, then MyMemory) with an
+ * in-memory cache, and which text needs translating to English before it goes into a prompt.
+ * Each answer from the server is noted for the translation source pill (ui_translation_source.js).
  */
+
+import { noteTranslation, translationProvider } from './translation_provider.js';
 
 const translationCache = new Map();
 // A letter that is not plain English: Chinese, kana, hangul, Cyrillic, accented Latin…
@@ -22,7 +25,8 @@ export function needsEnglish(text) {
  * @param {string} [options.targetLang] - Target language ('en' | 'zh-CN' | 'ja' | etc.)
  * @param {AbortSignal} [options.signal] - Cancels requests when their owning view closes
  * @param {boolean} [options.bypassCache=false] - If true, ignores in-memory cache
- * @returns {Promise<{ ok: boolean, translated: string, targetLang: string, error?: string }>}
+ * @returns {Promise<{ ok: boolean, translated: string, targetLang: string, engine?: string, error?: string, code?: string }>}
+ *   A failure by a provider the user chose names it (`engine`) and why (`code`, translation_routes.py).
  */
 export async function translatePromptText(text, options = {}) {
     if (options.signal?.aborted) return { ok: false, cancelled: true, translated: '', targetLang: options.targetLang || 'en' };
@@ -32,7 +36,8 @@ export async function translatePromptText(text, options = {}) {
     }
 
     const targetLang = options.targetLang || (needsEnglish(raw) ? 'en' : 'zh-CN');
-    const cacheKey = `${targetLang}:::${raw}`;
+    const provider = translationProvider();
+    const cacheKey = `${provider}:::${targetLang}:::${raw}`; // another provider's words are not this one's
 
     if (!options.bypassCache && translationCache.has(cacheKey)) {
         return { ok: true, translated: translationCache.get(cacheKey), targetLang, fromCache: true };
@@ -46,6 +51,7 @@ export async function translatePromptText(text, options = {}) {
             body: JSON.stringify({
                 text: raw,
                 target_lang: targetLang,
+                provider,
             }),
         });
 
@@ -56,7 +62,9 @@ export async function translatePromptText(text, options = {}) {
         const data = await response.json();
         options.signal?.throwIfAborted();
         if (data.status === 'error' || data.error) {
-            throw new Error(data.error || 'Translation service failed');
+            noteTranslation({ provider, engine: data.engine, ok: false, code: data.code || 'failed', deeplError: data.deepl_error });
+            return { ok: false, translated: raw, targetLang, engine: data.engine || null, code: data.code || 'failed',
+                error: data.error || 'Translation service failed' };
         }
 
         const translated = String(data.translated ?? '').trim();
@@ -70,6 +78,7 @@ export async function translatePromptText(text, options = {}) {
             translationCache.delete(oldestKey);
         }
         translationCache.set(cacheKey, translated);
+        noteTranslation({ provider, engine: data.engine, ok: true, deeplError: data.deepl_error });
 
         return { ok: true, translated, targetLang, engine: data.engine };
     } catch (err) {

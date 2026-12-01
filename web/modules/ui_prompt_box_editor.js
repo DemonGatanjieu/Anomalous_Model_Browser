@@ -15,6 +15,7 @@ import { bindPromptCardDrag } from './prompt_card_drag.js';
 import { fetchGlosses, glossOf } from './prompt_gloss.js';
 import { insertTags, moveTag, promptTagsOf, removeTag, replaceTag, splitPrompt, tagWeight, withWeight } from './prompt_tags.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
+import { translationFailedText } from './ui_translation_source.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const TAG_TYPE = 'application/x-anomalous-prompt-tag';
@@ -161,7 +162,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         const result = await translatePromptText(text, { targetLang: 'en', signal: scope.signal });
         setBusy(false);
         if (scope.signal.aborted || !element.isConnected) return null;
-        if (!result.ok) { toast(t('promptStudioTranslateFailed')); return null; }
+        if (!result.ok) { toast(translationFailedText(result)); return null; }
         return result.translated;
     }
 
