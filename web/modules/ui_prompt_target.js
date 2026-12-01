@@ -6,8 +6,9 @@
  * to empty canvas or another kind of node; selecting another prompt node switches to it, and
  * the ✕ beside the node's name switches to the draft. The boxes follow edits made on the canvas.
  * A job sheet frame linked to the studio (job_sheet_link.js: a frame's box pressed in the job sheet) is the
- * target while it stays linked: its words and its negative as the two boxes, written back to the frame; a prompt
- * node picked on the canvas or the ✕ lets it go, and the node edited before it (or the draft) comes back.
+ * target while it stays linked: its words and its negative as the two boxes, written back to the frame; ‹ › go to
+ * the frame before and after; a prompt node picked on the canvas or the ✕ lets it go, and the node edited before it
+ * (or the draft) comes back.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -61,7 +62,9 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     const label = el('div', 'anomalous-ps-target-label');
     const labelText = el('span', 'anomalous-ps-target-name');
     const toDraft = button('anomalous-ps-target-x', '✕', '', () => (frameLink ? unlinkFrame(frameLink) : show(null)));
-    label.append(labelText, toDraft);
+    const steps = [-1, 1].map(step => button('anomalous-ps-target-step', step < 0 ? '‹' : '›',
+        t(step < 0 ? 'promptStudioFramePrev' : 'promptStudioFrameNext'), () => frameLink?.step(step)));
+    label.append(labelText, ...steps, toDraft);
     const undoButton = button('anomalous-ps-mini', t('promptStudioUndo'), t('promptStudioUndoHint'), undo);
     head.append(label, undoButton);
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
@@ -168,6 +171,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         toDraft.hidden = !targetNode && !link;
         toDraft.title = t(link ? 'promptStudioLeaveFrameHint' : 'promptStudioUseDraftHint');
         toDraft.setAttribute('aria-label', toDraft.title);
+        drawSteps();
         note.hidden = Boolean(targetNode);
         note.textContent = t(link ? 'promptStudioFrameHint' : 'promptStudioDraftHint');
         labelText.textContent = link ? link.label()
@@ -193,7 +197,16 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         }
         if (targetNode && !inOpenGraph(targetNode)) { show(null); return; }
         if (frameLink) labelText.textContent = frameLink.label();
+        drawSteps();
         editors.forEach(editor => editor.refresh());
+    }
+
+    /** The job sheet frame's ‹ ›: there while a frame is edited, off at the first and the last. */
+    function drawSteps() {
+        steps.forEach((node, index) => {
+            node.hidden = !frameLink?.step;
+            node.disabled = !frameLink?.can?.(index ? 1 : -1);
+        });
     }
 
     /** A frame linked in the job sheet takes the studio; the link let go gives back what was edited before. */

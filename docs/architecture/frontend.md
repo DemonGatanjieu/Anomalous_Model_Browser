@@ -379,7 +379,8 @@ prompt boxes switches to it; empty canvas or a node without boxes keeps the curr
 one; the ✕ beside the node's name switches to the draft; a node that leaves the open graph drops back to the
 draft. A job sheet frame linked from the sheet's sidebar (`job_sheet_link.js`: a frame's box pressed, or its Prompt
 Studio button, which also opens the Prompts page) is the target while it stays linked: its words and its negative are
-the two boxes, read and written through the link, so the frame shows every change at once. A prompt node selected on
+the two boxes, read and written through the link, so the frame shows every change at once; ‹ › beside its name step
+to the frame before and after (the link's `step`). A prompt node selected on
 the canvas or the ✕ lets the link go and the node edited before the frame (or the draft) comes back; a frame removed
 or the sheet's editor closed lets it go too. While a studio is open the sheet outlines the linked frame. Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
 Undo takes its own writes back newest first and stops with `materialUndoChanged` when a

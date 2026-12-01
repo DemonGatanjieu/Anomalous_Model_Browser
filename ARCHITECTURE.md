@@ -333,7 +333,8 @@ covered by the `styles.css` manifest.
   where each frame's words go: after the canvas box's words or in its {slot}, instead of them, or the canvas as it is;
   the canvas's words and the run settings each folded to one line; saved prompts through `ui_ai_prompt_fetch.js`
   pickSavedPrompt, less the tags the canvas's words have); `web/modules/ui_job_sheet_frame_cards.js` its frames as
-  cards (a quiet ×n for a frame's own runs), pasted or from saved prompts; `web/modules/job_sheet_link.js` the one frame
+  cards (a quiet ×n for a frame's own runs), one at a time under the numbered tabs of
+  `web/modules/ui_job_sheet_frame_strip.js` or as a list, pasted or from saved prompts; `web/modules/job_sheet_link.js` the one frame
   Prompt Studio edits (pressed in the sheet; `ui_prompt_target.js` shows and writes it, `tests/job_sheet_link.mjs`);
   `web/modules/job_sheet_frames.js` turns frames into rows (pure, `tests/job_sheet_frames.mjs`) and
   `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it

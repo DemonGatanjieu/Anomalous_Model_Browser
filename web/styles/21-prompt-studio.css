@@ -545,6 +545,25 @@
     color: var(--amb-text-main);
 }
 
+/* A job sheet frame's ‹ ›: the frame before and after (ui_prompt_target.js). */
+.anomalous-ps-target-step {
+    flex-shrink: 0;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--amb-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+.anomalous-ps-target-step[hidden] { display: none; }
+.anomalous-ps-target-step:hover:not(:disabled) { background: rgba(var(--amb-ink-rgb), 0.08); }
+.anomalous-ps-target-step:disabled { opacity: 0.35; cursor: default; }
+
 .anomalous-ps-target-note {
     margin: 0;
 }

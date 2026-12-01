@@ -2,8 +2,8 @@
  * The job sheet's editor, in its sidebar (ui_job_sheet.js), kept short. One line says how the frames' words go
  * (after the canvas box's words, instead of them, or the canvas as it is: job_sheet_frames.js) and into which
  * box (job_sheet_targets.js); the canvas's words are one folded line, open to say what the way does, the whole
- * words and the first frame as it will be written. Then the frames (ui_job_sheet_frame_cards.js, linked to
- * Prompt Studio one at a time); the run settings folded to one line that says them (runs of each frame, the rest
+ * words and the first frame as it will be written. Then the frames (ui_job_sheet_frame_cards.js: one at a time
+ * under a strip of tabs at the top, first then, or a list; linked to Prompt Studio one at a time); the run settings folded to one line that says them (runs of each frame, the rest
  * between pictures, the same seeds, a negative every frame shares); at the foot how many pictures and Start.
  * The canvas is read again whenever the sidebar comes back under the pointer or the keys. Saved prompts come in
  * through the AI prompt box's window (ui_ai_prompt_fetch.js), less the tags the canvas's joined words have
@@ -18,7 +18,7 @@ import { MODES, hasSlot, previewOf, sheetRowsOf, takeWords } from './job_sheet_f
 import { sheetTargets } from './job_sheet_targets.js';
 import { startSheet } from './job_sheet_run.js';
 import { firstTime, languageProblem } from './prompt_language.js';
-import { createFrameCards } from './ui_job_sheet_frame_cards.js';
+import { FRAME_VIEWS, createFrameCards } from './ui_job_sheet_frame_cards.js';
 import { translate as t } from './locales.js';
 
 const DRAFT_KEY = 'anomalous_job_sheet_draft';
@@ -38,14 +38,16 @@ function button(className, label, run, title = '') {
     return node;
 }
 
-/** The draft: {frames: [{text, count?, negative?}], mode, target, shared, count, pause, same, paste, blocks}. */
+/** The draft: {frames: [{text, count?, negative?}], view ('tabs': one at a time, 'list'), at (the frame shown), mode, target, shared, count, pause, same, paste, blocks}. */
 function readDraft() {
     let kept = {};
     try {
         kept = JSON.parse(globalThis.localStorage?.getItem(DRAFT_KEY) || '{}') || {};
     } catch { /* a fresh draft */ }
-    const base = { frames: [{ text: '' }], mode: 'append', target: '', shared: '', count: 1, pause: 0, same: false, paste: '', blocks: false };
-    if (Array.isArray(kept.frames)) return { ...base, ...kept, mode: MODES.includes(kept.mode) ? kept.mode : 'append' };
+    const base = { frames: [{ text: '' }], view: 'tabs', at: 0, mode: 'append', target: '', shared: '', count: 1, pause: 0, same: false, paste: '', blocks: false };
+    if (Array.isArray(kept.frames)) {
+        return { ...base, ...kept, mode: MODES.includes(kept.mode) ? kept.mode : 'append', view: FRAME_VIEWS.includes(kept.view) ? kept.view : 'tabs' };
+    }
     const old = promptsOf(kept.text || '', kept.blocks); // one text box, before frames: they replaced the canvas's words
     return { ...base, count: kept.count || 1, pause: kept.pause || 0, same: Boolean(kept.same), blocks: Boolean(kept.blocks),
         mode: old.length ? 'replace' : 'append', frames: old.length ? old.map(text => ({ text })) : base.frames };
@@ -268,7 +270,7 @@ export function createEditor({ onStarted, openStudio }) {
         drawSum();
     }
     scroll.append(where, frames.node, settings);
-    root.append(scroll, said, foot);
+    root.append(frames.strip, scroll, said, foot);
     drawAll();
     return { node: root, dispose: () => frames.dispose() };
 }

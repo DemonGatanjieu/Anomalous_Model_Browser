@@ -113,7 +113,7 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-chip[hidden] { display: none; }
 .anomalous-js-icon { width: 28px; min-height: 28px; padding: 0; color: var(--amb-text-soft); background: transparent; border-color: transparent; }
 .anomalous-js-icon.is-danger:hover { color: var(--amb-danger-text, var(--amb-danger)); }
-.anomalous-js-add { width: 100%; min-height: 36px; color: var(--amb-text-soft); background: transparent; border-style: dashed; }
+.anomalous-js-add { flex: 1 1 110px; min-height: 34px; color: var(--amb-text-soft); background: transparent; border-style: dashed; }
 .anomalous-js-add:disabled { opacity: 0.5; cursor: default; }
 
 .anomalous-job-sheet-progress { height: 6px; overflow: hidden; background: var(--amb-bg-input); border-radius: 3px; }
@@ -143,9 +143,9 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-where-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .anomalous-js-pick { display: flex; flex: 1 1 150px; flex-direction: column; gap: 2px; min-width: 0; }
 .anomalous-js-pick[hidden] { display: none; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-pick { flex: 0 1 340px; }
 .anomalous-js-select,
 .anomalous-js-shared,
-.anomalous-js-frame-negative,
 .anomalous-js-field input,
 .anomalous-js-runs-input {
     box-sizing: border-box;
@@ -183,22 +183,95 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-preview-text.is-negative { color: var(--amb-text-soft); }
 .anomalous-js-slot { color: var(--amb-ok-text, var(--amb-ok)); font-size: 13.5px; font-weight: 600; }
 
-/* The frames. */
+/* The frames one at a time: a strip of numbered tabs fixed at the editor's top (ui_job_sheet_frame_strip.js). */
+.anomalous-js-strip { display: flex; flex: none; align-items: center; gap: 4px; padding: 8px 10px; background: rgba(var(--amb-ink-rgb), 0.03); border-bottom: 1px solid var(--amb-border); }
+.anomalous-js-strip[hidden] { display: none; }
+.anomalous-js-strip-tabs { display: flex; flex: 1; gap: 5px; min-width: 0; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.anomalous-js-strip-tabs::-webkit-scrollbar { display: none; }
+.anomalous-js-strip-tab {
+    position: relative;
+    flex: none;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 9px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.anomalous-js-strip-tab:hover { border-color: var(--amb-link); }
+.anomalous-js-strip-tab.is-empty { color: var(--amb-text-muted); background: transparent; border-style: dashed; font-weight: 500; }
+.anomalous-js-strip-tab.is-on { color: var(--amb-bg-panel); background: var(--amb-link); border-color: var(--amb-link); }
+.anomalous-js-strip-tab.is-linked:not(.is-on) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 55%, transparent); }
+/* Runs of its own: a small dot in the corner. */
+.anomalous-js-strip-tab.is-own::after { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; background: var(--amb-accent); border-radius: 50%; content: ''; }
+.anomalous-js-strip-step,
+.anomalous-js-strip-add { flex: none; width: 30px; height: 34px; padding: 0; color: var(--amb-text-soft); background: transparent; border: 1px solid transparent; border-radius: 9px; cursor: pointer; font: inherit; font-size: 19px; line-height: 1; }
+.anomalous-js-strip-add { border: 1px dashed var(--amb-border-strong); font-size: 17px; }
+.anomalous-js-strip-step:hover:not(:disabled),
+.anomalous-js-strip-add:hover:not(:disabled) { color: var(--amb-text-main); background: var(--amb-bg-card-hover); }
+.anomalous-js-strip-step:disabled,
+.anomalous-js-strip-add:disabled { opacity: 0.3; cursor: default; }
+
+/* The frames. One at a time, the frame comes first and is big. */
+.anomalous-js-frames-box.is-one { order: -1; }
+.anomalous-js-frames-box.is-one .anomalous-js-frame-text { min-height: 9.5em; }
 .anomalous-js-frames-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-js-frames-head .anomalous-js-heading { flex: 1 0 auto; white-space: nowrap; }
-.anomalous-js-frames { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.anomalous-js-frame { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; background: var(--amb-bg-card); border: 1px solid var(--amb-border); border-radius: 12px; transition: border-color 0.15s, box-shadow 0.15s; }
+.anomalous-js-views .anomalous-js-mode { min-height: 26px; padding: 0 10px; font-size: 13px; }
+.anomalous-js-frames { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.anomalous-js-frames-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-js-frame {
+    display: grid;
+    grid-template-areas: "head moves" "words words" "note note" "foot foot";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.anomalous-js-frame-moves { display: flex; grid-area: moves; align-items: center; gap: 2px; }
+.anomalous-js-frame-words { grid-area: words; }
+.anomalous-js-frame-note { grid-area: note; }
+.anomalous-js-frame-foot { grid-area: foot; }
+/* In the list only the frame worked on shows its tools, so more frames fit. */
+.anomalous-js-frames-box:not(.is-one) .anomalous-js-frame:not(.is-current) .anomalous-js-frame-foot { display: none; }
+.anomalous-js-frames-box:not(.is-one) .anomalous-js-frame.is-current:not(.is-linked) { border-color: var(--amb-border-strong); }
+/* Wide view: the tools beside the number, the words and the negative side by side under them. */
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frame { grid-template-areas: "head foot moves" "words words words" "note note note"; grid-template-columns: auto minmax(0, 1fr) auto; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-foot { justify-content: flex-end; }
+/* The wide list reads as a storyboard script: a column for the number, its runs and moving it, then the words. */
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame {
+    grid-template-areas: "head words" "moves words" "note note" "foot foot";
+    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    column-gap: 12px;
+}
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame-head { flex-wrap: wrap; align-content: flex-start; gap: 6px 4px; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame-linked { white-space: normal; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame-moves { align-self: end; margin-left: -6px; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame-text { min-height: 3.6em; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame-foot { justify-content: flex-start; padding-left: 116px; }
 /* The frame Prompt Studio is editing now (job_sheet_link.js). */
 .anomalous-js-frame.is-linked { border-color: var(--amb-link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 40%, transparent); }
-.anomalous-js-frame-head { display: flex; align-items: center; gap: 6px; min-height: 28px; }
-.anomalous-js-frame-number { color: var(--amb-link); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.anomalous-js-frame-head { display: flex; grid-area: head; align-items: center; gap: 6px; min-width: 0; min-height: 28px; }
+.anomalous-js-frame-number { min-width: 30px; padding: 0 8px; color: var(--amb-bg-panel); background: var(--amb-link); border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 .anomalous-js-frame-linked { display: none; padding: 1px 8px; color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 14%, transparent); border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .anomalous-js-frame.is-linked .anomalous-js-frame-linked { display: inline-block; }
 .anomalous-js-runs-chip { min-height: 24px; padding: 0 8px; color: var(--amb-text-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
 .anomalous-js-runs-chip:hover { border-color: var(--amb-border); }
 .anomalous-js-runs-chip.is-own { color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 12%, transparent); font-weight: 650; }
 .anomalous-js-runs-input { width: 64px; min-height: 26px; text-align: center; }
+.anomalous-js-frame-words { display: flex; flex-direction: column; gap: 6px; }
 .anomalous-js-frame-text,
+.anomalous-js-frame-negative,
 .anomalous-js-paste-text {
     box-sizing: border-box;
     width: 100%;
@@ -213,8 +286,14 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
     resize: vertical;
 }
 .anomalous-js-paste-text { min-height: 110px; }
-.anomalous-js-frame-negative { width: 100%; }
+.anomalous-js-frame-negative { min-height: 34px; color: var(--amb-text-soft); }
 .anomalous-js-frame-negative[hidden] { display: none; }
+/* Wide view: a frame's words and its negative side by side, bigger; the negative always in sight there. */
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-words { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-negative[hidden] { display: block; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-chip.is-negative { display: none; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-text { min-height: 4.2em; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box.is-one .anomalous-js-frame-text { min-height: 12em; }
 .anomalous-js-frame-note { margin: 0; color: var(--amb-text-soft); font-size: 13px; }
 .anomalous-js-frame-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-js-paste { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--amb-bg-input); border-radius: 10px; }
