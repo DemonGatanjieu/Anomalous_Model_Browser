@@ -851,7 +851,9 @@ A single bounded JSON request goes over inherited stdin, the reply over stdout, 
 errors over stderr with a failing exit code. There is no listener or idle worker.
 The host fixes the executable path and reaps the child on completion or timeout.
 GET `/anomalous/evolution/health` reports availability, the detected and expected
-protocol versions, and a reason. Probes are cached by executable path, mtime and
+protocol versions, a reason, which worker is used (`source`: `local` or `downloaded`) and
+whether an official build exists for this computer (`platform`); Settings shows it
+(`ui_settings_engine.js`) and asks only this computer as it opens. Probes are cached by executable path, mtime and
 size. Missing, incompatible and failed workers fall back to Python for output history,
 model candidates, combo references, source-image keeps and proof sheets. The Python
 history reader uses a bounded metadata cache and scans the directory on demand.

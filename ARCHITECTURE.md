@@ -1257,7 +1257,8 @@ covered by the `styles.css` manifest.
   is the settings page the gear opens (a tool page with Back), in four tabs: Look & Interaction (look and
   language, model cards and memory with the card image cache, the gallery's formats, opening mode and window, the
   right-click menus through `ui_canvas_menu_settings.js`), Models & Network (folders, the proxy and Civitai test,
-  where downloads and imports go, where the side files go through `sidecar_layout.js`), Workflows & Tools
+  where downloads and imports go, where the side files go through `sidecar_layout.js`, the optional fast engine
+  through `ui_settings_engine.js`: whether it is used and why not, Download and install only when pressed), Workflows & Tools
   (checks and fingerprints, translation through `ui_settings_translation.js`, the node packs not used lately
   through `ui_pack_usage.js`) and Backup & Help (`ui_backup.js`, help and feedback). `settings_tabs.js` is, without
   DOM, the four tabs and where a link to a tab of before 1.64.2 lands (`resolveSettingsTarget`: its tab now, scrolled

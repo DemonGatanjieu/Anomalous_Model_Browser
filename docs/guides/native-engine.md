@@ -1,12 +1,12 @@
 # 可选 Rust 引擎 / Optional Rust worker
 
-普通安装可直接使用 Python 后端。需要原生加速时，从运行 ComfyUI 的电脑向 POST /anomalous/evolution/download 发送 JSON {"confirm":true}。用实际监听地址替换示例地址。使用 PowerShell 可执行下列命令。
+普通安装可直接使用 Python 后端。需要原生加速时，打开 AMB 的设置 →「模型与网络」→「极速引擎（可选）」，点「下载并安装」；那里也写着现在用的是哪个、为什么没用。也可以从运行 ComfyUI 的电脑向 POST /anomalous/evolution/download 发送 JSON {"confirm":true}。用实际监听地址替换示例地址。使用 PowerShell 可执行下列命令。
 
     Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8188/anomalous/evolution/download -ContentType 'application/json' -Body '{"confirm":true}'
 
 支持 Windows x86_64、Linux x86_64 和 macOS arm64。引擎从官方 v1.65.0 Release 下载，遵循 AMB 网络代理设置。校验通过后保存在 ComfyUI 用户目录的 amb-next/bin 下。兼容的本地自编译引擎优先。GET /anomalous/evolution/health 可查看实际协议与可用状态。沙盒内无法安装。
 
-A standard installation can use the Python backend immediately. On the ComfyUI host, send JSON {"confirm":true} to POST /anomalous/evolution/download to install the optional worker. Substitute your server address in the PowerShell example above. The route supports Windows x86_64, Linux x86_64 and macOS arm64, uses AMB's proxy settings, and verifies the official v1.65.0 release asset before installing it. A compatible local build takes precedence. GET /anomalous/evolution/health reports availability and protocol version. Installation is disabled within the sandbox.
+A standard installation can use the Python backend immediately. For the native worker, open AMB's Settings → Models & Network → Fast engine (optional) and press Download and install; it also says which worker is in use, or why none is. Or, on the ComfyUI host, send JSON {"confirm":true} to POST /anomalous/evolution/download to install the optional worker. Substitute your server address in the PowerShell example above. The route supports Windows x86_64, Linux x86_64 and macOS arm64, uses AMB's proxy settings, and verifies the official v1.65.0 release asset before installing it. A compatible local build takes precedence. GET /anomalous/evolution/health reports availability and protocol version. Installation is disabled within the sandbox.
 
 发布时，推送版本标签会触发三平台构建，并将二进制和 SHA256SUMS.txt 附到对应 Release。没有 Release 时工作流先建草稿，发布由维护者操作。手动运行不填版本标签时仅生成 Actions 构建产物。更新预编译版本时同步检查 api/engine_download.py 的 Release 版本与 Rust/Python 协议常量。
 

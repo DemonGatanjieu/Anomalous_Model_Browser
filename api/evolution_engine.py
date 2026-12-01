@@ -119,9 +119,14 @@ def native_or(native, fallback):
 
 
 def _health():
+    """Whether a compatible worker is used and why not; `source` says which ("local": built in this plugin
+    folder, "downloaded": the official one in the user folder), `platform` whether an official build exists
+    for this computer (None: no download offered). Settings shows it (ui_settings_engine.js)."""
     path, reason, version = _selection()
-    return {"engine": "amb-engine", "available": path is not None, "reason": reason,
-            "protocol_version": version, "expected_protocol_version": EXPECTED_PROTOCOL_VERSION}
+    source = None if path is None else "local" if path == ENGINE else "downloaded"
+    return {"engine": "amb-engine", "available": path is not None, "reason": reason, "source": source,
+            "platform": platform_key(), "protocol_version": version,
+            "expected_protocol_version": EXPECTED_PROTOCOL_VERSION}
 
 
 async def api_health(request):

@@ -65,12 +65,14 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
             result = download._download()
             self.assertEqual((result["status"], result["sha256"]), ("installed", self.digest))
             self.assertEqual(engine._selection()[0], self.destination)
+            self.assertEqual((result["source"], result["platform"]), ("downloaded", "windows-x86_64"))
             self.assertEqual(self.destination.read_bytes(), self.binary)
             self.assertEqual(list(self.destination.parent.iterdir()), [self.destination])
             self.assertEqual(download._download()["status"], "already_installed")
             self.assertEqual(proxy.call_count, 2)
             engine.ENGINE.write_bytes(self.binary)
             self.assertEqual(engine._selection()[0], engine.ENGINE)
+            self.assertEqual(engine._health()["source"], "local")  # Settings says which one is used
 
     def test_mismatch_and_protocol_failure_leave_previous_file_and_no_parts(self):
         self.destination.parent.mkdir(parents=True)

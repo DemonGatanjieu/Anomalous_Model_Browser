@@ -27,6 +27,9 @@
 - 可通过显式本机接口安装 GitHub Release 的预编译引擎，安装前核对 SHA-256 和协议版本。
 - An explicit local endpoint can install a prebuilt GitHub Release worker after checking its SHA-256 and protocol version.
 
+- 设置 →「模型与网络」多了「极速引擎（可选）」：用大白话写着现在用的是这台电脑上自己编译的、还是下载的官方极速引擎；没有、旧版或打不开时，写明“现在以纯 Python 兼容模式运行，全部功能都能正常使用”，并给一个「下载并安装」，点了才联网（走代理，核对 SHA-256 和协议版本后才启用），打开页面时从不联网；沙盒里不能装。
+- Settings → Models & Network has Fast engine (optional): in plain words whether the fast engine built on this computer or the downloaded official one is in use; when there is none, an old one or one that does not start, it says plain Python mode runs everything, and offers Download and install, which goes online only when pressed (through the proxy, used only once its SHA-256 and protocol check out); opening the page never does. Not in the sandbox.
+
 - 「我存的」批量读取提示词正文，每批一次请求。打开、拖动和插入仍使用完整文字。
 - My prompts reads full saved prompts in one request per batch and keeps the full text available for opening, dragging and inserting.
 
