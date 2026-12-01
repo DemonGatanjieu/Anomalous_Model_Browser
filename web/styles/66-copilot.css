@@ -37,7 +37,8 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 /* The wide view (the head's Wide view): over most of the canvas to read a long task quietly; the canvas's left edge
    stays in sight. Down to the canvas's foot (ComfyUI's zoom tools come back when it docks again). The tasks at its left
    (ui_copilot_tasks.js, scrolling on their own); on the right the task as when docked, top to bottom. */
-.anomalous-copilot.is-wide:not(.is-full) {
+/* :not([hidden]): its display: grid would beat .anomalous-copilot[hidden] and keep a closed co-pilot on screen. */
+.anomalous-copilot.is-wide:not(.is-full):not([hidden]) {
     bottom: 8px;
     z-index: 1201; /* over ComfyUI's canvas tools (1200, in the same canvas panel), which it covers while wide */
     display: grid;

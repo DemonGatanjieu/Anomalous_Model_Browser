@@ -271,3 +271,14 @@ body:has(#anomalous-toolbox-modal[style*="display: flex"]) #anomalous-sidebar-to
 - 插件自己的接口里，读文件、读很多模型、写几 MB 的 JSON，都放进 `asyncio.to_thread`，`web.json_response` 也会在事件循环里序列化。
 - 测试环境只装了 AMB，节点和模型都少，卡顿量不出来；这类问题按代码找“谁在事件循环上干重活”。
 
+## 2026-12-01 · 副驾驶宽窗里点 × 关不掉，开桌面小窗时大窗还在
+
+**现象**：副驾驶展开宽窗后，点右上角 × 没反应；点「桌面小窗」时小窗出来了，大窗却还在，两个窗口叠在一起。贴边时都正常。
+
+**根因**：关掉副驾驶就是给它加上 `hidden`，靠 `.anomalous-copilot[hidden] { display: none; }` 藏起来。宽窗改成左右两块时加了 `.anomalous-copilot.is-wide:not(.is-full) { display: grid; }`，这条选择器更具体，`display: grid` 压过了 `display: none`，于是标成了隐藏却照样显示。
+
+**做法**：宽窗那条规则加上 `:not([hidden])`。
+
+**以后怎么做**
+- 给一个会被 `hidden` 藏起来的东西写 `display`（flex、grid、block）时，只要选择器比它的 `[hidden]` 那条更具体，就加 `:not([hidden])`，或者把 `display` 写在它的子元素上。
+- 改了布局，顺手点一遍关闭、收起这些“让它消失”的按钮：只看展开后的样子发现不了。
