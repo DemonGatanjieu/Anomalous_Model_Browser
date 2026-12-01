@@ -329,15 +329,19 @@ covered by the `styles.css` manifest.
   as it is, with its runs, and a rest between pictures if wanted (the viewers' prompt rotation and run interval).
   `web/modules/ui_job_sheet.js` is its sidebar at the canvas's right (Wide view over most of the canvas; while it stands
   at the side AMB's window keeps to its left, `--amb-sheet-room`), folded to a card in the corner (a node's and the
-  empty canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its editor, what you see is
-  what runs (every prompt box of the canvas as a chip, the ones pressed are the boxes the sheet changes; the run
-  settings folded to one line);
-  `web/modules/ui_job_sheet_frame_cards.js` its frames as cards (a quiet ×n for a frame's own runs), one at a time
-  under the numbered tabs of `web/modules/ui_job_sheet_frame_strip.js` (+ copies the last frame) or as a list, or
-  pasted; `web/modules/job_sheet_draft.js` keeps the draft on its canvas (the root graph's
-  `extra.anomalous_job_sheet`, written into the workflow history without a change; a canvas without one starts
-  from its own words; the sheet's run copies go without it; `tests/job_sheet_draft.mjs`); `web/modules/job_sheet_link.js` the one frame
-  Prompt Studio edits (pressed in the sheet; `ui_prompt_target.js` shows and writes it, `tests/job_sheet_link.mjs`);
+  empty canvas's menu entry in `canvas_menu.js`; closing a changed sheet asks: saved with the workflow through
+  ComfyUI's own Save, or not wanted); `web/modules/ui_job_sheet_editor.js` its editor, what you see is what runs
+  (the boxes the sheet changes among every prompt box of the canvas; the run settings folded to one line);
+  `web/modules/ui_job_sheet_frame_cards.js` its frames as cards, a field for each box (the frame worked on also
+  has the canvas's other boxes to take in, a × to let one go, and its foot: Prompt Studio, a quiet ×n for its own
+  runs, move, remove), one at a time under the numbered tabs of `web/modules/ui_job_sheet_frame_strip.js`
+  (+ copies the last frame) or as a list, or pasted; `web/modules/job_sheet_draft.js` keeps the draft on its canvas
+  (the root graph's `extra.anomalous_job_sheet`, written into the workflow history without a change; a canvas
+  without one starts from its own words; dropped when not wanted; the sheet's run copies go without it;
+  `tests/job_sheet_draft.mjs`); `web/modules/job_sheet_link.js` the one frame Prompt Studio edits while the editor
+  shows, and which of its boxes (pressed in the sheet, a tab in the studio, its node picked on the canvas), and
+  whether the studio turned away to a canvas node outside the sheet (`ui_prompt_target.js` shows and writes it,
+  `tests/job_sheet_link.mjs`);
   `web/modules/job_sheet_frames.js` turns frames into rows, each frame's words for each box the sheet changes whole
   into that box (pure, `tests/job_sheet_frames.mjs`) and
   `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it
@@ -1483,8 +1487,9 @@ covered by the `styles.css` manifest.
 - `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
   `ui_prompt_workbench.js` fills it: the top bar (tags or text view, the meanings' language) and
   saving a box as a card. `ui_prompt_target.js` decides what is edited, the prompt boxes of
-  the prompt node last selected on the canvas, a job sheet frame linked to it (`job_sheet_link.js`) or a positive /
-  negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
+  the prompt node last selected on the canvas, a job sheet frame linked to it (`job_sheet_link.js`: a tab for each
+  of its boxes, the draft never shown while the sheet is open, the way back pinned when turned away to a node) or a
+  positive / negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
   box as tags (select, weight, edit, remove, reorder, drop, type, translate to English) or text.
   `prompt_tags.js` splits and joins a prompt's tags keeping their separators, and
   `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_source_deck.js`

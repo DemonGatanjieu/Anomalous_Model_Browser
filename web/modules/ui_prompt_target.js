@@ -5,18 +5,18 @@
  * such node, kept while ComfyUI stays open. The node stays the target when the selection moves
  * to empty canvas or another kind of node; selecting another prompt node switches to it, and
  * the ✕ beside the node's name switches to the draft. The boxes follow edits made on the canvas.
- * A job sheet frame linked to the studio (job_sheet_link.js: a frame's box pressed in the job sheet) is the
- * target while it stays linked: a box for each canvas box the sheet changes (named like it, its role's look),
- * written back to the frame, drawn again when the sheet takes a box in or lets one go; ‹ › go to the frame before
- * and after; a prompt node picked on the canvas or the ✕ lets it go, and the node edited before it
- * (or the draft) comes back.
+ * While the job sheet's editor shows, its frame linked (job_sheet_link.js) is the target and the draft never is:
+ * a tab for each canvas box the sheet changes ("正向 #6"), the box worked on shown (marked as the sheet's words),
+ * written back to the frame; ‹ › go to the frame before and after. Picking on the canvas the node of a box in the
+ * sheet goes to that box; another prompt node turns the studio away to it, with "Back to the job sheet" pinned at
+ * the top. The sheet gone, the node edited before it (or the draft) comes back.
  */
 
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { materialNodeHeading } from './material_inspector.js';
 import { applyNodeMaterialValues, selectedMaterialNode } from './node_material_actions.js';
-import { attachStudio, linkedFrame, onFrameLink, unlinkFrame } from './job_sheet_link.js';
+import { attachStudio, linkFrame, linkedBox, linkedFrame, onFrameLink, studioAway, studioOnFrame } from './job_sheet_link.js';
 import { promptBoxes } from './prompt_boxes.js';
 import { createPromptBoxEditor } from './ui_prompt_box_editor.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -60,10 +60,15 @@ function refusal(card, boxRole) {
 export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSavePair, onFrame }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
     const panel = el('section', 'anomalous-ps-target');
+    // Turned away from the job sheet to a canvas node: the way back, pinned at the top.
+    const back = button('anomalous-ps-back-to-sheet', '', t('promptStudioBackToSheetHint'), () => {
+        if (sheetLink) linkFrame(sheetLink, linkedBox());
+    });
     const head = el('header', 'anomalous-ps-target-head');
     const label = el('div', 'anomalous-ps-target-label');
     const labelText = el('span', 'anomalous-ps-target-name');
-    const toDraft = button('anomalous-ps-target-x', '✕', '', () => (frameLink ? unlinkFrame(frameLink) : show(null)));
+    const toDraft = button('anomalous-ps-target-x', '✕', t('promptStudioUseDraftHint'), () => show(null));
+    toDraft.setAttribute('aria-label', toDraft.title);
     const steps = [-1, 1].map(step => button('anomalous-ps-target-step', step < 0 ? '‹' : '›',
         t(step < 0 ? 'promptStudioFramePrev' : 'promptStudioFrameNext'), () => frameLink?.step(step)));
     label.append(labelText, ...steps, toDraft);
@@ -75,15 +80,20 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
             onSavePair?.(positive, negative);
         });
     head.append(label, keepFrame, undoButton);
+    const tabsEl = el('div', 'anomalous-ps-box-tabs');
+    tabsEl.setAttribute('role', 'group');
+    tabsEl.setAttribute('aria-label', t('promptStudioBoxTabs'));
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
     const boxesEl = el('div', 'anomalous-ps-boxes');
-    panel.append(head, note, boxesEl);
+    panel.append(back, head, tabsEl, note, boxesEl);
     parent.append(panel);
 
     let targetNode = null;
-    let frameLink = null; // the job sheet frame edited (job_sheet_link.js)
+    let frameLink = null; // the job sheet frame shown
+    let sheetLink = null; // the frame linked in the job sheet: shown unless turned away to a canvas node
     let frameBoxes = ''; // the keys of its boxes, as drawn
-    let beforeLink = null; // the node edited before that frame, to go back to
+    let frameKeys = []; // the same, one for each editor
+    let beforeLink = null; // the node edited before the job sheet, to go back to
     let seen = null; // the selection last looked at
     let editors = [];
     let history = [];
@@ -153,6 +163,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         return createPromptBoxEditor({
             role: box.role,
             name: box.name,
+            badge: t('promptStudioSheetBadge'),
             getValue: () => link.read(box.key),
             write(value) {
                 const before = link.read(box.key);
@@ -170,7 +181,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     }
     const boxKeys = link => link.boxes().map(box => box.key).join('\n');
 
-    /** Edits `node`'s prompt boxes, a job sheet frame (`link`), or the draft (neither). */
+    /** Edits `node`'s prompt boxes, a job sheet frame (`link`), or the draft (neither; never while the sheet shows). */
     function show(node, link = null) {
         targetNode = link ? null : node;
         frameLink = link;
@@ -180,37 +191,76 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         panel.classList.toggle('is-frame', Boolean(link));
         keepFrame.hidden = !link;
         onFrame?.(Boolean(link));
-        toDraft.hidden = !targetNode && !link;
-        toDraft.title = t(link ? 'promptStudioLeaveFrameHint' : 'promptStudioUseDraftHint');
-        toDraft.setAttribute('aria-label', toDraft.title);
+        toDraft.hidden = !targetNode || Boolean(sheetLink);
+        drawBack();
         drawSteps();
-        note.hidden = Boolean(targetNode);
-        note.textContent = t(link ? 'promptStudioFrameHint' : 'promptStudioDraftHint');
-        labelText.textContent = link ? link.label()
+        note.hidden = Boolean(targetNode || link);
+        labelText.textContent = link ? t('promptStudioEditingFrame', { number: link.number() })
             : targetNode ? t('promptStudioEditing', { node: `${materialNodeHeading(targetNode) || targetNode.type} #${targetNode.id}` })
                 : t('promptStudioDraft');
+        const frameBoxList = link ? link.boxes() : [];
         frameBoxes = link ? boxKeys(link) : '';
-        editors = link ? link.boxes().map(box => frameEditor(link, box))
+        frameKeys = frameBoxList.map(box => box.key);
+        editors = link ? frameBoxList.map(box => frameEditor(link, box))
             : targetNode ? boxes.map(box => nodeEditor(targetNode, box, boxes.length > 1)) : ['positive', 'negative'].map(draftEditor);
         boxesEl.replaceChildren(...editors.map(editor => editor.element));
+        drawTabs();
         editors.forEach(editor => editor.render());
+    }
+
+    /** A frame shown: a tab for each of its boxes, only the box worked on showing. */
+    function drawTabs() {
+        tabsEl.hidden = !frameLink;
+        if (!frameLink) {
+            tabsEl.replaceChildren();
+            return;
+        }
+        const boxes = frameLink.boxes();
+        const at = Math.max(0, frameKeys.indexOf(linkedBox()));
+        tabsEl.replaceChildren(...boxes.map((box, index) => {
+            const tab = button(`anomalous-ps-box-tab is-${box.role || 'text'}${index === at ? ' is-on' : ''}`, box.short, box.name,
+                () => linkFrame(frameLink, box.key));
+            tab.setAttribute('aria-pressed', String(index === at));
+            return tab;
+        }));
+        editors.forEach((editor, index) => { editor.element.hidden = index !== at; });
+    }
+
+    /** Turned away from the sheet: the way back says which frame. */
+    function drawBack() {
+        back.hidden = !sheetLink || Boolean(frameLink);
+        if (sheetLink) back.textContent = t('promptStudioBackToSheet', { number: sheetLink.number() });
+    }
+
+    /** The key of `node`'s box in the sheet (the one worked on when it is one of its), '' when it has none there. */
+    function sheetKeyOf(node) {
+        if (!sheetLink || node.graph !== (app.rootGraph || app.graph)) return '';
+        const own = sheetLink.boxes().filter(box => box.key.startsWith(`${node.id}:`)).map(box => box.key);
+        return own.includes(linkedBox()) ? linkedBox() : own[0] || '';
     }
 
     function tick() {
         const selected = selectedMaterialNode(app);
         if (selected !== seen) {
             seen = selected;
-            if (selected && selected !== targetNode && promptBoxes(selected).length) {
-                if (frameLink) {
-                    beforeLink = selected; // the link let go comes back to this node
-                    unlinkFrame(frameLink);
-                } else show(selected);
-                return;
+            if (selected && promptBoxes(selected).length) {
+                const key = sheetKeyOf(selected);
+                if (key) return void linkFrame(sheetLink, key); // its box in the frame
+                if (selected !== targetNode) {
+                    show(selected);
+                    if (sheetLink) studioAway(true);
+                    return;
+                }
             }
         }
-        if (targetNode && !inOpenGraph(targetNode)) { show(null); return; }
+        if (targetNode && !inOpenGraph(targetNode)) {
+            if (sheetLink) linkFrame(sheetLink, linkedBox()); // back to the sheet, never the draft
+            else show(null);
+            return;
+        }
         if (frameLink && boxKeys(frameLink) !== frameBoxes) { show(null, frameLink); return; } // a box taken in or let go
-        if (frameLink) labelText.textContent = frameLink.label();
+        if (frameLink) labelText.textContent = t('promptStudioEditingFrame', { number: frameLink.number() });
+        drawBack();
         drawSteps();
         editors.forEach(editor => editor.refresh());
     }
@@ -223,47 +273,60 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         });
     }
 
-    /** A frame linked in the job sheet takes the studio; the link let go gives back what was edited before. */
+    /** The job sheet's frame takes the studio, at its box worked on; turned away, only the way back changes; the
+     * sheet gone gives back what was edited before it. */
     function follow(now) {
-        if (now && now !== frameLink) {
-            if (!frameLink) beforeLink = targetNode;
-            show(null, now);
-        } else if (!now && frameLink) {
-            const back = beforeLink && inOpenGraph(beforeLink) ? beforeLink : null;
+        if (!now) {
+            if (!sheetLink) return;
+            sheetLink = null;
+            const backTo = [beforeLink, targetNode].find(inOpenGraph) || null;
             beforeLink = null;
-            show(back);
+            show(backTo);
+            return;
         }
+        if (!sheetLink) beforeLink = targetNode;
+        sheetLink = now;
+        if (!studioOnFrame()) return void drawBack();
+        if (frameLink !== now || boxKeys(now) !== frameBoxes) show(null, now);
+        else drawTabs();
     }
 
     seen = selectedMaterialNode(app);
     const start = seen && promptBoxes(seen).length ? seen : null;
     if (linkedFrame()) {
         beforeLink = start;
-        show(null, linkedFrame());
+        sheetLink = linkedFrame();
+        show(null, sheetLink);
     } else show(start);
     const timer = setInterval(tick, POLL_MS);
     const stopFollowing = onFrameLink(follow);
     const detach = attachStudio();
+    studioAway(false); // opened again, it shows the sheet
     scope.onDispose(() => {
         clearInterval(timer);
         stopFollowing();
         detach();
     });
 
-    /** The box a card goes into: the one of its role, or one that takes either; null when none does. */
-    const editorFor = card => {
+    /** The box a card goes into: the box shown when it takes it, else the one of its role, or one that takes either;
+     * null when none does. */
+    const editorFor = (card) => {
         const role = card.role === 'negative' ? 'negative' : 'positive';
+        const shown = frameLink ? editors.find(item => !item.element.hidden) : null;
+        if (shown && !refusal(card, shown.role)) return shown;
         return editors.find(item => item.role === role) || editors.find(item => !refusal(card, item.role)) || null;
     };
 
     return {
-        /** `text` (the whole card when left out) into the box the card goes into, at the end; false when it did not go in. */
+        /** `text` (the whole card when left out) into the box the card goes into, at the end (a frame's box it goes
+         * into shown); false when it did not go in. */
         async addCard(card, text = card.content) {
             const editor = editorFor(card);
             if (!editor) {
                 showWorkbenchToast(t('promptStudioNoBoxFor', { card: t(ROLE_NAMES[card.role === 'negative' ? 'negative' : 'positive']) }));
                 return false;
             }
+            if (frameLink && editor.element.hidden) linkFrame(frameLink, frameKeys[editors.indexOf(editor)]);
             return editor.addText(text);
         },
         /** The text of the box the card goes into, null when there is none. */

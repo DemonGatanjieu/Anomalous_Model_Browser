@@ -6,7 +6,8 @@
  * the sheet changes, keys of job_sheet_targets.js), frames ([{values: {key: words}, count?}]), at, count, pause,
  * same}; a canvas without one starts from its own words (job_sheet_frames.js), and a draft from before (a frame's
  * words and negative, a positive box picked) is turned into this. The sheet's runs go without it, so pictures do not
- * carry every frame. The one draft all canvases shared before (in localStorage) is dropped. No DOM.
+ * carry every frame. A sheet not wanted is dropped from the canvas and its history; `draftWords` tells whether it
+ * changed. The one draft all canvases shared before (in localStorage) is dropped. No DOM.
  */
 
 import { defaultBoxes, firstFrame } from './job_sheet_frames.js';
@@ -104,6 +105,23 @@ export function draftFromSheet(graph, canvas, sheet, tracker) {
     };
     boxes.sort((a, b) => order(a) - order(b));
     keepDraft(graph, mend({ boxes, frames, at: 0, count, pause: sheet.pause, same: sheet.same_seeds }, canvas), tracker);
+}
+
+/** The draft gone from `graph` and from the workflow's history (the sheet not wanted). */
+export function dropDraft(graph, tracker) {
+    if (graph?.extra) delete graph.extra[DRAFT_KEY];
+    const state = tracker?.activeState;
+    if (state?.extra?.[DRAFT_KEY]) {
+        const extra = { ...state.extra };
+        delete extra[DRAFT_KEY];
+        state.extra = extra;
+    }
+}
+
+/** What a draft says, to tell whether it changed: everything but the frame shown. */
+export function draftWords(draft) {
+    const { at, ...rest } = draft || {};
+    return JSON.stringify(rest);
 }
 
 /** `workflow` (a serialized graph) without the draft, for the sheet's own copies of the canvas. */

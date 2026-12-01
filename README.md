@@ -123,7 +123,7 @@ Right-click the canvas → **Save this state** snapshots the whole workflow onto
 
 <!-- guide:job_sheet -->
 #### A storyboard on one canvas — Job sheet
-Many prompts on one canvas instead, like the frames of a comic? Right-click the canvas → **AMB** → **Job sheet (many prompts)**: a sidebar opens with frame 1 holding the canvas's prompt as it is; **+** copies the last frame to change its action and scene; a row above lists every box on the canvas that takes a prompt (positive, negative, other text boxes), the ones you press are the ones it changes, and each frame's words go into them whole. Press a frame and AMB's Prompt Studio opens beside it to edit that frame (tags, weights, translation, saved prompts). **Start** runs copies of the canvas as it was, one after another (your canvas stays as it is), with **Pause**, **Go on** and **Stop**; the pictures come back by frame, to choose one each and read the whole story. The frames are kept with the canvas. An AI can hand over a sheet too ("these prompts, 4 each"; "cfg 4, 5 and 6, 3 each").
+Many prompts on one canvas instead, like the frames of a comic? Right-click the canvas → **AMB** → **Job sheet (many prompts)**: a sidebar opens with frame 1 holding the canvas's prompt as it is; **+** copies the last frame to change its action and scene; any box on the canvas that takes a prompt (positive, negative, other text boxes) can be changed, positive and negative to begin with, another taken in from "Every frame also changes" under the frame, and each frame's words go into them whole. Press a frame and AMB's Prompt Studio opens beside it to edit that frame (tags, weights, translation, saved prompts), its boxes as tabs; pick a prompt node on the canvas and both sides go to that box. Closing a changed sheet asks whether to save it or not. **Start** runs copies of the canvas as it was, one after another (your canvas stays as it is), with **Pause**, **Go on** and **Stop**; the pictures come back by frame, to choose one each and read the whole story. The frames are kept with the canvas. An AI can hand over a sheet too ("these prompts, 4 each"; "cfg 4, 5 and 6, 3 each").
 
 <!-- guide:combos -->
 #### Stop rewiring the same Checkpoint, LoRAs, and prompt — Combos
@@ -332,7 +332,7 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <!-- guide:job_sheet -->
 #### 同一张画布连着出一组分镜 —— 任务单
-想用同一张画布跑一大串提示词，比如一格一格的漫画分镜？画布右键 → **AMB** → **任务单（批量换提示词）**：右边出来一个侧栏，第 1 格就是画布现在的提示词，点 **+** 复制一格、改掉动作和场景就是下一格；上面一排列着画布上所有能填提示词的框（正向、反向、其他文本框），点亮哪些就改哪些，每格写什么，跑的时候就整个换进那个框。点一格，旁边就打开 AMB 的提示词页专门改这一格（词签、权重、翻译、存好的词）。**开始** 跑的是开始时那张画布的副本，一张接一张，你的画布不动；随时 **暂停**、**继续**、**停止**；出的图按格归拢，每格选一张定稿连着看。分镜跟着这张画布存。也可以让 AI 排任务单（“这几条各跑 4 张”“cfg 4、5 和 6 各跑 3 张”）。
+想用同一张画布跑一大串提示词，比如一格一格的漫画分镜？画布右键 → **AMB** → **任务单（批量换提示词）**：右边出来一个侧栏，第 1 格就是画布现在的提示词，点 **+** 复制一格、改掉动作和场景就是下一格；画布上能填提示词的框（正向、反向、其他文本框）都能改，默认正向和反向，在格子底下「每格也改」点一下加别的框，每格写什么，跑的时候就整个换进那个框。点一格，旁边就打开 AMB 的提示词页专门改这一格（词签、权重、翻译、存好的词），几个框排成小标签点着换；在画布上点哪个提示词节点，两边就换到那个框。关掉时改过的会问保存还是不要。**开始** 跑的是开始时那张画布的副本，一张接一张，你的画布不动；随时 **暂停**、**继续**、**停止**；出的图按格归拢，每格选一张定稿连着看。分镜跟着这张画布存。也可以让 AI 排任务单（“这几条各跑 4 张”“cfg 4、5 和 6 各跑 3 张”）。
 
 <!-- guide:combos -->
 #### 每次开新图都要重连一遍大模型、LoRA 和起手提示词 —— 搭配

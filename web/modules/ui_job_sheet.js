@@ -5,10 +5,12 @@
  * stop and what it made, frame by frame (ui_job_sheet_results.js). Wide view (remembered) spreads it over most
  * of the canvas to look through many pictures. AMB's floating button stays above it, and while it stands at the
  * side AMB's window keeps to its left (--amb-sheet-room on the page, the body's anomalous-sheet-room), so
- * Prompt Studio and the sheet stand side by side: a frame pressed in the sheet is what the studio edits
- * (job_sheet_link.js), and with room beside the sheet a new editor, or a frame pressed, opens AMB on Prompts by
+ * Prompt Studio and the sheet stand side by side: while the editor shows, its frame worked on is what the studio
+ * edits (job_sheet_link.js), and with room beside the sheet a new editor, or a frame pressed, opens AMB on Prompts by
  * itself (never over another of AMB's pages). The editor is the canvas's own (its draft lives on the canvas): while
- * it shows, another canvas tab or a workflow loaded brings that canvas's editor. Folded, it is a small card in the canvas's corner with the progress, the newest pictures
+ * it shows, another canvas tab or a workflow loaded brings that canvas's editor; closed (× or Esc), a changed sheet
+ * is asked about: saved with the workflow, or not wanted. Folded, it is a small card in the canvas's corner with the
+ * progress, the newest pictures
  * and the same buttons, and a press opens the sidebar again; a sheet the AI gives (run_workflow(sheet=…)) shows
  * there. A sheet whose page is gone can go on from here. Ended, it can be changed and run again, or a new one
  * begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
@@ -18,13 +20,13 @@ import { api } from '../../../scripts/api.js';
 import { app } from '../../../scripts/app.js';
 import { jobOf } from './job_sheet_plan.js';
 import { draftFromSheet } from './job_sheet_draft.js';
-import { studioOpen } from './job_sheet_link.js';
 import { sheetTargets } from './job_sheet_targets.js';
 import { askSheet, clearSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
 import { createEditor } from './ui_job_sheet_editor.js';
 import { drawResults } from './ui_job_sheet_results.js';
 import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
+import { anomalousConfirm } from './ui_dialog.js';
 import { settle } from './ui_dom.js';
 
 const SHOWN_PICTURES = 4;
@@ -66,7 +68,7 @@ const home = () => document.querySelector('.graph-canvas-panel') || document.bod
 /** A key typed in the panel is the panel's, never the canvas's; saving and the F keys still go through. */
 function keepKeys(node) {
     node.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !event.target.closest('input, textarea, select')) return void fold();
+        if (event.key === 'Escape' && !event.target.closest('input, textarea, select')) return void (editor ? close() : fold());
         const saving = (event.ctrlKey || event.metaKey) && ['s', 'S'].includes(event.key);
         if (!saving && !/^F\d{1,2}$/.test(event.key)) event.stopPropagation();
     });
@@ -164,6 +166,7 @@ function panelHead(sheet) {
     const row = el('div', 'anomalous-job-sheet-head');
     const who = sheet ? [sheet.by === 'ai' ? t('jobSheetByAi') : '', sheet.title].filter(Boolean).join(' · ') : '';
     row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), el('span', 'anomalous-job-sheet-who', who),
+        ...(editor && !sheet ? editor.tools : []),
         button('anomalous-job-sheet-button is-wide-toggle', t(wide ? 'jobSheetNarrow' : 'jobSheetWide'), () => {
             wide = !wide;
             try { globalThis.localStorage?.setItem(WIDE_KEY, wide ? '1' : '0'); } catch { /* this page only */ }
@@ -171,7 +174,7 @@ function panelHead(sheet) {
             draw();
         }, t(wide ? 'jobSheetNarrowHint' : 'jobSheetWideHint')));
     if (sheet && going(sheet)) row.append(button('anomalous-job-sheet-button', t('jobSheetFoldToCard'), () => fold(), t('jobSheetFold')));
-    row.append(button('anomalous-job-sheet-icon', '×', () => close(), t('jobSheetClose')));
+    row.append(button('anomalous-job-sheet-icon', '×', () => void close(), t('jobSheetClose')));
     return row;
 }
 
@@ -207,7 +210,7 @@ function newEditor() {
         newEditor();
         panel?.replaceChildren();
         draw();
-        if (studioOpen()) editor.linkCurrent();
+        editor.linkCurrent();
     }, CANVAS_CHECK_MS);
 }
 
@@ -238,8 +241,19 @@ function fold() {
     draw();
 }
 
-/** The panel's ×: the editor goes; a sheet stays as its card while it goes, and leaves the canvas once ended. */
-function close() {
+/** The panel's × (Esc): the editor goes, a changed sheet asked about first: saved with its workflow (ComfyUI's own
+ * Save), or not wanted (gone from the canvas); a new one left as it came goes without asking. A going sheet stays
+ * as its card, and leaves the canvas once ended. */
+async function close() {
+    const leaving = editor;
+    const how = leaving?.closing();
+    if (how === 'ask') {
+        const answer = await anomalousConfirm(t('jobSheetCloseAsk'), t('jobSheetCloseTitle'),
+            { okLabel: t('jobSheetCloseSave'), noLabel: t('jobSheetCloseDrop'), okClass: 'anomalous-btn-primary' });
+        if (answer === null || editor !== leaving) return;
+        if (answer) void app.extensionManager?.command?.execute?.('Comfy.SaveWorkflow');
+        else leaving.drop();
+    } else if (how === 'drop') leaving.drop();
     const { sheet } = jobSheet();
     dropEditor();
     view = sheet && going(sheet) ? 'card' : null;

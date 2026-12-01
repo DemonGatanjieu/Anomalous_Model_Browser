@@ -41,13 +41,13 @@ function button(className, label, title, onClick) {
 const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
 
 /**
- * `role` and `name` label the box; `getValue()` reads its text and `write(value)` changes it
+ * `role` and `name` label the box, `badge` (a job sheet frame's) says whose words they are; `getValue()` reads its text and `write(value)` changes it
  * (false when it did not). `prefs` is the studio's { view: 'tags' | 'text', glossLang }. `refuse(card)`
  * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card.
  * `drawer` is the studio drawer, for the handle that drags the text onto the canvas.
  * Returns { element, role, value(), render(), refresh(), addText(text) }.
  */
-export function createPromptBoxEditor({ role, name, getValue, write, prefs, refuse, onSave, drawer, scope }) {
+export function createPromptBoxEditor({ role, name, badge, getValue, write, prefs, refuse, onSave, drawer, scope }) {
     const id = nextEditorId++;
     let lastValue = '';
     let selected = null;
@@ -60,6 +60,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
 
     const element = el('section', `anomalous-ps-box is-${role || 'plain'}`);
     const head = el('header', 'anomalous-ps-box-head');
+    if (badge) head.append(el('span', 'anomalous-ps-sheet-badge', badge));
     head.append(el('span', `anomalous-ps-role is-${role || 'plain'}`, t(ROLE_KEYS[role] || 'currentNodePromptPlain')));
     if (name) head.append(el('span', 'anomalous-ps-box-name', name));
     const actions = el('span', 'anomalous-ps-box-actions');

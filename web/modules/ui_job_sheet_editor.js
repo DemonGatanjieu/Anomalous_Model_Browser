@@ -1,28 +1,28 @@
 /**
- * The job sheet's editor, in its sidebar (ui_job_sheet.js): what you see is what runs. Under the numbered tabs, every
- * box on the canvas that takes a prompt (job_sheet_targets.js: any node's multiline text, its role from its name or
- * its wires) as a chip; the ones pressed are the boxes the sheet changes (by default the first positive and the first
- * negative), the others keep the canvas's words. A box taken in fills every frame with the canvas's words for it; one
- * gone from the canvas is said, and skipped. The frames (ui_job_sheet_frame_cards.js) hold their words for each box;
- * a new sheet's first frame is the canvas's own words, + copies the last (job_sheet_frames.js). The draft lives on
- * the canvas (job_sheet_draft.js): another canvas tab has its own, and `current()` says whether the canvas shown is
- * still this one. Below the frames, the run settings folded to one line that says them (runs of each frame, the rest
- * between pictures, the same seeds); at the foot how many pictures and Start. The canvas is read again whenever the
- * sidebar comes back under the pointer or the keys. Start checks the language (prompt_language.js) and hands the
- * rows to job_sheet_run.js.
+ * The job sheet's editor, in its sidebar (ui_job_sheet.js): what you see is what runs. The boxes the sheet changes
+ * are among every box on the canvas that takes a prompt (job_sheet_targets.js: any node's multiline text, its role
+ * from its name or its wires): by default the first positive and the first negative; the frames
+ * (ui_job_sheet_frame_cards.js) show a field for each, the frame worked on the others to take in and a × to let one
+ * go, the rest keeping the canvas's words. A box taken in fills every frame with the canvas's words for it; one gone
+ * from the canvas is said, and skipped. A new sheet's first frame is the canvas's own words, + copies the last
+ * (job_sheet_frames.js). The draft lives on the canvas (job_sheet_draft.js): another canvas tab has its own, and
+ * `current()` says whether the canvas shown is still this one; `closing()` says what closing it asks (a new sheet
+ * left as it came is dropped without asking, one changed is asked about). Below the frames, the run settings folded
+ * to one line that says them (runs of each frame, the rest between pictures, the same seeds); at the foot how many
+ * pictures and Start. The canvas is read again whenever the sidebar comes back under the pointer or the keys. Start
+ * checks the language (prompt_language.js) and hands the rows to job_sheet_run.js.
  */
 
 import { app } from '../../../scripts/app.js';
 import { MAX_COUNT, MAX_PAUSE, MAX_ROWS, MAX_TOTAL, bounded, totalOf } from './job_sheet_plan.js';
 import { sheetRowsOf } from './job_sheet_frames.js';
-import { DRAFT_KEY, draftOf, keepDraft, withoutDraft } from './job_sheet_draft.js';
+import { DRAFT_KEY, draftOf, draftWords, dropDraft, keepDraft, withoutDraft } from './job_sheet_draft.js';
 import { sheetTargets } from './job_sheet_targets.js';
 import { startSheet } from './job_sheet_run.js';
 import { firstTime, languageProblem } from './prompt_language.js';
 import { createFrameCards } from './ui_job_sheet_frame_cards.js';
 import { translate as t } from './locales.js';
 
-const SHOWN_WORDS = 80;
 const canvasGraph = () => app.rootGraph || app.graph;
 const history = () => app.extensionManager?.workflow?.activeWorkflow?.changeTracker;
 
@@ -46,11 +46,14 @@ export function boxName(box) {
     return `${t(`jobSheetRole_${box.role || 'text'}`)} #${box.node}${box.name && box.name !== 'text' ? ` · ${box.name}` : ''}`;
 }
 
-/** The editor of the canvas shown: {node, current(), linkCurrent(), dispose()}. `onStarted()` once the sheet runs; `openStudio(force)` AMB's Prompts page. */
+/** The editor of the canvas shown: {node, tools (for the sidebar's head), current(), closing(), drop(), linkCurrent(),
+ * dispose()}. `onStarted()` once the sheet runs; `openStudio(force)` AMB's Prompts page. */
 export function createEditor({ onStarted, openStudio }) {
     const graph = canvasGraph();
     let canvas = sheetTargets(graph);
+    const fresh = !graph?.extra?.[DRAFT_KEY];
     const draft = draftOf(graph, canvas, history());
+    const opened = draftWords(draft);
     const root = el('div', 'anomalous-js-editor');
     const scroll = el('div', 'anomalous-js-editor-scroll');
     let checking = false;
@@ -60,49 +63,34 @@ export function createEditor({ onStarted, openStudio }) {
     const chosen = () => canvas.boxes.filter(box => draft.boxes.includes(box.key));
     const missing = () => draft.boxes.filter(key => !canvas.boxes.some(box => box.key === key));
     const plan = () => ({ count: bounded(draft.count, 1, MAX_COUNT, 1), boxes: chosen() });
-    const frames = createFrameCards({ draft, save, openStudio, boxes: chosen, boxName, changed: () => drawSum() });
 
     // --- the boxes the sheet changes ----------------------------------------------------------------------
-    const pick = el('div', 'anomalous-js-boxes');
-    pick.setAttribute('role', 'group');
-    pick.setAttribute('aria-label', t('jobSheetBoxes'));
-    /** A box taken in (every frame gets the canvas's words for it), or let go (the frames keep theirs, unused). */
-    function toggle(box) {
-        if (draft.boxes.includes(box.key)) draft.boxes = draft.boxes.filter(key => key !== box.key);
-        else {
+    const boxesChanged = () => {
+        save();
+        frames.draw();
+        drawSum();
+    };
+    const choice = {
+        others: () => canvas.boxes.filter(box => !draft.boxes.includes(box.key)),
+        missing,
+        /** A box taken in: every frame gets the canvas's words for it. */
+        take(box) {
+            if (draft.boxes.includes(box.key)) return;
             draft.boxes = [...draft.boxes, box.key];
             for (const frame of draft.frames) {
                 frame.values ||= {};
                 frame.values[box.key] ??= box.text;
             }
-        }
-        save();
-        drawBoxes();
-        frames.draw();
-        drawSum();
-    }
-    function drawBoxes() {
-        const chips = canvas.boxes.map((box) => {
-            const on = draft.boxes.includes(box.key);
-            const words = box.text.trim();
-            const chip = button(`anomalous-js-box is-${box.role || 'text'}${on ? ' is-on' : ''}`, boxName(box), () => toggle(box),
-                `${t('jobSheetBoxTitle', { id: box.node, title: box.title, name: box.name })}\n${words.length > SHOWN_WORDS ? `${words.slice(0, SHOWN_WORDS)}…` : words}`);
-            chip.setAttribute('aria-pressed', String(on));
-            return chip;
-        });
-        const gone = missing().map((key) => {
-            const chip = button('anomalous-js-box is-missing', t('jobSheetBoxMissing', { box: `#${key.split(':')[0]}` }), () => {
-                draft.boxes = draft.boxes.filter(item => item !== key);
-                save();
-                drawBoxes();
-                drawSum();
-            }, t('jobSheetBoxMissingHint'));
-            return chip;
-        });
-        pick.replaceChildren(el('span', 'anomalous-js-label', t('jobSheetBoxes')),
-            ...(chips.length ? chips : [el('span', 'anomalous-js-hint', t('jobSheetNoBox'))]), ...gone);
-        pick.title = t('jobSheetBoxesHint');
-    }
+            boxesChanged();
+        },
+        /** A box let go (the frames keep their words for it, unused), or one gone from the canvas forgotten. */
+        drop(key) {
+            draft.boxes = draft.boxes.filter(item => item !== key);
+            boxesChanged();
+        },
+        forget: key => choice.drop(key),
+    };
+    const frames = createFrameCards({ draft, save, openStudio, boxes: chosen, boxName, choice, changed: () => drawSum() });
 
     const signature = () => canvas.boxes.map(box => `${box.key}\u0001${box.role}\u0001${box.title}`).join('\u0002');
     /** The canvas's boxes read again (they may have changed while the sidebar was left), drawn again when they did. */
@@ -110,7 +98,6 @@ export function createEditor({ onStarted, openStudio }) {
         const was = signature();
         canvas = sheetTargets(graph);
         if (signature() === was) return;
-        drawBoxes();
         frames.draw();
         drawSum();
     }
@@ -196,15 +183,19 @@ export function createEditor({ onStarted, openStudio }) {
     }
 
     scroll.append(frames.node, settings);
-    root.append(frames.strip, pick, scroll, said, foot);
-    drawBoxes();
+    root.append(frames.strip, scroll, said, foot);
     frames.draw();
     drawSettings();
     drawSum();
     return {
         node: root,
+        tools: [frames.pasteButton],
         /** Whether the canvas shown is still this draft's (another tab, or a workflow loaded, is not). */
         current: () => canvasGraph() === graph && graph.extra?.[DRAFT_KEY] === draft,
+        /** What closing it asks: 'drop' (a new sheet as it came: nothing to keep), 'keep' (as it was opened), 'ask'. */
+        closing: () => (draftWords(draft) !== opened ? 'ask' : fresh ? 'drop' : 'keep'),
+        /** The sheet not wanted: gone from its canvas. */
+        drop: () => dropDraft(graph, history()),
         linkCurrent: () => frames.linkCurrent(),
         dispose: () => frames.dispose(),
     };

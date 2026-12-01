@@ -377,13 +377,18 @@ is made again when the page is shown. There is no assembly board, block draft or
 The target (`ui_prompt_target.js`) is polled every 400 ms. Selecting another node with
 prompt boxes switches to it; empty canvas or a node without boxes keeps the current
 one; the ✕ beside the node's name switches to the draft; a node that leaves the open graph drops back to the
-draft. A job sheet frame linked from the sheet's sidebar (`job_sheet_link.js`: a frame's box pressed, or its Prompt
-Studio button, which also opens the Prompts page) is the target while it stays linked: a box for each canvas box the
-sheet changes (named by its node, in its role's look), read and written through the link, so the frame shows every
-change at once, drawn again when the sheet takes a box in or lets one go; ‹ › beside its name step
-to the frame before and after (the link's `step`). A prompt node selected on
-the canvas or the ✕ lets the link go and the node edited before the frame (or the draft) comes back; a frame removed
-or the sheet's editor closed lets it go too. While a studio is open the sheet outlines the linked frame. While a frame
+draft. While the job sheet's editor shows, its frame worked on is linked (`job_sheet_link.js`) and is the target:
+a tab for each canvas box the sheet changes ("正向 #6"), only the box worked on shown (`linkedBox()`, marked with the
+sheet's badge), read and written through the link, so the frame shows every change at once, drawn again when the
+sheet takes a box in or lets one go; ‹ › beside its name step to the frame before and after (the link's `step`).
+The box worked on is one for all three sides: a field pressed in the sheet, a tab here, or the canvas node of a box
+in the sheet selected all `linkFrame(link, key)`, and the sheet marks that field. A prompt node outside the sheet
+selected on the canvas turns the studio away to it (`studioAway(true)`, the frame still linked): the node is edited
+as usual under a pinned "Back to the job sheet"; that, a field pressed or a node of the sheet selected brings the
+frame back. The draft is never shown while a frame is linked (no ✕; a node gone goes back to the frame). The editor
+closed or started lets the link go and the node edited before the frame (or the draft) comes back. While a studio
+shows the frame the sheet outlines it. A card added from the library goes into the box shown when it takes it, else
+into the box of its role, which is then shown. While a frame
 is edited the studio is in the job sheet's focus look (`ui_prompt_workbench.js` `is-sheet-focus`: the boxes framed
 in the accent colour under a head naming the frame, the cards and the reference folded behind "Prompt library" in the
 top bar), and Save to the library keeps the frame's first positive and first negative box as one prompt
@@ -433,7 +438,7 @@ drawer the drag passes through to the boxes.
 | `ui_prompt_composer.js` | Active drawer, docking width/side, Esc, trigger visibility and reopening the browser |
 | `ui_prompt_workbench.js` | Top bar, view and meanings switches (remembered), saving a box as a card |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
-| `job_sheet_link.js` | The one job sheet frame Prompt Studio edits, and whether a studio is open to edit it |
+| `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |
 | `ui_prompt_source_deck.js` | Built-in and saved cards, search, new-card form, rename/delete and the sync request |
 | `ui_prompt_card_popover.js` | Card preview: hover corridor, pin, copy/add/rename/delete actions |

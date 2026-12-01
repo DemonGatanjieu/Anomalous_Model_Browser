@@ -1,8 +1,9 @@
 // The job sheet's draft on its canvas (web/modules/job_sheet_draft.js): made from the canvas's words when there is
 // none, one per canvas, written into the workflow's history without a change, a draft from before turned into boxes
-// and values, mended when damaged, an ended sheet back as frames, and the sheet's copies of the canvas without it.
+// and values, mended when damaged, an ended sheet back as frames, whether it changed, dropped when not wanted, and the
+// sheet's copies of the canvas without it.
 import assert from 'node:assert/strict';
-import { DRAFT_KEY, draftFromSheet, draftOf, keepDraft, withoutDraft } from '../web/modules/job_sheet_draft.js';
+import { DRAFT_KEY, draftFromSheet, draftOf, draftWords, dropDraft, keepDraft, withoutDraft } from '../web/modules/job_sheet_draft.js';
 
 const stored = new Map([['anomalous_job_sheet_draft', '{"frames":[{"text":"shared by every canvas"}]}']]);
 globalThis.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) };
@@ -65,6 +66,22 @@ assert.deepEqual(again.boxes, ['6:text', '7:text', '12:text_g']);
 assert.deepEqual(again.frames, [{ values: { '12:text_g': 'hires, jumps', '6:text': 'comic, jumps' }, count: 2 },
     { values: { '6:text': 'comic, lands', '7:text': 'blur' } }, { values: { '6:text': 'comic, falls' } }], 'runs of their own only where they differ');
 assert.deepEqual([again.count, again.pause, again.same], [1, 5, true]);
+
+// Whether a draft changed: the frame shown is no change, words are.
+const words = draftWords(again);
+again.at = 2;
+assert.equal(draftWords(again), words, 'another frame shown is no change');
+again.frames[0].values['6:text'] = 'comic, jumps high';
+assert.notEqual(draftWords(again), words);
+
+// A sheet not wanted: gone from the canvas and from the workflow's history, the rest of both kept.
+dropDraft(graph, tracker);
+assert.equal(graph.extra[DRAFT_KEY], undefined);
+assert.deepEqual(graph.extra.ds, { scale: 1 });
+assert.equal(tracker.activeState.extra[DRAFT_KEY], undefined);
+assert.equal(tracker.activeState.extra.other, 1);
+dropDraft({ extra: {} }, null); // nothing there: nothing happens
+assert.equal(draftOf(graph, canvas, tracker).frames.length, 1, 'opened again, a new one from the canvas');
 
 // The sheet runs a copy of the canvas without the draft; the canvas keeps it.
 const workflow = { nodes: [], extra: { ds: 1, [DRAFT_KEY]: { frames: [] } } };
