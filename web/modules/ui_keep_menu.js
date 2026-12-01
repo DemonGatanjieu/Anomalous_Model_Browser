@@ -4,7 +4,7 @@
  * (saved prompts, in Prompt Studio), each row saying where it goes; one kept already shows ✓ and
  * opens it, and its Remove moves what was kept to the Recycle Bin after a confirmation.
  * Keeping runs recipe_save.js / image_keep.js and says what happened in a toast with Open
- * (also without the menu, keepPictureAs: the AI workbench's results).
+ * (also without the menu, keepPictureAs: a job sheet frame's chosen picture).
  */
 
 import { translate as t } from './locales.js';
@@ -112,9 +112,9 @@ async function unkeep(spec, kept, item, { onKept }) {
     }
 }
 
-/** Keeps `sourceImage` as `kind` ('recipe', 'combo' or 'prompt') as the menu's row does, saying so in a toast. */
-export function keepPictureAs(owner, kind, sourceImage) {
-    return keep(owner, KINDS.find(spec => spec.kind === kind), sourceImage, {}, {});
+/** Keeps `sourceImage` as `kind` ('recipe', 'combo' or 'prompt') as the menu's row does, saying so in a toast; `name`: what to call it. */
+export function keepPictureAs(owner, kind, sourceImage, { name = '' } = {}) {
+    return keep(owner, KINDS.find(spec => spec.kind === kind), sourceImage, {}, { name });
 }
 
 /** Closes the menu that is open, if any. */

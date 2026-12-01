@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 任务单和提示词页连起来：每张分镜卡能“取存的提示词”（提示词、搭配、工作流里存的都能挑），挑中的词接在这一格后面；写法是“拼在画布原词后”时，画布原词里已有的词不重复加，并写明略过了几个。“从存的提示词加几格”每挑一条加成一格，窗口不关可以接着挑。选了定稿的格有“存这格的词”，把定稿那张图实际用的提示词存进提示词页，名字用这一格的词。面板回到眼前时自动重新读画布，不用再手点“重新读画布”。一格的词不再限 500 字，整段存好的提示词也能放进去。挑词窗口在窄窗口里卡片不再缩成细条（AI 提示词框里的也是）。
+- The job sheet meets Prompt Studio: each frame card can Take a saved prompt (saved prompts, combos and workflows), its words going after the frame's; when frames go after the canvas's words, tags those words already have are left out, and the frame says how many. "Frames from saved prompts" adds a frame for each pick and stays open for the next. A frame with a chosen picture has Keep its words, saving the prompts that picture was made with among the saved prompts, named after the frame. The panel reads the canvas again whenever it comes back into use (no more "Read the canvas again"), and a frame's words are no longer cut at 500 characters. In a narrow window the saved-prompt picker's cards no longer shrink to thin bars (the AI prompt box's too).
+
 - 任务单的出图按分镜归拢（看图这一半）：“按分镜”一格一行，这一格所有轮次的图横排，“再抽一张”给这一格再跑一次；图上的 ☆ 设为这一格的定稿，“只看定稿”顺着看完整套分镜；“全部平铺”看整单。用图库的缩略图，点图打开图库的大图工作台（带参数、左右键换整个视图里的图、收藏、纯净看图）。
 - The job sheet's pictures by frame (the viewing half): "By frame" puts each frame on a line with every round's pictures and Draw again for one more; the star on a picture chooses it for its frame, "Chosen only" reads the whole storyboard through, "All pictures" shows the sheet as one grid. The gallery's thumbnails; a press opens the gallery's image workbench (parameters, arrows through the view, Keep, Picture only).
 

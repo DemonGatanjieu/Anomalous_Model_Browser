@@ -9,6 +9,7 @@
  * shows the rest; a long part is a rounded box, not a pill), and "Put it in the prompt" (a double click or Enter on a card too): the prompt goes in the field after
  * what is there, the negative into the negative field while that is empty. The materials picker's catalogue
  * (ai_toolbox_data.js) gives them. Nothing leaves the page: the AI gets the field as a token, as it would typed text.
+ * The job sheet's frames take saved prompts through the same window (`pickSavedPrompt`, ui_job_sheet_editor.js).
  */
 
 import { loadMaterialPrompts } from './material_prompt_data.js';
@@ -71,8 +72,12 @@ function coverBox(entry, className) {
     return box;
 }
 
-/** The window: `use(entry)` with the one taken; `from` gets the focus back. */
-function openPromptWindow(use, from) {
+/**
+ * The window: `use(entry)` with the one taken (`entry.positive`, `entry.negative`), which closes it, unless `use`
+ * gives words to show under it instead (it stays to take another); `from` gets the focus back; `useLabel`: its
+ * button's words.
+ */
+export function pickSavedPrompt(use, from, { useLabel = t('aiPromptFetchUse') } = {}) {
     let entries = null;
     let source = '';
     let chosen = null;
@@ -127,7 +132,7 @@ function openPromptWindow(use, from) {
         else close();
     };
     const foot = el('div', 'anomalous-ai-prompt-take-foot');
-    const useButton = el('button', 'anomalous-ai-start-go', t('aiPromptFetchUse'));
+    const useButton = el('button', 'anomalous-ai-start-go', useLabel);
     useButton.type = 'button';
     useButton.onclick = take;
     foot.append(hint, useButton);
@@ -294,7 +299,7 @@ export function promptFetch({ target, negative = () => null }) {
     button.type = 'button';
     button.setAttribute('aria-haspopup', 'dialog');
     button.append(icon('prompts', 13), el('span', '', t('aiPromptFetch')));
-    button.onclick = () => openPromptWindow((entry) => {
+    button.onclick = () => pickSavedPrompt((entry) => {
         const field = target();
         const neg = negative();
         const edits = [];

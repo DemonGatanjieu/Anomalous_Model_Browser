@@ -70,6 +70,8 @@ class FrameTests(unittest.TestCase):
         self.assertNotIn("label", self.sheet["rows"][1])
         with self.assertRaisesRegex(job_sheets.SheetError, "label"):
             job_sheets.rows_of([{"prompt": "a", "label": 3}])
+        long = ", ".join(["tag"] * 400)  # a whole saved prompt taken into a frame
+        self.assertEqual(job_sheets.rows_of([{"prompt": long, "label": long}])[0]["label"], long)
         old = dict(self.sheet, rows=[{"count": 2}, {"count": 1}])
         old.pop("runs")
         self.assertEqual(job_sheets._runs(old), [[0, 0], [0, 1], [1, 0]], "a sheet from before has its runs worked out")

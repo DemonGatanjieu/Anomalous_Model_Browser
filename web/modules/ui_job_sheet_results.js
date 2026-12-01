@@ -3,9 +3,11 @@
  * sheetResults, again only when it made more). Three views: by frame (a frame a line: its number and words, then
  * every picture of its rounds in a row, with Draw again for one more round), the chosen pictures only (one per
  * frame, to read the whole storyboard through), and every picture as one grid. A star on a picture makes it the
- * frame's chosen one (job_sheets.py keeps it). Pictures are the gallery's thumbnails (ui_kept_toast.js
- * outputThumbnail, the model outputs' card look); a press opens the gallery's image workbench (ui_gallery_detail.js)
- * on the pictures of that view, to move through them with their parameters.
+ * frame's chosen one (job_sheets.py keeps it), and Keep its words saves the prompts that picture was made with
+ * among the saved prompts, named after the frame (ui_keep_menu.js keepPictureAs, as the gallery's Keep does).
+ * Pictures are the gallery's thumbnails (ui_kept_toast.js outputThumbnail, the model outputs' card look); a press
+ * opens the gallery's image workbench (ui_gallery_detail.js) on the pictures of that view, to move through them
+ * with their parameters.
  */
 
 import { api } from '../../../scripts/api.js';
@@ -80,6 +82,17 @@ function card(owner, picture, frame, finals, items, at) {
 
 const picturesOf = frame => frame.rounds.flatMap(round => round.pictures);
 
+/** Keep its words: the prompts `frame`'s chosen picture was made with, saved under the frame's words; none unchosen. */
+function keepWords(owner, frame, finals) {
+    const final = finals[String(frame.row)];
+    if (!final) return [];
+    const sourceImage = { type: 'output', filename: final.filename, subfolder: final.subfolder || '' };
+    return [button('anomalous-js-button', t('jobSheetKeepWords'), async () => {
+        const { keepPictureAs } = await import('./ui_keep_menu.js');
+        await keepPictureAs(owner, 'prompt', sourceImage, { name: frame.label || '' });
+    }, t('jobSheetKeepWordsHint'))];
+}
+
 function framesView(owner, data) {
     const items = data.frames.flatMap(frame => picturesOf(frame).map(picture => item(picture, frame.row)));
     let at = 0;
@@ -89,6 +102,7 @@ function framesView(owner, data) {
         const cut = frame.rounds.reduce((sum, round) => sum + (round.cut || 0), 0);
         head.append(el('span', 'anomalous-js-frame-number', `#${frame.row + 1}`), el('span', 'anomalous-js-result-words', short(frame.label || t('jobSheetAsIs'))),
             el('span', 'anomalous-js-result-count', t('jobSheetRounds', { count: frame.rounds.length })),
+            ...keepWords(owner, frame, data.finals),
             button('anomalous-js-button', t('jobSheetDrawAgain'), () => void drawAgain(frame.row, 1).catch(() => {}), t('jobSheetDrawAgainHint')));
         const strip = el('div', 'anomalous-js-result-strip');
         const pictures = picturesOf(frame);
@@ -110,7 +124,7 @@ function finalsView(owner, data) {
         const cell = el('figure', 'anomalous-js-result-final');
         if (picture) cell.append(card(owner, picture, frame.row, data.finals, items, at++));
         else cell.append(el('div', 'anomalous-js-result-missing', t('jobSheetNoFinal')));
-        cell.append(el('figcaption', '', `#${frame.row + 1} ${short(frame.label || '')}`));
+        cell.append(el('figcaption', '', `#${frame.row + 1} ${short(frame.label || '')}`), ...(picture ? keepWords(owner, frame, data.finals) : []));
         grid.append(cell);
     }
     return [grid];

@@ -7,11 +7,20 @@
  * own, go to the negative boxes the same way. Every row keeps the frame's own words as its label. Pure.
  */
 
+import { promptTagsOf } from './prompt_tags.js';
+
 export const MODES = Object.freeze(['append', 'replace', 'asis']);
 const SLOT = /\{\s*(?:slot|这里)\s*\}/gi;
 
 /** Whether `text` has a place ({slot} or {这里}) for a frame's words. */
 export const hasSlot = text => /\{\s*(?:slot|这里)\s*\}/i.test(String(text || ''));
+
+/** `text` after `own`, a comma between them unless `own` ends with one. */
+function after(own, text) {
+    if (!text) return own;
+    if (!own) return text;
+    return /[,，、;；]\s*$/.test(own) ? `${own} ${text}` : `${own}, ${text}`;
+}
 
 /** `words` put into a box holding `base`: after it, in its {slot}, or instead of it (`mode` 'replace'). */
 export function composePrompt(base, words, mode) {
@@ -19,9 +28,22 @@ export function composePrompt(base, words, mode) {
     if (mode === 'replace') return text;
     const own = String(base || '').trim();
     if (hasSlot(own)) return own.replace(SLOT, text).replace(/,(\s*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '');
-    if (!text) return own;
-    if (!own) return text;
-    return /[,，、;；]\s*$/.test(own) ? `${own} ${text}` : `${own}, ${text}`;
+    return after(own, text);
+}
+
+const sameTag = tag => tag.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * A saved prompt's `words` taken into a frame: after what the frame holds (`now`), less the tags already there or
+ * in `beside` (the canvas's words the frame is joined to), so a whole prompt kept from a picture adds only what is
+ * new. Only the very same tag is left out (case and spaces aside: another weight is another tag); repeats inside
+ * `words` stay as they are. {text, skipped}.
+ */
+export function takeWords(now, words, beside = []) {
+    const seen = new Set([now, ...beside].flatMap(text => promptTagsOf(text || '')).map(sameTag));
+    const tags = promptTagsOf(words || '');
+    const fresh = tags.filter(tag => !seen.has(sameTag(tag)));
+    return { text: after(String(now || '').trim(), fresh.join(', ')), skipped: tags.length - fresh.length };
 }
 
 const words = value => String(value || '').trim();

@@ -1,7 +1,8 @@
 // The job sheet's frames into rows (web/modules/job_sheet_frames.js): after the canvas's words, in their {slot},
-// instead of them, or the canvas as it is; one picked box or every positive box; the shared and a frame's negative.
+// instead of them, or the canvas as it is; one picked box or every positive box; the shared and a frame's negative;
+// a saved prompt taken into a frame, less what the canvas's words have.
 import assert from 'node:assert/strict';
-import { composePrompt, hasSlot, previewOf, sheetRowsOf } from '../web/modules/job_sheet_frames.js';
+import { composePrompt, hasSlot, previewOf, sheetRowsOf, takeWords } from '../web/modules/job_sheet_frames.js';
 
 // After the canvas's words, with a comma; a trailing comma is kept as is.
 assert.equal(composePrompt('masterpiece, 1girl, red scarf', 'on a rooftop at night', 'append'), 'masterpiece, 1girl, red scarf, on a rooftop at night');
@@ -44,4 +45,15 @@ assert.throws(() => sheetRowsOf([{ text: 'x' }], { mode: 'append', count: 1, pos
 // The first frame, to check before starting.
 assert.deepEqual(previewOf(frames, { mode: 'append', count: 1, positives, negatives, shared: '' }), { positive: 'comic, hero, jumps', negative: '' });
 assert.equal(previewOf([], { mode: 'append', count: 1, positives }), null);
+
+// A whole prompt kept from a picture, taken into a frame joined to the canvas's words: only what is new goes in.
+assert.deepEqual(takeWords('', 'masterpiece, 1girl, Red  Scarf, looking back, sunset', ['masterpiece, 1girl, red scarf']),
+    { text: 'looking back, sunset', skipped: 3 });
+// After what the frame holds; its own tags count as there too; only the very same tag is left out.
+assert.deepEqual(takeWords('running,', 'running, (red scarf:1.3), rain', ['red scarf']), { text: 'running, (red scarf:1.3), rain', skipped: 1 });
+// Brackets and line breaks of a kept prompt read as Prompt Studio reads them; repeats inside the taken words stay.
+assert.deepEqual(takeWords('', '(a, b:1.2)\nrain, rain', []), { text: '(a, b:1.2), rain, rain', skipped: 0 });
+// Nothing new, or nothing taken: the frame as it was.
+assert.deepEqual(takeWords('kick', 'comic, hero', ['comic, hero']), { text: 'kick', skipped: 2 });
+assert.deepEqual(takeWords(undefined, '', [undefined, '']), { text: '', skipped: 0 });
 console.log('job_sheet_frames: ok');

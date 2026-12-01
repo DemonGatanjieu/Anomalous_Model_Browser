@@ -329,10 +329,12 @@ covered by the `styles.css` manifest.
   as it is, with its runs, and a rest between pictures if wanted (the viewers' prompt rotation and run interval).
   `web/modules/ui_job_sheet.js` is its wide panel on the canvas, folded to a card in the corner (a node's and the empty
   canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its editor (where each frame's words go:
-  after the canvas box's words or in its {slot}, instead of them, or the canvas as it is; frames as cards or pasted);
+  after the canvas box's words or in its {slot}, instead of them, or the canvas as it is; frames as cards, pasted or
+  taken from saved prompts through `ui_ai_prompt_fetch.js` pickSavedPrompt, less the tags the canvas's words have);
   `web/modules/job_sheet_frames.js` turns frames into rows (pure, `tests/job_sheet_frames.mjs`) and
   `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it
-  made by frame, chosen only or all, a star choosing a frame's picture, a press opening the gallery's image workbench,
+  made by frame, chosen only or all, a star choosing a frame's picture (its prompts kept as a saved prompt through
+  `ui_keep_menu.js` keepPictureAs), a press opening the gallery's image workbench,
   `web/modules/job_sheet_run.js` runs it on the page as saves run, from detached copies of the workflow kept at the start
   (the canvas stays as it is), the row filled in by `mcp_fill.js` fillPlan; with a rest the next run goes in once the one
   before has left ComfyUI's queue, with none one waits behind the one going. `web/modules/job_sheet_plan.js` holds the
