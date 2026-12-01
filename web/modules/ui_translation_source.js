@@ -72,6 +72,7 @@ export function createTranslationSource({ owner, scope }) {
     menu.popover = 'auto';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', t('translateMenuTitle'));
+    menu.dataset.anomalousEscape = '1'; // while open, the browser window's Esc leaves it to the menu (ui_browser_navigation.js)
     pill.popoverTargetElement = menu;
     pill.setAttribute('aria-controls', menu.id);
     box.append(pill, menu);
@@ -147,10 +148,18 @@ export function createTranslationSource({ owner, scope }) {
             if (menu.matches(':popover-open')) fill();
         }).catch(() => { /* the key's state stays unsaid */ });
     });
+    // Esc closes the menu only: before the window's and the drawer's own Esc (which would close them) hear it.
+    const onEscape = (event) => {
+        if (event.key !== 'Escape' || !menu.matches(':popover-open')) return;
+        event.stopImmediatePropagation();
+        menu.hidePopover();
+    };
     menu.addEventListener('toggle', event => {
         const open = event.newState === 'open';
         pill.setAttribute('aria-expanded', String(open));
         pill.classList.toggle('is-open', open);
+        if (open) window.addEventListener('keydown', onEscape, true);
+        else window.removeEventListener('keydown', onEscape, true);
         if (open && byKeyboard) menu.querySelector('[aria-checked="true"]')?.focus();
     });
     menu.addEventListener('keydown', event => {
@@ -172,6 +181,7 @@ export function createTranslationSource({ owner, scope }) {
     });
     scope?.signal?.addEventListener('abort', () => {
         stop();
+        window.removeEventListener('keydown', onEscape, true);
         if (menu.matches(':popover-open')) menu.hidePopover();
     }, { once: true });
     return box;

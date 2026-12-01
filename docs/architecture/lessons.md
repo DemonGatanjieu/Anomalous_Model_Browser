@@ -282,3 +282,15 @@ body:has(#anomalous-toolbox-modal[style*="display: flex"]) #anomalous-sidebar-to
 **以后怎么做**
 - 给一个会被 `hidden` 藏起来的东西写 `display`（flex、grid、block）时，只要选择器比它的 `[hidden]` 那条更具体，就加 `:not([hidden])`，或者把 `display` 写在它的子元素上。
 - 改了布局，顺手点一遍关闭、收起这些“让它消失”的按钮：只看展开后的样子发现不了。
+
+## 2026-12-02 · 在提示词的翻译菜单里按 Esc，整个 AMB 窗口一起关了
+
+**现象**：提示词页右下角的「翻译」菜单开着时按 Esc，菜单关了，AMB 窗口也跟着关了；停在画布旁的提示词栏也一样，菜单和整栏一起没了。
+
+**根因**：菜单用的是浏览器的弹出层（popover），它自己会在 Esc 时关上，但这个按键照样传给页面。AMB 窗口的 Esc（`ui_browser_navigation.js` `bindBrowserEscape`）挂在 window 的捕获阶段、开机就注册，比菜单打开时才加的监听先听到；提示词栏的 Esc 也会听到。
+
+**做法**：菜单带上 `data-anomalous-escape`（窗口的 Esc 看到有这样的东西开着就不动），菜单开着时再在 window 捕获阶段挂一个 Esc：关菜单并 `stopImmediatePropagation()`，提示词栏就听不到了。
+
+**以后怎么做**
+- AMB 窗口和提示词栏里新做的菜单、小弹层，开着时给它加 `data-anomalous-escape`，自己处理 Esc 并拦住，别让外层一起关。
+- 改了弹层，按一次 Esc 看外面的窗口还在不在：只用鼠标点开、点关是看不出来的。
