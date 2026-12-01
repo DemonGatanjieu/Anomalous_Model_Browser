@@ -638,10 +638,11 @@
     background: color-mix(in srgb, var(--amb-link) 20%, transparent);
 }
 
-/* The other five under them, smaller: one row at the page's width, three or two when narrow. */
+/* The tools under them, smaller: one row at the page's width, three or two when narrow; the few there are share
+   the row (auto-fit), not squeezed into a fifth of it each with their names on three lines. */
 .anomalous-home-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
     gap: 8px;
 }
 

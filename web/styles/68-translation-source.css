@@ -146,8 +146,8 @@
 }
 
 .anomalous-ts-key.is-off {
-    background: color-mix(in srgb, var(--amb-warn) 16%, transparent);
-    color: var(--amb-warn-text);
+    background: color-mix(in srgb, var(--amb-warn) 9%, transparent);
+    color: color-mix(in srgb, var(--amb-warn-text) 80%, var(--amb-text-main));
 }
 
 .anomalous-ts-choice.is-locked .anomalous-ts-choice-name {

@@ -128,8 +128,8 @@
 .anomalous-download-folder-choice .anomalous-download-folder[hidden] { display: none; }
 
 .anomalous-download-folder-example {
-    color: var(--amb-text-dim, var(--amb-text-muted));
-    font-size: 11.5px;
+    color: var(--amb-text-muted);
+    font-size: 12px;
     overflow-wrap: anywhere;
     text-align: right;
 }

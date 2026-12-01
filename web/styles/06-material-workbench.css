@@ -408,7 +408,7 @@
     background: rgba(var(--amb-ink-rgb), 0.06);
     border: 1px solid var(--amb-border);
     color: var(--amb-text-muted);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 500;
 }
 
@@ -630,7 +630,7 @@
     border: 1px solid transparent;
     background: transparent;
     color: var(--amb-text-soft);
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.15s;
@@ -907,7 +907,7 @@
     border: none;
     background: transparent;
     color: var(--amb-text-muted);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
@@ -1013,7 +1013,7 @@
 }
 
 .anomalous-workbench-spec-label {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: #8a96a8;
     font-weight: 500;
 }
@@ -1136,7 +1136,7 @@
 }
 
 .anomalous-workbench-generation-hint {
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     color: #8e9dae;
     line-height: 1.35;
 }
@@ -1148,7 +1148,7 @@
     background: var(--amb-btn-primary-bg);
     border: 1px solid color-mix(in srgb, var(--amb-link) 45%, transparent);
     color: var(--amb-btn-primary-text);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;

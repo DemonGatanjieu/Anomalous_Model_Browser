@@ -28,7 +28,11 @@
     pointer-events: auto;
     color-scheme: dark;
 }
-html.amb-theme-light .anomalous-copilot { color-scheme: light; }
+/* Light: the amber words a shade darker, to read 4.5:1 on their amber tint ("AI is waiting for you", "8 waiting"). */
+html.amb-theme-light .anomalous-copilot {
+    --cp-warm-text: color-mix(in srgb, var(--amb-warn, #d97706) 55%, var(--amb-text-main));
+    color-scheme: light;
+}
 .anomalous-copilot[hidden] { display: none; }
 /* Across a narrow canvas: clear of ComfyUI's own bars at its top and foot, and of AMB's floating button. */
 .anomalous-copilot.is-full { inset: 52px 0 58px; width: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: none; }
@@ -233,7 +237,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-menu-row.is-new { color: var(--cp-link-text); font-weight: 600; }
 .anomalous-copilot-menu-row.is-all { justify-content: space-between; color: var(--amb-text-soft); }
 .anomalous-copilot-menu-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-copilot-menu-state { flex: none; color: var(--amb-text-dim); font-size: 13px; }
+.anomalous-copilot-menu-state { flex: none; color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-copilot-menu-row.is-asks .anomalous-copilot-menu-state { color: var(--cp-warm-text); }
 
 /* The beat: what the AI does now. */
@@ -512,7 +516,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-option.is-picked { color: var(--cp-link-text); background: var(--cp-link-soft); border-color: var(--amb-link); }
 .anomalous-copilot-turn-skip { height: 30px; padding: 0 10px; color: var(--amb-text-soft); background: none; border: 0; border-radius: 999px; font-size: 13px !important; }
 .anomalous-copilot-turn-skip:hover { background: var(--cp-tonal); }
-.anomalous-copilot-turn-hint { color: var(--amb-text-dim); font-size: 13px; }
+.anomalous-copilot-turn-hint { color: var(--amb-text-soft); font-size: 13px; }
 .anomalous-copilot-turn-error:empty { display: none; }
 .anomalous-copilot-turn-error { color: var(--amb-danger-text, var(--amb-danger)); font-size: 13px; }
 .anomalous-copilot-turn .anomalous-ai-gate { margin: 0; background: none; border: 0; padding: 0; }
@@ -639,7 +643,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-switch-badge { flex: none; margin-left: 4px; padding: 1px 8px; color: var(--cp-warm-text); background: var(--cp-warm); border-radius: 999px; font-size: 13px !important; font-weight: 700; }
 .anomalous-copilot.is-full .anomalous-copilot-switch-badge-word { display: none; }
 .anomalous-copilot-switch-badge-word { white-space: pre; }
-.anomalous-copilot-menu-label { padding: 8px 10px 2px; color: var(--amb-text-dim); font-size: 13px; font-weight: 600; }
+.anomalous-copilot-menu-label { padding: 8px 10px 2px; color: var(--amb-text-muted); font-size: 13px; font-weight: 600; }
 .anomalous-copilot-home-steps { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--cp-link-soft); border-radius: 14px; }
 .anomalous-copilot-home-steps-title { color: var(--amb-text-main); font-weight: 650; }
 .anomalous-copilot-home-steps-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; color: var(--amb-text-soft); }

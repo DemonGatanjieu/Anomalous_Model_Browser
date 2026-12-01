@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- 发版前体检：浅色主题下 AI 副驾驶的琥珀色提示字（「AI 等你回答」「N 个等你」）加深到看得清；提示词栏、看图器（含纯净看图）、设置里的小标签、角色语音里 9～11.5px 的小字都提到 12px 以上，深色下几处计数和小标题调亮一档；主页「更多工具」的卡片铺满一行，英文名不再挤成三行；新手引导里的叫法跟上现在的界面（工作流页的「分享与导入」、「更多」里的页面名、设置的四个标签）；提示词「翻译」菜单里按 Esc 只关菜单，不再把整个窗口或提示词栏一起关掉。
+- Release check: in the light theme the co-pilot's amber words ("The AI waits for your answer", "N waiting") are a shade darker; text of 9 to 11.5 px in Prompt Studio, the image viewer (Picture only too), the settings tags and Voices is now 12 px or more, and a few counts and small headings are lighter in the dark theme; Home's More tools cards share the row instead of wrapping their English names on three lines; the tours name things as the screen does (Share and import on Workflows, the pages under More, the four settings tabs); Esc in the prompt Translate menu closes the menu only, not the window or the drawer with it.
+
 - 提示词框那一栏的右下角多了「翻译」小胶囊（提示词页和画布旁的提示词栏都有），用纯文字写着现在用哪家：「自动」「DeepL」「谷歌翻译（免费）」「MyMemory（免费）」；自动模式下写出刚才实际翻的那家，DeepL 没翻成换了别家会标出来，鼠标停上去说为什么。点开可以只用其中一家（记在这个浏览器里）；选定的那家没翻成就直说，不悄悄换别家。DeepL 没填密钥时写明「未配置密钥」，「去填写密钥 →」直接打开设置里的密钥框；设置里的密钥改成直接贴进框里，「保存并试一句」，结果写在下面，不再弹浏览器的小窗。
 - Under Prompt Studio's boxes (on the Prompts page and beside the canvas) a Translate pill says in plain words which service translates: Auto, DeepL, Google Translate (free) or MyMemory (free); on Auto it names the one that did, marks a fall back from DeepL and says why on the pointer. Its menu can keep translation to one of them (remembered in this browser); a chosen one that fails says so instead of quietly using another. DeepL without a key says No key yet, and Fill in the key opens the key's box in Settings, where the key is now pasted in place with Save and try and the result shown under it, no more browser pop-ups.
 
