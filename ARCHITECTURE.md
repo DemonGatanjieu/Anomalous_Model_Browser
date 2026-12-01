@@ -246,6 +246,10 @@ covered by the `styles.css` manifest.
   rules by section, and the fields of show_panel's blocks (show_panel itself only names them).
   Longer topics come in parts that fit an answer (`tests/test_mcp_guide.py`). run_status with
   `downloads=true` tells the model downloads (the former download_status).
+  `api/evolution_engine.py` negotiates the optional native worker protocol and dispatches fallbacks.
+  `api/engine_model_scan.py` implements bounded Python history and library lookups.
+  `api/engine_combo_lookup.py` projects saved combo model references and previews in Python.
+  `api/engine_proof_sheet.py` renders proof sheets and coordinate rulers in Pillow.
   `api/mcp_look.py` is zoom_image, the AI's closer look: part of a picture in the output, input
   or temp folder shown larger, the same part of a second picture beside it, read only (so an AI
   need not crop or compare pictures with code of its own).

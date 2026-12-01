@@ -18,6 +18,9 @@
 
 ### 全部改动 / Every change
 
+- Rust 引擎缺失、不可用或协议过旧时，作品、模型候选、关联搭配、收藏来源和 MCP 对照图自动使用 Python。
+- Output history, model candidates, related combos, keep sources and MCP proof sheets use Python when the Rust worker is missing, unavailable or incompatible.
+
 - AI 的几个窗口（副驾驶、宽窗、画布挂牌、桌面小窗）右上角的窗口按钮排成一个顺序：桌面小窗、变小、变大、关闭；变大是朝外的双箭头，变小是朝里的双箭头，鼠标停上去说清去哪；挂牌上的「置顶到桌面」也叫「桌面小窗」。
 - The AI's windows (the co-pilot, its wide view, the canvas card, the desktop window) keep their window buttons in one order: Desktop window, smaller, bigger, close; bigger is the outward arrows, smaller the inward ones, and the pointer says where each goes; the card's Pop out to desktop is called Desktop window too.
 

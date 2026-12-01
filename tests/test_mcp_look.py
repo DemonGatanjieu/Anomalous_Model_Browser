@@ -51,8 +51,7 @@ class ZoomTests(unittest.TestCase):
         self.assertTrue(red > 240 and green < 20, (red, green))  # the red square, enlarged (JPEG: near enough)
         self.assertGreater(shown(second).getpixel((10, 10))[2], 240)
 
-    @unittest.skipUnless(mcp_look.evolution_engine.ENGINE.is_file(), "release engine required")
-    def test_one_native_sheet_preserves_order_and_uses_source_coordinates(self):
+    def test_one_sheet_preserves_order_and_uses_source_coordinates(self):
         crop = {"x": 0.25, "y": 0.25, "width": 0.25, "height": 0.5}
         result = self.call(image="before.png", compare_with=["pose_00001_.png"], compare_folder="temp",
                            region=crop, size=512, grid=True)

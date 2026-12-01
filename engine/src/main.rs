@@ -55,7 +55,7 @@ enum Request {
 
 #[derive(Serialize)]
 struct Health {
-    protocol: u8,
+    protocol_version: u32,
     engine: &'static str,
 }
 
@@ -125,7 +125,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Request::Health => serde_json::to_writer(
             io::stdout().lock(),
             &Health {
-                protocol: 1,
+                protocol_version: 2,
                 engine: "amb-engine",
             },
         )?,

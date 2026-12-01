@@ -10,7 +10,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from .evolution_engine import ENGINE, index_db, invoke
+from .evolution_engine import index_db, invoke, native_or
 from .material_store import _list_materials, _summary_for_path, get_materials_dir
 from .path_utils import resolve_within
 from .notebooks import _list_notebooks, combo_for_image, get_notebooks_dir
@@ -63,8 +63,12 @@ def _prompt_records(materials, filenames):
 
 
 def _kept_images(source=None, kind=None):
-    if source and kind is None and ENGINE.is_file():
-        return _indexed_images([source])
+    if source and kind is None:
+        return native_or(lambda: _indexed_images([source]), lambda: _python_kept_images(source, kind))
+    return _python_kept_images(source, kind)
+
+
+def _python_kept_images(source, kind):
     kept = {}
 
     def mark(image, kind, filename, name):
@@ -105,13 +109,12 @@ def kept_page(page):
     """The keeps on one MCP page. Older or unavailable workers can use the full card reader."""
     if not page:
         return []
-    if ENGINE.is_file():
-        try:
-            return _indexed_images(page)
-        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
-            logging.getLogger(__name__).warning("Gallery keep index unavailable; reading saved cards: %s", error)
-    wanted = {(s["subfolder"], s["filename"]) for s in page}
-    return [row for row in _kept_images() if (row["subfolder"], row["filename"]) in wanted]
+
+    def fallback():
+        wanted = {(s["subfolder"], s["filename"]) for s in page}
+        return [row for row in _kept_images() if (row["subfolder"], row["filename"]) in wanted]
+
+    return native_or(lambda: _indexed_images(page), fallback)
 
 
 def kept_keys():

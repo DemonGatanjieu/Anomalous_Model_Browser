@@ -15,7 +15,8 @@ from threading import Lock
 from aiohttp import web
 import folder_paths
 
-from .evolution_engine import ENGINE, invoke
+from .engine_model_scan import model_candidates
+from .evolution_engine import invoke, native_or
 from .metadata import _read_metadata
 from .model_catalog import _model_info_for_path
 from .model_media import _preview_url_for_model
@@ -63,7 +64,8 @@ def _candidates(refs):
                "extensions": [ext[1:] for ext in MODEL_EXTENSIONS]}
     if len(json.dumps(payload)) > 65536:
         raise ValueError("Too many model references for one request")
-    matches = invoke(payload)
+    matches = native_or(lambda: invoke(payload),
+                        lambda: model_candidates(roots, queries, payload["extensions"]))
     for match in matches:
         for hit in match["candidates"]:
             kind, index, base = library[hit.pop("root")]
@@ -98,8 +100,6 @@ async def api_candidates(request):
     except (ValueError, KeyError):
         return web.json_response({"message": "Invalid library query"}, status=400)
     except FileNotFoundError as error:
-        if not ENGINE.is_file():
-            return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
         logging.getLogger(__name__).warning("Model lookup failed: %s", error)
         return web.json_response({"message": "Model no longer available"}, status=404)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:

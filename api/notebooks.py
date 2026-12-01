@@ -12,7 +12,8 @@ import threading
 from aiohttp import web
 import folder_paths
 from . import sandbox
-from .evolution_engine import ENGINE, index_db, invoke
+from .engine_combo_lookup import model_combos
+from .evolution_engine import index_db, invoke, native_or
 from .recipe_output import OutputSelectionChanged, apply_combo_selections
 from .recipe_schema import _normalise_source_image
 from .trash import move_to_trash
@@ -103,17 +104,21 @@ def _list_notebooks(warnings=None):
 
 def combo_for_image(source):
     with _notebooks_lock:
-        if ENGINE.is_file():
-            root = Path(get_notebooks_dir()).resolve()
-            result = invoke({"op": "recipe_source", "kind": "combo", "root": str(root),
-                             "db": index_db("combo-sources-v1", root), "filename": source["filename"],
-                             "subfolder": source["subfolder"]})
-            return result["recipe"]
-        for note in _list_notebooks():
-            image = note["data"].get("source_image") or {}
-            if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source["subfolder"]):
-                return {"filename": note["filename"], "name": note["name"]}
-        return None
+        root = Path(get_notebooks_dir()).resolve()
+        return native_or(
+            lambda: invoke({"op": "recipe_source", "kind": "combo", "root": str(root),
+                            "db": index_db("combo-sources-v1", root), "filename": source["filename"],
+                            "subfolder": source["subfolder"]})["recipe"],
+            lambda: _python_combo_for_image(source),
+        )
+
+
+def _python_combo_for_image(source):
+    for note in _list_notebooks():
+        image = note["data"].get("source_image") or {}
+        if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source["subfolder"]):
+            return {"filename": note["filename"], "name": note["name"]}
+    return None
 
 
 def _get_note(filename):
@@ -150,8 +155,11 @@ _model_combo_gate = asyncio.Lock()
 
 def _model_combos(folder, rel, index, offset, search):
     root = Path(get_notebooks_dir()).resolve()
-    return invoke({"op": "model_combos", "db": index_db("combo-models-v2", root),
-                   "root": str(root), "folder": folder, "rel": rel, "index": index, "offset": offset, "filter": search})
+    return native_or(
+        lambda: invoke({"op": "model_combos", "db": index_db("combo-models-v2", root), "root": str(root),
+                        "folder": folder, "rel": rel, "index": index, "offset": offset, "filter": search}),
+        lambda: model_combos(root, _read_notebook, folder, rel, index, offset, search),
+    )
 
 
 async def api_model_combos(request):
@@ -168,8 +176,6 @@ async def api_model_combos(request):
             raise ValueError
     except (KeyError, ValueError):
         return web.json_response({"message": "Invalid model location or offset"}, status=400)
-    if not ENGINE.is_file():
-        return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
     try:
         async with _model_combo_gate:
             page = await asyncio.to_thread(_model_combos, folder, rel, index, offset, search)

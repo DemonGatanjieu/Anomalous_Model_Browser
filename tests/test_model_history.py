@@ -13,7 +13,7 @@ from PIL import Image, PngImagePlugin
 
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
-from api import model_history
+from api import evolution_engine, model_history
 
 
 async def request(query):
@@ -36,12 +36,13 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
                       "after=abc", "before=1:", "after=9223372036854775808:x", "after=1:a&before=1:b",
                       "before=1:a&before=1:b", "after=1:a&offset=1", "after=1:%00"):
             self.assertEqual((await request(query)).status, 400)
-        with tempfile.TemporaryDirectory() as scratch, patch.object(model_history, "ENGINE", Path(scratch) / "missing"):
+        with tempfile.TemporaryDirectory() as scratch, patch.object(evolution_engine, "ENGINE", Path(scratch) / "missing"), \
+                patch.object(model_history.folder_paths, "get_output_directory", return_value=scratch):
             response = await request("model_name=sample.gguf")
-            self.assertEqual(response.status, 503)
-            self.assertEqual(json.loads(response.body)["code"], "engine_missing")
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(response.body)["images"], [])
 
-    @unittest.skipUnless(model_history.ENGINE.is_file(), "build the release engine for native integration")
+    @unittest.skipUnless(evolution_engine.ENGINE.is_file(), "build the release engine for native integration")
     async def test_release_reads_output_only_and_preserves_nested_original_url(self):
         with tempfile.TemporaryDirectory() as scratch:
             output, user = Path(scratch) / "outputs", Path(scratch) / "user"
@@ -73,7 +74,7 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(list(output.rglob("*.sqlite")), [])
             self.assertEqual(len(list((user / "amb-next" / "model-history-v1").glob("*.sqlite"))), 1)
 
-    @unittest.skipUnless(model_history.ENGINE.is_file(), "build the release engine for native integration")
+    @unittest.skipUnless(evolution_engine.ENGINE.is_file(), "build the release engine for native integration")
     async def test_neighbors_survive_inserts_tied_timestamps_and_a_removed_boundary(self):
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch) / "output"

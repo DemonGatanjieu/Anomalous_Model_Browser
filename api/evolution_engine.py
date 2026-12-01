@@ -1,17 +1,22 @@
-"""One request per native process. Only the host constructs executable and filesystem paths."""
+"""Run a compatible native worker, falling back within the calling worker thread."""
 import asyncio
+from functools import lru_cache
 import hashlib
-import folder_paths
 import json
+import logging
 import os
 from pathlib import Path
 import subprocess
 
 from aiohttp import web
+import folder_paths
 
+EXPECTED_PROTOCOL_VERSION = 2
 ENGINE = Path(__file__).resolve().parents[1] / "engine" / "target" / "release" / (
     "amb-engine.exe" if os.name == "nt" else "amb-engine"
 )
+_PROCESS_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
+_logger = logging.getLogger(__name__)
 
 
 def index_db(namespace, root):
@@ -21,9 +26,9 @@ def index_db(namespace, root):
     return str(cache / (key + ".sqlite"))
 
 
-def invoke(payload, timeout=120):
+def _invoke(path, payload, timeout):
     completed = subprocess.run(
-        [str(ENGINE)], input=json.dumps(payload).encode(), capture_output=True, timeout=timeout,
+        [str(path)], input=json.dumps(payload).encode(), capture_output=True, timeout=timeout,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if completed.returncode:
@@ -32,9 +37,53 @@ def invoke(payload, timeout=120):
     return json.loads(completed.stdout)
 
 
-async def api_health(request):
+@lru_cache(maxsize=16)
+def _probe(path, mtime_ns, size):
     try:
-        health = await asyncio.to_thread(invoke, {"op": "health"}, 5)
-    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
-        return web.json_response({"message": f"AMB engine unavailable: {error}"}, status=503)
-    return web.json_response(health)
+        result = _invoke(path, {"op": "health"}, 5)
+    except _PROCESS_ERRORS:
+        return "probe_failed", None
+    version = result.get("protocol_version") if isinstance(result, dict) else None
+    if type(version) is not int or version != EXPECTED_PROTOCOL_VERSION:
+        legacy = result.get("protocol") if isinstance(result, dict) else None
+        return "protocol_mismatch", version if type(version) is int else legacy if type(legacy) is int else None
+    return "ready", version
+
+
+def _selection():
+    try:
+        info = ENGINE.stat()
+        if not ENGINE.is_file():
+            return None, "not_executable", None
+    except FileNotFoundError:
+        return None, "missing", None
+    except OSError:
+        return None, "not_executable", None
+    reason, version = _probe(ENGINE, info.st_mtime_ns, info.st_size)
+    return (ENGINE if reason == "ready" else None), reason, version
+
+
+def invoke(payload, timeout=120):
+    path, reason, _ = _selection()
+    if path is None:
+        raise RuntimeError(f"Native engine unavailable ({reason})")
+    return _invoke(path, payload, timeout)
+
+
+def native_or(native, fallback):
+    if _selection()[0] is not None:
+        try:
+            return native()
+        except _PROCESS_ERRORS as error:
+            _logger.warning("Native engine operation failed (%s); using Python", type(error).__name__)
+    return fallback()
+
+
+def _health():
+    path, reason, version = _selection()
+    return {"engine": "amb-engine", "available": path is not None, "reason": reason,
+            "protocol_version": version, "expected_protocol_version": EXPECTED_PROTOCOL_VERSION}
+
+
+async def api_health(request):
+    return web.json_response(await asyncio.to_thread(_health), headers={"Cache-Control": "no-store"})

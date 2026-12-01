@@ -11,6 +11,7 @@ import subprocess
 from PIL import Image
 
 from . import evolution_engine
+from .engine_proof_sheet import proof_sheet
 from .mcp_tools import ToolError, _resolve_folder_image, _tool
 
 MIN_SIZE, MAX_SIZE, DEFAULT_SIZE = 256, 1024, 768
@@ -58,11 +59,13 @@ def _sheet(paths, region, size, grid):
     fractions = [region.get(key, default) for key, default in zip(keys, (0, 0, 1, 1))]
     if any(type(v) not in (int, float) or not 0 <= v <= 1 for v in fractions) or min(fractions[2:]) <= 0:
         raise ToolError("Use fractions 0-1 and a positive crop size.")
-    if not evolution_engine.ENGINE.is_file():
-        raise ToolError("Build the AMB release engine to use a comparison sheet or grid.")
     try:
-        result = evolution_engine.invoke({"op": "proof_sheet", "paths": paths, "region": fractions, "size": size, "grid": grid}, timeout=30)
-    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+        result = evolution_engine.native_or(
+            lambda: evolution_engine.invoke({"op": "proof_sheet", "paths": paths, "region": fractions,
+                                             "size": size, "grid": grid}, timeout=30),
+            lambda: proof_sheet(paths, fractions, size, grid),
+        )
+    except (RuntimeError, OSError, ValueError, Image.DecompressionBombError, subprocess.TimeoutExpired) as error:
         raise ToolError("Cannot render sheet. Use readable PNG/JPEG/WebP up to 32 MP and a crop at least 8 pixels across.") from error
     return {"panels": result["panels"], **({"grid": "source percent, x right / y down"} if grid else {})}, [
         {"type": "image", "data": result["data"], "mimeType": "image/jpeg"}]

@@ -10,7 +10,7 @@ from pathlib import Path
 from threading import Lock
 
 from . import sandbox
-from .evolution_engine import ENGINE, index_db, invoke
+from .evolution_engine import index_db, invoke, native_or
 
 import folder_paths
 
@@ -67,15 +67,19 @@ _lookup_lock = Lock()
 
 def recipe_for_image(recipes_dir, source):
     root = Path(recipes_dir).resolve()
-    if ENGINE.is_file():
+
+    def native():
         with _lookup_lock:
-            result = invoke({"op": "recipe_source", "root": str(root), "db": index_db("recipe-sources-v1", root),
-                             "filename": source["filename"], "subfolder": source.get("subfolder", "")})
-        return result["recipe"]
-    # Existing Python installations can keep images before building the optional engine.
+            return invoke({"op": "recipe_source", "root": str(root), "db": index_db("recipe-sources-v1", root),
+                           "filename": source["filename"], "subfolder": source.get("subfolder", "")})["recipe"]
+
+    return native_or(native, lambda: _python_recipe_for_image(recipes_dir, source))
+
+
+def _python_recipe_for_image(recipes_dir, source):
     for entry in _list_recipes(recipes_dir):
-        image = entry["data"].get("source_image") or {}
-        if (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source.get("subfolder", "")):
+        image = entry["data"].get("source_image")
+        if isinstance(image, dict) and (image.get("filename"), image.get("subfolder", "")) == (source["filename"], source.get("subfolder", "")):
             return {"filename": entry["filename"], "name": entry["data"].get("name", "")}
     return None
 

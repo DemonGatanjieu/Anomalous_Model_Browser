@@ -167,14 +167,14 @@ class ImageSearchTests(unittest.TestCase):
         source = {"subfolder": "a", "filename": "same.png"}
         row = {**source, "combo": {"name": "right"}}
         other = {**row, "subfolder": "b", "combo": {"name": "wrong"}}
-        from api import kept_images
-        with mock.patch.object(kept_images, "ENGINE", Path(__file__)), mock.patch.object(
+        from api import evolution_engine, kept_images
+        with mock.patch.object(evolution_engine, "_selection", return_value=(Path(__file__), "ready", 2)), mock.patch.object(
                 kept_images, "_indexed_images", side_effect=RuntimeError("unavailable")) as index, mock.patch.object(
                 kept_images, "_kept_images", return_value=[row, other]) as read:
             self.assertEqual(mcp_tools._kept_lookup([]), {})
             index.assert_not_called()
             read.assert_not_called()
-            with self.assertLogs(kept_images.__name__, level="WARNING"):
+            with self.assertLogs(evolution_engine.__name__, level="WARNING"):
                 self.assertEqual(mcp_tools._kept_lookup([source]), {("a", "same.png"): {"combo": "right"}})
             read.assert_called_once_with()
 

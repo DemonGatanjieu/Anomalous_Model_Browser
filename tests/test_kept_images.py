@@ -8,7 +8,7 @@ from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
-from api import kept_images, materials, notebooks
+from api import evolution_engine, kept_images, materials, notebooks
 
 IMAGE = {"type": "output", "filename": "a.png", "subfolder": "day"}
 
@@ -53,7 +53,7 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         from concurrent.futures import ThreadPoolExecutor
         data = {"source_image": IMAGE, "values": [0, -0.4, False]}
         (self.notebooks / "Cloud.json").write_bytes(b'{"name":"Original"}')
-        with mock.patch.object(notebooks, "ENGINE", self.notebooks / "missing"), ThreadPoolExecutor(4) as pool:
+        with mock.patch.object(evolution_engine, "ENGINE", self.notebooks / "missing"), ThreadPoolExecutor(4) as pool:
             saves = list(pool.map(lambda _: notebooks._keep_combo(data, "Cloud"), range(4)))
             self.assertEqual(sum(not x["existed"] for x in saves), 1)
             self.assertEqual({x["filename"] for x in saves}, {"Cloud 2.json"})
@@ -98,8 +98,7 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         (self.notebooks / "good.json").write_text(json.dumps({"name": "Good", "source_image": IMAGE}))
         broken = self.notebooks / "broken.json"
         broken.write_bytes(b"{")
-        with mock.patch.object(kept_images, "ENGINE", self.notebooks / "no-engine"), \
-                mock.patch.object(notebooks, "ENGINE", self.notebooks / "no-engine"):
+        with mock.patch.object(evolution_engine, "ENGINE", self.notebooks / "no-engine"):
             for query in ({}, IMAGE, {**IMAGE, "kind": "combo"}):
                 with self.assertLogs(notebooks.__name__, level="WARNING"):
                     response = await kept_images.api_kept_images(SimpleNamespace(query=query))

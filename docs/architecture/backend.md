@@ -843,7 +843,11 @@ Keep product wording precise: deletion cleans sidecars; rename migrates them.
 A single bounded JSON request goes over inherited stdin, the reply over stdout, and
 errors over stderr with a failing exit code. There is no listener or idle worker.
 The host fixes the executable path and reaps the child on completion or timeout.
-Local GET `/anomalous/evolution/health` checks the actual protocol version.
+GET `/anomalous/evolution/health` reports availability, the detected and expected
+protocol versions, and a reason. Probes are cached by executable path, mtime and
+size. Missing, incompatible and failed workers fall back to Python for output history,
+model candidates, combo references, source-image keeps and proof sheets. The Python
+history reader uses a bounded metadata cache and scans the directory on demand.
 
 `api/model_history.py` derives the output root and the database under
 `user/amb-next/model-history-v1/<root digest>.sqlite`. GET `/anomalous/model_images`

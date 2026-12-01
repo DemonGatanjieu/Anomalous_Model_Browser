@@ -17,7 +17,7 @@ fn health_and_bad_input() {
     let output = request(br#"{"op":"health"}"#);
     assert!(output.status.success());
     let health: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(health["protocol"], 1);
+    assert_eq!(health["protocol_version"], 2);
     for input in [b"{}".as_slice(), br#"{"op":"unknown"}"#, &[b' '; 65537]] {
         let output = request(input);
         assert!(!output.status.success());

@@ -9,7 +9,8 @@ from urllib.parse import urlencode
 from aiohttp import web
 import folder_paths
 
-from .evolution_engine import ENGINE, index_db, invoke
+from .engine_model_scan import history_page as python_history_page
+from .evolution_engine import index_db, invoke, native_or
 
 _gate = asyncio.Lock()
 
@@ -61,9 +62,12 @@ def saved_paths(outputs, budget):
 
 def history_page(model, offset, limit, refresh, path_filter, adjacent=None):
     root = Path(folder_paths.get_output_directory()).resolve()
-    return invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
-                   "model": model, "filter": path_filter, "offset": offset, "limit": limit,
-                   "refresh": refresh, "jobs": recent_saved(), "adjacent": adjacent})
+    return native_or(
+        lambda: invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
+                        "model": model, "filter": path_filter, "offset": offset, "limit": limit,
+                        "refresh": refresh, "jobs": recent_saved(), "adjacent": adjacent}),
+        lambda: python_history_page(root, model, offset, limit, path_filter, adjacent),
+    )
 
 
 async def api_get_model_images(request):
@@ -92,8 +96,6 @@ async def api_get_model_images(request):
         return web.json_response({"message": "Invalid history query"}, status=400)
     if not model:
         return web.json_response({"images": [], "total": 0, "skipped": 0, "issue": None, "parsed": 0})
-    if not ENGINE.is_file():
-        return web.json_response({"code": "engine_missing", "message": "Build the AMB release engine first"}, status=503)
     try:
         async with _gate:
             page = await asyncio.to_thread(history_page, model, offset, limit, query.get("refresh") == "1", path_filter, adjacent)

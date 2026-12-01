@@ -147,8 +147,6 @@ class PrivacyTests(unittest.TestCase):
     def test_private_grid_and_comparison_return_no_picture_or_filenames(self):
         from PIL import Image
         from api import mcp_look, mcp_tools
-        if not mcp_look.evolution_engine.ENGINE.is_file():
-            self.skipTest("release engine required")
         task = self.task(True)
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(
                 mcp_tools.folder_paths, "get_output_directory", return_value=folder), mock.patch.object(
