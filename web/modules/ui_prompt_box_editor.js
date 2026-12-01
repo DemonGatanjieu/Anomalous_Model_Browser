@@ -3,9 +3,10 @@
  * or two for the draft). Its text shows as tags (prompt_tags.js) or as the whole text; with a
  * meaning language picked, each tag has its meaning under it (prompt_gloss.js). A tag is clicked to
  * select it (weight − / +, edit, remove; Delete and + / − on the keyboard), double-clicked to
- * edit, dragged to move. Cards dropped on the box go in where they land, typed text at the end;
- * text that is not English is translated to English first, and tags the box has already are
- * not added twice.
+ * edit, dragged to move. Cards dropped on the box go in where they land; under the tags is a roomy place to type
+ * or paste (Enter adds what is typed, a long text pasted goes in at once), always at the end; text that is not
+ * English is translated to English first, and tags the box has already are not added twice. Clear empties the box
+ * (the studio's Undo brings it back).
  * Every change goes through `write`, which the target turns into a node write or a draft edit.
  */
 
@@ -41,13 +42,13 @@ function button(className, label, title, onClick) {
 const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
 
 /**
- * `role` and `name` label the box, `badge` (a job sheet frame's) says whose words they are; `getValue()` reads its text and `write(value)` changes it
+ * `role` and `name` label the box; `getValue()` reads its text and `write(value)` changes it
  * (false when it did not). `prefs` is the studio's { view: 'tags' | 'text', glossLang }. `refuse(card)`
  * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card.
  * `drawer` is the studio drawer, for the handle that drags the text onto the canvas.
  * Returns { element, role, value(), render(), refresh(), addText(text) }.
  */
-export function createPromptBoxEditor({ role, name, badge, getValue, write, prefs, refuse, onSave, drawer, scope }) {
+export function createPromptBoxEditor({ role, name, getValue, write, prefs, refuse, onSave, drawer, scope }) {
     const id = nextEditorId++;
     let lastValue = '';
     let selected = null;
@@ -60,7 +61,6 @@ export function createPromptBoxEditor({ role, name, badge, getValue, write, pref
 
     const element = el('section', `anomalous-ps-box is-${role || 'plain'}`);
     const head = el('header', 'anomalous-ps-box-head');
-    if (badge) head.append(el('span', 'anomalous-ps-sheet-badge', badge));
     head.append(el('span', `anomalous-ps-role is-${role || 'plain'}`, t(ROLE_KEYS[role] || 'currentNodePromptPlain')));
     if (name) head.append(el('span', 'anomalous-ps-box-name', name));
     const actions = el('span', 'anomalous-ps-box-actions');
@@ -81,7 +81,16 @@ export function createPromptBoxEditor({ role, name, badge, getValue, write, pref
     const handle = el('span', 'anomalous-ps-drag', '⠿');
     handle.title = t('promptStudioDragOut');
     bindPromptCardDrag(handle, card, drawer);
-    actions.append(copy, save, handle);
+    // Empties the box in one go (the studio's Undo brings it back).
+    const clear = button('anomalous-ps-mini', t('promptStudioClear'), t('promptStudioClearHint'), () => {
+        if (!getValue().trim() || editing || busy) return;
+        selected = null;
+        if (write('') !== false) {
+            render();
+            toast(t('promptStudioCleared'));
+        }
+    });
+    actions.append(copy, save, clear, handle);
     head.append(actions);
 
     const foreignBar = el('div', 'anomalous-ps-foreign');
@@ -89,14 +98,26 @@ export function createPromptBoxEditor({ role, name, badge, getValue, write, pref
         button('anomalous-ps-mini is-accent', t('promptStudioToEnglish'), '', () => void translateForeign()));
 
     const tagsEl = el('div', 'anomalous-ps-tags');
-    const addInput = el('input', 'anomalous-ps-add');
+    // Under the tags, the room to type or paste in: a long text pasted into it goes in at once, split into tags.
+    const addInput = el('textarea', 'anomalous-ps-add');
+    addInput.rows = 3;
     addInput.placeholder = t('promptStudioAddPlaceholder');
     addInput.title = t('promptStudioAddHint');
-    addInput.onkeydown = async (event) => {
-        if (event.key !== 'Enter' || event.isComposing) return;
-        event.preventDefault();
+    const addTyped = async () => {
         if (await addText(addInput.value)) addInput.value = '';
         addInput.focus();
+    };
+    addInput.onkeydown = (event) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+        event.preventDefault();
+        void addTyped();
+    };
+    addInput.onpaste = (event) => {
+        const pasted = event.clipboardData?.getData('text/plain') || '';
+        if (addInput.value.trim() || promptTagsOf(pasted).length < 2) return; // one word: typed on as usual
+        event.preventDefault();
+        addInput.value = pasted;
+        void addTyped();
     };
     const tools = el('div', 'anomalous-ps-tools');
     const textArea = el('textarea', 'anomalous-ps-text');
@@ -106,7 +127,7 @@ export function createPromptBoxEditor({ role, name, badge, getValue, write, pref
         textTimer = setTimeout(flushText, 500);
     };
     textArea.onblur = () => flushText();
-    element.append(head, foreignBar, tagsEl, tools, textArea);
+    element.append(head, foreignBar, tagsEl, tools, addInput, textArea);
 
     const toast = message => showWorkbenchToast(message);
 
@@ -334,20 +355,19 @@ export function createPromptBoxEditor({ role, name, badge, getValue, write, pref
         foreignBar.hidden = !needsEnglish(value);
         const asText = prefs.view === 'text';
         element.classList.toggle('is-text-view', asText);
-        tagsEl.hidden = asText;
+        clear.disabled = !value.trim();
         textArea.hidden = !asText;
+        addInput.hidden = asText;
         if (asText) {
+            tagsEl.hidden = true;
             tools.hidden = true;
             if (document.activeElement !== textArea) textArea.value = value;
             return;
         }
         const items = splitPrompt(value).items;
         if (selected !== null && selected >= items.length) selected = null;
-        const focused = document.activeElement === addInput;
         tagsEl.replaceChildren(...items.map(chipFor));
-        if (!items.length) tagsEl.append(el('span', 'anomalous-ps-empty', t('promptStudioEmpty')));
-        tagsEl.append(addInput);
-        if (focused) addInput.focus();
+        tagsEl.hidden = !items.length;
         renderTools(items);
         wantGlosses(items.map(item => item.text));
     }

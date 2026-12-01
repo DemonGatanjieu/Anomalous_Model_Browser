@@ -25,6 +25,7 @@ import { translate as t } from './locales.js';
 
 const canvasGraph = () => app.rootGraph || app.graph;
 const history = () => app.extensionManager?.workflow?.activeWorkflow?.changeTracker;
+const sheetName = () => String(app.extensionManager?.workflow?.activeWorkflow?.filename || '').trim();
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -90,7 +91,7 @@ export function createEditor({ onStarted, openStudio }) {
         },
         forget: key => choice.drop(key),
     };
-    const frames = createFrameCards({ draft, save, openStudio, boxes: chosen, boxName, choice, changed: () => drawSum() });
+    const frames = createFrameCards({ draft, save, openStudio, boxes: chosen, boxName, choice, sheetName, changed: () => drawSum() });
 
     const signature = () => canvas.boxes.map(box => `${box.key}\u0001${box.role}\u0001${box.title}`).join('\u0002');
     /** The canvas's boxes read again (they may have changed while the sidebar was left), drawn again when they did. */
@@ -172,7 +173,7 @@ export function createEditor({ onStarted, openStudio }) {
                 return;
             }
             await startSheet({ rows, pause: bounded(draft.pause, 0, MAX_PAUSE, 0), same_seeds: draft.same,
-                title: app.extensionManager?.workflow?.activeWorkflow?.filename || '' }, withoutDraft(graph.serialize()));
+                title: sheetName() }, withoutDraft(graph.serialize()));
             onStarted();
         } catch (error) {
             problems = (error.problems || [t('jobSheetFailedStart', { why: String(error.message || error).slice(0, 300) })]).slice(0, 6);

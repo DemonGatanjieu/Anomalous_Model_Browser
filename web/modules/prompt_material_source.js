@@ -1,7 +1,9 @@
 /**
  * Prompt Studio's saved prompts: the prompt-kind material files, two cards each at most (its
- * positive and its negative text), and saving a new one. The list is asked for every time;
- * a prompt's text is read once, since a saved prompt's text never changes (only its name).
+ * positive and its negative text), and saving a new one. A prompt's first tag is its group (a job sheet frame is kept
+ * under its workflow's name: the frame's first positive and negative as one prompt, each other box as one more).
+ * The list is asked for every time; a prompt's text is read once, since a saved prompt's text never changes (only
+ * its name).
  */
 
 import { materialPromptText } from './material_prompt_data.js';
@@ -21,7 +23,7 @@ async function promptText(item, signal) {
     return texts.get(key);
 }
 
-/** Every saved prompt as cards { id, filename, title, content, role }, newest first. */
+/** Every saved prompt as cards { id, filename, title, content, role, group }, newest first. */
 export async function loadPromptSourceCards(signal) {
     const cards = [];
     const seen = new Set();
@@ -39,7 +41,7 @@ export async function loadPromptSourceCards(signal) {
             const prompts = await promptText(item, signal);
             for (const role of ['positive', 'negative']) {
                 const content = prompts[role]?.trim();
-                if (content) cards.push({ id: `mat_${role}_${item.filename}`, filename: item.filename, title: item.name || item.filename, content, role });
+                if (content) cards.push({ id: `mat_${role}_${item.filename}`, filename: item.filename, title: item.name || item.filename, content, role, group: String(item.tags?.[0] || '') });
             }
         }
         page++;
@@ -48,11 +50,13 @@ export async function loadPromptSourceCards(signal) {
     return cards;
 }
 
+const MAX_TAG = 60;
+
 /**
- * Saves `positive` and `negative` (either may be empty) as one prompt named `name`. Returns { status: 'saved',
- * filename } or { status: 'duplicate', name } when the same prompt is saved already.
+ * Saves `positive` and `negative` (either may be empty) as one prompt named `name`, in `group` when given. Returns
+ * { status: 'saved', filename } or { status: 'duplicate', name } when the same prompt is saved already.
  */
-export async function savePromptPair({ name, positive = '', negative = '' }) {
+export async function savePromptPair({ name, positive = '', negative = '', group = '' }) {
     const texts = { positive: positive.trim(), negative: negative.trim() };
     const parts = ['positive', 'negative'].filter(role => texts[role]).map(role => ({
         name, role, enabled: true,
@@ -63,7 +67,7 @@ export async function savePromptPair({ name, positive = '', negative = '' }) {
     const response = await fetch('/anomalous/save_prompt_plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, tags: [], plan: { version: 2, ...texts, parts } }),
+        body: JSON.stringify({ name, tags: group.trim() ? [group.trim().slice(0, MAX_TAG)] : [], plan: { version: 2, ...texts, parts } }),
     });
     if (response.status === 409) {
         const duplicate = await response.json();
@@ -72,6 +76,29 @@ export async function savePromptPair({ name, positive = '', negative = '' }) {
     const payload = await jsonResponse(response, 'prompt save failed');
     if (payload.status !== 'success') throw new Error('prompt save failed');
     return { status: 'saved', filename: payload.filename };
+}
+
+/**
+ * Keeps a job sheet frame in `group`: `cards` ([{role, text, label}], its first positive and first negative first)
+ * as prompts named `name`: those two as one, every other box as one more named `name · label`. Returns
+ * { saved, duplicate } (how many cards of each).
+ */
+export async function savePromptFrame({ name, group, cards }) {
+    const pairs = [];
+    const rest = [...cards];
+    const first = rest.findIndex(card => card.role === 'positive');
+    const main = first >= 0 ? rest.splice(first, 1)[0] : null;
+    const firstNegative = rest.findIndex(card => card.role === 'negative');
+    const negative = firstNegative >= 0 ? rest.splice(firstNegative, 1)[0] : null;
+    if (main || negative) pairs.push({ name, positive: main?.text || '', negative: negative?.text || '' });
+    for (const card of rest) pairs.push({ name: `${name} · ${card.label}`, [card.role]: card.text });
+    // Counted in cards, as the library shows them; the main pair saved last, so it is the newest and listed first.
+    const counts = { saved: 0, duplicate: 0 };
+    for (const pair of pairs.reverse()) {
+        const result = await savePromptPair({ ...pair, group });
+        counts[result.status === 'duplicate' ? 'duplicate' : 'saved'] += [pair.positive, pair.negative].filter(Boolean).length;
+    }
+    return counts;
 }
 
 /** Saves `content` as a prompt of `role` named `name` (savePromptPair with the one text). */

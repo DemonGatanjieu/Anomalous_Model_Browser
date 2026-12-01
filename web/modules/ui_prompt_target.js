@@ -6,7 +6,7 @@
  * to empty canvas or another kind of node; selecting another prompt node switches to it, and
  * the ✕ beside the node's name switches to the draft. The boxes follow edits made on the canvas.
  * While the job sheet's editor shows, its frame linked (job_sheet_link.js) is the target and the draft never is:
- * a tab for each canvas box the sheet changes ("正向 #6"), the box worked on shown (marked as the sheet's words),
+ * a tab for each canvas box the sheet changes ("正向 #6"), the box worked on shown,
  * written back to the frame; ‹ › go to the frame before and after. Picking on the canvas the node of a box in the
  * sheet goes to that box; another prompt node turns the studio away to it, with "Back to the job sheet" pinned at
  * the top. The sheet gone, the node edited before it (or the draft) comes back.
@@ -54,10 +54,10 @@ function refusal(card, boxRole) {
 
 /**
  * Fills `parent`. `owner` keeps the draft; `prefs` is the studio's { view, glossLang };
- * `onSave(text, role)` keeps a box's text as a card, `onSavePair(positive, negative)` a job sheet frame's whole;
+ * `onSave(text, role)` keeps a box's text as a card, `onSaveFrame(keep)` a job sheet frame's boxes (the link's keep());
  * `onFrame(linked)` says whether a job sheet frame is edited now. Returns { addCard(card, text), valueFor(card), render() }.
  */
-export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSavePair, onFrame }) {
+export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
     const panel = el('section', 'anomalous-ps-target');
     // Turned away from the job sheet to a canvas node: the way back, pinned at the top.
@@ -74,11 +74,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     label.append(labelText, ...steps, toDraft);
     const undoButton = button('anomalous-ps-mini', t('promptStudioUndo'), t('promptStudioUndoHint'), undo);
     const keepFrame = button('anomalous-ps-mini anomalous-ps-keep-frame', t('promptStudioKeepFrame'), t('promptStudioKeepFrameHint'),
-        () => {
-            if (!frameLink) return;
-            const { positive, negative } = frameLink.pair();
-            onSavePair?.(positive, negative);
-        });
+        () => frameLink && onSaveFrame?.(frameLink.keep()));
     head.append(label, keepFrame, undoButton);
     const tabsEl = el('div', 'anomalous-ps-box-tabs');
     tabsEl.setAttribute('role', 'group');
@@ -163,7 +159,6 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         return createPromptBoxEditor({
             role: box.role,
             name: box.name,
-            badge: t('promptStudioSheetBadge'),
             getValue: () => link.read(box.key),
             write(value) {
                 const before = link.read(box.key);

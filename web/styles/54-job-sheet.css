@@ -107,7 +107,6 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-chip:hover,
 .anomalous-js-icon:hover { background: var(--amb-bg-card-hover); }
 .anomalous-js-chip { min-height: 28px; padding: 0 10px; color: var(--amb-text-soft); background: transparent; }
-.anomalous-js-chip.is-studio { color: var(--amb-accent); border-color: color-mix(in srgb, var(--amb-accent) 55%, var(--amb-border)); }
 .anomalous-js-chip[hidden] { display: none; }
 .anomalous-js-icon { width: 28px; min-height: 28px; padding: 0; color: var(--amb-text-soft); background: transparent; border-color: transparent; }
 .anomalous-js-icon.is-danger:hover { color: var(--amb-danger-text, var(--amb-danger)); }
@@ -177,9 +176,8 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-strip-tab:hover { border-color: var(--amb-link); }
 .anomalous-js-strip-tab.is-empty { color: var(--amb-text-muted); background: transparent; border-style: dashed; font-weight: 500; }
 .anomalous-js-strip-tab.is-on { color: var(--amb-bg-panel); background: var(--amb-link); border-color: var(--amb-link); }
-.anomalous-js-strip-tab.is-linked { box-shadow: 0 0 0 2px var(--amb-accent); }
 /* Runs of its own: a small dot in the corner. */
-.anomalous-js-strip-tab.is-own::after { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; background: var(--amb-accent); border-radius: 50%; content: ''; }
+.anomalous-js-strip-tab.is-own::after { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; background: var(--amb-link); border-radius: 50%; content: ''; }
 .anomalous-js-strip-step,
 .anomalous-js-strip-add { flex: none; width: 26px; height: 34px; padding: 0; color: var(--amb-text-soft); background: transparent; border: 1px solid transparent; border-radius: 9px; cursor: pointer; font: inherit; font-size: 19px; line-height: 1; }
 .anomalous-js-strip-add { width: 34px; border: 1px dashed var(--amb-border-strong); font-size: 17px; }
@@ -208,9 +206,7 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame > :not(.anomalous-js-frame-number) { grid-column: 2; }
 .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame-number { grid-row: 1 / span 3; align-self: start; margin-top: 2px; }
 .anomalous-js-frames-box:not(.is-one) .anomalous-js-frame:not(.is-current) :is(.anomalous-js-also, .anomalous-js-frame-foot, .anomalous-js-box-drop) { display: none; }
-.anomalous-js-frames-box:not(.is-one) .anomalous-js-frame.is-current:not(.is-linked) { border-color: var(--amb-border-strong); }
-/* The frame Prompt Studio is editing now (job_sheet_link.js), in the job sheet's colour, as the studio is then. */
-.anomalous-js-frame.is-linked { border-color: var(--amb-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-accent) 45%, transparent); }
+.anomalous-js-frames-box:not(.is-one) .anomalous-js-frame.is-current { border-color: var(--amb-border-strong); }
 .anomalous-js-frame-number { min-width: 30px; padding: 0 8px; color: var(--amb-bg-panel); background: var(--amb-link); border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 .anomalous-js-runs-chip { min-height: 28px; padding: 0 8px; color: var(--amb-text-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
 .anomalous-js-runs-chip:hover { border-color: var(--amb-border); }
@@ -242,9 +238,14 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
     resize: none;
 }
 .anomalous-js-paste-text { min-height: 7.5em; }
+/* A box's words as they will run, pressed to edit them in Prompt Studio (here only with no room for it). */
+.anomalous-js-frame-text.is-read { min-height: 0; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
+.anomalous-js-frame-text.is-read:hover { border-color: var(--amb-link); }
+.anomalous-js-frame-text.is-read:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-js-frame-text.is-empty { color: var(--amb-text-muted); }
 .anomalous-js-field-box.is-negative .anomalous-js-frame-text { color: var(--amb-text-soft); }
 /* One at a time the positive words are big. */
-.anomalous-js-frames-box.is-one :is(.is-positive, .is-both) > .anomalous-js-frame-text { min-height: 5em; }
+.anomalous-js-frames-box.is-one :is(.is-positive, .is-both) > textarea.anomalous-js-frame-text { min-height: 5em; }
 .anomalous-js-field-box.is-studio-box .anomalous-js-frame-text { border-color: var(--amb-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-accent) 35%, transparent); }
 /* The canvas's other boxes to take in, and the ones gone from it. */
 .anomalous-js-also { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
@@ -252,13 +253,12 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-box-add { min-height: 28px; padding: 0 10px; color: var(--amb-text-soft); background: transparent; border: 1px dashed var(--amb-border-strong); border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; white-space: nowrap; }
 .anomalous-js-box-add:hover { color: var(--amb-text-main); border-color: var(--amb-link); }
 .anomalous-js-box-add.is-missing { color: var(--amb-danger-text, var(--amb-danger)); border: 1px solid currentColor; }
-/* Its foot: Prompt Studio (lit while the studio edits it), its runs, move and remove. */
+/* Its foot: Prompt Studio, its runs, move and remove. */
 .anomalous-js-frame-foot { display: flex; align-items: center; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--amb-border); }
-.anomalous-js-chip.is-studio.is-on { color: var(--amb-text-main); background: color-mix(in srgb, var(--amb-accent) 22%, transparent); border-color: var(--amb-accent); font-weight: 600; }
 /* Wide view: a frame's fields side by side, bigger. */
 .anomalous-job-sheet-panel.is-wide .anomalous-js-frame-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-text { min-height: 4.2em; }
-.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box.is-one :is(.is-positive, .is-both) > .anomalous-js-frame-text { min-height: 12em; }
+.anomalous-job-sheet-panel.is-wide textarea.anomalous-js-frame-text { min-height: 4.2em; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box.is-one :is(.is-positive, .is-both) > textarea.anomalous-js-frame-text { min-height: 12em; }
 .anomalous-js-paste { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--amb-bg-input); border-radius: 10px; }
 .anomalous-js-paste[hidden] { display: none; }
 

@@ -6,15 +6,16 @@
  * the prompt boxes beside the canvas (ui_prompt_target.js). A clicked card opens between them as
  * a reference (ui_prompt_reference.js) to take its tags one by one; Save on a box keeps its text
  * as a card under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is
- * in the job sheet's focus look: its own colour, the frame named, the cards and the reference folded away behind
- * "Prompt library ▸" in the top bar, and Save to the library keeping the frame's words and negative as one prompt.
+ * in the job sheet's focus look: the frame named beside a stripe of the sheet's colour, the cards and the reference
+ * folded away behind "Prompt library ▸" in the top bar, and Save to the library keeping every box of the frame with
+ * words, grouped under the workflow's name.
  * The view and the meaning language are remembered in this browser.
  */
 
 import { translate as t } from './locales.js';
 import { GLOSS_LANGUAGES } from './prompt_gloss.js';
 import { promptTitle } from './prompt_composition.js';
-import { savePromptPair } from './prompt_material_source.js';
+import { savePromptFrame, savePromptPair } from './prompt_material_source.js';
 import { anomalousPrompt } from './ui_dialog.js';
 import { createPromptReference } from './ui_prompt_reference.js';
 import { createPromptSourceDeck } from './ui_prompt_source_deck.js';
@@ -163,7 +164,22 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         onPick: card => reference.open(card),
         onAdd: card => void target.addCard(card),
     });
-    const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onFrame: focusFrame, onSavePair: save,
+    /** A job sheet frame kept: every box with words, under its workflow's name (prompt_material_source.js). */
+    async function saveFrame({ cards, name: offered, group }) {
+        if (!cards.length) { showWorkbenchToast(t('promptStudioFrameEmpty')); return; }
+        const name = String(await anomalousPrompt(t('promptStudioSaveName'), offered, t('promptStudioSave')) || '').trim();
+        if (!name || scope.signal.aborted) return;
+        try {
+            const { saved, duplicate } = await savePromptFrame({ name, group, cards });
+            showWorkbenchToast(saved ? t('promptStudioSavedFrame', { name, count: saved, group: group || t('promptDeckSaved') })
+                + (duplicate ? t('promptStudioSavedFrameBefore', { count: duplicate }) : '') : t('promptStudioSavedBefore', { name }));
+            if (!scope.signal.aborted) void deck.sync();
+        } catch {
+            showWorkbenchToast(t('promptStudioSaveFailed'));
+        }
+    }
+
+    const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onFrame: focusFrame, onSaveFrame: saveFrame,
         onSave: (content, role) => save(role === 'negative' ? '' : content, role === 'negative' ? content : '') });
     // Between the cards and the boxes, whichever side the drawer is docked on.
     const reference = createPromptReference(grid, { drawer, scope, prefs, target, onShow: card => deck.setOpen(card?.id ?? null) });

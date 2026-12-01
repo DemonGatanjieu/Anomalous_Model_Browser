@@ -8,16 +8,17 @@
  * ("Every frame also changes": `choice.take(box)`), a field's × to let its box go (`choice.drop(key)`) and the boxes
  * gone from the canvas (`choice.forget(key)`); and at its foot Prompt Studio, its runs as a quiet ×n (pressed, this
  * frame gets its own), move and remove. Paste many (`pasteButton`, for the sidebar's head) makes frames of pasted
- * lines (their words in the first box). While the editor shows, its frame worked on is the one linked to Prompt
- * Studio (job_sheet_link.js); pressing a field makes its box the one worked on (the studio shows it, a canvas node
- * picked does the same) and opens AMB's Prompts page when there is room beside the sheet (`openStudio(false)`; the
- * Prompt Studio button opens it anyway). The studio showing it, the frame is outlined and its box worked on marked,
- * brought into sight; what the studio writes shows at once.
+ * lines (their words in the first box). The words are typed in Prompt Studio, not here: a field shows a box's words
+ * as they will run, and pressing it makes that box the one worked on (job_sheet_link.js; a canvas node picked does
+ * the same) and opens AMB's Prompts page beside the sheet when it is not open; only with no room for it (a narrow
+ * window, Wide view) does the field turn into a text box right there. The Prompt Studio button opens the studio
+ * anyway. The studio showing it, the frame's box worked on is marked in the job sheet's colour and brought into
+ * sight; what the studio writes shows at once. The frame's `keep()` is what keeping it in the prompt library saves.
  */
 
 import { MAX_COUNT, MAX_ROWS, bounded, promptsOf } from './job_sheet_plan.js';
 import { mainWords, nextFrame } from './job_sheet_frames.js';
-import { linkFrame, linkedBox, linkedFrame, onFrameLink, studioOnFrame, unlinkFrame } from './job_sheet_link.js';
+import { linkFrame, linkedBox, linkedFrame, onFrameLink, studioOnFrame, studioOpen, unlinkFrame } from './job_sheet_link.js';
 import { createFrameStrip } from './ui_job_sheet_frame_strip.js';
 import { translate as t } from './locales.js';
 
@@ -53,9 +54,10 @@ function readView() {
  * boxes the sheet changes that the canvas has ({key, role, …}), `boxName(box)` what a box is called; `choice` the
  * boxes to choose: {others() (the canvas's boxes not taken), missing() (keys gone from the canvas), take(box),
  * drop(key), forget(key)}; `changed()` after a frame's words or runs change; `openStudio(force)` opens AMB's Prompts
- * page. Returns {node, strip (the row for the editor's top), pasteButton, draw(), linkCurrent(), dispose()}.
+ * page; `sheetName()` the workflow's name. Returns {node, strip (the row for the editor's top), pasteButton, draw(),
+ * linkCurrent(), dispose()}.
  */
-export function createFrameCards({ draft, save, changed, openStudio, boxes, boxName, choice }) {
+export function createFrameCards({ draft, save, changed, openStudio, boxes, boxName, choice, sheetName }) {
     const box = el('section', 'anomalous-js-section anomalous-js-frames-box');
     const list = el('ol', 'anomalous-js-frames');
     const links = new WeakMap(); // a frame -> its link, made once
@@ -144,16 +146,23 @@ export function createFrameCards({ draft, save, changed, openStudio, boxes, boxN
             write(key, value) {
                 (frame.values ||= {})[key] = value;
                 save();
-                const field = cards.get(frame)?.fields.get(key);
-                if (field) field.text.value = value;
+                cards.get(frame)?.fields.get(key)?.show(value);
                 drawStrip();
                 changed();
             },
-            /** Its first positive box's words and its first negative box's, to keep as one prompt. */
-            pair() {
-                const shown = boxes();
-                const of = item => (item ? String(frame.values?.[item.key] ?? '') : '');
-                return { positive: of(shown.find(positive) || shown.find(item => item.role !== 'negative')), negative: of(shown.find(item => item.role === 'negative')) };
+            /** What keeping the frame in the prompt library saves: its boxes with words ({role, text, label}, the
+             * first positive and the first negative first), the name offered and the group (the workflow's name). */
+            keep() {
+                const shown = boxes().filter(item => String(frame.values?.[item.key] ?? '').trim());
+                const main = shown.find(positive) || shown.find(item => item.role !== 'negative');
+                const negative = shown.find(item => item.role === 'negative');
+                const order = [main, negative, ...shown.filter(item => item !== main && item !== negative)].filter(Boolean);
+                const group = sheetName();
+                return {
+                    cards: order.map(item => ({ role: item.role === 'negative' ? 'negative' : 'positive', text: frame.values[item.key].trim(), label: boxName(item) })),
+                    name: t('jobSheetKeepName', { sheet: group || t('jobSheetTitle'), number: draft.frames.indexOf(frame) + 1 }),
+                    group,
+                };
             },
             /** Whether there is a frame `step` away (−1 before, 1 after). */
             can: step => draft.frames[draft.frames.indexOf(frame) + step] !== undefined,
@@ -171,8 +180,6 @@ export function createFrameCards({ draft, save, changed, openStudio, boxes, boxN
         for (const [frame, card] of cards) {
             const on = link?.frame === frame;
             card.item.classList.toggle('is-linked', on);
-            card.studio?.classList.toggle('is-on', on);
-            if (card.studio) card.studio.textContent = t(on ? 'jobSheetToStudioOn' : 'jobSheetToStudio');
             for (const [fieldKey, { field }] of card.fields) field.classList.toggle('is-studio-box', on && fieldKey === key);
             const mark = on ? `${draft.frames.indexOf(frame)}:${key}` : '';
             if (on && mark !== marked) {
@@ -242,6 +249,59 @@ export function createFrameCards({ draft, save, changed, openStudio, boxes, boxN
         return row;
     }
 
+    /** A box's words in a frame, as they will run: pressed, the box is edited in Prompt Studio beside the sheet (opened
+     * when there is room for it), or right here when there is none (a narrow window, Wide view). Returns {node,
+     * show(value)} (the studio's writes shown). */
+    function boxWords(frame, box, workOn) {
+        const words = el('div', 'anomalous-js-frame-text is-read');
+        words.tabIndex = 0;
+        words.setAttribute('role', 'button');
+        words.title = t('jobSheetBoxPressHint');
+        let editor = null;
+        const show = (value) => {
+            if (editor) {
+                if (document.activeElement !== editor) editor.value = value;
+                return;
+            }
+            const text = String(value ?? '');
+            words.textContent = text.trim() ? text : t('jobSheetBoxPlaceholder');
+            words.classList.toggle('is-empty', !text.trim());
+        };
+        function editHere() {
+            editor = el('textarea', 'anomalous-js-frame-text');
+            editor.placeholder = t('jobSheetBoxPlaceholder');
+            editor.setAttribute('aria-label', boxName(box));
+            editor.value = String(frame.values?.[box.key] ?? '');
+            editor.oninput = () => {
+                (frame.values ||= {})[box.key] = editor.value;
+                save();
+                changed();
+                drawStrip();
+            };
+            editor.onblur = () => {
+                const value = editor.value;
+                editor.replaceWith(words);
+                editor = null;
+                show(value);
+            };
+            words.replaceWith(editor);
+            editor.focus();
+        }
+        const press = () => {
+            workOn();
+            if (!document.body.classList.contains('anomalous-sheet-room')) editHere(); // no room beside the sheet
+            else if (!studioOpen()) openStudio(true);
+        };
+        words.onclick = press;
+        words.onkeydown = (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            press();
+        };
+        show(frame.values?.[box.key]);
+        return { node: words, show };
+    }
+
     function frameCard(frame, at) {
         const one = tabbed();
         const current = at === draft.at;
@@ -255,7 +315,6 @@ export function createFrameCards({ draft, save, changed, openStudio, boxes, boxN
                 for (const [other, card] of cards) card.item.classList.toggle('is-current', other === frame);
             }
             linkFrame(linkOf(frame), key);
-            openStudio(false);
         };
         if (!one) item.append(el('span', 'anomalous-js-frame-number', `#${at + 1}`));
 
@@ -268,21 +327,9 @@ export function createFrameCards({ draft, save, changed, openStudio, boxes, boxN
             const name = el('div', 'anomalous-js-box-name');
             name.append(el('span', '', boxName(box)),
                 button('anomalous-js-box-drop', '×', () => choice.drop(box.key), t('jobSheetBoxDropHint', { box: boxName(box) })));
-            const text = el('textarea', 'anomalous-js-frame-text');
-            text.rows = box.role === 'negative' || !one ? 1 : 3;
-            text.placeholder = t('jobSheetBoxPlaceholder');
-            text.setAttribute('aria-label', boxName(box));
-            text.value = String(frame.values?.[box.key] ?? '');
-            text.oninput = () => {
-                (frame.values ||= {})[box.key] = text.value;
-                save();
-                changed();
-                drawStrip();
-            };
-            text.addEventListener('focus', () => workOn(box.key));
-            text.addEventListener('pointerdown', () => workOn(box.key));
-            field.append(name, text);
-            fields.set(box.key, { field, text });
+            const { node, show } = boxWords(frame, box, () => workOn(box.key));
+            field.append(name, node);
+            fields.set(box.key, { field, show });
             words.append(field);
         }
         item.append(words);
@@ -310,7 +357,7 @@ export function createFrameCards({ draft, save, changed, openStudio, boxes, boxN
                 changed();
             }, t('jobSheetFrameRemove')));
         item.append(foot);
-        cards.set(frame, { item, fields, studio });
+        cards.set(frame, { item, fields });
         return item;
     }
 

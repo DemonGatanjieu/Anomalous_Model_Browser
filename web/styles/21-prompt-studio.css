@@ -35,7 +35,8 @@
 }
 
 .anomalous-prompt-page .anomalous-ps-box { min-height: 0; }
-.anomalous-prompt-page .anomalous-ps-tags { flex: 1; align-content: flex-start; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.anomalous-prompt-page .anomalous-ps-tags { flex: 0 1 auto; align-content: flex-start; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.anomalous-prompt-page .anomalous-ps-add { flex: 1 0 auto; }
 .anomalous-prompt-page .anomalous-ps-text { flex: 1; resize: none; }
 
 .anomalous-ps {
@@ -347,9 +348,49 @@
     color: var(--amb-text-dim);
 }
 
+/* A group of saved prompts (a job sheet's, under its workflow's name): a line that folds it. */
+.anomalous-ps-cards-group {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(var(--amb-ink-rgb), 0.04);
+    color: var(--amb-text-main);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.anomalous-ps-cards-group:hover {
+    background: rgba(var(--amb-ink-rgb), 0.08);
+}
+
+.anomalous-ps-cards-group-mark {
+    width: 10px;
+    color: var(--amb-text-dim);
+}
+
+.anomalous-ps-cards-group-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-ps-cards-group .anomalous-ps-cards-count {
+    padding: 0;
+    font-weight: 400;
+}
+
 .anomalous-ps-cards-empty,
-.anomalous-ps-target-note,
-.anomalous-ps-empty {
+.anomalous-ps-target-note {
     color: var(--amb-text-dim);
     font-size: 11.5px;
     line-height: 1.5;
@@ -784,20 +825,26 @@
     background: var(--amb-bg-input);
 }
 
+/* Under the tags, room to type or paste a long prompt: a dashed area that says so, taking the height left. */
 .anomalous-ps-add {
-    flex: 1 1 160px;
-    min-width: 120px;
-    border: 1px dashed var(--amb-border);
+    display: block;
+    width: 100%;
+    min-height: 5.2em;
+    padding: 8px 10px;
+    border: 1.5px dashed var(--amb-border-strong);
     background: transparent;
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: none;
+}
+
+.anomalous-ps-add::placeholder {
+    color: var(--amb-text-dim);
 }
 
 .anomalous-ps-add.is-drop-here {
     border-style: solid;
     border-color: var(--amb-link);
-}
-
-.anomalous-ps-empty {
-    width: 100%;
 }
 
 .anomalous-ps-tools {
@@ -840,6 +887,7 @@
 .anomalous-ps-back-to-sheet[hidden],
 .anomalous-ps-foreign[hidden],
 .anomalous-ps-tags[hidden],
+.anomalous-ps-add[hidden],
 .anomalous-ps-tools[hidden],
 .anomalous-ps-text[hidden] {
     display: none;
@@ -897,9 +945,10 @@
     }
 }
 
-/* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the prompt boxes framed in
-   the job sheet's own colour (its Start, its linked frame), their head naming the frame on that colour; the cards
-   and the reference fold away behind "Prompt library" in the top bar, the boxes taking the whole width. */
+/* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the job sheet's colour in one
+   place only, a stripe beside the head that names the frame (the sheet marks the box being edited the same way);
+   everything else as usual. The cards and the reference fold away behind "Prompt library" in the top bar, the boxes
+   taking the whole width. */
 .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-deck,
 .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-ref {
     display: none;
@@ -911,26 +960,13 @@
     grid-template-rows: minmax(0, 1fr);
 }
 
-.anomalous-ps.is-sheet-focus .anomalous-ps-target {
-    background: color-mix(in srgb, var(--amb-accent) 5%, var(--amb-bg-page));
-    box-shadow: inset 0 0 0 2px var(--amb-accent);
-}
-
 .anomalous-ps.is-sheet-focus .anomalous-ps-target-head {
-    margin: -10px -12px 0;
-    padding: 10px 12px;
-    border-bottom: 1px solid color-mix(in srgb, var(--amb-accent) 50%, transparent);
-    background: color-mix(in srgb, var(--amb-accent) 22%, var(--amb-bg-panel));
+    padding: 2px 0 2px 10px;
+    border-left: 4px solid var(--amb-accent);
 }
 
 .anomalous-ps.is-sheet-focus .anomalous-ps-target-label {
     font-size: 15px;
-}
-
-.anomalous-ps-keep-frame {
-    border-color: color-mix(in srgb, var(--amb-accent) 60%, transparent);
-    color: var(--amb-text-main);
-    font-size: 12.5px;
 }
 
 .anomalous-ps.is-sheet-focus .anomalous-ps-library {
@@ -938,7 +974,7 @@
 }
 
 /* The frame's boxes as tabs, one box shown at a time, taking the height there is (its tags scroll only when they
-   must), marked as the sheet's words. */
+   must); the tab shown in its role's colour. */
 .anomalous-ps-box-tabs {
     display: flex;
     flex-shrink: 0;
@@ -947,6 +983,7 @@
 }
 
 .anomalous-ps-box-tab {
+    --anomalous-ps-tab: var(--amb-text-soft);
     min-height: 30px;
     padding: 0 12px;
     border: 1px solid var(--amb-border);
@@ -960,14 +997,14 @@
 }
 
 .anomalous-ps-box-tab.is-positive,
-.anomalous-ps-box-tab.is-both { color: var(--amb-ok-text); }
-.anomalous-ps-box-tab.is-negative { color: var(--amb-danger-text); }
-.anomalous-ps-box-tab:hover { border-color: var(--amb-accent); }
+.anomalous-ps-box-tab.is-both { --anomalous-ps-tab: var(--amb-ok-text); color: var(--amb-ok-text); }
+.anomalous-ps-box-tab.is-negative { --anomalous-ps-tab: var(--amb-danger-text); color: var(--amb-danger-text); }
+.anomalous-ps-box-tab:hover { border-color: var(--anomalous-ps-tab); }
 
 .anomalous-ps-box-tab.is-on {
-    border-color: var(--amb-accent);
-    background: color-mix(in srgb, var(--amb-accent) 26%, var(--amb-bg-card));
-    box-shadow: 0 0 0 1px var(--amb-accent);
+    border-color: var(--anomalous-ps-tab);
+    background: color-mix(in srgb, var(--anomalous-ps-tab) 14%, var(--amb-bg-card));
+    box-shadow: inset 0 0 0 1px var(--anomalous-ps-tab);
 }
 
 .anomalous-ps-target.is-frame .anomalous-ps-boxes {
@@ -978,16 +1015,18 @@
 .anomalous-ps-target.is-frame .anomalous-ps-box {
     flex: 1;
     min-height: 160px;
-    border-color: color-mix(in srgb, var(--amb-accent) 45%, var(--amb-border));
-    background: color-mix(in srgb, var(--amb-accent) 4%, var(--amb-bg-card));
 }
 
 .anomalous-ps-target.is-frame .anomalous-ps-tags {
-    flex: 1;
+    flex: 0 1 auto;
     align-content: flex-start;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
+}
+
+.anomalous-ps-target.is-frame .anomalous-ps-add {
+    flex: 1 0 auto;
 }
 
 .anomalous-ps-target.is-frame .anomalous-ps-text {
@@ -995,17 +1034,7 @@
     resize: none;
 }
 
-.anomalous-ps-sheet-badge {
-    flex-shrink: 0;
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--amb-accent);
-    color: #1a1205;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-/* Turned away from the job sheet to a canvas node: the way back, pinned at the top in the sheet's colour. */
+/* Turned away from the job sheet to a canvas node: the way back, pinned at the top, with the same stripe. */
 .anomalous-ps-back-to-sheet {
     position: sticky;
     top: 0;
@@ -1013,9 +1042,10 @@
     flex-shrink: 0;
     min-height: 36px;
     padding: 6px 12px;
-    border: 1px solid var(--amb-accent);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--amb-accent) 24%, var(--amb-bg-panel));
+    border: 1px solid var(--amb-border);
+    border-left: 4px solid var(--amb-accent);
+    border-radius: 8px;
+    background: var(--amb-bg-card);
     color: var(--amb-text-main);
     font-family: inherit;
     font-size: 13.5px;
@@ -1025,5 +1055,5 @@
 }
 
 .anomalous-ps-back-to-sheet:hover {
-    background: color-mix(in srgb, var(--amb-accent) 36%, var(--amb-bg-panel));
+    background: var(--amb-bg-card-hover);
 }

@@ -332,7 +332,8 @@ covered by the `styles.css` manifest.
   empty canvas's menu entry in `canvas_menu.js`; closing a changed sheet asks: saved with the workflow through
   ComfyUI's own Save, or not wanted); `web/modules/ui_job_sheet_editor.js` its editor, what you see is what runs
   (the boxes the sheet changes among every prompt box of the canvas; the run settings folded to one line);
-  `web/modules/ui_job_sheet_frame_cards.js` its frames as cards, a field for each box (the frame worked on also
+  `web/modules/ui_job_sheet_frame_cards.js` its frames as cards, a field for each box showing its words, pressed to
+  edit them in Prompt Studio (typed in place only with no room for the studio; the frame worked on also
   has the canvas's other boxes to take in, a × to let one go, and its foot: Prompt Studio, a quiet ×n for its own
   runs, move, remove), one at a time under the numbered tabs of `web/modules/ui_job_sheet_frame_strip.js`
   (+ copies the last frame) or as a list, or pasted; `web/modules/job_sheet_draft.js` keeps the draft on its canvas
@@ -1495,8 +1496,10 @@ covered by the `styles.css` manifest.
   `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_source_deck.js`
   owns the card list (three built-in cards and the saved prompts, drawn as notebook pages: the role
   on the spine, the first tags, a ribbon on the one open as the reference), search, new-card form,
-  library sync and renaming / deleting a saved prompt; `prompt_material_source.js` reads
-  saved prompts as cards and saves one; `ui_prompt_reference.js` is the reference column a
+  library sync and renaming / deleting a saved prompt, saved prompts with a group (their first tag: a job sheet
+  frame's, its workflow's name) together under a folding line; `prompt_material_source.js` reads
+  saved prompts as cards and saves one, or a job sheet frame's boxes under its workflow's name
+  (`tests/prompt_frame_keep.mjs`); `ui_prompt_reference.js` is the reference column a
   clicked card opens in, between the cards and the boxes (its tags taken one by one or all, ticks
   on those the box has; it widens the drawer while open, and takes the cards' place where three columns do not fit); `ui_prompt_card_popover.js` owns the card preview (hover
   corridor, pin, Copy / Add / Rename / Delete); `prompt_card_drag.js` lets a card or a box be
