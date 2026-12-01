@@ -1,13 +1,13 @@
 // Content only. Maintenance checklist: docs/architecture/update-guide.md.
 // Change the ID only when users should see a new guide, never for typo fixes.
 export const CURRENT_UPDATE_GUIDE = Object.freeze({
-    id: '2026-12-copilot-and-outputs',
+    id: '2026-12-copilot-sheet-sandbox',
     steps: Object.freeze([
         { id: 'copilot', icon: '🤖', titleKey: 'updateGuideCopilotTitle', bodyKey: 'updateGuideCopilotBody' },
+        { id: 'job-sheet', icon: '🎬', titleKey: 'updateGuideSheetTitle', bodyKey: 'updateGuideSheetBody' },
         { id: 'outputs', icon: '🖼️', titleKey: 'updateGuideOutputsTitle', bodyKey: 'updateGuideOutputsBody' },
-        { id: 'saved-alike', icon: '🗂️', titleKey: 'updateGuideSavedAlikeTitle', bodyKey: 'updateGuideSavedAlikeBody' },
-        { id: 'faster', icon: '⚡', titleKey: 'updateGuideFasterTitle', bodyKey: 'updateGuideFasterBody' },
-        { id: 'calmer', icon: '🏠', titleKey: 'updateGuideCalmerTitle', bodyKey: 'updateGuideCalmerBody' },
+        { id: 'sandbox', icon: '🧪', titleKey: 'updateGuideSandboxTitle', bodyKey: 'updateGuideSandboxBody' },
+        { id: 'engine', icon: '⚡', titleKey: 'updateGuideFasterTitle', bodyKey: 'updateGuideFasterBody' },
     ]),
 });
 

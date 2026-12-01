@@ -4,14 +4,23 @@
 
 ### 亮点 / Highlights
 
-- **AI 副驾驶贴在画布旁边**：AI 工作台从零重做，在画布右边、不盖住画布；一条人话对话讲清 AI 做了什么，它加的节点在画布上亮一下，每一步可「在画布上看」「撤销这些改动」；要你拿主意时只在「轮到你」里问一次；点眼睛看 AI 收到的样子。AI 页改成「你和 AI 做过的事」。
-- **An AI co-pilot beside the canvas**: the AI workbench is rebuilt from scratch on the canvas's right, never over it; one plain-words conversation says what the AI did, the nodes it adds light up, each step offers Show on canvas and Undo these changes; it asks you once, in Your turn; the eye shows what the AI got. The AI page becomes What you and the AI did.
+- **AI 副驾驶贴在画布旁边**：AI 工作台从零重做，在画布右边、不盖住画布；一条人话对话讲清 AI 做了什么，它加的节点在画布上亮一下，每一步可「在画布上看」「撤销这些改动」；要你拿主意时只在「轮到你」里问一次；点眼睛看 AI 收到的样子。「变大」展开成左边列着全部任务的宽窗，「桌面小窗」把任务盖在别的软件上一直看得见；隐私从第一句话起摆在眼前，字更大更护眼。AI 页改成「你和 AI 做过的事」。
+- **An AI co-pilot beside the canvas**: the AI workbench is rebuilt from scratch on the canvas's right, never over it; one plain-words conversation says what the AI did, the nodes it adds light up, each step offers Show on canvas and Undo these changes; it asks you once, in Your turn; the eye shows what the AI got. Bigger opens a wide view with every task in a rail at its left, Desktop window keeps a task in sight above other apps; privacy shows from the first word, in larger, easier type. The AI page becomes What you and the AI did.
 
-- **模型画过什么一眼看到**：模型详情直接是一排「作品」（本机索引，由新加的原生小引擎建）；哪里的图点一下都是大图加参数，能按图里的指纹核对模型文件、带着核对过的路径收藏整个工作流；模型详情还有「关联搭配」。
-- **See what a model made**: a model's details open on its Outputs (a local index built by a small new native engine); a picture anywhere opens large with its parameters, can check its model files against the fingerprints saved in it and keep the whole workflow with those paths; model details also list Related combos.
+- **分镜任务单和提示词栏双向联动**：右键画布「任务单（批量换提示词）」，一格一条提示词；点一格，旁边的提示词栏就按词块改它，任务单里正在改的框亮着琥珀色边；「开始」依次跑画布的副本，出的图按格摆回来，每格挑一张定稿；一格的词存进提示词库，归在工作流名字下面。
+- **A storyboard Job sheet, edited in Prompt Studio**: right-click the canvas, Job sheet (many prompts), a frame per prompt; press a frame and Prompt Studio beside it edits it tag by tag, the box being edited ringed in amber in the sheet; Start runs copies of the canvas one after another and brings the pictures back by frame, one chosen per frame; a frame's words keep to the prompt library under the workflow's name.
 
-- **该快的地方快了**：图库列 1 万张图快 8 倍，上千个搭配时搭配页和收藏标记快约 4 倍，AMB 关着时不再问扫描进度。
-- **Faster where it adds up**: the gallery lists 10,000 pictures 8x faster, with a thousand combos the Combos page and keep marks open about 4x faster, and AMB no longer asks about scans while it is closed.
+- **模型画过什么一眼看到**：模型详情直接是一排「作品」；哪里的图点一下都是大图加参数，「纯净看图」（`F`）只看图；能按图里的指纹核对模型文件、带着核对过的路径收藏整个工作流；模型详情还有带封面的「关联搭配」，LoRA 权重原样写着。
+- **See what a model made**: a model's details open on its Outputs; a picture anywhere opens large with its parameters, Picture only (`F`) shows just the picture; it can check its model files against the fingerprints saved in it and keep the whole workflow with those paths; model details also list Related combos as cards with their pictures and LoRA weights as saved.
+
+- **沙盒里随便试，不留下**：设置「备份与帮助」→「进入沙盒」，之后存的提示词、工作流、搭配、任务单、AI 任务都进一份副本，退出就整份扔掉，原来的东西一点不变。
+- **Try it in a sandbox**: Settings, Backup & Help, Enter the sandbox; the prompts, workflows, combos, job sheets and AI tasks you save go to a copy, thrown away when you leave, what you had untouched.
+
+- **提示词翻译用哪家，看得见、能换**：提示词框下面的「翻译」用纯文字写着「自动」「DeepL」「谷歌翻译（免费）」「MyMemory（免费）」，自动时写出实际翻的那家；可以只用其中一家，DeepL 密钥直接贴在设置里。
+- **The translation service in plain sight**: Translate under the prompt boxes says Auto, DeepL, Google Translate (free) or MyMemory (free), on Auto the one that actually translated; keep it to one if you like, a DeepL key pasted right in Settings.
+
+- **可选极速引擎，纯 Python 全部兜底**：新加的 Rust 小程序让「作品」、关联搭配、收藏标记更快；没装、旧版或打不开时，全部功能照样由纯 Python 跑。设置「模型与网络」写着现在用的是哪个，点「下载并安装」才去下官方预编译版（核对 SHA-256 和协议）。图库列 1 万张图快 8 倍，上千个搭配时搭配页和收藏标记快约 4 倍。
+- **An optional fast engine, plain Python for all of it**: a small new Rust program speeds up Outputs, related combos and keep marks; missing, old or not starting, plain Python runs every feature. Settings, Models & Network says which one runs, and Download and install fetches the official build only when pressed (SHA-256 and protocol checked). The gallery lists 10,000 pictures 8x faster; with a thousand combos the Combos page and keep marks open about 4x faster.
 
 - **工作流、搭配、提示词一个用法**，主页、模型检查和窄窗口更清爽；给 AI 的工具更准，隐私封得更全。
 - **Workflows, combos and prompts work alike**; Home, Model check and narrow windows are calmer; your AI's tools are sharper and privacy seals more.
