@@ -6,8 +6,9 @@
  * to empty canvas or another kind of node; selecting another prompt node switches to it, and
  * the ✕ beside the node's name switches to the draft. The boxes follow edits made on the canvas.
  * A job sheet frame linked to the studio (job_sheet_link.js: a frame's box pressed in the job sheet) is the
- * target while it stays linked: its words and its negative as the two boxes, written back to the frame; ‹ › go to
- * the frame before and after; a prompt node picked on the canvas or the ✕ lets it go, and the node edited before it
+ * target while it stays linked: a box for each canvas box the sheet changes (named like it, its role's look),
+ * written back to the frame, drawn again when the sheet takes a box in or lets one go; ‹ › go to the frame before
+ * and after; a prompt node picked on the canvas or the ✕ lets it go, and the node edited before it
  * (or the draft) comes back.
  */
 
@@ -68,7 +69,11 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     label.append(labelText, ...steps, toDraft);
     const undoButton = button('anomalous-ps-mini', t('promptStudioUndo'), t('promptStudioUndoHint'), undo);
     const keepFrame = button('anomalous-ps-mini anomalous-ps-keep-frame', t('promptStudioKeepFrame'), t('promptStudioKeepFrameHint'),
-        () => frameLink && onSavePair?.(frameLink.read('positive'), frameLink.read('negative')));
+        () => {
+            if (!frameLink) return;
+            const { positive, negative } = frameLink.pair();
+            onSavePair?.(positive, negative);
+        });
     head.append(label, keepFrame, undoButton);
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
     const boxesEl = el('div', 'anomalous-ps-boxes');
@@ -77,6 +82,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
 
     let targetNode = null;
     let frameLink = null; // the job sheet frame edited (job_sheet_link.js)
+    let frameBoxes = ''; // the keys of its boxes, as drawn
     let beforeLink = null; // the node edited before that frame, to go back to
     let seen = null; // the selection last looked at
     let editors = [];
@@ -142,26 +148,27 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         });
     }
 
-    /** A job sheet frame's words or negative (`role`), read and written through its link. */
-    function frameEditor(link, role) {
+    /** One box of a job sheet frame (`box`: {key, role, name}), read and written through its link. */
+    function frameEditor(link, box) {
         return createPromptBoxEditor({
-            role,
-            name: '',
-            getValue: () => link.read(role),
+            role: box.role,
+            name: box.name,
+            getValue: () => link.read(box.key),
             write(value) {
-                const before = link.read(role);
-                link.write(role, value);
+                const before = link.read(box.key);
+                link.write(box.key, value);
                 setHistory([...history.slice(1 - MAX_UNDO), () => {
-                    if (link.read(role) !== value) throw new Error('materialUndoChanged');
-                    link.write(role, before);
+                    if (link.read(box.key) !== value) throw new Error('materialUndoChanged');
+                    link.write(box.key, before);
                 }]);
                 return true;
             },
-            refuse: card => refusal(card, role),
-            onSave: value => onSave(value, role),
+            refuse: card => refusal(card, box.role),
+            onSave: value => onSave(value, box.role === 'negative' ? 'negative' : 'positive'),
             prefs, drawer, scope,
         });
     }
+    const boxKeys = link => link.boxes().map(box => box.key).join('\n');
 
     /** Edits `node`'s prompt boxes, a job sheet frame (`link`), or the draft (neither). */
     function show(node, link = null) {
@@ -182,7 +189,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         labelText.textContent = link ? link.label()
             : targetNode ? t('promptStudioEditing', { node: `${materialNodeHeading(targetNode) || targetNode.type} #${targetNode.id}` })
                 : t('promptStudioDraft');
-        editors = link ? ['positive', 'negative'].map(role => frameEditor(link, role))
+        frameBoxes = link ? boxKeys(link) : '';
+        editors = link ? link.boxes().map(box => frameEditor(link, box))
             : targetNode ? boxes.map(box => nodeEditor(targetNode, box, boxes.length > 1)) : ['positive', 'negative'].map(draftEditor);
         boxesEl.replaceChildren(...editors.map(editor => editor.element));
         editors.forEach(editor => editor.render());
@@ -201,6 +209,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
             }
         }
         if (targetNode && !inOpenGraph(targetNode)) { show(null); return; }
+        if (frameLink && boxKeys(frameLink) !== frameBoxes) { show(null, frameLink); return; } // a box taken in or let go
         if (frameLink) labelText.textContent = frameLink.label();
         drawSteps();
         editors.forEach(editor => editor.refresh());

@@ -28,7 +28,7 @@ function button(className, label, run, title = '') {
     return node;
 }
 
-/** `pick(index)` shows a frame, `add()` adds one. Returns {node, draw({frames, at, linked, full})}. */
+/** `pick(index)` shows a frame, `add()` adds one. Returns {node, draw({frames, at, linked, full, wordsOf})}. */
 export function createFrameStrip({ pick, add }) {
     const node = el('nav', 'anomalous-js-strip');
     node.setAttribute('aria-label', t('jobSheetStripLabel'));
@@ -60,10 +60,11 @@ export function createFrameStrip({ pick, add }) {
         else if (left + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left + on.offsetWidth - tabs.clientWidth + 8;
     }
 
-    function draw({ frames, at, linked, full }) {
+    /** `wordsOf(frame)`: what a tab says of its frame. */
+    function draw({ frames, at, linked, full, wordsOf }) {
         shown = { frames, at };
         tabs.replaceChildren(...frames.map((frame, index) => {
-            const words = String(frame.text || '').trim();
+            const words = wordsOf(frame);
             const tab = button('anomalous-js-strip-tab', String(index + 1), () => pick(index));
             tab.setAttribute('role', 'tab');
             tab.setAttribute('aria-selected', String(index === at));

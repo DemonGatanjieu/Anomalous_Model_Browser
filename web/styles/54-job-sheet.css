@@ -131,10 +131,19 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .anomalous-js-label { color: var(--amb-text-soft); font-size: 13px; }
 
-/* The run settings, folded to one line that says them; the positive box picked only when the canvas has several. */
-.anomalous-js-pick { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 420px; }
-.anomalous-js-pick[hidden] { display: none; }
-.anomalous-js-select,
+/* The boxes the sheet changes, under the tabs: every prompt box of the canvas as a chip, the ones taken in filled. */
+.anomalous-js-boxes { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 5px; max-height: 104px; padding: 8px 12px; overflow-y: auto; border-bottom: 1px solid var(--amb-border); }
+.anomalous-js-boxes > .anomalous-js-label { margin-right: 2px; }
+.anomalous-js-box { min-height: 28px; padding: 0 10px; color: var(--amb-text-soft); background: transparent; border: 1px dashed var(--amb-border-strong); border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; white-space: nowrap; }
+.anomalous-js-box:hover { color: var(--amb-text-main); border-color: var(--amb-link); }
+.anomalous-js-box.is-on { color: var(--amb-text-main); background: var(--amb-bg-card); border-style: solid; font-weight: 600; }
+.anomalous-js-box.is-on::before { content: '✓ '; }
+.anomalous-js-box.is-on.is-positive,
+.anomalous-js-box.is-on.is-both { border-color: color-mix(in srgb, var(--amb-ok, #22c55e) 65%, var(--amb-border)); }
+.anomalous-js-box.is-on.is-negative { border-color: color-mix(in srgb, var(--amb-danger, #e5484d) 60%, var(--amb-border)); }
+.anomalous-js-box.is-missing { color: var(--amb-danger-text, var(--amb-danger)); border: 1px solid currentColor; }
+
+/* The run settings, folded to one line that says them. */
 .anomalous-js-field input,
 .anomalous-js-runs-input {
     box-sizing: border-box;
@@ -147,7 +156,6 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
     font: inherit;
     font-size: 14px;
 }
-.anomalous-js-select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .anomalous-js-settings { background: var(--amb-bg-input); border-radius: 10px; }
 .anomalous-js-settings-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 7px 10px; list-style: none; cursor: pointer; }
 .anomalous-js-settings-line::-webkit-details-marker { display: none; }
@@ -191,8 +199,8 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-strip-step:disabled,
 .anomalous-js-strip-add:disabled { opacity: 0.3; cursor: default; }
 
-/* The frames. One at a time, the frame is big. */
-.anomalous-js-frames-box.is-one .anomalous-js-frame-text { min-height: 9.5em; }
+/* The frames. One at a time, the frame's main words are big. */
+.anomalous-js-frames-box.is-one .anomalous-js-field-box.is-main .anomalous-js-frame-text { min-height: 9.5em; }
 .anomalous-js-frames-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-js-frames-head .anomalous-js-heading { flex: 1 0 auto; white-space: nowrap; }
 .anomalous-js-views .anomalous-js-mode { min-height: 26px; padding: 0 10px; font-size: 13px; }
@@ -239,9 +247,14 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
 .anomalous-js-runs-chip:hover { border-color: var(--amb-border); }
 .anomalous-js-runs-chip.is-own { color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 12%, transparent); font-weight: 650; }
 .anomalous-js-runs-input { width: 64px; min-height: 26px; text-align: center; }
-.anomalous-js-frame-words { display: flex; flex-direction: column; gap: 6px; }
+/* A frame's fields, one for each box it changes, named like the box. */
+.anomalous-js-frame-words { display: flex; flex-direction: column; gap: 8px; }
+.anomalous-js-field-box { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.anomalous-js-box-name { color: var(--amb-text-soft); font-size: 13px; font-weight: 600; }
+.anomalous-js-field-box.is-positive .anomalous-js-box-name,
+.anomalous-js-field-box.is-both .anomalous-js-box-name { color: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-js-field-box.is-negative .anomalous-js-box-name { color: var(--amb-danger-text, var(--amb-danger)); }
 .anomalous-js-frame-text,
-.anomalous-js-frame-negative,
 .anomalous-js-paste-text {
     box-sizing: border-box;
     width: 100%;
@@ -256,14 +269,11 @@ body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { r
     resize: vertical;
 }
 .anomalous-js-paste-text { min-height: 110px; }
-.anomalous-js-frame-negative { min-height: 34px; color: var(--amb-text-soft); }
-.anomalous-js-frame-negative[hidden] { display: none; }
-/* Wide view: a frame's words and its negative side by side, bigger; the negative always in sight there. */
-.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-words { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-negative[hidden] { display: block; }
-.anomalous-job-sheet-panel.is-wide .anomalous-js-chip.is-negative { display: none; }
+.anomalous-js-field-box.is-negative .anomalous-js-frame-text { min-height: 34px; color: var(--amb-text-soft); }
+/* Wide view: a frame's fields side by side, bigger. */
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frame-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .anomalous-job-sheet-panel.is-wide .anomalous-js-frame-text { min-height: 4.2em; }
-.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box.is-one .anomalous-js-frame-text { min-height: 12em; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-frames-box.is-one .anomalous-js-field-box.is-main .anomalous-js-frame-text { min-height: 12em; }
 .anomalous-js-frame-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-js-paste { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--amb-bg-input); border-radius: 10px; }
 .anomalous-js-paste[hidden] { display: none; }

@@ -19,6 +19,7 @@ import { app } from '../../../scripts/app.js';
 import { jobOf } from './job_sheet_plan.js';
 import { draftFromSheet } from './job_sheet_draft.js';
 import { studioOpen } from './job_sheet_link.js';
+import { sheetTargets } from './job_sheet_targets.js';
 import { askSheet, clearSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
 import { createEditor } from './ui_job_sheet_editor.js';
 import { drawResults } from './ui_job_sheet_results.js';
@@ -176,7 +177,8 @@ function panelHead(sheet) {
 
 /** The ended sheet's frames back on the canvas shown, to change and run again. */
 function again(sheet) {
-    draftFromSheet(app.rootGraph || app.graph, sheet, app.extensionManager?.workflow?.activeWorkflow?.changeTracker);
+    const graph = app.rootGraph || app.graph;
+    draftFromSheet(graph, sheetTargets(graph), sheet, app.extensionManager?.workflow?.activeWorkflow?.changeTracker);
     begin(sheet);
 }
 

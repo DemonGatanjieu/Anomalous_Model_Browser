@@ -2,12 +2,14 @@
  * The job sheet's draft lives on its canvas, in the root graph's extra (`anomalous_job_sheet`): it goes with the
  * canvas's tab, is saved with its workflow and is gone with it, and another canvas has its own. Writing it is no
  * change of the canvas (no Ctrl+Z step, no unsaved mark): the workflow's history (its change tracker's active
- * state) takes it as it is, as the saves' group key does (ui_snapshot_bar.js). A canvas without one starts from its
- * own words (job_sheet_frames.js firstFrame). The sheet's runs go without it, so pictures do not carry every frame.
- * The one draft all canvases shared before (in localStorage) is dropped. No DOM.
+ * state) takes it as it is, as the saves' group key does (ui_snapshot_bar.js). A draft is {boxes (the canvas boxes
+ * the sheet changes, keys of job_sheet_targets.js), frames ([{values: {key: words}, count?}]), at, count, pause,
+ * same}; a canvas without one starts from its own words (job_sheet_frames.js), and a draft from before (a frame's
+ * words and negative, a positive box picked) is turned into this. The sheet's runs go without it, so pictures do not
+ * carry every frame. The one draft all canvases shared before (in localStorage) is dropped. No DOM.
  */
 
-import { firstFrame, rowWords } from './job_sheet_frames.js';
+import { defaultBoxes, firstFrame } from './job_sheet_frames.js';
 import { MAX_COUNT, MAX_PAUSE, MAX_ROWS, bounded } from './job_sheet_plan.js';
 
 export const DRAFT_KEY = 'anomalous_job_sheet';
@@ -27,17 +29,30 @@ export function keepDraft(graph, draft, tracker) {
     if (state) state.extra = { ...state.extra, [DRAFT_KEY]: JSON.parse(JSON.stringify(draft)) };
 }
 
-/** Sound frames and settings, made in place. */
-function mend(draft) {
-    draft.frames = draft.frames.filter(frame => frame && typeof frame === 'object').slice(0, MAX_ROWS)
-        .map(frame => ({ text: String(frame.text ?? ''), ...(frame.negative ? { negative: String(frame.negative) } : {}),
-            ...(frame.count ? { count: bounded(frame.count, 1, MAX_COUNT, 1) } : {}) }));
-    if (!draft.frames.length) draft.frames.push({ text: '' });
+const isText = value => typeof value === 'string';
+
+/** Sound boxes, frames and settings, made in place; a draft from before gets boxes and values from the canvas. */
+function mend(draft, canvas) {
+    const before = !Array.isArray(draft.boxes);
+    const main = canvas.positives.find(box => box.key === draft.target) || canvas.positives[0];
+    const negative = canvas.negatives[0];
+    draft.frames = (Array.isArray(draft.frames) ? draft.frames : []).filter(frame => frame && typeof frame === 'object').slice(0, MAX_ROWS)
+        .map((frame) => {
+            const values = {};
+            for (const [key, value] of Object.entries(frame.values && typeof frame.values === 'object' ? frame.values : {})) {
+                if (isText(value)) values[key] = value;
+            }
+            if (main && frame.text !== undefined && values[main.key] === undefined) values[main.key] = String(frame.text ?? '');
+            if (negative && frame.negative && values[negative.key] === undefined) values[negative.key] = String(frame.negative);
+            return frame.count ? { values, count: bounded(frame.count, 1, MAX_COUNT, 1) } : { values };
+        });
+    draft.boxes = before ? [main, negative].filter(Boolean).map(box => box.key) : [...new Set(draft.boxes.filter(isText))];
+    if (!draft.frames.length) draft.frames.push(firstFrame(canvas, draft.boxes));
     draft.at = bounded(draft.at, 0, draft.frames.length - 1, 0);
     draft.count = bounded(draft.count, 1, MAX_COUNT, 1);
     draft.pause = bounded(draft.pause, 0, MAX_PAUSE, 0);
     draft.same = Boolean(draft.same);
-    draft.target = typeof draft.target === 'string' ? draft.target : '';
+    delete draft.target;
     return draft;
 }
 
@@ -46,24 +61,49 @@ export function draftOf(graph, canvas, tracker) {
     dropShared();
     const kept = graph?.extra?.[DRAFT_KEY];
     if (kept && typeof kept === 'object' && Array.isArray(kept.frames)) {
-        const frames = kept.frames;
-        mend(kept);
-        if (frames !== kept.frames) keepDraft(graph, kept, tracker);
+        keepDraft(graph, mend(kept, canvas), tracker);
         return kept;
     }
-    const draft = { frames: [firstFrame(canvas)], at: 0, target: '', count: 1, pause: 0, same: false };
+    const boxes = defaultBoxes(canvas);
+    const draft = { boxes, frames: [firstFrame(canvas, boxes)], at: 0, count: 1, pause: 0, same: false };
     keepDraft(graph, draft, tracker);
     return draft;
 }
 
-/** An ended sheet's frames back on the canvas, to change and run again: what each row wrote, its runs and pause. */
-export function draftFromSheet(graph, sheet, tracker) {
-    const frames = sheet.rows.map(row => ({ text: rowWords(row), ...(row.negative ? { negative: row.negative } : {}), count: row.count }))
-        .filter(frame => frame.text);
+/** What a row of an ended sheet wrote, by box key: its words in boxes, and (rows from before) its prompt and negative. */
+function rowValues(row, canvas) {
+    const values = {};
+    for (const [node, inputs] of Object.entries(row.values || {})) {
+        for (const [name, value] of Object.entries(inputs && typeof inputs === 'object' ? inputs : {})) {
+            if (isText(value) && value.trim()) values[`${node}:${name}`] = value;
+        }
+    }
+    if (row.prompt && canvas.positives[0]) values[canvas.positives[0].key] ??= row.prompt;
+    if (row.negative && canvas.negatives[0]) values[canvas.negatives[0].key] ??= row.negative;
+    return values;
+}
+
+/** The runs most rows have: the sheet's own count again. */
+function usualCount(rows) {
+    const seen = new Map();
+    for (const row of rows) seen.set(row.count, (seen.get(row.count) || 0) + 1);
+    return [...seen].reduce((best, entry) => (entry[1] > best[1] ? entry : best), [1, 0])[0];
+}
+
+/** An ended sheet's frames back on the canvas, to change and run again: what each row wrote, its runs (its own only
+ * when they differ from what most rows ran) and the pause. */
+export function draftFromSheet(graph, canvas, sheet, tracker) {
+    const count = usualCount(sheet.rows);
+    const frames = sheet.rows.map(row => ({ values: rowValues(row, canvas), ...(row.count !== count ? { count: row.count } : {}) }))
+        .filter(frame => Object.keys(frame.values).length);
     if (!frames.length) return;
-    const draft = graph?.extra?.[DRAFT_KEY] || {};
-    Object.assign(draft, { frames, at: 0, pause: sheet.pause, same: Boolean(sheet.same_seeds) });
-    keepDraft(graph, mend({ target: '', count: 1, ...draft }), tracker);
+    const boxes = [...new Set(frames.flatMap(frame => Object.keys(frame.values)))];
+    const order = key => {
+        const at = canvas.boxes.findIndex(box => box.key === key);
+        return at < 0 ? canvas.boxes.length : at;
+    };
+    boxes.sort((a, b) => order(a) - order(b));
+    keepDraft(graph, mend({ boxes, frames, at: 0, count, pause: sheet.pause, same: sheet.same_seeds }, canvas), tracker);
 }
 
 /** `workflow` (a serialized graph) without the draft, for the sheet's own copies of the canvas. */

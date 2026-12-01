@@ -1,41 +1,50 @@
-// The job sheet's frames into rows (web/modules/job_sheet_frames.js), as they are written: a frame's words in the
-// canvas's positive box (the one picked, else the first), its negative in the negative boxes; the first frame is
-// the canvas's own words, the next a copy of the last; what an ended sheet's rows wrote.
+// The job sheet's frames into rows (web/modules/job_sheet_frames.js), as they are written: each box the sheet
+// changes gets the frame's words for it whole, a box left empty keeps the canvas's; the first frame is the canvas's
+// own words, the next a copy of the last; a frame's main words.
 import assert from 'node:assert/strict';
-import { firstFrame, nextFrame, rowWords, sheetRowsOf } from '../web/modules/job_sheet_frames.js';
+import { defaultBoxes, firstFrame, mainWords, nextFrame, sheetRowsOf } from '../web/modules/job_sheet_frames.js';
 
-const positives = [{ node: '6', name: 'text', text: 'comic, 1girl, red scarf', role: 'positive' }, { node: '12', name: 'text_g', text: 'hires', role: 'both' }];
-const negatives = [{ node: '7', name: 'text', text: 'lowres, bad anatomy', role: 'negative' }];
+const pos = { key: '6:text', node: '6', name: 'text', text: 'comic, 1girl, red scarf', role: 'positive' };
+const neg = { key: '7:text', node: '7', name: 'text', text: 'lowres, bad anatomy', role: 'negative' };
+const face = { key: '12:wildcard', node: '12', name: 'wildcard', text: 'detailed face', role: '' };
+const canvas = { boxes: [pos, neg, face], positives: [pos], negatives: [neg] };
 
-// A new sheet starts from the canvas's words as they are; no negative box, no negative.
-assert.deepEqual(firstFrame({ positives, negatives }), { text: 'comic, 1girl, red scarf', negative: 'lowres, bad anatomy' });
-assert.deepEqual(firstFrame({ positives, negatives }, positives[1]), { text: 'hires', negative: 'lowres, bad anatomy' }, 'the box picked');
-assert.deepEqual(firstFrame({ positives: [], negatives: [] }), { text: '' });
+// A new sheet changes the first positive and the first negative box, starting from their words as they are.
+assert.deepEqual(defaultBoxes(canvas), ['6:text', '7:text']);
+assert.deepEqual(defaultBoxes({ boxes: [face], positives: [], negatives: [] }), []);
+assert.deepEqual(firstFrame(canvas, ['6:text', '7:text', '12:wildcard']).values, { '6:text': 'comic, 1girl, red scarf', '7:text': 'lowres, bad anatomy', '12:wildcard': 'detailed face' });
+assert.deepEqual(firstFrame(canvas, ['9:text']).values, {}, 'a box no longer on the canvas has nothing to copy');
 
-// + copies the last frame's words and negative, not its own runs.
-assert.deepEqual(nextFrame([{ text: 'a' }, { text: 'comic, jumps', negative: 'blur', count: 3 }]), { text: 'comic, jumps', negative: 'blur' });
-assert.deepEqual(nextFrame([]), { text: '' });
+// + copies the last frame's words (not its own runs), a copy that changes alone.
+const last = { values: { '6:text': 'comic, jumps' }, count: 3 };
+const next = nextFrame([{ values: {} }, last]);
+assert.deepEqual(next, { values: { '6:text': 'comic, jumps' } });
+next.values['6:text'] = 'comic, lands';
+assert.equal(last.values['6:text'], 'comic, jumps');
+assert.deepEqual(nextFrame([]), { values: {} });
 
-// Each frame's words go in the first positive box as they are written; its negative, when it has one.
-const frames = [{ text: ' comic, jumps ' }, { text: '' }, { text: 'comic, lands', count: 3, negative: 'blur' }];
-const { rows, texts } = sheetRowsOf(frames, { count: 2, target: null, positives });
+// Each box's words whole into its box; an empty box keeps the canvas's; a frame with no words is left out.
+const frames = [
+    { values: { '6:text': ' comic, jumps ', '7:text': 'lowres', '12:wildcard': '' } },
+    { values: { '6:text': '' } },
+    { values: { '6:text': 'comic, lands', '12:wildcard': 'smiling face' }, count: 3 },
+];
+const { rows, texts } = sheetRowsOf(frames, { count: 2, boxes: [pos, neg, face] });
 assert.deepEqual(rows, [
-    { label: 'comic, jumps', count: 2, values: { 6: { text: 'comic, jumps' } } },
-    { label: 'comic, lands', count: 3, values: { 6: { text: 'comic, lands' } }, negative: 'blur' },
+    { label: 'comic, jumps', count: 2, values: { 6: { text: 'comic, jumps' }, 7: { text: 'lowres' } } },
+    { label: 'comic, lands', count: 3, values: { 6: { text: 'comic, lands' }, 12: { wildcard: 'smiling face' } } },
 ]);
-assert.deepEqual(texts, ['comic, jumps', 'comic, lands']);
+assert.deepEqual(texts, ['comic, jumps', 'comic, lands', 'smiling face'], 'negative words are not checked for language');
 
-// The box picked in the run settings.
-assert.deepEqual(sheetRowsOf([{ text: 'x' }], { count: 1, target: positives[1], positives }).rows, [{ label: 'x', count: 1, values: { 12: { text_g: 'x' } } }]);
+// Only the boxes given (the sheet's, found on the canvas) are written.
+assert.deepEqual(sheetRowsOf(frames, { count: 1, boxes: [neg] }).rows, [{ label: 'lowres', count: 1, values: { 7: { text: 'lowres' } } }]);
 
-// No words anywhere: the canvas as it is; words but no box: said.
-assert.deepEqual(sheetRowsOf([{ text: ' ' }], { count: 4, target: null, positives }), { rows: [{ count: 4 }], texts: [] });
-assert.throws(() => sheetRowsOf([{ text: 'x' }], { count: 1, target: null, positives: [] }), /no positive box/);
+// No words anywhere, or no boxes: the canvas as it is.
+assert.deepEqual(sheetRowsOf([{ values: { '6:text': ' ' } }], { count: 4, boxes: [pos] }), { rows: [{ count: 4 }], texts: [] });
+assert.deepEqual(sheetRowsOf(frames, { count: 2, boxes: [] }), { rows: [{ count: 2 }], texts: [] });
 
-// What an ended sheet's row wrote: its prompt, the words it put in a box (a sheet from before kept only the frame's
-// part as its label), else its label.
-assert.equal(rowWords({ prompt: 'p', label: 'l' }), 'p');
-assert.equal(rowWords({ label: 'jumps', values: { 6: { text: 'comic, jumps' } } }), 'comic, jumps');
-assert.equal(rowWords({ label: 'only' }), 'only');
-assert.equal(rowWords({ values: { 3: { seed: 5 } } }), '');
+// The main words: the first positive box's, else the first box with words.
+assert.equal(mainWords({ values: { '7:text': 'neg', '6:text': 'pos' } }, [neg, pos]), 'pos');
+assert.equal(mainWords({ values: { '7:text': 'neg' } }, [pos, neg]), 'neg');
+assert.equal(mainWords({}, [pos]), '');
 console.log('job_sheet_frames: ok');

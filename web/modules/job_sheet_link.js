@@ -1,10 +1,11 @@
 /**
  * The job sheet frame Prompt Studio edits (任务单 ↔ 提示词栏). The job sheet's frame cards
  * (ui_job_sheet_frame_cards.js) link a frame when one of its boxes is pressed or focused, or its
- * Prompt Studio button is; Prompt Studio's prompt side (ui_prompt_target.js) then shows that frame's words and
- * negative as its boxes and writes them back through the link. One link at a time; either side lets it go
- * (another frame, a prompt node picked on the canvas, the studio's ✕, the frame removed, the editor gone).
- * A link: { frame, label() (the frame's number now), read(role), write(role, value) }. No DOM here.
+ * Prompt Studio button is; Prompt Studio's prompt side (ui_prompt_target.js) then shows that frame's boxes and
+ * writes them back through the link. One link at a time; either side lets it go (another frame, a prompt node picked
+ * on the canvas, the studio's ✕, the frame removed, the editor gone). A link: { frame, label() (the frame's number
+ * now), boxes() ([{key, role, name}]), read(key), write(key, value), pair() ({positive, negative}), can(step),
+ * step(step) }. No DOM here.
  */
 
 let link = null;

@@ -1,12 +1,15 @@
 /**
- * The job sheet's editor, in its sidebar (ui_job_sheet.js): what you see is what runs. The frames
- * (ui_job_sheet_frame_cards.js) each hold the whole words for the canvas's positive box and their own negative; a
- * new sheet's first frame is the canvas's own words, + copies the last (job_sheet_frames.js). The draft lives on the
- * canvas (job_sheet_draft.js): another canvas tab has its own, and `current()` says whether the canvas shown is still
- * this one. Below the frames, the run settings folded to one line that says them (runs of each frame, the rest
- * between pictures, the same seeds, and only when the canvas has several positive boxes the one the words go into);
- * at the foot how many pictures and Start. The canvas is read again whenever the sidebar comes back under the pointer
- * or the keys. Start checks the language (prompt_language.js) and hands the rows to job_sheet_run.js.
+ * The job sheet's editor, in its sidebar (ui_job_sheet.js): what you see is what runs. Under the numbered tabs, every
+ * box on the canvas that takes a prompt (job_sheet_targets.js: any node's multiline text, its role from its name or
+ * its wires) as a chip; the ones pressed are the boxes the sheet changes (by default the first positive and the first
+ * negative), the others keep the canvas's words. A box taken in fills every frame with the canvas's words for it; one
+ * gone from the canvas is said, and skipped. The frames (ui_job_sheet_frame_cards.js) hold their words for each box;
+ * a new sheet's first frame is the canvas's own words, + copies the last (job_sheet_frames.js). The draft lives on
+ * the canvas (job_sheet_draft.js): another canvas tab has its own, and `current()` says whether the canvas shown is
+ * still this one. Below the frames, the run settings folded to one line that says them (runs of each frame, the rest
+ * between pictures, the same seeds); at the foot how many pictures and Start. The canvas is read again whenever the
+ * sidebar comes back under the pointer or the keys. Start checks the language (prompt_language.js) and hands the
+ * rows to job_sheet_run.js.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -19,6 +22,7 @@ import { firstTime, languageProblem } from './prompt_language.js';
 import { createFrameCards } from './ui_job_sheet_frame_cards.js';
 import { translate as t } from './locales.js';
 
+const SHOWN_WORDS = 80;
 const canvasGraph = () => app.rootGraph || app.graph;
 const history = () => app.extensionManager?.workflow?.activeWorkflow?.changeTracker;
 
@@ -37,6 +41,11 @@ function button(className, label, run, title = '') {
     return node;
 }
 
+/** What a box is called: its role and its node's number, and its name when it is not plain "text". */
+export function boxName(box) {
+    return `${t(`jobSheetRole_${box.role || 'text'}`)} #${box.node}${box.name && box.name !== 'text' ? ` · ${box.name}` : ''}`;
+}
+
 /** The editor of the canvas shown: {node, current(), linkCurrent(), dispose()}. `onStarted()` once the sheet runs; `openStudio(force)` AMB's Prompts page. */
 export function createEditor({ onStarted, openStudio }) {
     const graph = canvasGraph();
@@ -47,22 +56,66 @@ export function createEditor({ onStarted, openStudio }) {
     let checking = false;
     let problems = [];
     const save = () => keepDraft(graph, draft, history());
-    const target = () => canvas.positives.find(box => box.key === draft.target) || null;
-    const plan = () => ({ count: bounded(draft.count, 1, MAX_COUNT, 1), target: target(), positives: canvas.positives });
+    /** The boxes the sheet changes that the canvas has, in the canvas's order. */
+    const chosen = () => canvas.boxes.filter(box => draft.boxes.includes(box.key));
+    const missing = () => draft.boxes.filter(key => !canvas.boxes.some(box => box.key === key));
+    const plan = () => ({ count: bounded(draft.count, 1, MAX_COUNT, 1), boxes: chosen() });
+    const frames = createFrameCards({ draft, save, openStudio, boxes: chosen, boxName, changed: () => drawSum() });
 
-    const signature = () => canvas.boxes.map(box => `${box.key}\u0001${box.role}`).join('\u0002');
+    // --- the boxes the sheet changes ----------------------------------------------------------------------
+    const pick = el('div', 'anomalous-js-boxes');
+    pick.setAttribute('role', 'group');
+    pick.setAttribute('aria-label', t('jobSheetBoxes'));
+    /** A box taken in (every frame gets the canvas's words for it), or let go (the frames keep theirs, unused). */
+    function toggle(box) {
+        if (draft.boxes.includes(box.key)) draft.boxes = draft.boxes.filter(key => key !== box.key);
+        else {
+            draft.boxes = [...draft.boxes, box.key];
+            for (const frame of draft.frames) {
+                frame.values ||= {};
+                frame.values[box.key] ??= box.text;
+            }
+        }
+        save();
+        drawBoxes();
+        frames.draw();
+        drawSum();
+    }
+    function drawBoxes() {
+        const chips = canvas.boxes.map((box) => {
+            const on = draft.boxes.includes(box.key);
+            const words = box.text.trim();
+            const chip = button(`anomalous-js-box is-${box.role || 'text'}${on ? ' is-on' : ''}`, boxName(box), () => toggle(box),
+                `${t('jobSheetBoxTitle', { id: box.node, title: box.title, name: box.name })}\n${words.length > SHOWN_WORDS ? `${words.slice(0, SHOWN_WORDS)}…` : words}`);
+            chip.setAttribute('aria-pressed', String(on));
+            return chip;
+        });
+        const gone = missing().map((key) => {
+            const chip = button('anomalous-js-box is-missing', t('jobSheetBoxMissing', { box: `#${key.split(':')[0]}` }), () => {
+                draft.boxes = draft.boxes.filter(item => item !== key);
+                save();
+                drawBoxes();
+                drawSum();
+            }, t('jobSheetBoxMissingHint'));
+            return chip;
+        });
+        pick.replaceChildren(el('span', 'anomalous-js-label', t('jobSheetBoxes')),
+            ...(chips.length ? chips : [el('span', 'anomalous-js-hint', t('jobSheetNoBox'))]), ...gone);
+        pick.title = t('jobSheetBoxesHint');
+    }
+
+    const signature = () => canvas.boxes.map(box => `${box.key}\u0001${box.role}\u0001${box.title}`).join('\u0002');
     /** The canvas's boxes read again (they may have changed while the sidebar was left), drawn again when they did. */
     function reread() {
         const was = signature();
         canvas = sheetTargets(graph);
         if (signature() === was) return;
-        drawSettings();
+        drawBoxes();
+        frames.draw();
         drawSum();
     }
     root.addEventListener('pointerenter', reread);
     root.addEventListener('focusin', reread);
-
-    const frames = createFrameCards({ draft, save, openStudio, changed: () => drawSum() });
 
     // --- the run settings, folded to one line --------------------------------------------------------------
     const settings = el('details', 'anomalous-js-settings');
@@ -87,32 +140,15 @@ export function createEditor({ onStarted, openStudio }) {
     sameBox.checked = draft.same;
     sameBox.onchange = () => { draft.same = sameBox.checked; save(); drawSettings(); };
     same.append(sameBox, el('span', '', t('jobSheetSameSeeds')));
-    const targetSelect = el('select', 'anomalous-js-select');
-    targetSelect.onchange = () => {
-        draft.target = targetSelect.value;
-        save();
-        drawSettings();
-        drawSum();
-    };
-    const targetPick = el('label', 'anomalous-js-pick');
-    targetPick.append(el('span', 'anomalous-js-label', t('jobSheetWriteInto')), targetSelect);
     const settingsBody = el('div', 'anomalous-js-settings-body');
     settingsBody.append(field('count', t('jobSheetCountLabel'), 1, MAX_COUNT), field('pause', t('jobSheetPauseLabel'), 0, MAX_PAUSE),
-        same, targetPick, el('p', 'anomalous-js-hint', t('jobSheetFoot')));
+        same, el('p', 'anomalous-js-hint', t('jobSheetFoot')));
     settings.append(settingsLine, settingsBody);
     function drawSettings() {
-        const many = canvas.positives.length > 1;
-        targetPick.hidden = !many;
-        if (many) {
-            targetSelect.replaceChildren(...canvas.positives.map((box, index) => new Option(t('jobSheetTargetBox',
-                { id: box.node, title: box.title, name: box.name }), index ? box.key : '')));
-            targetSelect.value = target() && target() !== canvas.positives[0] ? draft.target : '';
-        }
         const pause = bounded(draft.pause, 0, MAX_PAUSE, 0);
         const parts = [t('jobSheetSetCount', { count: bounded(draft.count, 1, MAX_COUNT, 1) }),
             pause ? t('jobSheetSetPause', { seconds: pause }) : t('jobSheetSetNoPause')];
         if (draft.same) parts.push(t('jobSheetSetSame'));
-        if (many) parts.push(t('jobSheetSetTarget', { id: (target() || canvas.positives[0]).node }));
         settingsLine.replaceChildren(el('span', 'anomalous-js-label', t('jobSheetSettings')), el('span', 'anomalous-js-settings-sum', parts.join(' · ')));
     }
 
@@ -123,17 +159,13 @@ export function createEditor({ onStarted, openStudio }) {
     const start = button('anomalous-job-sheet-start', t('jobSheetStart'), () => void begin());
     foot.append(sum, start);
     function drawSum() {
-        let over = '';
-        let rows = [];
-        try {
-            rows = sheetRowsOf(draft.frames, plan()).rows;
-        } catch {
-            over = t('jobSheetNoBox');
-        }
+        const { rows } = sheetRowsOf(draft.frames, plan());
         const total = totalOf(rows);
         sum.textContent = rows.some(row => row.label) ? t('jobSheetSumFrames', { rows: rows.length, total }) : t('jobSheetSumEmpty', { count: total });
-        over ||= rows.length > MAX_ROWS ? t('jobSheetTooManyRows', { most: MAX_ROWS }) : total > MAX_TOTAL ? t('jobSheetTooMany', { most: MAX_TOTAL, total }) : '';
-        sum.classList.toggle('is-bad', Boolean(over));
+        const gone = missing();
+        if (gone.length) sum.textContent += ` · ${t('jobSheetBoxesMissing', { boxes: gone.map(key => `#${key.split(':')[0]}`).join(t('listSeparator')) })}`;
+        const over = rows.length > MAX_ROWS ? t('jobSheetTooManyRows', { most: MAX_ROWS }) : total > MAX_TOTAL ? t('jobSheetTooMany', { most: MAX_TOTAL, total }) : '';
+        sum.classList.toggle('is-bad', Boolean(over || gone.length));
         if (over) sum.textContent += ` · ${over}`;
         start.disabled = checking || Boolean(over);
         start.textContent = checking ? t('jobSheetChecking') : t('jobSheetStart');
@@ -164,7 +196,8 @@ export function createEditor({ onStarted, openStudio }) {
     }
 
     scroll.append(frames.node, settings);
-    root.append(frames.strip, scroll, said, foot);
+    root.append(frames.strip, pick, scroll, said, foot);
+    drawBoxes();
     frames.draw();
     drawSettings();
     drawSum();
