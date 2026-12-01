@@ -5,14 +5,16 @@
  * window" and Close; the cards on the drawer's outer side (ui_prompt_source_deck.js) and
  * the prompt boxes beside the canvas (ui_prompt_target.js). A clicked card opens between them as
  * a reference (ui_prompt_reference.js) to take its tags one by one; Save on a box keeps its text
- * as a card under My prompts. The view and the meaning
- * language are remembered in this browser.
+ * as a card under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is
+ * in the job sheet's focus look: its own colour, the frame named, the cards and the reference folded away behind
+ * "Prompt library ▸" in the top bar, and Save to the library keeping the frame's words and negative as one prompt.
+ * The view and the meaning language are remembered in this browser.
  */
 
 import { translate as t } from './locales.js';
 import { GLOSS_LANGUAGES } from './prompt_gloss.js';
 import { promptTitle } from './prompt_composition.js';
-import { savePromptCard } from './prompt_material_source.js';
+import { savePromptPair } from './prompt_material_source.js';
 import { anomalousPrompt } from './ui_dialog.js';
 import { createPromptReference } from './ui_prompt_reference.js';
 import { createPromptSourceDeck } from './ui_prompt_source_deck.js';
@@ -97,6 +99,25 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
     };
     controls.append(glossPicker);
 
+    // A job sheet frame edited: the cards fold away behind this, to open when wanted.
+    const library = button('anomalous-ps-mini anomalous-ps-library', '', t('promptStudioLibraryHint'), () => {
+        view.classList.toggle('is-library-open');
+        drawLibrary();
+    });
+    const drawLibrary = () => {
+        const open = view.classList.contains('is-library-open');
+        library.textContent = t(open ? 'promptStudioLibraryHide' : 'promptStudioLibraryShow');
+        library.setAttribute('aria-expanded', String(open));
+    };
+    library.hidden = true;
+    controls.prepend(library);
+    const focusFrame = (on) => {
+        view.classList.toggle('is-sheet-focus', on);
+        if (!on) view.classList.remove('is-library-open');
+        library.hidden = !on;
+        drawLibrary();
+    };
+
     if (mode === 'page') {
         controls.append(button('anomalous-ps-mini', t('promptStudioDock'), t('promptStudioDockHint'), onDock));
     } else {
@@ -126,11 +147,11 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
     view.append(top, grid);
     drawer.append(view);
 
-    async function save(content, role) {
-        const name = String(await anomalousPrompt(t('promptStudioSaveName'), promptTitle(content), t('promptStudioSave')) || '').trim();
+    async function save(positive, negative) {
+        const name = String(await anomalousPrompt(t('promptStudioSaveName'), promptTitle(positive || negative), t('promptStudioSave')) || '').trim();
         if (!name || scope.signal.aborted) return;
         try {
-            const result = await savePromptCard({ name, content, role });
+            const result = await savePromptPair({ name, positive, negative });
             showWorkbenchToast(result.status === 'duplicate' ? t('promptStudioSavedBefore', { name: result.name }) : t('promptStudioSaved', { name }));
             if (!scope.signal.aborted) void deck.sync();
         } catch {
@@ -142,7 +163,8 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         onPick: card => reference.open(card),
         onAdd: card => void target.addCard(card),
     });
-    const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onSave: save });
+    const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onFrame: focusFrame, onSavePair: save,
+        onSave: (content, role) => save(role === 'negative' ? '' : content, role === 'negative' ? content : '') });
     // Between the cards and the boxes, whichever side the drawer is docked on.
     const reference = createPromptReference(grid, { drawer, scope, prefs, target, onShow: card => deck.setOpen(card?.id ?? null) });
 }

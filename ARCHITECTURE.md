@@ -329,14 +329,16 @@ covered by the `styles.css` manifest.
   as it is, with its runs, and a rest between pictures if wanted (the viewers' prompt rotation and run interval).
   `web/modules/ui_job_sheet.js` is its sidebar at the canvas's right (Wide view over most of the canvas; while it stands
   at the side AMB's window keeps to its left, `--amb-sheet-room`), folded to a card in the corner (a node's and the
-  empty canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its short editor (one line for
-  where each frame's words go: after the canvas box's words or in its {slot}, instead of them, or the canvas as it is;
-  the canvas's words and the run settings each folded to one line; saved prompts through `ui_ai_prompt_fetch.js`
-  pickSavedPrompt, less the tags the canvas's words have); `web/modules/ui_job_sheet_frame_cards.js` its frames as
-  cards (a quiet ×n for a frame's own runs), one at a time under the numbered tabs of
-  `web/modules/ui_job_sheet_frame_strip.js` or as a list, pasted or from saved prompts; `web/modules/job_sheet_link.js` the one frame
+  empty canvas's menu entry in `canvas_menu.js`); `web/modules/ui_job_sheet_editor.js` its editor, what you see is
+  what runs (the run settings folded to one line, the positive box to write into only when there are several);
+  `web/modules/ui_job_sheet_frame_cards.js` its frames as cards (a quiet ×n for a frame's own runs), one at a time
+  under the numbered tabs of `web/modules/ui_job_sheet_frame_strip.js` (+ copies the last frame) or as a list, or
+  pasted; `web/modules/job_sheet_draft.js` keeps the draft on its canvas (the root graph's
+  `extra.anomalous_job_sheet`, written into the workflow history without a change; a canvas without one starts
+  from its own words; the sheet's run copies go without it; `tests/job_sheet_draft.mjs`); `web/modules/job_sheet_link.js` the one frame
   Prompt Studio edits (pressed in the sheet; `ui_prompt_target.js` shows and writes it, `tests/job_sheet_link.mjs`);
-  `web/modules/job_sheet_frames.js` turns frames into rows (pure, `tests/job_sheet_frames.mjs`) and
+  `web/modules/job_sheet_frames.js` turns frames into rows, each frame's words whole into the canvas's positive box
+  and its negative into the negative boxes (pure, `tests/job_sheet_frames.mjs`) and
   `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it
   made by frame, chosen only or all, a star choosing a frame's picture (its prompts kept as a saved prompt through
   `ui_keep_menu.js` keepPictureAs), a press opening the gallery's image workbench,

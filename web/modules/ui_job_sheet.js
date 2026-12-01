@@ -6,16 +6,21 @@
  * of the canvas to look through many pictures. AMB's floating button stays above it, and while it stands at the
  * side AMB's window keeps to its left (--amb-sheet-room on the page, the body's anomalous-sheet-room), so
  * Prompt Studio and the sheet stand side by side: a frame pressed in the sheet is what the studio edits
- * (job_sheet_link.js). Folded, it is a small card in the canvas's corner with the progress, the newest pictures
+ * (job_sheet_link.js), and with room beside the sheet a new editor, or a frame pressed, opens AMB on Prompts by
+ * itself (never over another of AMB's pages). The editor is the canvas's own (its draft lives on the canvas): while
+ * it shows, another canvas tab or a workflow loaded brings that canvas's editor. Folded, it is a small card in the canvas's corner with the progress, the newest pictures
  * and the same buttons, and a press opens the sidebar again; a sheet the AI gives (run_workflow(sheet=…)) shows
  * there. A sheet whose page is gone can go on from here. Ended, it can be changed and run again, or a new one
  * begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
  */
 
 import { api } from '../../../scripts/api.js';
+import { app } from '../../../scripts/app.js';
 import { jobOf } from './job_sheet_plan.js';
+import { draftFromSheet } from './job_sheet_draft.js';
+import { studioOpen } from './job_sheet_link.js';
 import { askSheet, clearSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
-import { createEditor, draftFromSheet } from './ui_job_sheet_editor.js';
+import { createEditor } from './ui_job_sheet_editor.js';
 import { drawResults } from './ui_job_sheet_results.js';
 import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
@@ -25,6 +30,7 @@ const SHOWN_PICTURES = 4;
 const WHAT_CHARS = 60;
 const WIDE_KEY = 'anomalous_job_sheet_wide';
 const MIN_BESIDE = 560; // AMB's window beside the sidebar needs at least this much
+const CANVAS_CHECK_MS = 800; // how soon another canvas tab brings its own editor
 
 let card = null;
 let panel = null;
@@ -32,6 +38,7 @@ let view = null; // 'panel' | 'card' | null
 let editor = null; // the editor while the panel shows it
 let shownId = ''; // the sheet last shown going: a new one shows as the card; an older one that ended is not shown
 let ticker = null;
+let canvasWatch = null; // while an editor shows: is its canvas still the one shown
 let browser = () => null;
 let wide = (() => {
     try { return globalThis.localStorage?.getItem(WIDE_KEY) === '1'; } catch { return false; }
@@ -167,21 +174,39 @@ function panelHead(sheet) {
     return row;
 }
 
-/** The ended sheet's frames back in the editor, to change and run again on the canvas as it is now. */
+/** The ended sheet's frames back on the canvas shown, to change and run again. */
 function again(sheet) {
-    draftFromSheet(sheet);
+    draftFromSheet(app.rootGraph || app.graph, sheet, app.extensionManager?.workflow?.activeWorkflow?.changeTracker);
     begin(sheet);
+}
+
+/** AMB's Prompts page beside the sidebar: asked for (`force`), or by itself only with room for it and AMB closed. */
+function openStudio(force) {
+    const owner = browser();
+    if (!owner?.openPromptStudio) return;
+    if (!force && (owner.modal?.classList.contains('visible') || !document.body.classList.contains('anomalous-sheet-room'))) return;
+    owner.openPromptStudio();
 }
 
 /** The editor goes (its frame leaves Prompt Studio). */
 function dropEditor() {
+    clearInterval(canvasWatch);
+    canvasWatch = null;
     editor?.dispose();
     editor = null;
 }
 
+/** The editor of the canvas shown; another canvas shown later brings its own (the studio, open, follows). */
 function newEditor() {
     dropEditor();
-    editor = createEditor({ onStarted, openStudio: () => browser()?.openPromptStudio?.() });
+    editor = createEditor({ onStarted, openStudio });
+    canvasWatch = setInterval(() => {
+        if (!editor || editor.current() || view !== 'panel') return;
+        newEditor();
+        panel?.replaceChildren();
+        draw();
+        if (studioOpen()) editor.linkCurrent();
+    }, CANVAS_CHECK_MS);
 }
 
 /** The editor for a new sheet; an ended one is cleared (its pictures stay in the gallery). */
@@ -190,6 +215,8 @@ function begin(sheet) {
         newEditor();
         view = 'panel';
         draw();
+        editor.linkCurrent();
+        openStudio(false);
     };
     if (sheet && !going(sheet)) void clearSheet().catch(() => {}).then(open);
     else open();

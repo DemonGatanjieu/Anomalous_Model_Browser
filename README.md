@@ -122,8 +122,8 @@ Right-click the canvas → **Save this state** snapshots the whole workflow onto
 <p align="center"><img src="docs/images/en-saves.webp" width="840" alt="Canvas Saves: side-by-side diffs with locked-seed renders, and switching saves 1, 2, 3 on the bottom bar"></p>
 
 <!-- guide:job_sheet -->
-#### Queue many prompts on one canvas — Job sheet
-Many prompts on one canvas instead? Right-click the canvas → **AMB** → **Job sheet (many prompts)**: paste a prompt a line, set **Runs of each** and **Seconds between pictures**, and press **Start**. It runs copies of the canvas as it was at the start, one after another (your canvas stays as it is), with **Pause**, **Go on** and **Stop**; with no prompt it runs the canvas as it is, a rest between pictures. An AI can hand over a sheet too ("these prompts, 4 each"; "cfg 4, 5 and 6, 3 each").
+#### A storyboard on one canvas — Job sheet
+Many prompts on one canvas instead, like the frames of a comic? Right-click the canvas → **AMB** → **Job sheet (many prompts)**: a sidebar opens with frame 1 holding the canvas's prompt as it is; **+** copies the last frame to change its action and scene, and each frame goes into the canvas's positive box whole. Press a frame and AMB's Prompt Studio opens beside it to edit that frame (tags, weights, translation, saved prompts). **Start** runs copies of the canvas as it was, one after another (your canvas stays as it is), with **Pause**, **Go on** and **Stop**; the pictures come back by frame, to choose one each and read the whole story. The frames are kept with the canvas. An AI can hand over a sheet too ("these prompts, 4 each"; "cfg 4, 5 and 6, 3 each").
 
 <!-- guide:combos -->
 #### Stop rewiring the same Checkpoint, LoRAs, and prompt — Combos
@@ -331,8 +331,8 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 <p align="center"><img src="docs/images/saves.webp" width="840" alt="画布存档：并排查看三个存档的参数节点改动与锁种出图，并在底部存档条一键切换回退"></p>
 
 <!-- guide:job_sheet -->
-#### 同一张画布跑一大串提示词 —— 任务单
-想用同一张画布跑一大串提示词？画布右键 → **AMB** → **任务单（批量换提示词）**：一行贴一条提示词，填 **每条跑几次**、**每张之间歇几秒**，点 **开始**。跑的是开始时那张画布的副本，一张接一张，你的画布不动；随时 **暂停**、**继续**、**停止**。一条也不写，就是照画布原样隔一段时间跑一张。也可以让 AI 排任务单（“这几条各跑 4 张”“cfg 4、5 和 6 各跑 3 张”）。
+#### 同一张画布连着出一组分镜 —— 任务单
+想用同一张画布跑一大串提示词，比如一格一格的漫画分镜？画布右键 → **AMB** → **任务单（批量换提示词）**：右边出来一个侧栏，第 1 格就是画布现在的提示词，点 **+** 复制一格、改掉动作和场景就是下一格，每格写什么，跑的时候就整个换进画布的正向框。点一格，旁边就打开 AMB 的提示词页专门改这一格（词签、权重、翻译、存好的词）。**开始** 跑的是开始时那张画布的副本，一张接一张，你的画布不动；随时 **暂停**、**继续**、**停止**；出的图按格归拢，每格选一张定稿连着看。分镜跟着这张画布存。也可以让 AI 排任务单（“这几条各跑 4 张”“cfg 4、5 和 6 各跑 3 张”）。
 
 <!-- guide:combos -->
 #### 每次开新图都要重连一遍大模型、LoRA 和起手提示词 —— 搭配

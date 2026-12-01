@@ -49,30 +49,21 @@ export async function loadPromptSourceCards(signal) {
 }
 
 /**
- * Saves `content` as a prompt of `role` named `name`. Returns { status: 'saved', filename }
- * or { status: 'duplicate', name } when the same prompt is saved already.
+ * Saves `positive` and `negative` (either may be empty) as one prompt named `name`. Returns { status: 'saved',
+ * filename } or { status: 'duplicate', name } when the same prompt is saved already.
  */
-export async function savePromptCard({ name, content, role }) {
-    const negative = role === 'negative';
-    const text = content.trim();
+export async function savePromptPair({ name, positive = '', negative = '' }) {
+    const texts = { positive: positive.trim(), negative: negative.trim() };
+    const parts = ['positive', 'negative'].filter(role => texts[role]).map(role => ({
+        name, role, enabled: true,
+        category: role === 'negative' ? 'base' : categorizePromptSnippet(texts[role]),
+        positive: role === 'positive' ? texts.positive : '',
+        negative: role === 'negative' ? texts.negative : '',
+    }));
     const response = await fetch('/anomalous/save_prompt_plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            name,
-            tags: [],
-            plan: {
-                version: 2,
-                positive: negative ? '' : text,
-                negative: negative ? text : '',
-                parts: [{
-                    name, role, enabled: true,
-                    category: negative ? 'base' : categorizePromptSnippet(text),
-                    positive: negative ? '' : text,
-                    negative: negative ? text : '',
-                }],
-            },
-        }),
+        body: JSON.stringify({ name, tags: [], plan: { version: 2, ...texts, parts } }),
     });
     if (response.status === 409) {
         const duplicate = await response.json();
@@ -81,4 +72,9 @@ export async function savePromptCard({ name, content, role }) {
     const payload = await jsonResponse(response, 'prompt save failed');
     if (payload.status !== 'success') throw new Error('prompt save failed');
     return { status: 'saved', filename: payload.filename };
+}
+
+/** Saves `content` as a prompt of `role` named `name` (savePromptPair with the one text). */
+export function savePromptCard({ name, content, role }) {
+    return savePromptPair(role === 'negative' ? { name, negative: content } : { name, positive: content });
 }

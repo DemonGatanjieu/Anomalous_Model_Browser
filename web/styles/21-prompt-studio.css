@@ -892,3 +892,43 @@
         border-bottom: 1px solid var(--amb-border);
     }
 }
+
+/* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the prompt boxes framed in
+   the job sheet's own colour (its Start, its linked frame), their head naming the frame on that colour; the cards
+   and the reference fold away behind "Prompt library" in the top bar, the boxes taking the whole width. */
+.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-deck,
+.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-ref {
+    display: none;
+}
+
+.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-grid,
+.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-grid.has-ref {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.anomalous-ps.is-sheet-focus .anomalous-ps-target {
+    background: color-mix(in srgb, var(--amb-accent) 5%, var(--amb-bg-page));
+    box-shadow: inset 0 0 0 2px var(--amb-accent);
+}
+
+.anomalous-ps.is-sheet-focus .anomalous-ps-target-head {
+    margin: -10px -12px 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--amb-accent) 50%, transparent);
+    background: color-mix(in srgb, var(--amb-accent) 22%, var(--amb-bg-panel));
+}
+
+.anomalous-ps.is-sheet-focus .anomalous-ps-target-label {
+    font-size: 15px;
+}
+
+.anomalous-ps-keep-frame {
+    border-color: color-mix(in srgb, var(--amb-accent) 60%, transparent);
+    color: var(--amb-text-main);
+    font-size: 12.5px;
+}
+
+.anomalous-ps.is-sheet-focus .anomalous-ps-library {
+    font-size: 12.5px;
+}

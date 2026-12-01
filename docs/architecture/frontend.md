@@ -382,7 +382,11 @@ Studio button, which also opens the Prompts page) is the target while it stays l
 the two boxes, read and written through the link, so the frame shows every change at once; ‹ › beside its name step
 to the frame before and after (the link's `step`). A prompt node selected on
 the canvas or the ✕ lets the link go and the node edited before the frame (or the draft) comes back; a frame removed
-or the sheet's editor closed lets it go too. While a studio is open the sheet outlines the linked frame. Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
+or the sheet's editor closed lets it go too. While a studio is open the sheet outlines the linked frame. While a frame
+is edited the studio is in the job sheet's focus look (`ui_prompt_workbench.js` `is-sheet-focus`: the boxes framed
+in the accent colour under a head naming the frame, the cards and the reference folded behind "Prompt library" in the
+top bar), and Save to the library keeps the frame's positive and negative as one prompt
+(`prompt_material_source.js` `savePromptPair`). Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
 Undo takes its own writes back newest first and stops with `materialUndoChanged` when a
 box changed elsewhere; switching target clears it. Box editors re-read their widget on
 each poll and redraw unless a tag is being edited, a translation is pending or the text

@@ -53,9 +53,10 @@ function refusal(card, boxRole) {
 
 /**
  * Fills `parent`. `owner` keeps the draft; `prefs` is the studio's { view, glossLang };
- * `onSave(text, role)` keeps a box's text as a card. Returns { addCard(card, text), valueFor(card), render() }.
+ * `onSave(text, role)` keeps a box's text as a card, `onSavePair(positive, negative)` a job sheet frame's whole;
+ * `onFrame(linked)` says whether a job sheet frame is edited now. Returns { addCard(card, text), valueFor(card), render() }.
  */
-export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave }) {
+export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSavePair, onFrame }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
     const panel = el('section', 'anomalous-ps-target');
     const head = el('header', 'anomalous-ps-target-head');
@@ -66,7 +67,9 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         t(step < 0 ? 'promptStudioFramePrev' : 'promptStudioFrameNext'), () => frameLink?.step(step)));
     label.append(labelText, ...steps, toDraft);
     const undoButton = button('anomalous-ps-mini', t('promptStudioUndo'), t('promptStudioUndoHint'), undo);
-    head.append(label, undoButton);
+    const keepFrame = button('anomalous-ps-mini anomalous-ps-keep-frame', t('promptStudioKeepFrame'), t('promptStudioKeepFrameHint'),
+        () => frameLink && onSavePair?.(frameLink.read('positive'), frameLink.read('negative')));
+    head.append(label, keepFrame, undoButton);
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
     const boxesEl = el('div', 'anomalous-ps-boxes');
     panel.append(head, note, boxesEl);
@@ -168,6 +171,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         const boxes = targetNode ? promptBoxes(targetNode) : [];
         panel.classList.toggle('is-draft', !targetNode && !link);
         panel.classList.toggle('is-frame', Boolean(link));
+        keepFrame.hidden = !link;
+        onFrame?.(Boolean(link));
         toDraft.hidden = !targetNode && !link;
         toDraft.title = t(link ? 'promptStudioLeaveFrameHint' : 'promptStudioUseDraftHint');
         toDraft.setAttribute('aria-label', toDraft.title);
