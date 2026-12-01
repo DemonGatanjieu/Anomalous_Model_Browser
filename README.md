@@ -225,6 +225,8 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 **Backups:** **Settings → Backup & Help → Export** packs your saved workflows, presets, canvas saves, combos, prompts, node values, and custom model names/notes/covers into a single `.zip` for cloud drives or a move to another PC. **Import** never deletes anything: a file that differs from the backup's stays unless you choose to take the backup's (yours then goes to the Recycle Bin). A backup also lists your models with their fingerprints, so on a new computer the missing ones can be looked up and downloaded again. Data lives under `workflows/anomalous_*` inside your ComfyUI `user` folder.
 
+**Sandbox:** **Settings → Backup & Help → Enter the sandbox** to try things without keeping them: what you save goes to a copy, thrown away when you leave; changes to model files, downloads and settings are refused while you are inside.
+
 </details>
 
 <a id="whats-new-en"></a>
@@ -433,6 +435,8 @@ Antigravity、Claude、Cursor、Cherry Studio、VS Code 等支持 MCP 的客户�
 **关于网络：** 扫描封面与谷歌提示词翻译需要联网（连不上 `civitai.com` 时会自动尝试 `civitai.red`；无代理时选 **离线** 扫描同样能识别底模）。下载 Hugging Face 模型可在 **设置 → 模型与网络 → 模型下载** 开启 `hf-mirror.com` 国内镜像。日常浏览模型、图库、工作流、存档和搭配**完全不需要联网**。
 
 **备份自己的数据：** **设置 → 备份与帮助 → 导出** 会把工作流、预设、画布存档、搭配、提示词库、节点参数以及你自定义的模型名/备注/封面打包成一个 `.zip`，换电脑或重装后点 **导入** 即可恢复。导入从不删东西：和备份里不一样的文件默认留着你电脑上的，选了“换成备份里的”才替换，原来的进回收站。备份里还记着你有哪些模型和它们的指纹，换了新电脑，缺的模型可以照着清单查来源补下载。（数据保存在 ComfyUI 用户目录下的 `workflows/anomalous_*` 文件夹中。）
+
+**沙盒：** **设置 → 备份与帮助 → 进入沙盒**，随便试、不留下：之后存的东西都进一份副本，退出就扔掉；在里面改模型文件、下载、改设置会被拦下。
 
 </details>
 

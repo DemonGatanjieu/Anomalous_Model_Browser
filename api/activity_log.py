@@ -19,6 +19,7 @@ import uuid
 from aiohttp import web
 import folder_paths
 
+from . import sandbox
 from .path_utils import atomic_write_json
 
 MAX_ENTRIES = 500
@@ -75,7 +76,7 @@ def log_path():
     user_dir = folder_paths.get_user_directory() if hasattr(folder_paths, 'get_user_directory') else None
     if not user_dir:
         user_dir = os.path.join(folder_paths.base_path, 'user')
-    directory = os.path.join(user_dir, 'anomalous')
+    directory = os.path.join(sandbox.home(user_dir), 'anomalous')
     os.makedirs(directory, exist_ok=True)
     return os.path.join(directory, 'activity_log.json')
 

@@ -46,6 +46,7 @@ const SHOWN_TAGS = 8; // first tags on a card; two ruled lines show what fits, t
 let wanted = '';
 const decks = new Set();
 const FOLDED_KEY = 'anomalous_prompt_deck_folded';
+const LOOSE = '\u0001loose'; // the line of the cards saved on their own: no group's name (names are typed text)
 // The saved groups folded, remembered in this browser.
 const folded = new Set((() => {
     try {
@@ -225,24 +226,27 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
         head.append(el('span', 'anomalous-ps-cards-tab', title), el('span', 'anomalous-ps-cards-count', String(cards.length)));
         list.append(head);
         const loose = cards.filter(card => !card.group);
-        // Saved prompts kept under a group (a job sheet frame's, its workflow's name) together, each group folding.
+        // Saved prompts kept under a group (a job sheet frame's, its workflow's name) together, each group folding;
+        // the ones saved on their own under a line of theirs after the groups, so none looks like the last group's.
         const groups = new Map();
         for (const card of cards) if (card.group) groups.set(card.group, [...(groups.get(card.group) || []), card]);
-        for (const [name, members] of groups) {
-            const open = keyword || !folded.has(name);
+        const foldLine = (key, label, members) => {
+            const open = keyword || !folded.has(key);
             const fold = button('anomalous-ps-cards-group', '', t(open ? 'promptDeckGroupFold' : 'promptDeckGroupOpen'), () => {
-                if (folded.has(name)) folded.delete(name);
-                else folded.add(name);
+                if (folded.has(key)) folded.delete(key);
+                else folded.add(key);
                 saveFolded();
                 renderList();
             });
-            fold.append(el('span', 'anomalous-ps-cards-group-mark', open ? '▾' : '▸'), el('span', 'anomalous-ps-cards-group-name', name),
+            fold.append(el('span', 'anomalous-ps-cards-group-mark', open ? '▾' : '▸'), el('span', 'anomalous-ps-cards-group-name', label),
                 el('span', 'anomalous-ps-cards-count', String(members.length)));
             fold.setAttribute('aria-expanded', String(Boolean(open)));
             list.append(fold);
             if (open) list.append(...members.map(cardElement));
-        }
-        if (loose.length) list.append(...loose.map(cardElement));
+        };
+        for (const [name, members] of groups) foldLine(name, name, members);
+        if (loose.length && groups.size) foldLine(LOOSE, t('promptDeckLoose'), loose);
+        else if (loose.length) list.append(...loose.map(cardElement));
         else if (!cards.length) list.append(el('div', 'anomalous-ps-cards-empty', empty));
     }
 

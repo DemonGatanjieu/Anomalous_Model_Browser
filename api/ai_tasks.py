@@ -35,7 +35,7 @@ import uuid
 
 import folder_paths
 
-from . import action_catalog, activity_log
+from . import action_catalog, activity_log, sandbox
 from .ai_task_handoff import just_done, latest_replied, recovery_target
 from .ai_task_summary import RUN_WATCH_SECONDS, task_summary  # noqa: F401 (callers read them from here)
 from .path_utils import atomic_write_json
@@ -69,7 +69,7 @@ def tasks_dir():
     user_dir = folder_paths.get_user_directory() if hasattr(folder_paths, "get_user_directory") else None
     if not user_dir:
         user_dir = os.path.join(folder_paths.base_path, "user")
-    directory = os.path.join(user_dir, "anomalous", "ai_tasks")
+    directory = os.path.join(sandbox.home(user_dir), "anomalous", "ai_tasks")
     os.makedirs(directory, exist_ok=True)
     return directory
 

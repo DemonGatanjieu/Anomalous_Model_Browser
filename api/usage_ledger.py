@@ -21,6 +21,7 @@ import time
 import folder_paths
 from aiohttp import web
 
+from . import sandbox
 from .image_search import MODEL_FILE
 from .path_utils import atomic_write_json
 
@@ -38,7 +39,7 @@ def ledger_path():
     user_dir = folder_paths.get_user_directory() if hasattr(folder_paths, "get_user_directory") else None
     if not user_dir:
         user_dir = os.path.join(folder_paths.base_path, "user")
-    directory = os.path.join(user_dir, "anomalous")
+    directory = os.path.join(sandbox.home(user_dir), "anomalous")
     os.makedirs(directory, exist_ok=True)
     return os.path.join(directory, "usage_ledger.json")
 

@@ -1,0 +1,58 @@
+/* The sandbox's mark (sandbox_mode.js): a dashed line round the whole window and a tag at the
+   bottom with the way out, over everything of AMB's and never in the way of a click (the line lets
+   clicks through; the tag is small and sits where the canvas is usually empty). One colour of its
+   own, unlike AMB's others, readable on light and dark pages alike. */
+
+.anomalous-sandbox-frame {
+    position: fixed;
+    inset: 0;
+    z-index: var(--amb-z-top);
+    border: 3px dashed rgba(14, 165, 233, 0.85);
+    pointer-events: none;
+}
+
+.anomalous-sandbox-tag {
+    position: fixed;
+    bottom: 5px;
+    left: 50%;
+    z-index: calc(var(--amb-z-popup) - 1); /* over AMB's window, under its dialogs: no way out while one asks */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 32px);
+    padding: 2px 3px 2px 12px;
+    color: #fff;
+    background: #0369a1;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    font-size: 12.5px;
+    line-height: 1.4;
+    transform: translateX(-50%);
+}
+
+.anomalous-sandbox-tag > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.anomalous-sandbox-tag > button {
+    flex: none;
+    padding: 2px 10px;
+    color: #0369a1;
+    background: #fff;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.anomalous-sandbox-tag > button:hover {
+    background: #e0f2fe;
+}
+
+.anomalous-sandbox-tag > button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}

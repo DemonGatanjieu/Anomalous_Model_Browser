@@ -1,11 +1,31 @@
-"""The API's way to delete the user's files: recycle_bin.py (shared with the scanner)."""
+"""The API's way to delete the user's files: recycle_bin.py (shared with the scanner). What is
+deleted in the sandbox's copy (sandbox.py) is removed at once: the copy is thrown away anyway, and
+the Recycle Bin is not filled with things the user only tried."""
+
+import os
+import shutil
 
 try:
-    from ..recycle_bin import TrashUnavailable, move_to_trash
+    from ..recycle_bin import TrashUnavailable, move_to_trash as _recycle
 except ImportError:  # loaded outside the package (tests)
-    from recycle_bin import TrashUnavailable, move_to_trash
+    from recycle_bin import TrashUnavailable, move_to_trash as _recycle
+
+from . import sandbox
 
 __all__ = ["TrashUnavailable", "move_to_trash", "trash_failure"]
+
+
+def move_to_trash(*paths):
+    """recycle_bin.move_to_trash, but paths in the sandbox's copy are removed. Returns the paths gone."""
+    tried = [os.path.abspath(path) for path in paths if path and os.path.lexists(path)]
+    copied = [path for path in tried if sandbox.is_on() and sandbox.holds(path)]
+    for path in copied:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
+    rest = [path for path in tried if path not in copied]
+    return copied + (_recycle(*rest) if rest else [])
 
 
 def trash_failure(exc):

@@ -10,6 +10,7 @@ from functools import lru_cache
 
 import folder_paths
 
+from . import sandbox
 from .material_assets import _material_assets_dir, _store_assets
 from .material_schema import (
     _is_prompt_node_type,
@@ -36,7 +37,7 @@ def get_materials_dir():
     )
     if not user_dir:
         user_dir = os.path.join(folder_paths.base_path, "user", "default")
-    materials_dir = os.path.join(user_dir, "workflows", "anomalous_materials")
+    materials_dir = os.path.join(sandbox.home(user_dir), "workflows", "anomalous_materials")
     os.makedirs(materials_dir, exist_ok=True)
     return materials_dir
 

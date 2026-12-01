@@ -898,6 +898,11 @@ covered by the `styles.css` manifest.
 - `api/local_guard.py` decides which requests only this computer may make (every change under
   `/anomalous/`; other devices may look), as one middleware, and lets other devices change
   things too when the server has an `allow_remote_changes` file (cloud servers); see backend.md.
+- `api/sandbox.py` is the sandbox: entering copies AMB's own folders in the user folder and every
+  store asks `sandbox.home()` for its folder, so it works on the copy; its middleware refuses changes
+  that would reach outside the copy; leaving throws the copy away (backend.md "The sandbox").
+  `web/modules/sandbox_mode.js` is its switch (Settings -> Help, ComfyUI's menu) and the mark round
+  the window while it is on (styles `styles/67-sandbox.css`).
 - `api/media_routes.py`, `api/gallery_routes.py`, `api/translation_routes.py`, and
   `api/folder_types.py` own the formerly mixed utility route families. `api/huge_picture.py`
   is run by `media_routes.shrunk_in_child` as a child process to shrink a picture past Pillow's

@@ -13,6 +13,7 @@ import os
 import folder_paths
 from aiohttp import web
 
+from . import sandbox
 from .material_schema import _material_category, _material_summary
 from .workflow_saves import INDEX, saves_dir
 
@@ -65,7 +66,7 @@ def _saves(directory):
 
 def collect_rail_hints():
     """{combos, prompts, ai, saves, assistant, scan}: each True when the user has something of it on disk."""
-    user_dir = folder_paths.get_user_directory()
+    user_dir = sandbox.home(folder_paths.get_user_directory())
     workflows = os.path.join(user_dir, "workflows")
     prompts, assistant = _materials(os.path.join(workflows, "anomalous_materials"))  # material_store.get_materials_dir
     return {

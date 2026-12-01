@@ -38,6 +38,7 @@ import { renderPackUsage } from './ui_pack_usage.js';
 import { canvasMenuRows } from './ui_canvas_menu_settings.js';
 import { SETTINGS_TABS, resolveSettingsTarget } from './settings_tabs.js';
 import { translationGroup } from './ui_settings_translation.js';
+import { sandboxGroup } from './sandbox_mode.js';
 
 const t = (key, params) => translate(key, params);
 // The full written guide: the README, at its Chinese half for Chinese.
@@ -445,7 +446,7 @@ const CARDS = {
     models: (owner, redraw) => [foldersGroup(owner), named(networkGroup(), 'network'), named(downloadGroup(owner, redraw), 'downloads'), sidecarGroup()],
     tools: (owner, redraw) => [named(workflowGroup(owner), 'workflows'), named(translationGroup({ group, row }), 'prompts'),
         named(renderPackUsage(owner, redraw), 'packs')],
-    help: owner => [named(backupGroup(owner), 'backup'), helpGroup(owner)],
+    help: owner => [named(backupGroup(owner), 'backup'), named(sandboxGroup({ group, row, button }), 'sandbox'), helpGroup(owner)],
 };
 
 function tabBar(owner, current) {

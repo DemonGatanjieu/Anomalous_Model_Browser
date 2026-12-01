@@ -11,6 +11,7 @@ import threading
 
 from aiohttp import web
 import folder_paths
+from . import sandbox
 from .evolution_engine import ENGINE, index_db, invoke
 from .recipe_output import OutputSelectionChanged, apply_combo_selections
 from .recipe_schema import _normalise_source_image
@@ -68,7 +69,7 @@ def _migrate_notebooks(directory):
 
 
 def get_notebooks_dir():
-    user_dir = folder_paths.get_user_directory()
+    user_dir = sandbox.home(folder_paths.get_user_directory())
     directory = os.path.join(user_dir, "workflows", "anomalous_notebooks")
     os.makedirs(directory, exist_ok=True)
     with _notebooks_lock:

@@ -8,6 +8,7 @@ import { watchAiFloat } from './ui_ai_float.js';
 import { watchCopilot } from './ui_copilot.js';
 import { watchRunErrors } from './ui_ai_canvas_hand.js';
 import { openQuickSearch } from './ui_quick_search.js';
+import { loadSandbox, switchSandbox } from './sandbox_mode.js';
 import {
     clampFloatingTriggerPosition,
     clearSavedTriggerPosition,
@@ -32,6 +33,7 @@ export const OPEN_BROWSER_COMMAND_ID = 'Anomalous.ModelBrowser.Open';
 // The canvas's quick search bar (ui_quick_search.js); Alt+B unless rebound in ComfyUI's keybindings.
 export const QUICK_SEARCH_COMMAND_ID = 'Anomalous.ModelBrowser.QuickSearch';
 export const RESET_TRIGGER_POSITION_COMMAND_ID = 'Anomalous.ModelBrowser.ResetFloatingTriggerPosition';
+export const SANDBOX_COMMAND_ID = 'Anomalous.ModelBrowser.Sandbox';
 
 export function createBrowserEntry({ translate, getCurrentLanguage }) {
     let entryMode = 'floating';
@@ -217,6 +219,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
 
     async function setup() {
         removeLegacyTriggerPosition();
+        void loadSandbox();
         watchSaves(ensureBrowser);
         watchJobSheetCard(ensureBrowser);
         watchAiFloat(ensureBrowser);
@@ -454,6 +457,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
             { id: OPEN_BROWSER_COMMAND_ID, label: t('mainOpenTitle'), function: toggle },
             { id: RESET_TRIGGER_POSITION_COMMAND_ID, label: t('mainResetFloatingTriggerPosition'), function: resetPosition },
             { id: QUICK_SEARCH_COMMAND_ID, label: t('quickSearchTitle'), function: () => openQuickSearch(ensureBrowser) },
+            { id: SANDBOX_COMMAND_ID, label: t('sandboxCommand'), function: () => switchSandbox() },
         ],
         keybindings: [
             { combo: DEFAULT_BROWSER_SHORTCUT, commandId: OPEN_BROWSER_COMMAND_ID },
@@ -461,7 +465,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
         ],
         menuCommands: [{
             path: ['Extensions', 'Anomalous Model Browser'],
-            commands: [OPEN_BROWSER_COMMAND_ID, QUICK_SEARCH_COMMAND_ID, RESET_TRIGGER_POSITION_COMMAND_ID]
+            commands: [OPEN_BROWSER_COMMAND_ID, QUICK_SEARCH_COMMAND_ID, SANDBOX_COMMAND_ID, RESET_TRIGGER_POSITION_COMMAND_ID]
         }],
         setup,
         // The canvas's right-click menus: AMB's entries as Settings -> Look & Interaction sets them (canvas_menu.js).

@@ -84,6 +84,38 @@ it), with this server's real path, which the chip's dialog offers to copy; it on
 someone pastes it, in the server's terminal. The chip reads "remote changes on" while the file
 is there. Usage and the risk: `docs/guides/cloud-server.md`.
 
+## The sandbox
+
+`api/sandbox.py` lets the user try AMB on a copy of what it keeps. `POST /anomalous/sandbox {on}`
+(local only, like every change) enters or leaves; `GET` says `{on, since}`. Entering copies AMB's
+own folders in ComfyUI's user folder (`COPIED`: `workflows/anomalous_materials`, `_recipes`,
+`_notebooks`, `_parameters`, `_saves`, and `anomalous/` without its `cache`) to
+`user/anomalous_sandbox`, then writes `sandbox.json` there: a restart stays in the sandbox until it
+is left. Each store builds its folder from `sandbox.home(user_dir)` (material_store, recipe_store,
+notebooks, parameters, workflow_saves, ai_tasks and all that keeps its files beside the tasks,
+activity_log, usage_ledger, rail_hints), so nothing else needs to know. Caches of things about the
+model files themselves (thumbnails, `amb-next`) stay where they are. Leaving removes the state file
+first, then the copy (only that folder: a link or junction there is refused).
+
+Its middleware (after local_guard's) refuses, while it is on, every change local_guard counts as one
+unless its route is in `ALLOWED` or under `ALLOWED_UNDER` (`/anomalous/ai_tasks`): routes that write in
+the user folder only, or nowhere. Everything else (model files and the notes beside them, scans,
+covers, downloads, moving or importing models, settings, version switches, backups, caches, deleting
+output pictures, and any new route not listed) answers 403 `code: sandbox` with a bilingual message.
+A new route that writes only through `home()` goes into `ALLOWED`; one that writes anywhere else
+stays out. Code that writes beside a model and can be reached from an allowed route calls
+`sandbox.refuse_outside()` (`ai_model_choice.choose`, reached from a task's privacy rules). Deleting
+in the copy (`trash.move_to_trash`) removes at once instead of filling the Recycle Bin. Runs still
+save pictures in ComfyUI's output and input folders, as any run does.
+
+Switching waits until ComfyUI's queue is empty (409 otherwise), saves the usage ledger's pending
+write, and forgets what was read from the folders left (`_settle`: the activity log, AI tasks and
+the AI's current task, sent-line counts, outside watches, the toolbox catalog, tool lists and sets,
+parameter notebooks, the scan summary), so nothing read in one place is written in the other. A
+module that keeps such data in memory adds itself there. The page reloads after a switch.
+`tests/test_sandbox.py` covers entering, leaving with the real folders byte for byte as before,
+a restart, refused and allowed routes, deletes, a copy failing halfway and a busy queue.
+
 ## Storage ownership
 
 Runtime UI settings and newly stored API keys live in `api/config.json`.

@@ -27,6 +27,7 @@ import { drawResults } from './ui_job_sheet_results.js';
 import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
 import { anomalousConfirm } from './ui_dialog.js';
+import { inSandbox } from './sandbox_mode.js';
 import { settle } from './ui_dom.js';
 
 const SHOWN_PICTURES = 4;
@@ -248,11 +249,13 @@ async function close() {
     const leaving = editor;
     const how = leaving?.closing();
     if (how === 'ask') {
-        const answer = await anomalousConfirm(t('jobSheetCloseAsk'), t('jobSheetCloseTitle'),
-            { okLabel: t('jobSheetCloseSave'), noLabel: t('jobSheetCloseDrop'), okClass: 'anomalous-btn-primary' });
+        // In the sandbox the workflow's file is not written: "keep" leaves the sheet in the open workflow only.
+        const sandbox = inSandbox();
+        const answer = await anomalousConfirm(t(sandbox ? 'jobSheetCloseAskSandbox' : 'jobSheetCloseAsk'), t('jobSheetCloseTitle'),
+            { okLabel: t(sandbox ? 'jobSheetCloseKeep' : 'jobSheetCloseSave'), noLabel: t('jobSheetCloseDrop'), okClass: 'anomalous-btn-primary' });
         if (answer === null || editor !== leaving) return;
-        if (answer) void app.extensionManager?.command?.execute?.('Comfy.SaveWorkflow');
-        else leaving.drop();
+        if (answer && !sandbox) void app.extensionManager?.command?.execute?.('Comfy.SaveWorkflow');
+        else if (!answer) leaving.drop();
     } else if (how === 'drop') leaving.drop();
     const { sheet } = jobSheet();
     dropEditor();

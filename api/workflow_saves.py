@@ -19,6 +19,7 @@ import uuid
 import folder_paths
 from aiohttp import web
 
+from . import sandbox
 from .path_utils import atomic_write_json, resolve_within
 from .recipe_constants import MAX_RECIPE_BYTES
 from .trash import TrashUnavailable, move_to_trash, trash_failure
@@ -44,7 +45,7 @@ class SavesFull(Exception):
 
 
 def saves_dir():
-    return os.path.join(folder_paths.get_user_directory(), "workflows", "anomalous_saves")
+    return os.path.join(sandbox.home(folder_paths.get_user_directory()), "workflows", "anomalous_saves")
 
 
 def _folder(key):

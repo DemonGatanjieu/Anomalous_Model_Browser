@@ -15,7 +15,7 @@ import os
 
 from aiohttp import web
 
-from . import ai_tasks, ai_toolbox_catalog, mcp_tools, model_guide
+from . import ai_tasks, ai_toolbox_catalog, mcp_tools, model_guide, sandbox
 from .activity_log import ACTIVITY_DETAIL
 from .description_parts import MAX_PARTS, paragraphs
 from .metadata import get_metadata
@@ -110,6 +110,7 @@ def choose(model_id, name=None, about=None):
         raise ValueError("name is hidden, shown or empty")
     if about is not None and not (isinstance(about, list) and all(isinstance(text, str) for text in about)):
         raise ValueError("about is a list of the description's paragraphs")
+    sandbox.refuse_outside()  # its file is beside the model
     file_path = mcp_tools._resolve_model(model_id)[3]
     user_file = target(os.path.splitext(file_path)[0], USER_INFO_SUFFIX)
     if os.path.exists(user_file) and read_json(user_file) is None:

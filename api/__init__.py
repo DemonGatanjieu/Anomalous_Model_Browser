@@ -4,6 +4,7 @@ from . import (
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
     model_guide, job_sheets, prompt_language, lllite_fit, description_translation, voice_covers, rail_hints, workflow_import,
+    sandbox,
 )
 from .scanner import *
 from .config import *
@@ -38,6 +39,9 @@ def setup_routes(app):
     # Other devices on the network may look; only this computer may change things (local_guard.py).
     if hasattr(app, 'middlewares') and local_guard.local_only_middleware not in app.middlewares:
         app.middlewares.append(local_guard.local_only_middleware)
+    # In the sandbox only changes that stay in its copy go through (sandbox.py).
+    if hasattr(app, 'middlewares') and sandbox.middleware not in app.middlewares:
+        app.middlewares.append(sandbox.middleware)
     app.router.add_post('/anomalous/output_models/candidates', output_models.api_candidates)
     app.router.add_post('/anomalous/output_models/open', output_models.api_model)
     app.router.add_post('/anomalous/output_models/verify', output_models.api_model)
@@ -187,3 +191,4 @@ def setup_routes(app):
     model_placement.register_routes(app)
     backup.register_routes(app)
     rail_hints.register_routes(app)
+    sandbox.register_routes(app)

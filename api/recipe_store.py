@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 from threading import Lock
 
+from . import sandbox
 from .evolution_engine import ENGINE, index_db, invoke
 
 import folder_paths
@@ -26,7 +27,7 @@ def get_recipes_dir():
         if hasattr(folder_paths, "get_user_directory")
         else os.path.join(folder_paths.base_path, "user", "default")
     )
-    recipes_dir = os.path.join(user_dir, "workflows", "anomalous_recipes")
+    recipes_dir = os.path.join(sandbox.home(user_dir), "workflows", "anomalous_recipes")
     os.makedirs(recipes_dir, exist_ok=True)
     return os.path.realpath(recipes_dir)
 

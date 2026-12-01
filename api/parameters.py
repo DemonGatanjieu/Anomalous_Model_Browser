@@ -7,6 +7,7 @@ import uuid
 import re
 from aiohttp import web
 import folder_paths
+from . import sandbox
 from .utils import require_filename, resolve_within
 from .recipe_constants import MAX_RECIPE_BYTES
 from .recipe_images import _parameter_gallery_images, _pictures_by_signature
@@ -27,7 +28,7 @@ def get_parameters_dir():
         base_dir = folder_paths.base_path
         user_dir = os.path.join(base_dir, "user", "default")
     
-    workflows_dir = os.path.join(user_dir, "workflows")
+    workflows_dir = os.path.join(sandbox.home(user_dir), "workflows")
     parameters_dir = os.path.join(workflows_dir, "anomalous_parameters")
     
     if not os.path.exists(parameters_dir):
