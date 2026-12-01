@@ -34,29 +34,19 @@ html.amb-theme-light .anomalous-copilot { color-scheme: light; }
 .anomalous-copilot.is-full { inset: 52px 0 58px; width: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: none; }
 body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
 .anomalous-copilot.is-full .anomalous-copilot-shelf-label { display: none; }
-/* The wide view (the head's Wide view): over most of the canvas to read a long task; the canvas's left edge stays in
-   sight. Down to the canvas's foot (ComfyUI's zoom tools come back when it docks again). On a canvas with room for it
-   (is-roomy, ui_copilot.js fit) two columns: the conversation on the left, its whole height; on the right where the AI
-   stands, your turn and the message box, so nothing runs across the middle. With no task (the start) one column. */
+/* The wide view (the head's Wide view): over most of the canvas to read a long task quietly; the canvas's left edge
+   stays in sight. Down to the canvas's foot (ComfyUI's zoom tools come back when it docks again), one column as when
+   docked: the beat, the conversation (or the Results shelf) and the foot in a reading column in the middle, the scroll
+   bar at the panel's edge. */
 .anomalous-copilot.is-wide:not(.is-full) {
     bottom: 8px;
     z-index: 1201; /* over ComfyUI's canvas tools (1200, in the same canvas panel), which it covers while wide */
     width: min(1120px, calc(100% - 96px));
 }
-.anomalous-copilot.is-wide.is-roomy:not(.is-full) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 400px);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: "head head" "body beat" "body foot";
-}
-.anomalous-copilot.is-wide.is-roomy.is-home:not(.is-full) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "beat" "body"; }
-.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
-.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; margin: 8px 12px 0; }
-.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-body { grid-area: body; border-right: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent); }
-.anomalous-copilot.is-wide.is-roomy.is-home:not(.is-full) > .anomalous-copilot-body { border-right: 0; }
-.anomalous-copilot.is-wide.is-roomy:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 0; }
-.anomalous-copilot.is-wide.is-roomy:not(.is-full) .anomalous-copilot-message { margin-top: auto; } /* at the column's foot, your turn above it */
-/* Pictures stay pictures-sized: four or so to a row, never two across the whole column. */
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-beat { width: min(840px, calc(100% - 24px)); margin-inline: auto; }
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-body > *,
+.anomalous-copilot.is-wide:not(.is-full) > .anomalous-copilot-foot > * { align-self: center; width: 100%; max-width: 840px; }
+/* Pictures stay pictures-sized: several to a row of the reading column, never two across it. */
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-pics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .anomalous-copilot.is-wide:not(.is-full) .anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
 .anomalous-copilot-tool-words { display: none; }
@@ -454,6 +444,12 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 /* The foot: your turn over the message box. */
 .anomalous-copilot-foot { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent); }
 .anomalous-copilot-foot[hidden] { display: none; }
+/* An ended task's foot: one line, its message box behind "Leave a message anyway". */
+.anomalous-copilot-message[hidden],
+.anomalous-copilot-ended[hidden] { display: none; }
+.anomalous-copilot-ended { display: flex; align-items: center; gap: 10px; color: var(--amb-text-muted); font-size: 13px; }
+.anomalous-copilot-ended-say { flex: 1; min-width: 0; }
+.anomalous-copilot-ended > .anomalous-copilot-chip { flex: none; color: var(--amb-text-soft); background: var(--cp-tonal); }
 .anomalous-copilot-message .anomalous-ai-message { margin: 0; }
 /* The message box comes from the workbench (37-ai-workbench.css); beside the canvas its words are as easy to read as the rest. */
 .anomalous-copilot-message .anomalous-ai-message-input { font-size: 14.5px; }

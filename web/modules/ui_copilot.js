@@ -10,7 +10,8 @@
  * - the beat: one line always saying what the AI is doing now, for how long, and Pause or Stop;
  * - the conversation (ui_copilot_stream.js, from copilot_events.js), nodes the AI adds glowing on the
  *   canvas as they come (ui_copilot_glow.js);
- * - "your turn" (ui_copilot_turn.js) over the message box (ui_ai_message.js), which answers a question to write.
+ * - "your turn" (ui_copilot_turn.js) over the message box (ui_ai_message.js), which answers a question to write;
+ *   for a task that ended, one quiet line instead, the box behind "Leave a message anyway".
  * With no task open, the start (ui_copilot_home.js). AMB's window keeps every task as a grid
  * (ui_ai_archive.js); opening one there brings it here. The page's "anomalous.ai_task" event keeps it current.
  */
@@ -45,7 +46,6 @@ import { glowNodes, showNodes } from './ui_copilot_glow.js';
 import { aiTourOnce } from './ui_ai_tour.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
-const ROOMY_PX = 1000; // a canvas this wide: the wide view in two columns
 const READ_MS = 300;
 const BEAT_MS = 1000;
 const SWITCH_COUNT = 10;
@@ -128,9 +128,18 @@ function build() {
     const turn = el('div', 'anomalous-copilot-turn');
     turn.hidden = true;
     const message = el('div', 'anomalous-copilot-message');
-    foot.append(turn, message);
+    const ended = el('div', 'anomalous-copilot-ended');
+    const write = el('button', 'anomalous-copilot-chip');
+    write.type = 'button';
+    write.onclick = () => {
+        state.writeTo = state.taskId;
+        draw();
+        message.querySelector('textarea')?.focus();
+    };
+    ended.append(el('span', 'anomalous-copilot-ended-say'), write);
+    foot.append(turn, ended, message);
     root.append(head, menu, beat, body, foot);
-    state.parts = { head, switcher, shelf, lock, wide, desk, menu, beat, body, lens, given, stream, tail, foot, turn, message };
+    state.parts = { head, switcher, shelf, lock, wide, desk, menu, beat, body, lens, given, stream, tail, foot, turn, ended, message };
     return root;
 }
 
@@ -148,7 +157,6 @@ function fit() {
     if (!home) return;
     const width = home.getBoundingClientRect().width || window.innerWidth;
     state.root.classList.toggle('is-full', width < NARROW_PX);
-    state.root.classList.toggle('is-roomy', width >= ROOMY_PX);
 }
 
 // --- what is shown ---------------------------------------------------------------------------
@@ -354,6 +362,13 @@ function drawTask() {
     updateMessageBox(box, Boolean(task.ended), status);
     if (box.note) box.note.hidden = !(task.ended || status === 'waiting'); // while the AI works, the beat says it already
     if (field) field.placeholder = state.answering && current?.block?.type === 'input' ? t('copilotAnswerHere') : t('copilotMessagePlaceholder');
+    // An ended task: one quiet line, the room left to read; the box comes on "Leave a message anyway" or with a draft in it.
+    const quiet = Boolean(task.ended) && state.writeTo !== task.id && !field?.value.trim();
+    const { ended } = state.parts;
+    message.hidden = quiet;
+    ended.hidden = !quiet;
+    ended.firstChild.textContent = t('copilotEndedSay');
+    ended.lastChild.textContent = t('copilotEndedWrite');
     state.parts.foot.hidden = false;
     aiTourOnce(state.root); // a newcomer's tour, once
 }
@@ -373,7 +388,6 @@ function glowNew(events) {
 
 function draw() {
     if (!state.root) return;
-    state.root.classList.toggle('is-home', !state.task); // the start: one column in the wide view
     drawHead();
     drawBeat(state.parts.beat, state.task, () => void refresh());
     state.parts.menu.hidden = true;
@@ -513,6 +527,7 @@ export async function openCopilot(id = null) {
     if (id !== state.taskId) {
         state.lens = false;
         state.shelf = false;
+        state.writeTo = null; // an ended task's message box: behind its one line again
         state.seenWork.delete(id);
         state.parts.stream.replaceChildren();
         state.parts.given.replaceChildren();
