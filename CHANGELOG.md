@@ -1,9 +1,13 @@
 # 📈 Anomalous Model Browser Changelog
 
-## Unreleased
+## v1.65.1 (Faster large libraries) — 2026-12-04
 
-- 大库连续查询能复用本地引擎；搭配页只重读有变化的文件。AI 查图时能确认整页的收藏状态。沙盒并行复制，切换时会显示进度提示。
-- Consecutive library queries reuse the native worker. Combos rereads changed files, image search confirms the page's keeps, and the sandbox shows a waiting message while copying files in parallel.
+- 大库连续查询共用按需启动的 Rust 进程和 SQLite 连接，空闲 60 秒后释放。健康接口的 `modes` 可查看常驻能力。旧版协议 2 引擎和纯 Python 安装都可继续使用。
+- 搭配列表只重读变动的文件。图库复用已校验的全量收藏结果；AI 搜图一次就能确认整页的收藏状态，省去逐张追问。
+- 沙盒并行复制为独立文件，进入和退出都有等待提示。切换时释放数据库并清空收藏缓存。
+- Large libraries reuse an on-demand Rust worker and its SQLite connections across queries. It exits after 60 idle seconds. The health endpoint reports worker capabilities in `modes`. Older protocol 2 workers and Python-only installations remain supported.
+- The combo list rereads only changed files. The gallery reuses verified keep results, and AI image search confirms the entire page’s keep status in one call.
+- The sandbox copies independent files in parallel, shows feedback while entering or leaving, and releases database handles and cached keeps on each switch.
 
 ## v1.65.0 (A co-pilot beside the canvas) — 2026-12-02
 
