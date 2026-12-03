@@ -65,6 +65,7 @@ class FallbackTests(unittest.IsolatedAsyncioTestCase):
                     (engine.folder_paths, "folder_names_and_paths", {"checkpoints": True}),
                     (engine.folder_paths, "get_folder_paths", lambda _: [str(library)]),
                     (notebooks, "get_notebooks_dir", lambda: str(notes)),
+                    (kept_images, "get_notebooks_dir", lambda: str(notes)),
                     (kept_images, "get_recipes_dir", lambda: str(recipes)),
                     (kept_images, "get_materials_dir", lambda: str(materials)),
                 ]:
@@ -74,6 +75,7 @@ class FallbackTests(unittest.IsolatedAsyncioTestCase):
 
                 health = await self.response(engine.api_health, SimpleNamespace())
                 self.assertFalse(health["available"])
+                self.assertEqual(health["modes"], [])
                 reasons = {"missing": "missing", "legacy": "protocol_mismatch", "wrong": "protocol_mismatch",
                            "unknown-field": "probe_failed"}
                 self.assertEqual(health["reason"], reasons[name])

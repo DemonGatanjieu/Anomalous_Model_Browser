@@ -90,35 +90,38 @@ def cached_engine():
     return expected if resolved == expected else None
 
 
-def probe(path):
+def _capabilities(path):
     try:
         info = path.stat()
         if not path.is_file():
-            return "not_executable", None
+            return "not_executable", None, ()
     except FileNotFoundError:
-        return "missing", None
+        return "missing", None, ()
     except OSError:
-        return "not_executable", None
-    return _probe(path, info.st_mtime_ns, info.st_size)[:2]
+        return "not_executable", None, ()
+    return _probe(path, info.st_mtime_ns, info.st_size)[:3]
+
+
+def probe(path):
+    return _capabilities(path)[:2]
 
 
 def _selection():
-    reason, version = probe(ENGINE)
-    if reason == "ready":
-        return ENGINE, reason, version
+    selected = _capabilities(ENGINE)
+    if selected[0] == "ready":
+        return ENGINE, *selected
     if (cached := cached_engine()) is not None:
-        cached_reason, cached_version = probe(cached)
-        if cached_reason == "ready":
-            return cached, cached_reason, cached_version
-        if reason == "missing":
-            engine_worker.close()
-            return None, cached_reason, cached_version
+        downloaded = _capabilities(cached)
+        if downloaded[0] == "ready":
+            return cached, *downloaded
+        if selected[0] == "missing":
+            selected = downloaded
     engine_worker.close()
-    return None, reason, version
+    return None, *selected
 
 
 def invoke(payload, timeout=120):
-    path, reason, _ = _selection()
+    path, reason, _, _ = _selection()
     if path is None:
         raise RuntimeError(f"Native engine unavailable ({reason})")
     info = path.stat()
@@ -150,10 +153,10 @@ def _health():
     """Whether a compatible worker is used and why not; `source` says which ("local": built in this plugin
     folder, "downloaded": the official one in the user folder), `platform` whether an official build exists
     for this computer (None: no download offered). Settings shows it (ui_settings_engine.js)."""
-    path, reason, version = _selection()
+    path, reason, version, modes = _selection()
     source = None if path is None else "local" if path == ENGINE else "downloaded"
     return {"engine": "amb-engine", "available": path is not None, "reason": reason, "source": source,
-            "platform": platform_key(), "protocol_version": version,
+            "platform": platform_key(), "protocol_version": version, "modes": list(modes),
             "expected_protocol_version": EXPECTED_PROTOCOL_VERSION}
 
 

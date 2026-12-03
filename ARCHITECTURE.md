@@ -202,7 +202,8 @@ covered by the `styles.css` manifest.
   scan: kept as the last scan (`/anomalous/last_scan`), recorded in the activity log, each
   model located so the browser can open it (`/anomalous/scan_model`).
   `api/kept_images.py` says what each output image was kept as, for the gallery's star: the
-  Workflow Recipe, combo or saved prompt that names it as its source image.
+  Workflow Recipe, combo or saved prompt that names it as its source image. The full listing reuses its
+  encoded response while all three file manifests match; switching the sandbox discards it.
   `api/quick_index.py` (`GET /anomalous/quick_index`) lists every model file in a few words
   (type, place, shown name, base model, a few trigger words, cover URL) for the canvas's
   quick search, read once when the bar opens.

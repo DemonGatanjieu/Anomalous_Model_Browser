@@ -4,16 +4,20 @@ the Workflow Recipe whose source image it is, the combo made from it (a notebook
 the image). Each is {filename, name}, or null when the image was not kept as that."""
 
 import asyncio
+import json
 import logging
+import os
+import stat
 import subprocess
 from pathlib import Path
 
 from aiohttp import web
 
+from . import sandbox
 from .evolution_engine import index_db, invoke, native_or
 from .material_store import _list_materials, _summary_for_path, get_materials_dir
 from .path_utils import resolve_within
-from .notebooks import _list_entry, _list_notebooks, combo_for_image, get_notebooks_dir
+from .notebooks import _list_entry, _list_notebooks, cached_notebooks, combo_for_image, get_notebooks_dir
 from .recipe_store import _list_recipes, get_recipes_dir, recipe_for_image
 from .recipe_schema import _normalise_source_image
 
@@ -110,15 +114,64 @@ def _indexed_all():
             for (folder, image), kinds in kept.items()]
 
 
+_full_cache = None
+
+
+def forget_full_response():
+    global _full_cache
+    _full_cache = None
+
+
+def _manifest(roots):
+    files = []
+    for i, root in enumerate(roots):
+        records = {}
+        with os.scandir(root) as entries:
+            for entry in entries:
+                if not entry.name.endswith(".json") or (i != 0 and entry.name.startswith(".")):
+                    continue
+                info = entry.stat(follow_symlinks=False)
+                if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    return None  # The underlying store reader validates links and their targets.
+                records[entry.name] = (info.st_mtime_ns, info.st_size, info.st_ctime_ns)
+                if len(records) > 32768:
+                    return None
+        files.append(records)
+    return files
+
+
+def _full_response():
+    global _full_cache
+    with sandbox.store_switch_lock:
+        roots = tuple(map(os.path.realpath, (get_recipes_dir(), get_notebooks_dir(), get_materials_dir())))
+        try:
+            files = _manifest(roots)
+        except OSError:
+            files = None  # A disappearing or unreadable file is handled by the individual readers.
+        if files is not None and _full_cache is not None and _full_cache[:2] == (roots, files):
+            return _full_cache[2]
+        notes = None
+        if files is not None and not files[0] and not files[2]:
+            notes = cached_notebooks(roots[1], files[1])
+        if notes is not None:
+            rows = _python_kept_images(None, None, notes)
+        else:
+            rows = native_or(_indexed_all, lambda: _python_kept_images(None, None), op="kept_all")
+        body = json.dumps({"status": "success", "images": rows}).encode("utf-8")
+        _full_cache = (roots, files, body) if files is not None and len(body) <= 8 * 1024 * 1024 else None
+        return body
+
+
 def _kept_images(source=None, kind=None):
     if kind is None:
         if source:
             return native_or(lambda: _indexed_images([source]), lambda: _python_kept_images(source, kind))
-        return native_or(_indexed_all, lambda: _python_kept_images(None, None), op="kept_all")
+        return json.loads(_full_response())["images"]
     return _python_kept_images(source, kind)
 
 
-def _python_kept_images(source, kind):
+def _python_kept_images(source, kind, notes=None):
+    """Supply cached notes only for a verified combo-only collection."""
     kept = {}
 
     def mark(image, kind, filename, name):
@@ -139,7 +192,7 @@ def _python_kept_images(source, kind):
             mark(source, "recipe", recipe["filename"], recipe["name"])
         if kind == "recipe":
             return [{"subfolder": source["subfolder"], "filename": source["filename"], "recipe": recipe}]
-    else:
+    elif notes is None:
         for recipe in _list_recipes(get_recipes_dir()):
             mark(recipe["data"].get("source_image"), "recipe", recipe["filename"], recipe["data"].get("name"))
     if source:
@@ -147,11 +200,12 @@ def _python_kept_images(source, kind):
         if combo:
             mark(source, "combo", combo["filename"], combo["name"])
     else:
-        for note in _list_notebooks():
+        for note in _list_notebooks() if notes is None else notes:
             mark(note["data"].get("source_image"), "combo", note["filename"], note["name"])
-    for material in _list_materials(get_materials_dir()):
-        if material.get("kind") == "prompt_plan":
-            mark(material.get("source_image"), "prompt", material["filename"], material.get("name"))
+    if notes is None:
+        for material in _list_materials(get_materials_dir()):
+            if material.get("kind") == "prompt_plan":
+                mark(material.get("source_image"), "prompt", material["filename"], material.get("name"))
     return [{"subfolder": subfolder, "filename": filename, **entry} for (subfolder, filename), entry in kept.items()]
 
 
@@ -181,7 +235,10 @@ async def api_kept_images(request):
     except ValueError:
         return web.json_response({"message": "Invalid output image"}, status=400)
     try:
-        images = await asyncio.to_thread(_kept_images, source, request.query.get("kind"))
+        kind = request.query.get("kind")
+        if source is None and kind is None:
+            return web.Response(body=await asyncio.to_thread(_full_response), content_type="application/json", charset="utf-8")
+        images = await asyncio.to_thread(_kept_images, source, kind)
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         logging.getLogger(__name__).warning("Kept-image lookup failed: %s", error)
         return web.json_response({"status": "error", "message": "Could not list kept images"}, status=503)

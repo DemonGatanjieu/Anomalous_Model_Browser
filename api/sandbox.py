@@ -73,7 +73,7 @@ MESSAGE = ("沙盒里不做这件事：它会改到沙盒外面的东西（模�
            " Not in the sandbox: this would change things outside it (model files and notes, downloads, settings,"
            " versions, backups). Leave the sandbox to do it.")
 
-_lock = threading.Lock()
+store_switch_lock = threading.Lock()
 _on = [False]  # read from the state file once, as ComfyUI starts (load)
 
 
@@ -186,7 +186,8 @@ def _copy_store(source, target, excluded, pool):
 def _settle():
     """Saves what waits to be saved and forgets what was read from the folders being left."""
     from . import activity_log, ai_outside, ai_sent, ai_tasks, ai_toolbox_catalog, mcp_directory, mcp_tool_sets
-    from . import engine_worker, notebooks, parameters, scan_summary, usage_ledger
+    from . import engine_worker, kept_images, notebooks, parameters, scan_summary, usage_ledger
+    kept_images.forget_full_response()
     notebooks.forget_notebooks()
     timer = usage_ledger._timer
     if timer is not None:
@@ -216,7 +217,7 @@ def _settle():
 
 def enter():
     """Copies AMB's folders and works on the copy from now on."""
-    with _lock:
+    with store_switch_lock:
         if is_on():
             return status()
         if _queue_busy():
@@ -246,7 +247,7 @@ def enter():
 
 def leave():
     """Works on the real folders again and throws the copy away. Returns whether all of it is gone."""
-    with _lock:
+    with store_switch_lock:
         if not is_on():
             return True
         if _queue_busy():

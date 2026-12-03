@@ -74,6 +74,22 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(engine._selection()[0], engine.ENGINE)
             self.assertEqual(engine._health()["source"], "local")  # Settings says which one is used
 
+    async def test_health_reports_modes_of_selected_binary(self):
+        self.destination.parent.mkdir(parents=True)
+        self.destination.touch()
+        def health(path, payload, timeout):
+            result = {"protocol_version": engine.EXPECTED_PROTOCOL_VERSION}
+            if path == self.destination:
+                result["modes"] = ["serve"]
+            return result
+        with patch.object(engine, "_invoke", side_effect=health):
+            for source, modes in (("downloaded", ["serve"]), ("local", [])):
+                if source == "local":
+                    engine.ENGINE.touch()
+                response = await engine.api_health(None)
+                body = json.loads(response.body)
+                self.assertEqual((body["source"], body["modes"]), (source, modes))
+
     def test_mismatch_and_protocol_failure_leave_previous_file_and_no_parts(self):
         self.destination.parent.mkdir(parents=True)
         self.destination.write_bytes(b"legacy")

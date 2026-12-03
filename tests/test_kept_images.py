@@ -129,6 +129,34 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs(kept_images.__name__, level="WARNING"):
             self.assertEqual(await self._kept(), expected)
 
+    async def test_hot_full_response_tracks_each_store_and_preserves_wire_bytes(self):
+        def write(path, value):
+            path.write_text(json.dumps(value), encoding="utf-8")
+        async def body():
+            return (await kept_images.api_kept_images(SimpleNamespace(query={}))).body
+        def expected():
+            rows = kept_images._python_kept_images(None, None)
+            return json.dumps({"status": "success", "images": rows}).encode()
+        combo = self.notebooks / "a.json"
+        recipe = self.recipes / "r.json"
+        prompt = self.materials / "p.json"
+        write(combo, {"name": "初夏", "source_image": IMAGE})
+        canonical = expected()  # Warms the parsed notebooks before the first gallery request.
+        with mock.patch.object(kept_images, "native_or", side_effect=AssertionError("unnecessary worker trip")):
+            self.assertEqual(await body(), canonical)
+            self.assertEqual(await body(), canonical)
+        write(recipe, {"source_image": IMAGE, "name": "recipe"})
+        write(prompt, {"kind": "prompt_plan", "name": "night", "source": {"image": IMAGE}, "plan": {"parts": []}})
+        self.assertEqual(await body(), expected())
+        with mock.patch.object(kept_images, "native_or", side_effect=AssertionError("mixed store cache miss")):
+            self.assertEqual(await body(), expected())
+        write(combo, {"name": "new combo", "source_image": IMAGE})
+        self.assertEqual(await body(), expected())
+        recipe.rename(self.recipes / "renamed.json")
+        self.assertEqual(await body(), expected())
+        prompt.unlink()
+        self.assertEqual(await body(), expected())
+
     async def test_nothing_kept(self):
         self.assertEqual(await self._kept(), [])
 

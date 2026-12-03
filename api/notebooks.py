@@ -101,6 +101,20 @@ def _list_entry(path, filename):
     return {"filename": filename, "name": data.get("name", filename[:-5]), "data": data}
 
 
+def cached_notebooks(directory, files):
+    """Reuse a complete set of checked notebook cards, in their public list order."""
+    with _notebooks_lock:
+        if directory != _cache_dir:
+            return None
+        notes = []
+        for filename in sorted(files):
+            cached = _cache.get(filename)
+            if cached is None or cached[0] != (os.path.join(directory, filename), *files[filename]) or isinstance(cached[1], str):
+                return None
+            notes.append(cached[1])
+        return notes
+
+
 def _list_notebooks(warnings=None):
     global _cache_dir
     with _notebooks_lock:

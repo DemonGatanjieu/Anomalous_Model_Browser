@@ -85,6 +85,24 @@ class SandboxTests(unittest.TestCase):
         self.addCleanup(lambda: sandbox._on.__setitem__(0, False))
         self.before = tree(self.user)
 
+    def test_kept_response_follows_each_sandbox_switch(self):
+        from api import engine_worker, kept_images
+        self.addCleanup(engine_worker.close)
+        recipe = Path(recipe_store.get_recipes_dir()) / "r.json"
+        def save(path, name):
+            path.write_text(json.dumps({"name": name, "source_image": {"filename": "a.png"}}))
+        def name():
+            return kept_images._kept_images()[0]["recipe"]["name"]
+        save(recipe, "real")
+        self.assertEqual(name(), "real")
+        sandbox.enter()
+        try:
+            save(Path(recipe_store.get_recipes_dir()) / "r.json", "copy")
+            self.assertEqual(name(), "copy")
+        finally:
+            sandbox.leave()
+        self.assertEqual(name(), "real")
+
     def test_entering_copies_ams_folders_and_every_store_works_on_the_copy(self):
         self.assertFalse(sandbox.is_on())
         sandbox.enter()
