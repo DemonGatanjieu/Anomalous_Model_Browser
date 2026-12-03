@@ -34,7 +34,7 @@ from .picture_mask import input_facts
 from .mcp_arguments import prepare_arguments, renaming_note
 from .model_catalog import _iter_search_models
 from .model_constants import MEDIA_EXTENSIONS, MODEL_EXTENSIONS, PREVIEW_SUFFIXES
-from .mcp_combo_view import candidate, combo_view
+from .mcp_combo_view import candidate, combo_view, matches_combo
 from .notebooks import _list_notebooks
 from .parameters import _read_parameter_notebooks, get_parameters_dir
 from .path_utils import model_file_within, resolve_folder_subdir, resolve_within
@@ -297,7 +297,7 @@ def search_images(query="", limit=20, page=1, with_pictures=False):
     chosen = images[(page - 1) * limit:page * limit]
     kept = _kept_lookup(chosen)
     found = {
-        "total_matches": len(images), "page": page,
+        "total_matches": len(images), "page": page, "kept_checked": True,
         "images": [{"image": "/".join(part for part in (item["subfolder"], item["filename"]) if part),
                     "created": _when(item.get("mtime")),
                     **({"kept_as": kept[(item["subfolder"], item["filename"])]}
@@ -393,18 +393,14 @@ def search_audio(query="", limit=20):
 # ---------------------------------------------------------------- what the user kept
 
 def list_combos(query="", limit=20, *, exact_name=False):
-    terms, found = _terms(query), []
     notes = _list_notebooks()
     named = [note for note in notes if note["name"] == query]
-    source = named if named or exact_name else notes
-    for note in source:
-        combo, loras = combo_view(note)
-        data = note["data"]
-        if named or _matches(terms, combo["name"], combo["main_model"], data.get("promptEn"), *loras,
-                             *(data.get("values") or {}).values()):
-            found.append(combo)
-    page = found[:_limit(limit)]
-    return {"total_matches": len(found), "combos": [candidate(card) for card in page] if len(found) > 1 and not named else page}
+    terms = _terms(query)
+    hits = named if named or exact_name else [note for note in notes if matches_combo(note, terms)]
+    folded = len(hits) > 1 and not named
+    cards = [combo_view(note, controls=not folded)[0] for note in hits[:_limit(limit)]]
+    return {"total_matches": len(hits), "combos": [candidate(card) for card in cards] if folded else cards}
+
 
 
 def plans(recipes=None):
@@ -514,12 +510,12 @@ TOOLS = dict([
           "Civitai matches, unmatched reasons, unscanned models and last scan results.",
           scan_report),
     _tool("search_images", "Search output images",
-          "Search prompt/model/settings text (e.g. 'seed:123'), newest first. For a model_id use get_model(recent_outputs=true). "
-          "with_pictures attaches up to six 512px previews.",
+          "Prompt/model/seed:123, newest first. No kept_as = unkept; skip get_image_info for keeps. "
+          "model_id: get_model(recent_outputs=true). with_pictures: 6 previews.",
           search_images, {"query": _QUERY, "limit": _LIMIT, "page": {"type": "integer", "minimum": 1, "default": 1},
                           "with_pictures": {"type": "boolean", "default": False}}),
     _tool("get_image_info", "Image generation settings",
-          "How an output image was made (prompts, models, seed, sampler…) and whether the user kept it. "
+          "Output prompts, models, seed, sampler and keeps. "
           "folder=input: a picture LoadImage reads; folder=temp: a run's preview; both with their size and MASK "
           "area. include_image attaches a 512 px copy; zoom_image shows a part larger.",
           get_image_info, {"image": {"type": "string", "description": "From search_images; for folder=input, the name LoadImage takes."},

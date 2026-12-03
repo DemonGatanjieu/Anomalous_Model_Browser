@@ -27,6 +27,31 @@ fn health_and_bad_input() {
 }
 
 #[test]
+fn serve_recovers_frame_boundaries_after_errors() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_amb-engine"))
+        .arg("--serve")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut pipe = child.stdin.take().unwrap();
+    pipe.write_all(&[b' '; 70_000]).unwrap();
+    pipe.write_all(b"\n{}\n{\"op\":\"health\"}\n").unwrap();
+    drop(pipe);
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let rows: Vec<serde_json::Value> = std::str::from_utf8(&output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0]["worker_error"], "request exceeds 64 KiB");
+    assert!(rows[1]["worker_error"].is_string());
+    assert_eq!(rows[2]["modes"][0], "serve");
+}
+
+#[test]
 fn related_combos_use_saved_paths_roots_and_effective_slot_values() {
     use serde_json::{Value, json};
     use std::{

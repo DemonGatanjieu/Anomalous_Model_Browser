@@ -175,7 +175,7 @@ class SandboxTests(unittest.TestCase):
         self.assertFalse((self.user / sandbox.FOLDER).exists())
 
     def test_a_copy_that_fails_halfway_leaves_nothing_behind(self):
-        real_copy = sandbox.shutil.copytree
+        real_copy = sandbox.shutil.copy2
         calls = []
 
         def copy_then_fail(*args, **kwargs):
@@ -184,7 +184,7 @@ class SandboxTests(unittest.TestCase):
                 raise OSError("disk full")
             return real_copy(*args, **kwargs)
 
-        with mock.patch.object(sandbox.shutil, "copytree", side_effect=copy_then_fail):
+        with mock.patch.object(sandbox.shutil, "copy2", side_effect=copy_then_fail):
             with self.assertRaises(OSError):
                 sandbox.enter()
         self.assertFalse(sandbox.is_on())

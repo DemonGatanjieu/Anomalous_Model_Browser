@@ -95,6 +95,9 @@ class FallbackTests(unittest.IsolatedAsyncioTestCase):
                 keeps = await self.response(kept_images.api_kept_images, SimpleNamespace(query=source))
                 self.assertEqual({key: keeps["images"][0][key]["name"] for key in ("combo", "recipe", "prompt")},
                                  {"combo": "Forest", "recipe": "My Recipe", "prompt": "Words"})
+                full = await self.response(kept_images.api_kept_images, SimpleNamespace(query={}))
+                self.assertEqual(full, keeps)
+                self.assertEqual(mcp_tools.list_combos("Forest", exact_name=True)["total_matches"], 1)
                 result = mcp_tools.call_tool(mcp_look.LOOK_TOOLS, "zoom_image", {
                     "image": "a.png", "compare_with": ["b.png"], "grid": True, "size": 512,
                 })

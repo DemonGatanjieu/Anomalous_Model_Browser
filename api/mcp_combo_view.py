@@ -40,7 +40,19 @@ def _controls(node, slot, linked):
     return controls
 
 
-def combo_view(note):
+def matches_combo(note, terms):
+    if not terms:
+        return True
+    data = note["data"]
+    # All node model slot paths (including their basenames) are already in values.
+    fields = [note["name"], data.get("promptEn"), *(data.get("values") or {}).values()]
+    if data.get("kind") != "nodes":
+        fields.extend([_model_name(data.get("mainModel")), *map(_model_name, data.get("loras") or [])])
+    text = " ".join(str(value or "") for value in fields).lower()
+    return all(term in text for term in terms)
+
+
+def combo_view(note, *, controls=True):
     """Return a readable card and the LoRA filenames used by the materials picker."""
     data = note.get("data") or {}
     if data.get("kind") == "nodes":
@@ -56,7 +68,7 @@ def combo_view(note):
             if slot.get("kind") == "model":
                 file = os.path.basename(str(value or "").replace("\\", "/"))
                 models.append({"slot": label, "folder": slot.get("folder") or "", "file": file,
-                               **_controls(by_key.get(slot.get("node"), {}), slot, linked)})
+                               **(_controls(by_key.get(slot.get("node"), {}), slot, linked) if controls else {})})
             elif slot.get("kind") == "text":
                 texts.append({"slot": label, "text": _excerpt(value, 400)})
         main = next((m["file"] for m in models if m["folder"] in ("checkpoints", "diffusion_models", "unet")), "")

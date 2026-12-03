@@ -108,6 +108,27 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("skipped_combos", data)  # the Combos page says it (GET /anomalous/notebooks)
             self.assertEqual(broken.read_bytes(), b"{")
 
+    async def test_kept_all_matches_python_order_and_prompt_validation(self):
+        if not evolution_engine.ENGINE.is_file():
+            self.skipTest("local release worker not built")
+        day = {"filename": "same.png", "subfolder": "day"}
+        night = {**day, "subfolder": "night"}
+        for folder, records in [
+            (self.recipes, {"a": {"timestamp": 1, "source_image": day}, "z": {"timestamp": 2, "source_image": day}}),
+            (self.notebooks, {"b": {"source_image": night}, "a": {"name": None, "source_image": night},
+                              "legacy": {"name": 23, "source_image": {"filename": "old.png"}}}),
+            (self.materials, {"ok": {"name": "Older", "timestamp": 1, "kind": "prompt_plan", "source": {"image": day}, "plan": {"parts": []}},
+                              "invalid": {"timestamp": 2, "kind": "prompt_plan", "source": {"image": day}, "plan": "bad"}})
+        ]:
+            for name, value in records.items():
+                (folder / (name + ".json")).write_text(json.dumps(value))
+        expected = kept_images._python_kept_images(None, None)
+        with mock.patch.object(kept_images, "_python_kept_images", side_effect=AssertionError("used fallback")):
+            self.assertEqual(await self._kept(), expected)
+        (self.materials / "broken.json").write_bytes(b"{")
+        with self.assertLogs(kept_images.__name__, level="WARNING"):
+            self.assertEqual(await self._kept(), expected)
+
     async def test_nothing_kept(self):
         self.assertEqual(await self._kept(), [])
 

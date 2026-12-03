@@ -1,4 +1,5 @@
 """Exercise the history route, including ComfyUI's filesystem boundary and its legacy URL shape."""
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -47,7 +48,8 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
 
     @unittest.skipUnless(NATIVE, "build a compatible release engine for native integration")
     async def test_release_reads_output_only_and_preserves_nested_original_url(self):
-        with tempfile.TemporaryDirectory() as scratch:
+        with tempfile.TemporaryDirectory() as scratch, ExitStack() as host:
+            host.callback(evolution_engine.engine_worker.close)
             output, user = Path(scratch) / "outputs", Path(scratch) / "user"
             folder = output / "nested" / "第二层"
             folder.mkdir(parents=True)
@@ -79,7 +81,8 @@ class ModelHistoryTests(unittest.IsolatedAsyncioTestCase):
 
     @unittest.skipUnless(NATIVE, "build a compatible release engine for native integration")
     async def test_neighbors_survive_inserts_tied_timestamps_and_a_removed_boundary(self):
-        with tempfile.TemporaryDirectory() as scratch:
+        with tempfile.TemporaryDirectory() as scratch, ExitStack() as host:
+            host.callback(evolution_engine.engine_worker.close)
             output = Path(scratch) / "output"
             group = output / "组 & %"
             group.mkdir(parents=True)

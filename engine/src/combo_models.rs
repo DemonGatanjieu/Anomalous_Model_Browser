@@ -356,7 +356,8 @@ pub fn page(
     offset: u32,
     filter: &str,
 ) -> Result<Page, Error> {
-    let (mut conn, parsed) = reconcile(root, db, Kind::ModelCombos)?;
+    let (handle, parsed) = reconcile(root, db, Kind::ModelCombos)?;
+    let mut conn = handle.borrow_mut();
     let tx = conn.transaction()?;
     let hits = "FROM (
             SELECT file,max(root) AS root FROM refs

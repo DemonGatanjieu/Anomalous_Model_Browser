@@ -1,6 +1,6 @@
 use crate::png;
 use rayon::prelude::*;
-use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
+use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
@@ -291,7 +291,8 @@ pub fn page(query: Query) -> Result<Page> {
         return Err("invalid model name or limit".into());
     }
     let root = root.canonicalize()?;
-    let mut conn = Connection::open(db)?;
+    let handle = crate::db::open(&db)?;
+    let mut conn = handle.borrow_mut();
     conn.busy_timeout(Duration::from_secs(120))?;
     conn.execute_batch("PRAGMA foreign_keys=ON;")?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;

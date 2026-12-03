@@ -13,19 +13,25 @@ from aiohttp import web
 from .evolution_engine import index_db, invoke, native_or
 from .material_store import _list_materials, _summary_for_path, get_materials_dir
 from .path_utils import resolve_within
-from .notebooks import _list_notebooks, combo_for_image, get_notebooks_dir
+from .notebooks import _list_entry, _list_notebooks, combo_for_image, get_notebooks_dir
 from .recipe_store import _list_recipes, get_recipes_dir, recipe_for_image
 from .recipe_schema import _normalise_source_image
 
 KINDS = ("recipe", "combo", "prompt")
 
 
-def _indexed_images(sources):
+def _stores(*, full=False):
     materials = Path(get_materials_dir()).resolve()
     stores = {}
     for kind, root in (("recipe", Path(get_recipes_dir()).resolve()),
                        ("combo", Path(get_notebooks_dir()).resolve()), ("prompt", materials)):
-        stores[kind] = {"root": str(root), "db": index_db(kind + "-sources-v1", root)}
+        namespace = "combo-list-sources-v1" if full and kind == "combo" else kind + "-sources-v1"
+        stores[kind] = {"root": str(root), "db": index_db(namespace, root)}
+    return materials, stores
+
+
+def _indexed_images(sources):
+    materials, stores = _stores()
     images = [{"filename": s["filename"], "subfolder": s["subfolder"]} for s in sources]
     if len(images) == 1:
         result = invoke({"op": "kept_image", **stores, **images[0]})
@@ -62,9 +68,53 @@ def _prompt_records(materials, filenames):
             logging.getLogger(__name__).info("Skipping unreadable prompt material %s: %s", filename, error)
 
 
+def _indexed_all():
+    materials, stores = _stores(full=True)
+    result = invoke({"op": "kept_all", **stores})
+    kept = {}
+
+    def mark(folder, image, kind, file, name):
+        entry = kept.setdefault((folder, image), {})
+        entry.setdefault(kind, {"filename": file, "name": name})
+
+    for folder, image, file, name in result["recipes"]:
+        mark(folder, image, "recipe", file, name)
+    combos = result["combos"]
+    if result["check_combos"]:
+        for file in result["check_combos"]:
+            try:
+                note = _list_entry(resolve_within(stores["combo"]["root"], file), file)
+            except (OSError, ValueError) as error:
+                note = str(error)
+            if isinstance(note, str):
+                logging.getLogger(__name__).warning("Skipping unreadable combo %s: %s", file, note)
+                continue
+            image = note["data"].get("source_image") or {}
+            if isinstance(image.get("filename"), str) and image["filename"]:
+                folder = image.get("subfolder")
+                combos.append((folder if isinstance(folder, str) else "", image["filename"], file, str(note["name"] or "")))
+        combos.sort(key=lambda row: row[2])
+    for folder, image, file, name in combos:
+        mark(folder, image, "combo", file, name)
+    candidates = result["prompt_files"]
+    if "Err" in candidates:
+        logging.getLogger(__name__).warning("Prompt index unavailable, reading materials: %s", candidates["Err"])
+        records = _list_materials(materials)
+    else:
+        records = _prompt_records(materials, candidates["Ok"])
+    for record in records:
+        image = record.get("source_image")
+        if record.get("kind") == "prompt_plan" and image:
+            mark(image["subfolder"], image["filename"], "prompt", record["filename"], str(record["name"] or ""))
+    return [{"subfolder": folder, "filename": image, **dict.fromkeys(KINDS), **kinds}
+            for (folder, image), kinds in kept.items()]
+
+
 def _kept_images(source=None, kind=None):
-    if source and kind is None:
-        return native_or(lambda: _indexed_images([source]), lambda: _python_kept_images(source, kind))
+    if kind is None:
+        if source:
+            return native_or(lambda: _indexed_images([source]), lambda: _python_kept_images(source, kind))
+        return native_or(_indexed_all, lambda: _python_kept_images(None, None), op="kept_all")
     return _python_kept_images(source, kind)
 
 

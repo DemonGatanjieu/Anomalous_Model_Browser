@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- 大库连续查询能复用本地引擎；搭配页只重读有变化的文件。AI 查图时能确认整页的收藏状态。沙盒并行复制，切换时会显示进度提示。
+- Consecutive library queries reuse the native worker. Combos rereads changed files, image search confirms the page's keeps, and the sandbox shows a waiting message while copying files in parallel.
+
 ## v1.65.0 (A co-pilot beside the canvas) — 2026-12-02
 
 ### 亮点 / Highlights

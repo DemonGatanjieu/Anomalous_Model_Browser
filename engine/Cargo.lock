@@ -17,6 +17,7 @@ dependencies = [
  "image",
  "rayon",
  "rusqlite",
+ "same-file",
  "serde",
  "serde_json",
  "walkdir",

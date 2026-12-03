@@ -16,9 +16,13 @@ queue is empty. Switching saves what waits to be saved and forgets what was read
 left (_settle), so nothing read in one place is written in the other.
 """
 
+from collections import deque
+from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import os
+from pathlib import Path
 import shutil
 import threading
 import time
@@ -145,16 +149,45 @@ def _clear(target):
     return not os.path.lexists(target)
 
 
-def _left_out(parts):
-    names = LEFT_OUT.get(parts, set())
-    top = os.path.join(real_user_directory(), *parts)
-    return lambda folder, entries: [name for name in entries if name in names and os.path.normcase(folder) == os.path.normcase(top)]
+def _copy_store(source, target, excluded, pool):
+    pending = deque()
+    directories = []
+    def visit(folder, dest, ancestors):
+        real = os.path.realpath(folder)
+        if real in ancestors or not Path(real).is_relative_to(source):
+            raise OSError(f"Sandbox copy cannot follow {folder}")
+        os.makedirs(dest)
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if folder == source and entry.name in excluded:
+                    continue
+                out = os.path.join(dest, entry.name)
+                if entry.is_dir():
+                    visit(entry.path, out, ancestors | {real})
+                else:
+                    path = entry.path
+                    if entry.is_symlink():
+                        path = os.path.realpath(path)
+                        if not Path(path).is_relative_to(source):
+                            raise OSError(f"Sandbox file leaves its store: {entry.path}")
+                    pending.append(pool.submit(shutil.copy2, path, out))
+                    if len(pending) >= 16:
+                        pending.popleft().result()
+        directories.append((folder, dest))
+
+    visit(source, target, set())
+    for future in pending:
+        future.result()
+    for folder, dest in directories:
+        shutil.copystat(folder, dest)
 
 
+@contextmanager
 def _settle():
     """Saves what waits to be saved and forgets what was read from the folders being left."""
     from . import activity_log, ai_outside, ai_sent, ai_tasks, ai_toolbox_catalog, mcp_directory, mcp_tool_sets
-    from . import parameters, scan_summary, usage_ledger
+    from . import engine_worker, notebooks, parameters, scan_summary, usage_ledger
+    notebooks.forget_notebooks()
     timer = usage_ledger._timer
     if timer is not None:
         timer.cancel()
@@ -176,6 +209,9 @@ def _settle():
     mcp_tool_sets._mine = None
     parameters._invalidate_parameter_notebooks_cache()
     scan_summary._last.clear()
+    # Take the pipe lock after releasing the domain locks (combo reads take them in this order).
+    with engine_worker.stopped():
+        yield
 
 
 def enter():
@@ -189,17 +225,21 @@ def enter():
         if not _clear(target):
             raise OSError(f"{target} could not be emptied")
         try:
-            for parts in COPIED:
-                source = os.path.join(real_user_directory(), *parts)
-                if os.path.isdir(source):
-                    shutil.copytree(source, os.path.join(target, *parts), ignore=_left_out(parts))
-            os.makedirs(target, exist_ok=True)
-            atomic_write_json(_state_path(), {"since": time.time()})
+            with _settle():
+                user = os.path.realpath(real_user_directory())
+                with ThreadPoolExecutor(max_workers=4, thread_name_prefix="AMB sandbox copy") as pool:
+                    for parts in COPIED:
+                        source = os.path.join(user, *parts)
+                        if os.path.isdir(source):
+                            if os.path.normcase(os.path.realpath(source)) != os.path.normcase(source):
+                                raise OSError(f"Sandbox store is redirected: {source}")
+                            _copy_store(source, os.path.join(target, *parts), LEFT_OUT.get(parts, ()), pool)
+                os.makedirs(target, exist_ok=True)
+                atomic_write_json(_state_path(), {"since": time.time()})
+                _on[0] = True
         except BaseException:
             _clear(target)
             raise
-        _settle()
-        _on[0] = True
     logging.getLogger(__name__).info("[Anomalous Browser] Sandbox on: AMB works on a copy in %s", target)
     return status()
 
@@ -211,13 +251,13 @@ def leave():
             return True
         if _queue_busy():
             raise RuntimeError("busy")
-        _settle()
-        _on[0] = False
-        try:
-            os.remove(_state_path())
-        except FileNotFoundError:
-            pass
-        gone = _clear(root())  # what is still open is removed on the next entering
+        with _settle():
+            _on[0] = False
+            try:
+                os.remove(_state_path())
+            except FileNotFoundError:
+                pass
+            gone = _clear(root())  # what is still open is removed on the next entering
     logging.getLogger(__name__).info("[Anomalous Browser] Sandbox off")
     return gone
 

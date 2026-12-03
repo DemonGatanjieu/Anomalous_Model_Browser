@@ -138,6 +138,15 @@ class ProtocolTests(unittest.TestCase):
 
 
 class ToolTests(unittest.TestCase):
+    def test_image_search_confirms_even_an_entirely_unkept_page(self):
+        images = [{"filename": f"{i}.png", "subfolder": "", "mtime": 0} for i in range(20)]
+        with mock.patch.object(mcp_tools, "_gallery_listing", return_value=images), mock.patch.object(mcp_tools, "kept_page", return_value=[]) as checked:
+            page = mcp_tools.search_images()
+        checked.assert_called_once_with(images)
+        self.assertTrue(page["kept_checked"])
+        self.assertEqual(len(page["images"]), 20)
+        self.assertTrue(all("kept_as" not in row for row in page["images"]))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(os.path.realpath(self.temp.name))  # the tools resolve short Windows names

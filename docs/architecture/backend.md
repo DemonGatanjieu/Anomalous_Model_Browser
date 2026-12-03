@@ -90,7 +90,7 @@ is there. Usage and the risk: `docs/guides/cloud-server.md`.
 (local only, like every change) enters or leaves; `GET` says `{on, since}`. Entering copies AMB's
 own folders in ComfyUI's user folder (`COPIED`: `workflows/anomalous_materials`, `_recipes`,
 `_notebooks`, `_parameters`, `_saves`, and `anomalous/` without its `cache`) to
-`user/anomalous_sandbox`, then writes `sandbox.json` there: a restart stays in the sandbox until it
+`user/anomalous_sandbox` using four copy threads and at most sixteen outstanding files. Each file is an independent copy. A copy error drains outstanding writes before rollback. The switch then writes `sandbox.json` there: a restart stays in the sandbox until it
 is left. Each store builds its folder from `sandbox.home(user_dir)` (material_store, recipe_store,
 notebooks, parameters, workflow_saves, ai_tasks and all that keeps its files beside the tasks,
 activity_log, usage_ledger, rail_hints), so nothing else needs to know. Caches of things about the
@@ -177,7 +177,7 @@ Offline inference sidecars use non-positive Civitai IDs as sentinels. Metadata
 normalization must not expose those values as release-page URLs or resolved
 model/version identities; only positive IDs may form a Civitai source link.
 
-Combos (搭配, formerly Prompt Notes) use `workflows/anomalous_notebooks`. First access copies legacy
+Combos (搭配, formerly Prompt Notes) use `workflows/anomalous_notebooks`. Repeated listings validate sorted filenames against scandir metadata and retain parsed records up to a 64 MiB input budget. Writes and sandbox transitions invalidate cached records. MCP searches these records and projects only the returned page. First access copies legacy
 `api/notebooks` records without deleting originals or overwriting current notes.
 Conflicts receive a deterministic recovered filename. A completion marker makes
 the copy retryable after write failure and prevents deleted notes reappearing.
@@ -847,9 +847,13 @@ Keep product wording precise: deletion cleans sidecars; rename migrates them.
 ## Experimental native engine
 
 `api/evolution_engine.py` runs the release executable built from `engine/src/main.rs`.
-A single bounded JSON request goes over inherited stdin, the reply over stdout, and
-errors over stderr with a failing exit code. There is no listener or idle worker.
-The host fixes the executable path and reaps the child on completion or timeout.
+Without arguments the binary accepts one 64 KiB JSON request over stdin, replies on stdout
+and reports failure on stderr. Protocol 2 workers advertising `modes: ["serve"]` also accept
+one bounded NDJSON request and return one JSON result (or `worker_error`) per line on inherited
+pipes. There is no network listener. Python serializes exchanges, retries transport failures
+in one-shot mode, and reaps the worker on binary replacement, sandbox switches, shutdown or
+60 seconds of inactivity. Inside a sandbox all new indexes live in its own `amb-next` directory. The switch drains queries and excludes new pipe and one-shot exchanges until the copy is removed. Rust reuses up to eight SQLite connections keyed by canonical path
+and file identity. Older protocol 2 binaries continue to use the one-shot contract.
 GET `/anomalous/evolution/health` reports availability, the detected and expected
 protocol versions, a reason, which worker is used (`source`: `local` or `downloaded`) and
 whether an official build exists for this computer (`platform`); Settings shows it
@@ -920,6 +924,8 @@ are described in [Workflow Recipes](recipes.md). A successful model verification
 process-local receipt and the platform-native workflow widget value.
 
 The model_images endpoint accepts an optional literal path substring named filter. Count and page queries apply the same predicate to the cached relative PNG path. Filtering accepts both path separator styles and ASCII case variants.
+
+Health advertises `ops: ["kept_all"]` so older workers can skip unsupported full-list calls. A separate combo-list index preserves empty legacy display names independently of the single-image menu. The `kept_all` worker operation reconciles each source store once, scans in the public list’s priority order and sends prompt filenames to Python for schema validation. The full gallery route falls back to the Python reader when unavailable. MCP image search marks each page `kept_checked`, including pages with zero keeps.
 
 `engine/src/combo_models.rs` projects plain combo model records, saved model slots, fixed widgets of known built-in loaders and Power LoRA rows into a separate SQLite index. The shared record reconciler reparses changed JSON and drops removed files. GET `/anomalous/notebooks/by_model` matches category and relative path, and root index when recorded. The host supplies the combo directory and the database under `amb-next/combo-models-v2`. Linked widget values are excluded. Each match indicates whether its root index was recorded. The optional filter matches literal substrings in combo names or indexed LoRA paths before pagination. Each page returns up to 12 combos and eight LoRA rows per preview, plus the first matching path for a longer stack. Invalid or oversized records are counted; the index retains their diagnostics.
 

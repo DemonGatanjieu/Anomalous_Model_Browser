@@ -23,6 +23,16 @@ from .utils import atomic_write_json, require_filename, resolve_within
 MAX_NOTEBOOK_BYTES = 2 * 1024 * 1024
 LEGACY_NOTEBOOKS_DIR = os.path.join(os.path.dirname(__file__), "notebooks")
 _notebooks_lock = threading.RLock()
+_cache_dir = None
+_cache = {}
+_CACHE_BYTES = 64 * 1024 * 1024
+
+
+def forget_notebooks():
+    global _cache_dir
+    with _notebooks_lock:
+        _cache.clear()
+        _cache_dir = None
 
 
 def _read_notebook(path):
@@ -66,6 +76,7 @@ def _migrate_notebooks(directory):
                         raise ValueError("Conflicting migrated notebook")
                     continue
             atomic_write_json(target, data, MAX_NOTEBOOK_BYTES)
+    forget_notebooks()
     atomic_write_json(marker, {"version": 1, "skipped": skipped})
 
 
@@ -78,27 +89,56 @@ def get_notebooks_dir():
     return directory
 
 
+def _list_entry(path, filename):
+    try:
+        data = _read_notebook(path)
+        image = data.get("source_image")
+        if image is not None and not isinstance(image, dict):
+            raise ValueError("Invalid combo source image")
+    except ValueError as error:
+        # Malformed JSON is stable until the file changes. OS errors are retried on the next scan.
+        return str(error)
+    return {"filename": filename, "name": data.get("name", filename[:-5]), "data": data}
+
+
 def _list_notebooks(warnings=None):
+    global _cache_dir
     with _notebooks_lock:
         directory = os.path.realpath(get_notebooks_dir())
+        if directory != _cache_dir:
+            _cache.clear()
+            _cache_dir = directory
         notebooks = []
         with os.scandir(directory) as found:
             entries = sorted((entry for entry in found if entry.name.endswith(".json") and not entry.name.startswith(".")),
                              key=lambda entry: entry.name)
+        fresh = {}
+        retained = 0
         for entry in entries:
             filename = entry.name
             try:
                 # A file listed in the folder is in it; only a link is resolved (where it points must stay inside).
-                data = _read_notebook(resolve_within(directory, filename) if entry.is_symlink() else entry.path)
-                image = data.get("source_image")
-                if image is not None and not isinstance(image, dict):
-                    raise ValueError("Invalid combo source image")
-                notebooks.append({"filename": filename, "name": data.get("name", filename[:-5]), "data": data})
+                path = resolve_within(directory, filename) if entry.is_symlink() else entry.path
+                stat = entry.stat()
+                signature = (path, stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns)
+                cached = _cache.get(filename)
+                if cached is None or cached[0] != signature:
+                    cached = (signature, _list_entry(path, filename))
+                record = cached[1]
+                cost = 512 if isinstance(record, str) else max(512, stat.st_size)
+                if retained + cost <= _CACHE_BYTES:
+                    fresh[filename] = cached
+                    retained += cost
+                if isinstance(record, str):
+                    raise ValueError(record)
+                notebooks.append(record)
             except (OSError, ValueError) as error:
                 logging.getLogger(__name__).warning("Skipping unreadable combo %s: %s", filename, error)
                 if warnings is not None:
                     skipped = warnings.setdefault("skipped_combos", {"count": 0, "first_file": filename})
                     skipped["count"] += 1
+        _cache.clear()
+        _cache.update(fresh)
         return notebooks
 
 
@@ -230,6 +270,7 @@ async def api_get_notebooks_by_node_type(request):
 def _save_notebook(filename, data):
     with _notebooks_lock:
         atomic_write_json(resolve_within(get_notebooks_dir(), filename), data, MAX_NOTEBOOK_BYTES)
+        _cache.pop(filename, None)
 
 
 def _keep_combo(data, name, selections=()):
@@ -254,6 +295,7 @@ def _keep_combo(data, name, selections=()):
                                   MAX_NOTEBOOK_BYTES, create_only=True)
             except FileExistsError:
                 continue
+            _cache.pop(filename, None)
             return {"name": title, "filename": filename, "existed": False}
 
 
@@ -308,6 +350,7 @@ def _delete_notebook(filename):
         if not os.path.isfile(path):
             raise FileNotFoundError(path)
         move_to_trash(path)
+        _cache.pop(filename, None)
 
 
 async def api_delete_notebook(request):

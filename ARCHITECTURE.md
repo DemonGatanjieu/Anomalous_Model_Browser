@@ -247,6 +247,7 @@ covered by the `styles.css` manifest.
   Longer topics come in parts that fit an answer (`tests/test_mcp_guide.py`). run_status with
   `downloads=true` tells the model downloads (the former download_status).
   `api/evolution_engine.py` selects an optional native worker by platform and protocol and dispatches fallbacks.
+  `api/engine_worker.py` owns the serial NDJSON pipe, timeout, sandbox-switch cleanup and idle exit.
   `api/engine_download.py` installs official release workers on explicit local request.
   `api/engine_model_scan.py` implements bounded Python history and library lookups.
   `api/engine_combo_lookup.py` projects saved combo model references and previews in Python.

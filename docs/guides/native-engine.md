@@ -11,3 +11,7 @@ A standard installation can use the Python backend immediately. For the native w
 发布时，推送版本标签会触发三平台构建，并将二进制和 SHA256SUMS.txt 附到对应 Release。没有 Release 时工作流先建草稿，发布由维护者操作。手动运行不填版本标签时仅生成 Actions 构建产物。更新预编译版本时同步检查 api/engine_download.py 的 Release 版本与 Rust/Python 协议常量。
 
 A version tag triggers the three-platform build and attaches the binaries and SHA256SUMS.txt to its Release. The workflow creates a draft if the Release is absent. A manual run with a blank tag produces Actions artifacts. Check the fixed release in api/engine_download.py and the Rust/Python protocol versions when updating the prebuilt worker.
+
+新版引擎首次查询时按需启动，连续查询共用一个进程。空闲 60 秒、切换沙盒或关闭 ComfyUI 都会释放数据库。旧版协议 2 引擎仍可使用，未安装引擎时由 Python 处理。开发者可在 `engine/` 执行 `cargo build --release --locked`，单次传入 `{"op":"health"}`，返回的 `modes` 含 `serve` 即支持复用。
+
+Recent workers stay available between queries and release their databases after 60 idle seconds, on sandbox changes or when ComfyUI exits. Older protocol 2 builds run once per request. To build locally, run `cargo build --release --locked` in `engine/`. Send `{"op":"health"}` on stdin and look for `serve` in `modes`.

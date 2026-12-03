@@ -12,6 +12,7 @@ import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 
 const state = { on: false, since: null };
+let switching = false;
 
 export const inSandbox = () => state.on;
 
@@ -36,6 +37,7 @@ function mark() {
     words.textContent = t('sandboxTag', { since: since() });
     const leave = document.createElement('button');
     leave.type = 'button';
+    leave.dataset.ambSandboxSwitch = '';
     leave.textContent = t('sandboxLeave');
     leave.onclick = () => void switchSandbox(false);
     tag.append(words, leave);
@@ -56,23 +58,47 @@ export async function loadSandbox() {
 
 /** Enters (`on`) or leaves the sandbox after the user agrees; reloads the page when it switched. */
 export async function switchSandbox(on = !state.on) {
-    if (on === state.on) return;
-    const agreed = await anomalousConfirm(t(on ? 'sandboxEnterAsk' : 'sandboxLeaveAsk'), t(on ? 'sandboxEnterTitle' : 'sandboxLeaveTitle'),
-        { okLabel: t(on ? 'sandboxEnter' : 'sandboxLeave'), okClass: on ? 'anomalous-btn-primary' : 'anomalous-btn-danger' });
-    if (!agreed) return;
-    let response;
+    if (switching || on === state.on) return;
+    switching = true;
+    let restoreNotice;
+    let controls = [];
+    let reloading = false;
     try {
-        response = await fetch('/anomalous/sandbox', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ on }) });
-    } catch {
-        response = null;
+        const agreed = await anomalousConfirm(t(on ? 'sandboxEnterAsk' : 'sandboxLeaveAsk'), t(on ? 'sandboxEnterTitle' : 'sandboxLeaveTitle'),
+            { okLabel: t(on ? 'sandboxEnter' : 'sandboxLeave'), okClass: on ? 'anomalous-btn-primary' : 'anomalous-btn-danger' });
+        if (!agreed) return;
+        controls = [...document.querySelectorAll('[data-amb-sandbox-switch]:enabled')];
+        for (const button of controls) button.disabled = true;
+        const existing = document.querySelector('.anomalous-sandbox-tag > span');
+        const notice = existing || document.createElement('div');
+        const previous = notice.textContent;
+        if (!existing) {
+            notice.className = 'anomalous-sandbox-tag';
+            notice.setAttribute('role', 'status');
+            document.body.append(notice);
+        }
+        notice.textContent = t(on ? 'sandboxEntering' : 'sandboxLeaving');
+        restoreNotice = () => {
+            if (existing) notice.textContent = previous;
+            else notice.remove();
+        };
+        const response = await fetch('/anomalous/sandbox', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ on }) }).catch(() => null);
+        if (!response?.ok) {
+            restoreNotice();
+            restoreNotice = null;
+            await anomalousAlert(t(response?.status === 409 ? 'sandboxBusy' : 'sandboxFailed'), t(on ? 'sandboxEnterTitle' : 'sandboxLeaveTitle'));
+            return;
+        }
+        location.reload();
+        reloading = true;
+    } finally {
+        if (!reloading) {
+            restoreNotice?.();
+            for (const button of controls) button.disabled = false;
+            switching = false;
+        }
     }
-    if (!response?.ok) {
-        const busy = response?.status === 409;
-        await anomalousAlert(t(busy ? 'sandboxBusy' : 'sandboxFailed'), t(on ? 'sandboxEnterTitle' : 'sandboxLeaveTitle'));
-        return;
-    }
-    location.reload();
 }
 
 /** Settings -> Help: what the sandbox is, and its switch. */
@@ -80,5 +106,6 @@ export function sandboxGroup({ group, row, button }) {
     const label = t(state.on ? 'sandboxLeave' : 'sandboxEnter');
     const control = button(`anomalous-scan-small-btn ${state.on ? 'anomalous-scan-secondary' : 'anomalous-scan-primary'}`, label,
         () => void switchSandbox());
+    control.dataset.ambSandboxSwitch = '';
     return group('sandboxTitle', row(state.on ? 'sandboxOnRow' : 'sandboxOffRow', 'sandboxHelp', control));
 }

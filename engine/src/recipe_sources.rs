@@ -22,6 +22,8 @@ pub enum Kind {
     Recipe,
     Combo,
     #[serde(skip)]
+    ComboList,
+    #[serde(skip)]
     ModelCombos,
     Prompt,
 }
@@ -47,6 +49,20 @@ struct MaterialSource {
 struct Combo {
     name: Option<String>,
     source_image: Option<Source>,
+}
+
+// For the full list a missing name defaults to the stem, while an explicit JSON null is blank.
+#[derive(Deserialize)]
+struct ListCombo {
+    #[serde(default, deserialize_with = "list_name")]
+    name: Option<String>,
+    source_image: Option<Source>,
+}
+
+fn list_name<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<String>, D::Error> {
+    Ok(Some(
+        Option::<String>::deserialize(input)?.unwrap_or_default(),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -82,8 +98,9 @@ pub(crate) fn reconcile(
     root: &Path,
     db: &Path,
     kind: Kind,
-) -> Result<(Connection, usize), Box<dyn std::error::Error>> {
-    let mut conn = Connection::open(db)?;
+) -> Result<(crate::db::Db, usize), Box<dyn std::error::Error>> {
+    let handle = crate::db::open(db)?;
+    let mut conn = handle.borrow_mut();
     conn.busy_timeout(Duration::from_secs(30))?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute_batch(
@@ -92,7 +109,7 @@ pub(crate) fn reconcile(
         folder TEXT, image TEXT, name TEXT NOT NULL, created REAL NOT NULL
     ); CREATE INDEX IF NOT EXISTS source ON recipes(folder,image,created);",
     )?;
-    if matches!(kind, Kind::Combo) {
+    if matches!(kind, Kind::Combo | Kind::ComboList) {
         tx.execute_batch(
             "CREATE TABLE IF NOT EXISTS issues(file TEXT PRIMARY KEY, message TEXT NOT NULL)",
         )?;
@@ -151,8 +168,12 @@ pub(crate) fn reconcile(
             )?;
             continue;
         }
-        if matches!(kind, Kind::Combo) {
+        if matches!(kind, Kind::Combo | Kind::ComboList) {
             tx.execute("DELETE FROM issues WHERE file=?", [&key])?;
+            if matches!(kind, Kind::ComboList) && bytes > 2 * 1024 * 1024 {
+                record_bad_combo(&tx, &key, stamp, bytes, "Combo exceeds 2 MiB")?;
+                continue;
+            }
             if bytes > LIMIT as i64 {
                 record_bad_combo(&tx, &key, stamp, bytes, "Combo exceeds 32 MiB")?;
                 continue;
@@ -184,7 +205,15 @@ pub(crate) fn reconcile(
                 timestamp: 0.0,
                 source_image: None,
             }),
-            Kind::Combo => serde_json::from_slice::<Combo>(&buffer).map(|combo| Recipe {
+            Kind::Combo | Kind::ComboList => (if matches!(kind, Kind::ComboList) {
+                serde_json::from_slice::<ListCombo>(&buffer).map(|c| Combo {
+                    name: c.name,
+                    source_image: c.source_image,
+                })
+            } else {
+                serde_json::from_slice::<Combo>(&buffer)
+            })
+            .map(|combo| Recipe {
                 name: combo
                     .name
                     .unwrap_or_else(|| key.strip_suffix(".json").unwrap_or(&key).to_owned()),
@@ -194,7 +223,7 @@ pub(crate) fn reconcile(
         };
         let recipe = match recipe {
             Ok(recipe) => recipe,
-            Err(error) if matches!(kind, Kind::Combo) => {
+            Err(error) if matches!(kind, Kind::Combo | Kind::ComboList) => {
                 record_bad_combo(&tx, &key, stamp, bytes, &error.to_string())?;
                 parsed += 1;
                 continue;
@@ -221,13 +250,14 @@ pub(crate) fn reconcile(
         parsed += 1;
     }
     for removed in known.keys() {
-        if matches!(kind, Kind::Combo) {
+        if matches!(kind, Kind::Combo | Kind::ComboList) {
             tx.execute("DELETE FROM issues WHERE file=?", [removed])?;
         }
         tx.execute("DELETE FROM recipes WHERE file=?1", [removed])?;
     }
     tx.commit()?;
-    Ok((conn, parsed))
+    drop(conn);
+    Ok((handle, parsed))
 }
 
 fn record_bad_combo(
@@ -271,9 +301,10 @@ pub fn lookup(
     filename: &str,
     kind: Kind,
 ) -> Result<Lookup, Box<dyn std::error::Error>> {
-    let (conn, parsed) = reconcile(root, db, kind)?;
+    let (handle, parsed) = reconcile(root, db, kind)?;
+    let conn = handle.borrow();
     let recipe = first_kept(&conn, folder, filename)?;
-    let skipped_combos = if matches!(kind, Kind::Combo) {
+    let skipped_combos = if matches!(kind, Kind::Combo | Kind::ComboList) {
         combo_issues(&conn)?
     } else {
         None
@@ -331,11 +362,10 @@ pub struct Page {
     skipped_combos: Option<SkippedCombos>,
 }
 
-fn read_store(store: &Store, kind: Kind) -> Result<Connection, Box<dyn std::error::Error>> {
-    let (conn, _) = reconcile(&store.root, &store.db, kind)?;
-    // Keep one SQLite read snapshot for every row on this page. Closing the reader ends it.
-    conn.execute_batch("BEGIN DEFERRED")?;
-    Ok(conn)
+fn read_store(store: &Store, kind: Kind) -> Result<crate::db::Db, Box<dyn std::error::Error>> {
+    Ok(reconcile(&store.root, &store.db, kind)
+        .inspect_err(|_| crate::db::discard())?
+        .0)
 }
 
 pub fn page(
@@ -350,6 +380,16 @@ pub fn page(
     let recipes = read_store(&recipe, Kind::Recipe)?;
     let combos = read_store(&combo, Kind::Combo)?;
     let prompts = read_store(&prompt, Kind::Prompt).map_err(|e| e.to_string());
+    let mut recipe_db = recipes.try_borrow_mut()?;
+    let recipes = recipe_db.transaction()?;
+    let mut combo_db = combos.try_borrow_mut()?;
+    let combos = combo_db.transaction()?;
+    let mut prompt_db = prompts
+        .as_ref()
+        .ok()
+        .map(|db| db.try_borrow_mut())
+        .transpose()?;
+    let snapshot = prompt_db.as_mut().map(|db| db.transaction()).transpose()?;
     let skipped_combos = combo_issues(&combos)?;
     let mut rows = Vec::with_capacity(sources.len());
     for Source {
@@ -361,15 +401,66 @@ pub fn page(
             skipped_combos: None,
             recipe: first_kept(&recipes, subfolder, filename)?,
             combo: first_kept(&combos, subfolder, filename)?,
-            prompt_files: match &prompts {
-                Ok(conn) => prompt_files(conn, subfolder, filename).map_err(|e| e.to_string()),
-                Err(problem) => Err(problem.clone()),
+            prompt_files: match &snapshot {
+                Some(conn) => prompt_files(conn, subfolder, filename).map_err(|e| e.to_string()),
+                None => Err(prompts.as_ref().unwrap_err().clone()),
             },
         });
     }
     Ok(Page {
         rows,
         skipped_combos,
+    })
+}
+
+// One ordered scan per store, preserving the Python list's first-winner and insertion order.
+type SavedRow = (String, String, String, String);
+
+#[derive(Serialize)]
+pub struct All {
+    recipes: Vec<SavedRow>,
+    combos: Vec<SavedRow>,
+    check_combos: Vec<String>,
+    prompt_files: Result<Vec<String>, String>,
+}
+
+fn saved_rows(conn: &Connection, sql: &str) -> rusqlite::Result<Vec<SavedRow>> {
+    conn.prepare(sql)?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+        .collect()
+}
+
+pub fn all(recipe: Store, combo: Store, prompt: Store) -> Result<All, Box<dyn std::error::Error>> {
+    let recipes = read_store(&recipe, Kind::Recipe)?;
+    let combos = read_store(&combo, Kind::ComboList)?;
+    let prompt_files = (|| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let db = read_store(&prompt, Kind::Prompt)?;
+        Ok(db
+            .borrow()
+            .prepare(
+                "SELECT file FROM recipes WHERE image IS NOT NULL ORDER BY created DESC,file DESC",
+            )?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?)
+    })()
+    .map_err(|e| e.to_string());
+    // A typed projection can reject a readable legacy dictionary. Only these files need Python.
+    let check_combos = combos
+        .borrow()
+        .prepare("SELECT file FROM issues ORDER BY file")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(All {
+        check_combos,
+        recipes: saved_rows(
+            &recipes.borrow(),
+            "SELECT folder,image,file,name FROM recipes WHERE image != '' ORDER BY created DESC,file",
+        )?,
+        combos: saved_rows(
+            &combos.borrow(),
+            "SELECT folder,image,file,name FROM recipes WHERE image != '' AND bytes<=2097152 ORDER BY file",
+        )?,
+        prompt_files,
     })
 }
 
@@ -448,7 +539,10 @@ mod tests {
         }
         assert_eq!(
             prompt_files(
-                &reconcile(&prompt.root, &prompt.db, Kind::Prompt).unwrap().0,
+                &reconcile(&prompt.root, &prompt.db, Kind::Prompt)
+                    .unwrap()
+                    .0
+                    .borrow(),
                 "A",
                 "1.png"
             )
