@@ -1,6 +1,6 @@
 # 📈 Anomalous Model Browser Changelog
 
-## v1.65.3 (Backend and MCP performance)
+## v1.65.3 (Backend and MCP performance) — 2026-12-05
 
 - 沙盒跳过可重建的索引并并行复制用户文件。退出后立刻回到真实库，后台清理刚离开的副本。
 - Sandbox entry skips rebuildable indexes and copies user files in parallel. Leaving switches back immediately while the detached copy is cleaned up in the background.

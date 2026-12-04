@@ -21,7 +21,7 @@ try:
 except ImportError:
     from net_proxy import urlopen
 
-ENGINE_RELEASE = "v1.65.1"
+ENGINE_RELEASE = "v1.65.3"
 _RELEASE = "https://github.com/DemonGatanjieu/Anomalous_Model_Browser/releases/download"
 _RELEASE_HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 _MAX_ENGINE = 64 * 1024 * 1024
