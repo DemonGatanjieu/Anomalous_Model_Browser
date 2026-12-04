@@ -147,6 +147,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
 
     const enter = (page) => {
         current = page;
+        container.classList.remove('is-rail-peek');
         if (railOf(page) === 'voices') lastVoiceView = page;
         if (REMEMBERED.has(page)) write(LAST_PAGE_KEY, page);
         rail.setActive(railOf(page));
@@ -250,6 +251,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         if (owner.nbPanel?.style.display === 'flex') owner.closeWorkspace();
         useDomain('visual');
         current = page;
+        container.classList.remove('is-rail-peek');
         rail.setActive(page); // its tool button shows as the current entry
         setTitle(page);
         applyList(page);
@@ -297,6 +299,8 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     };
 
     owner.currentShellPage = () => current;
+    // Beside the job sheet the Prompts page folds the rail away (54-job-sheet.css); this shows it until a page is picked.
+    owner.peekRail = (on = !container.classList.contains('is-rail-peek')) => container.classList.toggle('is-rail-peek', on);
     // A dot on a rail entry: something new there (the AI workbench while the AI works elsewhere).
     owner.railNews = (page, on) => rail.setNews(page, on);
     watchAiTasks(owner);

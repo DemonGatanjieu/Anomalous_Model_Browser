@@ -63,8 +63,25 @@ body.anomalous-sheet-room #anomalous-container:not(.anomalous-docked) {
 body.anomalous-sheet-room #anomalous-container.anomalous-docked { max-width: calc(100% - var(--amb-sheet-room)); }
 body.anomalous-sheet-room .anomalous-prompt-studio-drawer { max-width: calc(100vw - var(--amb-sheet-room)); }
 body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { right: var(--amb-sheet-room); }
+/* Beside the sheet the Prompts page keeps to the prompt boxes: the rail folds away, and "Pages" in Prompt Studio's top
+   bar (ui_prompt_workbench.js) shows it again (owner.peekRail, ui_shell_nav.js) until a page is picked. The sheet
+   closed, the window is as it was. */
+body.anomalous-sheet-room #anomalous-container[data-page="prompts"]:not(.is-rail-peek) > #anomalous-rail { display: none; }
+.anomalous-ps-mini.anomalous-ps-pages { display: none; }
+body.anomalous-sheet-room #anomalous-container[data-page="prompts"] .anomalous-ps-mini.anomalous-ps-pages { display: inline-block; }
+body.anomalous-sheet-room #anomalous-container.is-rail-peek .anomalous-ps-mini.anomalous-ps-pages {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
+    color: var(--amb-text-main);
+}
 
 .anomalous-job-sheet-panel > .anomalous-job-sheet-head { flex: none; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--amb-border); }
+/* The editor's bar while Prompt Studio is not open (ui_sheet_beside.js): where the words are edited, and the way back.
+   Only with room beside the sheet; without it the frames are edited in place. */
+.anomalous-js-studio-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; border-bottom: 1px solid var(--amb-border); background: color-mix(in srgb, var(--amb-accent) 10%, transparent); font-size: 13.5px; }
+.anomalous-js-studio-bar[hidden],
+body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
+.anomalous-js-studio-bar-words { flex: 1; min-width: 12em; color: var(--amb-text-soft); }
 .anomalous-job-sheet-body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 16px 18px; overflow-y: auto; }
 .anomalous-job-sheet-standing { display: flex; flex-direction: column; gap: 8px; }
 

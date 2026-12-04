@@ -337,7 +337,10 @@ covered by the `styles.css` manifest.
   `web/modules/ui_job_sheet.js` is its sidebar at the canvas's right (Wide view over most of the canvas; while it stands
   at the side AMB's window keeps to its left, `--amb-sheet-room`), folded to a card in the corner (a node's and the
   empty canvas's menu entry in `canvas_menu.js`; closing a changed sheet asks: saved with the workflow through
-  ComfyUI's own Save, or not wanted); `web/modules/ui_job_sheet_editor.js` its editor, what you see is what runs
+  ComfyUI's own Save, or not wanted); `web/modules/ui_sheet_beside.js` keeps AMB on Prompts beside the editor
+  (opened there by itself with room, AMB closed or on a page with nothing being edited; reopened there by
+  `browser.js` `show()` with no page asked for; a bar at the editor's top leads back while Prompt Studio is not open;
+  the rail folds away beside the sheet in CSS, `owner.peekRail` shows it); `web/modules/ui_job_sheet_editor.js` its editor, what you see is what runs
   (the boxes the sheet changes among every prompt box of the canvas; the run settings folded to one line);
   `web/modules/ui_job_sheet_frame_cards.js` its frames as cards, a field for each box showing its words, pressed to
   edit them in Prompt Studio (typed in place only with no room for the studio; the frame worked on also

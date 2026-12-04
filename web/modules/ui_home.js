@@ -5,8 +5,9 @@
  * always open and only what the rail does not show already (canvas saves, combos, prompts, voices when
  * unpinned; "Run my preset", which has no page); finally one quiet footer line (tour, help and feedback:
  * the settings page's Help tab, which holds what's new, report, suggest and diagnostics; star).
- * The first-run welcome card floats over the window when wanted (ui_first_run.js). Rendered again on
- * each visit so text follows the language.
+ * The first-run welcome card floats over the window when wanted (ui_first_run.js). Under the lead, one quiet line
+ * offers the optional Rust fast engine while it is off on a system with an official build (not in the sandbox,
+ * gone for good once closed): it asks this computer only. Rendered again on each visit so text follows the language.
  */
 
 import { translate as t } from './locales.js';
@@ -23,6 +24,7 @@ import { openPresetSheet } from './ui_ai_starter_sheet.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { savesFromHome } from './ui_snapshot_bar.js';
 import { fadeIn } from './ui_ai_art.js';
+import { inSandbox } from './sandbox_mode.js';
 
 // One card per task: where it goes and its text (`homeCard<Name>Title` / `…Body`). The everyday four come
 // first, large with their pictures; the rest sit under "More tools" unless the rail shows them already
@@ -40,6 +42,7 @@ const MORE_CARDS = Object.freeze([
     { name: 'Preset', icon: PAGE_ICONS.presets, open: owner => void openPresetSheet(owner) },
     { name: 'Voices', page: 'voices', icon: PAGE_ICONS.script, open: owner => owner.goTo('script') },
 ]);
+const ENGINE_HINT_KEY = 'anomalous_home_engine_hint_dismissed';
 // The large cards' pictures (web/assets, 200 px flat spot illustrations), preloaded as the window opens.
 export const HOME_ART = MAIN_CARDS.map(card => `home_${card.name.toLowerCase()}`);
 
@@ -141,9 +144,44 @@ function homeFooter(owner) {
     return footer;
 }
 
+function engineHintClosed() {
+    try { return localStorage.getItem(ENGINE_HINT_KEY) === '1'; } catch { return false; }
+}
+
+/** The fast engine line, once this computer says the engine is off and an official build fits this system. */
+function engineHintLine(owner) {
+    const line = el('div', 'anomalous-home-engine-hint');
+    line.setAttribute('role', 'note');
+    const go = button('anomalous-home-engine-hint-go', t('homeEngineHintGo'), () => openSettingsPage(owner, { tab: 'models', section: 'engine' }));
+    go.title = t('homeEngineHintGoHint');
+    const close = button('anomalous-home-engine-hint-close', '×', () => {
+        try { localStorage.setItem(ENGINE_HINT_KEY, '1'); } catch { /* hidden for this visit only */ }
+        line.remove();
+    });
+    close.title = t('homeEngineHintClose');
+    close.setAttribute('aria-label', t('homeEngineHintClose'));
+    line.append(el('span', 'anomalous-home-engine-hint-words', t('homeEngineHint')), go, close);
+    return line;
+}
+
+/** Asks this computer whether the optional engine runs (evolution health, never online); offers it under `lead`. */
+async function offerEngine(owner, lead) {
+    if (inSandbox() || engineHintClosed()) return;
+    let health = null;
+    try {
+        const res = await fetch('/anomalous/evolution/health');
+        if (res.ok) health = await res.json();
+    } catch {
+        return; // no answer: the home page stays as it is, nothing to say
+    }
+    if (!lead.isConnected || health?.available !== false || !health.platform || inSandbox() || engineHintClosed()) return;
+    lead.after(engineHintLine(owner));
+}
+
 export function renderHome(owner, panel) {
     const page = el('div', 'anomalous-home');
-    page.append(el('h1', 'anomalous-home-title', t('homeTitle')), el('p', 'anomalous-home-lead', t('homeLead')));
+    const lead = el('p', 'anomalous-home-lead', t('homeLead'));
+    page.append(el('h1', 'anomalous-home-title', t('homeTitle')), lead);
 
     const mains = el('div', 'anomalous-home-mains');
     mains.append(...MAIN_CARDS.map(card => mainCard(owner, card)));
@@ -157,4 +195,5 @@ export function renderHome(owner, panel) {
     renderAiStarters(owner, slot, moreSection);
     renderRecentActivity(owner, page);
     renderRecentAiTasks(owner, page);
+    void offerEngine(owner, lead);
 }

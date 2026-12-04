@@ -529,6 +529,43 @@
     text-align: center;
 }
 
+/* The optional fast engine, offered in one quiet line under the lead (ui_home.js) while it is off. */
+.anomalous-home-engine-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    margin: -4px auto 0;
+    padding: 6px 8px 6px 14px;
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+    color: var(--amb-text-soft);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.anomalous-home-engine-hint-words {
+    min-width: 0;
+    text-align: center;
+}
+
+.anomalous-home-engine-hint-go,
+.anomalous-home-engine-hint-close {
+    flex: none;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    cursor: pointer;
+}
+
+.anomalous-home-engine-hint-go { padding: 2px 12px; }
+.anomalous-home-engine-hint-close { width: 26px; height: 26px; padding: 0; color: var(--amb-text-muted); }
+.anomalous-home-engine-hint-go:hover,
+.anomalous-home-engine-hint-close:hover { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
+
 /* The AI section's place (ui_ai_starters.js): no box of its own, so an empty one takes no room. */
 .anomalous-home-ai-slot {
     display: contents;

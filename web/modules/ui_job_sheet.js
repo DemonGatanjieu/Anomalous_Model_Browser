@@ -6,12 +6,12 @@
  * of the canvas to look through many pictures. AMB's floating button stays above it, and while it stands at the
  * side AMB's window keeps to its left (--amb-sheet-room on the page, the body's anomalous-sheet-room), so
  * Prompt Studio and the sheet stand side by side: while the editor shows, its frame worked on is what the studio
- * edits (job_sheet_link.js), and with room beside the sheet a new editor, or a frame pressed, opens AMB on Prompts by
- * itself (never over another of AMB's pages). The editor is the canvas's own (its draft lives on the canvas): while
- * it shows, another canvas tab or a workflow loaded brings that canvas's editor; closed (× or Esc), a changed sheet
- * is asked about: saved with the workflow, or not wanted. Folded, it is a small card in the canvas's corner with the
- * progress, the newest pictures
- * and the same buttons, and a press opens the sidebar again; a sheet the AI gives (run_workflow(sheet=…)) shows
+ * edits (job_sheet_link.js), and AMB keeps to Prompts beside it (ui_sheet_beside.js: a new editor, or a frame
+ * pressed, opens it there; away from it, a bar at the editor's top leads back). The editor is the canvas's own (its
+ * draft lives on the canvas): while it shows, another canvas tab or a workflow loaded brings that canvas's editor;
+ * closed (× or Esc), a changed sheet is asked about: saved with the workflow, or not wanted. Folded, it is a small
+ * card in the canvas's corner with the progress, the newest pictures and the same buttons, and a press opens the
+ * sidebar again; a sheet the AI gives (run_workflow(sheet=…)) shows
  * there. A sheet whose page is gone can go on from here. Ended, it can be changed and run again, or a new one
  * begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
  */
@@ -29,6 +29,7 @@ import { PAGE } from './mcp_bridge.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { inSandbox } from './sandbox_mode.js';
 import { settle } from './ui_dom.js';
+import { openStudioBeside, setSheetEditing, studioBar } from './ui_sheet_beside.js';
 
 const SHOWN_PICTURES = 4;
 const WHAT_CHARS = 60;
@@ -40,6 +41,7 @@ let card = null;
 let panel = null;
 let view = null; // 'panel' | 'card' | null
 let editor = null; // the editor while the panel shows it
+let bar = null; // the editor's "edited in Prompt Studio" bar (ui_sheet_beside.js)
 let shownId = ''; // the sheet last shown going: a new one shows as the card; an older one that ended is not shown
 let ticker = null;
 let canvasWatch = null; // while an editor shows: is its canvas still the one shown
@@ -186,13 +188,8 @@ function again(sheet) {
     begin(sheet);
 }
 
-/** AMB's Prompts page beside the sidebar: asked for (`force`), or by itself only with room for it and AMB closed. */
-function openStudio(force) {
-    const owner = browser();
-    if (!owner?.openPromptStudio) return;
-    if (!force && (owner.modal?.classList.contains('visible') || !document.body.classList.contains('anomalous-sheet-room'))) return;
-    owner.openPromptStudio();
-}
+/** AMB's Prompts page beside the sidebar: asked for (`force`), or by itself (ui_sheet_beside.js). */
+const openStudio = force => openStudioBeside(browser(), force);
 
 /** The editor goes (its frame leaves Prompt Studio). */
 function dropEditor() {
@@ -200,12 +197,17 @@ function dropEditor() {
     canvasWatch = null;
     editor?.dispose();
     editor = null;
+    bar?.dispose();
+    bar = null;
+    setSheetEditing(false);
 }
 
 /** The editor of the canvas shown; another canvas shown later brings its own (the studio, open, follows). */
 function newEditor() {
     dropEditor();
     editor = createEditor({ onStarted, openStudio });
+    bar = studioBar(openStudio);
+    setSheetEditing(true);
     canvasWatch = setInterval(() => {
         if (!editor || editor.current() || view !== 'panel') return;
         newEditor();
@@ -274,7 +276,12 @@ function layoutRoom() {
     const room = rect ? Math.ceil(window.innerWidth - rect.left + 8) : 0;
     const fits = Boolean(rect?.width) && window.innerWidth - room >= MIN_BESIDE;
     document.body.classList.toggle('anomalous-sheet-room', fits);
-    if (fits) document.documentElement.style.setProperty('--amb-sheet-room', `${room}px`);
+    if (fits) {
+        document.documentElement.style.setProperty('--amb-sheet-room', `${room}px`);
+    } else {
+        document.documentElement.style.removeProperty('--amb-sheet-room');
+        browser()?.peekRail?.(false); // the rail shown again beside the sheet starts folded next time
+    }
 }
 
 function draw() {
@@ -297,7 +304,7 @@ function drawNow() {
     if (view === 'panel') {
         const box = mountPanel();
         if (editor) {
-            if (!box.contains(editor.node)) box.replaceChildren(panelHead(null), editor.node);
+            if (!box.contains(editor.node)) box.replaceChildren(panelHead(null), bar.node, editor.node);
             return;
         }
         let body = box.querySelector(':scope > .anomalous-job-sheet-body');

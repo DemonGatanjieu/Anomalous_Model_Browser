@@ -39,6 +39,7 @@ import { followComfyLanguage } from './interface_settings.js';
 import { warmArt } from './ui_ai_art.js';
 import { STARTERS } from './ui_ai_starter_sheet.js';
 import { HOME_ART } from './ui_home.js';
+import { sheetEditing } from './ui_sheet_beside.js';
 
 // What a selected node holds, for the page opening the browser shows (shell_open_rules.js).
 const NODE_KINDS = {
@@ -71,7 +72,8 @@ export class AnomalousBrowser {
      * Opens the browser. `followSelection`: opened by the user (button, shortcut, menu), so a
      * node selected on the canvas picks the page: a text node opens the Prompts page on it, any
      * other node Current node (Settings -> Opening and window can turn this off). `node`: that
-     * page for this node whatever the setting; `page`: this rail page (or 'assistant').
+     * page for this node whatever the setting; `page`: this rail page (or 'assistant'). Neither
+     * given while the job sheet's editor shows: Prompts, where its frames are edited (ui_sheet_beside.js).
      */
     show({ followSelection = false, node = null, page: wanted = null } = {}) {
         followComfyLanguage();
@@ -81,7 +83,7 @@ export class AnomalousBrowser {
             this._idleReleaseTimer = null;
         }
         const followed = followSelection && followsSelection() ? selectedCanvasNode() : null;
-        const page = wanted || pageForNode(node || followed, NODE_KINDS);
+        const page = wanted || (!node && sheetEditing() ? 'prompts' : pageForNode(node || followed, NODE_KINDS));
         this.setTriggerVisible(false);
         this.modal.classList.add('visible');
         setAiFloatBrowserOpen(true); // the AI's card on the canvas steps back

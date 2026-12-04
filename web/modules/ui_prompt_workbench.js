@@ -1,7 +1,7 @@
 /**
  * Prompt Studio's content (the Prompts page or the drawer beside the canvas, ui_prompt_composer.js):
  * a top bar with the view switch (tags or the whole text), the language tags' meanings are shown
- * in (or none), and on the page "Beside the canvas", in the drawer its dock side, "Back to the window" and
+ * in (or none), and on the page "Beside the canvas" (and "Pages" beside the job sheet, its rail folded away), in the drawer its dock side, "Back to the window" and
  * Close; the cards on the drawer's outer side (ui_prompt_source_deck.js) and
  * the prompt boxes beside the canvas (ui_prompt_target.js), with the translation source pill at their
  * column's foot (ui_translation_source.js). A clicked card opens between them as
@@ -122,6 +122,8 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
     };
 
     if (mode === 'page') {
+        // Beside the job sheet the page folds the rail away (54-job-sheet.css): this shows it, to go to another page.
+        controls.prepend(button('anomalous-ps-mini anomalous-ps-pages', t('promptStudioPages'), t('promptStudioPagesHint'), () => owner.peekRail?.()));
         controls.append(button('anomalous-ps-mini', t('promptStudioDock'), t('promptStudioDockHint'), onDock));
     } else {
         const dock = button('anomalous-ps-icon', '', '', () => {

@@ -130,6 +130,6 @@ export function dockPromptStudio(owner) {
  */
 export async function openPromptStudio(owner = this) {
     if (promptStudioDocked()) return;
-    if (!owner?.modal?.classList.contains('visible')) owner.show?.();
-    owner.goTo?.('prompts');
+    if (owner?.modal?.classList.contains('visible')) owner.goTo?.('prompts');
+    else owner?.show?.({ page: 'prompts' });
 }

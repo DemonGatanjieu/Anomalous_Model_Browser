@@ -1,5 +1,18 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.65.2 (Job sheet and Prompt Studio side by side) — 2026-12-04
+
+- 打开任务单，左边就是提示词栏：AMB 没开就直接以并排的样子打开，开在别的页也切过来（正在设置页、搭配/工作流编辑区里，或有对话框开着时不动它）。任务单开着时关掉 AMB 再点开，没指定去哪页就回到提示词栏；点模型详情、设置这类明确的跳转照常去。
+- 人在别的页、或关了提示词栏时，任务单标题栏下面多一条「分镜提示词在左侧的提示词栏里改」和「打开提示词栏」，点一下回去接着改这一格。
+- 和任务单并排时，提示词页左边的页面导航收起来，词库照旧收在「通用提示词库」后面，改词的地方更宽；提示词栏顶栏的「页面导航」随时展开导航，切去任何页面。关掉任务单，窗口、导航都回到原样。
+- 主页标题下面加了一条可以关掉的轻提示：Rust 极速引擎没在用、这台电脑有官方预编译版、又不在沙盒里时，写着「模型和图库很大？可一键开启可选 Rust 极速引擎（不装也能用全部功能）」，「去开启」直达 设置 → 模型与网络 → 极速引擎（可选），× 之后不再出现，启用后自动不显示。只问这台电脑，不联网。
+- AI 副驾驶画布挂牌上的「收成一条」「展开挂牌」鼠标停上去也写明「变小」「变大」，和其他窗口按钮一个说法。
+- Opening a job sheet brings Prompt Studio up on the left: AMB opens side by side when closed, and switches over from another page (never over Settings, a combo or workflow being edited, or an open dialog). With the job sheet open, closing AMB and opening it again with no page asked for comes back to Prompt Studio; going to model details or Settings on purpose still goes there.
+- Away from Prompt Studio, the job sheet shows "Frame prompts are edited in Prompt Studio on the left" with Open Prompt Studio under its title bar, one press back to the frame.
+- Beside the job sheet the Prompts page folds its page list away and keeps the prompt library folded behind Prompt library, leaving the boxes more room; Pages in Prompt Studio's top bar shows the list to go anywhere. Closing the job sheet puts the window and the list back as they were.
+- Home gains a quiet, dismissable line under its title while the Rust fast engine is off, an official build fits this computer and the sandbox is off: "Large library feeling slow? Enable the optional Rust fast engine (everything still works without it)". Enable goes straight to Settings → Models & Network → Fast engine (optional); × hides it for good, and it leaves once the engine runs. It asks this computer only.
+- The AI co-pilot's canvas card says Smaller and Bigger on the pointer for Fold into a line and Unfold the card too, like the other window buttons.
+
 ## v1.65.1 (Faster large libraries) — 2026-12-04
 
 - 大库连续查询共用按需启动的 Rust 进程和 SQLite 连接，空闲 60 秒后释放。健康接口的 `modes` 可查看常驻能力。旧版协议 2 引擎和纯 Python 安装都可继续使用。

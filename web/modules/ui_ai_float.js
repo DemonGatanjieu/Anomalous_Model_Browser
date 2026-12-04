@@ -214,7 +214,10 @@ function headView(task, view) {
         tools.append(desktop ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
             : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { title: t('copilotDesktopTip') })); // always in sight
     }
-    if (!desktop) tools.append(floatTool(state.folded ? 'chevronDown' : 'chevronUp', t(state.folded ? 'aiFloatUnfold' : 'aiFloatFold'), () => setFolded(!state.folded)));
+    if (!desktop) {
+        tools.append(floatTool(state.folded ? 'chevronDown' : 'chevronUp', t(state.folded ? 'aiFloatUnfold' : 'aiFloatFold'), () => setFolded(!state.folded),
+            { title: t(state.folded ? 'aiFloatUnfoldTip' : 'aiFloatFoldTip') })); // says smaller or bigger, as the other window buttons do
+    }
     // In the co-pilot's order: desktop window, smaller (here folding into a line), bigger (the co-pilot), close.
     tools.append(floatTool('expand', t('aiFloatOpen'), () => openWorkbench(task), { title: t('aiFloatOpenTip') }));
     if (!state.folded) tools.append(floatTool('close', t('aiFloatClose'), dismiss));
