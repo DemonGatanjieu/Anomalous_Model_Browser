@@ -168,6 +168,10 @@ async def api_delete_recipe(request):
 
 
 async def api_get_recipe_full(request):
+    filename = request.query.get("filename", "")
+    if filename.startswith("official:"):
+        from .official_template_routes import canvas
+        return await canvas(filename[9:])
     try:
         filename = require_filename(request.query.get("filename", ""))
         if not filename.endswith(".json"):

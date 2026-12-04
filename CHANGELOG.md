@@ -2,6 +2,8 @@
 
 ## v1.66（开发中）
 
+- 官方模板支持中英文检索，显示本机缺失模型与节点。AI 工作流搜索最多附上 5 个依赖齐备的本地模板。
+
 - 新增 18 套 BODY-18 姿势。AI 可直接选用预设或用户保存的骨架，连接适配的 ControlNet 或 Anima LLLite。
 
 ## v1.65.3 (Backend and MCP performance)

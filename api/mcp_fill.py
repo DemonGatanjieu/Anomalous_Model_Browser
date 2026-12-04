@@ -61,6 +61,13 @@ def saved_workflow(name):
     from .recipe_store import _list_recipes, get_recipes_dir
 
     name = str(name or "").strip()
+    if name.startswith("official:"):
+        from . import official_templates
+        try:
+            row = official_templates.entry(name[9:])
+        except (ValueError, OSError) as exc:
+            raise ToolError(str(exc)) from exc
+        return name, row["title"]["en"], None
     files = {}
     for recipe in _list_recipes(get_recipes_dir()):
         files.setdefault(recipe["data"].get("name") or recipe["filename"], recipe["filename"])

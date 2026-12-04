@@ -41,7 +41,7 @@ from .path_utils import model_file_within, resolve_folder_subdir, resolve_within
 from .recipe_store import _list_recipes, get_recipes_dir
 from .scan_report import last_scan_path
 from .scan_summary import _summarize
-from . import example_workflows, workflow_route
+from . import example_workflows, official_templates, workflow_route
 
 MAX_LIMIT = 50
 MAX_SEARCH_PICTURES = 6  # search_images(with_pictures): the first few attached
@@ -424,12 +424,12 @@ def plans(recipes=None):
     return out
 
 
+@official_templates.with_official
 def list_workflows(query="", limit=20, *, exact_name=False):
     recipes = _list_recipes(get_recipes_dir(), with_workflow=True)
     named = [r for r in recipes if (r["data"].get("name") or r["filename"]) == query]
     terms, found, saved_plans = _terms(query), [], plans(recipes)
-    source = named if named or exact_name else recipes
-    for recipe in source:
+    for recipe in (named if named or exact_name else recipes):
         data = recipe.get("data") or {}
         name = data.get("name") or recipe["filename"]
         params = json.dumps(data.get("params") or {}, ensure_ascii=False)
@@ -532,7 +532,7 @@ TOOLS = dict([
           "Browse without query to choose by model/prompt. Exact name reads slots and recorded LoRA weights/switches.", list_combos,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_workflows", "Workflow recipes",
-          "Browse without query to choose by tags/route. Exact name reads settings/plans. Examples open/run by name.", list_workflows,
+          "Saved routes/plans; search includes ready official templates. official: searches only those.", list_workflows,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_saved_prompts", "Saved prompts",
           "Saved positive/negative prompts. Exact name wins.", list_saved_prompts,

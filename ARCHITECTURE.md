@@ -31,6 +31,12 @@ and Current node lists the saved values. See the material contract below.
 `README.md` is user-facing documentation and `CHANGELOG.md` is user-facing
 release history. Neither is the source of truth for internal architecture.
 
+## Official template catalog
+
+- `api/official_templates.py` reads bilingual package indexes, caches graph requirements and bounds MCP discovery to five ready cards.
+- `api/template_dependencies.py` traverses active nodes and instantiated subgraphs, checks API nodes and compares typed model references against ComfyUI's current inventory.
+- `api/official_template_routes.py` serves the catalog, diagnostics, thumbnails and the existing canvas reader's workflow envelope.
+
 ## Pose conditioning
 
 - `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library.

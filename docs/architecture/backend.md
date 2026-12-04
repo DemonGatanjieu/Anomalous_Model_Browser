@@ -3,6 +3,10 @@
 Read this document for changes to `api/`, `scraper.py`, model files and sidecars,
 recipe persistence, or filesystem-facing routes.
 
+## Official template availability
+
+The optional official bundles are read only. Indexed names identify workflows and manifest-listed thumbnails. Dependency summaries are retained by graph mtime and size. Each request shares ComfyUI's directory-mtime filename cache across matching templates. Status checks specific loader values in their model categories. A same-named file elsewhere is still missing. Opening an official template uses the existing recipe_full canvas reader with a reserved `official:` prefix. Model Doctor retains ownership of lookup, confirmation and download.
+
 ## Pose storage and rendering
 
 The user's poses are single PNG or JSON records under `sandbox.home(user_dir)/anomalous/poses`. A collision returns 409. Deletion recycles the file. Previews are bounded, memory-only and versioned by the source. Rendering creates an atomic PNG under ComfyUI input and is disabled in the sandbox. The HTTP mutations use the shared local guard. The MCP block uses the same renderer.

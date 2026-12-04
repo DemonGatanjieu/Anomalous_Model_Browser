@@ -1,0 +1,162 @@
+"""Package data and ComfyUI registry/inventory are isolated; the canvas uses its real read route."""
+import asyncio
+import json
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from aiohttp import web
+from aiohttp.test_utils import TestClient, TestServer
+
+PLUGIN = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PLUGIN))
+from api import mcp_canvas_edit, mcp_fill, mcp_tools, official_template_routes as routes, official_templates as templates, recipes
+from api import template_dependencies as deps
+
+
+def node(kind, widgets=None, **extra):
+    return {"id": 1, "type": kind, "widgets_values": widgets or [], **extra}
+
+
+class TemplateTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.discover = templates.package_root.__wrapped__
+        self.patch(templates, "package_root", return_value=self.root)
+        self.reg = {"CLIPLoader": type("Text", (), {}), "SaveImage": type("Save", (), {}),
+                    "PaidNode": type("Paid", (), {"API_NODE": True})}
+        registry = mock.patch.dict(sys.modules, {"nodes": types.SimpleNamespace(NODE_CLASS_MAPPINGS=self.reg)})
+        registry.start()
+        self.addCleanup(registry.stop)
+        self.files = {"text_encoders":["encoder.safetensors"], "diffusion_models":[]}
+        self.native_list = deps.folder_paths.get_filename_list
+        self.inventory = self.patch(deps.folder_paths, "get_filename_list", side_effect=lambda k: self.files[k])
+        self.items = []
+        for i in range(7):
+            self.template(f"pose-{i}", [node("CLIPLoader", ["encoder.safetensors"]), node("SaveImage")])
+        self.template("flag-paid", [], openSource=False)
+        self.template("mixed", [node("PaidNode")], openSource=True)
+        self.template("missing-api", [node("KlingMotionControl")])
+        self.template("nested", [node("subgraph"), node("Note"), node("Reroute"), node("Ignored", mode=4)])
+        self.url = "https://huggingface.co/org/repo/resolve/main/model.safetensors"
+        sub = {"id":"subgraph","nodes":[node("UNETLoader",["nested/model.safetensors"],properties={
+            "models":[{"name":"model.safetensors","directory":"diffusion_models","url":self.url}]})]}
+        (self.root/"nested.json").write_text(json.dumps({"nodes":[node("subgraph")],"definitions":{
+            "subgraphs":[sub,{"id":"unused","nodes":[node("Ignored")]}]}}))
+        self.index()
+
+    def patch(self, obj, field, **kwargs):
+        p = mock.patch.object(obj, field, **kwargs)
+        value = p.start()
+        self.addCleanup(p.stop)
+        return value
+
+    def template(self, name, nodes, **extra):
+        (self.root/(name+".json")).write_text(json.dumps({"nodes":nodes}))
+        self.items.append({"name":name, "title":"Pose "+name, "tags":["balance"],"models":["DanceModel"], **extra})
+
+    def index(self):
+        for lang in ("en","zh"):
+            group = {"title":"Image Tools" if lang == "en" else "图像工具","templates":self.items if lang=="en" else
+                     [{**x,"title":"姿势 "+x["name"],"description":"身体平衡","tags":["动作"]} for x in self.items]}
+            file = "index.json" if lang=="en" else "index.zh.json"
+            (self.root/file).write_text(json.dumps([group]),encoding="utf8")
+
+    def test_search_pages_paid_and_localized_labels(self):
+        for query in ("身体", "DanceModel", "balance", "动作", "POSE"):
+            page = templates.listing(q=query, lang="zh", category="image-tools", limit=2, offset=5, only_runnable=True)
+            self.assertEqual(page["total"], 7)
+            self.assertEqual(page["categories"][0]["title"]["zh"],"图像工具")
+            self.assertEqual([r["name"] for r in page["items"]],["pose-5","pose-6"])
+            self.assertTrue(page["items"][0]["display_title"].startswith("姿势"))
+        all_rows = templates.listing(hide_paid=False)["items"]
+        self.assertEqual({r["name"] for r in all_rows if r["status"]=="paid_api"},{"flag-paid","mixed","missing-api"})
+        self.assertEqual(templates.listing()["total"],8)
+
+    def test_nested_dependencies_and_mtime_inventory_refresh(self):
+        report = templates.detail("nested")
+        self.assertEqual(report["status"],"missing_nodes")
+        self.assertEqual(report["missing_nodes"],["UNETLoader"])
+        self.assertEqual(report["missing_models"],[{"filename":"nested/model.safetensors","directory":"diffusion_models","url":self.url}])
+        with mock.patch.object(deps,"inspect",wraps=deps.inspect) as parse:
+            self.reg["UNETLoader"] = object
+            self.assertEqual(templates.listing(q="nested")["items"][0]["status"],"missing_models")
+            self.files["diffusion_models"] = ["other/model.safetensors"]
+            self.assertEqual(templates.listing(q="nested")["items"][0]["status"],"missing_models")
+            self.files["diffusion_models"] = ["nested/model.safetensors"]
+            self.assertEqual(templates.listing(q="nested")["items"][0]["status"],"ready")
+            self.assertEqual(parse.call_count,1)
+            (self.root/"nested.json").write_text(json.dumps({"nodes":[node("Uninstalled")]}))
+            self.assertEqual(templates.listing(q="nested")["items"][0]["status"],"missing_nodes")
+            self.assertEqual(parse.call_count,2)
+
+    def test_installed_model_arrives_in_an_existing_subfolder(self):
+        folder = self.root / "models" / "nested"
+        folder.mkdir(parents=True)
+        self.reg["UNETLoader"] = object
+        self.inventory.side_effect = self.native_list
+        roots = {"diffusion_models": ([str(folder.parent)], {".safetensors"})}
+        with mock.patch.dict(deps.folder_paths.folder_names_and_paths, roots, clear=True), \
+                mock.patch.dict(deps.folder_paths.filename_list_cache, {}, clear=True):
+            self.assertEqual(templates.listing(q="nested")["items"][0]["status"], "missing_models")
+            (folder / "model.safetensors").write_bytes(b"fixture")
+            self.assertEqual(templates.listing(q="nested")["items"][0]["status"], "ready")
+
+    def test_unavailable_invalid_thumbnail_and_read_only(self):
+        with mock.patch.object(templates, "package_root", return_value=None):
+            self.assertEqual(templates.listing(), {"available":False,"total":0,"items":[],"categories":[],"skipped":0})
+        for invalid in ("../escape","C:/secret","bad\\path","","/root"):
+            with self.assertRaises(ValueError):
+                templates.thumbnail(invalid)
+        (self.root/"pose-0-1.webp").write_bytes(b"preview")
+        self.assertEqual(templates.thumbnail("pose-0").read_bytes(),b"preview")
+        with self.assertRaises(FileNotFoundError):
+            templates.workflow("unlisted")
+        before = {f.name:f.stat().st_mtime_ns for f in self.root.iterdir()}
+        templates.listing()
+        templates.detail("nested")
+        self.assertEqual(before,{f.name:f.stat().st_mtime_ns for f in self.root.iterdir()})
+
+    def test_discovers_a_json_only_install_or_absent_packages(self):
+        # Probe both package layouts independently from the fixture used by the HTTP tests.
+        with mock.patch.object(templates, "_root", return_value=None):
+            self.assertIsNone(self.discover())
+        with mock.patch.object(templates, "_root", side_effect=lambda pkg: self.root if pkg.endswith("_json") else None):
+            self.assertEqual(self.discover(), self.root)
+
+    def test_mcp_discovery_and_existing_canvas_reader(self):
+        with mock.patch.object(mcp_tools,"_list_recipes",return_value=[]), mock.patch.object(mcp_tools,"plans",return_value={}), \
+                mock.patch.object(mcp_tools.example_workflows,"for_ai",return_value=[]), \
+                mock.patch.object(mcp_tools,"get_recipes_dir",return_value=str(self.root)):
+            self.assertNotIn("official",mcp_tools.list_workflows())
+            for cards in (mcp_tools.list_workflows("official:")["workflows"],mcp_tools.list_workflows("pose")["official"]):
+                self.assertEqual(len(cards),5)
+                self.assertEqual(set(cards[0]),{"name","title","status"})
+                self.assertEqual(cards[0]["name"],"official:pose-0")
+        with mock.patch.object(mcp_canvas_edit,"_page",return_value={"opened":"Pose pose-0"}) as page:
+            mcp_canvas_edit.open_workflow({}, "official:pose-0")
+            action, args = page.call_args.args
+            self.assertEqual((action,args["filename"]),("open_workflow","official:pose-0"))
+        with self.assertRaises(mcp_tools.ToolError):
+            mcp_fill.opening("official:absent")
+        async def exercise():
+            app = web.Application()
+            routes.register_routes(app)
+            app.router.add_get("/anomalous/recipe_full", recipes.api_get_recipe_full)
+            async with TestClient(TestServer(app)) as client:
+                r = await client.get("/anomalous/recipe_full", params={"filename":args["filename"]})
+                self.assertEqual((await r.json())["data"]["workflow"],templates.workflow("pose-0"))
+                (self.root/"pose-0-1.png").write_bytes(b"fixture")
+                thumb = await client.get("/anomalous/official_templates/thumb?name=pose-0")
+                self.assertEqual((thumb.content_type, await thumb.read()), ("image/png", b"fixture"))
+                r = await client.get("/anomalous/official_templates?only_runnable=1&limit=1")
+                self.assertEqual((await r.json())["total"],7)
+                for suffix,code in (("?limit=0",400),("?hide_paid=true",400),("/detail?name=unknown",404),
+                                    ("/thumb?name=../pose-0",400),("/detail?name=nested",200)):
+                    self.assertEqual((await client.get("/anomalous/official_templates"+suffix)).status,code)
+        asyncio.run(exercise())
