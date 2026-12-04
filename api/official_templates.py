@@ -190,8 +190,32 @@ def thumbnail(name):
     raise FileNotFoundError("No installed thumbnail.")
 
 
+NOT_READY_SHOWN = 3
+NOT_READY_NOTE = ("Not ready here: open_workflow opens one anyway, then download_missing_models gets its models; "
+                  "missing nodes come from ComfyUI-Manager.")
+
+
+def not_ready(term, ready_total):
+    """The free templates matching `term` that cannot run here yet, for an AI asked what one lacks:
+    {total, templates: [{name, title, status, lacks}], note}, a few named and only with a search word; {} when none."""
+    found = listing(q=term, limit=100)
+    total = found["total"] - ready_total
+    if total <= 0:
+        return {}
+    env, shown = deps.Environment(), []
+    for row in (item for item in found["items"] if term.strip() and item["status"] != "ready"):
+        report = env.report(requirements(row["name"]), False)
+        lacks = report["missing_nodes"][:3] + [f"{m['filename']} ({m['directory']})" for m in report["missing_models"][:3]]
+        shown.append({"name": "official:" + row["name"], "title": row["display_title"], "status": row["status"], "lacks": lacks})
+        if len(shown) == NOT_READY_SHOWN:
+            break
+    return {"not_ready": {"total": total, **({"templates": shown} if shown else {}), "note": NOT_READY_NOTE}}
+
+
 def with_official(saved):
-    """Keep exact and default saved-workflow results stable. Add bounded discovery on search."""
+    """Keep exact and default saved-workflow results stable. Add bounded discovery on search: the ready
+    templates, and how many others match and what a few of them lack (an exam AI, told only of ready
+    ones, could not tell "no SDPose template" from "SDPose templates lacking models")."""
     @wraps(saved)
     def search(query="", limit=20, *, exact_name=False):
         from .mcp_tools import _limit
@@ -203,7 +227,8 @@ def with_official(saved):
         term = query.partition(":")[2] if explicit else query
         hits = listing(q=term, only_runnable=True, limit=min(5, _limit(limit)))
         cards = [{"name": "official:" + r["name"], "title": r["display_title"], "status": "ready"} for r in hits["items"]]
+        lacking = not_ready(term, hits["total"])
         if explicit:
-            return {"total_matches": hits["total"], "workflows": cards}
-        return {**answer, **({"official": cards} if cards else {})}
+            return {"total_matches": hits["total"], "workflows": cards, **lacking}
+        return {**answer, **({"official": cards} if cards else {}), **lacking}
     return search

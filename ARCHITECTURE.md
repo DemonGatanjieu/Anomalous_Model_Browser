@@ -33,7 +33,7 @@ release history. Neither is the source of truth for internal architecture.
 
 ## Official template catalog
 
-- `api/official_templates.py` reads bilingual package indexes, caches graph requirements and bounds MCP discovery to five ready cards.
+- `api/official_templates.py` reads bilingual package indexes, caches graph requirements and bounds MCP discovery to five ready cards, plus `not_ready` (a count, and with a search word up to three others with what they lack).
 - `api/template_dependencies.py` traverses active nodes and instantiated subgraphs, checks API nodes and compares typed model references against ComfyUI's current inventory.
 - `api/official_template_routes.py` serves the catalog, diagnostics, thumbnails and the existing canvas reader's workflow envelope.
 
@@ -304,7 +304,7 @@ covered by the `styles.css` manifest.
   out as one block), conflict/cycle checks and rollback on application failure (`tests/canvas_wiring.mjs`).
   `api/reference_blocks.py` holds the ready-made blocks distilled from workflows that do one
   thing well (repaints, upscales, ControlNets, face and hand detailing): begin_task hands the
-  AI their directory, a line a use (a block's "job"; "want" words ask for its others), `add_nodes(use=…, want=…)` has `pick` choose the best block this ComfyUI can run and builds it (or `block=` by name), its nodes and
+  AI their directory, a line a use (a block's "job"; "want" words ask for its others; the follow line adds `POSE_NOTE`, the standard skeletons by `pose_id`, when the preset block runs here), `add_nodes(use=…, want=…)` has `pick` choose the best block this ComfyUI can run and builds it (or `block=` by name), its nodes and
   the settings that workflow used, a block whose pack is missing naming the pack and a stand-in;
   an upscale block takes an upscale model this ComfyUI has (and on a card of 8 GB or less decodes with
   ComfyUI's VAEDecodeTiled, `small_card`: one 2x decode took 20 minutes on 6 GB), a control block a ControlNet whose

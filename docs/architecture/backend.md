@@ -5,7 +5,7 @@ recipe persistence, or filesystem-facing routes.
 
 ## Official template availability
 
-The optional official bundles are read only. Indexed names identify workflows and manifest-listed thumbnails. Dependency summaries are retained by graph mtime and size. Each request shares ComfyUI's directory-mtime filename cache across matching templates. The check follows model choices exposed on each subgraph instance and values wired from primitive widgets into loaders. It compares relative filenames inside their model categories. Opening an official template uses the existing recipe_full canvas reader with a reserved `official:` prefix. Model Doctor retains ownership of lookup, confirmation and download.
+The optional official bundles are read only. Indexed names identify workflows and manifest-listed thumbnails. Dependency summaries are retained by graph mtime and size. Each request shares ComfyUI's directory-mtime filename cache across matching templates. The check follows model choices exposed on each subgraph instance and values wired from primitive widgets into loaders. It compares relative filenames inside their model categories. Opening an official template uses the existing recipe_full canvas reader with a reserved `official:` prefix. list_workflows lists only ready templates, and adds `not_ready` (how many other free ones match, what a few of them lack) so an AI can say what is missing. Model Doctor retains ownership of lookup, confirmation and download.
 
 ## Pose storage and rendering
 

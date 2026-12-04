@@ -54,7 +54,8 @@ class BlockTests(unittest.TestCase):
         everything = reference_blocks.directory(EVERYTHING)
         self.assertNotIn("Not here yet, needs", everything)
         self.assertEqual(list(everything), list(reference_blocks.JOBS), "a line a use")
-        self.assertEqual(everything["follow"], "Follow a given picture (want: pose, layout, lines, style, preset)")
+        self.assertEqual(everything["follow"], "Follow a given picture (want: pose, layout, lines, style, preset); "
+                         + reference_blocks.POSE_NOTE)
         self.assertEqual(set(reference_blocks.directory()), set(reference_blocks.JOBS), "node list unknown: all, nothing claimed")
         self.assertLess(len(" ".join(everything.values())), 500, "small: it goes with begin_task")
 

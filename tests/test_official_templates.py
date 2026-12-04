@@ -150,6 +150,15 @@ class TemplateTests(unittest.TestCase):
                 self.assertEqual(len(cards),5)
                 self.assertEqual(set(cards[0]),{"name","title","status"})
                 self.assertEqual(cards[0]["name"],"official:pose-0")
+            lacking = mcp_tools.list_workflows("official:nested")
+            self.assertEqual((lacking["total_matches"], lacking["workflows"]), (0, []), "only ready ones are listed")
+            self.assertEqual(lacking["not_ready"]["total"], 1)
+            self.assertEqual(lacking["not_ready"]["templates"], [{"name": "official:nested", "title": "Pose nested",
+                             "status": "missing_nodes", "lacks": ["UNETLoader", "nested/model.safetensors (diffusion_models)"]}])
+            self.assertIn("download_missing_models", lacking["not_ready"]["note"])
+            self.assertEqual(mcp_tools.list_workflows("pose")["not_ready"]["templates"][0]["name"], "official:nested")
+            self.assertNotIn("templates", mcp_tools.list_workflows("official:")["not_ready"], "no word: a count only")
+            self.assertNotIn("not_ready", mcp_tools.list_workflows("official:pose-1"))
         with mock.patch.object(mcp_canvas_edit,"_page",return_value={"opened":"Pose pose-0"}) as page:
             mcp_canvas_edit.open_workflow({}, "official:pose-0")
             action, args = page.call_args.args

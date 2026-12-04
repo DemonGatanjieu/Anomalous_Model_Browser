@@ -2,9 +2,9 @@
 
 ## v1.66（开发中）
 
-- 官方模板支持中英文检索，显示本机缺失模型与节点。AI 工作流搜索最多附上 5 个依赖齐备的本地模板。
+- 官方模板支持中英文检索，显示本机缺失模型与节点。AI 工作流搜索最多附上 5 个依赖齐备的本地模板，另告诉 AI 还有几个匹配但跑不了，并点名其中最多 3 个各缺什么。
 
-- 新增 18 套 BODY-18 姿势。AI 可直接选用预设或用户保存的骨架，连接适配的 ControlNet 或 Anima LLLite。
+- 新增 18 套 BODY-18 姿势。AI 可直接选用预设或用户保存的骨架，连接适配的 ControlNet 或 Anima LLLite；AI 开任务时就会被告知没有参考图也能用标准姿势。
 
 - 新的「标准姿势」窗口：主页「更多工具」和出图方法里「按骨架画」的「挑选姿势」都能打开。按分类挑火柴人，镜像、调大小和上下位置时预览马上跟着动；「接到当前画布」先按画布底模核对姿势控制模型，再接到采样器上，一次 Ctrl+Z 撤干净。也能只存成图片、存为我的姿势、导入骨架图。
 - A Standard poses window, from Home's More tools or Browse poses on the Follow a skeleton way: pick a stick figure by category, mirror, resize and move it with a live preview, then Apply to canvas (checked against the canvas model's pose model first, wired to the sampler, one Ctrl+Z to undo), Render to input, Save as my pose or Import a skeleton.
