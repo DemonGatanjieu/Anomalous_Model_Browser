@@ -20,7 +20,7 @@ const MANAGERS = [
 const SEARCH_WAIT_MS = 6000;
 
 /** The installed Manager: { ids: commands opening its node pack list, search: its search box } or null. */
-async function findManager() {
+export async function findManager() {
     for (const [url, ids, search] of MANAGERS) {
         try {
             if ((await fetch(url)).ok) return { ids, search };

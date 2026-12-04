@@ -30,6 +30,7 @@ export const PAGE_ICONS = {
     // its "Try a few versions" card the saves one (a version kept, a plus for the next), "Run my preset" a list with a play mark.
     saves: icon('<rect x="8" y="3.5" width="12.5" height="12.5" rx="2.5"/><path d="M16 19.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 5 8.5"/><path d="M14.25 7v6M11.25 10h6"/>'),
     presets: icon('<path d="M4 6h12M4 11h12M4 16h7"/><path d="M15 14.5v6l5-3z"/>'),
+    poses: icon('<circle cx="12" cy="5" r="2"/><path d="M12 7.5v6.5M6.5 11l5.5-1.5 4.5-4M12 14l-3.5 6.5M12 14l3.5 6.5"/>'),
     script: icon('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-5 4z"/><path d="M8.5 9h7M8.5 12.5h4.5"/>'),
     'audio-gallery': icon('<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
     // The rail's More button (ui_rail_tools.js): the other pages and tools.

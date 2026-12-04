@@ -1,0 +1,211 @@
+/**
+ * The pose picker: a window of AMB's standard stick-figure poses and the user's own (pose_library.js).
+ * On top, which base families have a pose model here (a missing one opens the recommended downloads,
+ * from the 做法 panel's list); then the categories and "Import a skeleton picture"; then the cards, each the
+ * real skeleton on black, and beside them the chosen pose's adjustments and actions (ui_pose_adjust.js).
+ * Opened from the "Follow a skeleton" way (ui_ai_blocks.js) and Home's More tools (ui_home.js).
+ */
+
+import { resolveLocale, translate as t } from './locales.js';
+import { aiWindow } from './ui_ai_connect.js';
+import { anomalousConfirm } from './ui_dialog.js';
+import { createViewScope } from './ui_lifecycle.js';
+import { recommendedModels } from './ui_ai_blocks.js';
+import { poseAdjust } from './ui_pose_adjust.js';
+import { poseSaveForm } from './ui_pose_save.js';
+import {
+    POSE_CATEGORIES, POSE_FAMILIES, canvasTarget, deletePose, familyOfBase, listPoses, previewUrl, thumbSize, uploadPosePng,
+} from './pose_library.js';
+
+const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+}
+
+function button(className, label, onClick) {
+    const node = el('button', className, label);
+    node.type = 'button';
+    node.onclick = onClick;
+    return node;
+}
+
+/** The recommended pose models of `family`, read once per window from the 做法 panel's list. */
+function lackRow(owner, scope) {
+    const box = el('div', 'anomalous-pose-lack');
+    box.hidden = true;
+    let block = null;
+    async function show(family) {
+        box.hidden = false;
+        box.replaceChildren(el('div', 'anomalous-pose-lack-head', t('poseLackHead', { family })));
+        try {
+            if (!block) {
+                const response = await fetch('/anomalous/ai_blocks', { signal: scope.signal });
+                const data = await response.json();
+                block = (data.blocks || []).find(item => item.name === 'control_pose_preset') || { recommended: [] };
+            }
+        } catch (error) {
+            if (scope.signal.aborted) return;
+            block = { recommended: [] };
+        }
+        const models = recommendedModels(block, owner, model => familyOfBase(model.base) === family);
+        box.append(models || el('div', 'anomalous-pose-lack-none', t('poseLackNone')));
+        box.append(el('div', 'anomalous-pose-lack-none', t('poseLackAfter')));
+    }
+    return { box, show };
+}
+
+/** Which families can follow a pose here: a dot and a word each; a missing one is a button to its downloads. */
+function statusBar(control, onLack) {
+    const bar = el('div', 'anomalous-pose-status');
+    bar.append(el('span', 'anomalous-pose-status-label', t('poseStatusLabel')));
+    for (const family of POSE_FAMILIES) {
+        const here = control?.[family]?.available;
+        if (here) {
+            const pill = el('span', 'anomalous-pose-pill is-ready', `${family} · ${t('poseStatusReady')}`);
+            pill.title = control[family].model || '';
+            bar.append(pill);
+            continue;
+        }
+        const pill = button('anomalous-pose-pill is-missing', `${family} · ${t('poseStatusMissing')}`, () => onLack(family));
+        pill.title = t('poseStatusMissingHint');
+        bar.append(pill);
+    }
+    return bar;
+}
+
+/** The window; `owner`: AMB's browser window (closed once a pose lands on the canvas). */
+export function openPosePicker(owner) {
+    const scope = createViewScope();
+    const state = { items: [], control: null, category: 'all', selected: null };
+    const body = el('div', 'anomalous-pose-picker');
+    const statusSlot = el('div', 'anomalous-pose-status-slot');
+    const lack = lackRow(owner, scope);
+    const chips = el('div', 'anomalous-pose-chips');
+    const grid = el('div', 'anomalous-pose-grid');
+    grid.setAttribute('role', 'list');
+    const side = el('section', 'anomalous-pose-side');
+    side.setAttribute('aria-label', t('poseSideLabel'));
+    const main = el('div', 'anomalous-pose-main');
+    main.append(grid, side);
+    body.append(statusSlot, lack.box, chips, main);
+
+    const finish = () => {
+        closeWindow();
+        owner?.close?.();
+    };
+    const adjust = poseAdjust(side, { target: canvasTarget(), finish, onSaved: saved => reload(saved.id), showLack: family => lack.show(family) });
+    const closeWindow = aiWindow(t('posePickerTitle'), body, () => scope.dispose());
+    body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-pose-picker');
+
+    function choose(pose) {
+        state.selected = pose;
+        for (const node of grid.querySelectorAll('.anomalous-pose-pick')) {
+            node.setAttribute('aria-pressed', String(node.dataset.id === pose?.id));
+        }
+        adjust.show(pose);
+        if (pose && side.getBoundingClientRect().top > window.innerHeight) side.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
+    async function remove(pose) {
+        const ok = await anomalousConfirm(t('poseDeleteConfirm', { name: words(pose.title) }), t('poseDeleteTitle'), { okLabel: t('poseDelete') });
+        if (!ok) return;
+        try {
+            await deletePose(pose.id);
+            if (state.selected?.id === pose.id) state.selected = null;
+            await reload();
+        } catch (error) {
+            adjust.say(t('poseDeleteFailed', { error: error.message }), 'bad');
+        }
+    }
+
+    function card(pose) {
+        const item = el('div', `anomalous-pose-card${pose.category === 'custom' ? ' is-custom' : ''}`);
+        item.setAttribute('role', 'listitem');
+        const pick = button('anomalous-pose-pick', '', () => choose(pose));
+        pick.dataset.id = pose.id;
+        pick.setAttribute('aria-pressed', String(state.selected?.id === pose.id));
+        const frame = el('span', 'anomalous-pose-frame');
+        const [w, h] = thumbSize(pose.aspect);
+        const img = el('img', 'anomalous-pose-thumb');
+        Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h, src: previewUrl(pose.id, w, h) });
+        frame.append(img);
+        const label = el('span', 'anomalous-pose-card-words');
+        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', t(`poseAspect_${pose.aspect}`)));
+        pick.title = words(pose.desc) || words(pose.title);
+        pick.append(frame, label);
+        item.append(pick);
+        if (pose.category === 'custom') {
+            const del = button('anomalous-pose-card-delete', '×', () => void remove(pose));
+            del.title = t('poseDelete');
+            del.setAttribute('aria-label', `${t('poseDelete')}: ${words(pose.title)}`);
+            item.append(del);
+        }
+        return item;
+    }
+
+    function drawGrid() {
+        const shown = state.items.filter(pose => state.category === 'all' || pose.category === state.category);
+        grid.replaceChildren(...shown.map(card));
+        if (!shown.length) grid.append(el('p', 'anomalous-pose-empty', t(state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
+    }
+
+    function importButton() {
+        const input = el('input');
+        Object.assign(input, { type: 'file', accept: '.png,image/png', hidden: true });
+        input.onchange = () => {
+            const [file] = input.files || [];
+            input.value = '';
+            if (!file) return;
+            const form = poseSaveForm({
+                title: file.name.replace(/\.png$/i, '').slice(0, 60),
+                source: async () => ({ type: 'input', image: await uploadPosePng(file) }),
+                onSaved: saved => { adjust.closeForm(); void reload(saved.id); },
+                onCancel: () => adjust.closeForm(),
+            });
+            adjust.showForm(form, t('poseImportHead', { name: file.name }));
+        };
+        const open = button('anomalous-pose-import', t('poseImport'), () => input.click());
+        open.title = t('poseImportHint');
+        const wrap = el('span', 'anomalous-pose-import-wrap');
+        wrap.append(open, input);
+        return wrap;
+    }
+
+    function drawChips() {
+        const count = category => state.items.filter(pose => category === 'all' || pose.category === category).length;
+        const pills = ['all', ...POSE_CATEGORIES].map((category) => {
+            const pill = button('anomalous-pose-chip', `${t(`poseCategory_${category}`)} ${count(category)}`, () => {
+                state.category = category;
+                drawChips();
+                drawGrid();
+            });
+            pill.setAttribute('aria-pressed', String(state.category === category));
+            return pill;
+        });
+        chips.replaceChildren(...pills, importButton());
+    }
+
+    async function reload(selectId = state.selected?.id) {
+        try {
+            const data = await listPoses(scope.signal);
+            state.items = data.items || [];
+            state.control = data.control || {};
+            statusSlot.replaceChildren(statusBar(state.control, family => lack.show(family)));
+            if (data.skipped) statusSlot.append(el('div', 'anomalous-pose-skipped', t('poseSkipped', { count: data.skipped })));
+            drawChips();
+            drawGrid();
+            choose(state.items.find(pose => pose.id === selectId) || null);
+        } catch (error) {
+            if (scope.signal.aborted) return;
+            grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoadFailed', { error: error.message })));
+        }
+    }
+
+    grid.append(el('p', 'anomalous-pose-empty', t('poseLoading')));
+    void reload();
+    return closeWindow;
+}

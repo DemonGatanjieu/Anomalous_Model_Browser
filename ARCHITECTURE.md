@@ -1505,8 +1505,28 @@ covered by the `styles.css` manifest.
   model family, no model or picture named: filled in from what is here, a version with a Tile on a model the
   Tile fits, what is missing said; what holds for a whole family is written once, in `model_profiles.json` for
   an AI and in the page's words for the user);
-  `ui_recipe_examples.js` is their one card and window on the Workflows page, and list_workflows gives those
-  that can run here to an AI when no saved workflow fits, and names them when one does. A long list goes without
+  `ui_recipe_examples.js` is their one card and window on the Workflows page ("Examples & templates", two tabs:
+  AMB picks and ComfyUI templates, the last tab used kept in localStorage), and list_workflows gives those
+  that can run here to an AI when no saved workflow fits, and names them when one does.
+  `official_templates.js` reads ComfyUI's own templates (`GET /anomalous/official_templates`, `/detail`), maps a
+  template's `missing_models` onto Model Check's `POST /anomalous/download/lookup` for `ui_model_download.js`'s
+  download dialog (files go where the template names them) and opens one in a tab of its own (`app.loadGraphData`).
+  `ui_official_templates.js` is the templates tab: search 250 ms after the last key, the category pills the list
+  sends, "Only ready to run" and "Hide paid API templates", 30 cards at a time with a status badge, a newer request
+  aborting the older (`AbortSignal.any` with the window's scope); `ui_official_template_detail.js` is one template's
+  details in place of the list: missing nodes each into ComfyUI-Manager (`findManager` first: without it the window stays and says so, then `openManager`), missing models into the
+  download dialog, Open on canvas (Open anyway when something is missing), Check again, and a fresh read when a
+  download of one of its models finishes (`watchDownloads`). Styles `styles/69-poses-templates.css`.
+  The pose picker: `pose_library.js` holds the pose requests (`/anomalous/poses…`, ComfyUI's own `/upload/image`
+  for an imported skeleton PNG), reads the canvas's one sampler (its model loader value and the empty latent's size)
+  and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a
+  plain `recorded` (one Ctrl+Z step, the user's own change, not logged as the AI's). `ui_pose_picker.js` is the
+  window (pose-model status per base family, a missing one opening `ui_ai_blocks.js`'s `recommendedModels` for it;
+  category pills; skeleton cards; custom ones deletable), opened from the Follow a skeleton way (`ui_ai_blocks.js`
+  "Browse poses") and Home's More tools (`ui_home.js`). `ui_pose_adjust.js` is its side panel: the preview in the
+  picture's own shape (size and up/down as a CSS transform matching `pose_render.frame`, mirror and size asked
+  anew), Apply to canvas, Render to input, Save as my pose; `ui_pose_save.js` the one-field form that saves a
+  skeleton picture as a custom pose (safe file name made on the page, `POST /anomalous/poses/save`). A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.
   `ui_recipe_catalog.js` is the Workflows page: one bar (search, the filter menu with kind and tag,
   the count, grid or list, share and import, save the canvas), the list, the empty page's three-step

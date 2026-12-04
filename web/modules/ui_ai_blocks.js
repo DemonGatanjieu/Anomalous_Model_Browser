@@ -23,6 +23,7 @@ import { anomalousAlert } from './ui_dialog.js';
 import { openManager } from './ui_pack_usage.js';
 import { downloadFrom } from './model_download.js';
 import { formatSize } from './file_size.js';
+import { openPosePicker } from './ui_pose_picker.js';
 
 let reading = null; // the list being read
 let shown = null; // { blocks, jobs } last read, or { error }
@@ -92,12 +93,16 @@ function tested(block) {
     return runs.length ? el('div', 'anomalous-ai-block-source', t('aiBlocksTested', { gpu: record.gpu, vram: record.vram_gb, runs: runs.join(' · ') })) : null;
 }
 
-/** The models the block recommends: each one here, or a button that downloads it (its link and SHA256 from the list). */
-function recommended(block, owner) {
-    if (!block.recommended?.length) return null;
+/**
+ * The models the block recommends (those `wanted` keeps): each one here, or a button that downloads it (its link and
+ * SHA256 from the list); null when none. The pose picker shows a family's pose models with it (ui_pose_picker.js).
+ */
+export function recommendedModels(block, owner, wanted = () => true) {
+    const models = (block.recommended || []).filter(wanted);
+    if (!models.length) return null;
     const box = el('div', 'anomalous-ai-block-models');
     box.append(el('span', 'anomalous-ai-block-source', t('aiBlocksModels')));
-    for (const model of block.recommended) {
+    for (const model of models) {
         const about = t('aiBlocksModelAbout', { license: model.license, folder: [model.folder, model.subfolder].filter(Boolean).join('/'), base: model.base || '—' });
         if (model.installed) {
             const here = el('span', 'anomalous-ai-block-model is-here', `✓ ${model.title}`);
@@ -207,6 +212,15 @@ function row(item, key, { classes = '', headExtra = [], rest = [], always = [], 
     return node;
 }
 
+/** "Browse poses" on the Follow a skeleton way: the pose picker, usable whether or not its models are here yet. */
+function poseButton(owner) {
+    const node = el('button', 'anomalous-ai-block-use is-poses', t('poseBrowse'));
+    node.type = 'button';
+    node.title = t('poseBrowseHint');
+    node.onclick = () => openPosePicker(owner);
+    return node;
+}
+
 function blockRow(block, ctx, redraw, task) {
     // What it suits, the canvas, its needs, then how AMB builds it, where it came from, how it was tried, its models: once opened.
     const guide = guideOf(block);
@@ -214,10 +228,12 @@ function blockRow(block, ctx, redraw, task) {
     if (guide.what && words(block.about)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksHow', { how: words(block.about) })));
     if (block.better_with?.length) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksBetterWith', { names: block.better_with.join(', ') })));
     if (words(block.source)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksSource', { source: words(block.source) })));
-    rest.push(...[tested(block), recommended(block, ctx.owner)].filter(Boolean));
+    rest.push(...[tested(block), recommendedModels(block, ctx.owner)].filter(Boolean));
+    const extra = block.usable && block.on && !task.ended ? [useButton(block, task, ctx.changed)] : [];
+    if (block.name === 'control_pose_preset') extra.unshift(poseButton(ctx.owner));
     return row(block, block.name, {
         classes: block.usable ? '' : ' is-missing',
-        headExtra: block.usable && block.on && !task.ended ? [useButton(block, task, ctx.changed)] : [],
+        headExtra: extra,
         rest,
         always: block.usable ? [] : [lacks(block, ctx.owner)],
         toggle: onSwitch(block, { name: block.name }, redraw),
