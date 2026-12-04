@@ -110,6 +110,21 @@ class ProgressTests(unittest.TestCase):
         self.assertFalse(ai_tasks.get_task(task)["steps"][-1]["ok"])
         self.assertIn("error", ai_task_runs.status("A"))
 
+    def test_the_ai_is_told_where_and_why_comfyui_stopped(self):
+        # v1.66 blind test: told only "The run failed", the AI guessed for twenty rounds.
+        task, step = self.run_step()
+        error = {"node_id": "4", "node_type": "CheckpointLoaderSimple", "exception_type": "RuntimeError",
+                 "exception_message": r"ERROR: Could not detect model type of: E:\lab\models\checkpoints\fake.safetensors" + "\n"}
+        history = {"one": {"status": {"status_str": "error", "messages": [["execution_start", {}], ["execution_error", error]]}}}
+        ai_task_runs._finish_run(task, step, ["one"], history)
+        answer = ai_task_runs.status("A")
+        self.assertEqual(answer["summary"], "Your run did not finish: ComfyUI stopped at node #4 CheckpointLoaderSimple: "
+                                            "RuntimeError: ERROR: Could not detect model type of: fake.safetensors")
+        self.assertNotIn("lab", answer["summary"], "only the file name, never the folders")
+        self.assertIn("never unchanged", answer["next"])
+        self.assertEqual(ai_tasks.get_task(task)["steps"][-1]["error"], "ComfyUI 运行出错 / The run failed", "the page's words stay")
+        self.assertIsNone(ai_task_runs.failure_of({"status": {"status_str": "error"}}))
+
     def test_watcher_timeout_and_history_failure_stop_the_receipt(self):
         # Run the actual watcher synchronously; replace only time and host queue boundaries.
         def inline_thread(target, **kwargs):

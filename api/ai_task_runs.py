@@ -12,6 +12,7 @@ its warnings is the step's "estimate" (ai_run_watch.py), the run's shape in boxe
 what changed since the task's run before it (ai_run_map.py); a run the user or the AI stopped
 (ai_run_control.py) ends "cancelled"."""
 
+import re
 import threading
 import time
 
@@ -24,6 +25,8 @@ MAX_PREVIEWS = 8  # the last PreviewImage pictures of a run the AI is told of
 MAX_SHOWN = 4  # thumbnails of a finished run's pictures that come with the answer first telling of its end
 MAX_TEXTS = 4  # what a run's nodes showed as words (a tagger's tags), the last few
 TEXT_CHARS = 2000
+FAILURE_CHARS = 300  # ComfyUI's own words for why a run failed, the first lines
+_FOLDERS = re.compile(r"(?:[A-Za-z]:)?(?:[\\/][^\\/\s'\"]+)+[\\/](?=[^\\/\s'\"]+)")  # a path's folders: only its file name is kept
 
 
 def _queue():
@@ -53,6 +56,19 @@ def texts_of(record_):
             if words:
                 out.append({"node": str(node), "text": " | ".join(words)[:TEXT_CHARS]})
     return out
+
+
+def failure_of(record_):
+    """Where and why ComfyUI stopped a run, from its history's execution_error ({node, type, error}), else None.
+    Without it the AI was told only "The run failed" and guessed for many rounds (v1.66 blind test)."""
+    for message in (record_.get("status") or {}).get("messages") or []:
+        if isinstance(message, (list, tuple)) and len(message) == 2 and message[0] == "execution_error":
+            detail = message[1] if isinstance(message[1], dict) else {}
+            words = " ".join(_FOLDERS.sub("", str(detail.get("exception_message") or "")).split())
+            kind = str(detail.get("exception_type") or "").rpartition(".")[2]
+            return {"node": str(detail.get("node_id") or ""), "type": str(detail.get("node_type") or ""),
+                    "error": (f"{kind}: {words}" if kind and words else kind or words or "no message")[:FAILURE_CHARS]}
+    return None
 
 
 def _registry():
@@ -119,7 +135,7 @@ def _finish_run(task_id, step_id, prompts, history, queued=None):
     if not prompts:
         _stop_run(task_id, step_id, "没有找到已排队的运行 / No queued run was found; completion cannot be confirmed")
         return True
-    images, previews, texts, failed, done = [], [], [], False, 0
+    images, previews, texts, failed, done, failure = [], [], [], False, 0, None
     with ai_tasks._lock:
         task = ai_tasks._load().get(task_id)
         stopped = next((item.get("stop") for item in (task or {}).get("steps", []) if item["id"] == step_id), None)
@@ -135,6 +151,7 @@ def _finish_run(task_id, step_id, prompts, history, queued=None):
         status = record_.get("status") or {}
         if status.get("status_str") == "error":
             failed = True
+            failure = failure or failure_of(record_)
             done += 1
         elif status.get("completed"):
             done += 1
@@ -166,6 +183,8 @@ def _finish_run(task_id, step_id, prompts, history, queued=None):
         if failed:
             step["ok"] = False
             step["error"] = step.get("submission_error") or "ComfyUI 运行出错 / The run failed"
+            if failure:
+                step["failure"] = failure
         if done >= len(prompts):
             step.pop("progress", None)
             step["ms"] = int((time.time() - step["at"]) * 1000)
@@ -336,6 +355,10 @@ def summary(run):
         return f"Your run finished in {round(run.get('ms', 0) / 1000)} s with {made}{words}.{' ' + base if base else ''}"
     if state in ("asking", "allowed"):
         return "Your run waits for the user's OK in Anomalous; it has not started."
+    failure = run.get("failure")
+    if failure:
+        where = f"node #{failure['node']} {failure['type']}".strip() if failure.get("node") else "a node"
+        return f"Your run did not finish: ComfyUI stopped at {where}: {failure['error']}"
     return f"Your run did not finish: {run.get('error') or state}."
 
 
@@ -468,5 +491,7 @@ def status(client, session="", task_id=None, wait_seconds=0, step_id=None):
                 ("It made no pictures: texts has what its nodes showed (a tagger's tags); use them (set_prompt), then report."),
         "asking": "get_answers(wait_seconds=55): the run waits for the user's OK in Anomalous.",
         "cancelled": "It was stopped and nothing more comes of it: ask_user what to change before running again.",
-    }.get(run.get("state"), "get_situation shows what went wrong (a missing model: check_workflow_models); fix it, then run again.")
+    }.get(run.get("state"), "The summary says where ComfyUI stopped and why: fix that node (a model it cannot read: set_model "
+                            "another, or ask the user), then run again; never unchanged." if run.get("failure") else
+                            "get_situation shows what went wrong (a missing model: check_workflow_models); fix it, then run again.")
     return answer
