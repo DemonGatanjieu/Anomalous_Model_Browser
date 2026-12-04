@@ -390,6 +390,9 @@ class SealedTests(unittest.TestCase):
         self.assertNotIn("privacy", ai_skills.directory())
         ctx = {"client": "test", "task": self.task}
         self.assertIn("prompts", " ".join(mcp_task_tools.get_toolbox(ctx, skill="privacy")["advice"]))
+        poses = mcp_task_tools.get_toolbox(ctx, skill="poses")  # the built-in ones; and that wiring one finds its model
+        self.assertIn("wave", poses["poses"])
+        self.assertIn("no model search", poses["next"])
         with self.assertRaisesRegex(mcp_task_tools.ToolError, "privacy"):
             mcp_task_tools.get_toolbox(ctx, skill="prompt_pose")
         ai_privacy.set_private(self.task, False)

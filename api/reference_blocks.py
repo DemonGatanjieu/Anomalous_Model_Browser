@@ -54,7 +54,8 @@ NAMED_BASES = (("noob", "NoobAI"), ("illustrious", "Illustrious"), ("pony", "Pon
                ("sdxl", "SDXL 1.0"), ("xl", "SDXL 1.0"))
 # The uses an AI asks for (a block's "job"): add_nodes(use=…, want=…) and Anomalous picks the block,
 # the best of that use this ComfyUI can run; a block's "want" is the word that asks for it instead.
-POSE_NOTE = "no reference picture: add_nodes(pose_id=...) wires a standard skeleton (get_toolbox(skill='poses') lists them)"
+POSE_NOTE = ("no reference picture: add_nodes(pose_id=...) wires a standard skeleton and picks its pose ControlNet itself "
+             "(get_toolbox(skill='poses') lists them)")
 JOBS = {"picture": "Text to picture", "repaint": "Repaint an area", "new_background": "New background, the character kept", "upscale": "Upscale",
         "refine": "Redraw with another model", "follow": "Follow a given picture", "detail": "Fix faces and hands",
         "process": "Picture work"}
