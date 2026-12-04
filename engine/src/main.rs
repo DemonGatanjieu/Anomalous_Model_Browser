@@ -22,6 +22,8 @@ enum Request {
         filename: String,
     },
     KeptAll {
+        #[serde(default)]
+        refresh: bool,
         recipe: recipe_sources::Store,
         combo: recipe_sources::Store,
         prompt: recipe_sources::Store,
@@ -55,6 +57,10 @@ enum Request {
         refs: Vec<candidates::Reference>,
         extensions: Vec<String>,
     },
+    ModelRelations {
+        outputs: history::Query,
+        combos: combo_models::Lookup,
+    },
     ModelImages(history::Query),
     ProofSheet(proof_sheet::Query),
 }
@@ -64,7 +70,7 @@ struct Health {
     protocol_version: u32,
     engine: &'static str,
     modes: [&'static str; 1],
-    ops: [&'static str; 1],
+    ops: [&'static str; 3],
 }
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -84,10 +90,14 @@ fn dispatch(input: &[u8], output: impl Write) -> Result<()> {
             &recipe_sources::menu(recipe, combo, prompt, &subfolder, &filename)?,
         )?,
         Request::KeptAll {
+            refresh,
             recipe,
             combo,
             prompt,
-        } => serde_json::to_writer(output, &recipe_sources::all(recipe, combo, prompt)?)?,
+        } => serde_json::to_writer(
+            output,
+            &recipe_sources::all(recipe, combo, prompt, refresh)?,
+        )?,
         Request::KeptPage {
             recipe,
             combo,
@@ -124,6 +134,16 @@ fn dispatch(input: &[u8], output: impl Write) -> Result<()> {
             refs,
             extensions,
         } => serde_json::to_writer(output, &candidates::find(&roots, &refs, &extensions)?)?,
+        Request::ModelRelations { outputs, combos } => {
+            let recent = history::page(outputs)?.brief();
+            let related = combo_models::brief(combos)?;
+            serde_json::to_writer(
+                output,
+                &serde_json::json!({
+                    "recent_outputs": recent, "related_combos": related
+                }),
+            )?;
+        }
         Request::ModelImages(query) => serde_json::to_writer(output, &history::page(query)?)?,
         Request::ProofSheet(query) => serde_json::to_writer(output, &proof_sheet::render(query)?)?,
         Request::Health => serde_json::to_writer(
@@ -132,7 +152,7 @@ fn dispatch(input: &[u8], output: impl Write) -> Result<()> {
                 protocol_version: 2,
                 engine: "amb-engine",
                 modes: ["serve"],
-                ops: ["kept_all"],
+                ops: ["kept_all", "refresh_keeps", "model_relations"],
             },
         )?,
     }

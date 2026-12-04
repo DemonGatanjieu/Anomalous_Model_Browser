@@ -169,6 +169,10 @@ def search_notebooks(query, terms, exact):
         directory = os.path.realpath(get_notebooks_dir())
         if _search_watch.unchanged((directory,)) and _search_index is not None and _fast_search:
             return _search_index.select(query, terms, exact)
+        _fast_search = False
+        if _search_watch.signalled and _search_index is not None:
+            # A changed directory may contain an equal-length rewrite with its mtime restored.
+            _cache.clear()
         warnings = {}
         notes = _list_notebooks(warnings)
         # File validation preserves object identity for unchanged cards, including on external edits.
@@ -282,11 +286,14 @@ async def api_get_notebooks(request):
 _model_combo_gate = asyncio.Lock()
 
 
+def model_combo_query(root, folder, rel, index):
+    return {"db": index_db("combo-models-v2", root), "root": str(root), "folder": folder, "rel": rel, "index": index}
+
+
 def _model_combos(folder, rel, index, offset, search):
     root = Path(get_notebooks_dir()).resolve()
     return native_or(
-        lambda: invoke({"op": "model_combos", "db": index_db("combo-models-v2", root), "root": str(root),
-                        "folder": folder, "rel": rel, "index": index, "offset": offset, "filter": search}),
+        lambda: invoke({"op": "model_combos", **model_combo_query(root, folder, rel, index), "offset": offset, "filter": search}),
         lambda: model_combos(root, _read_notebook, folder, rel, index, offset, search),
     )
 

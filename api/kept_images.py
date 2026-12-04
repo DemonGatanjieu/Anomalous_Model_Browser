@@ -14,6 +14,7 @@ from pathlib import Path
 from aiohttp import web
 
 from . import sandbox
+from .store_changes import StoreChanges
 from .evolution_engine import index_db, invoke, native_or
 from .material_store import _list_materials, _summary_for_path, get_materials_dir
 from .path_utils import resolve_within
@@ -72,9 +73,9 @@ def _prompt_records(materials, filenames):
             logging.getLogger(__name__).info("Skipping unreadable prompt material %s: %s", filename, error)
 
 
-def _indexed_all():
+def _indexed_all(refresh=False):
     materials, stores = _stores(full=True)
-    result = invoke({"op": "kept_all", **stores})
+    result = invoke({"op": "kept_all", **stores, **({"refresh": True} if refresh else {})})
     kept = {}
 
     def mark(folder, image, kind, file, name):
@@ -115,11 +116,13 @@ def _indexed_all():
 
 
 _full_cache = None
+_changes = StoreChanges()
 
 
 def forget_full_response():
     global _full_cache
     _full_cache = None
+    _changes.close()
 
 
 def _manifest(roots):
@@ -144,21 +147,40 @@ def _full_response():
     global _full_cache
     with sandbox.store_switch_lock:
         roots = tuple(map(os.path.realpath, (get_recipes_dir(), get_notebooks_dir(), get_materials_dir())))
+        previous = _full_cache if _full_cache is not None and _full_cache[0] == roots else None
+        if _changes.unchanged(roots) and previous is not None and previous[3]:
+            return previous[2]
+        _full_cache = None  # A failed rebuild must retry on the next request, even with a quiet watch.
         try:
             files = _manifest(roots)
         except OSError:
             files = None  # A disappearing or unreadable file is handled by the individual readers.
-        if files is not None and _full_cache is not None and _full_cache[:2] == (roots, files):
-            return _full_cache[2]
+        same_manifest = previous is not None and previous[1] == files
+        if same_manifest and not _changes.signalled:
+            _full_cache = previous
+            return previous[2]
+        # When a writer preserves size and mtime, the persistent indexes cannot identify the edit.
+        # The notification still sees it. Re-read the affected collection before caching its bytes.
+        ambiguous = previous is not None and files is not None and _changes.signalled and (
+            same_manifest or any(name in old and signature[:2] == old[name][:2] and signature != old[name]
+                                 for old, new in zip(previous[1], files) for name, signature in new.items()))
         notes = None
         if files is not None and not files[0] and not files[2]:
             notes = cached_notebooks(roots[1], files[1])
-        if notes is not None:
+        if ambiguous:
+            from .notebooks import forget_notebooks
+            forget_notebooks()
+            rows = native_or(lambda: _indexed_all(refresh=True), lambda: _python_kept_images(None, None), op="refresh_keeps")
+        elif notes is not None:
             rows = _python_kept_images(None, None, notes)
         else:
             rows = native_or(_indexed_all, lambda: _python_kept_images(None, None), op="kept_all")
         body = json.dumps({"status": "success", "images": rows}).encode("utf-8")
-        _full_cache = (roots, files, body) if files is not None and len(body) <= 8 * 1024 * 1024 else None
+        if files is not None and len(body) <= 8 * 1024 * 1024:
+            can_watch = _changes.regular_files(os.path.join(root, name) for root, names in zip(roots, files) for name in names)
+            _full_cache = (roots, files, body, can_watch)
+        else:
+            _full_cache = None
         return body
 
 

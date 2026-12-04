@@ -25,6 +25,7 @@ class StoreChanges:
     def __init__(self):
         self.handles = []
         self.identity = ()
+        self.signalled = False
         atexit.register(self.close)
 
     def close(self):
@@ -47,6 +48,7 @@ class StoreChanges:
         return True
 
     def unchanged(self, roots):
+        self.signalled = False
         if os.name != "nt":
             return False
         try:
@@ -56,7 +58,9 @@ class StoreChanges:
         except OSError:
             self.close()
             return False
-        if identities == self.identity and all(wait(h, 0) == 258 for h in self.handles):  # WAIT_TIMEOUT
+        self.signalled = bool(self.handles) and (identities != self.identity or
+                                                 any(wait(handle, 0) != 258 for handle in self.handles))  # WAIT_TIMEOUT
+        if identities == self.identity and not self.signalled:
             return True
         self.close()
         for path, _, inode, _ in identities:

@@ -99,6 +99,15 @@ pub(crate) fn reconcile(
     db: &Path,
     kind: Kind,
 ) -> Result<(crate::db::Db, usize), Box<dyn std::error::Error>> {
+    reconcile_files(root, db, kind, false)
+}
+
+fn reconcile_files(
+    root: &Path,
+    db: &Path,
+    kind: Kind,
+    refresh: bool,
+) -> Result<(crate::db::Db, usize), Box<dyn std::error::Error>> {
     let handle = crate::db::open(db)?;
     let mut conn = handle.borrow_mut();
     conn.busy_timeout(Duration::from_secs(30))?;
@@ -152,7 +161,7 @@ pub(crate) fn reconcile(
         }
         let stamp = i64::try_from(metadata.modified()?.duration_since(UNIX_EPOCH)?.as_nanos())?;
         let bytes = i64::try_from(metadata.len())?;
-        if known.remove(&key) == Some((stamp, bytes)) {
+        if known.remove(&key) == Some((stamp, bytes)) && !refresh {
             continue;
         }
         const LIMIT: u64 = 32 * 1024 * 1024;
@@ -430,11 +439,21 @@ fn saved_rows(conn: &Connection, sql: &str) -> rusqlite::Result<Vec<SavedRow>> {
         .collect()
 }
 
-pub fn all(recipe: Store, combo: Store, prompt: Store) -> Result<All, Box<dyn std::error::Error>> {
-    let recipes = read_store(&recipe, Kind::Recipe)?;
-    let combos = read_store(&combo, Kind::ComboList)?;
+pub fn all(
+    recipe: Store,
+    combo: Store,
+    prompt: Store,
+    refresh: bool,
+) -> Result<All, Box<dyn std::error::Error>> {
+    let read = |store: &Store, kind| {
+        reconcile_files(&store.root, &store.db, kind, refresh)
+            .inspect_err(|_| crate::db::discard())
+            .map(|(db, _)| db)
+    };
+    let recipes = read(&recipe, Kind::Recipe)?;
+    let combos = read(&combo, Kind::ComboList)?;
     let prompt_files = (|| -> Result<Vec<String>, Box<dyn std::error::Error>> {
-        let db = read_store(&prompt, Kind::Prompt)?;
+        let db = read(&prompt, Kind::Prompt)?;
         Ok(db
             .borrow()
             .prepare(

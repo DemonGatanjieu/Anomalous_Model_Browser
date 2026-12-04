@@ -65,7 +65,7 @@ class ModelUseTests(unittest.TestCase):
         found = {"total_matches": 2, "models": [{"model_id": "loras:0:a.safetensors", "type": "loras"},
                                                 {"model_id": "checkpoints:0:b.safetensors", "type": "checkpoints"}]}
         with mock.patch.object(mcp_tools, "search_models", return_value=found), \
-                mock.patch.object(mcp_model_use, "_about", side_effect=lambda ctx, model: model), \
+                mock.patch.object(mcp_model_use, "_about", side_effect=lambda ctx, model, *args: model), \
                 mock.patch.object(mcp_tools, "_resolve_model", return_value=("loras", 0, "/m", "/m/a.safetensors")), \
                 mock.patch.object(mcp_tools, "get_metadata", return_value={"hash": "abc", "headerWords": ["glowstyle"]}), \
                 mock.patch.object(mcp_model_use.model_advice, "author_examples", return_value={"lora_weight": "0.7-0.8"}) as examples:
@@ -78,10 +78,10 @@ class ModelUseTests(unittest.TestCase):
     def test_get_model_tells_the_header_words_and_the_familys_usage(self):
         def details(model_id, kind, base, meta):
             detail = {"model_id": model_id, "type": kind, "base_model": base, "trigger_words": [], "sha256": ""}
-            with mock.patch.object(mcp_tools, "get_model", return_value=(detail, None)), \
+            with mock.patch.object(mcp_tools, "_model_detail", return_value=(detail, None)), \
                     mock.patch.object(mcp_tools, "_resolve_model", return_value=(kind, 0, "/m", "/m/a.safetensors")), \
                     mock.patch.object(mcp_tools, "get_metadata", return_value=meta), \
-                    mock.patch.object(mcp_model_use, "_about", side_effect=lambda ctx, model: model), \
+                    mock.patch.object(mcp_model_use, "_about", side_effect=lambda ctx, model, *args: model), \
                     mock.patch.object(mcp_model_use.model_advice, "author_examples", return_value={}), \
                     mock.patch.object(model_guide.folder_paths, "get_filename_list",
                                       side_effect=lambda folder: {"text_encoders": ["Anima/qwen_3_06b_base.safetensors"], "vae": []}[folder]):
@@ -98,7 +98,8 @@ class ModelUseTests(unittest.TestCase):
 
     def test_model_relations_are_opt_in_and_a_failed_index_is_not_an_empty_result(self):
         mid = self.put("controlnet", "depth.safetensors", CONTROL)
-        with mock.patch.object(mcp_tools, "get_metadata", return_value={}), \
+        with mock.patch.object(mcp_model_use, "native_or", side_effect=lambda native, fallback, **kw: fallback()), \
+                mock.patch.object(mcp_tools, "get_metadata", return_value={}), \
                 mock.patch.object(mcp_model_use.model_history, "history_page", side_effect=OSError("offline")) as outputs, \
                 mock.patch.object(mcp_model_use.notebooks, "_model_combos", return_value={
                     "total": 8, "matches": [{"name": str(i), "root": None if i == 0 else 0, "layers": i} for i in range(8)],
@@ -115,6 +116,46 @@ class ModelUseTests(unittest.TestCase):
             self.assertEqual(page["combos"][0], {"name": "0", "root_recorded": False, "lora_layers": 0})
             self.assertTrue(page["combos"][1]["root_recorded"])
             combos.assert_called_once_with("controlnet", "depth.safetensors", 0, 0, "")
+
+    def test_joint_worker_matches_separate_relations_with_one_exchange(self):
+        from api import engine_worker, evolution_engine as engine
+        from PIL import Image, PngImagePlugin
+        if not engine.ENGINE.is_file():
+            self.skipTest("local release worker not built")
+        root = Path(self.temp.name)
+        outputs = root / "outputs"
+        outputs.mkdir()
+        notes = root / "notes"
+        notes.mkdir()
+        mid = self.put("controlnet", "depth.safetensors", CONTROL)
+        for index in range(5):
+            (notes / f"{index}.json").write_text(json.dumps({"name": str(index), "kind": "nodes",
+                "structure": {"nodes": [{"key": "load", "type": "ControlNetLoader",
+                    "widgets": [["control_net_name", "depth.safetensors"]]}], "slots": [
+                    {"id": "m", "node": "load", "kind": "model", "folder": "controlnet", "widget": "control_net_name"}]},
+                "values": {"m": "depth.safetensors"}}))
+        png = PngImagePlugin.PngInfo()
+        png.add_text("prompt", json.dumps({"1": {"class_type": "ControlNetLoader", "inputs": {"control_net_name": "depth.safetensors"}}}))
+        Image.new("RGB", (2, 2)).save(outputs / "sample.png", pnginfo=png)
+        with mock.patch.object(engine.folder_paths, "get_user_directory", return_value=str(root)), \
+                mock.patch.object(engine.folder_paths, "get_output_directory", return_value=str(outputs)), \
+                mock.patch.object(mcp_model_use.notebooks, "get_notebooks_dir", return_value=str(notes)), \
+                mock.patch.object(mcp_model_use.model_history, "recent_saved", return_value=[]), \
+                mock.patch.object(engine_worker, "call", wraps=engine_worker.call) as pipe, \
+                mock.patch.object(mcp_tools, "_resolve_model", wraps=mcp_tools._resolve_model) as resolve, \
+                mock.patch.object(mcp_tools, "get_metadata", return_value={}) as meta:
+            self.addCleanup(engine_worker.close)
+            detail, _ = mcp_model_use.get_model(CTX, mid, recent_outputs=True, related_combos=True)
+            resolve.assert_called_once_with(mid)
+            meta.assert_called_once()
+            if "model_relations" not in engine._probe(engine.ENGINE, engine.ENGINE.stat().st_mtime_ns, engine.ENGINE.stat().st_size)[3]:
+                self.skipTest("older protocol-2 worker without joint relations")
+            self.assertEqual([c.args[2]["op"] for c in pipe.call_args_list], ["model_relations"])
+            with mock.patch.object(mcp_model_use, "native_or", side_effect=lambda native, fallback, **kw: fallback()):
+                separate, _ = mcp_model_use.get_model(CTX, mid, recent_outputs=True, related_combos=True)
+            self.assertEqual(detail, separate)
+            self.assertEqual((detail["related_combos"]["total"], len(detail["related_combos"]["combos"])), (5, 3))
+            self.assertEqual(detail["recent_outputs"]["images"], ["sample.png"])
 
     def test_the_search_answer_stays_readable(self):
         lora = lambda at: {"model_id": f"loras:0:style/l{at}.safetensors", "name": f"Style {at}", "file": f"l{at}.safetensors",  # noqa: E731

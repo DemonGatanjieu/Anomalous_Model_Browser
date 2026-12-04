@@ -18,6 +18,7 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
+        self.addCleanup(kept_images.forget_full_response)
         self.output = root / "output"
         (self.output / "day").mkdir(parents=True)
         self.recipes = root / "recipes"
@@ -156,6 +157,31 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await body(), expected())
         prompt.unlink()
         self.assertEqual(await body(), expected())
+
+    async def test_atomic_replace_external_add_and_in_place_edit_invalidate_keeps(self):
+        from api.path_utils import atomic_write_json
+        path = self.notebooks / "edit.json"
+        def data(name):
+            return {"name": name, "source_image": IMAGE}
+        atomic_write_json(path, data("old"))
+        self.assertEqual((await self._kept())[0]["combo"]["name"], "old")
+        if kept_images._changes.handles:
+            with mock.patch.object(kept_images, "_manifest", side_effect=AssertionError("unchanged store scanned")):
+                self.assertEqual((await self._kept())[0]["combo"]["name"], "old")
+        atomic_write_json(path, data("two"))
+        self.assertEqual((await self._kept())[0]["combo"]["name"], "two")
+        path.write_text(json.dumps(data("new")))
+        self.assertEqual((await self._kept())[0]["combo"]["name"], "new")
+        if kept_images._changes.handles:
+            import os
+            stamp = path.stat()
+            path.write_text(json.dumps(data("yet")))
+            os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            self.assertEqual((await self._kept())[0]["combo"]["name"], "yet")
+        path.unlink()
+        self.assertEqual(await self._kept(), [])
+        (self.recipes / "new.json").write_text(json.dumps(data("added")))
+        self.assertEqual((await self._kept())[0]["recipe"]["name"], "added")
 
     async def test_nothing_kept(self):
         self.assertEqual(await self._kept(), [])

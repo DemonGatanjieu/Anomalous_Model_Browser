@@ -8,12 +8,14 @@ behind the "files" gate (the user says yes first unless they let it go ahead).""
 
 import logging
 import os
+from pathlib import Path
 import subprocess
 import threading
 
 import folder_paths
 
 from . import model_history, notebooks, mcp_canvas_edit, mcp_fit, mcp_tools, model_advice, model_guide, model_placement
+from .evolution_engine import invoke, native_or
 from .mcp_actions import _action
 from .mcp_tools import _LIMIT, _QUERY, ToolError
 from .model_constants import MODEL_EXTENSIONS
@@ -77,9 +79,9 @@ def _readers(ctx, folder_type, rel=None):
     return found[:MAX_LOADERS]
 
 
-def _about(ctx, model):
+def _about(ctx, model, location=None):
     """`model` (from mcp_tools) with what loads it: loaded_by, or belongs_in and placement when it is misfiled."""
-    folder_type, root, base_dir, path = mcp_tools._resolve_model(model["model_id"])
+    folder_type, root, base_dir, path = location or mcp_tools._resolve_model(model["model_id"])
     rel = os.path.relpath(path, base_dir).replace(os.sep, "/")
     home = model_placement.belongs(model_placement.one(folder_type, root, rel, path))
     if not home or home["works"]:
@@ -150,12 +152,13 @@ def search_models(ctx, query="", type="", base_model="", source="", limit=20):
 def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_combos=False):
     if not isinstance(recent_outputs, bool) or not isinstance(related_combos, bool):
         raise ToolError("recent_outputs and related_combos take JSON true or false.")
-    detail, extra = mcp_tools.get_model(model_id, include_cover)
-    folder_type, index, base, path = mcp_tools._resolve_model(model_id)
+    location = mcp_tools._resolve_model(model_id)
+    folder_type, index, base, path = location
+    meta = mcp_tools.get_metadata(path)
+    detail, extra = mcp_tools._model_detail(location, meta, include_cover)
     examples = model_advice.author_examples(path, folder_type, detail.get("sha256", ""))
     if examples:
         detail["author_examples"] = examples
-    meta = mcp_tools.get_metadata(path) or {}
     guessed = model_guide.words(path, folder_type, meta)
     if guessed:
         detail["header_words"] = guessed
@@ -164,6 +167,18 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
         detail["usage"] = use
     if not recent_outputs and not related_combos:
         detail["also_available"] = "get_model: recent_outputs=true or related_combos=true"
+    rel = os.path.relpath(path, base).replace(os.sep, "/")
+    if recent_outputs and related_combos:
+        def combined():
+            output = Path(folder_paths.get_output_directory()).resolve()
+            combos = Path(notebooks.get_notebooks_dir()).resolve()
+            return invoke({"op": "model_relations",
+                           "outputs": model_history.history_query(output, os.path.basename(path), 0, 3, False, ""),
+                           "combos": notebooks.model_combo_query(combos, folder_type, rel, index)})
+        relations = native_or(combined, lambda: None, op="model_relations")
+        if relations is not None:
+            detail.update(relations)
+            return _about(ctx, detail, location), extra
     if recent_outputs:
         try:
             page = model_history.history_page(os.path.basename(path), 0, 3, False, "")
@@ -177,7 +192,6 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
             if page["skipped"]:
                 detail["recent_outputs"]["unreadable_pngs"] = page["skipped"]
     if related_combos:
-        rel = os.path.relpath(path, base).replace(os.sep, "/")
         try:
             page = notebooks._model_combos(folder_type, rel, index, 0, "")
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
@@ -190,7 +204,7 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
             ]}
             if page["skipped"]:
                 detail["related_combos"]["unreadable_combos"] = page["skipped"]
-    return _about(ctx, detail), extra
+    return _about(ctx, detail, location), extra
 
 
 def move_model(ctx, model_id, to_type):

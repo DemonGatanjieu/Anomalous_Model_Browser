@@ -210,8 +210,12 @@ def search_models(query="", type="", base_model="", source="", limit=20):
 
 
 def get_model(model_id, include_cover=False):
-    folder_type, path_idx, base_dir, file_path = _resolve_model(model_id)
-    meta = get_metadata(file_path)
+    location = _resolve_model(model_id)
+    return _model_detail(location, get_metadata(location[3]), include_cover)
+
+
+def _model_detail(location, meta, include_cover):
+    folder_type, path_idx, base_dir, file_path = location
     detail = _model_brief(folder_type, path_idx, base_dir, file_path, meta)
     detail["trigger_words"] = list(meta.get("trainedWords") or [])
     optional = {

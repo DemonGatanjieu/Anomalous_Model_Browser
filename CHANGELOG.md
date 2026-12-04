@@ -11,6 +11,9 @@
 - 搭配网格只传卡片摘要。打开、拖放或套用时读取所选搭配的完整数据。MCP 搜搭配复用名称与关键词索引。
 - The combo grid loads cards first and fetches the full record on open, drag or placement. MCP reuses a searchable combo index.
 
+- 同时查看模型的出图和搭配只需一次新版引擎调用；图库在本机 Windows 上用目录变更通知复用已验证的收藏结果。
+- Looking up a model’s outputs and combos together takes one call to the updated engine. On local Windows drives, filesystem notifications let the gallery reuse verified keeps.
+
 ## v1.65.2 (Job sheet and Prompt Studio side by side) — 2026-12-04
 
 - 打开任务单，左边就是提示词栏：AMB 没开就直接打开，开在别的页也切过来（正在设置页、搭配/工作流编辑区里，或有对话框开着时不动它），并默认临时停靠在画布左侧，中间留出完整画布形成三栏构图，关掉任务单或切宽屏后自动恢复原窗口。任务单开着时关掉 AMB 再点开，没指定去哪页就回到提示词栏；点模型详情、设置这类明确的跳转照常去。

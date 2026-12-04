@@ -91,6 +91,12 @@ class WorkerTests(unittest.TestCase):
             self.assertFalse((Path(tmp) / "amb-next").exists())
             with self.assertRaisesRegex(RuntimeError, "Sandbox was closed"):
                 engine.index_db("combo-sources-v1", root)
+            # The temporary user directory must outlive the async discard it contains.
+            with sandbox._cleanup_lock:
+                cleaners = list(sandbox._cleaners.values())
+            for thread in cleaners:
+                thread.join(5)
+                self.assertFalse(thread.is_alive())
 
     def test_cache_reuses_only_unchanged_files_and_forgets_old_home(self):
         with tempfile.TemporaryDirectory() as tmp:

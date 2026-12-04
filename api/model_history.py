@@ -60,12 +60,15 @@ def saved_paths(outputs, budget):
     return saved if len(json.dumps(saved)) <= budget else None
 
 
+def history_query(root, model, offset, limit, refresh, path_filter, adjacent=None):
+    return {"root": str(root), "db": index_db("model-history-v1", root), "model": model, "filter": path_filter,
+            "offset": offset, "limit": limit, "refresh": refresh, "jobs": recent_saved(), "adjacent": adjacent}
+
+
 def history_page(model, offset, limit, refresh, path_filter, adjacent=None):
     root = Path(folder_paths.get_output_directory()).resolve()
     return native_or(
-        lambda: invoke({"op": "model_images", "root": str(root), "db": index_db("model-history-v1", root),
-                        "model": model, "filter": path_filter, "offset": offset, "limit": limit,
-                        "refresh": refresh, "jobs": recent_saved(), "adjacent": adjacent}),
+        lambda: invoke({"op": "model_images", **history_query(root, model, offset, limit, refresh, path_filter, adjacent)}),
         lambda: python_history_page(root, model, offset, limit, path_filter, adjacent),
     )
 

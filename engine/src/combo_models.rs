@@ -347,6 +347,46 @@ fn preview(
     })
 }
 
+const HITS: &str = "FROM (
+    SELECT file,max(root) AS root FROM refs
+    WHERE folder=?1 AND rel=?2 AND (root IS NULL OR root=?3) GROUP BY file
+) hits JOIN recipes USING(file)";
+
+#[derive(serde::Deserialize)]
+pub struct Lookup {
+    root: std::path::PathBuf,
+    db: std::path::PathBuf,
+    folder: String,
+    rel: String,
+    index: i64,
+}
+
+pub fn brief(query: Lookup) -> Result<serde_json::Value, Error> {
+    let (handle, _) = reconcile(&query.root, &query.db, Kind::ModelCombos)?;
+    let mut db = handle.borrow_mut();
+    let tx = db.transaction()?;
+    let sql = format!(
+        "SELECT name, root IS NOT NULL,
+        (SELECT count(*) FROM refs WHERE refs.file=hits.file AND refs.folder='loras'),
+        count(*) OVER () {HITS} ORDER BY name COLLATE NOCASE,hits.file LIMIT 3"
+    );
+    let mut stmt = tx.prepare(&sql)?;
+    let mut rows = stmt.query(params![category(&query.folder), query.rel, query.index])?;
+    let mut combos = Vec::new();
+    let mut total = 0_i64;
+    while let Some(row) = rows.next()? {
+        total = row.get(3)?;
+        combos.push(serde_json::json!({"name": row.get::<_, String>(0)?,
+            "root_recorded": row.get::<_, bool>(1)?, "lora_layers": row.get::<_, i64>(2)?}));
+    }
+    let mut result = serde_json::json!({"total":total,"combos":combos});
+    let skipped: i64 = tx.query_row("SELECT count(*) FROM issues", [], |r| r.get(0))?;
+    if skipped > 0 {
+        result["unreadable_combos"] = skipped.into();
+    }
+    Ok(result)
+}
+
 pub fn page(
     root: &Path,
     db: &Path,
@@ -359,10 +399,7 @@ pub fn page(
     let (handle, parsed) = reconcile(root, db, Kind::ModelCombos)?;
     let mut conn = handle.borrow_mut();
     let tx = conn.transaction()?;
-    let hits = "FROM (
-            SELECT file,max(root) AS root FROM refs
-            WHERE folder=?1 AND rel=?2 AND (root IS NULL OR root=?3) GROUP BY file
-        ) hits JOIN recipes USING(file)";
+    let hits = HITS;
     let matches = "WHERE ?4='' OR instr(lower(recipes.name),lower(?4))>0 OR EXISTS (
         SELECT 1 FROM refs layer WHERE layer.file=hits.file AND layer.folder='loras'
         AND instr(lower(layer.rel),lower(replace(?4,char(92),'/')))>0)";

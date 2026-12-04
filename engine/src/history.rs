@@ -49,6 +49,28 @@ pub struct Page {
     parsed: usize,
 }
 
+impl Page {
+    pub fn brief(self) -> serde_json::Value {
+        let paths = self
+            .images
+            .into_iter()
+            .take(3)
+            .map(|i| {
+                if i.subfolder.is_empty() {
+                    i.filename
+                } else {
+                    format!("{}/{}", i.subfolder, i.filename)
+                }
+            })
+            .collect::<Vec<_>>();
+        let mut result = serde_json::json!({"total": self.total, "images": paths});
+        if self.skipped > 0 {
+            result["unreadable_pngs"] = self.skipped.into();
+        }
+        result
+    }
+}
+
 pub(crate) fn is_link(metadata: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
