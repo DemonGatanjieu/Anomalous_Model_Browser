@@ -313,8 +313,8 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         if (block not in (None, "control_pose_preset") or use not in (None, "follow") or want not in (None, "preset")
                 or any(v is not None for v in (nodes, image, route, plan))):
             raise ToolError("Use pose_id alone or with the follow/preset block.")
-        if use is None:
-            block = "control_pose_preset"
+        if block is None:
+            use = "follow"
         want = "preset"
     if plan is not None:
         return mcp_plans.propose(ctx, plan)
@@ -339,13 +339,9 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
             loader, base = _picture_model(ctx, model, object_info(ctx))
             _empty_canvas()
         if pose_id is not None:
-            from . import pose_render
             if block != "control_pose_preset":
                 raise ToolError("The selected follow block cannot use a pose preset.")
-            try:
-                image = pose_render.render(pose_id)["image"]
-            except (ValueError, OSError) as error:
-                raise ToolError(str(error)) from error
+            image = "$preset"  # render only after family, models and node permissions pass
         elif reference_blocks.BLOCKS.get(str(block), {}).get("takes") in ("reference", "picture") and image:
             image = ai_pictures.to_input(image)  # the picture to follow or work on, where LoadImage reads
         if reference_blocks.BLOCKS.get(str(block), {}).get("scene") and scene:
@@ -366,6 +362,16 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
     else:
         _api_nodes(nodes, canvas_refs=True)
     _allowed(ctx, [spec["class_type"] for spec in nodes.values()])
+    if block == "control_pose_preset":
+        from . import pose_render
+        if pose_id is not None:
+            try:
+                image = pose_render.render(pose_id)["image"]
+            except (ValueError, OSError) as error:
+                raise ToolError(str(error)) from error
+        # LoadImage enumerates only top-level files. Its native [input] annotation
+        # lets the existing canvas widget accept the validated subfolder path.
+        nodes["reference"]["inputs"]["image"] = image + " [input]"
     answer = _next(_page("add_nodes", {"nodes": nodes, "replace": replace,
                                        "roles": built["roles"] if block is not None else {},
                                        "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"),

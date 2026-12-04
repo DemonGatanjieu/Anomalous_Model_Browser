@@ -373,7 +373,7 @@ def _told_its_type(nodes, kind):
     return out
 
 
-def _lllite(info, kind):
+def _lllite(info, kind, *, confirmed_anima=False):
     """The Anima ControlNet-LLLite file for `kind` (tile, depth, pose, inpaint, lineart) in models/controlnet."""
     choices = _choices(info, "AnimaLLLiteApply_sdscripts", "lllite_name")
     hit = model_match.match_in_choices(choices, "controlnet", _known_specs(KNOWN_LLLITE.get(kind, ())))
@@ -382,6 +382,7 @@ def _lllite(info, kind):
     found = [name for name in choices
              if (base := os.path.basename(name.replace("\\", "/")).lower())
              and ("lllite" in base or "anima" in base) and kind in base
+             and (not confirmed_anima or "anima" in name.lower())
              and not model_match.is_non_lllite("controlnet", name)]
     if not found:
         pattern = "animaTileRepair_v20.safetensors" if kind == "tile" else f"anima-lllite-{kind}*.safetensors"
@@ -527,7 +528,7 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
             elif name == "control_pose_preset":
                 raise BlockError("Union pose control requires SetUnionControlNetType. Update ComfyUI.")
     if block.get("lllite"):
-        fills["$lllite"] = _lllite(info, block["lllite"])
+        fills["$lllite"] = _lllite(info, block["lllite"], confirmed_anima=name == "control_pose_preset")
     # A node that only makes the block better (ColorMatch after an upscale, SAM3 finding hands before the
     # detector) goes when its pack or its model is missing, or a node it takes from went, or nothing
     # takes from it any more; a link "match|decode" takes the first of those nodes still there, or the role.

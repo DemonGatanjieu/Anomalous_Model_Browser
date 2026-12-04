@@ -86,6 +86,10 @@ def locate(pose_id):
     raise FileNotFoundError("Unknown pose.")
 
 
+def _closest_aspect(pic):
+    return min(ASPECTS, key=lambda key: abs(math.log(ASPECTS[key] * pic.height / pic.width)))
+
+
 def check_png(pic):
     if pic.format != "PNG" or pic.width * pic.height > MAX_PIXELS:
         raise ValueError("Expected a PNG of at most 16 megapixels.")
@@ -103,6 +107,7 @@ def read(pose_id):
             raw = json.loads(pic.info.get("amb_pose", "{}"))
             if not isinstance(raw, dict):
                 raise ValueError("Invalid PNG pose metadata.")
+            raw.setdefault("aspect", _closest_aspect(pic))
             return {**metadata(path.stem, raw), "png": path}
     raw = json.loads(path.read_bytes())
     if not isinstance(raw, dict):
@@ -120,21 +125,21 @@ def listing():
     root = library()
     skipped = 0
     if root.is_dir():
-        for path in sorted(root.iterdir()):
-            if path.suffix not in (".json", ".png"):
-                continue
+        names = {path.stem for path in root.iterdir() if path.suffix in (".json", ".png")}
+        for name in sorted(names):
             try:
-                rows.append(summary(read("user:" + slug(path.stem))))
+                rows.append(summary(read("user:" + slug(name))))
             except (ValueError, OSError, Image.DecompressionBombError):
                 skipped += 1
     return {"items": rows, "skipped": skipped}
 
 
 def _source(data):
-    roots = {"input": folder_paths.get_input_directory, "output": folder_paths.get_output_directory}
+    roots = {"input": folder_paths.get_input_directory, "output": folder_paths.get_output_directory,
+             "temp": folder_paths.get_temp_directory}
     kind, rel = data.get("type", "input"), data.get("image")
     if not isinstance(kind, str) or kind not in roots or not isinstance(rel, str):
-        raise ValueError("Expected type input/output and a relative PNG name.")
+        raise ValueError("Expected type input/output/temp and a relative PNG name.")
     rel = rel.replace("\\", "/")
     if (any(part in ("", ".", "..") or ":" in part for part in rel.split("/"))
             or not rel.lower().endswith(".png")):
@@ -161,7 +166,7 @@ def save(data):
             with Image.open(_source(data)) as pic:
                 check_png(pic)
                 if "aspect" not in data:
-                    meta["aspect"] = min(ASPECTS, key=lambda key: abs(math.log(ASPECTS[key] * pic.height / pic.width)))
+                    meta["aspect"] = _closest_aspect(pic)
                 info = PngImagePlugin.PngInfo()
                 info.add_text("amb_pose", json.dumps(meta, ensure_ascii=False))
                 fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")

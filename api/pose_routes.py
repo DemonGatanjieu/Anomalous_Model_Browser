@@ -20,7 +20,7 @@ def availability():
     for label in ("SDXL", "SD 1.5", "Anima"):
         try:
             if label == "Anima":
-                model = reference_blocks._lllite(info, "pose")
+                model = reference_blocks._lllite(info, "pose", confirmed_anima=True)
             else:
                 model = reference_blocks._controlnet(info, "pose", label, _base_of)
                 if reference_blocks._is_union_controlnet(model) and "SetUnionControlNetType" not in info:

@@ -20,7 +20,10 @@ class PoseTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for name in ("user", "input", "output"):
+        paths = mock.patch.dict(poses.folder_paths.folder_names_and_paths, {"controlnet": ([str(self.root / "models")], {".safetensors"})}, clear=True)
+        paths.start()
+        self.addCleanup(paths.stop)
+        for name in ("user", "input", "output", "temp"):
             (self.root / name).mkdir()
             p = mock.patch.object(poses.folder_paths, "get_" + name + "_directory", return_value=str(self.root / name))
             p.start()
@@ -94,6 +97,10 @@ class PoseTests(unittest.TestCase):
                 self.assertEqual(nodes["steer"]["inputs"]["control_net"],["union_type",0])
             if base == "Anima":
                 self.assertEqual(nodes["steer"]["inputs"]["lllite_name"],model)
+        wrong = info("sdxl-openpose.safetensors")
+        wrong["AnimaLLLiteApply_sdscripts"]["input"]["required"]["lllite_name"] = [["sdxl-lllite-pose.safetensors"]]
+        with self.assertRaises(reference_blocks.MissingModel):
+            reference_blocks.nodes_of("control_pose_preset", wrong, "pose.png", lambda: "Anima")
         for base in ("Flux.1", "", "Unknown"):
             with self.assertRaises(reference_blocks.BlockError):
                 group(base,"sdxl-openpose.safetensors")
@@ -103,7 +110,8 @@ class PoseTests(unittest.TestCase):
             answer = mcp_canvas_edit.add_nodes({}, pose_id="wave")
             self.assertEqual(answer["block"],"control_pose_preset")
             image = page.call_args.args[1]["nodes"]["reference"]["inputs"]["image"]
-            self.assertTrue((self.root/"input"/image).is_file())
+            self.assertTrue(image.endswith(" [input]"))
+            self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
 
     def test_registered_http_and_write_guard(self):
         async def exercise():
@@ -119,5 +127,12 @@ class PoseTests(unittest.TestCase):
                 self.assertEqual(r.content_type,"image/png")
                 self.assertEqual((await client.get("/anomalous/poses/preview?id=../escape")).status,400)
                 self.assertEqual((await client.delete("/anomalous/poses/wave")).status,403)
+                with mock.patch.object(pose_routes, "availability", return_value={}):
+                    listing = await client.get("/anomalous/poses")
+                    self.assertEqual(len((await listing.json())["items"]), 18)
+                save = {"name": "my-wave", "people": poses.read("wave")["people"]}
+                created = await client.post("/anomalous/poses/save", json=save)
+                self.assertEqual((await created.json())["id"], "user:my-wave")
+                self.assertEqual((await client.post("/anomalous/poses/save", json=save)).status, 409)
         with mock.patch.object(local_guard, "REMOTE_CHANGES", False):
             asyncio.run(exercise())
