@@ -95,6 +95,18 @@ class TemplateTests(unittest.TestCase):
             self.assertEqual(templates.listing(q="nested")["items"][0]["status"],"missing_nodes")
             self.assertEqual(parse.call_count,2)
 
+    def test_each_instance_resolves_its_own_published_model(self):
+        original = "default.safetensors"
+        loader = node("UNETLoader", [original], inputs=[{"name": "unet_name", "link": 17}],
+                      properties={"models": [{"name": original, "url": self.url, "directory": "diffusion_models"}]})
+        sub = {"id": "sub", "inputs": [{"name": "weight", "type": "COMBO", "linkIds": [17]}], "nodes": [loader]}
+        graph = {"nodes": [node("sub", widgets_values_named={"weight": "first.safetensors"}),
+                           node("sub", ["second.safetensors"])], "definitions": {"subgraphs": [sub]}}
+        self.assertEqual(deps.inspect(graph).models,
+                         {("diffusion_models", "first.safetensors"): "", ("diffusion_models", "second.safetensors"): ""})
+        graph = {"nodes": [node("PrimitiveNode", ["sub/default.safetensors"], outputs=[{"links": [17]}]), loader]}
+        self.assertEqual(deps.inspect(graph).models, {("diffusion_models", "sub/default.safetensors"): self.url})
+
     def test_installed_model_arrives_in_an_existing_subfolder(self):
         folder = self.root / "models" / "nested"
         folder.mkdir(parents=True)
