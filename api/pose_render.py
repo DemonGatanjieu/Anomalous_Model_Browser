@@ -146,3 +146,10 @@ def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
             finally:
                 Path(temp).unlink(missing_ok=True)
     return {"id": pose_id, "image": filename, "width": width, "height": height}
+
+
+def load_image_value(image):
+    """LoadImage's value for a picture in the input folder. A top-level one goes in by its bare name, so the
+    page reads its list anew when the picture is new to it (a value it does not list is "missing media");
+    only a subfolder path, which the list never holds, keeps ComfyUI's own " [input]" mark."""
+    return image + " [input]" if "/" in image or "\\" in image else image

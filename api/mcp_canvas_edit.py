@@ -369,9 +369,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
                 image = pose_render.render(pose_id)["image"]
             except (ValueError, OSError) as error:
                 raise ToolError(str(error)) from error
-        # LoadImage enumerates only top-level files. Its native [input] annotation
-        # lets the existing canvas widget accept the validated subfolder path.
-        nodes["reference"]["inputs"]["image"] = image + " [input]"
+        nodes["reference"]["inputs"]["image"] = pose_render.load_image_value(image)
     answer = _next(_page("add_nodes", {"nodes": nodes, "replace": replace,
                                        "roles": built["roles"] if block is not None else {},
                                        "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"),

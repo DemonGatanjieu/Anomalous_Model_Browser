@@ -127,7 +127,7 @@ def block(data):
     except reference_blocks.BlockError as exc:
         return Refused("blocked", str(exc), family)
     picture = pose_render.render(data["id"], **fields)
-    built["nodes"]["reference"]["inputs"]["image"] = picture["image"] + " [input]"
+    built["nodes"]["reference"]["inputs"]["image"] = pose_render.load_image_value(picture["image"])
     return {**picture, "nodes": built["nodes"], "roles": built["roles"], "after": built["after"]}
 
 

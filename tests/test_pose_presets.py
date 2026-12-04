@@ -113,8 +113,12 @@ class PoseTests(unittest.TestCase):
             answer = mcp_canvas_edit.add_nodes({}, pose_id="wave")
             self.assertEqual(answer["block"],"control_pose_preset")
             image = page.call_args.args[1]["nodes"]["reference"]["inputs"]["image"]
-            self.assertTrue(image.endswith(" [input]"))
+            self.assertRegex(image, r"^amb_pose_[0-9a-f]{32}\.png$")  # bare: the page reads its list anew
             self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
+
+    def test_load_image_value_marks_only_subfolder_pictures(self):
+        self.assertEqual(render.load_image_value("amb_pose_ab.png"), "amb_pose_ab.png")
+        self.assertEqual(render.load_image_value("amb_poses/x.png"), "amb_poses/x.png [input]")
 
     def test_registered_http_and_write_guard(self):
         async def exercise():
@@ -159,7 +163,7 @@ class PoseTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual((data["width"], data["height"]), (832, 1216))
                 image = data["nodes"]["reference"]["inputs"]["image"]
-                self.assertEqual(image, data["image"] + " [input]")
+                self.assertEqual(image, data["image"])
                 self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
                 self.assertEqual(data["nodes"]["controlnet"]["inputs"]["control_net_name"], "sdxl-openpose.safetensors")
                 self.assertIn("after", data)

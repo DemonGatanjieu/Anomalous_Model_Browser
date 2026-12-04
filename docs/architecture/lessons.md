@@ -301,8 +301,8 @@ body:has(#anomalous-toolbox-modal[style*="display: flex"]) #anomalous-sidebar-to
 
 **根因**：ComfyUI 的加载图像下拉框只列 input 文件夹最上层的图片（`nodes.py` 的 `LoadImage` 用 `os.listdir`），页面把下拉框里没有的值当成缺失。姿势图原先存在 `input/amb_poses/` 子文件夹里，永远不在列表里。运行时 ComfyUI 查的是文件本身，所以出图不受影响，只是误报。
 
-**做法**：姿势图改存 input 最上层，名字是 `amb_pose_<指纹>.png`（`pose_render.PREFIX`）。
+**做法**：姿势图改存 input 最上层，名字是 `amb_pose_<指纹>.png`（`pose_render.PREFIX`）。值里也不再带 ` [input]` 标记：带标记的值不在下拉列表里也能放上画布，画布就不会去重读列表，页面开着时新出的图照样被标成缺图（第二轮考试才发现）。不带标记时，画布见到列表里没有的名字会先重读一次列表（`mcp_canvas_edit.js` 的 `withFreshChoices`）。
 
 **以后怎么做**
 - 要放进加载图像节点的图，存在 input 最上层；子文件夹只放不会接到画布上的东西（比如导入骨架时的原图）。
-- 往画布放了图之后，刷新一次页面看右上角有没有「缺少媒体输入」：不刷新是看不出来的。
+- 往画布放了图之后，不刷新、刷新各看一次缺图状态：页面开着时新出的图和刷新后的图，各有各的坑。
