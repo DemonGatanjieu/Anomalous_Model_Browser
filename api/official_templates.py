@@ -192,7 +192,8 @@ def thumbnail(name):
 
 NOT_READY_SHOWN = 3
 NOT_READY_NOTE = ("Not ready here: open_workflow opens one anyway, then download_missing_models gets its models; "
-                  "missing nodes come from ComfyUI-Manager.")
+                  "missing nodes come from ComfyUI-Manager. The ready ones are in official (or workflows, with official:).")
+ALL_OFFICIAL = {"official", "official templates", "templates", "官方", "官方模板", "模板"}  # the word alone: list them
 
 
 def not_ready(term, ready_total):
@@ -221,6 +222,8 @@ def with_official(saved):
     @wraps(saved)
     def search(query="", limit=20, *, exact_name=False):
         from .mcp_tools import _limit
+        if str(query).strip().casefold() in ALL_OFFICIAL:  # an exam AI asked for "official" and was told of none
+            query = "official:"
         explicit = str(query).startswith("official:")
         if not explicit:
             answer = saved(query, limit, exact_name=exact_name)
@@ -232,5 +235,6 @@ def with_official(saved):
         lacking = not_ready(term, hits["total"])
         if explicit:
             return {"total_matches": hits["total"], "workflows": cards, **lacking}
-        return {**answer, **({"official": cards} if cards else {}), **lacking}
+        # Always there once the templates are installed, [] too: an exam AI that never saw the key told the user none ran.
+        return {**answer, **({"official": cards} if hits["available"] else {}), **lacking}
     return search
