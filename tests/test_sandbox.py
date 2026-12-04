@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import sys
+import threading
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,7 @@ REAL = {
     "workflows/anomalous_saves/index.json": {"groups": []},
     "anomalous/activity_log.json": [{"what": "real"}],
     "anomalous/ai_tasks/t1.json": {"id": "t1"},
+    "anomalous/amb-next/index.json": {"derived": True},
     "anomalous/cache/card_thumbnails/x.json": {"cache": True},
     "default/workflows/mine.json": {"nodes": []},  # ComfyUI's own workflows: not AMB's, not copied
 }
@@ -84,6 +86,42 @@ class SandboxTests(unittest.TestCase):
         sandbox._on[0] = False
         self.addCleanup(lambda: sandbox._on.__setitem__(0, False))
         self.before = tree(self.user)
+        self.addCleanup(self.join_cleaners)
+
+    def join_cleaners(self):
+        with sandbox._cleanup_lock:
+            threads = list(sandbox._cleaners.values())
+        for thread in threads:
+            thread.join(5)
+            self.assertFalse(thread.is_alive())
+
+    def test_leave_detaches_before_cleanup_and_reentry_uses_a_new_copy(self):
+        sandbox.enter()
+        hold = threading.Event()
+        started = threading.Event()
+        remove = sandbox.shutil.rmtree
+        def slow(path):
+            started.set()
+            if not hold.wait(5):
+                raise OSError("cleanup did not resume")
+            remove(path)
+        with mock.patch.object(sandbox.shutil, "rmtree", side_effect=slow):
+            try:
+                self.assertTrue(sandbox.leave())
+                self.assertTrue(started.wait(2))
+                sandbox.enter()
+            finally:
+                hold.set()
+                self.join_cleaners()
+        self.assertTrue(Path(sandbox._state_path()).is_file())
+
+    def test_failed_detach_preserves_active_copy(self):
+        sandbox.enter()
+        with mock.patch.object(sandbox.os, "rename", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                sandbox.leave()
+        sandbox.load()
+        self.assertTrue(sandbox.is_on())
 
     def test_kept_response_follows_each_sandbox_switch(self):
         from api import engine_worker, kept_images
@@ -112,6 +150,7 @@ class SandboxTests(unittest.TestCase):
         for relative in ("workflows/anomalous_materials/a.json", "workflows/anomalous_recipes/r.json",
                          "anomalous/activity_log.json", "anomalous/ai_tasks/t1.json", "workflows/anomalous_saves/index.json"):
             self.assertEqual(copied[relative], self.before[relative], relative)
+        self.assertNotIn("anomalous/amb-next/index.json", copied)
         self.assertNotIn("anomalous/cache/card_thumbnails/x.json", copied)  # a cache, remade when needed
         self.assertNotIn("default/workflows/mine.json", copied)
         for where in (material_store.get_materials_dir(), recipe_store.get_recipes_dir(), notebooks.get_notebooks_dir(),
@@ -127,6 +166,7 @@ class SandboxTests(unittest.TestCase):
         self.assertTrue(sandbox.leave())
         self.assertFalse(sandbox.is_on())
         self.assertFalse((self.user / sandbox.FOLDER).exists())
+        self.join_cleaners()
         self.assertEqual(tree(self.user), self.before)
         self.assertEqual(Path(material_store.get_materials_dir()), self.user / "workflows" / "anomalous_materials")
 
@@ -183,6 +223,7 @@ class SandboxTests(unittest.TestCase):
         self.assertIsNone(usage_ledger._ledger)
         self.assertEqual(ai_tasks._current, {})
         sandbox.leave()
+        self.join_cleaners()
         self.assertEqual(tree(self.user), self.before)
 
     def test_switching_waits_for_the_queue(self):
@@ -207,6 +248,7 @@ class SandboxTests(unittest.TestCase):
                 sandbox.enter()
         self.assertFalse(sandbox.is_on())
         self.assertFalse((self.user / sandbox.FOLDER).exists())
+        self.join_cleaners()
         self.assertEqual(tree(self.user), self.before)
 
 

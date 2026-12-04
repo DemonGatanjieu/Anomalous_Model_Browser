@@ -23,9 +23,11 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import threading
 import time
+import uuid
 
 import folder_paths
 from aiohttp import web
@@ -37,7 +39,7 @@ FOLDER = "anomalous_sandbox"
 STATE = "sandbox.json"
 COPIED = (("workflows", "anomalous_materials"), ("workflows", "anomalous_recipes"), ("workflows", "anomalous_notebooks"),
           ("workflows", "anomalous_parameters"), ("workflows", "anomalous_saves"), ("anomalous",))
-LEFT_OUT = {("anomalous",): {"cache"}}  # remade when needed
+LEFT_OUT = {("anomalous",): {"cache", "amb-next"}}  # remade when needed
 
 # Changes allowed in the sandbox: each writes only in the user folder (home()), or nowhere.
 ALLOWED = frozenset({
@@ -138,13 +140,44 @@ def _queue_busy():
         return False
 
 
+def _check_directory(target):
+    expected = os.path.join(os.path.realpath(os.path.dirname(target)), os.path.basename(target))
+    if os.path.islink(target) or os.path.normcase(os.path.realpath(target)) != os.path.normcase(expected):
+        raise OSError(f"{target} points somewhere else")
+
+
+_discard_name = re.compile(FOLDER + r"_discard_[0-9a-f]{32}")
+_cleaners = {}
+_cleanup_lock = threading.Lock()
+
+
+def _schedule_discard(target):
+    """Only detached copies with our generated name, never the current sandbox."""
+    if not _discard_name.fullmatch(os.path.basename(target)):
+        raise ValueError("Invalid sandbox discard name")
+
+    def clean():
+        try:
+            _check_directory(target)
+            shutil.rmtree(target)
+        except OSError as error:
+            logging.getLogger(__name__).warning("Sandbox discard left for next entry: %s", error)
+        finally:
+            with _cleanup_lock:
+                del _cleaners[target]
+
+    with _cleanup_lock:
+        if target not in _cleaners:
+            thread = threading.Thread(target=clean, daemon=True, name="AMB sandbox cleanup")
+            _cleaners[target] = thread
+            thread.start()
+
+
 def _clear(target):
     """Removes the sandbox folder `target` (never anything else). Returns whether it is gone."""
     if os.path.basename(os.path.normpath(target)) != FOLDER or not os.path.lexists(target):
         return not os.path.lexists(target)
-    where = os.path.normcase(os.path.realpath(target))
-    if os.path.islink(target) or where != os.path.normcase(os.path.join(os.path.realpath(os.path.dirname(target)), FOLDER)):
-        raise OSError(f"{target} points somewhere else; not removed")  # a link or junction: only its own folder goes
+    _check_directory(target)
     shutil.rmtree(target, ignore_errors=True)
     return not os.path.lexists(target)
 
@@ -223,12 +256,18 @@ def enter():
         if _queue_busy():
             raise RuntimeError("busy")
         target = root()
+        parent = os.path.dirname(target)
+        if os.path.isdir(parent):
+            with os.scandir(parent) as entries:
+                for entry in entries:
+                    if _discard_name.fullmatch(entry.name) and entry.is_dir(follow_symlinks=False):
+                        _schedule_discard(entry.path)
         if not _clear(target):
             raise OSError(f"{target} could not be emptied")
         try:
             with _settle():
                 user = os.path.realpath(real_user_directory())
-                with ThreadPoolExecutor(max_workers=4, thread_name_prefix="AMB sandbox copy") as pool:
+                with ThreadPoolExecutor(max_workers=12, thread_name_prefix="AMB sandbox copy") as pool:
                     for parts in COPIED:
                         source = os.path.join(user, *parts)
                         if os.path.isdir(source):
@@ -253,14 +292,14 @@ def leave():
         if _queue_busy():
             raise RuntimeError("busy")
         with _settle():
+            target = root()
+            _check_directory(target)
+            discarded = target + "_discard_" + uuid.uuid4().hex
+            os.rename(target, discarded)  # detaches sandbox.json too; failure leaves the sandbox active
             _on[0] = False
-            try:
-                os.remove(_state_path())
-            except FileNotFoundError:
-                pass
-            gone = _clear(root())  # what is still open is removed on the next entering
+        _schedule_discard(discarded)
     logging.getLogger(__name__).info("[Anomalous Browser] Sandbox off")
-    return gone
+    return True
 
 
 def needs_check(method, path):

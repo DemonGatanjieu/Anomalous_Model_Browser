@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.65.3 (Backend and MCP performance)
+
+- 沙盒跳过可重建的索引并并行复制用户文件。退出后立刻回到真实库，后台清理刚离开的副本。
+- Sandbox entry skips rebuildable indexes and copies user files in parallel. Leaving switches back immediately while the detached copy is cleaned up in the background.
+
 ## v1.65.2 (Job sheet and Prompt Studio side by side) — 2026-12-04
 
 - 打开任务单，左边就是提示词栏：AMB 没开就直接打开，开在别的页也切过来（正在设置页、搭配/工作流编辑区里，或有对话框开着时不动它），并默认临时停靠在画布左侧，中间留出完整画布形成三栏构图，关掉任务单或切宽屏后自动恢复原窗口。任务单开着时关掉 AMB 再点开，没指定去哪页就回到提示词栏；点模型详情、设置这类明确的跳转照常去。

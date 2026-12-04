@@ -89,13 +89,12 @@ is there. Usage and the risk: `docs/guides/cloud-server.md`.
 `api/sandbox.py` lets the user try AMB on a copy of what it keeps. `POST /anomalous/sandbox {on}`
 (local only, like every change) enters or leaves; `GET` says `{on, since}`. Entering copies AMB's
 own folders in ComfyUI's user folder (`COPIED`: `workflows/anomalous_materials`, `_recipes`,
-`_notebooks`, `_parameters`, `_saves`, and `anomalous/` without its `cache`) to
-`user/anomalous_sandbox` using four copy threads and at most sixteen outstanding files. Each file is an independent copy. A copy error drains outstanding writes before rollback. The switch then writes `sandbox.json` there: a restart stays in the sandbox until it
+`_notebooks`, `_parameters`, `_saves`, and `anomalous/` without its rebuildable `cache` and `amb-next`) to
+`user/anomalous_sandbox` using up to twelve copy threads and at most sixteen outstanding files. Each file is an independent copy. A copy error drains outstanding writes before rollback. The switch then writes `sandbox.json` there: a restart stays in the sandbox until it
 is left. Each store builds its folder from `sandbox.home(user_dir)` (material_store, recipe_store,
 notebooks, parameters, workflow_saves, ai_tasks and all that keeps its files beside the tasks,
 activity_log, usage_ledger, rail_hints), so nothing else needs to know. Caches of things about the
-model files themselves (thumbnails, `amb-next`) stay where they are. Leaving removes the state file
-first, then the copy (only that folder: a link or junction there is refused).
+model files themselves (thumbnails, `amb-next`) stay where they are. Leaving atomically renames the copy with its state marker, then removes the detached folder on a daemon thread. A failed rename keeps the sandbox active. A later entry retries abandoned discard directories. Links and redirected roots are refused.
 
 Its middleware (after local_guard's) refuses, while it is on, every change local_guard counts as one
 unless its route is in `ALLOWED` or under `ALLOWED_UNDER` (`/anomalous/ai_tasks`): routes that write in
