@@ -4,18 +4,30 @@ import asyncio
 from aiohttp import web
 from PIL import Image
 
-from . import pose_presets, pose_render, reference_blocks
+from . import model_advice, pose_presets, pose_render, reference_blocks
+
+MODEL_FILE = (".safetensors", ".ckpt", ".pt", ".pth", ".bin", ".gguf", ".sft")
+
+
+class Refused(dict):
+    """A pose block this canvas cannot take (HTTP 409): why, as a code the page words, and the base family."""
+    def __init__(self, reason, error, family=""):
+        super().__init__(reason=reason, error=error, family=family)
+
+
+def control_info():
+    """ComfyUI's input lists for the loaders a pose block can use, in object_info's shape."""
+    import nodes
+
+    classes = nodes.NODE_CLASS_MAPPINGS
+    return {kind: {"input": classes[kind].INPUT_TYPES()}
+            for kind in ("ControlNetLoader", "AnimaLLLiteApply_sdscripts", "SetUnionControlNetType") if kind in classes}
 
 
 def availability():
-    import nodes
     from .mcp_canvas_edit import _base_of
 
-    classes = nodes.NODE_CLASS_MAPPINGS
-    info = {}
-    for kind in ("ControlNetLoader", "AnimaLLLiteApply_sdscripts", "SetUnionControlNetType"):
-        if kind in classes:
-            info[kind] = {"input": classes[kind].INPUT_TYPES()}
+    info = control_info()
     result = {}
     for label in ("SDXL", "SD 1.5", "Anima"):
         try:
@@ -50,7 +62,7 @@ async def handle(fn, *args, **kwargs):
         return web.json_response({"error": "Could not read or write the pose file."}, status=500)
     if isinstance(result, bytes):
         return web.Response(body=result, content_type="image/png")
-    return web.json_response(result)
+    return web.json_response(result, status=409 if isinstance(result, Refused) else 200)
 
 
 async def api_list(request):
@@ -84,6 +96,45 @@ async def api_render(request):
     return await mutate(request, render)
 
 
+def block(data):
+    """The pose block for the canvas's model (`main_base`: its loader value or a base model name), checked
+    before the skeleton is rendered: {id, image, width, height, nodes, roles, after}."""
+    from .mcp_canvas_edit import _base_of
+    from .model_download import forget_file_lists
+
+    fields = {k: data[k] for k in ("width", "height", "flip", "scale", "offset_y") if k in data}
+    pose_render.options(**{"width": 832, "height": 1216, **fields})
+    pose_presets.locate(data.get("id"))
+    main = data.get("main_base")
+    if not isinstance(main, str) or len(main) > 1024:
+        raise ValueError("main_base takes the canvas model's loader value or a base model name.")
+    is_file = "/" in main or "\\" in main or main.lower().endswith(MODEL_FILE)
+    base = model_advice._main_base(main) if is_file else main.strip()
+    family = model_advice.family(base)
+    if not family:
+        return Refused("unknown_base", "Pose control needs a confirmed base model family. Select a known checkpoint first.")
+
+    def build():
+        return reference_blocks.build("control_pose_preset", control_info(), "$preset", lambda: base, _base_of)
+    try:
+        try:
+            built = build()
+        except reference_blocks.MissingModel:  # a model just downloaded: ComfyUI's lists see it once read anew
+            forget_file_lists()
+            built = build()
+    except reference_blocks.MissingModel as exc:
+        return Refused("missing_model", str(exc), family)
+    except reference_blocks.BlockError as exc:
+        return Refused("blocked", str(exc), family)
+    picture = pose_render.render(data["id"], **fields)
+    built["nodes"]["reference"]["inputs"]["image"] = picture["image"] + " [input]"
+    return {**picture, "nodes": built["nodes"], "roles": built["roles"], "after": built["after"]}
+
+
+async def api_block(request):
+    return await mutate(request, block)
+
+
 async def api_save(request):
     return await mutate(request, pose_presets.save)
 
@@ -97,5 +148,6 @@ def register_routes(app):
     app.router.add_get(root, api_list)
     app.router.add_get(root + "/preview", api_preview)
     app.router.add_post(root + "/render", api_render)
+    app.router.add_post(root + "/block", api_block)
     app.router.add_post(root + "/save", api_save)
     app.router.add_delete(root + "/{id}", api_delete)

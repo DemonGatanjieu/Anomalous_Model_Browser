@@ -41,7 +41,7 @@ release history. Neither is the source of truth for internal architecture.
 
 - `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library.
 - `api/pose_render.py` renders color skeletons, bounded previews and content-addressed ComfyUI input images.
-- `api/pose_routes.py` exposes the library, mutations and local model availability. The `control_pose_preset` block reuses the family-aware ControlNet and Anima wiring in `api/reference_blocks.py`.
+- `api/pose_routes.py` exposes the library, mutations, local model availability and the page's checked block (`POST /anomalous/poses/block`). The `control_pose_preset` block reuses the family-aware ControlNet and Anima wiring in `api/reference_blocks.py`.
 
 ## System shape
 

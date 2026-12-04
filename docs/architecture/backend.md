@@ -9,7 +9,7 @@ The optional official bundles are read only. Indexed names identify workflows an
 
 ## Pose storage and rendering
 
-The user's poses are single PNG or JSON records under `sandbox.home(user_dir)/anomalous/poses`. A collision returns 409. Deletion recycles the file. Previews are bounded, memory-only and versioned by the source. Rendering creates an atomic PNG under ComfyUI input and is disabled in the sandbox. The HTTP mutations use the shared local guard. The MCP block uses the same renderer.
+The user's poses are single PNG or JSON records under `sandbox.home(user_dir)/anomalous/poses`. A collision returns 409. Deletion recycles the file. Previews are bounded, memory-only and versioned by the source. Rendering creates an atomic PNG under ComfyUI input and is disabled in the sandbox. The HTTP mutations use the shared local guard. The MCP block uses the same renderer. `POST /anomalous/poses/block` is the page's way to the same block: it takes the canvas model's loader value (or a base name), checks the family, node packs and pose models with `reference_blocks.build` before it renders, and answers 409 with a `reason` code (`unknown_base`, `missing_model`, `blocked`) and the family when the canvas cannot take it.
 
 ## Runtime and route boundary
 

@@ -136,3 +136,52 @@ class PoseTests(unittest.TestCase):
                 self.assertEqual((await client.post("/anomalous/poses/save", json=save)).status, 409)
         with mock.patch.object(local_guard, "REMOTE_CHANGES", False):
             asyncio.run(exercise())
+
+    def test_block_route_checks_models_then_renders(self):
+        def info(control, lllite="anima-lllite-pose.safetensors"):
+            return {"ControlNetLoader": {"input": {"required": {"control_net_name": [[control] if control else []]}}},
+                    "SetUnionControlNetType": {}, "AnimaLLLiteApply_sdscripts": {
+                        "input": {"required": {"lllite_name": [[lllite] if lllite else []]}}}}
+
+        async def exercise():
+            app = web.Application(middlewares=[local_guard.local_only_middleware])
+            pose_routes.register_routes(app)
+            async with TestClient(TestServer(app)) as client:
+                async def block(control, body, lllite="anima-lllite-pose.safetensors"):
+                    with mock.patch.object(pose_routes, "control_info", return_value=info(control, lllite)):
+                        r = await client.post("/anomalous/poses/block", json=body)
+                        return r.status, await r.json()
+                ask = {"id": "wave", "width": 832, "height": 1216, "flip": True, "main_base": "SDXL"}
+                status, data = await block("sdxl-openpose.safetensors", ask)
+                self.assertEqual(status, 200)
+                self.assertEqual((data["width"], data["height"]), (832, 1216))
+                image = data["nodes"]["reference"]["inputs"]["image"]
+                self.assertEqual(image, data["image"] + " [input]")
+                self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
+                self.assertEqual(data["nodes"]["controlnet"]["inputs"]["control_net_name"], "sdxl-openpose.safetensors")
+                self.assertIn("after", data)
+                status, data = await block("sdxl-union-promax.safetensors", ask)
+                self.assertEqual(data["nodes"]["union_type"]["inputs"]["type"], "openpose")
+                status, data = await block(None, {**ask, "main_base": "Anima"})
+                self.assertEqual(data["nodes"]["steer"]["inputs"]["lllite_name"], "anima-lllite-pose.safetensors")
+                with mock.patch.object(pose_routes.model_advice, "_main_base", return_value="SDXL") as base:
+                    status, data = await block("sdxl-openpose.safetensors", {**ask, "main_base": "sdxl/model.safetensors"})
+                    self.assertEqual(status, 200)
+                    base.assert_called_once_with("sdxl/model.safetensors")
+                before = sorted((self.root / "input").rglob("*.png"))
+                status, data = await block(None, ask)
+                self.assertEqual((status, data["reason"], data["family"]), (409, "missing_model", "SDXL"))
+                status, data = await block(None, {**ask, "main_base": "Anima"}, lllite=None)
+                self.assertEqual((status, data["reason"]), (409, "missing_model"))
+                status, data = await block("sdxl-openpose.safetensors", {**ask, "main_base": ""})
+                self.assertEqual((status, data["reason"]), (409, "unknown_base"))
+                self.assertEqual(sorted((self.root / "input").rglob("*.png")), before)  # refused: nothing rendered
+                for bad in ({"width": 9}, {"scale": 3}, {"main_base": 5}):
+                    self.assertEqual((await block("sdxl-openpose.safetensors", {**ask, **bad}))[0], 400)
+                self.assertEqual((await block("sdxl-openpose.safetensors", {**ask, "id": "user:none"}))[0], 404)
+                with mock.patch.object(render.sandbox, "is_on", return_value=True):
+                    self.assertEqual((await block("sdxl-openpose.safetensors", ask))[0], 403)
+                r = await client.post("/anomalous/poses/block", json=ask, headers={"X-Forwarded-For": "10.0.0.1"})
+                self.assertEqual(r.status, 403)
+        with mock.patch.object(local_guard, "REMOTE_CHANGES", False):
+            asyncio.run(exercise())
