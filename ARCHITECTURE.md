@@ -31,6 +31,12 @@ and Current node lists the saved values. See the material contract below.
 `README.md` is user-facing documentation and `CHANGELOG.md` is user-facing
 release history. Neither is the source of truth for internal architecture.
 
+## Pose conditioning
+
+- `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library.
+- `api/pose_render.py` renders color skeletons, bounded previews and content-addressed ComfyUI input images.
+- `api/pose_routes.py` exposes the library, mutations and local model availability. The `control_pose_preset` block reuses the family-aware ControlNet and Anima wiring in `api/reference_blocks.py`.
+
 ## System shape
 
 Anomalous Model Browser is a UI-only ComfyUI extension. It registers no custom

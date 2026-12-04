@@ -308,7 +308,14 @@ def _empty_canvas():
 
 
 def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, image=None, scene=None, use=None, want=None, model=None, route=None,
-              save_node_id=None, plan=None):
+              save_node_id=None, plan=None, pose_id=None):
+    if pose_id is not None:
+        if (block not in (None, "control_pose_preset") or use not in (None, "follow") or want not in (None, "preset")
+                or any(v is not None for v in (nodes, image, route, plan))):
+            raise ToolError("Use pose_id alone or with the follow/preset block.")
+        if use is None:
+            block = "control_pose_preset"
+        want = "preset"
     if plan is not None:
         return mcp_plans.propose(ctx, plan)
     if route is not None:
@@ -331,7 +338,15 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         if reference_blocks.BLOCKS.get(str(block), {}).get("standalone"):  # a picture from words: the model it draws with, an empty canvas
             loader, base = _picture_model(ctx, model, object_info(ctx))
             _empty_canvas()
-        if reference_blocks.BLOCKS.get(str(block), {}).get("takes") in ("reference", "picture") and image:
+        if pose_id is not None:
+            from . import pose_render
+            if block != "control_pose_preset":
+                raise ToolError("The selected follow block cannot use a pose preset.")
+            try:
+                image = pose_render.render(pose_id)["image"]
+            except (ValueError, OSError) as error:
+                raise ToolError(str(error)) from error
+        elif reference_blocks.BLOCKS.get(str(block), {}).get("takes") in ("reference", "picture") and image:
             image = ai_pictures.to_input(image)  # the picture to follow or work on, where LoadImage reads
         if reference_blocks.BLOCKS.get(str(block), {}).get("scene") and scene:
             scene = ai_pictures.to_input(scene)
@@ -456,13 +471,14 @@ CANVAS_TOOLS = dict([
             "\"VAEEncode\", \"inputs\": {\"pixels\": [\"#12\", 0], \"vae\": [\"#4\", \"VAE\"]}}, \"b\": {..., \"inputs\": "
             "{\"samples\": [\"a\", 0]}, \"wire_to\": 15}}. A link names a key of the group or a canvas node \"#id\", and "
             "an output slot or name; wire_to as in add_node. Checked first; one Ctrl+Z step; the answer maps keys "
-            "to node ids. Or use (and want): a ready-made block for that use (begin_task lists them), the best this "
-            "ComfyUI can run, spliced into the canvas's sampler by itself; near_node_id picks the sampler when there are several. "
+            "to node ids. use/want picks a ready-made block. near_node_id selects its sampler. "
+            "pose_id picks a skeleton; get_toolbox(skill='poses') lists IDs. "
             "plan: a whole picture in big steps, built on a new tab once the user agrees on its card.",
             add_nodes, {"nodes": {"type": "object"}, "use": {"type": "string", "enum": list(reference_blocks.JOBS)},
                         "want": {"type": "string", "description": "Kind from begin_task (best, 2x, pose…)."},
                         "block": {"type": "string"},
-                        "image": {"type": "string", "description": "A repaint block's inpaint_image; a control block's picture to follow."},
+                        "pose_id": {"type": "string"},
+                        "image": {"type": "string", "description": "Repaint mask, reference, or follow/preset skeleton."},
                         "scene": {"type": "string", "description": "The picture place_in_scene puts it into."},
                         "near_node_id": _NODE_ID, "replace": {"type": "boolean"},
                         "model": {"type": "string", "description": "use=picture: a model_id, else the task's picked one."},

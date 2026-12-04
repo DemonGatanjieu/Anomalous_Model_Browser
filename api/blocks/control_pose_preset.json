@@ -1,0 +1,123 @@
+{
+  "job": "follow",
+  "want": "preset",
+  "rank": 9,
+  "short": "a BODY-18 skeleton",
+  "title": {
+    "zh": "按骨架画",
+    "en": "Follow a skeleton"
+  },
+  "about": {
+    "zh": "直接用标准姿势或已有骨架图控制姿势。",
+    "en": "Use a BODY-18 preset or an existing skeleton image."
+  },
+  "guide": {
+    "zh": {
+      "what": "使用已绘好的彩色骨架。",
+      "fits": "想指定姿势，手头没有人物参考图。",
+      "canvas": "加载骨架并连接姿势控制模型。",
+      "needs": "需要与底模匹配的姿势 ControlNet 或 Anima 姿势 LLLite。"
+    },
+    "en": {
+      "what": "Draw from an already prepared color skeleton.",
+      "fits": "Choose the pose before drawing the subject.",
+      "canvas": "Loads the skeleton and connects the model's pose controls.",
+      "needs": "A matching pose ControlNet or an Anima pose LLLite."
+    }
+  },
+  "source": {
+    "zh": "AMB 原创 BODY-18 坐标",
+    "en": "Original AMB BODY-18 figures"
+  },
+  "packs": {},
+  "takes": "reference",
+  "control": "pose",
+  "nodes": {
+    "reference": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "$image"
+      }
+    },
+    "controlnet": {
+      "class_type": "ControlNetLoader",
+      "inputs": {
+        "control_net_name": "$controlnet"
+      }
+    },
+    "steer": {
+      "class_type": "ControlNetApplyAdvanced",
+      "inputs": {
+        "positive": [
+          "$sampler.positive",
+          "*"
+        ],
+        "negative": [
+          "$sampler.negative",
+          "*"
+        ],
+        "control_net": [
+          "controlnet",
+          0
+        ],
+        "image": [
+          "reference",
+          0
+        ],
+        "vae": [
+          "$decode.vae",
+          "*"
+        ],
+        "strength": 0.8,
+        "start_percent": 0,
+        "end_percent": 0.8
+      },
+      "wire_to": "$sampler"
+    }
+  },
+  "after": "The skeleton now steers the sampler. Describe the people in the prompt.",
+  "gives": {},
+  "variants": {
+    "anima": {
+      "packs": {
+        "AnimaLLLiteApply_sdscripts": "ComfyUI-Anima-LLLite"
+      },
+      "control": null,
+      "lllite": "pose",
+      "nodes": {
+        "reference": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "$image"
+          }
+        },
+        "steer": {
+          "class_type": "AnimaLLLiteApply_sdscripts",
+          "inputs": {
+            "model": [
+              "$sampler.model",
+              "*"
+            ],
+            "lllite_name": "$lllite",
+            "image": [
+              "reference",
+              0
+            ],
+            "strength": 1,
+            "start_percent": 0,
+            "end_percent": 1,
+            "preserve_wrapper": true
+          },
+          "wire_to": "$sampler"
+        }
+      },
+      "after": "The Anima pose LLLite now steers the model."
+    }
+  },
+  "models": [
+    "noob_openpose",
+    "thibauld_openpose_sdxl",
+    "union_promax_sdxl",
+    "anima_lllite_pose"
+  ]
+}

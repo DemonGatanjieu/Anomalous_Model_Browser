@@ -1,0 +1,145 @@
+"""Conditioning images in the RGB BODY-18 convention used by OpenPose ControlNet."""
+import hashlib
+import io
+import json
+import math
+import os
+import tempfile
+from functools import lru_cache
+from pathlib import Path
+
+import folder_paths
+from PIL import Image, ImageChops, ImageDraw
+
+from . import pose_presets as presets, sandbox
+from .path_utils import resolve_within
+
+LIMBS = ((1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9),
+         (9, 10), (1, 11), (11, 12), (12, 13), (1, 0), (0, 14), (14, 16), (0, 15), (15, 17))
+COLORS = ((255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0),
+          (85, 255, 0), (0, 255, 0), (0, 255, 85), (0, 255, 170), (0, 255, 255),
+          (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255),
+          (255, 0, 255), (255, 0, 170), (255, 0, 85))
+SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
+STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
+
+
+def options(width, height, flip=False, scale=1., offset_y=0., *, maximum=4096):
+    for n in (width, height):
+        if type(n) is not int or not 16 <= n <= maximum:
+            raise ValueError(f"Dimensions must be integers between 16 and {maximum}.")
+    if type(flip) is not bool:
+        raise ValueError("flip must be boolean.")
+    for n, low, high in ((scale, .5, 1.5), (offset_y, -.3, .3)):
+        if type(n) not in (float, int) or not low <= n <= high:
+            raise ValueError("scale must be 0.5..1.5 and offset_y -0.3..0.3.")
+    return width, height, flip, float(scale), float(offset_y)
+
+
+def frame(aspect, width, height, scale, offset_y):
+    h = min(height, width / aspect) * scale
+    w = h * aspect
+    return w, h, (width - w) / 2, (height - h) / 2 + offset_y * height
+
+
+def _figure(draw, person, box, flip, radius):
+    w, h, dx, dy = box
+    dots = []
+    for i in range(18):
+        p = person[SWAP[i] if flip else i]
+        dots.append(None if p is None else (dx + (1 - p[0] if flip else p[0]) * w, dy + p[1] * h))
+    for i, (a, b) in enumerate(LIMBS):
+        if dots[a] is None or dots[b] is None:
+            continue
+        x, y = dots[a]
+        vx, vy = (dots[b][0] - x) / 2, (dots[b][1] - y) / 2
+        length = math.hypot(vx, vy)
+        if length:
+            # Rotated, tapered ellipse, matching the conditioning annotator's sticks.
+            vertices = []
+            for j in range(32):
+                angle = math.tau * j / 32
+                along, across = 1 + math.cos(angle), radius * math.sin(angle) / length
+                vertices.append((x + along * vx - across * vy, y + along * vy + across * vx))
+            draw.polygon(vertices, fill=STICKS[i])
+    for p, color in zip(dots, COLORS):
+        if p:
+            x, y = p
+            draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=color)
+
+
+def _mirror_rgb(pic):
+    # The exact joint and stick palettes are distinct. Keep other RGB values intact.
+    pixels = pic.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    bands = pixels.split()
+    result = pixels.copy()
+    palette = dict(zip(COLORS, (COLORS[i] for i in SWAP)))
+    for i, (a, b) in enumerate(LIMBS):
+        palette[STICKS[i]] = STICKS[LIMBS.index((SWAP[a], SWAP[b]))]
+    for source, target in palette.items():
+        if source != target:
+            masks = [band.point([255 if v == channel else 0 for v in range(256)]) for band, channel in zip(bands, source)]
+            mask = ImageChops.darker(masks[0], ImageChops.darker(masks[1], masks[2]))
+            result.paste(target, (0, 0, *result.size), mask)
+    return result
+
+
+def draw(pose, width, height, flip=False, scale=1., offset_y=0.):
+    result = Image.new("RGB", (width, height))
+    if "png" in pose:
+        with Image.open(pose["png"]) as original:
+            presets.check_png(original)
+            pic = original.convert("RGB")
+        w, h, dx, dy = frame(pic.width / pic.height, width, height, scale, offset_y)
+        if flip:
+            pic = _mirror_rgb(pic)
+        # Inverse mapping clips at the output edges; a tall/thin input never allocates an oversized intermediate.
+        return pic.transform(result.size, Image.Transform.AFFINE, (pic.width/w, 0, -dx*pic.width/w,
+                             0, pic.height/h, -dy*pic.height/h), Image.Resampling.NEAREST)
+    box = frame(presets.ASPECTS[pose["aspect"]], width, height, scale, offset_y)
+    pen = ImageDraw.Draw(result)
+    for person in pose["people"]:
+        _figure(pen, person, box, flip, max(1, min(box[:2]) / 105))
+    return result
+
+
+def _version(pose_id):
+    path = presets.locate(pose_id)
+    if path is None:
+        return presets.BUILTINS[pose_id]["people"]
+    stat = path.stat()
+    return str(path), stat.st_mtime_ns, stat.st_size
+
+
+@lru_cache(maxsize=64)
+def _preview(pose_id, args, revision):
+    output = io.BytesIO()
+    draw(presets.read(pose_id), *args).save(output, "PNG")
+    return output.getvalue()
+
+
+def preview(pose_id, width, height, flip=False):
+    args = options(width, height, flip, maximum=512)
+    return _preview(pose_id, args, repr(_version(pose_id)))
+
+
+def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
+    if sandbox.is_on():
+        raise PermissionError("Leave the sandbox to write a conditioning image to ComfyUI input.")
+    args = options(width, height, flip, scale, offset_y)
+    with presets.LOCK:
+        key = json.dumps(["body18-v1", pose_id, _version(pose_id), args])
+        filename = hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
+        root = Path(resolve_within(folder_paths.get_input_directory(), "amb_poses"))
+        root.mkdir(exist_ok=True, parents=True)
+        target = Path(resolve_within(root, filename))
+        if not target.is_file():
+            image = draw(presets.read(pose_id), *args)
+            fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")
+            try:
+                with os.fdopen(fd, "wb") as out:
+                    image.save(out, "PNG")
+                os.replace(temp, target)
+            finally:
+                Path(temp).unlink(missing_ok=True)
+    return {"id": pose_id, "image": "amb_poses/" + filename, "width": width, "height": height}

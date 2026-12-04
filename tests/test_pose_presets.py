@@ -1,0 +1,123 @@
+import asyncio
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from PIL import Image
+from aiohttp import web
+from aiohttp.test_utils import TestClient, TestServer
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from api import local_guard, mcp_canvas_edit, pose_presets as poses, pose_render as render, pose_routes, reference_blocks
+
+
+class PoseTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for name in ("user", "input", "output"):
+            (self.root / name).mkdir()
+            p = mock.patch.object(poses.folder_paths, "get_" + name + "_directory", return_value=str(self.root / name))
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_original_figures_and_isotropic_fit(self):
+        self.assertEqual(len(poses.BUILTINS), 18)
+        for p in poses.BUILTINS.values():
+            poses.validate_people(p["people"])
+            self.assertTrue(all(p["title"].values()) and all(p["desc"].values()))
+        self.assertEqual(len(poses.BUILTINS["companions"]["people"]), 2)
+        ratios = []
+        for w, h in ((832, 1216), (1024, 1024), (1216, 832)):
+            pic = render.draw(poses.read("relaxed"), w, h)
+            x, y, right, bottom = pic.getbbox()
+            ratios.append((right-x)/(bottom-y))
+            self.assertTrue(0 < x < right < w and 0 < y < bottom < h)
+        self.assertLess(max(ratios)-min(ratios), .004)
+
+    def test_left_right_colors_and_cache(self):
+        pose = poses.read("wave")
+        x, y = pose["people"][0][7]
+        w,h = 256,384
+        for flip, index in ((False, 7), (True, 4)):
+            raw = render.preview("wave", w, h, flip)
+            self.assertIs(raw, render.preview("wave", w, h, flip))
+            with Image.open(io.BytesIO(raw)) as pic:
+                self.assertEqual(pic.getpixel((int((1-x if flip else x)*w),int(y*h))),render.COLORS[index])
+        for fields in ({"width": True}, {"width": 99999}, {"scale": float("nan")}, {"offset_y": -.31}, {"flip": 1}):
+            with self.assertRaises(ValueError):
+                render.render("wave", **fields)
+
+    def test_storage_png_json_and_collisions(self):
+        raster = render.render("wave", 256,384)
+        saved = poses.save({"name":"sample", "image":raster["image"], "title":{"zh":"挥手"}})
+        self.assertEqual(saved["title"]["zh"], "挥手")
+        png = poses.read(saved["id"])
+        self.assertEqual(render.draw(png,256,384,True).getpixel((int(.23*256),int(.12*384))),render.COLORS[4])
+        with self.assertRaises(FileExistsError):
+            poses.save({"name":"sample","people":poses.read("wave")["people"]})
+        poses.save({"name":"custom","people":poses.read("wave")["people"]})
+        self.assertEqual(len(poses.listing()["items"]),20)
+        with mock.patch.object(poses.trash, "move_to_trash", side_effect=lambda path: Path(path).unlink()):
+            self.assertTrue(poses.delete("user:sample")["deleted"])
+        self.assertTrue(poses.locate("user:custom").exists())
+        with self.assertRaises(PermissionError):
+            poses.delete("wave")
+        for bad in ("../x", "C:drive", "nul", "a/b"):
+            with self.assertRaises(ValueError):
+                poses.save({"name":bad, "people":[]})
+        for bad in ("../other.png", "/abs.png", "C:/abs.png"):
+            with self.assertRaises(ValueError):
+                poses.save({"name":"new", "image":bad})
+        with self.assertRaises(ValueError):
+            poses.save({"name":"new","people":[[[2,0]]*18]})
+
+    def test_direct_block_families_and_mcp(self):
+        def info(control):
+            return {"ControlNetLoader":{"input":{"required":{"control_net_name":[[control]]}}},
+                    "SetUnionControlNetType":{}, "AnimaLLLiteApply_sdscripts":{
+                        "input":{"required":{"lllite_name":[["anima-lllite-pose.safetensors"]]}}}}
+        def group(base, control):
+            return reference_blocks.nodes_of("control_pose_preset", info(control), "amb_poses/a.png", lambda: base)
+        for base, model in (("SDXL","sdxl-openpose.safetensors"),("SDXL","sdxl-union-promax.safetensors"),
+                            ("Anima","anima-lllite-pose.safetensors")):
+            nodes = group(base, model)
+            self.assertEqual(nodes["steer"]["inputs"]["image"], ["reference",0])
+            self.assertNotIn("DWPreprocessor", [n["class_type"] for n in nodes.values()])
+            if "union" in model:
+                self.assertEqual(nodes["union_type"]["inputs"]["type"],"openpose")
+                self.assertEqual(nodes["steer"]["inputs"]["control_net"],["union_type",0])
+            if base == "Anima":
+                self.assertEqual(nodes["steer"]["inputs"]["lllite_name"],model)
+        for base in ("Flux.1", "", "Unknown"):
+            with self.assertRaises(reference_blocks.BlockError):
+                group(base,"sdxl-openpose.safetensors")
+        with mock.patch.object(mcp_canvas_edit,"object_info",return_value=info("sdxl-openpose.safetensors")), \
+                mock.patch.object(mcp_canvas_edit,"_main_base",return_value="SDXL"), \
+                mock.patch.object(mcp_canvas_edit,"_page",return_value={}) as page:
+            answer = mcp_canvas_edit.add_nodes({}, pose_id="wave")
+            self.assertEqual(answer["block"],"control_pose_preset")
+            image = page.call_args.args[1]["nodes"]["reference"]["inputs"]["image"]
+            self.assertTrue((self.root/"input"/image).is_file())
+
+    def test_registered_http_and_write_guard(self):
+        async def exercise():
+            app = web.Application(middlewares=[local_guard.local_only_middleware])
+            pose_routes.register_routes(app)
+            async with TestClient(TestServer(app)) as client:
+                for method, path in (("post","render"),("post","save"),("delete","wave")):
+                    r = await getattr(client, method)("/anomalous/poses/"+path,headers={"X-Forwarded-For":"10.0.0.1"})
+                    self.assertEqual(r.status,403)
+                r = await client.post("/anomalous/poses/render",json={"id":"wave","width":128,"height":192})
+                self.assertEqual((await r.json())["width"],128)
+                r = await client.get("/anomalous/poses/preview?id=wave")
+                self.assertEqual(r.content_type,"image/png")
+                self.assertEqual((await client.get("/anomalous/poses/preview?id=../escape")).status,400)
+                self.assertEqual((await client.delete("/anomalous/poses/wave")).status,403)
+        with mock.patch.object(local_guard, "REMOTE_CHANGES", False):
+            asyncio.run(exercise())

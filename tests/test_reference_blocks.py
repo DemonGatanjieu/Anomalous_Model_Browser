@@ -54,7 +54,7 @@ class BlockTests(unittest.TestCase):
         everything = reference_blocks.directory(EVERYTHING)
         self.assertNotIn("Not here yet, needs", everything)
         self.assertEqual(list(everything), list(reference_blocks.JOBS), "a line a use")
-        self.assertEqual(everything["follow"], "Follow a given picture (want: pose, layout, lines, style)")
+        self.assertEqual(everything["follow"], "Follow a given picture (want: pose, layout, lines, style, preset)")
         self.assertEqual(set(reference_blocks.directory()), set(reference_blocks.JOBS), "node list unknown: all, nothing claimed")
         self.assertLess(len(" ".join(everything.values())), 500, "small: it goes with begin_task")
 
@@ -64,7 +64,7 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(reference_blocks.pick("repaint", "best", BUILT_IN), "inpaint_lanpaint", "asked for: its build says what it needs")
         self.assertEqual(reference_blocks.pick("upscale", "2x", EVERYTHING), "upscale_tiled")
         self.assertEqual(reference_blocks.pick("new_background", None, EVERYTHING, scene=True), "place_in_scene", "a second picture given")
-        with self.assertRaisesRegex(reference_blocks.BlockError, "follow takes want: pose, layout, lines, style\."):
+        with self.assertRaisesRegex(reference_blocks.BlockError, r"follow takes want: pose, layout, lines, style, preset\."):
             reference_blocks.pick("follow", None, EVERYTHING)
         with self.assertRaisesRegex(reference_blocks.BlockError, "repaint takes want: best, or none"):
             reference_blocks.pick("repaint", "fast", EVERYTHING)

@@ -1,5 +1,9 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.66（开发中）
+
+- 新增 18 套 BODY-18 姿势。AI 可直接选用预设或用户保存的骨架，连接适配的 ControlNet 或 Anima LLLite。
+
 ## v1.65.3 (Backend and MCP performance)
 
 - 沙盒跳过可重建的索引并并行复制用户文件。退出后立刻回到真实库，后台清理刚离开的副本。

@@ -29,6 +29,7 @@ import re
 import threading
 
 from . import model_match
+from .model_advice import family
 
 FOLDER = os.path.join(os.path.dirname(__file__), "blocks")
 # The models the ways recommend: where each comes from (links), its size, SHA256 and licence, the folder it goes in.
@@ -481,11 +482,12 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
             instead = f" Use block {block['instead']} instead, or ask the user to install it with ComfyUI-Manager." if block.get("instead") else \
                 " Ask the user to install it with ComfyUI-Manager."
             raise BlockError(f"Block {name} needs {', '.join(missing)}, not installed here.{instead}")
+    if name == "control_pose_preset" and not family(main()):
+        raise BlockError("Pose control needs a confirmed base model family. Select a known checkpoint first.")
     packs_here(block)  # before the page is asked which model the canvas has
     block = _variant(name, block, main, info)
     packs_here(block)
     if block.get("requires_family"):
-        from .model_advice import family
         if family(main()) != block["requires_family"]:
             raise BlockError(f"Block {name} requires a confirmed {block['requires_family']} model; check the canvas model first.")
     if block.get("takes") and not (isinstance(image, str) and image.strip()):
@@ -519,8 +521,11 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
     nodes = dict(block["nodes"])
     if block.get("control"):
         fills["$controlnet"] = _controlnet(info, block["control"], main(), base_of)
-        if _is_union_controlnet(fills["$controlnet"]) and "SetUnionControlNetType" in info:
-            nodes = _told_its_type(nodes, UNION_TYPES[block["control"]])
+        if _is_union_controlnet(fills["$controlnet"]):
+            if "SetUnionControlNetType" in info:
+                nodes = _told_its_type(nodes, UNION_TYPES[block["control"]])
+            elif name == "control_pose_preset":
+                raise BlockError("Union pose control requires SetUnionControlNetType. Update ComfyUI.")
     if block.get("lllite"):
         fills["$lllite"] = _lllite(info, block["lllite"])
     # A node that only makes the block better (ColorMatch after an upscale, SAM3 finding hands before the

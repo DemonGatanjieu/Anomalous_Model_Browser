@@ -3,6 +3,10 @@
 Read this document for changes to `api/`, `scraper.py`, model files and sidecars,
 recipe persistence, or filesystem-facing routes.
 
+## Pose storage and rendering
+
+The user's poses are single PNG or JSON records under `sandbox.home(user_dir)/anomalous/poses`. A collision returns 409. Deletion recycles the file. Previews are bounded, memory-only and versioned by the source. Rendering creates an atomic PNG under ComfyUI input and is disabled in the sandbox. The HTTP mutations use the shared local guard. The MCP block uses the same renderer.
+
 ## Runtime and route boundary
 
 `__init__.py` exposes the frontend directory and imports the modular route

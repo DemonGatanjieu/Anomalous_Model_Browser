@@ -43,7 +43,7 @@ LEFT_OUT = {("anomalous",): {"cache", "amb-next"}}  # remade when needed
 
 # Changes allowed in the sandbox: each writes only in the user folder (home()), or nowhere.
 ALLOWED = frozenset({
-    "/anomalous/sandbox",
+    "/anomalous/sandbox", "/anomalous/poses/save",
     # the prompt library (material_store.py, materials.py, node_material.py)
     "/anomalous/save_prompt_plan", "/anomalous/save_image_material", "/anomalous/save_node_material",
     "/anomalous/update_material", "/anomalous/delete_material", "/anomalous/mark_material_moved",
@@ -306,6 +306,8 @@ def needs_check(method, path):
     """A change refused in the sandbox: one local_guard counts as a change, not allowed here."""
     if not local_guard.needs_local(method, path) or method.upper() in local_guard.READS:
         return False
+    if method.upper() == "DELETE" and path.startswith("/anomalous/poses/"):
+        return False  # custom poses live under home(user_dir)
     return path not in ALLOWED and not any(path == prefix or path.startswith(prefix + "/") for prefix in ALLOWED_UNDER)
 
 
