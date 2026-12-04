@@ -338,7 +338,9 @@ covered by the `styles.css` manifest.
   at the side AMB's window keeps to its left, `--amb-sheet-room`), folded to a card in the corner (a node's and the
   empty canvas's menu entry in `canvas_menu.js`; closing a changed sheet asks: saved with the workflow through
   ComfyUI's own Save, or not wanted); `web/modules/ui_sheet_beside.js` keeps AMB on Prompts beside the editor
-  (opened there by itself with room, AMB closed or on a page with nothing being edited; reopened there by
+  (opened there by itself with room, AMB closed or on a page with nothing being edited, temporarily docked at the
+  canvas's left via `anomalous-docked` so the canvas stays visible between them, and restored by `restoreSheetDock`
+  when the sheet closes or widens without changing `localStorage`, unless the user clicks dock/maximize; reopened there by
   `browser.js` `show()` with no page asked for; a bar at the editor's top leads back while Prompt Studio is not open;
   the rail folds away beside the sheet in CSS, `owner.peekRail` shows it); `web/modules/ui_job_sheet_editor.js` its editor, what you see is what runs
   (the boxes the sheet changes among every prompt box of the canvas; the run settings folded to one line);

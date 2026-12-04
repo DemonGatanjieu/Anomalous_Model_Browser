@@ -29,7 +29,7 @@ import { PAGE } from './mcp_bridge.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { inSandbox } from './sandbox_mode.js';
 import { settle } from './ui_dom.js';
-import { openStudioBeside, setSheetEditing, studioBar } from './ui_sheet_beside.js';
+import { openStudioBeside, restoreSheetDock, setSheetEditing, studioBar } from './ui_sheet_beside.js';
 
 const SHOWN_PICTURES = 4;
 const WHAT_CHARS = 60;
@@ -281,6 +281,7 @@ function layoutRoom() {
     } else {
         document.documentElement.style.removeProperty('--amb-sheet-room');
         browser()?.peekRail?.(false); // the rail shown again beside the sheet starts folded next time
+        restoreSheetDock();
     }
 }
 
