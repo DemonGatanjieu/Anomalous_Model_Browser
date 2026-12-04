@@ -163,6 +163,24 @@ class ImageSearchTests(unittest.TestCase):
                 self.assertEqual(shown.convert("RGBA").tobytes(), original.tobytes())
             self.assertEqual(path.read_bytes(), source)
 
+    def test_kept_only_filters_before_paging_and_attaching(self):
+        from api import mcp_tools
+        rows = [{"subfolder": folder, "filename": "same.png"} for folder in ("a", "b", "c", "d")]
+        keeps = [{**row, "combo": {"name": row["subfolder"]}} for row in rows[::2]]
+        with mock.patch.object(mcp_tools, "_gallery_listing", return_value=rows), mock.patch.object(
+                mcp_tools, "_kept_images", return_value=keeps), mock.patch.object(
+                mcp_tools, "_resolve_image", return_value=("c/same.png", "image")), mock.patch.object(
+                mcp_tools, "_image_content", return_value={"type": "image"}) as attach:
+            page, pictures = mcp_tools.search_images("same", limit=1, page=2, kept_only=True, with_pictures=True)
+            self.assertEqual((page["total_matches"], page["page"], page["kept_checked"]), (2, 2, True))
+            self.assertEqual(page["images"][0]["image"], "c/same.png")
+            self.assertEqual(page["images"][0]["kept_as"], {"combo": "c"})
+            self.assertEqual(pictures, [{"type": "image"}])
+            self.assertEqual(mcp_tools.search_images(limit=1, page=3, kept_only=True)["images"], [])
+            attach.assert_called_once()
+            with self.assertRaises(mcp_tools.ToolError):
+                mcp_tools.search_images(kept_only="false")
+
     def test_keeps_are_scoped_to_the_page_and_recover_from_an_index_error(self):
         source = {"subfolder": "a", "filename": "same.png"}
         row = {**source, "combo": {"name": "right"}}

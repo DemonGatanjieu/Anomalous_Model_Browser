@@ -10,8 +10,7 @@ from .mcp_tools import MAX_LIMIT, ToolError, _schema
 
 PACK_TYPES = 150  # node types listed per picked pack
 ASK_WAIT_MIN = 30  # ask_user waits this long even when told not to: the user, reading the work, often answers at once
-ASK_NEXT = ("Before you end your turn, ask_user what to do next or whether to go ahead: a note or a panel alone leaves "
-            "the user waiting. Only a run, a download or a scan going on lets you end it without asking.")
+TASK_NEXT = "Continue the requested work. When finished, report(text=…, done=true). Use ask_user only for a needed decision or missing information."
 
 
 def _open_again(task_id):
@@ -106,9 +105,9 @@ def report(ctx, text="", images=None, done=False, reply_to=None, task=None):
         raise ToolError(str(error))
     answer = {"noted": True, "pictures": len(step["results"])}
     if not done:
-        answer["next"] = ASK_NEXT
+        answer["next"] = TASK_NEXT
         if any(mark in str(text or "") for mark in ("?", "？")):
-            answer["next"] = "Your note asks the user something: ask it with ask_user (options to press) instead. " + ASK_NEXT
+            answer["next"] = "Your note asks the user something: ask it with ask_user (options to press) instead. " + TASK_NEXT
     if missing:
         answer["not_found"] = missing
         answer["note"] = "Pictures are paths inside ComfyUI's output folder (subfolder/name.png), as search_images gives them."
@@ -152,7 +151,7 @@ def show_panel(ctx, title, blocks, task=None):
         answer["note"] = ("The user answers in Anomalous when they get to it; call get_answers with this panel id "
                           "(wait_seconds up to 55 waits for it) before going on with what depends on it.")
     else:
-        answer["next"] = ASK_NEXT
+        answer["next"] = TASK_NEXT
     return answer
 
 
@@ -418,11 +417,9 @@ TASK_TOOLS = dict([
                             "task": {"type": "string", "description": "The task id the user's words give (任务号): go on with that task."}},
                ["title"]),
     _task_tool("report", "Tell the user",
-               "A note in the AI workbench, where the user reads your work: your choices, what to look at, what is "
-               "left, your answers. Markdown headings, lists, bold and code are laid out. reply_to: the id of the "
-               "user's message you answer. images: output pictures (subfolder/name.png) to keep with the task. "
-               "done=true ends it.",
-               report, {"text": {"type": "string"},
+               "Post text to the workbench. Finish completed requests with report(text=…, done=true). "
+               "images takes output paths (subfolder/name.png).",
+               report, {"text": {"type": "string", "description": "Answer or progress note in Markdown."},
                         "images": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_LIMIT},
                         "done": {"type": "boolean", "default": False},
                         "reply_to": {"type": "string", "description": "The message id you answer."},
@@ -446,14 +443,10 @@ TASK_TOOLS = dict([
                             "task": _TASK_PROP},
                ["title", "blocks"]),
     _task_tool("ask_user", "Ask the user",
-               "Asks the user in the AI workbench and waits: a question with 2-8 options ({label, detail, "
-               "recommended}; mark your suggestion recommended=true), and a line for their own answer unless "
-               "other=false; no options: a free answer. An option may name a model (model_id) or saved workflow "
-               "(workflow): it shows as its card, label optional; the user may pick another in Anomalous's picker "
-               "(comes back as picked). routes=true: Anomalous's own question on the two models picked. "
-               "Use it for every choice that is the user's, not your chat's "
-               f"question form. Waits at least {ASK_WAIT_MIN} s, up to wait_seconds; unanswered and keep_waiting: wait on "
-               "with get_answers. End every round of work with it.",
+               "Ask only for a needed decision, confirmation or missing input. Finish one-off requests with report(text=…, done=true). "
+               "Give 2-8 options or none for free text. Mark one recommended; other=false disables write-in. "
+               "model_id/workflow shows a card (label optional); picked carries a replacement. routes=true offers routes for two models. "
+               f"Waits at least {ASK_WAIT_MIN}s; use get_answers only for a pending answer.",
                _question_with_images(ask_user), {"question": {"type": "string"},
                           "options": {"type": "array", "maxItems": 8, "items": {"type": "object", "properties": {
                               "label": {"type": "string"}, "detail": {"type": "string"}, "recommended": {"type": "boolean"},

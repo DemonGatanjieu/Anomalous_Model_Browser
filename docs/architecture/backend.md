@@ -434,6 +434,8 @@ it ranks unread user messages, marks, materials and panel answers
 by the input's own timestamp, not the task's last background update. Only inputs less than
 two hours old qualify; future timestamps and automatic timeout choices do not. A task with
 an in-flight step is excluded from automatic takeover; explicit task selection is unchanged.
+One-off queries and completed edits finish with `report(text=…, done=true)`. A question waits for input only when the next step depends on it. `search_images(kept_only=true)` intersects gallery matches with saved keeps before counting and pagination.
+
 For five minutes after `report(done=True)`, reads stay in the finished task and panels/notes
 reopen it. `ai_tasks.current_task` applies this to both implicit and explicit task ids, including
 step recording without a start receipt. Automatic follow-ups yield to waiting tasks and unread

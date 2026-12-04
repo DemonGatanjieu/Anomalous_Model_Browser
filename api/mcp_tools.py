@@ -25,7 +25,7 @@ from .activity_log import list_entries
 from .audio_catalog import _gallery_page as _audio_page
 from .gallery_routes import GALLERY_IMAGE_EXTENSIONS, _gallery_listing
 from .image_search import _load_json, prompt_nodes, read_png_text
-from .kept_images import kept_page
+from .kept_images import _kept_images, kept_page
 from .material_schema import prompt_plan_text
 from .material_store import _list_materials, _read_material, get_materials_dir
 from .media_routes import attachment_webp
@@ -146,10 +146,10 @@ def _image_content(path):
     return {"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": "image/webp"} if data else None
 
 
-def _kept_lookup(page):
+def _kept_lookup(page=None):
     return {(item["subfolder"], item["filename"]): {kind: (value or {}).get("name") for kind, value in item.items()
                                                     if kind in ("recipe", "combo", "prompt") and value}
-            for item in kept_page(page)}
+            for item in (_kept_images() if page is None else kept_page(page))}
 
 
 def _model_brief(folder_type, path_idx, base_dir, file_path, meta):
@@ -287,15 +287,21 @@ def scan_report():
 
 # ---------------------------------------------------------------- outputs
 
-def search_images(query="", limit=20, page=1, with_pictures=False):
+def search_images(query="", limit=20, page=1, with_pictures=False, kept_only=False):
+    if not isinstance(kept_only, bool):
+        raise ToolError("kept_only takes JSON true or false.")
     images = _gallery_listing(folder_paths.get_output_directory(), False, str(query or "").strip())
     limit = _limit(limit)
     try:
         page = max(1, int(page))
     except (TypeError, ValueError):
         page = 1
+    if kept_only:
+        kept = _kept_lookup()
+        images = [row for row in images if (row["subfolder"], row["filename"]) in kept]
     chosen = images[(page - 1) * limit:page * limit]
-    kept = _kept_lookup(chosen)
+    if not kept_only:
+        kept = _kept_lookup(chosen)
     found = {
         "total_matches": len(images), "page": page, "kept_checked": True,
         "images": [{"image": "/".join(part for part in (item["subfolder"], item["filename"]) if part),
@@ -513,7 +519,7 @@ TOOLS = dict([
           "Prompt/model/seed:123, newest first. No kept_as = unkept; skip get_image_info for keeps. "
           "model_id: get_model(recent_outputs=true). with_pictures: 6 previews.",
           search_images, {"query": _QUERY, "limit": _LIMIT, "page": {"type": "integer", "minimum": 1, "default": 1},
-                          "with_pictures": {"type": "boolean", "default": False}}),
+                          "with_pictures": {"type": "boolean", "default": False}, "kept_only": {"type": "boolean", "default": False}}),
     _tool("get_image_info", "Image generation settings",
           "Output prompts, models, seed, sampler and keeps. "
           "folder=input: a picture LoadImage reads; folder=temp: a run's preview; both with their size and MASK "

@@ -520,12 +520,12 @@ class AskUserTests(unittest.TestCase):
         self.assertIn("took it for them", answer["note"])
         self.assertEqual((again["answered"], again["labels"], again["recommended_on_timeout"]), (True, ["只重画手指"], True))
 
-    def test_a_note_or_panel_alone_says_to_ask_before_stopping(self):
-        self.assertIn("ask_user", mcp_task_tools.report(self.ctx, "换好了 LoRA")["next"])
+    def test_completed_work_can_finish_without_requesting_an_answer(self):
+        self.assertIn("done=true", mcp_task_tools.report(self.ctx, "换好了 LoRA")["next"])
         self.assertIn("ask it with ask_user", mcp_task_tools.report(self.ctx, "要不要再亮一点？")["next"])
         self.assertNotIn("next", mcp_task_tools.report(self.ctx, "做完了", done=True))
         shown = mcp_task_tools.show_panel(self.ctx, "方案", [{"type": "text", "text": "先修手"}])
-        self.assertIn("ask_user", shown["next"])
+        self.assertIn("done=true", shown["next"])
 
     def test_no_options_is_a_line_and_no_answer_yet_says_how_to_keep_waiting(self):
         with mock.patch.object(mcp_task_tools, "ASK_WAIT_MIN", 0):

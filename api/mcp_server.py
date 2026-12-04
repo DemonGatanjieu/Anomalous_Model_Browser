@@ -83,9 +83,8 @@ INSTRUCTION_PARTS = (
     "While you work on an Anomalous task, ask "
     "the user every question (a choice, a preference, yes or no) with ask_user, never in your own chat or its "
     "question form: the user watches and answers in Anomalous. ",
-    "Until they say the task is done, end every round "
-    "with ask_user (what next, or whether to go ahead), not with a note or panel alone; only a run, download or "
-    "scan going on lets you end your turn without asking. ",
+    "Ask only when progress depends on their decision or missing input. Finish completed queries and changes with "
+    "report(text=…, done=true). ",
     "Likewise write your explanations and replies "
     "there with report (reply_to answers their message or marks), not only in your chat. ",
     "Show plans, workflow explanations "
