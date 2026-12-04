@@ -1,3 +1,117 @@
+# AMB v1.66 第一棒 · 后端接口交接
+
+下一棒从本地 `feat/pose-and-templates` 接续，基线为 `release/v1.65.3@064824c`。联调时让隔离 ComfyUI 加载这个工作树并重启后端。页面可用下列两个 GET 确认加载了本版。以下路径均相对于 ComfyUI 服务根地址。
+
+## 姿势库
+
+| 方法与路径 | 输入 | 成功结果 |
+| --- | --- | --- |
+| `GET /anomalous/poses` | 无 | `{items, skipped, control}`。内置条目按创作顺序，随后是按名字排序的用户条目。损坏的用户文件计入 `skipped`。 |
+| `GET /anomalous/poses/preview?id=wave&w=256&h=384&flip=0` | `id` 必填，宽高默认 256×384，各为 16–512 整数，`flip` 取 0 或 1 | `image/png`。最多缓存 64 个预览，用户文件变化时更新。横幅可请求 384×256。 |
+| `POST /anomalous/poses/render` | JSON，见下例 | `{id,image,width,height}`。同一来源版本与参数复用同一文件。 |
+| `POST /anomalous/poses/save` | PNG 传 `{name,type,image,title?,desc?,aspect?}`，坐标传 `{name,people,title?,desc?,aspect?}` | 单个姿势列表条目，含 `user:<name>` 标识。 |
+| `DELETE /anomalous/poses/{id}` | 将自定义 ID 作为单个 URL 路径段编码，如 `user%3Amy-wave` | `{"id":"user:my-wave","deleted":true}`。普通模式移入回收站。 |
+
+列表条目的实际字段如下。分类包括 `standing`、`sitting`、`action`、`portrait`、`couple` 和 `custom`。画幅包括 `portrait`、`square`、`landscape`。
+
+```json
+{"id":"wave","category":"standing","title":{"zh":"挥手问候","en":"A friendly wave"},"desc":{"zh":"左手举至脸侧，另一只手自然垂落。","en":"Left hand raised beside the face."},"aspect":"portrait","preview":"/anomalous/poses/preview?id=wave"}
+```
+
+`control` 按底模家族给摘要。键为 `SDXL`、`SD 1.5`、`Anima`，各值为 `{"available":true,"model":"SDXL/union-promax.safetensors"}` 或 `{"available":false,"reason":"…"}`。模型名取自当前环境。插入时会重新按目标采样器的底模检查，底模无法确认、模型不匹配或缺 Union 类型节点都会返回原因。
+
+```http
+POST /anomalous/poses/render
+Content-Type: application/json
+
+{"id":"wave","width":832,"height":1216,"flip":true,"scale":1.0,"offset_y":0}
+```
+
+示例返回 `{"id":"wave","width":832,"height":1216,"image":"amb_poses/a7e1213be131307acdb706ef5810ae91.png"}`。文件名由后端生成，使用响应中的实际值。省略可选参数时采用上例尺寸、`flip=false`、`scale=1`、`offset_y=0`。宽高各 16–4096，缩放 0.5–1.5，纵向偏移 −0.3–0.3，以目标高度为单位，正数向下。缩放围绕画布中心，超出边缘的部分裁切。
+
+保存 PNG 的例子为 `{"name":"my-wave","type":"output","image":"session/pose.png","title":{"zh":"我的挥手","en":"My wave"}}`。`type` 可取 `input`（默认）、`output` 或 `temp`（ComfyUI 的预览）。只接受根内的 PNG，最大 32 MiB 和 4096² 像素。宽高比来自原图。标准 PNG 的水平镜像会交换标准关节色和暗色骨段色，其他颜色原样保留。
+
+下面是一套可直接 POST 的坐标。每人恰好 18 个关节，按鼻、颈、右肩肘腕、左肩肘腕、右髋膝踝、左髋膝踝、右眼、左眼、右耳、左耳排列。`null` 表示关节不可见。每点为归一化 `[x,y]`，人物数 1–8。坐标参考画幅依次为 2:3、1:1、3:2，渲染时等比适配。文件名使用 1–64 个小写英文字母、数字、连字符或下划线，以字母或数字起头，Windows 设备名保留。
+
+```json
+{"name":"my-standing","aspect":"portrait","people":[[[0.51,0.11],[0.50,0.18],[0.39,0.19],[0.36,0.32],[0.39,0.43],[0.61,0.19],[0.66,0.32],[0.63,0.43],[0.44,0.49],[0.42,0.69],[0.40,0.90],[0.56,0.49],[0.58,0.69],[0.60,0.90],[0.48,0.10],[0.54,0.10],[0.45,0.11],[0.57,0.11]]]}
+```
+
+写操作沿用 `local_guard`。沙盒中的保存和删除使用用户副本，渲染到宿主 input 需退出沙盒。`LoadImage` 接受响应中的相对路径。现有 MCP 画布下拉框只枚举顶层文件，积木在节点值末尾追加 ComfyUI 原生标记 ` [input]`，因此子目录图片也能通过现有画布值校验。
+
+## 官方模板
+
+| 方法与路径 | 输入 | 成功结果 |
+| --- | --- | --- |
+| `GET /anomalous/official_templates` | `category` 取返回的栏目 ID，`q` 搜索中英文标题、说明、标签、模型与模板名。默认 `lang=en&hide_paid=1&only_runnable=0&offset=0&limit=30`。语言取 zh/en，开关取 0/1，offset 非负，limit 1–100。 | `{available,total,categories,items,skipped}`，total 是过滤后的条数，skipped 是本次候选中解析失败的条数。无安装包时返回 false、0 和空数组。 |
+| `GET /anomalous/official_templates/detail?name=utility_sdpose_multi_person` | 列表中的原始 `name` | 列表条目字段，加 `workflow` 完整画布 JSON、`missing_nodes` 字符串数组及 `missing_models` 条目数组。 |
+| `GET /anomalous/official_templates/thumb?name=utility_sdpose_multi_person` | 同上 | 官方包里的 WebP、PNG 或 JPEG，保留原始 MIME。未装对应媒体包时可以显示卡片占位图。 |
+
+例如 `GET /anomalous/official_templates?q=SDPose&lang=zh&limit=5`。栏目条目形如 `{"id":"image-tools","title":{"en":"Image Tools","zh":"图像工具"}}`。列表条目的字段如下。
+
+当前包返回的栏目 ID 为 `image`、`image-tools`、`video`、`video-tools`、`audio`、`3d-model`、`vector`、`llm`、`node-basics`、`product-ads`、`characters-avatars`、`brand-design`。前端按响应绘制，包升级后栏目可变。包缺失时的完整响应为 `{"available":false,"total":0,"categories":[],"items":[],"skipped":0}`。
+
+| 字段 | 值 |
+| --- | --- |
+| `name`、`category` | 官方模板唯一名、栏目 ID |
+| `title`、`description` | 各含 `en`、`zh` 字符串，缺中文时回退英文 |
+| `tags`、`models` | 双语标签数组映射，例如 `{"en":["Image"],"zh":["图像"]}`，以及可搜索的模型系列名数组 |
+| `display_title`、`display_description` | 列表按请求语言投影。详情含双语原文，默认投影为英文。 |
+| `openSource`、`status`、`thumb` | 包声明的布尔值或 null、依赖检查状态、缩略图代理 URL |
+
+状态优先级为 `paid_api` → `missing_nodes` → `missing_models` → `ready`。模板声明为闭源或包含识别出的付费 API 节点时，默认从列表隐藏。详情保留同时缺少的节点和模型。检查覆盖已实例化的子图，跳过旁路、禁用节点及画布注释。每个模型按其 ComfyUI 类型与加载器相对路径比对，目录缓存由 ComfyUI 的 mtime 校验。模型下载或节点安装后重新获取详情，新增节点须先让宿主注册。
+
+SDPose 多人模板的实包依赖示例（详情的 `missing_models` 元素）如下。
+
+```json
+{"filename":"sdpose_wholebody_fp16.safetensors","directory":"checkpoints","url":"https://huggingface.co/Comfy-Org/SDPose/resolve/main/checkpoints/sdpose_wholebody_fp16.safetensors"}
+```
+
+`url` 缺失时为 null。交给 Model Doctor 的 `POST /anomalous/download/lookup` 时，用 `{"items":[{"key":"m0","value":"<filename>","types":["<directory>"],"url":"<url>"}]}`。继续使用现有的来源核对、选根目录和确认下载流程。节点交给 Manager 时使用 `missing_nodes` 原始类型名。`ready` 表示静态检查中所需节点和模型路径齐备。模板自己的输入图片、视频、提示词及运行时显存仍由运行者提供或确认。
+
+## MCP 与错误处理
+
+- `get_toolbox(skill="poses")` 返回 `{poses:[id,…]}`，最多 100 项；隐私模式仅提供内置 ID。`add_nodes(pose_id="wave")` 完成渲染和接线。有骨架图时可用 `add_nodes(use="follow",want="preset",image="amb_poses/…png")`。固定姿势与需要提取参考图的 `want="pose"` 各有独立积木。
+- `list_workflows(query="SDPose")` 可在原结果的 `official` 附带最多 5 条，`list_workflows(query="official:")` 或 `"official:SDPose"` 则在 `workflows` 返回官方结果。每条只有 `name`、`title`、`status`。无关键词时沿用原列表。仅返回状态 ready 的官方模板。
+- `open_workflow(workflow="official:utility_sdpose_multi_person")` 走现有画布桥和 `GET /anomalous/recipe_full?filename=official%3Autility_sdpose_multi_person`。返回 `data.workflow`，由现有页面打开，打开操作只读。
+- **400** 表示参数类型、尺寸、分页、坐标、路径或图像格式无效。**403** 表示本地写保护、沙盒限制或删除内置姿势。**404** 表示资源或缩略图不存在。**409** 表示自定义名字已占用，或回收站操作未成功。姿势文件发生其他 I/O 故障返回 **500**。业务错误读取 JSON 的 `error`，公共中间件还提供 `code` 与双语 `message`。
+
+## 本地提交
+
+| 提交 | 内容 |
+| --- | --- |
+| `f3a702f` | 姿势数据、渲染、存储、HTTP 与免预处理器积木 |
+| `0e4488f` | 画布兼容的子目录图片路径、先校验模型再渲染 |
+| `ada87bc` | 官方包、依赖检测、只读 HTTP、MCP 检索与打开 |
+| `3146383` | 按子图实例与 Primitive 输入解析实际选择的权重 |
+
+## 验收记录
+
+- **全量 pytest** 在独立临时 ComfyUI 根目录执行。使用基线现有 release worker 的临时副本，1,005 项通过、1 项因 Windows 缺少文件符号链接权限跳过，1,143 个子测试通过，用时 115.12 秒。覆盖新增姿势和官方模板、已有模型与画布接口以及原生引擎。解释器为宿主附带的 Python 3.13。
+- **JS 与结构** 共 102 个现有 JS 测试文件通过。`node tools/check_structure.mjs` 通过，556 个源文件已登记，390 个前端模块均可达。完整工具表 52 项、40,821 个字符，基线为 52 项、40,895 个字符（相同 `json.dumps(..., ensure_ascii=False)` 口径）。
+- **姿势** 三种目标画幅验证了相同比例，镜像腕点换色、用户 PNG/JSON 保存冲突、本地写保护、原始路径与沙盒边界均有代码或测试覆盖。实际 ComfyUI `LoadImage` 在 CPU 上分别读取了普通相对路径和带 ` [input]` 的子目录路径，均输出 `[1,384,256,3]`。现有前端 `checkedValue` 接受该标记，18 套姿势另做了缩略图拼图走查。
+- **模板** 只读探测本机已安装包，共 732 个模板、12 栏目。在临时空模型库、CPU 和 ComfyUI 基础节点注册表下，完整列表 `hide_paid=0` 首次 1.190 秒，缓存后 0.146 秒，两次均跳过 0 条。关键词 SDPose 匹配 4 条。已实读官方 WebP 和 SDPose 工作流，子图正确给出 checkpoint 与检测器权重各一份。重复实例的不同模型覆盖、Primitive 节点传入替代权重、过滤、缓存失效、模型文件加入子目录、打开桥接、付费节点和未安装包另用隔离夹具验证。
+- **交给前端的现场验收** 实际浏览器中新建任务页、挑姿势并观察采样器接线，打开 SDPose 后进入 Model Doctor 选来源，确认 Manager 对缺失节点的跳转。本棒执行到 HTTP、MCP 桥接和 CPU 图像读取。GPU 采样、真实模型下载和节点安装留给相应阶段。
+
+可从插件工作树复跑新增测试。PowerShell 的 `$env:PYTHON` 指向 ComfyUI 使用的解释器，测试目录放在一个新建的临时根内。
+
+```powershell
+@'
+import sys, tempfile
+from pathlib import Path
+from comfy.cli_args import args
+with tempfile.TemporaryDirectory() as tmp:
+    tempfile.tempdir = str(Path(tmp).resolve())
+    args.base_directory = tempfile.tempdir
+    sys.path.insert(0, str(Path.cwd()))
+    import pytest
+    raise SystemExit(pytest.main(["-q", "--confcutdir=tests", "--import-mode=importlib", "-p", "no:cacheprovider",
+        "tests/test_pose_presets.py", "tests/test_official_templates.py", "tests/test_tool_budget.py"]))
+'@ | & $env:PYTHON -B -
+```
+
+---
+
 # v1.65 后端交接与验收
 
 ## 收官结果
