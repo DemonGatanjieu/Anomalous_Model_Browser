@@ -146,7 +146,10 @@ class TemplateTests(unittest.TestCase):
                 mock.patch.object(mcp_tools.example_workflows,"for_ai",return_value=[]), \
                 mock.patch.object(mcp_tools,"get_recipes_dir",return_value=str(self.root)):
             self.assertNotIn("official",mcp_tools.list_workflows())
-            for cards in (mcp_tools.list_workflows("official:")["workflows"],mcp_tools.list_workflows("pose")["official"]):
+            self.assertEqual({k: v for k, v in mcp_tools.list_workflows()["official_templates"].items() if k != "how"},
+                             {"ready": 7, "not_ready": 1}, "no search word: how many, and how to list them")
+            self.assertEqual(len(mcp_tools.list_workflows("official:", limit=20)["workflows"]), 7, "asked by name: up to the limit")
+            for cards in (mcp_tools.list_workflows("official:", limit=5)["workflows"],mcp_tools.list_workflows("pose")["official"]):
                 self.assertEqual(len(cards),5)
                 self.assertEqual(set(cards[0]),{"name","title","status"})
                 self.assertEqual(cards[0]["name"],"official:pose-0")

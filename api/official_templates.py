@@ -192,7 +192,8 @@ def thumbnail(name):
 
 NOT_READY_SHOWN = 3
 NOT_READY_NOTE = ("Not ready here: open_workflow opens one anyway, then download_missing_models gets its models; "
-                  "missing nodes come from ComfyUI-Manager. The ready ones are in official (or workflows, with official:).")
+                  "missing nodes come from ComfyUI-Manager. The ready ones are in official; query 'official:' lists them all.")
+ALL_READY = "list_workflows(query='official:') lists every ready one, 'official:<words>' searches them"
 ALL_OFFICIAL = {"official", "official templates", "templates", "官方", "官方模板", "模板"}  # the word alone: list them
 
 
@@ -215,6 +216,15 @@ def not_ready(term, ready_total):
     return {"not_ready": {"total": total, **({"templates": shown} if shown else {}), **more, "note": NOT_READY_NOTE}}
 
 
+def counts():
+    """For list_workflows without a search word: {official_templates: {ready, not_ready, how}}, {} when not installed."""
+    ready = listing(only_runnable=True, limit=1)
+    if not ready["available"]:
+        return {}
+    return {"official_templates": {"ready": ready["total"], "not_ready": listing(limit=1)["total"] - ready["total"],
+                                   "how": ALL_READY}}
+
+
 def with_official(saved):
     """Keep exact and default saved-workflow results stable. Add bounded discovery on search: the ready
     templates, and how many others match and what a few of them lack (an exam AI, told only of ready
@@ -227,10 +237,13 @@ def with_official(saved):
         explicit = str(query).startswith("official:")
         if not explicit:
             answer = saved(query, limit, exact_name=exact_name)
-            if exact_name or not str(query).strip():
+            if exact_name:
                 return answer
+            if not str(query).strip():  # an exam AI listed everything, saw no templates, and searched word by word
+                return {**answer, **counts()}
         term = query.partition(":")[2] if explicit else query
-        hits = listing(q=term, only_runnable=True, limit=min(5, _limit(limit)))
+        # Asked for by name ("official:"), up to the limit; beside saved workflows, five at most.
+        hits = listing(q=term, only_runnable=True, limit=_limit(limit) if explicit else min(5, _limit(limit)))
         cards = [{"name": "official:" + r["name"], "title": r["display_title"], "status": "ready"} for r in hits["items"]]
         lacking = not_ready(term, hits["total"])
         if explicit:

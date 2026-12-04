@@ -532,7 +532,7 @@ TOOLS = dict([
           "Browse without query to choose by model/prompt. Exact name reads slots and recorded LoRA weights/switches.", list_combos,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_workflows", "Workflow recipes",
-          "Saved routes/plans; search adds official templates (ready; not_ready: what others lack). official: only those.", list_workflows,
+          "Saved routes/plans; search adds official templates (official: ready; not_ready: what others lack). official: lists all ready.", list_workflows,
           {"query": _QUERY, "limit": _LIMIT}),
     _tool("list_saved_prompts", "Saved prompts",
           "Saved positive/negative prompts. Exact name wins.", list_saved_prompts,
