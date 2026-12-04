@@ -20,6 +20,7 @@ COLORS = ((255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0)
           (85, 255, 0), (0, 255, 0), (0, 255, 85), (0, 255, 170), (0, 255, 255),
           (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255),
           (255, 0, 255), (255, 0, 170), (255, 0, 85))
+PREFIX = "amb_pose_"  # a rendered skeleton in ComfyUI's input folder: amb_pose_<hash>.png
 SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
 STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
 
@@ -129,8 +130,10 @@ def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
     args = options(width, height, flip, scale, offset_y)
     with presets.LOCK:
         key = json.dumps(["body18-v1", pose_id, _version(pose_id), args])
-        filename = hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
-        root = Path(resolve_within(folder_paths.get_input_directory(), "amb_poses"))
+        # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
+        # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
+        filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
+        root = Path(folder_paths.get_input_directory())
         root.mkdir(exist_ok=True, parents=True)
         target = Path(resolve_within(root, filename))
         if not target.is_file():
@@ -142,4 +145,4 @@ def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
                 os.replace(temp, target)
             finally:
                 Path(temp).unlink(missing_ok=True)
-    return {"id": pose_id, "image": "amb_poses/" + filename, "width": width, "height": height}
+    return {"id": pose_id, "image": filename, "width": width, "height": height}

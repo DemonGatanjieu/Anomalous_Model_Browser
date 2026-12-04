@@ -58,6 +58,9 @@ class PoseTests(unittest.TestCase):
 
     def test_storage_png_json_and_collisions(self):
         raster = render.render("wave", 256,384)
+        self.assertRegex(raster["image"], r"^amb_pose_[0-9a-f]{32}\.png$", "the top of input, where LoadImage lists it")
+        self.assertTrue((Path(render.folder_paths.get_input_directory()) / raster["image"]).is_file())
+        self.assertEqual(render.render("wave", 256,384)["image"], raster["image"], "the same settings, the same file")
         saved = poses.save({"name":"sample", "image":raster["image"], "title":{"zh":"挥手"}})
         self.assertEqual(saved["title"]["zh"], "挥手")
         png = poses.read(saved["id"])
