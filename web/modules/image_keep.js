@@ -71,8 +71,8 @@ async function localModels(paths, types) {
 }
 
 /** Every combo ([{ filename, name, data }]), and the combo files that could not be read ({ count, first_file } or null). */
-export async function readCombos() {
-    const response = await fetch('/anomalous/notebooks', { cache: 'no-store' });
+export async function readCombos(summary = false) {
+    const response = await fetch(summary ? '/anomalous/notebooks?summary=1' : '/anomalous/notebooks', { cache: 'no-store' });
     const data = await jsonResponse(response, 'list combos');
     return { combos: data.notebooks || [], skipped: data.skipped_combos || null };
 }

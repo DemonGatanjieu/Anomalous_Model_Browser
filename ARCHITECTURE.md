@@ -1535,6 +1535,7 @@ covered by the `styles.css` manifest.
 - `ui_node_prompts.js` is the current-node panel's prompt boxes: role and text, with
   Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
   cancellation and resize cleanup. Translation requests go through `translation_service.js`.
+- The Combos grid requests `notebooks?summary=1`. Editing and placement read the selected filename before using any saved values.
 - `ui_dialog.js` owns the plugin's own alert / confirm / prompt dialogs
   (`anomalousAlert`, `anomalousConfirm`, `anomalousPrompt`), used instead of the
   browser's native ones; an alert can carry a line to copy (`copy`), and `copyText`

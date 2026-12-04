@@ -34,8 +34,8 @@ from .picture_mask import input_facts
 from .mcp_arguments import prepare_arguments, renaming_note
 from .model_catalog import _iter_search_models
 from .model_constants import MEDIA_EXTENSIONS, MODEL_EXTENSIONS, PREVIEW_SUFFIXES
-from .mcp_combo_view import candidate, combo_view, matches_combo
-from .notebooks import _list_notebooks
+from .mcp_combo_view import candidate, combo_view
+from .notebooks import _list_notebooks, search_notebooks
 from .parameters import _read_parameter_notebooks, get_parameters_dir
 from .path_utils import model_file_within, resolve_folder_subdir, resolve_within
 from .recipe_store import _list_recipes, get_recipes_dir
@@ -399,10 +399,7 @@ def search_audio(query="", limit=20):
 # ---------------------------------------------------------------- what the user kept
 
 def list_combos(query="", limit=20, *, exact_name=False):
-    notes = _list_notebooks()
-    named = [note for note in notes if note["name"] == query]
-    terms = _terms(query)
-    hits = named if named or exact_name else [note for note in notes if matches_combo(note, terms)]
+    hits, named = search_notebooks(query, _terms(query), exact_name)
     folded = len(hits) > 1 and not named
     cards = [combo_view(note, controls=not folded)[0] for note in hits[:_limit(limit)]]
     return {"total_matches": len(hits), "combos": [candidate(card) for card in cards] if folded else cards}

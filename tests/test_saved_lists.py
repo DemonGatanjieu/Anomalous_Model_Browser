@@ -59,6 +59,39 @@ class SavedListTests(unittest.TestCase):
         self.assertEqual(data["skipped_combos"], {"count": 1, "first_file": "broken.json"})
         self.assertNotIn("skipped_combos", mended)
 
+    def test_card_payload_and_full_detail_have_separate_contracts(self):
+        import asyncio
+        from types import SimpleNamespace
+        data = {"kind": "nodes", "values": {"m": "model.gguf", "t": "a" * 300},
+                "structure": {"slots": [{"id": "m", "kind": "model"}, {"id": "t", "kind": "text"}],
+                              "nodes": [{"type": "Loader", "widgets": [["strength", -0.51]]}]}}
+        def read(query):
+            return json.loads(asyncio.run(notebooks.api_get_notebooks(SimpleNamespace(query=query))).text)
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(notebooks, "get_notebooks_dir", return_value=root):
+            _write(root, "test.json", data)
+            _write(root, "broken.json", {"kind": "nodes", "structure": {"slots": 4}})
+            result = read({"summary": "1"})
+            self.assertEqual(result["skipped_combos"]["first_file"], "broken.json")
+            note, = result["notebooks"]
+            self.assertEqual(note["card"]["models"], ["model.gguf"])
+            self.assertNotIn("structure", note["card"])
+            self.assertNotIn("data", note)
+            self.assertEqual(len(note["card"]["prompt"]), 192)
+            self.assertEqual(read({"filename": note["filename"]})["notebook"]["data"], data)
+            self.assertEqual(read({})["notebooks"][-1]["data"], data)
+
+    def test_search_index_tracks_duplicate_names_and_external_changes(self):
+        from api import mcp_tools
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(notebooks, "get_notebooks_dir", return_value=root):
+            for file in ("a.json", "b.json"):
+                _write(root, file, {"name": "Forest", "promptEn": "blue moon"})
+            self.assertEqual(mcp_tools.list_combos("Forest", limit=1)["total_matches"], 2)
+            self.assertEqual(mcp_tools.list_combos("moon blue")["total_matches"], 2)
+            _write(root, "a.json", {"name": "New", "promptEn": "rain"})
+            (Path(root) / "b.json").unlink()
+            self.assertEqual(mcp_tools.list_combos("moon")["total_matches"], 0)
+            self.assertEqual(mcp_tools.list_combos("rain")["combos"][0]["name"], "New")
+
     def test_workflows_listed_newest_first_without_their_graph(self):
         with tempfile.TemporaryDirectory() as folder:
             _write(folder, "old.json", {"name": "Old", "timestamp": 1, "workflow": {"nodes": []}})

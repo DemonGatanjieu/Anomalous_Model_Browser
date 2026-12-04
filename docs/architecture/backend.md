@@ -176,7 +176,7 @@ Offline inference sidecars use non-positive Civitai IDs as sentinels. Metadata
 normalization must not expose those values as release-page URLs or resolved
 model/version identities; only positive IDs may form a Civitai source link.
 
-Combos (搭配, formerly Prompt Notes) use `workflows/anomalous_notebooks`. Repeated listings validate sorted filenames against scandir metadata and retain parsed records up to a 64 MiB input budget. Writes and sandbox transitions invalidate cached records. MCP searches these records and projects only the returned page. First access copies legacy
+Combos (搭配, formerly Prompt Notes) use `workflows/anomalous_notebooks`. Repeated listings validate sorted filenames against scandir metadata and retain parsed records up to a 64 MiB input budget. Writes and sandbox transitions invalidate cached records. `api/store_changes.py` checks local Windows directory identity and change notifications on demand. Linked records and other filesystems use per-file validation. MCP reuses an exact-name and normalized-text index of validated cards, rebuilt when the collection changes. Only the returned page projects LoRA controls. `?summary=1` returns grid cards without node graphs. The default list and filename detail keep the full record. First access copies legacy
 `api/notebooks` records without deleting originals or overwriting current notes.
 Conflicts receive a deterministic recovered filename. A completion marker makes
 the copy retryable after write failure and prevents deleted notes reappearing.

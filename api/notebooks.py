@@ -12,6 +12,8 @@ import threading
 from aiohttp import web
 import folder_paths
 from . import sandbox
+from .store_changes import StoreChanges
+from .mcp_combo_view import ComboIndex
 from .engine_combo_lookup import model_combos
 from .evolution_engine import index_db, invoke, native_or
 from .recipe_output import OutputSelectionChanged, apply_combo_selections
@@ -24,13 +26,18 @@ MAX_NOTEBOOK_BYTES = 2 * 1024 * 1024
 LEGACY_NOTEBOOKS_DIR = os.path.join(os.path.dirname(__file__), "notebooks")
 _notebooks_lock = threading.RLock()
 _cache_dir = None
+_search_index = None
+_search_watch = StoreChanges()
+_fast_search = False
 _cache = {}
 _CACHE_BYTES = 64 * 1024 * 1024
 
 
 def forget_notebooks():
-    global _cache_dir
+    global _cache_dir, _search_index
     with _notebooks_lock:
+        _search_index = None
+        _search_watch.close()
         _cache.clear()
         _cache_dir = None
 
@@ -156,6 +163,26 @@ def _list_notebooks(warnings=None):
         return notebooks
 
 
+def search_notebooks(query, terms, exact):
+    global _search_index, _fast_search
+    with _notebooks_lock:
+        directory = os.path.realpath(get_notebooks_dir())
+        if _search_watch.unchanged((directory,)) and _search_index is not None and _fast_search:
+            return _search_index.select(query, terms, exact)
+        warnings = {}
+        notes = _list_notebooks(warnings)
+        # File validation preserves object identity for unchanged cards, including on external edits.
+        if (_search_index is None or len(_search_index.notes) != len(notes)
+                or any(a is not b for a, b in zip(notes, _search_index.notes))):
+            index = ComboIndex(notes)
+            _search_index = index if len(notes) <= len(_cache) else None
+        else:
+            index = _search_index
+        _fast_search = (_search_index is not None and not warnings and len(notes) == len(_cache)
+                        and _search_watch.regular_files(os.path.join(directory, file) for file in _cache))
+        return index.select(query, terms, exact)
+
+
 def combo_for_image(source):
     with _notebooks_lock:
         root = Path(get_notebooks_dir()).resolve()
@@ -188,15 +215,62 @@ def _note_filename(value):
     return filename
 
 
+def _card(note):
+    data = note["data"]
+    structure = data.get("structure")
+    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image") if key in data}
+    def model_label(model):
+        if not isinstance(model, dict):
+            return str(model or "")
+        return (model.get("metadata") or {}).get("custom_name") or model.get("filename") or ""
+
+    if data.get("kind") == "nodes" and isinstance(structure, dict):
+        values = data.get("values") or {}
+        slots = [s for s in structure.get("slots") or [] if isinstance(s, dict)]
+        models = [v for s in slots if s.get("kind") == "model" and isinstance(v := values.get(s.get("id")), str)
+                  and v.strip().lower() not in ("", "none")]
+        nodes = {}
+        if not models:
+            for node in structure.get("nodes") or []:
+                if isinstance(node, dict):
+                    name = node.get("title") or node.get("name") or node.get("type")
+                    if isinstance(name, str):
+                        nodes[name] = nodes.get(name, 0) + 1
+        info.update(models=models[:3], more_models=len(models) > 3, nodes=list(nodes.items()),
+                    open_inputs=len(structure.get("open") or []),
+                    cover=next((v for v in (data.get("covers") or {}).values() if v), ""),
+                    prompt=next((v.strip()[:192] for s in slots if s.get("kind") == "text"
+                                 and isinstance(v := values.get(s.get("id")), str) and v.strip()), ""))
+    else:
+        model = data.get("mainModel")
+        info.update(model=model_label(model), cover=model.get("preview_url", "") if isinstance(model, dict) else "",
+                    lora_count=len(data.get("loras") or []), prompt=str(data.get("promptEn") or ""))
+    return {"filename": note["filename"], "name": note["name"], "card": info}
+
+
+def _list_response(summary):
+    warnings = {}
+    notes = _list_notebooks(warnings)
+    if summary:
+        cards = []
+        for note in notes:
+            try:
+                cards.append(_card(note))
+            except (TypeError, AttributeError, ValueError) as error:
+                file = note["filename"]
+                logging.getLogger(__name__).warning("Invalid combo card %s: %s", file, error)
+                warnings.setdefault("skipped_combos", {"count": 0, "first_file": file})["count"] += 1
+        notes = cards
+    return web.json_response({"notebooks": notes, **warnings})
+
+
 async def api_get_notebooks(request):
     try:
         if "filename" in request.query:
             filename = _note_filename(request.query["filename"])
             return web.json_response({"notebook": await asyncio.to_thread(_get_note, filename)})
         # Files that could not be read are counted for the Combos page ({count, first_file} as skipped_combos).
-        warnings = {}
-        notebooks = await asyncio.to_thread(_list_notebooks, warnings)
-        return web.json_response({"notebooks": notebooks, **warnings})
+        return await asyncio.to_thread(_list_response, request.query.get("summary") == "1")
     except FileNotFoundError:
         return web.json_response({"message": "Notebook not found"}, status=404)
     except ValueError:
@@ -281,10 +355,16 @@ async def api_get_notebooks_by_node_type(request):
     return web.json_response({"combos": await asyncio.to_thread(_combos_of_type, node_type)})
 
 
+def _forget_entry(filename):
+    global _search_index
+    _search_index = None
+    _cache.pop(filename, None)
+
+
 def _save_notebook(filename, data):
     with _notebooks_lock:
         atomic_write_json(resolve_within(get_notebooks_dir(), filename), data, MAX_NOTEBOOK_BYTES)
-        _cache.pop(filename, None)
+        _forget_entry(filename)
 
 
 def _keep_combo(data, name, selections=()):
@@ -309,7 +389,7 @@ def _keep_combo(data, name, selections=()):
                                   MAX_NOTEBOOK_BYTES, create_only=True)
             except FileExistsError:
                 continue
-            _cache.pop(filename, None)
+            _forget_entry(filename)
             return {"name": title, "filename": filename, "existed": False}
 
 
@@ -364,7 +444,7 @@ def _delete_notebook(filename):
         if not os.path.isfile(path):
             raise FileNotFoundError(path)
         move_to_trash(path)
-        _cache.pop(filename, None)
+        _forget_entry(filename)
 
 
 async def api_delete_notebook(request):

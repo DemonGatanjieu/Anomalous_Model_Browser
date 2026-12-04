@@ -377,7 +377,7 @@ class NodeComboTests(unittest.TestCase):
                  "structure": {"nodes": [{"type": "UNETLoader", "name": "UNet"}, {"type": "CLIPTextEncode"}],
                                "slots": [{"id": "s1", "kind": "model", "folder": "diffusion_models", "label": "Main"},
                                          {"id": "s2", "kind": "text", "label": "Positive"}]}}}
-        with mock.patch.object(mcp_tools, "_list_notebooks", return_value=[note]):
+        with mock.patch("api.notebooks._list_notebooks", return_value=[note]):
             result = mcp_tools.list_combos("cat")
         combo = result["combos"][0]
         self.assertEqual(combo["models"], [{"slot": "Main", "folder": "diffusion_models", "file": "a.safetensors"}])
@@ -396,7 +396,7 @@ class NodeComboTests(unittest.TestCase):
         card = {"name": "Ink", "data": {"kind": "nodes", "values": {"s1": "a.pt", "s2": "b.pt", "s3": "portrait"},
                                         "structure": {"slots": slots, "nodes": nodes}}}
         other = {"name": "Ink night", "data": {"loras": ["v1.pt", {"filename": "v2.pt"}], "promptEn": "portrait, " * 100}}
-        with mock.patch.object(mcp_tools, "_list_notebooks", return_value=[other, card]):
+        with mock.patch("api.notebooks._list_notebooks", return_value=[other, card]):
             candidates = mcp_tools.list_combos("portrait")["combos"]
             self.assertEqual([x["loras"] for x in candidates], [["v1.pt", "v2.pt"], ["a.pt", "b.pt"]])
             self.assertNotIn("texts", candidates[1])

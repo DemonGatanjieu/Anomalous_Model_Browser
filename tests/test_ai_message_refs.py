@@ -68,7 +68,7 @@ class RefsTests(unittest.TestCase):
         combos = [{'name': name, 'data': {'promptEn': 'watercolor'}} for name in names]
         recipes = [{'filename': f'{i}.json', 'data': {'name': name}} for i, name in enumerate(names)]
         recipes.append({'filename': 'unnamed.json', 'data': {}})
-        with mock.patch.object(mcp_tools, '_list_notebooks', return_value=combos), \
+        with mock.patch("api.notebooks._list_notebooks", return_value=combos), \
                 mock.patch.object(mcp_tools, '_list_recipes', return_value=recipes):
             for kind, lister in [('combos', mcp_tools.list_combos), ('workflows', mcp_tools.list_workflows)]:
                 self.assertEqual([item['name'] for item in lister('cat', 5)[kind]], ['cat'])

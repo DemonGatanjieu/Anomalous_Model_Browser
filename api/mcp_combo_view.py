@@ -40,16 +40,34 @@ def _controls(node, slot, linked):
     return controls
 
 
-def matches_combo(note, terms):
-    if not terms:
-        return True
+def _search_text(note):
     data = note["data"]
     # All node model slot paths (including their basenames) are already in values.
     fields = [note["name"], data.get("promptEn"), *(data.get("values") or {}).values()]
     if data.get("kind") != "nodes":
         fields.extend([_model_name(data.get("mainModel")), *map(_model_name, data.get("loras") or [])])
-    text = " ".join(str(value or "") for value in fields).lower()
-    return all(term in text for term in terms)
+    return " ".join(str(value or "") for value in fields).lower()
+
+
+class ComboIndex:
+    def __init__(self, notes):
+        self.notes = notes
+        self.by_name = {}
+        self.texts = None
+        for note in notes:
+            name = note["name"]
+            if isinstance(name, str):
+                self.by_name.setdefault(name, []).append(note)
+
+    def select(self, query, terms, exact):
+        named = self.by_name.get(query, [])
+        if named or exact:
+            return named, True
+        if not terms:
+            return self.notes, False
+        if self.texts is None:
+            self.texts = [_search_text(note) for note in self.notes]
+        return [note for note, text in zip(self.notes, self.texts) if all(term in text for term in terms)], False
 
 
 def combo_view(note, *, controls=True):
