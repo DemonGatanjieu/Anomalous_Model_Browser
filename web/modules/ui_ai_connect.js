@@ -152,7 +152,8 @@ export function aiWindow(title, body, onClose = null) {
     const untrack = trackRehearsalDialog(close);
     const onKey = (event) => {
         if (event.key !== 'Escape') return;
-        if ([...document.querySelectorAll('.anomalous-ai-connect-overlay')].at(-1) !== overlay) return; // a window opened over this one goes first
+        // A window or dialog opened over this one (a confirm, the download dialog) takes its own Esc first.
+        if ([...document.querySelectorAll('.anomalous-ai-connect-overlay, .anomalous-dialog-overlay')].at(-1) !== overlay) return;
         if ([...dialog.querySelectorAll('[data-anomalous-escape]')].some(node => node.getClientRects().length)) return;
         event.stopPropagation();
         close();
