@@ -197,7 +197,8 @@ NOT_READY_NOTE = ("Not ready here: open_workflow opens one anyway, then download
 
 def not_ready(term, ready_total):
     """The free templates matching `term` that cannot run here yet, for an AI asked what one lacks:
-    {total, templates: [{name, title, status, lacks}], note}, a few named and only with a search word; {} when none."""
+    {total, templates: [{name, title, status, lacks}], more, note}, a few named and only with a search word (more:
+    how many of the total are not named, as an exam AI took the three named for all four); {} when none."""
     found = listing(q=term, limit=100)
     total = found["total"] - ready_total
     if total <= 0:
@@ -209,7 +210,8 @@ def not_ready(term, ready_total):
         shown.append({"name": "official:" + row["name"], "title": row["display_title"], "status": row["status"], "lacks": lacks})
         if len(shown) == NOT_READY_SHOWN:
             break
-    return {"not_ready": {"total": total, **({"templates": shown} if shown else {}), "note": NOT_READY_NOTE}}
+    more = {"more": total - len(shown)} if shown and total > len(shown) else {}
+    return {"not_ready": {"total": total, **({"templates": shown} if shown else {}), **more, "note": NOT_READY_NOTE}}
 
 
 def with_official(saved):

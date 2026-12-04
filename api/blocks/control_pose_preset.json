@@ -75,7 +75,7 @@
       "wire_to": "$sampler"
     }
   },
-  "after": "The skeleton now steers the sampler. Describe the people in the prompt.",
+  "after": "The skeleton now steers the sampler. Describe the people in the prompt. Run it only if the user asked for a picture; else report what changed.",
   "gives": {},
   "variants": {
     "anima": {

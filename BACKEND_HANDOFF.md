@@ -72,7 +72,7 @@ SDPose 多人模板的实包依赖示例（详情的 `missing_models` 元素）�
 ## MCP 与错误处理
 
 - `get_toolbox(skill="poses")` 返回 `{poses:[id,…]}`，最多 100 项；隐私模式仅提供内置 ID。`add_nodes(pose_id="wave")` 完成渲染和接线。有骨架图时可用 `add_nodes(use="follow",want="preset",image="amb_poses/…png")`。固定姿势与需要提取参考图的 `want="pose"` 各有独立积木。begin_task 和 get_situation 的积木目录里，「follow」一行在固定姿势可用时带一句 `reference_blocks.POSE_NOTE`：没有参考图就用 `pose_id`（盲测里 AI 把“follow pose 缺节点包”当成了完全没有姿势）。
-- `list_workflows(query="SDPose")` 可在原结果的 `official` 附带最多 5 条，`list_workflows(query="official:")` 或 `"official:SDPose"` 则在 `workflows` 返回官方结果。每条只有 `name`、`title`、`status`。无关键词时沿用原列表。列出的只有状态 ready 的官方模板；另有匹配但跑不了的免费模板时附 `not_ready: {total, templates, note}`，有关键词时 `templates` 最多 3 条，每条带 `lacks`（缺的节点名、`文件名 (文件夹)`），`note` 说明可以照样 `open_workflow` 再 `download_missing_models`（v1.66 盲测后补：只给 ready 时 AI 分不清“没有 SDPose 模板”和“有但缺模型”）。
+- `list_workflows(query="SDPose")` 可在原结果的 `official` 附带最多 5 条，`list_workflows(query="official:")` 或 `"official:SDPose"` 则在 `workflows` 返回官方结果。每条只有 `name`、`title`、`status`。无关键词时沿用原列表。列出的只有状态 ready 的官方模板；另有匹配但跑不了的免费模板时附 `not_ready: {total, templates, note}`，有关键词时 `templates` 最多 3 条（没列全时 `more` 是没列出的条数），每条带 `lacks`（缺的节点名、`文件名 (文件夹)`），`note` 说明可以照样 `open_workflow` 再 `download_missing_models`（v1.66 盲测后补：只给 ready 时 AI 分不清“没有 SDPose 模板”和“有但缺模型”）。
 - `open_workflow(workflow="official:utility_sdpose_multi_person")` 走现有画布桥和 `GET /anomalous/recipe_full?filename=official%3Autility_sdpose_multi_person`。返回 `data.workflow`，由现有页面打开，打开操作只读。
 - **400** 表示参数类型、尺寸、分页、坐标、路径或图像格式无效。**403** 表示本地写保护、沙盒限制或删除内置姿势。**404** 表示资源或缩略图不存在。**409** 表示自定义名字已占用，或回收站操作未成功。姿势文件发生其他 I/O 故障返回 **500**。业务错误读取 JSON 的 `error`，公共中间件还提供 `code` 与双语 `message`。
 

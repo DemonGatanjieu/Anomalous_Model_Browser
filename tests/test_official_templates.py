@@ -157,6 +157,12 @@ class TemplateTests(unittest.TestCase):
                              "status": "missing_nodes", "lacks": ["UNETLoader", "nested/model.safetensors (diffusion_models)"]}])
             self.assertIn("download_missing_models", lacking["not_ready"]["note"])
             self.assertEqual(mcp_tools.list_workflows("pose")["not_ready"]["templates"][0]["name"], "official:nested")
+            self.assertNotIn("more", lacking["not_ready"], "all of them named")
+            for i in range(4):
+                self.template(f"lack-{i}", [node("UNETLoader", ["absent.safetensors"])])
+            self.index()
+            many = mcp_tools.list_workflows("official:lack")["not_ready"]
+            self.assertEqual((many["total"], len(many["templates"]), many["more"]), (4, 3, 1), "named 3 of 4: one more")
             self.assertNotIn("templates", mcp_tools.list_workflows("official:")["not_ready"], "no word: a count only")
             self.assertNotIn("not_ready", mcp_tools.list_workflows("official:pose-1"))
         with mock.patch.object(mcp_canvas_edit,"_page",return_value={"opened":"Pose pose-0"}) as page:
