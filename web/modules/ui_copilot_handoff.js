@@ -9,7 +9,7 @@ import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
 import { icon } from './ui_ai_icons.js';
 import { notifyLine } from './ui_ai_notify.js';
-import { openConnectGuide, sentenceForAi } from './ui_ai_connect.js';
+import { handSentence, openConnectGuide } from './ui_ai_connect.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -36,7 +36,7 @@ async function copy(sentence, button, words) {
  * `toDesk()`: the desktop window, or null where the browser has none.
  */
 export function drawHandoff(box, task, { connected, toDesk }) {
-    const sentence = connected ? t('aiHandSentence', { task: taskTitle(task) }) : sentenceForAi(taskTitle(task));
+    const sentence = handSentence(taskTitle(task), connected);
     const card = el('div', 'anomalous-copilot-handoff');
     card.append(el('div', 'anomalous-copilot-handoff-title', t('copilotNobodyYet')), el('div', 'anomalous-copilot-handoff-say', t('copilotPasteThis')));
     const line = el('div', 'anomalous-copilot-handoff-line');

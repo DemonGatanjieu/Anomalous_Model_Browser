@@ -3,7 +3,8 @@
  * image's inspector, on a combo card and on a saved workflow's page. The user says what they want (prefilled), Anomalous
  * starts a task with it (POST /anomalous/ai_tasks, `about` naming the model, image or combo, so
  * the AI gets their ids from begin_task) and opens that task in the co-pilot beside the canvas (ui_copilot.js),
- * which says, until an AI takes it, the sentence to copy for the AI.
+ * which says, until an AI takes it, the sentence to copy for the AI. Where the browser has the desktop window, the
+ * new task goes there instead, its sentence copied (ui_ai_float.js deskFirst): the user's next stop is the AI app.
  * Pictures (the inspector's ✦, a gallery card's menu) can instead go to the task open now: the AI
  * gets the pictures themselves and what made them (POST /anomalous/ai_tasks/{id}/pictures). The canvas
  * (ui_ai_canvas_hand.js) starts its tasks here too.
@@ -55,9 +56,10 @@ export async function createTask(title, about, { switches = {}, note = '', befor
 }
 
 /**
- * Starts a task (createTask) and opens it in the co-pilot beside the canvas (canvas hand-off, model/gallery
- * hand-off, home page starter cards, the co-pilot's start); a failure is said in a dialog. Resolves the task
- * once it opened, else undefined.
+ * Starts a task (createTask) and, from the same press, puts its card in the desktop window with its sentence copied
+ * (deskFirst); where the browser has no such window or gives none, opens it in the co-pilot beside the canvas
+ * (canvas hand-off, model/gallery hand-off, home page starter cards, the co-pilot's start). A failure is said in a
+ * dialog. Resolves the task once it shows, else undefined.
  */
 export async function startTask(owner, title, about, leave = null, switches = {}, note = '', beforeNote = null) {
     const rehearsal = rehearsalSurfaceScope()?.signal;
@@ -70,7 +72,8 @@ export async function startTask(owner, title, about, leave = null, switches = {}
     }
     if (!made || rehearsal?.aborted) return;
     leave?.();
-    // The workbench is loaded on demand: importing at top level closes a cycle (tests/load_order.mjs).
+    // The card and the workbench are loaded on demand: importing at top level closes a cycle (tests/load_order.mjs).
+    if (!rehearsal && await (await import('./ui_ai_float.js')).deskFirst(made)) return made;
     const { openAiTask } = await import('./ui_ai_workbench.js');
     if (rehearsal?.aborted) return;
     openAiTask(owner, made.id, made.id);

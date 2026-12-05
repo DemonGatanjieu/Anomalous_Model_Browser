@@ -9,14 +9,17 @@
  * the workbench; and the one line to the AI (POST .../message, as the workbench's message box).
  * `ctx`: { open() (the workbench on this task), refresh() (read the task again), closeSay(), says (task
  * id -> the line half typed), saying() (the head's button follows), previewAction(action) (in the review
- * console's rehearsal: what a press does goes there, and nothing reaches the server) }.
+ * console's rehearsal: what a press does goes there, and nothing reaches the server), toDesk() (the desktop
+ * window, from the canvas), copied (the line for the AI was copied as the task began), view(images, image,
+ * options) and viewAll() (the card's viewer, ui_ai_float_pics.js; viewAll null before the first picture) }.
  */
 
 import { resolveLocale, translate as t } from './locales.js';
 import { stepDetail, toolKey } from './ai_task_view.js';
 import { fetchTasks, postTask } from './ai_task_cache.js';
 import { taskTitle } from './ai_task_title.js';
-import { sentenceForAi } from './ui_ai_connect.js';
+import { handSentence } from './ui_ai_connect.js';
+import { picksView } from './ui_ai_float_pics.js';
 import { floatOutcome } from './ai_float_state.js';
 import { decideGate } from './ui_ai_gate.js';
 import { icon, iconButton } from './ui_ai_icons.js';
@@ -138,6 +141,18 @@ function rehearsedStop(ctx, stopping) {
     return node;
 }
 
+/** Copies `task`'s line for the AI through `doc`'s window (the one with the focus). Resolves { ok, sentence }. */
+export async function copyHandLine(task, doc = document) {
+    const connected = await fetchTasks(20).then(tasks => tasks.some(item => item.client)).catch(() => false);
+    const sentence = handSentence(taskTitle(task), connected);
+    try {
+        await doc.defaultView.navigator.clipboard.writeText(sentence);
+        return { ok: true, sentence };
+    } catch {
+        return { ok: false, sentence };
+    }
+}
+
 /**
  * A task no AI took yet: the line to copy into the AI app, so it takes the task without the user going back to
  * ComfyUI (the card may be in its desktop window over that app). The short line once an AI app has called AMB
@@ -146,29 +161,21 @@ function rehearsedStop(ctx, stopping) {
  * there: copying is when the user leaves for the AI app.
  */
 function waitLine(task, ctx) {
-    let sentence = sentenceForAi(taskTitle(task));
-    if (!ctx.previewAction) {
-        void fetchTasks(20).then((tasks) => {
-            if (tasks.some(item => item.client)) sentence = t('aiHandSentence', { task: taskTitle(task) });
-        }).catch(() => { /* the full line still works */ });
-    }
-    const said = words(t('aiFloatWaitingHint'), 'anomalous-ai-float-sub');
+    const said = words(t(ctx.copied ? 'aiFloatCopiedHint' : 'aiFloatWaitingHint'), 'anomalous-ai-float-sub');
     const copier = (node, then = null) => async () => {
         if (ctx.previewAction) return void ctx.previewAction({ type: then ? 'copy_line_desk' : 'copy_line' });
-        try {
-            await node.ownerDocument.defaultView.navigator.clipboard.writeText(sentence);
-            node.lastChild.textContent = t('copilotCopied');
-            then?.();
-        } catch {
-            node.lastChild.textContent = t('copilotCopyFailed');
-            said.textContent = sentence; // to select by hand
-            said.classList.add('is-wrap');
-        }
+        const { ok, sentence } = await copyHandLine(task, node.ownerDocument);
+        node.lastChild.textContent = t(ok ? 'copilotCopied' : 'copilotCopyFailed');
+        if (ok) return void then?.();
+        said.textContent = sentence; // to select by hand
+        said.classList.add('is-wrap');
     };
-    const copy = button(`anomalous-ai-float-${ctx.toDesk ? 'link' : 'results'}`, '', null, t('aiFloatCopyLineTip'));
+    const quiet = ctx.toDesk || ctx.copied; // the main button is elsewhere, or it was copied already
+    const copy = button(`anomalous-ai-float-${quiet ? 'link' : 'results'}`, '', null, t('aiFloatCopyLineTip'));
     copy.onclick = copier(copy);
-    copy.append(icon('copy', 13), el('span', '', t(ctx.toDesk ? 'copilotCopyOnly' : 'aiFloatCopyLine')));
-    const head = row('anomalous-ai-float-row', icon('clock', 14), words(t('aiState_waiting')), copy);
+    copy.append(icon('copy', 13), el('span', '', t(ctx.copied ? 'aiFloatCopyAgain' : ctx.toDesk ? 'copilotCopyOnly' : 'aiFloatCopyLine')));
+    const lead = ctx.copied ? [icon('check', 14), words(t('aiFloatCopied'))] : [icon('clock', 14), words(t('aiState_waiting'))];
+    const head = row('anomalous-ai-float-row', ...lead, copy);
     if (!ctx.toDesk) return row('anomalous-ai-float-line is-waiting', head, said);
     const both = button('anomalous-ai-float-results is-desk', '', null, t('copilotCopyAndDeskTip'));
     both.onclick = copier(both, ctx.toDesk);
@@ -182,11 +189,11 @@ function endLine(task, view, ctx) {
     // Done: the head already says so, so the line says what came of it; a step that failed keeps its words.
     if (view.kind === 'done' && counts.length) {
         return row('anomalous-ai-float-line is-done',
-            row('anomalous-ai-float-row', icon('check', 14), words(counts.join(' · ')), button('anomalous-ai-float-results', t('aiFloatResults'), ctx.open)));
+            row('anomalous-ai-float-row', icon('check', 14), words(counts.join(' · ')), button('anomalous-ai-float-results', t('aiFloatResults'), ctx.viewAll || ctx.open)));
     }
     return row(`anomalous-ai-float-line is-${view.kind}`,
         row('anomalous-ai-float-row', icon(view.kind === 'error' ? 'alert' : 'check', 14), words(t(`aiState_${view.kind}`)),
-            button('anomalous-ai-float-results', t('aiFloatResults'), ctx.open)),
+            button('anomalous-ai-float-results', t('aiFloatResults'), ctx.viewAll || ctx.open)),
         ...(counts.length ? [words(counts.join(' · '), 'anomalous-ai-float-sub')] : []));
 }
 
@@ -249,6 +256,8 @@ export function askView(task, { step, block, inline, more }, ctx) {
             chip.append(el('span', 'anomalous-ai-float-option-label', optionLabel(option)));
             answers.append(chip);
         }
+    } else if (inline === 'picks') {
+        answers.append(...picksView(block, { view: ctx.view, send }));
     } else if (inline === 'input') {
         const field = el('input', 'anomalous-ai-float-field');
         field.type = 'text';

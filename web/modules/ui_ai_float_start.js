@@ -32,20 +32,6 @@ export function canvasTask(text, { secret = false } = {}) {
     return { title: text, about, switches: { canvas: 'current' }, note: '' };
 }
 
-/** The start's head: "New task", the question under it, then `tools` (the window's buttons, made by the card). */
-export function startHead(tools) {
-    const head = el('div', 'anomalous-ai-float-head');
-    head.title = t('aiFloatDrag');
-    const badge = el('span', 'anomalous-ai-float-badge is-start');
-    badge.append(icon('sparkle', 14));
-    const titles = el('div', 'anomalous-ai-float-titles');
-    titles.append(el('span', 'anomalous-ai-float-title', t('copilotNewTask')), el('span', 'anomalous-ai-float-brief', t('copilotHomeTitle')));
-    const holder = el('div', 'anomalous-ai-float-tools');
-    holder.append(...tools);
-    head.append(badge, titles, holder);
-    return head;
-}
-
 /**
  * The start, for the card's body. `ctx`: { draft (the words typed so far), setDraft(text), started(task)
  * (the new task, made), back: { title, go() } or null (the task the card showed before) }.

@@ -62,6 +62,9 @@ export function copyLine(text, { code = true, label = t('aiCopyAddress'), onCopi
 }
 
 /** The sentence for the AI: add the server, then (with `title`) start on that task. */
+/** The line to paste into the AI app for task `title`: the short one once an AI app has called AMB, else the one that also connects it. */
+export const handSentence = (title, connected) => (connected ? t('aiHandSentence', { task: title }) : sentenceForAi(title));
+
 export function sentenceForAi(title = '', set = 'all') {
     const add = t('aiConnectSentence', { url: mcpAddress(set) });
     return title ? `${add}${t('aiConnectSentenceTask', { task: title })}` : add;

@@ -43,7 +43,7 @@ import { drawBeat } from './ui_copilot_beat.js';
 import { drawTurn } from './ui_copilot_turn.js';
 import { drawHome } from './ui_copilot_home.js';
 import { drawHandoff } from './ui_copilot_handoff.js';
-import { clearDeskNudge, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
+import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { drawShelf } from './ui_copilot_shelf.js';
 import { drawPrivacyButton, lensBar, makeLens, openPrivacyMenu } from './ui_copilot_lens.js';
 import { glowNodes, showNodes } from './ui_copilot_glow.js';
@@ -183,8 +183,14 @@ async function toDesktop() {
     const id = state.task ? state.taskId : null;
     const draft = state.homeDraft;
     fold();
-    const opened = await popOutAiCard({ onBack: (now) => { if (!isOpen()) void openCopilot(now); } });
+    const opened = await popOutAiCard({ onBack: (now) => { if (!isOpen()) void openCopilot(now).then(() => backBar(true)); } });
     if (!opened) void openCopilot(id, { draft });
+}
+
+/** Back from the desktop window: a bar under the head leads there again in one press (ui_ai_desk_nudge.js); gone on closing. */
+function backBar(on) {
+    state.root?.querySelector(':scope > .anomalous-ai-desk-back')?.remove();
+    if (on && isOpen() && supportsDesktopPip()) state.parts.head.after(deskBackBar(() => void toDesktop(), () => {}));
 }
 
 function setLens(on) {
@@ -544,6 +550,7 @@ function fold() {
 export function closeCopilot(cardBack = true) {
     clearTimeout(state.beatTimer);
     clearDeskNudge();
+    backBar(false);
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
 }

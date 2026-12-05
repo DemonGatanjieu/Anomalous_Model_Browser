@@ -738,3 +738,52 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
     .anomalous-copilot-tool.is-desk-nudged { animation: anomalous-desk-nudge-glow 1.6s ease-in-out 3; }
 }
 @keyframes anomalous-desk-nudge-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--amb-link) 18%, transparent); } }
+
+/* Back on the canvas from the desktop window: the bar right under the head that leads there again (ui_ai_desk_nudge.js). */
+.anomalous-ai-desk-back {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 7px 7px 12px;
+    color: var(--amb-text-main);
+    background: color-mix(in srgb, var(--amb-link) 14%, var(--amb-bg-card));
+    border: 1px solid color-mix(in srgb, var(--amb-link) 45%, var(--amb-border));
+    border-radius: 14px;
+    font-size: 13px;
+}
+.anomalous-ai-desk-back > .anomalous-tb-icon { flex: none; color: var(--amb-link); }
+.anomalous-ai-desk-back-say { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--amb-text-soft); text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-ai-desk-back-go {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 14px;
+    color: var(--amb-btn-primary-text, #fff);
+    background: var(--amb-btn-primary-bg, var(--amb-link));
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.anomalous-ai-desk-back-go:hover { filter: brightness(1.08); }
+.anomalous-ai-desk-back-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--amb-text-soft);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.anomalous-ai-desk-back-close:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.1); }
+.anomalous-copilot > .anomalous-ai-desk-back { margin: 0 14px 8px; }

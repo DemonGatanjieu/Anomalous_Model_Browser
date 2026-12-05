@@ -568,6 +568,133 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 .anomalous-ai-float > .anomalous-ai-desk-nudge .anomalous-ai-desk-nudge-title { font-size: 13px; }
 .anomalous-ai-float-btn.is-desk-nudged { color: var(--amb-float-tonal-text); background: var(--amb-float-tonal-bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 55%, transparent); }
 
+/* ---------- pictures on the card: results, a pick, the viewer (ui_ai_float_pics.js) ---------- */
+.anomalous-ai-float-shots-holder:empty { display: none; }
+.anomalous-ai-float-shots { display: flex; flex-direction: column; gap: 7px; padding: 9px 10px 10px 12px; background: var(--amb-float-tonal); border-radius: 16px; }
+.anomalous-ai-float-shots-head { display: flex; align-items: center; gap: 7px; color: var(--amb-text-soft); }
+.anomalous-ai-float-shots-head > .anomalous-tb-icon { flex: none; }
+.anomalous-ai-float-shots-count { flex: 1 1 auto; color: var(--amb-text-main); font-weight: 600; }
+.anomalous-ai-float-shots-row { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); gap: 6px; }
+.anomalous-ai-float-shot,
+.anomalous-ai-float-pick-press {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    aspect-ratio: 1;
+    background: rgba(var(--amb-ink-rgb), 0.08);
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.anomalous-ai-float-shot-pic,
+.anomalous-ai-float-pick-pic { display: block; width: 100%; height: 100%; }
+.anomalous-ai-float-shot-pic > img,
+.anomalous-ai-float-pick-pic > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anomalous-ai-float-shot-pic.is-gone > img,
+.anomalous-ai-float-pick-pic.is-gone > img { visibility: hidden; }
+.anomalous-ai-float-shot:hover { filter: brightness(1.08); }
+.anomalous-ai-float-picks { display: grid; flex: 1 1 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; max-width: 400px; }
+.anomalous-ai-float-pick { position: relative; }
+.anomalous-ai-float-pick-press { outline: 2px solid transparent; outline-offset: -2px; transition: outline-color 0.15s ease; }
+.anomalous-ai-float-pick.is-picked .anomalous-ai-float-pick-press { outline: 3px solid var(--amb-link); }
+.anomalous-ai-float-pick-number {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    min-width: 20px;
+    padding: 1px 6px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 18px;
+    text-align: center;
+}
+
+.anomalous-ai-float-pick.is-picked .anomalous-ai-float-pick-number { color: var(--amb-on-link); background: var(--amb-link); }
+.anomalous-ai-float-pick-tag {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    overflow: hidden;
+    padding: 1px 6px;
+    color: var(--amb-on-link);
+    background: color-mix(in srgb, var(--amb-link) 88%, transparent);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-ai-float-pick-big {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.anomalous-ai-float-pick-big:hover { background: rgba(0, 0, 0, 0.8); }
+.anomalous-ai-float.is-viewing > .anomalous-ai-float-tag,
+.anomalous-ai-float.is-viewing > .anomalous-ai-float-start { display: none; }
+.anomalous-ai-float-viewer { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; padding: 0 12px 12px; outline: none; }
+.anomalous-ai-float-viewer-top { display: flex; align-items: center; gap: 8px; }
+.anomalous-ai-float-viewer-back { display: inline-flex; align-items: center; gap: 3px; margin-left: 0; }
+.anomalous-ai-float-viewer-count { margin-left: auto; color: var(--amb-text-soft); font-variant-numeric: tabular-nums; }
+.anomalous-ai-float-viewer-stage {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    overflow: hidden;
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    border-radius: 14px;
+}
+
+.anomalous-ai-float-viewer-pic { display: block; width: 100%; height: auto; max-height: min(420px, calc(100vh - 220px)); object-fit: contain; }
+.anomalous-ai-float.is-pip .anomalous-ai-float-viewer-pic { max-height: calc(100vh - 150px); }
+.anomalous-ai-float-viewer-step {
+    position: absolute;
+    top: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.5);
+    border: 0;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.anomalous-ai-float-viewer-step:hover { background: rgba(0, 0, 0, 0.72); }
+.anomalous-ai-float-viewer-step[hidden] { display: none; }
+.anomalous-ai-float-viewer-step.is-prev { left: 8px; }
+.anomalous-ai-float-viewer-step.is-next { right: 8px; }
+.anomalous-ai-float-viewer > .anomalous-ai-float-option { justify-content: center; }
+.anomalous-ai-float-viewer > .anomalous-ai-float-option.is-picked { color: var(--amb-on-link); background: var(--amb-link); }
+.anomalous-ai-float > .anomalous-ai-desk-back { margin: 0 12px 10px; }
+
 /* ---------- in its desktop window over every app (ui_ai_float_pip.js) ---------- */
 body.anomalous-ai-float-pip-body {
     width: 100%;
@@ -643,9 +770,15 @@ html.amb-theme-light body.anomalous-ai-float-pip-body { color-scheme: light; }
     .anomalous-ai-float-pill-input,
     .anomalous-ai-float-start-ask,
     .anomalous-ai-float-start-privacy-switch,
-    .anomalous-ai-float-start-wish {
+    .anomalous-ai-float-start-wish,
+    .anomalous-ai-float-shots,
+    .anomalous-ai-float-viewer-step,
+    .anomalous-ai-float-pick-big,
+    .anomalous-ai-desk-back,
+    .anomalous-ai-desk-back-go {
         border: 1px solid ButtonBorder;
     }
     .anomalous-ai-float-go,
     .anomalous-ai-float-send { border: 1px solid ButtonText; }
+    .anomalous-ai-float-pick.is-picked .anomalous-ai-float-pick-press { outline-color: Highlight; }
 }

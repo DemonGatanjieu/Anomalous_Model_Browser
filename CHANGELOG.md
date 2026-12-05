@@ -2,6 +2,11 @@
 
 ## v1.66（开发中）
 
+- 开任务第一步就进桌面小窗：浏览器支持时，按下回车那一下挂牌就放到桌面小窗里，给 AI 的话也复制好了，直接去 AI 软件粘贴，不用来回切窗口。
+- 小窗里能挑图、看成果：AI 让你挑图时，图直接排在挂牌上，点一张就选上，角上能放大看；出了图有一条「成果 N 张」，点小图就在挂牌里看大图，左右翻页。
+- 从小窗「放回画布」后，头部下面有一条醒目的「已放回画布 · 回到桌面小窗」，一点就回去。
+- A task now starts straight in the desktop window where the browser has one: the same press copies the line for the AI, so you go paste it without switching back. The card shows pictures: the AI's pick among pictures is answered on the card (press to pick, a corner button to see it big), results show as a row with a viewer inside the card. Back on the canvas from the desktop window, a bar under the head leads back there in one press.
+
 - 开新任务也能在小窗里完成：副驾驶「新任务」页按「看画布」或「桌面小窗」，挂牌变成小号的开始页（写到一半的字跟过来），在里面写一句、回车就开任务，挂牌原地变成这个任务的挂牌，桌面小窗一直盖在 AI 软件上，不用再回 ComfyUI。任务挂牌上多了「新任务」，接着开下一个；还没有 AI 接手时，挂牌上直接有「复制给 AI 的话」。
 - 引导用上桌面小窗：副驾驶第一次带你看一圈时，最后一站就是「桌面小窗」；还没有 AI 接手时，主按钮变成「复制，并放到桌面小窗」（复制完去 AI 软件贴，小窗跟着）；你切到别的软件再回来，「桌面小窗」按钮会亮起并冒个小气泡，一点就放上去。气泡最多出三次，点「知道了」或用过一次就不再出。
 - Leading to the desktop window: the co-pilot's tour ends on it; while no AI has taken a task, the main button is Copy, then to the desktop window; coming back from another app lights the button with a small bubble, one press away. Three times at most, never again after Got it or once used.

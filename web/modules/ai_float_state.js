@@ -18,6 +18,7 @@ export const QUIET_SECONDS = 15 * 60;
 export const FRESH_SECONDS = 20 * 60;
 /** A pick of one among this many options or fewer is answered on the card. */
 export const MAX_INLINE_OPTIONS = 6;
+const MAX_INLINE_PICTURES = 12; // three rows of four on the card
 /** From the edges of the canvas. */
 export const FLOAT_MARGIN = 8;
 
@@ -67,9 +68,10 @@ export function shouldAutoShowOnBoot(summary, at = now()) {
 
 /**
  * The first question the card shows, { step, block, inline, more }, or null. `inline`: 'choices' (a
- * pick of one among few) or 'input' (a line) are answered on the card; null sends the user to the
- * workbench (several picks, pictures, prompts, a plan, a long list). `drafted(step, block)`: whether
- * the user half answered one (ui_ai_panel.js hasDraft), which then stays in front.
+ * pick of one among few), 'input' (a line) or 'picks' (a pick among up to twelve pictures, one or
+ * several) are answered on the card; null sends the user to the workbench (several choices, prompts,
+ * a plan, a long list). `drafted(step, block)`: whether the user half answered one (ui_ai_panel.js
+ * hasDraft), which then stays in front.
  */
 export function pickFloatAsk(task, drafted = () => false) {
     if (!task || task.ended || haltOf(task)) return null;
@@ -78,7 +80,9 @@ export function pickFloatAsk(task, drafted = () => false) {
     const { step, block } = asks[Math.max(0, asks.findIndex(ask => drafted(ask.step, ask.block)))];
     const options = Array.isArray(block.options) ? block.options : [];
     const one = block.type === 'choices' && !block.multiple && options.length > 0 && options.length <= MAX_INLINE_OPTIONS;
-    return { step, block, inline: block.type === 'input' ? 'input' : one ? 'choices' : null, more: asks.length - 1 };
+    const pictures = Array.isArray(block.items) ? block.items.filter(item => item?.filename) : [];
+    const picks = block.type === 'picks' && pictures.length > 0 && pictures.length <= MAX_INLINE_PICTURES && pictures.length === block.items.length;
+    return { step, block, inline: block.type === 'input' ? 'input' : one ? 'choices' : picks ? 'picks' : null, more: asks.length - 1 };
 }
 
 /** The newest step of the AI's that is over, for "the last step" while it thinks; null before its first. */

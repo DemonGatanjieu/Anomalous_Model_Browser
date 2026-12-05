@@ -98,6 +98,14 @@ export function closeDesktopPip({ suppressReturn = false } = {}) {
     } catch { /* gone already */ }
 }
 
+/** Makes the desktop window at least `height` tall inside (a picture to see big), from a press in it; the browser may say no. */
+export function growDesktopPip(height) {
+    if (!isDesktopPipOpen() || pipWin.innerHeight >= height) return;
+    try {
+        pipWin.resizeTo(pipWin.outerWidth, Math.min(height + pipWin.outerHeight - pipWin.innerHeight, pipWin.screen.availHeight));
+    } catch { /* it stays as it is; the picture fits inside */ }
+}
+
 /** Brings ComfyUI's own browser window forward, from a click in the desktop window. */
 export function focusOpenerWindow() {
     try {

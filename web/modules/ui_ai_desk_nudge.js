@@ -4,11 +4,12 @@
  * app's chat, a terminal) for a while and came back. Then a small bubble points at the desktop window's button,
  * with one press to go there. Once per visit, three times at most, and never again once the user went to the
  * desktop window by any button or said Got it (kept in this browser). The co-pilot and the canvas card register
- * as surfaces: whether they are in sight now, and how they show the bubble. A browser without the desktop window
- * gets none of it.
+ * as surfaces: whether they are in sight now, and how they show the bubble. Back on the canvas from the desktop
+ * window, deskBackBar is the bar that leads there again in one press. A browser without the desktop window gets
+ * none of it.
  */
 
-import { translate as t } from './locales.js';
+import { resolveLocale, translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { isDesktopPipOpen, supportsDesktopPip } from './ui_ai_float_pip.js';
 
@@ -134,4 +135,33 @@ export function deskNudge(go, { button = null, host = null } = {}) {
         host.append(box);
     }
     return box;
+}
+
+/**
+ * Back on the canvas from the desktop window (the co-pilot, or the canvas card): a bar right under the head,
+ * "Back on the canvas", a clear "Back to the desktop window" (`go()`, from this press) and × (`close()`).
+ */
+export function deskBackBar(go, close) {
+    const bar = el('div', 'anomalous-ai-desk-back');
+    bar.dataset.lang = resolveLocale();
+    bar.setAttribute('role', 'status');
+    const say = el('span', 'anomalous-ai-desk-back-say', t('aiDeskBackSay'));
+    const back = el('button', 'anomalous-ai-desk-back-go');
+    back.type = 'button';
+    back.append(icon('popout', 15), el('span', '', t('aiDeskBackGo')));
+    back.onclick = () => {
+        bar.remove();
+        go();
+    };
+    const no = el('button', 'anomalous-ai-desk-back-close');
+    no.type = 'button';
+    no.append(icon('close', 13));
+    no.title = t('aiDeskBackClose');
+    no.setAttribute('aria-label', no.title);
+    no.onclick = () => {
+        bar.remove();
+        close();
+    };
+    bar.append(icon('pip', 15), say, back, no);
+    return bar;
 }

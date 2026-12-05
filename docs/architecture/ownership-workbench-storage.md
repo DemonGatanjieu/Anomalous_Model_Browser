@@ -147,7 +147,17 @@
   back to the task it showed), shown when the co-pilot's start folds or after the card's "New task"; it makes the task
   with `ui_ai_handoff.createTask` (`canvasTask`, shared with the co-pilot's start) and the card follows it where it is,
   on the canvas or in the desktop window, without opening the co-pilot. A task no AI took yet shows the line to copy
-  into the AI app there. `ui_ai_float_drag.js` drags the card by its head. `ui_ai_float_pip.js` moves
+  into the AI app there. A task started anywhere (the co-pilot's start, the card's start, the canvas hand-off's
+  `startTask`) goes straight to the card in the desktop window where the browser has one (`ui_ai_float.deskFirst`:
+  the line for the AI copied on that same press, the co-pilot shut, the card says "That line is copied"); without
+  that window the co-pilot opens as before. `ui_ai_float_head.js` draws the card's head (badge, name, the window's
+  buttons) and the start's. `ui_ai_float_pics.js` puts pictures on the card: the newest results as a row of four
+  with "See all", the AI's pick among up to 12 pictures answered right there (press to pick, a corner button to see
+  it big, `ai_float_state.pickFloatAsk` inline 'picks'), and a viewer inside the card (arrows, Esc, "Pick this one";
+  the desktop window grows for it). Back on the canvas from the desktop window ("Back on the canvas"), the card and
+  the co-pilot show a bar under the head with "Back to the desktop window" (`ui_ai_desk_nudge.deskBackBar`) until
+  it is used, hidden or the card closes. `ui_ai_float_drag.js` drags the card by its head (`placeFloat` puts
+  it back where it was kept). `ui_ai_float_pip.js` moves
   the card into a desktop window on top of every app (Chrome / Edge's Document Picture-in-Picture, with AMB's stylesheet
   and the theme's classes) and back to the canvas when it closes; a browser without it shows no button for it.
   Workbench rehearsal can float a preview task explicitly. The float restores the previous card and discards
