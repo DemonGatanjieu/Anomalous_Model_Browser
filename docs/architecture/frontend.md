@@ -158,9 +158,14 @@ The main surfaces are:
   Saved node values are listed, applied and deleted in Current node.
 - Current node (Node Assistant)/Model Check: selected-node actions, saved parameters, and
   missing-model recovery. `model_check.js` decides each workflow model's state and
-  applies fixes; `ui_doctor.js` (the page) and `ui_doctor_banner.js` (the bar shown
-  after a workflow opens, unless its "Don't show again" or Settings → Workflows & Tools turned the
-  check on opening off) only render it and call it on a press. A missing model with a
+  applies fixes. `model_check_open.js` runs in ComfyUI's `afterConfigureGraph` for every
+  opened workflow, before ComfyUI's own missing-model scan: it puts back the same files
+  (hash) and the person's remembered choices, watches missing models' drop-downs for a new
+  choice, and reads and writes `model_memory.js`'s file (ComfyUI user data,
+  `anomalous_model_browser/model_check_memory.json`; `model_memory.js` is the pure data:
+  per workflow id, else by the models it opened with). `ui_doctor.js` (the page) and
+  `ui_doctor_banner.js` (the bar: what was put back with Undo, what is still missing unless
+  "Don't show again" or Settings → Workflows & Tools turned that off) render it and call it on a press. A missing model with a
   certain source gets Download (`ui_model_download.js`; `model_download.js` holds the
   logic): the dialog names, per file, the type's folder (a choice when there are several,
   remembered per type in `localStorage`) and the subfolder from Settings → Models & Network → Model downloads

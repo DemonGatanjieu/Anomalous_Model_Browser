@@ -1,11 +1,12 @@
 /**
- * The bar over the canvas when the open workflow uses models this computer does not have:
- * how many, how many are here under another name or folder (put in with one press), and
- * a way to Model Check's page for the rest. Each opened workflow is checked
- * (model_check.js, without reloading ComfyUI's model lists); the doctor page updates the
- * bar after its own checks. Closing it hides it for that workflow until the page reloads;
- * "Don't show again" turns the check on opening off (Settings → Workflows & Tools turns it back on),
- * and while it is off the bar never shows.
+ * The bar over the canvas from Model Check: what it put back when the workflow opened (the
+ * same file under another name or folder, the person's earlier choices) with Undo, how many
+ * models are still missing, how many found files can go in with one press, and a way to
+ * Model Check's page for the rest. model_check_open.js checks each opened workflow; the
+ * doctor page and a scan update the bar after their own checks. Closing it hides it for that
+ * workflow until the page reloads; "Don't show again" stops the bar about missing models
+ * (Settings → Workflows & Tools turns it back on); the put-back line still shows, so it can
+ * be undone. Owners come as a function (`getOwner`): the browser is made only when needed.
  */
 
 import { app } from "../../../scripts/app.js";
@@ -13,18 +14,15 @@ import { translate as t } from './locales.js';
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
 
 const HIDE_AFTER_FIX_MS = 6000;
+const HIDE_AFTER_PUT_BACK_MS = 12000;
 const CHECK_ON_OPEN_KEY = 'anomalous_check_on_open';
 const closed = new Set();
 let bar = null;
-let checkRun = 0;
 let hideTimer = 0;
 let lastBanner = null;
-let watching = false;
+let watchingLanguage = false;
 
-const workflowKey = () => {
-    const workflow = app.extensionManager?.workflow?.activeWorkflow;
-    return String(workflow?.key || workflow?.path || workflow?.filename || '');
-};
+const graphKey = () => String(app.graph?.id || '');
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -40,7 +38,9 @@ function button(className, label, onClick) {
     return node;
 }
 
-/** Whether opening a workflow checks its models (on unless turned off). */
+const ownerOf = (getOwner) => (typeof getOwner === 'function' ? getOwner() : getOwner);
+
+/** Whether the bar about missing models shows when a workflow opens (on unless turned off). */
 export function checkOnOpen() {
     try {
         return localStorage.getItem(CHECK_ON_OPEN_KEY) !== 'false';
@@ -49,13 +49,14 @@ export function checkOnOpen() {
     }
 }
 
-/** Turns the check on opening on (and checks the open workflow now) or off (and hides the bar). */
+/** Turns the bar on opening on (and checks the open workflow now) or off (and hides the bar). */
 export function setCheckOnOpen(owner, on) {
     try {
         localStorage.setItem(CHECK_ON_OPEN_KEY, on ? 'true' : 'false');
     } catch { /* stays as it was for this page */ }
     if (!on) hide();
-    else checkOpenWorkflow(owner).catch(error => console.warn('[AMB] Doctor: checking the open workflow failed.', error));
+    else checkWorkflowModels().then(entries => updateDoctorBanner(owner, entries))
+        .catch(error => console.warn('[AMB] Doctor: checking the open workflow failed.', error));
 }
 
 function hide() {
@@ -65,12 +66,30 @@ function hide() {
     lastBanner = null;
 }
 
-/** Shows, updates or hides the bar for the entries of a check; `putIn` = just put in that many. */
-export function updateDoctorBanner(owner, entries, putIn = 0) {
-    const key = workflowKey();
-    const problems = entries.filter(isProblem);
+function watchLanguage() {
+    if (watchingLanguage) return;
+    watchingLanguage = true;
+    window.addEventListener('anomalous-language-change', () => {
+        if (!bar?.isConnected || !lastBanner) return;
+        if (lastBanner.muted) showMuted();
+        else render(lastBanner);
+    });
+}
+
+/** The put-back line: how many, and why (the same file / the person's choice). */
+function putBackLine(done) {
+    const same = done.filter(item => item.why === 'same').length;
+    const choice = done.length - same;
+    const parts = [same && t('doctorPutBackSame', { count: same }), choice && t('doctorPutBackChoice', { count: choice })].filter(Boolean);
+    return t('doctorPutBack', { count: done.length, parts: parts.join(t('doctorStatJoin')) });
+}
+
+function render(state) {
+    const { getOwner, entries, putIn = 0, done = [], undone = 0, undo = null } = state;
+    const key = graphKey();
+    const problems = checkOnOpen() ? entries.filter(isProblem) : [];
     const fixable = problems.filter(entry => entry.state === 'fixable');
-    if (!checkOnOpen() || closed.has(key) || (!problems.length && !putIn)) {
+    if (closed.has(key) || (!problems.length && !putIn && !done.length && !undone)) {
         hide();
         return;
     }
@@ -78,38 +97,65 @@ export function updateDoctorBanner(owner, entries, putIn = 0) {
     bar = bar || el('div', 'anomalous-doctor-banner');
     bar.setAttribute('role', 'status');
     const lines = [];
+    if (done.length) lines.push(putBackLine(done));
+    if (undone) lines.push(t('doctorPutBackUndone', { count: undone }));
     if (putIn) lines.push(t('doctorBannerPutIn', { count: putIn }));
-    if (problems.length) lines.push(t(putIn ? 'doctorBannerStill' : 'doctorBannerMissing', { count: problems.length }));
+    if (problems.length) lines.push(t(putIn || done.length ? 'doctorBannerStill' : 'doctorBannerMissing', { count: problems.length }));
     if (fixable.length) lines.push(t('doctorBannerFixable', { count: fixable.length }));
     const copy = el('span', 'anomalous-doctor-banner-text');
     copy.append(el('strong', 'anomalous-doctor-banner-label', t('doctorBannerLabel')), lines.join(' '));
     const actions = el('span', 'anomalous-doctor-banner-actions');
+    if (done.length && undo) {
+        actions.append(button('anomalous-doctor-banner-btn', t('doctorUndo'), async () => {
+            const { entries: left, count } = await undo();
+            render({ getOwner, entries: left, undone: count });
+        }));
+    }
     if (fixable.length) {
         actions.append(button('anomalous-doctor-banner-btn is-main', t('doctorPutInAll', { count: fixable.length }), async () => {
             const count = fixWorkflowModels(fixable);
-            updateDoctorBanner(owner, await checkWorkflowModels(), count);
+            render({ getOwner, entries: await checkWorkflowModels(), putIn: count });
         }));
     }
-    if (problems.length) {
+    if (problems.length || done.length) {
         actions.append(button('anomalous-doctor-banner-btn', t('doctorBannerShow'), () => {
-            owner.show();
-            owner.openDoctorPage();
+            const owner = ownerOf(getOwner);
+            owner?.show();
+            owner?.openDoctorPage();
         }));
     }
-    const mute = button('anomalous-doctor-banner-mute', t('doctorBannerMute'), () => {
-        setCheckOnOpen(owner, false);
-        showMuted();
-    });
-    mute.title = t('doctorBannerMuteHint');
     const close = button('anomalous-doctor-banner-close', '✕', () => {
         closed.add(key);
         hide();
     });
     close.setAttribute('aria-label', t('doctorBannerClose'));
-    bar.replaceChildren(el('span', 'anomalous-doctor-banner-icon', '🩺'), copy, actions, mute, close);
-    lastBanner = { owner, entries, putIn, muted: false };
+    const parts = [el('span', 'anomalous-doctor-banner-icon', '🩺'), copy, actions];
+    if (problems.length) {
+        const mute = button('anomalous-doctor-banner-mute', t('doctorBannerMute'), () => {
+            setCheckOnOpen(ownerOf(getOwner), false);
+            showMuted();
+        });
+        mute.title = t('doctorBannerMuteHint');
+        parts.push(mute);
+    }
+    bar.replaceChildren(...parts, close);
+    lastBanner = { ...state, muted: false };
+    watchLanguage();
     if (!bar.isConnected) document.body.append(bar);
-    if (!problems.length) hideTimer = setTimeout(hide, HIDE_AFTER_FIX_MS);
+    if (!problems.length) hideTimer = setTimeout(hide, done.length ? HIDE_AFTER_PUT_BACK_MS : HIDE_AFTER_FIX_MS);
+}
+
+/** Shows, updates or hides the bar for the entries of a check; `putIn` = just put in that many. */
+export function updateDoctorBanner(getOwner, entries, putIn = 0) {
+    render({ getOwner, entries, putIn });
+}
+
+/**
+ * The bar after a workflow opened: what was put back (`done`) and what is still missing.
+ * `undo()` takes the put-back out and answers { entries, count } for the bar that follows.
+ */
+export function showOpenCheck(getOwner, entries, { done = [], undo = null } = {}) {
+    render({ getOwner, entries, done, undo });
 }
 
 /** After "Don't show again": says where to turn it back on, then goes. */
@@ -124,35 +170,8 @@ function showMuted() {
     hideTimer = setTimeout(hide, HIDE_AFTER_FIX_MS);
 }
 
-/** Hides the bar; `key` (a workflow's) shows it again for that workflow (the review console's sandbox tab). */
+/** Hides the bar; `key` (a workflow's graph id) shows it again for that workflow (the review console's sandbox tab). */
 export function clearDoctorBanner(key = '') {
     hide();
     closed.delete(key);
-}
-
-/** Checks the open workflow now; a check still running for it is dropped. */
-export async function checkOpenWorkflow(owner) {
-    const run = ++checkRun;
-    const entries = await checkWorkflowModels();
-    if (run === checkRun) updateDoctorBanner(owner, entries);
-}
-
-/** Checks every workflow ComfyUI opens (the one restored at startup too). */
-export function watchWorkflowLoads(owner) {
-    if (!watching) {
-        watching = true;
-        window.addEventListener('anomalous-language-change', () => {
-            if (!bar?.isConnected || !lastBanner) return;
-            if (lastBanner.muted) showMuted();
-            else updateDoctorBanner(lastBanner.owner, lastBanner.entries, lastBanner.putIn);
-        });
-    }
-    const load = app.loadGraphData;
-    if (typeof load !== 'function') return;
-    app.loadGraphData = async function (...args) {
-        hide();
-        const result = await load.apply(this, args);
-        if (checkOnOpen()) checkOpenWorkflow(owner).catch(error => console.warn('[AMB] Doctor: checking the opened workflow failed.', error));
-        return result;
-    };
 }

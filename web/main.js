@@ -16,5 +16,6 @@ app.registerExtension({
     menuCommands: browserEntry.menuCommands,
     getNodeMenuItems: browserEntry.getNodeMenuItems,
     getCanvasMenuItems: browserEntry.getCanvasMenuItems,
+    afterConfigureGraph: browserEntry.afterConfigureGraph,
     setup: browserEntry.setup
 });

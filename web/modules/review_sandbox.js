@@ -30,7 +30,8 @@ import { forgetCivitaiAnswer } from './scan_connection.js';
 import { isScanRunning } from './scan_runner.js';
 import { resetFirstRun } from './ui_first_run.js';
 import { setPageTipSandbox } from './ui_page_tip.js';
-import { checkOpenWorkflow, clearDoctorBanner } from './ui_doctor_banner.js';
+import { clearDoctorBanner } from './ui_doctor_banner.js';
+import { checkOpenWorkflow, holdOpenCheck } from './model_check_open.js';
 import { closeCopy, showTab } from './mcp_task_tab.js';
 import { tabName } from './mcp_canvas_edit.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -203,7 +204,7 @@ function syncModelBoxes() {
 /** The sandbox's tab, opened or brought back: its boxes list the sandbox's files, then Model Check's bar checks it. */
 function afterSandboxLoad() {
     syncModelBoxes();
-    checkOpenWorkflow(owner()).catch(error => console.warn('[AMB] Sandbox: checking its workflow failed.', error));
+    checkOpenWorkflow(owner).catch(error => console.warn('[AMB] Sandbox: checking its workflow failed.', error));
 }
 
 function holdCanvas(real) {
@@ -358,6 +359,7 @@ export async function enterSandbox(getBrowser, onChange) {
     holdStorage();
     holdUploads(real);
     holdCanvas(real);
+    holdOpenCheck(true);
     live.real = real;
     forgetPages();
     clearDoctorBanner();
@@ -380,6 +382,7 @@ export async function exitSandbox() {
     resetDownloadMemory();
     clearDoctorBanner(live.tab?.path || '');
     releaseRuntime();
+    holdOpenCheck(false);
     live.sandbox = null;
     try {
         try {

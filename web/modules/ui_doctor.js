@@ -7,7 +7,8 @@
  */
 
 import { translate as t } from './locales.js';
-import { applyModelFix, checkWorkflowModels, fixWorkflowModels, isProblem, markReplaced, replacedFrom } from './model_check.js';
+import { applyModelFix, checkWorkflowModels, fixWorkflowModels, isProblem, markReplaced, putInAll, replacedFrom } from './model_check.js';
+import { forgetChoice, originalValue, rememberedFor, withMemory } from './model_check_open.js';
 import { updateDoctorBanner } from './ui_doctor_banner.js';
 import { fillDownloads } from './ui_model_download.js';
 
@@ -51,6 +52,7 @@ function verdict(entries, here, fixable, missing) {
 }
 
 function reason(entry) {
+    if (entry.remembered) return t('doctorWhyRemembered', { file: entry.remembered });
     switch (entry.state) {
         case 'fixable': return t(entry.via === 'spelling' ? 'doctorWhySpelling' : 'doctorWhyFound', { file: entry.target });
         case 'candidate': return t(CANDIDATE_WHY[entry.via], { file: entry.target });
@@ -131,8 +133,13 @@ function problemRow(owner, panel, entry, downloads) {
         el('span', 'anomalous-doctor-why', reason(entry)),
     );
     const actions = el('div', 'anomalous-scan-row-actions');
-    const put = (labelKey) => button('anomalous-scan-row-btn is-main', t(labelKey), () => {
-        if (!applyModelFix(entry)) alert(t('doctorChangedMeanwhile'));
+    const putFile = (labelKey, target) => button('anomalous-scan-row-btn is-main', t(labelKey), () => {
+        if (!applyModelFix(entry, target)) alert(t('doctorChangedMeanwhile'));
+        renderDoctorPage(owner, panel);
+    });
+    const put = (labelKey) => putFile(labelKey, entry.target);
+    const forget = (from) => button('anomalous-scan-row-btn', t('doctorForget'), async () => {
+        await forgetChoice(from);
         renderDoctorPage(owner, panel);
     });
     if (entry.state === 'missing') {
@@ -143,9 +150,17 @@ function problemRow(owner, panel, entry, downloads) {
         copy.append(note);
         actions.append(slot);
     }
+    if (entry.rememberedGone) copy.append(el('span', 'anomalous-doctor-why', t('doctorWhyRememberedGone', { file: entry.rememberedGone })));
+    if (entry.suggested) {
+        const { name, target } = entry.suggested;
+        copy.append(el('span', 'anomalous-doctor-why', t(name ? 'doctorWhySuggestedNamed' : 'doctorWhySuggested', { name, file: target })));
+    }
     if (entry.record || entry.local) copy.append(proof(entry));
     if (entry.state === 'fixable') actions.append(put('doctorPutIn'));
-    if (entry.state === 'candidate') actions.append(put('doctorUseCandidate'));
+    if (entry.remembered) actions.append(putFile('doctorUseRemembered', entry.remembered));
+    else if (entry.state === 'candidate') actions.append(put('doctorUseCandidate'));
+    if (entry.suggested && !entry.remembered) actions.append(putFile('doctorUseSuggested', entry.suggested.target));
+    if (entry.remembered || entry.rememberedGone) actions.append(forget(entry.value));
     if (entry.state !== 'fixable') {
         actions.append(button('anomalous-scan-row-btn', t('doctorPick'), () => pickByHand(owner, panel, entry)));
     }
@@ -157,13 +172,30 @@ function problemRow(owner, panel, entry, downloads) {
     return row;
 }
 
-function simpleRow(entry, detail, state = 'ready') {
-    const row = el('div', `anomalous-scan-row anomalous-doctor-row is-${state}`);
+function simpleRow(entry, detail, action = null) {
+    const row = el('div', 'anomalous-scan-row anomalous-doctor-row is-ready');
     const copy = el('div', 'anomalous-scan-row-copy');
     copy.append(el('span', 'anomalous-scan-row-name', fileName(entry.value)), el('span', 'anomalous-scan-row-where', nodeLabel(entry)));
     if (detail) copy.append(el('span', 'anomalous-doctor-why', detail));
-    row.append(el('span', 'anomalous-scan-row-mark', MARKS.ready), copy);
+    const body = action ? el('div', 'anomalous-doctor-body') : copy;
+    if (action) {
+        const actions = el('div', 'anomalous-scan-row-actions');
+        actions.append(action);
+        body.append(copy, actions);
+    }
+    row.append(el('span', 'anomalous-scan-row-mark', MARKS.ready), body);
     return row;
+}
+
+/** A model put in here: what the workflow said before, and whether it is the person's remembered choice (with Forget). */
+function replacedRow(owner, panel, entry) {
+    const from = originalValue(entry) || replacedFrom(entry.widget);
+    const pick = rememberedFor(from);
+    if (!pick || pick.to !== entry.value) return simpleRow(entry, t('doctorWas', { file: replacedFrom(entry.widget) }));
+    return simpleRow(entry, t('doctorWasChoice', { file: from }), button('anomalous-scan-row-btn', t('doctorForget'), async () => {
+        await forgetChoice(from);
+        renderDoctorPage(owner, panel);
+    }));
 }
 
 function card(title, rows) {
@@ -195,7 +227,7 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
         waiting.append(el('p', 'anomalous-scan-muted', t('doctorChecking')));
         panel.replaceChildren(waiting);
     }
-    const entries = await checkWorkflowModels({ refresh });
+    const entries = await checkWorkflowModels({ refresh }).then(withMemory);
     if (token !== panel._doctorRender) return;
     updateDoctorBanner(owner, entries);
     const hint = await scanHint(owner, entries);
@@ -223,6 +255,16 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
             renderDoctorPage(owner, panel);
         }));
     }
+    // Same name and same size: each still the person's choice, made here for all of them at once.
+    const likely = entries.filter(entry => entry.state === 'candidate' && entry.via === 'name-size' && !entry.remembered);
+    if (likely.length > 1) {
+        const all = button('anomalous-scan-secondary', t('doctorUseLikely', { count: likely.length }), () => {
+            putInAll(likely);
+            renderDoctorPage(owner, panel);
+        });
+        all.title = t('doctorUseLikelyHint');
+        actions.append(all);
+    }
     actions.append(button('anomalous-scan-secondary', t('doctorRecheck'), () => renderDoctorPage(owner, panel, { refresh: true })),
         button('anomalous-scan-secondary', t('doctorSources'), () => owner.showModelSources('workflow')));
     page.append(actions);
@@ -231,7 +273,7 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
     if (problems.length) page.append(card(t('doctorToHandle'), problems.map(entry => problemRow(owner, panel, entry, downloads))));
     if (hint) page.append(hint);
     if (replaced.length) {
-        page.append(card(t('doctorReplaced'), replaced.map(entry => simpleRow(entry, t('doctorWas', { file: replacedFrom(entry.widget) })))));
+        page.append(card(t('doctorReplaced'), replaced.map(entry => replacedRow(owner, panel, entry))));
     }
     const ready = here.filter(entry => entry.state === 'ready' && !replacedFrom(entry.widget));
     if (ready.length) {

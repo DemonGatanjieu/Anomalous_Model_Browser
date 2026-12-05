@@ -144,7 +144,8 @@ export async function checkWorkflowModels({ refresh = false } = {}) {
             Object.assign(entry, { state: 'fixable', target: spelled, via: 'spelling' });
         } else if (record?.hash || record?.size) {
             const type = inferModelFolderTypes(ref.node, ref.widget).join(',');
-            items.push({ key: String(entries.length - 1), hash: record.hash, size: record.size, type });
+            // The name only chooses among copies of the same file (same hash), never proves one.
+            items.push({ key: String(entries.length - 1), hash: record.hash, size: record.size, type, name: fileName(ref.value) });
         } else {
             const named = sameNameChoices(ref);
             if (named.length === 1) Object.assign(entry, { state: 'candidate', target: named[0], via: 'name' });
@@ -209,12 +210,84 @@ export function applyModelFix(entry, target = entry.target, { step = true } = {}
     return true;
 }
 
-/** Puts in every fixable entry's file; the number put in. */
-export function fixWorkflowModels(entries) {
-    const fixable = entries.filter(entry => entry.state === 'fixable');
-    if (!fixable.length) return 0;
+/** This computer's { hash, size } for a value of a drop-down, or null. */
+export const localModelRecord = (value) => localRecord(value);
+
+/** The drop-down value of the file with this hash after it was renamed or moved, or null. */
+function renamedTo(widget, hash) {
+    if (!hash) return null;
+    const wanted = String(hash).toUpperCase();
+    const values = new Set(Object.entries(window.anomalous_hash_cache || {})
+        .filter(([, data]) => asRecord(data)?.hash?.toUpperCase() === wanted).map(([value]) => slashes(value)));
+    return choices(widget).find(value => typeof value === 'string' && values.has(slashes(value))) || null;
+}
+
+/**
+ * Marks the entries whose missing file the person chose by hand before (model_memory.js):
+ * `pickOf(entry)` → { to, hash } or null. `remembered` is the file to put back: the chosen
+ * one, or the same file by hash after it was renamed; `rememberedGone` the chosen file when it
+ * is no longer here. `suggestionOf(entry)` → { to, name } or null offers the choice made for a
+ * file of the same name in another workflow (`suggested`), only while nothing else is known.
+ */
+export function markRemembered(entries, { pickOf, suggestionOf = () => null }) {
+    for (const entry of entries) {
+        if (!isProblem(entry) || entry.state === 'fixable') continue;
+        const pick = pickOf(entry);
+        if (pick) {
+            const target = nativeValue(entry.widget, pick.to) || renamedTo(entry.widget, pick.hash);
+            if (target) entry.remembered = target;
+            else entry.rememberedGone = pick.to;
+            continue;
+        }
+        const suggestion = suggestionOf(entry);
+        const target = suggestion && nativeValue(entry.widget, suggestion.to);
+        if (target && target !== entry.target) entry.suggested = { target, name: suggestion.name };
+    }
+    return entries;
+}
+
+/** What a put-back puts in for an entry: the same file found, else the person's earlier choice. */
+export const putBackTarget = (entry) => (entry.state === 'fixable' ? entry.target : entry.remembered || null);
+
+/**
+ * Puts in every entry's put-back file (the same file found; the person's earlier choice
+ * unless `memory` is false) as one Ctrl+Z step, or none when `step` is false (a workflow being
+ * opened: ComfyUI's history starts after it). The entries put in.
+ */
+export function putBackModels(entries, { memory = true, step = true } = {}) {
+    return putInAll(entries.filter(entry => entry.state === 'fixable' || (memory && entry.remembered)), { step, targetOf: putBackTarget });
+}
+
+/** Puts each entry's file (`targetOf`, by default the one found) into its node, as one Ctrl+Z step unless `step` is false; the entries put in. */
+export function putInAll(chosen, { step = true, targetOf = entry => entry.target } = {}) {
+    if (!chosen.length) return [];
+    if (step) app.graph?.beforeChange?.();
+    const done = chosen.filter(entry => applyModelFix(entry, targetOf(entry), { step: false }));
+    if (step) app.graph?.afterChange?.();
+    if (done.length) {
+        app.graph?.setDirtyCanvas?.(true, true);
+        if (step) recordCanvasStep(app);
+    }
+    return done;
+}
+
+/**
+ * Takes put-back files out again: each box that still holds what was put in gets its old
+ * value back, as one Ctrl+Z step. `done` is [{ node, widget, from, to }]; the number undone.
+ */
+export function undoPutBack(done) {
     app.graph?.beforeChange?.();
-    const count = fixable.filter(entry => applyModelFix(entry, entry.target, { step: false })).length;
+    let count = 0;
+    for (const { node, widget, from, to } of done) {
+        if (app.graph?.getNodeById?.(node.id) !== node || widget.value !== to) continue;
+        widget.value = from;
+        const index = node.widgets?.indexOf(widget) ?? -1;
+        if (index >= 0 && Array.isArray(node.widgets_values)) node.widgets_values[index] = from;
+        widget.callback?.(from, app.canvas, node, app.canvas?.graph_mouse, null);
+        node.onWidgetChanged?.(widget.name, from, to, widget);
+        delete widget.anomalous_replaced;
+        count += 1;
+    }
     app.graph?.afterChange?.();
     if (count) {
         app.graph?.setDirtyCanvas?.(true, true);
@@ -222,3 +295,6 @@ export function fixWorkflowModels(entries) {
     }
     return count;
 }
+
+/** Puts in every fixable entry's file; the number put in. */
+export const fixWorkflowModels = (entries) => putBackModels(entries, { memory: false }).length;

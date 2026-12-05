@@ -135,11 +135,20 @@ def _compute_and_save_fallback_info(file_path, file_hash):
         pass
 
 
+def _one_copy(matches, filename_query):
+    """Files with the same SHA-256 are copies of one file: any of them is that model.
+    The saved name only chooses which copy to point at (one of the same name, else the
+    first by path); it never makes a different file count."""
+    name = os.path.basename(str(filename_query or '').replace('\\', '/')).lower()
+    ordered = sorted(matches, key=lambda c: (os.path.basename(c["filename"]).lower() != name, c["filename"].lower()))
+    return ordered[0]
+
+
 def _resolve_from_candidates(candidates, target_hash="", target_size=None, filename_query="", require_hash=False):
     target_hash = str(target_hash or "").strip().upper()
-    # A saved filename/path is not identity evidence. It is intentionally
-    # ignored here; exact path lookup for previews lives in the bounded
-    # resolve_paths_to_previews endpoint and does not activate a model match.
+    # A saved filename/path is not identity evidence: it only picks among copies
+    # of the file the hash already proved (_one_copy). Exact path lookup for previews
+    # lives in the bounded resolve_paths_to_previews endpoint.
 
     has_target_hash = bool(target_hash and target_hash != "UNKNOWN")
     size_matches = [
@@ -149,10 +158,9 @@ def _resolve_from_candidates(candidates, target_hash="", target_size=None, filen
 
     if has_target_hash and target_size is not None:
         combined_matches = [candidate for candidate in size_matches if target_hash in _candidate_hashes(candidate)]
-        if len(combined_matches) == 1:
-            return _resolved_payload(combined_matches[0], matched_by_hash=True, matched_by_size=True)
-        if len(combined_matches) > 1:
-            return {"found": False, "ambiguous": True}
+        if combined_matches:
+            return _resolved_payload(_one_copy(combined_matches, filename_query), matched_by_hash=True,
+                                     matched_by_size=True, copies=len(combined_matches))
 
         # If no combined match found from static cache, but there are size-matching candidates without hash metadata,
         # dynamically compute their hash on-demand to test against target_hash
@@ -168,22 +176,21 @@ def _resolve_from_candidates(candidates, target_hash="", target_size=None, filen
                     pass
 
             dynamic_matches = [c for c in size_matches if target_hash in c.get("hashes", set())]
-            if len(dynamic_matches) == 1:
-                return _resolved_payload(dynamic_matches[0], matched_by_hash=True, matched_by_size=True)
-            if len(dynamic_matches) > 1:
-                return {"found": False, "ambiguous": True}
+            if dynamic_matches:
+                return _resolved_payload(_one_copy(dynamic_matches, filename_query), matched_by_hash=True,
+                                         matched_by_size=True, copies=len(dynamic_matches))
 
+        # A file with the hash but another size: the saved record contradicts itself.
+        # Files of the same size whose hashes differ are simply other files: not here.
         hash_matches = [candidate for candidate in candidates if target_hash in _candidate_hashes(candidate)]
-        if hash_matches or size_matches:
+        if hash_matches:
             return {"found": False, "identity_conflict": True}
         return {"found": False}
 
     if has_target_hash:
         hash_matches = [candidate for candidate in candidates if target_hash in _candidate_hashes(candidate)]
-        if len(hash_matches) == 1:
-            return _resolved_payload(hash_matches[0], matched_by_hash=True)
-        if len(hash_matches) > 1:
-            return {"found": False, "ambiguous": True}
+        if hash_matches:
+            return _resolved_payload(_one_copy(hash_matches, filename_query), matched_by_hash=True, copies=len(hash_matches))
 
     if target_size is not None:
         if len(size_matches) == 1:
@@ -241,6 +248,7 @@ async def api_resolve_hash_batch(request):
                 "hash": str(item.get("hash", "")).strip().upper(),
                 "size": int(size_string) if size_string.isdigit() else None,
                 "types": _parse_resolution_types(str(item.get("type", "")).strip()),
+                "name": str(item.get("name", ""))[:512],
             })
     except (TypeError, ValueError) as exc:
         return web.json_response({"error": str(exc)}, status=400)
@@ -256,6 +264,7 @@ async def api_resolve_hash_batch(request):
                 candidate_groups[types],
                 item["hash"],
                 item["size"],
+                item["name"],
                 require_hash=requires_hash_for_model_recovery(types),
             )
             results.append({"key": item["key"], "result": result})

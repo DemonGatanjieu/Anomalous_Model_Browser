@@ -24,6 +24,7 @@ import { copyDiagnostics, openRepoPage } from './feedback.js';
 import { renderFolderPage } from './ui_folder_manager.js';
 import { openFeedbackDialog } from './ui_feedback_dialog.js';
 import { checkOnOpen, setCheckOnOpen } from './ui_doctor_banner.js';
+import { putBackOnOpen, setPutBackOnOpen } from './model_check_open.js';
 import { fetchDownloadSettings, hfMirrorOn, saveDownloadSettings } from './model_download.js';
 import { saveApiKey } from './ui_scan_settings.js';
 import { exportBackup, importBackup } from './ui_backup.js';
@@ -225,6 +226,7 @@ function foldersGroup(owner) {
 
 function workflowGroup(owner) {
     return group('settingsWorkflows',
+        row('settingsPutBackOnOpen', 'settingsPutBackOnOpenHelp', toggleSwitch(putBackOnOpen(), setPutBackOnOpen)),
         row('settingsCheckOnOpen', 'settingsCheckOnOpenHelp', toggleSwitch(checkOnOpen(), on => setCheckOnOpen(owner, on))),
         row('sidebarProvenance', 'sidebarProvenanceDesc', toggleSwitch(localStorage.getItem('anomalous_inject_hash') !== 'false', on => {
             // Read by hash_resolver.js when a workflow is saved.
