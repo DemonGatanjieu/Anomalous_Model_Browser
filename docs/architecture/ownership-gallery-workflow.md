@@ -193,6 +193,10 @@
   details in place of the list: missing nodes each into ComfyUI-Manager (`findManager` first: without it the window stays and says so, then `openManager`), missing models into the
   download dialog, Open on canvas (Open anyway when something is missing), Check again, and a fresh read when a
   download of one of its models finishes (`watchDownloads`). Styles `styles/69-poses-templates.css`.
+  A template the AI opens or runs (`open_workflow` / `run_workflow` with "official:<name>") is kept on its task step
+  (`official_templates.used`: name, both titles, a line of what it does, the picture; `ai_tasks.results_of`), so
+  the co-pilot names it in the user's language and leads to it: `ui_recipe_examples.showOfficialTemplate` opens
+  this window on its details. `mcp_fill.opening` hands the page both titles too, so the tab gets the user's.
   The pose picker: `pose_library.js` holds the pose requests (`/anomalous/poses…`, ComfyUI's own `/upload/image`
   for an imported skeleton PNG), reads the canvas's one sampler (its model loader value and the empty latent's size)
   and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a

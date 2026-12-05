@@ -2,6 +2,9 @@
 
 ## v1.66（开发中）
 
+- AI 用了 ComfyUI 官方模板时，副驾驶里写清是哪一个：缩略图、中文名、一句它是做什么的，点「看看这个模板」直接看它的详情；照模板出的图下面写“用了：官方模板「名字」”，画布挂牌和新标签页也用模板的中文名，不再是一串内部名字。
+- When the AI takes one of ComfyUI's templates, the co-pilot says which: its picture, its name in your language and what it does, with See this template for its details; pictures made from it say so, and the canvas card and the new tab use the template's own name.
+
 - 开任务第一步就进桌面小窗：浏览器支持时，按下回车那一下挂牌就放到桌面小窗里，给 AI 的话也复制好了，直接去 AI 软件粘贴，不用来回切窗口。
 - 小窗里能挑图、看成果：AI 让你挑图时，图直接排在挂牌上，点一张就选上，角上能放大看；出了图有一条「成果 N 张」，点小图就在挂牌里看大图，左右翻页。
 - 从小窗「放回画布」后，头部下面有一条醒目的「已放回画布 · 回到桌面小窗」，一点就回去。

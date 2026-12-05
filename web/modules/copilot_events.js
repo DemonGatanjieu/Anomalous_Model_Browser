@@ -7,7 +7,7 @@
  * picture the task made, round by round. Words are locale keys with their values: the page says them.
  */
 
-import { QUESTIONS, pictureKey, uniquePictures } from './ai_task_view.js';
+import { QUESTIONS, pictureKey, templateOf, uniquePictures } from './ai_task_view.js';
 import { floatState, gateOf } from './ai_float_state.js';
 import { haltOf } from './ai_task_status.js';
 
@@ -72,8 +72,9 @@ function workEvent(steps, entries, failed) {
         }
     }
     const canvas = steps.some(step => step.kind === 'canvas' && step.ok);
+    const templates = [...new Map(steps.filter(step => step.ok).map(templateOf).filter(Boolean).map(item => [item.name, item])).values()];
     return { type: canvas ? 'work' : 'looked', key: `work:${steps[0].id}`, at: steps[0].at, steps, looks, added, changed, removed, wired,
-        nodes: [...nodes], failed: steps.filter(step => failed.has(step.id)) };
+        nodes: [...nodes], templates, failed: steps.filter(step => failed.has(step.id)) };
 }
 
 /**

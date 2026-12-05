@@ -68,7 +68,7 @@ function filterSwitch(label, checked, onChange) {
 }
 
 /**
- * The tab's content: `node` to show, `start()` reads the first page. `owner`: AMB's window; `closeAll()` closes
+ * The tab's content: `node` to show, `start()` reads the first page, `open(item)` goes to a template's details. `owner`: AMB's window; `closeAll()` closes
  * the examples window and AMB's (a template opened on the canvas); `scope`: the window's (createViewScope).
  */
 export function templatesPanel(owner, { closeAll, scope }) {
@@ -190,5 +190,5 @@ export function templatesPanel(owner, { closeAll, scope }) {
     }
 
     drawCats();
-    return { node, start: () => load(true) };
+    return { node, start: () => load(true), open: openDetail };
 }

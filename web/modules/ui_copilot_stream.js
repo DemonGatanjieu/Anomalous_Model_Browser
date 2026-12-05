@@ -12,7 +12,7 @@
 
 import { resolveLocale, translate as t } from './locales.js';
 import { oneLanguage } from './copilot_events.js';
-import { toolKey, outputUrl, isVideo } from './ai_task_view.js';
+import { toolKey, outputUrl, isVideo, templateName, templateOf } from './ai_task_view.js';
 import { noteNode } from './ai_text_format.js';
 import { icon } from './ui_ai_icons.js';
 import { renderPanel } from './ui_ai_panel.js';
@@ -135,19 +135,44 @@ function work(event, ctx) {
     if (event.changed) lines.push(t('copilotChanged', { count: event.changed }));
     if (event.wired) lines.push(t('copilotWired', { count: event.wired }));
     if (event.removed) lines.push(t('copilotRemoved', { count: event.removed }));
-    words.append(el('div', 'anomalous-copilot-work-what', lines.join(t('copilotSentenceJoin')) || t('copilotTouched')));
+    words.append(el('div', 'anomalous-copilot-work-what', lines.join(t('copilotSentenceJoin')) || t(event.templates.length ? 'copilotTemplateOpened' : 'copilotTouched')));
     if (event.looks.length) words.append(el('div', 'anomalous-copilot-work-looks', t('copilotAlsoLooked', { what: lookWords(event.looks) })));
     head.append(words);
     const tools = el('div', 'anomalous-copilot-work-tools');
     if (event.nodes.length) tools.append(button('anomalous-copilot-chip', t('copilotShowOnCanvas'), () => ctx.showNodes(event.nodes)));
     if (undoableCount(event.steps, ctx.entries)) tools.append(button('anomalous-copilot-chip is-quiet', t('copilotUndo'), () => ctx.undo(event.steps)));
     if (tools.childElementCount) head.append(tools);
-    card.append(head);
+    card.append(head, ...event.templates.map(template => templateRow(template, ctx)));
     const hint = tools.childElementCount > 1 ? firstHint('undo', t('copilotFirstUndo')) : null; // once: undo is there
     if (hint) card.append(hint);
     const failed = failedLines(event.failed);
     if (failed) card.append(failed);
     return aiRow('is-work', card);
+}
+
+/**
+ * One of ComfyUI's templates the AI took: its picture, its name in the user's language and what it is, with the way to
+ * its details in the templates browser (what it needs, open it again).
+ */
+function templateRow(template, ctx) {
+    const row = el('div', 'anomalous-copilot-template');
+    const thumb = el('span', 'anomalous-copilot-template-thumb');
+    const blank = () => thumb.replaceChildren(icon('blocks', 16));
+    if (template.thumb) {
+        const img = el('img');
+        Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', src: template.thumb });
+        img.onerror = blank;
+        thumb.append(img);
+    } else blank();
+    const words = el('span', 'anomalous-copilot-template-words');
+    const name = templateName(template, resolveLocale());
+    const about = templateName({ title: template.about }, resolveLocale()); // what it does, in a line; else what it is
+    words.append(el('span', 'anomalous-copilot-template-name', name), el('span', 'anomalous-copilot-template-kind', about || t('copilotTemplateKind')));
+    words.title = [name, about].filter(Boolean).join('\n');
+    const see = button('anomalous-copilot-chip is-quiet', t('copilotTemplateSee'),
+        () => void import('./ui_recipe_examples.js').then(module => module.showOfficialTemplate(ctx.owner, template)));
+    row.append(thumb, words, see);
+    return row;
 }
 
 function looked(event) {
@@ -173,17 +198,23 @@ function run(event, ctx) {
     if (!event.images.length) {
         return event.failed
             ? aiRow('is-run', failedLines([step]))
-            : el('div', 'anomalous-copilot-quiet', t('copilotRanNothing'));
+            : el('div', 'anomalous-copilot-quiet', [t('copilotRanNothing'), templateWords(step)].filter(Boolean).join(' · '));
     }
     return aiRow('is-run', el('div', 'anomalous-copilot-made', t('copilotMade', { count: event.images.length })), pictures(event.images, ctx), usedLine(event, ctx));
 }
 
-/** What a run was made with, in one line: the models and LoRAs, the size, the steps, the sampler (ai_run_recipe.js). */
+/** The ComfyUI template a run ran, named; '' for any other run. */
+function templateWords(step) {
+    const template = templateOf(step);
+    return template ? t('copilotTemplateUsed', { name: templateName(template, resolveLocale()) }) : '';
+}
+
+/** What a run was made with, in one line: the template, the models and LoRAs, the size, the steps, the sampler (ai_run_recipe.js). */
 function usedLine(event, ctx) {
     const recipe = recipeOfRun(event.step, ctx.task);
     const name = item => (ctx.lens && item.token ? item.token : String(item.file || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, ''));
     const sampler = recipe.sampler || {};
-    const parts = [...recipe.models.map(name), ...recipe.loras.map(lora => `${name(lora)}${lora.strength !== null && lora.strength !== undefined ? ` ${lora.strength}` : ''}`),
+    const parts = [templateWords(event.step), ...recipe.models.map(name), ...recipe.loras.map(lora => `${name(lora)}${lora.strength !== null && lora.strength !== undefined ? ` ${lora.strength}` : ''}`),
         sampler.width && sampler.height ? `${sampler.width}×${sampler.height}` : '', sampler.steps ? t('aiRunSteps', { steps: sampler.steps }) : '', sampler.samplerName || ''].filter(Boolean);
     return parts.length ? el('div', 'anomalous-copilot-used', t('copilotUsed', { what: parts.join(' · ') })) : null;
 }

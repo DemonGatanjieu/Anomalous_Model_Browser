@@ -136,7 +136,8 @@ function tabs(panels, chosen) {
     return list;
 }
 
-async function showExamples(owner) {
+/** The window, on `template`'s details (`{name, title, thumb}`, a template the AI took) when given. */
+async function showExamples(owner, template = null) {
     const response = await fetch('/anomalous/example_workflows');
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(response.statusText);
@@ -154,9 +155,15 @@ async function showExamples(owner) {
     };
     const body = document.createElement('div');
     body.className = 'anomalous-examples-window';
-    body.append(tabs(panels, lastTab()), panels.examples.node, panels.templates.node);
+    body.append(tabs(panels, template ? 'templates' : lastTab()), panels.examples.node, panels.templates.node);
     closeWindow = aiWindow(t('recipeExamplesTitle'), body, () => scope.dispose());
     body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-examples-window');
+    if (template) templates.open({ name: template.name, display_title: words(template.title) || template.name, thumb: template.thumb });
+}
+
+/** The details of one of ComfyUI's templates (the co-pilot's mark on a template the AI took), over the page. */
+export function showOfficialTemplate(owner, template) {
+    showExamples(owner, template).catch(() => anomalousAlert(t('recipeLoadError')));
 }
 
 /** The card; `owner`: the browser window. */

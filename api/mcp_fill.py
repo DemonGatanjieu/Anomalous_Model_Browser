@@ -106,7 +106,11 @@ def opening(name):
             raise
         rel = "/".join(part for part in (picture["subfolder"], picture["filename"]) if part)
         return {"picture": picture, "name": os.path.splitext(picture["filename"])[0]}, f"picture:{rel}"
-    return {"filename": filename, "name": shown, "plan": plan}, (f"{filename}#{plan}" if plan else filename)
+    args = {"filename": filename, "name": shown, "plan": plan}
+    if filename.startswith("official:"):  # the page names the tab in the user's language
+        from .official_templates import entry
+        args["titles"] = entry(filename[9:])["title"]
+    return args, (f"{filename}#{plan}" if plan else filename)
 
 
 def _picture(image):

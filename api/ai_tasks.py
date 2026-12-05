@@ -396,6 +396,9 @@ def results_of(tool, arguments, data):
     out = []
     if tool in ("set_model", "add_lora", "open_in_anomalous") and arguments.get("model_id"):
         out.append(_model_result(arguments["model_id"]))
+    if tool in ("open_workflow", "run_workflow"):  # one of ComfyUI's templates: which, for the page to name
+        from .official_templates import used
+        out.extend(item for item in [used(arguments.get("workflow"))] if item)
     if tool == "place_combo" and arguments.get("name"):
         out.append({"type": "combo", "name": _short(arguments["name"], 120)})
     if isinstance(data.get("_activity"), str):

@@ -99,6 +99,20 @@ def entry(name):
     return row
 
 
+def used(workflow):
+    """The template a workflow name ("official:<name>") stands for, as a task step's result (the page names it in the
+    user's language and leads to it); None for any other name or one that is not there."""
+    workflow = str(workflow or "")
+    if not workflow.startswith("official:"):
+        return None
+    try:
+        row = entry(workflow[9:])
+    except (ValueError, OSError):
+        return None
+    about = {lang: text[:117] + "…" if len(text) > 120 else text for lang, text in row["description"].items()}
+    return {"type": "template", "name": row["name"], "title": row["title"], "about": about, "thumb": row["thumb"]}
+
+
 def workflow(name):
     entry(name)
     return _json(Path(resolve_within(package_root(), name + ".json")))

@@ -15,7 +15,7 @@
  */
 
 import { resolveLocale, translate as t } from './locales.js';
-import { stepDetail, toolKey } from './ai_task_view.js';
+import { stepDetail, templateName, templateOf, toolKey } from './ai_task_view.js';
 import { fetchTasks, postTask } from './ai_task_cache.js';
 import { taskTitle } from './ai_task_title.js';
 import { handSentence } from './ui_ai_connect.js';
@@ -197,6 +197,12 @@ function endLine(task, view, ctx) {
         ...(counts.length ? [words(counts.join(' · '), 'anomalous-ai-float-sub')] : []));
 }
 
+/** The step before, as "Last: …" says it: its tool, or the ComfyUI template it took by name. */
+function lastWhat(step) {
+    const template = templateOf(step);
+    return template ? t('aiUsedTemplate', { name: templateName(template, resolveLocale()) }) : t(toolKey(step.tool));
+}
+
 /** The tag's first line for `view` (floatState); null while only a question waits (its card says it). */
 export function lineView(task, view, ctx) {
     const step = view.step;
@@ -209,8 +215,8 @@ export function lineView(task, view, ctx) {
     }
     if (view.kind === 'gate') return gateLine(task, step, ctx);
     if (view.kind === 'run') return runLine(task, step, ctx);
-    if (view.kind === 'tool') return plain('tool', el('span', 'anomalous-ai-float-pulse'), t(toolKey(step.tool)), task.private ? '' : stepDetail(step));
-    if (view.kind === 'thinking') return plain('thinking', el('span', 'anomalous-ai-float-pulse is-soft'), t('aiFloatThinking'), step ? t('aiFloatLast', { what: t(toolKey(step.tool)) }) : '');
+    if (view.kind === 'tool') return plain('tool', el('span', 'anomalous-ai-float-pulse'), t(toolKey(step.tool)), task.private ? '' : stepDetail(step, resolveLocale()));
+    if (view.kind === 'thinking') return plain('thinking', el('span', 'anomalous-ai-float-pulse is-soft'), t('aiFloatThinking'), step ? t('aiFloatLast', { what: lastWhat(step) }) : '');
     if (view.kind === 'idle') return plain('idle', icon('clock', 14), t('aiFloatQuiet'));
     if (view.kind === 'waiting') return waitLine(task, ctx);
     if (view.kind === 'done' || view.kind === 'error') return endLine(task, view, ctx);

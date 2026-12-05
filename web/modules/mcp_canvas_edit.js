@@ -17,7 +17,7 @@ import { fillPlan, valuesPlan } from './mcp_fill.js';
 import { parsePngMetadataFromUrl } from './png_metadata.js';
 import { freshId } from './detached_graph.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
-import { translate as t } from './locales.js';
+import { resolveLocale, translate as t } from './locales.js';
 import { setWidgetValue } from './ui_node_model_picker.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { addWires, applyWires, groupWires, pairWires, reachesOutput, validateWires } from './canvas_wiring.js';
@@ -92,7 +92,7 @@ function wire(g, from, slot, to, target) {
 
 /** A new tab's name: the AI's words and the time, so it never opens a saved workflow of that name. */
 export function tabName(name) {
-    const words = String(name || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'AI workflow';
+    const words = String(name || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'AI workflow';
     const now = new Date();
     return `${words} ${[now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join('')}`;
 }
@@ -345,7 +345,8 @@ export function canvasEditActions({ recorded, nodeById }) {
      * run_workflow with the same name reuses it: in the workflow before it loads, as ComfyUI, finishing the
      * new tab a moment later, may lay that workflow on the canvas again and a mark set afterwards would go.
      */
-    async function openWorkflow({ filename, name, plan, picture }, getOwner) {
+    async function openWorkflow({ filename, name: given, plan, picture, titles }, getOwner) {
+        const name = titles?.[resolveLocale()] || given; // one of ComfyUI's templates: its name in the user's language
         const workflow = picture ? await pictureWorkflow(picture, name) : await savedWorkflow(filename, name);
         const mark = picture ? `picture:${[picture.subfolder, picture.filename].filter(Boolean).join('/')}` : plan ? `${filename}#${plan}` : filename;
         workflow.extra = { ...(workflow.extra || {}), anomalous_saved: mark };

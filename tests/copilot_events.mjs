@@ -43,6 +43,16 @@ assert.equal(work.changed, 1);
 assert.equal(work.wired, 1);
 assert.deepEqual(work.nodes.sort(), ['12', '4']);
 assert.deepEqual(work.looks, ['model', 'canvas']);
+assert.deepEqual(work.templates, []);
+
+// One of ComfyUI's templates opened: the stretch names it once, however often it was opened.
+const template = { type: 'template', name: 'image_qwen', title: { en: 'Qwen Image', zh: '千问图像' }, thumb: '/t' };
+const opened = taskEvents(task([
+    step('o1', { kind: 'canvas', tool: 'open_workflow', summary: 'open_workflow: official:image_qwen', results: [template] }),
+    step('o2', { kind: 'canvas', tool: 'open_workflow', summary: 'open_workflow: official:image_qwen', results: [template] }),
+    step('o3', { kind: 'canvas', tool: 'open_workflow', ok: false, state: 'error', results: [{ ...template, name: 'other' }] }),
+]));
+assert.deepEqual(opened[0].templates.map(item => item.name), ['image_qwen'], 'once, and not one that failed to open');
 assert.deepEqual(work.failed.map(item => item.id), ['c3'], 'a failure nothing made good stays');
 
 // Without the entries yet, a node's name comes from the step's own words.

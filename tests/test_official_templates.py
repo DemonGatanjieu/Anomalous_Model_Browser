@@ -222,6 +222,15 @@ class TemplateTests(unittest.TestCase):
             mcp_canvas_edit.open_workflow({}, "official:pose-0")
             action, args = page.call_args.args
             self.assertEqual((action,args["filename"]),("open_workflow","official:pose-0"))
+            self.assertEqual(args["titles"], templates.entry("pose-0")["title"], "the page names the tab in the user's language")
+        from api import ai_tasks
+        for tool in ("open_workflow", "run_workflow"):
+            self.assertEqual(ai_tasks.results_of(tool, {"workflow": "official:pose-0"}, {}),
+                             [{"type": "template", "name": "pose-0", "title": templates.entry("pose-0")["title"],
+                               "about": templates.entry("pose-0")["description"],
+                               "thumb": "/anomalous/official_templates/thumb?name=pose-0"}], tool)
+        for name in ("official:absent", "official:../x", "my saved one", ""):
+            self.assertEqual(ai_tasks.results_of("open_workflow", {"workflow": name}, {}), [], name)
         with self.assertRaises(mcp_tools.ToolError):
             mcp_fill.opening("official:absent")
         async def exercise():

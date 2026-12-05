@@ -103,8 +103,10 @@
   close; with no task open, fold and the desktop window take the start along, small (`ui_ai_float.startAiFloat`). Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
   from `ai_float_state.floatState`) with Pause or Stop. Then the conversation (`ui_copilot_stream.js`, drawing
   `copilot_events.taskEvents`: the user's words right, the AI's words and pictures left; a stretch of looking and
-  canvas work as one line of what changed from the activity entries, with "Show on canvas" and Undo; a run with
-  its pictures and what it was made with, `ai_run_recipe.recipeOfRun`; a question; panels the AI showed drawn by
+  canvas work as one line of what changed from the activity entries, with "Show on canvas" and Undo, and under it
+  each ComfyUI template the AI opened (`ai_task_view.templateOf`: its picture, name, what it does, "See this
+  template"); a run with its pictures and what it was made with, `ai_run_recipe.recipeOfRun`, the template first;
+  a question; panels the AI showed drawn by
   `ui_ai_panel.renderPanel`; quiet lines for the rest; pictures shown and then picked among stand once, in the
   pick). Each event keeps its node while its signature holds. At the foot "your turn" (`ui_copilot_turn.js`,
   `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a

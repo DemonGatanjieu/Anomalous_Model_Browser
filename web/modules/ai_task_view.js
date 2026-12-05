@@ -232,8 +232,19 @@ export function skillsBefore(steps, step) {
     return found;
 }
 
-/** What a step was about: its summary without the tool's name ("place_combo: K" → "K"). */
-export function stepDetail(step) {
+/** The ComfyUI template a step opened or ran (api/official_templates.py `used`), else null. */
+export const templateOf = step => (Array.isArray(step?.results) ? step.results : []).find(result => result?.type === 'template' && result.name) || null;
+
+/** A template's name in `locale` ('zh' or 'en'). */
+export const templateName = (template, locale = 'en') => template?.title?.[locale] || template?.title?.en || template?.name || '';
+
+/**
+ * What a step was about: its summary without the tool's name ("place_combo: K" → "K"); for a template, its name in
+ * `locale` (the summary holds the "official:…" name the AI used).
+ */
+export function stepDetail(step, locale = 'en') {
+    const template = templateOf(step);
+    if (template) return templateName(template, locale);
     const summary = String(step?.summary || '');
     const tool = String(step?.tool || '');
     return summary.startsWith(`${tool}: `) ? summary.slice(tool.length + 2) : (summary === tool ? '' : summary);
