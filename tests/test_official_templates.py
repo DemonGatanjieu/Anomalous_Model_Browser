@@ -141,6 +141,43 @@ class TemplateTests(unittest.TestCase):
         with mock.patch.object(templates, "_root", side_effect=lambda pkg: self.root if pkg.endswith("_json") else None):
             self.assertEqual(self.discover(), self.root)
 
+    def test_list_workflows_scans_once_including_matches_beyond_the_first_hundred(self):
+        for i in range(101):
+            self.template(f"series-ready-{i}", [node("SaveImage")])
+        for i in range(6):
+            self.template(f"series-missing-{i}", [node("Absent")])
+        self.template("series-paid", [], openSource=False)
+        self.index()
+        environment = deps.Environment
+        for query in ("official:series", "series", ""):
+            env = environment()
+            with self.subTest(query=query), mock.patch.object(deps, "Environment", return_value=env) as make, \
+                    mock.patch.object(env, "report", wraps=env.report) as reports, \
+                    mock.patch.object(templates, "catalog", wraps=templates.catalog) as catalog, \
+                    mock.patch.object(templates, "requirements", wraps=templates.requirements) as reads, \
+                    mock.patch.object(mcp_tools, "_list_recipes", return_value=[]), \
+                    mock.patch.object(mcp_tools, "plans", return_value={}), \
+                    mock.patch.object(mcp_tools.example_workflows, "for_ai", return_value=[]), \
+                    mock.patch.object(mcp_tools, "get_recipes_dir", return_value=str(self.root)):
+                result = mcp_tools.list_workflows(query, limit=2)
+                make.assert_called_once_with()
+                catalog.assert_called_once_with()
+                names = [c.args[0] for c in reads.call_args_list]
+                self.assertEqual(len(names), len(set(names)))
+                self.assertEqual(reports.call_count, len(names))
+                if query:
+                    self.assertEqual(len(names), 107)
+                    if query.startswith("official:"):
+                        self.assertEqual(result["total_matches"], 101)
+                    cards = result.get("official", result["workflows"])
+                    self.assertEqual([c["name"] for c in cards], ["official:series-ready-0", "official:series-ready-1"])
+                    lacking = result["not_ready"]
+                    self.assertEqual((lacking["total"], lacking["more"]), (6, 3))
+                    self.assertEqual([(c["name"], c["lacks"]) for c in lacking["templates"]],
+                                     [(f"official:series-missing-{i}", ["Absent"]) for i in range(3)])
+                else:
+                    self.assertEqual(result["official_templates"], {"ready": 108, "not_ready": 7, "how": templates.ALL_READY})
+
     def test_mcp_discovery_and_existing_canvas_reader(self):
         with mock.patch.object(mcp_tools,"_list_recipes",return_value=[]), mock.patch.object(mcp_tools,"plans",return_value={}), \
                 mock.patch.object(mcp_tools.example_workflows,"for_ai",return_value=[]), \

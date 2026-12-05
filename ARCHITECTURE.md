@@ -33,7 +33,7 @@ release history. Neither is the source of truth for internal architecture.
 
 ## Official template catalog
 
-- `api/official_templates.py` reads bilingual package indexes, caches graph requirements and bounds MCP discovery to five ready cards beside a search (up to the limit when asked by name, `official:`; a count and how to list them with no search word), plus `not_ready` (a count, and with a search word up to three others with what they lack).
+- `api/official_templates.py` reads bilingual package indexes and caches graph requirements. Each MCP query evaluates matching templates once against one dependency inventory, deriving counts, cards and missing items from the same reports. It bounds MCP discovery to five ready cards beside a search (up to the limit when asked by name, `official:`; a count and how to list them with no search word), plus `not_ready` (a count, and with a search word up to three others with what they lack).
 - `api/template_dependencies.py` traverses active nodes and instantiated subgraphs, checks API nodes and compares typed model references against ComfyUI's current inventory.
 - `api/official_template_routes.py` serves the catalog, diagnostics, thumbnails and the existing canvas reader's workflow envelope.
 

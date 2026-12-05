@@ -131,25 +131,37 @@ def detail(name):
     return {**public(row, "en"), **report, "workflow": graph}
 
 
+def _reports(rows, q, category="", hide_paid=True):
+    """One live environment per query. None represents an unreadable matching graph."""
+    terms = q.casefold().split()
+    env = deps.Environment()
+    for row in rows.values():
+        if category and row["category"] != category or not all(term in row["_search"] for term in terms):
+            continue
+        if row["openSource"] is False:
+            if not hide_paid:
+                yield row, {"status": "paid_api"}
+            continue
+        try:
+            report = env.report(requirements(row["name"]), False)
+        except (FileNotFoundError, ValueError, KeyError, TypeError):
+            yield row, None
+            continue
+        if not hide_paid or report["status"] != "paid_api":
+            yield row, report
+
+
 def listing(category="", q="", lang="en", hide_paid=True, only_runnable=False, offset=0, limit=30):
     if lang not in ("en", "zh") or not 0 <= offset or not 1 <= limit <= 100:
         raise ValueError("Expected lang zh/en, offset >= 0, and limit 1..100.")
     rows, categories = catalog()
-    terms = q.casefold().split()
-    env = deps.Environment()
     total, items, skipped = 0, [], 0
-    for row in rows.values():
-        if category and row["category"] != category or not all(term in row["_search"] for term in terms):
-            continue
-        paid = row["openSource"] is False
-        if paid and (hide_paid or only_runnable):
-            continue
-        try:
-            status = "paid_api" if paid else env.report(requirements(row["name"]), False)["status"]
-        except (FileNotFoundError, ValueError, KeyError, TypeError):
+    for row, report in _reports(rows, q, category, hide_paid or only_runnable):
+        if report is None:
             skipped += 1
             continue
-        if hide_paid and status == "paid_api" or only_runnable and status != "ready":
+        status = report["status"]
+        if only_runnable and status != "ready":
             continue
         if offset <= total < offset + limit:
             items.append({**public(row, lang), "status": status})
@@ -197,32 +209,39 @@ ALL_READY = "list_workflows(query='official:') lists every ready one, 'official:
 ALL_OFFICIAL = {"official", "official templates", "templates", "官方", "官方模板", "模板"}  # the word alone: list them
 
 
-def not_ready(term, ready_total):
-    """The free templates matching `term` that cannot run here yet, for an AI asked what one lacks:
-    {total, templates: [{name, title, status, lacks}], more, note}, a few named and only with a search word (more:
-    how many of the total are not named, as an exam AI took the three named for all four); {} when none."""
-    found = listing(q=term, limit=100)
-    total = found["total"] - ready_total
-    if total <= 0:
+def _discovery(term, limit):
+    rows, _ = catalog()
+    ready = missing = 0
+    cards, shown = [], []
+    describe = bool(term.strip())
+    for row, report in _reports(rows, term):
+        if report is None:
+            continue
+        status = report["status"]
+        if status == "ready":
+            ready += 1
+            if len(cards) < limit:
+                cards.append({"name": "official:" + row["name"], "title": row["title"]["en"], "status": status})
+        else:
+            missing += 1
+            if describe and len(shown) < NOT_READY_SHOWN:
+                lacks = report["missing_nodes"][:3] + [f"{m['filename']} ({m['directory']})" for m in report["missing_models"][:3]]
+                shown.append({"name": "official:" + row["name"], "title": row["title"]["en"], "status": status, "lacks": lacks})
+    return ready, cards, missing, shown
+
+
+def not_ready(total, shown):
+    if not total:
         return {}
-    env, shown = deps.Environment(), []
-    for row in (item for item in found["items"] if term.strip() and item["status"] != "ready"):
-        report = env.report(requirements(row["name"]), False)
-        lacks = report["missing_nodes"][:3] + [f"{m['filename']} ({m['directory']})" for m in report["missing_models"][:3]]
-        shown.append({"name": "official:" + row["name"], "title": row["display_title"], "status": row["status"], "lacks": lacks})
-        if len(shown) == NOT_READY_SHOWN:
-            break
     more = {"more": total - len(shown)} if shown and total > len(shown) else {}
     return {"not_ready": {"total": total, **({"templates": shown} if shown else {}), **more, "note": NOT_READY_NOTE}}
 
 
 def counts():
-    """For list_workflows without a search word: {official_templates: {ready, not_ready, how}}, {} when not installed."""
-    ready = listing(only_runnable=True, limit=1)
-    if not ready["available"]:
+    if package_root() is None:
         return {}
-    return {"official_templates": {"ready": ready["total"], "not_ready": listing(limit=1)["total"] - ready["total"],
-                                   "how": ALL_READY}}
+    ready, _, missing, _ = _discovery("", 0)
+    return {"official_templates": {"ready": ready, "not_ready": missing, "how": ALL_READY}}
 
 
 def with_official(saved):
@@ -243,11 +262,9 @@ def with_official(saved):
                 return {**answer, **counts()}
         term = query.partition(":")[2] if explicit else query
         # Asked for by name ("official:"), up to the limit; beside saved workflows, five at most.
-        hits = listing(q=term, only_runnable=True, limit=_limit(limit) if explicit else min(5, _limit(limit)))
-        cards = [{"name": "official:" + r["name"], "title": r["display_title"], "status": "ready"} for r in hits["items"]]
-        lacking = not_ready(term, hits["total"])
+        ready, cards, missing, shown = _discovery(term, _limit(limit) if explicit else min(5, _limit(limit)))
+        lacking = not_ready(missing, shown)
         if explicit:
-            return {"total_matches": hits["total"], "workflows": cards, **lacking}
-        # Always there once the templates are installed, [] too: an exam AI that never saw the key told the user none ran.
-        return {**answer, **({"official": cards} if hits["available"] else {}), **lacking}
+            return {"total_matches": ready, "workflows": cards, **lacking}
+        return {**answer, **({"official": cards} if package_root() is not None else {}), **lacking}
     return search
