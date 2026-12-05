@@ -17,7 +17,7 @@ import { postCanvasActivity } from './activity_log.js';
 import { keepUndo, workflowKey } from './canvas_undo.js';
 import { canvasBrief, line as briefLine, unwired } from './mcp_canvas_brief.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
-import { findRoles } from './canvas_roles.js';
+import { findRoles, latentSize } from './canvas_roles.js';
 import { onTaskTab } from './mcp_task_tab.js';
 import { recordCanvasStep } from './canvas_history.js';
 import { chainEnd, loraChain, mainModelLoaders, modelLineStart, planLoraInsertion, spliceLora } from './graph_splice.js';
@@ -423,7 +423,8 @@ async function openModel({ type, path_idx: pathIdx, rel }, getOwner) {
 /** The model line of the sampler a block goes with (canvas_roles.js): the server picks a ControlNet that fits it. */
 function blockModel({ near_node_id: nearId }) {
     const g = currentGraph();
-    return modelLine(g, findRoles(g, nearId).sampler);
+    const { sampler } = findRoles(g, nearId);
+    return { ...modelLine(g, sampler), ...latentSize(g, sampler) };
 }
 
 const ACTIONS = {

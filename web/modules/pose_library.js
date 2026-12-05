@@ -8,7 +8,7 @@
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
-import { findRoles } from './canvas_roles.js';
+import { findRoles, latentSize } from './canvas_roles.js';
 import { modelLineStart } from './graph_splice.js';
 import { findModelComboWidget } from './ui_node_model_picker.js';
 
@@ -89,21 +89,6 @@ export async function uploadPosePng(file) {
 export const newPoseName = () => `my-pose-${Date.now().toString(36)}`;
 
 const graph = () => app.canvas?.graph || app.graph;
-
-function numberWidget(node, name) {
-    const value = Number(node?.widgets?.find(widget => widget.name === name)?.value);
-    return Number.isInteger(value) && value >= 16 && value <= 4096 ? value : null;
-}
-
-/** The size of the empty picture the sampler starts from, when it is a node with width and height. */
-function latentSize(g, sampler) {
-    const input = (sampler.inputs || []).find(item => item.name === 'latent_image');
-    const link = input?.link == null ? null : (g.getLink?.(input.link) ?? g.links?.[input.link]);
-    const source = link ? g.getNodeById(link.origin_id) : null;
-    const width = numberWidget(source, 'width');
-    const height = numberWidget(source, 'height');
-    return width && height ? { width, height } : {};
-}
 
 /**
  * The canvas the pose goes onto: {model (its loader's value), width?, height?}, or {problem}:

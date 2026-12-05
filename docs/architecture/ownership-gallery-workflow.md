@@ -1,0 +1,305 @@
+# Model, gallery and workflow UI
+
+- `ui_model_sources.js` renders the Models page's Sources view (the last type chip): where each model is downloaded, for the open workflow or every model, with each link editable and saved in place; `model_source_links.js` owns its data and actions (collecting the workflow's models, resolving them here, saving a link to the model's information and the workflow, the canvas note and the clipboard list).
+- `ui_gallery_card.js` builds one output's gallery card (the picture opens the workbench; cover pick, drag, star, compare, delete; a video's card
+  plays in the viewer and has no workbench, star or menu); `gallery_filter.js` holds what the gallery lists (All / Pictures /
+  Videos and the formats hidden in Settings, per browser) and `ui_gallery_filter.js` draws both controls;
+  `gallery_card_menu.js` is its right-click menu (insert as a Load Image node reading the output file, parameters),
+  drawn by `action_menu.js` (a small menu at the pointer or under a button);
+  `ui_param_compare.js` compares parameters: a card's ⇄ picks an image, a second image's ⇄ or
+  the canvas completes the pair (the image workbench's ⇄ takes the canvas; the Gallery's and
+  Activity's ⇄ Canvas vs. newest picture pair the newest output PNG with it), and its window says
+  whether both are the same node structure and lists each value that differs (prompts by the tags
+  only one side has, seeds apart), writing ticked image values onto the canvas as one Ctrl+Z
+  step with Undo; `param_compare.js` reads and compares the two sides without DOM.
+  `key_params.js` keeps the starred key parameters (node type + widget name, a hidden ComfyUI
+  setting); the window shows them first. `ui_param_set_keys.js` puts presets in view: a
+  recipe card's ▤ N chip (first in its specs line) (`GET /anomalous/parameters/signatures`; sets equal to the recipe not counted) opens its details,
+  and `setDifferences` counts the values a preset sets unlike the recipe (its tab and head say so).
+  `ui_keep_menu.js` is the star's keep menu (also the workbench's Keep): the whole workflow, the combo or the prompts,
+  each saying where it goes, opening what was kept already or removing it (to the Recycle Bin through the recipe,
+  notebook or material delete route); `image_keep.js` does the keeping (an image as a combo,
+  named by `comboTitle` — first LoRA or main model · two telling tags — and renamed by `renameCombo`;
+  its prompts as a saved prompt, reading what was kept) without DOM. A new combo's toast is
+  `ui_kept_toast.js` (the image's thumbnail, the name in a box to rename it on the spot, Open).
+  An image becomes a node-structure combo: `sampler_inputs.js` (no DOM) picks the nodes upstream
+  of its samplers' model / positive / negative / conditioning inputs (not through images,
+  latents or masks), and `image_keep_nodes.js` saves them with `captureStructure`, every value
+  as the image had it, models renamed to where they are on this computer; a workflow with no
+  sampler gives the older main model + LoRAs + prompt combo.
+- `asset_card_foot.js`: the foot every saved-asset card shares (Workflows and Combos): one quiet canvas button,
+  always in the same place, and ⋯ (hand to AI, edit, export, delete); neither lets its press open the details.
+- `ui_combos.js` renders the Combos page's list (搭配: a main model, LoRAs and a prompt, formerly Prompt Notes): search,
+  New (what a combo is, only while there are none), and a card per combo with its model's cover (one kept from an output image shows that image, the model's cover as a badge) and the shared foot (Put on canvas; ⋯ hand to AI, delete, asked once); a card opens the combo's editor, and dragged onto the
+  canvas (`material_drag.js`) becomes a new group of nodes where it is dropped. Combos keep the notes' files.
+  A combo can instead hold a node structure (`data.kind === 'nodes'`): `combo_structure.js`
+  captures the canvas's picked nodes (subgraphs aside) with the links between them and puts
+  them back (other boxes stored by name and restored untouched, slots = model drop-downs and
+  text boxes, the folder a drop-down lists read from ComfyUI's own `/models` lists, inputs fed
+  from unpicked nodes noted to wire);
+  `combo_slots.js` holds its rules that need no canvas; `ui_combo_structure.js` is the save
+  dialog, the slot editor, the slot model picker and "New"; `ui_translation_peek.js` is the
+  read-only translation panel beside its prompts. `lora_nodes.js` knows the LoRA nodes a default
+  combo puts its LoRAs in (ComfyUI's chain, rgthree's Power Lora Loader, Easy-Use's LoRA stack, the
+  third-party ones only when installed) and a Power Lora Loader's rows (for structures, and as
+  drop-down-like boxes for Model Check); `lora_insert.js` puts several LoRAs into a workflow at once
+  as any of them, for the model picker's Insert LoRA; `ui_lora_node_choice.js` is the choice among
+  them, in the default combo editor and the picker.
+- `detached_graph.js` lays a workflow on a graph of its own, off the canvas, under an id of its own: ComfyUI keeps widget
+  values by graph id, so a copy under the canvas's id would write its values onto the canvas.
+- `recipe_save.js` saves Workflow Recipes for the canvas save and for an output image's workflow (the gallery's keep menu,
+  moving whole workflows kept as materials), laying an image's workflow on a canvas of its own to summarise it.
+- `ui_recipe_drop.js` keeps workflow files dropped on the Workflows page as recipes at once (a .json, a picture with its
+  workflow, a recipe package's own window), never letting the drop reach the canvas; the recipe keeps the workflow as the
+  file has it, the detached graph only gives its settings, so nodes of packs not installed lose nothing.
+  `workflow_file_import.js` is, without DOM, what kind a file is, the workflow a .json holds (ComfyUI's, or a recipe
+  AMB keeps), the recipe's name and the drop's toast (`tests/workflow_file_import.mjs`).
+- `ui_apply_receipt.js` is the receipt of values written to a node from a panel (Current node's parameters) with its Undo. `node_material_actions.js` owns prompt envelope extraction (`extractMaterialPromptEnvelope`) and the node writes shared by those panels and prompt drops.
+- `ui_update_guide.js` and `update_guide_data.js` own the non-intrusive update guide modal (accessible via header button `#anomalous-update-notice-btn`, the Help modal and Home's "What's new"; the current guide's ID and steps live in `update_guide_data.js`) with full bilingual localization. `ui_spotlight_tour.js` provides the interactive spotlight mask tour (`startSpotlightTour`), gliding smooth focal box highlights across the rail's pages and tools with directional tooltip cards and keyboard navigation; steps whose target is not on screen are skipped. The browser tour goes in the order the pages are used (rail, Gallery and what its ☆ keeps, Workflows, Combos, Prompts, then the tools), with its text in `locales.js`. Other views pass their own `steps` (text from locale keys) and an optional `onClose`; the GPT-SoVITS import window does.
+- `tool_registry.js` holds the tool icons shared by the rail and Home.
+- The rail's tool slots (`ui_rail_tools.js`) hold doctor, the pinned ones of saves, current node and scan, and More; settings sits at the rail's bottom. The rail's Prompts entry is Prompt Studio's page (`ui_prompt_composer.js`); its "Beside the canvas" moves the studio into a drawer by the canvas with the browser folded away, and "Back to the window" returns it. There is no toolbox: the other tools open from their pages (share and import on Workflows, Model Sources as a view of Models, opened from the doctor too, translation in Current node).
+- `ui_share.js` is share and import (the Workflows page's ⇅): the canvas workflow as a share
+  code in Chinese characters or letters, and one place to paste a code or workflow JSON or drop
+  a workflow file, an image, a recipe package or a backup .zip. `ui_recipe_package.js` exports
+  a recipe package from a card or the detail's More menu and takes one in as a new card. `share_code.js` is the AMB2 code (lean workflow
+  checked by rebuilding it, else the whole workflow; AMB0/AMB1 still open); details in
+  `docs/architecture/frontend.md`.
+- `ui_model_types.js` owns the models page's type chips (one per models folder, with its count) and
+  `owner.modelScope`, what the grid lists: a whole type, or one list folder shown as a crumb. The
+  grid's cards set `currentType/PathIdx/Subfolder` to their own model's folder (`focusModel`),
+  which the editor, the scanner and "add to canvas" read. Its Import chip and files dropped on
+  the grid open `ui_model_import.js`, the import window (one card per file: type, base model,
+  where it goes, warnings, progress); `model_import.js` reads each file's header and asks,
+  moves or uploads it, then scans the new files. The page's tabs (All models, Tidy with how
+  many things it found, Sources) head the grid; under All models the type chips and the base
+  model chips (`owner.modelBase`; `model_bases.js` names each model's family from its scanned
+  base model or its header's guess). The Tidy tab is `ui_model_tidy.js` (`owner.modelView ===
+  'tidy'`): cards with covers in steps — models in a folder whose loader cannot read them
+  (from → to, Move there), identical copies (pick the one to keep, recycle the rest), and,
+  when the download folder names the base model, models lying right in a type folder with the
+  base model folder it puts them in (`download_places.baseHome`; Move there or Move all; the
+  tab's count leaves this step out); `model_placement.js` does its requests and keeps the
+  tab's count. Under the steps
+  `ui_model_usage.js` lists the models not used for 30 / 90 days or never (picked ones go to
+  the Recycle Bin) and leads to Settings → Workflows & Tools, where `ui_pack_usage.js` lists the node
+  packs: each opens ComfyUI Manager's node list searched for it (Manager 3; its name is copied
+  for the rest); packs that also add to the page are set apart, those marked "I still use it"
+  listed last. `usage_view.js` is what both share: the check, kept in `owner.modelUsage`, and
+  each page's head (groups, what the run record vouches for). `usage_notes.js` posts what each workflow ComfyUI opens holds (its own
+  `loadGraphData` wrapper, once per content and page load) and the open tabs just before a
+  check, so opening a workflow or putting a node on the canvas counts as use. `ui_model_search.js` is the models
+  search in the header (shown on the models page through the shell's `data-page`): the grid
+  lists the models of its type matching every word (`owner.modelQuery`).
+- `model_source.js` shows where a model's information came from: the card badge (marked only
+  when inferred from the file, "推断", or not scanned yet), the details' source line with
+  the fields the user set, its links (source link, Civitai) and, for a model Civitai
+  does not know, the note on what was read from the file.
+- `ui_grid.js` and model-detail modules own model presentation: `ui_grid.js` manages chunked card rendering,
+  card placeholder ergonomics (eliminating misleading unclickable text in favor of pure centered icon and status),
+  card action buttons (one-click canvas addition with plus icon, model metadata editor, direct precision scanner without wizard modal popups)
+  with absolute positioning cascades immune to tooltip target conflicts, vibrant hover affordance,
+  safe docked sidebar preservation upon node addition, and multi-type node dispatch; `ui_model_guide.js`
+  (the details' trigger words, header words, author settings and needed files); `ui_detail.js`
+  coordinates detail display (cover column, then the head from `model_detail_head.js`: back crumb, name, source line,
+  Add node / Edit / Folder / Outputs; the foot with the path, Copy and Delete, and Show in folder, in
+  `model_location.js`), `ui_model_editor.js` owns metadata editing (cover, name, source link, notes;
+  styles `styles/31-model-info.css`), and
+  `model_widget_path.js` puts a model path into a loader's widget. Versions of one model:
+  `model_versions.js` (pure) groups the listed files by their Civitai model page (metadata
+  `model_id`, never a file name), newest version first, so the grid folds a model into one card;
+  `ui_model_versions.js` draws the card's tab that opens the versions side by side, the pins and
+  "Open all versions" (the shown version and the open models are kept in this browser), animates
+  the cards moving, and draws the details' row of the versions here;
+  `ui_civitai_versions.js` lists the page's versions on Civitai when asked, each opened or
+  downloaded beside this one (`tests/model_versions.mjs`, styles `styles/49-model-versions.css`). `ui_gallery.js` (cards in
+  `ui_gallery_card.js`, filters in `gallery_filter.js` / `ui_gallery_filter.js`, the large view in `ui_gallery_viewer.js`) and `ui_gallery_detail.js` own generated-output browsing and workbench lifecycle,
+  with stage interaction in `ui_image_stage.js` and metadata tabs in
+  `ui_image_inspector.js`.
+- `ui_recipes.js` / `ui_recipe_detail.js` and `ui_notebooks.js`
+  own their respective workspace surfaces and persistence flows. `ui_recipes.js` hands the
+  Workflows page (its catalog) the recipe services (save, edit, fetch) and opens a recipe by name. `ui_notebooks.js` owns the Combos workspace (filling the page; its list or one combo's editor,
+  under the bar a workflow's details have: Back to the list, Put on canvas and ⋯ with hand to AI and delete, asked once) and combo persistence; `ui_combo_hero.js` is the head of a combo's editor (its picture: the image it was kept from with See the picture, else its model's cover; the name, renamed in place; chips of what it holds; no Save, every change saves itself), also over node-structure combos; `ui_combo_models.js` is the editor's models (the base model, the chosen main model and LoRAs as rows, Change / Add opening a grid of compatible models read only then); `ui_notebook_editor.js` puts them together with the prompt and owns unfolded card editing (modularized into single-responsibility
+  sub-functions adhering to the 50-line rule,
+  unfolded companion models card with unconstrained multi-column tile flow eliminating nested gallery scrollbars,
+  prompt composer with dynamic field-sizing and compact inline find & replace toolbar, and unified dark slim scrollbar ergonomics with complete bilingual dictionary coverage in `locales.js`), and
+  `notebook_canvas.js` puts a combo on the canvas as a new wired group of nodes (following the pointer, or at a dropped
+  card's position; Esc takes a following group off again); it never changes nodes already there. Combos are a rail page. `ui_recipe_detail.js`
+  is a workflow's details, built around its values (styles `styles/29-workflow-detail.css`): a bar
+  (Back, the name, the models' state, Open, ⋯ edit and export), then one column: the flow, the row
+  of tabs under it (`ui_recipe_sets.js`: the workflow's own values, each preset unlike them with how
+  many values it changes, + to save the canvas or copy the one shown; all pictures and versions at
+  the end; the row stays in view while the rest scrolls) and the tab chosen in a panel joined to it.
+  `ui_recipe_flow.js` draws the flow small, only its structure, for the values shown: the stages in
+  the order they run (base, goes on, enlarge and redraw; one these values do not run dashed, "not
+  run"), the picture nodes after the samplers (a colour match) and the saves; over the stages one
+  lane each for the model files, the LoRAs and the control models, each a bar over the stages it
+  feeds (`flowLanes`); a box's values (steps, split, strength) are its tooltip; what the preset
+  changes from the workflow's own orange, what it leaves unused dashed. Every box opens its
+  node's values under it (`ui_recipe_flow_inspect.js`: changed values against the workflow's own,
+  the presets that use an unused box). All of it is read from the saved graph alone by
+  `recipe_flow.js` (`readFlow`, `changedNodes`, `touched`; `tests/recipe_flow.mjs`).
+  `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
+  ⇄ (with the workflow's own or the canvas),
+  ⋯ (copy as a new set, rename, delete); the cover, notes and tags for the workflow's own
+  (`ui_recipe_info.js`, which also holds the name and the models' state); the workflow's focus
+  values (重点参数: `recipe_focus.js` keeps them in the recipe's params and tells comparisons which
+  values they are, `ui_recipe_focus.js` draws them with their notes and the ☆ on each node
+  value); the main values; the
+  prompts; the pictures made with these values; the models (the fold says whether all are here)
+  and every node's values, folded, each opening as the viewer last left it (this browser's
+  storage); a tip while the workflow has no set, and one pointing at ⇄ on a set until it is used.
+  Narrow (docked) details keep the tabs at a readable width and scroll them sideways, as the flow
+  (a container query). A new
+  set is named after the workflow with the next number (`nextSetName`). `ui_recipe_parameters.js`
+  holds what the views share: prompt roles (automatic or set by hand) and their boxes, every node's
+  values (unnamed ones labelled by their node type's widgets, `comfyWidgetLabels`), the new set's editor.
+  `prompt_boxes.js` is the one place that finds prompt boxes on the live canvas: a
+  multiline STRING input by the node's ComfyUI definition, whatever it is called; its
+  role is the box's own name (positive / negative) or else the wiring (outputs followed
+  to an input named positive / negative). It also plans which box takes which text and
+  finds a box's opposite-role partner on the same sampler. `prompt_drop.js` is the
+  prompt drag on the canvas: boxes outlined by role, the box under the pointer as the
+  target, the text a release writes previewed over it (and its partner), and a hint
+  saying what release writes where. `node_material_actions.js`
+  extracts prompt envelopes without model file paths and writes them (`fillPrompt`);
+  text never crosses roles unless the user picked the box; writes are one undo step.
+  Within recipe detail, `ui_recipe_versions.js` owns history comparison/restore,
+  `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
+  `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
+  note, download page; finding missing models is Model Check's) and the recipe cover,
+  `ui_recipe_metadata.js` owns inline persistence, and `ui_recipe_detail_dom.js` owns
+  the DOM/copy helpers shared by detail subviews. `recipe_identity.js` derives model
+  references from native loaders plus a table of verified all-in-one loader layouts
+  (`ALL_IN_ONE_LOADER_SPECS`) and two stack nodes by their rows (rgthree's Power Lora Loader,
+  Easy-Use's LoRA stack; `nodeModelValues`), all mirrored in `api/recipe_schema.py`; other
+  third-party widgets stay parameters. References are keyed by
+  `(node_id, widget_index, category, saved_value)`. `recipe_parser.js` summarizes
+  models, LoRAs, samplers and prompts (linked prompt nodes before embedded loader
+  prompts) and keeps the summary in step with widget edits using the same node rules; which
+  LoRAs a node loads is `recipe_loras.js`, and reading a node's boxes `recipe_widgets.js`.
+  `api/example_workflows.py` serves the examples Anomalous ships (`api/examples/*.json`: plans, a version per
+  model family, no model or picture named: filled in from what is here, a version with a Tile on a model the
+  Tile fits, what is missing said; what holds for a whole family is written once, in `model_profiles.json` for
+  an AI and in the page's words for the user);
+  `ui_recipe_examples.js` is their one card and window on the Workflows page ("Examples & templates", two tabs:
+  AMB picks and ComfyUI templates, the last tab used kept in localStorage), and list_workflows gives those
+  that can run here to an AI when no saved workflow fits, and names them when one does.
+  `official_templates.js` reads ComfyUI's own templates (`GET /anomalous/official_templates`, `/detail`), maps a
+  template's `missing_models` onto Model Check's `POST /anomalous/download/lookup` for `ui_model_download.js`'s
+  download dialog (files go where the template names them) and opens one in a tab of its own (`app.loadGraphData`).
+  `ui_official_templates.js` is the templates tab: search 250 ms after the last key, the category pills the list
+  sends, "Only ready to run" and "Hide paid API templates", 30 cards at a time with a status badge, a newer request
+  aborting the older (`AbortSignal.any` with the window's scope); `ui_official_template_detail.js` is one template's
+  details in place of the list: missing nodes each into ComfyUI-Manager (`findManager` first: without it the window stays and says so, then `openManager`), missing models into the
+  download dialog, Open on canvas (Open anyway when something is missing), Check again, and a fresh read when a
+  download of one of its models finishes (`watchDownloads`). Styles `styles/69-poses-templates.css`.
+  The pose picker: `pose_library.js` holds the pose requests (`/anomalous/poses…`, ComfyUI's own `/upload/image`
+  for an imported skeleton PNG), reads the canvas's one sampler (its model loader value and the empty latent's size)
+  and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a
+  plain `recorded` (one Ctrl+Z step, the user's own change, not logged as the AI's). `ui_pose_picker.js` is the
+  window (pose-model status per base family, a missing one opening `ui_ai_blocks.js`'s `recommendedModels` for it;
+  category pills; skeleton cards; custom ones deletable), opened from the Follow a skeleton way (`ui_ai_blocks.js`
+  "Browse poses") and Home's More tools (`ui_home.js`). `ui_pose_adjust.js` is its side panel: the preview in the
+  picture's own shape (size and up/down as a CSS transform matching `pose_render.frame`, mirror and size asked
+  anew), Apply to canvas, Render to input, Save as my pose; `ui_pose_save.js` the one-field form that saves a
+  skeleton picture as a custom pose (safe file name made on the page, `POST /anomalous/poses/save`). A long list goes without
+  settings: an AI app files an answer over about 4,000 characters away, and it may not read it.
+  `ui_recipe_catalog.js` is the Workflows page: one bar (search, the filter menu with kind and tag,
+  the count, grid or list, share and import, save the canvas), the list, the empty page's three-step
+  guide (`renderRecipeEmptyGuide`) and the catalog-wide model readiness check
+  (`resolveCatalogRecipeReadiness`). `ui_recipe_cards.js` exports `createRecipeCardFace` (the reusable cover with readiness state (`getRecipeReadiness`: a dot, or words when some are missing), 功能模块 for partial workflows, name, steps/sampler/LoRAs/size meta line, and model row; also reused by `web/modules/ui_workflow_pick.js`'s visual workflow card selector in AI starter/preset flows) and `createRecipeCard` adding the shared foot (`asset_card_foot.js`: Open in new canvas, or Append for a partial
+  one; ⋯ hand to AI, edit, export, delete); a press anywhere else or Enter opens the details, a drag opens it on
+  the canvas. Opening a workflow on the canvas hides the browser and leaves the Workflows list in place. Its styles are
+  `styles/28-workflows.css`. `ui_popup_menu.js` is the small menu under a button they share,
+  `ui_recipe_save_dialog.js` is saving the canvas as a workflow (the cover chosen on the left from the canvas,
+  the current cover or recent pictures as thumbnails; name, tags, notes and the fingerprint choice on the right;
+  the name defaults to the canvas's saved workflow name), `ui_recipe_dialogs.js` the edit dialog, and `ui_recipe_media.js` owns shared cover helpers. Detail sessions synchronize detected model availability back to `owner.recipeRecords` via `syncRecipeReferencesToCatalog`.
+- `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
+  `ui_prompt_workbench.js` fills it: the top bar (tags or text view, the meanings' language) and saving a box
+  as a card, and hands the boxes' column its foot, the translation source pill. `ui_translation_source.js` is that
+  pill: which provider translates
+  prompts in plain words (in Auto the one that did, a fall back or a failure marked with why) and its menu to
+  choose Auto, DeepL, Google Translate (free) or MyMemory (free), with the way to the DeepL key in Settings;
+  `translation_provider.js` remembers the choice in this browser and what the last answer said, and
+  `translation_service.js` sends it with every translation (`tests/translation_source.mjs`). `ui_prompt_target.js` decides what is edited, the prompt boxes of
+  the prompt node last selected on the canvas, a job sheet frame linked to it (`job_sheet_link.js`: a tab for each
+  of its boxes, the draft never shown while the sheet is open, the way back pinned when turned away to a node) or a
+  positive / negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
+  box as tags (select, weight, edit, remove, reorder, drop, type, translate to English) or text.
+  `prompt_tags.js` splits and joins a prompt's tags keeping their separators, and
+  `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_source_deck.js`
+  owns the card list (three built-in cards and the saved prompts, drawn as notebook pages: the role
+  on the spine, the first tags, a ribbon on the one open as the reference), search, new-card form,
+  library sync and renaming / deleting a saved prompt, saved prompts with a group (their first tag: a job sheet
+  frame's, its workflow's name) together under a folding line; `prompt_material_source.js` reads
+  saved prompts as cards and saves one, or a job sheet frame's boxes under its workflow's name
+  (`tests/prompt_frame_keep.mjs`); `ui_prompt_reference.js` is the reference column a
+  clicked card opens in, between the cards and the boxes (its tags taken one by one or all, ticks
+  on those the box has; it widens the drawer while open, and takes the cards' place where three columns do not fit); `ui_prompt_card_popover.js` owns the card preview (hover
+  corridor, pin, Copy / Add / Rename / Delete); `prompt_card_drag.js` lets a card or a box be
+  dragged out of the drawer onto a canvas prompt box or empty canvas (through `material_drag.js`
+  and `prompt_drop.js`), passing through inside the drawer so the boxes still take it.
+  `prompt_composition.js` holds the starter cards, composes a saved plan's text and names and sorts prompts.
+- `ui_node_prompts.js` is the current-node panel's prompt boxes: role and text, with
+  Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
+  cancellation and resize cleanup. Translation requests go through `translation_service.js`.
+- The Combos grid requests `notebooks?summary=1`. Editing and placement read the selected filename before using any saved values.
+- `ui_dialog.js` owns the plugin's own alert / confirm / prompt dialogs
+  (`anomalousAlert`, `anomalousConfirm`, `anomalousPrompt`), used instead of the
+  browser's native ones; an alert can carry a line to copy (`copy`), and `copyText`
+  also works on a page served over plain http. `ui_prompt_toast.js` is the short toast (optionally with an
+  action, such as Undo after a drop) shared across the plugin.
+- `canvas_history.js` asks ComfyUI's Ctrl+Z history for a step after each canvas write
+  Anomalous makes (applied values, drops, created or inserted nodes, recipes): ComfyUI
+  takes steps on mouse-up and key-up, and a drag-and-drop ends in neither.
+- `model_policies.js` mirrors `model_policies.py` for the frontend: which folder
+  types a loader widget holds, which are never physically renamed, and which
+  need a workflow-carried hash before Model Check recovers them.
+- `ui_dom.js` provides small DOM/JSON helpers; `material_inspector.js` owns the image
+  workbench's metadata and node-parameter rendering; `png_metadata.js` reads the workflow a
+  PNG's text chunks carry, in the browser (the gallery detail's fallback).
+- `ui_first_run.js` is the first-run welcome card & scan dock: while nothing is scanned yet, it opens a centered
+  welcome overlay inside `#anomalous-container` ("Scan my models", optional collapsible inline Civitai API Key
+  input, and an offline / retry / proxy strip only when `api/network_check.py` says Civitai does not answer), and
+  docks to a compact bottom-right progress pill once scanning starts; when an online scan without a key misses
+  covers or leaves models inferred, the done dock offers "Add key & rescan". Never blocks outside clicks or Esc
+  (`ui_browser_navigation.js` leaves closing it cleanly), hidden per browser; the review console previews all
+  four states in memory only. `first_run_state.js` is, without DOM, what the dialog and dock show in each phase
+  (`describeFirstRun`; `tests/first_run_state.mjs`).
+- `ui_page_tip.js` renders the dismissible first-visit tip strips on Models (`ui_grid.js`) and Gallery
+  (`ui_sidebar.js`) and exposes `previewPageTip` / `clearPageTipPreview` for the review console;
+  `page_tips_state.js` holds the DOM-free visibility and per-browser persistence rules (suppressed on
+  upgraded browsers and after dismissal, bypassed by memory-only preview; `tests/page_tips_state.mjs`).
+- `model_check.js` checks the open workflow's models (drop-downs naming model files, and
+  switched-on Power Lora Loader rows through `lora_nodes.js`) against this computer (Model
+  Check's verdicts, no DOM; the feature was called Model Doctor, and code and CSS still
+  say "doctor") and puts a found file into its node; `ui_doctor.js` is the
+  Check page (`19-model-doctor.css` adapts via `@container scanpanel` / `.anomalous-doctor-body` and clears `#anomalous-container.anomalous-docked`) and `ui_doctor_banner.js` the bar over the canvas when an opened workflow
+  misses models (refreshing when the language switches; it also owns the check-on-open preference that Settings → Workflows and the
+  bar's "Don't show again" set). `model_download.js` finds a missing model's source,
+  decides where its file goes (the download settings, `{base}` = its base model's folder),
+  follows the downloads and puts each finished file into its nodes (the placement rules
+  are `download_places.js`, without imports so they are tested alone); `ui_model_download.js`
+  is the page's Download buttons, progress and the dialog that shows and changes where
+  each file goes. `file_size.js` says a file's size in KB/MB/GB, without imports: a module low
+  in the import graph (the gallery's viewer) takes it from there, not from a page module. `ui_node_assistant.js` owns the current-node panel (model actions, LoRA
+  insertion, model cards and history), `ui_node_model_picker.js` owns native combo
+  replacement (its cards are the models page's card face, `ui_grid.js` `modelCardFace`), `ui_node_parameters.js` renders the panel's parameters section (each saved
+  set as a card with the picture made with it and where it came from, values as bars or
+  old → new, or all sets side by side), and
+  `node_parameter_sets.js` merges the node type's saved values (material files and recipe
+  parameter sets, each source with its origin) and works out what each would change on the node, keeping seeds,
+  model files and missing choices, and asks `/anomalous/parameter_pictures` for the recent pictures made with
+  the sets' values; saved values (not a recipe's) are deleted there. It also keeps, in this
+  browser's storage (`anomalous_applied_sets`, the newest 100 by workflow and node), which set
+  was last put into a node, for the panel's line on where the values came from. `model_picker.js`, `node_material_actions.js`, and `graph_splice.js`
+  own the remaining explicit graph changes.
+- A model's download link lives in its user layer (`source_url` in `<model>.anomalous.json`, via
+  `/anomalous/update_metadata`), the same field the model editor edits; for the open workflow's
+  models it is also kept in `workflow.extra.anomalous_model_sources`, so shared workflows carry it.
+  Workflow models are located here through `/anomalous/resolve_paths_to_previews`.
+- `locales.js` is the shared runtime string catalog. Existing inline bilingual
+  UI strings remain migration debt; new strings belong in the catalog.
+- `styles.css` is the ordered import manifest for `web/styles/*.css`, which own
+  presentation and theme overrides. Color values, dimensions
+  and visual design descriptions are not duplicated as architectural contracts.

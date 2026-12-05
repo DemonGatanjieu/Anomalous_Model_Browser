@@ -148,6 +148,19 @@ def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
     return {"id": pose_id, "image": filename, "width": width, "height": height}
 
 
+def render_for_canvas(pose_id, line, overrides):
+    """Use a valid latent size as a pair; each explicit dimension overrides its own axis."""
+    with presets.LOCK:
+        width, height = line.get("width"), line.get("height")
+        if not ("width" in overrides and "height" in overrides):
+            try:
+                options(width, height)
+            except ValueError:
+                sizes = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 832)}
+                width, height = sizes[presets.read(pose_id)["aspect"]]
+        return render(pose_id, **{"width": width, "height": height, **overrides})
+
+
 def load_image_value(image):
     """LoadImage's value for a picture in the input folder. A top-level one goes in by its bare name, so the
     page reads its list anew when the picture is new to it (a value it does not list is "missing media");

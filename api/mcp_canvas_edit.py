@@ -253,10 +253,9 @@ def _api_nodes(nodes, canvas_refs=False):
     return nodes
 
 
-def _main_base(near_node_id):
-    """The base model of the model the canvas's sampler uses, as the page reads its loader (model_advice.py)."""
-    line = _page("block_model", {"near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id")})
-    return model_advice._main_base((line or {}).get("model") or "")
+def _model_line(near_node_id):
+    """The selected sampler’s model line and optional latent width and height from the page."""
+    return _page("block_model", {"near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id")})
 
 
 def _base_of(name):
@@ -308,7 +307,12 @@ def _empty_canvas():
 
 
 def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, image=None, scene=None, use=None, want=None, model=None, route=None,
-              save_node_id=None, plan=None, pose_id=None):
+              save_node_id=None, plan=None, pose_id=None, pose_options=...):
+    if pose_options is not ...:
+        if pose_id is None:
+            raise ToolError("pose_options requires pose_id.")
+        if not isinstance(pose_options, dict) or pose_options.keys() - {"width", "height", "flip", "scale", "offset_y"}:
+            raise ToolError("pose_options takes an object with width, height, flip, scale or offset_y.")
     if pose_id is not None:
         if (block not in (None, "control_pose_preset") or use not in (None, "follow") or want not in (None, "preset")
                 or any(v is not None for v in (nodes, image, route, plan))):
@@ -346,8 +350,15 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
             image = ai_pictures.to_input(image)  # the picture to follow or work on, where LoadImage reads
         if reference_blocks.BLOCKS.get(str(block), {}).get("scene") and scene:
             scene = ai_pictures.to_input(scene)
+        line = None
+        def canvas_base():
+            nonlocal line
+            if line is None:
+                line = _model_line(near_node_id) or {}
+            return model_advice._main_base(line.get("model") or "")
+
         def build():  # a ready-made block (reference_blocks.py): its roles are found on the canvas, what it cannot splice it replaces
-            return reference_blocks.build(str(block), object_info(ctx), image, (lambda: base) if loader else lambda: _main_base(near_node_id),
+            return reference_blocks.build(str(block), object_info(ctx), image, (lambda: base) if loader else canvas_base,
                                           _base_of, scene, lambda name: picture_size(ai_tasks.folder_paths.get_annotated_filepath(name)), loader)
         try:
             try:
@@ -366,7 +377,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         from . import pose_render
         if pose_id is not None:
             try:
-                image = pose_render.render(pose_id)["image"]
+                image = pose_render.render_for_canvas(pose_id, line or {}, {} if pose_options is ... else pose_options)["image"]
             except (ValueError, OSError) as error:
                 raise ToolError(str(error)) from error
         nodes["reference"]["inputs"]["image"] = pose_render.load_image_value(image)
@@ -471,24 +482,25 @@ CANVAS_TOOLS = dict([
                        "insert_after": _NODE_ID, "insert_type": {"type": "string", "description": "Through type, only if asked (e.g. IMAGE)."},
                        "wire_from": _NEIGHBOURS, "wire_to": _NEIGHBOURS, "replace": {"type": "boolean"}}, ["type"]),
     _action("add_nodes", "Add a group of nodes",
-            "Adds a group of nodes in one call, as one block, in ComfyUI's API form: {\"a\": {\"class_type\": "
-            "\"VAEEncode\", \"inputs\": {\"pixels\": [\"#12\", 0], \"vae\": [\"#4\", \"VAE\"]}}, \"b\": {..., \"inputs\": "
-            "{\"samples\": [\"a\", 0]}, \"wire_to\": 15}}. A link names a key of the group or a canvas node \"#id\", and "
-            "an output slot or name; wire_to as in add_node. Checked first; one Ctrl+Z step; the answer maps keys "
-            "to node ids. use/want picks a ready-made block. near_node_id selects its sampler. "
-            "pose_id picks a skeleton; get_toolbox(skill='poses') lists IDs. "
-            "plan: a whole picture in big steps, built on a new tab once the user agrees on its card.",
+            'Add API nodes as one undoable group: {"a":{"class_type":"VAEEncode","inputs":{"pixels":["#12",0],'
+            '"vae":["#4","VAE"]}},"b":{...,"inputs":{"samples":["a",0]},"wire_to":15}}. Links name a group key '
+            'or canvas "#id" and an output slot/name; wire_to as in add_node. Returns node IDs by key. '
+            "use/want picks a block; near_node_id picks its sampler. pose_id wires a skeleton from get_toolbox(skill='poses'); "
+            "pose_options requires pose_id. plan builds a picture on a new tab after the user agrees.",
             add_nodes, {"nodes": {"type": "object"}, "use": {"type": "string", "enum": list(reference_blocks.JOBS)},
-                        "want": {"type": "string", "description": "Kind from begin_task (best, 2x, pose…)."},
+                        "want": {"type": "string", "description": "Kind from begin_task."},
                         "block": {"type": "string"},
                         "pose_id": {"type": "string"},
+                        "pose_options": {"type": "object", "additionalProperties": False, "properties": {
+                            "flip": {"type": "boolean"}, "scale": {"type": "number"}, "offset_y": {"type": "number"},
+                            "width": _NODE_ID, "height": _NODE_ID}},
                         "image": {"type": "string", "description": "Repaint mask, reference, or follow/preset skeleton."},
-                        "scene": {"type": "string", "description": "The picture place_in_scene puts it into."},
+                        "scene": {"type": "string", "description": "Background for place_in_scene."},
                         "near_node_id": _NODE_ID, "replace": {"type": "boolean"},
                         "model": {"type": "string", "description": "use=picture: a model_id, else the task's picked one."},
-                        "route": {"type": "string", "description": "The route ask_user(routes=true) got, or a plan card's id the user said build to: built whole on a new tab."},
+                        "route": {"type": "string", "description": "From ask_user(routes=true) or an approved plan card. Builds on a new tab."},
                         "plan": {"type": "array", "maxItems": 6, "items": {"type": "object"},
-                                 "description": "Steps, the picture first: [{use: 'picture', model}, {use: 'refine', model}, {use: 'detail'}, {use: 'upscale'}]; use and want as above."}}),
+                                 "description": "Picture first, e.g. [{use:'picture',model},{use:'refine',model},{use:'upscale'}]."}}),
     _action("connect_nodes", "Wire two nodes",
             'Use canvas IDs: connect_nodes(from_node_id=12, to_node_id=27, input="model"). Without slots, '
             "wire unique type/name matches. Ambiguous: no changes; retry with output and input. "

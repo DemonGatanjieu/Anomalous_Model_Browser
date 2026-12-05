@@ -108,13 +108,45 @@ class PoseTests(unittest.TestCase):
             with self.assertRaises(reference_blocks.BlockError):
                 group(base,"sdxl-openpose.safetensors")
         with mock.patch.object(mcp_canvas_edit,"object_info",return_value=info("sdxl-openpose.safetensors")), \
-                mock.patch.object(mcp_canvas_edit,"_main_base",return_value="SDXL"), \
+                mock.patch.object(mcp_canvas_edit.model_advice,"_main_base",return_value="SDXL"), \
                 mock.patch.object(mcp_canvas_edit,"_page",return_value={}) as page:
             answer = mcp_canvas_edit.add_nodes({}, pose_id="wave")
             self.assertEqual(answer["block"],"control_pose_preset")
             image = page.call_args.args[1]["nodes"]["reference"]["inputs"]["image"]
             self.assertRegex(image, r"^amb_pose_[0-9a-f]{32}\.png$")  # bare: the page reads its list anew
             self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
+
+    def test_mcp_canvas_pose_size_overrides_and_aspect(self):
+        info = {"ControlNetLoader": {"input": {"required": {"control_net_name": [["sdxl-openpose.safetensors"]]}}}}
+        def place(pose_id, line, **params):
+            def bridge(action, data, **kwargs):
+                if action == "block_model":
+                    self.assertEqual(data, {"near_node_id": 19})
+                    return {"model": "model.safetensors", **line}
+                image = self.root / "input" / data["nodes"]["reference"]["inputs"]["image"]
+                with Image.open(image) as pic:
+                    return {"size": pic.size, "pixels": pic.tobytes()}
+            with mock.patch.object(mcp_canvas_edit, "object_info", return_value=info), \
+                    mock.patch.object(mcp_canvas_edit.model_advice, "_main_base", return_value="SDXL"), \
+                    mock.patch.object(mcp_canvas_edit, "_page", side_effect=bridge) as page:
+                result = mcp_canvas_edit.add_nodes({}, pose_id=pose_id, near_node_id=19, **params)
+                self.assertEqual([c.args[0] for c in page.call_args_list], ["block_model", "add_nodes"])
+                return result
+        landscape = {"width": 1152, "height": 640}
+        self.assertEqual(place("wave", landscape)["size"], (1152, 640))
+        for aspect, expected in (("portrait", (832, 1216)), ("landscape", (1216, 832)), ("square", (1024, 1024))):
+            preset = next(p["id"] for p in poses.BUILTINS.values() if p["aspect"] == aspect)
+            self.assertEqual(place(preset, {"width": 512, "height": True})["size"], expected)
+        self.assertEqual(place("wave", landscape, pose_options={"width": 320})["size"], (320, 640))
+        options = dict(width=120, height=160, flip=True, scale=0.8, offset_y=0.2)
+        actual = place("wave", landscape, pose_options=options)
+        self.assertEqual(actual["pixels"], render.draw(poses.read("wave"), **options).tobytes())
+        for bad in (None, [], {"maximum": 8192}, {"width": True}, {"height": 4097},
+                    {"flip": 1}, {"scale": 1.6}, {"offset_y": -0.4}):
+            with self.subTest(options=bad), self.assertRaises(mcp_canvas_edit.ToolError):
+                place("wave", landscape, pose_options=bad)
+        with self.assertRaisesRegex(mcp_canvas_edit.ToolError, "requires pose_id"):
+            mcp_canvas_edit.add_nodes({}, plan=[], pose_options={})
 
     def test_load_image_value_marks_only_subfolder_pictures(self):
         self.assertEqual(render.load_image_value("amb_pose_ab.png"), "amb_pose_ab.png")

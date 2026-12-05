@@ -30,6 +30,21 @@ const upper = type => String(type ?? '').toUpperCase();
 const inputNamed = (node, name) => (node?.inputs || []).find(item => String(item.name).toLowerCase() === name.toLowerCase());
 const label = node => `#${node.id} ${node.title || node.type}`;
 
+function numberWidget(node, name) {
+    const value = Number(node?.widgets?.find(widget => widget.name === name)?.value);
+    return Number.isInteger(value) && value >= 16 && value <= 4096 ? value : null;
+}
+
+/** The size of the empty picture the sampler starts from, when it is a node with width and height. */
+export function latentSize(g, sampler) {
+    const input = (sampler.inputs || []).find(item => item.name === 'latent_image');
+    const link = input?.link == null ? null : linkOf(g, input.link);
+    const source = link ? g.getNodeById(link.origin_id) : null;
+    const width = numberWidget(source, 'width');
+    const height = numberWidget(source, 'height');
+    return width && height ? { width, height } : {};
+}
+
 function takers(g, node, slot) {
     return ((node.outputs || [])[slot]?.links || []).map(id => linkOf(g, id)).filter(Boolean)
         .map(link => g.getNodeById(link.target_id)).filter(item => item && !OFF.has(item.mode));

@@ -1,7 +1,7 @@
 // A ready-made block's roles found on the canvas (web/modules/canvas_roles.js): the sampler, its
 // decode and save by their sockets, what feeds an input upstream, and nothing guessed.
 import assert from 'node:assert/strict';
-import { findRoles, placeRoles } from '../web/modules/canvas_roles.js';
+import { findRoles, latentSize, placeRoles } from '../web/modules/canvas_roles.js';
 
 class Graph {
     constructor() { this._nodes = []; this.links = {}; this.serial = 0; }
@@ -35,6 +35,19 @@ function txt2img() {
     g.wire(empty, 0, sampler, 'latent_image'); g.wire(sampler, 0, decode, 'samples'); g.wire(ckpt, 2, decode, 'vae');
     g.wire(decode, 0, save, 'images');
     return { g, ckpt, pos, neg, sampler, decode, save };
+}
+
+// Canvas size belongs to the selected sampler's latent input, including on a multi-pass graph.
+{
+    const { g, sampler } = txt2img();
+    const second = g.node('KSampler', sampler.inputs.map(({ name, type }) => [name, type]));
+    const latent = g.node('EmptyLatentImage', [], [['LATENT', 'LATENT']]);
+    latent.widgets = [{ name: 'height', value: 640 }, { name: 'width', value: 1152 }];
+    g.wire(latent, 0, second, 'latent_image');
+    assert.deepEqual(latentSize(g, findRoles(g, second.id).sampler), { width: 1152, height: 640 });
+    assert.deepEqual(latentSize(g, findRoles(g, sampler.id).sampler), {});
+    latent.widgets[0].value = 9000;
+    assert.deepEqual(latentSize(g, second), {});
 }
 
 // The roles of a plain text-to-image workflow, and a block's links resolved to canvas nodes.
