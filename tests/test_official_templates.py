@@ -78,6 +78,16 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual({r["name"] for r in all_rows if r["status"]=="paid_api"},{"flag-paid","mixed","missing-api"})
         self.assertEqual(templates.listing()["total"],8)
 
+    def test_unreadable_graph_is_skipped_without_hiding_healthy_matches(self):
+        self.template("broken", [None])
+        self.index()
+        result = templates.listing()
+        self.assertEqual((result["skipped"], result["total"]), (1, 8))
+        self.assertEqual(templates.counts()["official_templates"]["not_ready"], 1)
+        async def detail():
+            return await routes._read(templates.detail, "broken")
+        self.assertEqual(asyncio.run(detail()).status, 400)
+
     def test_nested_dependencies_and_mtime_inventory_refresh(self):
         report = templates.detail("nested")
         self.assertEqual(report["status"],"missing_nodes")

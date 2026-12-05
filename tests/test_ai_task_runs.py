@@ -125,6 +125,16 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(ai_tasks.get_task(task)["steps"][-1]["error"], "ComfyUI 运行出错 / The run failed", "the page's words stay")
         self.assertIsNone(ai_task_runs.failure_of({"status": {"status_str": "error"}}))
 
+    def test_failure_keeps_filenames_from_paths_with_spaces(self):
+        for path in (r"C:\Private Models\User Folder\model file.bin", "/Private Models/User Folder/model file.bin",
+                     r"\\Private Models\User Folder\model file.bin"):
+            for quote in ("", "'", '"'):
+                message = f"Could not load {quote}{path}{quote}."
+                result = ai_task_runs.failure_of({"status": {"messages": [
+                    ["execution_error", {"exception_message": message, "node_id": 4, "node_type": "Loader"}]]}})
+                self.assertEqual(result, {"error": f"Could not load {quote}model file.bin{quote}.",
+                                          "node": "4", "type": "Loader"})
+
     def test_watcher_timeout_and_history_failure_stop_the_receipt(self):
         # Run the actual watcher synchronously; replace only time and host queue boundaries.
         def inline_thread(target, **kwargs):

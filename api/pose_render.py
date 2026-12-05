@@ -121,36 +121,41 @@ def _preview(pose_id, args, revision):
 
 def preview(pose_id, width, height, flip=False):
     args = options(width, height, flip, maximum=512)
-    return _preview(pose_id, args, repr(_version(pose_id)))
+    with sandbox.store_switch_lock, presets.LOCK:
+        return _preview(pose_id, args, repr(_version(pose_id)))
 
 
 def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
+    with sandbox.store_switch_lock, presets.LOCK:
+        return _render(pose_id, width, height, flip, scale, offset_y)
+
+
+def _render(pose_id, width, height, flip=False, scale=1., offset_y=0.):
     if sandbox.is_on():
         raise PermissionError("Leave the sandbox to write a conditioning image to ComfyUI input.")
     args = options(width, height, flip, scale, offset_y)
-    with presets.LOCK:
-        key = json.dumps(["body18-v1", pose_id, _version(pose_id), args])
-        # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
-        # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
-        filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
-        root = Path(folder_paths.get_input_directory())
-        root.mkdir(exist_ok=True, parents=True)
-        target = Path(resolve_within(root, filename))
-        if not target.is_file():
-            image = draw(presets.read(pose_id), *args)
-            fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")
-            try:
-                with os.fdopen(fd, "wb") as out:
-                    image.save(out, "PNG")
-                os.replace(temp, target)
-            finally:
-                Path(temp).unlink(missing_ok=True)
+    key = json.dumps(["body18-v1", pose_id, _version(pose_id), args])
+    # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
+    # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
+    filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
+    root = Path(folder_paths.get_input_directory())
+    root.mkdir(exist_ok=True, parents=True)
+    target = Path(resolve_within(root, filename))
+    if not target.is_file():
+        image = draw(presets.read(pose_id), *args)
+        fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as out:
+                image.save(out, "PNG")
+            os.replace(temp, target)
+        finally:
+            Path(temp).unlink(missing_ok=True)
     return {"id": pose_id, "image": filename, "width": width, "height": height}
 
 
 def render_for_canvas(pose_id, line, overrides):
     """Use a valid latent size as a pair; each explicit dimension overrides its own axis."""
-    with presets.LOCK:
+    with sandbox.store_switch_lock, presets.LOCK:
         width, height = line.get("width"), line.get("height")
         if not ("width" in overrides and "height" in overrides):
             try:
@@ -158,7 +163,16 @@ def render_for_canvas(pose_id, line, overrides):
             except ValueError:
                 sizes = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 832)}
                 width, height = sizes[presets.read(pose_id)["aspect"]]
-        return render(pose_id, **{"width": width, "height": height, **overrides})
+        return _render(pose_id, **{"width": width, "height": height, **overrides})
+
+
+def file_error(exc):
+    """Keep our own actionable library refusals; operating-system messages may contain paths."""
+    if isinstance(exc, Image.UnidentifiedImageError):
+        return "Expected a readable PNG."
+    if isinstance(exc, (PermissionError, FileNotFoundError, FileExistsError)) and exc.errno is None:
+        return str(exc)
+    return "Could not read or write the pose file."
 
 
 def load_image_value(image):

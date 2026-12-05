@@ -19,7 +19,9 @@ async def _read(fn, *args, file=False, **kwargs):
         return web.FileResponse(data) if file else web.json_response(data)
     except FileNotFoundError:
         return web.json_response({"error": "Official template or asset not found."}, status=404)
-    except (ValueError, KeyError, TypeError):
+    except OSError:
+        return web.json_response({"error": "Could not read the official template."}, status=500)
+    except (ValueError, KeyError, TypeError, AttributeError):
         return web.json_response({"error": "Invalid template or query."}, status=400)
 
 

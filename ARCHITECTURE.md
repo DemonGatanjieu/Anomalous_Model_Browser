@@ -40,7 +40,7 @@ release history. Neither is the source of truth for internal architecture.
 ## Pose conditioning
 
 - `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library.
-- The pose picker and MCP bridge share `latentSize` in `canvas_roles.js`. The bridge returns dimensions alongside the chosen sampler’s model. `add_nodes` resolves explicit pose options against that pair or the preset’s aspect.
+- Pose reads for rendering and pose mutations hold the sandbox switch lock across the file operation. The pose picker and MCP bridge share `latentSize` in `canvas_roles.js`. The bridge returns dimensions alongside the chosen sampler’s model. `add_nodes` resolves explicit pose options against that pair or the preset’s aspect.
 - `api/pose_render.py` renders color skeletons, bounded previews and content-addressed ComfyUI input images.
 - `api/pose_routes.py` exposes the library, mutations, local model availability and the page's checked block (`POST /anomalous/poses/block`). The `control_pose_preset` block reuses the family-aware ControlNet and Anima wiring in `api/reference_blocks.py`.
 

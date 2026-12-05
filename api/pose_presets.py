@@ -155,7 +155,7 @@ def save(data):
     if ("image" in data) == ("people" in data):
         raise ValueError("Give exactly one of image or people.")
     meta = metadata(name, data)
-    with LOCK:
+    with sandbox.store_switch_lock, LOCK:
         root = library()
         root.mkdir(parents=True, exist_ok=True)
         if any(_file(name, ext).exists() for ext in (".json", ".png")):
@@ -180,12 +180,12 @@ def save(data):
 
 
 def delete(pose_id):
-    with LOCK:
+    with sandbox.store_switch_lock, LOCK:
         path = locate(pose_id)
         if path is None:
             raise PermissionError("Built-in poses are read-only.")
         try:
             trash.move_to_trash(str(path))
         except (trash.TrashUnavailable, OSError) as exc:
-            raise FileExistsError(trash.trash_failure(exc)) from exc
+            raise FileExistsError("Could not move the pose to the Recycle Bin.") from exc
     return {"id": pose_id, "deleted": True}

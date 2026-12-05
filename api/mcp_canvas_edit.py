@@ -378,7 +378,9 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         if pose_id is not None:
             try:
                 image = pose_render.render_for_canvas(pose_id, line or {}, {} if pose_options is ... else pose_options)["image"]
-            except (ValueError, OSError) as error:
+            except OSError as error:
+                raise ToolError(pose_render.file_error(error)) from error
+            except ValueError as error:
                 raise ToolError(str(error)) from error
         nodes["reference"]["inputs"]["image"] = pose_render.load_image_value(image)
     answer = _next(_page("add_nodes", {"nodes": nodes, "replace": replace,

@@ -51,12 +51,14 @@ async def handle(fn, *args, **kwargs):
     try:
         result = await asyncio.to_thread(fn, *args, **kwargs)
     except PermissionError as exc:
-        return web.json_response({"error": str(exc)}, status=403)
+        return web.json_response({"error": pose_render.file_error(exc)}, status=403)
     except FileNotFoundError:
         return web.json_response({"error": "Pose or source image not found."}, status=404)
     except FileExistsError as exc:
-        return web.json_response({"error": str(exc)}, status=409)
-    except (ValueError, Image.DecompressionBombError, Image.UnidentifiedImageError) as exc:
+        return web.json_response({"error": pose_render.file_error(exc)}, status=409)
+    except Image.UnidentifiedImageError:
+        return web.json_response({"error": "Expected a readable PNG."}, status=400)
+    except (ValueError, Image.DecompressionBombError) as exc:
         return web.json_response({"error": str(exc)}, status=400)
     except OSError:
         return web.json_response({"error": "Could not read or write the pose file."}, status=500)
@@ -109,6 +111,9 @@ def block(data):
     if not isinstance(main, str) or len(main) > 1024:
         raise ValueError("main_base takes the canvas model's loader value or a base model name.")
     is_file = "/" in main or "\\" in main or main.lower().endswith(MODEL_FILE)
+    if is_file and any(part in ("", ".", "..") or ":" in part or "\x00" in part
+                       for part in main.replace("\\", "/").split("/")):
+        raise ValueError("main_base takes a relative loader name.")
     base = model_advice._main_base(main) if is_file else main.strip()
     family = model_advice.family(base)
     if not family:

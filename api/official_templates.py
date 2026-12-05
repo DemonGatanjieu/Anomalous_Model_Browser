@@ -144,7 +144,7 @@ def _reports(rows, q, category="", hide_paid=True):
             continue
         try:
             report = env.report(requirements(row["name"]), False)
-        except (FileNotFoundError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             yield row, None
             continue
         if not hide_paid or report["status"] != "paid_api":

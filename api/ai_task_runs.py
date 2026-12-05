@@ -26,7 +26,8 @@ MAX_SHOWN = 4  # thumbnails of a finished run's pictures that come with the answ
 MAX_TEXTS = 4  # what a run's nodes showed as words (a tagger's tags), the last few
 TEXT_CHARS = 2000
 FAILURE_CHARS = 300  # ComfyUI's own words for why a run failed, the first lines
-_FOLDERS = re.compile(r"(?:[A-Za-z]:)?(?:[\\/][^\\/\s'\"]+)+[\\/](?=[^\\/\s'\"]+)")  # a path's folders: only its file name is kept
+# Absolute path prefixes, including spaces in quoted or bare directory names.
+_FOLDERS = re.compile(r"""(?<![\w/\\])(?:[A-Za-z]:[/\\]|[/\\]{1,2})(?:[^/\\:'"\r\n<>|]*[/\\])*""")
 
 
 def _queue():
@@ -64,7 +65,8 @@ def failure_of(record_):
     for message in (record_.get("status") or {}).get("messages") or []:
         if isinstance(message, (list, tuple)) and len(message) == 2 and message[0] == "execution_error":
             detail = message[1] if isinstance(message[1], dict) else {}
-            words = " ".join(_FOLDERS.sub("", str(detail.get("exception_message") or "")).split())
+            raw = str(detail.get("exception_message") or "")
+            words = " ".join(_FOLDERS.sub("", raw).split()) if len(raw) <= 65536 else "ComfyUI returned a long error message."
             kind = str(detail.get("exception_type") or "").rpartition(".")[2]
             return {"node": str(detail.get("node_id") or ""), "type": str(detail.get("node_type") or ""),
                     "error": (f"{kind}: {words}" if kind and words else kind or words or "no message")[:FAILURE_CHARS]}

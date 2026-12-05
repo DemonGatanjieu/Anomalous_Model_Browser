@@ -3,6 +3,8 @@ import io
 import json
 import sys
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -158,6 +160,36 @@ class PoseTests(unittest.TestCase):
         self.assertEqual(render.load_image_value("amb_pose_ab.png"), "amb_pose_ab.png")
         self.assertEqual(render.load_image_value("amb_poses/x.png"), "amb_poses/x.png [input]")
 
+    def test_render_waits_for_store_switch_before_checking_sandbox(self):
+        attempted = threading.Event()
+        gate = threading.Lock()
+
+        class Gate:
+            def __enter__(self):
+                attempted.set()
+                gate.acquire()
+
+            def __exit__(self, *_):
+                gate.release()
+
+        with mock.patch.object(render.sandbox, "store_switch_lock", Gate()), \
+                mock.patch.object(render.sandbox, "_on", [False]), ThreadPoolExecutor(1) as worker:
+            with gate:
+                future = worker.submit(render.render_for_canvas, "wave", {}, {})
+                self.assertTrue(attempted.wait(2))
+                render.sandbox._on[0] = True
+            with self.assertRaises(PermissionError):
+                future.result(timeout=2)
+        self.assertEqual(list((self.root / "input").iterdir()), [])
+
+    def test_route_file_errors_do_not_disclose_paths(self):
+        for error, status in ((PermissionError(13, "denied", str(self.root)), 403),
+                              (FileExistsError(17, "exists", str(self.root)), 409),
+                              (Image.UnidentifiedImageError(f"cannot identify image {self.root}"), 400)):
+            response = asyncio.run(pose_routes.handle(mock.Mock(side_effect=error)))
+            self.assertEqual(response.status, status)
+            self.assertNotIn(str(self.root), json.loads(response.text)["error"])
+
     def test_registered_http_and_write_guard(self):
         async def exercise():
             app = web.Application(middlewares=[local_guard.local_only_middleware])
@@ -221,7 +253,8 @@ class PoseTests(unittest.TestCase):
                 status, data = await block("sdxl-openpose.safetensors", {**ask, "main_base": ""})
                 self.assertEqual((status, data["reason"]), (409, "unknown_base"))
                 self.assertEqual(sorted((self.root / "input").rglob("*.png")), before)  # refused: nothing rendered
-                for bad in ({"width": 9}, {"scale": 3}, {"main_base": 5}):
+                for bad in ({"width": 9}, {"scale": 3}, {"main_base": 5}, {"main_base": "../model.safetensors"},
+                            {"main_base": "/private/model.safetensors"}, {"main_base": "C:/model.safetensors"}):
                     self.assertEqual((await block("sdxl-openpose.safetensors", {**ask, **bad}))[0], 400)
                 self.assertEqual((await block("sdxl-openpose.safetensors", {**ask, "id": "user:none"}))[0], 404)
                 with mock.patch.object(render.sandbox, "is_on", return_value=True):
