@@ -22,49 +22,60 @@ async function handToAi(owner, wish, about, leave = null) {
 }
 
 /**
- * Starts a task called `title` about `about` and opens the new task directly on the AI workbench
- * (canvas hand-off, model/gallery hand-off, home page starter cards). `switches` set on the new task
- * first: {canvas: 'new' | 'current', privacy: true}; optional `beforeNote(taskId)` runs before leaving
- * `note` as the user's first message.
+ * Makes a task called `title` about `about` and returns it (null once `signal` aborted); throws what the
+ * server said when it could not. `switches` are set on the new task first: {canvas: 'new' | 'current',
+ * privacy: true}; optional `beforeNote(taskId)` runs before leaving `note` as the user's first message.
+ * The canvas card's start (ui_ai_float_start.js) keeps the new task where it is; startTask opens it.
+ */
+export async function createTask(title, about, { switches = {}, note = '', beforeNote = null, signal = null } = {}) {
+    const response = await fetch('/anomalous/ai_tasks', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: String(title).trim(), about }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (signal?.aborted) return null;
+    if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+    const made = data.task;
+    for (const [key, value] of Object.entries(switches)) {
+        if (signal?.aborted) return null;
+        const set = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(made.id)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [key]: value }),
+        });
+        if (!set.ok) throw new Error((await set.json().catch(() => ({}))).error || `HTTP ${set.status}`);
+    }
+    if (signal?.aborted) return null;
+    if (beforeNote) await beforeNote(made.id);
+    if (signal?.aborted) return null;
+    if (note) {
+        const left = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(made.id)}/message`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: note }),
+        });
+        if (!left.ok) throw new Error((await left.json().catch(() => ({}))).error || `HTTP ${left.status}`);
+    }
+    return made;
+}
+
+/**
+ * Starts a task (createTask) and opens it in the co-pilot beside the canvas (canvas hand-off, model/gallery
+ * hand-off, home page starter cards, the co-pilot's start); a failure is said in a dialog. Resolves the task
+ * once it opened, else undefined.
  */
 export async function startTask(owner, title, about, leave = null, switches = {}, note = '', beforeNote = null) {
     const rehearsal = rehearsalSurfaceScope()?.signal;
     let made = null;
     try {
-        const response = await fetch('/anomalous/ai_tasks', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: String(title).trim(), about }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (rehearsal?.aborted) return;
-        if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
-        made = data.task;
-        for (const [key, value] of Object.entries(switches)) {
-            if (rehearsal?.aborted) return;
-            const set = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(data.task.id)}`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [key]: value }),
-            });
-            if (!set.ok) throw new Error((await set.json().catch(() => ({}))).error || `HTTP ${set.status}`);
-        }
-        if (rehearsal?.aborted) return;
-        if (beforeNote) await beforeNote(data.task.id);
-        if (rehearsal?.aborted) return;
-        if (note) {
-            const left = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(data.task.id)}/message`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: note }),
-            });
-            if (!left.ok) throw new Error((await left.json().catch(() => ({}))).error || `HTTP ${left.status}`);
-        }
+        made = await createTask(title, about, { switches, note, beforeNote, signal: rehearsal });
     } catch (error) {
         if (!rehearsal?.aborted) await anomalousAlert(error.message);
         return;
     }
-    if (rehearsal?.aborted) return;
+    if (!made || rehearsal?.aborted) return;
     leave?.();
     // The workbench is loaded on demand: importing at top level closes a cycle (tests/load_order.mjs).
     const { openAiTask } = await import('./ui_ai_workbench.js');
     if (rehearsal?.aborted) return;
     openAiTask(owner, made.id, made.id);
     showWorkbenchToast(t('aiHandReadyGo'));
+    return made;
 }
 
 /** A model on its page; `where` is {type, path_idx, subfolder} as the browser lists it. */

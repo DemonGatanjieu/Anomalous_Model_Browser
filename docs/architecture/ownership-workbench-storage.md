@@ -99,7 +99,8 @@
   item-by-item settings), wide (most of the canvas down to its foot: the tasks as a rail at its left,
   `ui_copilot_tasks.js`, which also makes the switcher's list when docked; the task as when docked on the right, its
   switcher then only rename, stop, remove; Canvas left out of the head), the desktop window (it folds into
-  the canvas card, `ui_ai_float.popOutAiCard`, and opens again when that window closes), fold, close. Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
+  the canvas card, `ui_ai_float.popOutAiCard`, and opens again on the card's task when that window closes), fold,
+  close; with no task open, fold and the desktop window take the start along, small (`ui_ai_float.startAiFloat`). Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
   from `ai_float_state.floatState`) with Pause or Stop. Then the conversation (`ui_copilot_stream.js`, drawing
   `copilot_events.taskEvents`: the user's words right, the AI's words and pictures left; a stretch of looking and
   canvas work as one line of what changed from the activity entries, with "Show on canvas" and Undo; a run with
@@ -135,7 +136,12 @@
   like the saves bar): while AMB's window is shut it follows a task at work with a semantic status icon badge, concise subtitle, top activity accent, a gate's OK, a short
   answer, Pause and an embedded line to the AI; dragged, folded into a capsule pill, or closed by the user (kept in the browser). `ui_ai_float_parts.js`
   draws its body sections; `ai_float_state.js` is, without DOM, when it shows, what it says first and which task it
-  follows, and that a `chat_only` task gets it only for a gate (`tests/ai_float_state.mjs`). `ui_ai_float_pip.js` moves
+  follows, and that a `chat_only` task gets it only for a gate (`tests/ai_float_state.mjs`). `ui_ai_float_start.js` is
+  the card's start: the co-pilot's start made small (one box, the same privacy switch, the canvas's wishes, the way
+  back to the task it showed), shown when the co-pilot's start folds or after the card's "New task"; it makes the task
+  with `ui_ai_handoff.createTask` (`canvasTask`, shared with the co-pilot's start) and the card follows it where it is,
+  on the canvas or in the desktop window, without opening the co-pilot. A task no AI took yet shows the line to copy
+  into the AI app there. `ui_ai_float_drag.js` drags the card by its head. `ui_ai_float_pip.js` moves
   the card into a desktop window on top of every app (Chrome / Edge's Document Picture-in-Picture, with AMB's stylesheet
   and the theme's classes) and back to the canvas when it closes; a browser without it shows no button for it.
   Workbench rehearsal can float a preview task explicitly. The float restores the previous card and discards

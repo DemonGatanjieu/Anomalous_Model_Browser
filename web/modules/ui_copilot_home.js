@@ -61,13 +61,16 @@ function firstSteps(connect) {
     return box;
 }
 
-/** Privacy before the first word: the switch, a line on what it does, and Hide for chosen words of `field`. */
-function privacyRow(field) {
-    const row = el('div', 'anomalous-copilot-home-privacy');
-    const toggle = el('button', 'anomalous-copilot-home-privacy-switch');
+/**
+ * Privacy before the first word: the switch, a line on what it does, and Hide for chosen words of `field`.
+ * `base` names its classes (the canvas card's start, ui_ai_float_start.js, draws the same row smaller).
+ */
+export function privacyRow(field, base = 'anomalous-copilot-home-privacy') {
+    const row = el('div', base);
+    const toggle = el('button', `${base}-switch`);
     toggle.type = 'button';
     toggle.setAttribute('role', 'switch');
-    const say = el('span', 'anomalous-copilot-home-privacy-say');
+    const say = el('span', `${base}-say`);
     const hide = hideButton(field, (words) => { say.textContent = words; });
     let on = readPrivate();
     const show = () => {
@@ -90,7 +93,8 @@ function privacyRow(field) {
 
 /**
  * Draws the start into `box`. `ctx`: {tasks (summaries, newest first), connected, canvasName, start(text),
- * open(id), allTasks(), connect()}; start's second argument is {secret} when privacy mode is on.
+ * open(id), allTasks(), connect(), draft (words typed so far, kept by the co-pilot across draws and from the
+ * canvas card's start), setDraft(text)}; start's second argument is {secret} when privacy mode is on.
  */
 export function drawHome(box, ctx) {
     const page = el('div', 'anomalous-copilot-home');
@@ -100,6 +104,8 @@ export function drawHome(box, ctx) {
     field.rows = 3;
     field.maxLength = 1000;
     field.placeholder = t('copilotHomePlaceholder');
+    field.value = ctx.draft || '';
+    field.addEventListener('input', () => ctx.setDraft?.(field.value));
     const privacy = privacyRow(field);
     const go = button('anomalous-copilot-home-go', icon('arrowUp', 18), () => {
         const text = field.value.trim();
@@ -126,6 +132,7 @@ export function drawHome(box, ctx) {
         const words = t(`aiCanvasWish_${key}`);
         chips.append(button('anomalous-copilot-chip is-wish', t(`copilotWish_${key}`), () => {
             field.value = words;
+            ctx.setDraft?.(words);
             field.focus();
         }));
     }

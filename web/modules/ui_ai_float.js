@@ -8,6 +8,9 @@
  * (ui_ai_float_pip.js); there it is drawn the same and the window's own frame moves it. The review
  * console (ui_review_console.js) rehearses it on made-up tasks (setAiFloatPreview): what is pressed then
  * goes to the console, never to the server, and nothing is kept in the browser.
+ * With no task to show yet, or after its head's "New task", the card is the start made small
+ * (ui_ai_float_start.js): a task begins right there, on the canvas or in the desktop window over the AI
+ * app, and the card follows it from its first word (startAiFloat; the co-pilot's start folds into it).
  * Dragged by its head (kept in this browser), put back at the top by a double-click on it. When it
  * shows and which task it follows: ai_float_state.js. It never opens AMB's window by itself:
  * `getBrowser()` only when the user asks for the workbench, whose opening hides the card
@@ -24,6 +27,8 @@ import { canHalt, pauseTask } from './ui_ai_halt.js';
 import { icon } from './ui_ai_icons.js';
 import { hasDraft, hidePanelToast } from './ui_ai_panel.js';
 import { askView, brief, floatTool, headBrief, lineKey, lineView, sayView } from './ui_ai_float_parts.js';
+import { startHead, startView } from './ui_ai_float_start.js';
+import { dragFloat } from './ui_ai_float_drag.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
 import {
     attentionKeys, clampFloatPosition, dismissFloat, floatState, floatTone, floatWakeIn, hasNewAttention, isTaskActive,
@@ -45,6 +50,8 @@ const state = {
     copilotOpen: false, // the co-pilot beside the canvas shows the task (ui_copilot.js): the card is its folded self
     heard: false,      // an AI task event came since the page loaded: AMB's closing looks again
     folded: false,
+    starting: false,   // the card is the start (ui_ai_float_start.js): a new task begins on it
+    startDraft: '',    // the words typed into the start so far
     pos: null,         // where the user dragged it in the canvas, or null: the top middle
     sayOpen: false,
     says: new Map(),   // task id -> the line to the AI half typed
@@ -138,34 +145,15 @@ function place() {
 
 function startDrag(event) {
     if (isDesktopPipOpen() || event.button !== 0 || !event.target.closest('.anomalous-ai-float-head') || event.target.closest('button, input')) return;
-    event.preventDefault();
-    const host = card.parentElement.getBoundingClientRect();
-    const box = card.getBoundingClientRect();
-    const grab = { x: event.clientX - box.left, y: event.clientY - box.top };
-    const select = document.body.style.userSelect;
-    let moved = false;
-    document.body.style.userSelect = 'none';
-    card.classList.add('is-dragging');
-    const move = (next) => {
-        moved = true;
-        state.pos = { left: next.clientX - host.left - grab.x, top: next.clientY - host.top - grab.y };
-        place();
-    };
-    // The card holds the pointer while it is dragged: the canvas under it swallows a release that is not ours.
-    let target = card;
-    try { card.setPointerCapture(event.pointerId); } catch { target = window; }
-    const stop = () => {
-        for (const [name, run] of ends) target.removeEventListener(name, run);
-        document.body.style.userSelect = select;
-        card?.classList.remove('is-dragging');
-        state.stopDrag = null;
-        if (!moved || !card) return;
-        state.pos = { left: parseFloat(card.style.left) || 0, top: parseFloat(card.style.top) || 0 }; // where it stands, inside
-        store(POS_KEY, JSON.stringify(state.pos));
-    };
-    const ends = [['pointermove', move], ['pointerup', stop], ['pointercancel', stop], ['lostpointercapture', stop]];
-    for (const [name, run] of ends) target.addEventListener(name, run);
-    state.stopDrag = stop;
+    state.stopDrag = dragFloat(card, event, {
+        move: (pos) => { state.pos = pos; place(); },
+        end: (moved) => {
+            state.stopDrag = null;
+            if (!moved || !card) return;
+            state.pos = { left: parseFloat(card.style.left) || 0, top: parseFloat(card.style.top) || 0 }; // where it stands, inside
+            store(POS_KEY, JSON.stringify(state.pos));
+        },
+    });
 }
 
 // ---------------------------------------------------------------- drawing it
@@ -209,11 +197,9 @@ function headView(task, view) {
         const pause = act ? () => act({ type: 'pause' }) : () => void pauseTask(task, () => readAgain(task.id));
         tools.append(floatTool('pause', t('aiPause'), pause, { title: `${t('aiPause')} · ${t('aiPauseHint')}`, extra: ' is-extra' }));
     }
+    if (!state.folded && !state.preview) tools.append(floatTool('plus', t('copilotNewTask'), () => toStart(), { title: t('aiFloatNewTip') })); // always in sight: the next task starts here
     const desktop = isDesktopPipOpen();
-    if (supportsDesktopPip()) {
-        tools.append(desktop ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
-            : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { title: t('copilotDesktopTip') })); // always in sight
-    }
+    tools.append(...deskTool());
     if (!desktop) {
         tools.append(floatTool(state.folded ? 'chevronDown' : 'chevronUp', t(state.folded ? 'aiFloatUnfold' : 'aiFloatFold'), () => setFolded(!state.folded),
             { title: t(state.folded ? 'aiFloatUnfoldTip' : 'aiFloatFoldTip') })); // says smaller or bigger, as the other window buttons do
@@ -223,6 +209,64 @@ function headView(task, view) {
     if (!state.folded) tools.append(floatTool('close', t('aiFloatClose'), dismiss));
     head.append(badge, titles, tools);
     return head;
+}
+
+/** The desktop window's button (to it, or back to the canvas; always in sight), where the browser has one. */
+const deskTool = () => (!supportsDesktopPip() ? [] : [isDesktopPipOpen() ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
+    : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { title: t('copilotDesktopTip') })]);
+
+/** Draws the start into the card: the head and the start's body take the place of the task's. */
+function renderStart() {
+    mount();
+    card.classList.remove('is-folded', 'is-live');
+    card.classList.add('is-start');
+    const desktop = isDesktopPipOpen();
+    if (desktop) card.ownerDocument.title = t('copilotNewTask');
+    const back = state.task && !previewTask(state.task) ? state.task : null;
+    const key = JSON.stringify([resolveLocale(), 'start', desktop, back?.id, back && taskTitle(back)]);
+    let head = card.querySelector(':scope > .anomalous-ai-float-head');
+    if (head?.dataset.key !== key) {
+        // The window's buttons as the task's head keeps them: desktop window, bigger (the co-pilot's start), close.
+        const fresh = startHead([...deskTool(), floatTool('expand', t('aiFloatOpen'), () => void openStartBeside(), { title: t('aiFloatOpenTip') }),
+            floatTool('close', t('aiFloatClose'), dismiss)]);
+        fresh.dataset.key = key;
+        if (head) head.replaceWith(fresh);
+        else card.prepend(fresh);
+        card.querySelector(':scope > .anomalous-ai-float-start')?.remove(); // the language or the way back changed
+    }
+    card.querySelector(':scope > .anomalous-ai-float-tag')?.setAttribute('hidden', '');
+    if (!card.querySelector(':scope > .anomalous-ai-float-start')) {
+        card.querySelector(':scope > .anomalous-ai-float-head').after(startView({
+            draft: state.startDraft, setDraft: (text) => { state.startDraft = text; }, started,
+            back: back && { title: taskTitle(back), go: () => { state.starting = false; draw(); } },
+        }));
+    }
+    place();
+}
+
+/** The task just made on the start: the card follows it, where it is (the canvas or the desktop window). */
+function started(task) {
+    Object.assign(state, { starting: false, startDraft: '', task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false });
+    draw();
+    readAgain(task.id);
+}
+
+/** The head's "New task": the card becomes the start, where it is. */
+function toStart() {
+    state.starting = true;
+    state.sayOpen = false;
+    draw();
+    card?.querySelector('.anomalous-ai-float-start-input')?.focus();
+}
+
+/** The start's "bigger": the co-pilot's start beside the canvas, with the words typed so far, in ComfyUI's own window. */
+async function openStartBeside() {
+    const draft = state.startDraft;
+    toComfyWindow();
+    state.starting = false;
+    hide();
+    const { openCopilot } = await import('./ui_copilot.js'); // it imports this card: loaded when used
+    void openCopilot(null, { draft });
 }
 
 /** The head's message button is lit while the line is open or holds words. */
@@ -243,6 +287,8 @@ function render(task, view) {
     const tone = floatTone(task);
     const iconName = badgeIcon(view);
     mount();
+    card.classList.remove('is-start');
+    card.querySelector(':scope > .anomalous-ai-float-start')?.remove();
     card.classList.toggle('is-folded', state.folded);
     card.classList.toggle('is-live', tone === 'running' || tone === 'tool');
     let accent = card.querySelector(':scope > .anomalous-ai-float-accent');
@@ -292,6 +338,7 @@ function render(task, view) {
 
 function draw() {
     clearTimeout(state.wakeTimer);
+    if (state.starting && !state.preview) return void (state.browserOpen || state.copilotOpen ? hide() : renderStart());
     const task = shownTask();
     state.dismissed = liftDismissal(state.dismissed, task);
     const show = shouldShowFloat({ task, browserOpen: state.browserOpen || state.copilotOpen, pinnedTaskId: state.pinned, dismissed: state.dismissed, watching: state.watching });
@@ -328,6 +375,7 @@ function toggleSay(open = !state.sayOpen) {
 
 /** ×: the card goes until the task asks something new; the AI goes on. */
 function dismiss() {
+    state.starting = false;
     state.dismissed = dismissFloat(shownTask());
     state.pinned = null;
     state.watching = null;
@@ -345,17 +393,24 @@ async function popOut({ onBack } = {}) {
     state.stopDrag?.();
     state.resize?.disconnect(); // the window's frame sizes it now
     state.resize = null;
-    const opened = await openDesktopPip(card, { title: taskTitle(shownTask()), onReturn: () => { draw(); onBack?.(); } });
+    const title = state.starting ? t('copilotNewTask') : taskTitle(shownTask());
+    // Back on the canvas, `onBack` hears which task the card shows by then (null: still the start).
+    const opened = await openDesktopPip(card, { title, onReturn: () => { draw(); onBack?.(state.starting ? null : state.task?.id || null); } });
     draw(); // in its window, or still on the canvas when the browser gave none
+    if (opened && state.starting) card.querySelector('.anomalous-ai-float-start-input')?.focus();
     return opened;
+}
+
+/** From the desktop window back to ComfyUI's own window: that window closes and ComfyUI's comes forward. */
+function toComfyWindow() {
+    if (!isDesktopPipOpen()) return;
+    closeDesktopPip({ suppressReturn: true });
+    focusOpenerWindow();
 }
 
 /** The full workbench on this task (AMB's window opens on the AI page; the card steps back), in ComfyUI's own window. */
 function openWorkbench(task) {
-    if (isDesktopPipOpen()) {
-        closeDesktopPip({ suppressReturn: true });
-        focusOpenerWindow();
-    }
+    toComfyWindow();
     if (state.preview) { // a rehearsal's task is not on the server: the AI page alone
         state.browser?.()?.show?.({ page: 'ai' });
         state.preview?.onAction?.({ type: 'open_workbench' });
@@ -441,6 +496,15 @@ export function floatAiTask(task, closeBrowser) {
  * Resolves whether it went there; `onBack()` once it comes back by the window's own close or Return to canvas. */
 export const popOutAiCard = options => popOut(options);
 
+/**
+ * The card as the start (ui_ai_float_start.js), holding `draft`: the co-pilot's start folded small (its
+ * "smaller" and Desktop window). Shown once the co-pilot has stepped back (setAiFloatCopilotOpen(false)).
+ */
+export function startAiFloat({ draft = '' } = {}) {
+    Object.assign(state, { starting: true, startDraft: draft, sayOpen: false, drawOnClose: true });
+    draw();
+}
+
 /** Drops a task floated during workbench rehearsal and puts the former canvas card back. */
 export function dropPreviewFloatTask() {
     const showing = previewTask(state.task);
@@ -461,6 +525,7 @@ export function dropPreviewFloatTask() {
 export function setAiFloatBrowserOpen(open) {
     state.browserOpen = Boolean(open);
     if (state.browserOpen) {
+        state.starting = false; // a task starts there now
         state.watching = null; // the window shows the task now: an end seen there is not said again
         hide();
         return;
@@ -477,6 +542,7 @@ export function setAiFloatBrowserOpen(open) {
 export function setAiFloatCopilotOpen(open) {
     state.copilotOpen = Boolean(open);
     if (state.copilotOpen) {
+        state.starting = false;
         state.watching = null;
         hide();
         return;

@@ -4,7 +4,7 @@
  * (ui_ai_now.js): a pause, a step waiting for an OK (Allow, No, a fact or two of what it would do), a
  * run (its bar and stop, ui_ai_run_live.js; its progress moves them alone), a call and what it is about,
  * the AI thinking between two calls with its last step, a quiet AI, a task waiting for one, the end with
- * what it made. Then the first open question: a pick of one among few or a line answered here (the
+ * what it made (a task no AI took yet: the line to copy into the AI app). Then the first open question: a pick of one among few or a line answered here (the
  * half-typed words shared with the workbench, ui_ai_panel.js draftField, surface 'float'), else a way to
  * the workbench; and the one line to the AI (POST .../message, as the workbench's message box).
  * `ctx`: { open() (the workbench on this task), refresh() (read the task again), closeSay(), says (task
@@ -14,7 +14,9 @@
 
 import { resolveLocale, translate as t } from './locales.js';
 import { stepDetail, toolKey } from './ai_task_view.js';
-import { postTask } from './ai_task_cache.js';
+import { fetchTasks, postTask } from './ai_task_cache.js';
+import { taskTitle } from './ai_task_title.js';
+import { sentenceForAi } from './ui_ai_connect.js';
 import { floatOutcome } from './ai_float_state.js';
 import { decideGate } from './ui_ai_gate.js';
 import { icon, iconButton } from './ui_ai_icons.js';
@@ -136,6 +138,34 @@ function rehearsedStop(ctx, stopping) {
     return node;
 }
 
+/**
+ * A task no AI took yet: the line to copy into the AI app, so it takes the task without the user going back to
+ * ComfyUI (the card may be in its desktop window over that app). The short line once an AI app has called AMB
+ * before, else the one that also says how to connect. The copy goes through the window the card is in.
+ */
+function waitLine(task, ctx) {
+    let sentence = sentenceForAi(taskTitle(task));
+    if (!ctx.previewAction) {
+        void fetchTasks(20).then((tasks) => {
+            if (tasks.some(item => item.client)) sentence = t('aiHandSentence', { task: taskTitle(task) });
+        }).catch(() => { /* the full line still works */ });
+    }
+    const said = words(t('aiFloatWaitingHint'), 'anomalous-ai-float-sub');
+    const copy = button('anomalous-ai-float-results', '', async () => {
+        if (ctx.previewAction) return void ctx.previewAction({ type: 'copy_line' });
+        try {
+            await copy.ownerDocument.defaultView.navigator.clipboard.writeText(sentence);
+            copy.lastChild.textContent = t('copilotCopied');
+        } catch {
+            copy.lastChild.textContent = t('copilotCopyFailed');
+            said.textContent = sentence; // to select by hand
+            said.classList.add('is-wrap');
+        }
+    }, t('aiFloatCopyLineTip'));
+    copy.append(icon('copy', 13), el('span', '', t('aiFloatCopyLine')));
+    return row('anomalous-ai-float-line is-waiting', row('anomalous-ai-float-row', icon('clock', 14), words(t('aiState_waiting')), copy), said);
+}
+
 function endLine(task, view, ctx) {
     const outcome = floatOutcome(task);
     const counts = [outcome.images && t('aiCountImages', { count: outcome.images }), outcome.canvas && t('aiCountCanvas', { count: outcome.canvas })].filter(Boolean);
@@ -165,7 +195,7 @@ export function lineView(task, view, ctx) {
     if (view.kind === 'tool') return plain('tool', el('span', 'anomalous-ai-float-pulse'), t(toolKey(step.tool)), task.private ? '' : stepDetail(step));
     if (view.kind === 'thinking') return plain('thinking', el('span', 'anomalous-ai-float-pulse is-soft'), t('aiFloatThinking'), step ? t('aiFloatLast', { what: t(toolKey(step.tool)) }) : '');
     if (view.kind === 'idle') return plain('idle', icon('clock', 14), t('aiFloatQuiet'));
-    if (view.kind === 'waiting') return plain('waiting', icon('clock', 14), t('aiState_waiting'), t('aiFloatWaitingHint'));
+    if (view.kind === 'waiting') return waitLine(task, ctx);
     if (view.kind === 'done' || view.kind === 'error') return endLine(task, view, ctx);
     return null;
 }

@@ -31,7 +31,8 @@ import { sendAnswer } from './ui_ai_panel.js';
 import { openPictures } from './ui_ai_images.js';
 import { canHalt, haltTask } from './ui_ai_halt.js';
 import { openConnectGuide, sentenceForAi } from './ui_ai_connect.js';
-import { floatAiTask, popOutAiCard, setAiFloatCopilotOpen } from './ui_ai_float.js';
+import { floatAiTask, popOutAiCard, setAiFloatCopilotOpen, startAiFloat } from './ui_ai_float.js';
+import { canvasTask } from './ui_ai_float_start.js';
 import { supportsDesktopPip } from './ui_ai_float_pip.js';
 import { frontTab } from './ui_ai_canvas_hand.js';
 import { openToolbox } from './ui_ai_toolbox.js';
@@ -54,7 +55,7 @@ const BEAT_MS = 1000;
 
 const state = {
     getBrowser: null, root: null, parts: null, taskId: null, task: null, tasks: [], entries: new Map(),
-    lens: false, shelf: false, picked: new Map(), messages: new Map(), seenWork: new Map(), readTimer: 0, beatTimer: 0, answering: false,
+    homeDraft: '', lens: false, shelf: false, picked: new Map(), messages: new Map(), seenWork: new Map(), readTimer: 0, beatTimer: 0, answering: false,
 };
 
 function el(tag, className, text) {
@@ -174,14 +175,15 @@ function setWide(on) {
     if (state.stick) requestAnimationFrame(() => state.parts.body.scrollTo({ top: state.parts.body.scrollHeight }));
 }
 
-/** The task's card in a desktop window over every app (Chrome / Edge): the co-pilot folds into it first and comes
- * back when that window closes (unless open on something else by then); with no window given, it stays. */
+/** The task's card, or with no task the start made small, in a desktop window over every app (Chrome / Edge): the
+ * co-pilot folds into it first and comes back on the card's task when that window closes (unless open on something
+ * else by then); with no window given, it stays. */
 async function toDesktop() {
-    const id = state.taskId;
-    if (!state.task) return;
+    const id = state.task ? state.taskId : null;
+    const draft = state.homeDraft;
     fold();
-    const opened = await popOutAiCard({ onBack: () => { if (!isOpen()) void openCopilot(id); } });
-    if (!opened) void openCopilot(id);
+    const opened = await popOutAiCard({ onBack: (now) => { if (!isOpen()) void openCopilot(now); } });
+    if (!opened) void openCopilot(id, { draft });
 }
 
 function setLens(on) {
@@ -275,7 +277,7 @@ function drawHead() {
     state.parts.canvas.setAttribute('aria-label', state.parts.canvas.title);
     state.parts.canvas.lastChild.textContent = t('copilotSeeCanvas');
     wide.setAttribute('aria-pressed', String(Boolean(state.wide)));
-    desk.hidden = !task || !supportsDesktopPip();
+    desk.hidden = !supportsDesktopPip(); // with no task, the start goes there small
 }
 
 /** Under the conversation while no AI has taken the task: the sentence to give it, and how to connect one. */
@@ -417,6 +419,7 @@ function draw() {
         drawHome(home, {
             tasks: state.tasks, connected: state.tasks.some(item => item.client), canvasName: frontTab().name,
             start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openArchive(), connect: () => openConnectGuide(),
+            draft: state.homeDraft, setDraft: (text) => { state.homeDraft = text; },
         });
         return;
     }
@@ -512,9 +515,10 @@ function heard(event) {
 
 // --- opening and closing --------------------------------------------------------------------------
 
-/** Opens the co-pilot on task `id` (null: the start). AMB's window, if open, gives the canvas back. */
-export async function openCopilot(id = null) {
+/** Opens the co-pilot on task `id` (null: the start, holding `draft` when given). AMB's window, if open, gives the canvas back. */
+export async function openCopilot(id = null, { draft = null } = {}) {
     owner()?.close?.();
+    if (draft !== null) state.homeDraft = draft;
     mount();
     setAiFloatCopilotOpen(true);
     if (id !== state.taskId) {
@@ -541,10 +545,8 @@ export async function openCopilot(id = null) {
  */
 async function startHere(text, { secret = false } = {}) {
     const { startTask } = await import('./ui_ai_handoff.js');
-    const tab = frontTab();
-    const about = tab.path ? [{ type: 'canvas', tab: tab.path, label: tab.name }] : [];
-    if (secret) await startTask(owner(), t('copilotPrivateTaskTitle'), about, null, { privacy: true, canvas: 'current' }, text);
-    else await startTask(owner(), text, about, null, { canvas: 'current' });
+    const { title, about, switches, note } = canvasTask(text, { secret });
+    if (await startTask(owner(), title, about, null, switches, note)) state.homeDraft = '';
 }
 
 /** Every task, as a grid in AMB's window (ui_ai_archive.js). */
@@ -554,11 +556,12 @@ function openArchive() {
     browser?.show?.({ page: 'ai' });
 }
 
-/** Folds into the canvas card for the task (the same beat, small); with no task, closes. */
+/** Folds into the canvas card for the task (the same beat, small); with no task, into the card's start, the words typed kept. */
 function fold() {
     const task = state.task;
     closeCopilot(false);
     if (task) floatAiTask(task, null);
+    else startAiFloat({ draft: state.homeDraft });
     setAiFloatCopilotOpen(false);
 }
 

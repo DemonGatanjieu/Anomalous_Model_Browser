@@ -2,6 +2,9 @@
 
 ## v1.66（开发中）
 
+- 开新任务也能在小窗里完成：副驾驶「新任务」页按「看画布」或「桌面小窗」，挂牌变成小号的开始页（写到一半的字跟过来），在里面写一句、回车就开任务，挂牌原地变成这个任务的挂牌，桌面小窗一直盖在 AI 软件上，不用再回 ComfyUI。任务挂牌上多了「新任务」，接着开下一个；还没有 AI 接手时，挂牌上直接有「复制给 AI 的话」。
+- New tasks start in the small card too: on the co-pilot's New task page, Canvas or Desktop window turns the card into a small start (words typed so far come along); one line and Enter starts the task, and the card becomes that task's card where it is, so the desktop window stays over your AI app. Task cards gain New task for the next one, and a task no AI took yet offers Copy the line for the AI right on the card.
+
 - AI 搜索官方模板时，每个候选只检查一次。即使前 100 个匹配都能运行，也能列出后续模板的缺项。
 
 - 官方模板支持中英文检索，显示本机缺失模型与节点。AI 工作流搜索最多附上 5 个依赖齐备的本地模板，另告诉 AI 还有几个匹配但跑不了，并点名其中最多 3 个各缺什么。
