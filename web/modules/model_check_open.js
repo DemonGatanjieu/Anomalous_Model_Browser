@@ -11,7 +11,9 @@
 
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { checkWorkflowModels, isProblem, localModelRecord, markRemembered, putBackModels, putBackTarget, undoPutBack } from './model_check.js';
+import {
+    checkWorkflowModels, isProblem, localModelRecord, markRemembered, missingValues, putBackModels, putBackTarget, undoPutBack,
+} from './model_check.js';
 import {
     MEMORY_FILE, cleanMemory, emptyMemory, forgetPick, pickFor, rememberPick, suggestionFor, workflowSignature,
 } from './model_memory.js';
@@ -21,6 +23,7 @@ const PUT_BACK_KEY = 'anomalous_put_back_on_open';
 const WAIT_MS = 3000; // longer than this, the workflow opens and the models follow
 const opened = new Map();   // workflow id or signature → { key, sig, originals: Map(box → value) }
 const declined = new Map(); // workflow → values whose put-back the person undid (this page only)
+const stayedMissing = new Map(); // workflow id → values still missing after its last check
 let memory = null;
 let reading = null;
 let writing = Promise.resolve();
@@ -182,6 +185,14 @@ async function undoOpening(identity, done) {
 /** Runs for every workflow ComfyUI opens (a file, a picture, a tab, the one restored at startup). */
 export function onWorkflowOpened(getOwner) {
     if (held) return undefined;
+    // Back to a tab whose missing models were all checked before (nothing more to find): the
+    // check runs beside the load instead of holding it up.
+    const stayed = stayedMissing.get(String(app.graph?.id || ''));
+    const missing = missingValues();
+    if (stayed && [...missing].every(value => stayed.has(value))) {
+        checkOpenWorkflow(getOwner).catch(error => console.warn('[AMB] Model check: checking the workflow failed.', error));
+        return undefined;
+    }
     return checkOpenWorkflow(getOwner, { opening: true });
 }
 
@@ -217,6 +228,7 @@ async function finishCheck(getOwner, run, timing) {
     const left = done.length ? await checkWorkflowModels().then(withMemory) : entries;
     if (run !== openRun) return;
     for (const entry of left) if (isProblem(entry) && entry.state !== 'fixable') watchChoice(identity, entry);
+    if (identity.key) stayedMissing.set(identity.key, new Set(left.filter(isProblem).map(entry => entry.value)));
     showOpenCheck(getOwner, left, { done, undo: () => undoOpening(identity, done) });
 }
 

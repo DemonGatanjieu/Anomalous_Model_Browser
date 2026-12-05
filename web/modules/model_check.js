@@ -222,6 +222,11 @@ export function applyModelFix(entry, target = entry.target, { step = true } = {}
     return true;
 }
 
+/** The model values of the open workflow that are not among their drop-down's choices (no lookup). */
+export function missingValues() {
+    return new Set(modelRefs().filter(ref => !choices(ref.widget).includes(ref.value)).map(ref => ref.value));
+}
+
 /** This computer's { hash, size } for a value of a drop-down, or null. */
 export const localModelRecord = (value) => localRecord(value);
 
