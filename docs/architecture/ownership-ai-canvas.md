@@ -426,7 +426,7 @@
   (including the live message remark box with Hide support) and the full modal's picked-chips bar
   (`renderPickedBar`); `web/modules/ui_ai_toolbox_sources.js` renders the kind tabs (`renderKindRail`),
   filter pills (`renderFilterTabs`), compact subhead (`renderSubhead`), facets, base chips, and
-  pack bar while indexing LiteGraph node types and custom node packs; 
+  pack bar while indexing LiteGraph node types and custom node packs;
   `web/modules/ui_ai_toolbox_icons.js`
   each pack's badge, and the illustrations (`web/assets/toolbox_*.webp`, made
   with ChatGPT): the empty selection and the stand-in cover of a combo, workflow or model. Favourites (`anomalous/ai_toolbox.json`) stand in until the user picks for
