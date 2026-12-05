@@ -61,6 +61,9 @@ doctor_code.txt
 # Only the Markdown of these doc folders is tracked: screenshots, logs and raw test
 # data stay local (put them under .agents/).
 docs/*
+!docs/changelog/
+docs/changelog/*
+!docs/changelog/*.md
 !docs/architecture/
 docs/architecture/*
 !docs/architecture/*.md
