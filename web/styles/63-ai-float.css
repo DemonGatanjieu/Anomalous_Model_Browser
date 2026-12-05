@@ -559,6 +559,15 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 .anomalous-ai-float-start-back > span { overflow: hidden; text-overflow: ellipsis; }
 .anomalous-ai-float-line.is-waiting .anomalous-ai-float-results > .anomalous-tb-icon { flex: none; }
 
+/* A task no AI took yet, on the canvas: Copy, then the desktop window, as the line's main button. */
+.anomalous-ai-float-results.is-desk { justify-content: center; margin-left: 0; }
+.anomalous-ai-float-line.is-waiting .anomalous-ai-float-link { display: inline-flex; flex: none; align-items: center; gap: 4px; }
+
+/* Back from another app: the bubble that leads to the desktop window, as a line under the card's head (66-copilot.css). */
+.anomalous-ai-float > .anomalous-ai-desk-nudge { flex: none; margin: 0 12px 10px; padding: 10px 12px; border-radius: 16px; font-size: 12.5px; }
+.anomalous-ai-float > .anomalous-ai-desk-nudge .anomalous-ai-desk-nudge-title { font-size: 13px; }
+.anomalous-ai-float-btn.is-desk-nudged { color: var(--amb-float-tonal-text); background: var(--amb-float-tonal-bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 55%, transparent); }
+
 /* ---------- in its desktop window over every app (ui_ai_float_pip.js) ---------- */
 body.anomalous-ai-float-pip-body {
     width: 100%;

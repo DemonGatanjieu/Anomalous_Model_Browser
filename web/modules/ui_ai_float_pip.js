@@ -85,6 +85,7 @@ export async function openDesktopPip(card, { title, onReturn } = {}) {
     };
     release = back;
     win.addEventListener('pagehide', () => back(false)); // its own ×: the card goes back to the canvas
+    window.dispatchEvent(new CustomEvent('anomalous-ai-desk-opened')); // the user found it: no more leading there (ui_ai_desk_nudge.js)
     return true;
 }
 

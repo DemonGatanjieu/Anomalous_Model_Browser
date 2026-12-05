@@ -1,7 +1,8 @@
 /**
  * Notes for a newcomer to the AI workbench, in two kinds and never as paragraphs on the page:
  * - the co-pilot's tour (the spotlight tour of ui_spotlight_tour.js with its own steps, ui_copilot.js): it works
- *   beside the canvas, the beat, the conversation, your turn and the message box, every picture, the AI view.
+ *   beside the canvas, the beat, the conversation, your turn and the message box, every picture, the AI view, and
+ *   the desktop window (the card over every app, for while the user is in their AI app; not where the browser has none).
  *   It runs by itself the first time the co-pilot shows a task, and again from the home page's "How it works"
  *   (startAiTour). A step whose part is not there (no pictures yet) is left out.
  * - firstHint(): one line under a control that only shows up later (a run's verdict, undo for the AI's
@@ -29,6 +30,7 @@ export const AI_TOUR = Object.freeze([
     step('turn', '#anomalous-copilot .anomalous-copilot-foot', '✋', 'left'),
     step('results', '#anomalous-copilot .anomalous-copilot-shelf-button', '🖼️', 'bottom'),
     step('lens', '#anomalous-copilot .anomalous-copilot-privacy', '🔒', 'bottom'),
+    step('desk', '#anomalous-copilot .anomalous-copilot-tool.is-desktop', '🪟', 'bottom'),
 ]);
 
 function seen(key) {

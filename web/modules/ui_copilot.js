@@ -26,11 +26,10 @@ import { fetchTasks, keptEntries, keptTask, missingEntries, postTask, readTask }
 import { beatOf, pictureCount, taskEvents, turnOf } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
 import { messageBox, updateMessageBox } from './ui_ai_message.js';
-import { notifyLine } from './ui_ai_notify.js';
 import { sendAnswer } from './ui_ai_panel.js';
 import { openPictures } from './ui_ai_images.js';
 import { canHalt, haltTask } from './ui_ai_halt.js';
-import { openConnectGuide, sentenceForAi } from './ui_ai_connect.js';
+import { openConnectGuide } from './ui_ai_connect.js';
 import { floatAiTask, popOutAiCard, setAiFloatCopilotOpen, startAiFloat } from './ui_ai_float.js';
 import { canvasTask } from './ui_ai_float_start.js';
 import { supportsDesktopPip } from './ui_ai_float_pip.js';
@@ -43,6 +42,8 @@ import { drawStream, givenLine } from './ui_copilot_stream.js';
 import { drawBeat } from './ui_copilot_beat.js';
 import { drawTurn } from './ui_copilot_turn.js';
 import { drawHome } from './ui_copilot_home.js';
+import { drawHandoff } from './ui_copilot_handoff.js';
+import { clearDeskNudge, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { drawShelf } from './ui_copilot_shelf.js';
 import { drawPrivacyButton, lensBar, makeLens, openPrivacyMenu } from './ui_copilot_lens.js';
 import { glowNodes, showNodes } from './ui_copilot_glow.js';
@@ -280,7 +281,7 @@ function drawHead() {
     desk.hidden = !supportsDesktopPip(); // with no task, the start goes there small
 }
 
-/** Under the conversation while no AI has taken the task: the sentence to give it, and how to connect one. */
+/** Under the conversation while no AI has taken the task: the sentence to give it (ui_copilot_handoff.js). */
 function drawTail() {
     const box = state.parts.tail;
     const task = state.task;
@@ -289,32 +290,7 @@ function drawTail() {
     if (!waiting) return box.replaceChildren();
     if (box.dataset.task === task.id) return;
     box.dataset.task = task.id;
-    const connected = state.tasks.some(item => item.client);
-    const sentence = connected ? t('aiHandSentence', { task: taskTitle(task) }) : sentenceForAi(taskTitle(task));
-    const card = el('div', 'anomalous-copilot-handoff');
-    card.append(el('div', 'anomalous-copilot-handoff-title', t('copilotNobodyYet')), el('div', 'anomalous-copilot-handoff-say', t('copilotPasteThis')));
-    const line = el('div', 'anomalous-copilot-handoff-line');
-    const copy = el('button', 'anomalous-copilot-chip is-strong', t('copilotCopy'));
-    copy.type = 'button';
-    copy.onclick = async () => {
-        try {
-            await navigator.clipboard.writeText(sentence);
-            copy.textContent = t('copilotCopied');
-        } catch (_) {
-            copy.textContent = t('copilotCopyFailed');
-        }
-    };
-    line.append(el('span', 'anomalous-copilot-handoff-sentence', sentence), copy);
-    card.append(line);
-    if (!connected) {
-        const connect = el('button', 'anomalous-copilot-link', t('copilotConnectSteps'));
-        connect.type = 'button';
-        connect.onclick = () => openConnectGuide();
-        card.append(connect);
-    }
-    const notify = notifyLine(); // a desktop notice when the AI wants the user, while they are elsewhere
-    if (notify) card.append(notify);
-    box.replaceChildren(card);
+    drawHandoff(box, task, { connected: state.tasks.some(item => item.client), toDesk: supportsDesktopPip() ? () => void toDesktop() : null });
 }
 
 function streamCtx(task) {
@@ -567,6 +543,7 @@ function fold() {
 
 export function closeCopilot(cardBack = true) {
     clearTimeout(state.beatTimer);
+    clearDeskNudge();
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
 }
@@ -575,6 +552,9 @@ export function closeCopilot(cardBack = true) {
 export function watchCopilot(getBrowser) {
     state.getBrowser = getBrowser;
     api.addEventListener('anomalous.ai_task', heard);
+    // Back from another app with the co-pilot in sight: the desktop window's button, pointed at once (ui_ai_desk_nudge.js).
+    registerDeskSurface({ active: () => isOpen() && !state.parts.desk.hidden && !state.task?.ended,
+        show: () => deskNudge(() => void toDesktop(), { button: state.parts.desk, host: state.root }) });
     window.addEventListener('resize', () => { if (isOpen()) fit(); });
     window.addEventListener('anomalous-language-change', () => {
         state.parts?.tail && delete state.parts.tail.dataset.task;

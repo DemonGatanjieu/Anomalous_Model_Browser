@@ -29,6 +29,7 @@ import { hasDraft, hidePanelToast } from './ui_ai_panel.js';
 import { askView, brief, floatTool, headBrief, lineKey, lineView, sayView } from './ui_ai_float_parts.js';
 import { startHead, startView } from './ui_ai_float_start.js';
 import { dragFloat } from './ui_ai_float_drag.js';
+import { clearDeskNudge, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
 import {
     attentionKeys, clampFloatPosition, dismissFloat, floatState, floatTone, floatWakeIn, hasNewAttention, isTaskActive,
@@ -125,6 +126,7 @@ function hide() {
     state.resize?.disconnect();
     state.resize = null;
     if (isDesktopPipOpen()) closeDesktopPip({ suppressReturn: true }); // no empty desktop window left behind
+    if (card?.querySelector('.anomalous-ai-desk-nudge')) clearDeskNudge();
     card?.remove();
 }
 
@@ -213,7 +215,7 @@ function headView(task, view) {
 
 /** The desktop window's button (to it, or back to the canvas; always in sight), where the browser has one. */
 const deskTool = () => (!supportsDesktopPip() ? [] : [isDesktopPipOpen() ? floatTool('pip', t('aiFloatDock'), () => closeDesktopPip())
-    : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { title: t('copilotDesktopTip') })]);
+    : floatTool('popout', t('aiFloatPopout'), () => void popOut(), { title: t('copilotDesktopTip'), extra: ' is-popout' })]);
 
 /** Draws the start into the card: the head and the start's body take the place of the task's. */
 function renderStart() {
@@ -324,8 +326,8 @@ function render(task, view) {
         const [now, asks, sayer] = tag.children;
         const act = rehearsal();
         const ctx = { open: () => openWorkbench(task), refresh: act ? draw : () => readAgain(task.id), closeSay: () => toggleSay(false),
-            says: state.says, saying: () => markSaying(task), previewAction: act };
-        settle(now, lineKey(task, view), () => lineView(task, view, ctx))?.update?.(view.step);
+            says: state.says, saying: () => markSaying(task), previewAction: act, toDesk: !desktop && supportsDesktopPip() ? () => void popOut() : null };
+        settle(now, lineKey(task, view) + desktop, () => lineView(task, view, ctx))?.update?.(view.step);
         const ask = pickFloatAsk(task, (step, block) => hasDraft(task.id, step.id, block.id));
         settle(asks, ask ? JSON.stringify([resolveLocale(), task.id, ask.step.id, ask.block, ask.inline, ask.more]) : '', () => ask && askView(task, ask, ctx)); // the block: its words too
         const saying = state.sayOpen && !task.ended;
@@ -473,6 +475,9 @@ export function watchAiFloat(getBrowser) {
     state.pos = parseFloatPosition(stored(POS_KEY));
     api.addEventListener('anomalous.ai_task', heard);
     window.addEventListener('anomalous-language-change', () => { if (card?.isConnected) draw(); });
+    // Back from another app with the card on the canvas: a line on it leads to the desktop window (ui_ai_desk_nudge.js).
+    registerDeskSurface({ active: () => Boolean(card?.isConnected && !isDesktopPipOpen() && !state.preview && (state.starting || !shownTask()?.ended)),
+        show: () => card.querySelector(':scope > .anomalous-ai-float-head').after(deskNudge(() => void popOut(), { button: card.querySelector('.anomalous-ai-float-btn.is-popout') })) });
     void boot();
 }
 

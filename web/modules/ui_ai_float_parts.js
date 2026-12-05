@@ -141,7 +141,9 @@ function rehearsedStop(ctx, stopping) {
 /**
  * A task no AI took yet: the line to copy into the AI app, so it takes the task without the user going back to
  * ComfyUI (the card may be in its desktop window over that app). The short line once an AI app has called AMB
- * before, else the one that also says how to connect. The copy goes through the window the card is in.
+ * before, else the one that also says how to connect. The copy goes through the window the card is in. On the
+ * canvas, where the browser has the desktop window (`ctx.toDesk`), the main button copies and then puts the card
+ * there: copying is when the user leaves for the AI app.
  */
 function waitLine(task, ctx) {
     let sentence = sentenceForAi(taskTitle(task));
@@ -151,19 +153,27 @@ function waitLine(task, ctx) {
         }).catch(() => { /* the full line still works */ });
     }
     const said = words(t('aiFloatWaitingHint'), 'anomalous-ai-float-sub');
-    const copy = button('anomalous-ai-float-results', '', async () => {
-        if (ctx.previewAction) return void ctx.previewAction({ type: 'copy_line' });
+    const copier = (node, then = null) => async () => {
+        if (ctx.previewAction) return void ctx.previewAction({ type: then ? 'copy_line_desk' : 'copy_line' });
         try {
-            await copy.ownerDocument.defaultView.navigator.clipboard.writeText(sentence);
-            copy.lastChild.textContent = t('copilotCopied');
+            await node.ownerDocument.defaultView.navigator.clipboard.writeText(sentence);
+            node.lastChild.textContent = t('copilotCopied');
+            then?.();
         } catch {
-            copy.lastChild.textContent = t('copilotCopyFailed');
+            node.lastChild.textContent = t('copilotCopyFailed');
             said.textContent = sentence; // to select by hand
             said.classList.add('is-wrap');
         }
-    }, t('aiFloatCopyLineTip'));
-    copy.append(icon('copy', 13), el('span', '', t('aiFloatCopyLine')));
-    return row('anomalous-ai-float-line is-waiting', row('anomalous-ai-float-row', icon('clock', 14), words(t('aiState_waiting')), copy), said);
+    };
+    const copy = button(`anomalous-ai-float-${ctx.toDesk ? 'link' : 'results'}`, '', null, t('aiFloatCopyLineTip'));
+    copy.onclick = copier(copy);
+    copy.append(icon('copy', 13), el('span', '', t(ctx.toDesk ? 'copilotCopyOnly' : 'aiFloatCopyLine')));
+    const head = row('anomalous-ai-float-row', icon('clock', 14), words(t('aiState_waiting')), copy);
+    if (!ctx.toDesk) return row('anomalous-ai-float-line is-waiting', head, said);
+    const both = button('anomalous-ai-float-results is-desk', '', null, t('copilotCopyAndDeskTip'));
+    both.onclick = copier(both, ctx.toDesk);
+    both.append(icon('popout', 13), el('span', '', t('copilotCopyAndDesk')));
+    return row('anomalous-ai-float-line is-waiting', head, said, both);
 }
 
 function endLine(task, view, ctx) {

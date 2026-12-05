@@ -13,7 +13,7 @@ class TourWordsTests(unittest.TestCase):
         tour = (MODULES / "ui_ai_tour.js").read_text(encoding="utf-8")
         words = (MODULES / "locales.js").read_text(encoding="utf-8")
         steps = re.findall(r"step\('(\w+)'", tour)
-        self.assertEqual(steps, ["beside", "beat", "talk", "turn", "results", "lens"])
+        self.assertEqual(steps, ["beside", "beat", "talk", "turn", "results", "lens", "desk"])
         keys = [f"aiTour_{name}_{part}" for name in steps for part in ("title", "body")] + ["aiFirstHintDone"]
         for key in keys:
             self.assertEqual(words.count(f"        {key}: "), 2, key)

@@ -460,6 +460,26 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-handoff-say { color: var(--amb-text-soft); font-size: 13px; }
 .anomalous-copilot-handoff-line { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: var(--amb-bg-card); border-radius: 10px; }
 .anomalous-copilot-handoff-sentence { flex: 1; min-width: 0; color: var(--amb-text-soft); font-size: 13px; overflow-wrap: anywhere; }
+.anomalous-copilot-handoff-line .anomalous-copilot-chip.is-quiet { flex: none; background: var(--cp-tonal-strong); }
+/* Copy, then the desktop window: copying is when the user leaves for the AI app (ui_copilot_handoff.js). */
+.anomalous-copilot-handoff-desk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 16px;
+    color: var(--amb-btn-primary-text, #fff);
+    background: var(--amb-btn-primary-bg, var(--amb-link));
+    border: 0;
+    border-radius: 999px;
+    font-size: 14px !important;
+    font-weight: 650;
+    cursor: pointer;
+}
+.anomalous-copilot-handoff-desk:hover { filter: brightness(1.08); }
+.anomalous-copilot-handoff-why { margin-top: -2px; color: var(--amb-text-soft); font-size: 13px; text-align: center; }
+
 
 /* The AI view's bar. */
 .anomalous-copilot-lens-holder:empty { display: none; }
@@ -661,3 +681,60 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 .anomalous-copilot-used { overflow-wrap: anywhere; }
 .anomalous-copilot .anomalous-ai-panel-table { width: 100%; table-layout: fixed; }
 .anomalous-copilot-option { height: auto; min-height: 30px; padding: 5px 14px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+
+/* Back from another app: a bubble under the desktop window's button, which glows meanwhile (ui_ai_desk_nudge.js).
+   In the canvas card the same bubble is a line under its head (63-ai-float.css). */
+.anomalous-ai-desk-nudge {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card);
+    border: 1px solid color-mix(in srgb, var(--amb-link) 45%, var(--amb-border));
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.anomalous-ai-desk-nudge.is-pointing {
+    position: absolute;
+    z-index: 5;
+    width: min(300px, calc(100% - 16px));
+    box-shadow: 0 12px 30px rgba(var(--amb-shadow-rgb), 0.35);
+}
+.anomalous-ai-desk-nudge.is-pointing::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    right: var(--nudge-arrow, 16px);
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    border-top: inherit;
+    border-left: inherit;
+    transform: rotate(45deg);
+}
+.anomalous-ai-desk-nudge-lead { display: flex; align-items: center; gap: 7px; color: var(--amb-link); font-weight: 650; }
+.anomalous-ai-desk-nudge-title { color: var(--amb-text-main); font-size: 14px; }
+.anomalous-ai-desk-nudge-say { color: var(--amb-text-soft); }
+.anomalous-ai-desk-nudge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.anomalous-ai-desk-nudge-go,
+.anomalous-ai-desk-nudge-no {
+    min-height: 30px;
+    padding: 4px 14px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.anomalous-ai-desk-nudge-go { color: var(--amb-btn-primary-text, #fff); background: var(--amb-btn-primary-bg, var(--amb-link)); }
+.anomalous-ai-desk-nudge-go:hover { filter: brightness(1.08); }
+.anomalous-ai-desk-nudge-no { color: var(--amb-text-soft); background: rgba(var(--amb-ink-rgb), 0.07); }
+.anomalous-ai-desk-nudge-no:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.12); }
+.anomalous-copilot-tool.is-desk-nudged { color: var(--cp-link-text); background: var(--cp-link-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 55%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+    .anomalous-copilot-tool.is-desk-nudged { animation: anomalous-desk-nudge-glow 1.6s ease-in-out 3; }
+}
+@keyframes anomalous-desk-nudge-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--amb-link) 18%, transparent); } }

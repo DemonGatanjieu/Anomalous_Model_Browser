@@ -110,7 +110,13 @@
   `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box that starts a task on the
-  canvas open now, the canvas hand-off's wishes, the tasks to go on with). `ui_copilot_beat.js` draws the beat (when the
+  canvas open now, the canvas hand-off's wishes, the tasks to go on with). While no AI has taken the task,
+  `ui_copilot_handoff.js` gives the sentence to paste into the AI app, with "Copy, then to the desktop window" as the
+  main button where the browser has that window. `ui_ai_desk_nudge.js` leads to the desktop window when the user
+  comes back from another app (blur, then focus at least 4 s later) with the co-pilot or the canvas card in sight: a
+  bubble under the button (in the card, a line under its head), once per visit, three times at most, never again
+  after Got it or once the window opened by any button (`ui_ai_float_pip.js` sends "anomalous-ai-desk-opened"); kept
+  in the browser. The co-pilot's tour ends on that button. `ui_copilot_beat.js` draws the beat (when the
   AI went quiet: for how long and "Copy a nudge", a line to send it back). `ui_copilot_glow.js` lets the nodes the
   AI just touched glow on the canvas (outlines in a layer over it that follows pan and zoom; the graph itself is
   untouched) and "Show on canvas" brings them into the part the co-pilot leaves free. `copilot_events.js` holds the
