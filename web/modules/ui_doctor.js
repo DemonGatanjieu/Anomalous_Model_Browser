@@ -3,7 +3,9 @@
  * (model_check.js), with what can be done about it: put in the same file found under
  * another name or folder, take or leave a file of the same name or size, pick one by hand (the
  * node model picker), download it when its source is known (ui_model_download.js) or look it
- * up on Civitai. Nothing in the workflow changes without a press here. Uses the scan page's layout classes (18-scan-page.css).
+ * up on Civitai; the person's remembered choices for this workflow, with Forget, and choices from
+ * other workflows as suggestions (model_check_open.js). Nothing in the workflow changes without a
+ * press here. Uses the scan page's layout classes (18-scan-page.css).
  */
 
 import { translate as t } from './locales.js';
@@ -17,7 +19,7 @@ const CANDIDATE_WHY = { size: 'doctorWhyCandidate', name: 'doctorWhySameName', '
 // How sure a match is, next to the name: each one waits for a press, so each says how sure.
 const LEVELS = {
     sure: ['●●●', 'doctorLevelSure'], likely: ['●●○', 'doctorLevelLikely'], maybe: ['●○○', 'doctorLevelMaybe'],
-    ambiguous: ['○○○', 'doctorLevelUnclear'], conflict: ['○○○', 'doctorLevelConflict'], missing: ['○○○', 'doctorLevelNone'],
+    chosen: ['✓', 'doctorLevelChosen'], ambiguous: ['○○○', 'doctorLevelUnclear'], conflict: ['○○○', 'doctorLevelConflict'], missing: ['○○○', 'doctorLevelNone'],
 };
 const ORDER = ['fixable', 'candidate', 'conflict', 'ambiguous', 'missing', 'changed'];
 const MARKS = { fixable: '↻', candidate: '?', conflict: '✕', ambiguous: '?', missing: '✕', changed: '!', ready: '✓' };
@@ -37,6 +39,8 @@ function button(className, label, onClick) {
 }
 
 const fileName = (value) => String(value).split(/[\\/]/).pop();
+// Found files first, then the person's earlier choices, then the rest by how much is known.
+const rank = (entry) => (entry.remembered ? 0.5 : ORDER.indexOf(entry.state));
 const nodeLabel = (entry) => `#${entry.node.id} ${entry.node.title || entry.node.type}`;
 
 /** The page's first line: how many models the workflow uses, then only the counts that are not zero. */
@@ -64,6 +68,7 @@ function reason(entry) {
 }
 
 function levelOf(entry) {
+    if (entry.remembered) return 'chosen';
     if (entry.state === 'fixable') return 'sure';
     if (entry.state === 'candidate') return entry.via === 'name-size' ? 'likely' : 'maybe';
     return Object.hasOwn(LEVELS, entry.state) ? entry.state : '';
@@ -234,7 +239,7 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
     if (token !== panel._doctorRender || panel.style.display === 'none') return;
 
     const problems = entries.filter(entry => isProblem(entry) || entry.state === 'changed')
-        .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || (b.via === 'name-size') - (a.via === 'name-size'));
+        .sort((a, b) => rank(a) - rank(b) || (b.via === 'name-size') - (a.via === 'name-size'));
     const fixable = entries.filter(entry => entry.state === 'fixable');
     const here = entries.filter(entry => entry.state === 'ready' || entry.state === 'changed');
     const replaced = here.filter(entry => replacedFrom(entry.widget));
@@ -255,8 +260,8 @@ export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
             renderDoctorPage(owner, panel);
         }));
     }
-    // Same name and same size: each still the person's choice, made here for all of them at once.
-    const likely = entries.filter(entry => entry.state === 'candidate' && entry.via === 'name-size' && !entry.remembered);
+    // A file of the same name (and maybe size): each still the person's choice, made here for all of them at once.
+    const likely = entries.filter(entry => entry.state === 'candidate' && ['name', 'name-size'].includes(entry.via) && !entry.remembered);
     if (likely.length > 1) {
         const all = button('anomalous-scan-secondary', t('doctorUseLikely', { count: likely.length }), () => {
             putInAll(likely);

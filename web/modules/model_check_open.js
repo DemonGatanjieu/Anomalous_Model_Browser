@@ -65,8 +65,11 @@ export function loadMemory() {
     reading ||= readFile().catch((error) => {
         console.warn('[AMB] Model check: the remembered choices could not be read.', error);
         return emptyMemory();
-    }).then(data => (memory = data));
-    return reading;
+    }).then((data) => {
+        memory ||= data;
+    });
+    // The newest copy: each change below replaces it.
+    return reading.then(() => memory);
 }
 
 /** Reads the file again, changes it, writes it: another tab's choices are kept. A file that cannot be read is left alone. */
@@ -186,13 +189,21 @@ export function onWorkflowOpened(getOwner) {
  * Checks the open workflow, puts back what was found and shows the bar. `opening`: ComfyUI
  * is still loading it (its history starts after this), else it is a step of its own.
  */
-export async function checkOpenWorkflow(getOwner, { opening = false } = {}) {
+export function checkOpenWorkflow(getOwner, { opening = false } = {}) {
     const run = ++openRun;
-    const checking = checkWorkflowModels().then(withMemory);
-    const timedOut = Symbol('late');
-    let entries = await Promise.race([checking, new Promise(resolve => setTimeout(() => resolve(timedOut), WAIT_MS))]);
-    const late = entries === timedOut || !opening;
-    if (late) entries = await checking;
+    const timing = { late: !opening };
+    const finished = finishCheck(getOwner, run, timing);
+    if (!opening) return finished;
+    // A slow check does not hold the workflow up: it opens, and the models follow as a step of their own.
+    const wait = new Promise(resolve => setTimeout(() => {
+        timing.late = true;
+        resolve();
+    }, WAIT_MS));
+    return Promise.race([finished, wait]);
+}
+
+async function finishCheck(getOwner, run, timing) {
+    const entries = await checkWorkflowModels().then(withMemory);
     if (run !== openRun) return;
     const identity = currentIdentity() || identityOf(entries);
     for (const entry of entries) if (isProblem(entry) && entry.state !== 'fixable') watchChoice(identity, entry);
@@ -201,7 +212,7 @@ export async function checkOpenWorkflow(getOwner, { opening = false } = {}) {
         const skip = declined.get(identity.key || `sig:${identity.sig}`);
         const wanted = entries.filter(entry => !skip?.has(entry.value));
         // While the workflow opens, ComfyUI's history has not started: the put-back is where it begins.
-        done = quietPutBack(wanted, { step: late }).map(putBackRecord);
+        done = quietPutBack(wanted, { step: timing.late }).map(putBackRecord);
     }
     const left = done.length ? await checkWorkflowModels().then(withMemory) : entries;
     if (run !== openRun) return;

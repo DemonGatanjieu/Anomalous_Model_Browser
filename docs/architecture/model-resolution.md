@@ -19,12 +19,13 @@ Allowed automatic evidence is:
 
 Without a hash, one unique in-category size match is only a candidate. Model
 Doctor shows it, but it cannot redirect the node until the user takes that
-candidate. Confirmation applies to the current node only; it does not create a
-persistent binding. If both hash and size are
-present and point to conflicting physical files (both match distinct local files),
-resolution reports an identity conflict and is rejected. When a requested model hash
-simply does not exist in any local file, it returns `{"found": False}` cleanly without
-falsely flagging a conflict.
+candidate. A confirmation is the person's choice: it is remembered for that
+workflow (see "Put back on opening" below), never as proof that the files are the
+same. Several files with the requested hash are copies of one file: the copy with
+the saved file name is returned, else the first by path (`copies` says how many).
+A file with the hash but another size than the record means the record contradicts
+itself: an identity conflict, rejected. Files of the same size whose hashes differ
+are other files: `{"found": False}`, not a conflict.
 
 Paths, filenames, source filenames, display/custom names, previews, workflow
 fingerprints, and fuzzy/visual similarity never establish identity. They may
@@ -159,12 +160,7 @@ SHA-256 matches the workflow's fingerprint is a certain source and is downloaded
 others; an entry of the same name with no fingerprint to check is offered as "Download by
 name", marked as such, for the user to decide. The page says where each link comes from.
 
-Checking never changes the workflow (`model_check.js`). Every opened workflow is
-checked without reloading ComfyUI's model lists; when models are missing, a bar
-over the canvas says how many and how many hash matches can be put in. Only a
-press puts them in: the bar's or the doctor page's for hash matches, the page's
-per-row button for a size-only candidate. A scan with "fix the open workflow"
-on puts hash matches in when it ends.
+Checking itself never changes the workflow (`model_check.js`).
 
 A model that is not here can be downloaded from the page when its source names one
 exact file: Civitai by the workflow's hash, or a file link the workflow carries. The
@@ -179,6 +175,39 @@ This is an I/O optimization only and does not change identity evidence.
 Civitai lookup by hash may resolve a model/version page and route mature content
 to the configured domain. Hash-detail UI may compare and copy workflow and local
 hash/size values. Neither presentation feature changes recovery rules.
+
+## Put back on opening
+
+`model_check_open.js` runs in ComfyUI's `afterConfigureGraph` for every load (a
+file, a picture, a tab, the startup restore). ComfyUI awaits it before its own
+`runMissingModelPipeline`, which scans the live graph, so whatever is put in here is
+never flagged; and since `afterLoadNewGraph` takes the change tracker's first state
+after it, the workflow does not count as modified. It checks without reloading
+ComfyUI's model lists and puts back, unless Settings turns it off:
+
+1. `fixable` entries (one hash match, or only slashes differ);
+2. entries the person chose a file for in this workflow before (`model_memory.js`:
+   per workflow id, else by the workflow's model values as opened; a pick keeps the
+   file's hash so a renamed copy is followed through the hash cache; a pick whose file
+   is gone is shown, not applied).
+
+A check slower than three seconds lets the workflow open; the put-back then follows
+as its own Ctrl+Z step. One bar says how many and why, with Undo (`undoPutBack`),
+which holds for that workflow until the page reloads (tab switches reload the graph
+and would otherwise put them back again). A remembered choice is recorded when a
+missing model's box (watched from opening) changes to a value in its choices outside
+Model Check's own put-back: the page's buttons, the model picker, or ComfyUI's
+drop-down. Choices are offered for the same file name in another workflow only as a
+suggestion. The memory file lives in ComfyUI user data
+(`anomalous_model_browser/model_check_memory.json`), re-read before each write so
+another tab's choices survive; the review console's sandbox holds it
+(`holdOpenCheck`). Same-name and same-size candidates still go in only on a press;
+the page can take all same-name candidates at once, each counting as a choice. A
+scan with "fix the open workflow" on puts hash matches in when it ends.
+
+ComfyUI's own per-node model list (`properties.models`, as in official templates)
+may carry `hash` with `hash_type` SHA256; with no AMB record, that hash is the
+workflow's record for the model.
 
 ## Known-model matching (Ways & example workflows)
 

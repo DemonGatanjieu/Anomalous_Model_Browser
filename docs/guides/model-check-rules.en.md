@@ -12,6 +12,8 @@ When someone who has this plugin makes a picture or saves a workflow, the plugin
 
 A workflow saved by someone without this plugin has no fingerprints, only the models' file names, so much less can be done (see the tables below).
 
+ComfyUI's own templates sometimes carry a SHA-256 too, in each node's model list (`hash` with `hash_type` SHA256). When the workflow has no fingerprint from this plugin for that model, Model Check uses that one; it is a real fingerprint, so it counts the same.
+
 ## 2. Two kinds of models
 
 | Kind | Includes | Rule |
@@ -29,21 +31,35 @@ When a workflow opens, Model Check looks at each model dropdown (including every
 |---|---|---|---|---|
 | The dropdown has this value | Fine | Nothing changes | ✓ | ✓ |
 | Only the slashes in the path differ | The same (certain) | One press puts it in | ✓ | ✓ |
-| A file here has the same fingerprint, under another name or in another folder | The same (certain) | One press puts it in; **Put in N** on the banner above the canvas puts them all in | ✓ | ✓ |
-| The workflow kept no fingerprint but kept the size; a file here has **the same name and the same size** | Very likely | Put in one row at a time, by your press; not part of "Put in N" | ✓ | ✓ (by hand only) |
+| A file here has the same fingerprint, under another name or in another folder | The same (certain) | Put in by itself when the workflow opens (see section 4); otherwise one press, or **Put in N** for all | ✓ | ✓ |
+| Several files here have that fingerprint (copies of one file) | The same (certain) | As above; the copy with the workflow's file name is used, else the first by path | ✓ | ✓ |
+| The workflow kept no fingerprint but kept the size; a file here has **the same name and the same size** | Very likely | Put in by your press: one row, or **Use all N of the same name** on the page; not part of "Put in N" | ✓ | ✓ (by hand only) |
 | A file here has **exactly the same size**, nothing more | Maybe | Put in one row at a time, by your press | ✓ | ✓ (by hand only) |
-| The workflow kept nothing (it was not saved by this plugin); the dropdown has **exactly one file of that name** | Maybe | Put in one row at a time, by your press | ✓ | ✗ not offered |
+| The workflow kept nothing (it was not saved by this plugin); the dropdown has **exactly one file of that name** | Maybe | Put in by your press: one row, or **Use all N of the same name** on the page | ✓ | ✗ not offered |
 | Several files could be it | Unclear | Nothing changes; you pick | ✓ | ✓ |
-| The fingerprint and the size point to two different files | Conflict | Refused | ✓ | ✓ |
+| A file here has the fingerprint but another size than the workflow kept (the record contradicts itself) | Conflict | Refused | ✓ | ✓ |
+| Files here have the same size but another fingerprint | Not here | They are other files: nothing is offered | ✓ | ✓ |
 | The file is there, but its fingerprint differs from the one the workflow kept | The file changed | A note only: not counted as missing, not replaced, ComfyUI uses it as it is | — | ✓ |
 
-So ordinary models really have **three levels**: the same fingerprint = sure; the same name and size = very likely; only the same size or only the same name = maybe. Only the first level goes in with one press or all at once; the other two need you to confirm each row. Foundation components go in only on the first level; a size match (with the same name or not) is only a candidate to pick by hand; a name alone never counts.
+So ordinary models really have **three levels**: the same fingerprint = sure; the same name and size = very likely; only the same size or only the same name = maybe. Only the first level goes in by itself or all at once with "Put in N"; the other two need your press (a row, or all of the same name at once). Foundation components go in only on the first level; a size match (with the same name or not) is only a candidate to pick by hand; a name alone never counts.
 
 Never taken as proof: the file name (except the two cases above that you confirm), the display name, the path, the cover, "it looks like it". Once a file is known to be the same, its name and path only serve to find the matching entry in the dropdown.
 
-What goes in is always one of the options the node's dropdown already has; the plugin never puts in some other value to pretend it found the model. Confirming a candidate holds for that one node only and is not remembered as a rule.
+What goes in is always one of the options the node's dropdown already has; the plugin never puts in some other value to pretend it found the model.
 
-## 4. Not on this computer: where to download from
+## 4. When a workflow opens: put back, and your choices remembered
+
+ComfyUI lets plugins see a workflow before it looks for missing models itself. Model Check uses that moment:
+
+1. **The same file goes back in.** Every model of the first level (same fingerprint, or only the slashes differ) is put in at once, so ComfyUI never marks it red and the workflow does not count as changed.
+2. **Your choices go back in.** A model you chose by hand for a missing one ("Use it" on a candidate, "Pick one", the batch button, or simply ComfyUI's own drop-down on the node) is remembered **for that workflow** (by the workflow's own id, else by the models it opened with). The next time that workflow opens, the same file goes back in. If the file was renamed and the plugin knows its fingerprint, the renamed one is used; if it is gone, nothing changes and the page says so.
+3. **One bar above the canvas** says how many went in and why ("the same file" / "as you chose last time"), with **Undo**, which puts back what the workflow said; it stays undone for that workflow until the page reloads. Model Check's page shows each remembered choice with **Forget this choice**. **Settings → Workflows & Tools → Put found models back when a workflow opens** turns all of it off.
+
+A remembered choice is **your decision, never evidence**: it is shown as "your choice", and it is never used to say two files are the same. It applies only to the workflow you made it in; for a model of the same name in another workflow it is only shown as a suggestion on that row, for you to take or leave. Nothing of the second or third level ever goes in by itself.
+
+Where they are kept: `anomalous_model_browser/model_check_memory.json` in ComfyUI's user data (the 300 most recent workflows).
+
+## 5. Not on this computer: where to download from
 
 When a model really is not here, the Model Check page can download it. The sources are asked in this order, stopping at the first that has it:
 
@@ -63,7 +79,7 @@ How a download is checked:
 
 Without a fingerprint there is nothing to check a download against: a name alone never goes past "maybe", and you decide. The downloaded file has a fingerprint of its own from then on, but with no original fingerprint to compare, it cannot prove to be the file the workflow used.
 
-## 5. Where ComfyUI-Manager fits
+## 6. Where ComfyUI-Manager fits
 
 ComfyUI-Manager's list is a "catalogue of where common official models are downloaded": it answers "where do I get a file of this name", not "is the file on your computer that file" (the list has no fingerprints, only file names, types, base models and download addresses). So:
 
@@ -77,18 +93,20 @@ ComfyUI-Manager's list is a "catalogue of where common official models are downl
 
 The download itself: only over https from Civitai, Hugging Face, hf-mirror and GitHub; written to a `.part` file first and, when there is a fingerprint, renamed to its real name only after the SHA-256 matches; an existing file is never overwritten; the free disk space is checked first. With the mirror switched on, a file found on Civitai that also exists on Hugging Face (the same SHA-256) is downloaded from hf-mirror instead. A site that cannot be reached is skipped and the others are asked.
 
-## 6. Promises that do not change
+## 7. Promises that do not change
 
 (The same as rule 1 of "功能原则" (feature principles) in AGENTS.md)
 
-- Checking only reads; it never changes a workflow by itself. Nodes change only when you press "Put in" or "Download".
-- It only ever puts in the same file. "Maybe" and "very likely" both need your OK, row by row.
+- By itself it only ever puts in two things: the same file, and what you chose for that workflow before. Both are said on the bar and undone with one press, and Settings turns it off. Anything else changes only when you press.
+- "Maybe" and "very likely" always need your press (a row, or all of the same name at once); a remembered choice is never proof of the same file, and a name or a size never becomes one.
+- Downloads happen only when you press.
 - Each item says on the page why (found the same file / only the same size / only the same name…) and where a download address came from.
 
-## 7. Where the code is (for the AI that maintains it)
+## 8. Where the code is (for the AI that maintains it)
 
+- Put back on opening and remembered choices: `web/modules/model_check_open.js` (ComfyUI's `afterConfigureGraph`), `web/modules/model_memory.js` (the record's shape and lookups).
 - Page-side decisions: `web/modules/model_check.js` (the states and `via`), `web/modules/model_policies.js` (which types go by fingerprint only), `web/modules/ui_doctor.js` (the text of each item).
 - Finding files by fingerprint or size on the server: `api/model_resolution.py` (`/anomalous/resolve_hash_batch`).
 - Download sources: `api/download_sources.py` (the order of `find_source` and the checks), `api/manager_catalog.py` (the Manager list), `api/model_download.py`.
 - Implementation details in English: `docs/architecture/model-resolution.md`, "Model downloads" in `docs/architecture/backend.md`.
-- Why it is decided this way: AD-005 (models are not recognized by name), AD-006 (foundation components by fingerprint only) and AD-020 (downloads and ComfyUI-Manager) in `docs/decisions/README.md`.
+- Why it is decided this way: AD-005 (models are not recognized by name), AD-006 (foundation components by fingerprint only) and AD-020 (downloads and ComfyUI-Manager) and AD-037 (put back on opening, remembered choices) in `docs/decisions/README.md`.

@@ -3,8 +3,8 @@
  * has each of them, and putting a found file into its node. A file counts as the same
  * model only by the hash (and size) the workflow carries; a file of the same size is only
  * offered (docs/architecture/model-resolution.md). Checking changes nothing; only
- * applyModelFix / fixWorkflowModels write to nodes. No DOM: ui_doctor.js and
- * ui_doctor_banner.js show the result. A model box is a drop-down naming a model file, or a
+ * applyModelFix / putInAll / putBackModels / undoPutBack write to nodes. No DOM: ui_doctor.js and
+ * ui_doctor_banner.js show the result, model_check_open.js runs it as a workflow opens. A model box is a drop-down naming a model file, or a
  * switched-on row of rgthree's Power Lora Loader (lora_nodes.js), read and written the same way.
  *
  * An entry: { node, widget, value, state, target, via, record, local }, state one of
@@ -13,6 +13,8 @@
  * same size; 'name', the one file of that name for a workflow with no record; 'name-size',
  * both, likely the same) · conflict · ambiguous · missing (`record` says whether the
  * workflow carries a hash). Foundation components (VAE, CLIP…) never go by name.
+ * markRemembered adds the person's earlier choice for the workflow (`remembered`, a file to
+ * put back; `rememberedGone`) and another workflow's choice as a suggestion (`suggested`).
  */
 
 import { app } from "../../../scripts/app.js";
@@ -62,7 +64,17 @@ function localRecord(value) {
     return asRecord(cache[value] || cache[path] || cache[path.split('/').pop()]);
 }
 
-const savedRecord = (ref) => asRecord(findWorkflowHashRecord(app.graph, ref.node.id, ref.value));
+const SHA256 = /^[0-9a-f]{64}$/i;
+
+/** A SHA-256 ComfyUI's own model list on the node carries for this file (official templates may). */
+function nativeRecord(ref) {
+    const name = fileName(ref.value);
+    const model = (ref.node.properties?.models || []).find(item => fileName(item?.name || '') === name
+        && /^sha-?256$/i.test(String(item?.hash_type || '')) && SHA256.test(String(item?.hash || '')));
+    return model ? { hash: model.hash, size: '' } : null;
+}
+
+const savedRecord = (ref) => asRecord(findWorkflowHashRecord(app.graph, ref.node.id, ref.value)) || nativeRecord(ref);
 
 /** Files of the same name (any folder, any case) the node can load. A name is never proof,
  * only a candidate, and only for ordinary models: foundation components go by hash. */

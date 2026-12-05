@@ -2,6 +2,11 @@
 
 ## v1.66（开发中）
 
+- 模型检查记住你补过的模型：别人的工作流拖进来，本机有同一个文件（只是改了名或换了文件夹）的，打开时就自动换好，ComfyUI 不再标红；你在模型检查里、或直接在节点下拉框里亲手选过的模型，会按工作流记下来，下次拖进同一个工作流也照样换好。画布上方一句话说换了几个、为什么换，「撤销」一下全换回去；模型检查页里能「忘掉这个选择」。设置 → 工作流与工具 有开关。记住的只是你的选择，不会当成“同一个文件”的证据；只同名的模型照旧不会自动换。
+- 模型检查更省事：工作流里同名的几个模型，可以「同名的 N 个都用上」一次确认（仍算你选的）；你在别的工作流里给同名模型选过的，会作为建议出现在那一行。本机有同一个文件的几份拷贝时不再说“分不清”，直接用同名的那份；只是大小一样、指纹不同的文件不再报“对不上”，就是没有。ComfyUI 官方工作流自己带的模型指纹也拿来认模型。
+- Model Check remembers how you fixed a workflow: models this computer has as the same file (renamed or moved) go back in as the workflow opens, before ComfyUI marks anything red; models you chose by hand, on Model Check's page or in the node's own drop-down, are remembered per workflow and put back the next time you drop it in. A bar over the canvas says how many and why, Undo takes them all out, and Model Check's page can Forget a choice; Settings → Workflows & Tools has the switch. A remembered choice is never treated as proof of the same file; a name alone still never changes a model by itself.
+- Model Check takes less work: models of the same name can be taken all at once (still your choice); a choice you made for a model of the same name in another workflow shows as a suggestion; copies of one file are no longer "unclear" (the copy of the same name is used); a file of the same size but another fingerprint is simply not here, no longer a conflict; the fingerprints ComfyUI's own templates carry count too.
+
 - AI 用了 ComfyUI 官方模板时，副驾驶里写清是哪一个：缩略图、中文名、一句它是做什么的，点「看看这个模板」直接看它的详情；照模板出的图下面写“用了：官方模板「名字」”，画布挂牌和新标签页也用模板的中文名，不再是一串内部名字。
 - When the AI takes one of ComfyUI's templates, the co-pilot says which: its picture, its name in your language and what it does, with See this template for its details; pictures made from it say so, and the canvas card and the new tab use the template's own name.
 

@@ -77,7 +77,8 @@
 }
 
 .anomalous-doctor-level.is-sure { color: var(--amb-ok-text); }
-.anomalous-doctor-level.is-likely { color: var(--amb-link); }
+.anomalous-doctor-level.is-likely,
+.anomalous-doctor-level.is-chosen { color: var(--amb-link); }
 .anomalous-doctor-level.is-maybe { color: var(--amb-warn-text); }
 .anomalous-doctor-level.is-ambiguous,
 .anomalous-doctor-level.is-conflict,

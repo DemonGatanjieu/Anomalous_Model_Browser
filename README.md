@@ -58,9 +58,10 @@ Press **Scan** once: every `.safetensors` model is matched on Civitai by its SHA
 
 <!-- guide:model_check -->
 **3. Moved folders, renamed models, or red missing-model nodes? Fixed by model fingerprint.**  
-Moving or renaming your own models no longer breaks your saved workflows—and when you share workflows or pictures saved with this plugin, **others can match or reinstall the exact models by fingerprint**. **Model Check** inspects any opened workflow read-only without altering it:
-- **With fingerprints** (default when this plugin saves workflows or outputs): the exact same file on disk—even renamed or moved to another folder—is recognized by its SHA-256 hash and restored in one click with **Put in**; truly missing models are looked up on Civitai by fingerprint and hash-verified after download.
-- **Without fingerprints** (shared by someone without this plugin): same-named files in other folders are offered row by row for you to confirm; shared components like VAEs and text encoders are never guessed by name.
+Moving or renaming your own models no longer breaks your saved workflows—and when you share workflows or pictures saved with this plugin, **others can match or reinstall the exact models by fingerprint**. **Model Check** checks every workflow you open and changes only two kinds of model by itself, both said on a bar with **Undo**:
+- **With fingerprints** (default when this plugin saves workflows or outputs): the exact same file on disk—even renamed or moved to another folder—is recognized by its SHA-256 hash and **put back as the workflow opens**, before ComfyUI marks anything red; truly missing models are looked up on Civitai by fingerprint and hash-verified after download.
+- **Your own fixes are remembered**: a model you choose by hand for a missing one (on Model Check's page or in the node's drop-down) is kept for that workflow, so dropping the same workflow in again comes back the way you fixed it. It stays your choice, never proof of the same file.
+- **Without fingerprints** (shared by someone without this plugin): same-named files in other folders are offered for you to confirm, row by row or all at once; shared components like VAEs and text encoders are never guessed by name.
 - **Downloads** also check links embedded in workflows (such as ComfyUI templates) and ComfyUI-Manager's model list; name-only matches are labeled **Download by name** and only run when you click them.
 
 <p align="center"><a href="docs/guides/model-check-rules.en.md"><img src="https://img.shields.io/badge/📖_How_Model_Check_decides-Full_rules-blueviolet?style=for-the-badge" alt="How Model Check decides: the full rules"></a></p>
@@ -202,7 +203,7 @@ Every page has an icon on the left rail; when docked beside the canvas, drag the
 The rail keeps Home, Models, Gallery, Workflows and **Model Check**; the other pages and tools wait under **More**, a line each, where the pin beside one keeps it on the rail and **Reset to minimal rail** takes them all off again. Upgrading keeps what you used on the rail, and **Voices** shows by itself once Anomalous_TTS is installed. The tools:
 
 * **Current node** (formerly Node Assistant): inspects the selected canvas node's model, swaps models from visual cards, inserts one or **multiple numbered LoRAs** at once (as standard chained nodes or into an rgthree Power Lora Loader / Easy-Use stack), and compares/applies saved values from workflows, combos, gallery pictures or node presets (`⇄ Compare` checks that node alone).
-* **Model Check** (formerly Model Doctor): says what it found in one sentence first, then lists what needs you; checks opened workflows read-only; offers a one-click banner when renamed or moved local files match the workflow's SHA-256 fingerprints (written by this plugin: **Settings → Workflows & Tools → Record model fingerprints in workflows**, on by default); without fingerprints, offers a file of the same name for you to confirm. Downloads come from Civitai by fingerprint, the workflow's own links or ComfyUI-Manager's model list. [The full rules](docs/guides/model-check-rules.en.md).
+* **Model Check** (formerly Model Doctor): says what it found in one sentence first, then lists what needs you; puts renamed or moved local files back as a workflow opens when they match its SHA-256 fingerprints, and the models you chose by hand for that workflow before (a bar says so, with Undo; **Settings → Workflows & Tools → Put found models back when a workflow opens**) (written by this plugin: **Settings → Workflows & Tools → Record model fingerprints in workflows**, on by default); without fingerprints, offers a file of the same name for you to confirm. Downloads come from Civitai by fingerprint, the workflow's own links or ComfyUI-Manager's model list. [The full rules](docs/guides/model-check-rules.en.md).
 * **Saves**: jumps straight to the Canvas Saves comparison page with the live 3-step guide card for the open canvas.
 * **Scan**: hashes model files locally, reads headers (including offline base-model & architecture detection across 25+ newer diffusion families and 300+ model layouts, plus LoRA file-header common words), and fetches Civitai covers, names and trigger words.
 * **Settings**: language (switches live across every page, the co-pilot and the Saves bar), interface scale, theme, thumbnails, video covers, model download mirrors, backups, and **Report a problem** (pre-filled with version & GPU info).
@@ -277,9 +278,10 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <!-- guide:model_check -->
 **3. 模型挪了文件夹、改了名，或者开别人工作流满屏红框？按指纹一键找回。**  
-自己把模型换了个目录或改了名不急；用 AMB 保存或出的图、工作流默认会记录每个模型的 **SHA-256 指纹**，发给别人也能按模型指纹把对应的模型找回或装上。**模型检查** 在打开工作流时自动只读体检，不主动乱改画布：
-- **带指纹的**（作者也装了本插件，出图/存工作流默认记录 SHA-256）：电脑里哪怕改过名或挪过文件夹的同一个文件，也能确定认出来，点一下 **换上** 全部就位；真缺的按指纹去 C 站找，下载完核对一致才换上。
-- **没带指纹的**（作者没装本插件）：没法证明是哪一个文件，别的文件夹有同名文件时列出来让你逐个确认；VAE、文本编码器这类经常同名的组件绝不按名字瞎猜。
+自己把模型换了个目录或改了名不急；用 AMB 保存或出的图、工作流默认会记录每个模型的 **SHA-256 指纹**，发给别人也能按模型指纹把对应的模型找回或装上。**模型检查** 在打开工作流时自动体检，自己只换两种模型，都在画布上方说清楚、一下能 **撤销**：
+- **带指纹的**（作者也装了本插件，出图/存工作流默认记录 SHA-256）：电脑里哪怕改过名或挪过文件夹的同一个文件，也能确定认出来，**打开时就换好**，ComfyUI 不再标红；真缺的按指纹去 C 站找，下载完核对一致才换上。
+- **你补过的会记住**：缺的模型你亲手选过一次（在模型检查里，或直接在节点下拉框里），就按这个工作流记下来，下次再拖进同一个工作流，自动恢复成你补好的样子。它只是你的选择，不当作“同一个文件”的证据。
+- **没带指纹的**（作者没装本插件）：没法证明是哪一个文件，别的文件夹有同名文件时列出来让你确认（可以逐个，也可以一次全用上）；VAE、文本编码器这类经常同名的组件绝不按名字瞎猜。
 - **下载** 还会查工作流自带的下载链接（官方模板就带着）和 ComfyUI-Manager 清单（Hugging Face 支持走国内镜像）；只有名字对上的会标为 **按文件名下载**，由你决定要不要下。
 
 <p align="center"><a href="docs/guides/model-check-rules.md"><img src="https://img.shields.io/badge/📖_模型检查怎么判断-完整规则-blueviolet?style=for-the-badge" alt="模型检查怎么判断：完整规则"></a></p>
@@ -421,7 +423,7 @@ Antigravity、Claude、Cursor、Cherry Studio、VS Code 等支持 MCP 的客户�
 左侧栏常驻 **主页**、**模型**、**图库**、**工作流** 和 **模型检查**；其余页面和工具收在 **更多** 里，每项一句说明，点右边的图钉就钉到左侧栏，**恢复精简侧栏** 一下全收回。从旧版本升级时，用过的仍留在左侧；装了 Anomalous_TTS 后 **角色语音** 自己出现。下面是这些工具：
 
 * **当前节点**（原“节点助手”）：跟随画布当前选中的节点，看封面换模型，或点 **插入 LoRA** 一次勾选多个 LoRA 按 `1 · 2 · 3` 顺序自动串接（装了 rgthree / Easy-Use 可选塞入单个堆叠节点）；下方按来源小标签（工作流、搭配、图片、本节点存的）列出同类节点参数，点 `⇄ 对比` 只看当前节点差异并一键套用。
-* **模型检查**（原“模型医生”）：先用一句话说结论（用到几个模型、几个在本机、几个要你处理），下面直接是要处理的；打开工作流自动只读检查；本机改过名或换过目录的同一文件凭 SHA-256 指纹在画布顶部横幅一键换上（指纹由本插件写进工作流：**设置 → 工作流与工具 → 在工作流里记下模型指纹**，默认开启）；没有指纹时列出同名文件让你确认。缺的模型从 C 站（按指纹）、工作流自带的链接或 Manager 清单下载。[完整规则](docs/guides/model-check-rules.md)。
+* **模型检查**（原“模型医生”）：先用一句话说结论（用到几个模型、几个在本机、几个要你处理），下面直接是要处理的；打开工作流时，本机改过名或换过目录的同一文件凭 SHA-256 指纹自动换好，你以前给这个工作流亲手选过的模型也照样换上（画布顶部一句话说明，可撤销；**设置 → 工作流与工具 → 打开工作流时自动换上找到的模型**）（指纹由本插件写进工作流：**设置 → 工作流与工具 → 在工作流里记下模型指纹**，默认开启）；没有指纹时列出同名文件让你确认。缺的模型从 C 站（按指纹）、工作流自带的链接或 Manager 清单下载。[完整规则](docs/guides/model-check-rules.md)。
 * **存档**：直达画布存档对比页，页首带当前画布的 3 步流程引导卡，一眼看清每一版改动与出图对比。
 * **模型扫描**：按文件哈希向 C 站匹配模型信息与封面；离线时可从文件头识别 25+ 新模型架构与 Manager 清单 300+ 真实模型布局，并读取 LoRA 文件头里的常用词（推测）。
 * **设置**（最下方）：中英文实时切换（各页面、副驾驶与底部存档条立即生效，无需刷新页面）、界面缩放、深浅主题、缩略图与视频封面、Hugging Face 国内镜像、数据备份导出/导入，以及自动附带版本与显卡信息的 **报告问题**。

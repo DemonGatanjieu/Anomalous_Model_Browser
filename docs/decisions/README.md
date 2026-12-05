@@ -47,7 +47,7 @@ substitution after local rename or across categories.
 VAE, VAE Approx, CLIP/Text Encoder, and CLIP Vision files can commonly share
 sizes or ambiguous names. Automated redirection therefore requires one exact
 in-category hash match. A size-only candidate may still be shown for explicit,
-one-time confirmation on the current node. Existing native combo values remain
+confirmation (AD-037 remembers it as the person's choice for that workflow, never as proof). Existing native combo values remain
 usable with a visible identity-change warning when provenance differs. This does
 not restrict scan coverage: scanning may calculate hashes for any active
 registered folder, including categories whose Civitai metadata coverage is weak.
@@ -389,3 +389,18 @@ and restores the original fetch when the last rehearsal ends.
 Fixture results carry self-contained SVG `preview_url`s. The rail, timeline, lightbox and Results can use the
 same image without recreating ComfyUI's `/view` route or attaching actions that need real output files. The demo
 store, AI preference overlay and preview drafts are discarded when rehearsal ends.
+
+## AD-037 — Model Check puts back the same file and the person's own choices on opening
+
+Dragging the same downloaded workflow in again used to bring back every red model, even after Model Check had
+fixed it once: nothing was kept, and the one-press fix waited for a press each time. Model Check now runs in
+ComfyUI's `afterConfigureGraph`, which ComfyUI awaits before its own missing-model scan, and puts back two kinds of
+model there: the same file (one exact hash match, AD-005/AD-006; copies of one file count as it) and a file the
+person chose by hand for that workflow before. ComfyUI then never marks those red, and since its history starts
+after this step the workflow does not count as changed; one bar says how many and why, with Undo (which holds for
+that workflow until the page reloads) and a setting to turn it off. A slow check does not hold the workflow up
+(three seconds, then the put-back follows as a step of its own). Choices are the person's decisions, not
+evidence: they are remembered per workflow (its id, else the models it opened with) in ComfyUI's user data,
+shown as "your choice", never used to call two files the same, and offered to another workflow only as a
+suggestion; a same-name or same-size candidate still never goes in without a press. This replaces "checking never
+changes the workflow" and "a confirmation is for the current node only" from AD-005/AD-006.
