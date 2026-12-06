@@ -91,8 +91,16 @@ class IndexTests(unittest.TestCase):
                 self.assertTrue(self.resolve(A, 42)['identity_conflict'])
                 self.assertEqual(self.resolve(B), {'found': False})
             asyncio.run(media_routes.api_clear_cache(None))
-            self.assertEqual(resolution_index._members.cache_info().currsize, 0)
+            self.assertEqual(len(resolution_index._directories), 0)
             self.assertEqual(resolution_index._read_hash.cache_info().currsize, 0)
+
+    def test_expired_membership_replaces_the_previous_directory_snapshot(self):
+        with mock.patch.object(resolution_index.time, 'monotonic', side_effect=[100, 101, 106]), \
+                mock.patch.object(resolution_index, '_scan', wraps=resolution_index._scan) as scan:
+            for _ in range(3):
+                self.assertTrue(self.resolve(A)['found'])
+        self.assertEqual(scan.call_count, 2)
+        self.assertEqual(len(resolution_index._directories), 1)
 
     def test_content_membership_and_layout_changes_are_immediate(self):
         self.assertTrue(self.resolve(A)['found'])

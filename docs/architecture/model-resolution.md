@@ -61,7 +61,7 @@ never append a foreign or cross-category value to `widget.options.values` merely
 to claim success.
 
 `api/resolution_index.py` caches directory membership by filesystem identity and modification time
-for up to five seconds (512 directory versions). Each lookup checks the current model size and
+for up to five seconds (one current listing per directory, at most 512 directories). Each lookup checks the current model size and
 file version, including linked targets. SHA-256 evidence uses the same sidecar selection and
 identity checks as model details. The separate cache holds up to 8192 scalar hashes keyed by the
 model and selected sidecar versions. Clearing metadata or switching sandbox clears both caches.

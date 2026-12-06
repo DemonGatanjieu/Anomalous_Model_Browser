@@ -2,7 +2,9 @@
 import json
 import os
 import time
+from collections import OrderedDict
 from functools import lru_cache
+from threading import Lock
 
 from .metadata import _info_base, _select_info_file, sidecar_file_hash
 from .model_constants import MODEL_EXTENSIONS
@@ -20,8 +22,11 @@ def file_version(path):
     return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_dev, stat.st_ino
 
 
-@lru_cache(maxsize=512)
-def _members(directory, version, interval):
+_directories = OrderedDict()
+_directory_lock = Lock()
+
+
+def _scan(directory):
     """Keep names only. An in-place file write need not change its parent directory."""
     children, models = [], []
     with os.scandir(directory) as entries:
@@ -37,9 +42,23 @@ def _members(directory, version, interval):
     return children, models
 
 
+def _members(directory, version):
+    with _directory_lock:
+        now = time.monotonic()
+        cached = _directories.get(directory)
+        if cached and cached[0] == version and now < cached[1]:
+            _directories.move_to_end(directory)
+            return cached[2]
+        names = _scan(directory)
+        _directories[directory] = version, now + 5, names
+        _directories.move_to_end(directory)
+        if len(_directories) > 512:
+            _directories.popitem(last=False)
+        return names
+
+
 def candidates(folder_type, base_dir, seen):
     pending = [os.path.abspath(base_dir)]
-    interval = int(time.monotonic() // 5)
     wanted = layout()
     visited = set()
     while pending:
@@ -52,7 +71,7 @@ def candidates(folder_type, base_dir, seen):
             version = file_version(directory)
             if version is None:
                 continue
-            children, models = _members(directory, version, interval)
+            children, models = _members(directory, version)
         except OSError:
             continue
         pending.extend(os.path.join(directory, name) for name in reversed(children))
@@ -106,5 +125,6 @@ def known_hash(candidate):
 
 
 def clear():
-    _members.cache_clear()
+    with _directory_lock:
+        _directories.clear()
     _read_hash.cache_clear()

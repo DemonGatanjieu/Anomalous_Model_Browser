@@ -223,7 +223,7 @@ class SandboxTests(unittest.TestCase):
                 rows = model_resolution._collect_resolution_candidates(["checkpoints"])
                 self.assertTrue(model_resolution._resolve_from_candidates(rows, "A" * 64)["found"])
                 switch()
-                self.assertEqual(resolution_index._members.cache_info().currsize, 0)
+                self.assertEqual(len(resolution_index._directories), 0)
                 self.assertEqual(resolution_index._read_hash.cache_info().currsize, 0)
 
     def test_switching_forgets_what_was_read_in_the_other_place(self):
