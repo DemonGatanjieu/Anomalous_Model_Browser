@@ -26,6 +26,14 @@ def _open_asks(step):
                if block.get("type") in ASK_TYPES and block.get("id") and block["id"] not in answers)
 
 
+def recent(tasks, limit):
+    return sorted(tasks.values(), key=lambda task: task.get("updated", 0), reverse=True)[:limit]
+
+
+def client_name(task):
+    return task.get("client") or ("" if task.get("waiting") else "AI")
+
+
 def task_summary(task, now=None):
     now = time.time() if now is None else now
     steps = _objects(task.get("steps"))
@@ -40,7 +48,7 @@ def task_summary(task, now=None):
     stop = halted(steps)
     return {
         "id": task["id"], "title": task.get("title") or "", "title_from": task.get("title_from") or "",
-        "client": task.get("client") or ("" if task.get("waiting") else "AI"),
+        "client": client_name(task),
         "started": task.get("started"), "updated": task.get("updated"), "ended": task.get("ended"),
         "waiting": bool(task.get("waiting")) and not task.get("ended"),
         "live": any(step.get("state") == "running" and now - (step.get("at") or 0) < RUN_WATCH_SECONDS for step in steps),

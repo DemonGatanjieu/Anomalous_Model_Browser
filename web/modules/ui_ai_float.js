@@ -32,8 +32,8 @@ import { hasDraft, hidePanelToast } from './ui_ai_panel.js';
 import { askView, brief, copyHandLine, floatTool, headBrief, lineKey, lineView, sayView } from './ui_ai_float_parts.js';
 import { startView } from './ui_ai_float_start.js';
 import { badgeIcon, deskButtons, startHead, taskHead } from './ui_ai_float_head.js';
-import { newestPictures, openViewer, shotsKey, shotsView } from './ui_ai_float_pics.js';
-import { dragFloat, placeFloat } from './ui_ai_float_drag.js';
+import { closeViewer, newestPictures, openViewer, shotsKey, shotsView } from './ui_ai_float_pics.js';
+import { floatPlacement } from './ui_ai_float_drag.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
 import {
@@ -67,8 +67,6 @@ const state = {
     readTimer: 0,
     wakeTimer: 0,
     drawOnClose: false,
-    stopDrag: null,
-    resize: null,
     preview: null,     // the review console's rehearsal: { task, onAction, onDismiss }
     real: null,        // what the rehearsal set aside, put back when it ends
 };
@@ -98,62 +96,26 @@ function el(tag, className, text) {
 
 // ---------------------------------------------------------------- the card in the canvas
 
+const placement = floatPlacement({
+    desktop: () => isDesktopPipOpen(), position: () => state.pos,
+    move(pos, save) {
+        state.pos = pos;
+        if (save) store(POS_KEY, pos ? JSON.stringify(pos) : null);
+    },
+});
+
 function mount() {
-    if (!card) {
-        card = el('div', 'anomalous-ai-float');
-        card.id = 'anomalous-ai-float'; // an anomalous- id: Ctrl+Enter typed here is not ComfyUI's run (ui_key_guard.js)
-        card.setAttribute('role', 'region');
-        card.addEventListener('keydown', (event) => {
-            if (event.target.matches?.('input, textarea')) event.stopPropagation(); // typing here is not the canvas's shortcuts
-        });
-        card.addEventListener('pointerdown', startDrag);
-        card.addEventListener('dblclick', (event) => { // held by the drag, the card itself is its target: what is under the pointer says
-            if (isDesktopPipOpen()) return;
-            const spot = document.elementFromPoint(event.clientX, event.clientY);
-            if (!spot?.closest('.anomalous-ai-float-head') || spot.closest('button, input')) return;
-            state.pos = null;
-            store(POS_KEY, null);
-            place();
-        });
-    }
-    card.setAttribute('aria-label', t('aiFloatLabel'));
-    if (isDesktopPipOpen()) return; // in its desktop window, where the window's frame places it
-    const home = document.querySelector('.graph-canvas-panel') || document.body;
-    if (card.parentElement !== home) home.append(card);
-    if (!state.resize && typeof ResizeObserver === 'function') {
-        state.resize = new ResizeObserver(() => place()); // the canvas resized, or the card grew: still inside
-        state.resize.observe(home);
-        state.resize.observe(card);
-    }
+    card = placement.mount(t('aiFloatLabel'));
 }
 
 function hide() {
+    closeViewer(card);
     clearTimeout(state.wakeTimer);
-    state.stopDrag?.();
-    state.resize?.disconnect();
-    state.resize = null;
+    placement.release();
     if (isDesktopPipOpen()) closeDesktopPip({ suppressReturn: true }); // no empty desktop window left behind
     if (card?.querySelector('.anomalous-ai-desk-nudge')) clearDeskNudge();
     state.backFromDesk = false; // what shows the task now has its own way to the desktop window
     card?.remove();
-}
-
-/** The dragged place, kept inside the canvas; none: the top middle (the CSS). */
-function place() {
-    if (card?.isConnected && !isDesktopPipOpen()) placeFloat(card, state.pos);
-}
-
-function startDrag(event) {
-    if (isDesktopPipOpen() || event.button !== 0 || !event.target.closest('.anomalous-ai-float-head') || event.target.closest('button, input')) return;
-    state.stopDrag = dragFloat(card, event, {
-        move: (pos) => { state.pos = pos; place(); },
-        end: (moved) => {
-            state.stopDrag = null;
-            if (!moved || !card) return;
-            state.pos = { left: parseFloat(card.style.left) || 0, top: parseFloat(card.style.top) || 0 }; // where it stands, inside
-            store(POS_KEY, JSON.stringify(state.pos));
-        },
-    });
 }
 
 // ---------------------------------------------------------------- drawing it
@@ -186,6 +148,7 @@ function backBar() {
 /** Draws the start into the card: the head and the start's body take the place of the task's. */
 function renderStart() {
     mount();
+    closeViewer(card);
     card.classList.remove('is-folded', 'is-live');
     card.classList.add('is-start');
     const desktop = isDesktopPipOpen();
@@ -210,7 +173,7 @@ function renderStart() {
         }));
     }
     backBar();
-    place();
+    placement.place();
 }
 
 /** The task just made on the start: the card follows it in the desktop window (taken there now from the canvas), its line copied. */
@@ -224,7 +187,7 @@ async function started(task) {
 
 /** Copies `task`'s line for the AI through `doc`'s window (the one with the focus) and remembers that it did. */
 async function noteCopied(task, doc) {
-    if ((await copyHandLine(task, doc)).ok) state.copied.add(task.id);
+    if ((await copyHandLine(task, doc, task.recent_client)).ok) state.copied.add(task.id);
 }
 
 /** The head's "New task": the card becomes the start, where it is. */
@@ -264,6 +227,8 @@ function render(task, view) {
     const iconName = badgeIcon(view);
     const desktop = isDesktopPipOpen();
     mount();
+    if (card.dataset.taskId !== task.id) closeViewer(card);
+    card.dataset.taskId = task.id;
     card.classList.remove('is-start');
     card.querySelector(':scope > .anomalous-ai-float-start')?.remove();
     card.classList.toggle('is-folded', state.folded);
@@ -314,7 +279,7 @@ function render(task, view) {
         settle(sayer, saying ? JSON.stringify([resolveLocale(), task.id]) : '', () => saying && sayView(task, ctx));
     }
     backBar();
-    place();
+    placement.place();
 }
 
 // ---------------------------------------------------------------- when it shows
@@ -373,9 +338,7 @@ async function popOut({ onBack } = {}) {
     if (state.folded) setFolded(false);
     if (!card?.isConnected) draw(); // just floated from the co-pilot: on the canvas first
     if (!card?.isConnected) return false;
-    state.stopDrag?.();
-    state.resize?.disconnect(); // the window's frame sizes it now
-    state.resize = null;
+    placement.release();
     const title = state.starting ? t('copilotNewTask') : taskTitle(shownTask());
     // Back on the canvas, `onBack` hears which task the card shows by then (null: still the start).
     const back = () => {

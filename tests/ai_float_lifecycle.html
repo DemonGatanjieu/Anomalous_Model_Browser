@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AI card lifecycle regression</title>
+<script type="importmap">{"imports":{"/scripts/app.js":"data:text/javascript,export const app = {};","/scripts/api.js":"data:text/javascript,export const api = new EventTarget();"}}</script>
+<button id="handoff">Start desktop handoff</button>
+<pre id="results">Running…</pre>
+<div class="graph-canvas-panel"></div>
+<script type="module">
+import { floatAiTask, setAiFloatBrowserOpen, startAiFloat } from '../web/modules/ui_ai_float.js';
+import { openViewer } from '../web/modules/ui_ai_float_pics.js';
+import { startTask } from '../web/modules/ui_ai_handoff.js';
+
+const results = document.querySelector('#results');
+const check = (value, message) => { if (!value) throw Error(message); };
+const task = id => ({ id, title: id, waiting: true, started: Date.now() / 1000, steps: [] });
+const show = id => floatAiTask(task(id), () => setAiFloatBrowserOpen(false));
+const picture = { filename: 'fixture.png', subfolder: '', type: 'output' };
+const requests = [];
+window.fetch = async (url, options) => {
+    requests.push(String(url));
+    if (options?.method === 'POST' && url === '/anomalous/ai_tasks') {
+        return Response.json({ task: task('handoff'), recent_client: true });
+    }
+    return Response.json({ tasks: [], task: null });
+};
+
+try {
+    show('A');
+    const card = document.querySelector('#anomalous-ai-float');
+    const view = () => {
+        openViewer(card, [picture], picture);
+        check(card.classList.contains('is-viewing') && card.querySelector('.anomalous-ai-float-viewer'), 'viewer did not open');
+    };
+    const closed = () => check(!card.classList.contains('is-viewing') && !card.querySelector('.anomalous-ai-float-viewer'), 'viewer survived');
+    view();
+    startAiFloat();
+    check(card.classList.contains('is-start'), 'new task did not render');
+    closed();
+    show('A'); view(); show('B'); closed();
+    view(); setAiFloatBrowserOpen(true); closed();
+    show('B'); view();
+    card.querySelector('.anomalous-ai-float-tools button:last-child').click();
+    closed();
+    check(!card.isConnected, 'dismiss left the card mounted');
+    show('B'); closed();
+    results.textContent = 'VIEWER PASSED';
+    document.querySelector('#handoff').onclick = async () => {
+        try {
+            const copied = [];
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+                writeText: async text => copied.push({ text, focused: document.hasFocus() }),
+            } });
+            await startTask({}, 'handoff', []);
+            check(!requests.includes('/anomalous/ai_tasks?limit=20'), 'desktop handoff fetched a second task list');
+            const win = window.documentPictureInPicture?.window;
+            check(win?.document.querySelector('#anomalous-ai-float'), 'card did not reach Document PiP');
+            check(copied.length === 1 && copied[0].focused && copied[0].text.includes('handoff'), 'clipboard order');
+            win.close();
+            results.textContent += '\nPIP PASSED';
+        } catch (error) { results.textContent += '\n' + error.stack; }
+    };
+} catch (error) { results.textContent = error.stack; }
+</script>

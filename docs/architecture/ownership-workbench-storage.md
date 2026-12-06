@@ -158,7 +158,7 @@
   it big, `ai_float_state.pickFloatAsk` inline 'picks'), and a viewer inside the card (arrows, Esc, "Pick this one";
   the desktop window grows for it). Back on the canvas from the desktop window ("Back on the canvas"), the card and
   the co-pilot show a bar under the head with "Back to the desktop window" (`ui_ai_desk_nudge.deskBackBar`) until
-  it is used, hidden or the card closes. `ui_ai_float_drag.js` drags the card by its head (`placeFloat` puts
+  it is used, hidden or the card closes. The create-task response includes `recent_client`, computed from the newest 20 records without summarizing their steps. The desktop handoff can copy its sentence while the opener is still focused. The picture viewer is released when its task or surface closes. `ui_ai_float_drag.js` owns canvas mounting and resize observation and drags the card by its head (`placeFloat` puts
   it back where it was kept). `ui_ai_float_pip.js` moves
   the card into a desktop window on top of every app (Chrome / Edge's Document Picture-in-Picture, with AMB's stylesheet
   and the theme's classes) and back to the canvas when it closes; a browser without it shows no button for it.

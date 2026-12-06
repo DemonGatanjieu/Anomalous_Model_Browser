@@ -142,8 +142,8 @@ function rehearsedStop(ctx, stopping) {
 }
 
 /** Copies `task`'s line for the AI through `doc`'s window (the one with the focus). Resolves { ok, sentence }. */
-export async function copyHandLine(task, doc = document) {
-    const connected = await fetchTasks(20).then(tasks => tasks.some(item => item.client)).catch(() => false);
+export async function copyHandLine(task, doc = document, connected) {
+    connected ??= await fetchTasks(20).then(tasks => tasks.some(item => item.client)).catch(() => false);
     const sentence = handSentence(taskTitle(task), connected);
     try {
         await doc.defaultView.navigator.clipboard.writeText(sentence);

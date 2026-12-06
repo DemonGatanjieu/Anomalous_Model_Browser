@@ -51,3 +51,56 @@ export function dragFloat(card, event, { move, end }) {
     for (const [name, run] of ends) target.addEventListener(name, run);
     return stop;
 }
+
+/** Owns the card's canvas mount, pointer capture and resize observer. PiP owns placement while detached. */
+export function floatPlacement({ desktop, position, move }) {
+    let card, resize, stopDrag;
+    function place() {
+        if (card?.isConnected && !desktop()) placeFloat(card, position());
+    }
+    function release() {
+        stopDrag?.();
+        resize?.disconnect();
+        resize = null;
+    }
+    function startDrag(event) {
+        if (desktop() || event.button !== 0 || !event.target.closest('.anomalous-ai-float-head') || event.target.closest('button, input')) return;
+        stopDrag = dragFloat(card, event, {
+            move(pos) { move(pos, false); place(); },
+            end(moved) {
+                stopDrag = null;
+                if (moved) move({ left: parseFloat(card.style.left) || 0, top: parseFloat(card.style.top) || 0 }, true);
+            },
+        });
+    }
+    function mount(label) {
+        if (!card) {
+            card = document.createElement('div');
+            card.id = card.className = 'anomalous-ai-float';
+            card.setAttribute('role', 'region');
+            card.addEventListener('keydown', event => {
+                if (event.target.matches?.('input, textarea')) event.stopPropagation();
+            });
+            card.addEventListener('pointerdown', startDrag);
+            card.addEventListener('dblclick', event => {
+                if (desktop()) return;
+                const spot = document.elementFromPoint(event.clientX, event.clientY);
+                if (!spot?.closest('.anomalous-ai-float-head') || spot.closest('button, input')) return;
+                move(null, true);
+                place();
+            });
+        }
+        card.setAttribute('aria-label', label);
+        if (!desktop()) {
+            const home = document.querySelector('.graph-canvas-panel') || document.body;
+            if (card.parentElement !== home) home.append(card);
+            if (!resize && typeof ResizeObserver === 'function') {
+                resize = new ResizeObserver(place);
+                resize.observe(home);
+                resize.observe(card);
+            }
+        }
+        return card;
+    }
+    return { mount, place, release };
+}

@@ -37,7 +37,7 @@ import folder_paths
 
 from . import action_catalog, activity_log, sandbox
 from .ai_task_handoff import just_done, latest_replied, recovery_target
-from .ai_task_summary import RUN_WATCH_SECONDS, task_summary  # noqa: F401 (callers read them from here)
+from .ai_task_summary import RUN_WATCH_SECONDS, client_name, recent, task_summary  # noqa: F401 (callers read them from here)
 from .path_utils import atomic_write_json
 
 FORMAT = 1
@@ -560,8 +560,12 @@ def report(client, text, images=None, done=False, now=None, session="", task_id=
 
 def list_tasks(limit=100):
     with _lock:
-        tasks = sorted(_load().values(), key=lambda task: task.get("updated", 0), reverse=True)
-        return [task_summary(task) for task in tasks[:limit]]
+        return [task_summary(task) for task in recent(_load(), limit)]
+
+
+def has_recent_client():
+    with _lock:
+        return any(client_name(task) for task in recent(_load(), 20))
 
 
 def get_task(task_id):

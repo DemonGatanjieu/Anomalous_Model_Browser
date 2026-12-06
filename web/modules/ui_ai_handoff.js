@@ -52,7 +52,7 @@ export async function createTask(title, about, { switches = {}, note = '', befor
         });
         if (!left.ok) throw new Error((await left.json().catch(() => ({}))).error || `HTTP ${left.status}`);
     }
-    return made;
+    return { ...made, recent_client: data.recent_client };
 }
 
 /**

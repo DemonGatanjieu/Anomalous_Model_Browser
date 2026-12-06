@@ -15,6 +15,16 @@ class HandoffEdges(unittest.TestCase):
         ai_answer_wait._typed.clear()
         self.ctx = {"client": "A", "session": "one"}
 
+    def test_client_hint_matches_task_list_without_building_summaries(self):
+        tasks = {i: {"id": str(i), "updated": i, "waiting": True} for i in range(21)}
+        tasks[0]["client"] = "older"
+        with mock.patch.object(ai_tasks, "_load", return_value=tasks):
+            for recent_client in ("", "connected"):
+                tasks[1]["client"] = recent_client
+                expected = any(row["client"] for row in ai_tasks.list_tasks(20))
+                with mock.patch.object(ai_tasks, "task_summary", side_effect=AssertionError):
+                    self.assertEqual(ai_tasks.has_recent_client(), expected)
+
     def ask(self, recommended=True):
         options = [{"id": "a", "label": "A", "recommended": recommended}, {"id": "b", "label": "B"}]
         with mock.patch.object(mcp_task_tools, "ASK_WAIT_MIN", 0):

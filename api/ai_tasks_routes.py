@@ -31,7 +31,8 @@ async def api_start(request):
     body = body if isinstance(body, dict) else {}
     title = body.get("title") if isinstance(body.get("title"), str) else ""
     parent = body.get("from") if isinstance(body.get("from"), str) else None
-    return web.json_response({"task": ai_tasks.task_summary(ai_tasks.start_task(title, about=body.get("about"), from_task=parent))})
+    made = ai_tasks.start_task(title, about=body.get("about"), from_task=parent)
+    return web.json_response({"task": ai_tasks.task_summary(made), "recent_client": ai_tasks.has_recent_client()})
 
 
 async def api_plan_auto(request):

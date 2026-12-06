@@ -115,12 +115,19 @@ export function picksView(block, ctx) {
     return [grid, take];
 }
 
+/** Release the viewer whenever its card stops showing this task. */
+export function closeViewer(card) {
+    if (!card) return;
+    card.querySelector(':scope > .anomalous-ai-float-viewer')?.remove();
+    card.classList.remove('is-viewing');
+}
+
 /**
  * The viewer, in `card` in place of its body: `images` from `image` on, ‹ › and the arrow keys going through them,
  * Esc or "Back" closing it. With `pick` (picksView's), "Pick this one" there too.
  */
 export function openViewer(card, images, image, { pick = null, numbered = false } = {}) {
-    card.querySelector(':scope > .anomalous-ai-float-viewer')?.remove();
+    closeViewer(card);
     let at = Math.max(0, images.findIndex(item => pictureKey(item) === pictureKey(image)));
     const viewer = el('div', 'anomalous-ai-float-viewer');
     viewer.tabIndex = -1;
@@ -157,8 +164,7 @@ export function openViewer(card, images, image, { pick = null, numbered = false 
         show();
     }
     function close() {
-        viewer.remove();
-        card.classList.remove('is-viewing');
+        if (viewer.parentElement === card) closeViewer(card);
     }
     viewer.addEventListener('keydown', (event) => {
         event.stopPropagation(); // the arrows here are not the canvas's
