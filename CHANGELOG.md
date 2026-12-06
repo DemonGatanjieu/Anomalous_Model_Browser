@@ -2,8 +2,10 @@
 
 ## v1.66（开发中）
 
-- `get_situation` 附带本机显存事实（总显存与可用显存 GB，不额外塞入长篇建议）；Anima/Wan 等 5D 潜空间遇到 `ConditioningSetAreaPercentage` 报 `IndexError` 时在失败摘要里直接给出替换提示；`get_toolbox(skill="poses")` 附带说明预设骨架与手部动作冲突时可调低 `strength` 或 `end_percent`。
-- `get_situation` now carries factual GPU VRAM (`total_gb`, `free_gb`), 5D-latent `ConditioningSetAreaPercentage` crashes include a direct recovery hint, and pose guidance notes lowering `strength`/`end_percent` when prompt actions diverge from the preset skeleton.
+- `get_situation` 显示 ComfyUI 估算的总显存和可用显存。5D 潜空间遇到 `ConditioningSetAreaPercentage` 报错时，失败摘要建议用像素坐标版，或用 `ConditioningSetMask` 的 `default` 模式。`get_toolbox(skill="poses")` 移除了固定的姿态强度和结束区间建议。
+- `get_situation` shows total GPU memory and ComfyUI's estimate of available GPU memory. The 5D-latent area error hint names pixel coordinates and `ConditioningSetMask` in `default` mode. The pose toolbox dropped its recommended strength and end ranges.
+- 「修手·先放大再修」去掉了指向未收录的 FLUX-Fill 做法的提示。
+- The enlarge-then-fix hands guide dropped its reference to an unavailable FLUX-Fill block.
 
 - AI 悬浮窗切换任务或关闭时会收起看图器。新任务复制交接语后打开桌面窗，少等一次任务列表请求。
 - 工作流自动放回模型后直接更新缺失数量；快速切换标签页或撤销时，横幅和模型检查页跟随当前画布。

@@ -325,8 +325,8 @@ def _failure_hint(failure):
     """Short factual recovery hint when a known ComfyUI node/shape trap caused `failure`."""
     text = str(failure.get("error") or "")
     if "IndexError" in text and "tuple index out of range" in text:
-        return (" (Hint: on 5D-latent models such as Anima/Wan/LTXV, ConditioningSetAreaPercentage crashes ComfyUI; "
-                "use ConditioningSetMask with MaskRectAreaAdvanced + ConditioningCombine, or ConditioningSetArea instead.)")
+        return (" (If this is ConditioningSetAreaPercentage on a 5D latent, use ConditioningSetArea with pixel coordinates, "
+                "or MaskRectAreaAdvanced with ConditioningSetMask (set_cond_area=default) and ConditioningCombine.)")
     return ""
 
 

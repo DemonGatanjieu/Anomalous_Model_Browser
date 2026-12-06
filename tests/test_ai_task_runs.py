@@ -274,7 +274,8 @@ class NewsTests(unittest.TestCase):
         hit = {"node": "12", "type": "KSampler", "error": "IndexError: tuple index out of range"}
         msg = ai_task_runs.summary({"state": "error", "failure": hit})
         self.assertIn("ConditioningSetAreaPercentage", msg)
-        self.assertIn("ConditioningSetMask", msg)
+        self.assertIn("ConditioningSetArea with pixel coordinates", msg)
+        self.assertIn("ConditioningSetMask (set_cond_area=default)", msg)
         other = {"node": "4", "type": "KSampler", "error": "RuntimeError: something else"}
         self.assertNotIn("ConditioningSetAreaPercentage", ai_task_runs.summary({"state": "error", "failure": other}))
 

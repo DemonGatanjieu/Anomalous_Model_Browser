@@ -142,9 +142,13 @@ class SkillTests(unittest.TestCase):
                 words = mcp_actions.ACTIONS[tool]["spec"]["inputSchema"]["properties"]["prompt"]["description"]
                 self.assertIn('skill="prompt_pose"', words)
 
-    def test_pose_guidance_without_detail_hands_skill(self):
+    def test_pose_toolbox_lists_presets_and_how_to_add_them(self):
         self.assertNotIn("detail_hands", ai_skills.SKILLS)
-        self.assertIn("end_percent", mcp_task_tools.POSES_NEXT)
+        answer = mcp_task_tools.get_toolbox(self.ctx, skill="poses")
+        self.assertIn("wave", answer["poses"])
+        self.assertIn("add_nodes(pose_id=<id>)", answer["next"])
+        self.assertNotIn("strength", answer["next"])
+        self.assertNotIn("end_percent", answer["next"])
 
 
 if __name__ == "__main__":
