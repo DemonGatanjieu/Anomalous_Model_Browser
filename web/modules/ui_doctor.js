@@ -10,7 +10,7 @@
 
 import { translate as t } from './locales.js';
 import { applyModelFix, checkWorkflowModels, fixWorkflowModels, isProblem, markReplaced, putInAll, replacedFrom } from './model_check.js';
-import { forgetChoice, originalValue, rememberedFor, withMemory } from './model_check_open.js';
+import { currentOpening, forgetChoice, originalValue, rememberedFor, withMemory } from './model_check_open.js';
 import { updateDoctorBanner } from './ui_doctor_banner.js';
 import { fillDownloads } from './ui_model_download.js';
 
@@ -34,7 +34,8 @@ function el(tag, className, text) {
 function button(className, label, onClick) {
     const node = el('button', className, label);
     node.type = 'button';
-    node.onclick = onClick;
+    const current = currentOpening();
+    node.onclick = event => current() && onClick(event);
     return node;
 }
 
@@ -225,18 +226,19 @@ async function scanHint(owner, entries) {
 }
 
 /** Checks the open workflow and renders the page into `panel`; `refresh` reloads the model lists first. */
-export async function renderDoctorPage(owner, panel, { refresh = false } = {}) {
+export async function renderDoctorPage(owner, panel, { refresh = false, checked = null } = {}) {
+    const current = currentOpening();
     const token = (panel._doctorRender = (panel._doctorRender || 0) + 1);
     if (refresh || !panel.firstChild) {
         const waiting = el('div', 'anomalous-scan-page');
         waiting.append(el('p', 'anomalous-scan-muted', t('doctorChecking')));
         panel.replaceChildren(waiting);
     }
-    const entries = await checkWorkflowModels({ refresh }).then(withMemory);
-    if (token !== panel._doctorRender) return;
-    updateDoctorBanner(owner, entries);
+    const entries = checked || await checkWorkflowModels({ refresh, current }).then(rows => withMemory(rows, current));
+    if (!current() || token !== panel._doctorRender) return;
+    if (!checked) updateDoctorBanner(owner, entries);
     const hint = await scanHint(owner, entries);
-    if (token !== panel._doctorRender || panel.style.display === 'none') return;
+    if (!current() || token !== panel._doctorRender || panel.style.display === 'none') return;
 
     const problems = entries.filter(entry => isProblem(entry) || entry.state === 'changed')
         .sort((a, b) => rank(a) - rank(b) || (b.via === 'name-size') - (a.via === 'name-size'));

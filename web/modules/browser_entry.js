@@ -7,7 +7,7 @@ import { watchJobSheetCard } from './ui_job_sheet.js';
 import { watchAiFloat } from './ui_ai_float.js';
 import { watchCopilot } from './ui_copilot.js';
 import { watchRunErrors } from './ui_ai_canvas_hand.js';
-import { onWorkflowOpened } from './model_check_open.js';
+import { beforeWorkflowConfigure, onWorkflowOpened } from './model_check_open.js';
 import { openQuickSearch } from './ui_quick_search.js';
 import { loadSandbox, switchSandbox } from './sandbox_mode.js';
 import {
@@ -473,6 +473,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
         getNodeMenuItems: node => nodeMenuItems(node, ensureBrowser),
         getCanvasMenuItems: () => canvasMenuItems(ensureBrowser),
         // Every workflow ComfyUI opens, before it looks for missing models itself (model_check_open.js).
+        beforeConfigureGraph: beforeWorkflowConfigure,
         afterConfigureGraph: () => onWorkflowOpened(ensureBrowser),
         open,
         ensureBrowser,

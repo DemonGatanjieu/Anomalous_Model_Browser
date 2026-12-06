@@ -10,6 +10,7 @@
  */
 
 import { app } from "../../../scripts/app.js";
+import { currentOpening } from './model_check_open.js';
 import { translate as t } from './locales.js';
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
 
@@ -54,12 +55,15 @@ export function setCheckOnOpen(owner, on) {
     try {
         localStorage.setItem(CHECK_ON_OPEN_KEY, on ? 'true' : 'false');
     } catch { /* stays as it was for this page */ }
-    if (!on) hide();
-    else checkWorkflowModels().then(entries => updateDoctorBanner(owner, entries))
-        .catch(error => console.warn('[AMB] Doctor: checking the open workflow failed.', error));
+    if (!on) hideDoctorBanner();
+    else {
+        const current = currentOpening();
+        checkWorkflowModels({ current }).then(entries => current() && updateDoctorBanner(owner, entries))
+            .catch(error => console.warn('[AMB] Doctor: checking the open workflow failed.', error));
+    }
 }
 
-function hide() {
+export function hideDoctorBanner() {
     clearTimeout(hideTimer);
     bar?.remove();
     bar = null;
@@ -86,11 +90,13 @@ function putBackLine(done) {
 
 function render(state) {
     const { getOwner, entries, putIn = 0, done = [], undone = 0, undo = null } = state;
+    const current = state.current || currentOpening();
+    if (!current()) return;
     const key = graphKey();
     const problems = checkOnOpen() ? entries.filter(isProblem) : [];
     const fixable = problems.filter(entry => entry.state === 'fixable');
     if (closed.has(key) || (!problems.length && !putIn && !done.length && !undone)) {
-        hide();
+        hideDoctorBanner();
         return;
     }
     clearTimeout(hideTimer);
@@ -107,14 +113,23 @@ function render(state) {
     const actions = el('span', 'anomalous-doctor-banner-actions');
     if (done.length && undo) {
         actions.append(button('anomalous-doctor-banner-btn', t('doctorUndo'), async () => {
-            const { entries: left, count } = await undo();
-            render({ getOwner, entries: left, undone: count });
+            if (!current()) return;
+            const result = await undo();
+            if (!result || !current()) return;
+            render({ getOwner, entries: result.entries, undone: result.count, current });
+            const owner = ownerOf(getOwner);
+            if (owner?.doctorPanel?.style.display === 'flex') {
+                const { renderDoctorPage } = await import('./ui_doctor.js');
+                if (current()) await renderDoctorPage(owner, owner.doctorPanel, { checked: result.entries });
+            }
         }));
     }
     if (fixable.length) {
         actions.append(button('anomalous-doctor-banner-btn is-main', t('doctorPutInAll', { count: fixable.length }), async () => {
+            if (!current()) return;
             const count = fixWorkflowModels(fixable);
-            render({ getOwner, entries: await checkWorkflowModels(), putIn: count });
+            const left = await checkWorkflowModels({ current });
+            if (current()) render({ getOwner, entries: left, putIn: count, current });
         }));
     }
     if (problems.length || done.length) {
@@ -126,7 +141,7 @@ function render(state) {
     }
     const close = button('anomalous-doctor-banner-close', '✕', () => {
         closed.add(key);
-        hide();
+        hideDoctorBanner();
     });
     close.setAttribute('aria-label', t('doctorBannerClose'));
     const parts = [el('span', 'anomalous-doctor-banner-icon', '🩺'), copy, actions];
@@ -139,10 +154,10 @@ function render(state) {
         parts.push(mute);
     }
     bar.replaceChildren(...parts, close);
-    lastBanner = { ...state, muted: false };
+    lastBanner = { ...state, current, muted: false };
     watchLanguage();
     if (!bar.isConnected) document.body.append(bar);
-    if (!problems.length) hideTimer = setTimeout(hide, done.length ? HIDE_AFTER_PUT_BACK_MS : HIDE_AFTER_FIX_MS);
+    if (!problems.length) hideTimer = setTimeout(hideDoctorBanner, done.length ? HIDE_AFTER_PUT_BACK_MS : HIDE_AFTER_FIX_MS);
 }
 
 /** Shows, updates or hides the bar for the entries of a check; `putIn` = just put in that many. */
@@ -167,11 +182,11 @@ function showMuted() {
     bar.append(el('span', 'anomalous-doctor-banner-icon', '🩺'), el('span', 'anomalous-doctor-banner-text', t('doctorBannerMuted')));
     lastBanner = { muted: true };
     document.body.append(bar);
-    hideTimer = setTimeout(hide, HIDE_AFTER_FIX_MS);
+    hideTimer = setTimeout(hideDoctorBanner, HIDE_AFTER_FIX_MS);
 }
 
 /** Hides the bar; `key` (a workflow's graph id) shows it again for that workflow (the review console's sandbox tab). */
 export function clearDoctorBanner(key = '') {
-    hide();
+    hideDoctorBanner();
     closed.delete(key);
 }

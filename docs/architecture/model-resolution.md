@@ -198,6 +198,13 @@ ComfyUI's model lists and puts back, unless Settings turns it off:
    file's hash so a renamed copy is followed through the hash cache; a pick whose file
    is gone is shown, not applied).
 
+The before-configure hook captures the serialized workflow id before the host generates
+one. A file with its own id cannot inherit another named workflow's choices by signature.
+Each asynchronous check retains the graph and load generation it started on. The opening
+derives its final rows from the successful widget writes and the first lookup. Undo checks
+the current values, restores only unchanged writes and uses one memory-aware result for
+the banner and any visible doctor page.
+
 A check slower than three seconds lets the workflow open; the put-back then follows
 as its own Ctrl+Z step. One bar says how many and why, with Undo (`undoPutBack`),
 which holds for that workflow until the page reloads (tab switches reload the graph

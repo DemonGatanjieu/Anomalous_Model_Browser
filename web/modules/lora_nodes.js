@@ -144,6 +144,8 @@ export function powerLoraRows(node) {
             strengthTwo: Number.isFinite(value.strengthTwo) ? value.strengthTwo : null }));
 }
 
+const rowBoxes = new WeakMap();
+
 /**
  * A Power Lora Loader's switched-on rows with a LoRA, as boxes Model Check and the model picker
  * read like a drop-down: { name, type: 'combo', value (the row's LoRA), options.values (ComfyUI's
@@ -154,15 +156,21 @@ export function powerLoraRowBoxes(node) {
     if (node?.type !== POWER_LORA) return [];
     const values = loraList();
     return (node.widgets || []).filter(row => /^lora_\d+$/.test(row.name || '') && typeof row.value?.lora === 'string' && row.value.on !== false)
-        .map(row => ({
-            name: row.name,
-            type: 'combo',
-            options: { values },
-            get value() { return row.value?.lora ?? null; },
-            set value(lora) { row.value = { ...row.value, lora }; },
-            get anomalous_replaced() { return row.anomalous_replaced; },
-            set anomalous_replaced(note) { row.anomalous_replaced = note; },
-        }));
+        .map(row => {
+            let box = rowBoxes.get(row);
+            if (!box) {
+                box = {
+                    name: row.name, type: 'combo', options: {},
+                    get value() { return row.value?.lora ?? null; },
+                    set value(lora) { row.value = { ...row.value, lora }; },
+                    get anomalous_replaced() { return row.anomalous_replaced; },
+                    set anomalous_replaced(note) { row.anomalous_replaced = note; },
+                };
+                rowBoxes.set(row, box);
+            }
+            box.options.values = values;
+            return box;
+        });
 }
 
 /** Makes `rows` on a new Power Lora Loader; they are named lora_1, lora_2… in that order. */

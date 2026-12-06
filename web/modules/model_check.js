@@ -69,9 +69,12 @@ const SHA256 = /^[0-9a-f]{64}$/i;
 /** A SHA-256 ComfyUI's own model list on the node carries for this file (official templates may). */
 function nativeRecord(ref) {
     const name = fileName(ref.value);
-    const model = (ref.node.properties?.models || []).find(item => fileName(item?.name || '') === name
+    const models = ref.node.properties?.models;
+    if (!Array.isArray(models)) return null;
+    const matches = models.filter(item => fileName(item?.name || '') === name
         && /^sha-?256$/i.test(String(item?.hash_type || '')) && SHA256.test(String(item?.hash || '')));
-    return model ? { hash: model.hash, size: '' } : null;
+    const [model] = matches;
+    return model && matches.every(item => item.hash.toLowerCase() === model.hash.toLowerCase()) ? { hash: model.hash, size: '' } : null;
 }
 
 const savedRecord = (ref) => asRecord(findWorkflowHashRecord(app.graph, ref.node.id, ref.value)) || nativeRecord(ref);
@@ -132,7 +135,7 @@ async function reloadModelLists() {
  * Checks every model of the open workflow. `refresh` first reloads ComfyUI's model lists
  * and the local hashes (an explicit check); the check after a workflow opens skips that.
  */
-export async function checkWorkflowModels({ refresh = false } = {}) {
+export async function checkWorkflowModels({ refresh = false, current = () => true } = {}) {
     if (refresh) {
         try {
             await app.refreshComboInNodes?.();
@@ -143,6 +146,7 @@ export async function checkWorkflowModels({ refresh = false } = {}) {
     }
     const entries = [];
     const items = [];
+    if (!current()) return entries;
     for (const ref of modelRefs()) {
         const record = savedRecord(ref);
         const entry = { ...ref, record, local: localRecord(ref.value), state: 'missing', target: null, via: '' };
@@ -169,6 +173,7 @@ export async function checkWorkflowModels({ refresh = false } = {}) {
     const results = await resolveItems(items);
     let listsReloaded = false;
     for (const item of items) {
+        if (!current()) break;
         const entry = entries[Number(item.key)];
         const result = results.get(item.key) || {};
         if (result.identity_conflict) entry.state = 'conflict';
@@ -207,7 +212,7 @@ export function replacedFrom(widget) {
  */
 export function applyModelFix(entry, target = entry.target, { step = true } = {}) {
     const { node, widget, value } = entry;
-    if (!target || app.graph?.getNodeById?.(node.id) !== node || widget.value !== value) return false;
+    if (!target || app.graph?.getNodeById?.(node.id) !== node || widget.value !== value || !choices(widget).includes(target)) return false;
     widget.value = target;
     const index = node.widgets.indexOf(widget);
     if (index >= 0 && Array.isArray(node.widgets_values)) node.widgets_values[index] = target;
@@ -220,6 +225,13 @@ export function applyModelFix(entry, target = entry.target, { step = true } = {}
     // Without a step ComfyUI keeps the old name: a reload or Ctrl+Z brings the missing model back.
     if (step) recordCanvasStep(app);
     return true;
+}
+
+/** Rebuild the local fields of a successfully restored widget, using its new value. */
+export function restoredEntry({ node, widget }) {
+    const ref = { node, widget, value: widget.value };
+    return { ...ref, record: savedRecord(ref), local: localRecord(ref.value),
+        state: identityChanged(ref) ? 'changed' : 'ready', target: null, via: '' };
 }
 
 /** The model values of the open workflow that are not among their drop-down's choices (no lookup). */
@@ -302,7 +314,7 @@ export function undoPutBack(done) {
         if (index >= 0 && Array.isArray(node.widgets_values)) node.widgets_values[index] = from;
         widget.callback?.(from, app.canvas, node, app.canvas?.graph_mouse, null);
         node.onWidgetChanged?.(widget.name, from, to, widget);
-        delete widget.anomalous_replaced;
+        widget.anomalous_replaced = undefined;
         count += 1;
     }
     app.graph?.afterChange?.();

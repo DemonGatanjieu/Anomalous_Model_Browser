@@ -14,11 +14,12 @@ assert.equal(sig, workflowSignature([{ type: 'CheckpointLoaderSimple', value: 'b
     const memory = emptyMemory();
     rememberPick(memory, { key: 'wf-1', sig, name: 'Theirs' }, 'a\\style.safetensors', { to: 'mine\\style.safetensors', hash: 'H', size: 5 }, 10);
     assert.equal(pickFor(memory, 'wf-1', '', 'a\\style.safetensors').to, 'mine\\style.safetensors');
-    assert.equal(pickFor(memory, 'new-random-id', sig, 'a\\style.safetensors').to, 'mine\\style.safetensors');
+    assert.equal(pickFor(memory, '', sig, 'a\\style.safetensors').to, 'mine\\style.safetensors');
     assert.equal(pickFor(memory, 'other', 'other-sig', 'a\\style.safetensors'), null);
-    // remembered again under the new id: one entry, not two
-    rememberPick(memory, { key: 'new-random-id', sig, name: 'Theirs' }, 'base.safetensors', { to: 'mine.safetensors' }, 20);
-    assert.deepEqual(Object.keys(memory.workflows), ['new-random-id']);
+    assert.equal(pickFor(memory, 'another-file', sig, 'a\\style.safetensors'), null);
+    // An id-less legacy workflow is migrated under its signature.
+    rememberPick(memory, { key: '', sig, name: 'Theirs' }, 'base.safetensors', { to: 'mine.safetensors' }, 20);
+    assert.deepEqual(Object.keys(memory.workflows), [`sig:${sig}`]);
     assert.equal(Object.keys(findWorkflow(memory, 'new-random-id', sig).picks).length, 2);
 }
 

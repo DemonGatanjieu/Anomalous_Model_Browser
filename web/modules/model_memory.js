@@ -47,9 +47,12 @@ export function workflowSignature(refs) {
 
 /** The entry for this workflow: by its id, else by the models it opened with. */
 export function findWorkflow(memory, key, sig) {
-    if (key && memory.workflows[key]) return memory.workflows[key];
+    if (key && Object.hasOwn(memory.workflows, key)) return memory.workflows[key];
     if (!sig) return null;
-    return Object.values(memory.workflows).find(entry => entry.sig === sig) || null;
+    const anonymous = `sig:${sig}`;
+    if (Object.hasOwn(memory.workflows, anonymous)) return memory.workflows[anonymous];
+    // Older versions stored an id-less graph under the temporary id ComfyUI generated.
+    return key ? null : Object.values(memory.workflows).find(entry => entry.sig === sig) || null;
 }
 
 /** What the person chose for `from` in this workflow, or null. */
