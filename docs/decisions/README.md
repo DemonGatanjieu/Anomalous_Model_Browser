@@ -404,3 +404,9 @@ evidence: they are remembered per workflow (its id, else the models it opened wi
 shown as "your choice", never used to call two files the same, and offered to another workflow only as a
 suggestion; a same-name or same-size candidate still never goes in without a press. This replaces "checking never
 changes the workflow" and "a confirmation is for the current node only" from AD-005/AD-006.
+
+## AD-038 — The AI workbench protects the floor without capping the ceiling
+
+An AI workbench that accumulates conditional art-making rules ("start at X megapixels, upscale Y× at denoise Z") hurts both ends of the model spectrum: stronger models have their ceiling capped by single-model, single-GPU recipes they would otherwise reason past, while weaker models apply conditional rules out of context and repeat the same mistakes whenever the checkpoint, VRAM tier, or framing changes. Hardcoded numbers also rot as image models evolve.
+
+The workbench therefore draws a strict line across three layers. First, **objective facts and deterministic error recovery** belong in the runtime: local state the AI cannot otherwise observe (real GPU VRAM, installed nodes and models, model-header parameter counts, missing links, and ComfyUI errors) plus source-verified crash recovery hints that surface only when that exact failure occurs and cost zero tokens otherwise. Second, **optional mechanical blocks (`api/blocks/`)** save tedious, error-prone node wiring without forcing the AI to pick them; a block enters the repository only after cross-sample verification on real hardware, and existing blocks must not point to nonexistent ones. Third, **conditional drawing heuristics do not enter global skills or default tool descriptions**: `api/skills/` stays small, toggleable, and reserved for objective or workflow-governance framing (such as privacy sealing, model-header size tiers, or showing a first pass before a staged redraw) that never overrides explicit user choices.
