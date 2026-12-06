@@ -142,11 +142,8 @@ class SkillTests(unittest.TestCase):
                 words = mcp_actions.ACTIONS[tool]["spec"]["inputSchema"]["properties"]["prompt"]["description"]
                 self.assertIn('skill="prompt_pose"', words)
 
-    def test_detail_hands_and_pose_guidance(self):
-        self.assertIn("detail_hands", ai_skills.SKILLS)
-        answer = mcp_task_tools.get_toolbox(self.ctx, skill="detail_hands")
-        self.assertIn("1.0 MP", " ".join(answer["advice"]))
-        self.assertIn("1.5 MP", " ".join(answer["advice"]))
+    def test_pose_guidance_without_detail_hands_skill(self):
+        self.assertNotIn("detail_hands", ai_skills.SKILLS)
         self.assertIn("end_percent", mcp_task_tools.POSES_NEXT)
 
 

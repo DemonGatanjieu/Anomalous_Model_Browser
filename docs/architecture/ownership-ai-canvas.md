@@ -365,8 +365,8 @@
   starting a new chat or lost (`tests/test_mcp_situation.py`, `tests/mcp_canvas_brief.mjs`); when
   ComfyUI reports a GPU, `get_situation` also includes factual `vram` (`total_gb`, `free_gb`),
   while `ai_task_runs.summary` adds a short recovery hint if a 5D-latent run hits
-  `ConditioningSetAreaPercentage` `IndexError` (`tests/test_ai_task_runs.py`). Also includes lazy
-  `api/skills/detail_hands.json` and pose `strength`/`end_percent` guidance in `POSES_NEXT`.
+  `ConditioningSetAreaPercentage` `IndexError` (`tests/test_ai_task_runs.py`), and `POSES_NEXT`
+  notes lowering pose `strength`/`end_percent` when prompt actions diverge from the preset skeleton.
   `api/mcp_directory.py` is the directory of the tools by what an AI wants to do (as this file is
   for the code): each tool under its stage (`action_catalog.TOOLS`) with its title, built from the
   registry, in begin_task's answer and in get_situation's while there is no task, the tools by
