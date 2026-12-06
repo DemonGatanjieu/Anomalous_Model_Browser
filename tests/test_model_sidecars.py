@@ -127,7 +127,7 @@ class SidecarTests(unittest.TestCase):
         with mock.patch.object(model_media.folder_paths, "get_folder_paths", return_value=[self.models, second]):
             params = {"type": "loras", "filename": "same.safetensors"}
             for index in (1, "1"):
-                self.assertEqual(model_media._cover_target(dict(params, path_idx=index)), (str(second), params["filename"]))
+                self.assertEqual(model_media._cover_target(dict(params, path_idx=index)), (str(second.resolve()), params["filename"]))
             for index in ("wrong", True, -1, 0.5, 2):
                 with self.subTest(index=index), self.assertRaises(ValueError):
                     model_media._cover_target(dict(params, path_idx=index))

@@ -33,7 +33,7 @@ def index_db(namespace, root):
         cache = base / namespace
         cache.mkdir(exist_ok=True)
     else:
-        if Path(root).is_relative_to(user / sandbox.FOLDER):
+        if Path(root).resolve().is_relative_to(user / sandbox.FOLDER):
             raise RuntimeError("Sandbox was closed during index lookup")
         cache = user / "amb-next" / namespace
         cache.mkdir(parents=True, exist_ok=True)

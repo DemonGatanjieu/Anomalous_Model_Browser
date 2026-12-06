@@ -213,6 +213,19 @@ class SandboxTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ai_model_choice.choose("some/model.safetensors", name="hidden")
 
+    def test_switching_clears_model_resolution_membership_and_evidence(self):
+        from api import model_resolution, resolution_index
+        path = self.user / "fixture.gguf"
+        path.touch()
+        path.with_suffix(".info").write_text(json.dumps({"files": [{"hashes": {"SHA256": "A" * 64}}]}))
+        with mock.patch.object(model_resolution.folder_paths, "get_folder_paths", return_value=[str(self.user)]):
+            for switch in (sandbox.enter, sandbox.leave):
+                rows = model_resolution._collect_resolution_candidates(["checkpoints"])
+                self.assertTrue(model_resolution._resolve_from_candidates(rows, "A" * 64)["found"])
+                switch()
+                self.assertEqual(resolution_index._members.cache_info().currsize, 0)
+                self.assertEqual(resolution_index._read_hash.cache_info().currsize, 0)
+
     def test_switching_forgets_what_was_read_in_the_other_place(self):
         activity_log._entries = [{"what": "real, in memory"}]
         usage_ledger._ledger = {"started": 1}

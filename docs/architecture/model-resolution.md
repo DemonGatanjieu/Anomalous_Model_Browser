@@ -67,6 +67,8 @@ identity checks as model details. The separate cache holds up to 8192 scalar has
 model and selected sidecar versions. Clearing metadata or switching sandbox clears both caches.
 Only an exact-size candidate without known evidence can trigger a full-file hash. A file that
 changes during hashing is discarded, and sandbox checks never write a fallback sidecar.
+The native index checks the resolved root before opening its database, including Windows
+short-path aliases to a sandbox that has already closed.
 
 ## Frontend provenance cache and injection
 
