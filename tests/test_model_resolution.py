@@ -118,6 +118,15 @@ class IndexTests(unittest.TestCase):
         self.model.write_bytes(b'changed size')
         self.assertTrue(self.resolve(B, 5)['identity_conflict'])
 
+    def test_model_replaced_during_hash_cannot_be_certified(self):
+        self.info.unlink()
+        def replace_while_reading(path):
+            self.model.write_bytes(b'new download')
+            return A
+        with mock.patch.object(model_resolution, 'file_sha256', side_effect=replace_while_reading):
+            self.assertFalse(self.resolve(A, 5)['found'])
+        self.assertFalse(self.info.exists())
+
     def test_exact_size_computes_only_on_demand_and_respects_sandbox(self):
         self.info.unlink()
         digest = hashlib.sha256(self.model.read_bytes()).hexdigest()

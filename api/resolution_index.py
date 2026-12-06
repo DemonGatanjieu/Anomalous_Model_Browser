@@ -12,7 +12,7 @@ except ImportError:
     from model_sidecars import layout, places
 
 
-def _version(path):
+def file_version(path):
     try:
         stat = os.stat(path)
     except OSError:
@@ -41,20 +41,24 @@ def candidates(folder_type, base_dir, seen):
     pending = [os.path.abspath(base_dir)]
     interval = int(time.monotonic() // 5)
     wanted = layout()
+    visited = set()
     while pending:
         directory = pending.pop()
+        real_dir = os.path.realpath(directory)
+        if real_dir in visited:
+            continue
+        visited.add(real_dir)
         try:
-            version = _version(directory)
+            version = file_version(directory)
             if version is None:
                 continue
             children, models = _members(directory, version, interval)
         except OSError:
             continue
         pending.extend(os.path.join(directory, name) for name in reversed(children))
-        real_dir = os.path.realpath(directory)
         for name, linked in models:
             path = os.path.join(directory, name)
-            version = _version(path)
+            version = file_version(path)
             if version is None:
                 continue
             real = os.path.realpath(path) if linked else os.path.join(real_dir, name)
@@ -90,15 +94,15 @@ def known_hash(candidate):
     # Same precedence as model details: preferred .info, then Civitai's external sidecar.
     sidecars = []
     for info in places(base, ".info", candidate.get("layout")):
-        version = _version(info)
+        version = file_version(info)
         if version is not None:
             sidecars.append((info, version))
             break
     external = base + ".civitai.info"
-    version = _version(external)
+    version = file_version(external)
     if version is not None:
         sidecars.append((external, version))
-    return _read_hash(path, candidate.get("version") or _version(path), tuple(sidecars)) if sidecars else ""
+    return _read_hash(path, candidate.get("version") or file_version(path), tuple(sidecars)) if sidecars else ""
 
 
 def clear():

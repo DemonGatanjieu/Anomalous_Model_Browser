@@ -79,7 +79,7 @@ def _size_candidate_payload(candidate, require_hash=False):
     }
 
 
-def _compute_and_save_fallback_info(file_path, file_hash):
+def _compute_and_save_fallback_info(file_path, file_hash, expected_version=None):
     try:
         base_path = os.path.splitext(file_path)[0]
         civitai_info_path = base_path + ".civitai.info"
@@ -105,7 +105,8 @@ def _compute_and_save_fallback_info(file_path, file_hash):
                 "files": [{"hashes": {"SHA256": file_hash.lower()}}]
             }
         info_data["anomalous_file_identity"] = computed_file_identity(file_path, file_hash)
-        atomic_write_json(info_path or target(base_path, ".info"), info_data)
+        if expected_version is None or resolution_index.file_version(file_path) == expected_version:
+            atomic_write_json(info_path or target(base_path, ".info"), info_data)
     except Exception:
         pass
 
@@ -143,13 +144,17 @@ def _resolve_from_candidates(candidates, target_hash="", target_size=None, filen
         if unhashed_size_matches:
             for candidate in unhashed_size_matches:
                 try:
-                    computed_hash = file_sha256(candidate["path"]).upper()
+                    path = candidate["path"]
+                    version = candidate.get("version") or resolution_index.file_version(path)
+                    computed_hash = file_sha256(path).upper()
+                    if not version or resolution_index.file_version(path) != version:
+                        continue
                     candidate.setdefault("hashes", set()).add(computed_hash)
                     if computed_hash == target_hash:
                         from . import sandbox
                         with sandbox.store_switch_lock:
                             if not sandbox.is_on():
-                                _compute_and_save_fallback_info(candidate["path"], computed_hash)
+                                _compute_and_save_fallback_info(path, computed_hash, version)
                 except Exception:
                     pass
 

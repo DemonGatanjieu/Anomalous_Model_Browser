@@ -65,7 +65,8 @@ for up to five seconds (512 directory versions). Each lookup checks the current 
 file version, including linked targets. SHA-256 evidence uses the same sidecar selection and
 identity checks as model details. The separate cache holds up to 8192 scalar hashes keyed by the
 model and selected sidecar versions. Clearing metadata or switching sandbox clears both caches.
-Only an exact-size candidate without known evidence can trigger a full-file hash.
+Only an exact-size candidate without known evidence can trigger a full-file hash. A file that
+changes during hashing is discarded, and sandbox checks never write a fallback sidecar.
 
 ## Frontend provenance cache and injection
 
