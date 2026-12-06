@@ -9,7 +9,7 @@ and the task's history. Unread messages of the user's come with it as with every
 (ai_panels.attach_pending).
 """
 
-from . import ai_decisions, ai_sealed_adjust, ai_sealed_notes, ai_task_runs, ai_tasks, mcp_routes
+from . import ai_decisions, ai_run_watch, ai_sealed_adjust, ai_sealed_notes, ai_task_runs, ai_tasks, mcp_routes
 from .mcp_bridge import PageRefused, PageUnavailable, ask_page
 from .mcp_tools import _schema, tool_text
 
@@ -85,6 +85,9 @@ def get_situation(ctx, task=None):
         answer["task_note"] = "No task yet: begin_task names what the user asked for."
     canvas = _canvas()
     answer.update(run=run, canvas=canvas)
+    memory = ai_run_watch.vram()
+    if memory and memory.get("total_mb"):
+        answer["vram"] = {"total_gb": round(memory["total_mb"] / 1024, 1), "free_gb": round(memory["free_mb"] / 1024, 1)}
     answer["next"] = _next(summary, run, canvas, record)
     # Trim detail before chains and decisions; preserve actionable missing inputs and errors.
     while len(tool_text(answer)) > BUDGET and canvas.get("lines"):

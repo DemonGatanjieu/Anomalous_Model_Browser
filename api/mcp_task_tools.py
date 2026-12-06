@@ -11,7 +11,9 @@ from .mcp_tools import MAX_LIMIT, ToolError, _schema
 PACK_TYPES = 150  # node types listed per picked pack
 ASK_WAIT_MIN = 30  # ask_user waits this long even when told not to: the user, reading the work, often answers at once
 POSES_NEXT = ("add_nodes(pose_id=<id>) puts one on the canvas: the skeleton picture, a pose ControlNet for the canvas "
-              "model (it finds it itself; no model search) and the wiring to the sampler.")
+              "model (it finds it itself; no model search) and the wiring to the sampler. "
+              "If the prompt needs hand or prop actions that the skeleton does not show, lower the pose node's "
+              "strength (e.g. 0.4-0.55) or set end_percent around 0.45-0.55 so the hands stay free while keeping the torso pose.")
 TASK_NEXT = "Continue the requested work. When finished, report(text=…, done=true). Use ask_user only for a needed decision or missing information."
 
 

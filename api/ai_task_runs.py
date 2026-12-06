@@ -321,6 +321,15 @@ def _more_progress(progress, started, pace):
         progress["vram"] = memory
 
 
+def _failure_hint(failure):
+    """Short factual recovery hint when a known ComfyUI node/shape trap caused `failure`."""
+    text = str(failure.get("error") or "")
+    if "IndexError" in text and "tuple index out of range" in text:
+        return (" (Hint: on 5D-latent models such as Anima/Wan/LTXV, ConditioningSetAreaPercentage crashes ComfyUI; "
+                "use ConditioningSetMask with MaskRectAreaAdvanced + ConditioningCombine, or ConditioningSetArea instead.)")
+    return ""
+
+
 def summary(run):
     """One sentence for the AI on where run step `run` stands."""
     state, progress = run.get("state"), run.get("progress") or {}
@@ -360,7 +369,7 @@ def summary(run):
     failure = run.get("failure")
     if failure:
         where = f"node #{failure['node']} {failure['type']}".strip() if failure.get("node") else "a node"
-        return f"Your run did not finish: ComfyUI stopped at {where}: {failure['error']}"
+        return f"Your run did not finish: ComfyUI stopped at {where}: {failure['error']}{_failure_hint(failure)}"
     return f"Your run did not finish: {run.get('error') or state}."
 
 

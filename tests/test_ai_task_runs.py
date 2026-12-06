@@ -270,6 +270,14 @@ class NewsTests(unittest.TestCase):
         ai_tasks.begin_task("A", "other", new_task=True)
         self.assertIsNone(ai_task_runs.news(ai_tasks.active_task_id("A")))
 
+    def test_5d_latent_percentage_area_failure_includes_hint(self):
+        hit = {"node": "12", "type": "KSampler", "error": "IndexError: tuple index out of range"}
+        msg = ai_task_runs.summary({"state": "error", "failure": hit})
+        self.assertIn("ConditioningSetAreaPercentage", msg)
+        self.assertIn("ConditioningSetMask", msg)
+        other = {"node": "4", "type": "KSampler", "error": "RuntimeError: something else"}
+        self.assertNotIn("ConditioningSetAreaPercentage", ai_task_runs.summary({"state": "error", "failure": other}))
+
 
 if __name__ == "__main__":
     unittest.main()

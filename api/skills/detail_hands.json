@@ -1,0 +1,21 @@
+{
+  "short": "small hands or details on wider shots",
+  "title": {
+    "zh": "全身手部与细节护栏",
+    "en": "Full-body hands and fine details"
+  },
+  "about": {
+    "zh": "全身或中远景里手偏小时的实测避坑指南：原生画布守在 1.0–1.5 MP，手偏糊时可用 1.5× 轻重绘配分块解码或部位细化；局部裁切修手须配对局部重绘条件并控制重绘幅度。只给工程护栏，不锁画风与选模。",
+    "en": "Verified engineering guardrails when hands look soft in wider shots: keep the first pass at 1.0-1.5 MP, sharpen soft hands via detailing or 1.5x light redraw with VAEDecodeTiled, and pair crop-and-stitch fixes with proper inpaint conditioning and ~0.35-0.45 denoise."
+  },
+  "ways": [
+    "detail",
+    "upscale"
+  ],
+  "text": [
+    "Keep the first-pass canvas around 1.0-1.5 MP (such as 832x1216, 960x1408 or 1344x768) on 6-8 GB VRAM cards to avoid OOM or duplicate figures.",
+    "When hands in a medium-wide or full-body shot are soft at 1.0 MP, a 1.5x light redraw (denoise 0.35-0.45) with VAEDecodeTiled sharpens fingers and nails cleanly; if a figure is only a tiny speck far in the background, frame closer or crop instead.",
+    "When using crop-and-stitch for local hand fixes, always include proper inpaint conditioning (InpaintModelConditioning or Anima inpaint LLLite, e.g. add_nodes use='inpaint' want='crop') at denoise ~0.35-0.45 rather than unconditioned high-denoise crops.",
+    "\"ways\" lists the detailing and upscale blocks this ComfyUI can run right now."
+  ]
+}

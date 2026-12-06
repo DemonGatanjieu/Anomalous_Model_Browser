@@ -9,7 +9,7 @@ from unittest import mock
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1]), str(PLUGIN / "tests")]
 
-from api import ai_decisions, ai_panels, ai_task_runs, ai_tasks, mcp_situation  # noqa: E402
+from api import ai_decisions, ai_panels, ai_run_watch, ai_task_runs, ai_tasks, mcp_situation  # noqa: E402
 from api.mcp_bridge import PageUnavailable  # noqa: E402
 from api.mcp_tools import tool_text  # noqa: E402
 from test_ai_tasks import isolate, ok  # noqa: E402
@@ -76,6 +76,14 @@ class SituationTests(unittest.TestCase):
         self.assertLessEqual(len(tool_text(got)), mcp_situation.BUDGET)
         self.assertEqual(len(got["canvas"]["unwired"]), 8)
         self.assertEqual(len(got["canvas"]["chains"]) + got["canvas"]["more_chains"], 8)
+
+    def test_vram_fact_reported_when_available_and_omitted_without_gpu(self):
+        with mock.patch.object(ai_run_watch, "vram", return_value={"total_mb": 6141, "free_mb": 4608}):
+            got = mcp_situation.get_situation(CTX)
+            self.assertEqual(got["vram"], {"total_gb": 6.0, "free_gb": 4.5})
+            self.assertLessEqual(len(tool_text(got)), mcp_situation.BUDGET)
+        with mock.patch.object(ai_run_watch, "vram", return_value=None):
+            self.assertNotIn("vram", mcp_situation.get_situation(CTX))
 
 
 if __name__ == "__main__":

@@ -362,7 +362,11 @@
   get_situation: the task, that brief (describe_canvas with `brief`; describe_canvas in full gives a
   big canvas's nodes as lines with their settings to stay readable, and says what to do on an empty one), the latest run and the
   next step in one answer kept under Antigravity's size for answers it files away, for an AI
-  starting a new chat or lost (`tests/test_mcp_situation.py`, `tests/mcp_canvas_brief.mjs`).
+  starting a new chat or lost (`tests/test_mcp_situation.py`, `tests/mcp_canvas_brief.mjs`); when
+  ComfyUI reports a GPU, `get_situation` also includes factual `vram` (`total_gb`, `free_gb`),
+  while `ai_task_runs.summary` adds a short recovery hint if a 5D-latent run hits
+  `ConditioningSetAreaPercentage` `IndexError` (`tests/test_ai_task_runs.py`). Also includes lazy
+  `api/skills/detail_hands.json` and pose `strength`/`end_percent` guidance in `POSES_NEXT`.
   `api/mcp_directory.py` is the directory of the tools by what an AI wants to do (as this file is
   for the code): each tool under its stage (`action_catalog.TOOLS`) with its title, built from the
   registry, in begin_task's answer and in get_situation's while there is no task, the tools by
