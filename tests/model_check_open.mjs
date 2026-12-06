@@ -10,7 +10,7 @@ let banner;
 const body = { append(node) { banner = node; } };
 const element = () => ({ children: [], append(...items) { this.children.push(...items); },
     setAttribute() {}, remove() {}, replaceChildren(...items) { this.children = items; } });
-globalThis.document = { createElement: element, body, documentElement: { lang: 'en' } };
+globalThis.document = { createElement: element, querySelector: () => null, body, documentElement: { lang: 'en' } };
 let disk = null;
 host.getUserData = async () => disk ? { ok: true, json: async () => structuredClone(disk) } : { status: 404 };
 host.storeUserData = async (_, data) => { disk = structuredClone(data); };
@@ -54,8 +54,18 @@ const open = (key, rows) => {
 };
 const rows = duplicates();
 await open('twins', rows);
+// A pending reread must keep the newest choice and unrelated data already on disk.
+const readGate = Promise.withResolvers();
+const getUserData = host.getUserData;
+disk = { workflows: { prior: { sig: 'previous', picks: { from: { to: 'kept.gguf' } } } } };
+host.getUserData = async () => { await readGate.promise; return getUserData(); };
+select(rows[0], 'other.gguf');
 select(rows[0], 'mine.gguf');
-await loadMemory();
+const latest = loadMemory();
+readGate.resolve();
+await latest;
+host.getUserData = getUserData;
+assert.equal(disk.workflows.prior.picks.from.to, 'kept.gguf');
 assert.equal(disk.workflows.twins.picks['missing.gguf'].to, 'mine.gguf');
 const restored = duplicates();
 await open('twins', restored);

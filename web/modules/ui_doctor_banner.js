@@ -117,11 +117,7 @@ function render(state) {
             const result = await undo();
             if (!result || !current()) return;
             render({ getOwner, entries: result.entries, undone: result.count, current });
-            const owner = ownerOf(getOwner);
-            if (owner?.doctorPanel?.style.display === 'flex') {
-                const { renderDoctorPage } = await import('./ui_doctor.js');
-                if (current()) await renderDoctorPage(owner, owner.doctorPanel, { checked: result.entries });
-            }
+            await syncDoctorPage(getOwner, result.entries, current);
         }));
     }
     if (fixable.length) {
@@ -170,7 +166,19 @@ export function updateDoctorBanner(getOwner, entries, putIn = 0) {
  * `undo()` takes the put-back out and answers { entries, count } for the bar that follows.
  */
 export function showOpenCheck(getOwner, entries, { done = [], undo = null } = {}) {
-    render({ getOwner, entries, done, undo });
+    const current = currentOpening();
+    render({ getOwner, entries, done, undo, current });
+    void syncDoctorPage(getOwner, entries, current)
+        .catch(error => console.warn('[AMB] Doctor: refreshing the visible page failed.', error));
+}
+
+async function syncDoctorPage(getOwner, entries, current) {
+    if (document.querySelector('.anomalous-doctor-panel')?.style.display !== 'flex') return;
+    const owner = ownerOf(getOwner);
+    const { renderDoctorPage } = await import('./ui_doctor.js');
+    if (current() && owner?.doctorPanel?.style.display === 'flex') {
+        await renderDoctorPage(owner, owner.doctorPanel, { checked: entries });
+    }
 }
 
 /** After "Don't show again": says where to turn it back on, then goes. */

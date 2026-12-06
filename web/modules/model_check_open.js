@@ -164,10 +164,11 @@ function watchChoice(identity, entry) {
     widget.anomalous_choice_watch = identity;
     widget.anomalous_choice_base = first;
     const from = identity.originals.get(boxKey(node, widget)) || entry.value;
+    const verified = entry.state === 'fixable' ? entry.target : null;
     widget.callback = function (value, ...rest) {
         const result = first?.apply(this, [value, ...rest]);
         const here = Array.isArray(widget.options?.values) && widget.options.values.includes(value);
-        if (!quiet && currentIdentity() === identity && app.graph.getNodeById(node.id) === node && typeof value === 'string' && value !== from && here) remember(identity, from, value);
+        if (!quiet && currentIdentity() === identity && app.graph.getNodeById(node.id) === node && typeof value === 'string' && value !== from && value !== verified && here) remember(identity, from, value);
         return result;
     };
 }
