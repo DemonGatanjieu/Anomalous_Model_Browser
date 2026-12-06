@@ -145,7 +145,8 @@ class SkillTests(unittest.TestCase):
     def test_detail_hands_and_pose_guidance(self):
         self.assertIn("detail_hands", ai_skills.SKILLS)
         answer = mcp_task_tools.get_toolbox(self.ctx, skill="detail_hands")
-        self.assertIn("1.0-1.5 MP", " ".join(answer["advice"]))
+        self.assertIn("1.0 MP", " ".join(answer["advice"]))
+        self.assertIn("1.5 MP", " ".join(answer["advice"]))
         self.assertIn("end_percent", mcp_task_tools.POSES_NEXT)
 
 

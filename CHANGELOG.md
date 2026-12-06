@@ -2,7 +2,7 @@
 
 ## v1.66（开发中）
 
-- `get_situation` 附带本机显存事实（总显存与可用显存 GB，不额外塞入长篇建议）；Anima/Wan 等 5D 潜空间遇到 `ConditioningSetAreaPercentage` 报 `IndexError` 时在失败摘要里直接给出替换提示；基于真机对照实测新增 `detail_hands` 按需技能，并在 `get_toolbox(skill="poses")` 提示预设骨架与双手道具动作冲突时降低 `strength` 或提前 `end_percent`。
+- `get_situation` 附带本机显存事实（总显存与可用显存 GB，不额外塞入长篇建议）；Anima/Wan 等 5D 潜空间遇到 `ConditioningSetAreaPercentage` 报 `IndexError` 时在失败摘要里直接给出替换提示；基于真机对照实测新增 `detail_hands` 按需技能（收录 1.0 MP 抽底+1.5× 与 1.5 MP 直出/1.25× 的实测配比及裁切条件护栏），并在 `get_toolbox(skill="poses")` 提示预设骨架与双手道具动作冲突时降低 `strength` 或提前 `end_percent`。
 - `get_situation` now carries factual GPU VRAM (`total_gb`, `free_gb`), 5D-latent `ConditioningSetAreaPercentage` crashes include a direct recovery hint, pose guidance notes lowering `strength`/`end_percent` when prompts require hand-prop interactions, and a lazy `detail_hands` skill captures verified wider-shot hand detailing guardrails.
 
 - AI 悬浮窗切换任务或关闭时会收起看图器。新任务复制交接语后打开桌面窗，少等一次任务列表请求。

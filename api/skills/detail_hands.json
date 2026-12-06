@@ -13,8 +13,8 @@
     "upscale"
   ],
   "text": [
-    "Keep the first-pass canvas around 1.0-1.5 MP (such as 832x1216, 960x1408 or 1344x768) on 6-8 GB VRAM cards to avoid OOM or duplicate figures.",
-    "When hands in a medium-wide or full-body shot are soft at 1.0 MP, a 1.5x light redraw (denoise 0.35-0.45) with VAEDecodeTiled sharpens fingers and nails cleanly; if a figure is only a tiny speck far in the background, frame closer or crop instead.",
+    "Keep draft-picking canvases around 1.0 MP (e.g. 832x1216) for speed, then enlarge a chosen result 1.5x (denoise 0.35-0.45, ~2.3 MP) with VAEDecodeTiled; for full-body shots aimed straight at usable fingers in one pass, ~1.5 MP (e.g. 1024x1536, optionally followed by 1.25x) gives hands ~55% more base pixels while staying safe on 6-8 GB VRAM with VAEDecodeTiled.",
+    "When hands still look soft or tiny far in a wide background, use detailing (use='detail') or frame closer; enlarging a 15px background speck rarely recovers fingers cleanly.",
     "When using crop-and-stitch for local hand fixes, always include proper inpaint conditioning (InpaintModelConditioning or Anima inpaint LLLite, e.g. add_nodes use='inpaint' want='crop') at denoise ~0.35-0.45 rather than unconditioned high-denoise crops.",
     "\"ways\" lists the detailing and upscale blocks this ComfyUI can run right now."
   ]
