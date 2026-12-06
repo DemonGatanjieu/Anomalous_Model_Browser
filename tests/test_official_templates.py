@@ -105,6 +105,22 @@ class TemplateTests(unittest.TestCase):
             self.assertEqual(templates.listing(q="nested")["items"][0]["status"],"missing_nodes")
             self.assertEqual(parse.call_count,2)
 
+    def test_attribution_reads_only_cached_index_and_survives_a_damaged_catalog(self):
+        from api import ai_tasks
+        templates._index.cache_clear()
+        with mock.patch.object(templates, "_json", wraps=templates._json) as read, \
+                mock.patch.object(templates, "requirements", side_effect=AssertionError), \
+                mock.patch.object(deps, "Environment", side_effect=AssertionError):
+            for tool in ("open_workflow", "run_workflow"):
+                args, name = mcp_fill.opening(" official:pose-0 ")
+                self.assertEqual(args["name"], "Pose pose-0")
+                self.assertEqual(ai_tasks.results_of(tool, {"workflow": " "+name}, {})[0]["name"], "pose-0")
+            self.assertEqual([c.args[0].name for c in read.call_args_list], ["index.json", "index.zh.json"])
+        (self.root / "index.json").write_text("[null]")
+        self.assertEqual(ai_tasks.results_of("run_workflow", {"workflow": name}, {}), [])
+        with self.assertRaises(mcp_tools.ToolError):
+            mcp_fill.opening(name)
+
     def test_each_instance_resolves_its_own_published_model(self):
         original = "default.safetensors"
         loader = node("UNETLoader", [original], inputs=[{"name": "unet_name", "link": 17}],

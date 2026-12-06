@@ -196,7 +196,9 @@
   A template the AI opens or runs (`open_workflow` / `run_workflow` with "official:<name>") is kept on its task step
   (`official_templates.used`: name, both titles, a line of what it does, the picture; `ai_tasks.results_of`), so
   the co-pilot names it in the user's language and leads to it: `ui_recipe_examples.showOfficialTemplate` opens
-  this window on its details. `mcp_fill.opening` hands the page both titles too, so the tab gets the user's.
+  this window on its details. Attribution reads only the versioned bilingual catalog, skips missing or
+  malformed metadata, and never inventories models or parses template graphs. `mcp_fill.opening`
+  obtains both titles in a single catalog lookup.
   The pose picker: `pose_library.js` holds the pose requests (`/anomalous/poses…`, ComfyUI's own `/upload/image`
   for an imported skeleton PNG), reads the canvas's one sampler (its model loader value and the empty latent's size)
   and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a

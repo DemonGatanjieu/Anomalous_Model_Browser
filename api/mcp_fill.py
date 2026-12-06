@@ -54,6 +54,17 @@ def node_values(values):
     return values
 
 
+def official_opening(name):
+    from . import official_templates
+    try:
+        titles = official_templates.entry(name[9:])["title"]
+    except FileNotFoundError as exc:
+        raise ToolError("Unknown official template.") from exc
+    except (ValueError, OSError) as exc:
+        raise ToolError("Could not read the official template.") from exc
+    return {"filename": name, "name": titles["en"], "titles": dict(titles), "plan": None}
+
+
 def saved_workflow(name):
     """(file name, name, plan) of the user's saved workflow called `name`, or of its 方案 "workflow / plan"
     (plan: the parameter set's file name, else None), or of the example called that."""
@@ -62,12 +73,7 @@ def saved_workflow(name):
 
     name = str(name or "").strip()
     if name.startswith("official:"):
-        from . import official_templates
-        try:
-            row = official_templates.entry(name[9:])
-        except (ValueError, OSError) as exc:
-            raise ToolError(str(exc)) from exc
-        return name, row["title"]["en"], None
+        return name, official_opening(name)["name"], None
     files = {}
     for recipe in _list_recipes(get_recipes_dir()):
         files.setdefault(recipe["data"].get("name") or recipe["filename"], recipe["filename"])
@@ -98,6 +104,9 @@ def picture_workflow(name):
 def opening(name):
     """(what the page's open_workflow takes, the mark it leaves on the tab) for `name`: a saved workflow,
     one of its plans or an example (saved_workflow), else a gallery picture's own workflow."""
+    name = str(name or "").strip()
+    if name.startswith("official:"):
+        return official_opening(name), name
     try:
         filename, shown, plan = saved_workflow(name)
     except ToolError:
@@ -107,9 +116,6 @@ def opening(name):
         rel = "/".join(part for part in (picture["subfolder"], picture["filename"]) if part)
         return {"picture": picture, "name": os.path.splitext(picture["filename"])[0]}, f"picture:{rel}"
     args = {"filename": filename, "name": shown, "plan": plan}
-    if filename.startswith("official:"):  # the page names the tab in the user's language
-        from .official_templates import entry
-        args["titles"] = entry(filename[9:])["title"]
     return args, (f"{filename}#{plan}" if plan else filename)
 
 

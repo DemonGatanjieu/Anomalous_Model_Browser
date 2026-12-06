@@ -88,7 +88,10 @@ def catalog():
     if root is None:
         return {}, []
     zh = root / "index.zh.json"
-    return _index(root, (_stamp(root / "index.json"), _stamp(zh) if zh.is_file() else None))
+    try:
+        return _index(root, (_stamp(root / "index.json"), _stamp(zh) if zh.is_file() else None))
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("Invalid official template index.") from exc
 
 
 def entry(name):
@@ -102,7 +105,7 @@ def entry(name):
 def used(workflow):
     """The template a workflow name ("official:<name>") stands for, as a task step's result (the page names it in the
     user's language and leads to it); None for any other name or one that is not there."""
-    workflow = str(workflow or "")
+    workflow = str(workflow or "").strip()
     if not workflow.startswith("official:"):
         return None
     try:
@@ -110,7 +113,7 @@ def used(workflow):
     except (ValueError, OSError):
         return None
     about = {lang: text[:117] + "…" if len(text) > 120 else text for lang, text in row["description"].items()}
-    return {"type": "template", "name": row["name"], "title": row["title"], "about": about, "thumb": row["thumb"]}
+    return {"type": "template", "name": row["name"], "title": dict(row["title"]), "about": about, "thumb": row["thumb"]}
 
 
 def workflow(name):
