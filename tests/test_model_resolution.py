@@ -1,11 +1,17 @@
 """Model Check's lookup by hash: copies of one file, and same-size files that are other files."""
+import asyncio
+import hashlib
+import json
+import os
 from pathlib import Path
+import tempfile
+from unittest import mock
 import sys
 import unittest
 
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
-from api import models
+from api import media_routes, metadata, model_resolution, models, resolution_index, sandbox
 
 A = 'A' * 64
 B = 'B' * 64
@@ -49,6 +55,80 @@ class ResolveByHashTests(unittest.TestCase):
         two = [candidate('x.safetensors', 10), candidate('y.safetensors', 10)]
         self.assertTrue(models._resolve_from_candidates(two, '', 10)['ambiguous'])
 
+
+class IndexTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.model = self.root / 'a.gguf'
+        self.model.write_bytes(b'model')
+        self.info = self.model.with_suffix('.info')
+        self.sidecar(self.info, A)
+        paths = mock.patch.object(model_resolution.folder_paths, 'get_folder_paths', return_value=[str(self.root)])
+        paths.start()
+        self.addCleanup(paths.stop)
+        metadata.clear_metadata_cache()
+        self.addCleanup(metadata.clear_metadata_cache)
+
+    @staticmethod
+    def sidecar(path, digest):
+        path.write_text(json.dumps({'files': [{'hashes': {'SHA256': digest}}]}), encoding='utf8')
+
+    def resolve(self, digest, size=None):
+        rows = models._collect_resolution_candidates(['checkpoints'])
+        return models._resolve_from_candidates(rows, digest, size)
+
+    def test_hot_lookup_reuses_listing_and_scalar_evidence(self):
+        with mock.patch.object(resolution_index.time, 'monotonic', return_value=100), \
+                mock.patch.object(metadata, 'get_metadata', side_effect=AssertionError), \
+                mock.patch.object(metadata.copy, 'deepcopy', side_effect=AssertionError), \
+                mock.patch.object(metadata, 'inspect_file', side_effect=AssertionError):
+            (self.root / 'no-sidecar.safetensors').touch()
+            self.assertTrue(self.resolve(A)['found'])
+            with mock.patch.object(os, 'scandir', side_effect=AssertionError), \
+                    mock.patch.object(resolution_index.json, 'load', side_effect=AssertionError):
+                self.assertTrue(self.resolve(A, 42)['identity_conflict'])
+                self.assertEqual(self.resolve(B), {'found': False})
+            asyncio.run(media_routes.api_clear_cache(None))
+            self.assertEqual(resolution_index._members.cache_info().currsize, 0)
+            self.assertEqual(resolution_index._read_hash.cache_info().currsize, 0)
+
+    def test_content_membership_and_layout_changes_are_immediate(self):
+        self.assertTrue(self.resolve(A)['found'])
+        old = self.info.stat().st_mtime_ns
+        self.sidecar(self.info, B)
+        os.utime(self.info, ns=(old, old + 1000000000))
+        self.assertFalse(self.resolve(A)['found'])
+        self.assertTrue(self.resolve(B)['found'])
+        self.info.unlink()
+        self.assertFalse(self.resolve(B)['found'])
+        hidden = self.root / '.amb'
+        hidden.mkdir()
+        self.sidecar(hidden / self.info.name, B)
+        self.assertTrue(self.resolve(B)['found'])
+        nested = self.root / 'nested'
+        nested.mkdir()
+        path = nested / 'new.gguf'
+        path.write_bytes(b'new')
+        self.sidecar(path.with_suffix('.civitai.info'), A)
+        self.assertEqual(self.resolve(A)['filename'], 'nested/new.gguf')
+        path.unlink()
+        self.assertFalse(self.resolve(A)['found'])
+        self.model.write_bytes(b'changed size')
+        self.assertTrue(self.resolve(B, 5)['identity_conflict'])
+
+    def test_exact_size_computes_only_on_demand_and_respects_sandbox(self):
+        self.info.unlink()
+        digest = hashlib.sha256(self.model.read_bytes()).hexdigest()
+        with mock.patch.object(sandbox, 'is_on', return_value=True):
+            self.assertFalse(self.resolve(digest)['found'])
+            self.assertTrue(self.resolve(digest, 5)['found'])
+            self.assertFalse(self.info.exists())
+        self.assertTrue(self.resolve(digest, 5)['found'])
+        self.assertTrue(self.resolve(digest)['found'])
+        self.model.write_bytes(b'other-version')
+        self.assertFalse(self.resolve(digest)['found'])
 
 if __name__ == '__main__':
     unittest.main()

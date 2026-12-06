@@ -220,6 +220,8 @@ def _settle():
     """Saves what waits to be saved and forgets what was read from the folders being left."""
     from . import activity_log, ai_outside, ai_sent, ai_tasks, ai_toolbox_catalog, mcp_directory, mcp_tool_sets
     from . import engine_worker, kept_images, notebooks, parameters, scan_summary, usage_ledger
+    from .metadata import clear_metadata_cache
+    clear_metadata_cache()
     kept_images.forget_full_response()
     notebooks.forget_notebooks()
     timer = usage_ledger._timer

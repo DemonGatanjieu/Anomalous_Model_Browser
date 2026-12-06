@@ -252,7 +252,9 @@ def get_metadata(file_path):
 
 
 def clear_metadata_cache():
+    from . import resolution_index
     _get_metadata_cached.cache_clear()
+    resolution_index.clear()
 
 
 def get_metadata_cache_info():

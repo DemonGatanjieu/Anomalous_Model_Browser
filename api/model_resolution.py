@@ -18,6 +18,7 @@ try:
     from ..model_policies import requires_hash_for_model_recovery
 except ImportError:
     from model_policies import requires_hash_for_model_recovery
+from . import resolution_index
 from .metadata import get_metadata
 from .model_constants import MODEL_EXTENSIONS, RESOLVABLE_MODEL_TYPES
 from .utils import atomic_write_json
@@ -35,48 +36,22 @@ def _parse_resolution_types(expected_types_raw):
 
 def _collect_resolution_candidates(types):
     candidates = []
-    seen_realpaths = set()
+    seen = set()
     for folder_type in types:
         try:
             paths = folder_paths.get_folder_paths(folder_type)
         except Exception:
             continue
         for base_dir in paths or []:
-            if not os.path.exists(base_dir):
-                continue
-            for root, _, files in os.walk(base_dir):
-                for filename in files:
-                    if not filename.lower().endswith(MODEL_EXTENSIONS):
-                        continue
-                    file_path = os.path.join(root, filename)
-                    real_path = os.path.realpath(file_path)
-                    if real_path in seen_realpaths:
-                        continue
-                    try:
-                        file_size = os.path.getsize(file_path)
-                    except OSError:
-                        continue
-                    seen_realpaths.add(real_path)
-                    candidates.append({
-                        "type": folder_type,
-                        "filename": os.path.relpath(file_path, base_dir).replace('\\', '/'),
-                        "path": file_path,
-                        "size": file_size,
-                    })
+            candidates.extend(resolution_index.candidates(folder_type, base_dir, seen))
     return candidates
 
 
 def _candidate_hashes(candidate):
     if "hashes" in candidate:
         return candidate["hashes"]
-    values = set()
-    metadata = candidate.get("metadata")
-    if metadata is None:
-        metadata = get_metadata(candidate["path"])
-        candidate["metadata"] = metadata
-    meta_hash = normalise_sha256(metadata.get("hash", ""))
-    if meta_hash:
-        values.add(str(meta_hash).upper())
+    value = resolution_index.known_hash(candidate)
+    values = {value} if value else set()
     candidate["hashes"] = values
     return values
 
@@ -171,7 +146,10 @@ def _resolve_from_candidates(candidates, target_hash="", target_size=None, filen
                     computed_hash = file_sha256(candidate["path"]).upper()
                     candidate.setdefault("hashes", set()).add(computed_hash)
                     if computed_hash == target_hash:
-                        _compute_and_save_fallback_info(candidate["path"], computed_hash)
+                        from . import sandbox
+                        with sandbox.store_switch_lock:
+                            if not sandbox.is_on():
+                                _compute_and_save_fallback_info(candidate["path"], computed_hash)
                 except Exception:
                     pass
 

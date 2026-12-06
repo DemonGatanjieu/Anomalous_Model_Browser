@@ -2,6 +2,7 @@
 
 ## v1.66（开发中）
 
+- 打开工作流时，模型检查复用目录清单与侧车指纹，大模型库中查找已移动或真正缺失的模型更快。
 - 模型检查记住你补过的模型：别人的工作流拖进来，本机有同一个文件（只是改了名或换了文件夹）的，打开时就自动换好，ComfyUI 不再标红；你在模型检查里、或直接在节点下拉框里亲手选过的模型，会按工作流记下来，下次拖进同一个工作流也照样换好。画布上方一句话说换了几个、为什么换，「撤销」一下全换回去；模型检查页里能「忘掉这个选择」。设置 → 工作流与工具 有开关。记住的只是你的选择，不会当成“同一个文件”的证据；只同名的模型照旧不会自动换。
 - 模型检查更省事：工作流里同名的几个模型，可以「同名的 N 个都用上」一次确认（仍算你选的）；你在别的工作流里给同名模型选过的，会作为建议出现在那一行。本机有同一个文件的几份拷贝时不再说“分不清”，直接用同名的那份；只是大小一样、指纹不同的文件不再报“对不上”，就是没有。ComfyUI 官方工作流自己带的模型指纹也拿来认模型。
 - Model Check remembers how you fixed a workflow: models this computer has as the same file (renamed or moved) go back in as the workflow opens, before ComfyUI marks anything red; models you chose by hand, on Model Check's page or in the node's own drop-down, are remembered per workflow and put back the next time you drop it in. A bar over the canvas says how many and why, Undo takes them all out, and Model Check's page can Forget a choice; Settings → Workflows & Tools has the switch. A remembered choice is never treated as proof of the same file; a name alone still never changes a model by itself.
