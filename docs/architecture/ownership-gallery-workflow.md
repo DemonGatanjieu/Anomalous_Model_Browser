@@ -298,8 +298,10 @@
   in the import graph (the gallery's viewer) takes it from there, not from a page module. `ui_node_assistant.js` owns the current-node panel (model actions, LoRA
   insertion, model cards and history), `ui_node_model_picker.js` owns native combo
   replacement (its cards are the models page's card face, `ui_grid.js` `modelCardFace`), `ui_node_parameters.js` renders the panel's parameters section (each saved
-  set as a card with the picture made with it and where it came from, values as bars or
-  old → new, or all sets side by side), and
+  set as a card with the picture made with it and where it came from, every value in the node's
+  order behind a sign — ● differs (bars or old → new), = same, a lock differs but stays — or all
+  sets side by side, marked alike; "All / Only differences" is one browser-wide choice that drops
+  the equal values from every card and the table), and
   `node_parameter_sets.js` merges the node type's saved values (material files and recipe
   parameter sets, each source with its origin and the nodes it was saved from) and works out what each would
   change on the node, keeping seeds, model files and missing choices (another model or a missing choice still
