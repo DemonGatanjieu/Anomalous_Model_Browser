@@ -1,6 +1,22 @@
 # 📈 Anomalous Model Browser Changelog
 
-## v1.66（开发中）
+## v1.66.0 (Poses, Official Templates, Auto Model Recovery & Current Node Redesign) — 2026-12-07
+
+### 亮点 / Highlights
+
+- **标准姿势库（BODY-18）与 ComfyUI 官方模板直通**：新增 24 套 BODY-18 骨架预设与实时预览窗（镜像/缩放/移动，按画布底模自动配对 ControlNet 或 Anima LLLite，一键接入且一次 `Ctrl+Z` 撤干净）；工作流页新增「ComfyUI 官方模板」中英文检索与依赖体检（缺模型直通模型检查下载，缺节点直通 Manager），AI 也能直接调用本地可跑的官方模板并在副驾驶标出中文名。
+- **Standard BODY-18 poses & ComfyUI official templates**: 24 BODY-18 skeleton presets with live preview (mirror, scale, move; matched to your canvas base model's ControlNet or Anima LLLite and applied in one `Ctrl+Z`); Workflows gains a searchable **ComfyUI templates** tab showing what runs locally or what is missing, and the AI can pick ready official templates by name.
+
+- **模型检查打开即自动放回 + 记住你的选择 + 大库提速**：拖进工作流时，本机同指纹文件（改名或换文件夹都认）以及你以前在这个工作流里亲手选过的模型会在打开瞬间自动换好（画布顶部一句说明并可一键撤销，设置里可开关）；支持同名批量确认、跨工作流推荐与官方模板指纹，复用目录清单和侧车指纹大幅提速。
+- **Model Check auto-recovery on open & faster lookups**: Opening a workflow puts back same-fingerprint local files (even renamed or moved) and your remembered per-workflow choices before ComfyUI marks nodes red, with an undoable banner; adds batch same-name confirmation, cross-workflow suggestions, official template hashes, and faster directory/sidecar reuse.
+
+- **AI 副驾驶桌面小窗闭环、开局带图/文件与视频封面**：开任务一步直达桌面小窗并复制交接语，小窗内可挑图、看成果、继续开新任务；开新任务直接支持选图/拖图/`Ctrl+V` 粘贴截图及附带 `.json` 工作流摘要 / `.txt`/`.md` 笔记；AI 工具箱、展台、选项卡与快速搜索全面支持视频封面（默认取海报、悬停播放、无海报回退首帧）；`get_situation` 暴露真实显存并强化失败定位提示（AD-038 保下限不压上限）。
+- **AI desktop window loop, start-page attachments & video covers**: Tasks open straight into the desktop window with one-press copy, in-card picking/results and new tasks; new tasks accept local/dropped/pasted pictures plus `.json` workflow summaries and `.txt`/`.md` notes; video covers work across the AI workbench and quick search (poster first, hover play, first-frame fallback); `get_situation` reports GPU VRAM and failed runs pinpoint the exact node and error.
+
+- **「当前节点 → 参数」人类视角重做 & 全站统一模型名称**：默认只看差异，每张卡首行先给一句人话结论（跨底模 / 仅模型版本不同 / 仅换同底模模型 / 改了哪些参数 / 完全一致缩成灰卡），优先显示目标模型封面与清晰出处，拆分互不打架的模型与参数撤销按钮，按节点槽位排序并折叠同工作流其他节点；全站统一默认按 AMB 正式名和版本称呼模型（同模型版本差异压缩为 `模型名：旧版 → 新版`），并根治全站滚动卡片穿透顶栏按钮的问题。
+- **Current node redesigned & unified AMB model naming**: Opens on differences with a one-line conclusion (cross-base, version-only, same-base model, parameter changes, or compact match), target model covers, clear source links, separate undoable model/parameter buttons, slot-first ordering, and folded sibling nodes; models use AMB names and versions everywhere (version-only diffs collapsed) and all scroll boxes clip clicks cleanly.
+
+### 全部改动 / Every change
 
 - 当前节点的参数卡和并排表头优先显示目标模型封面，点击可放大图片或播放视频。出处链接写明来自哪个工作流或搭配。AI 工作台的模型卡悬停可播放视频，小缩略图显示静帧。没有海报时会从原视频取首帧。
 - Current node cards and comparison headers show the target model cover first. Open it to enlarge an image or play a video. Source links identify the workflow or combo. AI workbench model cards play video covers on hover, while small thumbnails show a still. A missing poster falls back to the video's first frame.
