@@ -2,6 +2,9 @@
 
 ## v1.66（开发中）
 
+- 页面往下翻以后，点顶上的按钮（贴边、全屏、关闭、返回等）不会再点到被翻到下面的卡片上。工作流页最明显（往下翻后点贴边按钮会打开一个工作流），主页、图库、搭配、AI 工作台、动态页也有。这次所有能翻的区域一起修好，提交前的自动检查也会拦住以后新做却漏了的地方。
+- After scrolling a page down, the buttons at the top (dock, full window, close, back) no longer go to the card scrolled under them. The Workflows page showed it most (pressing dock opened a workflow); Home, Gallery, Combos, the AI page and Activity had it too. Every scroll area is fixed at once, and the structure check now stops a new one that lacks the fix.
+
 - `get_situation` 显示 ComfyUI 估算的总显存和可用显存。5D 潜空间遇到 `ConditioningSetAreaPercentage` 报错时，失败摘要建议用像素坐标版，或用 `ConditioningSetMask` 的 `default` 模式。`get_toolbox(skill="poses")` 移除了固定的姿态强度和结束区间建议。
 - `get_situation` shows total GPU memory and ComfyUI's estimate of available GPU memory. The 5D-latent area error hint names pixel coordinates and `ConditioningSetMask` in `default` mode. The pose toolbox dropped its recommended strength and end ranges.
 - 「修手·先放大再修」去掉了指向未收录的 FLUX-Fill 做法的提示。

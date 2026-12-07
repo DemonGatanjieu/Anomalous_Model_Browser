@@ -132,7 +132,7 @@
 .anomalous-ai-start-choice-title { color: var(--amb-text-main); font-size: 13px; font-weight: 600; }
 .anomalous-ai-start-choice-hint { color: var(--amb-text-muted); font-size: 11.5px; }
 /* The fields scroll inside the window (its own height capped) so the buttons under them stay in sight. */
-.anomalous-ai-start-scroll { display: flex; flex-direction: column; gap: 10px; min-height: 0; margin: 0 -6px; padding: 2px 6px; overflow-y: auto; }
+.anomalous-ai-start-scroll { display: flex; flex-direction: column; gap: 10px; min-height: 0; margin: 0 -6px; padding: 2px 6px; overflow-y: auto; clip-path: inset(0); }
 .anomalous-ai-start-field { display: flex; flex-direction: column; gap: 4px; }
 .anomalous-ai-start-label { display: inline-flex; align-items: center; gap: 5px; color: var(--amb-text-soft); font-size: 12.5px; font-weight: 600; }
 .anomalous-ai-start-field.is-sealed .anomalous-ai-start-label { color: var(--amb-warn-text, var(--amb-warn)); font-size: 13.5px; }
@@ -247,7 +247,7 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
     font-weight: 600;
 }
 .anomalous-ai-start-pill:disabled { opacity: 0.45; cursor: not-allowed; }
-.anomalous-ai-preset-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 128px; overflow-y: auto; }
+.anomalous-ai-preset-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 128px; overflow-y: auto; clip-path: inset(0); }
 .anomalous-ai-preset-run {
     display: flex;
     flex-wrap: wrap;
@@ -478,6 +478,7 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
     gap: 12px;
     max-height: min(56vh, 620px);
     overflow-y: auto;
+    clip-path: inset(0);
     padding: 4px;
     scrollbar-gutter: stable;
     overscroll-behavior: contain;

@@ -28,6 +28,7 @@
 .anomalous-audio-gallery-wrapper {
     height: 100%;
     overflow-y: auto;
+    clip-path: inset(0);
     padding: 20px;
     box-sizing: border-box;
     display: flex;
@@ -766,6 +767,7 @@
 
 .anomalous-audio-nav-list {
     overflow-y: auto;
+    clip-path: inset(0);
     flex: 1;
     padding: 6px 0;
 }
@@ -1117,6 +1119,7 @@
     max-width: 92vw;
     max-height: 90vh;
     overflow-y: auto;
+    contain: paint;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px color-mix(in srgb, var(--amb-link) 15%, transparent);
     display: flex;
     flex-direction: column;
@@ -1287,7 +1290,7 @@
 .anomalous-voice-cover-pick { display: flex; flex-direction: column; gap: 10px; width: min(620px, 86vw); }
 .anomalous-voice-cover-lead { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
 .anomalous-voice-cover-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.anomalous-voice-cover-pick .anomalous-ai-pics-grid { max-height: min(420px, 55vh); overflow-y: auto; }
+.anomalous-voice-cover-pick .anomalous-ai-pics-grid { max-height: min(420px, 55vh); overflow-y: auto; clip-path: inset(0); }
 .anomalous-voice-cover-said { color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-voice-cover-said:empty { display: none; }
 

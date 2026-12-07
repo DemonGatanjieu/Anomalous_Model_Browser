@@ -3,7 +3,7 @@
 // no longer imported from an entry, a new file starts over the size threshold, a
 // file already over it grew since the last commit (AGENTS.md section 2), or a web file
 // does not parse as the ES module the browser loads, a CSS :has() matches the style
-// attribute, or the UI map's hand-written part (docs/architecture/ui-flows.md) names words,
+// attribute, a scroll box does not clip clicks, or the UI map's hand-written part (docs/architecture/ui-flows.md) names words,
 // files or routes the code no longer has (tools/ui_map.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,6 +102,31 @@ for (const file of [...list('web', '.css'), ...list('web/styles', '.css')]) {
             failures.push(`${file}:${line}: :has() matches the style attribute, which makes every inline-style change restyle the whole page; toggle a class instead`);
         }
     }
+}
+
+// 6. Every scroll box clips clicks too. Chrome hit-tests what is scrolled out of a scroll box
+// (behind content-visibility: auto or an overflow: hidden child) as if it were still there,
+// so a card scrolled up under a header took the header buttons' clicks; it came back four
+// times, each time in a box made after the last fix (lessons.md, 2026-10-12). `overflow` does
+// not stop it; `clip-path: inset(0)` does, or `contain: paint` on a box that paints its own
+// shadow or outline. A box with nothing inside to leak (a textarea) says `scroll-clip: none`.
+const SCROLLS = /overflow(?:-[xy])?\s*:\s*[^;}]*\b(?:auto|scroll)\b/i;
+const CLIPS = /clip-path\s*:\s*inset\(\s*0\s*\)|contain\s*:\s*[^;}]*\b(?:paint|strict|content)\b/i;
+for (const file of [...list('web', '.css'), ...list('web/styles', '.css')]) {
+    const raw = read(file);
+    const css = raw.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (!SCROLLS.test(rule[2]) || CLIPS.test(rule[2]) || raw.slice(rule.index, rule.index + rule[0].length).includes('scroll-clip: none')) continue;
+        const line = css.slice(0, rule.index + rule[1].length).split('\n').length;
+        failures.push(`${file}:${line}: ${rule[1].trim().replace(/\s+/g, ' ')} scrolls without clip-path: inset(0); cards scrolled out of it would take the clicks above it`);
+    }
+}
+for (const file of webFiles) {
+    const lines = read(file).split('\n');
+    lines.forEach((text, at) => {
+        if (!/overflow[XY]?\s*(?:=|:)\s*['"]?(?:auto|scroll)\b/.test(text)) return;
+        if (!/clipPath|clip-path|contain/.test(lines.slice(at, at + 3).join('\n'))) failures.push(`${file}:${at + 1}: scrolls without clip-path: inset(0) on the same box (rule 6)`);
+    });
 }
 
 // 7. The UI map's hand-written part says what the screen and the code have now.

@@ -4,6 +4,7 @@
     flex: 1;
     flex-direction: column;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-activity {

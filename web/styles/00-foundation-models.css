@@ -726,6 +726,7 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
     flex: 1;
     padding: 20px;
     overflow-y: auto;
+    clip-path: inset(0);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 25px;

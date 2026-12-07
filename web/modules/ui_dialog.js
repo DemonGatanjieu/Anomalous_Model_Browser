@@ -97,6 +97,7 @@ export function anomalousAlert(message, title = 'Anomalous', options = {}) {
         dialog.style.width = '100%';
         dialog.style.maxHeight = '90vh';
         dialog.style.overflowY = 'auto';
+        dialog.style.contain = 'paint';
         dialog.style.boxShadow = '0 24px 70px rgba(0, 0, 0, 0.55)';
         dialog.style.color = 'var(--amb-text-main)';
         dialog.style.display = 'flex';
@@ -173,6 +174,7 @@ export function anomalousConfirm(message, title = 'Anomalous', options = {}) {
         dialog.style.width = '100%';
         dialog.style.maxHeight = '90vh';
         dialog.style.overflowY = 'auto';
+        dialog.style.contain = 'paint';
         dialog.style.boxShadow = '0 24px 70px rgba(0, 0, 0, 0.55)';
         dialog.style.color = 'var(--amb-text-main)';
         dialog.style.display = 'flex';

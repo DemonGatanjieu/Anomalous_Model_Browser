@@ -552,6 +552,7 @@
     margin: 0 -6px;
     padding: 0 6px 2px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 /* ---- the first question: what do you have? ---- */
@@ -684,6 +685,7 @@
     gap: 6px;
     max-height: 160px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-tts-pick-character-item {

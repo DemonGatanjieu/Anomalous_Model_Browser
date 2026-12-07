@@ -46,6 +46,7 @@
     gap: 10px;
     min-height: 0;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-backup-text {
@@ -112,6 +113,7 @@
     gap: 8px;
     max-height: 46vh;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-backup-download {

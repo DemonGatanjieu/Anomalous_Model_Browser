@@ -7,6 +7,7 @@
     flex: 1;
     flex-direction: column;
     overflow-y: auto;
+    clip-path: inset(0);
     background: var(--amb-bg-page, var(--amb-bg-page));
     container: scanpanel / inline-size; /* the page's own padding asks the panel: a container cannot ask itself */
 }

@@ -66,7 +66,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
     background: var(--cp-tonal);
     border-right: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent);
 }
-.anomalous-copilot-rail-list { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.anomalous-copilot-rail-list { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; clip-path: inset(0); overscroll-behavior: contain; scrollbar-width: thin; }
 /* A task in the rail: its name on one line, where it stands under it (the rail is narrow). */
 .anomalous-copilot-rail-list > .anomalous-copilot-menu-row { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; row-gap: 1px; }
 .anomalous-copilot-rail-list > .anomalous-copilot-menu-row > .anomalous-copilot-menu-state { grid-column: 2; font-size: 12.5px; }
@@ -214,6 +214,7 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
     max-height: min(420px, 70%);
     padding: 6px;
     overflow-y: auto;
+    contain: paint;
     background: var(--amb-bg-card);
     border: 1px solid var(--amb-border);
     border-radius: 14px;
@@ -616,8 +617,8 @@ body:has(.anomalous-copilot.is-full:not([hidden])) #anomalous-trigger-btn { visi
 @media (prefers-reduced-motion: reduce) { .anomalous-copilot-glow-ring { animation: none; } }
 
 /* The AI page in AMB's window: every task as a grid. */
-.anomalous-ai-archive { display: flex; flex-direction: column; gap: 18px; width: 100%; height: 100%; padding: 22px 26px 28px; overflow-y: auto; }
-.anomalous-ai-archive-desk { display: flex; flex-direction: column; width: 100%; height: 100%; overflow-y: auto; }
+.anomalous-ai-archive { display: flex; flex-direction: column; gap: 18px; width: 100%; height: 100%; padding: 22px 26px 28px; overflow-y: auto; clip-path: inset(0); }
+.anomalous-ai-archive-desk { display: flex; flex-direction: column; width: 100%; height: 100%; overflow-y: auto; clip-path: inset(0); }
 .anomalous-ai-archive-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .anomalous-ai-archive-title { margin: 0; color: var(--amb-text-main); font-size: 21px; font-weight: 680; }
 .anomalous-ai-archive-lead { margin: 4px 0 0; color: var(--amb-text-dim); font-size: 13px; }

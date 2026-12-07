@@ -163,6 +163,7 @@ body:has(#anomalous-toolbox-modal[style*="display: flex"]) #anomalous-sidebar-to
 - 标题、标签栏下面的滚动框一律加 `clip-path: inset(0)`（它对点击判断也生效）。`overflow` 本身裁不住这种情况。
 - 新页面或新内容放进滚动框后，用上面的办法扫一遍：每个滚动框分步滚到底，检查每个可见按钮都能拿到自己的点击。
 - 2026-11-03 第三次：当前节点 →「查看全部」打开的历史生成图库，滚下去后点“关闭图库”点到了图片。它的样式写在代码里（`ui_gallery.js`），搜 CSS 找不到，所以上次没扫到。现在它和模型选择器的卡片区都加了 `clip-path: inset(0)`；扫的时候连写在代码里的滚动框一起扫（在页面上找 `overflow-y` 是 auto 或 scroll 的元素，不只搜 CSS 文件）。
+- 2026-12-07 第四次：工作流页（贴边时）往下翻，点标题栏的贴边按钮打开了被翻上去的工作流。逐个补靠人记，记不住：当时 111 个滚动框只有 4 个有。这次一次补齐，并交给结构检查（`tools/check_structure.mjs` 第 6 条）：CSS 里每条让元素滚动的规则、代码里每处设 `overflow` 为 auto/scroll 的地方，同一处必须有 `clip-path: inset(0)`；盒子自己有阴影或描边的用 `contain: paint`（`clip-path` 会把它自己的阴影一起裁掉）；里面没有子元素可漏的（textarea）写注释 `scroll-clip: none` 说明。弹出层要挂在 `document.body` 上，挂在滚动框里会被裁住。
 
 ---
 

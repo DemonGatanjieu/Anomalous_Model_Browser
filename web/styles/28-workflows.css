@@ -88,6 +88,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    clip-path: inset(0);
     padding: 16px;
 }
 
@@ -330,6 +331,7 @@
     max-height: 60vh;
     padding: 4px;
     overflow-y: auto;
+    contain: paint;
     border: 1px solid var(--amb-border-strong);
     border-radius: var(--amb-radius-card);
     background: var(--amb-bg-panel);
@@ -536,6 +538,7 @@
     min-height: 0;
     padding: 16px 18px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-wfs-cover-side,

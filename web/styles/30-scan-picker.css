@@ -117,6 +117,7 @@
     border-right: 1px solid var(--amb-border);
     background: var(--amb-bg-sunken);
     overflow-y: auto;
+    clip-path: inset(0);
     box-sizing: border-box;
 }
 
@@ -282,6 +283,7 @@
     min-height: 0;
     padding: 8px 12px 16px;
     overflow-y: auto;
+    clip-path: inset(0);
     box-sizing: border-box;
 }
 

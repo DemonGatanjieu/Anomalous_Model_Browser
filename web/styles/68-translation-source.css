@@ -74,6 +74,7 @@
     margin: 0;
     padding: 6px;
     overflow: auto;
+    contain: paint;
     border: 1px solid var(--amb-border-strong);
     border-radius: var(--amb-radius-card, 12px);
     background: var(--amb-bg-panel);

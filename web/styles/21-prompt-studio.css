@@ -35,7 +35,7 @@
 }
 
 .anomalous-prompt-page .anomalous-ps-box { min-height: 0; }
-.anomalous-prompt-page .anomalous-ps-tags { flex: 0 1 auto; align-content: flex-start; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.anomalous-prompt-page .anomalous-ps-tags { flex: 0 1 auto; align-content: flex-start; min-height: 0; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
 .anomalous-prompt-page .anomalous-ps-add { flex: 1 0 auto; }
 .anomalous-prompt-page .anomalous-ps-text { flex: 1; resize: none; }
 
@@ -200,6 +200,7 @@
     min-height: 0;
     padding: 10px 12px 16px;
     overflow-y: auto;
+    clip-path: inset(0);
     border-right: 1px solid var(--amb-border);
     background: var(--amb-bg-panel);
 }
@@ -316,6 +317,7 @@
     min-height: 0;
     padding-right: 2px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 /* A section of the deck: an index tab with how many cards it holds. */
@@ -542,6 +544,7 @@
     min-height: 0;
     padding: 10px 12px 16px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-ps-target-head {
@@ -1022,6 +1025,7 @@
     align-content: flex-start;
     min-height: 0;
     overflow-y: auto;
+    clip-path: inset(0);
     scrollbar-width: thin;
 }
 

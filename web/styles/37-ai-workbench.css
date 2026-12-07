@@ -102,6 +102,7 @@
     min-height: 0;
     padding: 24px max(28px, calc((100% - 880px) / 2)) 28px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-ai-task > * { flex-shrink: 0; }
@@ -323,6 +324,7 @@ html.amb-theme-light .anomalous-ai-message {
 .anomalous-ai.is-empty {
     display: flex;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-ai-welcome-hint {

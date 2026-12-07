@@ -143,6 +143,7 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     gap: 2px;
     min-width: 0;
     overflow-x: auto;
+    clip-path: inset(0);
     overflow-y: hidden;
     scrollbar-width: thin;
 }
@@ -251,6 +252,7 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     min-height: 0;
     padding: 16px 18px 24px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-wfd-set-head {
@@ -741,7 +743,7 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     border-radius: 12px;
     background: var(--amb-bg-panel);
 }
-.anomalous-wfd-flow-grid { display: grid; align-items: center; gap: 6px 22px; padding: 2px 2px 4px; overflow-x: auto; scrollbar-width: thin; }
+.anomalous-wfd-flow-grid { display: grid; align-items: center; gap: 6px 22px; padding: 2px 2px 4px; overflow-x: auto; clip-path: inset(0); scrollbar-width: thin; }
 .anomalous-wfd-flow-lane { margin-right: -10px; color: var(--amb-text-dim); font-size: 11px; white-space: nowrap; }
 .anomalous-wfd-flow-box,
 .anomalous-wfd-flow-save {

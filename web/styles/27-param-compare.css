@@ -262,6 +262,7 @@
     gap: 10px;
     min-height: 0;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-compare-node {

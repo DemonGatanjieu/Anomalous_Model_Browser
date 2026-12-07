@@ -82,6 +82,7 @@
     min-width: 0;
     padding: 18px 20px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-combo-page[hidden],
@@ -372,7 +373,7 @@
     font-weight: bold;
 }
 
-.anomalous-nb-textarea {
+.anomalous-nb-textarea { /* scroll-clip: none, a textarea scrolls its own text and has no children to leak */
     width: 100%;
     min-height: 120px;
     max-height: 360px;

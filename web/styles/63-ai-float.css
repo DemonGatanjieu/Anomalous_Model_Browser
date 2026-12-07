@@ -209,6 +209,7 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
     min-height: 0;
     padding: 0 12px 12px;
     overflow-y: auto;
+    clip-path: inset(0);
     scrollbar-width: thin;
 }
 
@@ -478,6 +479,7 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
     min-height: 0;
     padding: 0 12px 12px;
     overflow-y: auto;
+    clip-path: inset(0);
     scrollbar-width: thin;
 }
 

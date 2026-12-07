@@ -8,6 +8,7 @@
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
+    clip-path: inset(0);
     padding-bottom: 16px;
 }
 
@@ -561,6 +562,7 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
     border: 1px solid var(--amb-border);
     border-radius: 10px;
     overflow-x: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-node-param-table {

@@ -65,6 +65,7 @@
     max-height: 55%;
     overflow-x: hidden;
     overflow-y: auto;
+    clip-path: inset(0);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -234,6 +235,7 @@
     flex: 1;
     min-height: 120px;
     overflow-y: auto;
+    clip-path: inset(0);
     padding: 10px 16px;
     display: flex;
     flex-direction: column;
@@ -321,6 +323,7 @@
     min-width: 150px;
     max-height: 320px;
     overflow-y: auto;
+    contain: paint;
     padding: 4px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 8px;
@@ -797,6 +800,7 @@
 .anomalous-sd-run-warnings {
     max-height: 60px;
     overflow-y: auto;
+    clip-path: inset(0);
     font-size: 11px;
     color: var(--amb-warn);
     white-space: pre-wrap;

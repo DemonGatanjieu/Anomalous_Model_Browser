@@ -106,6 +106,7 @@
     min-height: 0;
     padding: 20px 24px 22px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 /* The cover: large, the choices under it (the current one, Civitai's, recent pictures, upload, gallery). */

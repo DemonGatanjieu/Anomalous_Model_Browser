@@ -60,7 +60,7 @@ html.amb-theme-light .anomalous-review-console { color-scheme: light; box-shadow
 .anomalous-review-icon:hover { background: rgba(var(--amb-ink-rgb), 0.09); }
 
 /* ---------- the sections ---------- */
-.anomalous-review-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 10px 12px 12px; overflow: auto; }
+.anomalous-review-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 10px 12px 12px; overflow: auto; clip-path: inset(0); }
 .anomalous-review-section { display: flex; flex-direction: column; gap: 6px; }
 .anomalous-review-section + .anomalous-review-section { padding-top: 10px; border-top: 1px solid var(--amb-border); }
 .anomalous-review-heading { color: var(--amb-text-soft); font-size: 11.5px; font-weight: 650; }

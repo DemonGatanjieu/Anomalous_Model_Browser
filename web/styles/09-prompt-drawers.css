@@ -216,6 +216,7 @@
     word-break: break-word;
     max-height: 140px;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-popover-footer {

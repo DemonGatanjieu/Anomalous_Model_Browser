@@ -72,6 +72,7 @@ html.amb-theme-light .anomalous-ai-panel {
 
 .anomalous-ai-panel-images.is-row {
     overflow-x: auto;
+    clip-path: inset(0);
     padding-bottom: 2px;
 }
 
@@ -209,6 +210,7 @@ html.amb-theme-light .anomalous-ai-panel {
 /* Tables, lists, settings, progress. */
 .anomalous-ai-panel-table-wrap {
     overflow-x: auto;
+    clip-path: inset(0);
 }
 
 .anomalous-ai-panel-table {

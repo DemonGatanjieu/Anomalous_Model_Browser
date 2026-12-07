@@ -66,6 +66,7 @@
     padding: 22px 24px;
     box-sizing: border-box;
     overflow-y: auto;
+    contain: paint;
     border: 1px solid var(--amb-border-strong);
     border-radius: 16px;
     background: var(--amb-bg-panel, #24252b);

@@ -301,6 +301,7 @@
 .anomalous-ai-diagram-wrap {
     max-width: 100%;
     overflow-x: auto;
+    clip-path: inset(0);
     padding: 6px 2px 10px;
 }
 

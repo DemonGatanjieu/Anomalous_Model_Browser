@@ -134,7 +134,7 @@ html.amb-theme-light .anomalous-card.is-version-open:hover {
 }
 .anomalous-civitai-versions-ask:hover:not(:disabled) { border-color: var(--amb-accent); }
 .anomalous-civitai-versions-ask:disabled { opacity: 0.6; cursor: default; }
-.anomalous-civitai-versions-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+.anomalous-civitai-versions-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; clip-path: inset(0); }
 .anomalous-civitai-version {
     display: flex;
     align-items: center;

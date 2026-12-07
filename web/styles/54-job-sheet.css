@@ -13,6 +13,7 @@
     width: min(360px, calc(100% - 32px));
     max-height: calc(100% - 96px);
     overflow: auto;
+    contain: paint;
     pointer-events: auto;
     padding: 10px 12px;
     color: var(--amb-text-main);
@@ -82,7 +83,7 @@ body.anomalous-sheet-room #anomalous-container.is-rail-peek .anomalous-ps-mini.a
 .anomalous-js-studio-bar[hidden],
 body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 .anomalous-js-studio-bar-words { flex: 1; min-width: 12em; color: var(--amb-text-soft); }
-.anomalous-job-sheet-body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 16px 18px; overflow-y: auto; }
+.anomalous-job-sheet-body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 16px 18px; overflow-y: auto; clip-path: inset(0); }
 .anomalous-job-sheet-standing { display: flex; flex-direction: column; gap: 8px; }
 
 .anomalous-job-sheet-head { display: flex; align-items: center; gap: 6px; }
@@ -94,7 +95,7 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 .anomalous-job-sheet-sum.is-bad,
 .anomalous-job-sheet-now.is-bad,
 .anomalous-job-sheet-problems { color: var(--amb-danger, #e5484d); }
-.anomalous-job-sheet-problems { flex: none; max-height: 30%; padding: 0 16px; overflow: auto; white-space: pre-line; font-size: 13.5px; }
+.anomalous-job-sheet-problems { flex: none; max-height: 30%; padding: 0 16px; overflow: auto; clip-path: inset(0); white-space: pre-line; font-size: 13.5px; }
 .anomalous-job-sheet-problems[hidden] { display: none; }
 
 .anomalous-job-sheet-start,
@@ -139,7 +140,7 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 
 /* The editor: one place scrolls (the frames and the settings), the problems and the foot (the sum and Start) stay. */
 .anomalous-js-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.anomalous-js-editor-scroll { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 12px 14px; overflow-y: auto; scrollbar-width: thin; }
+.anomalous-js-editor-scroll { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 12px 14px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
 .anomalous-js-foot { display: flex; flex: none; align-items: center; gap: 10px; padding: 10px 14px 12px; border-top: 1px solid var(--amb-border); }
 .anomalous-js-section { display: flex; flex-direction: column; gap: 8px; }
 .anomalous-js-hint { margin: 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.55; }
@@ -172,7 +173,7 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 /* The row fixed at the editor's top: the frames' numbered tabs (ui_job_sheet_frame_strip.js), then how they show. */
 .anomalous-js-strip-row { display: flex; flex: none; align-items: center; gap: 6px; padding: 6px 10px; background: rgba(var(--amb-ink-rgb), 0.03); border-bottom: 1px solid var(--amb-border); }
 .anomalous-js-strip { display: flex; flex: 1; align-items: center; gap: 2px; min-width: 0; }
-.anomalous-js-strip-tabs { display: flex; flex: 1; gap: 5px; min-width: 0; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.anomalous-js-strip-tabs { display: flex; flex: 1; gap: 5px; min-width: 0; padding: 3px; overflow-x: auto; clip-path: inset(0); scrollbar-width: none; }
 .anomalous-js-strip-tabs::-webkit-scrollbar { display: none; }
 .anomalous-js-strip-tab {
     position: relative;
@@ -294,7 +295,7 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 .anomalous-js-result-frame { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--amb-border); }
 .anomalous-js-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
 .anomalous-js-result-words { flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-js-result-strip { display: grid; grid-auto-columns: 140px; grid-auto-flow: column; gap: 10px; padding-bottom: 4px; overflow-x: auto; }
+.anomalous-js-result-strip { display: grid; grid-auto-columns: 140px; grid-auto-flow: column; gap: 10px; padding-bottom: 4px; overflow-x: auto; clip-path: inset(0); }
 .anomalous-job-sheet-panel.is-wide .anomalous-js-result-strip { grid-auto-columns: 170px; }
 .anomalous-js-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .anomalous-js-result-finals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }

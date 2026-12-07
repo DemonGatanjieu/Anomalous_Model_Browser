@@ -188,7 +188,6 @@ export function createDOM() {
         this.assistantPanel = panel('anomalous-assistant-panel');
         this.assistantPanel.style.flexDirection = 'column';
         this.assistantPanel.style.flex = '1';
-        this.assistantPanel.style.overflowY = 'auto';
         this.assistantPanel.style.boxSizing = 'border-box';
         this.assistantPanelInitialized = false;
         this.audioStudioPanel = panel('anomalous-audio-studio-panel');

@@ -15,6 +15,7 @@
     max-height: 340px;
     padding: 6px;
     overflow-y: auto;
+    contain: paint;
     border: 1px solid var(--amb-border);
     border-radius: 18px;
     background: var(--amb-bg-card);
@@ -53,7 +54,7 @@
 
 /* What the message carries: pictures with ✎ and ×, then chips. */
 /* Up to twelve things, each with its note: past about six lines they scroll, the timeline stays in view. */
-.anomalous-ai-tray { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; max-width: 100%; min-width: 0; max-height: min(40vh, 232px); overflow-y: auto; }
+.anomalous-ai-tray { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; max-width: 100%; min-width: 0; max-height: min(40vh, 232px); overflow-y: auto; clip-path: inset(0); }
 .anomalous-ai-tray[hidden] { display: none; }
 .anomalous-ai-tray-picture {
     position: relative;
@@ -204,6 +205,7 @@
     gap: 6px;
     min-height: 0;
     overflow-y: auto;
+    clip-path: inset(0);
 }
 .anomalous-ai-pics-tile {
     position: relative;

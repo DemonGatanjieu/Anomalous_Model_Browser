@@ -319,6 +319,7 @@ dialog.anomalous-update-guide {
     color: var(--amb-text-main);
     outline: none;
     overflow-y: auto;
+    contain: paint;
     box-sizing: border-box;
     z-index: var(--amb-z-popup);
     animation: anomalous-guide-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);

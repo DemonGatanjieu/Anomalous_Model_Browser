@@ -4,6 +4,7 @@
     flex: 1;
     flex-direction: column;
     overflow-y: auto;
+    clip-path: inset(0);
     background: var(--amb-bg-page, var(--amb-bg-page));
     container: scanpanel / inline-size; /* the scan page's narrow padding (18-scan-page.css) */
 }
