@@ -16,7 +16,7 @@ import { translate as t } from './locales.js';
 import { keptCatalog, loadCatalog, searchItems } from './ai_toolbox_data.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
-import { coverUrl } from './ui_ai_toolbox_cards.js';
+import { mountItemCover } from './ui_ai_toolbox_cards.js';
 import { standInCover } from './ui_ai_toolbox_icons.js';
 import { recipeMetaLine } from './ui_recipe_cards.js';
 import { readRecipes } from './ui_workflow_pick.js';
@@ -55,19 +55,7 @@ function entriesOf(catalog) {
 /** A combo's or workflow's cover in a box of `className`, its kind's picture while it has none or it does not load. */
 function coverBox(entry, className) {
     const box = el('span', className);
-    const url = coverUrl(entry);
-    const fallback = () => box.replaceChildren(standInCover(entry.kind));
-    if (!url) {
-        fallback();
-        return box;
-    }
-    const img = el('img');
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.alt = '';
-    img.src = url;
-    img.onerror = fallback;
-    box.append(img);
+    mountItemCover(box, entry, { fallback: () => box.replaceChildren(standInCover(entry.kind)) });
     return box;
 }
 

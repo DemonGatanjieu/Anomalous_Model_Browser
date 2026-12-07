@@ -11,6 +11,7 @@
  * user is elsewhere.
  */
 
+import { mountCover } from './ui_model_cover.js';
 import { translate as t } from './locales.js';
 import { outputUrl, isVideo } from './ai_task_view.js';
 import { addMarks, diagram, picks, slider } from './ui_ai_stage.js';
@@ -236,13 +237,7 @@ function models(block, ctx) {
     for (const item of list(block.items)) {
         const card = button('anomalous-ai-panel-model', '', () => ctx.openModel(item), t('aiOpenModel'));
         const cover = el('span', 'anomalous-ai-panel-model-cover');
-        if (item.cover) {
-            const image = el('img');
-            image.loading = 'lazy';
-            image.src = `${item.cover}${item.cover.includes('?') ? '&' : '?'}variant=card`;
-            image.alt = '';
-            cover.append(image);
-        }
+        mountCover(cover, item.cover, { hoverTarget: card, fallback: () => cover.replaceChildren(icon('models', 20)) });
         const text = el('span', 'anomalous-ai-panel-model-text');
         text.append(el('span', 'anomalous-ai-panel-model-name', String(item.name || '').replace(/\.[^.]+$/, '')));
         if (item.note) text.append(el('span', 'anomalous-ai-panel-model-note', item.note));

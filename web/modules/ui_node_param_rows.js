@@ -7,10 +7,11 @@ import { valueLabel, versionChange } from './model_names.js';
 import { parameterLabel } from './node_parameter_sets.js';
 
 const ICONS = {
-    workflow: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/>',
-    combo: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
-    picture: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
-    saved: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
+    model: '<path d="m12 3 9 5v9l-9 5-9-5V8zm-9 5 9 5 9-5m-9 5v9"/>',
+    parameters: '<path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
+    warning: '<path d="m12 3 10 17H2zM12 9v5m0 2v.5"/>',
+    version: '<path d="M4 4h8l9 9-8 8-9-9z"/><circle cx="8" cy="8" r="1"/>',
+    same: '<path d="m4 12 5 5L20 6"/>',
     history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 8v4.5l3 2"/>',
 };
 

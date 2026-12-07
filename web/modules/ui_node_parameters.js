@@ -2,6 +2,9 @@
  * Both views use describeSet for conclusions and explicit undoable actions.
  */
 
+import { isVideoCover, mountCover } from './ui_model_cover.js';
+import { outputQuery, setMedia } from './node_parameter_media.js';
+import { isModelFilePath } from './node_material_actions.js';
 import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
 import { anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
@@ -50,21 +53,6 @@ function changesText(changes, from, to, models = null) {
     return changes.length > SHOWN_SINCE ? `${text} ${t('currentNodeAppliedMore', { count: changes.length - SHOWN_SINCE })}` : text;
 }
 
-const outputQuery = image => new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '' });
-
-/** The entry's picture: the newest made with its values, else the one it was kept from; null for none. */
-function pictureOf(entry, pictures) {
-    for (const source of entry.sources) {
-        const made = source.signature && pictures[source.signature]?.newest;
-        if (made) return { thumb: `/anomalous/output_thumbnail?${outputQuery(made)}`, full: `/view?${outputQuery(made)}&type=output`, title: made.filename };
-    }
-    for (const source of entry.sources) {
-        if (source.preview) return { thumb: source.preview, full: source.image ? `/view?${outputQuery(source.image)}&type=output` : source.preview, title: source.image?.filename || source.label };
-        if (source.image) return { thumb: `/anomalous/output_thumbnail?${outputQuery(source.image)}`, full: `/view?${outputQuery(source.image)}&type=output`, title: source.image.filename };
-    }
-    return null;
-}
-
 /** Shows a recipe's details on one of its parameter sets. */
 function openSet(owner, source) {
     // Opening goes to the Workflows page at once (which forgets any state to return to), then reads the recipe.
@@ -109,17 +97,20 @@ function sourceAction(source, pictures, owner) {
 }
 
 /** The sources of a channel as one chip: a press goes to the one there is, or lists them. */
-function sourceChip(channel, actions) {
+function sourceChip(channel, actions, count) {
     const several = actions.length > 1;
     const goes = actions.some(action => action.run);
-    const chip = el(goes ? 'button' : 'span', `anomalous-node-param-source is-${channel}`);
-    chip.append(icon(channel), el('span', '', t(`currentNodeChannel_${channel}`)));
-    if (several) chip.append(el('span', 'anomalous-node-param-source-count', String(actions.length)));
-    chip.title = actions.map(action => action.title).join('\n');
-    if (!goes) return chip;
+    const label = t(`currentNodeChannel_${channel}${count > 1 ? 'Many' : ''}`, { count });
+    const chip = el(goes ? 'button' : 'span', 'anomalous-node-param-source');
+    chip.append(el('span', '', label));
+    const names = actions.map(action => action.title).join('\n');
+    if (!goes) { chip.title = names; return chip; }
+    const hint = t(`currentNodeView_${channel}`);
+    chip.title = `${hint}\n${names}`;
     chip.type = 'button';
+    if (several) chip.setAttribute('aria-haspopup', 'menu');
     chip.append(el('span', 'anomalous-node-param-source-go', several ? '▾' : '›'));
-    chip.onclick = () => (several ? openPopupMenu(chip, actions) : actions[0].run());
+    chip.onclick = () => (several ? openPopupMenu(chip, [{ heading: hint }, ...actions]) : actions[0].run());
     return chip;
 }
 
@@ -128,12 +119,15 @@ function sourceChips(entry, ctx) {
     const row = el('div', 'anomalous-node-param-sources');
     const seen = new Set();
     const sources = entry.sources.filter((source) => {
-        const id = `${source.kind}|${source.setFile || source.filename || source.label}`;
+        const id = [source.kind, source.recipeFile, source.setFile || source.filename || source.label].join('|');
         return !seen.has(id) && seen.add(id);
     });
     for (const channel of CHANNELS) {
-        const actions = sources.filter(source => channelOf(source) === channel).map(source => sourceAction(source, ctx.pictures, ctx.owner));
-        if (actions.length) row.append(sourceChip(channel, actions));
+        const group = sources.filter(source => channelOf(source) === channel);
+        if (!group.length) continue;
+        const actions = group.map(source => sourceAction(source, ctx.pictures, ctx.owner));
+        const count = new Set(group.map(source => source.recipeFile || source.filename || source.label)).size;
+        row.append(sourceChip(channel, actions, count));
     }
     const day = dayOf(entry.timestamp);
     if (day) row.append(el('span', 'anomalous-node-param-day', day));
@@ -188,6 +182,27 @@ function alternateList(node, alternates, ctx) {
     return box;
 }
 
+function entryThumb(entry, rows, ctx, className) {
+    const media = setMedia(rows, entry, ctx.pictures, ctx.models);
+    const empty = () => {
+        const box = el('span', className + ' is-empty');
+        box.append(icon(rows.some(row => isModelFilePath(row.to)) ? 'model' : 'parameters'));
+        return box;
+    };
+    if (!media.length) return empty();
+    const thumb = button(className);
+    function draw(index) {
+        const item = media[index];
+        if (!item) { thumb.replaceWith(empty()); return; }
+        thumb.title = t('currentNodeViewMedia', { name: item.title });
+        thumb.onclick = () => ctx.owner.showGalleryViewer(item.full, isVideoCover(item.full));
+        thumb.replaceChildren();
+        mountCover(thumb, item.full, { imageUrl: item.thumb, fallback: () => draw(index + 1) });
+    }
+    draw(0);
+    return thumb;
+}
+
 function entryCard(node, entry, ctx, alternates = []) {
     const rows = parameterRows(node, entry.values);
     const plan = describeSet(node, rows, ctx.models);
@@ -195,21 +210,7 @@ function entryCard(node, entry, ctx, alternates = []) {
     const card = el('div', `anomalous-node-param${compact ? ' is-compact' : ''}`);
 
     const top = el('div', 'anomalous-node-param-top');
-    const picture = pictureOf(entry, ctx.pictures);
-    if (picture) {
-        const thumb = button('anomalous-node-param-thumb', undefined, () => ctx.owner.showGalleryViewer?.(picture.full));
-        thumb.title = picture.title;
-        const img = el('img');
-        img.alt = '';
-        img.loading = 'lazy';
-        img.src = picture.thumb;
-        img.onerror = () => thumb.replaceChildren(icon('picture'));
-        thumb.append(img);
-        top.append(thumb);
-    } else {
-        top.append(el('span', 'anomalous-node-param-thumb is-empty'));
-        top.lastChild.append(icon(CHANNELS.find(channel => entry.sources.some(source => channelOf(source) === channel))));
-    }
+    top.append(entryThumb(entry, rows, ctx, 'anomalous-node-param-thumb'));
     const main = el('div', 'anomalous-node-param-main');
     const head = el('div', 'anomalous-node-param-head');
     const name = el('strong', 'anomalous-node-param-name', entry.name.endsWith(` · ${node.type}`) ? entry.name.slice(0, -node.type.length - 3) : entry.name);
@@ -217,8 +218,10 @@ function entryCard(node, entry, ctx, alternates = []) {
     head.append(name);
     if (ROLE_KEYS[entry.role]) head.append(el('span', `anomalous-node-param-role is-${entry.role}`, t(ROLE_KEYS[entry.role])));
     if (isAppliedEntry(entry, ctx.applied?.record)) head.append(el('span', 'anomalous-node-param-last', t('currentNodeLastBadge')));
-    main.append(head, sourceChips(entry, ctx),
-        el('strong', `anomalous-node-param-conclusion${plan.crossBase ? ' is-warning' : ''}`, plan.conclusion));
+    const conclusion = el('strong', `anomalous-node-param-conclusion${plan.status === 'warning' ? ' is-warning' : ''}`);
+    if (plan.status) conclusion.append(icon(plan.status));
+    conclusion.append(el('span', '', plan.conclusion));
+    main.append(head, sourceChips(entry, ctx), conclusion);
     top.append(main);
     card.append(top);
 
@@ -257,18 +260,9 @@ function entryTable(node, entries, ctx) {
     const table = el('table', 'anomalous-node-param-table');
     const head = el('tr');
     head.append(el('th', ''), el('th', 'is-now', t('currentNodeNow')));
-    for (const { entry } of sets) {
+    for (const { entry, values } of sets) {
         const cell = el('th');
-        const picture = pictureOf(entry, ctx.pictures);
-        const thumb = picture ? button('anomalous-node-param-table-thumb', undefined, () => ctx.owner.showGalleryViewer?.(picture.full))
-            : el('span', 'anomalous-node-param-table-thumb is-empty');
-        if (picture) {
-            const img = el('img');
-            img.alt = '';
-            img.loading = 'lazy';
-            img.src = picture.thumb;
-            thumb.append(img);
-        }
+        const thumb = entryThumb(entry, values, ctx, 'anomalous-node-param-table-thumb');
         cell.append(thumb, el('span', 'anomalous-node-param-table-name', entry.name));
         if (isAppliedEntry(entry, ctx.applied?.record)) cell.append(el('span', 'anomalous-node-param-last', t('currentNodeLastBadge')));
         cell.title = entry.name;

@@ -7,6 +7,7 @@
  * closes the bar. Nothing is read until the bar opens; what was read is kept a minute.
  */
 
+import { mountCover } from './ui_model_cover.js';
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { formatModelTypeLabel } from './model_picker.js';
@@ -43,7 +44,7 @@ function comboSearchItem(note) {
     const loras = (data.loras || []).length;
     const detail = [modelName(data.mainModel), loras ? t('comboLoraCount', { count: loras }) : ''].filter(Boolean).join(' · ');
     const thumb = data.source_image?.filename ? outputThumbnail(data.source_image)
-        : data.mainModel?.preview_url ? `${data.mainModel.preview_url}${data.mainModel.preview_url.includes('?') ? '&' : '?'}variant=card` : '';
+        : data.mainModel?.preview_url || '';
     return comboItem(note, { detail, thumb, text: [data.promptEn, ...(data.loras || []).map(modelName)].join(' ') });
 }
 
@@ -89,12 +90,8 @@ function use(item, position, browser) {
 function thumbOf(item) {
     const box = el('span', `anomalous-qs-thumb is-${item.kind}`);
     if (item.thumb) {
-        const img = el('img');
-        img.alt = '';
-        img.loading = 'lazy';
-        img.src = item.thumb;
-        img.onerror = () => img.remove();
-        box.append(img);
+        mountCover(box, item.thumb, { imageUrl: item.thumb.startsWith('/anomalous/output_thumbnail?') ? item.thumb : undefined,
+            hoverTarget: null, fallback: () => { box.textContent = '◇'; } });
     } else {
         box.textContent = item.kind === 'prompt' ? (item.role === 'negative' ? '−' : '+') : '';
     }

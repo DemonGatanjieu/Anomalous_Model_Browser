@@ -252,10 +252,8 @@ Grid video sources are attached only near the viewport and then follow the
 configured `always` or `hover` behavior with muted, loop, and plays-inline
 attributes.
 
-When identifying video media from a served URL, inspect the full URL with a
-query-aware extension test such as `/\.(mp4|webm)(?:$|\?|&|#)/i`. Do not use
-`new URL(url).pathname`, because the backend may put the actual filename in a
-query parameter.
+- `ui_model_cover.js` renders model covers in Current node, the AI workbench, search and hover-mode model grids. A connected video checks its poster when visible. Hover attaches the raw file. If the poster cannot be decoded, metadata supplies a first frame even on small static icons. Leaving view or removing the element releases the source.
+- `node_parameter_media.js` selects a saved set's target model from the quick index, followed by its recorded output. Cards and comparison headers use the same ordered candidates and viewer URLs.
 
 ## Model source component links
 

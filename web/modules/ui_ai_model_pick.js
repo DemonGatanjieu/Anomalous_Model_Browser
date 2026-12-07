@@ -12,7 +12,7 @@ import { translate as t } from './locales.js';
 import { baseFamily, countBases } from './model_bases.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
-import { coverUrl } from './ui_ai_toolbox_cards.js';
+import { mountCover } from './ui_model_cover.js';
 import { standInCover } from './ui_ai_toolbox_icons.js';
 import { modelCardFace, stopMediaInContainer } from './ui_grid.js';
 import { typeLabel } from './ui_model_types.js';
@@ -40,19 +40,8 @@ export function modelMetaSummary(model) {
 /** `model`'s cover in a box of `className`; its type's picture while it has none or it does not load. */
 export function modelThumb(model, className) {
     const box = el('span', className);
-    const url = coverUrl({ kind: 'models', cover: model.cover || model.preview_url });
-    const fallback = () => box.replaceChildren(standInCover('models', model.type || ''));
-    if (!url) {
-        fallback();
-        return box;
-    }
-    const img = el('img');
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.alt = '';
-    img.src = url;
-    img.onerror = fallback;
-    box.append(img);
+    mountCover(box, model.cover || model.preview_url, { hoverTarget: null,
+        fallback: () => box.replaceChildren(standInCover('models', model.type)) });
     return box;
 }
 

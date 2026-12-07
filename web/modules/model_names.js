@@ -77,13 +77,13 @@ export async function modelIndex(signal, now = Date.now()) {
     return reading;
 }
 
-const indexed = (found, value) => (typeof value === 'string' && found?.byPath.get(pathKey(value))) || null;
+export const indexedModel = (found, value) => (typeof value === 'string' && found?.byPath.get(pathKey(value))) || null;
 const metaOf = model => ({ custom_name: model.name, name: model.civitai_name, version_name: model.version_name });
 
 /** What a node's model value ("Anima\\file.safetensors") is called, or '' to show the value as it is (file names on, or no file here). */
 export function nameForValue(found, value) {
     if (showsFileNames()) return '';
-    const model = indexed(found, value);
+    const model = indexedModel(found, value);
     return model ? modelName(metaOf(model), model.filename) : '';
 }
 
@@ -99,7 +99,7 @@ export function valueLabel(found, value) {
  */
 export function versionChange(found, from, to) {
     if (showsFileNames() || modelRelation(found, from, to).kind !== 'version') return null;
-    const [a, b] = [indexed(found, from), indexed(found, to)];
+    const [a, b] = [indexedModel(found, from), indexedModel(found, to)];
     const [nameA, versionA] = nameAndVersion(metaOf(a), a.filename);
     const [, versionB] = nameAndVersion(metaOf(b), b.filename);
     return { name: nameA, from: versionA, to: versionB };
@@ -111,7 +111,7 @@ export function versionChange(found, from, to) {
  * either file is not here or a base is not known. Whatever the names switch says.
  */
 export function modelRelation(found, from, to) {
-    const [a, b] = [indexed(found, from), indexed(found, to)];
+    const [a, b] = [indexedModel(found, from), indexedModel(found, to)];
     if (!a || !b || a === b) return { kind: '' };
     const [nameA, versionA] = nameAndVersion(metaOf(a), a.filename);
     const [nameB, versionB] = nameAndVersion(metaOf(b), b.filename);

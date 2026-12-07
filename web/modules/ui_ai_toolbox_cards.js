@@ -14,6 +14,7 @@
  * they read (ui_ai_model_lock.js).
  */
 
+import { mountCover } from './ui_model_cover.js';
 import { MAX_REF_NOTE } from './ai_chat_plus.js';
 import { HIDE_BUTTON, hideButton } from './ai_hide_mark.js';
 import { translate as t } from './locales.js';
@@ -27,7 +28,6 @@ import { typeLabel } from './ui_model_types.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 
 const SOCKETS_SHOWN = 4;
-const withQuery = (url, query) => `${url}${url.includes('?') ? '&' : '?'}${query}`;
 /** The icon of a kind of thing (ui_ai_icons.js): a pack shows as nodes do, a way as the ways view does. */
 export const kindIcon = kind => ({ packs: 'nodes', ways: 'blocks' }[kind] || kind);
 
@@ -50,31 +50,24 @@ export function tbButton(className, children, onClick, title) {
 }
 
 /** The picture of a combo, workflow or model: its cover, a kept output image, or nothing. */
-export function coverUrl(item) {
+function coverUrl(item) {
     if (item.kind === 'workflows') {
         if (item.cover_asset) return recipeAssetUrl(item.filename, item.cover_asset);
         if (item.thumbnail) return item.thumbnail;
         return item.image?.filename ? outputThumbnail(item.image) : '';
     }
-    if (item.cover) return withQuery(item.cover, /\.(mp4|webm)(?:&|$)/i.test(item.cover) ? 'variant=poster' : 'variant=card');
+    if (item.cover) return item.cover;
     return item.image?.filename ? outputThumbnail(item.image) : '';
 }
 
-function picture(item, className) {
-    const box = el('div', className);
+export function mountItemCover(box, item, options) {
     const url = coverUrl(item);
-    const fallback = () => box.replaceChildren(standInCover(item.kind, item.type));
-    if (!url) {
-        fallback();
-        return box;
-    }
-    const img = el('img');
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.alt = '';
-    img.src = url;
-    img.onerror = fallback;
-    box.append(img);
+    mountCover(box, url, { ...options, imageUrl: item.kind === 'workflows' || !item.cover ? url : undefined });
+}
+
+function picture(item, className, hoverTarget) {
+    const box = el('div', className);
+    mountItemCover(box, item, { hoverTarget, fallback: () => box.replaceChildren(standInCover(item.kind, item.type)) });
     return box;
 }
 
@@ -197,7 +190,7 @@ export function card(item, ctx) {
         quote.append(el('p', 'anomalous-tb-quote-text', item.kind === 'ways' ? (item.about || item.title) : (item.positive || item.negative || '')));
         node.append(quote);
     } else {
-        node.append(picture(item, 'anomalous-tb-cover'));
+        node.append(picture(item, 'anomalous-tb-cover', node));
     }
     const body = el('div', 'anomalous-tb-card-body');
     if (item.kind !== 'nodes') body.append(el('div', 'anomalous-tb-card-title', item.short || item.title));

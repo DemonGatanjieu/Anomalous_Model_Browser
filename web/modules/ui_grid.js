@@ -3,6 +3,7 @@
  * Extracted Grid methods.
  */
 
+import { coverVariant, isVideoCover, mountCover } from './ui_model_cover.js';
 import { app } from "../../../scripts/app.js";
 import { translate } from './locales.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
@@ -24,12 +25,12 @@ const t = (key, params) => translate(key, params);
 
 export function cardPreviewUrl(previewUrl, thumbnailMode) {
     if (!previewUrl || thumbnailMode === 'original') return previewUrl;
-    return `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}variant=card`;
+    return coverVariant(previewUrl, 'card');
 }
 
 /** A video cover's still first frame (made once on the server), shown until the video plays. */
 export function cardPosterUrl(previewUrl) {
-    return `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}variant=poster`;
+    return coverVariant(previewUrl, 'poster');
 }
 
 // The first screen of cards loads first; the rest waits until scrolled near.
@@ -68,32 +69,26 @@ export function modelCardFace(owner, model, index, pin = null) {
     const card = document.createElement('div');
     card.className = 'anomalous-card';
     if (model.preview_url) {
-        const isVideo = model.preview_url.match(/\.mp4(?:&|$)/i) || model.preview_url.match(/\.webm(?:&|$)/i);
-        if (isVideo) {
+        const isVideo = isVideoCover(model.preview_url);
+        if (isVideo && owner.energySaving) {
+            mountCover(card, model.preview_url, { fallback: () => {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'anomalous-card-placeholder';
+                placeholder.textContent = t('noPreview');
+                card.querySelector('.anomalous-cover-clip')?.replaceWith(placeholder);
+            } });
+        } else if (isVideo) {
             const video = document.createElement('video');
             video.dataset.anomalousSrc = model.preview_url;
             video.muted = true; video.loop = true; video.playsInline = true;
             // Nothing of the video is fetched until it plays; the poster shows meanwhile.
             video.preload = 'none';
             video.poster = cardPosterUrl(model.preview_url);
-            const ensureVideoSource = () => {
-                if (!video.getAttribute('src')) video.src = video.dataset.anomalousSrc;
-            };
-            if (owner.energySaving) {
-                video.pause();
-                card.addEventListener('mouseenter', () => {
-                    ensureVideoSource();
-                    video.play().catch(() => {});
-                });
-                card.addEventListener('mouseleave', () => { video.pause(); video.currentTime = 0; });
-            } else {
-                video.dataset.anomalousAutoplay = 'true';
-            }
-            if (owner._modelMediaObserver) {
-                owner._modelMediaObserver.observe(video);
-            } else {
-                ensureVideoSource();
-                if (!owner.energySaving) video.autoplay = true;
+            video.dataset.anomalousAutoplay = 'true';
+            if (owner._modelMediaObserver) owner._modelMediaObserver.observe(video);
+            else {
+                video.src = model.preview_url;
+                video.autoplay = true;
             }
             card.appendChild(video);
         } else {

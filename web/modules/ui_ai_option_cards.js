@@ -7,6 +7,7 @@
  * ui_workflow_pick.js), whose pick goes back as the answer (`picked`).
  */
 
+import { mountCover } from './ui_model_cover.js';
 import { translate as t } from './locales.js';
 import { keptCatalog, loadCatalog } from './ai_toolbox_data.js';
 import { icon } from './ui_ai_icons.js';
@@ -27,16 +28,7 @@ function el(tag, className, text) {
 function modelFace(model, label) {
     const box = el('span', 'anomalous-ai-option-face is-model');
     const cover = el('span', 'anomalous-ai-option-cover');
-    const fallback = () => cover.replaceChildren(standInCover('models', model.folder));
-    if (model.cover) {
-        const img = el('img');
-        img.alt = '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.src = `${model.cover}${model.cover.includes('?') ? '&' : '?'}variant=card`;
-        img.onerror = fallback;
-        cover.append(img);
-    } else fallback();
+    mountCover(cover, model.cover, { hoverTarget: box, fallback: () => cover.replaceChildren(standInCover('models', model.folder)) });
     const type = typeLabel({ type: model.folder });
     const meta = el('span', 'anomalous-ai-option-meta', type);
     const withBase = () => {
@@ -61,15 +53,7 @@ function workflowFace(flow) {
 export function optionThumb(option) {
     const box = el('span', 'anomalous-ai-option-thumb');
     if (option.model) {
-        const fallback = () => box.replaceChildren(standInCover('models', option.model.folder));
-        if (!option.model.cover) fallback();
-        else {
-            const img = el('img');
-            img.alt = '';
-            img.src = `${option.model.cover}${option.model.cover.includes('?') ? '&' : '?'}variant=card`;
-            img.onerror = fallback;
-            box.append(img);
-        }
+        mountCover(box, option.model.cover, { hoverTarget: null, fallback: () => box.replaceChildren(standInCover('models', option.model.folder)) });
         return box;
     }
     box.append(icon('workflows', 14));

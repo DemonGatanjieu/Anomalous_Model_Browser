@@ -298,20 +298,27 @@ export function describeSet(node, rows, index) {
     const relations = models.map(row => modelRelation(index, row.from, row.to));
     const cross = relations.find(relation => relation.kind === 'otherBase');
     const count = parameters.length;
+    let status = '';
     let conclusion;
     if (cross) {
+        status = 'warning';
         conclusion = t('currentNodeCrossBase', cross);
     } else if (models.length) {
         const base = relations[0].from;
         const onlyModels = !count && !missingChoice;
-        if (onlyModels && relations.every(r => r.kind === 'version')) conclusion = t('currentNodeOnlyVersion');
+        status = onlyModels && relations.every(r => r.kind === 'version') ? 'version' : 'model';
+        if (status === 'version') conclusion = t('currentNodeOnlyVersion');
         else if (base && relations.every(r => r.kind === 'sameBase' && r.from.toLowerCase() === base.toLowerCase())) {
             conclusion = t(onlyModels ? 'currentNodeOnlySameBase' : 'currentNodeChangedSameBase', { base });
         } else conclusion = t(onlyModels ? 'currentNodeOnlyModel' : 'currentNodeChangedModel');
     } else if (count) {
+        status = 'parameters';
         const names = parameters.slice(0, 3).map(row => parameterLabel(row.label)).join(t('modelSourceListSep'));
         conclusion = t('currentNodeChangedParams', { count, names });
-    } else conclusion = t(missingChoice ? 'currentNodeKeepMissing' : rows.length ? 'currentNodeSame' : 'currentNodeNoComparable');
+    } else {
+        status = missingChoice ? 'warning' : rows.length ? 'same' : '';
+        conclusion = t(missingChoice ? 'currentNodeKeepMissing' : rows.length ? 'currentNodeSame' : 'currentNodeNoComparable');
+    }
     if (models.length && count) conclusion += t('currentNodeAlsoParams', { count });
     if (missingModel) conclusion += t('currentNodeNotInstalled');
     if (missingChoice && (count || models.length)) conclusion += t('currentNodeAlsoMissing');
@@ -321,7 +328,7 @@ export function describeSet(node, rows, index) {
     if (count) actions.push({ label: t(models.length ? 'currentNodeApplyParams' : 'currentNodeApply', { count }), rows: parameters });
     if (available.length) actions.push({ label: t(count ? 'currentNodeModelsAlone' : modelKey, { count: available.length }), rows: available });
     if (!actions.length && differences.length) actions.push({ label: t(missingModel ? 'currentNodeMissingModel' : 'currentNodeKeepMissing'), rows: [] });
-    return { conclusion, differences, actions, crossBase: Boolean(cross) };
+    return { conclusion, differences, actions, status };
 }
 
 /** One saved thing a source names: a workflow's parameter set, a combo, or a material. */

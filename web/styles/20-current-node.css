@@ -276,7 +276,14 @@
     cursor: zoom-in;
 }
 
-.anomalous-node-param-thumb.is-empty { cursor: default; }
+.anomalous-node-param-thumb.is-empty, .anomalous-node-param-table-thumb.is-empty {
+    display: grid;
+    place-items: center;
+    border: none;
+    background: transparent;
+    color: var(--amb-text-soft);
+    cursor: default;
+}
 
 .anomalous-node-param-thumb > img {
     display: block;
@@ -337,7 +344,7 @@
     height: 100%;
 }
 
-/* Where a set came from: a chip per channel, each its own colour. */
+/* Secondary links to the original sources. */
 .anomalous-node-param-sources {
     display: flex;
     flex-wrap: wrap;
@@ -347,27 +354,20 @@
 }
 
 .anomalous-node-param-source {
-    --source: var(--amb-text-soft);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 22px;
-    padding: 0 8px;
-    border: 1px solid color-mix(in srgb, var(--source) 35%, transparent);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--source) 12%, transparent);
-    color: var(--amb-text-main);
+    gap: 3px;
+    min-height: 20px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--amb-text-soft);
     font: inherit;
     font-size: 11.5px;
 }
-
-.anomalous-node-param-source.is-workflow { --source: var(--amb-link); }
-.anomalous-node-param-source.is-combo { --source: var(--amb-warn); }
-.anomalous-node-param-source.is-picture { --source: var(--amb-ok); }
-.anomalous-node-param-source > .anomalous-node-param-icon { color: var(--source); }
 button.anomalous-node-param-source { cursor: pointer; }
-button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--source) 24%, transparent); }
-.anomalous-node-param-source-count { font-weight: 700; }
+button.anomalous-node-param-source:is(:hover, :focus-visible) { color: var(--amb-link); text-decoration: underline; }
 .anomalous-node-param-source-go { color: var(--amb-text-soft); }
 .anomalous-node-param-day { color: var(--amb-text-dim); font-size: 11px; }
 
@@ -388,10 +388,11 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
 }
 
 /* Give the summary and model names the available width, including in the narrow sidebar. */
-.anomalous-node-param-conclusion { color: var(--amb-link); font-size: 13px; }
+.anomalous-node-param-conclusion { display: flex; align-items: baseline; gap: 5px; color: var(--amb-link); font-size: 13px; }
+.anomalous-node-param-conclusion > .anomalous-node-param-icon { align-self: flex-start; margin-top: 2px; }
 .anomalous-node-param-conclusion.is-warning { color: var(--amb-warn-text); }
 .anomalous-node-param.is-compact { padding: 8px 10px; }
-.anomalous-node-param.is-compact .anomalous-node-param-conclusion { color: var(--amb-text-muted); font-weight: 400; }
+.anomalous-node-param.is-compact .anomalous-node-param-conclusion { display: flex; align-items: baseline; gap: 5px; color: var(--amb-text-muted); font-weight: 400; }
 .anomalous-node-param.is-compact .anomalous-node-param-thumb { width: 36px; height: 44px; }
 .anomalous-node-param.is-compact .anomalous-node-param-actions { align-content: center; justify-content: end; }
 

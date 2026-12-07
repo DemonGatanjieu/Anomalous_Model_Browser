@@ -11,10 +11,11 @@
  * ↑↓ move, Enter or Tab take, Esc closes; the pointer works as well.
  */
 
+import { mountCover } from './ui_model_cover.js';
 import { resolveLocale, translate as t } from './locales.js';
 import { refNote, serializeRefs } from './ai_chat_plus.js';
 import { fetchUsableWays, keptCatalog, prefetchToolbox, searchItems } from './ai_toolbox_data.js';
-import { coverUrl } from './ui_ai_toolbox_cards.js';
+import { mountItemCover } from './ui_ai_toolbox_cards.js';
 import { packItems, pageNodes } from './ui_ai_toolbox_sources.js';
 import { sourceBadge } from './ui_ai_toolbox_icons.js';
 import { icon } from './ui_ai_icons.js';
@@ -63,14 +64,12 @@ function everything(task, waysLoaded) {
 
 export function lead(item) {
     const box = el('span', 'anomalous-ai-mention-lead');
-    const url = item.kind === 'pictures' ? thumbUrl(item.image) : ['combos', 'workflows', 'models'].includes(item.kind) ? coverUrl(item) : '';
-    if (url) {
-        const img = el('img');
-        img.src = url;
-        img.alt = '';
-        img.loading = 'lazy';
-        img.onerror = () => img.replaceWith(icon(item.kind, 15));
-        box.append(img);
+    const fallback = () => box.replaceChildren(icon(item.kind, 15));
+    if (item.kind === 'pictures') {
+        const url = thumbUrl(item.image);
+        mountCover(box, url, { imageUrl: url, hoverTarget: null, fallback });
+    } else if (['combos', 'workflows', 'models'].includes(item.kind)) {
+        mountItemCover(box, item, { hoverTarget: null, fallback });
     } else if (item.kind === 'nodes' || item.kind === 'packs') {
         box.append(sourceBadge(item.source, 22));
     } else {

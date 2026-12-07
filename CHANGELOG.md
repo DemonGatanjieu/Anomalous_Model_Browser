@@ -2,6 +2,9 @@
 
 ## v1.66（开发中）
 
+- 当前节点的参数卡和并排表头优先显示目标模型封面，点击可放大图片或播放视频。出处链接写明来自哪个工作流或搭配。AI 工作台的模型卡悬停可播放视频，小缩略图显示静帧。没有海报时会从原视频取首帧。
+- Current node cards and comparison headers show the target model cover first. Open it to enlarge an image or play a video. Source links identify the workflow or combo. AI workbench model cards play video covers on hover, while small thumbnails show a still. A missing poster falls back to the video's first frame.
+
 - 「当前节点 → 参数」默认只看差异。每张卡先说明是换版本、跨底模还是改了哪些参数，只差本机已有模型时可以直接换。有参数和模型两种变化时，「套用这 N 项参数」和「只换模型」分别生效，都能撤销。相同方案缩成灰卡，同工作流的其他节点点开才显示。仅精度等默认值相同时，顶部不再提示“最接近”。读取方案缩略图时，超过像素上限的图片会单独跳过。
 - Current node opens on differences. Each set describes the model version, base or parameters that differ. Model and parameter changes have separate undoable buttons. Matching cards stay compact, other nodes from the same workflow open on demand, and a shared default alone no longer suggests a closest match. An oversized output image is skipped when looking up set thumbnails.
 
