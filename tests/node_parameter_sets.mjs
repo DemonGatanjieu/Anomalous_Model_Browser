@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-    appliedState, applyParameterChanges, bySlot, closestSet, groupBySet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
+    appliedState, applyParameterChanges, bySlot, closestSet, describeSet, groupBySet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
     realDifferences, rememberApplied, restoreApplied, slotRank, swappable,
 } from '../web/modules/node_parameter_sets.js';
 
@@ -144,9 +144,7 @@ function sampler() {
     const rows = parameterRows(node, other.values);
     assert.deepEqual(rows.map(row => row.status), ['model', 'same']);
     assert.deepEqual(realDifferences(rows).map(row => row.label), ['unet_name']);
-    const near = closestSet(node, [other]);
-    // Not a match: the closest set, with its other model named (the panel says "another model", never "the same").
-    assert.deepEqual([near.changes.length, near.models.map(row => row.to)], [0, ['Anima\\harem_15.safetensors']]);
+    assert.equal(closestSet(node, [other]), null);
     // The same model too: now it matches.
     const mine = { name: '我的', places: [{ title: '后半段和放大的模型', nodeId: 7 }], sources: [], values: ['Anima\\realskin_13.safetensors', 'default'] };
     const match = closestSet(node, [other, mine]);
@@ -168,7 +166,7 @@ function sampler() {
     const prompt = { type: 'CLIPTextEncode', title: 'CLIPTextEncode', id: 2, role: 'negative', workflow: '' };
     assert.deepEqual([slotRank(prompt, { ...plain, role: 'negative' }), slotRank(prompt, { ...plain, role: 'positive' }), slotRank(prompt, plain)], [2, 0, 1]);
     // Of two sets the same distance away, the one from this node's place is the closest.
-    const node = { id: 7, type: 'KSampler', title: '后半段', widgets: [widget('steps', 20), widget('cfg', 7)] };
+    const node = { id: 7, type: 'CustomSampler', title: '后半段', widgets: [widget('steps', 20), widget('cfg', 7)] };
     const here = { type: 'KSampler', title: '后半段', id: 7, role: '', workflow: '' };
     const sets = [
         { name: '前半段', places: [{ title: '前半段' }], sources: [], values: [20, 6] },
@@ -210,6 +208,47 @@ function sampler() {
     assert.equal(swappable(loader, { index: 0, status: 'model', to: 'b.safetensors' }), true);
     assert.equal(swappable(loader, { index: 0, status: 'model', to: 'gone.safetensors' }), false);
     assert.equal(swappable(loader, { index: 0, status: 'change', to: 'b.safetensors' }), false);
+}
+
+// The conclusion and writes come from the same differences, with seeds excluded.
+{
+    const models = [
+        ['a', 'Ink', '1.3', 'Anima'], ['b', 'Ink', '1.5', 'Anima'],
+        ['c', 'Paint', '1', 'Anima'], ['d', 'Paper', '1', 'SDXL'],
+    ].map(([id, name, version_name, base]) => ({ filename: id + '.safetensors', name, version_name, base }));
+    const index = { byPath: new Map(models.map(m => [m.filename, m])) };
+    const node = { type: 'Loader', widgets: [
+        widget('model', models[0].filename, models.map(m => m.filename)), widget('steps', 35), widget('cfg', 7),
+        widget('seed', 13), widget('mode', 'on', ['on', 'off']),
+    ] };
+    const plan = (model, steps = 35, cfg = 7, mode = 'on') => describeSet(node,
+        parameterRows(node, [model + '.safetensors', steps, cfg, 999, mode]), index);
+    const writes = descriptor => descriptor.actions.map(a => [a.label, a.rows.map(r => r.index)]);
+    assert.equal(plan('a').conclusion, '和当前完全一样');
+    assert.deepEqual(writes(plan('a')), []);
+    assert.equal(plan('b').conclusion, '仅模型版本不同');
+    assert.equal(plan('c').conclusion, '仅模型不同（同 Anima 底模）');
+    assert.equal(plan('d').conclusion, '跨底模（Anima → SDXL）');
+    assert.equal(plan('d', 28).conclusion, '跨底模（Anima → SDXL），另改 1 项参数');
+    assert.equal(plan('c', 28).conclusion, '换了模型（同 Anima 底模），另改 1 项参数');
+    assert.equal(plan('a', 28, 5).conclusion, '改了 2 项参数（步数、CFG）');
+    assert.equal(plan('gone').conclusion, '仅模型不同 · 本机未安装');
+    assert.deepEqual(writes(plan('b')), [['换上这个模型', [0]]]);
+    assert.deepEqual(writes(plan('gone')), [['本机缺少此模型', []]]);
+    assert.deepEqual(writes(plan('c', 28)), [['套用这 1 项参数', [1]], ['只换模型', [0]]]);
+    assert.deepEqual(writes(plan('gone', 28)), [['套用这 1 项参数', [1]]]);
+    assert.deepEqual(writes(plan('a', 35, 7, 'absent')), [['本机缺少此选项', []]]);
+    // Some custom nodes compute their native choices from the live widget and node.
+    const choices = node.widgets[0].options.values;
+    node.widgets[0].options.values = (live, owner) => owner === node && live === node.widgets[0] ? choices : [];
+    const action = plan('b').actions[0];
+    assert.equal(action.rows.length, 1);
+    const graph = { getNodeById: () => node };
+    const result = applyParameterChanges({ graph }, node, action.rows);
+    assert.equal(node.widgets[0].value, 'b.safetensors');
+    result.undo();
+    assert.equal(node.widgets[0].value, 'a.safetensors');
+    assert.deepEqual(writes(plan('a', 28)), [['套用这 1 项', [1]]]);
 }
 
 console.log('node parameter sets: merged sources, kept values, undoable apply, last applied, one card per set OK');

@@ -162,11 +162,38 @@
     font-size: 10px;
 }
 
-.anomalous-tts-switch-row.is-same .anomalous-node-param-bars {
+.anomalous-tts-switch-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 40px;
+}
+
+.anomalous-tts-switch-bar {
+    height: 5px;
+    border-radius: 3px;
+}
+
+.anomalous-tts-switch-bar.is-now { background: rgba(var(--amb-ink-rgb), 0.22); }
+.anomalous-tts-switch-bar.is-then { background: var(--amb-link); }
+
+.anomalous-tts-switch-nums > strong {
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
+
+.anomalous-tts-switch-trend {
+    margin-left: 3px;
+    color: var(--amb-link);
+}
+
+.anomalous-tts-switch-row.is-same .anomalous-tts-switch-bars {
     opacity: 0.55;
 }
 
 .anomalous-tts-switch-nums {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

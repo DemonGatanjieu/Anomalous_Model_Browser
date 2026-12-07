@@ -98,13 +98,10 @@ export function valueLabel(found, value) {
  * file names shown. A narrow place says "Name: v1 → v2" instead of the name twice, cut off.
  */
 export function versionChange(found, from, to) {
-    if (showsFileNames()) return null;
+    if (showsFileNames() || modelRelation(found, from, to).kind !== 'version') return null;
     const [a, b] = [indexed(found, from), indexed(found, to)];
-    if (!a || !b || a === b) return null;
     const [nameA, versionA] = nameAndVersion(metaOf(a), a.filename);
-    const [nameB, versionB] = nameAndVersion(metaOf(b), b.filename);
-    const onePage = Boolean(a.page) && a.page === b.page;
-    if (!(onePage || nameA === nameB) || !versionA || !versionB || versionA === versionB) return null;
+    const [, versionB] = nameAndVersion(metaOf(b), b.filename);
     return { name: nameA, from: versionA, to: versionB };
 }
 
@@ -118,66 +115,9 @@ export function modelRelation(found, from, to) {
     if (!a || !b || a === b) return { kind: '' };
     const [nameA, versionA] = nameAndVersion(metaOf(a), a.filename);
     const [nameB, versionB] = nameAndVersion(metaOf(b), b.filename);
-    if (((Boolean(a.page) && a.page === b.page) || nameA === nameB) && versionA !== versionB) return { kind: 'version' };
     const [baseA, baseB] = [a.base || a.base_guess, b.base || b.base_guess];
+    if (baseA && baseB && baseA.toLowerCase() !== baseB.toLowerCase()) return { kind: 'otherBase', from: baseA, to: baseB };
+    if (((Boolean(a.page) && a.page === b.page) || nameA === nameB) && versionA && versionB && versionA !== versionB) return { kind: 'version' };
     if (!baseA || !baseB) return { kind: '' };
-    return { kind: baseA.toLowerCase() === baseB.toLowerCase() ? 'sameBase' : 'otherBase', from: baseA, to: baseB };
-}
-
-const SEPARATOR = /^(\s+|[·•|/_–—-]+)$/;
-const COMMON_ENOUGH = 3; // characters two differing words must share for only the rest to be marked
-
-/** Two words that differ as [a's parts, b's parts], each [{ text, differs }]: the characters they share at both ends stay plain. */
-function wordDiff(a, b) {
-    let head = 0;
-    while (head < a.length && head < b.length && a[head] === b[head]) head++;
-    let tail = 0;
-    while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
-    if (head + tail < COMMON_ENOUGH) return [[{ text: a, differs: true }], [{ text: b, differs: true }]];
-    const split = word => [{ text: word.slice(0, head), differs: false }, { text: word.slice(head, word.length - tail), differs: true },
-        { text: word.slice(word.length - tail), differs: false }].filter(part => part.text);
-    return [split(a), split(b)];
-}
-
-/**
- * Two names side by side as [a's parts, b's parts], each [{ text, differs }]: the words both have stay
- * plain, the others are marked; a word against one word in its place marks only the characters that differ
- * ("Anima1.3" against "Anima_1.5" marks "1.3" and "_1.5"). Two names sharing nothing are not marked.
- */
-export function markDiff(a, b) {
-    const words = text => String(text).split(/(\s+|[·•|/]+)/).filter(Boolean);
-    const [x, y] = [words(a), words(b)];
-    const common = Array.from({ length: x.length + 1 }, () => new Array(y.length + 1).fill(0));
-    for (let i = x.length - 1; i >= 0; i--) {
-        for (let j = y.length - 1; j >= 0; j--) common[i][j] = x[i] === y[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
-    }
-    const out = [[], []];
-    let gap = [[], []]; // the words between two shared ones
-    const close = () => {
-        const [left, right] = gap.map(list => list.filter(word => !SEPARATOR.test(word)));
-        if (left.length && left.length === right.length) {
-            let k = 0;
-            const paired = gap[0].map(word => (SEPARATOR.test(word) ? null : k++));
-            const [pairsA, pairsB] = left.map((word, n) => wordDiff(word, right[n])).reduce((sides, [pa, pb]) => [[...sides[0], pa], [...sides[1], pb]], [[], []]);
-            gap[0].forEach((word, n) => out[0].push(...(paired[n] === null ? [{ text: word, differs: false }] : pairsA[paired[n]])));
-            let m = 0;
-            gap[1].forEach(word => out[1].push(...(SEPARATOR.test(word) ? [{ text: word, differs: false }] : pairsB[m++])));
-        } else {
-            gap.forEach((list, side) => out[side].push(...list.map(word => ({ text: word, differs: !SEPARATOR.test(word) }))));
-        }
-        gap = [[], []];
-    };
-    let [i, j] = [0, 0];
-    while (i < x.length || j < y.length) {
-        if (i < x.length && j < y.length && x[i] === y[j]) {
-            close();
-            out[0].push({ text: x[i++], differs: false });
-            out[1].push({ text: y[j++], differs: false });
-        } else if (j < y.length && (i >= x.length || common[i][j + 1] >= common[i + 1][j])) gap[1].push(y[j++]);
-        else gap[0].push(x[i++]);
-    }
-    close();
-    // Nothing shared: marking every word would only shout, so neither name is marked.
-    const shares = out[0].some(part => !part.differs && !SEPARATOR.test(part.text));
-    return shares ? out : [[{ text: String(a), differs: false }], [{ text: String(b), differs: false }]];
+    return { kind: 'sameBase', from: baseA, to: baseB };
 }

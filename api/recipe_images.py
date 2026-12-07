@@ -123,7 +123,7 @@ def _embedded_workflow_payload(image_path):
                 "workflow": _decode_embedded_json(image.info.get("workflow")),
                 "prompt": _decode_embedded_json(image.info.get("prompt")),
             }
-    except (OSError, UnicodeDecodeError, ValueError, json.JSONDecodeError):
+    except (OSError, ValueError, Image.DecompressionBombError):
         return None
 
 

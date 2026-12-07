@@ -168,29 +168,6 @@
 .anomalous-node-param-viewbox[hidden],
 .anomalous-node-param-filterbox[hidden] { display: none; }
 
-/* All or only the differences, and what the signs mean. */
-.anomalous-node-param-filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-    margin-bottom: 8px;
-}
-
-.anomalous-node-param-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    color: var(--amb-text-muted);
-    font-size: 11px;
-}
-
-.anomalous-node-param-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
 .anomalous-node-param-view {
     padding: 3px 10px;
     border: none;
@@ -219,7 +196,7 @@
 @container amb-node (min-width: 760px) {
     .anomalous-node-param-list {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
         align-items: start;
     }
 
@@ -247,7 +224,7 @@
     color: var(--amb-link);
 }
 
-.anomalous-node-param-history-main { color: var(--amb-text-main); }
+.anomalous-node-param-history-main { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 24px); color: var(--amb-text-main); }
 .anomalous-node-param-history-note.is-same { color: var(--amb-ok-text); }
 .anomalous-node-param-history > .anomalous-node-param-link { margin-left: auto; }
 
@@ -288,8 +265,8 @@
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 52px;
-    height: 68px;
+    width: 42px;
+    height: 54px;
     padding: 0;
     border: 1px solid var(--amb-border);
     border-radius: 8px;
@@ -410,243 +387,47 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
     background: rgba(var(--amb-ink-rgb), 0.14);
 }
 
-/* The values: the name, then a picture of the change (two bars for numbers, old → new otherwise). */
-.anomalous-node-param-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
+/* Give the summary and model names the available width, including in the narrow sidebar. */
+.anomalous-node-param-conclusion { color: var(--amb-link); font-size: 13px; }
+.anomalous-node-param-conclusion.is-warning { color: var(--amb-warn-text); }
+.anomalous-node-param.is-compact { padding: 8px 10px; }
+.anomalous-node-param.is-compact .anomalous-node-param-conclusion { color: var(--amb-text-muted); font-weight: 400; }
+.anomalous-node-param.is-compact .anomalous-node-param-thumb { width: 36px; height: 44px; }
+.anomalous-node-param.is-compact .anomalous-node-param-actions { align-content: center; justify-content: end; }
 
+.anomalous-node-param-rows { display: grid; gap: 4px; }
 .anomalous-node-param-row {
-    display: grid;
-    grid-template-columns: 16px minmax(56px, 112px) minmax(48px, 200px) auto;
-    justify-content: start;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    color: var(--amb-text-soft);
-    font-size: 11.5px;
-}
-
-.anomalous-node-param-row.is-kept,
-.anomalous-node-param-row.is-same {
-    grid-template-columns: 16px minmax(56px, 112px) minmax(0, 1fr);
-    justify-content: stretch;
-    color: var(--amb-text-dim);
-}
-
-/* The sign in front of a value: ● differs (warm), = the same (dim), a lock differs but stays. */
-.anomalous-node-param-mark {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-/* A solid warm dot in a soft ring; the ● inside is only for copying the text out. */
-.anomalous-node-param-mark.is-diff {
-    background: radial-gradient(circle, var(--amb-warn) 0 4.5px, color-mix(in srgb, var(--amb-warn) 24%, transparent) 5px);
-    font-size: 0;
-}
-
-.anomalous-node-param-mark.is-same {
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    color: var(--amb-text-dim);
-    font-size: 12px;
-}
-
-.anomalous-node-param-mark.is-kept {
-    padding: 3px;
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    color: var(--amb-text-muted);
-}
-
-.anomalous-node-param-label {
-    overflow: hidden;
-    color: var(--amb-text-muted);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.anomalous-node-param-bars {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 40px;
-}
-
-.anomalous-node-param-bar {
-    height: 5px;
-    border-radius: 3px;
-}
-
-.anomalous-node-param-bar.is-now { background: rgba(var(--amb-ink-rgb), 0.22); }
-.anomalous-node-param-bar.is-then { background: var(--amb-link); }
-
-.anomalous-node-param-nums {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.anomalous-node-param-nums > .is-now { color: var(--amb-text-dim); }
-
-.anomalous-node-param-nums > strong {
-    color: var(--amb-text-main);
-    font-weight: 600;
-}
-
-.anomalous-node-param-trend {
-    margin-left: 3px;
-    color: var(--amb-link);
-}
-
-.anomalous-node-param-swap {
-    display: flex;
-    flex-wrap: wrap;
-    grid-column: 3 / -1;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-    color: var(--amb-text-dim);
-}
-
-.anomalous-node-param-pill {
-    max-width: 100%;
-    padding: 1px 8px;
-    border-radius: 999px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.anomalous-node-param-pill.is-now {
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    color: var(--amb-text-dim);
-    text-decoration: line-through;
-}
-
-.anomalous-node-param-pill.is-then {
-    background: color-mix(in srgb, var(--amb-link) 16%, transparent);
-    color: var(--amb-text-main);
-}
-
-/* A value that differs but stays (another model, a choice not here): "Now" and "This set" on two lines, the differing words marked, then why it stays or Use this model. */
-.anomalous-node-param-row.is-stays { align-items: start; }
-
-.anomalous-node-param-stay {
-    display: flex;
-    flex-direction: column;
-    grid-column: 3 / -1;
-    align-items: flex-start;
-    gap: 3px;
-    min-width: 0;
-}
-
-.anomalous-node-param-stay-line {
-    display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 2px 8px;
+    gap: 8px;
     min-width: 0;
     color: var(--amb-text-main);
-    line-height: 1.5;
-}
-
-.anomalous-node-param-stay-line:first-child { color: var(--amb-text-muted); }
-
-.anomalous-node-param-stay-key {
-    flex: none;
-    width: 2.6em;
-    color: var(--amb-text-dim);
-    font-size: 11px;
-}
-
-.anomalous-node-param-stay-name { overflow-wrap: anywhere; }
-
-.anomalous-node-param-diff {
-    padding: 0 2px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--amb-warn) 24%, transparent);
-    color: inherit;
-    font-weight: 600;
-}
-
-.anomalous-node-param-relation {
-    padding: 0 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    white-space: nowrap;
-}
-
-.anomalous-node-param-relation.is-version {
-    background: color-mix(in srgb, var(--amb-link) 18%, transparent);
-    color: var(--amb-link);
-}
-
-.anomalous-node-param-relation.is-same {
-    background: rgba(var(--amb-ink-rgb), 0.08);
-    color: var(--amb-text-soft);
-}
-
-.anomalous-node-param-relation.is-other {
-    background: color-mix(in srgb, var(--amb-warn) 20%, transparent);
-    color: var(--amb-warn-text);
-}
-
-.anomalous-node-param-why {
-    color: var(--amb-text-dim);
     font-size: 12px;
-}
-
-/* A set's other nodes of this type: what each differs in, and Use this. */
-.anomalous-node-param-alts {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--amb-border);
-}
-
-.anomalous-node-param-alts-head {
-    color: var(--amb-text-muted);
-    font-size: 11px;
-}
-
-.anomalous-node-param-alt {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11.5px;
-}
-
-.anomalous-node-param-alt-text {
-    flex: 1;
-    min-width: 0;
-    color: var(--amb-text-soft);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
-
-.anomalous-node-param-alt-text > strong {
-    color: var(--amb-text-main);
-    font-weight: 600;
-}
-
-.anomalous-node-param-alt-same { color: var(--amb-text-dim); }
-
-.anomalous-node-param-quiet {
-    min-width: 0;
+.anomalous-node-param-label { color: var(--amb-text-muted); }
+.anomalous-node-param-row.is-same,
+.anomalous-node-param-row.is-seed { color: var(--amb-text-muted); }
+.anomalous-node-param-row.is-model { display: block; }
+.anomalous-node-param-model-name {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: bottom;
     overflow: hidden;
-    white-space: nowrap;
     text-overflow: ellipsis;
+    white-space: nowrap;
 }
+.anomalous-node-param-row.is-model:has(.anomalous-node-param-model-name) { display: flex; gap: 0; }
+.anomalous-node-param-model-name + span { flex: none; max-width: 78%; }
+.anomalous-node-param-model-from,
+.anomalous-node-param-model-to { display: block; }
+.anomalous-node-param-model-from { color: var(--amb-text-muted); }
 
+.anomalous-node-param-alts { border-top: 1px solid var(--amb-border); color: var(--amb-text-muted); font-size: 11.5px; }
+.anomalous-node-param-alts > summary { padding-top: 6px; cursor: pointer; }
+.anomalous-node-param-alt { display: grid; justify-items: start; gap: 4px; padding-top: 8px; }
 .anomalous-node-muted {
     margin: 0;
     color: var(--amb-text-muted);
@@ -656,19 +437,12 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
 
 .anomalous-node-muted.is-error { color: var(--amb-danger-text); }
 
-/* How many differ, compare, delete, apply. */
+/* Explicit writes first, then compare and delete. */
 .anomalous-node-param-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-}
-
-.anomalous-node-param-gap { flex: 1; }
-
-.anomalous-node-param-count {
-    color: var(--amb-text-muted);
-    font-size: 11.5px;
 }
 
 .anomalous-node-param-secondary,
@@ -713,6 +487,7 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
 
 /* Side by side: a column for now and for each set, the values a set would put in marked. */
 .anomalous-node-param-table-wrap {
+    min-width: 0;
     border: 1px solid var(--amb-border);
     border-radius: 10px;
     overflow-x: auto;
@@ -744,12 +519,9 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
 
 .anomalous-node-param-table .is-now { color: var(--amb-text-muted); }
 
-.anomalous-node-param-table td > .anomalous-node-param-mark {
-    margin-right: 5px;
-    vertical-align: middle;
-}
-
-.anomalous-node-param-table td.is-change {
+.anomalous-node-param-table td.is-change,
+.anomalous-node-param-table td.is-model,
+.anomalous-node-param-table td.is-missing {
     background: color-mix(in srgb, var(--amb-warn) 12%, transparent);
     color: var(--amb-text-main);
 }
@@ -757,9 +529,7 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
 .anomalous-node-param-table td.is-same,
 .anomalous-node-param-table td.is-none { color: var(--amb-text-dim); }
 
-.anomalous-node-param-table td.is-seed,
-.anomalous-node-param-table td.is-model,
-.anomalous-node-param-table td.is-missing {
+.anomalous-node-param-table td.is-seed {
     color: var(--amb-text-dim);
     font-style: italic;
 }
@@ -792,7 +562,7 @@ button.anomalous-node-param-table-thumb { cursor: zoom-in; }
     text-overflow: ellipsis;
 }
 
-.anomalous-node-param-table-foot td { border-bottom: none; }
+.anomalous-node-param-table-foot td { border-bottom: none; white-space: normal; }
 
 /* A prompt box of the node, with its translation. */
 .anomalous-node-prompt {

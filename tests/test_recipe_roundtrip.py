@@ -7,6 +7,7 @@ import hashlib
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 from PIL import Image, PngImagePlugin
 
 PLUGIN_DIR = Path(__file__).resolve().parents[1]
@@ -218,15 +219,17 @@ class RecipeWorkflowValidationTests(unittest.TestCase):
                 info = PngImagePlugin.PngInfo()
                 info.add_text("workflow", json.dumps(workflow))
                 Image.new("RGB", (8, 8), "white").save(Path(directory, name), pnginfo=info)
+            Image.new("RGB", (16, 16)).save(Path(directory, "over-pixel-limit.png"))
             os.utime(Path(directory, "a2.png"), (2_000_000_000, 2_000_000_000))  # the newest
             signature = parameters._parameter_signature(first)["value"]
             previous_output_dir = recipe_images.folder_paths.get_output_directory
             recipe_images.folder_paths.get_output_directory = lambda: directory
             try:
-                found, scanned = recipe_images._pictures_by_signature({signature, "0" * 64})
+                with patch.object(Image, "MAX_IMAGE_PIXELS", 100):
+                    found, scanned = recipe_images._pictures_by_signature({signature, "0" * 64})
             finally:
                 recipe_images.folder_paths.get_output_directory = previous_output_dir
-        self.assertEqual(scanned, 3)
+        self.assertEqual(scanned, 4)
         self.assertEqual(found, {signature: {"count": 2, "newest": {"filename": "a2.png", "subfolder": ""}}})
 
     def test_gallery_comparison_reports_parameter_difference_after_node_match(self):

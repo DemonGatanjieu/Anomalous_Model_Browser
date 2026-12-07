@@ -399,3 +399,7 @@ The model Works grid passes its filter, offset, total and page reader into the w
 Cover selection carries the model type, root index, subfolder and filename from the model into the gallery. The editor and Works refresh details by that same location after saving. Both cover endpoints check the selected root and the model file before staging an image.
 
 模型详情的「关联搭配」仅在展开后请求一页。可用搭配名或 LoRA 路径筛选全部页，卡片也会列出八行预览之外命中的路径。按已保存的模型类别与相对路径匹配；普通搭配有根目录序号时也要相符。节点搭配的行按保存顺序展示，使用槽位当前记录的模型值，显示已记录的权重和关闭、旁路状态。每张卡片左边是搭配的封面（和搭配页同一张图，没有就是浅色空框），右边是搭配名，下面一行写「用到这个模型的 {count} 套搭配」；保存时记的是第几个模型目录、还是只记了相对路径，只在卡片的悬停提示里说，LoRA 一行一个，权重靠右，关闭和旁路的行变淡，筛选命中的那行带强调色。已知核心加载器的固定模型也参与匹配；连线接管的模型框和权重不用于判断。点搭配名进入原编辑器。用「← 返回 {name} 的关联搭配」（写着来自哪个模型）或 Esc 回到原页。仅查看时恢复原卡片焦点与滚动位置；编辑后等保存成功，再从索引刷新该页。
+
+### 当前节点 → 参数
+
+选中一个节点，打开「当前节点」。参数卡先说模型或参数差在哪，默认只列不同项。点「显示全部」可查看种子和相同项，切到「并排」会沿用这个选择。卡底可以只套参数或只换本机已有的模型，写入后可撤销。「⇄ 对比」打开该节点的详细对比。同一工作流的其他同类节点在卡底展开。

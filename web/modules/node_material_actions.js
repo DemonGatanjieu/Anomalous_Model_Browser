@@ -41,7 +41,7 @@ export function applyNodeMaterialValues(app, node, entries, options = {}) {
         const widget = node.widgets[index];
         if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('materialNoCompatibleValues');
         if (!Number.isInteger(index) || !widget || value === undefined) throw new Error('materialNoCompatibleValues');
-        const choices = typeof widget.options?.values === 'function' ? widget.options.values() : widget.options?.values;
+        const choices = typeof widget.options?.values === 'function' ? widget.options.values(widget, node) : widget.options?.values;
         if (Array.isArray(choices) && !choices.includes(value)) throw new Error('materialValueUnavailable');
         if (widget.value != null && (typeof widget.value !== typeof value || Array.isArray(widget.value) !== Array.isArray(value))) throw new Error('materialNoCompatibleValues');
     }

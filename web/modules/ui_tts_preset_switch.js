@@ -6,7 +6,7 @@ import { PARAM_RANGES, SAMPLING, compareFeel, liveliness } from './tts_presets_a
  * The tones (generation presets) as a row of choices with the caller's listen row; with `detail`
  * also what the picked one means against one fixed tone (the default one in the settings, a
  * character's usual on Voice-over): a sentence ("livelier than your default"), a steady-to-lively
- * scale with both marked and the four numbers as the Current node card's bars (base → this one),
+ * scale with both marked and the four numbers as paired bars (base → this one),
  * each with its plain name and the node's own name (`top_k` …) and editable in place. Shared by
  * GPT-SoVITS Settings (ui_tts_presets.js) and Voice-over's side panel (ui_script_tune.js); the
  * callers keep the state and draw it again after each change.
@@ -33,13 +33,13 @@ function valueRow(key, before, now, { builtin, onEdit }) {
     label.title = t(`scriptRunParamHint_${key}`);
     label.append(el('span', '', t(`scriptRunParamName_${key}`)), el('code', '', key));
     const largest = Math.max(Math.abs(before), Math.abs(now)) || 1;
-    const bars = el('span', 'anomalous-node-param-bars');
+    const bars = el('span', 'anomalous-tts-switch-bars');
     for (const [value, kind] of [[before, 'is-now'], [now, 'is-then']]) {
-        const bar = el('span', `anomalous-node-param-bar ${kind}`);
+        const bar = el('span', `anomalous-tts-switch-bar ${kind}`);
         bar.style.width = `${Math.max(3, (Math.abs(value) / largest) * 100)}%`;
         bars.append(bar);
     }
-    const values = el('span', 'anomalous-node-param-nums anomalous-tts-switch-nums');
+    const values = el('span', 'anomalous-tts-switch-nums');
     if (before !== now) values.append(el('span', 'is-now', `${brief(before)} → `));
     if (onEdit) {
         const input = numberInput(key, now, onEdit);
@@ -49,7 +49,7 @@ function valueRow(key, before, now, { builtin, onEdit }) {
     } else {
         values.append(el('strong', '', brief(now)));
     }
-    if (before !== now) values.append(el('span', 'anomalous-node-param-trend', now > before ? '↑' : '↓'));
+    if (before !== now) values.append(el('span', 'anomalous-tts-switch-trend', now > before ? '↑' : '↓'));
     if (typeof builtin === 'number' && builtin !== now) values.append(el('span', 'anomalous-tts-switch-was', t('ttsPresetWas', { value: brief(builtin) })));
     line.append(label, bars, values);
     return line;

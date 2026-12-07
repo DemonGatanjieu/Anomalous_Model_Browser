@@ -4,18 +4,16 @@
  * (GET /anomalous/parameters/by_node_type) and combos (GET /anomalous/notebooks/by_node_type),
  * with the same values saved twice merged into one entry that names both sources, each saying
  * where it came from (a recipe's set with its file and values' signature, a combo, a kept
- * picture, or values saved in Current node). For a live
- * node, what an entry would change: every differing value, except seeds and how they change
- * after a run, model files (the model section changes those) and choices this computer does
- * not have, which stay. And the recent pictures made with each set's values. What was last
- * put into a node is remembered in this browser (per workflow and node), so the panel can say
- * which set the values came from and what changed since; without a record, which set the
- * values match or come closest to (another model is never a match). Of several nodes of one type,
+ * picture, or values saved in Current node). It describes each set and its explicit actions,
+ * and remembers which values were applied per workflow and node. Without a record it finds a
+ * matching or meaningfully similar set. Of several nodes of one type,
  * the sets saved from a node in the same place (its own title, its id in this workflow, its
  * prompt's role) come first. No DOM.
  */
 
 import { applyNodeMaterialValues, isModelFilePath, isVolatileWidget } from './node_material_actions.js';
+import { modelRelation } from './model_names.js';
+import { translate as t } from './locales.js';
 import { workflowKey } from './canvas_undo.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -127,13 +125,18 @@ export function parameterRows(node, values) {
             rows.push({ index, label, from: widget.value, to, status: 'same' });
             return;
         }
-        const choices = Array.isArray(widget.options?.values) ? widget.options.values : null;
-        const status = isVolatileWidget(node, widget, index) || widget.name === 'control_after_generate' ? 'seed'
+        const choices = widgetChoices(node, widget);
+        const status = seedRow(node, { index }) ? 'seed'
             : isModelFilePath(to) || isModelFilePath(widget.value) ? 'model'
                 : choices && !choices.includes(to) ? 'missing' : 'change';
         rows.push({ index, label, from: widget.value, to, status });
     });
     return rows;
+}
+
+function seedRow(node, { index }) {
+    const widget = node.widgets?.[index];
+    return isVolatileWidget(node, widget, index) || widget?.name === 'control_after_generate';
 }
 
 /**
@@ -192,7 +195,7 @@ export function rememberApplied(app, node, entry, rows, now = Date.now()) {
     const store = appliedStore();
     const key = appliedKey(app, node);
     const previous = store[key] || null;
-    const held = rows.filter(row => row.status === 'change' || row.status === 'same');
+    const held = rows.filter(row => (row.status === 'change' || row.status === 'same') && !seedRow(node, row));
     store[key] = {
         name: entry.name,
         at: now,
@@ -223,7 +226,7 @@ export function appliedState(app, node) {
     if (!record?.values) return null;
     const now = index => node.widgets?.[Number(index)]?.value;
     if (!(record.made || []).some(index => same(now(index), record.values[index]))) return null;
-    const changed = Object.entries(record.values).filter(([index, value]) => !same(now(index), value))
+    const changed = Object.entries(record.values).filter(([index, value]) => !seedRow(node, { index: Number(index) }) && !same(now(index), value))
         .map(([index, value]) => ({ index: Number(index), label: record.labels?.[index] || `#${index}`, from: value, to: now(index) }));
     return { record, changed };
 }
@@ -238,7 +241,7 @@ export function isAppliedEntry(entry, record) {
  * The values that differ from the node's for real: the ones put in, and the models and choices that
  * stay but are not the node's (a set of another model is never "the same"). Seeds are left out.
  */
-export const realDifferences = rows => rows.filter(row => row.status === 'change' || row.status === 'model' || row.status === 'missing');
+export const realDifferences = rows => rows.filter(row => row.status !== 'same' && row.status !== 'seed');
 
 const stemOf = file => String(file || '').split(/[\\/]/).pop().replace(/\.json$/i, '').toLowerCase();
 
@@ -268,10 +271,57 @@ export function bySlot(place, entries) {
         .sort((a, b) => b.rank - a.rank || a.at - b.at).map(({ entry }) => entry);
 }
 
+function widgetChoices(node, widget) {
+    const options = widget?.options;
+    const values = typeof options?.values === 'function' ? options.values(widget, node) : options?.values;
+    return Array.isArray(values) ? values : null;
+}
+
 /** Whether `row` is another model `node` can take: a model file its drop-down holds (one this computer has). */
 export function swappable(node, row) {
-    const choices = node.widgets?.[row.index]?.options?.values;
-    return row.status === 'model' && Array.isArray(choices) && choices.includes(row.to);
+    return row.status === 'model' && Boolean(widgetChoices(node, node.widgets?.[row.index])?.includes(row.to));
+}
+
+const FIELD_KEYS = { steps: 'aiMapKey_steps', cfg: 'aiMapKey_cfg', denoise: 'aiMapKey_denoise',
+    sampler_name: 'aiMapKey_sampler_name', scheduler: 'aiMapKey_scheduler' };
+
+export const parameterLabel = label => Object.hasOwn(FIELD_KEYS, label) ? t(FIELD_KEYS[label]) : label;
+
+/** A card's conclusion and its disjoint writes. An explicit model action never changes ordinary parameters. */
+export function describeSet(node, rows, index) {
+    const differences = realDifferences(rows);
+    const parameters = differences.filter(row => row.status === 'change');
+    const models = differences.filter(row => row.status === 'model');
+    const available = models.filter(row => swappable(node, row));
+    const missingModel = available.length < models.length;
+    const missingChoice = differences.some(row => row.status === 'missing');
+    const relations = models.map(row => modelRelation(index, row.from, row.to));
+    const cross = relations.find(relation => relation.kind === 'otherBase');
+    const count = parameters.length;
+    let conclusion;
+    if (cross) {
+        conclusion = t('currentNodeCrossBase', cross);
+    } else if (models.length) {
+        const base = relations[0].from;
+        const onlyModels = !count && !missingChoice;
+        if (onlyModels && relations.every(r => r.kind === 'version')) conclusion = t('currentNodeOnlyVersion');
+        else if (base && relations.every(r => r.kind === 'sameBase' && r.from.toLowerCase() === base.toLowerCase())) {
+            conclusion = t(onlyModels ? 'currentNodeOnlySameBase' : 'currentNodeChangedSameBase', { base });
+        } else conclusion = t(onlyModels ? 'currentNodeOnlyModel' : 'currentNodeChangedModel');
+    } else if (count) {
+        const names = parameters.slice(0, 3).map(row => parameterLabel(row.label)).join(t('modelSourceListSep'));
+        conclusion = t('currentNodeChangedParams', { count, names });
+    } else conclusion = t(missingChoice ? 'currentNodeKeepMissing' : rows.length ? 'currentNodeSame' : 'currentNodeNoComparable');
+    if (models.length && count) conclusion += t('currentNodeAlsoParams', { count });
+    if (missingModel) conclusion += t('currentNodeNotInstalled');
+    if (missingChoice && (count || models.length)) conclusion += t('currentNodeAlsoMissing');
+
+    const modelKey = available.length > 1 ? 'currentNodeSwapModels' : 'currentNodeSwapModel';
+    const actions = [];
+    if (count) actions.push({ label: t(models.length ? 'currentNodeApplyParams' : 'currentNodeApply', { count }), rows: parameters });
+    if (available.length) actions.push({ label: t(count ? 'currentNodeModelsAlone' : modelKey, { count: available.length }), rows: available });
+    if (!actions.length && differences.length) actions.push({ label: t(missingModel ? 'currentNodeMissingModel' : 'currentNodeKeepMissing'), rows: [] });
+    return { conclusion, differences, actions, crossBase: Boolean(cross) };
 }
 
 /** One saved thing a source names: a workflow's parameter set, a combo, or a material. */
@@ -320,8 +370,18 @@ export function closestSet(node, entries, most = 3, place = null) {
     let matches = 0;
     for (const entry of entries) {
         const rows = parameterRows(node, entry.values);
-        if (!rows.some(row => row.status === 'same')) continue; // nothing in common to speak of
         const differ = realDifferences(rows);
+        const agreed = rows.filter(row => row.status === 'same');
+        if (!agreed.length) continue;
+        if (differ.length) {
+            const meaningful = agreed.filter(row => {
+                const widget = node.widgets[row.index];
+                return !seedRow(node, row)
+                    && row.to !== widget.options?.default && !['default', 'auto', ''].includes(row.to);
+            });
+            if (!meaningful.length || (differ.some(row => row.status === 'model') && meaningful.length < 2
+                && !meaningful.some(row => isModelFilePath(row.to)))) continue;
+        }
         const rank = slotRank(place, entry);
         if (!differ.length) matches += 1;
         // A match first, then one near enough to speak of; among those the better place, then the fewer differences.

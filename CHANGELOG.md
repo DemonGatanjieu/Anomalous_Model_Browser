@@ -2,6 +2,9 @@
 
 ## v1.66（开发中）
 
+- 「当前节点 → 参数」默认只看差异。每张卡先说明是换版本、跨底模还是改了哪些参数，只差本机已有模型时可以直接换。有参数和模型两种变化时，「套用这 N 项参数」和「只换模型」分别生效，都能撤销。相同方案缩成灰卡，同工作流的其他节点点开才显示。仅精度等默认值相同时，顶部不再提示“最接近”。读取方案缩略图时，超过像素上限的图片会单独跳过。
+- Current node opens on differences. Each set describes the model version, base or parameters that differ. Model and parameter changes have separate undoable buttons. Matching cards stay compact, other nodes from the same workflow open on demand, and a shared default alone no longer suggests a closest match. An oversized output image is skipped when looking up set thumbnails.
+
 - 页面往下翻以后，点顶上的按钮（贴边、全屏、关闭、返回等）不会再点到被翻到下面的卡片上。工作流页最明显（往下翻后点贴边按钮会打开一个工作流），主页、图库、搭配、AI 工作台、动态页也有。这次所有能翻的区域一起修好，提交前的自动检查也会拦住以后新做却漏了的地方。
 - After scrolling a page down, the buttons at the top (dock, full window, close, back) no longer go to the card scrolled under them. The Workflows page showed it most (pressing dock opened a workflow); Home, Gallery, Combos, the AI page and Activity had it too. Every scroll area is fixed at once, and the structure check now stops a new one that lacks the fix.
 
@@ -10,16 +13,10 @@
 - Models are called by the name AMB keeps for them: the Current node card, Parameter compare and the model cards show the Civitai name (or yours) with its version, such as "MiaoMiao RealSkin · Anima1.3", instead of a file name; a model never matched keeps its file name. Each place has Show file names, which switches all of them to the files' own names and is remembered in this browser; hovering a name shows its file.
 - Model details opened from the Current node panel no longer list the shown version twice among "N versions here".
 
-- 「当前节点」的参数卡片不再把模型不同的预设说成“和当前一样”：只要模型（或本机没有的选项）不同，卡片上直接露出这一行（用 AMB 的模型名和版本），写明“模型在上面换”；其余参数都一样时说“模型不同，其余参数相同”，顶上那句也只会说“最接近……，但模型不同”。画布上有好几个同类节点时（比如前半段和后半段各一个模型加载器），先列、先比从同名节点、本工作流同一个节点、同为正向/反向提示词存下的预设，不再拿一阶段的底图模型去比二阶段。
 - 同一个模型只是版本不同时，参数对比和「当前节点」只标版本变化，例如「MiaoMiao RealSkin：Anima1.2 → Anima1.3」，窄侧栏里不再因为名字太长看不出差别。工作流卡片和详情、参数集、搭配里的 LoRA 也改用 AMB 的模型名和版本，跟着「显示文件名」开关一起换。
 - 开新的 AI 任务时就能带上电脑里的图片和档案：「改一张图」可以从电脑选图、拖进来或 Ctrl+V 粘贴截图；「照我说的出图」「说想要什么，AI 安排着跑」「看懂我的画布」可以附带最多 4 张图片和 3 份档案（工作流 .json、.txt / .md 文字），开始后随第一条留言交给 AI。档案只当文字读，工作流只说明用了哪些节点和模型，不会放上画布或执行；太大、不支持的文件会直接说明。
-- 「当前节点」的参数卡片和并排表格里，每一项前面有个符号：橙色圆点 ● 是不同，灰色 = 是一样，小锁是不同但不跟着换（种子、要在上面换的模型）。所有参数按节点上的顺序排，几张卡片能对着看；卡片底下写“几项不同 · 几项一样”。参数区顶上的「全部 / 只看不同」一下切换所有卡片和表格，记在浏览器里；每张卡上的「显示全部」不要了。
-- 「当前节点」里模型不同的那一行改成两行：“现在”和“这套”，只把不一样的字标亮（比如「MiaoMiao **RealSkin** · Anima**1.3**」对「MiaoMiao **Harem** · Anima**_1.5**」），并标明是“只换了版本”、两个模型“都是 Anima”，还是“底模不同”。本机有的模型可以直接点「换上这个模型」，能撤销。一个工作流（或搭配）里有好几个同类节点时只出一张卡：先给和你选的节点同位置的那个，下面「这个工作流里还有」列出其他节点的模型，各带「换成这个」。
-- Current node's parameter cards no longer call a set "Same as now" when its model differs: another model (or a choice this computer lacks) shows on the card at once, by its AMB name and version, with "change models above"; with everything else equal the card says so, and the line on top says "closest to …, but another model". With several nodes of one type on the canvas (a model loader for each pass), the sets saved from a node of the same title, the same node of this workflow, or the same prompt role are listed and matched first.
 - One model in two versions shows only the versions in Parameter compare and Current node, "MiaoMiao RealSkin: Anima1.2 → Anima1.3". Workflow cards and details, parameter sets and a combo's LoRAs name models by AMB's name and version too, following Show file names.
 - A new AI task can bring pictures and notes from your computer: Change a picture takes one chosen, dropped or pasted; Draw what I describe, Say what you want and Explain my canvas take up to 4 pictures and 3 notes (a workflow .json, words in .txt / .md), handed to the AI with the first message. Notes are read as words only, a workflow is only described (its nodes and models), never put on the canvas or run; files too large or of another kind are said at once.
-- In Current node's parameter cards and side-by-side table every value has a sign: an orange ● differs, a grey = is the same, a lock differs but stays (a seed, a model changed above). Values keep the node's order so cards line up, and each card counts "N different · N same". "All / Only differences" above switches every card and the table at once and is remembered in this browser; the per-card "Show all" is gone.
-- In Current node, a model that differs shows on two lines, "Now" and "This set", with only the differing words marked, and says whether it is another version, two models on the same base, or another base model. A model this computer has can be put in with Use this model (undoable). A workflow or combo with several nodes of one type is one card: the node in your node's place first, the others under "Also in this workflow", each with Use this.
 
 - `get_situation` 显示 ComfyUI 估算的总显存和可用显存。5D 潜空间遇到 `ConditioningSetAreaPercentage` 报错时，失败摘要建议用像素坐标版，或用 `ConditioningSetMask` 的 `default` 模式。`get_toolbox(skill="poses")` 移除了固定的姿态强度和结束区间建议。
 - `get_situation` shows total GPU memory and ComfyUI's estimate of available GPU memory. The 5D-latent area error hint names pixel coordinates and `ConditioningSetMask` in `default` mode. The pose toolbox dropped its recommended strength and end ranges.

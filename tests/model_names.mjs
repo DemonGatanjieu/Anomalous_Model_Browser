@@ -16,7 +16,7 @@ globalThis.fetch = async () => (asked += 1, {
     ] }),
 });
 
-const { markDiff, modelIndex, modelName, modelRelation, nameAndVersion, nameForValue, setShowsFileNames, valueLabel, versionChange } = await import('../web/modules/model_names.js');
+const { modelIndex, modelName, modelRelation, nameAndVersion, nameForValue, setShowsFileNames, valueLabel, versionChange } = await import('../web/modules/model_names.js');
 
 // Names: the name and version in two, the file name for a file never matched.
 assert.deepEqual(nameAndVersion({ name: 'MiaoMiao RealSkin - Anima1.3', version_name: 'Anima1.3' }), ['MiaoMiao RealSkin', 'Anima1.3']);
@@ -47,14 +47,6 @@ assert.equal(versionChange(found, 'Anima\\realskin_12.safetensors', 'Anima\\real
 assert.equal(modelName({ name: 'Model - v1', version_name: 'v1' }, 'Anima/m.safetensors'), 'm.safetensors');
 setShowsFileNames(false);
 
-// Two names side by side: the shared words plain, a word against its counterpart marked only where it differs.
-const marks = pair => pair.map(parts => parts.map(part => (part.differs ? `[${part.text}]` : part.text)).join(''));
-assert.deepEqual(marks(markDiff('MiaoMiao RealSkin · Anima1.3', 'MiaoMiao Harem · Anima_1.5')), ['MiaoMiao [RealSkin] · Anima[1.3]', 'MiaoMiao [Harem] · Anima[_1.5]']);
-assert.deepEqual(marks(markDiff('Model A · v2.0', 'Model A · v2.1')), ['Model A · v2.[0]', 'Model A · v2.[1]']);
-assert.deepEqual(marks(markDiff('euler', 'euler')), ['euler', 'euler']);
-assert.deepEqual(marks(markDiff('fixed', 'normal')), ['fixed', 'normal']); // nothing shared: nothing marked
-assert.deepEqual(marks(markDiff('A · B', 'A · B · C')), ['A · B', 'A · B · [C]']);
-
 // What one model is to another: another version of one page, two models on one base, or on two.
 const at = (...models) => ({ byPath: new Map(models.map(model => [`${model.subfolder}/${model.filename}`.toLowerCase(), model])) });
 const rs13 = { subfolder: 'a', filename: 'rs13.safetensors', civitai_name: 'RealSkin', version_name: '1.3', page: 1, base: 'Anima' };
@@ -67,4 +59,9 @@ assert.deepEqual(modelRelation(all, 'a/rs13.safetensors', 'a/h.safetensors'), { 
 assert.deepEqual(modelRelation(all, 'a/rs13.safetensors', 'a/xl.safetensors'), { kind: 'otherBase', from: 'Anima', to: 'SDXL 1.0' });
 assert.deepEqual(modelRelation(all, 'a/rs13.safetensors', 'a/gone.safetensors'), { kind: '' });
 
-console.log('model names: name and version, file names switch, one model in two versions, marked differences, model relations OK');
+const xlVersion = { ...rs15, base: 'SDXL' };
+const rebased = at(rs13, xlVersion);
+assert.equal(modelRelation(rebased, 'a/rs13.safetensors', 'a/rs15.safetensors').kind, 'otherBase');
+assert.equal(versionChange(rebased, 'a/rs13.safetensors', 'a/rs15.safetensors'), null);
+
+console.log('model names: name and version, file names switch, one model in two versions, model relations OK');

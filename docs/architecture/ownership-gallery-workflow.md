@@ -298,20 +298,14 @@
   in the import graph (the gallery's viewer) takes it from there, not from a page module. `ui_node_assistant.js` owns the current-node panel (model actions, LoRA
   insertion, model cards and history), `ui_node_model_picker.js` owns native combo
   replacement (its cards are the models page's card face, `ui_grid.js` `modelCardFace`), `ui_node_parameters.js` renders the panel's parameters section (each saved
-  set as a card with the picture made with it and where it came from, every value in the node's
-  order behind a sign — ● differs (bars or old → new), = same, a lock differs but stays — or all
-  sets side by side, marked alike; "All / Only differences" is one browser-wide choice that drops
-  the equal values from every card and the table; a workflow set, combo or material holding several
-  nodes of this type is one card, the node in this node's place first and the others below as
-  alternates, each with Use this), `ui_node_param_rows.js` draws one value of a set (the sign, a
-  change, a value that stays on two lines with the differing words marked and whether two models
-  are one in another version or share a base, Use this model for a file the node's drop-down
-  holds), and
-  `node_parameter_sets.js` merges the node type's saved values (material files and recipe
-  parameter sets, each source with its origin and the nodes it was saved from) and works out what each would
-  change on the node, keeping seeds, model files and missing choices (another model or a missing choice still
-  counts as a difference: such a set is never "the same", and its card shows the model by its AMB name through
-  `model_names.js`); of several nodes of one type the sets saved from a node in the same place (its own title,
+  set as a card or side-by-side column). Both views share the differences-only preference
+  (`anomalous_node_params_only_v2`, on by default). Cards group by workflow, combo or material,
+  putting the best matching slot first and folding other nodes under a disclosure.
+  `ui_node_param_rows.js` formats concise parameter and model transitions through `model_names.js`.
+  `node_parameter_sets.js` merges the sources and derives each conclusion and its actions from the
+  same rows. Parameter actions skip models, seeds and missing choices. Explicit model actions write
+  only models offered by the node. The applied record tracks the selected action. Closest matches
+  require meaningful agreement. Sets saved from the same place (the node's own title,
   its id in this workflow, its prompt's role: `slotRank`) are listed and matched first; it asks `/anomalous/parameter_pictures` for the recent pictures made with
   the sets' values; saved values (not a recipe's) are deleted there. It also keeps, in this
   browser's storage (`anomalous_applied_sets`, the newest 100 by workflow and node), which set
