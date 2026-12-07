@@ -106,6 +106,18 @@ class ReadingViewSchemaTests(unittest.TestCase):
         value["blocks"][3]["items"][0]["note"] = "only = when steps < 30 and cfg > 5"
         self.assertEqual(reading_view.normalise_reading_view(value)["blocks"][3]["items"][0]["note"], "only = when steps < 30 and cfg > 5")
 
+    def test_the_editors_composed_view_comes_back_the_same(self):
+        # tests/reading_compose.mjs builds this file with the editor's own changes: blocks of one kind twice
+        composed = json.loads((PLUGIN_DIR / "tests" / "fixtures" / "reading_view_composed.json").read_text(encoding="utf-8"))
+        self.assertEqual(reading_view.normalise_reading_view(composed), composed)
+        kinds = [block["type"] for block in composed["blocks"]]
+        self.assertEqual((kinds.count("idea"), kinds.count("models")), (2, 2))
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "r.json").write_text(json.dumps(recipe_schema._normalise_recipe(payload())), encoding="utf-8")
+            reading_view.set_reading_view(directory, "r.json", composed)
+            stored = json.loads(Path(directory, "r.json").read_text(encoding="utf-8"))
+            self.assertEqual(stored["reading_view"], composed, "saved and read back in the order it was put together")
+
     def test_pictures_stay_in_the_output_folder(self):
         self.refused(lambda v: v["blocks"][4]["items"][0].update(subfolder="../../secrets"))
         self.refused(lambda v: v["blocks"][4]["items"][0].update(filename="../x.png"))

@@ -167,11 +167,16 @@
   step bound to a stage jumps to 参数 with that stage picked in the flow, models show their covers, AMB
   names and whether this computer has them, key values are read from the values shown (the workflow's
   own or a preset, chosen above them). The details open on 阅读 when a reading view is saved, else on
-  参数, and 阅读 then shows a draft written from the workflow. `ui_reading_edit.js` edits it (text, steps,
-  models / values / pictures ticked from the workflow, blocks moved, added, removed, a fresh draft) and
-  saves it alone; `reading_view.js` is all of it without DOM (the draft, the live reads, what the editor
-  offers, text made plain, the view tidied) and `api/reading_view.py` checks and stores it
-  ([recipes.md](recipes.md#reading-view)).
+  参数, and 阅读 then shows a draft written from the workflow. 编辑 opens an assembly table
+  (`ui_reading_edit.js`: the bar, the two columns, every change, saving it alone): the paper on the
+  left draws the blocks as they read with their words typed in place (`ui_reading_paper.js`), the parts
+  tray on the right offers what the workflow has as tabs (`ui_reading_tray.js`: models, steps, key
+  values by stage without the values that change on every run, pictures, a text block); a part clicked goes where
+  it fits best, a part or a grip dragged goes where it is let go (`ui_reading_drag.js`, pointer events,
+  the drop worked out from the boxes on the paper). `ui_reading_model_card.js` draws a model the same
+  way for reading, the paper and the tray. `reading_view.js` is the view without DOM (the draft, the
+  live reads, text made plain, the view tidied), `reading_compose.js` every change the table makes and
+  the parts it offers, and `api/reading_view.py` checks and stores it ([recipes.md](recipes.md#reading-view)).
   `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
   ⇄ (with the workflow's own or the canvas),
   ⋯ (copy as a new set, rename, delete); the cover, notes and tags for the workflow's own

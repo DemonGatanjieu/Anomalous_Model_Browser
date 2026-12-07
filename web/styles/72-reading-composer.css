@@ -1,0 +1,337 @@
+/* The reading view's assembly table (ui_reading_edit.js): a bar staying in view, the paper on the left
+   drawn as the reading view reads (71-reading-view.css) with words typed in place in quiet boxes
+   (ui_reading_paper.js), the parts tray on the right staying beside it, its groups as tabs
+   (ui_reading_tray.js), and what a drag shows (ui_reading_drag.js): the label under the pointer, the
+   line where it lands, the block it lands in lit. On a narrow table the tray sits over the paper. */
+
+.anomalous-rv-edit-bar {
+    position: sticky;
+    top: -16px;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: -8px 0 -6px;
+    padding: 8px 0;
+    background: var(--amb-bg-card);
+}
+
+.anomalous-rv-edit-note { color: var(--amb-warn-text); font-size: 12.5px; }
+
+.anomalous-rv-compose { container-type: inline-size; }
+
+.anomalous-rv-compose-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    grid-template-areas: "paper tray";
+    align-items: start;
+    gap: 24px;
+}
+
+.anomalous-rv-paper { grid-area: paper; max-width: none; padding: 4px 0 24px; }
+.anomalous-rv-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.anomalous-rv-paper-empty {
+    margin: 0;
+    padding: 40px 16px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: var(--amb-radius-panel);
+    color: var(--amb-text-dim);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* the paper's blocks: a quiet frame shows where one ends while the pointer or focus is in it */
+.anomalous-rv-block.is-editing {
+    position: relative;
+    margin: 0 -12px;
+    padding: 8px 12px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--amb-radius-panel);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* scrolled into view (a key move, a click from the tray), a block or entry stops under the bar, not behind it */
+.anomalous-rv-paper :is(.anomalous-rv-block, .anomalous-rv-step-item, .anomalous-rv-model, .anomalous-rv-param, .anomalous-rv-picture) { scroll-margin: 64px 0 16px; }
+
+.anomalous-rv-block.is-editing:hover,
+.anomalous-rv-block.is-editing:focus-within { border-color: var(--amb-border); }
+.anomalous-rv-block.is-drop-target { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 6%, transparent); }
+.anomalous-rv-block-head { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.anomalous-rv-heading.is-quiet { flex: 1 1 auto; padding: 0 4px; }
+
+.anomalous-rv-grip,
+.anomalous-rv-remove {
+    flex: 0 0 auto;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--amb-text-dim);
+    font: inherit;
+    font-size: 13px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.anomalous-rv-grip {
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.anomalous-rv-grip:is(:hover, :focus-visible),
+.anomalous-rv-remove:is(:hover, :focus-visible) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); outline: none; }
+.anomalous-rv-remove:is(:hover, :focus-visible) { color: var(--amb-danger-text); }
+.anomalous-rv-step .anomalous-rv-grip { color: var(--amb-link); font-weight: 600; }
+.anomalous-rv-entry-tools { display: inline-flex; gap: 2px; }
+
+/* the boxes one types in: they look like the text until pointed at or typed in */
+.anomalous-rv-field {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 1px 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 13px;
+}
+
+.anomalous-rv-field::placeholder { color: var(--amb-text-dim); opacity: 1; }
+.anomalous-rv-field:hover { border-color: var(--amb-border); }
+.anomalous-rv-field:focus { border-color: var(--amb-link); background: var(--amb-bg-input); outline: none; }
+/* scroll-clip: none: a textarea has no children to leak past its edge */
+.anomalous-rv-field.is-long { display: block; resize: none; field-sizing: content; min-height: 1.6em; overflow: hidden; line-height: 1.6; }
+.anomalous-rv-field.is-heading { flex: 1 1 auto; color: var(--amb-text-muted); font-size: 12.5px; font-weight: 600; }
+.anomalous-rv-field.is-title { font-size: 20px; font-weight: 650; line-height: 1.35; }
+.anomalous-rv-field.is-text { color: var(--amb-text-soft); font-size: 14px; line-height: 1.75; }
+.anomalous-rv-field.is-step-title { flex: 1 1 auto; font-size: 13.5px; font-weight: 600; }
+.anomalous-rv-field.is-step-text,
+.anomalous-rv-field.is-note,
+.anomalous-rv-field.is-caption { color: var(--amb-text-soft); font-size: 12px; }
+.anomalous-rv-field.is-why { color: var(--amb-text-soft); font-size: 12.5px; }
+
+.anomalous-rv-step.is-editing { min-width: 160px; max-width: 250px; padding: 6px 8px; }
+.anomalous-rv-step.is-editing .anomalous-rv-step-top { align-items: center; gap: 2px; }
+.anomalous-rv-step-bound { padding: 0 4px; color: var(--amb-text-dim); font-size: 11px; }
+.anomalous-rv-step-item.is-add { align-items: center; }
+
+.anomalous-rv-model.is-editing,
+.anomalous-rv-picture.is-editing { position: relative; }
+.anomalous-rv-model.is-editing .anomalous-rv-entry-tools { position: absolute; top: 4px; right: 4px; }
+.anomalous-rv-model.is-editing .anomalous-rv-model-name { padding-right: 48px; }
+.anomalous-rv-picture.is-editing .anomalous-rv-entry-tools {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--amb-bg-card) 85%, transparent);
+}
+
+.anomalous-rv-param.is-editing { padding: 6px 8px 8px 12px; }
+.anomalous-rv-param-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.anomalous-rv-param-top .anomalous-rv-param-name { flex: 1 1 auto; min-width: 0; }
+
+.anomalous-rv-empty {
+    margin: 0;
+    padding: 18px 12px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: var(--amb-radius-card);
+    color: var(--amb-text-dim);
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.anomalous-rv-add {
+    align-self: flex-start;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: var(--amb-radius-control);
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.anomalous-rv-add:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+
+/* the tray */
+.anomalous-rv-tray {
+    position: sticky;
+    top: var(--amb-rv-tray-top, 32px);
+    grid-area: tray;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: var(--amb-rv-tray-max, 70vh);
+    padding: 10px;
+    overflow-y: auto;
+    clip-path: inset(0);
+    border: 1px solid var(--amb-border);
+    border-radius: var(--amb-radius-panel);
+    background: var(--amb-bg-sunken);
+    scrollbar-width: thin;
+}
+
+.anomalous-rv-tray-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.anomalous-rv-tray-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.anomalous-rv-tray-sub { margin-top: 2px; color: var(--amb-text-dim); font-size: 11.5px; }
+.anomalous-rv-tray-list { display: flex; flex-direction: column; gap: 6px; }
+.anomalous-rv-tray-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-rv-tray-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.anomalous-rv-tray-empty { margin: 0; color: var(--amb-text-dim); font-size: 12px; }
+
+.anomalous-rv-tray-toggle {
+    align-self: flex-start;
+    padding: 2px 0;
+    border: none;
+    background: transparent;
+    color: var(--amb-text-dim);
+    font: inherit;
+    font-size: 11.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.anomalous-rv-tray-toggle:hover { color: var(--amb-text-main); text-decoration: underline; }
+
+.anomalous-rv-part {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--amb-border);
+    border-radius: var(--amb-radius-control);
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.anomalous-rv-part:is(:hover, :focus-visible) { border-color: var(--amb-link); outline: none; }
+.anomalous-rv-part.is-new { border-style: dashed; color: var(--amb-text-soft); }
+.anomalous-rv-part.is-placed { opacity: 0.55; }
+.anomalous-rv-part.is-placed:is(:hover, :focus-visible) { opacity: 0.85; }
+.anomalous-rv-part-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.anomalous-rv-part-name { overflow-wrap: anywhere; }
+.anomalous-rv-part-note { color: var(--amb-text-dim); font-size: 11px; }
+.anomalous-rv-part-placed { flex: 0 0 auto; color: var(--amb-text-dim); font-size: 11px; }
+
+.anomalous-rv-part-cover {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 38px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--amb-bg-sunken);
+}
+
+.anomalous-rv-part-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anomalous-rv-part-cover .anomalous-rv-model-blank { font-size: 9px; }
+.anomalous-rv-part.is-param { gap: 5px; padding: 3px 7px; font-size: 12px; }
+.anomalous-rv-part.is-param .anomalous-rv-part-name { color: var(--amb-text-muted); }
+.anomalous-rv-part-value { font-weight: 650; overflow-wrap: anywhere; }
+.anomalous-rv-part.is-picture { aspect-ratio: 1; padding: 0; overflow: hidden; }
+.anomalous-rv-part.is-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.anomalous-rv-part.is-picture .anomalous-rv-part-placed {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--amb-bg-card) 85%, transparent);
+}
+
+/* while dragging: the label under the pointer and the line where it lands (on document.body) */
+.anomalous-rv-compose.is-dragging .anomalous-rv-field { pointer-events: none; }
+.anomalous-rv-compose .is-lifted { opacity: 0.4; }
+.anomalous-rv-compose.is-dragging,
+.anomalous-rv-compose.is-dragging :is(.anomalous-rv-part, .anomalous-rv-grip, .anomalous-rv-block) { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+
+.anomalous-rv-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--amb-z-top);
+    max-width: 260px;
+    overflow: hidden;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--amb-btn-primary-bg);
+    color: var(--amb-btn-primary-text);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+}
+
+.anomalous-rv-ghost.is-refused { opacity: 0.45; }
+
+.anomalous-rv-marker {
+    position: fixed;
+    z-index: var(--amb-z-top);
+    border-radius: 2px;
+    background: var(--amb-link);
+    pointer-events: none;
+}
+
+.anomalous-rv-marker[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .anomalous-rv-compose .is-landed { animation: anomalous-rv-landed 0.9s ease-out; }
+}
+
+@keyframes anomalous-rv-landed {
+    from { background-color: color-mix(in srgb, var(--amb-link) 22%, transparent); }
+    to { background-color: transparent; }
+}
+
+@media (forced-colors: active) {
+    .anomalous-rv-marker { background: Highlight; }
+}
+
+/* a narrow table: the tray over the paper, its parts in one strip */
+@container (max-width: 820px) {
+    .anomalous-rv-compose-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tray" "paper"; gap: 14px; }
+    .anomalous-rv-tray { position: static; max-height: none; overflow: visible; clip-path: none; gap: 8px; }
+    .anomalous-rv-tray-list { flex-direction: row; flex-wrap: wrap; }
+    .anomalous-rv-part.is-model,
+    .anomalous-rv-part.is-step { flex: 1 1 200px; }
+    .anomalous-rv-tray-pictures { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+}
+
+.anomalous-rv-tray-tab {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.anomalous-rv-tray-tab:hover { color: var(--amb-text-main); }
+.anomalous-rv-tray-tab.is-active { border-color: var(--amb-link); color: var(--amb-text-main); font-weight: 600; }

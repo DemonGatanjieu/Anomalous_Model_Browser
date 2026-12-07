@@ -74,21 +74,22 @@ const plainValue = value => ['number', 'boolean'].includes(typeof value) || (typ
 
 /**
  * The values the editor offers as key values, in the order they run: every short plain value of each
- * stage's nodes (the sampler's first), then the video's frames and frame rate. [{ node, widget, value, label }]
+ * stage's nodes (the sampler's first), then the video's frames and frame rate. [{ node, widget, value, label, stage }]
+ * (stage: the stage's number, null for a value of none)
  */
 export function paramChoices(flow, names) {
     const seen = new Set();
     const choices = [];
-    const offer = (id, only = null) => {
+    const offer = (id, only = null, stage = null) => {
         const node = flow.nodes.get(id);
         if (!node) return;
         for (const { name, value } of nodeValues(node, names)) {
             if (name.startsWith('#') || (only && !only.includes(name)) || !plainValue(value) || seen.has(`${id}|${name}`)) continue;
             seen.add(`${id}|${name}`);
-            choices.push({ node: id, widget: name, value, label: paramLabel(flow, id, name) });
+            choices.push({ node: id, widget: name, value, label: paramLabel(flow, id, name), stage });
         }
     };
-    for (const stage of flow.stages) [stage.sampler, ...[...stage.nodes].filter(id => id !== stage.sampler)].forEach(id => offer(id));
+    for (const stage of flow.stages) [stage.sampler, ...[...stage.nodes].filter(id => id !== stage.sampler)].forEach(id => offer(id, null, stage.n));
     for (const id of flow.nodes.keys()) offer(id, VIDEO_WIDGETS);
     return choices;
 }
@@ -216,13 +217,6 @@ export function draftReadingView({ recipe, flow, references = [], images = [], n
     const pictures = draftPictures(recipe, images);
     if (pictures.length) blocks.push({ type: 'pictures', title: '', items: pictures });
     return { version: 1, blocks };
-}
-
-/** An empty block of `type`, as the editor adds one. */
-export function emptyBlock(type) {
-    if (type === 'idea') return { type, title: '', text: '' };
-    if (type === 'flow') return { type, title: '', steps: [{ title: '', text: '', stage: '' }] };
-    return { type, title: '', items: [] };
 }
 
 /**

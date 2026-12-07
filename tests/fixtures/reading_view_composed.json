@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "blocks": [
+    {
+      "type": "idea",
+      "title": "Snow fox",
+      "text": "Base first,\nthen a light redraw."
+    },
+    {
+      "type": "flow",
+      "title": "",
+      "steps": [
+        {
+          "title": "出底图",
+          "text": "28 步",
+          "stage": "5"
+        },
+        {
+          "title": "放大重画",
+          "text": "",
+          "stage": "7"
+        },
+        {
+          "title": "收尾",
+          "text": "",
+          "stage": ""
+        }
+      ]
+    },
+    {
+      "type": "models",
+      "title": "",
+      "items": [
+        {
+          "node": "1",
+          "value": "sdxl/base.safetensors",
+          "why": "Clean skin."
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "title": "",
+      "text": "The LoRA below only adds ink lines."
+    },
+    {
+      "type": "models",
+      "title": "",
+      "items": [
+        {
+          "node": "2",
+          "value": "style/ink.safetensors",
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "params",
+      "title": "",
+      "items": [
+        {
+          "node": "5",
+          "widget": "steps",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "type": "pictures",
+      "title": "",
+      "items": [
+        {
+          "filename": "fox.png",
+          "subfolder": "renders",
+          "caption": ""
+        }
+      ]
+    }
+  ]
+}

@@ -11,18 +11,14 @@
 
 import { translate as t } from './locales.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
-import { draftReadingView, lackingReferences, liveValue, modelState, paramLabel, referenceFor, shownValue, stepTarget } from './reading_view.js';
+import { draftReadingView, liveValue, paramLabel, shownValue, stepTarget } from './reading_view.js';
 import { shortName, stageMark } from './recipe_flow.js';
-import { shortNumber } from './workflow_summary.js';
 import { modelIndex, nameForValue } from './model_names.js';
-import { paintModelName } from './ui_model_name_switch.js';
 import { shownFlow } from './ui_recipe_flow.js';
 import { listedSets } from './ui_recipe_sets.js';
 import { openGalleryImageDetail, outputImageUrl } from './ui_recipe_gallery.js';
-import { loadCurrentPreviews } from './ui_recipe_models.js';
-import { renderReadingEditor } from './ui_reading_edit.js';
-
-const KIND_LABEL = { model: 'readingKindModel', checkpoint: 'readingKindModel', unet: 'readingKindModel', lora: 'LoRA', control: 'readingKindControl', controlnet: 'readingKindControl' };
+import { lookUpModels, modelFace } from './ui_reading_model_card.js';
+import { renderReadingEditor, stopEditing } from './ui_reading_edit.js';
 
 /** The reading state of a details page: on 阅读 when `recipe` has a saved reading view, else on 参数. */
 export function createReading(recipe) {
@@ -53,6 +49,7 @@ export function renderReadingSwitch(main, ctx) {
         item.setAttribute('aria-selected', String(reading.mode === mode));
         item.onclick = () => {
             if (reading.mode === mode) return;
+            stopEditing(ctx);
             reading.mode = mode;
             reading.edit = null;
             ctx.rerender();
@@ -107,54 +104,15 @@ function flowBlock(parent, block, ctx, flow) {
     });
 }
 
-function coverUrl(ctx, reference) {
-    const asset = reference?.preview?.snapshot_asset_id;
-    if (asset && ctx.owner?.recipeDetailFilename) {
-        return `/anomalous/recipe_asset?filename=${encodeURIComponent(ctx.owner.recipeDetailFilename)}&asset=${encodeURIComponent(asset)}`;
-    }
-    return reference?.currentPreviewUrl || '';
-}
-
-function modelCard(grid, item, ctx, flow) {
-    const reference = referenceFor([...ctx.references, ...ctx.reading.extra], item);
-    const local = Boolean(reference?.localModel);
-    const card = appendText(grid, 'article', '', `anomalous-rv-model${local ? ' is-local' : ''}`);
-    const open = local ? () => ctx.openModel(reference) : null;
-    const cover = open ? button(card, '', 'anomalous-rv-model-cover') : appendText(card, 'div', '', 'anomalous-rv-model-cover');
-    const url = coverUrl(ctx, reference);
-    if (url && !/\.(mp4|webm)(?:$|[?&#])/i.test(url)) {
-        const image = document.createElement('img');
-        image.src = url;
-        image.alt = '';
-        image.loading = 'lazy';
-        cover.append(image);
-    } else appendText(cover, 'span', String(reference?.category || item.value.split('.').pop() || '').slice(0, 4).toUpperCase(), 'anomalous-rv-model-blank');
-    if (open) {
-        cover.title = t('recipeOpenLocalModel');
-        cover.onclick = open;
-    }
-    const body = appendText(card, 'div', '', 'anomalous-rv-model-body');
-    paintModelName(appendText(body, 'strong', shortName(item.value), 'anomalous-rv-model-name'), item.value);
-    const part = flow.parts.find(entry => entry.file === item.value && (!item.node || entry.ids.includes(item.node))) || flow.parts.find(entry => entry.file === item.value);
-    const kind = KIND_LABEL[part?.kind || reference?.category] || '';
-    const facts = [kind && (kind === 'LoRA' ? kind : t(kind)), typeof part?.strength === 'number' && shortNumber(part.strength)].filter(Boolean).join(' · ');
-    const meta = appendText(body, 'div', '', 'anomalous-rv-model-meta');
-    if (facts) appendText(meta, 'span', facts);
-    const state = modelState(reference);
-    appendText(meta, 'span', t({ available: 'readingModelHere', missing: 'readingModelMissing', unknown: 'readingModelUnchecked' }[state]), `anomalous-rv-model-state is-${state}`);
-    if (item.why) appendText(body, 'p', item.why, 'anomalous-rv-model-why');
-}
-
 function modelsBlock(parent, block, ctx, flow) {
     const section = appendText(parent, 'section', '', 'anomalous-rv-block is-models');
     heading(section, block.title || t('readingBlock_models'));
-    const lacking = lackingReferences(block.items, [...ctx.references, ...ctx.reading.extra], flow);
-    if (lacking.length) {
-        ctx.reading.extra.push(...lacking); // kept even when the lookup fails, so it is never asked again
-        loadCurrentPreviews(ctx.owner, lacking).then(() => { if (!ctx.reading.edit) ctx.rerender(); }, error => console.warn('Could not look up the models of the reading view:', error));
-    }
+    lookUpModels(ctx, block.items, flow);
     const grid = appendText(section, 'div', '', 'anomalous-rv-models');
-    block.items.forEach(item => modelCard(grid, item, ctx, flow));
+    for (const item of block.items) {
+        const body = modelFace(appendText(grid, 'article', '', 'anomalous-rv-model'), item, ctx, flow);
+        if (item.why) appendText(body, 'p', item.why, 'anomalous-rv-model-why');
+    }
 }
 
 /** The chips to read the key values by: the workflow's own values, then each preset. */
@@ -218,6 +176,7 @@ export function renderReading(main, ctx) {
         renderReadingEditor(main, ctx, { writeDraft: () => writeDraft(ctx) });
         return;
     }
+    stopEditing(ctx);
     const view = shownView(ctx);
     if (!view) {
         appendText(main, 'p', t('readingDrafting'), 'anomalous-wfd-muted');

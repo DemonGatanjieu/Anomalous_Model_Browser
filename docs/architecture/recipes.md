@@ -277,6 +277,11 @@ need nothing. `POST /anomalous/recipe_reading_view` `{ filename, reading_view }`
 kept, as with focus values. Packages carry it with the recipe; a picture not on the receiving
 computer is said so. An AI writes the same JSON through these routes; there is no MCP tool for it.
 
+Blocks of one kind may come more than once (a note between the steps and the pictures, models in
+two groups), in any order; the editor (`reading_compose.js`) keeps every limit as it changes the
+copy, and `tests/fixtures/reading_view_composed.json`, made by `tests/reading_compose.mjs` with
+the editor's own changes, is read back unchanged by `tests/test_reading_view.py`.
+
 The page (`ui_reading_view.js`, `ui_reading_edit.js`) never stores what it can read: model names,
 covers and availability come from the recipe's model references (`reading_view.js referenceFor`,
 `modelState`), key values from the workflow or preset shown, and a step whose stage is gone is
