@@ -4,11 +4,11 @@
  * shows the picture made with its values (or the one they were kept from) and says where they
  * came from, a chip per channel: a workflow's parameter set, a combo, a kept picture, or saved here. A
  * press goes to the source; a chip of several lists them first. Then the day. Then every value in the node's order,
- * each behind a sign: ● it would change (as a picture: numbers as two bars, choices as old → new), = the same
- * (dim), a lock it differs but stays and why (a seed; another model, by its name and version, model_names.js,
- * one model in two versions as its versions; a choice this computer does not have), and such a card is never
- * "Same as now". "All / Only differences" above (this browser's choice) lets the equal values step out of every
- * card and of the table. The sets saved from a node in this node's place come first. ⇄ opens the comparison window on this node
+ * each behind a sign, drawn by ui_node_param_rows.js (another model on two lines, Use this model for one this
+ * computer has), and such a card is never "Same as now". A set holding several nodes of this type is one card
+ * (node_parameter_sets.js groupBySet), its other nodes listed under it, each with Use this. "All / Only
+ * differences" above (this browser's choice) lets the equal values step out of every card and of the table.
+ * The sets saved from a node in this node's place come first. ⇄ opens the comparison window on this node
  * alone, its values beside the set's; one press puts the changes in (the receipt undoes it); saved values (not a
  * recipe's) can be deleted. Side by side: the current values and every set in columns, each cell
  * marked the same way. "Save these values" keeps the node's values for the next
@@ -26,80 +26,24 @@ import { openParamCompare } from './ui_param_compare.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import {
     appliedState, applyParameterChanges, bySlot, closestSet, deleteSavedValues, isAppliedEntry, loadParameterSets, loadSetPictures,
-    parameterRows, realDifferences, rememberApplied, restoreApplied, saveNodeParameters,
+    groupBySet, parameterRows, realDifferences, rememberApplied, restoreApplied, saveNodeParameters, swappable,
 } from './node_parameter_sets.js';
-import { isModelFilePath } from './node_material_actions.js';
-import { modelIndex, onModelNamesChange, valueLabel, versionChange } from './model_names.js';
+import { modelIndex, onModelNamesChange, versionChange } from './model_names.js';
+import { KEEP_KEYS, button, changeRow, el, icon, mark, quietRow, rowChangeText, shown, stayRow } from './ui_node_param_rows.js';
 import { wiredRole } from './prompt_boxes.js';
 import { workflowKey } from './canvas_undo.js';
 
 const SEARCH_FROM = 6; // entries before a search box is worth showing
 const VIEW_KEY = 'anomalous_node_params_view'; // 'cards' | 'table', this browser's choice
 const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
-const KEEP_KEYS = { seed: 'currentNodeKeepSeed', model: 'currentNodeKeepModel', missing: 'currentNodeKeepMissing' };
-const MARK_KEYS = { diff: 'currentNodeMarkDiff', same: 'currentNodeMarkSame', kept: 'currentNodeMarkKept' };
 const ONLY_KEY = 'anomalous_node_params_only'; // '1' when this browser shows only the values that differ
 const SHOWN_SINCE = 3; // changes named in the line on top; the rest are counted
 const CHANNELS = ['workflow', 'combo', 'picture', 'saved'];
-const ICONS = {
-    workflow: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/>',
-    combo: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
-    picture: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
-    saved: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
-    lock: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/>',
-    history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 8v4.5l3 2"/>',
-};
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
-function icon(name) {
-    const span = el('span', 'anomalous-node-param-icon');
-    span.setAttribute('aria-hidden', 'true');
-    span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`; // static markup only
-    return span;
-}
-
-const brief = (value) => {
-    const text = typeof value === 'string' ? value.replace(/\s+/g, ' ') : JSON.stringify(value) ?? '';
-    return text.length > 48 ? `${text.slice(0, 47)}…` : text;
-};
-
-/** A value as shown: a model file by its name and version (model_names.js, `models` its index), the rest in brief. */
-const shown = (models, value) => (isModelFilePath(value) ? valueLabel(models, value) : brief(value));
+const ALT_KEYS = { recipe: 'currentNodeAltWorkflow', combo: 'currentNodeAltCombo', material: 'currentNodeAltSaved' };
 
 /** With nothing to put in: "Same as now" only when nothing differs; another model, or a choice not here, says so. */
 const sameKey = (differs, modelKey, missingKey) => (!differs.length ? 'currentNodeSame'
     : differs.some(row => row.status === 'model') ? modelKey : missingKey);
-
-/** The sign in front of a value: ● it would change, = it is the same, a lock it differs but stays. */
-function mark(status) {
-    const kind = status === 'change' ? 'diff' : status === 'same' ? 'same' : 'kept';
-    const sign = kind === 'kept' ? icon('lock') : el('span', '', kind === 'diff' ? '●' : '=');
-    sign.classList.add('anomalous-node-param-mark', `is-${kind}`);
-    sign.setAttribute('role', 'img');
-    sign.removeAttribute('aria-hidden');
-    sign.setAttribute('aria-label', t(MARK_KEYS[kind]));
-    sign.title = t(MARK_KEYS[kind]);
-    return sign;
-}
-
-/** "A → B" for a row; one model in two versions as "Name: v1 → v2". */
-function rowChangeText(models, row, from = 'from', to = 'to') {
-    const versions = versionChange(models, row[from], row[to]);
-    return versions ? t('modelVersionChange', versions) : `${shown(models, row[from])} → ${shown(models, row[to])}`;
-}
 
 /** "10月3日" (with the year when it is not this one); '' without a time. */
 function dayOf(stamp) {
@@ -215,58 +159,6 @@ function sourceChips(entry, ctx) {
     return row;
 }
 
-/** A value the entry would change: numbers as two bars (now, then), other values as old → new. */
-function changeRow(row) {
-    const line = el('div', 'anomalous-node-param-row is-change');
-    line.title = `${row.label}: ${typeof row.to === 'string' ? row.to : JSON.stringify(row.to)}`;
-    line.append(mark(row.status), el('span', 'anomalous-node-param-label', row.label));
-    const numbers = typeof row.from === 'number' && typeof row.to === 'number' && Number.isFinite(row.from) && Number.isFinite(row.to);
-    if (numbers) {
-        const largest = Math.max(Math.abs(row.from), Math.abs(row.to)) || 1;
-        const bars = el('span', 'anomalous-node-param-bars');
-        for (const [value, kind] of [[row.from, 'is-now'], [row.to, 'is-then']]) {
-            const bar = el('span', `anomalous-node-param-bar ${kind}`);
-            bar.style.width = `${Math.max(3, (Math.abs(value) / largest) * 100)}%`; // the value's share of the larger one
-            bars.append(bar);
-        }
-        const values = el('span', 'anomalous-node-param-nums');
-        values.append(el('span', 'is-now', brief(row.from)), el('span', '', ' → '), el('strong', '', brief(row.to)),
-            el('span', 'anomalous-node-param-trend', row.to > row.from ? '↑' : '↓'));
-        line.append(bars, values);
-    } else {
-        const values = el('span', 'anomalous-node-param-swap');
-        values.append(el('span', 'anomalous-node-param-pill is-now', brief(row.from)), el('span', '', '→'), el('span', 'anomalous-node-param-pill is-then', brief(row.to)));
-        line.append(values);
-    }
-    return line;
-}
-
-/**
- * A value that differs but stays, another model or a choice this computer lacks: never folded away,
- * now → the set's (one model in two versions as its name and the versions), and why it stays.
- */
-function stayRow(row, models) {
-    const line = el('div', 'anomalous-node-param-row is-stays');
-    line.title = `${row.label}: ${row.from} → ${row.to}`;
-    line.append(mark(row.status), el('span', 'anomalous-node-param-label', row.label));
-    const values = el('span', 'anomalous-node-param-swap');
-    const versions = versionChange(models, row.from, row.to);
-    if (versions) values.append(el('span', 'anomalous-node-param-model', versions.name));
-    values.append(el('span', 'anomalous-node-param-pill is-now', versions ? versions.from : shown(models, row.from)), el('span', '', '→'),
-        el('span', 'anomalous-node-param-pill is-other', versions ? versions.to : shown(models, row.to)));
-    line.append(values, el('span', 'anomalous-node-param-why', t(KEEP_KEYS[row.status])));
-    return line;
-}
-
-/** A value that stays (a seed, with why) or is the same already: dim, on one line. */
-function quietRow(row, models) {
-    const line = el('div', `anomalous-node-param-row is-${row.status === 'same' ? 'same' : 'kept'}`);
-    line.append(mark(row.status), el('span', 'anomalous-node-param-label', row.label),
-        el('span', 'anomalous-node-param-quiet', row.status === 'same' ? shown(models, row.to) : `${shown(models, row.to)} · ${t(KEEP_KEYS[row.status])}`));
-    line.title = `${row.label}: ${typeof row.to === 'string' ? row.to : JSON.stringify(row.to)}`;
-    return line;
-}
-
 /** Puts `made` into the node; with `entry` (and its `rows`), remembers it as the set last put in, until undone. */
 function applyChanges(node, made, receiptHost, redraw, entry = null, rows = []) {
     try {
@@ -285,7 +177,29 @@ function applyChanges(node, made, receiptHost, redraw, entry = null, rows = []) 
     }
 }
 
-function entryCard(node, entry, ctx) {
+/** A set's other nodes of this type ("Also in this workflow"): each one's node, what it differs in, and Use this. */
+function alternateList(node, alternates, ctx) {
+    const box = el('div', 'anomalous-node-param-alts');
+    box.append(el('div', 'anomalous-node-param-alts-head', t(ALT_KEYS[alternates[0].kind] || ALT_KEYS.material)));
+    for (const { entry, title } of alternates) {
+        const rows = parameterRows(node, entry.values);
+        const differ = realDifferences(rows);
+        const putIn = rows.filter(row => row.status === 'change' || swappable(node, row));
+        const line = el('div', 'anomalous-node-param-alt');
+        line.title = entry.name;
+        const said = differ.slice(0, 2).map(row => (row.status === 'model' ? shown(ctx.models, row.to) : `${row.label} ${rowChangeText(ctx.models, row)}`));
+        if (differ.length > 2) said.push(t('currentNodeAppliedMore', { count: differ.length - 2 }));
+        const what = el('span', 'anomalous-node-param-alt-text');
+        what.append(el('strong', '', title || entry.name), document.createTextNode(' · '),
+            el('span', differ.length ? '' : 'anomalous-node-param-alt-same', differ.length ? said.join(t('modelSourceListSep')) : t('currentNodeAltSame')));
+        line.append(what);
+        if (putIn.length) line.append(button('anomalous-node-param-secondary', t('currentNodeAltUse'), () => applyChanges(node, putIn, ctx.section, ctx.redraw, entry, rows)));
+        box.append(line);
+    }
+    return box;
+}
+
+function entryCard(node, entry, ctx, alternates = []) {
     const rows = parameterRows(node, entry.values);
     const made = rows.filter(row => row.status === 'change');
     const differs = realDifferences(rows).filter(row => row.status !== 'change'); // another model, a choice not here
@@ -322,9 +236,12 @@ function entryCard(node, entry, ctx) {
     const list = el('div', 'anomalous-node-param-rows');
     // In the node's order, so the cards line up; with "Only differences" the equal values step out.
     list.append(...rows.filter(row => !ctx.onlyDiff || row.status !== 'same').map(row => (row.status === 'change' ? changeRow(row)
-        : row.status === 'same' || row.status === 'seed' ? quietRow(row, ctx.models) : stayRow(row, ctx.models))));
-    if (!made.length) list.append(el('p', 'anomalous-node-muted', t(sameKey(differs, 'currentNodeOnlyModel', 'currentNodeOnlyMissing'))));
+        : row.status === 'same' || row.status === 'seed' ? quietRow(row, ctx.models)
+            : stayRow(row, ctx.models, swappable(node, row) ? () => applyChanges(node, [row], ctx.section, ctx.redraw) : null))));
+    const modelsHere = differs.filter(row => row.status === 'model').every(row => swappable(node, row)); // Use this model on each
+    if (!made.length) list.append(el('p', 'anomalous-node-muted', t(sameKey(differs, modelsHere ? 'currentNodeOnlyModelHere' : 'currentNodeOnlyModel', 'currentNodeOnlyMissing'))));
     card.append(list);
+    if (alternates.length) card.append(alternateList(node, alternates, ctx));
 
     const actions = el('div', 'anomalous-node-param-actions');
     actions.append(el('span', 'anomalous-node-param-count', t('currentNodeCount', { diff: rows.length - same.length, same: same.length })),
@@ -421,7 +338,7 @@ function historyLine(node, entries, ctx) {
         const { record, changed } = state;
         line.append(el('span', 'anomalous-node-param-history-main', t('currentNodeAppliedLast', { name: record.name, when: whenOf(record.at) })));
         line.append(el('span', `anomalous-node-param-history-note${changed.length ? '' : ' is-same'}`,
-            changed.length ? t('currentNodeAppliedChanged', { changes: changesText(changed, 'from', 'to') }) : t('currentNodeAppliedSame')));
+            changed.length ? t('currentNodeAppliedChanged', { changes: changesText(changed, 'from', 'to', ctx.models) }) : t('currentNodeAppliedSame')));
         if (changed.length) {
             const back = changed.map(change => ({ index: change.index, label: change.label, from: change.to, to: change.from, keep: '' }));
             line.append(button('anomalous-node-param-link', t('currentNodeAppliedRestore'), () => applyChanges(node, back, ctx.section, ctx.redraw)));
@@ -532,7 +449,7 @@ export function renderNodeParameters(node, container, owner) {
         const top = history ? [history] : [];
         if (!listed.length) list.replaceChildren(...top, el('p', 'anomalous-node-muted', t(entries.length ? 'currentNodeNoMatch' : 'currentNodeNoSets')));
         else if (view === 'table' && entries.length >= 2) list.replaceChildren(...top, entryTable(node, listed, ctx));
-        else list.replaceChildren(...top, ...listed.map(entry => entryCard(node, entry, ctx)));
+        else list.replaceChildren(...top, ...groupBySet(listed).map(({ entry, alternates }) => entryCard(node, entry, ctx, alternates)));
     };
     search.oninput = draw;
 

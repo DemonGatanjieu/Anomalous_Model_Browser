@@ -301,7 +301,12 @@
   set as a card with the picture made with it and where it came from, every value in the node's
   order behind a sign — ● differs (bars or old → new), = same, a lock differs but stays — or all
   sets side by side, marked alike; "All / Only differences" is one browser-wide choice that drops
-  the equal values from every card and the table), and
+  the equal values from every card and the table; a workflow set, combo or material holding several
+  nodes of this type is one card, the node in this node's place first and the others below as
+  alternates, each with Use this), `ui_node_param_rows.js` draws one value of a set (the sign, a
+  change, a value that stays on two lines with the differing words marked and whether two models
+  are one in another version or share a base, Use this model for a file the node's drop-down
+  holds), and
   `node_parameter_sets.js` merges the node type's saved values (material files and recipe
   parameter sets, each source with its origin and the nodes it was saved from) and works out what each would
   change on the node, keeping seeds, model files and missing choices (another model or a missing choice still

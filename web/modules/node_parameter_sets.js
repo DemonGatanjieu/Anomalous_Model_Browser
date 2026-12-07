@@ -268,6 +268,47 @@ export function bySlot(place, entries) {
         .sort((a, b) => b.rank - a.rank || a.at - b.at).map(({ entry }) => entry);
 }
 
+/** Whether `row` is another model `node` can take: a model file its drop-down holds (one this computer has). */
+export function swappable(node, row) {
+    const choices = node.widgets?.[row.index]?.options?.values;
+    return row.status === 'model' && Array.isArray(choices) && choices.includes(row.to);
+}
+
+/** One saved thing a source names: a workflow's parameter set, a combo, or a material. */
+const sourceKey = source => `${source.kind}:${source.setFile || source.filename || source.label}`;
+
+/**
+ * `entries` (in the order to show) as cards, one per saved thing: [{ entry, alternates }]. A workflow's set,
+ * a combo or a material that held several nodes of this type gives one card, its first entry in the order,
+ * with the values of its other nodes as `alternates`, [{ entry, title (the node's), kind (the source's) }].
+ * An entry shows a card of its own only while one of its sources has no card yet.
+ */
+export function groupBySet(entries) {
+    const bySource = new Map();
+    for (const entry of entries) {
+        entry.sources.forEach((source, at) => {
+            const key = sourceKey(source);
+            if (!bySource.has(key)) bySource.set(key, []);
+            bySource.get(key).push({ entry, title: entry.places[at]?.title || '', kind: source.kind });
+        });
+    }
+    const carded = new Set();
+    const cards = [];
+    for (const entry of entries) {
+        const keys = [...new Set(entry.sources.map(sourceKey))].filter(key => !carded.has(key));
+        if (!keys.length) continue;
+        const alternates = [];
+        for (const key of keys) {
+            for (const other of bySource.get(key)) {
+                if (other.entry !== entry && !alternates.some(known => known.entry === other.entry)) alternates.push(other);
+            }
+            carded.add(key);
+        }
+        cards.push({ entry, alternates });
+    }
+    return cards;
+}
+
 /**
  * The saved set the node's values are now (nothing differs: no value put in, no other model or
  * choice), else the one with the fewest real differences, at most `most`; within either, the one

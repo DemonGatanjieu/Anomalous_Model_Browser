@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
-    appliedState, applyParameterChanges, bySlot, closestSet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
-    realDifferences, rememberApplied, restoreApplied, slotRank,
+    appliedState, applyParameterChanges, bySlot, closestSet, groupBySet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
+    realDifferences, rememberApplied, restoreApplied, slotRank, swappable,
 } from '../web/modules/node_parameter_sets.js';
 
 // Both sources, with the same values saved in a material and in a recipe parameter set.
@@ -190,4 +190,26 @@ function sampler() {
     assert.deepEqual([entry.role, entry.sources.length], ['negative', 2]);
 }
 
-console.log('node parameter sets: merged sources, kept values, undoable apply, last applied OK');
+{
+    // One workflow set with two loaders is one card: the one in this node's place, the other below it.
+    const set = { kind: 'recipe', setFile: 'two-pass.json' };
+    const back = { name: 'Two pass · 后半段', places: [{ title: '后半段' }], sources: [set], values: ['b'] };
+    const front = { name: 'Two pass · 前半段', places: [{ title: '前半段' }], sources: [set], values: ['a'] };
+    const saved = { name: 'Mine', places: [{ title: '' }], sources: [{ kind: 'material', filename: 'mine.json' }], values: ['c'] };
+    let cards = groupBySet([back, saved, front]);
+    assert.deepEqual(cards.map(card => [card.entry.name, card.alternates.map(one => one.title)]), [['Two pass · 后半段', ['前半段']], ['Mine', []]]);
+    // An alternate saved somewhere else too keeps a card of its own for that other source.
+    front.sources = [set, { kind: 'material', filename: 'also.json' }];
+    front.places = [{ title: '前半段' }, { title: '' }];
+    cards = groupBySet([back, front]);
+    assert.deepEqual(cards.map(card => [card.entry.name, card.alternates.length]), [['Two pass · 后半段', 1], ['Two pass · 前半段', 0]]);
+    assert.equal(cards[0].alternates[0].kind, 'recipe');
+
+    // Another model can be put in only when the node's drop-down holds it.
+    const loader = { widgets: [{ name: 'unet_name', value: 'a.safetensors', options: { values: ['a.safetensors', 'b.safetensors'] } }] };
+    assert.equal(swappable(loader, { index: 0, status: 'model', to: 'b.safetensors' }), true);
+    assert.equal(swappable(loader, { index: 0, status: 'model', to: 'gone.safetensors' }), false);
+    assert.equal(swappable(loader, { index: 0, status: 'change', to: 'b.safetensors' }), false);
+}
+
+console.log('node parameter sets: merged sources, kept values, undoable apply, last applied, one card per set OK');

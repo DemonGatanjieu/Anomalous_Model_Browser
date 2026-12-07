@@ -193,7 +193,8 @@ live widget callback and four-argument node hook, and marks the graph dirty.
 Values, serialized widget values and target-scoped hash evidence change in one
 before/after transaction; hook failures restore their snapshots. Model paths must
 already be available in the native combo. Current node writes only the values that
-differ (never seeds, model files or choices this computer lacks) and shows the
+differ (never seeds or choices this computer lacks; a model file only on its own press,
+Use this model, and only one the node's drop-down already holds) and shows the
 receipt with Undo (`ui_apply_receipt.js`); Undo restores values only while the same
 live node still holds the applied state. Material storage preserves a workflow's
 `extra.anomalous_hashes`, but applying saved values leaves model files and their hash
