@@ -17,6 +17,7 @@ import { appendText } from "./ui_recipe_detail_dom.js";
 import { appendRecipeCover, outputImageUrl, previewIsVideo, recipeAssetUrl, safeThumbnail } from "./ui_recipe_media.js";
 import { assetCardFoot } from "./asset_card_foot.js";
 import { handWorkflowToAi } from "./ui_ai_handoff.js";
+import { paintModelName } from "./ui_model_name_switch.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -143,9 +144,11 @@ function cardFoot(owner, recipe, services, isPartial) {
 function modelLine(params) {
     const line = document.createElement('div');
     line.className = 'anomalous-wf-extras';
-    const model = modelDisplayName(params?.baseModel || params?.baseModels);
+    const value = params?.baseModel || params?.baseModels;
+    const model = modelDisplayName(value);
     const name = appendText(line, 'span', model, 'anomalous-wf-model');
     name.title = model;
+    paintModelName(name, value); // its AMB name and version when the file is here
     return line;
 }
 

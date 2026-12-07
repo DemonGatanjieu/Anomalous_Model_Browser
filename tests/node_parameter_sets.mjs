@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
-    appliedState, applyParameterChanges, closestSet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
-    rememberApplied, restoreApplied,
+    appliedState, applyParameterChanges, bySlot, closestSet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
+    realDifferences, rememberApplied, restoreApplied, slotRank,
 } from '../web/modules/node_parameter_sets.js';
 
 // Both sources, with the same values saved in a material and in a recipe parameter set.
@@ -29,6 +29,7 @@ globalThis.fetch = async (url) => ({
     assert.deepEqual(entries.map(entry => entry.name), ['Fast', 'Slow']);
     assert.deepEqual(entries[1].sources.map(source => [source.kind, source.label]), [['material', 'Slow'], ['recipe', 'Portrait']]);
     assert.equal(entries[1].timestamp, 20);
+    assert.deepEqual(entries[1].places, [{ title: 'KSampler', nodeId: null }, { title: 'KSampler', nodeId: null }]); // the nodes both came from
     // Where each came from: the kept picture and its saved preview, the recipe's set file and signature.
     const [kept, set] = entries[1].sources;
     assert.deepEqual([kept.origin, kept.image, kept.preview], ['generated_image', { filename: 'kept.png', subfolder: '' }, '/anomalous/material_asset?filename=m.json&asset=preview-1.webp']);
@@ -132,6 +133,49 @@ function sampler() {
     const near = closestSet(node, entries.slice(0, 2));
     assert.deepEqual([near.entry.name, near.changes.map(change => change.label)], ['Near', ['cfg']]);
     assert.equal(closestSet(node, entries.slice(0, 1)), null); // too far to speak of
+}
+
+// Another model is never "the same": every other value equal, the model file not, is a difference shown.
+{
+    const loader = () => ({ id: 7, type: 'UNETLoader', title: '后半段和放大的模型',
+        widgets: [widget('unet_name', 'Anima\\realskin_13.safetensors'), widget('weight_dtype', 'default', ['default', 'fp8_e4m3fn'])] });
+    const node = loader();
+    const other = { name: '底图模型', places: [{ title: '前 21 步的模型', nodeId: 3 }], sources: [], values: ['Anima\\harem_15.safetensors', 'default'] };
+    const rows = parameterRows(node, other.values);
+    assert.deepEqual(rows.map(row => row.status), ['model', 'same']);
+    assert.deepEqual(realDifferences(rows).map(row => row.label), ['unet_name']);
+    const near = closestSet(node, [other]);
+    // Not a match: the closest set, with its other model named (the panel says "another model", never "the same").
+    assert.deepEqual([near.changes.length, near.models.map(row => row.to)], [0, ['Anima\\harem_15.safetensors']]);
+    // The same model too: now it matches.
+    const mine = { name: '我的', places: [{ title: '后半段和放大的模型', nodeId: 7 }], sources: [], values: ['Anima\\realskin_13.safetensors', 'default'] };
+    const match = closestSet(node, [other, mine]);
+    assert.deepEqual([match.entry.name, match.models.length, match.changes.length], ['我的', 0, 0]);
+}
+
+// Several nodes of one type: the sets saved from a node in this one's place come first.
+{
+    const place = { type: 'UNETLoader', title: '后半段和放大的模型', id: 7, role: '', workflow: 'workflows/两段放大.json' };
+    const entry = (name, places, sources = []) => ({ name, places, sources, values: [] });
+    const first = entry('一阶段', [{ title: '前 21 步的模型', nodeId: 3 }]);
+    const plain = entry('没标题', [{ title: '', nodeId: null }]);
+    const titled = entry('同标题', [{ title: '后半段和放大的模型', nodeId: 12 }]);
+    const sameId = entry('同工作流同 ID', [{ title: 'UNETLoader', nodeId: 7 }], [{ kind: 'recipe', recipeFile: '两段放大.json' }]);
+    const otherId = entry('别的工作流同 ID', [{ title: 'UNETLoader', nodeId: 7 }], [{ kind: 'recipe', recipeFile: '别的.json' }]);
+    assert.deepEqual([first, plain, titled, sameId, otherId].map(one => slotRank(place, one)), [0, 1, 3, 3, 1]);
+    assert.deepEqual(bySlot(place, [first, plain, titled, otherId]).map(one => one.name), ['同标题', '没标题', '别的工作流同 ID', '一阶段']);
+    // Prompts: the same role before the other.
+    const prompt = { type: 'CLIPTextEncode', title: 'CLIPTextEncode', id: 2, role: 'negative', workflow: '' };
+    assert.deepEqual([slotRank(prompt, { ...plain, role: 'negative' }), slotRank(prompt, { ...plain, role: 'positive' }), slotRank(prompt, plain)], [2, 0, 1]);
+    // Of two sets the same distance away, the one from this node's place is the closest.
+    const node = { id: 7, type: 'KSampler', title: '后半段', widgets: [widget('steps', 20), widget('cfg', 7)] };
+    const here = { type: 'KSampler', title: '后半段', id: 7, role: '', workflow: '' };
+    const sets = [
+        { name: '前半段', places: [{ title: '前半段' }], sources: [], values: [20, 6] },
+        { name: '后半段', places: [{ title: '后半段' }], sources: [], values: [20, 5] },
+    ];
+    assert.equal(closestSet(node, sets, 3, here).entry.name, '后半段');
+    assert.equal(closestSet(node, sets).entry.name, '前半段'); // no place given: the first of the nearest
 }
 
 {

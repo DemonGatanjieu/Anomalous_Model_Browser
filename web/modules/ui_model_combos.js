@@ -9,6 +9,7 @@ import { text } from './ui_dom.js';
 import { modelPlace } from './model_location.js';
 import { getCombo } from './image_keep.js';
 import { comboCover } from './ui_combos.js';
+import { paintModelName } from './ui_model_name_switch.js';
 
 function button(parent, label, action) {
     const node = text(parent, 'button', label, 'anomalous-detail-action');
@@ -22,7 +23,7 @@ function renderLayer(layers, layer, hit) {
     const row = text(layers, 'li', '');
     row.classList.toggle('is-hit', hit);
     const name = text(row, 'span', layer.rel.slice(layer.rel.lastIndexOf('/') + 1).replace(/\.safetensors$/i, ''), 'amb-model-combo-lora');
-    name.title = layer.rel;
+    paintModelName(name, layer.rel); // its AMB name and version, the full path as its tooltip
     const state = layer.mode === 4 ? 'modelComboBypassed' : layer.off || layer.mode === 2 ? 'modelComboOff' : '';
     row.classList.toggle('is-off', Boolean(state));
     if (state) text(row, 'span', t(state), 'amb-model-combo-state');

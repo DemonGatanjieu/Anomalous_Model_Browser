@@ -14,7 +14,7 @@ import { applyNodeMaterialValues } from './node_material_actions.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keyParamTest, onKeyParamsChange, toggleKeyParam } from './key_params.js';
 import { compareParams, isLongText, readParams, shownValue, textDifference } from './param_compare.js';
-import { modelIndex, nameForValue, onModelNamesChange } from './model_names.js';
+import { modelIndex, nameForValue, onModelNamesChange, versionChange } from './model_names.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
 
 const MODE_KEYS = { 0: 'compareModeOn', 2: 'compareModeMuted', 4: 'compareModeBypassed' };
@@ -141,6 +141,14 @@ function rowLine(row, tick, { node = null, starred = false, prefix = '', focus =
     if (!row.mode && isLongText(row)) {
         // The same long value on both sides is written once, across both columns.
         line.append(row.same ? el('div', 'anomalous-compare-value is-both', shownValue(row.a)) : textCell(row));
+        return line;
+    }
+    // One model in two versions, written once across both columns: "Name: A's version → B's".
+    const versions = !row.mode && !row.same && versionChange(models, row.a, row.b);
+    if (versions) {
+        const cell = el('div', 'anomalous-compare-value is-both', t('modelVersionChange', versions));
+        cell.title = `${shownValue(row.a)} → ${shownValue(row.b)}`;
+        line.append(cell);
         return line;
     }
     for (const [value, className] of [[row.a, 'is-a'], [row.b, 'is-b']]) {

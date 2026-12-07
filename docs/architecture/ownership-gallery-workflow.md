@@ -107,8 +107,11 @@
   `model_widget_path.js` puts a model path into a loader's widget. What a model is called: `model_names.js`
   (pure apart from its kept choice) gives the one name rule every page uses, the name AMB keeps (yours, else
   Civitai's) with its version, or the file name while "Show file names" is on, and names a node's value
-  from `GET /anomalous/quick_index`; `ui_model_name_switch.js` draws that switch as a tick (Current node
-  card, Parameter compare) or a chip (models page), every page redrawing its names on a switch. Versions of one model:
+  from `GET /anomalous/quick_index`, and tells one model in two versions (`versionChange`) so comparisons
+  say "Name: v1 → v2" (Current node's parameters, Parameter compare); `ui_model_name_switch.js` draws that
+  switch as a tick (Current node card, Parameter compare) or a chip (models page), every page redrawing its
+  names on a switch, and `paintModelName` names a model value in place on pages drawn at once (workflow
+  cards and details, a parameter set's models, a model's combos' LoRAs). Versions of one model:
   `model_versions.js` (pure) groups the listed files by their Civitai model page (metadata
   `model_id`, never a file name), newest version first, so the grid folds a model into one card;
   `ui_model_versions.js` draws the card's tab that opens the versions side by side, the pins and
@@ -298,8 +301,11 @@
   set as a card with the picture made with it and where it came from, values as bars or
   old → new, or all sets side by side), and
   `node_parameter_sets.js` merges the node type's saved values (material files and recipe
-  parameter sets, each source with its origin) and works out what each would change on the node, keeping seeds,
-  model files and missing choices, and asks `/anomalous/parameter_pictures` for the recent pictures made with
+  parameter sets, each source with its origin and the nodes it was saved from) and works out what each would
+  change on the node, keeping seeds, model files and missing choices (another model or a missing choice still
+  counts as a difference: such a set is never "the same", and its card shows the model by its AMB name through
+  `model_names.js`); of several nodes of one type the sets saved from a node in the same place (its own title,
+  its id in this workflow, its prompt's role: `slotRank`) are listed and matched first; it asks `/anomalous/parameter_pictures` for the recent pictures made with
   the sets' values; saved values (not a recipe's) are deleted there. It also keeps, in this
   browser's storage (`anomalous_applied_sets`, the newest 100 by workflow and node), which set
   was last put into a node, for the panel's line on where the values came from. `model_picker.js`, `node_material_actions.js`, and `graph_splice.js`

@@ -1,7 +1,11 @@
-/** The "Show file names" tick (model_names.js): shows each model by its file name on every page, or by its name and version. */
+/**
+ * The "Show file names" switch (model_names.js) and the names it switches: the switch as a tick or a
+ * chip, and `paintModelName`, which names a model value in place on any page (its AMB name and version
+ * once the model index is read, again on every switch), so a page drawn at once needs no waiting.
+ */
 
 import { translate as t } from './locales.js';
-import { onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
+import { modelIndex, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
 
 /** The tick, with `className` on its label; it follows a switch made elsewhere. */
 export function modelNameSwitch(className) {
@@ -32,4 +36,37 @@ export function modelNameChip(className) {
     chip.onclick = () => setShowsFileNames(!showsFileNames());
     const stop = onModelNamesChange(() => (chip.isConnected ? paint() : stop()));
     return chip;
+}
+
+const PAINTED = 'ambModelValue'; // dataset key: the model value an element names
+let found = null;
+let listening = false;
+
+function repaint(element) {
+    const name = nameForValue(found, element.dataset[PAINTED]);
+    element.textContent = name || element.dataset.ambModelPlain;
+}
+
+const repaintAll = () => document.querySelectorAll('[data-amb-model-value]').forEach(repaint);
+
+/**
+ * Names the model value `value` ("Anima\\file.safetensors") in `element`: what it says now (`plain`, by
+ * default its text) until the index is read, then the model's AMB name and version, or `plain` for a
+ * file not here and while file names show. The full value is its tooltip. Returns `element`.
+ */
+export function paintModelName(element, value, plain = element.textContent) {
+    if (typeof value !== 'string' || !value) return element;
+    element.dataset[PAINTED] = value;
+    element.dataset.ambModelPlain = plain;
+    element.title = value;
+    if (!listening) {
+        listening = true;
+        onModelNamesChange(repaintAll);
+    }
+    if (found) repaint(element);
+    modelIndex().then((index) => {
+        found = index;
+        if (element.isConnected) repaint(element);
+    }, () => { /* without the index the plain name stays */ });
+    return element;
 }

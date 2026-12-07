@@ -2,7 +2,8 @@
  * The home page's AI starter cards (ui_ai_starters.js draws them) and the spacious in-workbench
  * starter composer opened directly inside the AI workbench (`renderStarterComposer`: `private`,
  * `picture`, `say`, `plan`, `canvas`, `try`; `plan`: the AI picks saved workflows' presets and how many
- * of each, the run goes on a new tab). "Run my preset" is one of the home page's smaller tool cards
+ * of each, the run goes on a new tab). A picture to change can come from the computer too (chosen, dropped
+ * or pasted); `say`, `plan` and `canvas` take pictures and notes brought along (ui_ai_start_attach.js). "Run my preset" is one of the home page's smaller tool cards
  * (ui_home.js) in its own dialog (`openPresetSheet` -> ui_ai_preset_sheet.js + ui_ai_start_steps.js),
  * since without changes it runs on its own with no AI. `STARTERS` keeps each card's shape and locale keys
  * (`tests/test_ai_starters.py`).
@@ -14,6 +15,8 @@ import { translate as t } from './locales.js';
 import { fadeIn } from './ui_ai_art.js';
 import { CANVAS_WISHES, frontTab } from './ui_ai_canvas_hand.js';
 import { aiWindow } from './ui_ai_connect.js';
+import { takePictures } from './ui_ai_drop.js';
+import { filePicker, PICTURE_ACCEPT, startAttach } from './ui_ai_start_attach.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { pictureGrid, thumbUrl } from './ui_ai_gallery_pick.js';
 import { startTask } from './ui_ai_handoff.js';
@@ -114,6 +117,14 @@ function examples(input, keys) {
 
 const postRoute = picked => taskId => applyTaskRoute(taskId, picked);
 
+/** Pictures and notes brought along to `section`: its strip under `words`, dropping on the section, pasting in it. */
+function bringAlong(section, words) {
+    const attach = startAttach();
+    words.after(attach.node);
+    attach.bind(section, section);
+    return attach;
+}
+
 function pictureFields() {
     let chosen = null;
     const preview = el('div', 'anomalous-ai-composer-pic-preview');
@@ -133,18 +144,25 @@ function pictureFields() {
         meta.append(el('span', 'anomalous-ai-composer-pic-name', chosen.title || chosen.id));
         preview.replaceChildren(img, meta);
     };
-    const grid = pictureGrid({
-        picked: id => chosen?.id === id,
-        pick: (item) => {
-            chosen = chosen?.id === item.id ? null : item;
-            drawPreview();
-            if (chosen && !how.value.trim()) how.focus();
-        },
-    });
+    const choose = (item) => {
+        chosen = item;
+        drawPreview();
+        grid.mark();
+        if (chosen && !how.value.trim()) how.focus();
+    };
+    const grid = pictureGrid({ picked: id => chosen?.id === id, pick: item => choose(chosen?.id === item.id ? null : item) });
     drawPreview();
-    const editBox = el('div', 'anomalous-ai-composer-pic-edit');
-    editBox.append(field(t('aiStartStepHow'), how), examples(how, EXAMPLES.picture));
+    // A picture from the computer: chosen here, dropped on the top box or pasted; kept in ai_inbox (ui_ai_drop.js).
+    const local = el('div', 'anomalous-ai-composer-pic-local');
+    const said = el('span', 'anomalous-ai-start-attach-hint');
     const top = el('div', 'anomalous-ai-composer-pic-top');
+    const takeLocal = takePictures(top, top, {
+        add: choose, room: () => 1, say: (text) => { said.textContent = text; said.classList.add('is-error'); }, dropText: t('aiStartDropPicture'),
+    });
+    const picker = filePicker(PICTURE_ACCEPT, files => takeLocal(files.slice(0, 1)));
+    local.append(button('anomalous-ai-start-attach-add', t('aiComposerPickPicLocal'), picker.choose), said, picker.input);
+    const editBox = el('div', 'anomalous-ai-composer-pic-edit');
+    editBox.append(local, field(t('aiStartStepHow'), how), examples(how, EXAMPLES.picture));
     top.append(preview, editBox);
     const gallery = el('div', 'anomalous-ai-composer-section anomalous-ai-composer-pictures');
     gallery.append(el('h3', 'anomalous-ai-composer-h', t('aiStartStepPicture')), grid.search, grid.grid);
@@ -211,6 +229,7 @@ function sayFields(data) {
     words.setAttribute('aria-label', t('aiStartStepWrite'));
     const writeSec = el('section', 'anomalous-ai-composer-section');
     writeSec.append(el('h3', 'anomalous-ai-composer-h', t('aiStartStepWrite')), words, examples(words, EXAMPLES.say));
+    const brought = bringAlong(writeSec, words);
     const fromSec = el('section', 'anomalous-ai-composer-section');
     fromSec.append(el('h3', 'anomalous-ai-composer-h', t('aiStartStepFrom')), from.node);
     return {
@@ -227,6 +246,7 @@ function sayFields(data) {
                 about: picked.mode === 'card' && picked.cardName ? [{ type: 'workflow', name: picked.cardName }] : [],
                 note: composeFirstNote(fact, ''),
                 beforeNote: picked.mode === 'new' ? postRoute(picked) : null,
+                brought: brought.read(),
             };
         },
     };
@@ -241,9 +261,10 @@ function planFields() {
     words.setAttribute('aria-label', t('aiStartStepPlan'));
     const sec = el('section', 'anomalous-ai-composer-section');
     sec.append(el('h3', 'anomalous-ai-composer-h', t('aiStartStepPlan')), words, examples(words, EXAMPLES.plan));
+    const brought = bringAlong(sec, words);
     return {
         nodes: [sec],
-        task: () => (words.value.trim() ? { title: words.value.trim(), note: t('aiStartPlanNote') } : 'aiStartNeedText'),
+        task: () => (words.value.trim() ? { title: words.value.trim(), note: t('aiStartPlanNote'), brought: brought.read() } : 'aiStartNeedText'),
     };
 }
 
@@ -265,6 +286,7 @@ function canvasFields() {
         wishes,
         line,
     );
+    const brought = bringAlong(sec, line);
     return {
         nodes: [sec],
         task: () => {
@@ -274,6 +296,7 @@ function canvasFields() {
                 title: `${text}${t('aiCanvasOfCanvas', { name: tab.name })}`,
                 about: tab.path ? [{ type: 'canvas', tab: tab.path, label: tab.name }] : [],
                 switches: {},
+                brought: brought.read(),
             };
         },
     };
@@ -352,7 +375,7 @@ export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwi
         try {
             const switches = task.switches || (card.id === 'private' ? { ...NEW_TAB, privacy: true } : NEW_TAB);
             // `openAiTask` inside `startTask` closes the composer once created; on error, typed fields stay intact.
-            await startTask(owner, task.title, task.about || [], onDone, switches, task.note || '', task.beforeNote || null);
+            await startTask(owner, task.title, task.about || [], onDone, switches, task.note || '', task.beforeNote || null, task.brought || {});
         } finally {
             go.disabled = false;
         }

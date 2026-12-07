@@ -34,10 +34,12 @@ function outputOf(text) {
 
 /**
  * Lets `box` take pictures: `add(item)` attaches one, `room()` says how many more fit, `say(text)`
- * tells the user what went wrong.
+ * tells the user what went wrong; `others(files)`, when given, takes the files that are no pictures
+ * (a new task's notes, ui_ai_start_attach.js), `dropText` the words over the box while something is
+ * dragged over it. Returns `take(files)`, for files chosen with a button.
  */
-export function takePictures(box, field, { add, room, say }) {
-    box.dataset.drop = t('aiDropHere'); // the words over the box while something is dragged over it
+export function takePictures(box, field, { add, room, say, others = null, dropText = t('aiDropHere') }) {
+    box.dataset.drop = dropText;
     const take = async (files, address) => {
         const found = outputOf(address);
         if (found && !files.length) {
@@ -45,8 +47,10 @@ export function takePictures(box, field, { add, room, say }) {
             return;
         }
         const pictures = files.filter(file => TYPES.test(file.type));
+        const rest = files.filter(file => !TYPES.test(file.type));
+        if (rest.length && others) others(rest);
         if (!pictures.length) {
-            if (files.length) say(t('aiDropNotPicture'));
+            if (rest.length && !others) say(t('aiDropNotPicture'));
             return;
         }
         if (pictures.length > room()) say(t('aiPicsFull'));
@@ -86,10 +90,11 @@ export function takePictures(box, field, { add, room, say }) {
         box.classList.remove('is-dropping');
         void take([...(event.dataTransfer.files || [])], event.dataTransfer.getData('text/uri-list'));
     });
-    field.addEventListener('paste', (event) => {
+    field?.addEventListener('paste', (event) => {
         const files = [...(event.clipboardData?.files || [])];
         if (!files.some(file => TYPES.test(file.type))) return; // words paste as words
         event.preventDefault();
         void take(files, '');
     });
+    return files => take([...files], '');
 }

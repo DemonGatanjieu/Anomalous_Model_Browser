@@ -24,6 +24,7 @@ import { openPopupMenu } from './ui_popup_menu.js';
 import { focusTest } from './recipe_focus.js';
 import { drawFocus, focusStars } from './ui_recipe_focus.js';
 import { handWorkflowToAi } from './ui_ai_handoff.js';
+import { paintModelName } from './ui_model_name_switch.js';
 
 const t = (key, params) => translate(key, params);
 const FOLDS_KEY = 'anomalous_wfd_folds';
@@ -196,13 +197,13 @@ function mainValues(main, params) {
     if (base) {
         const line = appendText(models, 'div', '', 'anomalous-wfd-model-line');
         appendText(line, 'span', t('recipeDetailBaseModel'), 'anomalous-wfd-stat-label');
-        appendText(line, 'span', modelDisplayName(base), 'anomalous-wfd-model-name').title = String(base);
+        paintModelName(appendText(line, 'span', modelDisplayName(base), 'anomalous-wfd-model-name'), base).title = String(base);
     }
     for (const lora of Array.isArray(params.loras) ? params.loras : []) {
         const loraName = typeof lora === 'object' && lora ? lora.name || '' : String(lora);
         const line = appendText(models, 'div', '', 'anomalous-wfd-model-line');
         appendText(line, 'span', 'LoRA', 'anomalous-wfd-stat-label');
-        appendText(line, 'span', modelDisplayName(loraName), 'anomalous-wfd-model-name').title = loraName;
+        paintModelName(appendText(line, 'span', modelDisplayName(loraName), 'anomalous-wfd-model-name'), loraName).title = loraName;
         if (typeof lora === 'object' && lora) appendText(line, 'span', `${lora.strength_model ?? 1} / ${lora.strength_clip ?? 1}`, 'anomalous-wfd-model-weight');
     }
     if (models.childElementCount) box.appendChild(models);

@@ -28,7 +28,7 @@ async function handToAi(owner, wish, about, leave = null) {
  * privacy: true}; optional `beforeNote(taskId)` runs before leaving `note` as the user's first message.
  * The canvas card's start (ui_ai_float_start.js) keeps the new task where it is; startTask opens it.
  */
-export async function createTask(title, about, { switches = {}, note = '', beforeNote = null, signal = null } = {}) {
+export async function createTask(title, about, { switches = {}, note = '', beforeNote = null, signal = null, refs = [], notes = [] } = {}) {
     const response = await fetch('/anomalous/ai_tasks', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: String(title).trim(), about }),
     });
@@ -46,9 +46,12 @@ export async function createTask(title, about, { switches = {}, note = '', befor
     if (signal?.aborted) return null;
     if (beforeNote) await beforeNote(made.id);
     if (signal?.aborted) return null;
-    if (note) {
+    // The first message, with the pictures brought from the start page; each note brought follows as its own.
+    const messages = [...(note || refs.length ? [{ text: note, ...(refs.length ? { refs } : {}) }] : []), ...notes.map(text => ({ text }))];
+    for (const message of messages) {
+        if (signal?.aborted) return null;
         const left = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(made.id)}/message`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: note }),
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message),
         });
         if (!left.ok) throw new Error((await left.json().catch(() => ({}))).error || `HTTP ${left.status}`);
     }
@@ -61,11 +64,11 @@ export async function createTask(title, about, { switches = {}, note = '', befor
  * (canvas hand-off, model/gallery hand-off, home page starter cards, the co-pilot's start). A failure is said in a
  * dialog. Resolves the task once it shows, else undefined.
  */
-export async function startTask(owner, title, about, leave = null, switches = {}, note = '', beforeNote = null) {
+export async function startTask(owner, title, about, leave = null, switches = {}, note = '', beforeNote = null, brought = {}) {
     const rehearsal = rehearsalSurfaceScope()?.signal;
     let made = null;
     try {
-        made = await createTask(title, about, { switches, note, beforeNote, signal: rehearsal });
+        made = await createTask(title, about, { switches, note, beforeNote, signal: rehearsal, refs: brought.refs || [], notes: brought.notes || [] });
     } catch (error) {
         if (!rehearsal?.aborted) await anomalousAlert(error.message);
         return;

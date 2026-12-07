@@ -480,6 +480,32 @@ button.anomalous-node-param-source:hover { background: color-mix(in srgb, var(--
     color: var(--amb-text-main);
 }
 
+/* A value that differs but stays (another model, a choice not here): now, the set's, and why underneath. */
+.anomalous-node-param-row.is-stays .anomalous-node-param-pill.is-now { text-decoration: none; }
+
+.anomalous-node-param-pill.is-other {
+    border: 1px dashed rgba(var(--amb-ink-rgb), 0.3);
+    color: var(--amb-text-main);
+}
+
+.anomalous-node-param-model {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--amb-text-main);
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.anomalous-node-param-why {
+    display: flex;
+    grid-column: 2 / -1;
+    align-items: center;
+    gap: 5px;
+    color: var(--amb-text-dim);
+    font-size: 12px;
+}
+
 .anomalous-node-param-quiet {
     display: flex;
     align-items: center;

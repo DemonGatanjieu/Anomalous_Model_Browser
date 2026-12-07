@@ -12,6 +12,7 @@ import { anomalousAlert, anomalousPrompt } from "./ui_dialog.js";
 import { appendText, button } from "./ui_recipe_detail_dom.js";
 import { outputImageUrl } from "./ui_recipe_gallery.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
+import { paintModelName } from "./ui_model_name_switch.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -210,7 +211,8 @@ function modelRow(owner, recipe, reference, openModel, rerender) {
     const top = document.createElement('div');
     top.className = 'anomalous-recipe-model-reference-top';
     const name = reference.origin?.model_name || modelDisplayName(reference.saved_value);
-    if (local) button(top, name, 'anomalous-recipe-model-name is-resolved').onclick = open;
+    // A model here goes by its AMB name and version (model_names.js), like everywhere else.
+    if (local) paintModelName(button(top, name, 'anomalous-recipe-model-name is-resolved'), reference.saved_value).onclick = open;
     else appendText(top, 'strong', name, 'anomalous-recipe-model-name is-unresolved');
     appendText(top, 'span', reference.node_title || reference.node_type || t('recipeDetailModel'), 'anomalous-recipe-detail-muted');
     details.appendChild(top);

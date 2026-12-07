@@ -737,3 +737,69 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
 }
 .anomalous-wf-pick-card.is-on .anomalous-wf-pick-check { display: inline-flex; }
 .anomalous-wf-pick-plain { flex: none; margin-left: auto; color: var(--amb-text-dim); font-size: 11px; }
+
+/* Pictures and notes brought to a new task (ui_ai_start_attach.js), and a picture from the computer
+   on "Start from a picture": a quiet button, chips of what is brought, the drop words over the section. */
+.anomalous-ai-start-attach { display: flex; flex-direction: column; gap: 6px; }
+.anomalous-ai-start-attach-row,
+.anomalous-ai-composer-pic-local { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.anomalous-ai-start-attach-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border: 1px dashed var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.anomalous-ai-start-attach-add:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+.anomalous-ai-start-attach-chips { display: contents; }
+.anomalous-ai-start-attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 220px;
+    padding: 2px 4px 2px 6px;
+    border-radius: 999px;
+    background: rgba(var(--amb-ink-rgb), 0.07);
+    color: var(--amb-text-main);
+    font-size: 12px;
+}
+.anomalous-ai-start-attach-chip > img { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; }
+.anomalous-ai-start-attach-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.anomalous-ai-start-attach-remove {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--amb-text-dim);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+}
+.anomalous-ai-start-attach-remove:hover { background: rgba(var(--amb-ink-rgb), 0.12); color: var(--amb-text-main); }
+.anomalous-ai-start-attach-hint { margin: 0; color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-ai-start-attach-hint.is-error { color: var(--amb-danger, #e5484d); }
+:is(.anomalous-ai-composer-section, .anomalous-ai-composer-pic-top) { position: relative; }
+:is(.anomalous-ai-composer-section, .anomalous-ai-composer-pic-top).is-dropping { outline: 2px dashed var(--amb-link); outline-offset: 2px; }
+:is(.anomalous-ai-composer-section, .anomalous-ai-composer-pic-top).is-dropping::after {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--amb-link) 18%, rgba(0, 0, 0, 0.55));
+    color: #fff;
+    content: attr(data-drop);
+    font-size: 14px;
+    font-weight: 650;
+    pointer-events: none;
+}

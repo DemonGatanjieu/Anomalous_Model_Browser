@@ -10,7 +10,9 @@
  * not have, which stay. And the recent pictures made with each set's values. What was last
  * put into a node is remembered in this browser (per workflow and node), so the panel can say
  * which set the values came from and what changed since; without a record, which set the
- * values match or come closest to. No DOM.
+ * values match or come closest to (another model is never a match). Of several nodes of one type,
+ * the sets saved from a node in the same place (its own title, its id in this workflow, its
+ * prompt's role) come first. No DOM.
  */
 
 import { applyNodeMaterialValues, isModelFilePath, isVolatileWidget } from './node_material_actions.js';
@@ -29,7 +31,8 @@ async function fetchJson(url, signal) {
 const KNOWN_ROLES = new Set(['positive', 'negative', 'both']);
 
 /**
- * [{ name, role, timestamp, values, sources }], newest first. A source is a material
+ * [{ name, role, places, timestamp, values, sources }], newest first. `places`: the nodes the values
+ * were saved from, [{ title, nodeId }] (nodeId null when unknown), to tell nodes of one type apart. A source is a material
  * { kind: 'material', label, filename, timestamp, origin, image, preview } (origin: how it was
  * saved, 'generated_image' or 'canvas_node'; image: the kept picture { filename, subfolder } or
  * null; preview: its saved preview's URL or ''), a recipe set { kind: 'recipe', label (the
@@ -52,6 +55,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
         if (!known) entries.set(key, { ...entry, values });
         else {
             known.sources.push(...entry.sources);
+            known.places.push(...entry.places);
             known.timestamp = Math.max(known.timestamp, entry.timestamp);
             if (!KNOWN_ROLES.has(known.role)) known.role = entry.role; // one source may not know it
         }
@@ -62,6 +66,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
             add(block.widgets_values, {
                 name: blocks.length > 1 ? `${material.name} · ${block.title || block.type}` : material.name,
                 role: block.role || '',
+                places: [{ title: block.title || '', nodeId: block.node_id ?? null }],
                 timestamp: material.timestamp || 0,
                 sources: [{
                     kind: 'material', label: material.name, filename: material.filename, timestamp: material.timestamp || 0,
@@ -81,6 +86,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
                 add(node.widgets_values, {
                     name: nodes.length > 1 ? `${notebook.name} · ${node.title}` : notebook.name,
                     role: node.role || '',
+                    places: [{ title: node.title || '', nodeId: node.id ?? null }],
                     timestamp: notebook.timestamp || 0,
                     sources: [{
                         kind: 'recipe', label: recipe, recipeFile: group.recipe_filename, setFile: notebook.filename || '',
@@ -96,6 +102,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
             add(boxes.map(box => node.values[box]), {
                 name: node.title ? `${combo.name} · ${node.title}` : combo.name,
                 role: node.role || '',
+                places: [{ title: node.title || '', nodeId: null }],
                 timestamp: combo.timestamp,
                 sources: [{ kind: 'combo', label: combo.name, filename: combo.filename, timestamp: combo.timestamp, image: combo.image?.filename ? combo.image : null }],
             });
@@ -228,22 +235,63 @@ export function isAppliedEntry(entry, record) {
 }
 
 /**
- * The saved set the node's values are now (none of its values would change anything), else the
- * one that would change the fewest, at most `most`: { entry, changes (parameterRows), others
- * (how many more match) }, or null.
+ * The values that differ from the node's for real: the ones put in, and the models and choices that
+ * stay but are not the node's (a set of another model is never "the same"). Seeds are left out.
  */
-export function closestSet(node, entries, most = 3) {
+export const realDifferences = rows => rows.filter(row => row.status === 'change' || row.status === 'model' || row.status === 'missing');
+
+const stemOf = file => String(file || '').split(/[\\/]/).pop().replace(/\.json$/i, '').toLowerCase();
+
+/**
+ * How well `entry` fits the node's place among nodes of its type (`place`: { type, title, id, role,
+ * workflow }, the open workflow's file name): 3 saved from a node of the same own title, or of the
+ * same id in this workflow's own sets; 2 of the same role (positive / negative); 1 any other; 0 a
+ * node clearly another (its own other title, or the other role). Light hints, never the whole graph.
+ */
+export function slotRank(place, entry) {
+    if (!place) return 1;
+    const ownTitle = title => Boolean(title) && title !== place.type;
+    const places = entry.places || [];
+    if (ownTitle(place.title) && places.some(spot => spot.title === place.title)) return 3;
+    const here = place.workflow && entry.sources.some(source => source.kind === 'recipe' && stemOf(source.recipeFile) === stemOf(place.workflow));
+    if (here && place.id != null && places.some(spot => spot.nodeId != null && String(spot.nodeId) === String(place.id))) return 3;
+    const roles = new Set(['positive', 'negative']);
+    if (roles.has(place.role) && entry.role === place.role) return 2;
+    if (roles.has(place.role) && roles.has(entry.role)) return 0;
+    if (ownTitle(place.title) && places.length && places.every(spot => ownTitle(spot.title) && spot.title !== place.title)) return 0;
+    return 1;
+}
+
+/** `entries` with the ones fitting the node's place first (slotRank), the order kept within a rank. */
+export function bySlot(place, entries) {
+    return entries.map((entry, at) => ({ entry, at, rank: slotRank(place, entry) }))
+        .sort((a, b) => b.rank - a.rank || a.at - b.at).map(({ entry }) => entry);
+}
+
+/**
+ * The saved set the node's values are now (nothing differs: no value put in, no other model or
+ * choice), else the one with the fewest real differences, at most `most`; within either, the one
+ * fitting the node's place best (slotRank): { entry, changes (put in), models (other models and
+ * choices that stay), others (how many more match) }, or null.
+ */
+export function closestSet(node, entries, most = 3, place = null) {
     let best = null;
     let matches = 0;
     for (const entry of entries) {
         const rows = parameterRows(node, entry.values);
         if (!rows.some(row => row.status === 'same')) continue; // nothing in common to speak of
-        const changes = rows.filter(row => row.status === 'change');
-        if (!changes.length) matches += 1;
-        if (!best || changes.length < best.changes.length) best = { entry, changes };
+        const differ = realDifferences(rows);
+        const rank = slotRank(place, entry);
+        if (!differ.length) matches += 1;
+        // A match first, then one near enough to speak of; among those the better place, then the fewer differences.
+        const key = [differ.length ? 0 : 1, differ.length <= most ? 1 : 0, rank, -differ.length];
+        const at = best ? key.findIndex((part, i) => part !== best.key[i]) : -1;
+        if (best && !(at >= 0 && key[at] > best.key[at])) continue;
+        best = { entry, key, differ, changes: differ.filter(row => row.status === 'change'), models: differ.filter(row => row.status !== 'change') };
     }
-    if (!best || best.changes.length > most) return null;
-    return { ...best, others: best.changes.length ? 0 : matches - 1 };
+    if (!best || best.differ.length > most) return null;
+    const { entry, changes, models } = best;
+    return { entry, changes, models, others: best.differ.length ? 0 : matches - 1 };
 }
 
 /** Saves the node's current values as a material; { status: 'success' | 'duplicate', name }. */

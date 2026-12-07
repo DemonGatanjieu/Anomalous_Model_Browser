@@ -4,7 +4,8 @@
  * name. The "Show file names" switch (ui_model_name_switch.js) shows the file's own name everywhere
  * instead; the choice is kept in this browser and every page that names models redraws on it.
  * `modelIndex` reads GET /anomalous/quick_index (kept a minute) for pages that only have a node's
- * value, "Anima\\file.safetensors", to name.
+ * value, "Anima\\file.safetensors", to name; `versionChange` tells one model in two versions, so a
+ * comparison says only the versions. Every page naming a model to the user goes through here.
  */
 
 const KEY = 'anomalous_model_names'; // 'file' while file names are shown
@@ -59,23 +60,50 @@ export function modelName(meta, filename) {
 }
 
 let index = null; // { at, byPath: Map(lower-case "sub/file" -> quick index entry) }
+let reading = null; // the read under way, shared by everyone asking meanwhile
 
 /** Every model file by its place, as a node's value names it; read again after a minute. */
 export async function modelIndex(signal, now = Date.now()) {
     if (index && now - index.at < KEEP_MS) return index;
-    const response = await fetch('/anomalous/quick_index', { signal });
-    if (!response.ok) throw new Error(`quick index ${response.status}`);
-    const { models = [] } = await response.json();
-    const byPath = new Map();
-    for (const model of models) byPath.set(pathKey(`${model.subfolder || ''}/${model.filename}`), model);
-    index = { at: now, byPath };
-    return index;
+    reading ||= (async () => {
+        const response = await fetch('/anomalous/quick_index', { signal });
+        if (!response.ok) throw new Error(`quick index ${response.status}`);
+        const { models = [] } = await response.json();
+        const byPath = new Map();
+        for (const model of models) byPath.set(pathKey(`${model.subfolder || ''}/${model.filename}`), model);
+        index = { at: now, byPath };
+        return index;
+    })().finally(() => { reading = null; });
+    return reading;
 }
+
+const indexed = (found, value) => (typeof value === 'string' && found?.byPath.get(pathKey(value))) || null;
+const metaOf = model => ({ custom_name: model.name, name: model.civitai_name, version_name: model.version_name });
 
 /** What a node's model value ("Anima\\file.safetensors") is called, or '' to show the value as it is (file names on, or no file here). */
 export function nameForValue(found, value) {
-    if (showsFileNames() || typeof value !== 'string') return '';
-    const model = found?.byPath.get(pathKey(value));
-    if (!model) return '';
-    return modelName({ custom_name: model.name, name: model.civitai_name, version_name: model.version_name }, model.filename);
+    if (showsFileNames()) return '';
+    const model = indexed(found, value);
+    return model ? modelName(metaOf(model), model.filename) : '';
+}
+
+/** A node's model value as shown: its name and version, else its file name (the switch on, or a file not here). */
+export function valueLabel(found, value) {
+    return nameForValue(found, value) || baseName(value);
+}
+
+/**
+ * One model in two versions, `from` and `to` node values: { name, from, to } (the versions), when both
+ * are files here of one Civitai page, or of one name, in two named versions; else null, and null with
+ * file names shown. A narrow place says "Name: v1 → v2" instead of the name twice, cut off.
+ */
+export function versionChange(found, from, to) {
+    if (showsFileNames()) return null;
+    const [a, b] = [indexed(found, from), indexed(found, to)];
+    if (!a || !b || a === b) return null;
+    const [nameA, versionA] = nameAndVersion(metaOf(a), a.filename);
+    const [nameB, versionB] = nameAndVersion(metaOf(b), b.filename);
+    const onePage = Boolean(a.page) && a.page === b.page;
+    if (!(onePage || nameA === nameB) || !versionA || !versionB || versionA === versionB) return null;
+    return { name: nameA, from: versionA, to: versionB };
 }
