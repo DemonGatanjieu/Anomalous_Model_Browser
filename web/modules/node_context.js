@@ -1,41 +1,19 @@
 /** Facts about a node's original graph and the small set of cross-type writes Current node supports. */
-import { active, isSampler, mediaInput, runsSampler, samplingStages, topology } from './workflow_stages.js';
+import { active, isMainLoader as mainLoader, isModelFile as file, isSampler, mediaInput, modelChain, runsSampler, samplingStages, topology } from './workflow_stages.js';
 import { indexedModel, modelRelation, valueLabel } from './model_names.js';
 import { translate as t } from './locales.js';
 
 const fastName = /(?:^|[^a-z0-9])(?:lightning|turbo|lcm|dmd2|hyper|pcm|schnell|accvid|lightx2v|distill(?:ed|ation)?)(?=$|[^a-z0-9])/i;
 const unique = values => [...new Set(values)];
 const common = (values, unknown) => values.length && values.every(v => v === values[0]) ? values[0] : unknown;
-const mainLoader = node => /(?:unet|checkpoint|diffusionmodel).*load|load.*(?:unet|checkpoint|diffusionmodel)/i.test(node.type)
-    || node.outputs?.some(p => p.type === 'MODEL') && !node.inputs?.some(p => p.name === 'model');
-const file = value => typeof value === 'string' && /\.(?:safetensors|gguf|ckpt|pt|pth|bin|sft)$/i.test(value);
 const promptNode = node => /textencode|text.?encode|prompt|string|primitive/i.test(node.type);
 const roleName = name => name === 'positive' || name === 'negative';
 
 function chainFacts(graph, start) {
-    let node = start;
-    const seen = new Set();
-    const loras = [];
-    let model = '';
-    while (node && !seen.has(node)) {
-        seen.add(node);
-        const values = Object.values(node.widgets_values || {});
-        if (active(node)) {
-            if (node.type === 'Power Lora Loader (rgthree)') {
-                for (const row of values) if (row?.on !== false && file(row?.lora)) loras.push(row.lora);
-            } else if (['LoraLoader', 'LoraLoaderModelOnly'].includes(node.type)) {
-                if (file(values[0])) loras.push(values[0]);
-            } else if (mainLoader(node)) {
-                model = values.find(file) || '';
-                break;
-            }
-        }
-        const candidates = graph.parents(node).filter(([name]) => ['model', 'guider'].includes(name)
-            || /^Reroute(?:$| \(rgthree\)$)/i.test(node.type) || (promptNode(node) && name === 'clip'));
-        node = candidates.length === 1 ? candidates[0][1] : null;
-    }
+    const chain = modelChain(graph, start);
+    const loras = unique(chain.loras.map(row => row.file));
     const fast = loras.some(path => fastName.test(path.split(/[\\/]/).pop()));
-    return { model, loras: unique(loras), fastLora: fast || (model ? false : null) };
+    return { model: chain.file, loras, fastLora: fast || (chain.file ? false : null) };
 }
 
 /** Ports, never titles or prompt text, establish a prompt's polarity. Stop at the preceding sampling pass. */

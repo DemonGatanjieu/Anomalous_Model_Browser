@@ -241,7 +241,8 @@ export function canvasEditActions({ recorded, nodeById }) {
         return recorded(getOwner, 'mcpDidValues', async (g) => {
             if (stage) {
                 const kind = stage === 'refine' ? 'continue' : stage;
-                const stages = readFlow(g.serialize()).stages.filter(s => s.kind === kind && s.state === 'run');
+                // a sampler inside a subgraph ("outer:inner") is not a node of this canvas level to set
+                const stages = readFlow(g.serialize()).stages.filter(s => s.kind === kind && s.state === 'run' && !s.sampler.includes(':'));
                 nodeId = oneTarget(stages, stage).sampler;
             }
             if (lora) nodeId = loadedLora(g, lora).id;

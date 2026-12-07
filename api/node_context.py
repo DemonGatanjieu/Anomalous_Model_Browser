@@ -1,4 +1,4 @@
-"""Objective node context from serialized ComfyUI graphs. Kept in parity with workflow_stages.js / node_context.js."""
+"""Objective node context from serialized ComfyUI graphs. Kept in parity with workflow_stages.js (modelChain, samplingStages) / node_context.js."""
 import math
 import re
 from collections import defaultdict
@@ -75,6 +75,9 @@ def _sampler(node):
 def _runs_sampler(node):
     if not _active(node) or node.get("type") != "KSamplerAdvanced":
         return _active(node)
+    wired = {(p.get("widget") or {}).get("name") or p.get("name") for p in _dicts(node.get("inputs")) if p.get("link") is not None}
+    if wired & {"steps", "start_at_step", "end_at_step"}:
+        return True  # a value wired in from elsewhere is not known to make the split empty
     raw = node.get("widgets_values")
     if isinstance(raw, list) and len(raw) in (9, 10):
         offset = len(raw) - 9
@@ -89,7 +92,29 @@ def _runs_sampler(node):
 def _loader(node):
     return (re.search(r"(?:unet|checkpoint|diffusionmodel).*load|load.*(?:unet|checkpoint|diffusionmodel)", str(node.get("type")), re.I)
             or any(p.get("type") == "MODEL" for p in _dicts(node.get("outputs")))
-            and not any(p.get("name") == "model" for p in _dicts(node.get("inputs"))))
+            and not any(p.get("name") == "model" or p.get("type") == "MODEL" for p in _dicts(node.get("inputs"))))
+
+
+def _switched(nodes, parents, key):
+    """The source a ComfyUI Switch passes on, when the side it is set to is known (its own value, or a Primitive's)."""
+    node = nodes[key]
+    if node.get("type") != "ComfySwitchNode":
+        return None
+    wired = [p for name, p, _ in parents[key] if name == "switch"]
+    if wired:
+        source_key = wired[0]
+        for _ in range(4):  # a Primitive whose own value is wired in from another Primitive
+            fed = [p for _, p, _ in parents.get(source_key, [])]
+            if not str(nodes[source_key].get("type", "")).startswith("Primitive") or not fed:
+                break
+            source_key = fed[0]
+        source = nodes[source_key]
+        on = _values(source)[0] if str(source.get("type", "")).startswith("Primitive") and _values(source) else None
+    else:
+        on = (_values(node) or [None])[0]
+    if not isinstance(on, bool):
+        return None
+    return next((p for name, p, _ in parents[key] if name == ("on_true" if on else "on_false")), None)
 
 
 def _is_file(value):
@@ -100,25 +125,54 @@ def _fast(loras, model):
     return any(FAST.search(re.split(r"[\\/]", path)[-1]) for path in loras) or (False if model else None)
 
 
-def _chain(nodes, parents, key):
+def _values(node):
+    raw = node.get("widgets_values") or []
+    return list(raw.values()) if isinstance(raw, dict) else raw if isinstance(raw, list) else []
+
+
+def _loaders_above(nodes, models, start):
+    found, seen, stack = set(), set(), [start]
+    while stack and len(seen) < 200:
+        key = stack.pop()
+        if key in seen:
+            continue
+        seen.add(key)
+        if key != start and _active(nodes[key]) and _loader(nodes[key]):
+            found.add(key)
+            continue
+        stack.extend(models.get(key, ()))
+    return found
+
+
+def _chain(nodes, parents, key, models=None):
     seen, loras, model = set(), [], ""
     while key is not None and key not in seen:
         seen.add(key)
         node = nodes[key]
         kind = node.get("type", "")
-        raw = node.get("widgets_values") or []
-        values = list(raw.values()) if isinstance(raw, dict) else raw if isinstance(raw, list) else []
+        values = _values(node)
         if _active(node):
             if kind == "Power Lora Loader (rgthree)":
                 loras.extend(r["lora"] for r in _dicts(values) if r.get("on") is not False and _is_file(r.get("lora")))
-            elif kind in LORAS and values and _is_file(values[0]):
-                loras.append(values[0])
+            elif re.search("lora", kind, re.I):
+                loras.extend(next(([v] for v in values if _is_file(v)), []))
             elif _loader(node):
                 model = next((v for v in values if _is_file(v)), "")
                 break
+        chosen = _switched(nodes, parents, key)
+        if chosen is not None:
+            key = chosen
+            continue
         choices = [p for name, p, _ in parents[key] if name in ("model", "guider") or kind in REROUTES
                    or PROMPT.search(kind) and name == "clip"]
-        key = choices[0] if len(choices) == 1 else None
+        if len(choices) == 1:
+            key = choices[0]
+            continue
+        # The model wire splits in a way not known (a switch set from elsewhere): the one loader above, if just one.
+        above = _loaders_above(nodes, models or {}, key)
+        if len(above) == 1:
+            model = next((v for v in _values(nodes[above.pop()]) if _is_file(v)), "")
+        break
     return {"model": model, "loras": list(dict.fromkeys(loras)), "fastLora": _fast(loras, model)}
 
 
@@ -162,7 +216,7 @@ def workflow_node_contexts(workflow):
             origins[str(link[0])] = str(link[1])
         elif isinstance(link, dict):
             origins[str(link.get("id"))] = str(link.get("origin_id"))
-    parents = defaultdict(list)
+    parents, models = defaultdict(list), defaultdict(list)
     for key, node in nodes.items():
         for port in _dicts(node.get("inputs")):
             source = origins.get(str(port.get("link")))
@@ -170,12 +224,14 @@ def workflow_node_contexts(workflow):
                 name = str(port.get("name") or "")
                 media = port.get("type") in ("IMAGE", "LATENT") or bool(MEDIA.search(name))
                 parents[key].append((name, source, media))
+                if port.get("type") == "MODEL" or name == "model":
+                    models[key].append(source)
     samplers = {key: n for key, n in nodes.items() if _sampler(n)}
     stages = list(_stages(nodes, parents, samplers))
     uses, roles = defaultdict(list), defaultdict(set)
     chains = {}
     for i, (sampler, kind) in enumerate(stages, 1):
-        chains[i] = _chain(nodes, parents, sampler)
+        chains[i] = _chain(nodes, parents, sampler, models)
         stack, seen = [(sampler, "")], set()
         while stack:
             key, role = stack.pop()
@@ -198,7 +254,7 @@ def workflow_node_contexts(workflow):
     result = {}
     for key, node in nodes.items():
         group = uses[key]
-        facts = _chain(nodes, parents, key)
+        facts = _chain(nodes, parents, key, models)
         if node.get("type") in LORAS:
             raw = node.get("widgets_values") or []
             own = raw.get("lora_name") if isinstance(raw, dict) else raw[0] if isinstance(raw, list) and raw else None

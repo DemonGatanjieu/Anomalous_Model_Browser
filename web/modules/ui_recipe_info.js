@@ -1,6 +1,7 @@
 /**
  * A workflow's own information in its details: the name in the bar, the models' state as a
- * dot and a word, and the cover, notes and tags atop its default values (ui_recipe_set_view.js).
+ * dot and a word, and the cover, notes (without any, what its flow does) and tags atop its
+ * default values (ui_recipe_set_view.js).
  * Name, notes and tags are edited in place (Enter or leaving the box saves, Esc keeps them).
  */
 
@@ -8,6 +9,7 @@ import { translate } from "./locales.js";
 import { appendCopyButton, appendText, button, dateText } from "./ui_recipe_detail_dom.js";
 import { appendRecipeCover } from "./ui_recipe_models.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
+import { paintFlowSummary } from "./ui_recipe_flow.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -97,7 +99,8 @@ export function renderInlineTitle(parent, owner, recipe) {
     );
 }
 
-function renderInlineNotes(parent, owner, recipe) {
+/** The notes, edited in place; without any, what `flow` does (workflow_summary.js), else a line to write some. */
+function renderInlineNotes(parent, owner, recipe, flow) {
     parent.replaceChildren();
     const notes = appendText(
         parent,
@@ -106,12 +109,16 @@ function renderInlineNotes(parent, owner, recipe) {
         'anomalous-recipe-detail-muted anomalous-recipe-inline-editable',
     );
     notes.title = t('recipeInlineEditNotes');
+    if (!recipe.notes && flow && paintFlowSummary(notes, flow)) {
+        notes.classList.add('anomalous-wfd-summary');
+        notes.title = t('workflowSumHint');
+    }
     notes.onclick = () => beginInlineEdit(
         owner,
         recipe,
         parent,
         'notes',
-        (target) => renderInlineNotes(target, owner, recipe),
+        (target) => renderInlineNotes(target, owner, recipe, flow),
         { multiline: true, maxLength: 5000 },
     );
     if (recipe.notes) appendCopyButton(parent, recipe.notes);
@@ -152,8 +159,8 @@ export function renderReadiness(parent, recipe, references) {
     return line;
 }
 
-/** Cover, notes and tags (each edited in place) and when it was last saved. */
-export function renderRecipeInfo(parent, owner, recipe) {
+/** Cover, notes (`flow` says what it does while there are none) and tags (each edited in place) and when it was last saved. */
+export function renderRecipeInfo(parent, owner, recipe, flow = null) {
     const info = document.createElement('div');
     info.className = 'anomalous-wfd-info';
     const cover = document.createElement('div');
@@ -163,7 +170,7 @@ export function renderRecipeInfo(parent, owner, recipe) {
     text.className = 'anomalous-wfd-info-text';
     const notes = document.createElement('div');
     notes.className = 'anomalous-recipe-detail-notes';
-    renderInlineNotes(notes, owner, recipe);
+    renderInlineNotes(notes, owner, recipe, flow);
     const tags = document.createElement('div');
     tags.className = 'anomalous-recipe-tags anomalous-recipe-detail-tags';
     renderInlineTags(tags, owner, recipe);

@@ -137,14 +137,26 @@
   many values it changes, + to save the canvas or copy the one shown; all pictures and versions at
   the end; the row stays in view while the rest scrolls) and the tab chosen in a panel joined to it.
   `ui_recipe_flow.js` draws the flow small, only its structure, for the values shown: the stages in
-  the order they run (base, goes on, enlarge and redraw; one these values do not run dashed, "not
-  run"), the picture nodes after the samplers (a colour match) and the saves; over the stages one
-  lane each for the model files, the LoRAs and the control models, each a bar over the stages it
-  feeds (`flowLanes`); a box's values (steps, split, strength) are its tooltip; what the preset
-  changes from the workflow's own orange, what it leaves unused dashed. Every box opens its
-  node's values under it (`ui_recipe_flow_inspect.js`: changed values against the workflow's own,
-  the presets that use an unused box). All of it is read from the saved graph alone by
-  `recipe_flow.js` (`readFlow`, `changedNodes`, `touched`; `tests/recipe_flow.mjs`).
+  the order they run (base, goes on, enlarge and redraw, a video's "makes the video"; one these
+  values do not run dashed, "not run"), the picture nodes after the samplers (a colour match) and
+  the saves; over the stages one lane each for the model files, the LoRAs and the control models,
+  each a bar over the stages it feeds (`flowLanes`); every box says its key values on its one line
+  and its others in its tooltip, models by AMB's names (`model_names.js`, redrawn on the "Show file
+  names" switch); what the preset changes from the workflow's own orange, what it leaves unused
+  dashed. A click picks a box: the values under the tabs start with only its nodes
+  (`ui_recipe_flow_pick.js`: a stage's sampler and what it rests on, inside subgraphs too, a part's
+  own nodes; the presets that use an unused box; Show all, or a second click, drops the pick); every
+  node's values mark what a preset changed against the workflow's own. `workflow_summary.js` says
+  the same flow short: the boxes' one-line values and, where the workflow (or preset) has no notes,
+  a sentence or two of what it does in the notes' place (never over notes someone wrote). All of it
+  is read from the saved graph alone by `recipe_flow.js` (`readFlow`, `changedNodes`, `touched`):
+  subgraphs opened first (`workflow_graph.js`: inner nodes "outer:inner", a box's own values reach
+  them as Primitive nodes), samplers and model chains as Current node reads them
+  (`workflow_stages.js`), split samplers (SamplerCustomAdvanced with guider, scheduler, sampler pick,
+  SplitSigmas) read through those nodes, a value wired in from a Primitive or a ComfyUI Switch set
+  to a known side read there and any other left out, each enabled row of a Power Lora Loader a
+  LoRA, a video's frames, frame rate and length where the graph says them
+  (`tests/recipe_flow.mjs`, `tests/workflow_parse.mjs`).
   `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
   ⇄ (with the workflow's own or the canvas),
   ⋯ (copy as a new set, rename, delete); the cover, notes and tags for the workflow's own

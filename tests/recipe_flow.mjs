@@ -55,7 +55,7 @@ const flow = readFlow(relay, names);
 const { stages } = flow;
 assert.deepEqual(stages.map(stage => [stage.n, stage.sampler, stage.kind, stage.state]), [[1, '32', 'base', 'run'], [2, '33', 'continue', 'run'], [3, '19', 'upscale', 'run']],
     'in the order they run, whatever the node ids');
-assert.deepEqual(stages.map(stage => stage.model), ['harem', 'realskin', 'realskin'], 'followed through LoRAs and the Tile patch');
+assert.deepEqual(stages.map(stage => stage.model), ['Anima/harem.safetensors', 'Anima/realskin.safetensors', 'Anima/realskin.safetensors'], 'followed through LoRAs and the Tile patch');
 assert.deepEqual([stages[0].window, stages[1].window, stages[2].window], [[0, 21], [21, 35], null]);
 assert.deepEqual([stages[2].upscale, stages[2].denoise, stages[2].steps], [1.22, 0.85, 30]);
 assert.ok(!stages[1].nodes.has('2'), 'a prompt shared by every stage is not one stage\'s');
@@ -93,7 +93,7 @@ const bypassed = workflow();
 bypassed.nodes.find(item => item.id === 16).mode = 4;
 bypassed.nodes.find(item => item.id === 33).mode = 4;
 const off = readFlow(bypassed, names);
-assert.deepEqual([off.stages[0].model, off.stages[1].state], ['harem', 'off'], 'a bypassed LoRA is passed through; a bypassed sampler does not run');
+assert.deepEqual([off.stages[0].model, off.stages[1].state], ['Anima/harem.safetensors', 'off'], 'a bypassed LoRA is passed through; a bypassed sampler does not run');
 assert.deepEqual(part(off, 'lora', 'style').ids, ['31'], 'nor is a bypassed LoRA shown');
 
 links = 0;
@@ -110,7 +110,7 @@ const controlled = graph([
     node(9, 'SaveImage', ['cat'], { images: 8 }),
 ]);
 const prompted = readFlow(controlled, names);
-assert.deepEqual([prompted.stages[0].model, part(prompted, 'control', 'canny')?.ids, part(prompted, 'control', 'canny')?.strength], ['dream', ['5'], 0.6],
+assert.deepEqual([prompted.stages[0].model, part(prompted, 'control', 'canny')?.ids, part(prompted, 'control', 'canny')?.strength], ['sd15/dream.safetensors', ['5'], 0.6],
     'a ControlNet applied to the prompts, named by its loader\'s file');
 assert.ok(prompted.stages[0].nodes.has('3'), 'its loader is the stage\'s too');
 assert.deepEqual(nodeValues(controlled.nodes[4], names).map(item => item.name), ['strength', 'start_percent', 'end_percent']);

@@ -1,8 +1,9 @@
 /**
  * The panel under a workflow's preset tabs for one set of values (the workflow's own, or a saved
  * preset): its name with Apply to canvas, ✦, ⇄ and ⋯, and for a preset how many values it sets
- * unlike the workflow's own (orange in the flow above); for the workflow's own, its cover, notes
- * and tags; its focus values (重点参数, ui_recipe_focus.js; each node value has a ☆ to mark one);
+ * unlike the workflow's own (orange in the flow above); the values of the box picked in the flow
+ * (ui_recipe_flow_pick.js); for the workflow's own, its cover, notes (or, without, what its flow
+ * does, workflow_summary.js) and tags, for a preset without notes what its flow does; its focus values (重点参数, ui_recipe_focus.js; each node value has a ☆ to mark one);
  * the main values (steps, CFG, sampler…, the model and LoRAs); the prompts; the pictures
  * made with these values (each ⇄ to compare); the models (the workflow's own only) and every
  * node's values, folded (this browser remembers which the viewer left open). A tip says what a
@@ -25,6 +26,8 @@ import { focusTest } from './recipe_focus.js';
 import { drawFocus, focusStars } from './ui_recipe_focus.js';
 import { handWorkflowToAi } from './ui_ai_handoff.js';
 import { paintModelName } from './ui_model_name_switch.js';
+import { paintFlowSummary, shownFlow } from './ui_recipe_flow.js';
+import { renderFlowPick } from './ui_recipe_flow_pick.js';
 
 const t = (key, params) => translate(key, params);
 const FOLDS_KEY = 'anomalous_wfd_folds';
@@ -239,11 +242,14 @@ export function renderSetView(main, ctx) {
     }
     const source = notebook?.data?.workflow ? notebook.data : recipe;
     const sides = setHead(main, ctx, notebook, source);
-    // No preset yet: nothing to say here; + New preset in the tab row above saves one from the canvas.
-    if (notebook) compareTip(main);
-    if (!notebook) renderRecipeInfo(main, owner, recipe);
     const focusSlot = document.createElement('div');
     focusSlot.className = 'anomalous-wfd-focus-slot';
+    renderFlowPick(main, ctx, notebook, focusStars(ctx, focusSlot, source));
+    // No preset yet: nothing to say here; + New preset in the tab row above saves one from the canvas.
+    if (notebook) compareTip(main);
+    const { flow, own } = shownFlow(ctx, notebook);
+    if (!notebook) renderRecipeInfo(main, owner, recipe, flow);
+    else if (!String(notebook.notes || notebook.data?.notes || '').trim()) paintFlowSummary(appendText(main, 'p', '', 'anomalous-wfd-summary'), flow);
     main.appendChild(focusSlot);
     drawFocus(focusSlot, ctx, source);
     mainValues(main, source.params || {});
@@ -264,5 +270,6 @@ export function renderSetView(main, ctx) {
     }
     foldedSection(main, { title: t('workflowAllNodeValues'), name: 'nodes' }, box => renderRawNodesLazy(box, source, {
         star: focusStars(ctx, focusSlot, source),
+        own: notebook ? own.nodes : null,
     }));
 }

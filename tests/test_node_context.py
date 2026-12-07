@@ -48,6 +48,35 @@ class NodeContextTests(unittest.TestCase):
         self.assertEqual((ctx["9"]["stage"], ctx["10"]["stageIndex"], ctx["10"]["stage"]), ("", 2, "upscale"))
         self.assertEqual(ctx["4"]["stage"], "base")
 
+    def test_switch_side_and_split_model_wire(self):
+        """Same graph as tests/workflow_parse.mjs section 5: a ComfyUI Switch set to a known side is followed;
+        set from elsewhere, the one loader above is the model and no LoRA is claimed."""
+        def graph(on, wired=False):
+            switch = [{"name": "on_false", "type": "MODEL", "link": 2}, {"name": "on_true", "type": "MODEL", "link": 3}]
+            if wired:
+                switch.append({"name": "switch", "link": 4, "widget": {"name": "switch"}})
+            return {"nodes": [
+                {"id": 1, "type": "UNETLoader", "widgets_values": ["qwen/image.safetensors", "default"], "outputs": [{"type": "MODEL"}], "inputs": []},
+                {"id": 2, "type": "LoraLoaderModelOnly", "widgets_values": ["qwen/lightning-8step.safetensors", 1],
+                 "inputs": [{"name": "model", "type": "MODEL", "link": 1}]},
+                {"id": 3, "type": "ComfySwitchNode", "widgets_values": [on], "inputs": switch},
+                {"id": 4, "type": "EmptyLatentImage", "widgets_values": [1328, 1328, 1], "inputs": []},
+                {"id": 5, "type": "KSampler", "widgets_values": [1, "fixed", 20, 2.5, "euler", "simple", 1],
+                 "inputs": [{"name": "model", "type": "MODEL", "link": 5}, {"name": "latent_image", "type": "LATENT", "link": 6}]},
+                {"id": 6, "type": "SimpleMath+", "widgets_values": ["a"], "inputs": []},
+            ], "links": [[1, 1, 0, 2, 0, "MODEL"], [2, 1, 0, 3, 0, "MODEL"], [3, 2, 0, 3, 1, "MODEL"], [4, 6, 0, 3, 2, "BOOLEAN"],
+                         [5, 3, 0, 5, 0, "MODEL"], [6, 4, 0, 5, 1, "LATENT"]]}
+        facts = lambda g: (lambda c: (c["model"], c["loras"], c["fastLora"]))(workflow_node_contexts(g)["5"])
+        self.assertEqual(facts(graph(True)), ("qwen/image.safetensors", ["qwen/lightning-8step.safetensors"], True))
+        self.assertEqual(facts(graph(False)), ("qwen/image.safetensors", [], False))
+        self.assertEqual(facts(graph(True, wired=True)), ("qwen/image.safetensors", [], False))
+        chained = graph(False, wired=True)  # set by a Primitive whose own value comes from another Primitive
+        chained["nodes"][-1] = {"id": 6, "type": "PrimitiveBoolean", "widgets_values": [False],
+                               "inputs": [{"name": "value", "link": 7, "widget": {"name": "value"}}]}
+        chained["nodes"].append({"id": 7, "type": "PrimitiveBoolean", "widgets_values": [True], "inputs": []})
+        chained["links"].append([7, 7, 0, 6, 0, "BOOLEAN"])
+        self.assertEqual(facts(chained), ("qwen/image.safetensors", ["qwen/lightning-8step.safetensors"], True))
+
     def test_combo_slots_and_legacy(self):
         combo = {"kind": "nodes", "values": {"m": "new.gguf", "l": "lightx2v.safetensors"}, "structure": {
             "nodes": [{"key": "a", "type": "UNETLoader", "widgets": [["unet_name", "old.gguf"]]},

@@ -1,7 +1,8 @@
 /**
  * A recipe's values, for its details (ui_recipe_set_view.js): which text is a prompt and its
  * role (automatic or set by hand, saved with the recipe), the prompts' boxes, every node's
- * values (unnamed ones labelled by their node type's widgets), and the editor of a new set.
+ * values (unnamed ones labelled by their node type's widgets; a preset's value unlike the
+ * workflow's own orange, the own one struck out before it), and the editor of a new set.
  */
 
 import { translate } from "./locales.js";
@@ -12,6 +13,7 @@ import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { nextSetName } from "./ui_param_set_keys.js";
 import { comfyWidgetLabels } from "./material_inspector.js";
 import { editorValueText, isVolatileParameter, parameterNodeOrder, parseEditorValue, promptRoleLabel } from "./ui_recipe_parameter_utils.js";
+import { sameValue } from "./recipe_flow.js";
 
 const t = (key, params) => translate(key, params);
 const PROMPT_WIDGET_NAME = /^(?:text|prompt|positive|negative|conditioning|clip_text)$/i;
@@ -257,9 +259,26 @@ export function renderParameterNotebookEditor(wrapper, owner, recipe, parameterS
     wrapper.appendChild(editor);
 }
 
-/** Every node's values of `source`, drawn 15 nodes at a time (Show more for the rest). */
-/** Every node's values of `source`, 15 nodes at a time. `star(node, widget)`: a button put before each named value. */
-export function renderRawNodesLazy(parent, source, { star = null } = {}) {
+/**
+ * Every node's values of `source`, 15 nodes at a time (Show more for the rest). `star(node, widget)`:
+ * a button put before each named value (or null for none); `own`: the workflow's own nodes by id,
+ * for a preset, so a value it sets otherwise is marked.
+ */
+const POWER_LORA = /^Power Lora Loader/;
+/** A Power Lora Loader row as read ("file · strength", "· off" when it is off); null for anything else it saves (dividers, its header, the add button). */
+const loraRow = value => (value && typeof value === 'object' && typeof value.lora === 'string'
+    ? [value.lora, value.strength, value.on === false ? translate('workflowFlowRowOff') : ''].filter(part => part !== '' && part != null).join(' · ')
+    : null);
+
+/** A Power Lora Loader's rows as its widgets, shown "LoRA 1", … (no star: a row is no widget of its own to rank); other nodes' widgets as they are. */
+function shownWidgets(widgets, type, values) {
+    if (!POWER_LORA.test(type) || !Array.isArray(values)) return widgets;
+    const rows = widgets.map((widget, at) => ({ ...widget, index: Number.isInteger(widget.index) ? widget.index : at }))
+        .filter(widget => loraRow(values[widget.index]) !== null);
+    return rows.map((widget, at) => ({ ...widget, name: '', label: `LoRA ${at + 1}` }));
+}
+
+export function renderRawNodesLazy(parent, source, { star = null, own = null } = {}) {
     const ordered = parameterNodeOrder(source);
     if (!ordered.length) {
         appendText(parent, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
@@ -274,7 +293,7 @@ export function renderRawNodesLazy(parent, source, { star = null } = {}) {
     const renderNextBatch = () => {
         const batch = ordered.slice(renderedCount, renderedCount + PAGE_SIZE);
         for (const { summary: node, workflowNode } of batch) {
-            const widgets = Array.isArray(node?.widgets) && node.widgets.length
+            const widgets = shownWidgets(Array.isArray(node?.widgets) && node.widgets.length
                 ? node.widgets
                 : (Array.isArray(workflowNode?.widgets_values)
                     ? workflowNode.widgets_values.map((value, index) => ({
@@ -282,11 +301,11 @@ export function renderRawNodesLazy(parent, source, { star = null } = {}) {
                         index,
                         value,
                     }))
-                    : []);
+                    : []), workflowNode?.type || node?.type || '', workflowNode?.widgets_values);
             if (!widgets.length) continue;
             const block = document.createElement('article');
             block.className = 'anomalous-recipe-detail-parameter-node';
-            const title = [node.title, node.type].filter(Boolean).join(' · ') || t('recipeDetailUnknownNode');
+            const title = [node.title, node.title?.endsWith(node.type) ? '' : node.type].filter(Boolean).join(' · ') || t('recipeDetailUnknownNode');
             const nodeHeader = document.createElement('div');
             nodeHeader.className = 'anomalous-recipe-material-node-header';
             appendText(nodeHeader, 'strong', title, 'anomalous-recipe-detail-node-title');
@@ -299,16 +318,21 @@ export function renderRawNodesLazy(parent, source, { star = null } = {}) {
                 const value = Array.isArray(workflowNode?.widgets_values) && workflowNode.widgets_values[index] !== undefined
                     ? workflowNode.widgets_values[index]
                     : widget.value;
-                const label = widget.name || `${t('recipeDetailWidget')} ${index + 1}`;
+                const label = widget.label || widget.name || `${t('recipeDetailWidget')} ${index + 1}`;
                 const volatile = isVolatileParameter(node, widget, index);
-                const shown = renderParameterField(widgetsContainer, label, volatile ? 0 : value, {
+                const shown = renderParameterField(widgetsContainer, label, volatile ? 0 : (loraRow(value) ?? value), {
                     redact: volatile,
                     collapse: false,
                 });
                 const id = workflowNode?.id ?? node?.id;
-                if (shown && star && widget.name && !volatile && id !== undefined) {
-                    widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-label')
-                        ?.prepend(star({ id, type: workflowNode?.type || node?.type || '' }, widget.name));
+                const named = shown ? widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-label') : null;
+                const mark = named && star && widget.name && !volatile && id !== undefined ? star({ id, type: workflowNode?.type || node?.type || '' }, widget.name) : null;
+                if (mark) named.prepend(mark);
+                const before = own?.get(String(id))?.widgets_values;
+                if (named && !volatile && Array.isArray(before) && Array.isArray(workflowNode?.widgets_values) && !sameValue(before[index], value)) {
+                    named.parentElement.classList.add('is-changed');
+                    const was = loraRow(before[index]) ?? displayValue(before[index]);
+                    named.append(Object.assign(document.createElement('s'), { className: 'anomalous-wfd-flow-was', textContent: was, title: was }));
                 }
             }
             if (widgetsContainer.childElementCount) {

@@ -4,6 +4,10 @@
 
 - 当前节点按原图连线显示采样阶段、主模型和提示词方向。参数列表优先展示可直接套用的方案，展开其他使用条件即可对比或套用。普通与高级 KSampler、两种单 LoRA 加载器可按字段名互套共享参数并撤销。
 - Current node shows the sampling stage, model and prompt role from the original graph. Compatible sets appear first. Expand other contexts to compare or apply them. Standard and advanced KSamplers and the two single-LoRA loaders can exchange their shared settings with undo.
+- 工作流详情的流程图能读懂更多现代工作流：Flux 等分拆采样（引导器、调度器、采样器选择、FluxGuidance、SplitSigmas）、rgthree Power Lora Loader（只算开着的行和各自强度）、视频（帧数、帧率、保存视频）、子图和 ComfyUI 开关。读不出的值不猜。每个方块一行写出关键数值（步数、放大倍数和重绘、强度），模型按 AMB 的名字显示，跟随「显示文件名」开关。
+- Workflow details read more modern workflows: split samplers (guider, scheduler, sampler pick, FluxGuidance, SplitSigmas), rgthree Power Lora Loader (only rows that are on, with their strengths), videos (frames, frame rate, video save), subgraphs and ComfyUI switches. Values that cannot be read are not guessed. Each box shows its key values on one line (steps, enlargement and redraw, strength), with models by AMB's names that follow the "Show file names" switch.
+- 工作流和预设没写说明时，说明的位置显示一句自动生成的工艺摘要，点一下仍可写自己的说明，不会覆盖已有说明。点流程图里的阶段或部件，下面只看它的参数，再点一下或点「显示全部」恢复；切换预设时改动标成橙色，旧值划掉。Power Lora Loader 在参数里一行一个 LoRA。
+- Workflows and presets without notes show a one-line summary of what the flow does in the notes' place; click it to write your own, existing notes are never replaced. Click a stage or part in the flow to see only its values below; click again or "Show all" for everything. Preset changes stay orange with the old value struck out. Power Lora Loader values list one LoRA per line.
 
 ## v1.66.0 (Poses, Official Templates, Auto Model Recovery & Current Node Redesign) — 2026-12-07
 
