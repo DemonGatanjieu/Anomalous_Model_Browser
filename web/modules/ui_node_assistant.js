@@ -308,9 +308,13 @@ for (const w of node.widgets) {
         nodeContent.innerHTML = '';
 
         const titleBar = document.createElement('div');
-        titleBar.style.cssText = 'margin:14px 16px 0;padding:16px;border:1px solid var(--amb-border);border-radius:12px;background:rgba(var(--amb-ink-rgb), 0.04);display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 8px 24px rgba(0,0,0,0.25);';
-        titleBar.innerHTML = `<span style="width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(var(--amb-ink-rgb), 0.08);border:1px solid var(--amb-border-strong);">🤖</span><span style="display:flex;flex-direction:column;min-width:0;gap:3px;"><span style="font-size:10px;letter-spacing:0.11em;text-transform:uppercase;color:var(--amb-text-muted);">${t('assistantSelectedNode')}</span><span class="ast-title" style="font-weight:700;color:var(--amb-text-main);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span></span><span class="ast-type" style="font-size:10px;color:var(--amb-text-soft);margin-left:auto;padding:4px 8px;border-radius:999px;border:1px solid var(--amb-border-strong);background:rgba(var(--amb-ink-rgb), 0.06);max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>`;
+        titleBar.style.cssText = 'margin:14px 16px 0;padding:16px;border:1px solid var(--amb-border);border-radius:12px;background:rgba(var(--amb-ink-rgb), 0.04);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:3px 10px;flex-shrink:0;box-shadow:0 8px 24px rgba(0,0,0,0.25);';
+        titleBar.innerHTML = `<span style="width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(var(--amb-ink-rgb), 0.08);border:1px solid var(--amb-border-strong);">🤖</span><span style="display:flex;flex-direction:column;min-width:0;gap:3px;"><span style="font-size:10px;letter-spacing:0.11em;text-transform:uppercase;color:var(--amb-text-muted);">${t('assistantSelectedNode')}</span><span class="ast-title" style="font-weight:700;color:var(--amb-text-main);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span></span><span class="ast-type" style="font-size:10px;color:var(--amb-text-soft);margin-left:auto;padding:4px 8px;border-radius:999px;border:1px solid var(--amb-border-strong);background:rgba(var(--amb-ink-rgb), 0.06);max-width:12ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>`;
         titleBar.querySelector('.ast-title').textContent = node.title || node.type || 'Node';
+        const identity = document.createElement('small');
+        identity.className = 'anomalous-node-context';
+        identity.hidden = true;
+        identity.style.gridColumn = '2 / -1';
         titleBar.querySelector('.ast-type').textContent = node.type || '';
 
         const refreshBtn = document.createElement('button');
@@ -323,7 +327,7 @@ for (const w of node.widgets) {
             refreshBtn.style.transform = 'rotate(180deg)';
             setTimeout(() => this.diagnoseNode(node), 150);
         };
-        titleBar.appendChild(refreshBtn);
+        titleBar.append(refreshBtn, identity);
 
         nodeContent.appendChild(titleBar);
 
@@ -404,5 +408,5 @@ for (const w of node.widgets) {
             for (const w of modelWidgets) this.renderAssistantModelCard(node, w, body);
         }
         renderNodePrompts(this, node, body);
-        renderNodeParameters(node, body, this);
+        renderNodeParameters(node, body, this, identity);
     }

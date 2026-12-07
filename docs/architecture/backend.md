@@ -300,6 +300,8 @@ else 400 and nothing changes) into the user layer, and covers through `set_custo
 (`api/model_media.py`, read-only) tells it Civitai's kept image (`<model>.civitai_bak.*`, as an
 image URL) and whether the cover shown is the user's, so it can offer Civitai's back.
 
+Current node's three by-node-type readers return `context` computed from the original workflow or combo by `api/node_context.py`. Unknown acceleration is null when the model chain cannot be resolved. Shared nodes carry the stage kinds they feed. A single-LoRA loader also carries its own file for a direct base-model comparison when its upstream model is unknown. With `compat=1`, related sampler and single-LoRA types also return `source_type` and validated `named_values`. The original widget values remain available.
+
 Current node's saved values: `GET /anomalous/parameters/by_node_type` gives each recipe set's
 file and values' `signature`; `GET /anomalous/parameter_pictures?signatures=a,b`
 (`api/parameters.py`, at most 64 signatures, 64 hex characters each) counts, in one pass over

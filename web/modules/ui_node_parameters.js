@@ -3,8 +3,10 @@
  */
 
 import { isVideoCover, mountCover } from './ui_model_cover.js';
+import { describeCurrentNode, describeEntryContext, evaluateContextFit, factualParamNote, readCanvasNodeContext } from './node_context.js';
 import { outputQuery, setMedia } from './node_parameter_media.js';
 import { isModelFilePath } from './node_material_actions.js';
+import { api } from "../../../scripts/api.js";
 import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
 import { anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
@@ -17,7 +19,7 @@ import {
     describeSet, groupBySet, parameterLabel, parameterRows, rememberApplied, restoreApplied, saveNodeParameters,
 } from './node_parameter_sets.js';
 import { modelIndex, onModelNamesChange, versionChange } from './model_names.js';
-import { button, el, icon, parameterRow, rowChangeText, shown } from './ui_node_param_rows.js';
+import { button, el, icon, parameterRow, historyChangeText, shown } from './ui_node_param_rows.js';
 import { wiredRole } from './prompt_boxes.js';
 import { workflowKey } from './canvas_undo.js';
 
@@ -48,7 +50,7 @@ function whenOf(stamp) {
 
 /** "cfg 5 → 6、步数 15 → 20 等 2 项". */
 function changesText(changes, from, to, models = null) {
-    const named = changes.slice(0, SHOWN_SINCE).map(change => `${change.label} ${rowChangeText(models, change, from, to)}`);
+    const named = changes.slice(0, SHOWN_SINCE).map(change => historyChangeText(models, change, from, to));
     const text = named.join(t('modelSourceListSep'));
     return changes.length > SHOWN_SINCE ? `${text} ${t('currentNodeAppliedMore', { count: changes.length - SHOWN_SINCE })}` : text;
 }
@@ -166,6 +168,16 @@ function actionButtons(node, entry, rows, plan, ctx, alternate = false) {
     });
 }
 
+function contextPlan(node, entry, rows, ctx) {
+    const plan = describeSet(node, rows, ctx.models);
+    const conflict = ctx.fits.get(entry)?.summary;
+    const original = describeEntryContext(ctx.current, entry.context, ctx.models, entry.sourceType, node.type);
+    const note = factualParamNote(node, rows, ctx.current, entry.context);
+    if (conflict) { plan.conclusion = conflict; plan.status = 'warning'; }
+    plan.contextLine = entry.sourceType !== node.type ? original : note || (conflict ? '' : original);
+    return plan;
+}
+
 function alternateList(node, alternates, ctx) {
     const box = el('details', 'anomalous-node-param-alts');
     const first = alternates[0];
@@ -173,9 +185,9 @@ function alternateList(node, alternates, ctx) {
     box.append(el('summary', '', first.title ? t('currentNodeAltTitle', { label, title: first.title }) : label));
     for (const { entry, title } of alternates) {
         const rows = parameterRows(node, entry.values);
-        const plan = describeSet(node, rows, ctx.models);
+        const plan = contextPlan(node, entry, rows, ctx);
         const line = el('div', 'anomalous-node-param-alt');
-        line.append(el('strong', '', title || entry.name), el('span', '', plan.conclusion),
+        line.append(el('strong', '', title || entry.name), ...(plan.contextLine ? [el('small', '', plan.contextLine)] : []), el('span', '', plan.conclusion),
             ...plan.differences.map(row => parameterRow(row, ctx.models)), ...actionButtons(node, entry, rows, plan, ctx, true));
         box.append(line);
     }
@@ -205,7 +217,7 @@ function entryThumb(entry, rows, ctx, className) {
 
 function entryCard(node, entry, ctx, alternates = []) {
     const rows = parameterRows(node, entry.values);
-    const plan = describeSet(node, rows, ctx.models);
+    const plan = contextPlan(node, entry, rows, ctx);
     const compact = !plan.differences.length && ctx.onlyDiff;
     const card = el('div', `anomalous-node-param${compact ? ' is-compact' : ''}`);
 
@@ -221,7 +233,9 @@ function entryCard(node, entry, ctx, alternates = []) {
     const conclusion = el('strong', `anomalous-node-param-conclusion${plan.status === 'warning' ? ' is-warning' : ''}`);
     if (plan.status) conclusion.append(icon(plan.status));
     conclusion.append(el('span', '', plan.conclusion));
-    main.append(head, sourceChips(entry, ctx), conclusion);
+    main.append(head, sourceChips(entry, ctx));
+    if (plan.contextLine) main.append(el('small', 'anomalous-node-context', plan.contextLine));
+    main.append(conclusion);
     top.append(main);
     card.append(top);
 
@@ -252,7 +266,7 @@ function entryCard(node, entry, ctx, alternates = []) {
 function entryTable(node, entries, ctx) {
     const sets = entries.map(entry => {
         const values = parameterRows(node, entry.values);
-        return { entry, values, plan: describeSet(node, values, ctx.models), rows: new Map(values.map(row => [row.index, row])) };
+        return { entry, values, plan: contextPlan(node, entry, values, ctx), rows: new Map(values.map(row => [row.index, row])) };
     });
     const indexes = [...new Set(sets.flatMap(set => (ctx.onlyDiff ? set.plan.differences : set.values).map(row => row.index)))]
         .sort((a, b) => a - b);
@@ -260,12 +274,14 @@ function entryTable(node, entries, ctx) {
     const table = el('table', 'anomalous-node-param-table');
     const head = el('tr');
     head.append(el('th', ''), el('th', 'is-now', t('currentNodeNow')));
-    for (const { entry, values } of sets) {
+    for (const { entry, values, plan } of sets) {
         const cell = el('th');
         const thumb = entryThumb(entry, values, ctx, 'anomalous-node-param-table-thumb');
         cell.append(thumb, el('span', 'anomalous-node-param-table-name', entry.name));
         if (isAppliedEntry(entry, ctx.applied?.record)) cell.append(el('span', 'anomalous-node-param-last', t('currentNodeLastBadge')));
-        cell.title = entry.name;
+        if (plan.contextLine) cell.append(el('small', 'anomalous-node-context', plan.contextLine));
+        if (ctx.fits.get(entry)?.summary) cell.append(el('small', 'anomalous-node-context', plan.conclusion));
+        cell.title = [entry.name, plan.contextLine, plan.conclusion].filter(Boolean).join('\n');
         head.append(cell);
     }
     table.append(head);
@@ -358,7 +374,7 @@ function pills(choices, on, pick) {
 }
 
 /** Appends the parameters section for `node` to `container` and loads its entries. */
-export function renderNodeParameters(node, container, owner) {
+export function renderNodeParameters(node, container, owner, identity) {
     const section = el('section', 'anomalous-node-section anomalous-node-params');
     const head = el('div', 'anomalous-node-section-head');
     const views = el('div', 'anomalous-node-param-viewbox');
@@ -379,9 +395,23 @@ export function renderNodeParameters(node, container, owner) {
     const place = { type: node.type, title: node.title || '', id: node.id, role: wiredRole(node).role, workflow: workflowKey(app) };
     const ctx = {
         owner, section, place, models: null, pictures: {}, onlyDiff: readOnly(), applied: null,
-        redraw: () => draw(), remove: (entry, files) => remove(entry, files),
+        current: readCanvasNodeContext(node.graph || app.graph, node), fits: new Map(),
+        redraw: () => refresh(), remove: (entry, files) => remove(entry, files),
     };
+    const refresh = () => {
+        ctx.current = readCanvasNodeContext(node.graph || app.graph, node);
+        ctx.place.role = ctx.current.promptRole || wiredRole(node).role;
+        draw();
+    };
+    const signal = owner.assistantHistoryRequest?.signal;
     const stopNames = onModelNamesChange(() => (section.isConnected ? draw() : stopNames()));
+    signal?.addEventListener('abort', stopNames, { once: true });
+    let frame = 0;
+    api.addEventListener('graphChanged', () => {
+        if (frame || !section.getClientRects().length) return;
+        frame = requestAnimationFrame(() => { frame = 0; if (section.isConnected) refresh(); });
+    }, { signal });
+    let otherOpen = false;
     const paintViews = () => {
         views.hidden = entries.length < 2;
         views.replaceChildren(pills([['cards', 'currentNodeViewCards'], ['table', 'currentNodeViewTable']], view, name => {
@@ -399,15 +429,39 @@ export function renderNodeParameters(node, container, owner) {
     const draw = () => {
         ctx.applied = appliedState(app, node);
         const query = search.value.trim().toLowerCase();
-        const listed = bySlot(ctx.place, entries).filter(entry => !query
-            || `${entry.name} ${entry.sources.map(source => `${source.label} ${source.image?.filename || ''}`).join(' ')}`.toLowerCase().includes(query));
-        search.hidden = entries.length < SEARCH_FROM;
+        if (identity) {
+            identity.textContent = describeCurrentNode(ctx.current, ctx.models);
+            identity.title = identity.textContent;
+            identity.hidden = !identity.textContent;
+        }
+        ctx.fits = new Map(entries.map(entry => [entry, evaluateContextFit(ctx.current, entry.context, ctx.models, node)]));
+        const ordered = bySlot(ctx.place, entries, ctx.fits);
+        const fit = ordered.filter(entry => ctx.fits.get(entry).tier === 'fit');
+        const others = ordered.filter(entry => ctx.fits.get(entry).tier === 'other');
+        const matches = entry => !query || [entry.name, entry.sourceType, describeEntryContext(ctx.current, entry.context, ctx.models, entry.sourceType, node.type),
+            ctx.fits.get(entry).summary, ...entry.sources.flatMap(source => [source.label, source.image?.filename])].join(' ').toLowerCase().includes(query);
+        const primary = fit.filter(matches), other = others.filter(matches);
+        search.hidden = entries.length < SEARCH_FROM && !others.length;
         paintViews();
-        const history = historyLine(node, entries, ctx);
+        const history = historyLine(node, fit, ctx);
         const top = history ? [history] : [];
-        if (!listed.length) list.replaceChildren(...top, el('p', 'anomalous-node-muted', t(entries.length ? 'currentNodeNoMatch' : 'currentNodeNoSets')));
-        else if (view === 'table' && entries.length >= 2) list.replaceChildren(...top, entryTable(node, listed, ctx));
-        else list.replaceChildren(...top, ...groupBySet(listed).map(({ entry, alternates }) => entryCard(node, entry, ctx, alternates)));
+        const render = sets => view === 'table' && entries.length >= 2 ? [entryTable(node, sets, ctx)]
+            : groupBySet(sets).map(({ entry, alternates }) => entryCard(node, entry, ctx, alternates));
+        if (primary.length) top.push(...render(primary));
+        if (other.length && fit.length) {
+            const fold = el('details', 'anomalous-node-param-alts');
+            const reasons = [...new Set(other.flatMap(entry => ctx.fits.get(entry).reasons))].map(key => t('nodeCtxGroup_' + key)).join(t('modelSourceListSep'));
+            fold.append(el('summary', '', t('nodeCtxOtherReasons', { reasons, count: other.length })));
+            const contents = el('div', 'anomalous-node-param-list');
+            fold.append(contents);
+            fold.open = Boolean(query) || otherOpen;
+            const fill = () => { if (fold.open && !contents.childElementCount) contents.append(...render(other)); };
+            fill();
+            fold.ontoggle = () => { if (!query && fold.isConnected) otherOpen = fold.open; fill(); };
+            top.push(fold);
+        } else if (other.length) top.push(el('p', 'anomalous-node-muted', t('nodeCtxOtherOnly')), ...render(other));
+        if (!primary.length && !other.length) top.push(el('p', 'anomalous-node-muted', t(entries.length ? 'currentNodeNoMatch' : 'currentNodeNoSets')));
+        list.replaceChildren(...top);
     };
     search.oninput = draw;
 
@@ -415,7 +469,7 @@ export function renderNodeParameters(node, container, owner) {
         const run = (section._load = (section._load || 0) + 1);
         try {
             const [loaded, models] = await Promise.all([
-                loadParameterSets(node.type, { boxes: (node.widgets || []).map(widget => widget.name) }),
+                loadParameterSets(node.type, { signal, boxes: (node.widgets || []).map(widget => widget.name) }),
                 modelIndex().catch(() => null), // without it, model values show by their file names
             ]);
             if (run !== section._load || !section.isConnected) return;
@@ -423,7 +477,7 @@ export function renderNodeParameters(node, container, owner) {
             ctx.models = models;
             draw();
             // The pictures made with the sets' values come after: one pass over the recent outputs.
-            const pictures = await loadSetPictures(loaded);
+            const pictures = await loadSetPictures(loaded, { signal });
             if (run !== section._load || !section.isConnected || !Object.keys(pictures).length) return;
             ctx.pictures = pictures;
             draw();
@@ -458,5 +512,6 @@ export function renderNodeParameters(node, container, owner) {
     head.append(el('h3', '', t('currentNodeParams')), tools);
     views.hidden = true;
     filter.hidden = true;
+    if (identity) { identity.textContent = describeCurrentNode(ctx.current, null); identity.hidden = !identity.textContent; }
     load();
 }

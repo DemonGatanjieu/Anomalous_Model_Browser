@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.67 开发中 / Unreleased
+
+- 当前节点按原图连线显示采样阶段、主模型和提示词方向。参数列表优先展示可直接套用的方案，展开其他使用条件即可对比或套用。普通与高级 KSampler、两种单 LoRA 加载器可按字段名互套共享参数并撤销。
+- Current node shows the sampling stage, model and prompt role from the original graph. Compatible sets appear first. Expand other contexts to compare or apply them. Standard and advanced KSamplers and the two single-LoRA loaders can exchange their shared settings with undo.
+
 ## v1.66.0 (Poses, Official Templates, Auto Model Recovery & Current Node Redesign) — 2026-12-07
 
 ### 亮点 / Highlights

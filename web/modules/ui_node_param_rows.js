@@ -50,6 +50,9 @@ export function rowChangeText(models, row, from = 'from', to = 'to') {
     return versions ? t('modelVersionChange', versions) : `${shown(models, row[from])} → ${shown(models, row[to])}`;
 }
 
+export const historyChangeText = (models, change, from, to) =>
+    `${parameterLabel(change.label)} ${rowChangeText(models, change, from, to)}`;
+
 /** A model uses the whole row. Each name stays intact at sidebar widths. */
 export function parameterRow(row, models) {
     const line = el('div', `anomalous-node-param-row is-${row.status}`);

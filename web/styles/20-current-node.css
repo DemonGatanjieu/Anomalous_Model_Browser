@@ -1,6 +1,5 @@
 /* The current-node panel (Node Assistant): one scrolling body of sections; prompts; the parameters
    (saved sets as cards with their picture and source, or side by side). */
-
 .anomalous-node-body {
     container: amb-node / inline-size;
     display: flex;
@@ -192,7 +191,8 @@
     gap: 8px;
 }
 
-/* A wide window: the saved sets fill the width as a grid of cards. */
+.anomalous-node-context { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: normal; color: var(--amb-text-muted); }
+.anomalous-node-context[hidden] { display: none; }
 @container amb-node (min-width: 760px) {
     .anomalous-node-param-list {
         display: grid;

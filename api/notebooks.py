@@ -10,6 +10,7 @@ from pathlib import Path
 import threading
 
 from aiohttp import web
+from .node_context import combo_node_contexts, compatible_node_types, extract_named_values
 import folder_paths
 from . import sandbox
 from .store_changes import StoreChanges
@@ -321,33 +322,42 @@ async def api_model_combos(request):
     return web.json_response(page, headers={"Cache-Control": "no-store"})
 
 
-def _combo_nodes(data, node_type):
+def _combo_nodes(data, node_type, compat=False):
     """The nodes of type `node_type` in combo `data`: [{title, role, values: {box name: value}}]. A combo with a
     structure keeps every box by its name and what its slots hold now; a plain one has only its prompt."""
+    types = compatible_node_types(node_type) if compat else (node_type,)
     if data.get("kind") != "nodes":
         prompt = str(data.get("promptEn") or "").strip()
-        return [{"title": "", "role": "positive", "values": {"text": prompt}}] if node_type == "CLIPTextEncode" and prompt else []
+        if node_type != "CLIPTextEncode" or not prompt:
+            return []
+        return [{"title": "", "role": "positive", "values": {"text": prompt}, "context": combo_node_contexts(data)["prompt"]}]
     structure = data.get("structure") or {}
     held = data.get("values") or {}
+    matched = [n for n in structure.get("nodes") or [] if isinstance(n, dict) and n.get("type") in types]
+    if not matched:
+        return []
+    contexts = combo_node_contexts(data)
     found = []
-    for node in structure.get("nodes") or []:
-        if node.get("type") != node_type:
-            continue
+    for node in matched:
         values = dict(pair for pair in node.get("widgets") or [] if len(pair) == 2)
         role = ""
         for slot in structure.get("slots") or []:
             if slot.get("node") == node.get("key") and slot.get("widget") in values and slot.get("id") in held:
                 values[slot["widget"]] = held[slot["id"]]
                 role = slot.get("role") or role
-        found.append({"title": node.get("title") or "", "role": role, "values": values})
+        entry = {"title": node.get("title") or "", "role": role, "values": values,
+                 "context": contexts.get(str(node.get("key")), {})}
+        if node["type"] != node_type:
+            entry.update(source_type=node["type"], named_values=extract_named_values(node["type"], values))
+        found.append(entry)
     return found
 
 
-def _combos_of_type(node_type):
+def _combos_of_type(node_type, compat=False):
     directory = get_notebooks_dir()
     found = []
     for note in _list_notebooks():
-        nodes = _combo_nodes(note["data"], node_type)
+        nodes = _combo_nodes(note["data"], node_type, compat)
         if nodes:
             found.append({"name": note["name"], "filename": note["filename"], "image": note["data"].get("source_image"), "nodes": nodes,
                           "timestamp": os.path.getmtime(resolve_within(directory, note["filename"]))})
@@ -359,7 +369,7 @@ async def api_get_notebooks_by_node_type(request):
     node_type = request.query.get("type", "")
     if not node_type.strip() or len(node_type) > 200:
         return web.json_response({"status": "error", "message": "Invalid node type"}, status=400)
-    return web.json_response({"combos": await asyncio.to_thread(_combos_of_type, node_type)})
+    return web.json_response({"combos": await asyncio.to_thread(_combos_of_type, node_type, request.query.get("compat") == "1")})
 
 
 def _forget_entry(filename):

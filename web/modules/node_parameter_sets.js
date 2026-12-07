@@ -12,6 +12,7 @@
  */
 
 import { applyNodeMaterialValues, isModelFilePath, isVolatileWidget } from './node_material_actions.js';
+import { compatibleValues } from './node_context.js';
 import { modelRelation } from './model_names.js';
 import { translate as t } from './locales.js';
 import { workflowKey } from './canvas_undo.js';
@@ -39,18 +40,21 @@ const KNOWN_ROLES = new Set(['positive', 'negative', 'both']);
  * values (kept by name) where the others have theirs; a box it does not hold stays empty.
  */
 export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
-    const query = `type=${encodeURIComponent(type)}`;
+    const query = `type=${encodeURIComponent(type)}&compat=1`;
     const [materials, recipes, combos] = await Promise.all([
         fetchJson(`/anomalous/materials/by_node_type?${query}`, signal),
         fetchJson(`/anomalous/parameters/by_node_type?${query}`, signal),
         fetchJson(`/anomalous/notebooks/by_node_type?${query}`, signal),
     ]);
     const entries = new Map();
-    const add = (values, entry) => {
-        if (!Array.isArray(values) || !values.length) return;
-        const key = JSON.stringify(values);
+    const add = (source, values, entry) => {
+        const sourceType = source.source_type || type;
+        if (sourceType !== type) values = compatibleValues(type, sourceType, source.named_values, boxes);
+        if (!Array.isArray(values) || !values.some(value => value !== undefined)) return;
+        const context = source.context || {};
+        const key = JSON.stringify([values, sourceType, context]);
         const known = entries.get(key);
-        if (!known) entries.set(key, { ...entry, values });
+        if (!known) entries.set(key, { ...entry, values, context, sourceType });
         else {
             known.sources.push(...entry.sources);
             known.places.push(...entry.places);
@@ -61,7 +65,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
     for (const material of materials.materials || []) {
         const blocks = material.blocks || [];
         for (const block of blocks) {
-            add(block.widgets_values, {
+            add(block, block.widgets_values, {
                 name: blocks.length > 1 ? `${material.name} · ${block.title || block.type}` : material.name,
                 role: block.role || '',
                 places: [{ title: block.title || '', nodeId: block.node_id ?? null }],
@@ -81,7 +85,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
         for (const notebook of group.notebooks || []) {
             const nodes = notebook.nodes || [];
             for (const node of nodes) {
-                add(node.widgets_values, {
+                add(node, node.widgets_values, {
                     name: nodes.length > 1 ? `${notebook.name} · ${node.title}` : notebook.name,
                     role: node.role || '',
                     places: [{ title: node.title || '', nodeId: node.id ?? null }],
@@ -97,7 +101,7 @@ export async function loadParameterSets(type, { signal, boxes = [] } = {}) {
     for (const combo of combos.combos || []) {
         for (const node of combo.nodes) {
             if (!boxes.some(box => box in node.values)) continue;
-            add(boxes.map(box => node.values[box]), {
+            add(node, boxes.map(box => node.values[box]), {
                 name: node.title ? `${combo.name} · ${node.title}` : combo.name,
                 role: node.role || '',
                 places: [{ title: node.title || '', nodeId: null }],
@@ -266,9 +270,10 @@ export function slotRank(place, entry) {
 }
 
 /** `entries` with the ones fitting the node's place first (slotRank), the order kept within a rank. */
-export function bySlot(place, entries) {
-    return entries.map((entry, at) => ({ entry, at, rank: slotRank(place, entry) }))
-        .sort((a, b) => b.rank - a.rank || a.at - b.at).map(({ entry }) => entry);
+export function bySlot(place, entries, fits = new Map()) {
+    return entries.map((entry, at) => ({ entry, at, rank: slotRank(place, entry), fit: fits.get(entry)?.rank || 0 }))
+        .sort((a, b) => Number(b.rank === 3) - Number(a.rank === 3) || b.fit - a.fit || b.rank - a.rank || a.at - b.at)
+        .map(({ entry }) => entry);
 }
 
 function widgetChoices(node, widget) {
@@ -313,7 +318,8 @@ export function describeSet(node, rows, index) {
         } else conclusion = t(onlyModels ? 'currentNodeOnlyModel' : 'currentNodeChangedModel');
     } else if (count) {
         status = 'parameters';
-        const names = parameters.slice(0, 3).map(row => parameterLabel(row.label)).join(t('modelSourceListSep'));
+        const names = parameters.slice(0, 3).map(row => parameterLabel(row.label)).join(t('modelSourceListSep'))
+            + (count > 3 ? t('nodeCtxEtc') : '');
         conclusion = t('currentNodeChangedParams', { count, names });
     } else {
         status = missingChoice ? 'warning' : rows.length ? 'same' : '';

@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    {"id":1,"type":"UNETLoader","widgets_values":["Anima\\portrait.safetensors","default"],"inputs":[]},
+    {"id":2,"type":"Power Lora Loader (rgthree)","widgets_values":[{"on":true,"lora":"SDXL/portrait_lightning-v1.safetensors"},{"on":false,"lora":"off.safetensors"}],"inputs":[{"name":"model","link":1}]},
+    {"id":3,"type":"LoraLoader","widgets_values":["ignored.safetensors",1,1],"inputs":[{"name":"model","link":2}],"mode":4},
+    {"id":4,"type":"CLIPTextEncode","widgets_values":["sun"],"inputs":[]},
+    {"id":5,"type":"CLIPTextEncode","widgets_values":["rain"],"inputs":[]},
+    {"id":6,"type":"EmptyLatentImage","widgets_values":[],"inputs":[]},
+    {"id":7,"type":"KSampler","widgets_values":[],"inputs":[{"name":"model","link":3},{"name":"positive","link":4},{"name":"negative","link":5},{"name":"latent_image","link":6}]},
+    {"id":8,"type":"LatentUpscaleBy","widgets_values":[],"inputs":[{"name":"samples","link":7}]},
+    {"id":9,"type":"KSamplerAdvanced","widgets_values":[],"inputs":[{"name":"model","link":8},{"name":"positive","link":9},{"name":"negative","link":10},{"name":"latent_image","link":11}]},
+    {"id":10,"type":"KSampler","widgets_values":[],"inputs":[{"name":"model","link":12},{"name":"latent_image","link":13}]},
+    {"id":11,"type":"KSampler","widgets_values":[],"inputs":[]},
+    {"id":12,"type":"CLIPTextEncode","widgets_values":["isolated"],"inputs":[]}
+  ],
+  "links": [[1,1,0,2,0,"*"],[2,2,0,3,0,"*"],[3,3,0,7,0,"*"],[4,4,0,7,1,"*"],[5,5,0,7,2,"*"],[6,6,0,7,3,"*"],[7,7,0,8,0,"*"],[8,3,0,9,0,"*"],[9,4,0,9,1,"*"],[10,5,0,9,2,"*"],[11,8,0,9,3,"*"],[12,3,0,10,0,"*"],[13,9,0,10,1,"*"]]
+}

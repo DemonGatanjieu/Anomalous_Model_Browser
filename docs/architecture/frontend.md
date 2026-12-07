@@ -156,6 +156,7 @@ The main surfaces are:
   (translation_service.js); empty optional slots start unticked in the save dialog.
 - Prompts: the rail entry opens Prompt Studio (below); there is no Material Library page.
   Saved node values are listed, applied and deleted in Current node.
+- `workflow_stages.js` orders sampling passes on the incoming image or latent path for both the workflow diagram and Current node. `node_context.js` reads the selected node's graph, resolves upstream models and prompt roles, and compares known facts with the saved context. Unknown facts stay unranked. Context and original type participate in parameter-set deduplication.
 - Current node (Node Assistant)/Model Check: selected-node actions, saved parameters, and
   missing-model recovery. `model_check.js` decides each workflow model's state and
   applies fixes. `model_check_open.js` runs in ComfyUI's `afterConfigureGraph` for every

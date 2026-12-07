@@ -12,8 +12,9 @@
  * Widget names come from ComfyUI's node types when there are some (`names` stands in for them in tests).
  */
 
+import { isSampler, runsSampler, samplingStages, topology } from './workflow_stages.js';
+
 const CONTROL = /lllite|controlnet|t2iadapter|ipadapter/i;
-const UPSCALE = /upscale|scaleby|imagescale/i;
 const SAVE = /^(SaveImage|PreviewImage)|save/i;
 const PLUMBING = /^(VAEDecode|VAEEncode|Reroute|Primitive|Note|MarkdownNote)/;
 const LOADER_VALUE = /\.(safetensors|ckpt|pt|pth|bin|gguf|sft)$/i;
@@ -37,8 +38,6 @@ const inputs = node => node.inputs || [];
 const valuesOf = node => (Array.isArray(node?.widgets_values) ? node.widgets_values : Object.values(node?.widgets_values || {}));
 const isOff = node => node.mode === 2 || node.mode === 4;
 const fileOf = node => valuesOf(node).find(value => typeof value === 'string' && LOADER_VALUE.test(value)) || '';
-const isSampler = node => ['model', 'positive'].every(name => inputs(node).some(input => input.name === name))
-    && inputs(node).some(input => /latent/.test(input.name));
 
 const NUMBERS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
 /** A stage's number as it is drawn. */
@@ -58,10 +57,7 @@ export function nodeValues(node, names = widgetNames) {
 
 /** The saved workflow as lookups: nodes by id, each input's source node, each node's users. */
 function graphOf(workflow, names) {
-    const nodes = new Map((workflow?.nodes || []).map(node => [String(node.id), node]));
-    const links = new Map((workflow?.links || []).map(link => (Array.isArray(link)
-        ? [String(link[0]), String(link[1])] : [String(link.id), String(link.origin_id)])));
-    const from = input => (input?.link == null ? null : nodes.get(links.get(String(input.link))) || null);
+    const { nodes, parents, from } = topology(workflow || {});
     const value = (node, name) => {
         const at = names(node.type).indexOf(name);
         return at >= 0 ? valuesOf(node)[at] : undefined;
@@ -73,29 +69,24 @@ function graphOf(workflow, names) {
             if (source) users.set(String(source.id), [...(users.get(String(source.id)) || []), node]);
         }
     }
-    return { nodes, from, value, users };
+    return { nodes, from, parents, value, users };
 }
 
-/** The nodes feeding `node` (not through its prompts), up to the samplers before it, which are returned apart. */
+/** Feeder ids, stopping at prompts and earlier samplers. */
 function feeders(g, node) {
     const seen = new Set();
-    const before = new Set();
     const walk = (current) => {
         for (const input of inputs(current)) {
             if (current === node && CONDITIONING.has(input.name)) continue;
             const source = g.from(input);
             const key = source && String(source.id);
-            if (!source || seen.has(key) || before.has(key)) continue;
-            if (isSampler(source)) {
-                before.add(key);
-                continue;
-            }
+            if (!source || seen.has(key) || isSampler(source)) continue;
             seen.add(key);
             walk(source);
         }
     };
     walk(node);
-    return { nodes: seen, before };
+    return seen;
 }
 
 /** The control nodes in a sampler's prompts (a ControlNet applied to them, with its loader), not up through the text encoders. */
@@ -149,11 +140,6 @@ export function readFlow(workflow, names = widgetNames) {
     const g = graphOf(workflow, names);
     const samplers = [...g.nodes.values()].filter(isSampler);
     const fed = new Map(samplers.map(node => [String(node.id), feeders(g, node)]));
-    const depth = new Map();
-    const level = (key, guard = 0) => {
-        if (!depth.has(key)) depth.set(key, guard > 16 ? 0 : 1 + Math.max(0, ...[...fed.get(key).before].map(before => level(before, guard + 1))));
-        return depth.get(key);
-    };
     const parts = new Map();
     const add = (kind, id, n, file = '', strength = undefined) => {
         const node = g.nodes.get(id);
@@ -164,29 +150,27 @@ export function readFlow(workflow, names = widgetNames) {
         if (n && !part.stages.includes(n)) part.stages.push(n);
         parts.set(key, part);
     };
-    const stages = samplers.map(node => ({ node, key: String(node.id) }))
-        .sort((a, b) => level(a.key) - level(b.key) || Number(a.key) - Number(b.key))
-        .map(({ node, key }, at) => {
-            const n = at + 1;
-            const steps = Number(g.value(node, 'steps'));
-            const start = g.value(node, 'start_at_step');
-            const end = g.value(node, 'end_at_step');
-            const window = start === undefined ? null : [Number(start), Math.min(Number(end ?? steps), steps)];
-            const upscale = [...fed.get(key).nodes].map(id => g.nodes.get(id)).find(item => UPSCALE.test(item.type));
-            const model = modelOf(g, node);
-            const prompted = promptControls(g, node);
-            if (model.loader) add('model', model.loader, n, model.file);
-            for (const id of model.loras) add('lora', id, n, fileOf(g.nodes.get(id)), g.value(g.nodes.get(id), 'strength_model'));
-            for (const id of [...model.controls, ...prompted.filter(id => inputs(g.nodes.get(id)).some(input => input.link != null))]) {
-                add('control', id, n, controlFile(g, g.nodes.get(id)), g.value(g.nodes.get(id), 'strength'));
-            }
-            return {
-                n, sampler: key, kind: fed.get(key).before.size ? (upscale ? 'upscale' : 'continue') : 'base',
-                state: isOff(node) ? 'off' : window && window[0] >= window[1] ? 'skipped' : 'run',
-                nodes: new Set([key, ...fed.get(key).nodes, ...prompted]), model: model.file ? shortName(model.file) : '', steps,
-                window, denoise: Number(g.value(node, 'denoise') ?? 1), upscale: upscale ? Number(g.value(upscale, 'scale_by')) || true : null,
-            };
-        });
+    const stages = samplingStages(g).map(({ node, kind, upscale }, at) => {
+        const key = String(node.id);
+        const n = at + 1;
+        const steps = Number(g.value(node, 'steps'));
+        const start = g.value(node, 'start_at_step');
+        const end = g.value(node, 'end_at_step');
+        const window = start === undefined ? null : [Number(start), Math.min(Number(end ?? steps), steps)];
+        const model = modelOf(g, node);
+        const prompted = promptControls(g, node);
+        if (model.loader) add('model', model.loader, n, model.file);
+        for (const id of model.loras) add('lora', id, n, fileOf(g.nodes.get(id)), g.value(g.nodes.get(id), 'strength_model'));
+        for (const id of [...model.controls, ...prompted.filter(id => inputs(g.nodes.get(id)).some(input => input.link != null))]) {
+            add('control', id, n, controlFile(g, g.nodes.get(id)), g.value(g.nodes.get(id), 'strength'));
+        }
+        return {
+            n, sampler: key, kind,
+            state: isOff(node) ? 'off' : (!runsSampler(node) || window && window[0] >= window[1]) ? 'skipped' : 'run',
+            nodes: new Set([key, ...fed.get(key), ...prompted]), model: model.file ? shortName(model.file) : '', steps,
+            window, denoise: Number(g.value(node, 'denoise') ?? 1), upscale: upscale ? Number(g.value(upscale, 'scale_by')) || true : null,
+        };
+    });
     // the picture nodes after the samplers: not a stage's, not decoding or saving
     const staged = new Set(stages.flatMap(stage => [...stage.nodes]));
     const after = new Set();

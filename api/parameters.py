@@ -7,6 +7,7 @@ import uuid
 import re
 from aiohttp import web
 import folder_paths
+from .node_context import compatible_node_types, extract_named_values, workflow_node_contexts
 from . import sandbox
 from .utils import require_filename, resolve_within
 from .recipe_constants import MAX_RECIPE_BYTES
@@ -124,6 +125,8 @@ def _prompt_role_for_node(node, params):
     if not isinstance(values, list) or not values:
         return None
     value = values[0]
+    if not isinstance(value, str):
+        return None
     positive_values = params.get("promptPositive", [])
     negative_values = params.get("promptNegative", [])
     positive = set(item for item in positive_values if isinstance(item, str)) if isinstance(positive_values, list) else set()
@@ -156,6 +159,12 @@ async def api_get_parameters_by_type(request):
     force_refresh = request.query.get("refresh") == "1"
     notebooks = await asyncio.to_thread(_get_all_notebooks_cached, parameters_dir, force_refresh)
     
+    types = compatible_node_types(node_type) if request.query.get("compat") == "1" else (node_type,)
+    result = await asyncio.to_thread(_parameter_groups, notebooks, node_type, types, get_recipes_dir())
+    return web.json_response({"groups": result})
+
+
+def _parameter_groups(notebooks, node_type, types, recipes_dir):
     # Filter and extract node data
     # Structure: [ { "recipe_filename": ..., "notebooks": [ { "name": ..., "nodes": [...] } ] } ]
     
@@ -170,11 +179,17 @@ async def api_get_parameters_by_type(request):
             continue
             
         matched_nodes = []
+        contexts = None
         for n in nodes:
             if not isinstance(n, dict):
                 continue
-            if n.get("type") == node_type:
+            if n.get("type") in types:
+                if contexts is None:
+                    contexts = workflow_node_contexts(workflow)
                 matched_nodes.append({
+                    "context": contexts.get(str(n.get("id")), {}),
+                    **({"source_type": n["type"], "named_values": extract_named_values(n["type"], n.get("widgets_values"))}
+                       if n["type"] != node_type else {}),
                     "id": n.get("id"),
                     "title": n.get("title") or n.get("type"),
                     "type": n.get("type"),
@@ -198,7 +213,6 @@ async def api_get_parameters_by_type(request):
             "nodes": matched_nodes
         })
         
-    recipes_dir = get_recipes_dir()
     recipe_name_cache = {}
     recipe_role_cache = {}
 
@@ -246,7 +260,7 @@ async def api_get_parameters_by_type(request):
             "notebooks": nbs
         })
         
-    return web.json_response({"groups": result})
+    return result
 
 def _read_parameter_notebooks(parameters_dir, recipe_filename=None):
     notebooks = []

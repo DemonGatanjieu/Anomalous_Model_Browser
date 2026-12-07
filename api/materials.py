@@ -8,6 +8,7 @@ import time
 import uuid
 
 from aiohttp import web
+from .node_context import compatible_node_types, extract_named_values, workflow_node_contexts
 import folder_paths
 
 from . import material_schema as _schema
@@ -404,21 +405,27 @@ async def api_get_materials_by_node_type(request):
         return web.json_response({"status": "error", "message": "Invalid node type"}, status=400)
     materials_dir = get_materials_dir()
 
+    types = compatible_node_types(node_type) if request.query.get("compat") == "1" else (node_type,)
+
     def collect():
         matches = []
         for summary in _list_materials(materials_dir):
             # A whole workflow moved to a recipe is offered through the recipe's own sets.
-            if node_type not in summary["node_types"] or summary.get("moved_to_recipe"):
+            if not any(kind in summary["node_types"] for kind in types) or summary.get("moved_to_recipe"):
                 continue
             try:
                 material = _read_material(resolve_within(materials_dir, summary["filename"]))
             except (OSError, ValueError, json.JSONDecodeError):
                 continue
-            blocks = [block for block in _material_node_blocks(material, include_values=True) if block["type"] == node_type]
+            blocks = [block for block in _material_node_blocks(material, include_values=True) if block["type"] in types]
             if blocks:
                 # A prompt's role, by what it is wired to in the workflow it came from.
                 roles = _prompt_roles_for_workflow(material["workflow"], material.get("promptRoleOverrides"))
+                contexts = workflow_node_contexts(material["workflow"])
                 for block in blocks:
+                    block["context"] = contexts.get(str(block["node_id"]), {})
+                    if block["type"] != node_type:
+                        block.update(source_type=block["type"], named_values=extract_named_values(block["type"], block.get("widgets_values")))
                     block["role"] = (roles.get(str(block["node_id"])) or {}).get("role") or ""
                 # Where the values came from, for Current node: a kept picture, or a node saved there.
                 source = material.get("source") if isinstance(material.get("source"), dict) else {}
