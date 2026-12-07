@@ -54,12 +54,15 @@ export function groupByPage(models, chosen = () => 0) {
     return entries;
 }
 
-/** The versions of `model` among `models` (itself included), newest first; just itself when it has no page. */
+/** One file: the same entry, or another entry of the same file (the current-node panel reads its own). */
+const sameFile = (a, b) => a === b || Boolean(a?.file_path && a.file_path === b?.file_path);
+
+/** The versions of `model` among `models` (itself in place of its own file's entry), newest first; just itself when it has no page. */
 export function versionsOf(models, model) {
     const page = pageId(model);
     if (!page) return [model];
-    const found = (models || []).filter(other => pageId(other) === page);
-    if (!found.includes(model)) found.push(model);
+    const found = (models || []).filter(other => pageId(other) === page && !sameFile(other, model));
+    found.push(model);
     return found.sort(newestFirst);
 }
 

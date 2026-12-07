@@ -10,7 +10,8 @@ import { applyDetailVideoPrefs } from './detail_video_prefs.js';
 import { escapeHtml, setSafeRichHtml } from './safe_dom.js';
 import { renderInferredNote } from './model_source.js';
 import { createModelFileFoot } from './model_location.js';
-import { createDetailHead, titleOf } from './model_detail_head.js';
+import { createDetailHead } from './model_detail_head.js';
+import { nameAndVersion } from './model_names.js';
 import { civitaiVersionsBox } from './ui_civitai_versions.js';
 import { createModelGuide } from './ui_model_guide.js';
 
@@ -248,7 +249,7 @@ export function showDetail(model) {
 
         // 2. Trigger words, its author's settings, the files it needs, its versions, its file (ui_model_guide.js)
         const stem = model.filename.replace(/\.[^.]+$/, '');
-        rightPanel.appendChild(createModelGuide(model, { versions: onCivitai, file: titleOf(model, m)[0] === stem ? '' : model.filename }));
+        rightPanel.appendChild(createModelGuide(model, { versions: onCivitai, file: nameAndVersion(m, model.filename)[0] === stem ? '' : model.filename }));
 
         // 3. Its author's words from Civitai, folded to their start as the user last left them (detail_intro.js):
         // long, and often English (a model read from its file has the note above instead). The label or the text
@@ -313,7 +314,7 @@ export function showDetail(model) {
                         const data = await response.json().catch(() => ({}));
                         if (!response.ok || !Array.isArray(data.paragraphs)) throw new Error(data.error || `HTTP ${response.status}`);
                         // A line that is the model's own name stays as it is: a translator turns names into words.
-                        const names = new Set([titleOf(model, m)[0], m.name].filter(Boolean).map(name => String(name).toLowerCase()));
+                        const names = new Set([nameAndVersion(m, model.filename)[0], m.name].filter(Boolean).map(name => String(name).toLowerCase()));
                         translated.replaceChildren(...data.paragraphs.map((line, at) => (names.has(String(sent[at] || '').toLowerCase()) ? sent[at] : line))
                             .filter(Boolean).map((line) => {
                                 const p = document.createElement('p');

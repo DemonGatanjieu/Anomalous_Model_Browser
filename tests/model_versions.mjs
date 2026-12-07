@@ -27,6 +27,12 @@ assert.equal(groupByPage([v1, v3], () => 999)[0].model, v3, 'a pick no longer he
 
 assert.deepEqual(versionsOf([v1, other, v3], v1), [v3, v1]);
 assert.deepEqual(versionsOf([v1, v3], sameName), [sameName]);
+// The current-node panel opens its own entry of a listed file: that file is one version, not two.
+const listed = { ...v1, file_path: 'C:/models/style.safetensors' };
+const ownCopy = { ...listed, metadata: { ...listed.metadata } };
+assert.deepEqual(versionsOf([listed, v3], ownCopy), [v3, ownCopy], 'its own entry in place of the listed one');
+const twin = { ...v1, file_path: 'C:/models/copy/style.safetensors' };
+assert.deepEqual(versionsOf([listed, twin], ownCopy), [twin, ownCopy], 'another file of the same version stays');
 
 const taken = new Set(['style.safetensors', 'style_v2.0.safetensors']);
 assert.equal(freeName('new.safetensors', 'v2.0', taken), 'new.safetensors');

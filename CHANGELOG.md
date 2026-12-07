@@ -5,6 +5,11 @@
 - 页面往下翻以后，点顶上的按钮（贴边、全屏、关闭、返回等）不会再点到被翻到下面的卡片上。工作流页最明显（往下翻后点贴边按钮会打开一个工作流），主页、图库、搭配、AI 工作台、动态页也有。这次所有能翻的区域一起修好，提交前的自动检查也会拦住以后新做却漏了的地方。
 - After scrolling a page down, the buttons at the top (dock, full window, close, back) no longer go to the card scrolled under them. The Workflows page showed it most (pressing dock opened a workflow); Home, Gallery, Combos, the AI page and Activity had it too. Every scroll area is fixed at once, and the structure check now stops a new one that lacks the fix.
 
+- 模型统一用 AMB 记下的名字称呼：「当前节点」卡片、参数对比、模型列表卡片都显示 C 站正式名（或你自己起的名字）加版本，例如「MiaoMiao RealSkin · Anima1.3」，不再是一串文件名；没认出来的模型照旧显示文件名。三处都有「显示文件名」开关，勾上就全部换成本地文件名，记在浏览器里；鼠标停在名字上能看到本地文件。
+- 从「当前节点」打开模型详情时，“这里有 N 个版本”不再把当前版本多算一遍（以前会出现两个一样的版本）。
+- Models are called by the name AMB keeps for them: the Current node card, Parameter compare and the model cards show the Civitai name (or yours) with its version, such as "MiaoMiao RealSkin · Anima1.3", instead of a file name; a model never matched keeps its file name. Each place has Show file names, which switches all of them to the files' own names and is remembered in this browser; hovering a name shows its file.
+- Model details opened from the Current node panel no longer list the shown version twice among "N versions here".
+
 - `get_situation` 显示 ComfyUI 估算的总显存和可用显存。5D 潜空间遇到 `ConditioningSetAreaPercentage` 报错时，失败摘要建议用像素坐标版，或用 `ConditioningSetMask` 的 `default` 模式。`get_toolbox(skill="poses")` 移除了固定的姿态强度和结束区间建议。
 - `get_situation` shows total GPU memory and ComfyUI's estimate of available GPU memory. The 5D-latent area error hint names pixel coordinates and `ConditioningSetMask` in `default` mode. The pose toolbox dropped its recommended strength and end ranges.
 - 「修手·先放大再修」去掉了指向未收录的 FLUX-Fill 做法的提示。

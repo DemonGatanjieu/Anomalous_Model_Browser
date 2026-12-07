@@ -9,6 +9,8 @@ import { formatModelTypeLabel, inferPickerModelType } from "./model_picker.js";
 import { findModelComboWidget, getNativeWidgetValues } from "./ui_node_model_picker.js";
 import { renderNodeParameters } from "./ui_node_parameters.js";
 import { renderNodePrompts } from "./ui_node_prompts.js";
+import { modelName, onModelNamesChange } from "./model_names.js";
+import { modelNameSwitch } from "./ui_model_name_switch.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -72,8 +74,11 @@ export function renderAssistantModelCard(node, w, container) {
         identityCopy.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;';
         const nameEl = document.createElement('div');
         nameEl.style.cssText = 'color:var(--amb-lt-text,#fff);font-weight:750;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        nameEl.title = filename;
-        nameEl.innerText = filename;
+        nameEl.title = val;
+        let shownMeta = null; // AMB's name and version once find_model answers; the file's own name until then
+        const paintName = () => { nameEl.textContent = modelName(shownMeta, filename); };
+        paintName();
+        const stopNames = onModelNamesChange(() => (nameEl.isConnected ? paintName() : stopNames()));
         const pathEl = document.createElement('div');
         pathEl.style.cssText = 'color:var(--amb-text-dim);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         pathEl.title = val;
@@ -98,7 +103,7 @@ export function renderAssistantModelCard(node, w, container) {
         profileBtn.className = 'anomalous-node-model-profile';
         profileBtn.textContent = t('doctorProfile');
 
-        actionRow.appendChild(profileBtn);
+        actionRow.append(profileBtn, modelNameSwitch('anomalous-node-model-names'));
         wrapper.appendChild(actionRow);
         container.appendChild(wrapper);
 
@@ -143,6 +148,8 @@ if (isVid) {
                 // Metadata
                 if (d.status === 'success' && d.model && d.model.metadata) {
                     const meta = d.model.metadata;
+                    shownMeta = meta;
+                    paintName();
 
                     // Type + base model badges
                     if (d.type) modelTypeBadge.textContent = formatModelTypeLabel(d.type, pickerType.label);

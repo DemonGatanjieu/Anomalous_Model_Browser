@@ -17,6 +17,8 @@ import { groupByPage, pageId } from './model_versions.js';
 import { chosenVersion, isOpen, moveCards, openAllSwitch, setOpen, versionLabel, versionPin, versionsTab } from './ui_model_versions.js';
 import { createPageTip } from './ui_page_tip.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { nameAndVersion, onModelNamesChange, showsFileNames } from './model_names.js';
+import { modelNameChip } from './ui_model_name_switch.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -33,10 +35,23 @@ export function cardPosterUrl(previewUrl) {
 // The first screen of cards loads first; the rest waits until scrolled near.
 const EAGER_CARDS = 12;
 
-/** The card's name: the model's own (Civitai's, or one you gave it), else the file name without .safetensors. */
-function modelCardDisplayName(model) {
-    const metadata = model?.metadata || {};
-    return metadata.custom_name || String(model?.filename || '').replace(/\.safetensors$/i, '');
+/**
+ * The card's name (model_names.js): the model's own, Civitai's or one you gave it, without the version the
+ * pill above shows; the file name under it when that says more. With file names shown, the file name alone.
+ */
+function paintCardName(labels, model) {
+    labels.querySelectorAll('.anomalous-card-title, .anomalous-card-filename').forEach(old => old.remove());
+    const filename = String(model?.filename || '');
+    const title = document.createElement('div');
+    title.className = 'anomalous-card-title';
+    title.textContent = showsFileNames() ? filename : nameAndVersion(model?.metadata || {}, filename)[0];
+    title.title = filename;
+    labels.appendChild(title);
+    if (title.textContent === filename || title.textContent === filename.replace(/\.safetensors$/i, '')) return;
+    const physicalName = document.createElement('div');
+    physicalName.className = 'anomalous-card-filename';
+    physicalName.textContent = filename;
+    labels.appendChild(physicalName);
 }
 
 
@@ -129,18 +144,7 @@ export function modelCardFace(owner, model, index, pin = null) {
         if (pin) row.appendChild(pin);
         labels.appendChild(row);
     }
-    const title = document.createElement('div');
-    title.className = 'anomalous-card-title';
-    title.textContent = modelCardDisplayName(model);
-    labels.appendChild(title);
-
-    // The file name under it, when it says more than the name above (a model scanned or named by you).
-    if (title.textContent !== model.filename.replace(/\.safetensors$/i, '')) {
-        const physicalName = document.createElement('div');
-        physicalName.className = 'anomalous-card-filename';
-        physicalName.textContent = model.filename;
-        labels.appendChild(physicalName);
-    }
+    paintCardName(labels, model);
     card.appendChild(labels);
     return card;
 }
@@ -316,10 +320,14 @@ export async function loadModels() {
 
             // One entry a model: the versions of one model page together (model_versions.js).
             const entries = groupByPage(data.models, chosenVersion);
-            if (entries.some(entry => entry.versions.length > 1)) {
-                const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
-                bar.appendChild(openAllSwitch(() => this.loadModels()));
-            }
+            const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
+            if (entries.some(entry => entry.versions.length > 1)) bar.appendChild(openAllSwitch(() => this.loadModels()));
+            bar.appendChild(modelNameChip('anomalous-model-base-chip anomalous-model-names-chip'));
+            // The names on the cards follow "Show file names", wherever it is switched.
+            this._stopModelNames ||= onModelNamesChange(() => this.grid?.querySelectorAll('.anomalous-card').forEach(card => {
+                const labels = card.querySelector('.anomalous-card-labels');
+                if (labels && cardModels.has(card)) paintCardName(labels, cardModels.get(card));
+            }));
             let renderIndex = 0;
             let cardIndex = 0;
             const renderChunk = () => {

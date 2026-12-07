@@ -14,11 +14,14 @@ import { applyNodeMaterialValues } from './node_material_actions.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keyParamTest, onKeyParamsChange, toggleKeyParam } from './key_params.js';
 import { compareParams, isLongText, readParams, shownValue, textDifference } from './param_compare.js';
+import { modelIndex, nameForValue, onModelNamesChange } from './model_names.js';
+import { modelNameSwitch } from './ui_model_name_switch.js';
 
 const MODE_KEYS = { 0: 'compareModeOn', 2: 'compareModeMuted', 4: 'compareModeBypassed' };
 const SHOWN_TAGS = 10; // per side: a prompt swapped whole lists every tag, the rest wait behind a button
 const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
 let openWindow = null;
+let models = null; // the open window's model index (model_names.js): a model value shows by its name and version
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -107,7 +110,7 @@ function textCell(row) {
     return cell;
 }
 
-const cellText = (row, value) => (row.mode ? t(MODE_KEYS[value] || 'compareModeOn') : shownValue(value));
+const cellText = (row, value) => (row.mode ? t(MODE_KEYS[value] || 'compareModeOn') : nameForValue(models, value) || shownValue(value));
 
 /** The ☆ beside a value's name: stars (or unstars) that widget of that node type everywhere. */
 function starButton(node, row, starred) {
@@ -143,7 +146,7 @@ function rowLine(row, tick, { node = null, starred = false, prefix = '', focus =
     for (const [value, className] of [[row.a, 'is-a'], [row.b, 'is-b']]) {
         const text = cellText(row, value);
         const cell = el('div', `anomalous-compare-value ${className}`, text);
-        cell.title = text;
+        cell.title = row.mode ? text : shownValue(value);
         line.append(cell);
     }
     return line;
@@ -250,6 +253,7 @@ export function openParamCompare(left, right, { focus = null, nodeId = null } = 
     const close = () => {
         controller.abort();
         stopStars();
+        stopNames();
         overlay.remove();
         document.removeEventListener('keydown', onKey, true);
         if (openWindow?.close === close) openWindow = null;
@@ -321,6 +325,7 @@ export function openParamCompare(left, right, { focus = null, nodeId = null } = 
             ...(only ? [] : [el('span', `anomalous-compare-badge ${result.sameStructure ? 'is-same' : 'is-other'}`, t(result.sameStructure ? 'compareSameStructure' : 'compareOtherStructure'))]),
             document.createTextNode(t('compareSummary', { diff: diffCount, same: result.sameCount })),
             sameToggle(),
+            modelNameSwitch('anomalous-compare-same-toggle'),
         );
 
         const apply = button('anomalous-compare-apply', '', () => {
@@ -365,12 +370,15 @@ export function openParamCompare(left, right, { focus = null, nodeId = null } = 
     openWindow = { close };
     // A star changed here or elsewhere: the starred values move up or back.
     const stopStars = onKeyParamsChange(() => { if (read && overlay.isConnected) render(); });
+    const stopNames = onModelNamesChange(() => { if (read && overlay.isConnected) render(); });
     sidesRow.append(sideCard(left, 'A'), sideCard(right, 'B'));
     footer.append(button('anomalous-compare-done', t('compareClose'), close));
 
-    Promise.all(sides.map(side => readSide(side, controller.signal))).then((params) => {
+    // Without the index (it failed) the model values show as they are.
+    Promise.all([...sides.map(side => readSide(side, controller.signal)), modelIndex(controller.signal).catch(() => null)]).then(([a, b, found]) => {
         if (controller.signal.aborted) return;
-        read = params;
+        models = found;
+        read = [a, b];
         render();
     }).catch((error) => {
         if (controller.signal.aborted) return;

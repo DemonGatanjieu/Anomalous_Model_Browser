@@ -1,0 +1,81 @@
+/**
+ * How a model is called on AMB's pages. By default the name AMB keeps for it (the user's own, else
+ * Civitai's) with its version, "MiaoMiao RealSkin · Anima1.3"; a file never matched shows its file
+ * name. The "Show file names" switch (ui_model_name_switch.js) shows the file's own name everywhere
+ * instead; the choice is kept in this browser and every page that names models redraws on it.
+ * `modelIndex` reads GET /anomalous/quick_index (kept a minute) for pages that only have a node's
+ * value, "Anima\\file.safetensors", to name.
+ */
+
+const KEY = 'anomalous_model_names'; // 'file' while file names are shown
+const CHANGE = 'anomalous-model-names-change';
+const KEEP_MS = 60 * 1000;
+
+const baseName = file => String(file || '').split(/[\\/]/).pop();
+const stem = file => baseName(file).replace(/\.[^.]+$/, '');
+const pathKey = value => String(value || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+
+export function showsFileNames() {
+    try {
+        return localStorage.getItem(KEY) === 'file';
+    } catch {
+        return false;
+    }
+}
+
+export function setShowsFileNames(on) {
+    try {
+        localStorage.setItem(KEY, on ? 'file' : 'name');
+    } catch { /* storage off: names until the page reloads */ }
+    window.dispatchEvent(new Event(CHANGE));
+}
+
+/** `listener` on every switch; returns the way to stop. */
+export function onModelNamesChange(listener) {
+    window.addEventListener(CHANGE, listener);
+    return () => window.removeEventListener(CHANGE, listener);
+}
+
+/**
+ * [the name to show big, the version beside it] from `meta` ({ custom_name, name, version_name }): a name
+ * that ends in its version ("Model - v2", the scan's "Model_v2") in two; else the name as it is, the version
+ * apart when it is not in it. No name: the file name without its extension.
+ */
+export function nameAndVersion(meta = {}, filename = '') {
+    const version = String(meta.version_name || '').trim();
+    const name = String(meta.custom_name || meta.name || stem(filename)).trim();
+    if (version && name.length > version.length && name.endsWith(version)) {
+        const head = name.slice(0, -version.length).replace(/[\s_\-–·]+$/, '');
+        if (head) return [head, version];
+    }
+    return [name, version && !name.includes(version) ? version : ''];
+}
+
+/** The one line a model is called by now: "Name · Version", or its file name with the switch on. */
+export function modelName(meta, filename) {
+    if (showsFileNames()) return baseName(filename);
+    const [name, version] = nameAndVersion(meta || {}, filename);
+    return version ? `${name} · ${version}` : name;
+}
+
+let index = null; // { at, byPath: Map(lower-case "sub/file" -> quick index entry) }
+
+/** Every model file by its place, as a node's value names it; read again after a minute. */
+export async function modelIndex(signal, now = Date.now()) {
+    if (index && now - index.at < KEEP_MS) return index;
+    const response = await fetch('/anomalous/quick_index', { signal });
+    if (!response.ok) throw new Error(`quick index ${response.status}`);
+    const { models = [] } = await response.json();
+    const byPath = new Map();
+    for (const model of models) byPath.set(pathKey(`${model.subfolder || ''}/${model.filename}`), model);
+    index = { at: now, byPath };
+    return index;
+}
+
+/** What a node's model value ("Anima\\file.safetensors") is called, or '' to show the value as it is (file names on, or no file here). */
+export function nameForValue(found, value) {
+    if (showsFileNames() || typeof value !== 'string') return '';
+    const model = found?.byPath.get(pathKey(value));
+    if (!model) return '';
+    return modelName({ custom_name: model.name, name: model.civitai_name, version_name: model.version_name }, model.filename);
+}

@@ -70,6 +70,15 @@
 
 .anomalous-node-model-profile:hover { filter: brightness(1.2); }
 
+.anomalous-node-model-names {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
 /* A wide window (full screen): buttons keep a button's width instead of stretching across it, and
    the cover sits beside the model's name. */
 @container amb-node (min-width: 760px) {

@@ -104,7 +104,11 @@
   Add node / Edit / Folder / Outputs; the foot with the path, Copy and Delete, and Show in folder, in
   `model_location.js`), `ui_model_editor.js` owns metadata editing (cover, name, source link, notes;
   styles `styles/31-model-info.css`), and
-  `model_widget_path.js` puts a model path into a loader's widget. Versions of one model:
+  `model_widget_path.js` puts a model path into a loader's widget. What a model is called: `model_names.js`
+  (pure apart from its kept choice) gives the one name rule every page uses, the name AMB keeps (yours, else
+  Civitai's) with its version, or the file name while "Show file names" is on, and names a node's value
+  from `GET /anomalous/quick_index`; `ui_model_name_switch.js` draws that switch as a tick (Current node
+  card, Parameter compare) or a chip (models page), every page redrawing its names on a switch. Versions of one model:
   `model_versions.js` (pure) groups the listed files by their Civitai model page (metadata
   `model_id`, never a file name), newest version first, so the grid folds a model into one card;
   `ui_model_versions.js` draws the card's tab that opens the versions side by side, the pins and

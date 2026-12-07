@@ -19,6 +19,7 @@ import { handModelToAi } from './ui_ai_handoff.js';
 import { openRetype } from './ui_model_retype.js';
 import { modelComboSection } from './ui_model_combos.js';
 import { detailVersionRow } from './ui_model_versions.js';
+import { nameAndVersion } from './model_names.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -62,20 +63,6 @@ function typeName(owner) {
     return group ? typeLabel(group).replace(/\s*\(\d+\)$/, '') : owner.currentType || '';
 }
 
-/**
- * [the name to show big, the version under it]: a name that ends in its Civitai version ("Model - v2", or the scan's
- * "Model_v2") in two, the model and the version; else the name as it is, the version under it when it is not in it.
- */
-export function titleOf(model, meta = model.metadata || {}) {
-    const version = String(meta.version_name || '').trim();
-    const name = String(meta.custom_name || meta.name || model.filename.replace(/\.[^.]+$/, '')).trim();
-    if (version && name.length > version.length && name.endsWith(version)) {
-        const head = name.slice(0, -version.length).replace(/[\s_\-–·]+$/, '');
-        if (head) return [head, version];
-    }
-    return [name, version && !name.includes(version) ? version : ''];
-}
-
 /** `onBack()` leads back and `onOpen(model)` shows another version (ui_detail.js owns both). */
 export function createDetailHead(owner, model, onBack, onOpen) {
     const meta = model.metadata || {};
@@ -90,7 +77,7 @@ export function createDetailHead(owner, model, onBack, onOpen) {
     const cover = smallCover(owner, model);
     if (cover) named.append(cover);
     const title = el('div', 'anomalous-detail-title');
-    const [big, version] = titleOf(model, meta);
+    const [big, version] = nameAndVersion(meta, model.filename);
     const name = el('h2', 'anomalous-detail-name', big);
     name.title = model.filename;
     title.append(name);
