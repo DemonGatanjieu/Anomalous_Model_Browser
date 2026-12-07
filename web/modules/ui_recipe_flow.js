@@ -3,7 +3,7 @@
  * by recipe_flow.js with the values shown (the workflow's own or a preset): the stages in the order
  * they run (makes the base, goes on, enlarges and redraws), then the picture nodes after them and
  * the saves; over the stages one lane each for the model files, the LoRAs and the control models,
- * each a bar over the stages it feeds. Every box says its one or two key values on its one line
+ * each a bar over the stages it feeds (a faint line over them says a click picks). Every box says its one or two key values on its one line
  * (workflow_summary.js: a stage's steps, an enlargement and redraw, a strength, a video's frames),
  * models by AMB's names (model_names.js, redrawn on the "Show file names" switch). A stage these
  * values do not run is dashed and says so, a part they leave unused is dashed; what a preset sets
@@ -19,6 +19,7 @@ import { changedNodes, flowLanes, readFlow, sameValue, shortName, stageMark, tou
 import { flowSummary, partTag, shortNumber, stageJob, stageTag, videoTag } from './workflow_summary.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { modelIndex, nameForValue, onModelNamesChange } from './model_names.js';
+import { partName } from './node_labels.js';
 
 const KIND_CLASS = { model: 'is-supply', lora: 'is-supply', control: 'is-guard', post: 'is-guard' };
 
@@ -138,13 +139,14 @@ export function renderFlow(ctx, notebook) {
     const running = new Set(flow.stages.filter(stage => stage.state === 'run').map(stage => stage.n));
     const panel = document.createElement('section');
     panel.className = 'anomalous-wfd-flow';
+    appendText(panel, 'span', t('workflowFlowPickHint'), 'anomalous-wfd-flow-lane');
     const pick = (id) => {
         parameterState.flowPick = parameterState.flowPick === id ? null : id;
         if (ctx.view.kind !== 'set') ctx.select('set');
         else ctx.rerender();
     };
     const partBox = part => box(grid, {
-        className: KIND_CLASS[part.kind], name: part.name, file: part.kind === 'post' ? '' : part.file, tag: partTag(part),
+        className: KIND_CLASS[part.kind], name: partName(part, flow), file: part.kind === 'post' ? '' : part.file, tag: partTag(part),
         tip: `${roleOf(part)} · ${part.file || part.name}\n${partFacts(part, flow, running)}`,
         changed: partChanged(part, flow, own, changed), off: !part.on, picked: part.ids.includes(parameterState.flowPick), onPick: () => pick(part.ids[0]),
     });

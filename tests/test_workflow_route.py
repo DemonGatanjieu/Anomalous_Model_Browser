@@ -82,5 +82,82 @@ class RouteTests(unittest.TestCase):
         self.assertEqual((cards[0][0], len(cards[0][1]), cards[0][2]), ("Two", 2, listed))
 
 
+MORE = {
+    "SamplerCustomAdvanced": [], "BasicScheduler": ["scheduler", "steps", "denoise"], "CFGGuider": ["cfg"], "KSamplerSelect": ["sampler_name"],
+    "WanImageToVideo": ["width", "height", "length", "batch_size"], "CreateVideo": ["fps"], "EmptyLatentImage": ["width", "height", "batch_size"],
+}
+
+
+def flux_in_a_subgraph(switch=True):
+    """A split sampler whose guider comes out of a subgraph: its loader's file from the box's value, a Power Lora
+    Loader with one row on, a ComfyUI Switch picking the LoRA side."""
+    inner = [
+        {"id": 1, "type": "UNETLoader", "mode": 0, "inputs": [{"name": "unet_name", "type": "COMBO", "widget": {"name": "unet_name"}, "link": 1}],
+         "outputs": [{"type": "MODEL"}], "widgets_values": ["other.safetensors", "default"]},
+        {"id": 2, "type": "Power Lora Loader (rgthree)", "mode": 0, "inputs": [{"name": "model", "type": "MODEL", "link": 2}],
+         "widgets_values": [{}, {"on": True, "lora": "style/ink.safetensors", "strength": 0.8}, {"on": False, "lora": "amy.safetensors", "strength": 1}, {}, ""]},
+        {"id": 3, "type": "ComfySwitchNode", "mode": 0, "widgets_values": [switch],
+         "inputs": [{"name": "on_false", "type": "MODEL", "link": 3}, {"name": "on_true", "type": "MODEL", "link": 4}]},
+        {"id": 4, "type": "CFGGuider", "mode": 0, "inputs": [{"name": "model", "type": "MODEL", "link": 5}], "widgets_values": [1]},
+    ]
+    links = [{"id": i, "origin_id": o, "origin_slot": 0, "target_id": t, "target_slot": s, "type": k} for i, o, t, s, k in
+             [(1, -10, 1, 0, "COMBO"), (2, 1, 2, 0, "MODEL"), (3, 1, 3, 0, "MODEL"), (4, 2, 3, 1, "MODEL"), (5, 3, 4, 0, "MODEL"), (6, 4, -20, 0, "GUIDER")]]
+    nodes = [
+        {"id": 10, "type": "sg-1", "mode": 0, "inputs": [], "outputs": [{"type": "GUIDER"}], "widgets_values": ["flux/flux1-dev.safetensors"]},
+        node(2, "EmptyLatentImage", values=[1024, 1024, 1]), node(3, "KSamplerSelect", values=["euler"]), node(4, "BasicScheduler", values=["simple", 28, 1]),
+        node(5, "SamplerCustomAdvanced", [("guider", 1), ("sampler", 2), ("sigmas", 3), ("latent_image", 4)]),
+        node(6, "VAEDecode", [("samples", 5)]), node(7, "SaveImage", [("images", 6)], ["flux"]),
+    ]
+    return {"nodes": nodes, "links": [[1, 10, 0, 5, 0, "GUIDER"], [2, 3, 0, 5, 1, "SAMPLER"], [3, 4, 0, 5, 2, "SIGMAS"], [4, 2, 0, 5, 3, "LATENT"],
+                                      [5, 5, 0, 6, 0, "LATENT"], [6, 6, 0, 7, 0, "IMAGE"]],
+            "definitions": {"subgraphs": [{"id": "sg-1", "name": "Model", "inputs": [{"name": "unet_name", "type": "COMBO"}], "nodes": inner, "links": links}]}}
+
+
+def wan_from_a_picture():
+    """Two halves of a split on two models, the latent made from a loaded picture, saved as a video at its frame rate."""
+    nodes = [
+        node(1, "UNETLoader", values=["wan/high.safetensors", "default"]), node(2, "UNETLoader", values=["wan/low.safetensors", "default"]),
+        {**node(3, "LoadImage", values=["start.png", "image"]), "outputs": [{"type": "IMAGE"}, {"type": "MASK"}]},
+        node(4, "WanImageToVideo", [("start_image", 3)], [480, 832, 81, 1]),
+        node(5, "KSamplerAdvanced", [("model", 1), ("positive", 4), ("negative", 4), ("latent_image", 4)],
+             ["enable", 1, "fixed", 20, 3.5, "euler", "simple", 0, 10, "enable"]),
+        node(6, "KSamplerAdvanced", [("model", 2), ("positive", 4), ("negative", 4), ("latent_image", 5)],
+             ["disable", 1, "fixed", 20, 3.5, "euler", "simple", 10, 10000, "disable"]),
+        node(7, "VAEDecode", [("samples", 6)]), {**node(8, "CreateVideo", [("images", 7)], [16]), "outputs": [{"type": "VIDEO"}]}, node(9, "SaveVideo", [("video", 8)], ["wan"]),
+    ]
+    return {"nodes": nodes, "links": [[link, origin, 0, 0, 0, "*"] for link, origin in [(1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8)]]}
+
+
+class ModernRouteTests(unittest.TestCase):
+    def line(self, workflow):
+        return workflow_route.line(workflow, lambda kind: {**NAMES, **MORE}.get(kind, []))
+
+    def test_a_split_sampler_through_a_subgraph_a_switch_and_a_power_lora_loader(self):
+        self.assertEqual(self.line(flux_in_a_subgraph()), "1 pass: base 28 steps on flux1-dev + LoRA ink 0.8")
+        self.assertEqual(self.line(flux_in_a_subgraph(switch=False)), "1 pass: base 28 steps on flux1-dev")
+
+    def test_a_video_from_a_picture_says_its_halves_and_what_it_puts_out(self):
+        self.assertEqual(self.line(wan_from_a_picture()), "2 passes: video from picture steps 0-10 on high -> continue steps 10-20 on low"
+                                                          " -> makes a video (81 frames, 16 fps)")
+        stages = workflow_route.route(wan_from_a_picture(), lambda kind: {**NAMES, **MORE}.get(kind, []))[0]
+        self.assertEqual([(stage["job"], stage["model"], stage["state"]) for stage in stages], [("video from picture", "high", "run"), ("continue", "low", "run")])
+
+    def test_an_edit_a_sound_and_a_cloud_only_card(self):
+        edit = two_passes()
+        edit["nodes"].append({**node(40, "LoadImage", values=["in.png", "image"]), "outputs": [{"type": "IMAGE"}]})
+        edit["nodes"].append(node(41, "VAEEncode", [("pixels", 40)]))
+        next(item for item in edit["nodes"] if item["id"] == 32)["inputs"][3]["link"] = 41
+        edit["links"] += [[40, 40, 0, 0, 0, "IMAGE"], [41, 41, 0, 0, 0, "LATENT"]]
+        self.assertTrue(self.line(edit).startswith("2 passes: edit picture steps 0-35"), self.line(edit))
+        sound = {"nodes": [node(1, "CheckpointLoaderSimple", values=["ace_step.safetensors"]), node(2, "EmptyAceStepLatentAudio", values=[120, 1]),
+                           node(3, "KSampler", [("model", 1), ("positive", 9), ("negative", 9), ("latent_image", 2)], [1, "fixed", 50, 5, "euler", "simple", 1]),
+                           node(4, "VAEDecodeAudio", [("samples", 3)]),
+                           {**node(5, "SaveAudio", [("audio", 4)]), "inputs": [{"name": "audio", "type": "AUDIO", "link": 4}]}, node(9, "TextEncodeAceStepAudio")],
+                 "links": [[1, 1, 0, 0, 0, "MODEL"], [2, 2, 0, 0, 0, "LATENT"], [3, 3, 0, 0, 0, "LATENT"], [4, 4, 0, 0, 0, "AUDIO"], [9, 9, 0, 0, 0, "CONDITIONING"]]}
+        self.assertEqual(self.line(sound), "1 pass: audio 50 steps on ace_step -> makes audio")
+        self.assertEqual(self.line({"nodes": [node(1, "GeminiImage2Node", values=["a cat"]), node(2, "SaveImage", [("images", 1)])],
+                                    "links": [[1, 1, 0, 0, 0, "IMAGE"]]}), "", "a cloud node is no pass: nothing made up")
+
+
 if __name__ == "__main__":
     unittest.main()

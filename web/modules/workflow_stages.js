@@ -41,13 +41,28 @@ export function topology(workflow) {
 /** Node ids in the order they were made ("12" before "9:3" before "12:1"; numbers by value). */
 export const byId = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: true });
 
-export const mediaInput = (name, type) => type === 'LATENT' || type === 'IMAGE' || /latent|samples|image|pixels/.test(name);
-/** Only the incoming picture/latent path makes a sampler a later stage. Model and prompt branches may be shared. */
+export const mediaInput = (name, type) => ['LATENT', 'IMAGE', 'VIDEO', 'AUDIO'].includes(type) || /latent|samples|image|pixels|video|audio/.test(name);
+export const UPSCALE = /upscale|upsampl|scaleby|imagescale/i;
+
+/** What a loader brings in: 'video', 'audio' or 'picture' (a Load… node with such an output that runs), else ''. */
+export function loadedMedia(node) {
+    if (!active(node) || !/load/i.test(node.type)) return '';
+    const types = (node.outputs || []).map(port => port.type);
+    if (types.includes('VIDEO') || /video/i.test(node.type) && types.includes('IMAGE')) return 'video';
+    return types.includes('AUDIO') ? 'audio' : types.includes('IMAGE') ? 'picture' : '';
+}
+
+/**
+ * Only the incoming picture/latent path makes a sampler a later stage. Model and prompt branches may
+ * be shared. A stage that starts from a loaded picture, video or sound on that path (encoded, or put
+ * into the latent) has it as `input`.
+ */
 export function samplingStages({ nodes, parents }) {
     const stages = [...nodes.values()].filter(isSampler).map(node => {
         const before = new Set(), dependencies = new Set();
         const visited = new Set();
         let upscale = null;
+        let input = '';
         const stack = parents(node).filter(([name, , type]) => mediaInput(name, type)).map(([, source]) => source);
         while (stack.length) {
             const source = stack.pop();
@@ -55,12 +70,13 @@ export function samplingStages({ nodes, parents }) {
             visited.add(source);
             if (isSampler(source)) dependencies.add(source);
             if (isSampler(source) && runsSampler(source)) { before.add(source); continue; }
-            if (active(source) && /upscale|scaleby|imagescale/i.test(source.type)) upscale ||= source;
+            if (active(source) && UPSCALE.test(source.type)) upscale ||= source;
+            input ||= loadedMedia(source);
             for (const [name, parent, type] of parents(source)) {
                 if (mediaInput(name, type) || /^Reroute(?:$| \(rgthree\)$)/i.test(source.type)) stack.push(parent);
             }
         }
-        return { node, dependencies, upscale, kind: before.size ? (upscale ? 'upscale' : 'continue') : 'base' };
+        return { node, dependencies, upscale, input, kind: before.size ? (upscale ? 'upscale' : 'continue') : 'base' };
     });
     const pending = new Set(stages);
     const done = new Set();
@@ -84,8 +100,10 @@ export function samplingStages({ nodes, parents }) {
 const REROUTE = /^Reroute(?:$| \(rgthree\)$)/i;
 const PRIMITIVE = /^Primitive/;
 export const isModelFile = value => typeof value === 'string' && /\.(?:safetensors|gguf|ckpt|pt|pth|bin|sft)$/i.test(value);
-export const isMainLoader = node => /(?:unet|checkpoint|diffusionmodel).*load|load.*(?:unet|checkpoint|diffusionmodel)/i.test(node.type)
-    || node.outputs?.some(p => p.type === 'MODEL') && !node.inputs?.some(p => p.name === 'model' || p.type === 'MODEL');
+/** A node that loads a main model (not a reroute or Primitive passing one on). */
+export const isMainLoader = node => !REROUTE.test(node.type) && !PRIMITIVE.test(node.type)
+    && (/(?:unet|checkpoint|diffusionmodel).*load|load.*(?:unet|checkpoint|diffusionmodel)/i.test(node.type)
+    || node.outputs?.some(p => p.type === 'MODEL') && !node.inputs?.some(p => p.name === 'model' || p.type === 'MODEL'));
 const promptNode = node => /textencode|text.?encode|prompt|string|primitive/i.test(node.type);
 const CONTROL = /lllite|controlnet|t2iadapter|ipadapter/i;
 const valuesOf = node => (Array.isArray(node?.widgets_values) ? node.widgets_values : Object.values(node?.widgets_values || {}));

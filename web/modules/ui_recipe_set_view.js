@@ -141,6 +141,7 @@ function setHead(main, ctx, notebook, source) {
     status.className = 'anomalous-wfd-apply-status';
     // Quiet: the details' one strong button is Open / Append in the bar above.
     const apply = button(actions, t('recipeParameterApply'), 'anomalous-wf-filter anomalous-wfd-apply');
+    apply.title = t('recipeParameterApplyHint');
     apply.onclick = () => applyToCanvas(source, apply, status);
     const own = { workflow: recipe.workflow, label: t('workflowOwnValues') };
     const mine = { workflow: source.workflow, label: name };

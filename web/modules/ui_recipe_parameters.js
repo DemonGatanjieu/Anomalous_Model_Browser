@@ -1,8 +1,10 @@
 /**
  * A recipe's values, for its details (ui_recipe_set_view.js): which text is a prompt and its
  * role (automatic or set by hand, saved with the recipe), the prompts' boxes, every node's
- * values (unnamed ones labelled by their node type's widgets; a preset's value unlike the
- * workflow's own orange, the own one struck out before it), and the editor of a new set.
+ * values (unnamed ones labelled by their node type's widgets; a common node titled by its plain name
+ * with its type pale after it; a model file by AMB's name, on the "Show file names" switch; a
+ * preset's value unlike the workflow's own orange, the own one struck out before it), and the
+ * editor of a new set.
  */
 
 import { translate } from "./locales.js";
@@ -14,6 +16,9 @@ import { nextSetName } from "./ui_param_set_keys.js";
 import { comfyWidgetLabels } from "./material_inspector.js";
 import { editorValueText, isVolatileParameter, parameterNodeOrder, parseEditorValue, promptRoleLabel } from "./ui_recipe_parameter_utils.js";
 import { sameValue } from "./recipe_flow.js";
+import { isModelFile } from "./workflow_stages.js";
+import { nodeLabel } from "./node_labels.js";
+import { paintModelName } from "./ui_model_name_switch.js";
 
 const t = (key, params) => translate(key, params);
 const PROMPT_WIDGET_NAME = /^(?:text|prompt|positive|negative|conditioning|clip_text)$/i;
@@ -305,10 +310,14 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null } =
             if (!widgets.length) continue;
             const block = document.createElement('article');
             block.className = 'anomalous-recipe-detail-parameter-node';
-            const title = [node.title, node.title?.endsWith(node.type) ? '' : node.type].filter(Boolean).join(' · ') || t('recipeDetailUnknownNode');
+            const type = workflowNode?.type || node?.type || '';
+            const named = String(node.title || type);
+            const plain = nodeLabel(type);
+            const title = (plain && named.endsWith(type) ? named.slice(0, named.length - type.length) + plain : named) || t('recipeDetailUnknownNode');
             const nodeHeader = document.createElement('div');
             nodeHeader.className = 'anomalous-recipe-material-node-header';
-            appendText(nodeHeader, 'strong', title, 'anomalous-recipe-detail-node-title');
+            appendText(nodeHeader, 'strong', title, 'anomalous-recipe-detail-node-title').title = type;
+            if (type && title !== type) appendText(nodeHeader, 'small', type, 'anomalous-wfd-muted');
             block.appendChild(nodeHeader);
             const widgetsContainer = document.createElement('div');
             widgetsContainer.className = 'anomalous-recipe-detail-node-widgets';
@@ -326,13 +335,15 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null } =
                 });
                 const id = workflowNode?.id ?? node?.id;
                 const named = shown ? widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-label') : null;
+                if (shown && !volatile && isModelFile(value)) paintModelName(widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-full-value'), value);
                 const mark = named && star && widget.name && !volatile && id !== undefined ? star({ id, type: workflowNode?.type || node?.type || '' }, widget.name) : null;
                 if (mark) named.prepend(mark);
                 const before = own?.get(String(id))?.widgets_values;
                 if (named && !volatile && Array.isArray(before) && Array.isArray(workflowNode?.widgets_values) && !sameValue(before[index], value)) {
                     named.parentElement.classList.add('is-changed');
                     const was = loraRow(before[index]) ?? displayValue(before[index]);
-                    named.append(Object.assign(document.createElement('s'), { className: 'anomalous-wfd-flow-was', textContent: was, title: was }));
+                    const struck = named.appendChild(Object.assign(document.createElement('s'), { className: 'anomalous-wfd-flow-was', textContent: was, title: was }));
+                    if (isModelFile(before[index])) paintModelName(struck, before[index]);
                 }
             }
             if (widgetsContainer.childElementCount) {

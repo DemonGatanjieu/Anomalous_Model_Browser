@@ -139,6 +139,7 @@ export function renderPresetTabs(row, ctx) {
     }
     if (parameterState.editor) tab(tabs, parameterState.editor.name, { text: t('workflowSetEditing') }, 'is-active is-editing', () => {});
     const add = button(tabs, `+ ${t('workflowPresetAdd')}`, 'anomalous-wfd-tab-add');
+    add.title = t('workflowPresetAddHint');
     add.onclick = () => openPopupMenu(add, [
         { label: t('recipeParameterReadCurrent'), run: () => saveCanvasAsSet(ctx) },
         { label: t('workflowPresetFromShown'), run: () => editNewSet(ctx, parameterState.notebooks.find(item => item.filename === view.filename)?.data) },

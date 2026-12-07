@@ -137,7 +137,9 @@
   many values it changes, + to save the canvas or copy the one shown; all pictures and versions at
   the end; the row stays in view while the rest scrolls) and the tab chosen in a panel joined to it.
   `ui_recipe_flow.js` draws the flow small, only its structure, for the values shown: the stages in
-  the order they run (base, goes on, enlarge and redraw, a video's "makes the video"; one these
+  the order they run (base, goes on, enlarge and redraw; a base that edits a loaded picture, draws
+  from one wired into its prompts, makes a video from a picture, a sound or a 3D model, by what the
+  saves take in; one these
   values do not run dashed, "not run"), the picture nodes after the samplers (a colour match) and
   the saves; over the stages one lane each for the model files, the LoRAs and the control models,
   each a bar over the stages it feeds (`flowLanes`); every box says its key values on its one line
@@ -148,14 +150,17 @@
   own nodes; the presets that use an unused box; Show all, or a second click, drops the pick); every
   node's values mark what a preset changed against the workflow's own. `workflow_summary.js` says
   the same flow short: the boxes' one-line values and, where the workflow (or preset) has no notes,
-  a sentence or two of what it does in the notes' place (never over notes someone wrote). All of it
+  a sentence or two of what it does in the notes' place (never over notes someone wrote). Common
+  nodes go by plain names there, on the finishing boxes and on the node values' titles (`node_labels.js`,
+  locales `nodeName_*`; the type stays in the tooltip or pale after it). All of it
   is read from the saved graph alone by `recipe_flow.js` (`readFlow`, `changedNodes`, `touched`):
   subgraphs opened first (`workflow_graph.js`: inner nodes "outer:inner", a box's own values reach
   them as Primitive nodes), samplers and model chains as Current node reads them
   (`workflow_stages.js`), split samplers (SamplerCustomAdvanced with guider, scheduler, sampler pick,
   SplitSigmas) read through those nodes, a value wired in from a Primitive or a ComfyUI Switch set
   to a known side read there and any other left out, each enabled row of a Power Lora Loader a
-  LoRA, a video's frames, frame rate and length where the graph says them
+  LoRA, a video's frames, frame rate and length where the graph says them, a hand-written list of
+  sigmas as its steps, viewers and logic nodes (compare, switch, batch, loop) never a finishing step
   (`tests/recipe_flow.mjs`, `tests/workflow_parse.mjs`).
   `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
   ⇄ (with the workflow's own or the canvas),

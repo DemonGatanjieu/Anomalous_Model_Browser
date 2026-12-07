@@ -9,7 +9,9 @@ SAMPLERS = ("KSampler", "KSamplerAdvanced")
 LORAS = ("LoraLoader", "LoraLoaderModelOnly")
 FAST = re.compile(r"(?:^|[^a-z0-9])(?:lightning|turbo|lcm|dmd2|hyper|pcm|schnell|accvid|lightx2v|distill(?:ed|ation)?)(?=$|[^a-z0-9])", re.I)
 FILE = re.compile(r"\.(?:safetensors|gguf|ckpt|pt|pth|bin|sft)$", re.I)
-MEDIA = re.compile(r"latent|samples|image|pixels")
+MEDIA = re.compile(r"latent|samples|image|pixels|video|audio")
+UPSCALE = re.compile(r"upscale|upsampl|scaleby|imagescale", re.I)
+CONTROL_NODE = re.compile(r"lllite|controlnet|t2iadapter|ipadapter", re.I)
 REROUTES = ("Reroute", "Reroute (rgthree)")
 PROMPT = re.compile(r"text.?encode|prompt|string|primitive", re.I)
 POLAR = ("positive", "negative")
@@ -90,6 +92,10 @@ def _runs_sampler(node):
 
 
 def _loader(node):
+    """A node that loads a main model (not a reroute or Primitive passing one on)."""
+    kind = str(node.get("type"))
+    if kind in REROUTES or kind.startswith("Primitive"):
+        return False
     return (re.search(r"(?:unet|checkpoint|diffusionmodel).*load|load.*(?:unet|checkpoint|diffusionmodel)", str(node.get("type")), re.I)
             or any(p.get("type") == "MODEL" for p in _dicts(node.get("outputs")))
             and not any(p.get("name") == "model" or p.get("type") == "MODEL" for p in _dicts(node.get("inputs"))))
@@ -103,9 +109,10 @@ def _switched(nodes, parents, key):
     wired = [p for name, p, _ in parents[key] if name == "switch"]
     if wired:
         source_key = wired[0]
-        for _ in range(4):  # a Primitive whose own value is wired in from another Primitive
+        for _ in range(8):  # through reroutes, and a Primitive whose own value is wired in from another Primitive
             fed = [p for _, p, _ in parents.get(source_key, [])]
-            if not str(nodes[source_key].get("type", "")).startswith("Primitive") or not fed:
+            kind = str(nodes[source_key].get("type", ""))
+            if not (kind in REROUTES or kind.startswith("Primitive")) or not fed:
                 break
             source_key = fed[0]
         source = nodes[source_key]
@@ -144,20 +151,47 @@ def _loaders_above(nodes, models, start):
     return found
 
 
+def _number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def lora_rows(node):
+    """A LoRA node's LoRAs that are on: [(file, strength or None)] (a Power Lora Loader's rows that are on, else its first file)."""
+    values = _values(node)
+    if node.get("type") == "Power Lora Loader (rgthree)":
+        return [(r["lora"], r.get("strength") if _number(r.get("strength")) else None)
+                for r in _dicts(values) if r.get("on") is not False and _is_file(r.get("lora"))]
+    at = next((i for i, v in enumerate(values) if _is_file(v)), None)
+    if at is None:
+        return []
+    strength = values[at + 1] if at + 1 < len(values) else None
+    return [(values[at], strength if _number(strength) else None)]
+
+
+def loader_file(nodes, parents, key):
+    """The model file a loader loads: one wired in from a Primitive (a subgraph's box value), else its own."""
+    for _, p, _ in parents.get(key, []):
+        held = _values(nodes[p])
+        if str(nodes[p].get("type", "")).startswith("Primitive") and held and _is_file(held[0]):
+            return held[0]
+    return next((v for v in _values(nodes[key]) if _is_file(v)), "")
+
+
 def _chain(nodes, parents, key, models=None):
-    seen, loras, model = set(), [], ""
+    """The model chain `key` is fed, as workflow_stages.js modelChain: {model, loras, fastLora, rows (file,
+    strength, node), loader (its key or None), patches (control nodes on the model wire)}."""
+    seen, rows, model, loader, patches = set(), [], "", None, []
     while key is not None and key not in seen:
         seen.add(key)
         node = nodes[key]
         kind = node.get("type", "")
-        values = _values(node)
         if _active(node):
-            if kind == "Power Lora Loader (rgthree)":
-                loras.extend(r["lora"] for r in _dicts(values) if r.get("on") is not False and _is_file(r.get("lora")))
-            elif re.search("lora", kind, re.I):
-                loras.extend(next(([v] for v in values if _is_file(v)), []))
+            if kind == "Power Lora Loader (rgthree)" or re.search("lora", kind, re.I):
+                rows.extend((file, strength, key) for file, strength in lora_rows(node))
+            elif CONTROL_NODE.search(kind):
+                patches.append(key)
             elif _loader(node):
-                model = next((v for v in values if _is_file(v)), "")
+                model, loader = loader_file(nodes, parents, key), key
                 break
         chosen = _switched(nodes, parents, key)
         if chosen is not None:
@@ -171,15 +205,35 @@ def _chain(nodes, parents, key, models=None):
         # The model wire splits in a way not known (a switch set from elsewhere): the one loader above, if just one.
         above = _loaders_above(nodes, models or {}, key)
         if len(above) == 1:
-            model = next((v for v in _values(nodes[above.pop()]) if _is_file(v)), "")
+            loader = above.pop()
+            model = loader_file(nodes, parents, loader)
         break
-    return {"model": model, "loras": list(dict.fromkeys(loras)), "fastLora": _fast(loras, model)}
+    loras = [file for file, _, _ in rows]
+    return {"model": model, "loras": list(dict.fromkeys(loras)), "fastLora": _fast(loras, model),
+            "rows": rows, "loader": loader, "patches": patches}
+
+
+def loaded_media(node):
+    """What a loader brings in, as workflow_stages.js loadedMedia: 'video', 'audio', 'picture' or ''."""
+    kind = str(node.get("type", ""))
+    if not _active(node) or not re.search("load", kind, re.I):
+        return ""
+    types = [p.get("type") for p in _dicts(node.get("outputs"))]
+    if "VIDEO" in types or re.search("video", kind, re.I) and "IMAGE" in types:
+        return "video"
+    return "audio" if "AUDIO" in types else "picture" if "IMAGE" in types else ""
+
+
+def by_id(key):
+    """Node keys in the order they were made, numbers by value ("9:3" before "12")."""
+    return tuple(int(part) if part.isdecimal() else 0 for part in str(key).split(":"))
 
 
 def _stages(nodes, parents, samplers):
-    pending, kinds = {}, {}
+    """The samplers that run, in the order they run: (key, kind, the enlarging node before it or None, input media)."""
+    pending, kinds, extra = {}, {}, {}
     for key in samplers:
-        before, dependencies, seen, upscale = set(), set(), {key}, False
+        before, dependencies, seen, upscale, loaded = set(), set(), {key}, None, ""
         stack = [p for _, p, media in parents[key] if media]
         while stack:
             p = stack.pop()
@@ -192,23 +246,28 @@ def _stages(nodes, parents, samplers):
             if p in samplers and _runs_sampler(node):
                 before.add(p)
                 continue
-            upscale |= bool(_active(node) and re.search(r"upscale|scaleby|imagescale", node.get("type", ""), re.I))
+            if upscale is None and _active(node) and UPSCALE.search(node.get("type", "")):
+                upscale = p
+            loaded = loaded or loaded_media(node)
             stack.extend(q for _, q, media in parents[p] if media or node.get("type") in REROUTES)
         pending[key] = dependencies
         kinds[key] = ("upscale" if upscale else "continue") if before else "base"
+        extra[key] = (upscale if before else None, loaded)
     done = set()
     while pending:
         ready = [key for key in pending if pending[key] <= done]
         if not ready:
             break
-        for key in sorted(ready, key=lambda k: (0, int(k)) if k.isdecimal() else (1, 0)):
+        for key in sorted(ready, key=by_id):
             del pending[key]
             done.add(key)
             if parents[key] and _runs_sampler(nodes[key]):
-                yield key, kinds[key]
+                yield (key, kinds[key], *extra[key])
 
 
-def workflow_node_contexts(workflow):
+def graph_of(workflow):
+    """(nodes by key, parents: key -> [(input name, source key, on the picture/latent path)], models: key ->
+    the keys feeding its model) of a serialized graph."""
     nodes = workflow_node_index(workflow)
     origins = {}
     for link in workflow.get("links") or []:
@@ -222,15 +281,20 @@ def workflow_node_contexts(workflow):
             source = origins.get(str(port.get("link")))
             if source in nodes and port.get("link") is not None:
                 name = str(port.get("name") or "")
-                media = port.get("type") in ("IMAGE", "LATENT") or bool(MEDIA.search(name))
+                media = port.get("type") in ("IMAGE", "LATENT", "VIDEO", "AUDIO") or bool(MEDIA.search(name))
                 parents[key].append((name, source, media))
                 if port.get("type") == "MODEL" or name == "model":
                     models[key].append(source)
+    return nodes, parents, models
+
+
+def workflow_node_contexts(workflow):
+    nodes, parents, models = graph_of(workflow)
     samplers = {key: n for key, n in nodes.items() if _sampler(n)}
     stages = list(_stages(nodes, parents, samplers))
     uses, roles = defaultdict(list), defaultdict(set)
     chains = {}
-    for i, (sampler, kind) in enumerate(stages, 1):
+    for i, (sampler, kind, *_) in enumerate(stages, 1):
         chains[i] = _chain(nodes, parents, sampler, models)
         stack, seen = [(sampler, "")], set()
         while stack:
@@ -254,7 +318,7 @@ def workflow_node_contexts(workflow):
     result = {}
     for key, node in nodes.items():
         group = uses[key]
-        facts = _chain(nodes, parents, key, models)
+        facts = {field: value for field, value in _chain(nodes, parents, key, models).items() if field in ("model", "loras", "fastLora")}
         if node.get("type") in LORAS:
             raw = node.get("widgets_values") or []
             own = raw.get("lora_name") if isinstance(raw, dict) else raw[0] if isinstance(raw, list) and raw else None

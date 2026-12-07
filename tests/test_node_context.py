@@ -76,6 +76,21 @@ class NodeContextTests(unittest.TestCase):
         chained["nodes"].append({"id": 7, "type": "PrimitiveBoolean", "widgets_values": [True], "inputs": []})
         chained["links"].append([7, 7, 0, 6, 0, "BOOLEAN"])
         self.assertEqual(facts(chained), ("qwen/image.safetensors", ["qwen/lightning-8step.safetensors"], True))
+        rerouted = graph(False, wired=True)  # set by a Primitive through a reroute
+        rerouted["nodes"][-1] = {"id": 6, "type": "Reroute", "inputs": [{"name": "", "type": "*", "link": 7}]}
+        rerouted["nodes"].append({"id": 7, "type": "PrimitiveBoolean", "widgets_values": [True], "inputs": []})
+        rerouted["links"].append([7, 7, 0, 6, 0, "BOOLEAN"])
+        self.assertEqual(facts(rerouted), ("qwen/image.safetensors", ["qwen/lightning-8step.safetensors"], True))
+
+    def test_a_reroute_is_no_loader_and_a_switch_reads_through_one(self):
+        reroute = {"nodes": [
+            {"id": 1, "type": "UNETLoader", "widgets_values": ["hidream/e1.safetensors", "default"], "outputs": [{"type": "MODEL"}], "inputs": []},
+            {"id": 2, "type": "Reroute", "outputs": [{"type": "MODEL"}], "inputs": [{"name": "", "type": "*", "link": 1}]},
+            {"id": 3, "type": "KSampler", "widgets_values": [1, "fixed", 20, 5, "euler", "simple", 1],
+             "inputs": [{"name": "model", "type": "MODEL", "link": 2}, {"name": "latent_image", "type": "LATENT", "link": 3}]},
+            {"id": 4, "type": "EmptyLatentImage", "widgets_values": [512, 512, 1], "inputs": []},
+        ], "links": [[1, 1, 0, 2, 0, "MODEL"], [2, 2, 0, 3, 0, "MODEL"], [3, 4, 0, 3, 1, "LATENT"]]}
+        self.assertEqual(workflow_node_contexts(reroute)["3"]["model"], "hidream/e1.safetensors")
 
     def test_combo_slots_and_legacy(self):
         combo = {"kind": "nodes", "values": {"m": "new.gguf", "l": "lightx2v.safetensors"}, "structure": {

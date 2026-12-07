@@ -10,12 +10,28 @@
 
 import { translate as t } from './locales.js';
 import { shortName, stageMark } from './recipe_flow.js';
+import { partName } from './node_labels.js';
 
 /** A number as it is shown: at most two decimals, no trailing zeros. */
 export const shortNumber = value => String(Math.round(value * 100) / 100);
 
-/** A stage's job: base / continue / upscale, a video's base "makes the video". */
-export const stageJob = (stage, flow) => t(stage.kind === 'base' && flow?.video ? 'workflowFlow_baseVideo' : `workflowFlow_${stage.kind || 'base'}`);
+/**
+ * A stage's job: base / continue / upscale, by what the flow puts out (flow.media) and what the base
+ * starts from: a picture it edits or draws after, a video from a picture, a sound it changes, a 3D model.
+ */
+export function stageJob(stage, flow) {
+    const media = flow?.media || (flow?.video ? 'video' : 'picture');
+    if (stage.kind && stage.kind !== 'base' && (media === 'audio' || media === '3d')) return t('workflowFlow_continueOther');
+    if (stage.kind && stage.kind !== 'base') return t(`workflowFlow_${stage.kind}`);
+    const from = stage.input || stage.reference;
+    const job = {
+        picture: stage.input === 'picture' ? 'baseEdit' : stage.reference === 'picture' ? 'baseRef' : 'base',
+        video: from === 'video' ? 'baseVideoEdit' : from === 'picture' ? 'baseVideoFromPicture' : 'baseVideo',
+        audio: from === 'audio' ? 'baseAudioEdit' : 'baseAudio',
+        '3d': from === 'picture' ? 'base3dFromPicture' : 'base3d',
+    }[media];
+    return t(`workflowFlow_${job || 'base'}`);
+}
 
 /** Its steps or the part of a split it runs, when known. */
 function stepsText(stage, long) {
@@ -75,10 +91,11 @@ export function flowSummary(flow, nameOf = shortName) {
             : loras.map(part => `LoRA ${nameOf(part.file) || part.name}${partTag(part) ? ` ${partTag(part)}` : ''}`)),
         ...used.filter(part => part.kind === 'control').map(part => t('workflowSumControl', { name: part.file ? nameOf(part.file) : part.name, strength: partTag(part) }).trim()),
     ];
-    const post = used.filter(part => part.kind === 'post').map(part => part.name);
+    const post = used.filter(part => part.kind === 'post').map(part => partName(part, flow));
     const out = flow.video
         ? [t('workflowSumVideo'), videoTag(flow.video), flow.video.seconds && t('workflowSumSeconds', { value: shortNumber(flow.video.seconds) })].filter(Boolean).join(' · ')
-        : flow.saves ? t('workflowFlowSaves', { count: flow.saves }) : '';
+        : flow.media === 'audio' || flow.media === '3d' ? t(flow.media === 'audio' ? 'workflowSumAudio' : 'workflowSum3d')
+            : flow.saves ? t('workflowFlowSaves', { count: flow.saves }) : '';
     const unrun = flow.stages.length - running.length;
     const tail = [
         uses.length && t('workflowSumUses', { list: uses.join(t('workflowSumAnd')) }),

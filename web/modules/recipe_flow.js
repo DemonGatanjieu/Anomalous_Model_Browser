@@ -19,12 +19,15 @@
  */
 
 import { flattenWorkflow } from './workflow_graph.js';
-import { isSampler, modelChain, runsSampler, samplingStages, topology, wiredValue } from './workflow_stages.js';
+import { isSampler, loadedMedia, modelChain, runsSampler, samplingStages, topology, wiredValue } from './workflow_stages.js';
 
 const CONTROL = /lllite|controlnet|t2iadapter|ipadapter/i;
 const VIDEO_SAVE = /SaveVideo|SaveWEBM|SaveAnimated|VideoCombine/i;
 const SAVE = /^(SaveImage|PreviewImage)|save|VideoCombine/i;
-const PLUMBING = /^(VAEDecode|VAEEncode|Reroute|Primitive|Note|MarkdownNote)/;
+// not a step of its own after the samplers: decoding, wiring, logic, batching, comparing
+const PLUMBING = /^(Reroute|Primitive|Note|MarkdownNote)|Decode|Encode|Switch|Loop|Batch|Trim|Slice|ImageSize|Compare/i;
+const OUT_3D = /^(MESH|VOXEL|FILE_3D|GAUSSIAN|SPLAT|POINT)/;
+const SIGMA_LIST = /^\s*-?(?:\d+\.?\d*|\.\d+)(?:\s*,\s*-?(?:\d+\.?\d*|\.\d+))+\s*,?\s*$/; // "1., 0.99, 0.5, 0"
 const LOADER_VALUE = /\.(safetensors|ckpt|pt|pth|bin|gguf|sft)$/i;
 const CONDITIONING = new Set(['positive', 'negative', 'conditioning']);
 const CONTROL_VALUES = new Set(['fixed', 'increment', 'decrement', 'randomize']); // a seed's "after run" choice
@@ -50,7 +53,7 @@ const valuesOf = node => (Array.isArray(node?.widgets_values) ? node.widgets_val
 const isOff = node => node.mode === 2 || node.mode === 4;
 const fileOf = node => valuesOf(node).find(value => typeof value === 'string' && LOADER_VALUE.test(value)) || '';
 const finite = value => (Number.isFinite(value) ? value : undefined);
-const makesPicture = node => !node.outputs?.length || node.outputs.some(port => port.type === 'IMAGE');
+const makesPicture = node => !Array.isArray(node.outputs) || node.outputs.some(port => port.type === 'IMAGE'); // outputs: [] is an end, a viewer
 
 const NUMBERS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
 /** A stage's number as it is drawn. */
@@ -115,38 +118,56 @@ function feeders(g, node) {
     return seen;
 }
 
-/** The nodes in a sampler's prompts worth a stage (a ControlNet with its loader, a guidance value), not up through the text encoders. */
+/**
+ * The nodes in a sampler's prompts worth a stage (a ControlNet with its loader, a guidance value), not
+ * up through the text encoders; and `reference`, what a loaded picture (video, sound) is to its
+ * prompts when one is wired into them other than through a control (an edit or reference model's).
+ */
 function promptNodes(g, sampler) {
     const seen = new Set();
-    const walk = (current) => {
+    let reference = '';
+    const walk = (current, viaControl) => {
         for (const port of inputs(current)) {
             if (current === sampler ? !CONDITIONING.has(port.name) && port.name !== 'guider' : port.name === 'clip' || port.name === 'model') continue;
             const source = g.from(port);
             const key = source && String(source.id);
             if (!source || seen.has(key) || isSampler(source)) continue;
             seen.add(key);
-            walk(source);
+            const through = viaControl || CONTROL.test(current.type);
+            if (!through) reference ||= loadedMedia(source);
+            walk(source, through);
         }
     };
-    walk(sampler);
+    walk(sampler, false);
     const nodes = [...seen].map(id => g.nodes.get(id));
     return {
         controls: nodes.filter(node => CONTROL.test(node.type)),
         guidance: nodes.filter(node => !isOff(node) && g.names(node.type).includes('guidance')),
+        reference,
     };
 }
 
-/** steps, denoise and the split of a sampler's sigmas: followed from its scheduler, through any SplitSigmas. */
+/** The steps a hand-written list of sigmas makes (one fewer than its values), or 0. */
+function listedSteps(g, node) {
+    const named = g.value(node, 'sigmas');
+    const text = named === undefined ? valuesOf(node).find(value => typeof value === 'string' && SIGMA_LIST.test(value)) : named;
+    return typeof text === 'string' && SIGMA_LIST.test(text) ? text.split(',').filter(item => item.trim()).length - 1 : 0;
+}
+
+/** steps, denoise and the split of a sampler's sigmas: followed from its scheduler (or a list of sigmas), through any SplitSigmas. */
 function sigmasOf(g, sampler) {
     let port = input(sampler, 'sigmas');
     let split = null;
     for (let hop = 0; port && hop < 8; hop += 1) {
         const source = g.from(port);
         if (!source) return {};
+        const listed = listedSteps(g, source);
         if (/SplitSigmas/i.test(source.type)) {
             const step = g.value(source, 'step');
             split = Number.isFinite(step) && g.slotOf(port) != null ? { step, high: g.slotOf(port) === 0 } : { unknown: true };
-        } else if (!g.names(source.type).includes('steps') && input(source, 'sigmas')) {
+        } else if (listed) {
+            return { steps: listed, split };
+        } else if (!g.names(source.type).includes('steps') && input(source, 'sigmas')?.link != null) {
             split = split || { unknown: true }; // a node that changes the sigmas in a way not read here
         } else {
             return { steps: g.value(source, 'steps'), denoise: g.value(source, 'denoise'), split };
@@ -223,13 +244,22 @@ function videoOf(g, stages) {
     return { saves: saves.length, frames, fps, seconds };
 }
 
+/** What the flow puts out, by what its saves take in: 'video' (as videoOf), '3d' (a mesh), 'audio', else 'picture'. */
+function mediaOf(g, video) {
+    if (video) return 'video';
+    const types = [...g.nodes.values()].filter(node => SAVE.test(node.type) && !isOff(node))
+        .flatMap(node => inputs(node).filter(port => port.link != null).map(port => String(port.type)));
+    return types.some(type => OUT_3D.test(type)) ? '3d' : types.includes('AUDIO') ? 'audio' : 'picture';
+}
+
 /**
- * The flow of `workflow`: { stages, parts, saves, video, nodes }. stages: [{n, kind (base | continue
- * | upscale), sampler, state (run | skipped | off), nodes (ids it rests on), model (its file), steps,
- * window ([from, to] of a split, or null), denoise, cfg, guidance, samplerName, upscale}] in the
- * order they run. parts: [{kind (model | lora | control | post), ids, file, name, strength, stages
- * (the numbers it feeds), on (used)}], one per file and strength. saves: the save nodes that run.
- * video: as videoOf. nodes: every node by id, subgraphs opened (inner ids "outer:inner"); links: their wires.
+ * The flow of `workflow`: { stages, parts, saves, video, media, nodes }. stages: [{n, kind (base |
+ * continue | upscale), sampler, state (run | skipped | off), nodes (ids it rests on), model (its file),
+ * steps, window ([from, to] of a split, or null), denoise, cfg, guidance, samplerName, upscale, input
+ * (a loaded picture, video or sound it starts from), reference (one wired into its prompts)}] in the
+ * order they run. parts: [{kind (model | lora | control | post), ids, file, name, strength,
+ * stages (the numbers it feeds), on (used)}], one per file and strength. saves: the save nodes that
+ * run. video: as videoOf; media: as mediaOf. nodes: every node by id, subgraphs opened (inner ids "outer:inner"); links: their wires.
  */
 export function readFlow(workflow, names = widgetNames) {
     const g = graphOf(workflow, names);
@@ -245,7 +275,7 @@ export function readFlow(workflow, names = widgetNames) {
         if (n && !part.stages.includes(n)) part.stages.push(n);
         parts.set(key, part);
     };
-    const stages = samplingStages(g).map(({ node, kind, upscale }, at) => {
+    const stages = samplingStages(g).map(({ node, kind, upscale, input: from }, at) => {
         const key = String(node.id);
         const n = at + 1;
         const chain = modelChain(g, node);
@@ -263,6 +293,7 @@ export function readFlow(workflow, names = widgetNames) {
             nodes: new Set([key, ...fed.get(key), ...prompted.controls.map(item => String(item.id)), ...prompted.guidance.map(item => String(item.id))]),
             model: chain.file, steps, window, unknownSplit, denoise, cfg, guidance, samplerName,
             upscale: upscale ? finite(g.value(upscale, 'scale_by')) || true : null,
+            input: from, reference: prompted.reference,
         };
     });
     // the picture nodes after the samplers: not a stage's, not decoding or saving
@@ -279,13 +310,15 @@ export function readFlow(workflow, names = widgetNames) {
     };
     samplers.forEach(forward);
     const running = new Set(stages.filter(stage => stage.state === 'run').map(stage => stage.n));
+    const video = videoOf(g, stages);
     return {
         stages,
         parts: [...parts.values()].map(({ off, ...part }) => ({
             ...part, on: off.length < part.ids.length && (part.kind === 'post' || part.stages.some(n => running.has(n))),
         })),
         saves: [...g.nodes.values()].filter(node => SAVE.test(node.type) && !isOff(node)).length,
-        video: videoOf(g, stages),
+        video,
+        media: mediaOf(g, video),
         nodes: g.nodes,
         links: g.links,
     };

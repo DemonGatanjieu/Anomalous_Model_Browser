@@ -1,19 +1,24 @@
 """A saved workflow's route in one line for the AI (list_workflows): its passes in the order they run,
-each with the model file it draws with, the part of a split it runs, its redraw strength, an
-enlargement before it and the control models patched in, then the picture nodes after the samplers.
-So an AI picking a card sees "one pass" from "base, then a Tile redraw on a second model" without
-opening it. Read from the serialized graph alone, as the workflow details' flow is on the page
-(web/modules/recipe_flow.js); widget names come from ComfyUI's node types (`names` in tests)."""
+each with what it does (makes a base, edits a picture, a video from a picture, a sound, a 3D model), the
+model file it draws with and its LoRAs, the part of a split it runs, its redraw strength, an enlargement
+before it and the control models patched in, then the picture nodes after the samplers and what a video,
+sound or 3D flow puts out. So an AI picking a card sees "one pass" from "base, then a Tile redraw on a
+second model" without opening it. Read by workflow_flow.py, the same reading the workflow page
+(web/modules/recipe_flow.js) and Current node (node_context.py) share: split samplers, subgraphs,
+switches, Power Lora Loader rows, videos. Widget names come from ComfyUI's node types (`names` in tests)."""
 
 import re
 
-CONTROL = re.compile(r"lllite|controlnet|t2iadapter|ipadapter", re.I)
-UPSCALE = re.compile(r"upscale|scaleby|imagescale", re.I)
-SAVE = re.compile(r"^(SaveImage|PreviewImage)|save", re.I)
-PLUMBING = re.compile(r"^(VAEDecode|VAEEncode|Reroute|Primitive|Note|MarkdownNote)")
+from .workflow_flow import read_flow
+
 LOADER_VALUE = re.compile(r"\.(safetensors|ckpt|pt|pth|bin|gguf|sft)$", re.I)
 WIDGET_KINDS = ("INT", "FLOAT", "STRING", "BOOLEAN", "COMBO")
 SEEDS = ("seed", "noise_seed")
+JOBS = {  # (media, what the base starts from) -> its words
+    ("picture", "edit"): "edit picture", ("picture", "ref"): "from picture", ("video", ""): "video",
+    ("video", "picture"): "video from picture", ("video", "video"): "change video", ("audio", ""): "audio",
+    ("audio", "audio"): "change audio", ("3d", ""): "3D model", ("3d", "picture"): "3D from picture",
+}
 
 
 def widget_names(node_type):
@@ -43,139 +48,54 @@ def schema_widget_names(spec):
     return names
 
 
-def _values(node):
-    values = node.get("widgets_values")
-    return values if isinstance(values, list) else list((values or {}).values())
-
-
-def _off(node):
-    return node.get("mode") in (2, 4)
-
-
-def _file(node):
-    return next((value for value in _values(node) if isinstance(value, str) and LOADER_VALUE.search(value)), "")
-
-
 def _short(file):
     return LOADER_VALUE.sub("", re.split(r"[\\/]", str(file))[-1])
 
 
-def _sampler(node):
-    names = {item.get("name") for item in node.get("inputs") or []}
-    return {"model", "positive"} <= names and any("latent" in str(name) for name in names)
+def _strength(value):
+    return f" {round(value, 2):g}" if isinstance(value, (int, float)) and value != 1 else ""
 
 
 def route(workflow, names=widget_names):
-    """[{model, loras, controls, steps, window, denoise, upscale, kind, state}] in the order the
-    samplers run, and the picture nodes after them: (stages, after)."""
-    nodes = {str(node.get("id")): node for node in (workflow or {}).get("nodes") or [] if isinstance(node, dict)}
-    links = {}
-    for link in (workflow or {}).get("links") or []:
-        if isinstance(link, list) and len(link) >= 2:
-            links[str(link[0])] = str(link[1])
-        elif isinstance(link, dict):
-            links[str(link.get("id"))] = str(link.get("origin_id"))
-    source = lambda item: nodes.get(links.get(str(item.get("link")))) if item and item.get("link") is not None else None  # noqa: E731
-    named = {}
-
-    def value(node, name):
-        if node["type"] not in named:
-            named[node["type"]] = names(node["type"])
-        at = named[node["type"]].index(name) if name in named[node["type"]] else -1
-        values = _values(node)
-        return values[at] if 0 <= at < len(values) else None
-
-    def feeders(sampler):
-        seen, before, todo = set(), set(), [sampler]
-        while todo:
-            current = todo.pop()
-            for item in current.get("inputs") or []:
-                if current is sampler and item.get("name") in ("positive", "negative"):
-                    continue
-                found = source(item)
-                key = found and str(found["id"])
-                if not found or key in seen or key in before:
-                    continue
-                if _sampler(found):
-                    before.add(key)
-                else:
-                    seen.add(key)
-                    todo.append(found)
-        return seen, before
-
-    def model_of(sampler):
-        out = {"model": "", "loras": [], "controls": []}
-        node = source(next((item for item in sampler.get("inputs") or [] if item.get("name") == "model"), None))
-        for _hop in range(16):
-            if not node:
-                break
-            if not _off(node):
-                if re.search("lora", node["type"], re.I):
-                    out["loras"].append(_short(_file(node)) or node["type"])
-                elif CONTROL.search(node["type"]):
-                    out["controls"].append(_short(_file(node)) or node.get("title") or node["type"])
-                elif _file(node) and not any(item.get("name") == "model" for item in node.get("inputs") or []):
-                    out["model"] = _short(_file(node))
-                    break
-            node = source(next((item for item in node.get("inputs") or [] if item.get("name") == "model"), None))
-        return out
-
-    samplers = [node for node in nodes.values() if _sampler(node)]
-    fed = {str(node["id"]): feeders(node) for node in samplers}
-    depth = {}
-
-    def level(key, guard=0):
-        if key not in depth:
-            depth[key] = 0 if guard > 16 else 1 + max([level(item, guard + 1) for item in fed[key][1]] or [0])
-        return depth[key]
-
+    """[{model, loras, controls, steps, window, denoise, upscale, kind, job, state}] in the order the samplers
+    run (models and LoRAs by file name, with their strengths), the picture nodes after them, and the flow:
+    (stages, after, flow)."""
+    flow = read_flow(workflow, names)
     stages = []
-    for node in sorted(samplers, key=lambda item: (level(str(item["id"])), int(item["id"]) if str(item["id"]).isdigit() else 0)):
-        key = str(node["id"])
-        steps, start, end = value(node, "steps"), value(node, "start_at_step"), value(node, "end_at_step")
-        window = None if start is None or not isinstance(steps, int) else [start, min(end if isinstance(end, int) else steps, steps)]
-        enlarge = next((nodes[item] for item in fed[key][0] if UPSCALE.search(nodes[item]["type"])), None)
-        stages.append({**model_of(node), "steps": steps, "window": window, "denoise": value(node, "denoise"),
-                       "upscale": (value(enlarge, "scale_by") or True) if enlarge else None,
-                       "kind": "continue" if fed[key][1] else "base",
-                       "state": "off" if _off(node) else "skipped" if window and window[0] >= window[1] else "run"})
-    staged = set().union(*[fed[str(node["id"])][0] for node in samplers]) if samplers else set()
-    after, todo = [], list(samplers)
-    users = {}
-    for node in nodes.values():
-        for item in node.get("inputs") or []:
-            found = source(item)
-            if found:
-                users.setdefault(str(found["id"]), []).append(node)
-    seen = set()
-    while todo:
-        for user in users.get(str(todo.pop()["id"]), []):
-            key = str(user["id"])
-            if key in seen or key in staged or _sampler(user):
-                continue
-            seen.add(key)
-            if not PLUMBING.search(user["type"]) and not SAVE.search(user["type"]) and not _off(user):
-                after.append(user.get("title") or user["type"])
-            todo.append(user)
-    return stages, after
+    for stage in flow["stages"]:
+        start = "edit" if stage["input"] == "picture" and flow["media"] == "picture" else "ref" if stage["reference"] == "picture" and flow["media"] == "picture" \
+            else stage["input"] or stage["reference"]
+        job = JOBS.get((flow["media"], start)) or JOBS.get((flow["media"], ""), "base") if stage["kind"] == "base" else stage["kind"]
+        stages.append({**stage, "job": job, "model": _short(stage["model"]) if stage["model"] else "",
+                       "loras": [_short(file) + _strength(strength) for file, strength in stage["loras"]],
+                       "controls": [(_short(item["file"]) if item["file"] else item["name"]) + _strength(item["strength"]) for item in stage["controls"]]})
+    return stages, flow["after"], flow
+
+
+def _output(flow):
+    video = flow["video"]
+    if video:
+        facts = [f"{video['frames']} frames" if video.get("frames") is not None else "", f"{video['fps']:g} fps" if video.get("fps") else ""]
+        return "makes a video" + (f" ({', '.join(filter(None, facts))})" if any(facts) else "")
+    return {"audio": "makes audio", "3d": "makes a 3D model"}.get(flow["media"], "")
 
 
 def line(workflow, names=widget_names):
-    """The route as one line for the AI, or "" when it has no sampler."""
-    stages, after = route(workflow, names)
+    """The route as one line for the AI, or "" when it has no sampler that runs."""
+    stages, after, flow = route(workflow, names)
     parts = []
     for stage in stages:
         if stage["state"] != "run":
             continue
-        words = ["base" if stage["kind"] == "base" else "redraw" if stage["upscale"] else "continue"]
+        words = ["redraw" if stage["upscale"] else stage["job"]]
         if stage["upscale"]:
-            words.insert(0, f"enlarge {stage['upscale']}x," if stage["upscale"] is not True else "enlarge,")
+            words.insert(0, f"enlarge {round(stage['upscale'], 2):g}x," if stage["upscale"] is not True else "enlarge,")
         if stage["window"]:
             words.append(f"steps {stage['window'][0]}-{stage['window'][1]}")
         elif isinstance(stage["steps"], int):
             words.append(f"{stage['steps']} steps")
         if isinstance(stage["denoise"], (int, float)) and stage["denoise"] < 1:
-            words.append(f"denoise {stage['denoise']}")
+            words.append(f"denoise {round(stage['denoise'], 2):g}")
         words.append(f"on {stage['model'] or 'its model'}")
         if stage["loras"]:
             words.append("+ LoRA " + ", ".join(dict.fromkeys(stage["loras"])))
@@ -184,5 +104,6 @@ def line(workflow, names=widget_names):
         parts.append(" ".join(words))
     if not parts:
         return ""
+    tail = [f"then {', '.join(after)}" if after else "", _output(flow)]
     passes = f"{len(parts)} pass{'es' if len(parts) > 1 else ''}: "
-    return passes + " -> ".join(parts) + (f" -> then {', '.join(dict.fromkeys(after))}" if after else "")
+    return passes + " -> ".join(parts + [item for item in tail if item])

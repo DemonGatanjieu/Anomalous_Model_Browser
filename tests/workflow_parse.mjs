@@ -239,9 +239,9 @@ function classic(denoise = 0.45) {
     const flow = readFlow(classic(), names);
     assert.deepEqual(flow.stages.map(stageTag), ['35步', '×1.5 · 重绘 0.45']);
     assert.equal(flowSummary(flow, file => `«${file.split('/').pop()}»`),
-        '① 出底图（«anime.safetensors» · 35 步） → ② 放大重画（×1.5 · 重绘 0.45）。用 «tile.safetensors» 控制 0.7，之后 ColorMatch，存 1 处。');
+        '① 出底图（«anime.safetensors» · 35 步） → ② 放大重画（×1.5 · 重绘 0.45）。用 «tile.safetensors» 控制 0.7，之后 颜色对齐，存 1 处。');
     globalThis.anomalous_browser_lang = 'en';
-    assert.equal(flowSummary(flow), '① Base picture (anime · 35 steps) → ② Enlarge and redraw (×1.5 · redraw 0.45). With tile control 0.7, then ColorMatch, 1 saved.');
+    assert.equal(flowSummary(flow), '① Base picture (anime · 35 steps) → ② Enlarge and redraw (×1.5 · redraw 0.45). With tile control 0.7, then Colour match, 1 saved.');
     delete globalThis.anomalous_browser_lang;
     flow.stages.forEach((stage) => { stage.state = 'off'; });
     assert.equal(flowSummary(flow), '', 'no stage runs: no summary');

@@ -15,6 +15,7 @@ import { partTag, stageTag } from './workflow_summary.js';
 import { pickedIn, roleOf, shownFlow } from './ui_recipe_flow.js';
 import { listedSets } from './ui_recipe_sets.js';
 import { paintModelName } from './ui_model_name_switch.js';
+import { partName } from './node_labels.js';
 
 const hasValues = node => (Array.isArray(node?.widgets_values) ? node.widgets_values.length : Object.keys(node?.widgets_values || {}).length) > 0;
 
@@ -43,7 +44,7 @@ export function renderFlowPick(main, ctx, notebook, star) {
     const title = appendText(head, 'div', '', 'anomalous-wfd-pick-title');
     appendText(title, 'strong', roleOf(item, flow));
     if (!item.sampler) {
-        const name = appendText(title, 'span', item.name, 'anomalous-wfd-pick-name');
+        const name = appendText(title, 'span', partName(item, flow), 'anomalous-wfd-pick-name');
         if (item.file && item.kind !== 'post') paintModelName(name, item.file);
     }
     const tag = item.sampler ? stageTag(item) : partTag(item);
