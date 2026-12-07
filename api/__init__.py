@@ -3,7 +3,7 @@ from . import (
     model_folder, model_media, model_metadata, model_resolution, model_type_listing, kept_images, quick_index, node_material, recipe_packages, recipes, scan_choice, scan_report, scan_summary,
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
-    model_guide, job_sheets, prompt_language, lllite_fit, description_translation, voice_covers, rail_hints, workflow_import,
+    model_guide, job_sheets, prompt_language, lllite_fit, description_translation, voice_covers, rail_hints, workflow_import, reading_view,
     official_template_routes, pose_routes, sandbox,
 )
 from .scanner import *
@@ -122,6 +122,7 @@ def setup_routes(app):
     app.router.add_post('/anomalous/save_recipe', recipes.api_save_recipe)
     app.router.add_post('/anomalous/update_recipe', recipes.api_update_recipe)
     app.router.add_post('/anomalous/recipe_focus', recipes.api_set_recipe_focus)
+    app.router.add_post('/anomalous/recipe_reading_view', reading_view.api_set_reading_view)
     app.router.add_post('/anomalous/set_recipe_gallery_cover', recipes.api_set_recipe_gallery_cover)
     app.router.add_post('/anomalous/delete_recipe', recipes.api_delete_recipe)
     app.router.add_get('/anomalous/recipe_history', recipes.api_get_recipe_history)

@@ -162,6 +162,16 @@
   LoRA, a video's frames, frame rate and length where the graph says them, a hand-written list of
   sigmas as its steps, viewers and logic nodes (compare, switch, batch, loop) never a finishing step
   (`tests/recipe_flow.mjs`, `tests/workflow_parse.mjs`).
+  Above the flow a flat 阅读 | 参数 switch (`ui_reading_view.js`): 阅读 is the workflow's reading view, a
+  fixed column of plain blocks (idea, steps, models, key values, pictures) with nothing to type into; a
+  step bound to a stage jumps to 参数 with that stage picked in the flow, models show their covers, AMB
+  names and whether this computer has them, key values are read from the values shown (the workflow's
+  own or a preset, chosen above them). The details open on 阅读 when a reading view is saved, else on
+  参数, and 阅读 then shows a draft written from the workflow. `ui_reading_edit.js` edits it (text, steps,
+  models / values / pictures ticked from the workflow, blocks moved, added, removed, a fresh draft) and
+  saves it alone; `reading_view.js` is all of it without DOM (the draft, the live reads, what the editor
+  offers, text made plain, the view tidied) and `api/reading_view.py` checks and stores it
+  ([recipes.md](recipes.md#reading-view)).
   `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
   ⇄ (with the workflow's own or the canvas),
   ⋯ (copy as a new set, rename, delete); the cover, notes and tags for the workflow's own

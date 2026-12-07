@@ -1,6 +1,7 @@
 /**
  * A workflow's details: the bar (Back, its name edited in place, the models' state, Open and ⋯),
- * then, one column, its flow (ui_recipe_flow.js, with the preset shown), the row of tabs under it
+ * then the flat 阅读 | 参数 switch (ui_reading_view.js: 阅读 is the reading view, on first when one is
+ * saved) and, on 参数, one column: its flow (ui_recipe_flow.js, with the preset shown), the row of tabs under it
  * (its own values, each preset, all its pictures, its versions; ui_recipe_sets.js, staying in view
  * while the rest scrolls) and the tab chosen in a panel under them (ui_recipe_set_view.js, or the
  * pictures or versions). Opening on the canvas, editing and model detail end the session.
@@ -21,6 +22,7 @@ import { exportRecipePackage } from './ui_recipe_package.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { loadCurrentPreviews, openLocalModel } from './ui_recipe_models.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { createReading, renderReading, renderReadingSwitch } from './ui_reading_view.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -189,6 +191,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         get notebook() { return parameterState.notebooks.find(item => item.filename === viewState.filename) || null; },
         select: (kind, file = viewState.filename) => select(kind, file),
         rerender: () => render(),
+        reading: createReading(recipe),
     };
     const render = () => {
         if (owner.recipeDetailView !== view) return;
@@ -198,6 +201,11 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         const panel = document.createElement('div');
         panel.className = 'anomalous-wfd-panel';
         try {
+            renderReadingSwitch(main, ctx);
+            if (ctx.reading.mode === 'read') {
+                renderReading(main, ctx);
+                return;
+            }
             const flow = renderFlow(ctx, viewState.kind === 'set' && !parameterState.editor ? ctx.notebook : null);
             if (flow) main.appendChild(flow);
             renderPresetTabs(appendText(main, 'div', '', 'anomalous-wfd-tabrow'), ctx);
@@ -289,7 +297,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             if (owner.recipeDetailView !== view) return;
             status.replaceChildren();
             renderReadiness(status, recipe, references);
-            if (viewState.kind === 'set' && !viewState.filename) render();
+            if (ctx.reading.mode === 'read' ? !ctx.reading.edit : viewState.kind === 'set' && !viewState.filename) render();
         });
     if (returnState?.scrollTop) requestAnimationFrame(() => { main.scrollTop = returnState.scrollTop; });
     return result;

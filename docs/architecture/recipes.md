@@ -253,6 +253,39 @@ it opens and its pictures share the node IDs, so comparisons among them
 (`compareParams`' `isKey(type, widget, bId, aId)`) list the focus values first
 with the starred key parameters, which hold for every workflow instead.
 
+## Reading view
+
+A workflow's reading view (阅读视图) lives in the recipe as `reading_view`: `{ version: 1, blocks }`,
+at most 12 blocks one under another, no coordinates, plain text and references only, never markup:
+
+| block | fields | limits |
+| --- | --- | --- |
+| `idea` | `title`, `text` (line breaks kept) | 80, 1200 |
+| `flow` | `title`, `steps: [{ title, text, stage }]`; `stage` a sampler's or finishing node's id, or "" | 1-8 steps; 40, 200 |
+| `models` | `title`, `items: [{ node, value, why }]`; `value` the saved model value | 1-8; why 300 |
+| `params` | `title`, `items: [{ node, widget, note }]`; the value is read live, never stored | 1-6; note 200 |
+| `pictures` | `title`, `items: [{ filename, subfolder, caption }]` in ComfyUI's output folder | 1-2; caption 120 |
+
+`api/reading_view.py` refuses the whole view for anything else: an unknown block, key or version,
+a value of the wrong kind or too long, a node id that is not one, text that reads as markup or a
+script (`<tag`, `&entity;`, `javascript:`, an `onclick=`; a plain "<" stays) or holds a control or
+direction character, a picture outside the output folder. Repeated items are dropped. A recipe save
+or update takes one when it sends one (`reading_view: null` takes it away) and an update that does
+not mention it keeps the one saved (an older page, a version restored from before one), so old files
+need nothing. `POST /anomalous/recipe_reading_view` `{ filename, reading_view }` writes it alone
+(from this computer only, allowed in the sandbox): only `reading_view` changes and no version is
+kept, as with focus values. Packages carry it with the recipe; a picture not on the receiving
+computer is said so. An AI writes the same JSON through these routes; there is no MCP tool for it.
+
+The page (`ui_reading_view.js`, `ui_reading_edit.js`) never stores what it can read: model names,
+covers and availability come from the recipe's model references (`reading_view.js referenceFor`,
+`modelState`), key values from the workflow or preset shown, and a step whose stage is gone is
+drawn without its link. Without a saved view the draft (`draftReadingView`) is written from
+`recipe_flow.js` readFlow: the name and notes or the flow summary, a step per running stage bound
+to its sampler and one for the finishing nodes, the models the stages are fed, the focus values
+then the stages' steps, CFG or guidance, sampler, redraw, enlargement and a video's frames and
+frame rate, and the picture the workflow was kept from.
+
 ## Recipe-to-model navigation
 
 Opening a resolved local model from Recipe Overview keeps the outer browser open

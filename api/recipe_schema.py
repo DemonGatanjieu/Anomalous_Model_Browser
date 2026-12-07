@@ -12,6 +12,7 @@ from .metadata import get_metadata
 from .recipe_constants import *
 from .path_utils import _model_roots, _resolve_exact_model_reference
 from .recipe_images import _attach_preview_snapshots
+from .reading_view import normalise_reading_view
 from .utils import require_filename, resolve_within
 from .workflow_schema import (
     _node_title, _node_type, _parameter_signature, _validate_workflow,
@@ -419,6 +420,9 @@ def _normalise_recipe(payload):
         },
         "timestamp": int(time.time() * 1000),
     }
+    reading_view = normalise_reading_view(payload.get("reading_view"))
+    if reading_view:
+        recipe["reading_view"] = reading_view
     encoded = json.dumps(recipe, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(encoded) > MAX_RECIPE_BYTES:
         raise ValueError("Recipe is too large")
@@ -427,6 +431,9 @@ def _normalise_recipe(payload):
 
 def _updated_recipe(payload, existing):
     recipe = _normalise_recipe(payload)
+    # an update that does not say its reading view (an older page, a version restored from before one) keeps it
+    if "reading_view" not in payload and isinstance(existing.get("reading_view"), dict):
+        recipe["reading_view"] = existing["reading_view"]
     existing_presentation = existing.get("presentation") if isinstance(existing.get("presentation"), dict) else {}
     existing_cover = existing_presentation.get("cover_asset_id")
     source_unchanged = recipe.get("source_image") == existing.get("source_image")
