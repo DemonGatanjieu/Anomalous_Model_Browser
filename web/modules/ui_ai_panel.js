@@ -15,6 +15,8 @@ import { mountCover } from './ui_model_cover.js';
 import { translate as t } from './locales.js';
 import { outputUrl, isVideo } from './ai_task_view.js';
 import { addMarks, diagram, picks, slider } from './ui_ai_stage.js';
+import { openCompareBoard } from './ui_ai_compare_board.js';
+import { boardChoices } from './compare_board_view.js';
 import { runMapBox } from './ui_ai_run_map.js';
 import { decoratePicture, gonePicture, openPictures, showPicture } from './ui_ai_images.js';
 import { deliveryState } from './ui_ai_delivery.js';
@@ -193,7 +195,14 @@ function images(block, ctx) {
     const box = el('div', `anomalous-ai-panel-images is-${layout}`);
     const items = list(block.items);
     box.append(...items.map(item => picture(item, ctx, 'anomalous-ai-panel-figure', items)));
-    return box;
+    const shown = layout === 'compare' ? boardChoices(null, null, items, isVideo) : []; // side by side: the first two, big
+    if (!shown.length) return box;
+    const holder = el('div', 'anomalous-ai-panel-board-row');
+    holder.append(button('anomalous-ai-link', `⤢ ${t('aiBoardOpen')}`, () => openCompareBoard({ left: shown[0], right: shown[1],
+        leftLabel: shown[0].caption, rightLabel: shown[1].caption, others: [...shown.slice(2), ...(ctx.pictures?.() || [])] }), t('aiBoardOpenTip')));
+    const wrap = el('div', 'anomalous-ai-panel-compare');
+    wrap.append(box, holder);
+    return wrap;
 }
 
 /** The user's repaint area beside the one the AI proposes (api/ai_repaint.py): pictures Anomalous drew in the task's marks folder. */

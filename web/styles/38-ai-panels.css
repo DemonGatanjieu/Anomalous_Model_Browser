@@ -124,7 +124,7 @@ html.amb-theme-light .anomalous-ai-panel {
 
 .anomalous-ai-panel-images.is-compare .anomalous-ai-panel-picture {
     aspect-ratio: auto;
-    max-height: 420px;
+    max-height: var(--amb-compare-max-height);
 }
 
 .anomalous-ai-panel-picture:hover {
@@ -142,7 +142,7 @@ html.amb-theme-light .anomalous-ai-panel {
 
 .anomalous-ai-panel-images.is-compare .anomalous-ai-panel-picture img,
 .anomalous-ai-panel-images.is-compare .anomalous-ai-panel-picture video {
-    max-height: 420px;
+    max-height: var(--amb-compare-max-height);
     object-fit: contain;
 }
 

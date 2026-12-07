@@ -1,5 +1,9 @@
 /* The AI's stage blocks (ui_ai_stage.js): marks on pictures, the slider, picks, the diagram. */
 
+/* How tall a picture being compared (the slider, side by side) may stand in a conversation: about half the window
+   (of the desktop window too, its own viewport), so a portrait is seen whole with the talk above and below it. */
+:root { --amb-compare-max-height: min(46vh, 600px); }
+
 .anomalous-ai {
     --ai-mark-red: #ef5d5d;
     --ai-mark-green: #34c58c;
@@ -106,9 +110,12 @@
 }
 
 /* ---------- the slider ---------- */
+/* As wide as its picture shown whole: a tall one stays under about half the window's height, head to feet, so what
+   was said above and the message box below stay in sight; the compare board (ui_ai_compare_board.js) is the big view. */
 .anomalous-ai-slider-stage {
     position: relative;
-    max-width: 640px;
+    width: fit-content;
+    max-width: min(640px, 100%);
     overflow: hidden;
     border: 1px solid var(--amb-border);
     border-radius: 12px;
@@ -119,8 +126,10 @@
 .anomalous-ai-slider-stage img,
 .anomalous-ai-slider-stage video {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     height: auto;
+    max-height: var(--amb-compare-max-height);
 }
 
 .anomalous-ai-slider-stage .anomalous-ai-slider-after {
@@ -180,6 +189,28 @@
 
 .anomalous-ai-slider-tag.is-before { left: 10px; }
 .anomalous-ai-slider-tag.is-after { right: 10px; }
+
+/* The compare board's door on the picture: a quiet pill at its top right, over the slider's drag area. */
+.anomalous-ai-slider-board {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.5);
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 12.5px;
+    cursor: zoom-in;
+    opacity: 0.85;
+}
+.anomalous-ai-slider-board:hover,
+.anomalous-ai-slider-board:focus-visible { opacity: 1; background: rgba(0, 0, 0, 0.7); }
 
 /* ---------- picks ---------- */
 .anomalous-ai-picks {

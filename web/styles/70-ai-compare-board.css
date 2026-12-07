@@ -1,0 +1,155 @@
+/* The compare board (ui_ai_compare_board.js): two pictures over each other in a big view over the page, the divider
+   dragged between them, zoom and drag to look closer. On the page at AMB's popup level, over the co-pilot full screen.
+   And its doors in a conversation: the side-by-side pictures' "Compare board" (the slider's own is in 39-ai-stage.css). */
+
+.anomalous-ai-board {
+    position: fixed;
+    inset: 0;
+    z-index: var(--amb-z-popup);
+    display: flex;
+    flex-direction: column;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-panel);
+    font-size: 14px;
+    line-height: 1.5;
+    outline: none;
+    color-scheme: dark;
+}
+html.amb-theme-light .anomalous-ai-board { color-scheme: light; }
+
+.anomalous-ai-board-head {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--amb-border);
+}
+.anomalous-ai-board-sides { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.anomalous-ai-board-name { max-width: 260px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-ai-board-vs { color: var(--amb-text-dim); }
+.anomalous-ai-board-side { display: inline-flex; align-items: center; gap: 6px; }
+.anomalous-ai-board-side-words { color: var(--amb-text-soft); font-size: 13px; }
+.anomalous-ai-board-select {
+    max-width: 240px;
+    padding: 4px 8px;
+    color: var(--amb-text-main);
+    background: rgba(var(--amb-ink-rgb), 0.055);
+    border: 1px solid var(--amb-border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+}
+.anomalous-ai-board-hint {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--amb-text-muted);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.anomalous-ai-board-zoom { display: inline-flex; align-items: center; gap: 2px; }
+.anomalous-ai-board-tool {
+    display: inline-grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    color: var(--amb-text-soft);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 17px;
+    cursor: pointer;
+}
+.anomalous-ai-board-tool:hover:not(:disabled) { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.07); }
+.anomalous-ai-board-tool:disabled { opacity: 0.35; cursor: default; }
+.anomalous-ai-board-tool.is-scale { min-width: 58px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.anomalous-ai-board-tool.is-close { margin-left: 4px; font-size: 20px; }
+
+/* The pictures: fitted whole, moved and sized together; the right one shows past the divider. */
+.anomalous-ai-board-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(0);
+    background: rgba(var(--amb-ink-rgb), 0.04);
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+}
+.anomalous-ai-board-stage.is-zoomed { cursor: grab; }
+.anomalous-ai-board-stage.is-zoomed.is-dragging { cursor: grabbing; }
+.anomalous-ai-board-content { position: absolute; }
+.anomalous-ai-board-picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+/* The divider: a wide grip around a thin white line, the knob in its middle. */
+.anomalous-ai-board-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 24px;
+    margin-left: -12px;
+    cursor: ew-resize;
+}
+.anomalous-ai-board-line::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 11px;
+    width: 2px;
+    background: #fff;
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    content: "";
+}
+.anomalous-ai-board-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34px;
+    height: 34px;
+    color: #333;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    font-size: 15px;
+    line-height: 34px;
+    text-align: center;
+    transform: translate(-50%, -50%);
+}
+.anomalous-ai-board-tag {
+    position: absolute;
+    bottom: 12px;
+    max-width: 40%;
+    padding: 2px 10px;
+    overflow: hidden;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 6px;
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.anomalous-ai-board-failed {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: var(--amb-text-soft);
+    transform: translate(-50%, -50%);
+}
+.anomalous-ai-board-failed[hidden] { display: none; }
+
+/* In a conversation: the side-by-side pictures, their "Compare board" under them. */
+.anomalous-ai-panel-compare { display: flex; flex-direction: column; gap: 6px; }
+.anomalous-ai-panel-board-row { display: flex; }

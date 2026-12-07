@@ -36,8 +36,8 @@
 @import url("./styles/35-voice-over-drafts.css?v=20261020-drafts");
 @import url("./styles/36-reference-audio.css?v=20261020-remove");
 @import url("./styles/37-ai-workbench.css?v=20261130-drawer");
-@import url("./styles/38-ai-panels.css?v=20261124-ai-wb-google");
-@import url("./styles/39-ai-stage.css?v=20261021-stage");
+@import url("./styles/38-ai-panels.css?v=20261208-cover");
+@import url("./styles/39-ai-stage.css?v=20261208-cover");
 @import url("./styles/40-ai-side.css?v=20261130-board");
 @import url("./styles/41-ai-results.css?v=20261024-results2");
 @import url("./styles/42-ai-flow.css?v=20261124-ai-wb-google");
@@ -63,7 +63,8 @@
 @import url("./styles/63-ai-float.css?v=20261124-ai-wb-google");
 @import url("./styles/64-review-console.css?v=20261124-sandbox");
 @import url("./styles/65-ai-clarity.css?v=20261130-walk");
-@import url("./styles/66-copilot.css?v=20261202-seal");
+@import url("./styles/66-copilot.css?v=20261208-cover");
 @import url("./styles/67-sandbox.css?v=20261201-sandbox");
 @import url("./styles/68-translation-source.css?v=20261202-seal2");
 @import url("./styles/69-poses-templates.css?v=20261204-v166");
+@import url("./styles/70-ai-compare-board.css?v=20261208-board");

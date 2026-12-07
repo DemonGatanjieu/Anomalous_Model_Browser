@@ -35,6 +35,7 @@ import { badgeIcon, deskButtons, startHead, taskHead } from './ui_ai_float_head.
 import { closeViewer, newestPictures, openViewer, shotsKey, shotsView } from './ui_ai_float_pics.js';
 import { floatPlacement } from './ui_ai_float_drag.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
+import { coversWindow } from './copilot_view.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
 import {
     attentionKeys, dismissFloat, floatState, floatTone, floatWakeIn, hasNewAttention, isTaskActive,
@@ -457,7 +458,7 @@ export const popOutAiCard = options => popOut(options);
  * whether it is there; false where the browser has no such window or gave none (the co-pilot shows the task then).
  */
 export async function deskFirst(task) {
-    if (!supportsDesktopPip() || state.preview) return false;
+    if (!supportsDesktopPip() || state.preview || coversWindow()) return false; // working full screen: the task opens there
     await noteCopied(task, document); // from ComfyUI's own window, before the desktop window takes the focus
     Object.assign(state, { starting: false, task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false, drawOnClose: false });
     if (state.copilotOpen) (await import('./ui_copilot.js')).closeCopilot(); // it imports this card: loaded when used

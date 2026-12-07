@@ -1,7 +1,7 @@
 /**
  * The AI's stage blocks, drawn by Anomalous (ui_ai_panel.js uses them): marks on a picture
  * (circles or boxes with a label; the label zooms there), the slider (two pictures over each
- * other, a line to drag), picks (pictures with a reason, "Take this one", "Put on the canvas"
+ * other, a line to drag; "Compare board" opens them big, ui_ai_compare_board.js), picks (pictures with a reason, "Take this one", "Put on the canvas"
  * and drag onto the canvas; both may show only one part of every picture, enlarged: `zoom`) and the diagram (boxes and arrows laid out by ai_stage_layout.js; a
  * box naming a canvas node finds it). The AI sends data only: every element and line here is
  * made by this file, text through textContent, numbers through style.
@@ -14,6 +14,8 @@ import { arrowEnds, diagramBoxes, markBox } from './ai_stage_layout.js';
 import { isVideo, outputPicture, outputUrl, pictureShown } from './ai_task_view.js';
 import { decoratePicture, gonePicture, openPictures, showPicture } from './ui_ai_images.js';
 import { openParamCompare } from './ui_param_compare.js';
+import { openCompareBoard } from './ui_ai_compare_board.js';
+import { canCompare } from './compare_board_view.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -96,8 +98,9 @@ export function addMarks(frame, picture, marks, legendHost) {
     (legendHost || frame.parentNode)?.append(legend);
 }
 
-/** Before and after over each other; the line between them follows the pointer or the slider. */
-export function slider(block) {
+/** Before and after over each other; the line between them follows the pointer or the slider. `ctx.pictures()`: the
+ * task's pictures, to switch to on the compare board. */
+export function slider(block, ctx = {}) {
     const box = el('div', 'anomalous-ai-slider');
     const stage = el('div', 'anomalous-ai-slider-stage');
     const before = media(block.before, block.zoom);
@@ -121,6 +124,11 @@ export function slider(block) {
     stage.append(before, after, line, range);
     if (block.before_label) stage.append(el('span', 'anomalous-ai-slider-tag is-before', block.before_label));
     if (block.after_label) stage.append(el('span', 'anomalous-ai-slider-tag is-after', block.after_label));
+    if (canCompare(block.before, block.after, isVideo)) {
+        const board = button('anomalous-ai-slider-board', `⤢ ${t('aiBoardOpen')}`, () => openCompareBoard({ left: block.before, right: block.after,
+            leftLabel: block.before_label, rightLabel: block.after_label, others: ctx.pictures?.() || [] }), t('aiBoardOpenTip'));
+        stage.append(board);
+    }
     box.append(stage);
     // Before and after are two output pictures: their saved settings side by side, as in the gallery.
     const [was, now] = [outputPicture(block.before), outputPicture(block.after)];

@@ -14,6 +14,10 @@
 - The AI's one-line route of a workflow (list_workflows) now reads it the same way as the workflow page and Current node: split samplers, subgraphs, switches, Power Lora Loader rows with strengths, videos, picture edits, sound and 3D.
 - 点流程图阶段后，下面节点参数里的模型显示 AMB 名称，跟随「显示文件名」开关；常见节点标题和后处理方块用中文人话名（如「颜色对齐」「画面锐化」「采样算法」），英文类名淡淡地跟在后面或在悬停里。流程图上方一句淡淡的提示说明可以点；「这次会跑」改成「生效中」，「新预设」「应用到当前画布」「默认参数」悬停有一句解释。
 - After picking a stage, model values in the node list show AMB's names and follow the "Show file names" switch; common nodes and finishing boxes go by plain names (Colour match, Sharpen, Sampler) with the class name pale after them or in the tooltip. A faint line over the flow says it can be clicked; "Runs here" now reads "In use", and New preset, Apply to current workflow and Default values explain themselves on hover.
+- AI 副驾驶的「展开宽窗」换成真正的「全屏」：铺满整个浏览器窗口，画布和 ComfyUI 顶栏都盖住，左边任务列表、右边宽敞的对话；选了全屏会记住，重开、换任务、新任务、任务跑完都不再缩回贴边，全屏时新任务也不跳桌面小窗，只有点「缩回贴边」或「在画布上看」才回到贴边。
+- The AI co-pilot's Wide view is now a real Full screen: the whole browser window, canvas and ComfyUI's bars covered, the tasks at the left and a roomy conversation beside them. The choice is remembered: opening again, another task, a new task or a task ending no longer drop back to the edge, and a new task stays there instead of the desktop window; only Back to the edge or Show on canvas dock it.
+- 对话里的前后对比图（拖线对比、左右并排）最高约半个窗口，竖图从头到脚完整显示，上面的对话和下面的输入框同屏可见；图上「大图对比」铺满窗口拖线对比，滚轮或按钮缩放、放大后拖动画面，任务出了好几张图时能换左右两边比哪两张，Esc 回到对话。
+- Before-and-after pictures in a conversation (the slider, side by side) stand at most about half the window tall, a portrait shown head to feet with the talk above and the message box below in sight; "Compare full size" on them opens the pair over the whole window: drag the line, zoom with the wheel or buttons, drag to look around, pick which two of the task's pictures to compare, Esc back to the conversation.
 
 ## v1.66.0 (Poses, Official Templates, Auto Model Recovery & Current Node Redesign) — 2026-12-07
 

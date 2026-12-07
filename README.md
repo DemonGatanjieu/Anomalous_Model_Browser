@@ -155,7 +155,7 @@ Want to try something first? **Settings → Backup & Help → Enter the sandbox*
 
 <!-- guide:ai_workbench -->
 #### You direct in plain words, ComfyUI draws with your models
-Most "AI + image" tools either hide ComfyUI behind a cloud generator or ask an LLM to guess raw node connections from scratch—often breaking your open workflow. AMB takes a practical middle route built around your own ComfyUI library, and since v1.65 the **AI co-pilot** sits on the canvas's right in large, easy-to-read type, privacy in sight from the first word (**Canvas** folds it into a small card on the canvas, **Bigger** widens it with your tasks listed at its left, **Desktop window** keeps it in sight above other apps; these window buttons keep one order everywhere), so you watch the canvas while the AI works:
+Most "AI + image" tools either hide ComfyUI behind a cloud generator or ask an LLM to guess raw node connections from scratch—often breaking your open workflow. AMB takes a practical middle route built around your own ComfyUI library, and since v1.65 the **AI co-pilot** sits on the canvas's right in large, easy-to-read type, privacy in sight from the first word (**Canvas** folds it into a small card on the canvas, **Full screen** covers the whole window with your tasks listed at its left (remembered, it never drops back on its own), **Desktop window** keeps it in sight above other apps; these window buttons keep one order everywhere), so you watch the canvas while the AI works:
 
 - **Your open workflow stays safe.** By default the AI works on a copy tab and your own tab is never touched. Nodes it adds light up on the canvas for a few seconds, and every group of changes carries **Show on canvas** and **Undo these changes**.
 - **One conversation in plain words.** The AI's machine steps fold into one line (nodes added, settings changed, links made); runs show progress and Stop; finished pictures appear with what made them (model, LoRAs, size, steps, sampler), and **Results** keeps every picture of the task. A line at the top always says what the AI is doing now. When the AI needs you (approve a step, pick a picture, choose an option, write a line), a **Your turn** strip appears right above the message box.
@@ -371,7 +371,7 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <!-- guide:ai_workbench -->
 #### 你用人话当导演，AMB 搭线，ComfyUI 用你的模型出图
-很多人一听“在 ComfyUI 里接 AI”，第一反应往往是两个顾虑：要么怕它像云端生图软件一样绕开自己的本地模型库，要么怕大模型瞎猜节点连线，把自己辛辛苦苦调好的画布搅得一团糟。AMB 走的是另一条路——**让 AI 当你的操作助手，规矩由 AMB 守住**；1.65 起 **AI 副驾驶** 贴在画布右边，字大好读，隐私从第一句话起就摆在眼前（点 **看画布** 收成画布上的小挂牌，**变大** 展开成左边列着全部任务的宽窗，**桌面小窗** 盖在别的软件上一直看得见；这几个窗口按钮在哪儿都是同一个顺序），一边说一边看画布：
+很多人一听“在 ComfyUI 里接 AI”，第一反应往往是两个顾虑：要么怕它像云端生图软件一样绕开自己的本地模型库，要么怕大模型瞎猜节点连线，把自己辛辛苦苦调好的画布搅得一团糟。AMB 走的是另一条路——**让 AI 当你的操作助手，规矩由 AMB 守住**；1.65 起 **AI 副驾驶** 贴在画布右边，字大好读，隐私从第一句话起就摆在眼前（点 **看画布** 收成画布上的小挂牌，**全屏** 铺满整个窗口、左边列着全部任务（记住你的选择，不会自己缩回去），**桌面小窗** 盖在别的软件上一直看得见；这几个窗口按钮在哪儿都是同一个顺序），一边说一边看画布：
 
 - **默认只改“副本”，绝不弄乱你开着的画布。** AI 默认在副本标签页里动手，你原来的标签页一笔不动。它加的节点在画布上亮几秒，每一组改动下面都有 **在画布上看** 和 **撤销这些改动**。
 - **一条对话，全是人话。** AI 连着查东西、改画布，合成一行（加了哪些节点、改了几处设置、接了几根线）；跑图时有进度条和停，跑完直接摆出图和用了什么（模型、LoRA、尺寸、步数、采样器），**成果** 里收着这个任务的全部图；最上面一行永远说 AI 现在在干嘛。AI 要你拿主意时（批准、挑图、选一个、写一句），只在留言框上方一条 **轮到你** 里问。

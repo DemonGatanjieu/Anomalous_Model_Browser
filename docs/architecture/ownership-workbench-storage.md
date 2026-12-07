@@ -92,13 +92,18 @@
   `web/modules/ui_copilot.js` is the AI co-pilot, where working with an AI happens: a column docked at
   the canvas's right edge in `.graph-canvas-panel` (the canvas stays in view and in use; below a 720 px canvas it
   takes the width and "Canvas" folds it into the canvas card, `ui_ai_float.setAiFloatCopilotOpen` keeping the card
-  away while it is open). Its head: the task's name as the switcher (rename, remove, new task, recent tasks, all
+  away while it is open), or full screen on `document.body` over the whole window at AMB's window level
+  (ComfyUI's bars and canvas out of sight, AMB's popups, the picture viewer and the compare board still over it).
+  Which of the two it opens in is the person's, kept in `localStorage` by `copilot_view.js`: only Full screen /
+  Back to the edge and "Show on canvas" (which must dock to show the nodes) change it; opening, another task, a
+  new one, a task running or ending never do, and while it is full screen `ui_ai_float.deskFirst` leaves a new
+  task in the co-pilot instead of the desktop window. Its head: the task's name as the switcher (rename, remove, new task, recent tasks, all
   tasks), "Results" (`ui_copilot_shelf.js`: every picture of the task, round by round, newest first), the lock (the
   AI view, `ui_copilot_lens.js`: the whole conversation as the AI got it, `ai_privacy_view.maskTextForView` and the
   task's `sealed` tokens, pictures as grey blocks; a bar with the privacy switch and Privacy Overview for the
-  item-by-item settings), wide (most of the canvas down to its foot: the tasks as a rail at its left,
-  `ui_copilot_tasks.js`, which also makes the switcher's list when docked; the task as when docked on the right, its
-  switcher then only rename, stop, remove; Canvas left out of the head), the desktop window (it folds into
+  item-by-item settings), Full screen (the tasks as a rail at its left when the window has room,
+  `ui_copilot_tasks.js`, which also makes the switcher's list when docked; the task as when docked on the right in a
+  reading column, its switcher then only rename, stop, remove; Canvas left out of the head), the desktop window (it folds into
   the canvas card, `ui_ai_float.popOutAiCard`, and opens again on the card's task when that window closes), fold,
   close; with no task open, fold and the desktop window take the start along, small (`ui_ai_float.startAiFloat`). Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
   from `ai_float_state.floatState`) with Pause or Stop. Then the conversation (`ui_copilot_stream.js`, drawing
@@ -332,7 +337,13 @@
   other), picks (pictures with a reason, "Take this one", "Put on the canvas" through ComfyUI's
   own file loading, drag onto the canvas) and the diagram (boxes and arrows; a box naming a
   canvas node finds it). `ui_ai_stage.js` draws them, `ai_stage_layout.js` holds where they go
-  without DOM (a diagram's layers by its longest chain of arrows, boxes, arrow ends, marks).
+  without DOM (a diagram's layers by its longest chain of arrows, boxes, arrow ends, marks). A slider and
+  side-by-side pictures stand at most about half the window tall in a conversation (`--amb-compare-max-height`),
+  whole; "Compare full size" opens `ui_ai_compare_board.js`: the two over each other on `document.body` at AMB's
+  popup level, the divider dragged as on the slider, wheel or buttons to zoom, a drag to move the picture, the
+  task's other pictures to switch either side to, Esc or × back with the focus where it was. Its geometry (fit,
+  zoom about a point, drag bounds, where the divider cuts the picture at any zoom, which pictures may be compared)
+  is `compare_board_view.js`, without DOM; its styles `styles/70-ai-compare-board.css`.
 - `ui_ai_images.js` connects task outputs and panel pictures to the existing image inspector,
   keep menu and `ui_param_compare.js`: a press opens the gallery's image workbench with the pictures
   shown with it (`openPictures`: a step's, the task's in Outputs, a panel block's, the handed ones), the
