@@ -159,6 +159,19 @@ button.anomalous-rv-model-cover { cursor: pointer; }
 .anomalous-rv-model-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-rv-model-state.is-available { color: var(--amb-ok-text); }
 .anomalous-rv-model-state.is-missing { color: var(--amb-warn-text); }
+.anomalous-rv-model-state.is-candidate { color: var(--amb-link); }
+/* a missing model of the workflow opens its fix (ui_model_fix_panel.js): its state word is a quiet link */
+button.anomalous-rv-model-state {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+button.anomalous-rv-model-state:hover { text-decoration-style: solid; }
+.anomalous-rv-model.is-fixable .anomalous-rv-model-cover { outline: 1px dashed color-mix(in srgb, var(--amb-warn-text) 45%, transparent); outline-offset: -1px; }
 .anomalous-rv-model-why, .anomalous-rv-model .anomalous-rv-field.is-why {
     grid-column: 1 / -1;
     margin: 0;

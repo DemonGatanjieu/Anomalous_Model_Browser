@@ -59,6 +59,8 @@ ComfyUI 在自己查缺失模型之前，会先让插件看一眼刚打开的工
 
 存在哪里：ComfyUI 用户数据里的 `anomalous_model_browser/model_check_memory.json`（最多记最近的 300 个工作流）。
 
+**存回工作流卡片。** 画布上换好的模型（单个、全部换上、打开时换回、亲手挑）只改画布。想让存着的工作流卡片也用新文件，模型检查页底部和画布提示条有“同步到工作流卡片…”，不会每换一个就问。窗口里画布来自的那张卡片默认勾上，其他用到同一个旧文件的卡片列出来但不勾；卡片记录的指纹和换上的文件不同的，勾不上（那是另一个文件）。每张卡片改之前都存一个版本，改的只有模型值（节点、子图、Power Lora Loader 的行、指纹记录、阅读视图），预设和搭配不动。工作流卡片详情里点缺的模型也能就地换上，候选的依据和这里一样：指纹一致才算同一个文件，大小一致只是候选。
+
 ## 5. 本机没有：从哪里下载
 
 本机确实没有时，模型检查页可以直接下载。来源按这个顺序问，问到就停：
@@ -107,6 +109,7 @@ ComfyUI Manager 是一本“官方常用模型的下载目录”：它只回答�
 - 打开时自动换上和记住选择：`web/modules/model_check_open.js`（ComfyUI 的 `afterConfigureGraph`）、`web/modules/model_memory.js`（记录的格式和查找）。
 - 前端判断：`web/modules/model_check.js`（各种状态和 `via`）、`web/modules/model_policies.js`（哪些类型只认指纹）、`web/modules/ui_doctor.js`（每一项的说明文字）。
 - 后端按指纹 / 大小找文件：`api/model_resolution.py`（`/anomalous/resolve_hash_batch`）。
+- 存回工作流卡片：`web/modules/model_check_sync.js`（记下画布上的修正和来源卡片）、`web/modules/ui_model_sync.js`（提示条和窗口）、`api/recipe_model_fix.py`（改卡片、先存版本）；卡片详情里就地换上：`web/modules/workflow_model_fix.js`、`web/modules/ui_model_fix_panel.js`。
 - 下载来源：`api/download_sources.py`（`find_source` 的顺序和核对）、`api/manager_catalog.py`（Manager 清单）、`api/model_download.py`。
 - 英文的实现细节：`docs/architecture/model-resolution.md`、`docs/architecture/backend.md` 的 “Model downloads”。
 - 为什么这么定：`docs/decisions/README.md` 的 AD-005（认模型不看名字）、AD-006（基础组件只认指纹）、AD-020（下载与 ComfyUI Manager）、AD-037（打开时自动换上、记住你的选择）。

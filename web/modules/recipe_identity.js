@@ -1,6 +1,13 @@
-/** Pure helpers for recipe model references and provenance labels. */
+/**
+ * Pure helpers for recipe model references and provenance labels. One list of a saved workflow's models
+ * (deriveRecipeModelReferences) serves its whole details page: the state in its bar, the model list of
+ * its values and the reading view; it holds the references saved with it, then every other model file
+ * a node of the workflow (subgraphs opened) names, by the folder rule Model Check uses (model_policies.js).
+ */
 
-const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|bin|sft|gguf)$/i;
+import { inferModelFolderTypes } from './model_policies.js';
+
+const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|pth|bin|sft|gguf)$/i;
 const VERIFIABLE_RECIPE_MODEL_CATEGORIES = new Set([
     'checkpoint',
     'lora',
@@ -9,7 +16,31 @@ const VERIFIABLE_RECIPE_MODEL_CATEGORIES = new Set([
     'vae',
     'text_encoder',
     'clip_vision',
+    'model_patch',
+    'upscale_model',
+    'style_model',
 ]);
+/** The folders of each category, and back: a reference is looked up in its category's folders. */
+const CATEGORY_FOLDERS = {
+    checkpoint: ['checkpoints'],
+    unet: ['unet', 'diffusion_models'],
+    lora: ['loras'],
+    vae: ['vae'],
+    text_encoder: ['text_encoders', 'clip'],
+    clip_vision: ['clip_vision'],
+    controlnet: ['controlnet'],
+    model_patch: ['model_patches'],
+    upscale_model: ['upscale_models'],
+    style_model: ['style_models'],
+};
+const FOLDER_CATEGORY = Object.fromEntries(Object.entries(CATEGORY_FOLDERS).flatMap(([category, folders]) => folders.map(folder => [folder, category])));
+/** Single-file loaders of other folders. Must stay in sync with LOADER_SPECS in api/recipe_schema.py. */
+const LOADER_SPECS = {
+    modelpatchloader: [0, 'model_patch', 'name'],
+    upscalemodelloader: [0, 'upscale_model', 'model_name'],
+    stylemodelloader: [0, 'style_model', 'style_model_name'],
+    animallliteapply_sdscripts: [0, 'controlnet', 'lllite_name'],
+};
 
 function nodeType(node) {
     return String(node?.type || node?.class_type || '').trim();
@@ -55,6 +86,7 @@ export function deriveNodeModelSpecs(nodeOrType) {
     if (lowered.endsWith('vaeloader')) return [[0, 'vae', 'vae']];
     if (lowered.endsWith('clipvisionloader')) return [[0, 'clip_vision', 'clip_vision']];
     if (lowered.endsWith('controlnetloader')) return [[0, 'controlnet', 'controlnet']];
+    if (Object.hasOwn(LOADER_SPECS, lowered)) return [[...LOADER_SPECS[lowered]]];
     if (/(^|[^a-z])(?:dual|triple)?cliploader$/.test(lowered)) {
         const specs = [[0, 'text_encoder', 'clip']];
         if (lowered.includes('dualclip') || lowered.includes('tripleclip')) specs.push([1, 'text_encoder', 'clip']);
@@ -130,7 +162,63 @@ export function canVerifyRecipeModelReference(reference) {
     return VERIFIABLE_RECIPE_MODEL_CATEGORIES.has(String(reference?.category || '').toLowerCase());
 }
 
-export function deriveRecipeModelReferences(recipe) {
+/** The folders a reference is looked up in: its own, else its category's; null (every folder) when neither is known. */
+export function referenceFolderTypes(reference) {
+    if (Array.isArray(reference?.folder_types) && reference.folder_types.length) return reference.folder_types;
+    return CATEGORY_FOLDERS[String(reference?.category || '').toLowerCase()] || null;
+}
+
+const namesCache = new Map();
+/** A node type's widget names in order, as ComfyUI makes it ([] off ComfyUI or for a type it cannot make). */
+function widgetNames(type) {
+    if (!namesCache.has(type)) {
+        let names = [];
+        try {
+            names = (globalThis.LiteGraph?.createNode?.(type)?.widgets || []).map(widget => widget.name || '');
+        } catch (_) { /* a type that cannot be made off the canvas: its values stay unnamed */ }
+        namesCache.set(type, names);
+    }
+    return namesCache.get(type);
+}
+
+/** [widgetIndex, category, widgetName, value, folders] of every model file `node` names: a known loader's, else any value naming a model file (Model Check's rule). */
+function anyModelValues(node) {
+    const known = nodeModelValues(node);
+    if (known.length) return known.map(entry => [...entry, CATEGORY_FOLDERS[entry[1]] || null]);
+    const values = Array.isArray(node?.widgets_values) ? node.widgets_values : [];
+    const names = widgetNames(nodeType(node));
+    return values.flatMap((value, index) => {
+        if (typeof value !== 'string' || !MODEL_FILE_PATTERN.test(value)) return [];
+        const folders = inferModelFolderTypes({ type: nodeType(node) }, { name: names[index] || '' });
+        return [[index, FOLDER_CATEGORY[folders[0]] || '', names[index] || '', value, folders.length ? folders : null]];
+    });
+}
+
+/** References for the model files `nodes` (the workflow with its subgraphs opened, recipe_flow's flow.nodes) name that `references` lacks. */
+function moreReferences(recipe, references, nodes) {
+    const more = [];
+    for (const node of nodes || []) {
+        for (const [widgetIndex, category, widgetName, value, folders] of anyModelValues(node)) {
+            if (typeof value !== 'string' || !value.trim() || isPlaceholderModelValue(value)) continue;
+            if ([...references, ...more].some(reference => reference.saved_value === value)) continue;
+            more.push({
+                node_id: node?.id ?? null, node_type: nodeType(node) || 'Unknown', node_title: nodeTitle(node),
+                widget_index: widgetIndex, widget_name: widgetName, saved_value: value, category, folder_types: folders,
+                base_model: recipe?.params?.baseModel || null,
+                identity: workflowIdentity(recipe?.workflow, node?.id, value) || { status: 'unverified' },
+            });
+        }
+    }
+    return more;
+}
+
+/** Every model of a saved workflow: its saved references (or ones read from its nodes), then any other model file `nodes` name. */
+export function deriveRecipeModelReferences(recipe, nodes = null) {
+    const references = savedReferences(recipe);
+    return [...references, ...moreReferences(recipe, references, nodes)];
+}
+
+function savedReferences(recipe) {
     const stored = recipe?.params?.model_references;
     if (Array.isArray(stored) && stored.length) {
         return stored.map((reference) => ({

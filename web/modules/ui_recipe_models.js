@@ -6,7 +6,7 @@
  */
 
 import { translate } from "./locales.js";
-import { formatIdentitySize, normaliseIdentity, recipeReferenceKey } from "./recipe_identity.js";
+import { formatIdentitySize, normaliseIdentity, recipeReferenceKey, referenceFolderTypes } from "./recipe_identity.js";
 import { usableSourceUrl } from "./model_source_data.js";
 import { anomalousAlert, anomalousPrompt } from "./ui_dialog.js";
 import { appendText, button } from "./ui_recipe_detail_dom.js";
@@ -15,19 +15,6 @@ import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 
 const t = (key, params) => translate(key, params);
-
-function folderTypesForReference(reference) {
-    const category = String(reference?.category || '').toLowerCase();
-    return {
-        checkpoint: ['checkpoints'],
-        unet: ['unet', 'diffusion_models'],
-        lora: ['loras'],
-        vae: ['vae'],
-        text_encoder: ['text_encoders', 'clip'],
-        clip_vision: ['clip_vision'],
-        controlnet: ['controlnet'],
-    }[category] || [];
-}
 
 export function modelDisplayName(value) {
     const path = String(value || '').replace(/\\/g, '/');
@@ -108,26 +95,31 @@ function appendModelPreview(parent, owner, reference, onActivate = null) {
     parent.appendChild(preview);
 }
 
-/** Looks each model up here by its saved name and folder type; what is not found is missing. */
+const ASKED_AT_ONCE = 16; // the route answers this many context requests at a time
+
+/** Looks each model up here by its saved name in its folders (every folder when they are not known); what is not found is missing. */
 export async function loadCurrentPreviews(owner, references) {
     const contextRequests = references
         .filter((reference) => typeof reference?.saved_value === 'string' && reference.saved_value)
         .map((reference) => ({
             key: recipeReferenceKey(reference),
             path: reference.saved_value,
-            folder_types: folderTypesForReference(reference),
+            folder_types: referenceFolderTypes(reference) || undefined,
             exact_only: true,
         }));
     if (!contextRequests.length) return;
 
-    const response = await fetch('/anomalous/resolve_paths_to_previews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paths: [], exact_only: true, context_requests: contextRequests }),
-    });
-    const payload = await response.json();
-    if (!response.ok) throw new Error('recipe preview request failed');
-    const models = payload.context_models || {};
+    const models = {};
+    for (let at = 0; at < contextRequests.length; at += ASKED_AT_ONCE) {
+        const response = await fetch('/anomalous/resolve_paths_to_previews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paths: [], exact_only: true, context_requests: contextRequests.slice(at, at + ASKED_AT_ONCE) }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error('recipe preview request failed');
+        Object.assign(models, payload.context_models || {});
+    }
     for (const reference of references) {
         const model = models[recipeReferenceKey(reference)];
         reference.currentAvailability = model ? 'available' : 'missing';
@@ -195,16 +187,19 @@ async function updateRecipeModelNote(owner, recipe, reference, note) {
 
 const isBaseReference = (reference) => ['checkpoint', 'unet'].includes(String(reference?.category || '').toLowerCase());
 
-const AVAILABILITY = { available: 'recipeDetailAvailable', missing: 'recipeDetailMissing' };
+const AVAILABILITY = { available: 'recipeDetailAvailable', missing: 'recipeDetailMissing', candidate: 'recipeDetailCandidate' };
 
-function modelRow(owner, recipe, reference, openModel, rerender) {
+/** A model's row; a missing one opens what was saved and how to fix it (`fixModel`, ui_model_fix_panel.js). */
+function modelRow(owner, recipe, reference, { openModel, fixModel }, rerender) {
     const local = Boolean(reference.localModel);
+    const fixes = !local && reference.currentAvailability === 'missing' && fixModel;
     const card = document.createElement('article');
     card.className = `anomalous-recipe-model-reference ${local ? 'is-local' : 'is-unresolved'}`;
     const body = document.createElement('div');
     body.className = 'anomalous-recipe-model-reference-body';
-    const open = local ? () => openModel(reference) : null;
+    const open = local ? () => openModel(reference) : fixes ? () => fixModel(reference) : null;
     appendModelPreview(body, owner, reference, open);
+    if (fixes) body.firstChild.title = t('mfixOpenHint');
 
     const details = document.createElement('div');
     details.className = 'anomalous-recipe-model-reference-details';
@@ -213,6 +208,7 @@ function modelRow(owner, recipe, reference, openModel, rerender) {
     const name = reference.origin?.model_name || modelDisplayName(reference.saved_value);
     // A model here goes by its AMB name and version (model_names.js), like everywhere else.
     if (local) paintModelName(button(top, name, 'anomalous-recipe-model-name is-resolved'), reference.saved_value).onclick = open;
+    else if (fixes) Object.assign(button(top, name, 'anomalous-recipe-model-name is-unresolved is-fixable'), { onclick: open, title: t('mfixOpenHint') });
     else appendText(top, 'strong', name, 'anomalous-recipe-model-name is-unresolved');
     appendText(top, 'span', reference.node_title || reference.node_type || t('recipeDetailModel'), 'anomalous-recipe-detail-muted');
     details.appendChild(top);
@@ -220,7 +216,7 @@ function modelRow(owner, recipe, reference, openModel, rerender) {
 
     const meta = document.createElement('div');
     meta.className = 'anomalous-recipe-model-reference-meta';
-    const state = reference.currentAvailability;
+    const state = reference.currentAvailability === 'missing' && reference.candidate ? 'candidate' : reference.currentAvailability;
     appendText(meta, 'span', t(AVAILABILITY[state] || 'recipeDetailAvailabilityNotChecked'), `anomalous-recipe-model-state is-${state || 'unknown'}`);
     const size = formatIdentitySize(normaliseIdentity(reference.identity).size);
     if (size) appendText(meta, 'span', size);
@@ -257,17 +253,17 @@ function modelRow(owner, recipe, reference, openModel, rerender) {
     return card;
 }
 
-/** The model list, base models first; `openModel(reference)` opens a model this computer has. */
-export function renderRecipeModels(container, owner, recipe, references, openModel) {
+/** The model list, base models first; `openModel(reference)` opens a model this computer has, `fixModel(reference)` a missing one's fix. */
+export function renderRecipeModels(container, owner, recipe, references, openModel, fixModel = null) {
     container.replaceChildren();
     if (!references.length) {
         appendText(container, 'p', t('recipeDetailNoModelReferences'), 'anomalous-recipe-detail-muted');
         return;
     }
-    const rerender = () => renderRecipeModels(container, owner, recipe, references, openModel);
+    const rerender = () => renderRecipeModels(container, owner, recipe, references, openModel, fixModel);
     const list = document.createElement('div');
     list.className = 'anomalous-recipe-model-reference-list';
     const ordered = [...references].sort((a, b) => isBaseReference(b) - isBaseReference(a));
-    for (const reference of ordered) list.appendChild(modelRow(owner, recipe, reference, openModel, rerender));
+    for (const reference of ordered) list.appendChild(modelRow(owner, recipe, reference, { openModel, fixModel }, rerender));
     container.appendChild(list);
 }

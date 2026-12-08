@@ -4,12 +4,19 @@
  * saved) and, on 参数, one column: its flow (ui_recipe_flow.js, with the preset shown), the row of tabs under it
  * (its own values, each preset, all its pictures, its versions; ui_recipe_sets.js, staying in view
  * while the rest scrolls) and the tab chosen in a panel under them (ui_recipe_set_view.js, or the
- * pictures or versions). Opening on the canvas, editing and model detail end the session.
+ * pictures or versions). Opening on the canvas, editing and model detail end the session. One list of the
+ * workflow's models (recipe_identity.js, subgraphs opened) serves the bar, the reading view and the values;
+ * a missing one with a file here found in its place (workflow_model_fix.js) or not opens ui_model_fix_panel.js,
+ * and a fix saved there draws the details again from the saved card, where they were.
  */
 
 import { app } from '../../../scripts/app.js';
 import { translate } from './locales.js';
 import { deriveRecipeModelReferences } from './recipe_identity.js';
+import { flattenWorkflow } from './workflow_graph.js';
+import { findCandidates } from './workflow_model_fix.js';
+import { openModelFix } from './ui_model_fix_panel.js';
+import { markCanvas, markedWithCard } from './model_check_sync.js';
 import { appendRecipeToCanvas } from './recipe_actions.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { renderVersions } from './ui_recipe_versions.js';
@@ -22,6 +29,7 @@ import { exportRecipePackage } from './ui_recipe_package.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { loadCurrentPreviews, openLocalModel } from './ui_recipe_models.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { createReading, renderReading, renderReadingSwitch } from './ui_reading_view.js';
 
 const t = (key, params) => translate(key, params);
@@ -31,13 +39,15 @@ function closeRecipeWorkspace(owner) {
     owner?.close?.();
 }
 
-export async function applyRecipeToCanvas(owner, recipe) {
+/** Opens (or appends, a partial one) `recipe` on the canvas; a whole one is marked as card `filename`'s, for Model Check's sync. */
+export async function applyRecipeToCanvas(owner, recipe, filename = null) {
     try {
         if (recipe?.workflow_scope === 'partial') {
             appendRecipeToCanvas(recipe);
         } else {
             if (!recipe?.workflow || typeof app.loadGraphData !== 'function') throw new Error('recipe_open_unavailable');
-            await app.loadGraphData(JSON.parse(JSON.stringify(recipe.workflow)));
+            await app.loadGraphData(markedWithCard(recipe.workflow, filename));
+            markCanvas(filename);
             app.canvas?.setDirty?.(true, true);
         }
         closeRecipeWorkspace(owner);
@@ -80,6 +90,30 @@ function openRecipeModel(owner, reference, finish) {
     else owner.recipeModelReturn = null;
 }
 
+/** The workflow's nodes with its subgraphs opened (as its flow reads them); its own nodes if it cannot be opened. */
+function workflowNodes(recipe) {
+    try {
+        return flattenWorkflow(recipe.workflow)?.nodes || [];
+    } catch (error) {
+        console.warn('Could not open the subgraphs of the workflow:', error);
+        return recipe?.workflow?.nodes || [];
+    }
+}
+
+/** Reads card `filename` again and shows its details as `returnState` says (the tab, the preset, 阅读 or 参数, where it was scrolled). */
+async function reopenDetail(owner, filename, returnState) {
+    const query = encodeURIComponent(filename);
+    const [full, history] = await Promise.all([`/anomalous/recipe_full?filename=${query}`, `/anomalous/recipe_history?filename=${query}`]
+        .map(url => fetch(url, { cache: 'no-store' }).then(response => response.json())));
+    if (full?.status !== 'success' || !full.data?.workflow) throw new Error('recipe missing workflow');
+    const record = (owner.recipeRecords || []).find(item => item?.filename === filename);
+    if (record?.data) Object.assign(record.data, { params: full.data.params, reading_view: full.data.reading_view });
+    if (owner.recipeDetailFilename !== filename || !owner.recipeDetailView) return;
+    owner.recipeReturnState = returnState;
+    const earlier = owner.recipeDetailResolve; // whoever awaits the session drawn first hears how this one ends
+    showRecipeDetail(owner, { recipe: full.data, filename, history: history?.versions || [] }).then(result => earlier?.(result));
+}
+
 function syncRecipeReferencesToCatalog(owner, filename, references) {
     if (!owner || !filename || !Array.isArray(references)) return;
     const record = (owner.recipeRecords || []).find((r) => r?.filename === filename);
@@ -117,7 +151,7 @@ function detailBar(owner, recipe, references, finish) {
     const open = button(bar, `▶ ${recipeCanvasActionLabel(recipe)}`, 'anomalous-wfd-primary');
     open.onclick = async () => {
         open.disabled = true;
-        if (await applyRecipeToCanvas(owner, recipe)) finish('canvas');
+        if (await applyRecipeToCanvas(owner, recipe, owner.recipeDetailFilename)) finish('canvas');
         open.disabled = false;
     };
     const more = button(bar, '⋯', 'anomalous-wf-icon-btn');
@@ -144,10 +178,11 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     const view = document.createElement('div');
     view.className = 'anomalous-recipe-detail-view';
     owner.recipeDetailView = view;
-    const references = deriveRecipeModelReferences(recipe);
+    const references = deriveRecipeModelReferences(recipe, workflowNodes(recipe));
     let resolveAction;
     let settled = false;
     const result = new Promise((resolve) => { resolveAction = resolve; });
+    owner.recipeDetailResolve = resolveAction;
     const finish = (mode) => {
         if (settled) return;
         settled = true;
@@ -185,13 +220,24 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     body.append(main);
 
     const openModel = (reference) => openRecipeModel(owner, reference, finish);
+    // a missing model: what was saved, a file here in its place; a fix saved draws the details again where they were
+    const fixModel = (reference) => openModelFix({
+        filename, reference,
+        onFixed: () => {
+            showWorkbenchToast(translate('mfixDone'));
+            reopenDetail(owner, filename, {
+                activeTab: viewState.kind, filename: viewState.filename, readingMode: ctx.reading.mode,
+                scrollTop: main.scrollTop,
+            }).catch(error => console.error('Could not reload the workflow after a model fix:', error));
+        },
+    });
     const ctx = {
-        owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel,
+        owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel,
         get view() { return viewState; },
         get notebook() { return parameterState.notebooks.find(item => item.filename === viewState.filename) || null; },
         select: (kind, file = viewState.filename) => select(kind, file),
         rerender: () => render(),
-        reading: createReading(recipe),
+        reading: { ...createReading(recipe), ...(returnState?.readingMode ? { mode: returnState.readingMode } : {}) },
     };
     const render = () => {
         if (owner.recipeDetailView !== view) return;
@@ -291,6 +337,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     void parameterState.refresh();
     void refreshGallery();
     void loadCurrentPreviews(owner, references)
+        .then(() => findCandidates(references))
         .catch((error) => console.warn('Could not load recipe model previews:', error))
         .finally(() => {
             syncRecipeReferencesToCatalog(owner, filename, references);

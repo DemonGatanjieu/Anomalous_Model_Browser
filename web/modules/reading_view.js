@@ -117,14 +117,15 @@ export function modelState(reference) {
 }
 
 /**
- * References to ask this computer about for the models items `references` has none for (a model inside a
- * subgraph, one an AI named): node, value and the folder kind its part or loader says. [{ node_id, saved_value, category }]
+ * References to ask this computer about for the models items `references` has none for (one an AI named
+ * that the workflow does not): node, value and the folder kind its part or loader says for sure, else ''
+ * (looked up in every folder, never guessed: a control model may live in controlnet or model_patches).
  */
 export function lackingReferences(items, references, flow) {
     return items.filter(item => !referenceFor(references, item)).map((item) => {
         const part = flow.parts.find(entry => entry.file === item.value);
         const type = flow.nodes.get(item.node)?.type || '';
-        const category = part?.kind === 'lora' ? 'lora' : part?.kind === 'control' ? 'controlnet' : /checkpoint/i.test(type) ? 'checkpoint' : 'unet';
+        const category = part?.kind === 'lora' ? 'lora' : /checkpoint/i.test(type) ? 'checkpoint' : '';
         return { node_id: item.node, widget_index: 0, saved_value: item.value, category };
     });
 }

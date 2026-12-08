@@ -54,4 +54,7 @@ VERIFIABLE_RECIPE_MODEL_CATEGORIES = frozenset({
     "vae",
     "text_encoder",
     "clip_vision",
+    "model_patch",
+    "upscale_model",
+    "style_model",
 })

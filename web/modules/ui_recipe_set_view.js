@@ -8,6 +8,7 @@ import { renderParameterNotebookEditor, renderPromptSection } from './ui_recipe_
 import { renderImageGrid } from './ui_recipe_gallery.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
 import { renderRecipeModels } from './ui_recipe_models.js';
+import { missingCounts } from './workflow_model_fix.js';
 import { deleteSet, editNewSet, renameSet } from './ui_recipe_sets.js';
 import { openParamCompare } from './ui_param_compare.js';
 import { openPopupMenu } from './ui_popup_menu.js';
@@ -75,8 +76,8 @@ function foldedSection(parent, { title, name, note = null, open = false }, draw)
 /** The models' state after the title: how many are missing, or that all are here (once checked). */
 function modelsNote(references) {
     if (!references.some(ref => ref.currentAvailability)) return null;
-    const missing = references.filter(ref => ref.currentAvailability === 'missing').length;
-    return missing ? { text: t('recipeStatusMissing', { count: missing }), warn: true } : { text: t('recipeStatusReady') };
+    const { missing, found } = missingCounts(references);
+    return missing ? { text: t(found ? 'recipeStatusMissingFound' : 'recipeStatusMissing', { count: missing, found }), warn: true } : { text: t('recipeStatusReady') };
 }
 
 /** Writes `source`'s values onto the canvas's matching nodes and says how it went. */
@@ -257,7 +258,7 @@ export function renderSetView(main, ctx) {
         }, (box) => {
             const list = document.createElement('div');
             box.appendChild(list);
-            renderRecipeModels(list, owner, recipe, references, ctx.openModel);
+            renderRecipeModels(list, owner, recipe, references, ctx.openModel, ctx.fixModel);
         });
     }
 }

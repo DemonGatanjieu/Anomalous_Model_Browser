@@ -59,6 +59,8 @@ A remembered choice is **your decision, never evidence**: it is shown as "your c
 
 Where they are kept: `anomalous_model_browser/model_check_memory.json` in ComfyUI's user data (the 300 most recent workflows).
 
+**Saving into saved workflows.** A model put in on the canvas (one fix, Put in all, a put-back on opening, a pick by hand) changes only the canvas. "Sync to saved workflows…", on the Model Check page and the canvas bar, saves it into cards too; nothing is asked after each fix. The card the canvas came from is ticked; other cards naming the same old file are listed unticked; a card whose recorded fingerprint differs from the file put in cannot be ticked (another file). Each card keeps its old version first; only model values change (nodes, subgraphs, Power Lora Loader rows, the fingerprint records, the Read view), presets and combos stay. A missing model in a card's details can be fixed there too, with the same rule: a matching fingerprint is the same file, a matching size only a candidate.
+
 ## 5. Not on this computer: where to download from
 
 When a model really is not here, the Model Check page can download it. The sources are asked in this order, stopping at the first that has it:

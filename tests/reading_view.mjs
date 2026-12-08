@@ -148,13 +148,13 @@ const block = (view, type) => view.blocks.find(item => item.type === type);
     assert.equal(modelState(referenceFor(references, { node: '1', value: 'gone.safetensors' })), 'unknown');
     assert.equal(modelState({ saved_value: 'x' }), 'unknown', 'not looked up yet');
     const flow = readFlow(classic(), names);
-    // a model the references lack (inside a subgraph, or named by an AI) is asked about once, by its folder kind
+    // a model the references lack (named by an AI) is asked about once, by the folder kind known for sure, else in every folder
     const lacking = lackingReferences([
         { node: '1', value: 'sdxl/base.safetensors' }, { node: '2', value: 'style/ink.safetensors' },
         { node: '1', value: 'other/ckpt.safetensors' }, { node: '9', value: 'gone/unet.safetensors' },
     ], references.slice(0, 1), flow);
     assert.deepEqual(lacking.map(item => [item.saved_value, item.category]), [
-        ['style/ink.safetensors', 'lora'], ['other/ckpt.safetensors', 'checkpoint'], ['gone/unet.safetensors', 'unet'],
+        ['style/ink.safetensors', 'lora'], ['other/ckpt.safetensors', 'checkpoint'], ['gone/unet.safetensors', ''],
     ]);
     assert.deepEqual(modelChoices(flow, [{ node_id: 40, saved_value: 'vae/x.safetensors', category: 'vae' }]).map(item => item.value),
         ['sdxl/base.safetensors', 'style/ink.safetensors', 'vae/x.safetensors'], 'the flow\'s models, then any other the workflow names');

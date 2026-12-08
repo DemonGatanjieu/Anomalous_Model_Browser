@@ -6,13 +6,16 @@
  * doctor page and a scan update the bar after their own checks. Closing it hides it for that
  * workflow until the page reloads; "Don't show again" stops the bar about missing models
  * (Settings → Workflows & Tools turns it back on); the put-back line still shows, so it can
- * be undone. Owners come as a function (`getOwner`): the browser is made only when needed.
+ * be undone. After files went in, "Sync to saved workflow…" offers the same fix to the saved workflows
+ * (ui_model_sync.js). Owners come as a function (`getOwner`): the browser is made only when needed.
  */
 
 import { app } from "../../../scripts/app.js";
 import { currentOpening } from './model_check_open.js';
 import { translate as t } from './locales.js';
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
+import { pendingFixes } from './model_check_sync.js';
+import { openSyncDialog } from './ui_model_sync.js';
 
 const HIDE_AFTER_FIX_MS = 6000;
 const HIDE_AFTER_PUT_BACK_MS = 12000;
@@ -119,6 +122,9 @@ function render(state) {
             render({ getOwner, entries: result.entries, undone: result.count, current });
             await syncDoctorPage(getOwner, result.entries, current);
         }));
+    }
+    if ((done.length || putIn) && pendingFixes().length) {
+        actions.append(button('anomalous-doctor-banner-btn', t('doctorSyncCards'), () => openSyncDialog(ownerOf(getOwner))));
     }
     if (fixable.length) {
         actions.append(button('anomalous-doctor-banner-btn is-main', t('doctorPutInAll', { count: fixable.length }), async () => {

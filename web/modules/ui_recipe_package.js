@@ -120,7 +120,7 @@ export async function importRecipePackageFile(owner, file) {
             showWorkbenchToast(t('recipePackageImported', { name: saved.name }));
             if (open) {
                 const full = await (await fetch(`/anomalous/recipe_full?filename=${encodeURIComponent(saved.filename)}`)).json();
-                if (full?.data) await applyRecipeToCanvas(owner, full.data);
+                if (full?.data) await applyRecipeToCanvas(owner, full.data, saved.filename);
             }
         } catch (error) {
             status.textContent = t('backupFailed', { error: error.message });

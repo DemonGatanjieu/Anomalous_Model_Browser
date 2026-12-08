@@ -2,7 +2,8 @@
  * A model as the reading view shows it (ui_reading_view.js reading, ui_reading_paper.js and
  * ui_reading_tray.js editing): its cover (the workflow's saved snapshot, else this computer's preview;
  * a click opens a local one), its AMB name (following "Show file names"), what kind it is with its
- * strength, and whether this computer has it; and the one lookup asking this computer about models
+ * strength, and whether this computer has it (a missing one of the workflow, or one with a file here
+ * found in its place, opens what was saved and how to fix it: ctx.fixModel); and the one lookup asking this computer about models
  * the workflow's own references lack (a model inside a subgraph, one an AI named), asked once each.
  */
 
@@ -49,25 +50,37 @@ export function modelFacts(item, reference, flow) {
     return [kind && (kind === 'LoRA' ? kind : t(kind)), typeof part?.strength === 'number' && shortNumber(part.strength)].filter(Boolean).join(' · ');
 }
 
-/** Draws a model's cover, name, kind and state into `card`; returns the body for what goes under (its why). `open`: a local one opens on a cover click. */
+/** The state word of a reference: here, missing, a candidate here, or not looked up yet. */
+const stateKey = (state, reference) => (state === 'missing' && reference?.candidate ? 'candidate' : state);
+const STATE_WORD = { available: 'readingModelHere', missing: 'readingModelMissing', candidate: 'readingModelCandidate', unknown: 'readingModelUnchecked' };
+
+/** Draws a model's cover, name, kind and state into `card`; returns the body for what goes under (its why). `open`: a click opens a local one, or a missing one's fix. */
 export function modelFace(card, item, ctx, flow, open = true) {
     const reference = modelReference(ctx, item);
     const local = Boolean(reference?.localModel);
+    const state = stateKey(modelState(reference), reference);
+    const fixes = open && !local && ['missing', 'candidate'].includes(state) && ctx.fixModel && ctx.references.includes(reference);
     card.classList.toggle('is-local', local);
-    const opens = open && local;
+    card.classList.toggle('is-fixable', Boolean(fixes));
+    const opens = open && (local || fixes);
+    const run = () => (local ? ctx.openModel(reference) : ctx.fixModel(reference));
     const cover = opens ? button(card, '', 'anomalous-rv-model-cover') : appendText(card, 'div', '', 'anomalous-rv-model-cover');
     paintCover(cover, ctx, item, reference);
     if (opens) {
-        cover.title = t('recipeOpenLocalModel');
-        cover.onclick = () => ctx.openModel(reference);
+        cover.title = t(local ? 'recipeOpenLocalModel' : 'mfixOpenHint');
+        cover.onclick = run;
     }
     const body = appendText(card, 'div', '', 'anomalous-rv-model-body');
     paintModelName(appendText(body, 'strong', shortName(item.value), 'anomalous-rv-model-name'), item.value);
     const meta = appendText(body, 'div', '', 'anomalous-rv-model-meta');
     const facts = modelFacts(item, reference, flow);
     if (facts) appendText(meta, 'span', facts);
-    const state = modelState(reference);
-    appendText(meta, 'span', t({ available: 'readingModelHere', missing: 'readingModelMissing', unknown: 'readingModelUnchecked' }[state]), `anomalous-rv-model-state is-${state}`);
+    const word = fixes ? button(meta, `${t(STATE_WORD[state])} ›`, `anomalous-rv-model-state is-${state}`)
+        : appendText(meta, 'span', t(STATE_WORD[state]), `anomalous-rv-model-state is-${state}`);
+    if (fixes) {
+        word.title = t('mfixOpenHint');
+        word.onclick = run;
+    }
     return body;
 }
 

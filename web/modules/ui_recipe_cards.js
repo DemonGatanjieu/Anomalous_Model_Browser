@@ -127,7 +127,7 @@ function cardFoot(owner, recipe, services, isPartial) {
             const graph = app.graph;
             const fullRecipe = await services.fetchRecipeData(recipe.filename);
             if (app.graph !== graph) throw new Error('materialTargetChanged');
-            await applyRecipeToCanvas(owner, fullRecipe);
+            await applyRecipeToCanvas(owner, fullRecipe, recipe.filename);
         }, isPartial ? 'recipeAppendError' : 'recipeOpenError'),
         menu: () => [
             { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handWorkflowToAi(owner, name) },
@@ -230,7 +230,7 @@ export function createRecipeCard(owner, recipe, services) {
         dropOnCanvas: async (event, dragData, graph) => {
             const fullRecipe = await services.fetchRecipeData(dragData.filename);
             if (app.graph !== graph) throw new Error('materialTargetChanged');
-            await applyRecipeToCanvas(owner, fullRecipe);
+            await applyRecipeToCanvas(owner, fullRecipe, dragData.filename);
         },
     });
 

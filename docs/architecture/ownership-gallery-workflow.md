@@ -204,7 +204,9 @@
   Within recipe detail, `ui_recipe_versions.js` owns history comparison/restore,
   `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
-  note, download page; finding missing models is Model Check's) and the recipe cover,
+  note, download page; a missing one opens its fix) and the recipe cover; `workflow_model_fix.js`
+  finds a missing model's candidate and asks the backend to put a file in (`api/recipe_model_fix.py`),
+  `ui_model_fix_panel.js` is the window doing it (docs/architecture/recipes.md, A missing model),
   `ui_recipe_metadata.js` owns inline persistence, and `ui_recipe_detail_dom.js` owns
   the DOM/copy helpers shared by detail subviews. `recipe_identity.js` derives model
   references from native loaders plus a table of verified all-in-one loader layouts
@@ -320,7 +322,9 @@
   say "doctor") and puts a found file into its node; `ui_doctor.js` is the
   Check page (`19-model-doctor.css` adapts via `@container scanpanel` / `.anomalous-doctor-body` and clears `#anomalous-container.anomalous-docked`) and `ui_doctor_banner.js` the bar over the canvas when an opened workflow
   misses models (refreshing when the language switches; it also owns the check-on-open preference that Settings → Workflows and the
-  bar's "Don't show again" set). `model_download.js` finds a missing model's source,
+  bar's "Don't show again" set). `model_check_sync.js` keeps the fixes made on the canvas and the card
+  it came from, and `ui_model_sync.js` is the bar and window saving them into saved workflows.
+  `model_download.js` finds a missing model's source,
   decides where its file goes (the download settings, `{base}` = its base model's folder),
   follows the downloads and puts each finished file into its nodes (the placement rules
   are `download_places.js`, without imports so they are tested alone); `ui_model_download.js`

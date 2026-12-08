@@ -210,9 +210,9 @@ function settingsOf(g, node, guidance) {
     };
 }
 
-/** A control node's model file: its own, or its control loader's. */
+/** A control node's model file: its own, or its control loader's (a ControlNet loader, ComfyUI's ModelPatchLoader). */
 const controlFile = (g, node) => fileOf(node)
-    || fileOf(inputs(node).map(g.from).find(source => source && CONTROL.test(source.type) && fileOf(source)));
+    || fileOf(inputs(node).map(g.from).find(source => source && (/ModelPatchLoader/i.test(source.type) || CONTROL.test(source.type)) && fileOf(source)));
 
 /** The first value of widgets `names` found going up from `start` over its inputs (`via` the inputs to follow). */
 function above(g, start, names, via, hops = 6) {

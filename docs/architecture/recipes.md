@@ -291,6 +291,41 @@ to its sampler and one for the finishing nodes, the models the stages are fed, t
 then the stages' steps, CFG or guidance, sampler, redraw, enlargement and a video's frames and
 frame rate, and the picture the workflow was kept from.
 
+## A missing model, fixed in the card
+
+A card's models are one list (`recipe_identity.js deriveRecipeModelReferences`): the references it
+saved, then every other model file its nodes name, inside subgraphs too. Single-file loaders of other
+folders are known by type in both `LOADER_SPECS` (front end and `api/recipe_schema.py`): ComfyUI's
+`ModelPatchLoader` (model_patches, where the Anima LLLite tile model is loaded through
+`AnimaLLLiteApply`), `UpscaleModelLoader`, `StyleModelLoader`, and `AnimaLLLiteApply_sdscripts`
+reading the controlnet folder. A value no table knows takes the folders `model_policies.js` infers,
+or none, and is then looked up in every folder (`referenceFolderTypes` null), never in a guessed one.
+The details bar, the reading view's model cards and the values page's model list read the state
+from these same objects, so they cannot disagree; presence is asked 16 at a time
+(`ui_recipe_models.js loadCurrentPreviews`, the route answers at most 16 per request).
+
+For a missing one, `workflow_model_fix.js findCandidates` asks the hash route as Model Check does: the
+file with the recorded hash (`via: 'hash'`, the same file), else the one file of the recorded size
+(`'size'`, `'name-size'`), a contradiction left out. Clicking a missing model's cover or state, in the
+reading view or the model list, opens `ui_model_fix_panel.js`: the saved value, node, size and hash
+recorded, the download page, the candidate with "Use it and save to the workflow", and a list of the
+files ComfyUI lists in its folders (its own `/models/{folder}` route), the same name first, to pick by
+hand. `POST /anomalous/recipe_model_fix` `{ filename, fixes: [{ from, to, folders }] }`
+(`api/recipe_model_fix.py`, this computer only, allowed in the sandbox) takes only a `to` ComfyUI lists
+in one of `folders` (every folder when empty), keeps the card in its version history first, then swaps
+the value in every node (subgraphs, Power Lora Loader rows), the saved values except focus notes, the
+hash records (re-keyed; replaced by the new file's hash and size unless it is the same file), the
+reading view's models and the references (each keeps its note). Presets and combos are other files
+and stay as they were. The page then opens again where it was.
+
+Model Check's fixes on the canvas (`model_check_sync.js`: one fix, Put in all, a put-back, a pick by
+hand) are kept while the node still holds the file; the Check page shows a quiet bar and the canvas
+bar a button, never a question after each fix. Its window (`ui_model_sync.js`) lists the card the
+canvas came from (`extra.anomalous_card`, set by Put on canvas, or the AI's `anomalous_saved`), ticked,
+and the other cards naming the same old file (`POST /anomalous/recipe_model_users`), unticked; a card
+whose recorded hash for the old file differs from the file put in cannot be ticked. Each ticked card
+is fixed by the same route, its old state in its history.
+
 ## Recipe-to-model navigation
 
 Opening a resolved local model from Recipe Overview keeps the outer browser open

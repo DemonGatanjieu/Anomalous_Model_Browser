@@ -29,6 +29,14 @@ ALL_IN_ONE_LOADER_SPECS = {
     # efficiency-nodes-comfyui: ckpt_name, vae_name, clip_skip, lora_name, ...
     "efficient loader": ((0, "checkpoint", "ckpt_name"), (1, "vae", "vae_name"), (3, "lora", "lora_name")),
 }
+# Single-file loaders of other folders, by type (ComfyUI's own, and the Anima LLLite node reading the
+# controlnet folder). Must stay in sync with LOADER_SPECS in web/modules/recipe_identity.js.
+LOADER_SPECS = {
+    "modelpatchloader": (0, "model_patch", "name"),
+    "upscalemodelloader": (0, "upscale_model", "model_name"),
+    "stylemodelloader": (0, "style_model", "style_model_name"),
+    "animallliteapply_sdscripts": (0, "controlnet", "lllite_name"),
+}
 PLACEHOLDER_MODEL_VALUES = {"none", "baked vae"}
 POWER_LORA_TYPE = "power lora loader (rgthree)"
 EASY_LORA_STACK_TYPE = "easy lorastack"
@@ -55,6 +63,8 @@ def _model_reference_specs(node):
         specs.append((0, "clip_vision", "clip_vision"))
     elif lowered.endswith("controlnetloader"):
         specs.append((0, "controlnet", "controlnet"))
+    elif lowered in LOADER_SPECS:
+        specs.append(LOADER_SPECS[lowered])
     elif re.search(r"(?:^|[^a-z])(?:dual|triple)?cliploader$", lowered):
         specs.append((0, "text_encoder", "clip"))
         if "dualclip" in lowered or "tripleclip" in lowered:

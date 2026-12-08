@@ -10,6 +10,7 @@ import { appendCopyButton, appendText, button, dateText } from "./ui_recipe_deta
 import { appendRecipeCover } from "./ui_recipe_models.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintFlowSummary } from "./ui_recipe_flow.js";
+import { missingCounts } from "./workflow_model_fix.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -144,16 +145,16 @@ function renderInlineTags(parent, owner, recipe) {
 /** The models' state: a dot and a word; what is missing, and why it matters, in its tooltip. */
 export function renderReadiness(parent, recipe, references) {
     const checked = references.some((ref) => ref.currentAvailability);
-    const missing = references.filter((ref) => ref.currentAvailability === 'missing').length;
+    const { missing, found } = missingCounts(references);
     const missingNodes = missingNodeTypes(recipe);
     const state = !references.length ? 'ready' : !checked ? 'checking' : missing ? 'missing' : 'ready';
     const key = !references.length ? 'recipeStatusNoModels' : { checking: 'recipeStatusChecking', missing: 'recipeStatusMissing', ready: 'recipeStatusReady' }[state];
     const line = document.createElement('span');
     line.className = `anomalous-wfd-status is-${missingNodes.length && state === 'ready' ? 'missing' : state}`;
     appendText(line, 'span', '', 'anomalous-wfd-status-dot');
-    const label = missingNodes.length && state === 'ready' ? t('recipeMissingNodes') : t(key, { count: missing });
+    const label = missingNodes.length && state === 'ready' ? t('recipeMissingNodes') : t(found ? 'recipeStatusMissingFound' : key, { count: missing, found });
     appendText(line, 'span', label, 'anomalous-wfd-status-text');
-    const notes = [missing ? t('recipeMissingHint') : '', missingNodes.length ? `${t('recipeMissingNodes')}: ${missingNodes.join(', ')}` : ''];
+    const notes = [missing ? t(found ? 'recipeMissingHintFound' : 'recipeMissingHint') : '', missingNodes.length ? `${t('recipeMissingNodes')}: ${missingNodes.join(', ')}` : ''];
     line.title = notes.filter(Boolean).join('\n') || label;
     parent.appendChild(line);
     return line;

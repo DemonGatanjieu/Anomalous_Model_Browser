@@ -13,6 +13,8 @@ import { applyModelFix, checkWorkflowModels, fixWorkflowModels, isProblem, markR
 import { currentOpening, forgetChoice, originalValue, rememberedFor, withMemory } from './model_check_open.js';
 import { updateDoctorBanner } from './ui_doctor_banner.js';
 import { fillDownloads } from './ui_model_download.js';
+import { noteFix } from './model_check_sync.js';
+import { syncBar } from './ui_model_sync.js';
 
 const MODEL_EXT = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
 const CANDIDATE_WHY = { size: 'doctorWhyCandidate', name: 'doctorWhySameName', 'name-size': 'doctorWhyLikely' };
@@ -123,6 +125,7 @@ function pickByHand(owner, panel, entry) {
     owner._openGalleryReplacer(node, widget, {
         onApplied: () => {
             markReplaced(widget, from, widget.value);
+            noteFix(node, widget, from, widget.value);
             renderDoctorPage(owner, panel);
         },
     });
@@ -275,6 +278,8 @@ export async function renderDoctorPage(owner, panel, { refresh = false, checked 
     actions.append(button('anomalous-scan-secondary', t('doctorRecheck'), () => renderDoctorPage(owner, panel, { refresh: true })),
         button('anomalous-scan-secondary', t('doctorSources'), () => owner.showModelSources('workflow')));
     page.append(actions);
+    const sync = syncBar(owner, () => renderDoctorPage(owner, panel, { checked: entries }));
+    if (sync) page.append(sync);
 
     const downloads = new Map();
     if (problems.length) page.append(card(t('doctorToHandle'), problems.map(entry => problemRow(owner, panel, entry, downloads))));

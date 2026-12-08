@@ -2,6 +2,11 @@
 
 ## v1.67 开发中 / Unreleased
 
+- 工作流详情的顶栏、阅读视图和参数页改用同一份模型清单：控制类、补丁类模型（如经 ModelPatchLoader 加载的 Anima LLLite 修复模型）不再出现「顶栏全绿、阅读说本机没有、参数里看不到」。缺的模型可以直接点开：看存的文件、节点、大小和指纹，指纹或大小对得上的本机文件标「本机有候选」，一键「换上并保存到工作流」，也能从本机同类模型里挑；换之前自动存一个版本，随时改回。
+- Workflow details read one list of models in the bar, the Read view and the Values page: control and patch models (like the Anima LLLite tile model loaded through ModelPatchLoader) no longer show green in the bar, missing in Read and nowhere in Values. Click a missing model to see what was saved, take a file here that matches by fingerprint or size, or pick one of the same kind; the card keeps its old version first.
+- 在画布上用模型检查换好模型后，模型检查页和画布提示条多一个「同步到工作流卡片…」：画布来自的卡片默认勾上，其他用到同一个旧文件的卡片列出来但不勾，指纹对不上的不能勾；每张先存版本再改，预设和搭配不动。
+- After Model Check fixes models on the canvas, "Sync to saved workflows…" saves the fix into the card the canvas came from (ticked) and, if you tick them, other cards naming the same old file; a card whose recorded fingerprint differs cannot be ticked. Each card keeps its old version; presets and combos stay as they were.
+
 - 搭配列表列出主模型、LoRA 数和缺项。详情按配方展示，槽位可临时换模、恢复，也可明确保存更换。节点和接线细节可展开。放置时保留 LoRA 强度的原始精度。
 - Combo cards show the main model, LoRA count and missing files. Open the recipe to preview a slot change, restore or save it, inspect wiring, and place the saved settings on the canvas with the original precision.
 
