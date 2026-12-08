@@ -30,7 +30,8 @@ def compact_models(models, scan_state=False):
     for model in models:
         if model.get("type") == "custom_nodes":
             continue
-        key = (model.get("subfolder") or "", model.get("filename"), model.get("size_bytes"))
+        folder = {"unet": "diffusion_models", "clip": "text_encoders"}.get(model.get("type"), model.get("type"))
+        key = (folder, model.get("subfolder") or "", model.get("filename"), model.get("size_bytes"))
         if key in seen:
             continue
         seen.add(key)

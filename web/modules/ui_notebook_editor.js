@@ -13,6 +13,7 @@ import { STRUCTURED } from './combo_slots.js';
 import { renderStructuredCombo } from './ui_combo_structure.js';
 import { scheduleComboSave } from './ui_notebooks.js';
 import { createComboHero } from './ui_combo_hero.js';
+import { copyPrompt } from './ui_combo_recipe.js';
 import { createComboModels } from './ui_combo_models.js';
 
 const t = (key, params) => translate(key, params);
@@ -30,13 +31,13 @@ function createPromptSection(ctx, note) {
     header.className = 'anomalous-nb-card-header';
 
     const title = document.createElement('span');
-    title.innerHTML = `✍️ <strong>${t('notebookPromptTitle') || (window.anomalous_browser_lang === 'zh' ? '提示词' : 'Prompt')}</strong>`;
+    title.textContent = t('notebookPromptTitle');
 
     const rawBtn = document.createElement('button');
     rawBtn.type = 'button';
     rawBtn.className = 'anomalous-btn-primary';
     rawBtn.textContent = t('notebookDoneEditing') || (window.anomalous_browser_lang === 'zh' ? '📑 查看双语分词' : '📑 View Bilingual Tags');
-    header.append(title, rawBtn);
+    header.append(title, copyPrompt(() => rawArea.value, title.textContent), rawBtn);
 
     const rawArea = document.createElement('textarea');
     rawArea.className = 'anomalous-nb-textarea';
@@ -71,13 +72,7 @@ function createPromptSection(ctx, note) {
             tagL.style.justifyContent = 'space-between';
             const txtL = document.createElement('span');
             txtL.innerText = tag;
-            const copyL = document.createElement('span');
-            copyL.className = 'anomalous-nb-copy-btn';
-            copyL.innerHTML = '📋';
-            copyL.onclick = (e) => {
-                e.stopPropagation();
-                navigator.clipboard.writeText(tag).then(() => { copyL.innerHTML = '✅'; setTimeout(() => copyL.innerHTML = '📋', 1000); });
-            };
+            const copyL = copyPrompt(() => tag, tag);
             tagL.append(txtL, copyL);
 
             const tagR = document.createElement('div');
@@ -87,13 +82,7 @@ function createPromptSection(ctx, note) {
             const transTxt = data.translations[tag] ? data.translations[tag] : '...';
             const txtR = document.createElement('span');
             txtR.innerText = transTxt;
-            const copyR = document.createElement('span');
-            copyR.className = 'anomalous-nb-copy-btn';
-            copyR.innerHTML = '📋';
-            copyR.onclick = (e) => {
-                e.stopPropagation();
-                navigator.clipboard.writeText(txtR.innerText).then(() => { copyR.innerHTML = '✅'; setTimeout(() => copyR.innerHTML = '📋', 1000); });
-            };
+            const copyR = copyPrompt(() => txtR.innerText, tag);
             tagR.append(txtR, copyR);
 
             tagL.onmouseenter = () => { tagL.classList.add('hover'); tagR.classList.add('hover'); };
@@ -236,13 +225,23 @@ function createPromptToolsBar(ctx, data, rawArea, onTagsUpdated) {
  */
 export function renderNotebookEditor() {
     try {
-        this.nbEditor.innerHTML = '';
+        this.nbEditor.replaceChildren();
+        this.nbEditor.placementValues = null;
         if (!this.currentNotebook) return;
 
         const data = this.currentNotebook.data || (this.currentNotebook.data = {});
         const hero = createComboHero(this, this.currentNotebook);
         if (data.kind === STRUCTURED) return renderStructuredCombo(this, this.nbEditor, this.currentNotebook, hero);
-        this.nbEditor.replaceChildren(hero, createComboModels(this, data), createPromptSection(this, this.currentNotebook));
+        const models = createComboModels(this, data);
+        const prompt = createPromptSection(this, this.currentNotebook);
+        if (!data.mainModel && !data.loras?.length && data.promptEn) {
+            const fold = document.createElement('details');
+            fold.className = 'amb-combo-disclosure';
+            const summary = document.createElement('summary');
+            summary.textContent = t('comboModelsTitle');
+            fold.append(summary, models);
+            this.nbEditor.replaceChildren(hero, prompt, fold);
+        } else this.nbEditor.replaceChildren(hero, models, prompt);
     } catch (err) {
         console.error('[AMB] Error rendering notebook editor:', err);
         if (this.nbEditor) {

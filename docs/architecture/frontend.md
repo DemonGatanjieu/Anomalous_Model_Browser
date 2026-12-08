@@ -151,8 +151,8 @@ The main surfaces are:
   Nodes are kept in flow order (`chainOrder`, combo_slots.js) so slot numbers read along the
   chain; the editor groups slots into models, LoRAs and prompts in that order, renumbers names
   it made itself, and lists each model node's other saved values read-only (on a node with
-  several models, by the number in the box name); nodes without slots follow under "put back as
-  saved" with their saved values, read-only. Prompts get a read-only translation panel
+  several models, by the number in the box name). Slot substitutions apply to the current placement
+  until explicitly saved. A disclosure lists nodes, fixed settings and open ports. Prompts get a read-only translation panel
   (translation_service.js); empty optional slots start unticked in the save dialog.
 - Prompts: the rail entry opens Prompt Studio (below); there is no Material Library page.
   Saved node values are listed, applied and deleted in Current node.

@@ -1,59 +1,11 @@
-/**
- * The head of a combo's editor (ui_notebook_editor.js, and the node-structure combos of
- * ui_combo_structure.js): its picture (the output image it was kept from, with See the
- * picture; else its main model's cover), its name with a Rename button (a click on the name
- * renames too, in place: Enter or leaving keeps it, Esc puts the old name back; saved at once),
- * and what it holds as small chips (base model, main model, LoRAs; a structure's models). Put on
- * canvas and ⋯ sit in the bar above (ui_notebooks.js), where a workflow's details have them.
- * Every change in the editor saves itself, so there is no Save button.
- */
+/** Combo recipe heading with the source image, in-place rename and a summary of the saved ingredients. */
 
 import { translate as t } from './locales.js';
-import { outputThumbnail } from './ui_kept_toast.js';
+import { el, button, fillCover, structureFacts, ingredientName, modelPath } from './ui_combo_recipe.js';
 import { outputImageUrl } from './ui_recipe_media.js';
 import { STRUCTURED } from './combo_slots.js';
 import { structuredComboMeta } from './ui_combo_structure.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
-/** A model's name as its card shows it. */
-export const comboModelName = model => String(model?.metadata?.custom_name || '').trim()
-    || String(model?.filename || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
-
-/** A model's cover at card size ('' without one; a video's still frame). */
-export function comboModelCover(model) {
-    const url = model?.preview_url;
-    if (!url) return '';
-    return `${url}${url.includes('?') ? '&' : '?'}${/\.(mp4|webm)(?:&|$)/i.test(url) ? 'variant=poster' : 'variant=card'}`;
-}
-
-/** The chips: what the combo holds. */
-function chipsOf(data) {
-    if (data.kind === STRUCTURED) {
-        const meta = structuredComboMeta(data);
-        return [[meta.meta, ''], [meta.hint, 'is-warn']].filter(([text]) => text);
-    }
-    const base = data.baseModel === UNLABELED_BASE_MODEL ? t('notebookUnlabeledBase') : data.baseModel;
-    const loras = (data.loras || []).length;
-    return [
-        [base, 'is-base'],
-        [data.mainModel ? comboModelName(data.mainModel) : t('comboNoMainModel'), data.mainModel ? '' : 'is-warn'],
-        [loras ? t('comboLoraCount', { count: loras }) : t('comboNoLora'), ''],
-    ].filter(([text]) => text);
-}
 
 /** The head for `notebook` ({ filename, name, data }); `ctx` is the browser. */
 export function createComboHero(ctx, notebook) {
@@ -68,18 +20,10 @@ export function createComboHero(ctx, notebook) {
     const url = outputImageUrl(source);
     const openImage = () => ctx.showGalleryViewer?.(url);
     const drawPicture = () => {
-        const src = image ? outputThumbnail(image)
-            : data.kind === STRUCTURED ? structuredComboMeta(data).cover : comboModelCover(data.mainModel);
+        const src = data.kind === STRUCTURED ? structuredComboMeta(data).cover : data.mainModel?.preview_url;
         frame.replaceChildren();
-        if (!src) {
-            frame.append(el('span', 'anomalous-combo-hero-empty', '🧩'));
-            return;
-        }
-        const img = el('img');
-        img.alt = '';
-        img.src = src;
-        img.onerror = () => frame.replaceChildren(el('span', 'anomalous-combo-hero-empty', '🧩'));
-        frame.append(img);
+        pictureBox.hidden = !src && !image;
+        if (src || image) fillCover(frame, src, image);
     };
     pictureBox.append(frame);
     if (image) {
@@ -155,17 +99,27 @@ export function createComboHero(ctx, notebook) {
     name.onclick = () => rename();
     nameRow.append(name, renameButton);
 
-    const chips = el('div', 'anomalous-combo-hero-chips');
-    const drawChips = () => chips.replaceChildren(...chipsOf(data).map(([text, kind]) => el('span', `anomalous-combo-hero-chip ${kind}`.trim(), text)));
-
-    info.append(eyebrow, nameRow, chips);
+    const composition = el('div', 'amb-combo-composition');
+    const drawComposition = () => {
+        composition.replaceChildren();
+        if (data.kind === STRUCTURED) composition.textContent = structureFacts(data.structure);
+        else {
+            const model = data.mainModel;
+            if (model) composition.append(ingredientName(modelPath(model), model.type, model.metadata));
+            const facts = [data.baseModel === UNLABELED_BASE_MODEL ? t('notebookUnlabeledBase') : data.baseModel,
+                data.loras?.length && t('comboLoraCount', { count: data.loras.length })].filter(Boolean);
+            if (facts.length) composition.append(el('span', '', facts.join(' · ')));
+            if (!model && !facts.length) composition.textContent = t('comboGroupPrompts');
+        }
+    };
+    info.append(eyebrow, nameRow, composition);
     hero.append(pictureBox, info);
     // The models part below calls this after each change.
     ctx.updateNotebookModelsSummary = () => {
-        drawChips();
+        drawComposition();
         if (!image) drawPicture();
     };
     drawPicture();
-    drawChips();
+    drawComposition();
     return hero;
 }

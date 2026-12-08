@@ -56,18 +56,20 @@ def _strengths(key, widgets):
     )
 
 
-def _structured_refs(note, structure):
+def _structured_refs(note, structure, *, fixed_only=False):
     values = note.get("values", {})
-    slots = {(s["node"], s["widget"]): s for s in structure["slots"] if s["kind"] == "model"}
+    slots = {(s["node"], s["widget"]): s for s in structure.get("slots", []) if s.get("kind") == "model" and "node" in s and "widget" in s}
     linked = {(link["to"], link.get("toName") or "") for link in structure.get("links", [])}
-    for node in structure["nodes"]:
+    for node in structure.get("nodes", []):
+        if fixed_only and (not isinstance(node, dict) or "key" not in node):
+            continue  # Older summaries can name a node without identifying its widgets.
         key = node["key"]
         mode = node.get("mode")
         fixed = {} if (key, "") in linked else _FIXED.get(node.get("type"), {})
         widgets = {k: v for k, v in node.get("widgets", []) if (key, k) not in linked}
         for name, saved in node.get("widgets", []):
             slot = slots.get((key, name), {})
-            if (key, name) in linked or slot.get("field") is not None:
+            if (key, name) in linked or slot.get("field") is not None or (fixed_only and slot):
                 continue
             folder = slot.get("folder") or fixed.get(name)
             rel = values.get(slot.get("id"), saved)
@@ -76,12 +78,18 @@ def _structured_refs(note, structure):
                 yield Ref(_category(folder), rel, model=model, clip=clip, mode=mode)
         for index, row in enumerate(node.get("rows", []), 1):
             name = f"lora_{index}"
-            if (key, name) in linked or not isinstance(row, dict):
+            if (key, name) in linked or not isinstance(row, dict) or (fixed_only and (key, name) in slots):
                 continue
             rel = values.get(slots.get((key, name), {}).get("id"), row.get("lora"))
             if isinstance(rel, str):
                 yield Ref("loras", rel, model=_number(row.get("strength")),
                           clip=_number(row.get("strengthTwo")), off=row.get("on") is False, mode=mode)
+
+
+def fixed_model_refs(note, structure):
+    """Known loader widgets and stack rows the user kept as fixed parts instead of slots."""
+    return [(ref.folder, ref.rel) for ref in _structured_refs(note, structure, fixed_only=True)
+            if ref.rel.strip().lower() not in ("", "none")]
 
 
 def _references(note):

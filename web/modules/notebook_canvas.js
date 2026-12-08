@@ -137,11 +137,19 @@ function placeStructure(owner, data, position) {
 }
 
 /** Builds the combo as a new group of nodes: at `position` (canvas coordinates), or following the pointer. */
-export function sendNotebookToCanvas(position = null) {
+export function sendNotebookToCanvas(position = null, slotValues = null) {
     if (!this.currentNotebook) return;
     const data = this.currentNotebook.data || {};
     if (data.kind === STRUCTURED) {
-        placeStructure(this, data, position);
+        placeStructure(this, slotValues ? { ...data, values: slotValues } : data, position);
+        return;
+    }
+    if (!data.mainModel && data.promptEn && !data.loras?.length) {
+        const type = 'CLIPTextEncode';
+        placeStructure(this, {
+            structure: { nodes: [{ key: 'prompt', type, pos: [0, 0], widgets: [['text', data.promptEn]] }],
+                links: [], slots: [] }, values: {},
+        }, position);
         return;
     }
     if (!data.mainModel) {

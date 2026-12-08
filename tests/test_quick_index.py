@@ -38,6 +38,10 @@ class CompactModelsTest(unittest.TestCase):
         self.assertEqual([item["type"] for item in found], ["unet", "loras"])
         self.assertEqual(found[1]["words"], ["one word"])
 
+    def test_same_relative_path_in_different_model_folders(self):
+        found = quick_index.compact_models([model(type="loras"), model(type="checkpoints")])
+        self.assertEqual([item["type"] for item in found], ["loras", "checkpoints"])
+
     def test_scan_state_only_when_asked(self):
         scanned = model(metadata={"info_source": "civitai", "unmatched_reason": "", "scan_choice": "", "not_drawing": False})
         self.assertNotIn("scan", quick_index.compact_models([scanned])[0])

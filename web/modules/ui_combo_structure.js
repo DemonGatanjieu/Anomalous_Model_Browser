@@ -3,7 +3,7 @@
  * picked nodes as one (a dialog listing what is kept and its slots, which can be renamed or
  * dropped), its editor (models, LoRAs and prompts in the order they flow: a model chosen from
  * that slot's models folder, filtered by base model, with its node's saved values shown; a text
- * box; then the nodes without slots, shown with their saved values, and the inputs to wire after
+ * box; then a disclosure for the original nodes, their saved values and the inputs to wire after
  * it is put down), and "New" offering the default combo (also with each installed third-party
  * LoRA node, lora_nodes.js), the picked nodes, or the structure of a combo already saved. The canvas's node menu has "Save as combo" too
  * (browser_entry.js). Putting one on the canvas is notebook_canvas.js.
@@ -19,9 +19,10 @@ import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { typeLabel } from './ui_model_types.js';
 import { showTranslation, translationTarget } from './ui_translation_peek.js';
 
+import { el, button, copyPrompt, ingredientName, fillCover, localState, modelPath as modelRel, inputRole } from './ui_combo_recipe.js';
+import { modelIndex, modelInFolder, valueLabel } from './model_names.js';
 import { scheduleComboSave } from './ui_notebooks.js';
 const MAX_PATHS = 4; // models folders a type may have (extra_model_paths)
-const TEXT_MAX_PX = 260; // a prompt box grows with its text up to this, then scrolls
 const FIXED_MAX_CHARS = 40; // longer saved values are not listed beside a model
 // Slot names by models folder; other folders use the models page's name.
 const SLOT_NAMES = { diffusion_models: 'comboSlotMainModel', checkpoints: 'comboSlotMainModel', unet: 'comboSlotMainModel',
@@ -39,24 +40,8 @@ const numberIn = (name) => { const found = String(name).match(/(\d+)(?!.*\d)/); 
 const SHORT_TYPES = { loras: 'LoRA', vae: 'VAE', text_encoders: 'CLIP', clip: 'CLIP', clip_vision: 'CLIP-V', diffusion_models: 'UNet',
     unet: 'UNet', checkpoints: 'CKPT', controlnet: 'CN', upscale_models: 'UP' };
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
 const fileName = (value) => String(value || '').split(/[\\/]/).pop();
-const shortName = (value) => fileName(value).replace(/\.[^.]+$/, '');
 const isNone = (value) => /^\s*(none)?\s*$/i.test(String(value ?? ''));
-const modelRel = (model) => [String(model.subfolder || '').replace(/^\/+|\/+$/g, ''), model.filename].filter(Boolean).join('/');
 const sameRel = (a, b) => String(a || '').replace(/\\/g, '/') === String(b || '').replace(/\\/g, '/');
 const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const shortType = (folder) => SHORT_TYPES[folder] || '';
@@ -84,7 +69,7 @@ function isDefaultLabel(slot) {
 const showable = ([, value]) => value !== null && value !== '' && !/^(default|none)$/i.test(String(value)) && String(value).length <= FIXED_MAX_CHARS;
 const valueText = ([name, value]) => {
     const known = FIXED_NAMES.find(([pattern]) => pattern.test(name));
-    return `${known ? t(known[1]) : name} ${typeof value === 'number' ? Number(value.toFixed(3)) : value}`;
+    return `${known ? t(known[1]) : name} ${value}`;
 };
 
 /**
@@ -149,17 +134,6 @@ function overlay(dialog, onClose) {
     document.addEventListener('keydown', onKey, true);
     document.body.append(back);
     return close;
-}
-
-/** The cover of a model chosen elsewhere (canvas), looked up by its file name; '' when unknown. */
-async function coverOf(value) {
-    if (isNone(value)) return '';
-    try {
-        const data = await (await fetch(`/anomalous/find_model?search=${encodeURIComponent(fileName(value))}`)).json();
-        return data?.model && fileName(data.model.filename) === fileName(value) ? data.model.preview_url || '' : '';
-    } catch {
-        return '';
-    }
 }
 
 async function saveAndOpen(owner, note) {
@@ -227,7 +201,9 @@ export async function saveSelectionAsCombo(owner, nodes = null) {
         const node = structure.nodes.find(item => item.key === slot.node);
         const where = `${node?.title || node?.name || node?.type || ''} · ${slot.widget}`;
         const now = slot.kind === 'model' ? fileName(values[slot.id]) || t('comboSlotEmpty') : String(values[slot.id] || '').slice(0, 60) || t('comboSlotEmpty');
-        row.append(keep, label, el('span', 'anomalous-structure-slot-where', `${where} — ${now}`));
+        const detail = el('span', 'anomalous-structure-slot-where', where + ' — ');
+        detail.append(slot.kind === 'model' && !isNone(values[slot.id]) ? ingredientName(values[slot.id], slot.folder) : now);
+        row.append(keep, label, detail);
         rows.append(row);
         return { slot, keep, label };
     });
@@ -241,7 +217,8 @@ export async function saveSelectionAsCombo(owner, nodes = null) {
         const slots = kept.map(({ slot, label }) => ({ ...slot, label: label.value.trim() || slot.label }));
         const keptValues = Object.fromEntries(slots.map(slot => [slot.id, values[slot.id]]));
         const models = slots.filter(slot => slot.kind === 'model' && !isNone(keptValues[slot.id]));
-        const covers = Object.fromEntries(await Promise.all(models.map(async slot => [slot.id, await coverOf(keptValues[slot.id])])));
+        const index = await modelIndex().catch(() => null);
+        const covers = Object.fromEntries(models.map(slot => [slot.id, modelInFolder(index, keptValues[slot.id], slot.folder)?.preview_url || '']));
         const finalName = freeComboName(nameInput.value.trim() || name, await listCombos());
         close();
         await saveAndOpen(owner, {
@@ -287,6 +264,7 @@ function pickModel(slot, current) {
         };
         const close = overlay(dialog, () => finish(null));
         modelsOf(slot.folder).then((models) => {
+            if (done) return;
             const baseOf = (model) => String(model.metadata?.baseModel || '').trim();
             const known = [...new Set(models.map(baseOf).filter(Boolean))].sort();
             let base = baseOf(models.find(model => sameRel(modelRel(model), current)) || {}) || '';
@@ -305,14 +283,9 @@ function pickModel(slot, current) {
                     const card = button(`anomalous-structure-model${sameRel(modelRel(model), current) ? ' is-current' : ''}`, '', () => {
                         finish({ rel: modelRel(model), cover: model.preview_url || '' });
                     });
-                    if (model.preview_url && !/\.(mp4|webm)(?:&|$)/i.test(model.preview_url)) {
-                        const img = el('img');
-                        img.loading = 'lazy';
-                        img.alt = '';
-                        img.src = model.preview_url;
-                        card.append(img);
-                    }
-                    card.append(el('span', 'anomalous-structure-model-name', model.metadata?.custom_name || shortName(model.filename)));
+                    const thumb = el('div', 'anomalous-structure-thumb');
+                    fillCover(thumb, model.preview_url, null, shortType(slot.folder));
+                    card.append(thumb, ingredientName(modelRel(model), slot.folder, model.metadata, 'anomalous-structure-model-name'));
                     // Base model and folder: two files of one name in different folders are told apart.
                     const folder = String(model.subfolder || '').replace(/^\/+|\/+$/g, '');
                     const facts = [baseOf(model), folder].filter(Boolean).join(' · ');
@@ -336,10 +309,10 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
     data.covers ||= {};
     const structure = data.structure || { nodes: [], links: [], slots: [] };
     const nodeOf = new Map(structure.nodes.map(item => [item.key, item]));
-    const save = (now = false) => {
-        if (now) void owner.saveCurrentNotebook(note);
-        else scheduleComboSave(owner, note);
-    };
+    const swaps = new Map();
+    host.placementValues = () => swaps.size ? { ...data.values,
+        ...Object.fromEntries([...swaps].map(([id, choice]) => [id, choice.rel])) } : null;
+
 
     // Slots in flow order: by node along the links, then by their place on the node.
     const order = chainOrder(structure.nodes.map(item => item.key), structure.links.map(link => [link.from, link.to]));
@@ -347,8 +320,7 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
     const sorted = [...structure.slots].sort((a, b) => rank(a) - rank(b));
     const textRank = (slot) => ({ positive: 0, '': 1, negative: 2 }[slot.role || ''] ?? 1);
     const groups = [
-        ['comboGroupModels', sorted.filter(slot => slot.kind === 'model' && slot.folder !== 'loras')],
-        ['comboGroupLoras', sorted.filter(slot => slot.kind === 'model' && slot.folder === 'loras')],
+        ['comboGroupModels', sorted.filter(slot => slot.kind === 'model')],
         ['comboGroupPrompts', sorted.filter(slot => slot.kind === 'text').sort((a, b) => textRank(a) - textRank(b) || rank(a) - rank(b))],
     ];
     // Names left as they were made ("LoRA 3") are renumbered along the chain; names the user gave stay.
@@ -361,102 +333,79 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
         seen[slot.folder] = (seen[slot.folder] || 0) + 1;
         return [slot.id, slotLabel({ ...slot, index: counts[slot.folder] > 1 ? seen[slot.folder] : 0 })];
     }));
-    // Which node a slot is on, and its node pack when it is not ComfyUI's own.
-    const nodeName = (slot) => {
-        const node = nodeOf.get(slot.node);
-        if (!node) return null;
-        return { text: `${node.title || node.name || node.type}${node.pack ? ` (${node.pack})` : ''}`,
-            title: node.pack ? `${node.type} · ${node.pack}` : node.type };
-    };
-    const labelLine = (slot) => {
-        const line = el('span', 'anomalous-structure-label', labels.get(slot.id));
-        const node = nodeName(slot);
-        if (node) {
-            line.append(el('span', 'anomalous-structure-node', ` · ${node.text}`));
-            line.title = node.title;
-        }
-        return line;
-    };
-
-    const drawThumb = (slot) => {
-        const thumb = el('div', 'anomalous-structure-thumb');
-        thumb.dataset.kind = shortType(slot.folder);
-        const url = data.covers[slot.id];
-        if (url) {
-            const img = el('img');
-            img.alt = '';
-            img.src = url;
-            img.onerror = () => img.remove();
-            thumb.append(img);
-        }
-        return thumb;
-    };
-    const pick = async (slot, row) => {
-        const chosen = await pickModel({ ...slot, label: labels.get(slot.id) }, data.values[slot.id]);
-        if (!chosen) return;
-        data.values[slot.id] = chosen.rel;
-        data.covers[slot.id] = chosen.cover;
-        save(true);
-        row.replaceWith(drawModel(slot));
-    };
-    // A model is a cover card, like the model library's: its slot on the cover, a click on it changes the model.
     const drawModel = (slot) => {
-        const row = el('div', 'anomalous-structure-row is-model');
+        const row = el('article', 'anomalous-structure-row is-model');
         row.dataset.slot = slot.id;
-        const value = data.values[slot.id];
-        const cover = el('div', 'anomalous-structure-cover');
-        cover.append(drawThumb(slot), el('span', 'anomalous-structure-badge', labels.get(slot.id)));
+        const swap = swaps.get(slot.id);
+        const value = swap?.rel ?? data.values[slot.id];
+        const thumb = el('div', 'anomalous-structure-thumb');
+        const cover = swap ? swap.cover : data.covers[slot.id];
+        const kind = shortType(slot.folder);
+        fillCover(thumb, cover, null, kind);
+        if (!cover && !isNone(value)) modelIndex().then(index => {
+            const url = modelInFolder(index, value, slot.folder)?.preview_url;
+            if (url && row.isConnected) {
+                thumb.replaceChildren();
+                fillCover(thumb, url, null, kind);
+            }
+        }, () => {});
         const copy = el('div', 'anomalous-structure-copy');
-        copy.append(el('strong', 'anomalous-structure-value', isNone(value) ? t('comboSlotEmpty') : shortName(value)));
-        if (!isNone(value)) copy.title = value;
-        const node = nodeName(slot);
-        if (node) {
-            const line = el('span', 'anomalous-structure-node', node.text);
-            line.title = node.title;
-            copy.append(line);
-        }
-        // The node's other values, as saved: shown, not changed here (a combo puts down exactly what was saved).
+        copy.append(el('span', 'anomalous-structure-label', labels.get(slot.id)));
+        copy.append(isNone(value) ? el('strong', 'anomalous-structure-value', t('comboSlotEmpty'))
+            : ingredientName(value, slot.folder, null, 'anomalous-structure-value'));
+        if (!isNone(value)) copy.append(localState(value, slot.folder));
         const fixed = fixedValues(nodeOf.get(slot.node), structure.slots, slot);
         if (fixed.length) copy.append(chipLine(fixed));
+        const actions = el('div', 'anomalous-structure-actions');
+        const redraw = () => {
+            const fresh = drawModel(slot);
+            row.replaceWith(fresh);
+            fresh.querySelector('button')?.focus({ preventScroll: true });
+        };
         if (slot.folder) {
-            cover.append(button('anomalous-structure-change', t('comboPick'), () => pick(slot, row)));
             row.classList.add('is-pickable');
-            row.onclick = (event) => { if (!event.target.closest('button')) void pick(slot, row); };
-        } else {
-            copy.append(el('span', 'anomalous-structure-note is-muted', t('comboSlotUnknownFolder')));
-        }
-        if (slot.optional && !isNone(value)) {
-            const actions = el('div', 'anomalous-structure-actions');
-            actions.append(button('anomalous-scan-row-btn', t('comboSlotClear'), () => {
-                data.values[slot.id] = 'None';
-                delete data.covers[slot.id];
-                save(true);
-                row.replaceWith(drawModel(slot));
+            row.onclick = event => { if (!event.target.closest('button')) actions.firstElementChild.click(); };
+            actions.append(button('anomalous-structure-change', t('comboPick'), async () => {
+                const choice = await pickModel({ ...slot, label: labels.get(slot.id) }, value);
+                if (!choice || !row.isConnected || owner.currentNotebook !== note) return;
+                if (sameRel(choice.rel, data.values[slot.id])) swaps.delete(slot.id);
+                else swaps.set(slot.id, choice);
+                redraw();
             }));
-            copy.append(actions);
+        } else copy.append(el('span', 'anomalous-structure-note is-muted', t('comboSlotUnknownFolder')));
+        if (slot.optional && !isNone(value)) actions.append(button('anomalous-structure-change', t('comboSlotClear'), () => {
+            swaps.set(slot.id, { rel: 'None', cover: '' });
+            redraw();
+        }));
+        if (swap) {
+            actions.append(button('anomalous-structure-change', t('modelEditReset'), () => {
+                swaps.delete(slot.id);
+                redraw();
+            }), button('anomalous-structure-change', t('comboFromSelectionSave'), () => {
+                data.values[slot.id] = swap.rel;
+                data.covers[slot.id] = swap.cover;
+                swaps.delete(slot.id);
+                void owner.saveCurrentNotebook(note);
+                owner.updateNotebookModelsSummary?.();
+                redraw();
+            }));
         }
-        row.append(cover, copy);
+        copy.append(actions);
+        row.append(thumb, copy);
         return row;
     };
-    const fits = [];
     const drawText = (slot) => {
         const row = el('div', 'anomalous-structure-row is-text');
         const box = el('textarea', 'anomalous-structure-text');
         box.value = String(data.values[slot.id] ?? '');
-        box.rows = 3;
-        // As tall as its text, up to a limit; then it scrolls.
-        const fit = () => {
-            box.style.height = 'auto';
-            box.style.height = `${Math.min(box.scrollHeight + 2, TEXT_MAX_PX)}px`;
-        };
-        fits.push(fit);
+        box.rows = 1;
+        box.setAttribute('aria-label', labels.get(slot.id));
         box.oninput = () => {
             data.values[slot.id] = box.value;
-            fit();
-            save();
+            scheduleComboSave(owner, note);
         };
         const head = el('div', 'anomalous-structure-text-head');
-        head.append(labelLine(slot));
+        head.append(el('strong', 'anomalous-structure-label', labels.get(slot.id)), copyPrompt(() => box.value, labels.get(slot.id)));
         // A quick look at what the prompt says; Prompt Studio is where prompts are worked on.
         if (translationTarget(box.value) || window.anomalous_browser_lang === 'zh') {
             const translateBtn = button('anomalous-structure-translate', t('comboTranslate'), () => {
@@ -485,54 +434,41 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
         card.append(section);
     }
     // Nodes without slots go down exactly as saved: their name and saved values, nothing to change here.
-    const fixedRows = fixedNodes(structure).map((item) => {
+    const fixed = new Set(fixedNodes(structure));
+    const fixedRows = structure.nodes.map((item) => {
         const row = el('div', 'anomalous-structure-row is-fixed');
         const copy = el('div', 'anomalous-structure-copy');
         const name = el('strong', 'anomalous-structure-value', item.title || item.name || item.type);
         name.title = item.pack ? `${item.type} · ${item.pack}` : item.type;
         copy.append(name);
-        const values = (item.widgets || []).filter(showable).map(valueText);
+        const values = [];
+        if (fixed.has(item)) for (const entry of item.widgets || []) {
+            if (typeof entry[1] === 'string' && /\.(safetensors|ckpt|pt|pth|bin|sft|gguf)$/i.test(entry[1])) {
+                copy.append(ingredientName(entry[1]));
+            } else if (showable(entry)) values.push(valueText(entry));
+        }
         if (values.length) copy.append(chipLine(values));
         row.append(copy);
         return row;
     });
-    if (fixedRows.length) {
-        const section = el('div', 'anomalous-structure-group');
-        const heading = el('h4', 'anomalous-structure-heading', t('comboGroupFixed'));
-        if (fixedRows.length > 1) heading.append(el('span', 'anomalous-structure-count', String(fixedRows.length)));
-        section.append(heading, ...fixedRows);
-        card.append(section);
-    }
-    if (!structure.slots.length) card.append(el('p', 'anomalous-structure-note', t('comboFromSelectionNoSlots')));
-
-    const about = el('div', 'anomalous-structure-about');
+    const about = el('details', 'amb-combo-disclosure');
+    about.append(el('summary', '', t('comboStructureNodes', { nodes: t('aiMapNodes', { count: structure.nodes.length }) })), ...fixedRows);
     const open = openInputs(structure);
-    if (open.length) about.append(el('p', 'anomalous-structure-note', t('comboOpenInputs', { inputs: open.join(t('listSeparator')) })));
-    about.append(el('p', 'anomalous-structure-note is-muted', t('comboStructureNodes', { nodes: structureSummary(structure) })),
-        el('p', 'anomalous-structure-note is-muted', t('comboFixedHint')));
+    if (open.length) {
+        const roles = [...new Set(structure.open.map(inputRole))].join(t('listSeparator'));
+        card.prepend(el('p', 'amb-combo-wire', t('comboOpenInputsCount', { count: open.length }) + ' · ' + roles));
+        about.append(el('p', 'anomalous-structure-note', t('comboOpenInputs', { inputs: open.join(t('listSeparator')) })));
+    }
     const packs = [...new Set(structure.nodes.map(item => item.pack).filter(Boolean))];
     if (packs.length) about.append(el('p', 'anomalous-structure-note is-muted', t('comboStructurePacks', { packs: packs.join(t('listSeparator')) })));
     const missing = missingTypes(structure);
     if (missing.length) {
-        about.append(el('p', 'anomalous-structure-note is-bad', t('comboStructureMissing', {
+        card.prepend(el('p', 'anomalous-structure-note is-bad', t('comboStructureMissing', {
             nodes: missing.map(item => (item.pack ? `${item.type} (${item.pack})` : item.type)).join(t('listSeparator')),
         })));
     }
     card.append(about);
     host.replaceChildren(toolbar, card);
-    for (const fit of fits) fit();
-
-    // Fill missing thumbnails in memory. A later user edit saves them with the combo.
-    const lacking = structure.slots.filter(slot => slot.kind === 'model' && !data.covers[slot.id] && !isNone(data.values[slot.id]));
-    for (const slot of lacking) {
-        const path = data.values[slot.id];
-        void coverOf(path).then(url => {
-            if (!url || owner.currentNotebook !== note || data.values[slot.id] !== path) return;
-            data.covers[slot.id] = url;
-            const thumb = host.querySelector(`[data-slot="${slot.id}"] .anomalous-structure-thumb`);
-            thumb?.replaceWith(drawThumb(slot));
-        });
-    }
 }
 
 /** "New": the default combo (`newDefault(loraNode)`), the canvas's picked nodes, or a structure a saved combo has. */
@@ -581,13 +517,14 @@ export async function chooseNewCombo(owner, newDefault) {
 /** The card's line for a combo with a structure: its slots in short. */
 export function structuredComboMeta(data) {
     const slots = data.structure?.slots || [];
-    const models = slots.filter(slot => slot.kind === 'model' && !isNone(data.values?.[slot.id])).map(slot => shortName(data.values[slot.id]));
+    const models = slots.filter(slot => slot.kind === 'model' && !isNone(data.values?.[slot.id]));
+    const main = models.find(slot => ['checkpoints', 'diffusion_models', 'unet'].includes(slot.folder));
     const text = slots.find(slot => slot.kind === 'text' && String(data.values?.[slot.id] || '').trim());
     const open = (data.structure?.open || []).length;
     return {
-        cover: Object.values(data.covers || {}).find(Boolean) || '',
+        cover: data.covers?.[main?.id] || Object.values(data.covers || {}).find(Boolean) || '',
         // Without models the card names its nodes.
-        meta: models.length ? models.slice(0, 3).join(' · ') + (models.length > 3 ? ' …' : '') : structureSummary(data.structure) || t('comboNoModel'),
+        meta: models.length ? models.slice(0, 3).map(slot => valueLabel(null, data.values[slot.id])).join(' · ') + (models.length > 3 ? ' …' : '') : structureSummary(data.structure) || t('comboNoModel'),
         prompt: text ? String(data.values[text.id]).trim() : '',
         hint: open ? t('comboOpenInputsCount', { count: open }) : '',
     };

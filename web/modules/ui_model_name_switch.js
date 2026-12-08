@@ -5,7 +5,7 @@
  */
 
 import { translate as t } from './locales.js';
-import { modelIndex, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
+import { modelIndex, modelInFolder, modelName, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
 
 /** The tick, with `className` on its label; it follows a switch made elsewhere. */
 export function modelNameSwitch(className) {
@@ -43,8 +43,16 @@ let found = null;
 let listening = false;
 
 function repaint(element) {
-    const name = nameForValue(found, element.dataset[PAINTED]);
-    element.textContent = name || element.dataset.ambModelPlain;
+    const value = element.dataset[PAINTED];
+    const meta = element.ambModelMeta;
+    if (meta || element.dataset.ambModelFolder) {
+        const model = modelInFolder(found, value, element.dataset.ambModelFolder);
+        const current = model && { custom_name: model.name, name: model.civitai_name, version_name: model.version_name };
+        element.textContent = current || meta || showsFileNames()
+            ? modelName(current || meta, value) : element.dataset.ambModelPlain;
+    } else {
+        element.textContent = nameForValue(found, value) || element.dataset.ambModelPlain;
+    }
 }
 
 const repaintAll = () => document.querySelectorAll('[data-amb-model-value]').forEach(repaint);
@@ -54,16 +62,18 @@ const repaintAll = () => document.querySelectorAll('[data-amb-model-value]').for
  * default its text) until the index is read, then the model's AMB name and version, or `plain` for a
  * file not here and while file names show. The full value is its tooltip. Returns `element`.
  */
-export function paintModelName(element, value, plain = element.textContent) {
+export function paintModelName(element, value, plain = element.textContent, { folder, meta } = {}) {
     if (typeof value !== 'string' || !value) return element;
     element.dataset[PAINTED] = value;
     element.dataset.ambModelPlain = plain;
+    if (folder) element.dataset.ambModelFolder = folder;
+    if (meta) element.ambModelMeta = meta;
     element.title = value;
     if (!listening) {
         listening = true;
         onModelNamesChange(repaintAll);
     }
-    if (found) repaint(element);
+    repaint(element);
     modelIndex().then((index) => {
         found = index;
         if (element.isConnected) repaint(element);

@@ -2,6 +2,9 @@
 
 ## v1.67 开发中 / Unreleased
 
+- 搭配列表列出主模型、LoRA 数和缺项。详情按配方展示，槽位可临时换模、恢复，也可明确保存更换。节点和接线细节可展开。放置时保留 LoRA 强度的原始精度。
+- Combo cards show the main model, LoRA count and missing files. Open the recipe to preview a slot change, restore or save it, inspect wiring, and place the saved settings on the canvas with the original precision.
+
 - 参数视图沿用阅读视图的纸面和卡片。默认按采样阶段整理节点，共用节点只列一次。流程块可悬停查看用途，预设改动同时标在流程图、常用参数和节点值上。
 - The parameter view shares the reading layout and groups nodes by sampling stage. Hover or focus a flow block for its role and settings. Preset changes appear in the diagram, main values and node groups.
 - 工作流阅读和编辑共用纸面排版。步骤序号在悬停或聚焦时变成拖动手柄，模型笔记放在封面下方，关键数值放大。当前卡片的操作按需浮现，窄屏和触屏保留轻提示。零件盘改为分段切换，长列表随正文滚动。

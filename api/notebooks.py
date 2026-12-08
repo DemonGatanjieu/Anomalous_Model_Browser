@@ -15,7 +15,7 @@ import folder_paths
 from . import sandbox
 from .store_changes import StoreChanges
 from .mcp_combo_view import ComboIndex
-from .engine_combo_lookup import model_combos
+from .engine_combo_lookup import fixed_model_refs, model_combos
 from .evolution_engine import index_db, invoke, native_or
 from .recipe_output import OutputSelectionChanged, apply_combo_selections
 from .recipe_schema import _normalise_source_image
@@ -232,8 +232,15 @@ def _card(note):
     if data.get("kind") == "nodes" and isinstance(structure, dict):
         values = data.get("values") or {}
         slots = [s for s in structure.get("slots") or [] if isinstance(s, dict)]
-        models = [v for s in slots if s.get("kind") == "model" and isinstance(v := values.get(s.get("id")), str)
-                  and v.strip().lower() not in ("", "none")]
+        chosen = [(s, values[s["id"]]) for s in slots if s.get("kind") == "model"
+                  and isinstance(values.get(s.get("id")), str) and values[s["id"]].strip().lower() not in ("", "none")]
+        models = [path for _, path in chosen]
+        refs = [(s.get("folder") or "", path) for s, path in chosen] + fixed_model_refs(data, structure)
+        main = next((path for folder, path in refs if folder in ("checkpoints", "unet", "diffusion_models")), "")
+        covers = data.get("covers") or {}
+        main_cover = next((covers.get(s["id"]) for s, path in chosen if path == main and covers.get(s["id"])), "")
+        info.update(model_refs=refs, main_path=main, lora_count=sum(folder == "loras" for folder, _ in refs),
+                    node_count=len(structure.get("nodes") or []))
         nodes = {}
         if not models:
             for node in structure.get("nodes") or []:
@@ -243,11 +250,21 @@ def _card(note):
                         nodes[name] = nodes.get(name, 0) + 1
         info.update(models=models[:3], more_models=len(models) > 3, nodes=list(nodes.items()),
                     open_inputs=len(structure.get("open") or []),
-                    cover=next((v for v in (data.get("covers") or {}).values() if v), ""),
+                    cover=main_cover or next((v for v in covers.values() if v), ""),
                     prompt=next((v.strip()[:192] for s in slots if s.get("kind") == "text"
                                  and isinstance(v := values.get(s.get("id")), str) and v.strip()), ""))
     else:
         model = data.get("mainModel")
+        def ref(item, folder):
+            if not isinstance(item, dict):
+                return (folder, str(item or ""))
+            path = "/".join(part for part in (str(item.get("subfolder") or "").strip("/\\"), item.get("filename")) if part)
+            return (item.get("type") or folder, path)
+        main = ref(model, "")
+        refs = [main, *(ref(item, "loras") for item in data.get("loras") or [])]
+        metadata = (model.get("metadata") or {}) if isinstance(model, dict) else {}
+        info.update(main_path=main[1], model_refs=[pair for pair in refs if pair[1]],
+                    main_meta={k: metadata[k] for k in ("name", "custom_name", "version_name") if metadata.get(k)})
         info.update(model=model_label(model), cover=model.get("preview_url", "") if isinstance(model, dict) else "",
                     lora_count=len(data.get("loras") or []), prompt=str(data.get("promptEn") or ""))
     return {"filename": note["filename"], "name": note["name"], "card": info}
@@ -261,7 +278,7 @@ def _list_response(summary):
         for note in notes:
             try:
                 cards.append(_card(note))
-            except (TypeError, AttributeError, ValueError) as error:
+            except (TypeError, AttributeError, ValueError, KeyError) as error:
                 file = note["filename"]
                 logging.getLogger(__name__).warning("Invalid combo card %s: %s", file, error)
                 warnings.setdefault("skipped_combos", {"count": 0, "first_file": file})["count"] += 1

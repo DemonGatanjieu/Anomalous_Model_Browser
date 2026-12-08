@@ -1,6 +1,13 @@
 // The rules of combo structures that need no canvas (web/modules/combo_slots.js).
 import assert from 'node:assert/strict';
-import { chainOrder, findPort, fedByLink, fixedNodes, folderFor, isModelWidget, missingTypes, packOf, structureKey, structureSummary } from '../web/modules/combo_slots.js';
+import { restoreWidget, chainOrder, findPort, fedByLink, fixedNodes, folderFor, isModelWidget, missingTypes, packOf, structureKey, structureSummary } from '../web/modules/combo_slots.js';
+
+// LiteGraph's numeric callback can round to two decimals. Preserve both its side effects and the stored precision.
+const restored = { widgets: [] };
+const strength = { callback(value, canvas, node) { this.value = Number(value.toFixed(2)); node.widgets.push('dependent'); } };
+restoreWidget(restored, strength, -0.125, {});
+assert.equal(strength.value, -0.125);
+assert.deepEqual(restored.widgets, ['dependent']);
 
 const combo = (value, values) => ({ type: 'combo', value, options: { values } });
 

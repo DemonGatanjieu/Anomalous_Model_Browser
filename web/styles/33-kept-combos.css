@@ -24,135 +24,36 @@
 .anomalous-nb-editor { container: anomalous-combo / inline-size; }
 
 .anomalous-combo-hero {
-    display: flex;
-    gap: 18px;
-    margin-bottom: 16px;
-    padding: 16px;
-    border: 1px solid var(--amb-border);
-    border-radius: 14px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--amb-link) 7%, var(--amb-bg-card)), var(--amb-bg-card));
+    display: flex; align-items: center; gap: clamp(16px, 3vw, 34px);
+    margin-bottom: 24px; padding: 14px; border-radius: 20px;
+    background: var(--amb-rv-card);
 }
-
-.anomalous-combo-hero-picture {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: 8px;
-    width: 128px;
-}
-
+.anomalous-combo-hero-picture { flex: 0 0 clamp(128px, 24%, 225px); min-width: 0; }
+.anomalous-combo-hero:has(.anomalous-combo-hero-picture[hidden]) { padding: 24px; }
 .anomalous-combo-hero-frame {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 128px;
-    aspect-ratio: 3 / 4;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 10px;
-    background: rgba(var(--amb-ink-rgb), 0.06);
+    display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10;
+    box-sizing: border-box; overflow: hidden; padding: 0; border: 0; border-radius: 12px;
+    background: var(--amb-rv-well);
 }
-
 .anomalous-combo-hero-frame.is-image { cursor: zoom-in; }
-
-.amb-combo-source-status { font-size: 0.85em; overflow-wrap: anywhere; }
+.anomalous-combo-hero-frame :is(img, video), .anomalous-combo-hero-frame .anomalous-cover-clip {
+    display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain;
+}
+.amb-combo-source-status { font-size: 12px; overflow-wrap: anywhere; }
 .amb-combo-source-status:empty { display: none; }
-
-.anomalous-combo-hero-frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 20%;
-    transition: transform 0.25s ease;
+.anomalous-combo-hero-view, .anomalous-combo-hero-rename {
+    padding: 5px 8px; min-height: 26px; border: 0; border-radius: 7px;
+    background: transparent; color: var(--amb-text-muted); font: inherit; font-size: 12px; cursor: pointer;
 }
-
-.anomalous-combo-hero-frame.is-image:hover img { transform: scale(1.04); }
-
-.anomalous-combo-hero-empty { font-size: 34px; opacity: 0.5; }
-
-.anomalous-combo-hero-view,
-.anomalous-combo-hero-rename {
-    padding: 5px 10px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: var(--amb-radius-control);
-    background: rgba(var(--amb-ink-rgb), 0.05);
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.anomalous-combo-hero-view:hover,
-.anomalous-combo-hero-rename:hover {
-    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
-    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
-}
-
-.anomalous-combo-hero-info {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-}
-
-.anomalous-combo-hero-eyebrow {
-    color: var(--amb-text-muted);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-}
-
-.anomalous-combo-hero-name-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-}
-
+.anomalous-combo-hero-view:hover, .anomalous-combo-hero-rename:hover { background: var(--amb-rv-well); color: var(--amb-text-main); }
+.anomalous-combo-hero-info { min-width: 0; flex: 1; }
+.anomalous-combo-hero-eyebrow { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-combo-hero-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
 .anomalous-combo-hero-name {
-    min-width: 0;
-    margin: 0;
-    overflow-wrap: anywhere;
-    color: var(--amb-text-main);
-    font-size: 1.35rem;
-    font-weight: 700;
-    line-height: 1.25;
-    cursor: text;
+    margin: 0; overflow-wrap: anywhere; color: var(--amb-text-main);
+    font-size: clamp(21px, 3cqi, 32px); font-weight: 650; line-height: 1.22; letter-spacing: -.035em; cursor: text;
 }
-
-.anomalous-combo-hero-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.anomalous-combo-hero-chip {
-    max-width: 100%;
-    padding: 3px 10px;
-    overflow: hidden;
-    border: 1px solid var(--amb-border);
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.05);
-    color: var(--amb-text-soft);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.anomalous-combo-hero-chip.is-base {
-    border-color: color-mix(in srgb, var(--amb-link) 40%, transparent);
-    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
-    color: var(--amb-link);
-}
-
-.anomalous-combo-hero-chip.is-warn {
-    border-color: color-mix(in srgb, var(--amb-warn) 45%, transparent);
-    color: var(--amb-warn);
-}
-
+.amb-combo-composition { display: flex; flex-wrap: wrap; gap: 8px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.65; }
 .anomalous-combo-hero-name-input {
     flex: 1 1 260px;
     min-width: 0;
@@ -208,15 +109,15 @@
     align-items: center;
     gap: 10px;
     padding: 6px 8px;
-    border: 1px solid var(--amb-border);
+    border: 0;
     border-radius: 10px;
-    background: var(--amb-bg-card);
+    background: var(--amb-rv-well);
 }
 
 .anomalous-combo-pick.is-empty {
     justify-content: space-between;
     padding: 10px 12px;
-    border-style: dashed;
+    border: 0;
     color: var(--amb-text-muted);
     font-size: 13px;
 }
@@ -284,7 +185,7 @@
 
 .anomalous-combo-add {
     align-self: flex-start;
-    border-style: dashed;
+    border: 0;
     color: var(--amb-link);
 }
 
@@ -352,8 +253,8 @@
 
 .anomalous-combo-picker-empty { color: var(--amb-text-muted); font-size: 12px; }
 
-@container anomalous-combo (max-width: 520px) {
-    .anomalous-combo-hero { flex-direction: column; }
-    .anomalous-combo-hero-picture { flex-flow: row wrap; align-items: flex-end; width: auto; }
-    .anomalous-combo-hero-frame { width: 96px; }
+@container anomalous-combo (max-width: 430px) {
+    .anomalous-combo-hero { align-items: start; gap: 12px; }
+    .anomalous-combo-hero-picture { flex-basis: 86px; }
+    .anomalous-combo-hero-frame { aspect-ratio: 1; }
 }

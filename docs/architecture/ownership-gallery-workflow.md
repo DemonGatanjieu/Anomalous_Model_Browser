@@ -38,7 +38,8 @@
   text boxes, the folder a drop-down lists read from ComfyUI's own `/models` lists, inputs fed
   from unpicked nodes noted to wire);
   `combo_slots.js` holds its rules that need no canvas; `ui_combo_structure.js` is the save
-  dialog, the slot editor, the slot model picker and "New"; `ui_translation_peek.js` is the
+  dialog, the slot editor, the slot model picker and "New".
+  `ui_combo_recipe.js` renders combo ingredients, local availability, covers, prompt copying and canvas summaries; `ui_translation_peek.js` is the
   read-only translation panel beside its prompts. `lora_nodes.js` knows the LoRA nodes a default
   combo puts its LoRAs in (ComfyUI's chain, rgthree's Power Lora Loader, Easy-Use's LoRA stack, the
   third-party ones only when installed) and a Power Lora Loader's rows (for structures, and as

@@ -7,7 +7,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 
-from api.notebooks import _combo_nodes  # noqa: E402
+from api.notebooks import _card, _combo_nodes  # noqa: E402
 
 STRUCTURED = {"kind": "nodes", "values": {"s1": "a lake", "s2": "blurry", "s3": "m.safetensors"}, "structure": {
     "nodes": [{"key": "n1", "type": "CLIPTextEncode", "title": "", "widgets": [["text", "old words"]]},
@@ -24,6 +24,25 @@ def original_fields(data, kind):
 
 
 class ComboNodesTests(unittest.TestCase):
+    def test_card_lists_model_roles_beyond_the_preview(self):
+        slots = [{"kind": "model", "id": str(i), "folder": folder}
+                 for i, folder in enumerate(["loras", "loras", "vae", "checkpoints", "loras"])]
+        data = {"kind": "nodes", "structure": {"slots": slots}, "values": dict(zip(
+            map(str, range(5)), ["a", "b", "v", "sub/main", "None"])), "covers": {"0": "a.webp", "3": "main.webm"}}
+        card = _card({"name": "a", "filename": "a.json", "data": data})["card"]
+        self.assertEqual((card["main_path"], card["cover"], card["lora_count"]), ("sub/main", "main.webm", 2))
+        self.assertEqual(len(card["models"]), 3)
+        self.assertEqual(card["model_refs"][-1], ("checkpoints", "sub/main"))
+
+    def test_card_counts_fixed_models_and_skips_linked_widgets(self):
+        nodes = [{"key": "n1", "type": "CheckpointLoaderSimple", "widgets": [["ckpt_name", "base"]]},
+                 {"key": "n2", "type": "LoraLoader", "widgets": [["lora_name", "wired"]]}]
+        structure = {"slots": [], "nodes": nodes, "links": [{"to": "n2", "toName": "lora_name"}]}
+        card = _card({"name": "a", "filename": "a.json", "data": {"kind": "nodes", "structure": structure}})["card"]
+        self.assertEqual(card["main_path"], "base")
+        self.assertEqual(card["model_refs"], [("checkpoints", "base")])
+        self.assertEqual(card["lora_count"], 0)
+
     def test_a_structure_gives_its_nodes_with_what_the_slots_hold_now(self):
         self.assertEqual(original_fields(STRUCTURED, "CLIPTextEncode"), [
             {"title": "", "role": "positive", "values": {"text": "a lake"}},

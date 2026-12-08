@@ -70,11 +70,21 @@ export async function modelIndex(signal, now = Date.now()) {
         if (!response.ok) throw new Error(`quick index ${response.status}`);
         const { models = [] } = await response.json();
         const byPath = new Map();
-        for (const model of models) byPath.set(pathKey(`${model.subfolder || ''}/${model.filename}`), model);
-        index = { at: now, byPath };
+        const byFolder = new Map();
+        for (const model of models) {
+            const path = pathKey([model.subfolder, model.filename].filter(Boolean).join('/'));
+            byPath.set(path, model);
+            byFolder.set(folderKey(model.type) + '/' + path, model);
+        }
+        index = { at: now, byPath, byFolder };
         return index;
     })().finally(() => { reading = null; });
     return reading;
+}
+
+const folderKey = folder => ({ unet: 'diffusion_models', clip: 'text_encoders' }[folder] || folder);
+export function modelInFolder(found, value, folder) {
+    return folder ? found?.byFolder.get(folderKey(folder) + '/' + pathKey(value)) : indexedModel(found, value);
 }
 
 export const indexedModel = (found, value) => (typeof value === 'string' && found?.byPath.get(pathKey(value))) || null;

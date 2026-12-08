@@ -2,7 +2,7 @@
  * The Combos page (搭配): each saved combo of a main model, LoRAs and a prompt (the files
  * GET /anomalous/notebooks keeps, formerly Prompt Notes), or of the model and text nodes saved
  * from the canvas with their links (ui_combo_structure.js), as a card with its model's cover
- * (a combo kept from an output image shows that image, its model's cover in a corner badge)
+ * (a combo kept from an output image shows that image)
  * and the foot every saved-asset card has (asset_card_foot.js): Put on canvas (notebook_canvas.js: a new
  * group of nodes that follows the pointer) and ⋯ (hand it to an AI, ui_ai_handoff.js; delete). A card opens
  * the combo in its editor (ui_notebook_editor.js), and dragged onto the canvas becomes a new group of nodes
@@ -16,63 +16,27 @@ import { assetCardFoot } from './asset_card_foot.js';
 import { freeComboName, getCombo, listCombos, readCombos } from './image_keep.js';
 import { bindMaterialDrag } from './material_drag.js';
 import { STRUCTURED } from './combo_slots.js';
-import { chooseNewCombo, structuredComboMeta } from './ui_combo_structure.js';
-import { outputThumbnail } from './ui_kept_toast.js';
+import { chooseNewCombo, saveSelectionAsCombo, structuredComboMeta } from './ui_combo_structure.js';
+import { el, button, fillCover, ingredientName } from './ui_combo_recipe.js';
+import { modelIndex, modelInFolder } from './model_names.js';
+import { modelNameSwitch } from './ui_model_name_switch.js';
 import { handComboToAi } from './ui_ai_handoff.js';
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
-const modelName = name => String(name || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
-const withQuery = (url, query) => `${url}${url.includes('?') ? '&' : '?'}${query}`;
-
-function picture(src, className = '') {
-    const img = el('img', className);
-    img.loading = 'lazy';
-    img.alt = '';
-    img.src = src;
-    img.onerror = () => img.remove();
-    return img;
-}
-
-/**
- * The main model's cover, as the model cards show it (a video's still first frame); with
- * `image` (the output it was kept from) that image, and the model's cover as a small badge.
- */
-function cover(model, image = null) {
+function cover(url, image, fallback) {
     const box = el('div', 'anomalous-combo-cover');
-    const url = model?.preview_url;
-    const modelCover = url ? withQuery(url, /\.(mp4|webm)(?:&|$)/i.test(url) ? 'variant=poster' : 'variant=card') : '';
-    if (image?.filename) {
-        box.classList.add('is-kept-image');
-        box.title = t('comboFromImage');
-        box.append(picture(outputThumbnail(image)));
-        if (modelCover) box.append(picture(modelCover, 'anomalous-combo-cover-model'));
-        return box;
-    }
-    if (modelCover) box.append(picture(modelCover));
+    if (image?.filename) box.title = t('comboFromImage');
+    fillCover(box, url, image, fallback);
     return box;
 }
 
-/** A combo's picture as its card shows it: the output it was kept from (its model's cover in a corner), else its
+/** A combo's picture as its card shows it: the output it was kept from, else its
  * main model's cover, a structure's own; an empty tinted box without one. Also the model details' Related combos. */
 export function comboCover(data = {}) {
     const structured = data.kind === STRUCTURED ? structuredComboMeta(data) : null;
-    return cover(structured ? { preview_url: structured.cover } : data.mainModel, data.source_image);
+    return cover(structured ? structured.cover : data.mainModel?.preview_url, data.source_image);
 }
 
-function comboCard(owner, note, load) {
+function comboCard(owner, note, load, index) {
     const data = note.card;
     const card = el('article', 'anomalous-combo-card');
     card.tabIndex = 0;
@@ -90,17 +54,22 @@ function comboCard(owner, note, load) {
         }
     };
     const body = el('div', 'anomalous-combo-body');
-    const model = data.kind === STRUCTURED
-        ? (data.models || []).map(modelName).join(' · ') + (data.more_models ? ' …' : '')
-        : modelName(data.model);
-    const nodes = (data.nodes || []).map(([name, n]) => n > 1 ? `${name} ×${n}` : name).join(' + ');
-    body.append(
-        el('strong', 'anomalous-combo-name', note.name),
-        el('span', 'anomalous-combo-meta', [model || nodes || t('comboNoModel'),
-            data.lora_count ? t('comboLoraCount', { count: data.lora_count }) : ''].filter(Boolean).join(' · ')),
-        el('p', 'anomalous-combo-prompt', data.prompt || t('comboNoPrompt')),
-    );
-    if (data.open_inputs) body.append(el('span', 'anomalous-combo-hint', t('comboOpenInputsCount', { count: data.open_inputs })));
+    const refs = data.model_refs || [];
+    const main = data.main_path ?? data.model;
+    const featured = refs.find(([, path]) => path === main) || refs[0];
+    const promptOnly = !featured && !main && data.kind !== STRUCTURED && data.prompt && !data.lora_count;
+    const meta = el('span', 'anomalous-combo-meta');
+    if (featured || main) meta.append(ingredientName(featured?.[1] || main, featured?.[0], data.main_meta));
+    else if (promptOnly) meta.textContent = t('comboGroupPrompts');
+    else meta.textContent = data.kind === STRUCTURED ? t('aiMapNodes', { count: data.node_count }) : t('comboNoMainModel');
+    const facts = [data.lora_count && t('comboLoraCount', { count: data.lora_count }),
+        !promptOnly && data.prompt && t('comboGroupPrompts'), data.open_inputs && t('comboOpenInputsCount', { count: data.open_inputs })].filter(Boolean);
+    body.append(el('strong', 'anomalous-combo-name', note.name), meta);
+    if (facts.length) body.append(el('span', 'anomalous-combo-facts', facts.join(' · ')));
+    if (index) {
+        const missing = new Set(refs.filter(([folder, path]) => !modelInFolder(index, path, folder)).map(ref => ref.join('/')));
+        if (missing.size) body.append(el('span', 'anomalous-combo-hint', t('recipeStatusMissing', { count: missing.size })));
+    }
     body.append(assetCardFoot({
         label: t('comboUse'),
         title: t('comboUseHint'),
@@ -110,7 +79,7 @@ function comboCard(owner, note, load) {
             { label: t('deleteNotebook'), danger: true, run: () => void deleteCombo(owner, note) },
         ],
     }));
-    card.append(cover({ preview_url: data.cover }, data.source_image), body);
+    card.append(cover(data.cover, data.source_image, data.prompt?.slice(0, 160) || (data.lora_count ? 'LoRA' : t('comboEyebrow'))), body);
     bindMaterialDrag(card, owner, {
         payload: () => ({ type: 'combo', filename: note.filename, dragHint: t('comboDragHint'), dragTargetHint: t('comboDragCanvas') }),
         accepts: () => false,
@@ -162,19 +131,19 @@ export async function renderComboList(owner, host) {
     search.type = 'search';
     search.placeholder = t('comboSearch');
     search.value = owner.comboQuery || '';
-    const lead = el('p', 'anomalous-combo-lead', t('comboLead'));
-    lead.hidden = true;
-    bar.append(search,
-        button('anomalous-btn-primary', t('comboNew'), () => void chooseNewCombo(owner, (loraNode) => newCombo(owner, loraNode))), lead);
+    search.setAttribute('aria-label', search.placeholder);
+    bar.append(el('h2', 'amb-combo-list-title', t('comboEyebrow')), search, modelNameSwitch('amb-combo-name-switch'),
+        button('anomalous-combo-secondary', t('comboFromSelectionTitle'), () => void saveSelectionAsCombo(owner)),
+        button('anomalous-btn-primary', t('comboNew'), () => void chooseNewCombo(owner, newKind => newCombo(owner, newKind))));
     const grid = el('div', 'anomalous-combo-grid');
     host.replaceChildren(bar, grid);
     grid.append(el('p', 'anomalous-combo-empty', t('loading')));
 
-    let combos;
+    let combos, index;
     try {
         let skipped;
-        ({ combos, skipped } = await readCombos(true));
-        if (!combos.length) lead.hidden = false;
+        [{ combos, skipped }, index] = await Promise.all([readCombos(true), modelIndex().catch(() => null)]);
+        if (!grid.isConnected) return;
         // Combo files that could not be read: said here, where the combos are, not over every picture's Keep menu.
         if (skipped) bar.after(el('p', 'anomalous-combo-skipped', t('comboSkipped', { count: skipped.count, file: skipped.first_file })));
     } catch (error) {
@@ -202,9 +171,16 @@ export async function renderComboList(owner, host) {
     }
     const draw = () => {
         const query = String(owner.comboQuery || '').trim().toLowerCase();
-        const shown = combos.filter(note => !query
-            || `${note.name} ${modelName(note.card.model)} ${(note.card.models || []).join(' ')} ${note.card.prompt || ''}`.toLowerCase().includes(query));
-        grid.replaceChildren(...shown.map(note => comboCard(owner, note, load)));
+        const shown = combos.filter(({ name, card }) => {
+            if (!query) return true;
+            const words = [name, card.model, card.prompt];
+            for (const [folder, path] of card.model_refs || []) {
+                const hit = modelInFolder(index, path, folder);
+                words.push(path, hit?.name, hit?.civitai_name, hit?.version_name);
+            }
+            return words.join(' ').toLowerCase().includes(query);
+        });
+        grid.replaceChildren(...shown.map(note => comboCard(owner, note, load, index)));
         if (!shown.length) grid.append(el('p', 'anomalous-combo-empty', t(query ? 'comboNoMatches' : 'comboEmpty')));
     };
     search.oninput = () => {

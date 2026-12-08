@@ -24,6 +24,14 @@ export const optionValues = (widget) => {
     }
 };
 
+/** Restore the captured value even when a widget's input callback rounds it to a UI step.
+ * Callbacks still run because count and switch widgets may create the following rows. */
+export function restoreWidget(node, widget, value, canvas) {
+    widget.value = value;
+    widget.callback?.(value, canvas, node, canvas?.graph_mouse, null);
+    if (widget.value !== value) widget.value = value;
+}
+
 /** Whether a box is a drop-down of model files. */
 export function isModelWidget(widget) {
     if (widget?.type !== 'combo') return false;

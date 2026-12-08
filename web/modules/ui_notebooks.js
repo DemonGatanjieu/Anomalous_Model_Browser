@@ -8,6 +8,7 @@
  */
 
 import { translate } from './locales.js';
+import { modelNameSwitch } from './ui_model_name_switch.js';
 import { renderComboList } from './ui_combos.js';
 import { getCombo } from './image_keep.js';
 import { anomalousConfirm } from './ui_dialog.js';
@@ -29,7 +30,7 @@ function buildComboWorkspace(owner) {
     const use = document.createElement('button');
     use.type = 'button';
     use.className = 'anomalous-wfd-primary';
-    use.onclick = () => owner.sendNotebookToCanvas();
+    use.onclick = () => owner.sendNotebookToCanvas(null, owner.nbEditor.placementValues?.());
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'anomalous-wf-icon-btn';
@@ -52,7 +53,7 @@ function buildComboWorkspace(owner) {
         more.title = t('notebookMore');
         more.setAttribute('aria-label', more.title);
     };
-    actions.append(use, more);
+    actions.append(modelNameSwitch('amb-combo-name-switch'), use, more);
     owner.comboHeader.append(owner.comboBack, actions);
 
     const body = document.createElement('div');
@@ -120,6 +121,7 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
     this.comboList.hidden = editing;
     this.nbEditor.hidden = !editing;
     if (editing) {
+        this.nbEditor.scrollTop = 0;
         this.renderNotebookEditor();
         if (returnToModel) this.comboBack.focus({ preventScroll: true });
         return;

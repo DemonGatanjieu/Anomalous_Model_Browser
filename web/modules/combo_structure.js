@@ -25,7 +25,7 @@ import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { promptBoxes } from './prompt_boxes.js';
 import {
-    NONE, STRUCTURE_VERSION, chainOrder, findPort, folderFor, fedByLink, isModelWidget, missingTypes, optionValues, packOf, slashes,
+    NONE, STRUCTURE_VERSION, chainOrder, findPort, folderFor, fedByLink, isModelWidget, missingTypes, optionValues, packOf, restoreWidget, slashes,
 } from './combo_slots.js';
 import { addPowerLoraRows, nativeLora, powerLoraRows } from './lora_nodes.js';
 
@@ -151,11 +151,6 @@ function nativeChoice(widget, value) {
     return optionValues(widget).find(option => typeof option === 'string' && slashes(option) === wanted) ?? value;
 }
 
-function setBox(node, widget, value) {
-    widget.value = value;
-    widget.callback?.(value, app.canvas, node, app.canvas?.graph_mouse, null);
-}
-
 /**
  * Makes the structure's nodes on the canvas with `values` in its slots: { made: [{ node, relX,
  * relY }], problems: [{ kind, … }] }. Throws { code: 'missing_nodes', missing } when a node type
@@ -183,7 +178,7 @@ export function buildStructure(structure, values = {}) {
         for (const [name, value] of item.widgets || []) {
             if (slotNames.has(name)) continue;
             const widget = node.widgets?.find(entry => entry.name === name);
-            if (widget) setBox(node, widget, value); // in order: a count box adds the boxes after it
+            if (widget) restoreWidget(node, widget, value, app.canvas); // in order: a count box adds the boxes after it
         }
         if (item.rows?.length) addPowerLoraRows(node, item.rows);
         if (Array.isArray(item.size)) node.size = [Math.max(node.size?.[0] || 0, item.size[0]), Math.max(node.size?.[1] || 0, item.size[1])];
@@ -197,7 +192,7 @@ export function buildStructure(structure, values = {}) {
         }
         const value = Object.hasOwn(values, slot.id) ? values[slot.id] : slot.field ? widget.value?.[slot.field] : widget.value;
         if (slot.field) widget.value = { ...widget.value, [slot.field]: nativeLora(value) };
-        else setBox(node, widget, slot.kind === 'model' ? nativeChoice(widget, value) : String(value ?? ''));
+        else restoreWidget(node, widget, slot.kind === 'model' ? nativeChoice(widget, value) : String(value ?? ''), app.canvas);
     }
     for (const link of structure.links) {
         const from = made.get(link.from);

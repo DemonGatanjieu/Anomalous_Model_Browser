@@ -22,7 +22,7 @@
     padding: 22px 24px;
     box-sizing: border-box;
     overflow-y: auto;
-    contain: paint;
+    clip-path: inset(0);
     border: 1px solid var(--amb-border-strong);
     border-radius: 16px;
     background: var(--amb-bg-panel, #24252b);
@@ -52,8 +52,7 @@
 
 .anomalous-structure-name,
 .anomalous-structure-search,
-.anomalous-structure-slot-label,
-.anomalous-structure-text {
+.anomalous-structure-slot-label {
     padding: 7px 10px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 8px;
@@ -132,289 +131,59 @@
 }
 
 .anomalous-structure-models {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 10px;
-    min-height: 0;
-    overflow-y: auto;
-    clip-path: inset(0);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px;
 }
-
+.anomalous-structure-dialog .anomalous-structure-models { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
 .anomalous-structure-model {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px;
-    border: 1px solid var(--amb-border);
-    border-radius: 10px;
-    background: var(--amb-bg-card);
-    color: var(--amb-text-main);
-    text-align: left;
-    cursor: pointer;
+    display: grid; align-content: start; gap: 5px; min-width: 0; padding: 8px;
+    border: 0; border-radius: 12px; background: var(--amb-bg-card); color: var(--amb-text-main); text-align: start; cursor: pointer;
 }
+.anomalous-structure-model:is(:hover, .is-current) { background: var(--amb-bg-card-hover); }
+.anomalous-structure-model-name { font-weight: 600; overflow-wrap: anywhere; }
+.anomalous-structure-model-base, .amb-combo-local { color: var(--amb-text-muted); font-size: 12px; }
+.amb-combo-local.is-missing { color: var(--amb-warn-text); }
 
-.anomalous-structure-model:hover,
-.anomalous-structure-model.is-current { border-color: var(--amb-link); }
-
-.anomalous-structure-model img {
-    width: 100%;
-    aspect-ratio: 3 / 4;
-    object-fit: cover;
-    border-radius: 6px;
-}
-
-.anomalous-structure-model-name {
-    overflow: hidden;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.anomalous-structure-model-base {
-    color: var(--amb-text-muted);
-    font-size: 11px;
-}
-
-.anomalous-structure-card {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.anomalous-structure-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.anomalous-structure-heading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    color: var(--amb-text-muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-}
-
-.anomalous-structure-count {
-    padding: 0 7px;
-    border-radius: 999px;
-    background: var(--amb-bg-input, rgba(var(--amb-ink-rgb), 0.08));
-    font-size: 11px;
-    line-height: 18px;
-}
-
-.anomalous-structure-row.is-fixed {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 10px 8px 8px;
-    border: 1px solid var(--amb-border);
-    border-radius: 10px;
-    background: var(--amb-bg-card);
-}
-
-/* Models: cover cards side by side, as in the model library. */
-.anomalous-structure-models {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
+.anomalous-structure-card, .anomalous-structure-group { display: grid; min-width: 0; gap: 12px; }
+.anomalous-structure-card { gap: 24px; }
+.anomalous-structure-heading { margin: 0; color: var(--amb-text-main); font-size: 17px; font-weight: 650; }
+.anomalous-structure-count { margin-inline-start: 8px; color: var(--amb-text-muted); font-size: 12px; font-weight: 500; }
 .anomalous-structure-row.is-model {
-    display: flex;
-    flex-direction: column;
-    width: 150px;
-    overflow: hidden;
-    border: 1px solid var(--amb-border);
-    border-radius: 10px;
-    background: var(--amb-bg-card);
+    min-width: 0; display: grid; grid-template-columns: minmax(76px, 36%) minmax(0, 1fr); gap: 10px; padding: 8px;
+    border-radius: 16px; background: var(--amb-rv-card);
 }
-
 .anomalous-structure-row.is-pickable { cursor: pointer; }
-.anomalous-structure-row.is-pickable:hover { border-color: var(--amb-link); }
-
-.anomalous-structure-cover { position: relative; }
-
-.anomalous-structure-row.is-model .anomalous-structure-thumb {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 4;
-    border-radius: 0;
-}
-
-/* Text on the cover: dark plates, readable on any picture and in either theme. */
-.anomalous-structure-badge {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    max-width: calc(100% - 12px);
-    overflow: hidden;
-    padding: 1px 7px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.62);
-    color: #fff;
-    font-size: 11px;
-    line-height: 18px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.anomalous-structure-change {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    padding: 3px 14px;
-    border: 0;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.7);
-    color: #fff;
-    font: inherit;
-    font-size: 12px;
-    opacity: 0;
-    transform: translateX(-50%);
-    transition: opacity 0.15s;
-    cursor: pointer;
-}
-
-.anomalous-structure-row.is-model:hover .anomalous-structure-change,
-.anomalous-structure-change:focus-visible { opacity: 1; }
-
-@media (hover: none) {
-    .anomalous-structure-change { opacity: 1; }
-}
-
-.anomalous-structure-row.is-model .anomalous-structure-copy { padding: 6px 8px 8px; }
-.anomalous-structure-row.is-model .anomalous-structure-value { font-size: 13px; }
-.anomalous-structure-row.is-model .anomalous-structure-node { font-size: 11px; }
-.anomalous-structure-row.is-model .anomalous-structure-actions { margin-top: 4px; }
-
-.anomalous-structure-row.is-text {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
+.anomalous-structure-row.is-model:only-child { max-width: 395px; }
+.anomalous-structure-row.is-model > .anomalous-structure-thumb { aspect-ratio: 2 / 3; align-self: center; }
 .anomalous-structure-thumb {
-    position: relative;
-    flex-shrink: 0;
-    width: 48px;
-    height: 64px;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--amb-bg-input, rgba(0, 0, 0, 0.25));
+    display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 11px;
+    background: var(--amb-rv-well, var(--amb-bg-page));
 }
-
-/* No cover: the kind of model, faintly. */
-.anomalous-structure-thumb::before {
-    content: attr(data-kind);
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--amb-text-muted);
-    font-size: 11px;
-    font-weight: 600;
-    opacity: 0.6;
+.anomalous-structure-thumb :is(img, video), .anomalous-structure-thumb .anomalous-cover-clip {
+    display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain;
 }
-
-.anomalous-structure-thumb img { position: relative; }
-
-.anomalous-structure-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+.anomalous-structure-copy { display: flex; flex: 1; flex-direction: column; align-items: start; gap: 4px; min-width: 0; padding: 8px 5px 5px 0; }
+.anomalous-structure-label { color: var(--amb-text-soft); font-size: 12px; font-weight: 600; }
+.anomalous-structure-value { font-weight: 650; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.anomalous-structure-fixed, .anomalous-structure-actions { display: flex; flex-wrap: wrap; gap: 5px 10px; }
+.anomalous-structure-fixed { color: var(--amb-text-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.anomalous-structure-actions { margin-top: auto; padding-top: 5px; }
+.anomalous-structure-change, .anomalous-structure-chip.is-more, .anomalous-structure-translate, .amb-combo-copy {
+    min-height: 26px; padding: 3px 8px; border: 0; border-radius: 7px; background: var(--amb-rv-well);
+    color: var(--amb-text-soft); font: inherit; font-size: 12px; cursor: pointer;
 }
-
-.anomalous-structure-copy {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.anomalous-structure-label {
-    color: var(--amb-text-muted);
-    font-size: 12px;
-}
-
-.anomalous-structure-value {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.35;
-    word-break: break-word;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.anomalous-structure-fixed {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 3px;
-}
-
-.anomalous-structure-chip {
-    padding: 1px 7px;
-    border: 1px solid var(--amb-border);
-    border-radius: 999px;
-    color: var(--amb-text-muted);
-    font-size: 11px;
-    line-height: 16px;
-    white-space: nowrap;
-}
-
-.anomalous-structure-actions {
-    display: flex;
-    flex-shrink: 0;
-    gap: 6px;
-}
-
-.anomalous-structure-chip.is-more {
-    background: transparent;
-    font: inherit;
-    font-size: 11px;
-    cursor: pointer;
-}
-
-.anomalous-structure-chip.is-more:hover { color: var(--amb-link); border-color: var(--amb-link); }
-
-.anomalous-structure-node {
-    color: var(--amb-text-muted);
-    opacity: 0.75;
-}
-
-.anomalous-structure-text-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.anomalous-structure-translate {
-    flex-shrink: 0;
-    min-width: 28px;
-    height: 22px;
-    padding: 0 8px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.anomalous-structure-translate:hover,
-.anomalous-structure-translate.is-active {
-    border-color: var(--amb-link);
-    color: var(--amb-link);
-}
-
+.anomalous-structure-change:hover, .amb-combo-copy:hover { color: var(--amb-text-main); background: var(--amb-bg-card-hover); }
+.anomalous-structure-row.is-text { padding: 14px 18px; border-radius: 14px; background: var(--amb-rv-card); }
+.anomalous-structure-text-head { display: flex; align-items: center; gap: 8px; }
+.anomalous-structure-text-head .anomalous-structure-label, .anomalous-nb-card-header > span { margin-inline-end: auto; }
+.amb-combo-copy { opacity: 0; transition: opacity .15s ease; }
+:is(.anomalous-structure-row, .anomalous-nb-card-header, .anomalous-nb-visual-tag):is(:hover, :focus-within) .amb-combo-copy { opacity: 1; }
+@media (hover: none), (max-width: 760px) { .amb-combo-copy { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) { .amb-combo-copy { transition: none; } }
+.amb-combo-wire { margin: 0; color: var(--amb-warn-text); font-size: 13px; }
+.amb-combo-disclosure { padding: 14px 18px; border-radius: 14px; background: var(--amb-rv-card); }
+.amb-combo-disclosure summary { cursor: pointer; color: var(--amb-text-soft); font-weight: 600; }
+.amb-combo-disclosure[open] > :not(summary) { margin-top: 12px; }
+.amb-combo-disclosure .anomalous-structure-value { font-size: 13px; }
 .anomalous-structure-translation {
     position: fixed;
     z-index: calc(var(--amb-z-popup) + 2);
@@ -462,33 +231,9 @@
 .anomalous-structure-translation-text.is-bad { color: var(--amb-danger-text); }
 
 .anomalous-structure-text {
-    width: 100%;
-    min-height: 64px;
-    line-height: 1.5;
-    resize: vertical;
-}
-
-.anomalous-structure-about {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding-top: 8px;
-    border-top: 1px solid var(--amb-border);
-}
-
-/* A combo kept from an output image: that image, its main model's cover as a badge. */
-.anomalous-combo-cover.is-kept-image { position: relative; }
-
-.anomalous-combo-cover img.anomalous-combo-cover-model {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    width: 36px;
-    height: 36px;
-    border: 2px solid var(--amb-bg-panel);
-    border-radius: 50%;
-    object-position: center 20%;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    width: 100%; field-sizing: content; resize: none; padding: 6px 0 2px;
+    border: 0; border-radius: 4px; background: transparent; color: var(--amb-text-main);
+    font: inherit; font-size: 15px; line-height: 1.65;
 }
 
 /* The toast after keeping an image as a combo: thumbnail, message + name box, Open. */
