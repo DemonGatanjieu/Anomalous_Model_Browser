@@ -2,6 +2,8 @@
 
 ## v1.67 开发中 / Unreleased
 
+- 参数视图沿用阅读视图的纸面和卡片。默认按采样阶段整理节点，共用节点只列一次。流程块可悬停查看用途，预设改动同时标在流程图、常用参数和节点值上。
+- The parameter view shares the reading layout and groups nodes by sampling stage. Hover or focus a flow block for its role and settings. Preset changes appear in the diagram, main values and node groups.
 - 工作流阅读和编辑共用纸面排版。步骤序号在悬停或聚焦时变成拖动手柄，模型笔记放在封面下方，关键数值放大。当前卡片的操作按需浮现，窄屏和触屏保留轻提示。零件盘改为分段切换，长列表随正文滚动。
 - Read and Edit share the same paper layout, with visible step numbers, notes below model covers and larger key values. Card controls appear on hover or focus and stay lightly visible on narrow and touch screens. The parts tray uses a segmented switch and long lists scroll with the page.
 - 当前节点按原图连线显示采样阶段、主模型和提示词方向。参数列表优先展示可直接套用的方案，展开其他使用条件即可对比或套用。普通与高级 KSampler、两种单 LoRA 加载器可按字段名互套共享参数并撤销。

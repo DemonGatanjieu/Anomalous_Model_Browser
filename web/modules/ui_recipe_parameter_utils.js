@@ -20,9 +20,9 @@ export function topologicalSortNodes(workflowNodes, workflowLinks) {
     const linksArray = Array.isArray(rawLinks) ? rawLinks : (rawLinks && typeof rawLinks === 'object' ? Object.values(rawLinks) : []);
     
     for (const link of linksArray) {
-        if (!Array.isArray(link) || link.length < 4) continue;
-        const originId = String(link[1]);
-        const targetId = String(link[3]);
+        if (!link) continue;
+        const originId = String(Array.isArray(link) ? link[1] : link.origin_id);
+        const targetId = String(Array.isArray(link) ? link[3] : link.target_id);
         if (allIds.has(originId) && allIds.has(targetId)) {
             adj.get(originId).push(targetId);
             inDegree.set(targetId, inDegree.get(targetId) + 1);
@@ -72,6 +72,20 @@ export function parameterNodeOrder(recipe) {
         if (!seen.has(id)) result.push({ summary, workflowNode: byId.get(id) });
     }
     return result;
+}
+
+/** Shared nodes appear at first use in the overview, and in every relevant stage when picked. */
+export function groupParameters(ordered, stages) {
+    if (!stages.some(stage => stage.kind)) return [{ stage: null, entries: ordered }];
+    const first = new Map();
+    const groups = stages.map(stage => {
+        const group = { stage, entries: [] };
+        for (const id of stage.parameterNodes) if (!first.has(id)) first.set(id, group);
+        return group;
+    });
+    const other = { stage: null, entries: [] };
+    for (const entry of ordered) (first.get(String(entry.summary.id)) || other).entries.push(entry);
+    return [...groups, other].filter(group => group.entries.length);
 }
 
 export function isVolatileParameter(node, widget, index) {

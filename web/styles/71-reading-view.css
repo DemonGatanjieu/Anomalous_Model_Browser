@@ -5,7 +5,7 @@
     align-items: center;
     gap: 10px;
 }
-.anomalous-rv-switch:has(.anomalous-rv-edit-open), article.anomalous-rv {
+.anomalous-rv-switch:not(:has(+ .anomalous-rv-edit-bar)), article.anomalous-rv {
     box-sizing: border-box;
     width: 100%;
     max-width: 960px;
@@ -39,12 +39,12 @@
 .anomalous-rv-edit-open { margin-left: auto; background: rgba(var(--amb-ink-rgb), .05); }
 .anomalous-rv-draft-note + .anomalous-rv-edit-open { margin-left: 0; }
 
-.anomalous-rv, .anomalous-rv-compose, .anomalous-rv-edit-bar {
+.anomalous-wfd-main {
     --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 93%, var(--amb-note-accent));
     --amb-rv-card: color-mix(in srgb, var(--amb-bg-card) 92%, var(--amb-text-main));
     --amb-rv-well: color-mix(in srgb, var(--amb-rv-paper) 93%, var(--amb-note-accent));
 }
-.amb-theme-light .anomalous-rv, .amb-theme-light .anomalous-rv-compose, .amb-theme-light .anomalous-rv-edit-bar {
+.amb-theme-light .anomalous-wfd-main {
     --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 91%, var(--amb-note-accent));
     --amb-rv-card: var(--amb-bg-card);
 }

@@ -131,7 +131,7 @@ export function renderPresetTabs(row, ctx) {
         parameterState.editor = null;
         ctx.select('set', filename);
     };
-    tab(tabs, t('workflowOwnValues'), { text: t('workflowOwnValuesShort') }, `is-own${showing(null) ? ' is-active' : ''}`, choose(null)).title = t('workflowOwnValuesHint');
+    tab(tabs, t('workflowOwnValues'), null, `is-own${showing(null) ? ' is-active' : ''}`, choose(null)).title = t('workflowOwnValuesHint');
     if (parameterState.status === 'loading') appendText(tabs, 'span', t('recipeParameterLoading'), 'anomalous-wfd-muted');
     else if (parameterState.status === 'error') appendText(tabs, 'span', t('recipeParameterLoadError'), 'anomalous-wfd-muted');
     for (const notebook of listedSets(recipe, parameterState.notebooks)) {

@@ -169,4 +169,22 @@ delete globalThis.anomalous_browser_lang;
     setShowsFileNames(false);
     assert.equal(value.textContent, 'Anime Base · v3.0');
 }
+// The overview assigns a shared prompt and model to their first use. Each picked stage retains both.
+{
+    const { groupParameters, parameterNodeOrder } = await import('../web/modules/ui_recipe_parameter_utils.js');
+    const { node, graph } = builder();
+    node(1, 'UNETLoader', ['base.safetensors']);
+    node(2, 'CLIPTextEncode', ['mist']);
+    node(3, 'KSampler', [1], { model: 1, positive: 2 });
+    node(4, 'KSampler', [2], { model: 1, positive: 2, latent_image: 3 });
+    node(5, 'SaveImage', ['out'], { images: 4 });
+    const workflow = graph();
+    const { stages } = readFlow(workflow, names);
+    const entries = parameterNodeOrder({ workflow });
+    const ids = group => group.entries.map(entry => String(entry.summary.id));
+    assert.deepEqual(groupParameters(entries, stages).map(ids), [['1', '2', '3'], ['4'], ['5']]);
+    assert.deepEqual([...stages[1].parameterNodes].sort(), ['1', '2', '4']);
+    assert.deepEqual(groupParameters(entries, []).map(ids), [['1', '2', '3', '4', '5']]);
+}
+
 console.log('workflow_templates ok');

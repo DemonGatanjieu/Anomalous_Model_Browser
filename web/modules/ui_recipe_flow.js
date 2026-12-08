@@ -15,10 +15,10 @@
 
 import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
-import { changedNodes, flowLanes, readFlow, sameValue, shortName, stageMark, touched } from './recipe_flow.js';
+import { changedNodes, flowLanes, readFlow, sameValue, stageMark, touched } from './recipe_flow.js';
 import { flowSummary, partTag, shortNumber, stageJob, stageTag, videoTag } from './workflow_summary.js';
 import { paintModelName } from './ui_model_name_switch.js';
-import { modelIndex, nameForValue, onModelNamesChange } from './model_names.js';
+import { modelIndex, onModelNamesChange, valueLabel } from './model_names.js';
 import { partName } from './node_labels.js';
 
 const KIND_CLASS = { model: 'is-supply', lora: 'is-supply', control: 'is-guard', post: 'is-guard' };
@@ -42,21 +42,28 @@ export function shownFlow(ctx, notebook) {
     return { shown, flow, own, changed: notebook ? changedNodes(recipe.workflow, shown) : new Set() };
 }
 
-/**
- * Writes what `flow` does (workflow_summary.js) into `element`, models by AMB's names once the model
- * index is read and again on every "Show file names" switch; false (and nothing written) when the
- * flow has no stage that runs.
- */
+// Only mounted summaries repaint on a name switch. Detached preset panels can be collected.
+const summaries = new WeakMap();
+let watchingNames = false;
+function paintSummary(element) {
+    const entry = summaries.get(element);
+    if (entry) element.textContent = flowSummary(entry.flow, file => valueLabel(entry.index, file));
+}
+
 export function paintFlowSummary(element, flow) {
-    if (!flowSummary(flow)) return false;
-    let found = null;
-    const paint = () => { element.textContent = flowSummary(flow, file => nameForValue(found, file) || shortName(file)); };
-    paint();
-    modelIndex().then((index) => {
-        found = index;
-        paint();
-    }, () => { /* without the index the file names stay */ });
-    const stop = onModelNamesChange(() => (element.isConnected ? paint() : stop()));
+    if (!flow.stages.some(stage => stage.state === 'run')) return false;
+    const entry = { flow, index: null };
+    summaries.set(element, entry);
+    element.dataset.ambFlowSummary = '';
+    paintSummary(element);
+    if (!watchingNames) {
+        watchingNames = true;
+        onModelNamesChange(() => document.querySelectorAll('[data-amb-flow-summary]').forEach(paintSummary));
+    }
+    modelIndex().then(index => {
+        entry.index = index;
+        if (element.isConnected) paintSummary(element);
+    }, () => { /* the file names stay */ });
     return true;
 }
 
@@ -91,18 +98,24 @@ function box(parent, { className, name, file, tag, tip, changed, off, picked, on
     item.setAttribute('aria-pressed', String(Boolean(picked)));
     const label = appendText(item, 'span', name, 'anomalous-wfd-flow-name');
     if (file) {
-        paintModelName(label, file);
+        paintModelName(label, file, valueLabel(null, file));
         label.removeAttribute('title'); // the box's own tooltip says more
     }
     if (tag) appendText(item, 'span', tag, 'anomalous-wfd-flow-tag');
-    item.title = `${tip}\n${t('workflowFlowBoxHint')}`;
+    const describe = () => {
+        item.dataset.ambTooltip = tip();
+        item.setAttribute('aria-description', item.dataset.ambTooltip);
+    };
+    describe();
+    item.addEventListener('pointerenter', describe);
+    item.addEventListener('focus', describe);
     item.onclick = onPick;
     parent.appendChild(item);
     return item;
 }
 
-function stageFacts(stage) {
-    const facts = [stage.model || t('workflowFlowNoModel')];
+function stageFacts(stage, index) {
+    const facts = [stage.model ? valueLabel(index, stage.model) : t('workflowFlowNoModel')];
     if (stage.state === 'off') facts.push(t('workflowFlowOff'));
     else if (stage.state === 'skipped') facts.push(t('workflowFlowSkipped'));
     else if (stage.window) facts.push(t('workflowFlowWindow', { from: stage.window[0], to: stage.window[1] }));
@@ -135,11 +148,12 @@ export function renderFlow(ctx, notebook) {
     const { parameterState } = ctx;
     const { flow, own, changed } = shownFlow(ctx, notebook);
     if (!flow.stages.length) return null;
+    let index = null;
+    modelIndex().then(result => { index = result; }, () => { /* the file name stays available */ });
     const lit = new Set(touched(flow.stages, changed, own.stages));
     const running = new Set(flow.stages.filter(stage => stage.state === 'run').map(stage => stage.n));
     const panel = document.createElement('section');
     panel.className = 'anomalous-wfd-flow';
-    appendText(panel, 'span', t('workflowFlowPickHint'), 'anomalous-wfd-flow-lane');
     const pick = (id) => {
         parameterState.flowPick = parameterState.flowPick === id ? null : id;
         if (ctx.view.kind !== 'set') ctx.select('set');
@@ -147,12 +161,13 @@ export function renderFlow(ctx, notebook) {
     };
     const partBox = part => box(grid, {
         className: KIND_CLASS[part.kind], name: partName(part, flow), file: part.kind === 'post' ? '' : part.file, tag: partTag(part),
-        tip: `${roleOf(part)} · ${part.file || part.name}\n${partFacts(part, flow, running)}`,
+        tip: () => [roleOf(part), part.file ? valueLabel(index, part.file) : partName(part, flow), partFacts(part, flow, running)].filter(Boolean).join(' · '),
         changed: partChanged(part, flow, own, changed), off: !part.on, picked: part.ids.includes(parameterState.flowPick), onPick: () => pick(part.ids[0]),
     });
     const after = flow.parts.filter(part => part.kind === 'post');
     const grid = appendText(panel, 'div', '', 'anomalous-wfd-flow-grid');
-    grid.style.gridTemplateColumns = `max-content repeat(${flow.stages.length}, minmax(116px, 1fr)) repeat(${after.length + 1}, minmax(84px, 0.6fr))`;
+    grid.style.gridTemplateColumns = `max-content repeat(${flow.stages.length}, minmax(0, 1fr)) repeat(${after.length + 1}, minmax(0, 0.64fr))`;
+    if (flow.stages.length + after.length > 4) grid.classList.add('is-long');
     let row = 1;
     for (const lane of flowLanes(flow)) {
         lane.rows.forEach((bars, at) => {
@@ -164,7 +179,7 @@ export function renderFlow(ctx, notebook) {
     place(appendText(grid, 'span', t('workflowFlowLaneStages'), 'anomalous-wfd-flow-lane'), row, 1);
     for (const stage of flow.stages) {
         place(box(grid, {
-            className: `is-stage${stage.n > 1 ? ' is-step' : ''}`, name: roleOf(stage, flow), tag: stageTag(stage), tip: stageFacts(stage),
+            className: `is-stage${stage.n > 1 ? ' is-step' : ''}`, name: roleOf(stage, flow), tag: stageTag(stage), tip: () => [roleOf(stage, flow), stageFacts(stage, index)].join(' · '),
             changed: lit.has(stage.n), off: stage.state !== 'run', picked: parameterState.flowPick === stage.sampler, onPick: () => pick(stage.sampler),
         }), row, stage.n + 1);
     }

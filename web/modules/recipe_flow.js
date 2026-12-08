@@ -141,6 +141,7 @@ function promptNodes(g, sampler) {
     walk(sampler, false);
     const nodes = [...seen].map(id => g.nodes.get(id));
     return {
+        ids: seen,
         controls: nodes.filter(node => CONTROL.test(node.type)),
         guidance: nodes.filter(node => !isOff(node) && g.names(node.type).includes('guidance')),
         reference,
@@ -291,6 +292,7 @@ export function readFlow(workflow, names = widgetNames) {
             n, sampler: key, kind,
             state: isOff(node) ? 'off' : (!runsSampler(node) || window && window[0] >= window[1]) ? 'skipped' : 'run',
             nodes: new Set([key, ...fed.get(key), ...prompted.controls.map(item => String(item.id)), ...prompted.guidance.map(item => String(item.id))]),
+            parameterNodes: new Set([key, ...fed.get(key), ...prompted.ids]),
             model: chain.file, steps, window, unknownSplit, denoise, cfg, guidance, samplerName,
             upscale: upscale ? finite(g.value(upscale, 'scale_by')) || true : null,
             input: from, reference: prompted.reference,
@@ -345,7 +347,7 @@ export function changedNodes(a, b) {
  */
 export const touched = (stages, changed, base) => stages.filter((stage) => {
     const before = base.find(item => item.sampler === stage.sampler);
-    return !before || before.state !== stage.state || (stage.state === 'run' && [...stage.nodes].some(id => changed.has(id)));
+    return !before || before.state !== stage.state || (stage.state === 'run' && [...(stage.parameterNodes || stage.nodes)].some(id => changed.has(id)));
 }).map(stage => stage.n);
 
 const LANES = ['model', 'lora', 'control'];

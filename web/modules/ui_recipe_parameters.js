@@ -275,6 +275,15 @@ const loraRow = value => (value && typeof value === 'object' && typeof value.lor
     ? [value.lora, value.strength, value.on === false ? translate('workflowFlowRowOff') : ''].filter(part => part !== '' && part != null).join(' · ')
     : null);
 
+function paintWidgetModel(element, value) {
+    if (isModelFile(value)) paintModelName(element, value);
+    else if (loraRow(value)) {
+        element.textContent = '';
+        paintModelName(appendText(element, 'span', value.lora), value.lora);
+        element.append(document.createTextNode(loraRow(value).slice(value.lora.length)));
+    }
+}
+
 /** A Power Lora Loader's rows as its widgets, shown "LoRA 1", … (no star: a row is no widget of its own to rank); other nodes' widgets as they are. */
 function shownWidgets(widgets, type, values) {
     if (!POWER_LORA.test(type) || !Array.isArray(values)) return widgets;
@@ -283,8 +292,13 @@ function shownWidgets(widgets, type, values) {
     return rows.map((widget, at) => ({ ...widget, name: '', label: `LoRA ${at + 1}` }));
 }
 
-export function renderRawNodesLazy(parent, source, { star = null, own = null } = {}) {
-    const ordered = parameterNodeOrder(source);
+function savedWidgets(type, raw) {
+    if (!Array.isArray(raw)) return Object.entries(raw || {}).map(([name, value], index) => ({ name, index, value }));
+    const labels = comfyWidgetLabels(type);
+    return raw.map((value, index) => ({ name: labels[index] || '', index, value }));
+}
+
+export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source) } = {}) {
     if (!ordered.length) {
         appendText(parent, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
         return;
@@ -298,23 +312,19 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null } =
     const renderNextBatch = () => {
         const batch = ordered.slice(renderedCount, renderedCount + PAGE_SIZE);
         for (const { summary: node, workflowNode } of batch) {
-            const widgets = shownWidgets(Array.isArray(node?.widgets) && node.widgets.length
-                ? node.widgets
-                : (Array.isArray(workflowNode?.widgets_values)
-                    ? workflowNode.widgets_values.map((value, index) => ({
-                        name: comfyWidgetLabels(node?.type)[index] || '',
-                        index,
-                        value,
-                    }))
-                    : []), workflowNode?.type || node?.type || '', workflowNode?.widgets_values);
-            if (!widgets.length) continue;
-            const block = document.createElement('article');
-            block.className = 'anomalous-recipe-detail-parameter-node';
+            const raw = workflowNode?.widgets_values;
             const type = workflowNode?.type || node?.type || '';
+            const widgets = shownWidgets(node.widgets?.length ? node.widgets : savedWidgets(type, raw), type, raw);
+            if (!widgets.length) continue;
+            const quiet = /^(?:RandomNoise|Seed(?:Generator| \(rgthree\))?)$/i.test(type);
+            const block = document.createElement(quiet ? 'details' : 'article');
+            block.className = 'anomalous-recipe-detail-parameter-node';
+            block.dataset.nodeId = String(node.id);
+            if (widgets.length > 3) block.classList.add('is-many');
             const named = String(node.title || type);
             const plain = nodeLabel(type);
             const title = (plain && named.endsWith(type) ? named.slice(0, named.length - type.length) + plain : named) || t('recipeDetailUnknownNode');
-            const nodeHeader = document.createElement('div');
+            const nodeHeader = document.createElement(quiet ? 'summary' : 'div');
             nodeHeader.className = 'anomalous-recipe-material-node-header';
             appendText(nodeHeader, 'strong', title, 'anomalous-recipe-detail-node-title').title = type;
             if (type && title !== type) appendText(nodeHeader, 'small', type, 'anomalous-wfd-muted');
@@ -324,9 +334,8 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null } =
             for (let visibleIndex = 0; visibleIndex < widgets.length; visibleIndex += 1) {
                 const widget = widgets[visibleIndex] || {};
                 const index = Number.isInteger(widget.index) ? widget.index : visibleIndex;
-                const value = Array.isArray(workflowNode?.widgets_values) && workflowNode.widgets_values[index] !== undefined
-                    ? workflowNode.widgets_values[index]
-                    : widget.value;
+                const saved = Array.isArray(raw) ? raw[index] : raw?.[widget.name];
+                const value = saved === undefined ? widget.value : saved;
                 const label = widget.label || widget.name || `${t('recipeDetailWidget')} ${index + 1}`;
                 const volatile = isVolatileParameter(node, widget, index);
                 const shown = renderParameterField(widgetsContainer, label, volatile ? 0 : (loraRow(value) ?? value), {
@@ -335,15 +344,17 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null } =
                 });
                 const id = workflowNode?.id ?? node?.id;
                 const named = shown ? widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-label') : null;
-                if (shown && !volatile && isModelFile(value)) paintModelName(widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-full-value'), value);
+                if (shown && !volatile) paintWidgetModel(widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-full-value'), value);
                 const mark = named && star && widget.name && !volatile && id !== undefined ? star({ id, type: workflowNode?.type || node?.type || '' }, widget.name) : null;
                 if (mark) named.prepend(mark);
+                if (named && (volatile || widget.name === 'control_after_generate')) named.parentElement.classList.add('is-secondary');
                 const before = own?.get(String(id))?.widgets_values;
-                if (named && !volatile && Array.isArray(before) && Array.isArray(workflowNode?.widgets_values) && !sameValue(before[index], value)) {
+                const old = Array.isArray(before) ? before[index] : before?.[widget.name];
+                if (named && !volatile && old !== undefined && !sameValue(old, value)) {
                     named.parentElement.classList.add('is-changed');
-                    const was = loraRow(before[index]) ?? displayValue(before[index]);
-                    const struck = named.appendChild(Object.assign(document.createElement('s'), { className: 'anomalous-wfd-flow-was', textContent: was, title: was }));
-                    if (isModelFile(before[index])) paintModelName(struck, before[index]);
+                    const was = loraRow(old) ?? displayValue(old);
+                    const struck = named.parentElement.appendChild(Object.assign(document.createElement('s'), { className: 'anomalous-wfd-flow-was', textContent: was, title: was }));
+                    paintWidgetModel(struck, old);
                 }
             }
             if (widgetsContainer.childElementCount) {

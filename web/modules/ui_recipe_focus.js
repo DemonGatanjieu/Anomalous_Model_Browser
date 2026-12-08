@@ -1,7 +1,7 @@
 /**
  * A workflow's focus values (recipe_focus.js) in its details: the 重点参数 section at the top of
  * a set (each value large with its node, its note, and for a saved set the workflow's own value
- * when it differs), a line on how to mark one while there are none, and the ☆ on each node
+ * when it differs), and the ☆ on each node
  * value under 全部节点参数. A star turns at once and the save follows (a failed save turns it
  * back); then the section and the other stars are drawn again, the value just marked fading in.
  */
@@ -10,6 +10,8 @@ import { translate } from './locales.js';
 import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 
+import { paintModelName } from './ui_model_name_switch.js';
+import { isModelFile } from './workflow_stages.js';
 import { workflowParams } from './ui_param_set_keys.js';
 import { shownValue } from './param_compare.js';
 import { MAX_FOCUS, focusEntries, notedFocus, toggledFocus } from './recipe_focus.js';
@@ -41,6 +43,7 @@ function showStar(star, on) {
     star.textContent = on ? '★' : '☆';
     star.title = t(on ? 'focusUnstar' : 'focusStar');
     star.setAttribute('aria-pressed', String(on));
+    star.setAttribute('aria-label', star.title);
 }
 
 /** The star's little bounce when pressed (restarted on a quick second press). */
@@ -90,10 +93,7 @@ export function drawFocus(slot, ctx, source, fresh = '') {
     };
     slot.replaceChildren();
     const entries = focusEntries(recipe.params, recipe.workflow);
-    if (!entries.length) {
-        appendText(slot, 'p', t('focusHint'), 'anomalous-wfd-muted anomalous-wfd-focus-hint');
-        return;
-    }
+    if (!entries.length) return;
     const box = appendText(slot, 'section', '', `anomalous-wfd-section anomalous-wfd-focus${fresh && entries.length === 1 ? ' is-new' : ''}`);
     appendText(appendText(box, 'div', '', 'anomalous-wfd-section-head'), 'h3', t('focusTitle'));
     const grid = appendText(box, 'div', '', 'anomalous-wfd-focus-grid');
@@ -120,8 +120,14 @@ export function drawFocus(slot, ctx, source, fresh = '') {
             });
         };
         appendText(tile, 'span', nodeTitle, 'anomalous-wfd-focus-node');
-        appendText(tile, 'strong', value ?? '—', 'anomalous-wfd-focus-value').title = value ?? '';
-        if (differs) appendText(tile, 'small', t('focusDefault', { value: base }), 'anomalous-wfd-focus-default');
+        const current = appendText(tile, 'strong', value ?? '—', 'anomalous-wfd-focus-value');
+        current.title = value ?? '';
+        if (isModelFile(value)) paintModelName(current, value);
+        if (differs) {
+            const old = appendText(tile, 's', base, 'anomalous-wfd-focus-default');
+            old.title = t('focusDefault', { value: base });
+            if (isModelFile(base)) paintModelName(old, base);
+        }
         const note = button(tile, entry.note || `+ ${t('focusNote')}`, `anomalous-wfd-focus-note${entry.note ? '' : ' is-empty'}`);
         note.title = t('focusNotePrompt');
         note.onclick = async () => {
@@ -137,13 +143,12 @@ export function drawFocus(slot, ctx, source, fresh = '') {
  * marks or unmarks it. `slot` holds the 重点参数 drawn by drawFocus, redrawn after a change.
  */
 export function focusStars(ctx, slot, source) {
-    const marked = new Set(focusEntries(ctx.recipe.params, ctx.recipe.workflow).map(entry => starKey(entry.node, entry.widget)));
     return (node, widget) => {
         const star = document.createElement('button');
         star.type = 'button';
         star.className = 'anomalous-wfd-focus-star';
         star.dataset.focus = starKey(node.id, widget);
-        showStar(star, marked.has(star.dataset.focus));
+        showStar(star, Boolean(ctx.recipe.params?.focusParams?.some(entry => entry.node === String(node.id) && entry.widget === widget && (!entry.type || entry.type === node.type))));
         star.onclick = (event) => {
             event.stopPropagation();
             const on = !star.classList.contains('is-on');

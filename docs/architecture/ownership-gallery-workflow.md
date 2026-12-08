@@ -183,12 +183,10 @@
   (`ui_recipe_info.js`, which also holds the name and the models' state); the workflow's focus
   values (重点参数: `recipe_focus.js` keeps them in the recipe's params and tells comparisons which
   values they are, `ui_recipe_focus.js` draws them with their notes and the ☆ on each node
-  value); the main values; the
-  prompts; the pictures made with these values; the models (the fold says whether all are here)
-  and every node's values, folded, each opening as the viewer last left it (this browser's
-  storage); a tip while the workflow has no set, and one pointing at ⇄ on a set until it is used.
-  Narrow (docked) details keep the tabs at a readable width and scroll them sideways, as the flow
-  (a container query). A new
+  value); the main values and node values grouped by their first sampling stage, followed by
+  prompts, pictures and models. A picked stage includes its shared nodes. With no stage the list
+  stays flat. Pure noise nodes fold away. The parameter view shares the reading paper palette
+  (`styles/73-workflow-parameters.css`); narrow flows and tabs wrap on the main scroll surface. A new
   set is named after the workflow with the next number (`nextSetName`). `ui_recipe_parameters.js`
   holds what the views share: prompt roles (automatic or set by hand) and their boxes, every node's
   values (unnamed ones labelled by their node type's widgets, `comfyWidgetLabels`), the new set's editor.

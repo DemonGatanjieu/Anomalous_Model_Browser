@@ -1,15 +1,9 @@
-/**
- * The box picked in a workflow's flow (ui_recipe_flow.js), at the top of the values under it
- * (ui_recipe_set_view.js), nothing while none is: what it is with its key values, whether it runs
- * with the values shown, how many nodes it has, "Show all" to drop the pick, and the values of only
- * its nodes (a stage's: its sampler and what it rests on, inside subgraphs too; a part's: its own
- * nodes), in the order they run, a value the preset changed orange with the workflow's own struck
- * out. A box unused with these values names the presets that use it, each a button to that preset.
- */
+/** Node values for the current preset, grouped at first use or filtered by the selected flow block. */
 
 import { translate as t } from './locales.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { renderRawNodesLazy } from './ui_recipe_parameters.js';
+import { groupParameters, parameterNodeOrder } from './ui_recipe_parameter_utils.js';
 import { usedIn } from './recipe_flow.js';
 import { partTag, stageTag } from './workflow_summary.js';
 import { pickedIn, roleOf, shownFlow } from './ui_recipe_flow.js';
@@ -29,14 +23,42 @@ function stateKey(item, used) {
 const titled = node => (node.place?.length
     ? { ...node, title: `${node.place.filter(Boolean).join(' › ')} › ${node.title || node.type}` } : node);
 
-/** Draws the picked box's values into `main`; `star(node, widget)` as for every node's values. Returns the section, or null. */
-export function renderFlowPick(main, ctx, notebook, star) {
+/** Preserve saved widget names, legacy summaries and exposed subgraph widgets. */
+function orderedValues(source, flow) {
+    const nodes = [...flow.nodes.values()].filter(node => !node.held).map(titled);
+    for (const node of source.workflow?.nodes || []) {
+        if (!flow.nodes.has(String(node.id))) nodes.push(node);
+    }
+    return parameterNodeOrder({ params: source.params, workflow: { nodes, links: flow.links } })
+        .filter(({ workflowNode, summary }) => hasValues(workflowNode) || summary.widgets?.length);
+}
+
+/** Draws the default groups or the selected block with the same value and star renderers. */
+export function renderStageParameters(main, ctx, notebook, star) {
     const { parameterState, recipe } = ctx;
-    const { flow, own, changed } = shownFlow(ctx, notebook);
+    const { flow, own } = shownFlow(ctx, notebook);
     const item = pickedIn(flow, parameterState.flowPick);
-    if (!item) return null;
-    const ids = new Set(item.sampler ? item.nodes : item.ids);
-    const nodes = [...flow.nodes.values()].filter(node => ids.has(String(node.id)) && !node.held && hasValues(node)).map(titled);
+    const source = notebook?.data?.workflow ? notebook.data : recipe;
+    const ordered = orderedValues(source, flow);
+    const options = {
+        star: (node, widget) => String(node.id).includes(':') ? null : star(node, widget),
+        own: notebook ? new Map([...own.nodes, ...(recipe.workflow?.nodes || []).map(node => [String(node.id), node])]) : null,
+    };
+    if (!item) {
+        const fallback = flow.stages.some(stage => stage.kind) ? t('recipeDiffOther') : t('workflowAllNodeValues');
+        const groups = groupParameters(ordered, flow.stages);
+        for (const { stage, entries } of groups) {
+            const section = appendText(main, 'section', '', 'anomalous-wfd-section anomalous-wfd-stage');
+            const heading = stage ? roleOf(stage, flow) : fallback;
+            const head = appendText(section, 'div', '', 'anomalous-wfd-section-head');
+            appendText(head, 'h3', heading);
+            if (stage && stageTag(stage)) appendText(head, 'small', stageTag(stage), 'anomalous-wfd-muted');
+            renderRawNodesLazy(section, source, { ...options, ordered: entries });
+        }
+        return null;
+    }
+    const ids = item.sampler ? item.parameterNodes : new Set(item.ids);
+    const nodes = ordered.filter(entry => ids.has(String(entry.summary.id)));
     const used = usedIn(flow, parameterState.flowPick);
     const box = document.createElement('section');
     box.className = 'anomalous-wfd-section anomalous-wfd-pick';
@@ -45,7 +67,7 @@ export function renderFlowPick(main, ctx, notebook, star) {
     appendText(title, 'strong', roleOf(item, flow));
     if (!item.sampler) {
         const name = appendText(title, 'span', partName(item, flow), 'anomalous-wfd-pick-name');
-        if (item.file && item.kind !== 'post') paintModelName(name, item.file);
+        if (item.file && item.kind !== 'post') paintModelName(name, item.file, item.file.split(/[\\/]/).pop());
     }
     const tag = item.sampler ? stageTag(item) : partTag(item);
     if (tag) appendText(title, 'span', tag, 'anomalous-wfd-muted');
@@ -69,12 +91,8 @@ export function renderFlowPick(main, ctx, notebook, star) {
             };
         }
     }
-    if (notebook && nodes.some(node => changed.has(String(node.id)))) appendText(box, 'small', t('workflowFlowDiffNote'), 'anomalous-wfd-muted');
     const list = appendText(box, 'div', '');
-    renderRawNodesLazy(list, { workflow: { nodes, links: flow.links }, params: {} }, {
-        star: star && ((node, widget) => (String(node.id).includes(':') ? null : star(node, widget))),
-        own: notebook ? own.nodes : null,
-    });
+    renderRawNodesLazy(list, source, { ...options, ordered: nodes });
     main.appendChild(box);
     return box;
 }
