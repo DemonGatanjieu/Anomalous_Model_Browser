@@ -48,7 +48,7 @@ ALLOWED = frozenset({
     "/anomalous/save_prompt_plan", "/anomalous/save_image_material", "/anomalous/save_node_material",
     "/anomalous/update_material", "/anomalous/delete_material", "/anomalous/mark_material_moved",
     # recipes (recipes.py, recipe_packages.py)
-    "/anomalous/save_recipe", "/anomalous/update_recipe", "/anomalous/delete_recipe", "/anomalous/restore_recipe_version",
+    "/anomalous/save_recipe", "/anomalous/update_recipe", "/anomalous/delete_recipe", "/anomalous/restore_recipe_version", "/anomalous/recipe_history_tidy",
     "/anomalous/recipe_focus", "/anomalous/recipe_reading_view", "/anomalous/recipe_model_fix", "/anomalous/recipe_stale_presets", "/anomalous/refresh_recipe_identity", "/anomalous/set_recipe_gallery_cover",
     "/anomalous/export_recipe_package", "/anomalous/import_recipe_package_inspect", "/anomalous/import_recipe_package_commit",
     # combos and parameter notes (notebooks.py, parameters.py)

@@ -152,7 +152,7 @@ def plan_revert(recipe_filename, notes):
 
 def stale(recipe, presets, history, listed):
     """[{file, name, changes}]: presets still holding a file this computer lacks where the card was fixed (as the module says).
-    `history`: the card's kept versions (dicts); `listed(value)`: whether ComfyUI lists the value."""
+    `history`: the card's kept versions (dicts); `listed(value, node_type)`: whether that node finds the value here."""
     workflow = recipe.get("workflow") if isinstance(recipe.get("workflow"), dict) else {}
     own = model_slots(workflow, is_model_file)
     once = {}
@@ -170,7 +170,8 @@ def stale(recipe, presets, history, listed):
         preset_workflow = data["workflow"]
         for slot, value in model_slots(preset_workflow, is_model_file).items():
             now = own.get(slot)
-            if not now or now == value or listed(value) or not listed(now):
+            node_type = str((node_at(preset_workflow, slot[0], slot[1]) or {}).get("type") or "")
+            if not now or now == value or listed(value, node_type) or not listed(now, node_type):
                 continue
             same_hash = recorded(_hashes(preset_workflow), slot[1], value) and \
                 recorded(_hashes(preset_workflow), slot[1], value) == recorded(card_hashes, slot[1], now)

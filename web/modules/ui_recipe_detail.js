@@ -233,9 +233,10 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             }).catch(error => console.error('Could not reload the workflow after a model fix:', error));
         },
     });
-    // a version restored (its presets with it): the details again from the saved card, on its versions
+    // a version restored (its presets with it), or repeated versions merged: the details again from the saved card, on its versions
     const onRestored = (restored) => {
-        showWorkbenchToast(translate(restored?.presets ? 'versionRestoredPresets' : 'versionRestored', { count: restored?.presets || 0 }));
+        const said = restored?.tidied !== undefined ? 'versionTidied' : restored?.presets ? 'versionRestoredPresets' : 'versionRestored';
+        showWorkbenchToast(translate(said, { count: restored?.tidied ?? restored?.presets ?? 0 }));
         reopenDetail(owner, filename, { activeTab: 'versions', filename: null, readingMode: 'params' })
             .catch(error => console.error('Could not reload the workflow after a restore:', error));
     };

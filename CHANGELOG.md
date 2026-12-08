@@ -8,6 +8,10 @@
 - Version history only gains an entry when the workflow or its default values change, a missing model is fixed, or before a restore; renaming, tags, notes, the cover and the reading layout no longer add identical versions. Each entry says why ("Missing model fixed: A → B", "Backup before a restore") and when, on a paper timeline without fingerprints or copy buttons; Compare and Restore stay. A model fix updates the workflow's last-changed time.
 - 新建预设时，模型类参数（底模、UNET、LoRA、Power Lora Loader、VAE、CLIP、ControlNet、模型补丁等）改为点开 AMB 的模型选择窗挑本机模型，显示封面和 AMB 名字，不用再手打路径；「笔记名称」改为「预设名称」，去掉了顶上的长说明，版式换成纸面。预设里本机有的模型在参数页可以点开模型详情；在「阅读」里按预设看时，模型卡片显示预设换上的模型并轻标「这个预设换成了它」。
 - A new preset's model values (checkpoint, UNET, LoRA, Power Lora Loader rows, VAE, CLIP, ControlNet, model patches…) are picked from this computer's models in AMB's picker, with covers and AMB's names, instead of typed paths; "Note name" is now "Preset name", the long hint is gone and the editor uses the paper layout. A preset's models on this computer open their details from the Values page, and reading by a preset shows the model it uses instead, marked "This preset uses it instead".
+- 以前修过、预设还停在旧文件上的工作流，现在只按那个节点自己会去读的文件夹判断：别的文件夹里正好有个同名文件（比如模型补丁文件夹里的同名 LLLite 修复模型）不再让它被漏掉；在详情里修缺的模型时也一样，同名文件在别的文件夹里不算「本机有」。
+- Presets left on an old file are now judged by the folders their node actually reads: a file of the same name in another folder (say a model patch named like the LLLite tile model) no longer hides them; fixing a missing model likewise no longer counts a same-named file in another folder as "on this computer".
+- 版本历史里以前的规则留下的、和前一条一模一样的版本，「版本」页上方会提示有几条，按「合并」放进回收站，每一串只留最早的一条。
+- Versions the old rule left that repeat the one before are counted at the top of Versions; "Merge" sends them to the Recycle Bin, keeping the first of each run.
 - 工作流详情记住你上次停在「阅读」还是「参数」：下次打开任何工作流都先停在那里（还没存过阅读视图的自动起一份草稿）。从没切换过时照旧。
 - Workflow details remember whether you last chose Read or Values and open there for every workflow (a workflow without a saved reading view gets a draft). Until you choose, it works as before.
 

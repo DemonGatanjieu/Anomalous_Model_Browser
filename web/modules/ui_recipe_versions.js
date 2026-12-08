@@ -131,11 +131,41 @@ async function restore(owner, version, onRestored) {
     }
 }
 
+/** A quiet bar over the versions while some repeat the one before (asked when drawn); "合并" sends the repeats to the
+ * Recycle Bin and the details are drawn again (onRestored({ tidied })). */
+async function repeatsBar(section, owner, onRestored) {
+    const filename = owner.recipeDetailFilename;
+    const answer = await fetch(`/anomalous/recipe_history?filename=${encodeURIComponent(filename)}`, { cache: 'no-store' })
+        .then(response => response.json()).catch(() => null);
+    const count = answer?.status === 'success' ? answer.repeats || 0 : 0;
+    if (!count || !section.isConnected || owner.recipeDetailFilename !== filename) return;
+    const bar = document.createElement('div');
+    bar.className = 'anomalous-ver-tidy';
+    bar.setAttribute('role', 'status');
+    section.querySelector('.anomalous-ver-lead')?.after(bar);
+    appendText(bar, 'span', t('versionRepeats', { count }));
+    const merge = button(bar, t('versionTidy'), 'anomalous-ver-button');
+    merge.onclick = async () => {
+        merge.disabled = true;
+        try {
+            const response = await fetch('/anomalous/recipe_history_tidy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename }) });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.status !== 'success') throw new Error(result.message || `HTTP ${response.status}`);
+            onRestored({ tidied: result.removed || 0 });
+        } catch (error) {
+            console.error('Could not merge the repeated versions:', error);
+            await anomalousAlert(t('versionTidyFailed', { message: error.message }));
+            merge.disabled = false;
+        }
+    };
+}
+
 /** Draws the versions of the shown workflow into `content`. */
 export function renderVersions(content, owner, recipe, history, onRestored) {
     const section = appendText(content, 'section', '', 'anomalous-ver');
     appendText(section, 'h3', t('recipeHistory'), 'anomalous-ver-heading');
     appendText(section, 'p', t('versionLead'), 'anomalous-ver-lead');
+    if ((history || []).length > 1) repeatsBar(section, owner, onRestored);
     const list = appendText(section, 'ol', '', 'anomalous-ver-list');
     const now = appendText(list, 'li', '', 'anomalous-ver-row is-current');
     const nowCopy = appendText(now, 'div', '', 'anomalous-ver-copy');

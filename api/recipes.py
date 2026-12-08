@@ -36,8 +36,9 @@ from .recipe_output import OutputSelectionChanged, validate_output_selections
 from .recipe_store import (
     recipe_for_image,
     HISTORY_NOTE, _archive_recipe, _delete_recipe_with_history, _history_dir, _list_recipe_history,
-    _list_recipes, _read_recipe, _write_recipe, get_recipes_dir,
+    _list_recipes, _read_recipe, _repeated_versions, _tidy_recipe_history, _workflow_changed, _write_recipe, get_recipes_dir,
 )
+from .trash import trash_failure
 from .local_guard import may_change
 from . import preset_model_sync
 from .utils import require_filename, resolve_within
@@ -395,15 +396,6 @@ async def api_update_recipe(request):
     })
 
 
-def _workflow_changed(before, after):
-    """Whether an update changed the card's workflow (its nodes, links, groups, subgraphs) or its default values; the
-    hash records and other notes the workflow carries in `extra` do not count."""
-    def key(recipe):
-        workflow = recipe.get("workflow") if isinstance(recipe.get("workflow"), dict) else {}
-        return _workflow_fingerprint({name: value for name, value in workflow.items() if name != "extra"})["value"]
-    return key(before) != key(after) or _parameter_signature(before.get("workflow"))["value"] != _parameter_signature(after.get("workflow"))["value"]
-
-
 def _set_recipe_focus(recipes_dir, filename, entries):
     """Writes a recipe's focus values (重点参数) alone: no version kept, nothing else read again."""
     focus = _normalise_focus_params(entries)
@@ -447,13 +439,33 @@ async def api_get_recipe_history(request):
         # Verify the root recipe exists before exposing its history directory.
         await asyncio.to_thread(_read_recipe, resolve_within(recipes_dir, filename))
         versions = await asyncio.to_thread(_list_recipe_history, recipes_dir, filename)
+        repeats = await asyncio.to_thread(_repeated_versions, recipes_dir, filename)
     except (ValueError, json.JSONDecodeError):
         return web.json_response({"status": "error", "message": "Invalid recipe"}, status=400)
     except FileNotFoundError:
         return web.json_response({"status": "error", "message": "File not found"}, status=404)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not read recipe history"}, status=500)
-    return web.json_response({"status": "success", "versions": versions})
+    return web.json_response({"status": "success", "versions": versions, "repeats": len(repeats)})
+
+
+async def api_tidy_recipe_history(request):
+    """{filename} → the card's kept versions that repeat the one before (same workflow and values) go to the Recycle Bin."""
+    try:
+        payload = await request.json()
+        filename = require_filename(payload.get("filename", ""))
+        if not filename.endswith(".json"):
+            raise ValueError("Invalid filename")
+        recipes_dir = get_recipes_dir()
+        await asyncio.to_thread(_read_recipe, resolve_within(recipes_dir, filename))
+        removed = await asyncio.to_thread(_tidy_recipe_history, recipes_dir, filename)
+    except (ValueError, json.JSONDecodeError):
+        return web.json_response({"status": "error", "message": "Invalid recipe"}, status=400)
+    except FileNotFoundError:
+        return web.json_response({"status": "error", "message": "File not found"}, status=404)
+    except OSError as exc:
+        return web.json_response({"status": "error", "message": trash_failure(exc)}, status=500)
+    return web.json_response({"status": "success", "removed": removed})
 
 
 async def api_get_recipe_version(request):

@@ -31,6 +31,7 @@ import os
 import time
 
 import folder_paths
+import nodes
 from aiohttp import web
 
 from .local_guard import may_change
@@ -76,13 +77,44 @@ def _file_identity(folder, value):
     return record
 
 
-def _listed_anywhere(value):
-    """Whether any of ComfyUI's model folders lists `value` (slashes either way): a file this computer has."""
+def _listed_in(folders, value):
+    """Whether one of `folders` (any model folder when none is given) lists `value`, slashes either way. A file of the
+    same name in another folder does not count: the loader would not find it there."""
     try:
-        _listed_value([], value)
+        _listed_value(folders, value)
         return True
     except ValueError:
         return False
+
+
+def _node_choices(node_type):
+    """The model files a node of `node_type` offers in its drop-downs, as ComfyUI's own node definition lists them
+    (slashes made /), or None when ComfyUI has no such node or it offers no model file (then any folder counts)."""
+    node_class = nodes.NODE_CLASS_MAPPINGS.get(node_type)
+    if node_class is None:
+        return None
+    try:
+        inputs = node_class.INPUT_TYPES()
+    except Exception:  # another pack's node: its definition is its own code
+        return None
+    choices = set()
+    for group in ("required", "optional"):
+        for spec in (inputs.get(group) or {}).values() if isinstance(inputs, dict) else []:
+            if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], (list, tuple)):
+                choices.update(_slashes(value) for value in spec[0] if preset_model_sync.is_model_file(value))
+    return choices or None
+
+
+def _listed_for_node():
+    """listed(value, node_type) for preset_model_sync.stale: in that node's drop-downs, else in any folder."""
+    known = {}
+
+    def listed(value, node_type):
+        if node_type not in known:
+            known[node_type] = _node_choices(node_type)
+        choices = known[node_type]
+        return _slashes(value) in choices if choices is not None else _listed_in([], value)
+    return listed
 
 
 def parse_fixes(raw):
@@ -100,7 +132,7 @@ def parse_fixes(raw):
             raise ValueError("Invalid model value")
         if not isinstance(folders, list) or len(folders) > 4:
             raise ValueError("Invalid model folder")
-        if _listed_anywhere(old):
+        if _listed_in(folders, old):
             raise ValueError("That model is on this computer")
         folder, value = _listed_value(folders, new)
         if value != old:
@@ -193,7 +225,7 @@ def stale_presets(recipes_dir, filename, align=False):
     if not isinstance(recipe, dict) or not isinstance(recipe.get("workflow"), dict):
         raise ValueError("Invalid recipe")
     presets = preset_model_sync.card_presets(filename)
-    found = preset_model_sync.stale(recipe, presets, _kept_versions(recipes_dir, filename), _listed_anywhere) if presets else []
+    found = preset_model_sync.stale(recipe, presets, _kept_versions(recipes_dir, filename), _listed_for_node()) if presets else []
     if align and found:
         preset_model_sync.write(preset_model_sync.plan_stale(found, presets, lambda value: _file_identity(*_listed_value([], value))))
     return [{"file": entry["file"], "name": entry["name"], "swaps": [{"from": change["from"], "to": change["to"]} for change in entry["changes"]]}

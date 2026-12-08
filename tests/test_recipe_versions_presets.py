@@ -8,6 +8,7 @@ import asyncio
 import copy
 import json
 import sys
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -100,6 +101,31 @@ class PresetsFollowTheFix(RecipeModelFixTests):
         self.assertEqual(recipe_model_fix.stale_presets(str(self.recipes), "tile.json"), [], "nothing left to align")
         self.assertEqual(self._preset_now("stray.json")["workflow"]["nodes"][1]["widgets_values"], ["never-held.safetensors"])
 
+    def test_a_file_of_that_name_in_another_folder_still_leaves_the_preset_found(self):
+        # the user's case: the control model was put back from a subfolder, the preset still names the old file,
+        # and a model patch of that very name lies in another folder the LLLite node never reads
+        lineart = "Anima\\lineart.safetensors"
+        listed = {"model_patches": [LISTED, "other.safetensors", "lineart.safetensors"], "controlnet": [lineart]}
+        reads = {"required": {"lllite_name": (listed["controlnet"],), "strength": ("FLOAT", {"default": 1.0})}}
+        lllite = type("LLLite", (), {"INPUT_TYPES": staticmethod(lambda: reads)})
+        for patcher in (mock.patch.object(recipe_model_fix.folder_paths, "get_filename_list", side_effect=lambda folder: listed.get(folder, [])),
+                        mock.patch.dict(recipe_model_fix.nodes.NODE_CLASS_MAPPINGS, {"AnimaLLLiteApply_sdscripts": lllite})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        old_card = _card()
+        old_card["workflow"]["nodes"][3]["widgets_values"][0] = "lineart.safetensors"
+        fixed = copy.deepcopy(old_card)
+        fixed["workflow"]["nodes"][3]["widgets_values"][0] = lineart
+        self._write("tile.json", fixed)
+        recipe_store._archive_recipe(str(self.recipes), "tile.json", old_card, {"kind": "workflow"})
+        stray = _preset(old_card, "Left behind")
+        stray["workflow"]["nodes"][3]["widgets_values"][0] = "lineart.safetensors"
+        self._save_preset("left.json", stray)
+        found = [entry for entry in recipe_model_fix.stale_presets(str(self.recipes), "tile.json") if entry["file"] == "left.json"]
+        self.assertEqual([swap for entry in found for swap in entry["swaps"] if swap["to"] == lineart], [{"from": "lineart.safetensors", "to": lineart}])
+        self.assertTrue(recipe_model_fix._listed_in([], "lineart.safetensors"), "listed somewhere…")
+        self.assertFalse(recipe_model_fix._listed_in(["controlnet"], "lineart.safetensors"), "…but not where the loader looks: a fix may replace it")
+
     def test_a_version_only_when_the_workflow_changes(self):
         def update(**changes):
             payload = {**copy.deepcopy(self._read("tile.json")), **changes, "filename": "tile.json"}
@@ -118,6 +144,26 @@ class PresetsFollowTheFix(RecipeModelFixTests):
         self.assertEqual(len(self._history()), 1)
         version = asyncio.run(recipes.api_get_recipe_version(type("Q", (), {"query": {"filename": "tile.json", "version": history[0]["version"]}})()))
         self.assertNotIn(recipe_store.HISTORY_NOTE, json.loads(version.text)["data"], "the note is the history's, not the card's")
+
+    def test_versions_repeating_the_one_before_are_merged(self):
+        # left by the old rule: a rename and a cover each kept one; a version back to an older state is no repeat
+        folder = self.recipes / ".history" / "tile"
+        folder.mkdir(parents=True)
+        changed = copy.deepcopy(self.card)
+        changed["workflow"]["nodes"][4]["widgets_values"] = ["a cat"]
+        states = [self.card, {**self.card, "name": "Renamed"}, {**self.card, "cover": "x.png"}, changed, {**changed, "notes": "n"}, self.card]
+        for at, state in enumerate(states):
+            (folder / f"version_{1000 + at}_0000000{at}.json").write_text(json.dumps(state), encoding="utf-8")
+        self.assertEqual(recipe_store._repeated_versions(str(self.recipes), "tile.json"),
+                         ["version_1001_00000001.json", "version_1002_00000002.json", "version_1004_00000004.json"])
+        history = asyncio.run(recipes.api_get_recipe_history(type("Q", (), {"query": {"filename": "tile.json"}})()))
+        self.assertEqual(json.loads(history.text)["repeats"], 3)
+        binned = []
+        with mock.patch.object(recipe_store, "move_to_trash", side_effect=lambda *paths: binned.extend(Path(path).name for path in paths)):
+            response = asyncio.run(recipes.api_tidy_recipe_history(Request({"filename": "tile.json"})))
+        self.assertEqual((response.status, json.loads(response.text)["removed"]), (200, 3), response.text)
+        self.assertEqual(binned, ["version_1001_00000001.json", "version_1002_00000002.json", "version_1004_00000004.json"],
+                         "to the Recycle Bin, the first of each run and the different ones kept")
 
 
 # the fix's own tests run in their own module, not twice

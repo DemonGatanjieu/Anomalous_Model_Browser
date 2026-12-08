@@ -20,6 +20,7 @@ from .recipe_constants import MAX_HISTORY_VERSIONS
 from .recipe_images import _recipe_assets_dir
 from .trash import move_to_trash
 from .utils import require_filename, resolve_within
+from .workflow_schema import _parameter_signature, _workflow_fingerprint
 
 _MAX_INDEXED_RECIPE_BYTES = 32 * 1024 * 1024
 
@@ -136,6 +137,60 @@ def _same_state(one, other):
     return all(json.dumps(one.get(key), sort_keys=True) == json.dumps(other.get(key), sort_keys=True) for key in keys)
 
 
+def _version_key(recipe):
+    """What makes a version: the workflow (its nodes, links, groups, subgraphs; not the hash records and other notes in
+    `extra`) and its default values."""
+    workflow = recipe.get("workflow") if isinstance(recipe.get("workflow"), dict) else {}
+    return (_workflow_fingerprint({name: value for name, value in workflow.items() if name != "extra"})["value"],
+            _parameter_signature(workflow)["value"])
+
+
+def _workflow_changed(before, after):
+    """Whether an update changed the card's workflow or its default values (_version_key): only then is a version kept."""
+    return _version_key(before) != _version_key(after)
+
+
+def _kept_at(name, path):
+    """When version file `name` was kept: the time in its name (version_<ms>_…), else the file's."""
+    parts = name.split("_")
+    return int(parts[1]) if len(parts) > 2 and parts[0] == "version" and parts[1].isdigit() else int(os.path.getmtime(path) * 1000)
+
+
+def _repeated_versions(recipes_dir, filename):
+    """The kept versions of card `filename` that repeat the one kept just before them (same _version_key), oldest first:
+    left by renames, covers and notes before only workflow changes kept a version. The first of each run stays."""
+    history_dir = _history_dir(recipes_dir, filename)
+    if not os.path.isdir(history_dir):
+        return []
+    kept = []
+    with os.scandir(history_dir) as scan:
+        for entry in scan:
+            if entry.is_file() and entry.name.endswith(".json"):
+                kept.append((_kept_at(entry.name, entry.path), entry.name, entry.path))
+    repeats, last = [], None
+    for _, name, path in sorted(kept):
+        try:
+            data = _read_recipe(path)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        key = _version_key(data)
+        if key == last:
+            repeats.append(name)
+        last = key
+    return repeats
+
+
+def _tidy_recipe_history(recipes_dir, filename):
+    """Moves the repeated versions of card `filename` (_repeated_versions) to the Recycle Bin; returns how many."""
+    history_dir = _history_dir(recipes_dir, filename)
+    names = _repeated_versions(recipes_dir, filename)
+    if names:
+        move_to_trash(*(resolve_within(history_dir, name) for name in names))
+    return len(names)
+
+
 def _archive_recipe(recipes_dir, filename, recipe, reason=None):
     """Atomically retain a bounded pre-update snapshot before replacing a recipe, with why (`reason`, see HISTORY_NOTE).
     Not when the newest kept version is the same state and no preset change rides on it."""
@@ -198,7 +253,7 @@ def _list_recipe_history(recipes_dir, filename):
                     if not isinstance(data, dict):
                         continue
                     note = data.get(HISTORY_NOTE) if isinstance(data.get(HISTORY_NOTE), dict) else {}
-                    archived_at = note.get("at") if isinstance(note.get("at"), int) else 0
+                    archived_at = note.get("at") if isinstance(note.get("at"), int) else _kept_at(entry.name, entry.path)
                     versions.append({
                         "version": version,
                         "timestamp": data.get("timestamp", 0),

@@ -81,8 +81,9 @@
     background: var(--amb-rv-well);
 }
 
-/* presets still on a file the workflow was fixed away from */
-.anomalous-preset-stale {
+/* presets still on a file the workflow was fixed away from; versions repeating the one before */
+.anomalous-preset-stale,
+.anomalous-ver-tidy {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -93,7 +94,8 @@
     color: var(--amb-text-main);
     font-size: 12.5px;
 }
-.anomalous-preset-stale-text { flex: 1 1 260px; overflow-wrap: anywhere; }
+.anomalous-preset-stale-text,
+.anomalous-ver-tidy > span { flex: 1 1 260px; overflow-wrap: anywhere; }
 
 /* a model slot of a new preset: the chosen model by its cover and AMB name, a press opens the picker */
 .anomalous-preset-slot {

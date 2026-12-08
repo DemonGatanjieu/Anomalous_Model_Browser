@@ -59,12 +59,16 @@ serialized workflow by node ID and widget index.
 
 The card API stays lightweight. Full workflow and history payloads are loaded on
 demand. A version (the previous full recipe, bounded to 20) is kept only when the workflow or its
-default values change (`recipes._workflow_changed`: the workflow without its `extra`, and the parameter
-signature), when a missing model is fixed, and as the backup before a restore; a name, tags, notes, a
+default values change (`recipe_store._workflow_changed`: `_version_key`, the workflow without its `extra`, and
+the parameter signature), when a missing model is fixed, and as the backup before a restore; a name, tags, notes, a
 cover, focus values or the reading view keep none, and a version equal to the newest kept one is not
 kept twice. Each carries `_archived` `{ at, kind: workflow | model_fix | restore, fixes, presets }`
 (`recipe_store.HISTORY_NOTE`), never part of the card: the history route answers `archived_at` and a
-`reason`, the version route and a restore drop it; an older version without one is an earlier save.
+`reason`, the version route and a restore drop it; an older version without one is an earlier save, timed by its file name (`version_<ms>_…`).
+Versions the old rule left that repeat the one kept just before (same `_version_key`) are counted by the
+history route (`repeats`); `POST /anomalous/recipe_history_tidy` `{ filename }` (this computer only,
+allowed in the sandbox) sends them to the Recycle Bin, keeping the first of each run, on the details'
+"合并" press only.
 The details show versions by that reason and time, without fingerprints. The structural fingerprint
 (`sha256-structural-v1`) is an integrity and version-comparison value, not model identity evidence.
 
@@ -334,7 +338,11 @@ version kept before the fix (`_archived.presets`); restoring that version puts e
 new file back, and the backup kept before the restore notes the reverse. A card fixed before presets
 followed can still have presets on the dead file: `POST /anomalous/recipe_stale_presets` `{ filename,
 align }` names those where the card now holds a listed file in the same slot and once held the
-preset's (a kept version) or recorded the same hash for both; the details offer "一起改好"
+preset's (a kept version) or recorded the same hash for both. Listed means in that node's own
+drop-downs, as ComfyUI's node definition offers them (another pack's or an unknown node: any folder): a
+file of the same name in a folder the node never reads (a model patch beside an LLLite control model)
+leaves the preset on a dead file all the same. Likewise a fix refuses a `from` only when one of its
+`folders` lists it. The details offer "一起改好"
 (`ui_preset_stale.js`), and only on that press are they aligned. Combos are other files and stay as
 they were.
 

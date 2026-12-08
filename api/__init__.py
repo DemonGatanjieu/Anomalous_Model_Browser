@@ -131,6 +131,7 @@ def setup_routes(app):
     app.router.add_get('/anomalous/recipe_history', recipes.api_get_recipe_history)
     app.router.add_get('/anomalous/recipe_version', recipes.api_get_recipe_version)
     app.router.add_post('/anomalous/restore_recipe_version', recipes.api_restore_recipe_version)
+    app.router.add_post('/anomalous/recipe_history_tidy', recipes.api_tidy_recipe_history)
     app.router.add_post('/anomalous/refresh_recipe_identity', recipes.api_refresh_recipe_identity)
     app.router.add_post('/anomalous/export_recipe_package', recipe_packages.api_export_recipe_package)
     app.router.add_post('/anomalous/import_recipe_package_inspect', recipe_packages.api_import_recipe_package_inspect)
