@@ -1,6 +1,22 @@
 # 📈 Anomalous Model Browser Changelog
 
-## v1.67 开发中 / Unreleased
+## v1.67.0 (Workflow Reading View, Modern Redesign, Model Fix Sync & AI Fullscreen) — 2026-12-09
+
+### 亮点 / Highlights
+
+- **工作流「阅读视图」与左纸右盘拼装编辑**：工作流详情新增「阅读 | 参数」双视图（浏览器自动记住上次停留视图）；阅读态以暖纸/深色现代排版展示想法、步骤、带封面模型卡、实时随预设变化的关键参数与效果图，无草稿自动起稿；编辑态采用左纸右盘拖放吸附拼装台，纯 JSON 固定块协议随工作流与配方包分享，安全无脚本。
+- **Workflow Read view & assembly-table composer**: Workflow details gain a remembered **Read | Values** switch; Read presents a modern paper card (idea, numbered steps, covered model cards, live preset-driven key values, and pictures, auto-drafted when unsaved), while Edit offers a left-paper / right-parts-tray drag-and-snap composer stored as safe, script-free JSON blocks that travel in packages.
+
+- **工作流「参数视图」与「搭配」全面焕新 + 现代工作流解析**：参数视图统一纸面视觉，默认按采样阶段分组、泳道悬停解释；搭配列表与详情重做并严格保留原始 LoRA 精度；工作流解析器全面适配 Flux 拆分采样、rgthree Power Lora Loader、视频帧率、子图与开关，并经 732 个 ComfyUI 官方模板体检统一至工作流页、当前节点与 AI 路由。
+- **Redesigned Values view, Combos & modern workflow parser**: The Values view shares the paper layout with stage grouping and hover flow explanations; Combos list and details are redesigned while preserving exact saved weights; the workflow parser handles Flux split samplers, Power Lora Loader rows, video settings, subgraphs, switches, and patterns from 732 official ComfyUI templates across Workflows, Current node, and AI routes.
+
+- **缺失模型闭环修复、预设可视化选模与新版版本历史**：统一顶栏/阅读/参数三处模型清单（补齐 ModelPatchLoader / Anima LLLite 等控制与补丁模型）；缺失模型可就地按指纹/大小候选或手动修复，画布「模型检查」修正后可询问同步回写来源卡片及其他同失效路径卡片，并同步更新同死链预设与支持版本回退；版本历史去除重复元数据快照与长指纹码，改为纸面时间线 + 人话原因并支持一键合并旧重复版本；新建预设全面接入 AMB 可视化模型选择器。
+- **End-to-end missing-model fixes, visual preset picker & slim version history**: Header, Read, and Values share one model list (covering ModelPatchLoader / Anima LLLite control & patch models); missing models can be fixed in place or synced back from canvas Model Check to saved workflow cards and matching stale presets with version backups; Versions drops duplicate metadata snapshots and raw hashes for a plain-reason paper timeline with one-click merge of legacy repeats; New preset picks models via AMB's visual picker.
+
+- **AI 副驾驶真全屏与大图对比 + 新版 ComfyUI v0.47.4 兼容 (#32)**：宽窗升级为记住选择的真全屏覆盖，竖图限高完整显示并新增全屏「大图对比」灯箱（滚轮缩放、拖动、多图切换）；适配新版 ComfyUI（`QueueSubmission`，如 `v0.47.4`）队列机制，修复 AI `run_workflow` 报错 (#32)；当前节点按原图连线分组并支持兼容采样器/单 LoRA 节点跨节点互套共享参数。
+- **AI co-pilot true fullscreen, full-size compare & ComfyUI v0.47.4 fix (#32)**: Wide view becomes a remembered true fullscreen overlay with portrait height capping and a fullscreen Compare lightbox (zoom, pan, multi-image switcher); supports newer ComfyUI frontends using `QueueSubmission` (e.g. `v0.47.4`) so AI `run_workflow` works cleanly (#32); Current node groups sets by graph context and maps shared parameters across compatible KSampler and single-LoRA nodes.
+
+### 全部改动 / Every change
 
 - 新版 ComfyUI（前端把提交队列拆进 QueueSubmission，如 v0.47.4）上 AI 的 run_workflow 不再报「This ComfyUI frontend cannot identify queue requests」：AMB 改为在提交那一刻从前端自己发出的通知里认出这一次请求，旧版前端照旧。ComfyUI 正在提交别的一批时，AI 会被告知「等它交完」，不会把别人的图记成自己的，也不会卡住。
 - On newer ComfyUI (the frontend moved queue submission into QueueSubmission, e.g. v0.47.4) AI runs no longer fail with "This ComfyUI frontend cannot identify queue requests" (#32): AMB recognises its request from the event the frontend sends as it files it; older frontends work as before. When ComfyUI is already submitting another batch, AI is told so instead of taking that batch's prompts or waiting forever.
@@ -19,8 +35,8 @@
 
 - 工作流详情的顶栏、阅读视图和参数页改用同一份模型清单：控制类、补丁类模型（如经 ModelPatchLoader 加载的 Anima LLLite 修复模型）不再出现「顶栏全绿、阅读说本机没有、参数里看不到」。缺的模型可以直接点开：看存的文件、节点、大小和指纹，指纹或大小对得上的本机文件标「本机有候选」，一键「换上并保存到工作流」，也能从本机同类模型里挑；换之前自动存一个版本，随时改回。
 - Workflow details read one list of models in the bar, the Read view and the Values page: control and patch models (like the Anima LLLite tile model loaded through ModelPatchLoader) no longer show green in the bar, missing in Read and nowhere in Values. Click a missing model to see what was saved, take a file here that matches by fingerprint or size, or pick one of the same kind; the card keeps its old version first.
-- 在画布上用模型检查换好模型后，模型检查页和画布提示条多一个「同步到工作流卡片…」：画布来自的卡片默认勾上，其他用到同一个旧文件的卡片列出来但不勾，指纹对不上的不能勾；每张先存版本再改，预设和搭配不动。
-- After Model Check fixes models on the canvas, "Sync to saved workflows…" saves the fix into the card the canvas came from (ticked) and, if you tick them, other cards naming the same old file; a card whose recorded fingerprint differs cannot be ticked. Each card keeps its old version; presets and combos stay as they were.
+- 在画布上用模型检查换好模型后，模型检查页和画布提示条多一个「同步到工作流卡片…」：画布来自的卡片默认勾上，其他用到同一个旧文件的卡片列出来但不勾，指纹对不上的不能勾；每张先存版本再改，同节点同死链的预设同步更新，搭配与其他模型的预设不动。
+- After Model Check fixes models on the canvas, "Sync to saved workflows…" saves the fix into the card the canvas came from (ticked) and, if you tick them, other cards naming the same old file; a card whose recorded fingerprint differs cannot be ticked. Each card keeps its old version; presets holding the same dead file in that slot update together, while other presets and combos stay as they were.
 
 - 搭配列表列出主模型、LoRA 数和缺项。详情按配方展示，槽位可临时换模、恢复，也可明确保存更换。节点和接线细节可展开。放置时保留 LoRA 强度的原始精度。
 - Combo cards show the main model, LoRA count and missing files. Open the recipe to preview a slot change, restore or save it, inspect wiring, and place the saved settings on the canvas with the original precision.

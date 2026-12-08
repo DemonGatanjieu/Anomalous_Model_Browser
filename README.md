@@ -12,7 +12,7 @@
 
 [![ComfyUI Manager](https://img.shields.io/badge/ComfyUI-Manager-green?style=for-the-badge&logo=comfyui)](https://github.com/ltdrdata/ComfyUI-Manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
-[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.66.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.67.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![Bilibili Video](https://img.shields.io/badge/Bilibili-视频演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1boHx61Enc/)
 [![Bilibili Voices](https://img.shields.io/badge/Bilibili-配音演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1bkpZ6uEZQ/)
 [![Reddit](https://img.shields.io/badge/Reddit-r%2Fcomfyui-FF4500?style=for-the-badge&logo=reddit)](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/)
@@ -31,9 +31,9 @@
 
 ---
 
-**New in v1.66:** 24 **BODY-18 standard poses** wired to your canvas in one undo, searchable **ComfyUI official templates** with missing model/node checks, **Model Check** auto-recovery on open (same-hash files & remembered choices), **AI desktop window** loop with start-page picture/note attachments and full video cover support, a redesigned difference-first **Current node** panel with model covers, and unified **AMB model names** everywhere. [What's new](#whats-new-en)
+**New in v1.67:** a paper-style **Workflow Read view** with a drag-and-snap assembly composer, a redesigned **Values view** and **Combos** page, modern workflow parsing (Flux split samplers, Power Lora Loader, video, subgraphs, and 732 official template shapes), in-place missing-model fixes & **Model Check sync back to saved cards** (plus visual preset model picking and a slim reason-based version timeline), **AI co-pilot true fullscreen** with a full-size Compare lightbox, graph-context **Current node** grouping, and ComfyUI `v0.47.4` `QueueSubmission` compatibility (#32). [What's new](#whats-new-en)
 
-**1.66 新版：** 24 套 **BODY-18 标准姿势**一键接入画布、可检索体检的 **ComfyUI 官方模板**、**模型检查**打开工作流自动补回同指纹与你补过的模型、**AI 桌面小窗**闭环与开局直接带截图/笔记并全线支持视频封面、人类视角重做的 **当前节点** 参数对比与目标模型封面，以及全站统一按 **AMB 模型名与版本** 称呼。[看更新内容](#whats-new-zh)
+**1.67 新版：** 现代纸面风格的 **工作流阅读视图** 与左纸右盘拼装台、全面焕新的 **参数视图** 与 **搭配** 页面、现代工作流解析（Flux 拆分采样、Power Lora Loader、视频、子图与 732 个官方模板体检）、工作流 **缺失模型就地修复 & 模型检查回写卡片**（同步关联预设、新版纸面版本历史与可视化预设选模）、**AI 副驾驶真全屏** 与大图对比灯箱、按图上下文分组的 **当前节点**，以及兼容新版 ComfyUI `v0.47.4`（#32）。[看更新内容](#whats-new-zh)
 
 <h2 id="english">🇬🇧 English</h2>
 
@@ -236,14 +236,15 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <a id="whats-new-en"></a>
 <details>
-<summary><b>🆕 What's new in v1.66</b></summary>
+<summary><b>🆕 What's new in v1.67</b></summary>
 
-- **24 BODY-18 standard poses.** Open the Standard poses picker from Home or the pose way: mirror, scale, and shift with a live preview, then wire to your canvas's sampler and matching ControlNet or Anima LLLite in one undo; AI tasks also render poses to match the sampler aspect ratio.
-- **ComfyUI official templates search & diagnostics.** Workflows renames Official examples to **Examples & templates** with a searchable **ComfyUI templates** tab showing ready vs. missing models/nodes (sending missing models to Model Check and missing nodes to Manager); the AI picks ready official templates and names them in the co-pilot.
-- **Model Check auto-recovery on open & faster lookups.** Same-fingerprint local files (renamed or moved) and your remembered per-workflow choices are restored automatically when opening a workflow with an undoable banner, alongside batch same-name confirmation, cross-workflow suggestions, official template hashes, and faster directory/sidecar reuse.
-- **AI desktop window loop, start attachments, video covers & diagnostics.** Starting a task opens straight into the desktop window with one-press copy, in-card picking/results, and new tasks; new tasks take local/dropped/pasted pictures plus `.json` workflow summaries and `.txt`/`.md` notes; video covers work across the AI workbench and quick search (poster first, hover play, first-frame fallback); `get_situation` reports GPU VRAM and failed runs pinpoint the exact node and error.
-- **Current node redesigned & unified AMB model names.** Parameter cards open on differences with a one-line conclusion (cross-base, version-only, same-base model, parameter changes, or compact match), target model covers, clear source links, separate undoable model/parameter buttons, slot-first ordering, and folded sibling nodes; models use AMB names and versions everywhere (version-only diffs collapsed).
-- **Scroll-box click-through protection.** Fixed scrolled cards intercepting header button clicks across all pages (Workflows, Home, Gallery, Combos, AI, Activity), guarded automatically by structure checks.
+- **Workflow Read view & drag-and-snap composer.** Workflow details add a remembered **Read | Values** switch: Read shows a clean paper card (idea, numbered steps, covered model cards, live preset-driven key values, and pictures, auto-drafted when unsaved), while Edit provides a left-paper / right-parts-tray drag-and-snap assembly table saved as safe JSON blocks inside workflows and packages.
+- **Redesigned Values view & Combos page.** The Values view shares the warm-paper/dark reading layout and groups nodes by sampling stage with hover flow explanations; Combos list and recipe details are redesigned with live slot previewing while keeping exact saved LoRA precision on canvas placement.
+- **Modern workflow parsing & 732 official templates.** Workflow details and AI routes share one graph parser covering Flux split samplers, rgthree Power Lora Loader rows, video frames/FPS, subgraphs, ComfyUI switches, and general structural patterns from 732 official ComfyUI templates.
+- **Missing-model fix sync, visual preset picker & slim version history.** Header, Read, and Values share one model list (including ModelPatchLoader / Anima LLLite control & patch models); missing models can be fixed in place or synced back from canvas Model Check to saved cards and matching stale presets (with version backups), New preset picks models via AMB's visual card picker, and Versions becomes a plain-reason paper timeline with one-click merge of legacy repeats.
+- **AI co-pilot true fullscreen & full-size Compare.** Wide view is now a remembered true fullscreen overlay covering the canvas and top bar, portrait comparisons cap their height to stay on screen with the input box, and a fullscreen Compare lightbox adds wheel/button zoom, pan, and multi-image switching.
+- **Current node graph context & cross-node mapping.** Current node groups saved parameter sets by upstream sampling stage, base model, active LoRAs, and prompt role, and exchanges shared settings across compatible standard/advanced KSamplers and single-LoRA loaders with undo.
+- **ComfyUI `v0.47.4` `QueueSubmission` compatibility (#32).** AI `run_workflow` now identifies queue requests from the `promptQueueing` event and checks `app.queueSubmission.processingQueue`, fixing submission errors on newer ComfyUI frontends while preserving older frontends.
 
 </details>
 
@@ -452,14 +453,15 @@ Antigravity、Claude、Cursor、Cherry Studio、VS Code 等支持 MCP 的客户�
 
 <a id="whats-new-zh"></a>
 <details>
-<summary><b>🆕 v1.66 更新内容</b></summary>
+<summary><b>🆕 v1.67 更新内容</b></summary>
 
-- **24 套 BODY-18 标准姿势**：主页与出图方法可打开「标准姿势」窗口，镜像、缩放、上下移动实时预览，按画布底模自动匹配 ControlNet 或 Anima LLLite，一键接到采样器且一次 `Ctrl+Z` 撤干净；AI 也能按采样器画幅直接调出姿势。
-- **ComfyUI 官方模板检索与依赖体检**：工作流页「示例与模板」新增 **ComfyUI 官方模板** 标签，支持中英文搜索与缺失模型/节点标注（缺模型直通模型检查下载，缺节点直通 Manager）；AI 可直接选用本地可跑的官方模板并在副驾驶标出中文名。
-- **模型检查打开即自动放回与大库提速**：拖进工作流时，本机同指纹文件（改名或挪目录都认）与你曾在这个工作流里亲手选过的模型在打开瞬间自动换好（顶部一句话说明并可一键撤销），并支持同名批量确认、跨工作流推荐、官方模板指纹及目录/侧车指纹复用提速。
-- **AI 桌面小窗闭环、开局带图/文件与视频封面**：开任务直达桌面小窗并复制交接语，小窗内可挑图、看成果大图并继续开新任务；开新任务支持本地选图、拖图、`Ctrl+V` 粘贴截图及附带 `.json` 工作流摘要 / `.txt`/`.md` 笔记；AI 工作台与快速搜索全线支持视频封面（默认取海报、悬停播放、无海报回退首帧）；`get_situation` 暴露真实显存并精准定位报错节点（AD-038 保下限不压上限）。
-- **「当前节点 → 参数」人类视角重做 & 全站统一模型名**：默认只看差异，每张卡首行先说人话结论（跨底模 / 仅模型版本不同 / 仅换同底模模型 / 改了哪些参数 / 完全一致缩成灰卡），优先显示目标模型封面与清晰出处，拆分互不打架的模型与参数撤销按钮，按槽位排序并折叠同工作流其他节点；全站统一按 AMB 正式名与版本称呼模型（同模型只换版本压缩为「模型名：旧版 → 新版」）。
-- **全站滚动防穿透加固**：一次性修复工作流、主页、图库、搭配、AI 工作台、动态页向下滚动后顶栏按钮点穿到底下卡片的问题，并在结构检查中自动拦截同类回归。
+- **工作流「阅读视图」与左纸右盘拼装编辑**：工作流详情新增记住上次选择的「阅读 | 参数」切换；阅读态以纸面排版呈现想法、步骤、带封面模型卡、随预设实时变化的关键参数和效果图（无稿自动起稿），编辑态提供左纸右盘拖放吸附拼装台，以纯 JSON 块随工作流与配方包分享。
+- **「参数视图」与「搭配」页面焕新**：参数视图沿用纸面排版并按采样阶段分组，悬停流程块显示用途解释；搭配列表与详情全面重做并支持槽位预览换模，放置画布时严格保留 LoRA 原始精度。
+- **现代工作流解析与 732 个官方模板适配**：统一工作流页、当前节点与 AI 路由的图解析，支持 Flux 拆分采样、rgthree Power Lora Loader 逐行显示、视频帧率、子图、ComfyUI 开关及 732 个官方模板的通用结构读法。
+- **缺失模型闭环修复、可视化预设选模与新版版本历史**：统一顶栏、阅读与参数三处模型清单（含 ModelPatchLoader / Anima LLLite 等控制与补丁模型）；缺失模型可就地修复，画布「模型检查」修正后可询问同步回写来源卡片及其他同失效路径卡片，并同步更新同死链预设与保留版本备份；新建预设接入 AMB 可视化选模，版本历史转为带人话原因的纸面时间线并支持一键合并旧重复版本。
+- **AI 副驾驶真全屏与大图对比**：宽窗升级为记住选择的真全屏覆盖，对话内竖图对比限高完整显示，新增全屏「大图对比」灯箱支持缩放、拖动与多图切换。
+- **「当前节点」图上下文分组与跨节点映射**：按原图采样阶段、底模、已用 LoRA 与提示词方向优先列出可用方案，支持普通/高级 KSampler 与两种单 LoRA 加载器安全互套共享参数并可撤销。
+- **兼容新版 ComfyUI `v0.47.4` 队列机制（#32）**：AI `run_workflow` 改为从 `promptQueueing` 事件识别提交并兼容 `app.queueSubmission.processingQueue`，修复新版 ComfyUI 前端下 AI 出图报错，同时兼容旧版前端。
 
 </details>
 
