@@ -10,6 +10,7 @@ import { pickedIn, roleOf, shownFlow } from './ui_recipe_flow.js';
 import { listedSets } from './ui_recipe_sets.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { partName } from './node_labels.js';
+import { linkModel } from './ui_preset_models.js';
 
 const hasValues = node => (Array.isArray(node?.widgets_values) ? node.widgets_values.length : Object.keys(node?.widgets_values || {}).length) > 0;
 
@@ -43,6 +44,7 @@ export function renderStageParameters(main, ctx, notebook, star) {
     const options = {
         star: (node, widget) => String(node.id).includes(':') ? null : star(node, widget),
         own: notebook ? new Map([...own.nodes, ...(recipe.workflow?.nodes || []).map(node => [String(node.id), node])]) : null,
+        link: (element, file) => linkModel(element, ctx, file),
     };
     if (!item) {
         const fallback = flow.stages.some(stage => stage.kind) ? t('recipeDiffOther') : t('workflowAllNodeValues');
@@ -67,7 +69,10 @@ export function renderStageParameters(main, ctx, notebook, star) {
     appendText(title, 'strong', roleOf(item, flow));
     if (!item.sampler) {
         const name = appendText(title, 'span', partName(item, flow), 'anomalous-wfd-pick-name');
-        if (item.file && item.kind !== 'post') paintModelName(name, item.file, item.file.split(/[\\/]/).pop());
+        if (item.file && item.kind !== 'post') {
+            paintModelName(name, item.file, item.file.split(/[\\/]/).pop());
+            linkModel(name, ctx, item.file);
+        }
     }
     const tag = item.sampler ? stageTag(item) : partTag(item);
     if (tag) appendText(title, 'span', tag, 'anomalous-wfd-muted');

@@ -31,6 +31,7 @@ import { loadCurrentPreviews, openLocalModel } from './ui_recipe_models.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { createReading, renderReading, renderReadingSwitch } from './ui_reading_view.js';
+import { checkStalePresets, renderStaleBar } from './ui_preset_stale.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -203,7 +204,8 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     const gallery = { status: 'idle', images: [], scanned: 0 };
     const parameterGallery = { status: 'idle', images: [], scanned: 0, requestId: 0 };
     // flowPick: the node picked in the flow (ui_recipe_flow.js), kept across presets until the details close
-    const parameterState = { status: 'idle', notebooks: [], selectedFilename: null, editor: null, refresh: null, flowPick: null };
+    // stale: presets still on a file this workflow was fixed away from (ui_preset_stale.js)
+    const parameterState = { status: 'idle', notebooks: [], selectedFilename: null, editor: null, refresh: null, flowPick: null, stale: [] };
     // The view: { kind: 'set' | 'gallery' | 'versions', filename } (a set's file, null for the workflow's own).
     const legacyTabs = { overview: 'set', parameters: 'set' };
     const viewState = {
@@ -223,14 +225,20 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     // a missing model: what was saved, a file here in its place; a fix saved draws the details again where they were
     const fixModel = (reference) => openModelFix({
         filename, reference,
-        onFixed: () => {
-            showWorkbenchToast(translate('mfixDone'));
+        onFixed: (fixed) => {
+            showWorkbenchToast(translate(fixed?.presets ? 'mfixDonePresets' : 'mfixDone', { count: fixed?.presets || 0 }));
             reopenDetail(owner, filename, {
                 activeTab: viewState.kind, filename: viewState.filename, readingMode: ctx.reading.mode,
                 scrollTop: main.scrollTop,
             }).catch(error => console.error('Could not reload the workflow after a model fix:', error));
         },
     });
+    // a version restored (its presets with it): the details again from the saved card, on its versions
+    const onRestored = (restored) => {
+        showWorkbenchToast(translate(restored?.presets ? 'versionRestoredPresets' : 'versionRestored', { count: restored?.presets || 0 }));
+        reopenDetail(owner, filename, { activeTab: 'versions', filename: null, readingMode: 'params' })
+            .catch(error => console.error('Could not reload the workflow after a restore:', error));
+    };
     const ctx = {
         owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel,
         get view() { return viewState; },
@@ -255,9 +263,10 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             const flow = renderFlow(ctx, viewState.kind === 'set' && !parameterState.editor ? ctx.notebook : null);
             if (flow) main.appendChild(flow);
             renderPresetTabs(appendText(main, 'div', '', 'anomalous-wfd-tabrow'), ctx);
+            if (viewState.kind === 'set') renderStaleBar(main, ctx);
             main.appendChild(panel);
             if (viewState.kind === 'gallery') renderRecipeGallery(panel, owner, recipe, gallery, refreshGallery);
-            else if (viewState.kind === 'versions') renderVersions(panel, owner, recipe, history, finish);
+            else if (viewState.kind === 'versions') renderVersions(panel, owner, recipe, history, onRestored);
             else renderSetView(panel, ctx);
         } catch (error) {
             console.error('Could not draw the workflow details:', error);
@@ -335,6 +344,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     owner.recipeView.appendChild(view);
     render();
     void parameterState.refresh();
+    void checkStalePresets(filename, parameterState, render);
     void refreshGallery();
     void loadCurrentPreviews(owner, references)
         .then(() => findCandidates(references))

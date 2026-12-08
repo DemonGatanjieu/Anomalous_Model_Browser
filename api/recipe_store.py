@@ -123,11 +123,42 @@ def _history_dir(recipes_dir, filename, create=False):
     return history_dir
 
 
-def _archive_recipe(recipes_dir, filename, recipe):
-    """Atomically retain a bounded pre-update snapshot before replacing a recipe."""
+# The note a kept version carries (never part of a card): when it was kept and why, {at, kind, ...}. kind:
+# "workflow" (its workflow or default values changed), "model_fix" (fixes: [{from, to}]), "restore" (the backup
+# kept before another version was restored); presets: the preset changes made right after (preset_model_sync.py).
+HISTORY_NOTE = "_archived"
+REASONS = {"workflow", "model_fix", "restore"}
+
+
+def _same_state(one, other):
+    """Whether two states of a card hold the same workflow and values (so keeping both would show one version twice)."""
+    keys = ("workflow", "params", "reading_view", "name")
+    return all(json.dumps(one.get(key), sort_keys=True) == json.dumps(other.get(key), sort_keys=True) for key in keys)
+
+
+def _archive_recipe(recipes_dir, filename, recipe, reason=None):
+    """Atomically retain a bounded pre-update snapshot before replacing a recipe, with why (`reason`, see HISTORY_NOTE).
+    Not when the newest kept version is the same state and no preset change rides on it."""
     history_dir = _history_dir(recipes_dir, filename, create=True)
-    version_name = f"version_{int(time.time() * 1000)}_{uuid.uuid4().hex[:8]}.json"
-    _write_recipe(history_dir, version_name, recipe)
+    reason = dict(reason or {"kind": "workflow"})
+    entries = []
+    with os.scandir(history_dir) as scan:
+        for entry in scan:
+            if entry.is_file() and entry.name.endswith(".json"):
+                entries.append(entry)
+    entries.sort(key=lambda entry: entry.stat().st_mtime_ns, reverse=True)
+    if entries and not reason.get("presets"):
+        try:
+            newest = _read_recipe(entries[0].path)
+            if isinstance(newest, dict) and _same_state(newest, recipe):
+                return False
+        except (OSError, ValueError):
+            pass
+    now = int(time.time() * 1000)
+    snapshot = {key: value for key, value in recipe.items() if key != HISTORY_NOTE}
+    snapshot[HISTORY_NOTE] = {**reason, "at": now}
+    version_name = f"version_{now}_{uuid.uuid4().hex[:8]}.json"
+    _write_recipe(history_dir, version_name, snapshot)
 
     entries = []
     with os.scandir(history_dir) as scan:
@@ -140,6 +171,17 @@ def _archive_recipe(recipes_dir, filename, recipe):
             os.remove(resolve_within(history_dir, entry.name))
         except OSError:
             pass
+    return True
+
+
+def _history_reason(note):
+    """A kept version's reason as the page shows it: {kind, fixes: [{from, to}] (at most 8), presets: count}."""
+    if not isinstance(note, dict) or note.get("kind") not in REASONS:
+        return None
+    fixes = [{"from": str(fix.get("from"))[:500], "to": str(fix.get("to"))[:500]} for fix in note.get("fixes") or []
+             if isinstance(fix, dict) and fix.get("from") and fix.get("to")][:8]
+    presets = note.get("presets") if isinstance(note.get("presets"), list) else []
+    return {"kind": note["kind"], "fixes": fixes, "presets": len({item.get("file") for item in presets if isinstance(item, dict)})}
 
 
 def _list_recipe_history(recipes_dir, filename):
@@ -155,9 +197,13 @@ def _list_recipe_history(recipes_dir, filename):
                     data = _read_recipe(resolve_within(history_dir, version))
                     if not isinstance(data, dict):
                         continue
+                    note = data.get(HISTORY_NOTE) if isinstance(data.get(HISTORY_NOTE), dict) else {}
+                    archived_at = note.get("at") if isinstance(note.get("at"), int) else 0
                     versions.append({
                         "version": version,
                         "timestamp": data.get("timestamp", 0),
+                        "archived_at": archived_at,
+                        "reason": _history_reason(note),
                         "name": data.get("name", ""),
                         "workflow_fingerprint": data.get("workflow_fingerprint"),
                         "model_reference_count": len(
@@ -170,7 +216,7 @@ def _list_recipe_history(recipes_dir, filename):
                     continue
     except OSError:
         return []
-    versions.sort(key=lambda item: item["timestamp"], reverse=True)
+    versions.sort(key=lambda item: max(item["archived_at"] or 0, item["timestamp"] if isinstance(item["timestamp"], (int, float)) else 0), reverse=True)
     return versions
 
 

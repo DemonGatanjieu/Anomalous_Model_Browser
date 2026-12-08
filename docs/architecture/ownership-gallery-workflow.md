@@ -190,7 +190,12 @@
   (`styles/73-workflow-parameters.css`); narrow flows and tabs wrap on the main scroll surface. A new
   set is named after the workflow with the next number (`nextSetName`). `ui_recipe_parameters.js`
   holds what the views share: prompt roles (automatic or set by hand) and their boxes, every node's
-  values (unnamed ones labelled by their node type's widgets, `comfyWidgetLabels`), the new set's editor.
+  values (unnamed ones labelled by their node type's widgets, `comfyWidgetLabels`; a model's name opens its
+  details when this computer has it). `ui_preset_editor.js` is the new preset's editor (its name, each node's
+  values on the paper), `ui_preset_model_slot.js` a model value there as a card opening AMB's model picker
+  (`ui_ai_model_pick.js`) with this computer's models of the slot's kind (`recipe_identity.js modelSlotFolders`).
+  `ui_preset_models.js` looks up a shown preset's models once, makes model names links to their details
+  (`linkModel`) and gives the reading view's models as the preset has them (`presetItem`).
   `prompt_boxes.js` is the one place that finds prompt boxes on the live canvas: a
   multiline STRING input by the node's ComfyUI definition, whatever it is called; its
   role is the box's own name (positive / negative) or else the wiring (outputs followed
@@ -201,12 +206,14 @@
   saying what release writes where. `node_material_actions.js`
   extracts prompt envelopes without model file paths and writes them (`fillPrompt`);
   text never crosses roles unless the user picked the box; writes are one undo step.
-  Within recipe detail, `ui_recipe_versions.js` owns history comparison/restore,
+  Within recipe detail, `ui_recipe_versions.js` owns the versions timeline (why and when each was kept), comparison and restore,
   `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
   note, download page; a missing one opens its fix) and the recipe cover; `workflow_model_fix.js`
   finds a missing model's candidate and asks the backend to put a file in (`api/recipe_model_fix.py`),
-  `ui_model_fix_panel.js` is the window doing it (docs/architecture/recipes.md, A missing model),
+  `ui_model_fix_panel.js` is the window doing it (docs/architecture/recipes.md, A missing model);
+  `api/preset_model_sync.py` keeps the card's presets in step with a fix and a restore, on the slots
+  `api/model_slots.py` finds; `ui_preset_stale.js` offers to align presets an older fix left behind,
   `ui_recipe_metadata.js` owns inline persistence, and `ui_recipe_detail_dom.js` owns
   the DOM/copy helpers shared by detail subviews. `recipe_identity.js` derives model
   references from native loaders plus a table of verified all-in-one loader layouts

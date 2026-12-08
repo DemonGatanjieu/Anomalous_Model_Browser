@@ -35,10 +35,11 @@ from .recipe_schema import (
 from .recipe_output import OutputSelectionChanged, validate_output_selections
 from .recipe_store import (
     recipe_for_image,
-    _archive_recipe, _delete_recipe_with_history, _history_dir, _list_recipe_history,
+    HISTORY_NOTE, _archive_recipe, _delete_recipe_with_history, _history_dir, _list_recipe_history,
     _list_recipes, _read_recipe, _write_recipe, get_recipes_dir,
 )
 from .local_guard import may_change
+from . import preset_model_sync
 from .utils import require_filename, resolve_within
 from .workflow_schema import (
     _clean_volatile_params, _node_title, _node_type, _normalise_workflow_key,
@@ -332,8 +333,7 @@ async def api_set_recipe_gallery_cover(request):
         recipe["workflow_scope"] = "complete"
     recipe["schema_version"] = max(7, int(recipe.get("schema_version") or 1))
 
-    try:
-        await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing)
+    try:  # a new cover is no new version of the workflow: none kept
         await asyncio.to_thread(_write_recipe, recipes_dir, filename, recipe)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not update recipe cover"}, status=500)
@@ -382,8 +382,9 @@ async def api_update_recipe(request):
     except Exception:
         return web.json_response({"status": "error", "message": "Invalid request"}, status=400)
 
-    try:
-        await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing)
+    try:  # a version is kept only when the workflow or its default values change, not for a name, tags, notes or the reading view
+        if _workflow_changed(existing, recipe):
+            await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing, {"kind": "workflow"})
         await asyncio.to_thread(_write_recipe, recipes_dir, filename, recipe)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not update recipe"}, status=500)
@@ -392,6 +393,15 @@ async def api_update_recipe(request):
         "filename": filename,
         "receipt": _recipe_receipt(recipe, filename),
     })
+
+
+def _workflow_changed(before, after):
+    """Whether an update changed the card's workflow (its nodes, links, groups, subgraphs) or its default values; the
+    hash records and other notes the workflow carries in `extra` do not count."""
+    def key(recipe):
+        workflow = recipe.get("workflow") if isinstance(recipe.get("workflow"), dict) else {}
+        return _workflow_fingerprint({name: value for name, value in workflow.items() if name != "extra"})["value"]
+    return key(before) != key(after) or _parameter_signature(before.get("workflow"))["value"] != _parameter_signature(after.get("workflow"))["value"]
 
 
 def _set_recipe_focus(recipes_dir, filename, entries):
@@ -461,6 +471,7 @@ async def api_get_recipe_version(request):
         )
         if not isinstance(data, dict) or not isinstance(data.get("workflow"), dict):
             raise ValueError("Invalid recipe version")
+        data.pop(HISTORY_NOTE, None)
     except (ValueError, json.JSONDecodeError):
         return web.json_response({"status": "error", "message": "Invalid recipe version"}, status=400)
     except FileNotFoundError:
@@ -485,8 +496,11 @@ async def api_restore_recipe_version(request):
         )
         if not isinstance(existing, dict) or not isinstance(historical, dict):
             raise ValueError("Invalid recipe")
+        note = historical.pop(HISTORY_NOTE, None)
         recipe = _updated_recipe(historical, existing)
         recipe = await asyncio.to_thread(_enrich_recipe, recipe, recipes_dir, filename, False)
+        # the presets changed right after that version (a model fix) go back with it
+        presets = await asyncio.to_thread(preset_model_sync.plan_revert, filename, (note or {}).get("presets") if isinstance(note, dict) else None)
     except (AttributeError, ValueError, json.JSONDecodeError):
         return web.json_response({"status": "error", "message": "Invalid recipe"}, status=400)
     except FileNotFoundError:
@@ -497,13 +511,16 @@ async def api_restore_recipe_version(request):
         return web.json_response({"status": "error", "message": "Invalid request"}, status=400)
 
     try:
-        await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing)
+        backup = {"kind": "restore", "presets": [item for _, _, notes in presets for item in notes]}
+        await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing, backup)
         await asyncio.to_thread(_write_recipe, recipes_dir, filename, recipe)
+        await asyncio.to_thread(preset_model_sync.write, presets)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not restore recipe history"}, status=500)
     return web.json_response({
         "status": "success",
         "filename": filename,
+        "presets": len(presets),
         "receipt": _recipe_receipt(recipe, filename),
     })
 

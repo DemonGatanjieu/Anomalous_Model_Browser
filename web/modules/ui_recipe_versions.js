@@ -1,29 +1,25 @@
 /**
- * Workflow Recipe version timeline, comparison, and restore actions.
+ * A workflow's versions in its details (the 版本 view): a quiet timeline on the reading paper, the workflow as
+ * it is now on top, then each kept version, newest first, by why it was kept (api/recipe_store.py `reason`:
+ * the workflow or its default values updated, a missing model fixed "A → B" by AMB's names with how many
+ * presets went along, the backup kept before a restore; an older version without one says only that it is an
+ * earlier save) and when. Each opens a comparison with the workflow now (recipe_diff.js) or is restored; a
+ * restore keeps the present state first (and puts back the presets a model fix changed, server side), then
+ * `onRestored(result)` draws the details again.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
-import { shortHash } from './recipe_identity.js';
 import { buildRecipeDiff, diffIsEmpty } from './recipe_diff.js';
-import {
-    appendCopyButton,
-    appendText,
-    appendValueViewer,
-    button,
-    dateText,
-} from './ui_recipe_detail_dom.js';
-
-const t = (key, params) => translate(key, params);
+import { paintModelName } from './ui_model_name_switch.js';
+import { appendText, appendValueViewer, button, dateText } from './ui_recipe_detail_dom.js';
 
 function fullDiffValue(value) {
     if (value === null || value === undefined || value === '') return t('recipeDetailUnavailable');
     if (typeof value === 'string') return value.trim();
     try { return JSON.stringify(value, null, 2); } catch (error) { return String(value); }
 }
-export function fingerprintText(recipe) {
-    return recipe?.workflow_fingerprint?.value || '';
-}
+
 export function diffCategoryLabel(category) {
     return t({
         pinned: 'recipeDiffPinned',
@@ -43,6 +39,7 @@ export function appendDiffValue(parent, label, value, kind) {
     parent.appendChild(item);
 }
 
+/** The comparison of `version` with the workflow now, under `parent`; `trigger` waits while it loads. */
 export function renderDiffPanel(parent, owner, recipe, version, trigger) {
     const panel = document.createElement('div');
     panel.className = 'anomalous-recipe-version-diff';
@@ -96,65 +93,74 @@ export function renderDiffPanel(parent, owner, recipe, version, trigger) {
         })
         .finally(() => {
             trigger.disabled = false;
-            trigger.textContent = t('recipeCompareVersion');
+            trigger.textContent = t('versionHideCompare');
         });
 }
 
-export function renderVersions(content, owner, recipe, history, finish) {
-    const section = document.createElement('section');
-    section.className = 'anomalous-recipe-detail-section';
-    appendText(section, 'h4', t('recipeHistory'));
-    const timeline = document.createElement('div');
-    timeline.className = 'anomalous-recipe-version-timeline';
-    const current = document.createElement('article');
-    current.className = 'anomalous-recipe-version-row current';
-    appendText(current, 'strong', t('recipeDetailCurrentVersion'));
-    appendText(current, 'span', dateText(recipe.updated_timestamp || recipe.timestamp));
-    const currentFingerprint = fingerprintText(recipe);
-    appendText(current, 'code', shortHash(currentFingerprint) || t('recipeDetailNotIndexed'));
-    if (currentFingerprint) appendCopyButton(current, currentFingerprint, t('recipeDetailCopyFingerprint'));
-    timeline.appendChild(current);
+/** Why a version was kept, in words, into `parent` (a fix names its models by AMB's names). */
+export function paintReason(parent, reason) {
+    const kind = reason?.kind;
+    if (kind === 'model_fix' && reason.fixes?.length) {
+        appendText(parent, 'span', t('versionReasonFix'));
+        reason.fixes.forEach((fix, at) => {
+            if (at) appendText(parent, 'span', t('versionReasonFixAnd'));
+            paintModelName(appendText(parent, 'span', fix.from, 'anomalous-ver-model is-old'), fix.from);
+            appendText(parent, 'span', ' → ');
+            paintModelName(appendText(parent, 'span', fix.to, 'anomalous-ver-model'), fix.to);
+        });
+        return;
+    }
+    appendText(parent, 'span', t({ workflow: 'versionReasonWorkflow', model_fix: 'versionReasonFixPlain', restore: 'versionReasonRestore' }[kind] || 'versionReasonOlder'));
+}
+
+async function restore(owner, version, onRestored) {
+    if (!await anomalousConfirm(t('versionRestoreConfirm'))) return;
+    try {
+        const response = await fetch('/anomalous/restore_recipe_version', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: owner.recipeDetailFilename, version: version.version }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.status !== 'success') throw new Error(result.message || 'restore failed');
+        await owner.refreshRecipes();
+        onRestored(result);
+    } catch (error) {
+        console.error('Could not restore recipe version:', error);
+        await anomalousAlert(t('recipeUpdateError'));
+    }
+}
+
+/** Draws the versions of the shown workflow into `content`. */
+export function renderVersions(content, owner, recipe, history, onRestored) {
+    const section = appendText(content, 'section', '', 'anomalous-ver');
+    appendText(section, 'h3', t('recipeHistory'), 'anomalous-ver-heading');
+    appendText(section, 'p', t('versionLead'), 'anomalous-ver-lead');
+    const list = appendText(section, 'ol', '', 'anomalous-ver-list');
+    const now = appendText(list, 'li', '', 'anomalous-ver-row is-current');
+    const nowCopy = appendText(now, 'div', '', 'anomalous-ver-copy');
+    appendText(nowCopy, 'strong', t('versionNow'), 'anomalous-ver-reason');
+    appendText(nowCopy, 'span', t('versionNowTime', { time: dateText(recipe.updated_timestamp || recipe.timestamp) }), 'anomalous-ver-time');
     for (const version of history || []) {
-        const row = document.createElement('article');
-        row.className = 'anomalous-recipe-version-row';
-        const copy = document.createElement('div');
-        appendText(copy, 'strong', version.name || t('recipeUnknownVersion'));
-        appendText(copy, 'span', dateText(version.timestamp));
-        row.appendChild(copy);
-        const versionFingerprint = version.workflow_fingerprint?.value || '';
-        appendText(row, 'code', shortHash(versionFingerprint) || t('recipeDetailNotIndexed'));
-        if (versionFingerprint) appendCopyButton(row, versionFingerprint, t('recipeDetailCopyFingerprint'));
-        const compare = button(row, t('recipeCompareVersion'), 'anomalous-btn-primary');
+        const row = appendText(list, 'li', '', 'anomalous-ver-row');
+        const copy = appendText(row, 'div', '', 'anomalous-ver-copy');
+        paintReason(appendText(copy, 'strong', '', 'anomalous-ver-reason'), version.reason);
+        const time = dateText(version.archived_at || version.timestamp);
+        const presets = version.reason?.presets ? ` · ${t('versionPresets', { count: version.reason.presets })}` : '';
+        appendText(copy, 'span', `${t('versionKeptAt', { time })}${presets}`, 'anomalous-ver-time');
+        const actions = appendText(row, 'div', '', 'anomalous-ver-actions');
+        const compare = button(actions, t('recipeCompareVersion'), 'anomalous-ver-button');
         compare.onclick = () => {
-            const existing = row.querySelector('.anomalous-recipe-version-diff');
-            if (existing) {
-                existing.remove();
+            const open = row.querySelector('.anomalous-recipe-version-diff');
+            if (open) {
+                open.remove();
                 compare.textContent = t('recipeCompareVersion');
                 return;
             }
             compare.textContent = t('recipeDiffLoading');
             renderDiffPanel(row, owner, recipe, version, compare);
         };
-        const restore = button(row, t('recipeRestoreVersion'), 'anomalous-btn-danger');
-        restore.onclick = async () => {
-            if (!await anomalousConfirm(t('recipeRestoreVersionConfirm'))) return;
-            try {
-                const response = await fetch('/anomalous/restore_recipe_version', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ filename: owner.recipeDetailFilename, version: version.version }),
-                });
-                if (!response.ok) throw new Error('restore failed');
-                await owner.refreshRecipes();
-                finish('restored');
-            } catch (error) {
-                console.error('Could not restore recipe version:', error);
-                await anomalousAlert(t('recipeUpdateError'));
-            }
-        };
-        timeline.appendChild(row);
+        button(actions, t('recipeRestoreVersion'), 'anomalous-ver-button').onclick = () => restore(owner, version, onRestored);
     }
-    if (!(history || []).length) appendText(timeline, 'p', t('recipeHistoryEmpty'), 'anomalous-recipe-detail-muted');
-    section.appendChild(timeline);
-    content.appendChild(section);
+    if (!(history || []).length) appendText(section, 'p', t('recipeHistoryEmpty'), 'anomalous-ver-lead');
 }

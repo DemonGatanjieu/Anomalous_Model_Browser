@@ -3,18 +3,17 @@
  * role (automatic or set by hand, saved with the recipe), the prompts' boxes, every node's
  * values (unnamed ones labelled by their node type's widgets; a common node titled by its plain name
  * with its type pale after it; a model file by AMB's name, on the "Show file names" switch; a
- * preset's value unlike the workflow's own orange, the own one struck out before it), and the
- * editor of a new set.
+ * preset's value unlike the workflow's own orange, the own one struck out before it). The editor of a
+ * new preset is ui_preset_editor.js.
  */
 
 import { translate } from "./locales.js";
 import { anomalousAlert } from "./ui_dialog.js";
-import { applyRecipeWidgetChanges, isSupportedPromptNodeType } from "./recipe_parser.js";
+import { isSupportedPromptNodeType } from "./recipe_parser.js";
 import { PROMPT_ROLES, appendCopyButton, appendText, appendValueViewer, button, displayValue } from "./ui_recipe_detail_dom.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
-import { nextSetName } from "./ui_param_set_keys.js";
 import { comfyWidgetLabels } from "./material_inspector.js";
-import { editorValueText, isVolatileParameter, parameterNodeOrder, parseEditorValue, promptRoleLabel } from "./ui_recipe_parameter_utils.js";
+import { isVolatileParameter, parameterNodeOrder, promptRoleLabel } from "./ui_recipe_parameter_utils.js";
 import { sameValue } from "./recipe_flow.js";
 import { isModelFile } from "./workflow_stages.js";
 import { nodeLabel } from "./node_labels.js";
@@ -139,131 +138,6 @@ function renderParameterField(parent, label, value, options = {}) {
     return true;
 }
 
-/** The editor of a new set (parameterState.editor: its draft and name); Save or Cancel, then rerender(). */
-export function renderParameterNotebookEditor(wrapper, owner, recipe, parameterState, rerender) {
-    const editorState = parameterState.editor;
-    editorState.draft.params = editorState.draft.params || {};
-    const editor = document.createElement('section');
-    editor.className = 'anomalous-recipe-detail-section anomalous-recipe-parameter-editor';
-    const heading = document.createElement('div');
-    heading.className = 'anomalous-recipe-detail-section-heading anomalous-recipe-parameter-editor-sticky-header';
-    appendText(heading, 'h4', t('recipeParameterNew'));
-    const actions = document.createElement('div');
-    const cancel = button(actions, t('recipeParameterCancel'), 'anomalous-btn-ghost');
-    cancel.onclick = () => {
-        parameterState.editor = null;
-        rerender?.();
-    };
-    const save = button(actions, t('recipeParameterSave'), 'anomalous-btn-primary');
-    save.onclick = async () => {
-        const name = nameInput.value.trim() || recipe.name || t('recipeParameterUntitled');
-        save.disabled = true;
-        try {
-            const response = await fetch('/anomalous/save_parameter', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name,
-                    tags: recipe.tags || [],
-                    notes: recipe.notes || '',
-                    params: editorState.draft.params || {},
-                    workflow: editorState.draft.workflow,
-                    recipe_filename: owner.recipeDetailFilename,
-                }),
-            });
-            if (!response.ok) throw new Error('parameter note save failed');
-            const { filename } = await response.json();
-            parameterState.editor = null;
-            parameterState.status = 'idle';
-            parameterState.selectedFilename = filename || null;
-            await parameterState.refresh?.(true);
-            rerender?.();
-        } catch (error) {
-            console.error('Could not save the new parameter notebook:', error);
-            await anomalousAlert(t('recipeParameterSaveError'));
-            save.disabled = false;
-        }
-    };
-    actions.append(cancel, save);
-    heading.appendChild(actions);
-    editor.appendChild(heading);
-    appendText(editor, 'p', t('recipeParameterNewHint'), 'anomalous-recipe-detail-muted');
-
-    const nameRow = document.createElement('label');
-    nameRow.className = 'anomalous-recipe-parameter-editor-name';
-    appendText(nameRow, 'span', t('recipeParameterName'));
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.maxLength = 200;
-    nameInput.value = editorState.name || nextSetName(recipe, parameterState.notebooks);
-    nameRow.appendChild(nameInput);
-    editor.appendChild(nameRow);
-
-    const nodeList = document.createElement('div');
-    nodeList.className = 'anomalous-recipe-detail-parameter-list anomalous-recipe-parameter-editor-list';
-    let rendered = 0;
-    for (const { summary: node, workflowNode } of parameterNodeOrder(editorState.draft)) {
-        if (!workflowNode || !Array.isArray(workflowNode.widgets_values)) continue;
-        const widgets = Array.isArray(node?.widgets) && node.widgets.length
-            ? node.widgets
-            : workflowNode.widgets_values.map((value, index) => ({ name: comfyWidgetLabels(workflowNode.type)[index] || `${t('recipeDetailWidget')} ${index + 1}`, index, value }));
-        const block = document.createElement('article');
-        block.className = 'anomalous-recipe-detail-parameter-node';
-        const titleText = [node.title, node.type].filter(Boolean).join(' · ') || t('recipeDetailUnknownNode');
-        appendText(block, 'strong', titleText, 'anomalous-recipe-detail-node-title');
-        
-        const widgetsContainer = document.createElement('div');
-        widgetsContainer.className = 'anomalous-recipe-detail-node-widgets';
-        
-        for (let visibleIndex = 0; visibleIndex < widgets.length && rendered < 1200; visibleIndex += 1) {
-            const widget = widgets[visibleIndex] || {};
-            const index = Number.isInteger(widget.index) ? widget.index : visibleIndex;
-            if (index < 0 || index >= workflowNode.widgets_values.length) continue;
-            const value = workflowNode.widgets_values[index];
-            const row = document.createElement('label');
-            row.className = 'anomalous-recipe-detail-parameter-row anomalous-recipe-parameter-editor-row';
-            appendText(row, 'span', widget.name || `${t('recipeDetailWidget')} ${index + 1}`, 'anomalous-recipe-detail-parameter-name');
-            const volatile = isVolatileParameter(node, widget, index);
-            const sensitive = /(?:api.?key|access.?token|auth|password|passwd|secret|credential)/i.test(String(widget.name || ''));
-            if (volatile || sensitive) {
-                appendValueViewer(row, t(volatile ? 'recipeDetailVolatileIgnored' : 'recipeParameterSensitiveHidden'), '', { copy: false });
-            } else {
-                const input = document.createElement(typeof value === 'string' && (value.length > 100 || /text|prompt/i.test(String(widget.name || ''))) ? 'textarea' : 'input');
-                input.className = 'anomalous-recipe-parameter-editor-input';
-                input.value = editorValueText(value);
-                if (input.tagName === 'TEXTAREA') input.rows = Math.min(8, Math.max(3, input.value.split(/\r?\n/).length));
-                input.onchange = () => {
-                    try {
-                        const next = parseEditorValue(input.value, value);
-                        applyRecipeWidgetChanges(editorState.draft.params || {}, editorState.draft.workflow, [{
-                            nodeId: workflowNode.id,
-                            widgetIndex: index,
-                            value: next,
-                            previousValue: value,
-                        }]);
-                        workflowNode.widgets_values[index] = next;
-                        input.classList.remove('is-invalid');
-                    } catch (error) {
-                        input.classList.add('is-invalid');
-                        console.warn('Parameter input invalid:', error);
-                    }
-                };
-                row.appendChild(input);
-            }
-            widgetsContainer.appendChild(row);
-            rendered += 1;
-        }
-        if (widgetsContainer.childElementCount) {
-            block.appendChild(widgetsContainer);
-
-            nodeList.appendChild(block);
-        }
-    }
-    if (!nodeList.childElementCount) appendText(nodeList, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-recipe-detail-muted');
-    editor.appendChild(nodeList);
-    wrapper.appendChild(editor);
-}
-
 /**
  * Every node's values of `source`, 15 nodes at a time (Show more for the rest). `star(node, widget)`:
  * a button put before each named value (or null for none); `own`: the workflow's own nodes by id,
@@ -275,11 +149,16 @@ const loraRow = value => (value && typeof value === 'object' && typeof value.lor
     ? [value.lora, value.strength, value.on === false ? translate('workflowFlowRowOff') : ''].filter(part => part !== '' && part != null).join(' · ')
     : null);
 
-function paintWidgetModel(element, value) {
-    if (isModelFile(value)) paintModelName(element, value);
-    else if (loraRow(value)) {
+/** A model value by AMB's name; `link(element, file)` may make the name open the model (ui_preset_models.js linkModel). */
+function paintWidgetModel(element, value, link = null) {
+    if (isModelFile(value)) {
+        paintModelName(element, value);
+        link?.(element, value);
+    } else if (loraRow(value)) {
         element.textContent = '';
-        paintModelName(appendText(element, 'span', value.lora), value.lora);
+        const name = appendText(element, 'span', value.lora);
+        paintModelName(name, value.lora);
+        link?.(name, value.lora);
         element.append(document.createTextNode(loraRow(value).slice(value.lora.length)));
     }
 }
@@ -298,7 +177,7 @@ function savedWidgets(type, raw) {
     return raw.map((value, index) => ({ name: labels[index] || '', index, value }));
 }
 
-export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source) } = {}) {
+export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null } = {}) {
     if (!ordered.length) {
         appendText(parent, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
         return;
@@ -344,7 +223,7 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null, or
                 });
                 const id = workflowNode?.id ?? node?.id;
                 const named = shown ? widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-label') : null;
-                if (shown && !volatile) paintWidgetModel(widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-full-value'), value);
+                if (shown && !volatile) paintWidgetModel(widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-full-value'), value, link);
                 const mark = named && star && widget.name && !volatile && id !== undefined ? star({ id, type: workflowNode?.type || node?.type || '' }, widget.name) : null;
                 if (mark) named.prepend(mark);
                 if (named && (volatile || widget.name === 'control_after_generate')) named.parentElement.classList.add('is-secondary');

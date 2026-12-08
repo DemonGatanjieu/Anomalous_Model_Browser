@@ -1050,8 +1050,7 @@ dialog.anomalous-gallery-viewer[open] {
     }
 }
 
-.anomalous-recipe-detail-parameter-list,
-.anomalous-recipe-version-timeline {
+.anomalous-recipe-detail-parameter-list {
     display: flex;
     flex-direction: column;
     gap: 9px;
@@ -1138,52 +1137,8 @@ dialog.anomalous-gallery-viewer[open] {
     }
 }
 
-.anomalous-recipe-parameter-editor {
-    min-width: 0;
-}
-
-.anomalous-recipe-parameter-editor-name {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 12px;
-    color: var(--amb-text-muted);
-}
-
-.anomalous-recipe-parameter-editor-name input,
-.anomalous-recipe-parameter-editor-input {
-    min-width: 0;
-    padding: 8px 10px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 7px;
-    color: var(--amb-text-main);
-    background: var(--amb-bg-panel);
-    font: inherit;
-}
-
-.anomalous-recipe-parameter-editor-input {
-    width: 100%;
-    resize: vertical;
-}
-
-.anomalous-recipe-parameter-editor-input:focus,
-.anomalous-recipe-parameter-editor-name input:focus {
-    border-color: rgba(110, 231, 183, 0.7);
-    outline: none;
-}
-
-.anomalous-recipe-parameter-editor-input.is-invalid {
-    border-color: rgba(255, 119, 119, 0.9);
-}
-
-.anomalous-recipe-parameter-editor-row {
-    grid-template-columns: minmax(120px, 0.28fr) minmax(0, 1fr);
-}
-
 .anomalous-recipe-model-reference,
-.anomalous-recipe-detail-parameter-node,
-.anomalous-recipe-version-row {
+.anomalous-recipe-detail-parameter-node {
     padding: 9px 10px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 8px;
@@ -1271,8 +1226,7 @@ dialog.anomalous-gallery-viewer[open] {
 
 .anomalous-recipe-model-reference-top,
 .anomalous-recipe-model-reference-meta,
-.anomalous-recipe-detail-parameter-row,
-.anomalous-recipe-version-row {
+.anomalous-recipe-detail-parameter-row {
     display: flex;
     min-width: 0;
     align-items: center;
@@ -1485,30 +1439,6 @@ dialog.anomalous-gallery-viewer[open] {
 .anomalous-recipe-prompt-role-select:focus-visible {
     outline: 2px solid rgba(80, 170, 255, 0.7);
     outline-offset: 1px;
-}
-
-.anomalous-recipe-version-row {
-    justify-content: space-between;
-    flex-wrap: wrap;
-}
-
-.anomalous-recipe-version-row > div {
-    display: flex;
-    min-width: 150px;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.anomalous-recipe-version-row.current {
-    border-color: rgba(var(--amb-ink-rgb), 0.35);
-}
-
-.theme-abyssal-scarlet .anomalous-recipe-version-row.current {
-    border-color: rgba(220, 20, 60, 0.55);
-}
-
-@container (max-width: 820px) {
-                        .anomalous-recipe-parameter-editor-name { grid-template-columns: 1fr; gap: 5px; }
 }
 
 .anomalous-recipe-dialog-error {

@@ -58,9 +58,15 @@ apply, structural validation, and detailed values resolve from the contained
 serialized workflow by node ID and widget index.
 
 The card API stays lightweight. Full workflow and history payloads are loaded on
-demand. Every update archives the previous full recipe locally, bounded to 20
-versions. The structural fingerprint (`sha256-structural-v1`) is an integrity
-and version-comparison value, not model identity evidence.
+demand. A version (the previous full recipe, bounded to 20) is kept only when the workflow or its
+default values change (`recipes._workflow_changed`: the workflow without its `extra`, and the parameter
+signature), when a missing model is fixed, and as the backup before a restore; a name, tags, notes, a
+cover, focus values or the reading view keep none, and a version equal to the newest kept one is not
+kept twice. Each carries `_archived` `{ at, kind: workflow | model_fix | restore, fixes, presets }`
+(`recipe_store.HISTORY_NOTE`), never part of the card: the history route answers `archived_at` and a
+`reason`, the version route and a restore drop it; an older version without one is an earlier save.
+The details show versions by that reason and time, without fingerprints. The structural fingerprint
+(`sha256-structural-v1`) is an integrity and version-comparison value, not model identity evidence.
 
 Backend ownership is split by responsibility: `workflow_schema.py` owns graph
 validation, fingerprints, signatures and integrity receipts; `recipe_schema.py`
@@ -117,15 +123,16 @@ for long values and prompts; they do not silently truncate authoritative data.
 `ui_recipe_detail.js` coordinates the detail session (the view: a set, all pictures or versions)
 and the bar; `ui_recipe_sets.js` the tabs and the set actions (save the canvas, new,
 rename, delete); `ui_recipe_set_view.js` one set; `ui_recipe_info.js` the name, notes, tags and
-models' state (styles in `styles/29-workflow-detail.css`); `ui_recipe_parameters.js` prompt roles,
-raw nodes and the new set's editor; and `ui_recipe_models.js`
+models' state (styles in `styles/29-workflow-detail.css`); `ui_recipe_parameters.js` prompt roles
+and raw nodes; `ui_preset_editor.js` the new preset's editor (model values picked, `ui_preset_model_slot.js`;
+styles in `styles/75-workflow-versions.css`); and `ui_recipe_models.js`
 lists the models with previews and whether each is here under its saved name. Inline persistence is centralized
 in `ui_recipe_metadata.js`, with pure ordering/value helpers in
 `ui_recipe_parameter_utils.js`. The catalog shell lives in `ui_recipe_catalog.js`,
 cards in `ui_recipe_cards.js` with the foot the Combos cards share (`asset_card_foot.js`; styles in
 `styles/28-workflows.css`; the ⋯ and filter menus are `ui_popup_menu.js`), the save dialog in `ui_recipe_save_dialog.js`, the edit
 dialog in `ui_recipe_dialogs.js`, and shared cover helpers in `ui_recipe_media.js`.
-`ui_recipe_versions.js` owns version comparison and restore, while
+`ui_recipe_versions.js` owns the versions timeline, comparison and restore, while
 `ui_recipe_gallery.js` owns result rendering and opens `ui_gallery_detail.js`
 directly for image inspection. Shared detail DOM/copy primitives live in
 `ui_recipe_detail_dom.js`; the subviews return refresh/finish decisions through
@@ -136,9 +143,9 @@ name, never a full filesystem path; the saved path is a secondary line and the
 detail shows no hashes (Model Check shows that evidence). A preview or exact path can locate current-machine presentation
 only after the reference is already understood; it cannot establish identity.
 
-The recipe detail does not match or replace models. A model not found under its
-saved name is listed as missing, and opening the workflow hands it to Model Check
-(model-resolution.md), which finds renamed or moved files on the canvas; saving
+The recipe detail replaces only a model this computer lacks, and only on the person's press (A missing
+model, below); a model it has is never replaced there. Opening the workflow hands a missing one to
+Model Check (model-resolution.md), which finds renamed or moved files on the canvas; its sync or saving
 the recipe again keeps the change, with the previous version archived.
 Model-reference `user_note` is recipe-scoped presentation metadata and never
 match evidence.
@@ -315,8 +322,21 @@ hand. `POST /anomalous/recipe_model_fix` `{ filename, fixes: [{ from, to, folder
 in one of `folders` (every folder when empty), keeps the card in its version history first, then swaps
 the value in every node (subgraphs, Power Lora Loader rows), the saved values except focus notes, the
 hash records (re-keyed; replaced by the new file's hash and size unless it is the same file), the
-reading view's models and the references (each keeps its note). Presets and combos are other files
-and stay as they were. The page then opens again where it was.
+reading view's models and the references (each keeps its note). It refuses a `from` ComfyUI lists:
+only a file this computer lacks is fixed here. The page then opens again where it was.
+
+The card's presets follow (`api/preset_model_sync.py`): a preset whose node of the same scope and id
+holds the dead file in the same slot (`api/model_slots.py`: widget index, a Power Lora Loader row its
+own) gets the new file there, its hash records, summary and references renamed, its
+`parameter_signature` computed again, so the preset saved with the card's own values stays hidden
+(`listedSets`). A preset holding another model in that slot keeps it. The changes are noted in the
+version kept before the fix (`_archived.presets`); restoring that version puts each slot still on the
+new file back, and the backup kept before the restore notes the reverse. A card fixed before presets
+followed can still have presets on the dead file: `POST /anomalous/recipe_stale_presets` `{ filename,
+align }` names those where the card now holds a listed file in the same slot and once held the
+preset's (a kept version) or recorded the same hash for both; the details offer "一起改好"
+(`ui_preset_stale.js`), and only on that press are they aligned. Combos are other files and stay as
+they were.
 
 Model Check's fixes on the canvas (`model_check_sync.js`: one fix, Put in all, a put-back, a pick by
 hand) are kept while the node still holds the file; the Check page shows a quiet bar and the canvas

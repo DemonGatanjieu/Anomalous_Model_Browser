@@ -2,6 +2,15 @@
 
 ## v1.67 开发中 / Unreleased
 
+- 在工作流详情里修好缺的模型（或从模型检查同步回卡片）时，这个工作流的预设里同一个节点、同一个位置也还是那个死文件的，跟着一起换，不会再冒出一个指向死文件的「1 处不同」预设；存的是别的模型的预设不动。恢复修复前的版本时，预设也一起回去。以前修过、预设还停在旧文件上的，详情里会提示并可「一起改好」。本机已有的模型不能在详情里替换。
+- Fixing a missing model in workflow details (or syncing Model Check's fix into the card) now changes the workflow's presets that hold the same dead file in the same node and slot, so no preset pointing at the dead file turns up as "1 difference"; a preset holding another model there keeps it. Restoring the version from before the fix puts the presets back too. Presets an earlier fix left behind are pointed out with "Fix them too". A model this computer has cannot be replaced from the details.
+- 版本历史只在工作流结构、默认参数变了，修了缺的模型，或恢复版本前才多一条；改名、标签、备注、封面和阅读排版不再刷出一模一样的版本。每条写明原因（如「修复缺失模型：A → B」「恢复版本前自动备份」）和时间，界面换成纸面时间线，去掉了指纹码和复制按钮，保留「对比此版本」「恢复此版本」。修模型后「现在的工作流」时间会更新。
+- Version history only gains an entry when the workflow or its default values change, a missing model is fixed, or before a restore; renaming, tags, notes, the cover and the reading layout no longer add identical versions. Each entry says why ("Missing model fixed: A → B", "Backup before a restore") and when, on a paper timeline without fingerprints or copy buttons; Compare and Restore stay. A model fix updates the workflow's last-changed time.
+- 新建预设时，模型类参数（底模、UNET、LoRA、Power Lora Loader、VAE、CLIP、ControlNet、模型补丁等）改为点开 AMB 的模型选择窗挑本机模型，显示封面和 AMB 名字，不用再手打路径；「笔记名称」改为「预设名称」，去掉了顶上的长说明，版式换成纸面。预设里本机有的模型在参数页可以点开模型详情；在「阅读」里按预设看时，模型卡片显示预设换上的模型并轻标「这个预设换成了它」。
+- A new preset's model values (checkpoint, UNET, LoRA, Power Lora Loader rows, VAE, CLIP, ControlNet, model patches…) are picked from this computer's models in AMB's picker, with covers and AMB's names, instead of typed paths; "Note name" is now "Preset name", the long hint is gone and the editor uses the paper layout. A preset's models on this computer open their details from the Values page, and reading by a preset shows the model it uses instead, marked "This preset uses it instead".
+- 工作流详情记住你上次停在「阅读」还是「参数」：下次打开任何工作流都先停在那里（还没存过阅读视图的自动起一份草稿）。从没切换过时照旧。
+- Workflow details remember whether you last chose Read or Values and open there for every workflow (a workflow without a saved reading view gets a draft). Until you choose, it works as before.
+
 - 工作流详情的顶栏、阅读视图和参数页改用同一份模型清单：控制类、补丁类模型（如经 ModelPatchLoader 加载的 Anima LLLite 修复模型）不再出现「顶栏全绿、阅读说本机没有、参数里看不到」。缺的模型可以直接点开：看存的文件、节点、大小和指纹，指纹或大小对得上的本机文件标「本机有候选」，一键「换上并保存到工作流」，也能从本机同类模型里挑；换之前自动存一个版本，随时改回。
 - Workflow details read one list of models in the bar, the Read view and the Values page: control and patch models (like the Anima LLLite tile model loaded through ModelPatchLoader) no longer show green in the bar, missing in Read and nowhere in Values. Click a missing model to see what was saved, take a file here that matches by fingerprint or size, or pick one of the same kind; the card keeps its old version first.
 - 在画布上用模型检查换好模型后，模型检查页和画布提示条多一个「同步到工作流卡片…」：画布来自的卡片默认勾上，其他用到同一个旧文件的卡片列出来但不勾，指纹对不上的不能勾；每张先存版本再改，预设和搭配不动。

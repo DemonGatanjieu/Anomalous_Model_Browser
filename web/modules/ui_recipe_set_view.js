@@ -4,7 +4,8 @@ import { translate } from './locales.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { formatRecipeResolution } from './ui_recipe_parameter_utils.js';
-import { renderParameterNotebookEditor, renderPromptSection } from './ui_recipe_parameters.js';
+import { renderPromptSection } from './ui_recipe_parameters.js';
+import { renderParameterNotebookEditor } from './ui_preset_editor.js';
 import { renderImageGrid } from './ui_recipe_gallery.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
 import { renderRecipeModels } from './ui_recipe_models.js';
@@ -16,6 +17,7 @@ import { focusTest } from './recipe_focus.js';
 import { drawFocus, focusStars } from './ui_recipe_focus.js';
 import { handWorkflowToAi } from './ui_ai_handoff.js';
 import { paintModelName } from './ui_model_name_switch.js';
+import { linkModel, lookUpPreset } from './ui_preset_models.js';
 import { paintFlowSummary, pickedIn, shownFlow } from './ui_recipe_flow.js';
 import { renderStageParameters } from './ui_recipe_flow_pick.js';
 
@@ -146,7 +148,7 @@ function setHead(main, ctx, notebook, source) {
 }
 
 /** The compact saved summary. Each field uses the same formatting on both sides of a comparison. */
-function mainValues(main, params, own) {
+function mainValues(main, params, own, ctx) {
     const fields = values => [
         ['recipeDetailSteps', values.steps],
         ['recipeDetailCFG', values.cfg],
@@ -194,7 +196,10 @@ function mainValues(main, params, own) {
         const tile = appendText(tiles, 'div', '', 'anomalous-wfd-stat is-model');
         appendText(tile, 'span', (row || old).label, 'anomalous-wfd-stat-label');
         const name = appendText(tile, 'strong', row?.file || '—', 'anomalous-wfd-stat-value');
-        if (row) paintModelName(name, row.file);
+        if (row) {
+            paintModelName(name, row.file);
+            linkModel(name, ctx, row.file);
+        }
         if (row?.weight) appendText(tile, 'small', row.weight, 'anomalous-wfd-muted');
         if (row?.file !== old?.file || row?.weight !== old?.weight) {
             tile.classList.add('is-changed');
@@ -243,7 +248,8 @@ export function renderSetView(main, ctx) {
     else if (!paintFlowSummary(summary, flow)) summary.remove();
     main.appendChild(focusSlot);
     drawFocus(focusSlot, ctx, source);
-    if (!pickedIn(flow, parameterState.flowPick)) mainValues(main, source.params || {}, notebook ? recipe.params || {} : null);
+    lookUpPreset(ctx, notebook);
+    if (!pickedIn(flow, parameterState.flowPick)) mainValues(main, source.params || {}, notebook ? recipe.params || {} : null, ctx);
     renderStageParameters(main, ctx, notebook, focusStars(ctx, focusSlot, source));
     if (!notebook) renderRecipeInfo(main, owner, recipe, flow);
     foldedSection(main, { title: t('recipeDetailPrompts'), name: 'prompts' }, box => renderPromptSection(box, owner, recipe, source, ctx.rerender));

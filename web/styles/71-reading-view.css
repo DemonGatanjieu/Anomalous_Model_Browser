@@ -160,6 +160,9 @@ button.anomalous-rv-model-cover { cursor: pointer; }
 .anomalous-rv-model-state.is-available { color: var(--amb-ok-text); }
 .anomalous-rv-model-state.is-missing { color: var(--amb-warn-text); }
 .anomalous-rv-model-state.is-candidate { color: var(--amb-link); }
+/* the preset shown puts another file in this model's place */
+.anomalous-rv-model.is-changed { box-shadow: inset 3px 0 0 var(--wfd-orange); }
+.anomalous-rv-model-preset { color: var(--wfd-orange); font-size: 12px; }
 /* a missing model of the workflow opens its fix (ui_model_fix_panel.js): its state word is a quiet link */
 button.anomalous-rv-model-state {
     padding: 0;

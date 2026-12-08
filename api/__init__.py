@@ -125,6 +125,7 @@ def setup_routes(app):
     app.router.add_post('/anomalous/recipe_reading_view', reading_view.api_set_reading_view)
     app.router.add_post('/anomalous/recipe_model_fix', recipe_model_fix.api_recipe_model_fix)
     app.router.add_post('/anomalous/recipe_model_users', recipe_model_fix.api_recipe_model_users)
+    app.router.add_post('/anomalous/recipe_stale_presets', recipe_model_fix.api_recipe_stale_presets)
     app.router.add_post('/anomalous/set_recipe_gallery_cover', recipes.api_set_recipe_gallery_cover)
     app.router.add_post('/anomalous/delete_recipe', recipes.api_delete_recipe)
     app.router.add_get('/anomalous/recipe_history', recipes.api_get_recipe_history)

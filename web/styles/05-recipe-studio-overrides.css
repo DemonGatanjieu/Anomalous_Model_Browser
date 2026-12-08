@@ -33,21 +33,6 @@
     color: var(--amb-danger-text);
 }
 
-/* Sticky Header in Parameter Editor */
-.anomalous-recipe-parameter-editor-sticky-header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    padding: 10px 0;
-    background: var(--amb-lt-panel, rgba(32, 32, 32, 0.92));
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--amb-border);
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
 /* Docked: smaller row buttons. */
 
 #anomalous-container.anomalous-docked .anomalous-preset-item-btn {

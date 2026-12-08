@@ -12,8 +12,12 @@ back), then swaps each `from` for `to` everywhere the card names it: every node'
 subgraphs and a Power Lora Loader's rows, the saved parameter summary, the hash records the workflow
 carries (extra.anomalous_hashes, re-keyed and, unless the new file is the same by hash, set to the new
 file's hash and size), the reading view's models; then its model references are built again, each
-fixed one with the new file's identity and the note it had. The card's presets (anomalous_parameters)
-and combos are other files and stay as they were.
+fixed one with the new file's identity and the note it had. A `from` ComfyUI lists is refused: only a
+file this computer lacks is fixed. The card's presets holding the same dead file in the same slot follow
+(preset_model_sync.py), noted with the version kept so a restore puts them back; combos stay as they were.
+
+`POST /anomalous/recipe_stale_presets` {filename, align} names the presets an older fix left on the dead
+file (preset_model_sync.stale) and, with `align`, puts them right.
 
 `POST /anomalous/recipe_model_users` {values} names the cards whose workflow names any of `values`,
 with the hash each recorded for it, so a sync can offer them (unticked) beside the card it came from.
@@ -24,23 +28,24 @@ import asyncio
 import copy
 import json
 import os
+import time
 
 import folder_paths
 from aiohttp import web
 
 from .local_guard import may_change
 from .metadata import get_metadata
-from .recipe_constants import MAX_RECIPE_BYTES, SHA256_PATTERN
+from .model_slots import _hash_record, _nodes, _record_keys, _rekey_hashes, _slashes, _swap
+from . import preset_model_sync
+from .recipe_constants import MAX_HISTORY_VERSIONS, MAX_RECIPE_BYTES, SHA256_PATTERN
 from .recipe_schema import _enrich_recipe
-from .recipe_store import _archive_recipe, _list_recipes, _read_recipe, _write_recipe, get_recipes_dir
+from .recipe_store import _archive_recipe, _history_dir, _list_recipes, _read_recipe, _write_recipe, get_recipes_dir
 from .utils import require_filename, resolve_within
 from .workflow_schema import _recipe_receipt
 
 MAX_FIXES = 32
 MAX_VALUE = 500
 MAX_USERS = 200
-
-_slashes = lambda value: str(value).replace("\\", "/")  # noqa: E731
 
 
 def _listed_value(folders, wanted):
@@ -71,6 +76,15 @@ def _file_identity(folder, value):
     return record
 
 
+def _listed_anywhere(value):
+    """Whether any of ComfyUI's model folders lists `value` (slashes either way): a file this computer has."""
+    try:
+        _listed_value([], value)
+        return True
+    except ValueError:
+        return False
+
+
 def parse_fixes(raw):
     """The fixes of a request, each {from, to, folder, identity}, `to` checked against ComfyUI's lists."""
     if not isinstance(raw, list) or not raw or len(raw) > MAX_FIXES:
@@ -86,66 +100,12 @@ def parse_fixes(raw):
             raise ValueError("Invalid model value")
         if not isinstance(folders, list) or len(folders) > 4:
             raise ValueError("Invalid model folder")
+        if _listed_anywhere(old):
+            raise ValueError("That model is on this computer")
         folder, value = _listed_value(folders, new)
         if value != old:
             fixes.append({"from": old, "to": value, "folder": folder, "identity": _file_identity(folder, value)})
     return fixes
-
-
-def _swap(value, old, new):
-    """`value` with every string equal to `old` (also a Power Lora Loader row's lora) as `new`; (value, count)."""
-    if isinstance(value, str):
-        return (new, 1) if value == old else (value, 0)
-    if isinstance(value, dict):
-        count = 0
-        result = {}
-        for key, item in value.items():
-            result[key], found = _swap(item, old, new)
-            count += found
-        return result, count
-    if isinstance(value, list):
-        pairs = [_swap(item, old, new) for item in value]
-        return [item for item, _ in pairs], sum(found for _, found in pairs)
-    return value, 0
-
-
-def _nodes(workflow):
-    """Every node of `workflow`, those of its subgraph definitions too."""
-    nodes = [node for node in workflow.get("nodes", []) if isinstance(node, dict)]
-    definitions = workflow.get("definitions") if isinstance(workflow.get("definitions"), dict) else {}
-    for subgraph in definitions.get("subgraphs", []) if isinstance(definitions.get("subgraphs"), list) else []:
-        if isinstance(subgraph, dict) and isinstance(subgraph.get("nodes"), list):
-            nodes.extend(node for node in subgraph["nodes"] if isinstance(node, dict))
-    return nodes
-
-
-def _hash_record(record):
-    value = record if isinstance(record, str) else record.get("hash") if isinstance(record, dict) else ""
-    value = str(value or "").strip().lower()
-    return value if SHA256_PATTERN.fullmatch(value) else ""
-
-
-def _record_keys(workflow, hashes, value):
-    """{key: prefix} of the hash records naming `value`: by itself, or "<node id>_<value>" for a node of the workflow."""
-    ids = {str(node.get("id")) for node in _nodes(workflow)}
-    keys = {}
-    for form in {value, _slashes(value), value.replace("/", "\\")}:
-        for key in hashes:
-            if key == form or (key.endswith(f"_{form}") and key[: -len(form) - 1] in ids):
-                keys[key] = key[: -len(form)]
-    return keys
-
-
-def _rekey_hashes(workflow, old, new, identity):
-    """The workflow's hash records for `old` under `new`: kept when the new file has that hash, else the new file's."""
-    extra = workflow.get("extra") if isinstance(workflow.get("extra"), dict) else None
-    hashes = extra.get("anomalous_hashes") if extra else None
-    if not isinstance(hashes, dict):
-        return
-    for key, prefix in _record_keys(workflow, hashes, old).items():
-        record = hashes.pop(key)
-        same = identity["hash"] and _hash_record(record) == identity["hash"]
-        hashes[f"{prefix}{new}"] = record if same else {"hash": identity["hash"], "size": identity["size"]}
 
 
 def apply_fixes(recipe, fixes):
@@ -193,9 +153,51 @@ def fix_recipe(recipes_dir, filename, fixes):
     if not changed:
         raise ValueError("The workflow does not name that model")
     recipe = _enrich_recipe(recipe, recipes_dir, filename, False)
-    _archive_recipe(recipes_dir, filename, existing)
+    recipe["timestamp"] = recipe["updated_timestamp"] = int(time.time() * 1000)
+    # its presets holding the same dead file in the same slot follow; noted with the version kept, so a restore undoes them
+    presets = preset_model_sync.plan_fix(existing["workflow"], preset_model_sync.card_presets(filename), fixes)
+    reason = {"kind": "model_fix", "fixes": [{"from": fix["from"], "to": fix["to"]} for fix in fixes],
+              "presets": [note for _, _, notes in presets for note in notes]}
+    _archive_recipe(recipes_dir, filename, existing, reason)
     _write_recipe(recipes_dir, filename, recipe)
-    return _recipe_receipt(recipe, filename), changed
+    preset_model_sync.write(presets)
+    return _recipe_receipt(recipe, filename), changed, len(presets)
+
+
+def _kept_versions(recipes_dir, filename):
+    """The card's kept versions (dicts), newest first, each read once; unreadable ones skipped."""
+    folder = _history_dir(recipes_dir, filename)
+    versions = []
+    try:
+        names = sorted((name for name in os.listdir(folder) if name.endswith(".json")), reverse=True)
+    except OSError:
+        return versions
+    for name in names[:MAX_HISTORY_VERSIONS]:
+        try:
+            path = resolve_within(folder, name)
+            if os.path.getsize(path) <= MAX_RECIPE_BYTES:
+                data = _read_recipe(path)
+                if isinstance(data, dict):
+                    versions.append(data)
+        except (OSError, ValueError):
+            continue
+    return versions
+
+
+def stale_presets(recipes_dir, filename, align=False):
+    """The card's presets still on a dead file it was fixed away from (preset_model_sync.stale); with `align`, also put right."""
+    path = resolve_within(recipes_dir, filename)
+    if os.path.getsize(path) > MAX_RECIPE_BYTES:
+        raise ValueError("Recipe is too large")
+    recipe = _read_recipe(path)
+    if not isinstance(recipe, dict) or not isinstance(recipe.get("workflow"), dict):
+        raise ValueError("Invalid recipe")
+    presets = preset_model_sync.card_presets(filename)
+    found = preset_model_sync.stale(recipe, presets, _kept_versions(recipes_dir, filename), _listed_anywhere) if presets else []
+    if align and found:
+        preset_model_sync.write(preset_model_sync.plan_stale(found, presets, lambda value: _file_identity(*_listed_value([], value))))
+    return [{"file": entry["file"], "name": entry["name"], "swaps": [{"from": change["from"], "to": change["to"]} for change in entry["changes"]]}
+            for entry in found]
 
 
 def _named(node, values):
@@ -261,14 +263,14 @@ async def api_recipe_model_fix(request):
         fixes = await asyncio.to_thread(parse_fixes, payload.get("fixes"))
         if not fixes:
             raise ValueError("Nothing to change")
-        receipt, changed = await asyncio.to_thread(fix_recipe, get_recipes_dir(), filename, fixes)
+        receipt, changed, presets = await asyncio.to_thread(fix_recipe, get_recipes_dir(), filename, fixes)
     except FileNotFoundError:
         return web.json_response({"status": "error", "message": "File not found"}, status=404)
     except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
         return web.json_response({"status": "error", "message": str(error) or "Invalid request"}, status=400)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not update recipe"}, status=500)
-    return web.json_response({"status": "success", "filename": filename, "changed": changed, "receipt": receipt,
+    return web.json_response({"status": "success", "filename": filename, "changed": changed, "receipt": receipt, "presets": presets,
                               "fixed": [{"from": fix["from"], "to": fix["to"]} for fix in fixes]})
 
 
@@ -287,3 +289,25 @@ async def api_recipe_model_users(request):
     except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
         return web.json_response({"status": "error", "message": str(error) or "Invalid request"}, status=400)
     return web.json_response({"status": "success", "cards": cards})
+
+
+async def api_recipe_stale_presets(request):
+    """{filename, align?} → {presets: [{file, name, swaps}]}: the card's presets still on a file it was fixed away from; aligned when asked."""
+    refused = _local_only(request)
+    if refused:
+        return refused
+    try:
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid request")
+        filename = require_filename(payload.get("filename", ""))
+        if not filename.endswith(".json"):
+            raise ValueError("Invalid filename")
+        presets = await asyncio.to_thread(stale_presets, get_recipes_dir(), filename, payload.get("align") is True)
+    except FileNotFoundError:
+        return web.json_response({"status": "error", "message": "File not found"}, status=404)
+    except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
+        return web.json_response({"status": "error", "message": str(error) or "Invalid request"}, status=400)
+    except OSError:
+        return web.json_response({"status": "error", "message": "Could not update the presets"}, status=500)
+    return web.json_response({"status": "success", "presets": presets})

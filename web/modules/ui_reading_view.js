@@ -4,9 +4,10 @@
  * idea, the steps as ① → ② (a step bound to a stage jumps to it on 参数, picked in the flow), the models
  * with their covers, AMB names (following "Show file names") and whether this computer has them, the
  * key values as the shown values set them (the workflow's own or a preset, chosen above them), and the
- * pictures, a click opening one large. A saved reading view opens on 阅读; without one the details open
- * on 参数 and 阅读 shows a draft written from the workflow (not saved until 编辑 saves it). 编辑 hands
- * the view to ui_reading_edit.js.
+ * pictures, a click opening one large. The details open on the mode last chosen with the switch (kept in
+ * this browser), before any choice on 阅读 when a reading view is saved, else on 参数; 阅读 without a saved
+ * view shows a draft written from the workflow (not saved until 编辑 saves it). 编辑 hands the view to
+ * ui_reading_edit.js.
  */
 
 import { translate as t } from './locales.js';
@@ -19,11 +20,36 @@ import { listedSets } from './ui_recipe_sets.js';
 import { openGalleryImageDetail, outputImageUrl } from './ui_recipe_gallery.js';
 import { lookUpModels, modelFace } from './ui_reading_model_card.js';
 import { renderReadingEditor, stopEditing } from './ui_reading_edit.js';
+import { renderStaleBar } from './ui_preset_stale.js';
+import { lookUpPreset, presetItem } from './ui_preset_models.js';
 
-/** The reading state of a details page: on 阅读 when `recipe` has a saved reading view, else on 参数. */
+const MODE_KEY = 'anomalous_wfd_mode'; // 阅读 or 参数, as the person last chose it on any workflow
+
+/** The mode this browser last chose with the switch ('read' | 'params'), or null when none was chosen yet. */
+export function rememberedMode() {
+    try {
+        const mode = localStorage.getItem(MODE_KEY);
+        return mode === 'read' || mode === 'params' ? mode : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function rememberMode(mode) {
+    try {
+        localStorage.setItem(MODE_KEY, mode);
+    } catch (error) {
+        console.warn('Could not remember the workflow details mode:', error);
+    }
+}
+
+/**
+ * The reading state of a details page: on the mode last chosen with the switch (阅读 drafts a view for a
+ * workflow that has none saved); before any choice, on 阅读 when `recipe` has a saved reading view, else on 参数.
+ */
 export function createReading(recipe) {
     // extra: references asked about for models the recipe's own references lack (asked once each)
-    return { mode: recipe?.reading_view ? 'read' : 'params', edit: null, draft: null, drafting: false, extra: [] };
+    return { mode: rememberedMode() || (recipe?.reading_view ? 'read' : 'params'), edit: null, draft: null, drafting: false, extra: [] };
 }
 
 /** The draft for ctx's workflow from its own values (models by AMB's names once the index is read). */
@@ -52,6 +78,7 @@ export function renderReadingSwitch(main, ctx) {
             stopEditing(ctx);
             reading.mode = mode;
             reading.edit = null;
+            rememberMode(mode);
             ctx.rerender();
         };
     }
@@ -104,14 +131,21 @@ function flowBlock(parent, block, ctx, flow) {
     });
 }
 
-function modelsBlock(parent, block, ctx, flow) {
+/** The models, each as the preset shown has it (another file in its slot is marked: ui_preset_models.js presetItem). */
+function modelsBlock(parent, block, ctx, shown) {
     const section = appendText(parent, 'section', '', 'anomalous-rv-block is-models');
     heading(section, block.title || t('readingBlock_models'));
-    lookUpModels(ctx, block.items, flow);
+    lookUpPreset(ctx, ctx.notebook);
+    const items = block.items.map(item => presetItem(ctx, item, shown));
+    lookUpModels(ctx, items, shown.flow);
     const grid = appendText(section, 'div', '', 'anomalous-rv-models');
-    for (const item of block.items) {
-        const card = appendText(grid, 'article', '', 'anomalous-rv-model');
-        modelFace(card, item, ctx, flow);
+    for (const item of items) {
+        const card = appendText(grid, 'article', '', `anomalous-rv-model${item.changed ? ' is-changed' : ''}`);
+        const body = modelFace(card, item, ctx, shown.flow);
+        if (item.changed) {
+            const note = appendText(body, 'span', t('readingModelByPreset'), 'anomalous-rv-model-preset');
+            note.title = item.was;
+        }
         if (item.why) appendText(card, 'p', item.why, 'anomalous-rv-model-why');
     }
 }
@@ -127,6 +161,7 @@ function presetChips(section, ctx) {
         chip.setAttribute('aria-pressed', String(ctx.view.filename === file));
         chip.onclick = () => ctx.select('set', file);
     }
+    renderStaleBar(section, ctx);
 }
 
 function paramsBlock(parent, block, ctx, shown) {
@@ -202,7 +237,7 @@ export function renderReading(main, ctx) {
     for (const block of view.blocks) {
         if (block.type === 'idea') ideaBlock(article, block);
         else if (block.type === 'flow') flowBlock(article, block, ctx, shown.flow);
-        else if (block.type === 'models') modelsBlock(article, block, ctx, shown.flow);
+        else if (block.type === 'models') modelsBlock(article, block, ctx, shown);
         else if (block.type === 'params') paramsBlock(article, block, ctx, shown);
         else if (block.type === 'pictures') picturesBlock(article, block, ctx);
     }

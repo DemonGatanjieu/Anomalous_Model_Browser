@@ -1,0 +1,211 @@
+/* A workflow's versions (ui_recipe_versions.js) on the reading paper, the presets left on a fixed file
+   (ui_preset_stale.js) and the model slots of a new preset (ui_preset_model_slot.js). */
+
+.anomalous-ver {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 960px;
+    padding: clamp(15px, 1.5vw, 24px);
+    border-radius: 16px;
+    background: var(--amb-rv-paper);
+    color: var(--amb-text-main);
+}
+.anomalous-ver-heading { margin: 0; font-size: 15px; font-weight: 650; }
+.anomalous-ver-lead { margin: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.55; }
+.anomalous-ver-list {
+    display: flex;
+    flex-direction: column;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.anomalous-ver-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 11px 4px 11px 26px;
+    border-top: 1px solid color-mix(in srgb, var(--amb-note-accent) 18%, transparent);
+}
+.anomalous-ver-row:first-child { border-top: 0; }
+/* the timeline: a dot on a thread down the left */
+.anomalous-ver-row::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--amb-note-accent) 30%, transparent);
+}
+.anomalous-ver-row:first-child::before { top: 50%; }
+.anomalous-ver-row:last-child::before { bottom: 50%; }
+.anomalous-ver-row:only-child::before { display: none; }
+.anomalous-ver-row::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: calc(50% - 4px);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--amb-rv-paper);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--amb-note-accent) 70%, transparent);
+}
+.anomalous-ver-row.is-current::after { background: var(--amb-note-accent); }
+.anomalous-ver-copy { display: flex; flex: 1 1 280px; flex-direction: column; gap: 3px; min-width: 0; }
+.anomalous-ver-reason { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.anomalous-ver-model { font-weight: 600; }
+.anomalous-ver-model.is-old { color: var(--amb-text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.anomalous-ver-time { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-ver-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-ver-button {
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid color-mix(in srgb, var(--amb-note-accent) 30%, var(--amb-border));
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+.anomalous-ver-button:hover:not(:disabled) { background: color-mix(in srgb, var(--amb-note-accent) 12%, transparent); color: var(--amb-text-main); }
+.anomalous-ver-button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-ver-button:disabled { opacity: .55; cursor: default; }
+.anomalous-ver .anomalous-recipe-version-diff {
+    border-left-color: color-mix(in srgb, var(--amb-note-accent) 55%, transparent);
+    border-radius: 0 10px 10px 0;
+    background: var(--amb-rv-well);
+}
+
+/* presets still on a file the workflow was fixed away from */
+.anomalous-preset-stale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--amb-warn) 12%, transparent);
+    color: var(--amb-text-main);
+    font-size: 12.5px;
+}
+.anomalous-preset-stale-text { flex: 1 1 260px; overflow-wrap: anywhere; }
+
+/* a model slot of a new preset: the chosen model by its cover and AMB name, a press opens the picker */
+.anomalous-preset-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 10px 6px 6px;
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+    background: var(--amb-rv-card, var(--amb-bg-card));
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.anomalous-preset-slot:hover { border-color: color-mix(in srgb, var(--amb-note-accent) 45%, var(--amb-border)); }
+.anomalous-preset-slot:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-preset-slot-cover {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--amb-rv-well, var(--amb-bg-sunken));
+    color: var(--amb-text-muted);
+}
+.anomalous-preset-slot-cover img { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-preset-slot-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.anomalous-preset-slot-name { font-weight: 600; overflow-wrap: anywhere; }
+.anomalous-preset-slot-file { color: var(--amb-text-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.anomalous-preset-slot-state { color: var(--amb-warn-soft); font-size: 12px; }
+.anomalous-preset-slot-change { flex: none; color: var(--amb-link); font-size: 12.5px; }
+.anomalous-preset-slot.is-changed { border-color: color-mix(in srgb, var(--amb-note-accent) 60%, var(--amb-border)); }
+
+/* the editor of a new preset (ui_preset_editor.js): the name, then each node's values on the paper */
+.anomalous-preset-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 960px;
+    min-width: 0;
+}
+.anomalous-preset-editor-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 0;
+    background: var(--amb-bg-panel);
+    border-bottom: 1px solid color-mix(in srgb, var(--amb-note-accent) 22%, transparent);
+}
+.anomalous-preset-editor-title { margin: 0; font-size: 15px; font-weight: 650; }
+.anomalous-preset-editor-actions { display: flex; gap: 8px; }
+.anomalous-preset-editor-name {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--amb-rv-paper);
+    color: var(--amb-text-soft);
+}
+.anomalous-preset-editor-nodes { display: flex; flex-direction: column; gap: 10px; }
+.anomalous-preset-editor-node {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--amb-rv-paper);
+}
+.anomalous-preset-editor-node-title { font-size: 13.5px; font-weight: 650; overflow-wrap: anywhere; }
+.anomalous-preset-editor-rows { display: flex; flex-direction: column; gap: 6px; }
+.anomalous-preset-editor-row {
+    display: grid;
+    grid-template-columns: minmax(110px, .28fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 12px;
+    min-width: 0;
+}
+.anomalous-preset-editor-label { color: var(--amb-text-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.anomalous-preset-editor-name input,
+.anomalous-preset-editor-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border: 1px solid var(--amb-border);
+    border-radius: 9px;
+    background: var(--amb-rv-card, var(--amb-bg-card));
+    color: var(--amb-text-main);
+    font: inherit;
+    resize: vertical; /* scroll-clip: none — a text box has no children to leak */
+}
+.anomalous-preset-editor-name input:focus-visible,
+.anomalous-preset-editor-input:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 0; border-color: transparent; }
+.anomalous-preset-editor-input.is-invalid { border-color: var(--amb-danger-text); }
+@container (max-width: 640px) {
+    .anomalous-preset-editor-name, .anomalous-preset-editor-row { grid-template-columns: 1fr; }
+}
+
+/* a model's name in the values that opens its details (ui_preset_models.js linkModel) */
+.anomalous-model-link { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.anomalous-model-link:hover { color: var(--amb-link); text-decoration-style: solid; }
+.anomalous-model-link:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; border-radius: 3px; }

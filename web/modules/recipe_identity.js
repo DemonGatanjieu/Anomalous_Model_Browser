@@ -194,6 +194,12 @@ function anyModelValues(node) {
     });
 }
 
+/** The folders the model value at `index` of `node` is picked from (as anyModelValues reads it); null when it is no model value it knows. */
+export function modelSlotFolders(node, index) {
+    const entry = anyModelValues(node).find(([widgetIndex]) => widgetIndex === index);
+    return entry ? entry[4] : null;
+}
+
 /** References for the model files `nodes` (the workflow with its subgraphs opened, recipe_flow's flow.nodes) name that `references` lacks. */
 function moreReferences(recipe, references, nodes) {
     const more = [];

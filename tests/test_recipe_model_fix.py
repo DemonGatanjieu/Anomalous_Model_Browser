@@ -15,7 +15,7 @@ PLUGIN_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLUGIN_DIR.parents[1]))
 sys.path.insert(0, str(PLUGIN_DIR))
 
-from api import recipe_model_fix, recipe_store, recipes  # noqa: E402
+from api import preset_model_sync, recipe_model_fix, recipe_store, recipes  # noqa: E402
 
 OLD = "animaTileRepair_v20.safetensors"
 NEW = "dedup/animaTileRepair_v20 (2).safetensors"
@@ -71,13 +71,14 @@ class RecipeModelFixTests(unittest.TestCase):
         self.hash = SAME
         fp = recipe_model_fix.folder_paths
         for patcher in (
-            mock.patch.object(fp, "folder_names_and_paths", {"model_patches": ([str(self.models)], set()), "loras": ([], set())}),
+            mock.patch.object(fp, "folder_names_and_paths", {"model_patches": ([str(self.models)], set()), "loras": ([], set()), "controlnet": ([], set())}),
             mock.patch.object(fp, "get_filename_list", side_effect=lambda folder: listed.get(folder, [])),
             mock.patch.object(fp, "get_full_path", side_effect=lambda folder, value: str(self.models / value.replace("\\", "/"))),
             mock.patch.object(recipe_model_fix, "get_metadata", side_effect=lambda path: {"hash": self.hash}),
             mock.patch.object(recipe_model_fix, "get_recipes_dir", return_value=str(self.recipes)),
             mock.patch.object(recipes, "get_recipes_dir", return_value=str(self.recipes)),
             mock.patch.object(recipe_model_fix, "may_change", return_value=True),
+            mock.patch.object(preset_model_sync, "get_parameters_dir", return_value=str(self.presets)),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -138,7 +139,10 @@ class RecipeModelFixTests(unittest.TestCase):
         self._fix()
         versions = self._history()
         self.assertEqual(len(versions), 1)
-        self.assertEqual(json.loads(versions[0].read_text(encoding="utf-8")), self.card, "the card as it was, unchanged")
+        kept = json.loads(versions[0].read_text(encoding="utf-8"))
+        note = kept.pop(recipe_store.HISTORY_NOTE)
+        self.assertEqual(kept, self.card, "the card as it was, unchanged")
+        self.assertEqual((note["kind"], note["fixes"]), ("model_fix", [{"from": OLD, "to": "dedup\\animaTileRepair_v20 (2).safetensors"}]), "why it was kept")
         request = Request({"filename": "tile.json", "version": versions[0].name})
         response = asyncio.run(recipes.api_restore_recipe_version(request))
         self.assertEqual(response.status, 200, response.text)
