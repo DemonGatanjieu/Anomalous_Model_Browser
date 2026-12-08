@@ -25,12 +25,17 @@ workbench/page is hidden or removed, and resumes on open or browser visibility r
 Unended tasks with no active step await an update; silence never means completion.
 
 `mcp_run.js` follows one native `app.queuePrompt` request by its host request ID and
-`promptQueueing`/`promptQueued` events. A temporary `api.queuePrompt` wrapper preserves the
+`promptQueueing`/`promptQueued` events. The ID is `app.nextQueueRequestId` where the frontend shows it; on
+frontends whose queue lives in `QueueSubmission` it is the ID in the `promptQueueing` event sent inside the call, before
+its first await (no private field read). A busy queue is refused up front when visible (`app.processingQueue`,
+`app.queueSubmission.processingQueue`); a hidden one answers `false` at once, and our calls wait one tick for that
+answer, so another batch's prompts are never taken or cut. A temporary `api.queuePrompt` wrapper preserves the
 original receiver/arguments and collects only that batch's submission responses, stopping
 on its first failure or completion. Cleanup restores the API and removes both listeners on
 all exits. The batch receipt can return before the native queue finishes later manual work;
-the native promise remains error-handled. Already-busy or unsupported host queues are refused
-before calling the native method. Seed changes, widgets and serialization remain host-owned.
+the native promise remains error-handled. A host without `app.queuePrompt`/`api.queuePrompt` is refused
+before calling the native method; one that announces no request ID, or files ours behind a hidden busy batch, gets an
+error receipt at once. Seed changes, widgets and serialization remain host-owned.
 
 Share and import is the Workflows page's ⇅ (`ui_share.js`). Its share code
 (`share_code.js`, no DOM) is AMB2: the workflow's lean form — node id, type, widget values,

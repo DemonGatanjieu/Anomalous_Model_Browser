@@ -37,24 +37,34 @@ export function varySeeds(graph, keep = []) {
     });
 }
 
+const BUSY = 'ComfyUI is submitting another batch. Wait for submission to finish, then try again.';
+
 /**
  * Capture submission receipts from one native ComfyUI queue request, preserving its seed/widget hooks; a batch varies held seeds
  * (varySeeds) but those in `keep`; `cut` changes each of our prompts before it goes (base_only.js), the canvas staying as it is.
+ * The request is known by its ID: the host's next one where the frontend shows it (app.nextQueueRequestId), otherwise the
+ * one its promptQueueing event carries, sent before the native queuePrompt first awaits (newer frontends' QueueSubmission).
  */
 export async function queueTracked(app, api, batch = 1, { cut = null, keep = [] } = {}) {
-    if (app.processingQueue) throw new Error('ComfyUI is submitting another batch. Wait for submission to finish, then try again.');
-    if (!Number.isSafeInteger(app.nextQueueRequestId) || typeof api.queuePrompt !== 'function') {
-        throw new Error('This ComfyUI frontend cannot identify queue requests. Update the frontend before running from AI.');
+    if (app.processingQueue || app.queueSubmission?.processingQueue) throw new Error(BUSY);
+    if (typeof app.queuePrompt !== 'function' || typeof api.queuePrompt !== 'function') {
+        throw new Error('This ComfyUI frontend cannot queue prompts from AI. Update the frontend before running from AI.');
     }
-    const requestId = app.nextQueueRequestId;
+    let requestId = Number.isSafeInteger(app.nextQueueRequestId) ? app.nextQueueRequestId : null;
     const original = api.queuePrompt;
     const ids = [];
-    let capturing = false, error = '', refused = null, attempts = 0;
-    let complete;
+    let capturing = false, claiming = false, error = '', refused = null, attempts = 0;
+    let complete, verdict;
     const ownDone = new Promise(resolve => { complete = resolve; });
-    const started = event => { if (event.detail?.requestId === requestId) capturing = true; };
-    const finished = event => { if (event.detail?.requestId === requestId) { capturing = false; complete(); } };
+    // A busy native queue only files the request and answers false at once (its own batch goes on): known a tick after the call.
+    const free = new Promise(resolve => { verdict = resolve; });
+    const started = event => {
+        if (requestId === null && claiming && event.detail?.requestId != null) requestId = event.detail.requestId;
+        if (requestId !== null && event.detail?.requestId === requestId) capturing = true;
+    };
+    const finished = event => { if (requestId !== null && event.detail?.requestId === requestId) { capturing = false; complete(); } };
     const wrapped = async function (...args) {
+        if (capturing) await free; // until then a call may be the other batch's, not ours
         // Calls queued by the user behind this batch run after its promptQueued event.
         const ours = capturing && attempts < batch;
         if (ours) attempts++;
@@ -78,8 +88,24 @@ export async function queueTracked(app, api, batch = 1, { cut = null, keep = [] 
     try {
         // Native queuePrompt may also drain later manual requests. Return our receipt as soon as
         // our batch ends, but still handle a later rejection from the native queue promise.
-        const nativeDone = Promise.resolve(app.queuePrompt(0, batch)).catch(failure => {
+        claiming = true; // our promptQueueing comes inside this call, before its first await
+        let native;
+        try { native = Promise.resolve(app.queuePrompt(0, batch)); } finally { claiming = false; }
+        // Already settled with false means a busy queue: that reply's turn comes before this check's.
+        native.then(answer => { if (answer === false) verdict(false); }, () => {});
+        Promise.resolve().then(() => verdict(true));
+        const nativeDone = native.catch(failure => {
             if (ids.length < batch) { error ||= reason(failure); refused ||= refusal(failure); }
+        });
+        if (requestId === null) {
+            error = 'This ComfyUI frontend did not announce its queue request, so AI cannot follow it. The prompt may still run: check the ComfyUI queue before retrying.';
+            complete();
+        }
+        free.then(ok => {
+            if (ok) return;
+            capturing = false;
+            error ||= 'ComfyUI was submitting another batch: this run waits in its queue and will go after it, with no receipt. Check the ComfyUI queue before retrying.';
+            complete();
         });
         await Promise.race([nativeDone, ownDone]);
     } catch (failure) {

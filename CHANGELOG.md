@@ -2,6 +2,8 @@
 
 ## v1.67 开发中 / Unreleased
 
+- 新版 ComfyUI（前端把提交队列拆进 QueueSubmission，如 v0.47.4）上 AI 的 run_workflow 不再报「This ComfyUI frontend cannot identify queue requests」：AMB 改为在提交那一刻从前端自己发出的通知里认出这一次请求，旧版前端照旧。ComfyUI 正在提交别的一批时，AI 会被告知「等它交完」，不会把别人的图记成自己的，也不会卡住。
+- On newer ComfyUI (the frontend moved queue submission into QueueSubmission, e.g. v0.47.4) AI runs no longer fail with "This ComfyUI frontend cannot identify queue requests" (#32): AMB recognises its request from the event the frontend sends as it files it; older frontends work as before. When ComfyUI is already submitting another batch, AI is told so instead of taking that batch's prompts or waiting forever.
 - 在工作流详情里修好缺的模型（或从模型检查同步回卡片）时，这个工作流的预设里同一个节点、同一个位置也还是那个死文件的，跟着一起换，不会再冒出一个指向死文件的「1 处不同」预设；存的是别的模型的预设不动。恢复修复前的版本时，预设也一起回去。以前修过、预设还停在旧文件上的，详情里会提示并可「一起改好」。本机已有的模型不能在详情里替换。
 - Fixing a missing model in workflow details (or syncing Model Check's fix into the card) now changes the workflow's presets that hold the same dead file in the same node and slot, so no preset pointing at the dead file turns up as "1 difference"; a preset holding another model there keeps it. Restoring the version from before the fix puts the presets back too. Presets an earlier fix left behind are pointed out with "Fix them too". A model this computer has cannot be replaced from the details.
 - 版本历史只在工作流结构、默认参数变了，修了缺的模型，或恢复版本前才多一条；改名、标签、备注、封面和阅读排版不再刷出一模一样的版本。每条写明原因（如「修复缺失模型：A → B」「恢复版本前自动备份」）和时间，界面换成纸面时间线，去掉了指纹码和复制按钮，保留「对比此版本」「恢复此版本」。修模型后「现在的工作流」时间会更新。
