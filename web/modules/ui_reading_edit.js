@@ -42,7 +42,7 @@ function toolbar(main, ctx, redraw, writeDraft) {
     const bar = appendText(main, 'div', '', 'anomalous-rv-edit-bar');
     const save = button(bar, t('readingSave'), 'anomalous-wfd-primary');
     const cancel = button(bar, t('readingCancel'), 'anomalous-rv-button');
-    const again = button(bar, t('readingRedraft'), 'anomalous-rv-button');
+    const again = button(bar, t('readingRedraft'), 'anomalous-rv-button anomalous-rv-redraft');
     again.title = t('readingRedraftHint');
     const note = appendText(bar, 'span', ctx.reading.note || '', 'anomalous-rv-edit-note');
     note.setAttribute('role', 'status');
@@ -92,11 +92,8 @@ export function renderReadingEditor(main, ctx, { writeDraft }) {
     const flow = shownFlow(ctx, null).flow;
     const redraw = () => {
         const top = main.scrollTop;
-        const trayTop = main.querySelector('.anomalous-rv-tray')?.scrollTop || 0;
         ctx.rerender();
         main.scrollTop = top;
-        const tray = main.querySelector('.anomalous-rv-tray');
-        if (tray) tray.scrollTop = trayTop;
     };
     const bar = toolbar(main, ctx, redraw, writeDraft);
     // the compose box is the width the layout asks about (a container), its grid the two columns
@@ -144,17 +141,19 @@ export function renderReadingEditor(main, ctx, { writeDraft }) {
     renderTray(aside, { ctx, flow, view: ctx.reading.edit, table, add, redraw });
     renderPaper(paper, { ctx, flow, table, view: () => ctx.reading.edit, change });
 
-    // the tray stays in view under the bar while the paper scrolls, never taller than the room left
+    // Pin a tray that fits below the toolbar. Long groups scroll with the paper.
     const fit = () => {
         if (!main.isConnected) {
             stopEditing(ctx);
             return;
         }
         const top = bar.offsetHeight + 8;
-        compose.style.setProperty('--amb-rv-tray-top', `${top - 16}px`);
-        compose.style.setProperty('--amb-rv-tray-max', `${Math.max(240, main.clientHeight - top - 16)}px`);
+        compose.style.setProperty('--amb-rv-bar-height', `${top}px`);
+        aside.classList.toggle('is-tall', aside.offsetHeight + top + 16 > main.clientHeight);
     };
     fit();
     ctx.reading.watch = new ResizeObserver(fit);
     ctx.reading.watch.observe(main);
+    ctx.reading.watch.observe(bar);
+    ctx.reading.watch.observe(aside);
 }

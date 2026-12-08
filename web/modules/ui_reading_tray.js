@@ -112,7 +112,8 @@ export function renderTray(aside, kit) {
     const tabs = appendText(aside, 'div', '', 'anomalous-rv-tray-tabs');
     tabs.setAttribute('role', 'tablist');
     for (const group of GROUPS) {
-        const tab = button(tabs, counts[group] ? `${t(`readingTray_${group}`)} ${counts[group]}` : t(`readingTray_${group}`), `anomalous-rv-tray-tab${group === shown ? ' is-active' : ''}`);
+        const tab = button(tabs, t(`readingTray_${group}`), `anomalous-rv-tray-tab${group === shown ? ' is-active' : ''}`);
+        if (counts[group]) appendText(tab, 'span', ` ${counts[group]}`, 'anomalous-rv-tray-count');
         tab.setAttribute('role', 'tab');
         tab.setAttribute('aria-selected', String(group === shown));
         tab.onclick = () => {

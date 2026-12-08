@@ -36,8 +36,8 @@ function field(parent, target, key, { max, hint, long = false, className = '' })
 }
 
 /** A grip: a press drags, the arrow keys move by one (`move(by)` gives the moved view, or null at an end). */
-function grip(parent, kit, { name, text = '⠿', drag, label, move, focusKey }) {
-    const handle = button(parent, text, 'anomalous-rv-grip');
+function grip(parent, kit, { name, drag, label, move, focusKey }) {
+    const handle = button(parent, '⠿', 'anomalous-rv-grip');
     handle.dataset.ambRvGrip = focusKey;
     handle.title = t('readingGripHint');
     handle.setAttribute('aria-label', t('readingGripLabel', { name }));
@@ -60,11 +60,13 @@ function removeButton(parent, label, run) {
 }
 
 /** The grip and ✕ of entry `index` in block `at`, in a corner of their own, or in `parent`'s row around `middle(parent)`. */
-function entryTools(parent, kit, at, index, { kind, name, label, removeLabel, text, middle = null }) {
+function entryTools(parent, kit, at, index, { kind, name, label, removeLabel, ordinal, middle = null }) {
     const working = kit.view();
     const tools = middle ? parent : appendText(parent, 'span', '', 'anomalous-rv-entry-tools');
-    grip(tools, kit, {
-        name, text, label, focusKey: `${at}-${index}`,
+    const handleSlot = ordinal ? appendText(tools, 'span', '', 'anomalous-rv-step-handle') : tools;
+    if (ordinal) appendText(handleSlot, 'span', ordinal, 'anomalous-rv-step-mark').setAttribute('aria-hidden', 'true');
+    grip(handleSlot, kit, {
+        name, label, focusKey: `${at}-${index}`,
         drag: () => ({ kind, from: { block: at, index } }),
         move: (by) => {
             const view = moveEntryBy(working, at, index, by);
@@ -91,7 +93,7 @@ function flowEntries(section, block, at, kit) {
         const top = appendText(card, 'span', '', 'anomalous-rv-step-top');
         entryTools(top, kit, at, index, {
             kind: 'step', name: step.title || stageMark(index + 1), label: step.title || stageMark(index + 1),
-            removeLabel: t('readingStepRemove'), text: stageMark(index + 1),
+            removeLabel: t('readingStepRemove'), ordinal: stageMark(index + 1),
             middle: row => field(row, step, 'title', { max: LIMITS.stepTitle, hint: t('readingStepTitle'), className: 'is-step-title' }),
         });
         field(card, step, 'text', { max: LIMITS.stepText, hint: t('readingStepText'), className: 'is-step-text' });
@@ -117,7 +119,7 @@ function modelEntries(section, block, at, kit) {
         const body = modelFace(card, item, kit.ctx, kit.flow, false);
         const name = body.querySelector('.anomalous-rv-model-name').textContent; // as painted: AMB's name
         entryTools(card, kit, at, index, { kind: 'model', name, label: name, removeLabel: t('readingEntryRemove') });
-        field(body, item, 'why', { max: LIMITS.why, hint: t('readingModelWhy'), long: true, className: 'is-why' });
+        field(card, item, 'why', { max: LIMITS.why, hint: t('readingModelWhy'), long: true, className: 'is-why' });
     });
 }
 
@@ -167,6 +169,8 @@ export function renderPaper(paper, kit) {
         section.dataset.ambRvBlock = String(at);
         const head = appendText(section, 'div', '', 'anomalous-rv-block-head');
         const name = t(`readingBlock_${block.type}`);
+        if (block.type === 'idea') appendText(head, 'span', name, 'anomalous-rv-heading is-quiet');
+        else field(head, block, 'title', { max: LIMITS.title, hint: name, className: 'is-heading' });
         grip(head, kit, {
             name, label: name, focusKey: String(at),
             drag: () => ({ move: at }),
@@ -175,8 +179,6 @@ export function renderPaper(paper, kit) {
                 return view && { view, focus: String(at + by), position: at + by + 1 };
             },
         });
-        if (block.type === 'idea') appendText(head, 'span', name, 'anomalous-rv-heading is-quiet');
-        else field(head, block, 'title', { max: LIMITS.title, hint: name, className: 'is-heading' });
         removeButton(head, t('readingBlockRemove'), () => kit.change(removeBlock(working, at), null));
         if (block.type === 'idea') {
             field(section, block, 'title', { max: LIMITS.title, hint: t('readingIdeaTitle'), className: 'is-title' });

@@ -110,8 +110,9 @@ function modelsBlock(parent, block, ctx, flow) {
     lookUpModels(ctx, block.items, flow);
     const grid = appendText(section, 'div', '', 'anomalous-rv-models');
     for (const item of block.items) {
-        const body = modelFace(appendText(grid, 'article', '', 'anomalous-rv-model'), item, ctx, flow);
-        if (item.why) appendText(body, 'p', item.why, 'anomalous-rv-model-why');
+        const card = appendText(grid, 'article', '', 'anomalous-rv-model');
+        modelFace(card, item, ctx, flow);
+        if (item.why) appendText(card, 'p', item.why, 'anomalous-rv-model-why');
     }
 }
 

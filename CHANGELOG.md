@@ -2,6 +2,8 @@
 
 ## v1.67 开发中 / Unreleased
 
+- 工作流阅读和编辑共用纸面排版。步骤序号在悬停或聚焦时变成拖动手柄，模型笔记放在封面下方，关键数值放大。当前卡片的操作按需浮现，窄屏和触屏保留轻提示。零件盘改为分段切换，长列表随正文滚动。
+- Read and Edit share the same paper layout, with visible step numbers, notes below model covers and larger key values. Card controls appear on hover or focus and stay lightly visible on narrow and touch screens. The parts tray uses a segmented switch and long lists scroll with the page.
 - 当前节点按原图连线显示采样阶段、主模型和提示词方向。参数列表优先展示可直接套用的方案，展开其他使用条件即可对比或套用。普通与高级 KSampler、两种单 LoRA 加载器可按字段名互套共享参数并撤销。
 - Current node shows the sampling stage, model and prompt role from the original graph. Compatible sets appear first. Expand other contexts to compare or apply them. Standard and advanced KSamplers and the two single-LoRA loaders can exchange their shared settings with undo.
 - 工作流详情的流程图能读懂更多现代工作流：Flux 等分拆采样（引导器、调度器、采样器选择、FluxGuidance、SplitSigmas）、rgthree Power Lora Loader（只算开着的行和各自强度）、视频（帧数、帧率、保存视频）、子图和 ComfyUI 开关。读不出的值不猜。每个方块一行写出关键数值（步数、放大倍数和重绘、强度），模型按 AMB 的名字显示，跟随「显示文件名」开关。
