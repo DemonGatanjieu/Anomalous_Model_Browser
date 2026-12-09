@@ -6,6 +6,10 @@
  * and the other pages remain usable; if a finished scan had no key and missed covers, it offers a
  * 1-click "Add key & rescan" jump back to the dialog with the key box open.
  *
+ * A click on the scrim around the dialog or Esc only tucks it away for now (back on the next visit to
+ * Home, a half-typed key kept in memory); only "Browse first" (or its ×) stops it opening on its own.
+ * Settings → Backup & Help's "First-time setup" opens it again at any time (`showFirstRun`).
+ *
  * The review console rehearses four states (`idle`, `offline_choice`, `running`, `done_missing_covers`)
  * strictly in browser memory: never writes localStorage or calls save_config/scan on the server.
  */
@@ -40,6 +44,7 @@ const initialState = () => ({
     keyRefused: false,
     hasKey: false,
     keyOpen: false,
+    keyDraft: '', // what is typed in the key box and not saved yet: memory only, survives the card being tucked away
     keyFeedback: null, // { ok: boolean, key: string, params?: object }
     offline: false,
     progress: null, // { current, total } while scanning
@@ -62,10 +67,10 @@ function readHidden() {
     }
 }
 
-function writeHidden(hidden) {
+/** "Browse first": this browser stops opening the card on its own (Settings can still open it). */
+function rememberHidden() {
     try {
-        if (hidden) localStorage.setItem(HIDDEN_KEY, '1');
-        else localStorage.removeItem(HIDDEN_KEY);
+        localStorage.setItem(HIDDEN_KEY, '1');
     } catch { /* this session only */ }
 }
 
@@ -148,6 +153,8 @@ function keyFoldout(shown, view) {
     input.spellcheck = false;
     input.placeholder = t('firstRunKeyPlaceholder');
     input.setAttribute('aria-label', t('firstRunKeyPlaceholder'));
+    input.value = shown.keyDraft || '';
+    input.addEventListener('input', () => { shown.keyDraft = input.value; });
 
     const status = el('small', 'anomalous-first-run-key-status');
     const renderFeedback = () => {
@@ -170,6 +177,7 @@ function keyFoldout(shown, view) {
         if (preview) {
             preview.hasKey = Boolean(trimmed);
             preview.keyOpen = true;
+            preview.keyDraft = '';
             preview.keyFeedback = { ok: true, key: 'firstRunPreviewKeySaved' };
             summary.textContent = t(preview.hasKey ? 'firstRunKeySummarySaved' : 'firstRunKeySummary');
             renderFeedback();
@@ -187,6 +195,7 @@ function keyFoldout(shown, view) {
             state.hasKey = Boolean(trimmed);
             state.keyRefused = false;
             state.keyOpen = true;
+            state.keyDraft = '';
             state.keyFeedback = { ok: true, key: trimmed ? 'firstRunKeySaved' : 'firstRunKeyCleared' };
             summary.textContent = t(state.hasKey ? 'firstRunKeySummarySaved' : 'firstRunKeySummary');
             renderFeedback();
@@ -356,17 +365,19 @@ function unmount() {
     host = null;
 }
 
+/** "Browse first" or the ×: closed, and this browser stops opening it on its own. */
 function hide() {
     if (preview) {
         const { onEnd } = preview;
         clearFirstRunPreview();
         return onEnd?.();
     }
-    writeHidden(true);
+    rememberHidden();
     state.shown = false;
     unmount();
 }
 
+/** Tucked away for now (scrim, Esc, a jump to another page): back on the next visit to Home, the key draft kept. */
 function hideForNavigation() {
     if (preview) {
         const { onEnd } = preview;
@@ -388,7 +399,7 @@ function onEscape(event) {
     if (!owner?.modal?.classList.contains('visible')) return;
     if (comfyDialogOpen()) return;
     if (document.querySelector('.anomalous-feedback-overlay, .anomalous-dialog-overlay, .anomalous-spotlight-overlay, .anomalous-workbench-overlay, .anomalous-picker-overlay, .anomalous-recipe-dialog-overlay, .anomalous-prompt-studio-overlay, .anomalous-update-guide[open], dialog[open]')) return;
-    hide();
+    hideForNavigation();
 }
 
 function mount() {
@@ -408,7 +419,7 @@ function mount() {
         host = el('div');
         host.id = 'anomalous-first-run-host';
         host.addEventListener('click', (event) => {
-            if (event.target === host && host.dataset.anomalousEscape === '1') hide();
+            if (event.target === host && host.dataset.anomalousEscape === '1') hideForNavigation();
         });
         parent.append(host);
     }
@@ -489,13 +500,13 @@ export async function renderFirstRun(browser) {
     mount();
 }
 
-/** Home footer's "First-time scan" or dock's "Add key & rescan": opens centered welcome dialog. */
+/** Settings' "First-time setup" or the dock's "Add key & rescan": opens the centered welcome dialog (a key
+ * draft reopens its box). It does not undo "Browse first": the card still does not open on its own. */
 export async function showFirstRun(browser, { openKey = false } = {}) {
     owner = browser;
-    writeHidden(false);
     state.shown = true;
     if (state.phase !== 'checking' && state.phase !== 'running') state.phase = 'idle';
-    state.keyOpen = Boolean(openKey);
+    state.keyOpen = Boolean(openKey || state.keyDraft);
     state.keyFeedback = null;
     await refreshCountsAndKey();
     mount();

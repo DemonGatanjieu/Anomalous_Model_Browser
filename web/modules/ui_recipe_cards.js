@@ -18,6 +18,7 @@ import { appendRecipeCover, outputImageUrl, previewIsVideo, recipeAssetUrl, safe
 import { assetCardFoot } from "./asset_card_foot.js";
 import { handWorkflowToAi } from "./ui_ai_handoff.js";
 import { paintModelName } from "./ui_model_name_switch.js";
+import { modelFileStem } from "./model_picker.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -34,12 +35,6 @@ async function runRecipeCardAction(actionButton, action, errorKey) {
         actionButton.disabled = false;
         actionButton.classList.remove('is-busy');
     }
-}
-
-function modelDisplayName(value) {
-    const path = String(value || '').replace(/\\/g, '/');
-    const filename = path.split('/').pop() || '';
-    return filename.replace(/\.(?:safetensors|ckpt|pt|bin|sft)$/i, '');
 }
 
 function formatRecipeResolution(res) {
@@ -145,7 +140,7 @@ function modelLine(params) {
     const line = document.createElement('div');
     line.className = 'anomalous-wf-extras';
     const value = params?.baseModel || params?.baseModels;
-    const model = modelDisplayName(value);
+    const model = modelFileStem(value);
     const name = appendText(line, 'span', model, 'anomalous-wf-model');
     name.title = model;
     paintModelName(name, value); // its AMB name and version when the file is here

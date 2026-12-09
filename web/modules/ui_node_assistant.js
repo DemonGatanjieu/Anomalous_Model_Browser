@@ -5,7 +5,7 @@
 import { app } from "../../../scripts/app.js";
 import { translate } from "./locales.js";
 import { loraInsertionCapabilities, planLoraInsertion } from "./graph_splice.js";
-import { formatModelTypeLabel, inferPickerModelType } from "./model_picker.js";
+import { MODEL_FILE_PATTERN, formatModelTypeLabel, inferPickerModelType } from "./model_picker.js";
 import { findModelComboWidget, getNativeWidgetValues } from "./ui_node_model_picker.js";
 import { renderNodeParameters } from "./ui_node_parameters.js";
 import { renderNodePrompts } from "./ui_node_prompts.js";
@@ -293,7 +293,7 @@ if (!node) {
 if (node.widgets) {
 for (const w of node.widgets) {
                 if (w.type === 'combo' && typeof w.value === 'string') {
-                    if (w.value.match(/\.(safetensors|ckpt|pt|bin|pth|sft)$/i)) modelWidgets.push(w);
+                    if (MODEL_FILE_PATTERN.test(w.value)) modelWidgets.push(w);
                 }
             }
         }

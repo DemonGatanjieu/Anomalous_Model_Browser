@@ -316,7 +316,9 @@
   input, and an offline / retry / proxy strip only when `api/network_check.py` says Civitai does not answer), and
   docks to a compact bottom-right progress pill once scanning starts; when an online scan without a key misses
   covers or leaves models inferred, the done dock offers "Add key & rescan". Never blocks outside clicks or Esc
-  (`ui_browser_navigation.js` leaves closing it cleanly), hidden per browser; the review console previews all
+  (`ui_browser_navigation.js` leaves closing it cleanly): the scrim and Esc only tuck it away for now (the
+  key draft kept in memory), "Browse first" / × hides it per browser, and Settings → Backup & Help's "First-time
+  setup" (`ui_settings_page.js`) opens it again with `showFirstRun`; the review console previews all
   four states in memory only. `first_run_state.js` is, without DOM, what the dialog and dock show in each phase
   (`describeFirstRun`; `tests/first_run_state.mjs`).
 - `ui_page_tip.js` renders the dismissible first-visit tip strips on Models (`ui_grid.js`) and Gallery

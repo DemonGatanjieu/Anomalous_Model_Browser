@@ -1,5 +1,14 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.67 修正 / Unreleased
+
+- 第一次打开时的欢迎卡，点一下卡外空白或按 Esc 只是暂时收起，下次回到主页还会出现，Key 框里打了一半的字也还在；只有点「先随便逛逛」（或右上角 ×）才不再自动弹出。随时可以在 设置 →「备份与帮助」→「首次设置」重新打开它 (#33)。
+- The first-run welcome card no longer goes away for good on a click beside it or Esc: it is only tucked away, comes back on the next visit to Home, and keeps a half-typed key; only "Browse first" (or its ×) stops it opening on its own. Settings → Backup & Help → "First-time setup" opens it again at any time (#33).
+- 扫描页和设置里的「设置 Civitai Key」改用 AMB 自己的输入框：浏览器勾过「阻止此页面创建其他对话框」后，按钮不再点了没反应；很长的 Key 也能完整存下 (#33)。
+- "Set Civitai key" on the scan page and in Settings uses AMB's own box: it no longer looks dead once the browser was told to block extra dialogs, and long keys are saved whole (#33).
+- 「当前节点」选中 GGUF 加载节点时，照常显示模型卡和更换模型的按钮；模型选择器和工作流卡片也认得 `.gguf` 模型。
+- Current node shows the model card and its Change button for GGUF loaders too; the model picker and workflow cards recognise `.gguf` models.
+
 ## v1.67.1 (AI run_workflow receipt tracking fix) — 2026-12-09
 
 - 修好 v1.67.0 里 AI 出图「图出来了，AI 却说跟不上」：ComfyUI 已经收到并跑完，AI 却收到「This ComfyUI frontend did not announce its queue request」，拿不到结果。这发生在前端不发通知，或别的插件先等一下再交给前端的时候。现在这几种情况都能拿到回执：老前端、新前端、被别的插件包了一层的前端、什么通知都不发的前端。你在 AI 出图时手动点的「运行」，也不会被算成 AI 的。

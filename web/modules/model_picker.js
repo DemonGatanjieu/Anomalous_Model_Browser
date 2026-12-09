@@ -1,4 +1,10 @@
-const MODEL_FILE_PATTERN = /\.(safetensors|ckpt|pt|bin|pth|sft)$/i;
+/** A node value that names a model file (GGUF loaders' too). */
+export const MODEL_FILE_PATTERN = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
+
+/** A model value's file name without its folder or extension ("Wan\\wan2.2_5b.gguf" -> "wan2.2_5b"). */
+export function modelFileStem(value) {
+    return (String(value || '').replace(/\\/g, '/').split('/').pop() || '').replace(MODEL_FILE_PATTERN, '');
+}
 
 export function inferPickerModelType(node, widget, options = {}) {
     const widgetName = String(widget?.name || '').toLowerCase();

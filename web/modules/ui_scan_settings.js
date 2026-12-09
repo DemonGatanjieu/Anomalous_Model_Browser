@@ -8,6 +8,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { scanIcon } from './scan_icons.js';
 
 export const scanOptions = {
@@ -58,21 +59,24 @@ function row(key, titleKey, helpKey, tag, onChange) {
 }
 
 /** Asks for the Civitai key and saves it; true when saved (also Model Check's downloads). */
+/** Asks for the Civitai key and saves it (empty clears it); false when cancelled or not saved. Our own box
+ * rather than the browser's prompt(): a page told to "prevent additional dialogs" gets null from that at
+ * once, and the button looked dead. Civitai's keys can be long tokens: room for 4096 characters. */
 export async function saveApiKey() {
-    const value = prompt(t('scanPageApiKeyPrompt'), '');
+    const value = await anomalousPrompt(t('scanPageApiKeyPrompt'), '', t('scanTileKey'), { maxLength: 4096 });
     if (value === null) return false;
     try {
         const res = await fetch('/anomalous/save_config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ api_key: value.trim() }),
+            body: JSON.stringify({ api_key: value }),
         });
         const data = await res.json();
-        if (data.status !== 'ok') throw new Error(data.message || `HTTP ${res.status}`);
-        alert(t(value.trim() ? 'scanPageApiKeySaved' : 'scanPageApiKeyCleared'));
+        if (!res.ok || data.status !== 'ok') throw new Error(data.message || `HTTP ${res.status}`);
+        await anomalousAlert(t(value ? 'scanPageApiKeySaved' : 'scanPageApiKeyCleared'), t('scanTileKey'));
         return true;
     } catch (error) {
-        alert(t('scanPageApiKeyFailed', { error: String(error.message || error) }));
+        await anomalousAlert(t('scanPageApiKeyFailed', { error: String(error.message || error) }), t('scanTileKey'));
         return false;
     }
 }

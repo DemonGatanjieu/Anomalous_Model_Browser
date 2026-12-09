@@ -20,6 +20,7 @@ import { LANGUAGE_SETTING_ID, applyLanguagePreference, setThemePreference, theme
 import { ENTRY_MODE_SETTING_ID } from './browser_entry.js';
 import { showUpdateGuide } from './ui_update_guide.js';
 import { startSpotlightTour } from './ui_spotlight_tour.js';
+import { showFirstRun } from './ui_first_run.js';
 import { copyDiagnostics, openRepoPage } from './feedback.js';
 import { renderFolderPage } from './ui_folder_manager.js';
 import { openFeedbackDialog } from './ui_feedback_dialog.js';
@@ -419,6 +420,10 @@ function helpGroup(owner) {
     const small = (label, onClick) => button('anomalous-scan-secondary anomalous-scan-small-btn', label, onClick);
     return group('settingsHelp',
         row('settingsTour', 'settingsTourHelp', small(t('settingsStart'), () => startSpotlightTour(owner))),
+        row('settingsFirstRun', 'settingsFirstRunHelp', small(t('settingsOpen'), () => {
+            owner.goTo('home');
+            void showFirstRun(owner);
+        })),
         row('updateGuideReplay', 'settingsNewsHelp', small(t('settingsOpen'), () => showUpdateGuide(owner, { force: true }))),
         row('settingsGuide', 'settingsGuideHelp', small(t('settingsOpenGuide'), () => {
             window.open(window.anomalous_browser_lang === 'zh' ? README_ZH_URL : README_URL, '_blank', 'noopener');
