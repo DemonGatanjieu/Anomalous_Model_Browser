@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.67 修正 / Unreleased
+
+- 修好 v1.67.0 里 AI 出图「图出来了，AI 却说跟不上」：ComfyUI 已经收到并跑完，AI 却收到「This ComfyUI frontend did not announce its queue request」，拿不到结果。这发生在前端不发通知，或别的插件先等一下再交给前端的时候。现在这几种情况都能拿到回执：老前端、新前端、被别的插件包了一层的前端、什么通知都不发的前端。你在 AI 出图时手动点的「运行」，也不会被算成 AI 的。
+- Fixed v1.67.0 AI runs that ComfyUI ran but AI could not follow ("This ComfyUI frontend did not announce its queue request", #32): a frontend that announces nothing, or another extension awaiting before the native queue, now still gives the receipt. Older, QueueSubmission, extension-wrapped and silent frontends are all followed, and a Queue you press during an AI run is not taken as the AI's.
+
 ## v1.67.0 (Workflow Reading View, Modern Redesign, Model Fix Sync & AI Fullscreen) — 2026-12-09
 
 ### 亮点 / Highlights
