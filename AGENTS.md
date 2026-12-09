@@ -155,7 +155,7 @@ ComfyUI 的内存、显存和 CPU 是留给出图的。插件闲着的时候应�
 | 素材提示词、节点参数 | `node tests/material_prompt_cross_node.mjs`、`node tests/node_material_actions.mjs`、`node tests/node_parameter_sets.mjs` |
 | 搭配、往画布插节点、撤销 | `node tests/combo_slots.mjs`、`node tests/graph_splice.mjs`、`node tests/canvas_undo.mjs` |
 | 提交前全部跑一遍 | `node tools/run_tests.mjs`（说明见 `docs/guides/testing.md`） |
-| CSS、布局、交互 | 实际浏览器验证受影响状态；涉及宿主行为时验证 ComfyUI |
+| CSS、布局、交互、前端入口、发版前 | 先跑 `node tools/ui_smoke.mjs --json` 确认 `ok: true` 且 `issues: []`，再按需在真实浏览器补充验证本次受影响状态；涉及宿主行为时验证 ComfyUI |
 | 文件修改、导入、存储 | 对应 Python 测试，至少覆盖成功、冲突和中途失败保留旧数据 |
 | 仅文档 | 检查链接、命令、实际代码一致性和 Git 差异 |
 
