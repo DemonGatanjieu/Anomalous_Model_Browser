@@ -1,5 +1,12 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.67 修正 / Unreleased
+
+- 编辑模型信息时改了名字、链接、备注，勾了改文件名或挑了新封面还没保存，误点窗口外或按 Esc 不再一下子把改动丢掉：先问一句，「继续编辑」（或再按 Esc）留着改动接着改，「不保存，关掉」才关；没改动时照常一点就关。怎么关都不会动模型文件。去图库挑封面前的那句提醒也换成了 AMB 自己的弹窗。
+- The model editor no longer drops unsaved changes (name, link, notes, the rename tick, a new cover) on a stray click outside it or Esc: it asks first; "Keep editing" (or Esc again) keeps them, "Close without saving" closes. With nothing changed it still closes at once, and closing never touches the model file. The question before leaving for the gallery uses AMB's own dialog too.
+- 「整理」里回收重复模型多余的那份、回收「最近没用过」的模型，以及扫描页「重新获取已扫描的模型」，开始前的确认改用 AMB 自己的弹窗：浏览器勾过「阻止此页面创建其他对话框」后，这些按钮不再点了没反应。取消或 Esc 什么都不动，连点两下也只问一次、只做一次。
+- Recycling a duplicate's extra copies or models not used lately (Tidy), and "Fetch scanned models again" on the scan page, now ask in AMB's own dialog: the buttons no longer look dead once the browser was told to block extra dialogs. Cancel or Esc changes nothing, and a double click asks and acts once.
+
 ## v1.67.2 (First-run card, Civitai key box, GGUF/.pth & Ask-first fixes) — 2026-12-09
 
 - 点副驾驶顶部的任务名（尚未开始时点「新任务」），选「先问我」即可调整 AI 权限。追加配方时，模型列表和指纹记录也会保留 `.pth` 模型。

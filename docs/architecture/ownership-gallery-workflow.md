@@ -103,7 +103,8 @@
   (the details' trigger words, header words, author settings and needed files); `ui_detail.js`
   coordinates detail display (cover column, then the head from `model_detail_head.js`: back crumb, name, source line,
   Add node / Edit / Folder / Outputs; the foot with the path, Copy and Delete, and Show in folder, in
-  `model_location.js`), `ui_model_editor.js` owns metadata editing (cover, name, source link, notes;
+  `model_location.js`), `ui_model_editor.js` owns metadata editing (cover, name, source link, notes; Esc or a click
+  beside closes at once only while nothing changed, else asks first; closing never writes;
   styles `styles/31-model-info.css`), and
   `model_widget_path.js` puts a model path into a loader's widget. What a model is called: `model_names.js`
   (pure apart from its kept choice) gives the one name rule every page uses, the name AMB keeps (yours, else

@@ -20,6 +20,7 @@ import { fetchImportFolders } from './model_import.js';
 import { formatSize } from './file_size.js';
 import { joinPath } from './ui_model_download.js';
 import { renderUsageSection } from './ui_model_usage.js';
+import { anomalousConfirm } from './ui_dialog.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -186,8 +187,13 @@ function duplicateCard(owner, group) {
     failure.hidden = true;
     const go = button('anomalous-scan-primary anomalous-scan-small-btn', t('tidyRecycleExtra', { count: group.files.length - 1 }), async () => {
         const extra = group.files.filter(file => file !== keep);
-        if (!confirm(t('tidyRecycleConfirm', { count: extra.length, size: formatSize(group.size * extra.length), keep: place(keep.type, keep.rel) }))) return;
-        go.disabled = true;
+        go.disabled = true; // one question, one removal, however fast the clicks
+        const yes = await anomalousConfirm(t('tidyRecycleConfirm', { count: extra.length, size: formatSize(group.size * extra.length), keep: place(keep.type, keep.rel) }),
+            t('tidyRecycleExtra', { count: extra.length }), { okLabel: t('tidyRecycleOk') });
+        if (!yes) {
+            go.disabled = false;
+            return;
+        }
         failure.hidden = true;
         try {
             for (const file of extra) await recycleModel(file);

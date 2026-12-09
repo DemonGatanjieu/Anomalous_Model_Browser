@@ -6,6 +6,7 @@
 
 import { translate as t } from './locales.js';
 import { recycleModel } from './model_placement.js';
+import { anomalousConfirm } from './ui_dialog.js';
 import { formatSize } from './file_size.js';
 import { openSettingsPage } from './ui_settings_page.js';
 import { button, el, lastUsed, notUsedSince, usageSection } from './usage_view.js';
@@ -56,8 +57,12 @@ function modelList(section, view, onRecycled) {
     const recycle = button('anomalous-scan-primary anomalous-scan-small-btn', t('tidyUsageRecycle'), async () => {
         const picked = listed.filter(item => view.picked.has(keyOf(item)));
         const size = picked.reduce((sum, item) => sum + item.size, 0);
-        if (!picked.length || !confirm(t('tidyUsageConfirm', { count: picked.length, size: formatSize(size) }))) return;
-        recycle.disabled = true;
+        if (!picked.length) return;
+        recycle.disabled = true; // one question, one removal, however fast the clicks
+        if (!await anomalousConfirm(t('tidyUsageConfirm', { count: picked.length, size: formatSize(size) }), t('tidyUsageRecycle'), { okLabel: t('tidyRecycleOk') })) {
+            recycle.disabled = false;
+            return;
+        }
         const gone = [];
         try {
             for (const item of picked) {

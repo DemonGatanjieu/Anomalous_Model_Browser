@@ -25,9 +25,11 @@ import { scanIcon } from './scan_icons.js';
 import { openListedModel, renderLastScan, renderListPage } from './ui_scan_lists.js';
 import { openScanPicker, pickKey, picksLine } from './ui_scan_picker.js';
 import { renderScanSettings, scanOptions as options } from './ui_scan_settings.js';
+import { anomalousConfirm } from './ui_dialog.js';
 
 const SHOWN_PICKS = 12; // picked models named on the page; the rest are counted
 const BAND_TILES = 48; // pictures put in the scan card's band (as many as fit show)
+let askingForce = false; // "fetch again" is being asked: a second press asks nothing more
 const COUNTING_AFTER_MS = 400; // the counts not there by then: "counting your models" shows
 // The view shown: '' the page itself, or a list: 'new' | 'unmatched' | 'skipped' | 'result'
 // | 'notdrawing' | 'excluded' | 'components'. `scroll`: where to put a list shown again after a
@@ -301,7 +303,13 @@ function attention(owner, panel, summary, open) {
 /** A scan from this page: every model, the picks, or `extra.targets` (a list's models; `retryUnmatched` to look them up again). */
 async function run(owner, panel, extra = {}) {
     const whole = !extra.targets;
-    if (whole && options.forceOverwrite && !confirm(t('scanPageForceConfirm'))) return;
+    if (whole && options.forceOverwrite) {
+        if (askingForce) return;
+        askingForce = true;
+        const yes = await anomalousConfirm(t('scanPageForceConfirm'), t('scanPageForce'), { okLabel: t('scanPageForceOk') });
+        askingForce = false;
+        if (!yes) return;
+    }
     const targets = whole && options.picked.length ? targetsForItems(options.picked) : extra.targets;
     const started = startScan(owner, { ...options, ...extra, targets });
     renderScanPage(owner, panel); // buttons show "scanning"

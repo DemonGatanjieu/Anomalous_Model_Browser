@@ -4,7 +4,9 @@
  * pictures, a file to upload, or the whole gallery), the name, the source link and the notes on
  * the right, Reset, Cancel and Save always in view. Nothing is written before Save; then the
  * cover goes first and the fields after (renaming the file takes its cover along). Fields left as
- * they were are not sent, so they do not count as the user's own. Esc or a click outside closes.
+ * they were are not sent, so they do not count as the user's own. Esc or a click outside closes
+ * at once while nothing was changed; with changes not saved it asks first (Keep editing is the
+ * safe answer), as leaving for the gallery does. Closing never writes anything.
  */
 
 import { translate } from './locales.js';
@@ -13,6 +15,7 @@ import { detectPlatform, normalizeUrl } from './model_source_links.js';
 import { usableSourceUrl } from './model_source_data.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
+import { anomalousConfirm } from './ui_dialog.js';
 
 const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 6;
@@ -185,6 +188,7 @@ export function showEditModal(model) {
     const place = modelPlace(owner, model);
     let coverChange = null;
     let busy = false;
+    let asking = false;
 
     const overlay = el('div', 'anomalous-medit-overlay');
     overlay.setAttribute('role', 'dialog');
@@ -204,9 +208,9 @@ export function showEditModal(model) {
     const body = el('div', 'anomalous-medit-body');
     const dirty = () => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
         || notesInput.value.trim() !== (meta.custom_notes || '').trim() || linkInput.value.trim() !== (meta.source_url || '')
-        || aiNoteInput.value.trim() !== (meta.ai_note || '');
-    const cover = coverSide(body, model, place, (change) => { coverChange = change; }, () => {
-        if (dirty() && !confirm(t('modelEditLeaveForGallery'))) return;
+        || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked;
+    const cover = coverSide(body, model, place, (change) => { coverChange = change; }, async () => {
+        if (!await mayDrop(t('modelEditLeaveForGallery'), t('modelEditToGallery'))) return;
         close();
         owner.showGallerySelectMode(model);
     });
@@ -279,6 +283,22 @@ export function showEditModal(model) {
         cover.dispose();
         overlay.remove();
     }
+    /** Whether the changes not saved may go: yes at once when there are none, else the user's answer
+     * (Keep editing, Esc or Cancel keep them, and the focus goes back where it was). */
+    async function mayDrop(message, okLabel) {
+        if (!dirty()) return true;
+        if (asking) return false;
+        asking = true;
+        const back = document.activeElement;
+        const drop = await anomalousConfirm(message, t('modelEditDiscardTitle'), { okLabel, cancelLabel: t('modelEditKeepEditing') });
+        asking = false;
+        if (!drop && overlay.isConnected) (back?.isConnected && overlay.contains(back) ? back : nameInput).focus();
+        return drop === true && overlay.isConnected;
+    }
+    /** Esc or a click beside the editor. */
+    async function closeOrAsk() {
+        if (!busy && await mayDrop(t('modelEditDiscardText'), t('modelEditDiscard'))) close();
+    }
     function setBusy(on) {
         busy = on;
         for (const node of [reset, cancel, save]) node.disabled = on;
@@ -332,12 +352,12 @@ export function showEditModal(model) {
     }
 
     overlay.addEventListener('mousedown', (event) => {
-        if (event.target === overlay && !busy) close();
+        if (event.target === overlay) void closeOrAsk();
     });
     overlay.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             event.stopPropagation();
-            if (!busy) close();
+            void closeOrAsk();
         } else if (event.key === 'Enter' && (event.target.tagName === 'INPUT' && event.target.type === 'text' || event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             submit();
