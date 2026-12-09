@@ -1,6 +1,6 @@
 # 📈 Anomalous Model Browser Changelog
 
-## v1.67 修正 / Unreleased
+## v1.67.3 (No native browser dialogs, model editor draft guard & startup flash fix) — 2026-12-09
 
 - 编辑模型信息时改了名字、链接、备注，勾了改文件名或挑了新封面还没保存，误点窗口外或按 Esc 不再一下子把改动丢掉：先问一句，「继续编辑」（或再按 Esc）留着改动接着改，「不保存，关掉」才关；没改动时照常一点就关。怎么关都不会动模型文件。去图库挑封面前的那句提醒也换成了 AMB 自己的弹窗。
 - The model editor no longer drops unsaved changes (name, link, notes, the rename tick, a new cover) on a stray click outside it or Esc: it asks first; "Keep editing" (or Esc again) keeps them, "Close without saving" closes. With nothing changed it still closes at once, and closing never touches the model file. The question before leaving for the gallery uses AMB's own dialog too.
