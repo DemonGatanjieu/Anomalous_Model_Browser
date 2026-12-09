@@ -84,6 +84,9 @@ export function createDOM() {
         localStorage.removeItem('anomalous_civitai_api_key');
         this.modal = document.createElement('div');
         this.modal.id = 'anomalous-modal';
+        // styles.css (which hides the closed window and shows it with .visible) loads after this is built:
+        // until then the closed window would sit unstyled in the page and count as open.
+        this.modal.hidden = true;
 
         const container = document.createElement('div');
         container.id = 'anomalous-container';

@@ -1,15 +1,16 @@
 // Every check in one go, from the plugin folder: node tools/run_tests.mjs
 // The structure check, each tests/*.mjs, then the Python tests (unittest) with the Python
-// that runs ComfyUI: $PYTHON when set, else the portable build's python_embeded, else python.
+// that runs ComfyUI: $PYTHON when set, else the portable build's python_embeded (beside this
+// checkout's ComfyUI, or the main checkout's when run from a git worktree: comfy_paths.mjs), else python.
 // Exits non-zero when anything fails. See docs/guides/testing.md.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { comfyPython } from './comfy_paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORTABLE_PYTHON = path.resolve(ROOT, '..', '..', '..', 'python_embeded', process.platform === 'win32' ? 'python.exe' : 'python');
-const python = process.env.PYTHON || (fs.existsSync(PORTABLE_PYTHON) ? PORTABLE_PYTHON : 'python');
+const python = comfyPython(ROOT) || 'python';
 
 const failed = [];
 const run = (label, command, args, { quiet = false } = {}) => {

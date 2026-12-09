@@ -1,6 +1,6 @@
 // Standalone negative control. Playwright serves every request from memory.
 import assert from 'node:assert/strict';
-import { chromeDriver, layoutIssues, observe, reportState } from '../../tools/ui_smoke.mjs';
+import { chromeDriver, describeFailure, layoutIssues, observe, reportState } from '../../tools/ui_smoke.mjs';
 
 const state = reportState();
 const origin = 'http://smoke.invalid';
@@ -31,5 +31,15 @@ try {
     assert.deepEqual(details('http'),['503 /failure']);
     assert.ok(details('layout').some(s => s.startsWith('horizontal')));
     assert.ok(details('layout').some(s => s.startsWith('double-scroll')));
+    // A button that cannot be pressed says why: never there, hidden by which element, covered by what.
+    await page.setContent('<div id="shut" style="display:none"><button id="inside">in</button></div><button id="under">under</button><div id="lid" class="cover" style="position:fixed;inset:0"></div>');
+    const why = async selector => describeFailure(page, await page.locator(selector).click({timeout:600}).then(() => Error('clicked'), err => err));
+    const missing = await why('#missing');
+    assert.ok(missing.includes("locator('#missing') (never found) | now: not in the page"), missing);
+    const hidden = await why('#inside');
+    assert.ok(hidden.includes('(found) | element is not visible | now: hidden by div#shut display:none'), hidden);
+    const covered = await why('#under');
+    assert.ok(covered.includes('intercepts pointer events') && covered.includes('now: covered by div#lid.cover'), covered);
+    assert.ok(!/retrying|waiting \d+ms/.test(covered), covered);
     console.log('Smoke failure capture passed');
 } finally { await browser.close(); }

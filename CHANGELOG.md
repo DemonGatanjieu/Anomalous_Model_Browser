@@ -6,6 +6,8 @@
 - The model editor no longer drops unsaved changes (name, link, notes, the rename tick, a new cover) on a stray click outside it or Esc: it asks first; "Keep editing" (or Esc again) keeps them, "Close without saving" closes. With nothing changed it still closes at once, and closing never touches the model file. The question before leaving for the gallery uses AMB's own dialog too.
 - 「整理」里回收重复模型多余的那份、回收「最近没用过」的模型，以及扫描页「重新获取已扫描的模型」，开始前的确认改用 AMB 自己的弹窗：浏览器勾过「阻止此页面创建其他对话框」后，这些按钮不再点了没反应。取消或 Esc 什么都不动，连点两下也只问一次、只做一次。
 - Recycling a duplicate's extra copies or models not used lately (Tidy), and "Fetch scanned models again" on the scan page, now ask in AMB's own dialog: the buttons no longer look dead once the browser was told to block extra dialogs. Cancel or Esc changes nothing, and a double click asks and acts once.
+- 打开 ComfyUI 时网络慢，AMB 的样式还没到之前，它关着的窗口不再以没排版的样子在页面里一闪而过。
+- On a slow page load, AMB's closed window no longer flashes up unstyled in the page before its styles arrive.
 
 ## v1.67.2 (First-run card, Civitai key box, GGUF/.pth & Ask-first fixes) — 2026-12-09
 

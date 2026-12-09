@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = '127.0.0.1';
@@ -27,14 +28,51 @@ export function chromeDriver() {
     throw Error('Playwright unavailable. Set AMB_PLAYWRIGHT to an existing Playwright installation.');
 }
 
-function short(value) {
-    return String(value).replace(/smoke\.[A-Za-z0-9_-]+\.invalid/g, '[fixture key]').replace(/\x1b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').trim().slice(0, 380);
+function short(value, max = 380) {
+    return String(value).replace(/smoke\.[A-Za-z0-9_-]+\.invalid/g, '[fixture key]').replace(/\x1b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/** A Playwright failure in a few words: its first line, the element waited for, whether it was ever found,
+ * and the distinct reasons it could not be used (hidden, moving, covered by…), not the retry chatter. */
+export function failureSummary(message) {
+    const [head, log = ''] = String(message).replace(/\x1b\[[0-9;]*m/g, '').split('Call log:');
+    const target = log.match(/waiting for ((?:locator|getBy\w+)\(.*?\))(?=\s|$)/m)?.[1] || '';
+    const reasons = [...new Set([...log.matchAll(/element is not (?:visible|stable|enabled)|element is outside of the viewport|element was detached from the DOM|<\w[^\n]*? intercepts pointer events|strict mode violation[^\n]*/g)]
+        .map(match => match[0].replace(/\s+/g, ' ').slice(0, 200)))];
+    return { head: head.trim().split('\n')[0], target, found: target ? /locator resolved to/.test(log) : null, reasons };
+}
+
+/** What the page shows for a failed locator('css') right now: missing, hidden by which ancestor, zero size, covered by what. */
+async function probeTarget(page, target) {
+    const css = target.match(/^locator\('(.+)'\)$/)?.[1];
+    if (!css || page.isClosed()) return '';
+    return page.evaluate((selector) => {
+        const name = node => node.tagName.toLowerCase() + (node.id ? '#' + node.id : '') + [...node.classList].slice(0, 2).map(c => '.' + c).join('');
+        const element = document.querySelector(selector);
+        if (!element) return 'not in the page';
+        for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            const why = style.display === 'none' ? (node.hidden ? '[hidden]' : 'display:none') : style.visibility === 'hidden' ? 'visibility:hidden' : '';
+            if (why) return 'hidden by ' + name(node) + ' ' + why;
+        }
+        const box = element.getBoundingClientRect();
+        if (!box.width || !box.height) return 'zero size';
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return top && !element.contains(top) ? 'covered by ' + name(top) : 'visible and on top';
+    }, css).catch(err => 'probe failed: ' + err.message.split('\n')[0]);
+}
+
+/** A route failure's report line: the summary, then what the page shows now. */
+export async function describeFailure(page, err) {
+    const { head, target, found, reasons } = failureSummary(err?.message || err);
+    const now = target ? await probeTarget(page, target) : '';
+    return [head, target && target + (found ? ' (found)' : ' (never found)'), reasons.join('; '), now && 'now: ' + now].filter(Boolean).join(' | ');
 }
 
 export function reportState() {
     const report = { ok: false, routes: [], issues: [], mocked: { browser: 0, host: 0 } };
     const record = (route, kind, detail) => {
-        const message = short(detail);
+        const message = short(detail, kind === 'route' ? 900 : 380);
         const seen = report.issues.find(item => item.route === route && item.kind === kind && item.detail === message);
         if (seen) seen.count++;
         else report.issues.push({ route, kind, detail: message, count: 1 });
@@ -112,8 +150,8 @@ function childEnvironment(base) {
 }
 
 function startHost(base, origin, mock) {
-    const comfy = path.resolve(process.env.AMB_COMFYUI || path.join(root, '../..'));
-    const python = process.env.PYTHON || path.join(comfy, '..', 'python_embeded', process.platform === 'win32' ? 'python.exe' : 'python');
+    const comfy = comfyRoot(root);
+    const python = comfyPython(root, comfy) || 'python';
     const child = spawn(python, ['-B','-s', path.join(root,'tools/ui_smoke_host.py'), path.join(comfy,'main.py'), origin, mock,
         '--base-directory',base,'--cpu','--listen',local,'--port',new URL(origin).port,'--disable-auto-launch',
         '--disable-all-custom-nodes','--whitelist-custom-nodes',pluginName,'--disable-assets','--database-url','sqlite:///:memory:'],
@@ -185,7 +223,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            record(name, 'route', err.message);
+            record(name, 'route', await describeFailure(page, err));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
             await ready();
@@ -198,7 +236,8 @@ async function exercise(page, origin, plugin, state) {
         for (const issue of await surface.evaluate(layoutIssues)) record(state.route, 'layout', issue);
     }
     async function shell() {
-        if (!await loc('#anomalous-modal').isVisible()) await loc('#anomalous-trigger-btn').click();
+        // Open is AMB's own state (the .visible class), not what is on screen this instant: the window fades.
+        if (!await page.evaluate(() => window.anomalousBrowserInstance.modal.classList.contains('visible'))) await loc('#anomalous-trigger-btn').click();
         await loc('#anomalous-container').waitFor();
     }
     async function rail(id, pageId) {
@@ -215,9 +254,22 @@ async function exercise(page, origin, plugin, state) {
         await tab(name);
     }
     const row = name => loc('#anomalous-settings-panel .anomalous-scan-setting').filter({has:page.getByText(name,{exact:true})});
-    const ready = () => page.waitForFunction(() => !!window.anomalousBrowserInstance && !!window.app?.graph, null, {timeout:50000});
+    // Ready once AMB's stylesheet applies too (its window then stands fixed): it loads after the page is up.
+    const ready = () => page.waitForFunction(() => !!window.anomalousBrowserInstance && !!window.app?.graph
+        && getComputedStyle(window.anomalousBrowserInstance.modal).position === 'fixed', null, {timeout:50000});
 
+    // AMB's stylesheet loads after its window is built. Held back on the first load, the closed window must stay
+    // out of sight meanwhile (it once sat there unstyled and passed for open, so a click meant to open it was skipped).
+    let releaseStyles;
+    const heldStyles = new Promise(resolve => { releaseStyles = resolve; });
+    await page.route(/\/styles\.css(\?|$)/, async route => { await heldStyles; await route.continue().catch(() => {}); }, {times:1}); // same origin; gone if the page reloaded
     await page.goto(origin, {waitUntil:'domcontentloaded'});
+    await step('startup/before-styles', async () => {
+        try {
+            await page.waitForFunction(() => !!window.anomalousBrowserInstance, null, {timeout:50000});
+            assert.equal(await loc('#anomalous-modal').isVisible(), false, 'the closed window shows before its stylesheet');
+        } finally { releaseStyles(); }
+    });
     await ready();
     for (const [name,id,target] of [
         ['home','home','#anomalous-home-panel'], ['models','models','#anomalous-grid'],

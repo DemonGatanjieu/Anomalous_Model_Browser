@@ -12,6 +12,8 @@ open only the topic needed for the current task.
   `tools/check_structure.mjs`. The structure check reports the source location for each failure.
 - `tools/ui_smoke.mjs` owns the isolated Chrome release routes, layout checks and JSON diagnostics.
   `tools/ui_smoke_host.py` starts ComfyUI with private paths and offline HTTP transports.
+- `tools/comfy_paths.mjs` finds ComfyUI and its Python for the tools, also from a git worktree outside
+  `custom_nodes` (through the main checkout); `AMB_COMFYUI` and `PYTHON` override.
 - [`backend.md`](backend.md): Python routes, filesystem safety, persistence,
   scan state, model sidecars, and backend performance.
 - [`frontend.md`](frontend.md): extension bootstrap, UI ownership, localization,
