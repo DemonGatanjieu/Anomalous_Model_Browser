@@ -10,6 +10,7 @@ import { escapeHtml } from "./safe_dom.js";
 import { recordCanvasStep } from "./canvas_history.js";
 import { modelCardFace } from "./ui_grid.js";
 import { createLoraNodeChoice } from "./ui_lora_node_choice.js";
+import { anomalousAlert } from "./ui_dialog.js";
 
 const t = (key, params) => translate(key, params);
 const LORA_NODE_KEY = 'anomalous_insert_lora_node'; // the LoRA node last chosen here
@@ -77,8 +78,11 @@ export function _openGalleryReplacer(node, w, options = {}) {
         const mode = options.mode === 'insert' ? 'insert' : 'replace';
         const pickerType = inferPickerModelType(node, w, options);
         const validPaths = getNativeWidgetValues(node, w);
+        const heading = mode === 'insert'
+            ? (options.direction === 'before' ? t('pickerInsertBeforeTitle') : t('pickerInsertAfterTitle'))
+            : t('pickerChangeTitle');
         if (!validPaths.length) {
-            alert(t('pickerNoCompatible'));
+            void anomalousAlert(t('pickerNoCompatible'), heading);
             return;
         }
 
@@ -112,9 +116,10 @@ export function _openGalleryReplacer(node, w, options = {}) {
             media.removeAttribute('src');
             media.load?.();
         });
-        // Esc closes the picker wherever the focus is, and only the picker (not the browser behind).
+        // Esc closes the picker wherever the focus is, and only the picker (not the browser behind); a notice
+        // shown over it (AMB's dialog) takes its own Esc first.
         const onEscape = (event) => {
-            if (event.key !== 'Escape' || !modal.isConnected) return;
+            if (event.key !== 'Escape' || !modal.isConnected || document.querySelector('.anomalous-dialog-overlay')) return;
             event.preventDefault();
             event.stopImmediatePropagation();
             closeModal();
@@ -139,9 +144,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
         eyebrow.style.cssText = 'font-size:10px;color:var(--amb-lt-accent-text,#8fa8da);letter-spacing:0.12em;text-transform:uppercase;font-weight:750;';
         const title = document.createElement('h2');
         title.style.cssText = 'margin:0;font-size:19px;line-height:1.15;';
-        title.textContent = mode === 'insert'
-            ? (options.direction === 'before' ? t('pickerInsertBeforeTitle') : t('pickerInsertAfterTitle'))
-            : t('pickerChangeTitle');
+        title.textContent = heading;
         const typeBadge = document.createElement('span');
         typeBadge.textContent = pickerType.label;
         typeBadge.style.cssText = 'padding:5px 10px;border-radius:20px;background:color-mix(in srgb, var(--amb-link) 10%, transparent);border:1px solid color-mix(in srgb, var(--amb-link) 25%, transparent);color:var(--amb-link);font-size:10px;font-weight:750;';
@@ -491,7 +494,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
                 applying = false;
                 updateSelection();
                 console.error('[Anomalous] Failed to apply model choice:', error);
-            alert(t('pickerOperationFailed') + error.message);
+                void anomalousAlert(t('pickerOperationFailed') + error.message, heading);
             }
         };
         confirmBtn.onclick = applyChoice;

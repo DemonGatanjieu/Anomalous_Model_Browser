@@ -15,6 +15,7 @@ import { updateDoctorBanner } from './ui_doctor_banner.js';
 import { fillDownloads } from './ui_model_download.js';
 import { noteFix } from './model_check_sync.js';
 import { syncBar } from './ui_model_sync.js';
+import { anomalousAlert } from './ui_dialog.js';
 
 const MODEL_EXT = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
 const CANDIDATE_WHY = { size: 'doctorWhyCandidate', name: 'doctorWhySameName', 'name-size': 'doctorWhyLikely' };
@@ -143,7 +144,7 @@ function problemRow(owner, panel, entry, downloads) {
     );
     const actions = el('div', 'anomalous-scan-row-actions');
     const putFile = (labelKey, target) => button('anomalous-scan-row-btn is-main', t(labelKey), () => {
-        if (!applyModelFix(entry, target)) alert(t('doctorChangedMeanwhile'));
+        if (!applyModelFix(entry, target)) void anomalousAlert(t('doctorChangedMeanwhile'), t('doctorChangedMeanwhileTitle'));
         renderDoctorPage(owner, panel);
     });
     const put = (labelKey) => putFile(labelKey, entry.target);

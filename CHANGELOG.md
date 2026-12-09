@@ -10,6 +10,8 @@
 - On a slow page load, AMB's closed window no longer flashes up unstyled in the page before its styles arrive.
 - 剩下的几处确认也都换成了 AMB 自己的弹窗：编辑模型信息里的「恢复原样」、「整理」里的「全部挪过去」、设置里窗口布局的「恢复默认」。浏览器勾过「阻止此页面创建其他对话框」后，这些按钮不再点了没反应；取消或 Esc 只关掉这个问题，连点两下也只问一次。「恢复原样」后封面没换回来的说明、回收「最近没用过」的模型失败时的提示，也改用 AMB 自己的弹窗。
 - The last few confirmations ask in AMB's own dialog too: "Reset" in the model editor, "Move all" in Tidy, and "Reset" for the window layout in Settings. They no longer look dead once the browser was told to block extra dialogs; Cancel or Esc closes only the question, and a double click asks once. The note after Reset when the cover could not be brought back, and the message when recycling models not used lately fails, use AMB's own dialog as well.
+- 最后剩下的提示也都换成了 AMB 自己的弹窗：扫描设置没改成、列表里的模型已经不在、节点包的标记没存上、找不到或打不开 ComfyUI Manager、没有可选的模型、LoRA 插不进去、模型检查里节点在检查后被改过。浏览器勾过「阻止此页面创建其他对话框」后，这些提示不会再悄悄消失；每条都有标题，点「确定」或按 Esc 只关掉这条提示。在选模型的窗口上弹出的提示，按 Esc 只关提示，选模型的窗口还在。AMB 的界面里从此不再用浏览器自带的弹窗。
+- The last notices use AMB's own dialog too: a scan setting not changed, a listed model that is gone, a node pack mark not saved, ComfyUI Manager not found or not opening, no model to pick, a LoRA that cannot go in, and a node changed after Model Check looked at it. They no longer vanish once the browser was told to block extra dialogs; each has a title, and OK or Esc closes only that notice. Over the model picker, Esc closes the notice and leaves the picker open. AMB no longer uses the browser's own dialogs anywhere.
 
 ## v1.67.2 (First-run card, Civitai key box, GGUF/.pth & Ask-first fixes) — 2026-12-09
 

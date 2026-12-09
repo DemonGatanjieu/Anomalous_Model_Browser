@@ -14,6 +14,7 @@ import { escapeHtml } from './safe_dom.js';
 import { isPending, reasonText } from './scan_results.js';
 import { detectPlatform } from './model_source_links.js';
 import { usableSourceUrl } from './model_source_data.js';
+import { anomalousAlert } from './ui_dialog.js';
 
 const FIELD_KEYS = { custom_name: 'modelSourceFieldName', custom_notes: 'modelSourceFieldNotes', source_url: 'modelSourceFieldLink', ai_note: 'modelSourceFieldAiNote' };
 
@@ -170,7 +171,7 @@ function choiceButton(span, model, meta) {
         } catch (error) {
             console.error('Could not save the scan choice:', error);
             node.disabled = false;
-            alert(t('scanChoiceFailed', { count: 1 }));
+            void anomalousAlert(t('scanChoiceFailed', { count: 1 }), t('scanChoiceFailedTitle'));
         }
     };
     return node;

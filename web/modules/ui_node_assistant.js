@@ -11,6 +11,7 @@ import { renderNodeParameters } from "./ui_node_parameters.js";
 import { renderNodePrompts } from "./ui_node_prompts.js";
 import { modelName, onModelNamesChange } from "./model_names.js";
 import { modelNameSwitch } from "./ui_model_name_switch.js";
+import { anomalousAlert } from "./ui_dialog.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -237,20 +238,21 @@ function getInsertionCapabilityMessage(capability) {
 /** Picks a LoRA to insert before / after `anchorNode`; the picker wires it in (graph_splice.js). */
 export function openLoraInsertionPicker(anchorNode, direction) {
     const plan = planLoraInsertion(app.graph, anchorNode, direction, { textEncoder: false });
+    const heading = t(direction === 'before' ? 'assistantInsertBefore' : 'assistantInsertAfter');
     if (!plan.supported) {
-        alert(getInsertionCapabilityMessage(plan));
+        void anomalousAlert(getInsertionCapabilityMessage(plan), heading);
         return;
     }
 
     const insertedNode = typeof LiteGraph !== 'undefined' ? LiteGraph.createNode('LoraLoader') : null;
     if (!insertedNode) {
-        alert(t('doctorCreateLoraFailed'));
+        void anomalousAlert(t('doctorCreateLoraFailed'), heading);
         return;
     }
 
     const modelWidget = findModelComboWidget(insertedNode);
     if (!modelWidget || getNativeWidgetValues(insertedNode, modelWidget).length === 0) {
-        alert(t('doctorLoraNotReady'));
+        void anomalousAlert(t('doctorLoraNotReady'), heading);
         return;
     }
 

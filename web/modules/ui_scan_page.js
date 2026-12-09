@@ -25,7 +25,7 @@ import { scanIcon } from './scan_icons.js';
 import { openListedModel, renderLastScan, renderListPage } from './ui_scan_lists.js';
 import { openScanPicker, pickKey, picksLine } from './ui_scan_picker.js';
 import { renderScanSettings, scanOptions as options } from './ui_scan_settings.js';
-import { anomalousConfirm } from './ui_dialog.js';
+import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 
 const SHOWN_PICKS = 12; // picked models named on the page; the rest are counted
 const BAND_TILES = 48; // pictures put in the scan card's band (as many as fit show)
@@ -331,10 +331,10 @@ async function setChoice(owner, panel, items, choice) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.status !== 'success') throw new Error(data.message || `HTTP ${res.status}`);
-        if (data.failed?.length) alert(t('scanChoiceFailed', { count: data.failed.length }));
+        if (data.failed?.length) void anomalousAlert(t('scanChoiceFailed', { count: data.failed.length }), t('scanChoiceFailedTitle'));
     } catch (error) {
         console.error('Could not save the scan choice:', error);
-        alert(t('scanChoiceFailed', { count: items.length }));
+        void anomalousAlert(t('scanChoiceFailed', { count: items.length }), t('scanChoiceFailedTitle'));
     }
     renderScanPage(owner, panel);
 }

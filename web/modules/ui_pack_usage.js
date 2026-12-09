@@ -9,6 +9,7 @@ import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
 import { keepPack } from './model_placement.js';
 import { button, daysSince, el, lastUsed, notUsedSince, usageSection } from './usage_view.js';
+import { anomalousAlert } from './ui_dialog.js';
 
 // ComfyUI lists the Manager's commands even without the Manager; its own routes tell it is there,
 // and which one: the Manager 4 (ComfyUI's own command) or 3 (the command its script adds, whose
@@ -49,7 +50,7 @@ async function searchManager(selector, words) {
 export async function openManager(owner, pack) {
     const manager = await findManager();
     if (!manager) {
-        alert(t('tidyUsageNoManager'));
+        void anomalousAlert(t('tidyUsageNoManager'), t('tidyUsagePacksTitle'));
         return;
     }
     try {
@@ -65,7 +66,7 @@ export async function openManager(owner, pack) {
             return;
         } catch (_) { /* not this ComfyUI's command: the next one */ }
     }
-    alert(t('tidyUsageNoManager'));
+    void anomalousAlert(t('tidyUsageNoManager'), t('tidyUsagePacksTitle'));
 }
 
 function packRow(owner, item, now, redraw) {
@@ -86,7 +87,7 @@ function packRow(owner, item, now, redraw) {
             redraw();
         } catch (error) {
             console.warn('[AMB] Tidy: could not mark a node pack.', error);
-            alert(t('tidyUsageKeepFailed'));
+            void anomalousAlert(t('tidyUsageKeepFailed'), t('tidyUsagePacksTitle'));
             mark.disabled = false;
         }
     });

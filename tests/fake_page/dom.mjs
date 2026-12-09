@@ -101,8 +101,8 @@ class El {
     removeAttribute(name) { delete this.attributes[name]; }
     hasAttribute(name) { return name in this.attributes; }
     toggleAttribute(name, force) { if (force ?? !(name in this.attributes)) this.attributes[name] = ''; else delete this.attributes[name]; }
-    addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
-    removeEventListener(type, listener) { this.listeners[type] = (this.listeners[type] || []).filter(item => item !== listener); }
+    addEventListener(type, listener, options) { listen(this, type, listener, options); }
+    removeEventListener(type, listener, options) { unlisten(this, type, listener, options); }
     click() {
         if (this.disabled && this.tagName === 'BUTTON') return;
         fire(this, 'click');
@@ -142,7 +142,16 @@ class El {
     querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
 }
 
-/** Sends `type` from `target` up to the window, as the browser bubbles it: on<type> and listeners. */
+/** Where a listener goes: capture listeners (capture: true) run before the bubbling ones. */
+const bucket = options => (options === true || options?.capture ? 'captures' : 'listeners');
+function listen(owner, type, listener, options) { ((owner[bucket(options)] ||= {})[type] ||= []).push(listener); }
+function unlisten(owner, type, listener, options) {
+    const lists = owner[bucket(options)];
+    if (lists?.[type]) lists[type] = lists[type].filter(item => item !== listener);
+}
+
+/** Sends `type` from `target` as the browser does: capture listeners from the window down, then
+ * on<type> and listeners back up to the window. */
 export function fire(target, type, init = {}) {
     let stopped = false;
     const event = {
@@ -154,6 +163,11 @@ export function fire(target, type, init = {}) {
     const path = [];
     for (let at = target; at; at = at.parentNode) path.push(at);
     if (path.at(-1) === page.document.body) path.push(page.document, globalThis);
+    for (const node of [...path].reverse()) {
+        event.currentTarget = node;
+        for (const listener of [...(node.captures?.[type] || [])]) listener.call(node, event);
+        if (stopped) return event;
+    }
     for (const node of path) {
         event.currentTarget = node;
         node[`on${type}`]?.call(node, event);
@@ -179,8 +193,8 @@ export function installPage({ fetch, lang = 'zh' } = {}) {
         createElement: tag => new El(tag),
         createTextNode: text => new Text(text),
         createDocumentFragment: () => new El('fragment'),
-        addEventListener: (type, listener) => (listeners[type] ||= []).push(listener),
-        removeEventListener: (type, listener) => { listeners[type] = (listeners[type] || []).filter(item => item !== listener); },
+        addEventListener(type, listener, options) { listen(this, type, listener, options); },
+        removeEventListener(type, listener, options) { unlisten(this, type, listener, options); },
         querySelectorAll: selector => body.querySelectorAll(selector),
         querySelector: selector => body.querySelector(selector),
         getElementById: id => body.querySelector(`#${id}`),
@@ -197,8 +211,8 @@ export function installPage({ fetch, lang = 'zh' } = {}) {
         matchMedia: () => ({ matches: false, addEventListener() {} }),
         innerWidth: 1440,
         innerHeight: 900,
-        addEventListener: (type, listener) => (globalThis.listeners[type] ||= []).push(listener),
-        removeEventListener() {},
+        addEventListener: (type, listener, options) => listen(globalThis, type, listener, options),
+        removeEventListener: (type, listener, options) => unlisten(globalThis, type, listener, options),
         dispatchEvent: () => true,
         ...Object.fromEntries(['MutationObserver', 'ResizeObserver', 'IntersectionObserver'].map(name => [name, class {
             observe() {}

@@ -4,8 +4,8 @@ import vm from 'node:vm';
 
 const trivia = String.raw`(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n\r]*(?:[\n\r]|$))*`;
 // The browser's own boxes: a page can be told to block them, and then the button looks dead. AMB has its own.
-const replacements = { prompt: 'anomalousPrompt', confirm: 'anomalousConfirm' };
-const directDialog = new RegExp(String.raw`(?<![\w$])(?:(?:window|globalThis)${trivia}(?:\?\.|\.)${trivia})?(prompt|confirm)${trivia}(?:\?\.${trivia})?\(`, 'g');
+const replacements = { alert: 'anomalousAlert', confirm: 'anomalousConfirm', prompt: 'anomalousPrompt' };
+const directDialog = new RegExp(String.raw`(?<![\w$])(?:(?:window|globalThis)${trivia}(?:\?\.|\.)${trivia})?(alert|confirm|prompt)${trivia}(?:\?\.${trivia})?\(`, 'g');
 
 function parses(source) {
     try { new vm.SourceTextModule(source); return true; }
