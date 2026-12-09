@@ -15,7 +15,7 @@ import { detectPlatform, normalizeUrl } from './model_source_links.js';
 import { usableSourceUrl } from './model_source_data.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
-import { anomalousConfirm } from './ui_dialog.js';
+import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 
 const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 6;
@@ -337,13 +337,20 @@ export function showEditModal(model) {
         await refreshModelDetail(owner, place, filename);
     }
 
+    /** Reset, asked first in AMB's own dialog (one question however fast the clicks; Esc or Cancel keep everything). */
     async function resetAll() {
-        if (busy || !confirm(t('modelEditResetConfirm'))) return;
+        if (busy || asking) return;
+        asking = true;
+        const back = document.activeElement;
+        const yes = await anomalousConfirm(t('modelEditResetConfirm'), t('modelEditResetTitle'), { okLabel: t('modelEditReset') });
+        asking = false;
+        if (!overlay.isConnected) return;
+        if (!yes) return void (back?.isConnected && overlay.contains(back) ? back : nameInput).focus();
         setBusy(true);
         try {
             const data = await postJson('/anomalous/update_metadata', { ...place, custom_name: '', custom_notes: '', ai_note: '', reset_cover: true, physical_rename: false });
             close();
-            if (data.cover_reset === false) alert(t(data.cover_reset_source === 'preserved_current' ? 'modelEditResetCoverKept' : 'modelEditResetCoverFailed'));
+            if (data.cover_reset === false) void anomalousAlert(t(data.cover_reset_source === 'preserved_current' ? 'modelEditResetCoverKept' : 'modelEditResetCoverFailed'), t('modelEditReset'));
             await refreshModelDetail(owner, place);
         } catch (failure) {
             setBusy(false);

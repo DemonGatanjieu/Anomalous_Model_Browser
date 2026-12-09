@@ -262,8 +262,12 @@ function baseCard(owner, item) {
 function byBaseStep(owner, number, items) {
     const head = step(number, 'tidyStepByBase', items.length);
     const all = button('anomalous-scan-row-btn anomalous-tidy-step-all', t('tidyByBaseAll', { count: items.length }), async () => {
-        if (!confirm(t('tidyByBaseConfirm', { count: items.length }))) return;
-        all.disabled = true;
+        all.disabled = true; // one question, one move, however fast the clicks
+        if (!await anomalousConfirm(t('tidyByBaseConfirm'), t('tidyByBaseConfirmTitle', { count: items.length }),
+            { okLabel: t('tidyByBaseOk'), okClass: 'anomalous-btn-primary' })) {
+            all.disabled = false;
+            return;
+        }
         let done = 0;
         let failed = 0;
         for (const item of items) {

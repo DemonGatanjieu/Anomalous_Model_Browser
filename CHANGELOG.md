@@ -8,6 +8,8 @@
 - Recycling a duplicate's extra copies or models not used lately (Tidy), and "Fetch scanned models again" on the scan page, now ask in AMB's own dialog: the buttons no longer look dead once the browser was told to block extra dialogs. Cancel or Esc changes nothing, and a double click asks and acts once.
 - 打开 ComfyUI 时网络慢，AMB 的样式还没到之前，它关着的窗口不再以没排版的样子在页面里一闪而过。
 - On a slow page load, AMB's closed window no longer flashes up unstyled in the page before its styles arrive.
+- 剩下的几处确认也都换成了 AMB 自己的弹窗：编辑模型信息里的「恢复原样」、「整理」里的「全部挪过去」、设置里窗口布局的「恢复默认」。浏览器勾过「阻止此页面创建其他对话框」后，这些按钮不再点了没反应；取消或 Esc 只关掉这个问题，连点两下也只问一次。「恢复原样」后封面没换回来的说明、回收「最近没用过」的模型失败时的提示，也改用 AMB 自己的弹窗。
+- The last few confirmations ask in AMB's own dialog too: "Reset" in the model editor, "Move all" in Tidy, and "Reset" for the window layout in Settings. They no longer look dead once the browser was told to block extra dialogs; Cancel or Esc closes only the question, and a double click asks once. The note after Reset when the cover could not be brought back, and the message when recycling models not used lately fails, use AMB's own dialog as well.
 
 ## v1.67.2 (First-run card, Civitai key box, GGUF/.pth & Ask-first fixes) — 2026-12-09
 

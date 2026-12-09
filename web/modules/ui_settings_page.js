@@ -408,12 +408,22 @@ function openingGroup(owner, redraw) {
                 redraw();
             })),
         row('settingsFollowNode', 'settingsFollowNodeHelp', toggleSwitch(followsSelection(), setFollowsSelection)),
-        row('settingsLayout', 'settingsLayoutHelp', button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsReset'), () => {
-            if (!confirm(t('sidebarResetConfirm'))) return;
-            owner.displayPrefs.resetLayout();
-            redraw();
-        })),
+        row('settingsLayout', 'settingsLayoutHelp', layoutResetButton(owner, redraw)),
     );
+}
+
+/** "Reset" for the window layout: asks in AMB's own dialog first (once, however fast the clicks). */
+function layoutResetButton(owner, redraw) {
+    const reset = button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsReset'), async () => {
+        reset.disabled = true;
+        const yes = await anomalousConfirm(t('sidebarResetConfirm'), t('sidebarResetTitle'),
+            { okLabel: t('settingsReset'), okClass: 'anomalous-btn-primary' });
+        reset.disabled = false;
+        if (!yes) return;
+        owner.displayPrefs.resetLayout();
+        redraw();
+    });
+    return reset;
 }
 
 function helpGroup(owner) {

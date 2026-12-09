@@ -4,14 +4,16 @@
 // the draft and the focus, and closing in any way sends nothing. The real editor, dialog and texts are
 // loaded; only the page and fetch are stand-ins.
 import assert from 'node:assert/strict';
-import { buttonNamed, fire, installPage, recordingFetch, settle, topDialog } from './fake_page/dom.mjs';
+import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle, topDialog } from './fake_page/dom.mjs';
 
 let release = null; // set while a save is held open
-const net = recordingFetch(async ({ url }) => {
+const net = recordingFetch(async ({ url, body }) => {
     if (url.startsWith('/anomalous/model_covers')) return {};
     if (url.startsWith('/anomalous/gallery_images')) return { images: [] };
     if (url === '/anomalous/update_metadata') {
         if (release) await new Promise(resolve => { release = resolve; });
+        // Reset: no cover of Civitai's to bring back, so the current one stays and the editor says so.
+        if (JSON.parse(body).reset_cover) return { status: 'success', cover_reset: false, cover_reset_source: 'preserved_current' };
         return { status: 'success' };
     }
     return {};
@@ -165,4 +167,44 @@ const esc = target => fire(target, 'keydown', { key: 'Escape' });
     assert.equal(JSON.parse(saves[0].body).custom_name, 'Saved name');
 }
 
+// Reset asks in AMB's own dialog: Cancel and Esc keep the editor, its draft and the focus and send nothing (Esc
+// goes no further than the question); a double click asks once; the answer sends one reset, and the note that
+// the current cover stayed comes in AMB's own dialog too.
+{
+    const editor = open();
+    const resets = () => net.writes('/anomalous/update_metadata').filter(call => JSON.parse(call.body).reset_cover).length;
+    const reset = buttonNamed(editor.overlay, t('modelEditReset'));
+    editor.notes.value = 'draft notes';
+    editor.notes.focus();
+    reset.click();
+    await settle();
+    assert.ok(topDialog()?.textContent.includes(t('modelEditResetTitle')), 'Reset asks first');
+    buttonNamed(topDialog(), t('dialogCancel')).click();
+    await settle();
+    assert.equal(topDialog(), null);
+    assert.ok(editor.overlay.isConnected, 'Cancel keeps the editor');
+    assert.equal(editor.notes.value, 'draft notes', 'and the draft');
+    assert.equal(document.activeElement, editor.notes, 'and the focus');
+    reset.click();
+    await settle();
+    esc(document.activeElement);
+    await settle();
+    assert.equal(topDialog(), null, 'Esc closes the question');
+    assert.ok(editor.overlay.isConnected, 'and only the question');
+    assert.equal(resets(), 0, 'Cancel and Esc send nothing');
+    reset.click();
+    reset.click(); // a double click
+    await settle();
+    assert.equal(document.querySelectorAll('.anomalous-dialog-overlay').length, 1, 'a double click asks once');
+    buttonNamed(topDialog(), t('modelEditReset')).click();
+    await settle();
+    assert.equal(resets(), 1, 'the answer sends one reset');
+    assert.equal(editor.overlay.isConnected, false, 'and closes the editor');
+    assert.ok(topDialog()?.textContent.includes(t('modelEditResetCoverKept')), "the cover note comes in AMB's own dialog");
+    buttonNamed(topDialog(), t('dialogOk')).click();
+    await settle();
+    assert.equal(topDialog(), null);
+}
+
+assert.deepEqual(nativeCalls, [], 'no native alert, confirm or prompt');
 console.log('model editor draft: ok');

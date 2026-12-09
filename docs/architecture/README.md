@@ -8,7 +8,7 @@ open only the topic needed for the current task.
   check enforces). Where a word on screen is drawn and what it calls comes from the code:
   `node tools/ui_map.mjs find <words>` (`tools/ui_map.mjs`, its index `tools/ui_map_scan.mjs`;
   `build` writes the whole map to the untracked `docs/ui-map.md`).
-- `tools/check_web_modules.mjs` runs the JavaScript syntax and native `prompt()` checks inside
+- `tools/check_web_modules.mjs` runs the JavaScript syntax check and stops native `prompt()` and `confirm()` (AMB has its own dialogs) inside
   `tools/check_structure.mjs`. The structure check reports the source location for each failure.
 - `tools/ui_smoke.mjs` owns the isolated Chrome release routes, layout checks and JSON diagnostics.
   `tools/ui_smoke_host.py` starts ComfyUI with private paths and offline HTTP transports.

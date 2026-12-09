@@ -52,6 +52,7 @@ class El {
     set textContent(value) { this.children = []; this.ownText = String(value ?? ''); }
     get textContent() { return this.ownText + this.children.map(child => child.textContent).join(''); }
     get firstChild() { return this.children[0] || null; }
+    get lastChild() { return this.children.at(-1) || null; }
     get isConnected() {
         let node = this;
         while (node.parentNode) node = node.parentNode;
@@ -164,6 +165,10 @@ export function fire(target, type, init = {}) {
 
 const page = {};
 
+/** Every native alert/confirm/prompt call, as "name: message" (each also throws; a try/catch in the page
+ * could swallow that, so tests check this list is still empty). */
+export const nativeCalls = [];
+
 /** Puts the stand-in page on globalThis; `fetch(url, init)` answers requests (with { ok, status, json }). */
 export function installPage({ fetch, lang = 'zh' } = {}) {
     const body = new El('body');
@@ -206,7 +211,10 @@ export function installPage({ fetch, lang = 'zh' } = {}) {
     URL.createObjectURL = () => 'blob:fixture';
     URL.revokeObjectURL = () => {};
     for (const name of ['alert', 'confirm', 'prompt']) {
-        globalThis[name] = () => { throw new Error(`native ${name}() called: a browser that blocks dialogs would break this button`); };
+        globalThis[name] = (message) => {
+            nativeCalls.push(name + ": " + message);
+            throw new Error(`native ${name}() called: a browser that blocks dialogs would break this button`);
+        };
     }
     return document;
 }

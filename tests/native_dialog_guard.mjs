@@ -1,3 +1,6 @@
+// The structure check (tools/check_web_modules.mjs) stops the browser's own prompt() and confirm() coming back:
+// a free or window/globalThis call is caught, however it is spaced or commented; the same words in comments,
+// strings, templates, regexps, an object's own method or a local value's property are let through.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,11 +27,25 @@ try {
         'anomalousPrompt();',
         '// A comment ending with a dot.',
         'prompt /* reason */ ("next");',
+        'if (!confirm("Delete?")) {}',
+        'window.confirm("Sure?");',
+        'const sure = globalThis?.confirm?.("Sure?");',
+        'confirm // why',
+        '  ("next");',
+        '// confirm("comment")',
+        "const text = 'window.confirm()';",
+        'const dialog = { confirm() {} }; dialog.confirm();',
+        'const confirm2 = { disabled: true }; confirm2.disabled = false;',
+        'await anomalousConfirm("Sure?");',
+        'const pick = (wf, confirm = false) => confirm;',
     ].join('\n'));
     const checker = fileURLToPath(new URL('../tools/check_web_modules.mjs', import.meta.url));
     const out = execFileSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', checker, file], { encoding: 'utf8' });
-    assert.deepEqual(out.trim().split(/\r?\n/).map(line => line.split(': native prompt')[0]),
-        [1, 2, 3, 4, 15].map(n => file + ':' + n));
+    const found = out.trim().split(/\r?\n/).map(line => line.match(/^(.*): native (\w+)\(\) .* use (\w+) from/).slice(1));
+    assert.deepEqual(found, [
+        ...[1, 2, 3, 4, 15].map(n => [file + ':' + n, 'prompt', 'anomalousPrompt']),
+        ...[16, 17, 18, 19].map(n => [file + ':' + n, 'confirm', 'anomalousConfirm']),
+    ]);
 } finally {
     rmSync(dir, { recursive: true, force: true });
 }

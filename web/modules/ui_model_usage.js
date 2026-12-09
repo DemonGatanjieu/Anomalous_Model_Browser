@@ -6,7 +6,7 @@
 
 import { translate as t } from './locales.js';
 import { recycleModel } from './model_placement.js';
-import { anomalousConfirm } from './ui_dialog.js';
+import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { formatSize } from './file_size.js';
 import { openSettingsPage } from './ui_settings_page.js';
 import { button, el, lastUsed, notUsedSince, usageSection } from './usage_view.js';
@@ -71,7 +71,7 @@ function modelList(section, view, onRecycled) {
             }
         } catch (error) {
             console.warn('[AMB] Tidy: could not recycle a model.', error);
-            alert(t('tidyUsageRecycleFailed'));
+            void anomalousAlert(t('tidyUsageRecycleFailed'), t('tidyUsageRecycle'));
         }
         view.data.models = models.filter(item => !gone.includes(keyOf(item)));
         view.picked.clear();
