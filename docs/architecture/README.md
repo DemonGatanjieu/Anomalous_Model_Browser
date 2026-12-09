@@ -10,6 +10,8 @@ open only the topic needed for the current task.
   `build` writes the whole map to the untracked `docs/ui-map.md`).
 - `tools/check_web_modules.mjs` runs the JavaScript syntax and native `prompt()` checks inside
   `tools/check_structure.mjs`. The structure check reports the source location for each failure.
+- `tools/ui_smoke.mjs` owns the isolated Chrome release routes, layout checks and JSON diagnostics.
+  `tools/ui_smoke_host.py` starts ComfyUI with private paths and offline HTTP transports.
 - [`backend.md`](backend.md): Python routes, filesystem safety, persistence,
   scan state, model sidecars, and backend performance.
 - [`frontend.md`](frontend.md): extension bootstrap, UI ownership, localization,

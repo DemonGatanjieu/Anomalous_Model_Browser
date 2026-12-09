@@ -1,0 +1,389 @@
+// Standalone release smoke check. Only the disposable host receives UI writes.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import http from 'node:http';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const local = '127.0.0.1';
+const pluginName = 'Anomalous_Model_Browser';
+const require = createRequire(import.meta.url);
+
+export function chromeDriver() {
+    const bundled = path.join(os.homedir(), '.cache', 'codex-runtimes', 'codex-primary-runtime', 'dependencies', 'node', 'node_modules', 'playwright');
+    for (const spec of [process.env.AMB_PLAYWRIGHT, 'playwright', bundled].filter(Boolean)) {
+        let entry;
+        try { entry = require.resolve(spec); } catch { continue; }
+        return require(entry).chromium;
+    }
+    throw Error('Playwright unavailable. Set AMB_PLAYWRIGHT to an existing Playwright installation.');
+}
+
+function short(value) {
+    return String(value).replace(/smoke\.[A-Za-z0-9_-]+\.invalid/g, '[fixture key]').replace(/\x1b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').trim().slice(0, 380);
+}
+
+export function reportState() {
+    const report = { ok: false, routes: [], issues: [], mocked: { browser: 0, host: 0 } };
+    const record = (route, kind, detail) => {
+        const message = short(detail);
+        const seen = report.issues.find(item => item.route === route && item.kind === kind && item.detail === message);
+        if (seen) seen.count++;
+        else report.issues.push({ route, kind, detail: message, count: 1 });
+    };
+    return { report, record, route: 'startup' };
+}
+
+export function observe(context, origin, state) {
+    const started = new WeakMap();
+    context.on('request', req => started.set(req, state.route));
+    context.on('response', res => {
+        const url = new URL(res.url());
+        if (url.origin === origin && res.status() >= 400) state.record(started.get(res.request()) || state.route, 'http', res.status() + ' ' + url.pathname);
+    });
+    context.on('console', msg => {
+        if (msg.type() === 'error') state.record(state.route, 'console', msg.text());
+    });
+    context.on('page', page => page.on('pageerror', err => state.record(state.route, 'pageerror', err.message)));
+    context.on('dialog', dialog => {
+        state.record(state.route, 'dialog', dialog.type());
+        void dialog.dismiss().catch(() => {});
+    });
+}
+
+async function listen(server) {
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, local, resolve);
+    });
+    const port = server.address().port;
+    if ([8188, 8787].includes(port)) { await shutServer(server); return listen(server); }
+    return port;
+}
+async function shutServer(server) {
+    if (!server?.listening) return;
+    server.closeAllConnections?.();
+    await new Promise(resolve => server.close(resolve));
+}
+
+async function fixture(base, id) {
+    const plugin = path.join(base, 'custom_nodes', pluginName);
+    // Only distributable plugin files. Read the working copy so an uncommitted UI edit is exercised.
+    const list = execFileSync('git', ['ls-files', '-z', '--', 'web/', 'api/', ':(top,glob)*.py', 'README.md', 'docs/guides/'], { cwd: root, encoding: 'utf8' });
+    const newWeb = execFileSync('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'web/'], { cwd: root, encoding: 'utf8' });
+    for (const name of (list + newWeb).split('\0').filter(Boolean)) {
+        if (path.basename(name).toLowerCase() === 'config.json') continue;
+        const source = path.join(root, name);
+        if (!fs.existsSync(source)) continue;
+        const actual = fs.realpathSync(source);
+        if (path.relative(fs.realpathSync(root), actual) !== path.normalize(name)) throw Error('Unexpected source link: ' + name);
+        const dest = path.join(plugin, name);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(source, dest);
+    }
+    const user = path.join(base, 'user', 'default');
+    for (const name of ['workflows', 'subgraphs', 'anomalous_model_browser']) await fsp.mkdir(path.join(user, name), { recursive: true });
+    await fsp.writeFile(path.join(user, 'comfy.templates.json'), '[]');
+    await fsp.writeFile(path.join(user, 'comfy.settings.json'), JSON.stringify({'Comfy.TutorialCompleted': true}));
+    await fsp.writeFile(path.join(user, 'anomalous_model_browser/model_check_memory.json'), '{"version":1,"workflows":{}}');
+    await fsp.writeFile(path.join(plugin, 'web', 'smoke-instance.txt'), id);
+    return plugin;
+}
+
+function childEnvironment(base) {
+    const env = {};
+    // Keep Windows DLL/process lookup and locale, never inherit tokens, proxies or model paths.
+    for (const key of ['SystemRoot','WINDIR','SystemDrive','ComSpec','PATH','PATHEXT','LANG','LC_ALL','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE']) {
+        if (process.env[key]) env[key] = process.env[key];
+    }
+    for (const key of ['HOME','USERPROFILE','APPDATA','LOCALAPPDATA','TEMP','TMP','TMPDIR','XDG_CACHE_HOME','HF_HOME','TORCH_HOME']) {
+        env[key] = path.join(base, 'private', key);
+        fs.mkdirSync(env[key], { recursive: true });
+    }
+    return { ...env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1', DO_NOT_TRACK:'1', NO_PROXY:'*', PYTHONIOENCODING:'utf-8' };
+}
+
+function startHost(base, origin, mock) {
+    const comfy = path.resolve(process.env.AMB_COMFYUI || path.join(root, '../..'));
+    const python = process.env.PYTHON || path.join(comfy, '..', 'python_embeded', process.platform === 'win32' ? 'python.exe' : 'python');
+    const child = spawn(python, ['-B','-s', path.join(root,'tools/ui_smoke_host.py'), path.join(comfy,'main.py'), origin, mock,
+        '--base-directory',base,'--cpu','--listen',local,'--port',new URL(origin).port,'--disable-auto-launch',
+        '--disable-all-custom-nodes','--whitelist-custom-nodes',pluginName,'--disable-assets','--database-url','sqlite:///:memory:'],
+        { cwd:base, env:childEnvironment(base), windowsHide:true, detached:process.platform !== 'win32', stdio:[process.platform === 'win32' ? 'ignore' : 'pipe','pipe','pipe'] });
+    let tail = '';
+    for (const stream of [child.stdout,child.stderr]) stream.on('data', data => { tail = (tail + data).slice(-2000); });
+    let ended = false;
+    const closed = new Promise(resolve => {
+        child.on('error', error => { tail += error.message; });
+        child.once('close', () => { ended = true; resolve(); });
+    });
+    return {
+        async ready(id, signal) {
+            const end = Date.now() + 120000;
+            while (!ended && Date.now() < end) {
+                signal.throwIfAborted();
+                const res = await fetch(origin + '/extensions/' + pluginName + '/smoke-instance.txt', {
+                    redirect:'error', signal:AbortSignal.timeout(1200),
+                }).catch(() => null);
+                if (res?.ok && await res.text() === id) return;
+                await delay(200);
+            }
+            throw Error('Isolated host did not start: ' + tail.trim().split(/\r?\n/).slice(-2).join(' '));
+        },
+        async close() {
+            if (!ended && child.pid) {
+                if (process.platform === 'win32') {
+                    try { execFileSync('taskkill', ['/PID',String(child.pid),'/T','/F'], { windowsHide:true,stdio:'ignore' }); }
+                    catch { child.kill(); }
+                } else { try { process.kill(-child.pid,'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } }
+            }
+            await closed;
+        },
+    };
+}
+
+// Measure the document, the active AMB surface and its ancestors. A sidebar next to a list is fine.
+// A competing main scroller must enclose the other and cover most of its working area.
+export function layoutIssues(surface) {
+    const viewport = document.documentElement;
+    const chain = [];
+    for (let node = surface; node && node !== document.body; node = node.parentElement) chain.push(node);
+    const label = n => n.id || n.classList[0] || n.tagName;
+    const issues = [];
+    for (const node of new Set([viewport,...chain])) {
+        if (node.clientWidth && node.scrollWidth > node.clientWidth) issues.push('horizontal ' + label(node) + ' ' + node.scrollWidth + '>' + node.clientWidth);
+    }
+    const r = surface.getBoundingClientRect();
+    if (r.right > innerWidth + 1 || r.left < -1) issues.push('outside viewport ' + label(surface));
+    const scrolls = [document.scrollingElement,...chain,...surface.querySelectorAll('div,section,main,article')].filter(n => {
+        if (!n || !n.clientHeight || n.scrollHeight <= n.clientHeight + 1) return false;
+        if (n.clientWidth < r.width * .72 || n.clientHeight < Math.min(r.height, innerHeight) * .55) return false;
+        return n === document.scrollingElement || /auto|scroll|overlay/.test(getComputedStyle(n).overflowY);
+    });
+    for (const outer of new Set(scrolls)) {
+        const inner = scrolls.find(n => n !== outer && outer.contains(n));
+        if (inner) { issues.push('double-scroll ' + label(outer) + ' > ' + label(inner)); break; }
+    }
+    return issues;
+}
+
+async function exercise(page, origin, plugin, state) {
+    const { report, record } = state;
+    const loc = s => page.locator(s);
+    const button = (node, name) => node.getByRole('button', { name, exact:true });
+    const tab = name => page.getByRole('tab', { name,exact:true }).click();
+    async function step(name, run) {
+        state.route = name;
+        report.routes.push(name);
+        try { await run(); }
+        catch (err) {
+            record(name, 'route', err.message);
+            if (page.isClosed()) throw err;
+            await page.reload({waitUntil:'domcontentloaded'});
+            await ready();
+        }
+    }
+    async function check(selector) {
+        const surface = loc(selector);
+        await surface.waitFor({state:'visible'});
+        await surface.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        for (const issue of await surface.evaluate(layoutIssues)) record(state.route, 'layout', issue);
+    }
+    async function shell() {
+        if (!await loc('#anomalous-modal').isVisible()) await loc('#anomalous-trigger-btn').click();
+        await loc('#anomalous-container').waitFor();
+    }
+    async function rail(id, pageId) {
+        await shell();
+        if (await loc(id).isVisible()) await loc(id).click();
+        else {
+            await loc('#anomalous-more-btn').click();
+            await loc('[data-rail-more="go:' + pageId + '"]').click();
+        }
+    }
+    async function settings(name) {
+        await shell();
+        if (!await loc('#anomalous-settings-panel').isVisible()) await loc('#anomalous-global-settings-btn').click();
+        await tab(name);
+    }
+    const row = name => loc('#anomalous-settings-panel .anomalous-scan-setting').filter({has:page.getByText(name,{exact:true})});
+    const ready = () => page.waitForFunction(() => !!window.anomalousBrowserInstance && !!window.app?.graph, null, {timeout:50000});
+
+    await page.goto(origin, {waitUntil:'domcontentloaded'});
+    await ready();
+    for (const [name,id,target] of [
+        ['home','home','#anomalous-home-panel'], ['models','models','#anomalous-grid'],
+        ['gallery','gallery','#anomalous-gallery-panel'], ['workflows','notebook','.anomalous-nb-modal'],
+        ['model-check','doctor','#anomalous-doctor-panel'], ['ai','ai','#anomalous-ai-panel .anomalous-ai-archive'],
+    ]) {
+        await step(name, async () => {
+            await rail('#anomalous-' + id + '-btn', name);
+            await check(target);
+        });
+    }
+
+    await step('copilot/ask-first', async () => {
+        await loc('.anomalous-ai-archive-new').click();
+        await loc('.anomalous-copilot-switch').click();
+        await button(page,'先问我').click();
+        const dialog = loc('.anomalous-ai-connect-dialog');
+        await dialog.locator('[data-level]').first().waitFor();
+        assert.deepEqual(await dialog.locator('[data-level]').evaluateAll(items => items.map(el => el.dataset.level)), ['careful','balanced','free']);
+        const careful = dialog.locator('[data-level="careful"]');
+        await careful.click();
+        await page.waitForFunction(() => document.querySelector('[data-level="careful"]')?.getAttribute('aria-checked') === 'true');
+        await check('.anomalous-ai-connect-dialog');
+        await dialog.locator('.anomalous-ai-connect-close').click();
+        await loc('.anomalous-copilot-head-tools button').last().click();
+    });
+    for (const [theme,name] of [['dark','深色'],['light','浅色']]) {
+        await step('settings/theme/' + theme, async () => {
+            await settings('外观与交互');
+            const radio = page.getByRole('radio',{name,exact:true});
+            await radio.click();
+            assert.equal(await radio.getAttribute('aria-checked'),'true');
+            assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), theme === 'light');
+            await check('#anomalous-settings-panel');
+        });
+    }
+    await step('settings/first-run', async () => {
+        await settings('备份与帮助');
+        await button(row('首次设置'),'打开').click();
+        await check('.anomalous-first-run-dialog');
+        await loc('.anomalous-first-run-later').click();
+    });
+
+    // The UI only discloses presence. Check exact length/content in this private host's config.
+    const key = 'smoke.' + randomBytes(416).toString('base64url') + '.invalid';
+    async function setKey(value) {
+        await settings('模型与网络');
+        await button(row('Civitai API Key'), '设置…').click();
+        const box = loc('.anomalous-dialog-overlay');
+        await box.locator('input').fill(value);
+        await button(box, '确定').click();
+        await box.getByText(value ? 'API Key 已保存。' : 'API Key 已清除。', {exact:true}).waitFor();
+        await button(box,'确定').click();
+        const cfg = JSON.parse(await fsp.readFile(path.join(plugin,'api/config.json'),'utf8'));
+        assert.ok(cfg.CIVITAI_API_KEY === value,'saved fixture value differs');
+    }
+    async function afterReload(present) {
+        await page.reload({waitUntil:'domcontentloaded'});
+        await ready();
+        await shell();
+        await rail('#anomalous-scan-btn','scan');
+        await loc('#anomalous-scan-panel').getByText(present ? '已设置：要登录才能看的模型也能查。' : '没设置：部分模型要登录 Civitai 才能看。',{exact:true}).waitFor();
+        await check('#anomalous-scan-panel');
+    }
+    await step('settings/key/save', () => setKey(key));
+    await step('settings/key/reload', () => afterReload(true));
+    await step('settings/key/clear', () => setKey(''));
+    await step('settings/key/cleared-after-reload', () => afterReload(false));
+    await step('narrow/home', async () => {
+        await page.setViewportSize({width:640,height:820});
+        await rail('#anomalous-home-btn','home');
+        await check('#anomalous-home-panel');
+    });
+}
+
+export async function runSmoke() {
+    const state = reportState();
+    const cancel = new AbortController();
+    const interrupt = () => cancel.abort(Error('Smoke run interrupted'));
+    process.once('SIGINT',interrupt);
+    process.once('SIGTERM',interrupt);
+    let base, host, browser, mock;
+    const proxySockets = new Set();
+    try {
+        base = await fsp.mkdtemp(path.join(os.tmpdir(),'amb-ui-smoke-'));
+        const id = randomUUID();
+        const plugin = await fixture(base,id);
+        mock = http.createServer((req,res) => {
+            if (req.url === '/fixture') state.report.mocked.host++;
+            res.writeHead(200,{'Content-Type':'application/json'}).end('{}');
+        });
+        // Chrome can reset an in-flight proxy CONNECT while shutting down.
+        mock.on('connection', socket => {
+            proxySockets.add(socket);
+            socket.on('error', () => socket.destroy());
+            socket.once('close', () => proxySockets.delete(socket));
+        });
+        const proxy = 'http://' + local + ':' + await listen(mock);
+        mock.on('connect', (_req,socket) => socket.end('HTTP/1.1 403 Offline\r\nConnection: close\r\n\r\n'));
+        const reserve = net.createServer();
+        state.report.port = await listen(reserve);
+        const origin = 'http://' + local + ':' + state.report.port;
+        await shutServer(reserve);
+        cancel.signal.throwIfAborted();
+        state.route = 'host-startup';
+        host = startHost(base,origin,proxy + '/fixture');
+        await host.ready(id,cancel.signal);
+        state.route = 'chrome-startup';
+        // Chrome needs the OS desktop environment on Windows. Playwright creates a fresh profile.
+        const chromeEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+            !/token|secret|password|api_?key|proxy/i.test(key)));
+        browser = await chromeDriver().launch({channel:'chrome', headless:true, env:chromeEnv,
+            ...(process.env.AMB_CHROME ? {executablePath:process.env.AMB_CHROME} : {}),
+            args:['--disable-background-networking','--disable-quic','--proxy-server=' + proxy,
+                // Chromium otherwise bypasses proxies for *all* loopback ports, including redirects.
+                '--proxy-bypass-list=<-loopback>;' + new URL(origin).host,
+                '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
+        cancel.signal.throwIfAborted();
+        const context = await browser.newContext({viewport:{width:1440,height:900},locale:'zh-CN',serviceWorkers:'block',reducedMotion:'reduce'});
+        observe(context,origin,state);
+        await context.route('**/*', route => {
+            const url = new URL(route.request().url());
+            if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) return route.continue();
+            if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+                state.record(state.route, 'unexpected-local', url.origin + url.pathname);
+            }
+            state.report.mocked.browser++;
+            return route.fulfill({json:{}});
+        });
+        await context.routeWebSocket('**/*', socket => {
+            if (new URL(socket.url()).origin === origin.replace('http:', 'ws:')) socket.connectToServer();
+            else { state.report.mocked.browser++; socket.close({code:1000,reason:'offline fixture'}); }
+        });
+        await context.addInitScript(expected => {
+            if (location.origin !== expected) return;
+            localStorage.setItem('anomalous_lang','zh');
+            localStorage.setItem('anomalous_first_run_hidden','1');
+            localStorage.setItem('anomalous_ai_tour_seen','["workbench"]');
+        }, origin);
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        const stopPage = () => void context.close().catch(() => {});
+        cancel.signal.addEventListener('abort',stopPage,{once:true});
+        cancel.signal.throwIfAborted();
+        await exercise(page,origin,plugin,state);
+        // Include async responses already started by the last route.
+        await page.waitForLoadState('networkidle', {timeout:6000});
+        cancel.signal.throwIfAborted();
+    } catch (err) { state.record(state.route,'runner', err.message); }
+    finally {
+        for (const close of [() => browser?.close(), () => host?.close(), () => {
+            for (const socket of proxySockets) socket.destroy();
+            return shutServer(mock);
+        },
+            () => base && fsp.rm(base,{recursive:true,force:true,maxRetries:5,retryDelay:200})]) {
+            try { await close(); } catch (err) { state.record('cleanup','runner',err.message); }
+        }
+        process.removeListener('SIGINT',interrupt);
+        process.removeListener('SIGTERM',interrupt);
+    }
+    state.report.ok = !state.report.issues.length;
+    return state.report;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    const report = await runSmoke();
+    console.log(JSON.stringify(report,null,process.argv.includes('--json') ? undefined : 2));
+    process.exitCode = report.ok ? 0 : 1;
+}

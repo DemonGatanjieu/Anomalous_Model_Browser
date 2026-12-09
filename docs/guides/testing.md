@@ -36,6 +36,8 @@ Python 用哪个：
 - 否则用便携版 ComfyUI 的 `python_embeded`（就在 ComfyUI 文件夹旁边）；
 - 都没有就用系统的 `python`。用 venv 或 conda 装的 ComfyUI，先激活那个环境再跑。
 
+发版或大改前端后，在插件根目录另跑 `node tools/ui_smoke.mjs --json`。它复用现有 Playwright 和 Google Chrome，在临时 ComfyUI 里点击核心入口，输出一行 JSON；`ok:false` 时按 `issues[].route/kind/detail` 定位，进程退出码为 1。非标准安装可指定 `AMB_COMFYUI`（ComfyUI 目录）、`PYTHON`、`AMB_PLAYWRIGHT` 和 `AMB_CHROME`。独立负例 `node tests/ui_smoke/failures.mjs` 可验证报告能抓到故意触发的故障。
+
 ## 3. 只跑一部分
 
 ```bash
