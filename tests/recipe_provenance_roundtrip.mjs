@@ -6,6 +6,8 @@ import {
     remapWorkflowHashRecords,
 } from '../web/modules/recipe_provenance.js';
 
+import { isSelectedModelFile } from '../web/modules/recipe_widgets.js';
+
 const hash = 'a'.repeat(64);
 const workflow = {
     nodes: [{ id: 4, type: 'LoraLoader', widgets_values: ['styles\\detail.safetensors', 0.8, 0.8] }],
@@ -31,6 +33,16 @@ const mergedCount = mergeRecipeHashRecords(graph, workflow, new Map([['4', 19]])
 assert.equal(mergedCount, 2);
 assert.ok(graph.extra.anomalous_hashes['1_host.safetensors'], 'host provenance is preserved');
 assert.ok(graph.extra.anomalous_hashes['19_styles/detail.safetensors'], 'appended node gets remapped provenance');
+
+for (const [name, selected] of [['face.pth', true], ['face.pth.txt', false]]) {
+    const record = { hash, size: 12345 };
+    const saved = { nodes: [{ id: 4, type: 'LoraLoader', widgets_values: [name, 1, 1] }],
+        extra: { anomalous_hashes: { ['4_' + name]: record } } };
+    const target = {};
+    assert.equal(isSelectedModelFile(name), selected, name);
+    mergeRecipeHashRecords(target, saved, new Map([['4', 19]]));
+    assert.deepEqual(findWorkflowHashRecord(target, 19, name), selected ? record : null, name);
+}
 
 const stack = { nodes: [{ id: 5, type: 'Power Lora Loader (rgthree)', widgets_values: [
     { on: true, lora: 'old.gguf', strength: 0, strengthTwo: -0.35 }, { on: false, lora: 'old.gguf', strength: 1.8 },

@@ -192,7 +192,32 @@ await renderFirstRun(owner);
 assert.equal(card(), null, 'no longer opens on its own');
 
 // ... but Settings' "First-time setup" still opens it, without undoing that choice.
-await showFirstRun(owner);
+const settingsTabs = await import('../web/modules/settings_tabs.js');
+globalThis.settingsHost = { ...settingsTabs, showFirstRun, translate: key => key, openRepoPage() {},
+    sandboxGroup: () => new El('section'), translationGroup: () => new El('section'), renderPackUsage: () => new El('section'),
+    putBackOnOpen: () => false, checkOnOpen: () => false };
+let settingsSource = await fs.readFile(new URL('../web/modules/ui_settings_page.js', import.meta.url), 'utf8');
+settingsSource = settingsSource.replace(/^import \{([^}]+)\} from .*;\r?$/gm,
+    (_, names) => 'const {' + names + '} = globalThis.settingsHost;');
+const { openSettingsPage } = await import('data:text/javascript;base64,' + Buffer.from(settingsSource).toString('base64'));
+document.getElementById = id => document.body.querySelector('#' + id);
+let page = 'settings';
+Object.assign(owner, { settingsPanel: new El('div'), hideAllPanels() {}, goTo: next => { page = next; },
+    currentShellPage: () => page });
+openSettingsPage(owner, { tab: 'tools' });
+const helpTab = owner.settingsPanel.querySelectorAll('button').find(node => node.getAttribute('role') === 'tab'
+    && node.textContent === settingsTabs.SETTINGS_TABS.find(tab => tab.id === 'help').labelKey);
+assert.equal(helpTab.getAttribute('aria-selected'), 'false');
+helpTab.click();
+assert.equal(owner.settingsTab, 'help');
+const label = owner.settingsPanel.querySelectorAll('span').find(node => node.textContent === 'settingsFirstRun');
+assert.ok(label, 'Backup & Help contains First-time setup');
+let row = label.parentNode;
+while (row && !row.querySelector('button')) row = row.parentNode;
+assert.ok(row && row !== owner.settingsPanel, 'the setting has an action');
+row.querySelector('button').click();
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(page, 'home');
 assert.ok(card(), 'the reopen entry still opens it');
 assert.equal(localStorage.getItem(HIDDEN), '1');
 pressEscape();

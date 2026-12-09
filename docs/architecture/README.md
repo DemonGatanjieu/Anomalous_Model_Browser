@@ -8,6 +8,8 @@ open only the topic needed for the current task.
   check enforces). Where a word on screen is drawn and what it calls comes from the code:
   `node tools/ui_map.mjs find <words>` (`tools/ui_map.mjs`, its index `tools/ui_map_scan.mjs`;
   `build` writes the whole map to the untracked `docs/ui-map.md`).
+- `tools/check_web_modules.mjs` runs the JavaScript syntax and native `prompt()` checks inside
+  `tools/check_structure.mjs`. The structure check reports the source location for each failure.
 - [`backend.md`](backend.md): Python routes, filesystem safety, persistence,
   scan state, model sidecars, and backend performance.
 - [`frontend.md`](frontend.md): extension bootstrap, UI ownership, localization,

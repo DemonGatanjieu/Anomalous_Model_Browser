@@ -38,6 +38,7 @@ import { frontTab } from './ui_ai_canvas_hand.js';
 import { openToolbox } from './ui_ai_toolbox.js';
 import { openMarker } from './ui_ai_marker.js';
 import { undoChanges } from './ui_ai_chain.js';
+import { openGates } from './ui_ai_gate.js';
 import { menuActions } from './ui_ai_task_menu.js';
 import { drawStream, givenLine } from './ui_copilot_stream.js';
 import { drawBeat } from './ui_copilot_beat.js';
@@ -273,7 +274,7 @@ function drawHead() {
     // Other tasks waiting on the user show on the switcher itself: going over to them is one press away.
     const others = state.tasks.filter(item => item.asks > 0 && item.id !== state.taskId).length;
     switcher.replaceChildren(el('span', 'anomalous-copilot-switch-name', task ? taskTitle(task) : t('copilotNewTask')),
-        ...(others ? [badge(others)] : []), ...(inCover() && !task ? [] : [icon('chevronDown', 14)])); // the rail, no task: nothing to pick here
+        ...(others ? [badge(others)] : []), icon('chevronDown', 14));
     switcher.title = others ? t('copilotOthersWaitTitle', { count: others }) : t('copilotSwitchTitle');
     const count = task ? pictureCount(task) : 0;
     shelf.hidden = !task;
@@ -444,7 +445,13 @@ function toggleSwitcher() {
         rows.push(here);
     }
     if (!inCover()) rows.push(...taskListRows(taskList())); // full screen, the rail at the left lists them
-    if (!rows.length) return;
+    const gates = el('button', 'anomalous-copilot-menu-row', t('aiGates'));
+    gates.type = 'button';
+    gates.onclick = () => {
+        menu.hidden = true;
+        return openGates();
+    };
+    rows.push(gates);
     menu.replaceChildren(...rows);
     menu.hidden = false;
 }

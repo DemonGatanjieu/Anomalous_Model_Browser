@@ -2,6 +2,9 @@
 
 ## v1.67 修正 / Unreleased
 
+- 点副驾驶顶部的任务名（尚未开始时点「新任务」），选「先问我」即可调整 AI 权限。追加配方时，模型列表和指纹记录也会保留 `.pth` 模型。
+- Open the task menu at the top of the co-pilot and choose “Ask first” to change AI permissions. Appended recipes now recognise `.pth` model values and carry their saved fingerprints to the new nodes.
+
 - 第一次打开时的欢迎卡，点一下卡外空白或按 Esc 只是暂时收起，下次回到主页还会出现，Key 框里打了一半的字也还在；只有点「先随便逛逛」（或右上角 ×）才不再自动弹出。随时可以在 设置 →「备份与帮助」→「首次设置」重新打开它 (#33)。
 - The first-run welcome card no longer goes away for good on a click beside it or Esc: it is only tucked away, comes back on the next visit to Home, and keeps a half-typed key; only "Browse first" (or its ×) stops it opening on its own. Settings → Backup & Help → "First-time setup" opens it again at any time (#33).
 - 扫描页和设置里的「设置 Civitai Key」改用 AMB 自己的输入框：浏览器勾过「阻止此页面创建其他对话框」后，按钮不再点了没反应；很长的 Key 也能完整存下 (#33)。

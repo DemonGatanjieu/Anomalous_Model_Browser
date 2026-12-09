@@ -54,7 +54,11 @@ class Element {
     scrollTo() {}
     focus() {}
     closest() { return null; }
-    querySelectorAll() { return []; }
+    querySelectorAll(selector) {
+        return this.children.flatMap(child => [
+            ...(child.tagName === selector.toUpperCase() ? [child] : []), ...child.querySelectorAll(selector),
+        ]);
+    }
     querySelector(selector) {
         const name = String(selector).split('.').pop();
         const walk = node => node.children.flatMap(child => (child instanceof Element ? [child, ...walk(child)] : []));
@@ -121,6 +125,11 @@ async function load(file) {
     return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 }
 
+let gatesWindow;
+parts['./ui_ai_connect.js'] = { aiWindow: (title, body) => { gatesWindow = { title, body }; } };
+parts['./ui_ai_art.js'] = { art: () => new Element('img') };
+parts['./ui_ai_darkroom.js'] = { darkroomPart: () => new Element('section') };
+parts['./ui_ai_gate.js'] = await load('ui_ai_gate.js');
 const copilot = await load('ui_copilot.js');
 const root = () => body.children.find(node => node.id === 'anomalous-copilot') || panel.children.find(node => node.id === 'anomalous-copilot');
 const where = () => ({ cover: root().classList.contains('is-cover'), onPage: root().parentElement === body, saved: local.getItem('anomalous_copilot_view') });
@@ -129,6 +138,24 @@ const grow = () => root().querySelector('.is-grow');
 // Docked by default, in the canvas's panel.
 await copilot.openCopilot('a');
 assert.deepEqual(where(), { cover: false, onPage: false, saved: null });
+const originalFetch = globalThis.fetch;
+try {
+    globalThis.fetch = async url => {
+        assert.equal(url, '/anomalous/ai_gates');
+        return { json: async () => ({ level: 'balanced' }) };
+    };
+    root().querySelector('.anomalous-copilot-switch').onclick();
+    const menu = root().querySelector('.anomalous-copilot-menu');
+    assert.equal(menu.hidden, false);
+    await menu.querySelectorAll('button').find(node => node.textContent === 'aiGates').onclick();
+    assert.equal(menu.hidden, true);
+    assert.equal(gatesWindow.title, 'aiGates');
+    const levels = gatesWindow.body.querySelectorAll('button').filter(node => node.dataset.level);
+    assert.deepEqual(levels.map(node => node.dataset.level), ['careful', 'balanced', 'free']);
+    assert.equal(levels.find(node => node.getAttribute('aria-checked') === 'true').dataset.level, 'balanced');
+} finally {
+    globalThis.fetch = originalFetch;
+}
 assert.equal(grow().hidden, false, 'Full screen is offered');
 // Full screen: on the page itself, remembered.
 grow().onclick();

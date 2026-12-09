@@ -5,8 +5,7 @@
  */
 
 import { isPlaceholderModelValue } from './recipe_identity.js';
-
-const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|bin|sft|gguf)$/i;
+import { MODEL_FILE_PATTERN } from './model_picker.js';
 
 export function nodeType(node) {
     return String(node?.type || node?.comfyClass || '');

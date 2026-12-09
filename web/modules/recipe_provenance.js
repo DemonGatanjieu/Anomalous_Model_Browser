@@ -1,8 +1,8 @@
 /** UI-neutral helpers for Workflow Recipe model provenance records. */
 
 import { nodeModelValues } from './recipe_identity.js';
+import { MODEL_FILE_PATTERN } from './model_picker.js';
 
-const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|bin|sft|gguf)$/i;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 
 function cloneJson(value) {
