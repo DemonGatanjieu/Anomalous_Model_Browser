@@ -42,6 +42,7 @@ export function renderStageParameters(main, ctx, notebook, star) {
     const source = notebook?.data?.workflow ? notebook.data : recipe;
     const ordered = orderedValues(source, flow);
     const options = {
+        video: flow.video,
         star: (node, widget) => String(node.id).includes(':') ? null : star(node, widget),
         own: notebook ? new Map([...own.nodes, ...(recipe.workflow?.nodes || []).map(node => [String(node.id), node])]) : null,
         link: (element, file) => linkModel(element, ctx, file),

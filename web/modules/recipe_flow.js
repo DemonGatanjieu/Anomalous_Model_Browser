@@ -18,6 +18,7 @@
  * in tests).
  */
 
+import { FRAME_WIDGETS, RATE_WIDGETS } from './video_length.js';
 import { flattenWorkflow } from './workflow_graph.js';
 import { isSampler, loadedMedia, modelChain, runsSampler, samplingStages, topology, wiredValue } from './workflow_stages.js';
 
@@ -31,8 +32,6 @@ const SIGMA_LIST = /^\s*-?(?:\d+\.?\d*|\.\d+)(?:\s*,\s*-?(?:\d+\.?\d*|\.\d+))+\s
 const LOADER_VALUE = /\.(safetensors|ckpt|pt|pth|bin|gguf|sft)$/i;
 const CONDITIONING = new Set(['positive', 'negative', 'conditioning']);
 const CONTROL_VALUES = new Set(['fixed', 'increment', 'decrement', 'randomize']); // a seed's "after run" choice
-const FRAMES = ['length', 'frames', 'num_frames', 'video_frames', 'frame_count'];
-const RATES = ['fps', 'frame_rate'];
 const namesCache = new Map();
 
 /** A node type's widget names in order (ComfyUI's own), to read a saved node's values by name. */
@@ -234,15 +233,14 @@ function above(g, start, names, via, hops = 6) {
     return undefined;
 }
 
-/** A video's facts the graph states: { saves, frames, fps, seconds }, each left out when not known; null for pictures. */
+/** A video's facts the graph states: { saves, frames, fps }, each left out when not known; null for pictures. */
 function videoOf(g, stages) {
     const saves = [...g.nodes.values()].filter(node => VIDEO_SAVE.test(node.type) && !isOff(node));
     const first = stages[0] && g.nodes.get(stages[0].sampler);
-    const frames = first ? above(g, first, FRAMES, port => /latent|samples|image/i.test(port.name) || port.type === 'LATENT') : undefined;
+    const frames = first ? above(g, first, FRAME_WIDGETS, port => /latent|samples|image/i.test(port.name) || port.type === 'LATENT') : undefined;
     if (!saves.length && frames === undefined) return null;
-    const fps = saves.map(save => above(g, save, RATES, () => true, 4)).find(Number.isFinite);
-    const seconds = frames !== undefined && fps ? Math.round((frames / fps) * 10) / 10 : undefined;
-    return { saves: saves.length, frames, fps, seconds };
+    const fps = saves.map(save => above(g, save, RATE_WIDGETS, () => true, 4)).find(Number.isFinite);
+    return { saves: saves.length, frames, fps };
 }
 
 /** What the flow puts out, by what its saves take in: 'video' (as videoOf), '3d' (a mesh), 'audio', else 'picture'. */

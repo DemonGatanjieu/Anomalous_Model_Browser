@@ -11,6 +11,7 @@
 import { translate as t } from './locales.js';
 import { shortName, stageMark } from './recipe_flow.js';
 import { partName } from './node_labels.js';
+import { lengthText } from './video_length.js';
 
 /** A number as it is shown: at most two decimals, no trailing zeros. */
 export const shortNumber = value => String(Math.round(value * 100) / 100);
@@ -54,11 +55,8 @@ export function stageTag(stage) {
 /** The value on a part's box: its strength. */
 export const partTag = part => (typeof part.strength === 'number' ? shortNumber(part.strength) : '');
 
-/** What a video's save box says: its frames and frame rate. */
-export function videoTag(video) {
-    if (!video) return '';
-    return [video.frames !== undefined && t('workflowFlowFrames', { count: video.frames }), video.fps && `${shortNumber(video.fps)}fps`].filter(Boolean).join(' · ');
-}
+/** What a video's save box says: its length in seconds, frames and frame rate (video_length.js). */
+export const videoTag = video => (video ? lengthText(video) : '');
 
 /** A stage in the summary: its number and job, with its model when it differs from the stage before. */
 function stageText(stage, before, flow, nameOf, numbered) {
@@ -93,7 +91,7 @@ export function flowSummary(flow, nameOf = shortName) {
     ];
     const post = used.filter(part => part.kind === 'post').map(part => partName(part, flow));
     const out = flow.video
-        ? [t('workflowSumVideo'), videoTag(flow.video), flow.video.seconds && t('workflowSumSeconds', { value: shortNumber(flow.video.seconds) })].filter(Boolean).join(' · ')
+        ? [t('workflowSumVideo'), videoTag(flow.video)].filter(Boolean).join(' · ')
         : flow.media === 'audio' || flow.media === '3d' ? t(flow.media === 'audio' ? 'workflowSumAudio' : 'workflowSum3d')
             : flow.saves ? t('workflowFlowSaves', { count: flow.saves }) : '';
     const unrun = flow.stages.length - running.length;

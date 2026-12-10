@@ -161,7 +161,7 @@
   (`workflow_stages.js`), split samplers (SamplerCustomAdvanced with guider, scheduler, sampler pick,
   SplitSigmas) read through those nodes, a value wired in from a Primitive or a ComfyUI Switch set
   to a known side read there and any other left out, each enabled row of a Power Lora Loader a
-  LoRA, a video's frames, frame rate and length where the graph says them, a hand-written list of
+  LoRA, a video's frames and frame rate where the graph says them (its length in seconds said by `video_length.js`), a hand-written list of
   sigmas as its steps, viewers and logic nodes (compare, switch, batch, loop) never a finishing step
   (`tests/recipe_flow.mjs`, `tests/workflow_parse.mjs`).
   Above the flow a flat 阅读 | 参数 switch (`ui_reading_view.js`): 阅读 is the workflow's reading view, a
@@ -294,6 +294,15 @@
   dragged out of the drawer onto a canvas prompt box or empty canvas (through `material_drag.js`
   and `prompt_drop.js`), passing through inside the drawer so the boxes still take it.
   `prompt_composition.js` holds the starter cards, composes a saved plan's text and names and sorts prompts.
+- `ui_node_size.js` is the current-node panel's picture size and video length (styles in `styles/76-node-size.css`):
+  swap width and height and five common shapes on a node with width and height boxes, and on a node with frames
+  its length in seconds, three common lengths and a way back onto the node's step; each choice one write through
+  `node_material_actions.js` (one Ctrl+Z step) with the Undo receipt. `canvas_size.js` is its size rules without DOM:
+  a box's step read as the front end reads it (step2, else a legacy step over 10 divided by ten), values snapped from
+  the minimum and kept in range, a shape about as large on the training sizes when the steps allow.
+  `video_length.js` says frames as seconds ("约 2.0 秒（49 帧 · 24fps）", a rate not found said, never guessed) for
+  the panel and a workflow's details alike (there only for the frames the flow's video has), owns the frame and rate box names `recipe_flow.js` and `reading_view.js`
+  read, and on the canvas finds the frame rate a node's frames reach downstream (`tests/node_size.mjs`).
 - `ui_node_prompts.js` is the current-node panel's prompt boxes: role and text, with
   Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
   cancellation and resize cleanup. Translation requests go through `translation_service.js`.

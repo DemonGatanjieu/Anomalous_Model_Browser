@@ -22,6 +22,7 @@ import { lookUpModels, modelFace } from './ui_reading_model_card.js';
 import { renderReadingEditor, stopEditing } from './ui_reading_edit.js';
 import { renderStaleBar } from './ui_preset_stale.js';
 import { lookUpPreset, presetItem } from './ui_preset_models.js';
+import { FRAME_WIDGETS, framesIn } from './video_length.js';
 
 const MODE_KEY = 'anomalous_wfd_mode'; // 阅读 or 参数, as the person last chose it on any workflow
 
@@ -176,6 +177,9 @@ function paramsBlock(parent, block, ctx, shown) {
         const changed = ctx.view.filename && JSON.stringify(value) !== JSON.stringify(liveValue(shown.own, item.node, item.widget));
         const strong = appendText(row, 'dd', value === undefined ? t('readingValueGone') : shownValue(value), `anomalous-rv-param-value${value === undefined ? ' is-gone' : ''}${changed ? ' is-changed' : ''}`);
         if (changed) strong.title = t('readingValueChanged');
+        if (FRAME_WIDGETS.includes(item.widget) && Number.isFinite(value)) {
+            appendText(row, 'dd', framesIn(value, shown.flow.video), 'anomalous-rv-param-note');
+        }
         if (item.note) appendText(row, 'dd', item.note, 'anomalous-rv-param-note');
     }
 }

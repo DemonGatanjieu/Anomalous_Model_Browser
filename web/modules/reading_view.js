@@ -14,6 +14,7 @@ import { nodeValues, shortName, stageMark } from './recipe_flow.js';
 import { flowSummary, shortNumber, stageJob, stageTag } from './workflow_summary.js';
 import { nodeName, partName } from './node_labels.js';
 import { focusEntries } from './recipe_focus.js';
+import { FRAME_WIDGETS, RATE_WIDGETS } from './video_length.js';
 
 export const BLOCK_TYPES = ['idea', 'flow', 'models', 'params', 'pictures'];
 export const LIMITS = {
@@ -21,11 +22,11 @@ export const LIMITS = {
     models: 8, why: 300, params: 6, note: 200, pictures: 2, caption: 120,
 };
 const PICKED = ['steps', 'cfg', 'guidance', 'sampler_name', 'denoise', 'scale_by'];
-const VIDEO_WIDGETS = ['length', 'frames', 'num_frames', 'video_frames', 'fps', 'frame_rate'];
+const VIDEO_WIDGETS = [...FRAME_WIDGETS, ...RATE_WIDGETS];
 const WIDGET_LABEL = {
     steps: 'recipeDetailSteps', cfg: 'recipeDetailCFG', sampler_name: 'recipeDetailSampler', scheduler: 'recipeDetailScheduler',
     denoise: 'recipeDetailDenoise', guidance: 'readingGuidance', scale_by: 'readingScale',
-    length: 'readingFrames', frames: 'readingFrames', num_frames: 'readingFrames', video_frames: 'readingFrames',
+    ...Object.fromEntries(FRAME_WIDGETS.map(name => [name, 'readingFrames'])),
     fps: 'readingFps', frame_rate: 'readingFps',
 };
 const MODEL_KINDS = new Set(['model', 'lora', 'control']);

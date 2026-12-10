@@ -79,10 +79,10 @@ function builder() {
     const flow = readFlow(graph(), names);
     assert.deepEqual(flow.stages.map(stage => [stage.kind, stage.model, stage.window]),
         [['base', 'wan/high.safetensors', [0, 8]], ['continue', 'wan/low.safetensors', [8, 20]]], 'SplitSigmas: which side each sampler takes');
-    assert.deepEqual(flow.video, { saves: 1, frames: 81, fps: 16, seconds: 5.1 });
+    assert.deepEqual(flow.video, { saves: 1, frames: 81, fps: 16 });
     assert.equal(flow.parts.filter(part => part.kind === 'post').length, 0, 'making the video is no finishing step');
-    assert.deepEqual([stageTag(flow.stages[0]), videoTag(flow.video)], ['0–8步', '81帧 · 16fps']);
-    assert.equal(flowSummary(flow), '① 出视频（high · 第 0–8 步） → ② 接着画（low · 第 8–20 步）。输出视频 · 81帧 · 16fps · 约 5.1 秒。');
+    assert.deepEqual([stageTag(flow.stages[0]), videoTag(flow.video)], ['0–8步', '约 5.1 秒（81 帧 · 16fps）']);
+    assert.equal(flowSummary(flow), '① 出视频（high · 第 0–8 步） → ② 接着画（low · 第 8–20 步）。输出视频 · 约 5.1 秒（81 帧 · 16fps）。');
 }
 
 // 3. Power Lora Loader: only rows that are on, each at its strength; a bypassed loader adds none.

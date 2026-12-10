@@ -28,7 +28,7 @@
 @import url("./styles/27-param-compare.css?v=20261116-layers");
 @import url("./styles/28-workflows.css?v=20261124-layout-polish");
 @import url("./styles/29-workflow-detail.css?v=20261208-params");
-@import url("./styles/73-workflow-parameters.css?v=20261208-params");
+@import url("./styles/73-workflow-parameters.css?v=20261210-length");
 @import url("./styles/30-scan-picker.css?v=20261116-layers");
 @import url("./styles/31-model-info.css?v=20261116-layers");
 @import url("./styles/32-canvas-tools.css?v=20261116-layers");
@@ -73,3 +73,4 @@
 @import url("./styles/72-reading-composer.css?v=20261209-compose");
 @import url("./styles/74-model-fix.css?v=20261210-modelfix3");
 @import url("./styles/75-workflow-versions.css?v=20261209-tidy");
+@import url("./styles/76-node-size.css?v=20261210-size");

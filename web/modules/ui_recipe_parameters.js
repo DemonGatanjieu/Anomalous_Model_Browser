@@ -14,10 +14,11 @@ import { PROMPT_ROLES, appendCopyButton, appendText, appendValueViewer, button, 
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { comfyWidgetLabels } from "./material_inspector.js";
 import { isVolatileParameter, parameterNodeOrder, promptRoleLabel } from "./ui_recipe_parameter_utils.js";
-import { sameValue } from "./recipe_flow.js";
+import { nodeValues, sameValue } from "./recipe_flow.js";
 import { isModelFile } from "./workflow_stages.js";
 import { nodeLabel } from "./node_labels.js";
 import { paintModelName } from "./ui_model_name_switch.js";
+import { FRAME_WIDGETS, framesIn } from "./video_length.js";
 
 const t = (key, params) => translate(key, params);
 const PROMPT_WIDGET_NAME = /^(?:text|prompt|positive|negative|conditioning|clip_text)$/i;
@@ -177,7 +178,7 @@ function savedWidgets(type, raw) {
     return raw.map((value, index) => ({ name: labels[index] || '', index, value }));
 }
 
-export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null } = {}) {
+export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null, video = null } = {}) {
     if (!ordered.length) {
         appendText(parent, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
         return;
@@ -208,6 +209,7 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null, or
             appendText(nodeHeader, 'strong', title, 'anomalous-recipe-detail-node-title').title = type;
             if (type && title !== type) appendText(nodeHeader, 'small', type, 'anomalous-wfd-muted');
             block.appendChild(nodeHeader);
+            const names = workflowNode ? nodeValues(workflowNode).map(item => item.name) : []; // ComfyUI's own names: a saved list's are its labels
             const widgetsContainer = document.createElement('div');
             widgetsContainer.className = 'anomalous-recipe-detail-node-widgets';
             for (let visibleIndex = 0; visibleIndex < widgets.length; visibleIndex += 1) {
@@ -227,6 +229,9 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null, or
                 const mark = named && star && widget.name && !volatile && id !== undefined ? star({ id, type: workflowNode?.type || node?.type || '' }, widget.name) : null;
                 if (mark) named.prepend(mark);
                 if (named && (volatile || widget.name === 'control_after_generate')) named.parentElement.classList.add('is-secondary');
+                if (shown && [names[index], widget.name].some(name => FRAME_WIDGETS.includes(name)) && Number.isFinite(value)) {
+                    appendText(widgetsContainer.lastElementChild, 'small', framesIn(value, video), 'anomalous-wfd-video-length');
+                }
                 const before = own?.get(String(id))?.widgets_values;
                 const old = Array.isArray(before) ? before[index] : before?.[widget.name];
                 if (named && !volatile && old !== undefined && !sameValue(old, value)) {

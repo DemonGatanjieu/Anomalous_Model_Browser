@@ -188,7 +188,7 @@ export function renderFlow(ctx, notebook) {
     appendText(save, 'span', t('workflowFlowSave'), 'anomalous-wfd-flow-name');
     const saveTag = videoTag(flow.video) || (flow.saves > 1 ? `×${flow.saves}` : '');
     if (saveTag) appendText(save, 'span', saveTag, 'anomalous-wfd-flow-tag');
-    save.title = [t('workflowFlowSaves', { count: flow.saves }), flow.video?.seconds && t('workflowSumSeconds', { value: shortNumber(flow.video.seconds) })].filter(Boolean).join(' · ');
+    save.title = t('workflowFlowSaves', { count: flow.saves });
     place(save, row, flow.stages.length + after.length + 2);
     return panel;
 }

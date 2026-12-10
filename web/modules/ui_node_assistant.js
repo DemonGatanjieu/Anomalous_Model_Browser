@@ -1,6 +1,6 @@
 /** The current-node panel (Node Assistant): the selected node's model actions (change it,
- * insert a LoRA), model cards with their history, its prompt boxes with translation
- * (ui_node_prompts.js) and its parameters (ui_node_parameters.js). */
+ * insert a LoRA), model cards with their history, its picture size and video length (ui_node_size.js),
+ * its prompt boxes with translation (ui_node_prompts.js) and its parameters (ui_node_parameters.js). */
 
 import { app } from "../../../scripts/app.js";
 import { translate } from "./locales.js";
@@ -9,6 +9,7 @@ import { MODEL_FILE_PATTERN, formatModelTypeLabel, inferPickerModelType } from "
 import { findModelComboWidget, getNativeWidgetValues } from "./ui_node_model_picker.js";
 import { renderNodeParameters } from "./ui_node_parameters.js";
 import { renderNodePrompts } from "./ui_node_prompts.js";
+import { renderNodeSize } from "./ui_node_size.js";
 import { modelName, onModelNamesChange } from "./model_names.js";
 import { modelNameSwitch } from "./ui_model_name_switch.js";
 import { anomalousAlert } from "./ui_dialog.js";
@@ -409,6 +410,7 @@ for (const w of node.widgets) {
             body.appendChild(quickActions);
             for (const w of modelWidgets) this.renderAssistantModelCard(node, w, body);
         }
+        renderNodeSize(app, node, body);
         renderNodePrompts(this, node, body);
         renderNodeParameters(node, body, this, identity);
     }

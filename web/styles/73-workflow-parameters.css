@@ -198,6 +198,8 @@
 @media (hover: none), (pointer: coarse) {
     .anomalous-wfd-section .anomalous-recipe-detail-parameter-row :is(.anomalous-recipe-detail-copy, .anomalous-wfd-focus-star:not(.is-on)) { opacity: .65; }
 }
+/* A video's frames said as seconds under their value (video_length.js). */
+.anomalous-wfd-video-length { display: block; margin-top: 2px; color: var(--amb-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
     .anomalous-wfd-flow-box, .anomalous-wfd-section .anomalous-recipe-detail-parameter-row button { transition: none; }
     .anomalous-wfd-focus-star.is-popping, .anomalous-wfd-focus-tile.is-new { animation: none; }
