@@ -2,7 +2,7 @@
  * The AI co-pilot with no task open (ui_copilot.js): one question, "What should the AI help with?", a
  * big box to say it in, and ways to begin from the canvas beside it (the canvas hand-off's wishes,
  * ui_ai_canvas_hand.js). Under them the few tasks worth going on with (waiting on the user first, then
- * the newest) and the way to every task. Someone who never connected an AI sees how, right there. Privacy
+ * the newest) and the way to every task. Beside the wishes, "Voice a script" opens that start (ui_ai_voice_sheet.js). Someone who never connected an AI sees how, right there. Privacy
  * mode is a switch right under the box, so a task can be private from its first word (remembered in this
  * browser); while it is on, Hide seals chosen words of the box.
  */
@@ -137,6 +137,12 @@ export function drawHome(box, ctx) {
         }));
     }
     wishes.append(chips);
+    if (ctx.voice) {
+        const also = el('div', 'anomalous-copilot-home-also');
+        also.append(el('span', 'anomalous-copilot-home-label', t('copilotAlso')), button('anomalous-copilot-chip is-voice', icon('mic', 14), ctx.voice));
+        also.lastChild.append(el('span', '', t('aiStart_voice_title')));
+        wishes.append(also);
+    }
     page.append(wishes);
     const tasks = goingOn(ctx.tasks);
     if (tasks.length) {

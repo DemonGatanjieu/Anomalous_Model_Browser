@@ -117,7 +117,15 @@
   `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box that starts a task on the
-  canvas open now, the canvas hand-off's wishes, the tasks to go on with). While no AI has taken the task,
+  canvas open now, the canvas hand-off's wishes, "Voice a script", the tasks to go on with).
+  "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; `openVoiceStart` from the co-pilot)
+  first reads whether Anomalous_TTS is installed with a usable character voice (`audio_engines.js` loadVoices) and,
+  without, says so with the way to the Voices page and starts nothing; then the script, pasted or a .txt / .md (read
+  as text, 9000 characters), and the voices, split and words wanted. `ai_voice_script.js` (no DOM) finds the speakers,
+  cuts the script into messages of 1700 characters and writes the first message: the steps with list_voices and
+  speak, asking with show_panel when a speaker has no voice. No MCP tool or tool description changes. A speak step's
+  audio plays under it in the conversation (`ui_ai_audio_results.js`, ComfyUI's /api/view, loaded only when played)
+  with the way to the audio gallery. While no AI has taken the task,
   `ui_copilot_handoff.js` gives the sentence to paste into the AI app, with "Copy, then to the desktop window" as the
   main button where the browser has that window. `ui_ai_desk_nudge.js` leads to the desktop window when the user
   comes back from another app (blur, then focus at least 4 s later) with the co-pilot or the canvas card in sight: a
@@ -268,8 +276,8 @@
   until one has ever come. `ui_ai_starters.js` is the home page's "Let the AI do it"
   (a bar under the tool cards, folded until opened, remembered in the browser: the app that came last, a warning when its
   list is a short one, shown folded too, six starter cards; drawn at once, what needs `GET /anomalous/ai_starters` fills in
-  when read; `starterGrid` gives the six cards): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
-  holds `STARTERS`, `cardTags`, and the mode composers (fields, readiness lines, what Start ensures; live gallery preview beside "How should it change?" in `picture`, and `privateFields` in one uncluttered scroll with `sealFlow` / LoRAs), creating a
+  when read; `starterGrid` gives the six cards and a slim bar under them for `voice`, "Voice a script"): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
+  holds `STARTERS`, `VOICE`, `cardTags`, and the mode composers (fields, readiness lines, what Start ensures; live gallery preview beside "How should it change?" in `picture`, and `privateFields` in one uncluttered scroll with `sealFlow` / LoRAs), creating a
   prepared task with its switches set (a new tab; privacy for the private card) through `ui_ai_handoff.js` `startTask`;
   a card's tags name only what Anomalous makes sure of. The private card puts the prompt the AI gets as a token
   first (`web/modules/ai_name_guard.js` finds, before any message goes, a hidden model named in words the way to the

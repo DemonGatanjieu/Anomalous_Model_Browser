@@ -2,6 +2,8 @@
 
 ## v1.68 / Unreleased
 
+- AI 工作台多了「发剧本配音」：主页「让 AI 帮你做」六张卡下面一条细长条，副驾驶的开始页也有。贴一段台词（或选、拖进 .txt / .md），写成「名字：台词」就能多角色，可以点选想用的音色、选每句一个文件还是同一个人连着说的合成一个。点「开始」，AI 会先看你有哪些角色音色、对不上就先问你，再按顺序一句句读出来。没装 Anomalous_TTS 或还没有能用的音色时，页面上直接说清楚并给出去处，不会白建一个任务。AI 读出来的音频在对话里那一步下面就能播放，旁边「在音频库里找」。AI 工具数和工具说明都没变。
+- "Voice a script" on the AI workbench: a slim bar under the six cards of "Let the AI do it" and on the co-pilot's start. Paste lines (or choose or drop a .txt / .md), write "Name: line" for several speakers, pick the voices you want and one file per line or per speaker's turn. On Start the AI looks at your character voices, asks you when a speaker has none, then reads the lines in order. Without Anomalous_TTS or a usable voice the page says so and shows where to go, and no task is made. The audio plays right under the step in the conversation, with "Find in the audio gallery". No new AI tools, and their descriptions are unchanged.
 - 画布用的是 Anima 这类模型时，AI 想用「部位细化（脸和手）」（FaceDetailer）修脸，会先收到一句提醒：这类新模型上它容易把脸修崩、像贴上去的，几个人共用一句描述还会串表情；更稳的是「局部重绘·裁切缝合」一张脸一张脸圈出来、各写各的描述重画，或者加细节 LoRA 再用「Tile 锁图放大」提整体清晰度。只是提醒，你坚持要用照样能用；SDXL、SD1.5 的画布上什么都不会多说。AI 开工看做法目录、真的放上这个做法或节点、排多步方案时都会看到。
 - 做法面板里这两个做法的说明也写清了各自适合什么：部位细化是 SD1.5、SDXL 远景小脸的兜底，裁切缝合适合一张脸一张脸地改，Anima 上修脸先用它。
 - 这类提醒放在一份清单里，按底模家族（以后也可以按显存）对上了才说一句，往后积累新模型、小显存的经验只要往清单里加一条。

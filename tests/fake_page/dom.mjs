@@ -102,6 +102,7 @@ class El {
     hasAttribute(name) { return name in this.attributes; }
     toggleAttribute(name, force) { if (force ?? !(name in this.attributes)) this.attributes[name] = ''; else delete this.attributes[name]; }
     addEventListener(type, listener, options) { listen(this, type, listener, options); }
+    dispatchEvent(event) { fire(this, event.type, { bubbles: event.bubbles }); return true; }
     removeEventListener(type, listener, options) { unlisten(this, type, listener, options); }
     click() {
         if (this.disabled && this.tagName === 'BUTTON') return;

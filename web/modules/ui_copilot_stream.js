@@ -20,6 +20,7 @@ import { progressWords, stopButton, clock } from './ui_ai_run_live.js';
 import { recipeOfRun } from './ai_run_recipe.js';
 import { undoableCount } from './ui_ai_chain.js';
 import { firstHint } from './ui_ai_tour.js';
+import { audioResults } from './ui_ai_audio_results.js';
 
 const ASKING = new Set(['choices', 'input', 'picks', 'prompts', 'plan']); // the rest of a panel is drawn by the panel's own card
 
@@ -310,7 +311,8 @@ function did(event, ctx) {
     const label = named.startsWith('aiTool_') ? event.step.tool : named;
     const detail = /:\s*(.+)$/.exec(event.step.summary || '')?.[1] || '';
     const line = el('div', `anomalous-copilot-quiet${event.failed ? ' is-failed' : ''}`, [label, ctx.lens ? ctx.lens.words(detail, event.step) : detail].filter(Boolean).join(' · '));
-    return event.images.length ? aiRow('is-did', line, pictures(event.images, ctx)) : line;
+    const sounds = audioResults(event.step, ctx); // a voice the AI had speak: play it right here
+    return event.images.length || sounds ? aiRow('is-did', line, event.images.length ? pictures(event.images, ctx) : null, sounds) : line;
 }
 
 const DRAW = { you, ai, work, looked, run, ask, show, gate, mark, did };

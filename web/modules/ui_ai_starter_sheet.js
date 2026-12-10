@@ -6,7 +6,7 @@
  * or pasted); `say`, `plan` and `canvas` take pictures and notes brought along (ui_ai_start_attach.js). "Run my preset" is one of the home page's smaller tool cards
  * (ui_home.js) in its own dialog (`openPresetSheet` -> ui_ai_preset_sheet.js + ui_ai_start_steps.js),
  * since without changes it runs on its own with no AI. `STARTERS` keeps each card's shape and locale keys
- * (`tests/test_ai_starters.py`).
+ * (`tests/test_ai_starters.py`); `VOICE`, "Voice a script" (ui_ai_voice_sheet.js), is the slim bar under them.
  */
 
 import { marked } from './ai_hide_mark.js';
@@ -26,13 +26,14 @@ import { loraPicker, sealFlow } from './ui_ai_private_sheet.js';
 import { promptFetch } from './ui_ai_prompt_fetch.js';
 import { applyTaskRoute, startFromSection } from './ui_ai_start_from.js';
 import { startSteps } from './ui_ai_start_steps.js';
+import { voiceFields } from './ui_ai_voice_sheet.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 
 const NEW_TAB = { canvas: 'new' };
 const MAX_SEALED = 1500;
 const DRAWS = ['try', 'say', 'private'];
-export const COMPOSER_STARTERS = ['private', 'picture', 'say', 'plan', 'canvas', 'try'];
+export const COMPOSER_STARTERS = ['private', 'picture', 'say', 'plan', 'canvas', 'try', 'voice'];
 const EXAMPLES = {
     say: ['aiStartSayEx1', 'aiStartSayEx2', 'aiStartSayEx3'],
     private: ['aiStartGistEx1', 'aiStartGistEx2', 'aiStartGistEx3'],
@@ -49,6 +50,8 @@ export const STARTERS = [
     { id: 'private', icon: 'lock', tags: ['sealed', 'newTab'], lines: [['out']] },
     { id: 'canvas', icon: 'nodes', tags: ['undo'] },
 ];
+export const VOICE = { id: 'voice', icon: 'mic', art: false, lines: [['start'], ['kept'], ['mind']] }; // a bar under the cards, no picture
+const COMPOSED = [...STARTERS, VOICE];
 const PRESET = { id: 'preset', icon: 'workflows', lines: [['kept']] }; // "Run my preset": a home tool card, its own sheet
 
 function el(tag, className, text) {
@@ -302,7 +305,8 @@ function canvasFields() {
     };
 }
 
-function composerFields(card, data) {
+function composerFields(card, data, owner) {
+    if (card.id === 'voice') return voiceFields(owner);
     if (card.id === 'try') return { nodes: [el('p', 'anomalous-ai-start-empty', t('aiStart_try_body'))], task: () => ({ title: t('aiStartTryTask') }) };
     if (card.id === 'picture') return pictureFields();
     if (card.id === 'private') return privateFields(data);
@@ -329,7 +333,7 @@ function cardLinesBlock(card) {
  */
 export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwitch, onDone, onCancel }) {
     const scope = createViewScope();
-    const card = STARTERS.find(item => item.id === cardId) || STARTERS.find(item => item.id === 'private');
+    const card = COMPOSED.find(item => item.id === cardId) || STARTERS.find(item => item.id === 'private');
     let stopFields = null;
     scope.onDispose(() => stopFields?.());
 
@@ -341,15 +345,17 @@ export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwi
     swap.type = 'button';
     swap.setAttribute('aria-haspopup', 'menu');
     swap.append(el('span', '', t('aiStartAnother')), icon('chevronDown', 12));
-    swap.onclick = () => openPopupMenu(swap, COMPOSER_STARTERS.filter(id => id !== card.id && STARTERS.some(item => item.id === id))
+    swap.onclick = () => openPopupMenu(swap, COMPOSER_STARTERS.filter(id => id !== card.id && COMPOSED.some(item => item.id === id))
         .map(id => ({ label: t(`aiStart_${id}_title`), note: t(`aiStart_${id}_body`), run: () => onSwitch?.(id) })));
 
     const head = el('div', 'anomalous-ai-composer-head');
-    const art = el('img', 'anomalous-ai-start-sheet-art');
-    art.alt = '';
-    art.src = new URL(`../assets/start_${card.id}.webp`, import.meta.url).href;
-    art.onerror = () => art.replaceWith(icon(card.icon, 28));
-    fadeIn(art);
+    const art = card.art === false ? icon(card.icon, 30, 'anomalous-ai-start-sheet-icon') : el('img', 'anomalous-ai-start-sheet-art');
+    if (card.art !== false) {
+        art.alt = '';
+        art.src = new URL(`../assets/start_${card.id}.webp`, import.meta.url).href;
+        art.onerror = () => art.replaceWith(icon(card.icon, 28));
+        fadeIn(art);
+    }
     const titleWords = el('div', 'anomalous-ai-composer-title-words');
     const readyHolder = el('div', 'anomalous-ai-composer-ready');
     const titleRow = el('div', 'anomalous-ai-composer-title-row');
@@ -399,7 +405,7 @@ export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwi
         const safeData = resolved || { workflows: [], models: 0 };
         const readiness = readyLines(card, safeData);
         if (readiness.length) readyHolder.replaceChildren(readyBox(readiness));
-        currentFields = composerFields(card, safeData);
+        currentFields = composerFields(card, safeData, owner);
         stopFields = currentFields.stop || null;
         fieldsHost.replaceChildren(...currentFields.nodes);
         fieldsHost.querySelector('textarea, input:not([hidden]), button:not(:disabled):not([hidden])')?.focus();

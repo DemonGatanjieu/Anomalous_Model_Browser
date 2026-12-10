@@ -80,6 +80,9 @@ class StarterTests(unittest.TestCase):
             keys |= {f"aiStart_{card}_{kind}" for kind in re.findall(r"\['(\w+)'\]", lines)}
             keys |= {f"aiStartTag_{tag}" for tag in re.findall(r"'(\w+)'", tags)} | {f"aiStartTagHint_{tag}" for tag in re.findall(r"'(\w+)'", tags)}
             keys |= {f"aiStartSheet_{kind}" for kind in re.findall(r"\['(\w+)'\]", lines)}
+        voice = re.search(r"export const VOICE = \{ id: '(\w+)', icon: '\w+', art: false, lines: \[(.*?)\] \}", sheet)
+        self.assertEqual(voice.group(1), "voice", "Voice a script: the bar under the six cards")
+        keys |= {f"aiStart_voice_{kind}" for kind in ["title", "body", *re.findall(r"\['(\w+)'\]", voice.group(2))]}
         keys |= set(re.findall(r"t\('(aiStart\w+)'", sheet)) | {"aiStart_preset_title", "aiStart_preset_kept"}  # "Run my preset", a home card
         for key in sorted(keys):
             self.assertEqual(words.count(f"        {key}: "), 2, key)

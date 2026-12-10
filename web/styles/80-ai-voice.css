@@ -1,0 +1,226 @@
+/* "Voice a script" (ui_ai_voice_sheet.js): the slim bar under the starter cards, its start page (whether this
+   computer can voice it, the script, the wishes), the co-pilot start's chip, and the audio a speak step made in
+   the conversation (ui_ai_audio_results.js). */
+
+.anomalous-ai-start-voice {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 16px;
+    border: 1px dashed color-mix(in srgb, var(--amb-link) 40%, var(--amb-border));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--amb-link) 5%, var(--amb-bg-card));
+    color: var(--amb-text-main);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.anomalous-ai-start-voice:hover {
+    border-style: solid;
+    background: var(--amb-bg-card-hover);
+}
+
+.anomalous-ai-start-voice > .anomalous-tb-icon:first-child {
+    color: var(--amb-link);
+}
+
+.anomalous-ai-start-voice-title {
+    flex: none;
+    font-size: 0.95em;
+    font-weight: 600;
+}
+
+.anomalous-ai-start-voice-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--amb-text-muted);
+    font-size: 0.82em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-ai-start-sheet-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent);
+    color: var(--amb-link);
+}
+
+.anomalous-ai-voice-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.anomalous-ai-voice-status.is-ready {
+    color: var(--amb-ok-text);
+}
+
+.anomalous-ai-voice-status:is(.is-missing, .is-empty, .is-error) {
+    border-color: color-mix(in srgb, var(--amb-warn) 45%, var(--amb-border));
+    background: color-mix(in srgb, var(--amb-warn) 9%, var(--amb-bg-card));
+    color: var(--amb-text-main);
+}
+
+.anomalous-ai-voice-status-words {
+    flex: 1 1 220px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.anomalous-ai-voice-go {
+    flex: none;
+    padding: 5px 12px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 8px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.anomalous-ai-voice-go:hover {
+    background: var(--amb-bg-card-hover);
+}
+
+.anomalous-ai-voice-script {
+    min-height: 9em;
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    scroll-clip: none; /* a textarea: no children to leak */
+}
+
+.anomalous-ai-voice-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.anomalous-ai-voice-found {
+    margin: 6px 0 0;
+    color: var(--amb-text-soft);
+    font-size: 12.5px;
+}
+
+.anomalous-ai-voice-found:empty {
+    display: none;
+}
+
+.anomalous-ai-voice-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.anomalous-ai-voice-field[hidden] {
+    display: none;
+}
+
+.anomalous-ai-voice-chips,
+.anomalous-ai-voice-split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.anomalous-ai-voice-chip,
+.anomalous-ai-voice-split-choice {
+    padding: 5px 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.anomalous-ai-voice-chip:hover,
+.anomalous-ai-voice-split-choice:hover {
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card-hover);
+}
+
+.anomalous-ai-voice-chip[aria-pressed="true"],
+.anomalous-ai-voice-split-choice[aria-checked="true"] {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
+
+.anomalous-copilot-home-also {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.anomalous-copilot-home-also > .anomalous-copilot-home-label {
+    margin-bottom: 0;
+}
+
+.anomalous-ai-audio-results {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.anomalous-ai-audio-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-soft);
+}
+
+.anomalous-ai-audio-name {
+    overflow: hidden;
+    color: var(--amb-text-main);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-ai-audio-player {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 32px;
+}
+
+.anomalous-ai-audio-more {
+    color: var(--amb-text-soft);
+    font-size: 12px;
+}

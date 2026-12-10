@@ -52,6 +52,7 @@ import { glowNodes, showNodes } from './ui_copilot_glow.js';
 import { aiTourOnce } from './ui_ai_tour.js';
 import { drawTaskRail, taskListRows } from './ui_copilot_tasks.js';
 import { copilotView, rememberCopilotView } from './copilot_view.js';
+import { openVoiceStart } from './ui_ai_voice_sheet.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
 const READ_MS = 300;
@@ -413,7 +414,7 @@ function draw() {
         drawHome(home, {
             tasks: state.tasks, connected: state.tasks.some(item => item.client), canvasName: frontTab().name,
             start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openArchive(), connect: () => openConnectGuide(),
-            draft: state.homeDraft, setDraft: (text) => { state.homeDraft = text; },
+            draft: state.homeDraft, setDraft: (text) => { state.homeDraft = text; }, voice: () => void openVoiceStart(owner()),
         });
         return;
     }

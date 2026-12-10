@@ -16,7 +16,7 @@ import { fadeIn } from './ui_ai_art.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
 import { againLine } from './ui_ai_preset_sheet.js';
-import { STARTERS, cardTags } from './ui_ai_starter_sheet.js';
+import { STARTERS, VOICE, cardTags } from './ui_ai_starter_sheet.js';
 import { openAiStarter, openAiTask } from './ui_ai_workbench.js';
 import { fetchTasks } from './ai_task_cache.js';
 
@@ -92,10 +92,14 @@ function card(starter, reading, onPick) {
     return node;
 }
 
-/** The six starter cards; a press calls `onPick(id)`. `reading`: readStarters() on its way. */
+/** The six starter cards and, under them, the slim bar of "Voice a script"; a press calls `onPick(id)`. `reading`: readStarters() on its way. */
 export function starterGrid(reading, onPick) {
     const grid = el('div', 'anomalous-ai-start-cards');
-    grid.append(...STARTERS.map(starter => card(starter, reading, onPick)));
+    const voice = button('anomalous-ai-start-voice', '', () => onPick(VOICE.id));
+    voice.dataset.starter = VOICE.id;
+    voice.append(icon(VOICE.icon, 18), el('span', 'anomalous-ai-start-voice-title', t('aiStart_voice_title')),
+        el('span', 'anomalous-ai-start-voice-body', t('aiStart_voice_body')), icon('chevronRight', 14));
+    grid.append(...STARTERS.map(starter => card(starter, reading, onPick)), voice);
     return grid;
 }
 
