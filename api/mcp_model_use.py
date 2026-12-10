@@ -159,6 +159,9 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
     examples = model_advice.author_examples(path, folder_type, detail.get("sha256", ""))
     if examples:
         detail["author_examples"] = examples
+    # A LoRA's word pack and recommended strength, set by the user in the model editor.
+    detail.update((key, meta[field]) for key, field in (("user_prompt_words", "prompt_words"), ("user_weight", "prompt_weight"))
+                  if meta.get(field) not in (None, ""))
     guessed = model_guide.words(path, folder_type, meta)
     if guessed:
         detail["header_words"] = guessed

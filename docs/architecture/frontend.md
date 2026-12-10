@@ -333,7 +333,8 @@ MODEL output moves behind the LoRA; before one, only that node's MODEL input. Th
 line goes through only when the LoRA file trains the text encoder (`api/lora_info.py`
 reads its header): from the same node, a UNet workflow's one CLIP source, or, before a
 sampler, the source the prompts wired into it share. Otherwise a model-only LoRA loader
-is used. A failed connection removes the node and restores every link. Picker candidates come
+is used. A failed connection removes the node and restores every link. After Insert LoRA, or a LoRA
+swapped in the picker, `ui_lora_sync_bar.js` offers the LoRA's words and recommended strength (lora_sync.js). Picker candidates come
 from the target widget's native combo values; metadata may filter or decorate
 that set but may not introduce foreign category values.
 
@@ -451,6 +452,7 @@ drawer the drag passes through to the boxes.
 | `ui_translation_source.js` | The translation source pill and its menu (Auto, DeepL, Google Translate (free), MyMemory (free)), the way to the DeepL key, the words for a failed translation |
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
+| `ui_prompt_lora_deck.js` | Under the boxes: the canvas LoRAs' words by LoRA, Add / Take out / Clean up, the LoRAs seen on this graph while the studio was open (for one taken off), its own 1 s look at the canvas |
 | `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |
 | `ui_prompt_source_deck.js` | Built-in and saved cards, search, new-card form, rename/delete and the sync request |

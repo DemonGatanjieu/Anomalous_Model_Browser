@@ -1,3 +1,4 @@
+import math
 import os
 import sys
 import json
@@ -20,7 +21,8 @@ from .description_parts import picked
 from .model_heads import inspect as inspect_file  # the header, read once per file version
 
 # Fields the model editor sets: <model>.anomalous.json key -> metadata key.
-USER_FIELDS = {"custom_name": "custom_name", "custom_notes": "custom_notes", "source_url": "source_url", "ai_note": "ai_note"}
+USER_FIELDS = {"custom_name": "custom_name", "custom_notes": "custom_notes", "source_url": "source_url", "ai_note": "ai_note",
+               "prompt_words": "prompt_words"}
 
 def _select_info_file(data, file_path):
     """Select the Civitai file entry that actually describes ``file_path``.
@@ -116,6 +118,8 @@ def _read_metadata(file_path, *, inspect_header=True):
         "hash_source": "",
         "custom_name": "",
         "custom_notes": "",
+        "prompt_words": "",  # a LoRA's word pack: the user's own words for its prompt, comma parted (lora_words.js)
+        "prompt_weight": None,  # and the strength they recommend for it
         "ai_note": "",  # the user's words for an AI on what it is for; a private task hiding model names gives it too
         "ai_name": "",  # "hidden" / "shown": whether an AI may know it by name, in every task (ai_model_choice.py)
         "ai_about": [],  # the paragraphs of its description the user lets an AI read (description_parts.py)
@@ -219,6 +223,10 @@ def _read_metadata(file_path, *, inspect_header=True):
         if isinstance(user.get(key), str):
             metadata[field] = user[key]
             metadata["user_fields"].append(field)
+    weight = user.get("prompt_weight")
+    if isinstance(weight, (int, float)) and not isinstance(weight, bool) and math.isfinite(weight):
+        metadata["prompt_weight"] = float(weight)
+        metadata["user_fields"].append("prompt_weight")
     if user.get("ai_name") in ("hidden", "shown"):
         metadata["ai_name"] = user["ai_name"]
     if isinstance(user.get("ai_about"), list):

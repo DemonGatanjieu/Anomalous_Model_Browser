@@ -108,6 +108,8 @@ def add_lora(ctx, model_id, after_node_id=None, strength_model=1.0, strength_cli
             advice["more_words"] = len(tags) - 4
     if note := meta.get("ai_note"):
         advice["user_notes"] = note[:240]
+    if isinstance(meta.get("prompt_weight"), float):
+        advice["user_weight"] = meta["prompt_weight"]
     if examples:
         weights = [float(w) for w in examples.split("–")]
         advice["example_weight"] = examples

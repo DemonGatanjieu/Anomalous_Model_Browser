@@ -1,0 +1,237 @@
+/* A LoRA's words (lora_words.js): the bar after a LoRA went on the canvas or was swapped
+   (ui_lora_sync_bar.js), Current node's card (ui_lora_words_card.js), the line on a picker card,
+   Prompt Studio's "LoRAs on the canvas" (ui_prompt_lora_deck.js) and the editor's two fields
+   (ui_lora_words_field.js, in the model editor's frame of 31-model-info.css). */
+
+.anomalous-lorasync {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    z-index: calc(var(--amb-z-popup) + 1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(460px, calc(100vw - 24px));
+    padding: 12px 14px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 10px;
+    background: var(--amb-bg-panel);
+    color: var(--amb-text-main);
+    font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    transform: translateX(-50%);
+}
+
+.anomalous-lorasync-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.anomalous-lorasync-head > strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.anomalous-lorasync-x {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.anomalous-lorasync-x:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
+
+.anomalous-lorasync-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.anomalous-lorasync-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.anomalous-lorasync-option > input { margin-top: 3px; accent-color: var(--amb-link); }
+.anomalous-lorasync-option > span { min-width: 0; overflow-wrap: anywhere; }
+
+.anomalous-lorasync-where,
+.anomalous-lorawords-where,
+.anomalous-ps-lora-note {
+    margin: 0;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.anomalous-lorasync-where.is-warn,
+.anomalous-lorawords-where.is-warn,
+.anomalous-ps-lora.is-stale .anomalous-ps-lora-note { color: var(--amb-warn); }
+
+.anomalous-lorasync-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.anomalous-lorasync-copy,
+.anomalous-lorasync-skip,
+.anomalous-lorawords-btn,
+.anomalous-ps-loras-btn {
+    padding: 5px 12px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.anomalous-lorasync-copy:hover,
+.anomalous-lorasync-skip:hover,
+.anomalous-lorawords-btn:hover,
+.anomalous-ps-loras-btn:hover { background: rgba(var(--amb-ink-rgb), 0.07); }
+
+.anomalous-lorasync-apply { padding: 5px 16px; }
+
+/* Current node */
+.anomalous-lorawords {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(var(--amb-ink-rgb), 0.04);
+}
+
+.anomalous-lorawords-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.anomalous-lorawords-title {
+    color: var(--amb-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.anomalous-lorawords-weight {
+    color: var(--amb-link);
+    font-size: 12px;
+}
+
+.anomalous-lorawords-list,
+.anomalous-ps-lora-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.anomalous-lorawords-word,
+.anomalous-ps-lora-word {
+    padding: 2px 8px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 12px;
+}
+
+.anomalous-lorawords-word { cursor: pointer; }
+
+.anomalous-lorawords-word.is-in,
+.anomalous-ps-lora-word.is-in {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--amb-ok) 45%, transparent);
+    background: color-mix(in srgb, var(--amb-ok) 12%, transparent);
+    color: var(--amb-text-main);
+}
+
+.anomalous-lorawords-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* The model picker's card */
+.anomalous-picker-lorawords {
+    padding: 4px 8px 6px;
+    overflow: hidden;
+    color: var(--amb-link);
+    font-size: 11px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Prompt Studio */
+.anomalous-ps-loras {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--amb-border-strong);
+}
+
+.anomalous-ps-loras-title {
+    margin: 0;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.anomalous-ps-lora {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 8px;
+}
+
+.anomalous-ps-lora.is-off { opacity: 0.6; }
+.anomalous-ps-lora.is-stale { border-color: color-mix(in srgb, var(--amb-warn) 45%, transparent); }
+
+.anomalous-ps-lora-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.anomalous-ps-lora-name {
+    flex: 1;
+    min-width: 8em;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.anomalous-ps-lora-state {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(var(--amb-ink-rgb), 0.07);
+    color: var(--amb-text-muted);
+    font-size: 11px;
+}
+
+.anomalous-ps-loras-btn { padding: 3px 10px; font-size: 12px; }
+
+/* The model editor */
+.anomalous-medit-lora-words { field-sizing: content; min-height: 0; }
+.anomalous-medit-lora-weight { width: 9em; }

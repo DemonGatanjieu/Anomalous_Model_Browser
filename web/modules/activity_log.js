@@ -95,6 +95,7 @@ const FIELD_KEYS = {
     custom_name: 'modelSourceFieldName', custom_notes: 'modelSourceFieldNotes',
     source_url: 'modelSourceFieldLink', filename: 'activityFieldFilename', ai_note: 'modelSourceFieldAiNote',
     ai_name: 'activityFieldAiName', ai_about: 'activityFieldAiAbout',
+    prompt_words: 'loraWordsField', prompt_weight: 'loraWeightField',
 };
 
 /**

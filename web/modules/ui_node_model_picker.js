@@ -4,7 +4,10 @@ import { app } from "../../../scripts/app.js";
 import { translate } from "./locales.js";
 import { placeNodes } from "./graph_splice.js";
 import { insertLoras } from "./lora_insert.js";
-import { isInstalled, loraNodeKind } from "./lora_nodes.js";
+import { POWER_LORA, isInstalled, loraNodeKind } from "./lora_nodes.js";
+import { isLoraLoader } from "./lora_canvas.js";
+import { offerLoraSync } from "./ui_lora_sync_bar.js";
+import { loraWordsTag } from "./ui_lora_words_card.js";
 import { collectMainModelContextRequests, getBaseModelFamily, inferPickerModelType } from "./model_picker.js";
 import { escapeHtml } from "./safe_dom.js";
 import { recordCanvasStep } from "./canvas_history.js";
@@ -384,6 +387,8 @@ export function _openGalleryReplacer(node, w, options = {}) {
                     const info = modelInfo[path] || { filename: getName(path), metadata: {} };
                     const card = modelCardFace(cardOwner, { ...info, preview_url: info.preview_url || previews[path] || '' }, index);
                     card.classList.add('anomalous-picker-card');
+                    const wordsTag = info.type === 'loras' && loraWordsTag(info.metadata);
+                    if (wordsTag) card.append(wordsTag);
                     card.tabIndex = 0;
                     card.setAttribute('role', 'button');
                     card.dataset.path = path;
@@ -462,6 +467,11 @@ export function _openGalleryReplacer(node, w, options = {}) {
                     closeModal();
                     app.canvas.selectNodes(inserted);
                     bringIntoView(inserted[0]);
+                    // Its words and strength, offered on a bar (ui_lora_sync_bar.js).
+                    const loaders = inserted.filter(isLoraLoader);
+                    const head = kind.head && inserted.find(item => item.type === kind.head);
+                    void offerLoraSync(graph, { added: loaders.length ? loaders.map(item => ({ node: item, name: findModelComboWidget(item).value }))
+                        : head ? chosen.map(name => ({ node: head, name })) : [] });
                     return;
                 } else {
                     app.graph?.beforeChange?.(node);
@@ -487,6 +497,9 @@ export function _openGalleryReplacer(node, w, options = {}) {
                 try { window.dispatchEvent(new CustomEvent('graphChanged')); } catch (error) {}
                 recordCanvasStep(app);
                 closeModal();
+                if ((isLoraLoader(node) || node.type === POWER_LORA) && oldValue !== w.value) {
+                    void offerLoraSync(node.graph || app.graph, { added: [{ node, name: w.value }], removed: oldValue ? [oldValue] : [] });
+                }
                 if (options.onApplied) options.onApplied();
                 else this.diagnoseNode(node);
             } catch (error) {

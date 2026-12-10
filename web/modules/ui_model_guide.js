@@ -1,7 +1,7 @@
 /**
  * ui_model_guide.js
  * The model details' facts under the head, one list of rows, each a name and what it is, parted by thin lines
- * (a profile's, not boxes): Civitai's trigger words, else the words the LoRA's own file suggests (a guess, marked
+ * (a profile's, not boxes): a LoRA's own word pack and recommended strength (the model editor), Civitai's trigger words, else the words the LoRA's own file suggests (a guess, marked
  * as one), the settings its author's example pictures used, for a model loaded in parts the text encoder and VAE
  * it needs with the file of that name found here, then rows the details page gives (its versions on Civitai,
  * the file's name). Words copy on a click, all of them with Copy. All but Civitai's words come from GET
@@ -9,6 +9,7 @@
  * a newer page cancels the request, and a page left before it answers is not filled.
  */
 import { translate } from './locales.js';
+import { splitWords } from './lora_words.js';
 
 const t = (key, params) => translate(key, params);
 let asking = null;
@@ -86,6 +87,12 @@ function partRows(parts) {
 export function createModelGuide(model, more = {}) {
     const box = el('div', 'anomalous-guide');
     const trained = (model.metadata?.trainedWords || []).filter(word => String(word).trim());
+    // A LoRA's own words and strength, from the model editor (ui_lora_words_field.js), go first.
+    const own = model.type === 'loras' ? splitWords(model.metadata?.prompt_words) : [];
+    if (own.length) box.append(...wordsRow(t('loraWordsField'), own));
+    if (model.type === 'loras' && typeof model.metadata?.prompt_weight === 'number') {
+        box.append(...row(t('loraWeightField'), el('span', 'anomalous-guide-settings', String(model.metadata.prompt_weight))));
+    }
     if (trained.length) box.append(...wordsRow(t('detailRowWords'), trained));
     const tail = [
         ...(more.versions ? row(t('detailRowVersions'), more.versions) : []),

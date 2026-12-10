@@ -67,11 +67,13 @@ def words(path, folder_type, meta):
 
 
 def trigger_guide(path, meta, *, header=True):
-    """Explicit trigger lines override author metadata. Free-form notes stay advice."""
+    """The user's word pack first (the model editor), then explicit trigger lines in their note for the AI,
+    then author metadata. Free-form notes stay advice."""
     note = meta.get("ai_note") or ""
     lines = re.findall(r"(?im)^\s*(?:core trigger(?: words?)?|trigger(?: words?)?|核心触发词|触发词)\s*[:：]\s*(.+)$", note)
-    source = "ai_note" if lines else "civitai"
-    entries = lines or meta.get("trainedWords") or []
+    own = [meta["prompt_words"]] if str(meta.get("prompt_words") or "").strip() else []
+    source = "user_words" if own else "ai_note" if lines else "civitai"
+    entries = own or lines or meta.get("trainedWords") or []
     if not entries and header:
         source, entries = "header_guess", words(path, "loras", meta)
     tags = list(dict.fromkeys(tag.strip() for entry in entries if isinstance(entry, str)

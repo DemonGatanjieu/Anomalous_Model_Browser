@@ -17,6 +17,7 @@ import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { openLinkFetch } from './ui_link_fetch.js';
+import { loraWordsFields } from './ui_lora_words_field.js';
 
 const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 6;
@@ -211,7 +212,7 @@ export function showEditModal(model) {
     // `withLink` false: the link typed is not a change to lose (Fetch takes it along).
     const dirty = (withLink = true) => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
         || notesInput.value.trim() !== (meta.custom_notes || '').trim() || (withLink && linkInput.value.trim() !== (meta.source_url || ''))
-        || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked;
+        || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked || Boolean(loraWords?.dirty());
     const cover = coverSide(body, model, place, (change) => { coverChange = change; }, async () => {
         if (!await mayDrop(t('modelEditLeaveForGallery'), t('modelEditToGallery'))) return;
         close();
@@ -279,6 +280,8 @@ export function showEditModal(model) {
     aiNoteInput.value = meta.ai_note || '';
     aiNoteInput.placeholder = t('modelEditAiNotePlaceholder');
     field(fields, t('modelEditAiNote'), aiNoteInput, [el('small', 'anomalous-medit-hint', t('modelEditAiNoteHint'))]);
+    // A LoRA's words for its prompt and its recommended strength (ui_lora_words_field.js).
+    const loraWords = place.type === 'loras' ? loraWordsFields(fields, meta, field) : null;
 
     const foot = el('div', 'anomalous-medit-foot');
     const reset = button('anomalous-medit-reset', t('modelEditReset'), () => resetAll());
@@ -327,12 +330,15 @@ export function showEditModal(model) {
         const link = linkValue(linkInput.value);
         if (link === null) return fail(t('modelEditLinkInvalid'), linkInput);
         if (rename.checked && !name) return fail(t('modelEditRenameNeedsName'), nameInput);
+        const badWeight = loraWords?.invalid();
+        if (badWeight) return fail(t('loraWeightInvalid'), badWeight);
         const request = { ...place, physical_rename: rename.checked };
         if (name !== (meta.custom_name || '') || rename.checked) request.custom_name = name;
         if (notes !== (meta.custom_notes || '').trim()) request.custom_notes = notes;
         if (aiNoteInput.value.trim() !== (meta.ai_note || '')) request.ai_note = aiNoteInput.value.trim();
         if (link !== (meta.source_url || '')) request.custom_source_url = link;
         if (coverChange?.civitai) request.reset_cover = true;
+        Object.assign(request, loraWords?.request());
         setBusy(true);
         error.textContent = '';
         let filename = model.filename;
@@ -359,7 +365,7 @@ export function showEditModal(model) {
         if (!yes) return void (back?.isConnected && overlay.contains(back) ? back : nameInput).focus();
         setBusy(true);
         try {
-            const data = await postJson('/anomalous/update_metadata', { ...place, custom_name: '', custom_notes: '', ai_note: '', reset_cover: true, physical_rename: false });
+            const data = await postJson('/anomalous/update_metadata', { ...place, custom_name: '', custom_notes: '', ai_note: '', ...loraWords?.clear(), reset_cover: true, physical_rename: false });
             close();
             if (data.cover_reset === false) void anomalousAlert(t(data.cover_reset_source === 'preserved_current' ? 'modelEditResetCoverKept' : 'modelEditResetCoverFailed'), t('modelEditReset'));
             await refreshModelDetail(owner, place);

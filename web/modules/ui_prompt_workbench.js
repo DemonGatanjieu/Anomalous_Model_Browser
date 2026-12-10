@@ -3,7 +3,7 @@
  * a top bar with the view switch (tags or the whole text), the language tags' meanings are shown
  * in (or none), and on the page "Beside the canvas" (and "Pages" beside the job sheet, its rail folded away), in the drawer its dock side, "Back to the window" and
  * Close; the cards on the drawer's outer side (ui_prompt_source_deck.js) and
- * the prompt boxes beside the canvas (ui_prompt_target.js), with the translation source pill at their
+ * the prompt boxes beside the canvas (ui_prompt_target.js) and under them the canvas LoRAs' words (ui_prompt_lora_deck.js), with the translation source pill at their
  * column's foot (ui_translation_source.js). A clicked card opens between them as
  * a reference (ui_prompt_reference.js) to take its tags one by one; Save on a box keeps its text
  * as a card under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is
@@ -18,6 +18,7 @@ import { GLOSS_LANGUAGES } from './prompt_gloss.js';
 import { promptTitle } from './prompt_composition.js';
 import { savePromptFrame, savePromptPair } from './prompt_material_source.js';
 import { anomalousPrompt } from './ui_dialog.js';
+import { createPromptLoraDeck } from './ui_prompt_lora_deck.js';
 import { createPromptReference } from './ui_prompt_reference.js';
 import { createPromptSourceDeck } from './ui_prompt_source_deck.js';
 import { createPromptTarget } from './ui_prompt_target.js';
@@ -185,6 +186,7 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
 
     const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onFrame: focusFrame, onSaveFrame: saveFrame,
         foot: createTranslationSource({ owner, scope }),
+        aside: createPromptLoraDeck(scope, () => target.node()),
         onSave: (content, role) => save(role === 'negative' ? '' : content, role === 'negative' ? content : '') });
     // Between the cards and the boxes, whichever side the drawer is docked on.
     const reference = createPromptReference(grid, { drawer, scope, prefs, target, onShow: card => deck.setOpen(card?.id ?? null) });

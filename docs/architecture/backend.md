@@ -706,6 +706,15 @@ the repository's first picture) as `<model>.preview.<ext>` when the model has no
 its base model, trigger words (`instance_prompt`) and example prompts as notes plus the
 repository as link in the user layer, only where those are empty.
 
+A LoRA's word pack. The user layer may hold `prompt_words` (the words that go in the prompt with it, kept
+comma parted, each once, 1000 characters at most) and `prompt_weight` (a number from -10 to 10, two
+decimals; null clears it), written by `POST /anomalous/update_metadata` (`model_metadata.prompt_words` /
+`prompt_weight`; anything else for the weight answers 400 and changes nothing) and read by `get_metadata`
+("" and None when absent, so models saved before need nothing). `model_guide.trigger_guide` gives them
+first (source `user_words`), so the AI's `add_lora` fills and reports the user's words; its advice and
+`get_model` carry `user_weight` (and `user_prompt_words`). The page reads packs through
+`resolve_paths_to_previews`, which already returns each model's metadata; there is no route of its own.
+
 Fill in from a link (`api/link_fetch.py`). `POST /anomalous/link_fetch/preview` takes a model
 (type, path_idx, subfolder, filename) and a pasted link. `link_sources.parse_link` reads only the
 link's parts; the request goes to an address built from them: ModelScope's

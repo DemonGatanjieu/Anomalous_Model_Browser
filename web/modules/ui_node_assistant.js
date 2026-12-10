@@ -1,5 +1,5 @@
 /** The current-node panel (Node Assistant): the selected node's model actions (change it,
- * insert a LoRA), model cards with their history, its picture size and video length (ui_node_size.js),
+ * insert a LoRA), model cards with their history (a LoRA's with its words and strength, ui_lora_words_card.js), its picture size and video length (ui_node_size.js),
  * its prompt boxes with translation (ui_node_prompts.js) and its parameters (ui_node_parameters.js). */
 
 import { app } from "../../../scripts/app.js";
@@ -13,6 +13,7 @@ import { renderNodeSize } from "./ui_node_size.js";
 import { modelName, onModelNamesChange } from "./model_names.js";
 import { modelNameSwitch } from "./ui_model_name_switch.js";
 import { anomalousAlert } from "./ui_dialog.js";
+import { renderLoraWordsCard } from "./ui_lora_words_card.js";
 
 const t = (key, params) => translate(key, params);
 
@@ -165,8 +166,9 @@ if (isVid) {
                         metaZone.appendChild(badgeRow);
                     }
 
-                    // Trigger words
-                    const triggers = meta.trainedWords || meta.trigger_words || meta.trained_words;
+                    // A LoRA: its words with the prompt they go in (ui_lora_words_card.js); other models: their trigger words.
+                    const wordsCard = d.type === 'loras' && renderLoraWordsCard(metaZone, { node, name: val, meta });
+                    const triggers = !wordsCard && (meta.trainedWords || meta.trigger_words || meta.trained_words);
 if (triggers && triggers.length > 0) {
                         const trigSection = document.createElement('div');
                         trigSection.style.cssText = 'background:rgba(var(--amb-ink-rgb), 0.04);border-radius:6px;padding:10px 12px;';

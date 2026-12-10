@@ -46,6 +46,18 @@
   drop-down-like boxes for Model Check); `lora_insert.js` puts several LoRAs into a workflow at once
   as any of them, for the model picker's Insert LoRA; `ui_lora_node_choice.js` is the choice among
   them, in the default combo editor and the picker.
+- A LoRA's words (LoRA 专属词): `lora_words.js` is its word pack (the user's own words from the model
+  editor, else a "触发词：" line in their note for the AI, else Civitai's trigger words) and recommended
+  strength, and the plain text edits of a prompt with them (add the missing words after a comma, take out
+  only whole comma-parted entries, no word twice); `lora_canvas.js` lists the canvas's LoRAs (loaders and
+  Power Lora rows, on / muted / bypassed / off) and finds a LoRA's one positive prompt box by the links
+  (its model line to the samplers, their positive inputs back to the prompt nodes; none or several: no box);
+  `lora_sync.js` writes words and strengths through `node_material_actions.js`, one Ctrl+Z step with an undo,
+  keeping the words of LoRAs still on; `lora_words_data.js` reads packs from the metadata through
+  `resolve_paths_to_previews` (kept for the visit, forgotten when the editor saves). On screen:
+  `ui_lora_words_field.js` (the editor's two fields), `ui_lora_words_card.js` (Current node's card and the
+  picker card's line), `ui_lora_sync_bar.js` (the bar after Insert LoRA or a LoRA swapped in the picker),
+  `ui_prompt_lora_deck.js` (Prompt Studio's "LoRAs on the canvas"); styles in `styles/78-lora-words.css`.
 - `detached_graph.js` lays a workflow on a graph of its own, off the canvas, under an id of its own: ComfyUI keeps widget
   values by graph id, so a copy under the canvas's id would write its values onto the canvas.
 - `recipe_save.js` saves Workflow Recipes for the canvas save and for an output image's workflow (the gallery's keep menu,

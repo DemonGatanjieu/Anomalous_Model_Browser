@@ -1,6 +1,7 @@
 """Model metadata, physical rename, deletion, and sidecar lifecycle."""
 
 import json
+import math
 import os
 import re
 import shutil
@@ -144,6 +145,32 @@ async def api_delete_model(request):
         return web.json_response({"status": "error", "message": str(e)}, status=500)
 
 
+WORDS_MAX = 1000
+
+
+def prompt_words(text):
+    """A LoRA's word pack as kept: its words trimmed, each once, ", " between them."""
+    seen, words = set(), []
+    for piece in re.split(r"[,，;；\n]", str(text or "")[:WORDS_MAX]):
+        word = piece.strip()
+        if word and word.lower() not in seen:
+            seen.add(word.lower())
+            words.append(word)
+    return ", ".join(words)
+
+
+def prompt_weight(value):
+    """The recommended strength as kept: a number from -10 to 10 (two decimals), None to clear it; ValueError else."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError("weight")
+    number = float(value)
+    if not math.isfinite(number) or not -10 <= number <= 10:
+        raise ValueError("weight")
+    return round(number, 2)
+
+
 def _is_web_link(text):
     return not text or (len(text) <= 2048 and re.fullmatch(r"https?://[^\s/]+\.\S+", text, re.IGNORECASE) is not None)
 
@@ -199,6 +226,10 @@ async def api_update_metadata(request):
         # A source link is opened from the page: a web address or nothing.
         if custom_source_url is not None and not _is_web_link(str(custom_source_url).strip()):
             return web.json_response({"status": "error", "message": "The source link must be an http(s) address."}, status=400)
+        try:
+            weight = prompt_weight(data.get('prompt_weight'))
+        except ValueError:
+            return web.json_response({"status": "error", "message": "The recommended weight must be a number from -10 to 10."}, status=400)
 
         physical_rename_skipped = physical_rename_requested and is_physical_rename_protected(
             folder_type=folder_type,
@@ -223,6 +254,13 @@ async def api_update_metadata(request):
             user_data["source_url"] = str(custom_source_url).strip()
         if 'ai_note' in data:
             user_data["ai_note"] = str(data['ai_note']).strip()[:300]
+        if 'prompt_words' in data:
+            user_data["prompt_words"] = prompt_words(data['prompt_words'])
+        if 'prompt_weight' in data:
+            if weight is None:
+                user_data.pop("prompt_weight", None)
+            else:
+                user_data["prompt_weight"] = weight
         
         reset_cover = data.get('reset_cover', False)
         cover_reset = None
@@ -252,10 +290,12 @@ async def api_update_metadata(request):
             elif os.path.exists(new_file_path) and new_file_path != file_path:
                 return web.json_response({"status": "error", "message": "A file with the target physical name already exists."})
             
-        sent = [key for key in ("custom_name", "custom_notes", "ai_note") if key in data]
+        sent = [key for key in ("custom_name", "custom_notes", "ai_note", "prompt_words") if key in data]
         sent += ["source_url"] if custom_source_url is not None else []
         fields = [{"field": key, "before": before.get(key) or "", "after": user_data[key]}
                   for key in sent if user_data[key] != (before.get(key) or "")]
+        if 'prompt_weight' in data and user_data.get("prompt_weight") != before.get("prompt_weight"):
+            fields.append({"field": "prompt_weight", "before": before.get("prompt_weight"), "after": user_data.get("prompt_weight")})
         if new_filename != filename:
             fields.append({"field": "filename", "before": filename, "after": new_filename})
         request[ACTIVITY_DETAIL] = {"fields": fields}
