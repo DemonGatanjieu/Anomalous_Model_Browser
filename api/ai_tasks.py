@@ -234,7 +234,7 @@ def _take_waiting(client, now, session=""):
     return task
 
 
-ABOUT_TYPES = {"model": "model_id", "image": "image", "combo": "name", "workflow": "name", "canvas": "tab"}  # what a user's task is about
+ABOUT_TYPES = {"model": "model_id", "image": "image", "combo": "name", "workflow": "name", "reading_view": "name", "canvas": "tab"}  # what a user's task is about
 
 
 def _about(items):

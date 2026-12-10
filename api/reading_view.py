@@ -12,24 +12,25 @@ model value, a picture in ComfyUI's output folder). Five block types in any orde
 
 Anything else (an unknown block or key, a value of the wrong kind or too long, markup or a control
 character in text, a picture outside the output folder) is refused whole, so a writer learns at once
-that it wrote wrong. `POST /anomalous/recipe_reading_view` writes it alone (from this computer only),
-as `recipe_focus` does the focus values; a recipe save or update keeps one already there.
+that it wrote wrong. `POST /anomalous/recipe_reading_view` (reading_view_ai.py) writes it alone, from this
+computer only, as `recipe_focus` does the focus values; a recipe save or update keeps one already there.
+Beside it the recipe may hold `reading_view_ai` (AI_KEY): whether an AI wrote the view shown, the one it
+replaced, and a view an AI wrote that waits for the user (reading_view_ai.py). A view the user saves is theirs:
+only the waiting one stays.
 """
 
-import asyncio
 import json
 import os
 import re
 
 import folder_paths
-from aiohttp import web
 
-from .local_guard import may_change
 from .recipe_constants import MAX_RECIPE_BYTES
-from .recipe_store import _read_recipe, _write_recipe, get_recipes_dir
+from .recipe_store import _read_recipe, _write_recipe
 from .utils import require_filename, resolve_within
 
 VERSION = 1
+AI_KEY = "reading_view_ai"
 MAX_BLOCKS = 12
 MAX_TITLE = 80
 MAX_IDEA_TEXT = 1200
@@ -197,42 +198,37 @@ def normalise_reading_view(value):
     return {"version": VERSION, "blocks": [_block(block) for block in blocks]}
 
 
-def set_reading_view(recipes_dir, filename, value):
-    """Writes recipe `filename`'s reading view alone (None takes it away): no version kept, nothing else changed."""
-    view = normalise_reading_view(value)
+def update_recipe(recipes_dir, filename, change):
+    """Reads recipe `filename`, lets `change(recipe)` edit it in place and writes it back (no version kept);
+    returns what `change` returned. A recipe too large or with no workflow is refused."""
     path = resolve_within(recipes_dir, filename)
     if os.path.getsize(path) > MAX_RECIPE_BYTES:
         raise ValueError("Recipe is too large")
     recipe = _read_recipe(path)
     if not isinstance(recipe, dict) or not isinstance(recipe.get("workflow"), dict):
         raise ValueError("Invalid recipe")
-    if view is None:
-        recipe.pop("reading_view", None)
-    else:
-        recipe["reading_view"] = view
+    result = change(recipe)
     encoded = json.dumps(recipe, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(encoded) > MAX_RECIPE_BYTES:
         raise ValueError("Recipe is too large")
     _write_recipe(recipes_dir, filename, recipe)
-    return view
+    return result
 
 
-async def api_set_reading_view(request):
-    """Saves or clears a workflow's reading view: {filename, reading_view}. Only from this computer (local_guard.may_change)."""
-    if not may_change(request):
-        return web.json_response({"status": "error", "message": "Only from this computer"}, status=403)
-    try:
-        payload = await request.json()
-        if not isinstance(payload, dict):
-            raise ValueError("Invalid request")
-        filename = require_filename(payload.get("filename", ""))
-        if not filename.endswith(".json"):
-            raise ValueError("Invalid filename")
-        view = await asyncio.to_thread(set_reading_view, get_recipes_dir(), filename, payload.get("reading_view"))
-    except FileNotFoundError:
-        return web.json_response({"status": "error", "message": "File not found"}, status=404)
-    except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
-        return web.json_response({"status": "error", "message": str(error) or "Invalid reading view"}, status=400)
-    except OSError:
-        return web.json_response({"status": "error", "message": "Could not update recipe"}, status=500)
-    return web.json_response({"status": "success", "reading_view": view})
+def set_reading_view(recipes_dir, filename, value):
+    """Writes recipe `filename`'s reading view alone as the user's (None takes it away): an AI's view waiting
+    for them stays, nothing else changes."""
+    view = normalise_reading_view(value)
+
+    def change(recipe):
+        if view is None:
+            recipe.pop("reading_view", None)
+        else:
+            recipe["reading_view"] = view
+        waiting = (recipe.get(AI_KEY) or {}).get("proposal") if isinstance(recipe.get(AI_KEY), dict) else None
+        recipe.pop(AI_KEY, None)
+        if waiting:
+            recipe[AI_KEY] = {"proposal": waiting}
+        return view
+
+    return update_recipe(recipes_dir, filename, change)

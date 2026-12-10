@@ -202,6 +202,11 @@
   way for reading, the paper and the tray. `reading_view.js` is the view without DOM (the draft, the
   live reads, text made plain, the view tidied), `reading_compose.js` every change the table makes and
   the parts it offers, and `api/reading_view.py` checks and stores it ([recipes.md](recipes.md#reading-view)).
+  `ui_reading_ai.js` is the AI's part on the page: ✦ 交给 AI 整理 / 让 AI 润色 beside 编辑 (a task about
+  the workflow; the co-pilot opening puts the details away, the AI's panel card opens them on the new page),
+  and the bar over the page (an AI's page waiting beside the user's: 看看 AI 写的,
+  换上, 不要了; or one an AI wrote: 换回原来的). `ui_ai_panel_reading.js` is the same page's block in the
+  AI's panel (saved or waiting, 打开看看); styles in `styles/79-reading-ai.css`.
   `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
   ⇄ (with the workflow's own or the canvas),
   ⋯ (copy as a new set, rename, delete); the cover, notes and tags for the workflow's own

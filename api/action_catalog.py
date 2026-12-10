@@ -87,7 +87,7 @@ TOOLS = {
 USER_ACTIONS = {
     "canvas": "canvas",
     "model_edit": "library", "model_cover": "library", "model_delete": "library",
-    "recipe_save": "canvas", "recipe_edit": "canvas", "recipe_delete": "canvas", "recipe_restore": "canvas",
+    "recipe_save": "canvas", "recipe_edit": "canvas", "recipe_delete": "canvas", "recipe_restore": "canvas", "recipe_reading": "canvas",
     "material_save": "prompt", "material_edit": "prompt", "material_delete": "prompt",
     "preset_save": "run", "preset_rename": "run", "preset_delete": "run",
     "image_delete": "picture", "audio_delete": "voice", "audio_save": "voice", "voice_settings": "voice",

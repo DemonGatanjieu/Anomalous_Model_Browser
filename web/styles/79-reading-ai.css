@@ -1,0 +1,88 @@
+/* The AI's part in a workflow's reading view (ui_reading_ai.js): 交给 AI 整理 beside 编辑, the bar over
+   the page (an AI's page waiting beside the user's, or one an AI wrote), and the reading_view block in an
+   AI's panel (ui_ai_panel_reading.js). */
+
+.anomalous-rv-ai-hand {
+    color: var(--amb-link);
+}
+
+.anomalous-rv-draft-note + .anomalous-rv-edit-open + .anomalous-rv-ai-hand,
+.anomalous-rv-edit-open + .anomalous-rv-ai-hand {
+    margin-left: 0;
+}
+
+.anomalous-rv-ai-bar {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 960px;
+    margin: 10px auto 0;
+    padding: 8px 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--amb-link) 6%, var(--amb-bg-card));
+    color: var(--amb-text-main);
+    font-size: 13px;
+}
+
+.anomalous-rv-ai-bar.is-waiting {
+    border-color: color-mix(in srgb, var(--amb-warn) 45%, var(--amb-border));
+    background: color-mix(in srgb, var(--amb-warn) 10%, var(--amb-bg-card));
+}
+
+.anomalous-rv-ai-words {
+    flex: 1 1 220px;
+    min-width: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+article.anomalous-rv.is-ai-peek {
+    outline: 2px dashed color-mix(in srgb, var(--amb-warn) 55%, transparent);
+    outline-offset: 6px;
+    border-radius: 6px;
+}
+
+.anomalous-ai-panel-reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--amb-border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--amb-ok) 10%, transparent);
+}
+
+.anomalous-ai-panel-reading.is-waiting {
+    background: color-mix(in srgb, var(--amb-warn) 12%, transparent);
+}
+
+.anomalous-ai-panel-reading-words {
+    flex: 1 1 200px;
+    min-width: 0;
+    margin: 0;
+    color: var(--amb-text-main);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.anomalous-ai-panel-reading-open {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 8px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.anomalous-ai-panel-reading-open:hover {
+    background: var(--amb-bg-card-hover);
+}

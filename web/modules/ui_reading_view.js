@@ -7,7 +7,7 @@
  * pictures, a click opening one large. The details open on the mode last chosen with the switch (kept in
  * this browser), before any choice on 阅读 when a reading view is saved, else on 参数; 阅读 without a saved
  * view shows a draft written from the workflow (not saved until 编辑 saves it). 编辑 hands the view to
- * ui_reading_edit.js.
+ * ui_reading_edit.js; 交给 AI 整理 / 让 AI 润色 beside it and an AI's view waiting or shown: ui_reading_ai.js.
  */
 
 import { translate as t } from './locales.js';
@@ -23,6 +23,7 @@ import { renderReadingEditor, stopEditing } from './ui_reading_edit.js';
 import { renderStaleBar } from './ui_preset_stale.js';
 import { lookUpPreset, presetItem } from './ui_preset_models.js';
 import { FRAME_WIDGETS, framesIn } from './video_length.js';
+import { aiShownView, renderAiBar, renderAiHand } from './ui_reading_ai.js';
 
 const MODE_KEY = 'anomalous_wfd_mode'; // 阅读 or 参数, as the person last chose it on any workflow
 
@@ -62,7 +63,7 @@ export async function writeDraft(ctx) {
     });
 }
 
-const shownView = ctx => ctx.recipe.reading_view || ctx.reading.draft;
+const shownView = ctx => aiShownView(ctx) || ctx.recipe.reading_view || ctx.reading.draft;
 
 /** The flat 阅读 | 参数 switch, with 编辑 on the right while reading. */
 export function renderReadingSwitch(main, ctx) {
@@ -87,11 +88,12 @@ export function renderReadingSwitch(main, ctx) {
     const view = shownView(ctx);
     if (!ctx.recipe.reading_view && view) appendText(row, 'span', t('readingDraftNote'), 'anomalous-rv-draft-note');
     const edit = button(row, t('readingEdit'), 'anomalous-rv-button anomalous-rv-edit-open');
-    edit.disabled = !view;
+    edit.disabled = !view || Boolean(aiShownView(ctx));
     edit.onclick = () => {
         reading.edit = structuredClone(view);
         ctx.rerender();
     };
+    renderAiHand(row, ctx);
 }
 
 function heading(section, text) {
@@ -236,7 +238,8 @@ export function renderReading(main, ctx) {
         return;
     }
     const shown = shownFlow(ctx, ctx.notebook);
-    const article = appendText(main, 'article', '', 'anomalous-rv');
+    renderAiBar(main, ctx);
+    const article = appendText(main, 'article', '', `anomalous-rv${aiShownView(ctx) ? ' is-ai-peek' : ''}`);
     if (!view.blocks.length) appendText(article, 'p', t('readingEmpty'), 'anomalous-wfd-muted');
     for (const block of view.blocks) {
         if (block.type === 'idea') ideaBlock(article, block);

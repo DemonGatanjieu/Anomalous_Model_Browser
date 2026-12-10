@@ -47,13 +47,13 @@ class GuideTests(unittest.TestCase):
 
     def test_the_list_a_topic_and_the_chinese_words(self):
         listed = mcp_guide.read_guide()
-        self.assertEqual([item["topic"] for item in listed["topics"]][-2:], ["model_check_rules", "panel"])
+        self.assertEqual([item["topic"] for item in listed["topics"]][-3:], ["model_check_rules", "panel", "reading_view"])
         self.assertLessEqual(mcp_fit.size(listed), mcp_fit.BUDGET)
         self.assertIn("Shift + B", mcp_guide.read_guide("install")["text"])
         self.assertIn("重置悬浮入口位置", mcp_guide.read_guide("install", "zh")["text"], "the words the Chinese window shows")
         self.assertEqual(mcp_guide.read_guide("saves", "zh-CN")["topic"], "saves")
         self.assertEqual(mcp_guide.read_guide("model_check_rules", part=99)["part"], mcp_guide.read_guide("model_check_rules")["parts"])
-        with self.assertRaisesRegex(ToolError, "The topics: idea, .*, panel\\."):  # no second call to find the name
+        with self.assertRaisesRegex(ToolError, "The topics: idea, .*, panel, reading_view\\."):  # no second call to find the name
             mcp_guide.read_guide("answers")
         with self.assertRaisesRegex(ToolError, "It is a tool: its description"):  # a tool's name asked as a topic
             mcp_guide.read_guide("run_workflow")

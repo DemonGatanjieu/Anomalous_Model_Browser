@@ -327,7 +327,8 @@
   (`get_answers`, which can wait up to 55 s for one; Anomalous cannot call the AI). The user
   can also write to the AI on a task (`POST /anomalous/ai_tasks/{id}/message`, a `user` step);
   `get_answers` brings those messages too, and with no panel named waits for one; unread answers and user messages are also piggybacked once onto the next successful MCP tool response (`ai_panels.attach_pending`) so AI apps that do not poll `get_answers` still receive them immediately.
-  `web/modules/ui_ai_panel.js` draws a panel in the timeline (textContent only) and the toast
+  `web/modules/ui_ai_panel.js` draws a panel in the timeline (textContent only; a reading_view block, a
+  workflow's reading page the AI saved or set beside the user's, by `ui_ai_panel_reading.js`) and the toast
   when the AI shows one while the user is elsewhere; a question can be skipped (`{skip: true}`,
   the AI reads `skipped`). `web/modules/ui_ai_delivery.js` is the pill under each answer and
   each thing the user gave the AI: sent and waiting, or the AI has it at `delivered_at` (set

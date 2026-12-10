@@ -2,14 +2,15 @@
 names and the details come when they are needed. The topics are what is kept for people already,
 in English or Chinese, so the two never drift apart: the README between `<!-- guide:name -->`
 marks (both languages carry the same names), Model Check's rules (docs/guides/model-check-rules*.md,
-its sections), and the panel blocks' fields for show_panel and update_panel. A topic longer than
+its sections), the panel blocks' fields for show_panel and update_panel, and how to write a saved workflow's
+reading page (reading_view_material.py; with workflow=its name, that workflow's material). A topic longer than
 one answer (mcp_fit.BUDGET) comes in parts, cut between paragraphs. Read from disk at each call:
 the files are small and the AI asks rarely."""
 
 import os
 import re
 
-from . import mcp_fit
+from . import mcp_fit, reading_view_ai, reading_view_material
 from .mcp_tools import ToolError, _tool
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +33,7 @@ TITLES = {  # the list's words for each topic; a README mark without one is list
     "pages": "Every page and tool in detail", "connect_ai": "Connecting an AI app", "open": "Opening, shortcuts, updating",
     "network": "Network, cloud servers and backups", "model_check_rules": "Model Check's full rules",
     "panel": "show_panel's blocks and update_panel",
+    "reading_view": "Writing a saved workflow's reading page (阅读视图)",
 }
 
 PANEL = """show_panel's blocks, top to bottom, each {type, ...}:
@@ -127,6 +129,7 @@ def topics(lang):
     found = _readme(lang)
     found["model_check_rules"] = _rules(lang)
     found["panel"] = PANEL
+    found["reading_view"] = reading_view_material.GUIDE
     return found
 
 
@@ -135,9 +138,17 @@ def _is_tool(name):
     return name in TOOLS
 
 
-def read_guide(topic="", lang="en", part=1):
+def read_guide(topic="", lang="en", part=1, workflow=""):
     lang = "zh" if str(lang or "").lower().startswith("zh") else "en"
     found = topics(lang)
+    if workflow:
+        if topic not in ("", "reading_view"):
+            raise ToolError("workflow goes with topic='reading_view': that workflow's material for its reading page.")
+        try:
+            found = {"reading_view": reading_view_material.material(workflow)}
+        except reading_view_ai.ReadingError as error:
+            raise ToolError(str(error)) from error
+        topic = "reading_view"
     if not topic:
         return {"topics": [{"topic": name, "title": TITLES.get(name) or _title(text)} for name, text in found.items()],
                 "note": "read_guide(topic=...) gives one. With lang='zh' the README's parts are in Chinese, with the "
@@ -150,19 +161,21 @@ def read_guide(topic="", lang="en", part=1):
         part = min(max(int(part), 1), len(parts))
     except (TypeError, ValueError):
         part = 1
-    answer = {"topic": topic, "text": parts[part - 1]}
+    answer = {"topic": topic, **({"workflow": workflow} if workflow else {}), "text": parts[part - 1]}
     if len(parts) > 1:
         answer.update(part=part, parts=len(parts))
         if part < len(parts):
-            answer["more"] = f"read_guide(topic={topic!r}, part={part + 1}) goes on."
+            more = f", workflow={workflow!r}" if workflow else ""
+            answer["more"] = f"read_guide(topic={topic!r}{more}, part={part + 1}) goes on."
     return answer
 
 
 GUIDE_TOOLS = dict([
     _tool("read_guide", "Read Anomalous's guide",
-          "Anomalous's own manual, a topic at a time: how its pages and features work, to guide the user with the "
-          "words on screen (lang='zh': the Chinese ones), Model Check's rules, and the fields of show_panel's blocks "
-          "(topic 'panel'). No topic: the list. A long topic comes in parts.",
+          "Anomalous's manual by topic: its pages and features in the words on screen (lang='zh': "
+          "Chinese), Model Check's rules, show_panel's block fields (topic 'panel'), a workflow's reading page "
+          "('reading_view', with workflow: its material). No topic: the list. Long ones come in parts.",
           read_guide, {"topic": {"type": "string"}, "lang": {"type": "string", "enum": ["en", "zh"], "default": "en"},
-                       "part": {"type": "integer", "minimum": 1, "default": 1}}),
+                       "part": {"type": "integer", "minimum": 1, "default": 1},
+                       "workflow": {"type": "string"}}),
 ])

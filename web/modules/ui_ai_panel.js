@@ -24,6 +24,7 @@ import { icon } from './ui_ai_icons.js';
 import { optionCard, pickAnother } from './ui_ai_option_cards.js';
 import { promptBox } from './ui_ai_prompt_box.js';
 import { planCard } from './ui_ai_plan.js';
+import { readingViewCard } from './ui_ai_panel_reading.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -443,6 +444,7 @@ const DRAW = {
     input,
     slider,
     diagram,
+    reading_view: readingViewCard,
     run_map: (block, ctx) => runMapBox(ctx.stepOf?.(block.step), ctx, true) || el('p', 'anomalous-ai-panel-text', t('aiMapGone')),
     prompts: (block, ctx) => promptBox(block, ctx, { sendAnswer, askHead, skipButton, answerNote, draftField }),
     plan: (block, ctx) => planCard(block, ctx, { sendAnswer, answerNote }),

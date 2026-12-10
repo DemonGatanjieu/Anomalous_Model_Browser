@@ -286,7 +286,24 @@ not mention it keeps the one saved (an older page, a version restored from befor
 need nothing. `POST /anomalous/recipe_reading_view` `{ filename, reading_view }` writes it alone
 (from this computer only, allowed in the sandbox): only `reading_view` changes and no version is
 kept, as with focus values. Packages carry it with the recipe; a picture not on the receiving
-computer is said so. An AI writes the same JSON through these routes; there is no MCP tool for it.
+computer is said so.
+
+An AI writes it too, with no MCP tool of its own (still 52). `read_guide(topic='reading_view')` gives it
+the rules (plain words, why each step and model, 4-6 values worth changing, no node ids or machine words)
+and the blocks; with `workflow=its name` it gives that workflow's material (`api/reading_view_material.py`:
+notes, route, stages with their sampler ids, models and every node's named values, the page saved now and
+who wrote it), in parts that fit an answer. The AI saves it with `show_panel`, a block
+`{type: 'reading_view', workflow, view}` (`api/reading_view_ai.py` take_blocks): checked whole by the same
+rules (and the panel's other blocks) before anything is written, then saved over a draft or a page an AI
+wrote, keeping the page from before any AI under `reading_view_ai.previous`; over a page the user saved it
+is not written but kept under `reading_view_ai.proposal` until they take it or drop it. The panel keeps
+`{type, workflow, filename, outcome}` (saved | waiting); update_panel takes no such block. The same route
+`{filename, ai: accept | drop | undo}` takes the user's word: accept (their page kept as the one to go back
+to), drop, undo (back to the page from before the AI's, a draft when none). The user's own save
+(`{filename, reading_view}`) makes the page theirs and keeps only what waits; a card update keeps
+`reading_view_ai` while the page is unchanged. Every write is in the activity log: `recipe_reading` (the
+route), `recipe_reading_ai` and `recipe_reading_ai_wait` (an AI's). A task started from the page has
+`about: [{type: 'reading_view', name}]`; begin_task tells the AI to read the material first.
 
 Blocks of one kind may come more than once (a note between the steps and the pictures, models in
 two groups), in any order; the editor (`reading_compose.js`) keeps every limit as it changes the

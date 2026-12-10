@@ -28,6 +28,7 @@ async function saveView(ctx, view) {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || payload.status !== 'success') throw new Error(payload.message || `HTTP ${response.status}`);
+    ctx.recipe.reading_view_ai = payload.reading_view_ai || {}; // saved by hand: the page is the user's, an AI's still waits
     return payload.reading_view || null;
 }
 

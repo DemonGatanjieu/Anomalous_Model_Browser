@@ -26,7 +26,7 @@ import threading
 import time
 import uuid
 
-from . import ai_marks, ai_tasks
+from . import ai_marks, ai_tasks, reading_view_ai
 from .ai_panel_parts import (  # noqa: F401 - PanelError and the limits are read as ai_panels.*
     MAX_ITEMS, MAX_NODES, PanelError, _diagram, _image, _list, _model, _text, _zoom, card_option, picked_card,
 )
@@ -101,6 +101,8 @@ def clean_block(block, at, taken):
             out["question_key"] = block["question_key"]
         if block.get("zoom"):
             out["zoom"] = _zoom(block["zoom"], f"{where}.zoom")
+    elif kind == "reading_view":  # a workflow's reading page, saved or set beside the user's; only show_panel makes it
+        out.update(reading_view_ai.clean_block(block, where))
     elif kind == "run_map":  # a run's real shape (ai_run_map.py), drawn by the page from the step; only show_run_map makes it
         out["step"] = _text(block.get("step"), 20, f"{where}.step", True)
     elif kind == "area":  # the user's repaint area and the AI's, pictures in the task's marks folder; only ai_repaint makes it

@@ -12,7 +12,7 @@ from .metadata import get_metadata
 from .recipe_constants import *
 from .path_utils import _model_roots, _resolve_exact_model_reference
 from .recipe_images import _attach_preview_snapshots
-from .reading_view import normalise_reading_view
+from .reading_view import AI_KEY, normalise_reading_view
 from .utils import require_filename, resolve_within
 from .workflow_schema import (
     _node_title, _node_type, _parameter_signature, _validate_workflow,
@@ -444,6 +444,11 @@ def _updated_recipe(payload, existing):
     # an update that does not say its reading view (an older page, a version restored from before one) keeps it
     if "reading_view" not in payload and isinstance(existing.get("reading_view"), dict):
         recipe["reading_view"] = existing["reading_view"]
+    # what an AI wrote for it (reading_view_ai.py) stays while the view is the same; a view of the AI's waiting stays anyway
+    kept = existing.get(AI_KEY) if isinstance(existing.get(AI_KEY), dict) else {}
+    kept = kept if recipe.get("reading_view") == existing.get("reading_view") else {key: kept[key] for key in ("proposal",) if key in kept}
+    if kept:
+        recipe[AI_KEY] = kept
     existing_presentation = existing.get("presentation") if isinstance(existing.get("presentation"), dict) else {}
     existing_cover = existing_presentation.get("cover_asset_id")
     source_unchanged = recipe.get("source_image") == existing.get("source_image")

@@ -4,7 +4,7 @@ show_panel / update_panel draw a panel from Anomalous's blocks (ai_panels.py), g
 reads what the user picked or typed on it, log_outside keeps what the AI did with other tools
 (ai_outside.py)."""
 
-from . import ai_answer_wait, ai_darkroom, ai_decisions, ai_marks, ai_message_refs, ai_outside, ai_panels, ai_repaint, ai_run_control, ai_run_tracking, ai_sealed_adjust, ai_sealed_notes, ai_task_links, ai_task_runs, ai_tasks, ai_toolbox, ai_privacy, ai_skills, fit_tips, mcp_routes, reference_blocks
+from . import ai_answer_wait, ai_darkroom, ai_decisions, ai_marks, ai_message_refs, ai_outside, ai_panels, ai_repaint, ai_run_control, ai_run_tracking, ai_sealed_adjust, ai_sealed_notes, ai_task_links, ai_task_runs, ai_tasks, ai_toolbox, ai_privacy, ai_skills, fit_tips, mcp_routes, reading_view_ai, reference_blocks
 from .mcp_actions import downloads as model_downloads
 from .mcp_tools import MAX_LIMIT, ToolError, _schema
 
@@ -75,7 +75,8 @@ def begin_task(ctx, title, new_task=False, task=None):
         answer["about_note"] = ("The user started this task from these in Anomalous; work with them: model_id goes to "
                                 "set_model / add_lora / get_model, image to get_image_info, a combo's name to place_combo, "
                                 "a workflow's name to open_workflow; a canvas is the user's tab your work starts from "
-                                "(describe_canvas reads it).")
+                                "(describe_canvas reads it); a reading_view's name is a workflow whose reading page the "
+                                "user wants written: read_guide(topic='reading_view', workflow=its name) first.")
     return answer
 
 
@@ -139,15 +140,19 @@ def show_panel(ctx, title, blocks, task=None):
     boxed = isinstance(blocks, list) and any(isinstance(block, dict) and block.get("type") == "prompts" for block in blocks)
     advice = ai_skills.for_user(_canvas_model()) if boxed else None
     try:
+        blocks = reading_view_ai.take_blocks(blocks)  # a workflow's reading page: checked, then saved or set beside the user's
         panel = ai_panels.show(
             ctx.get("client") or "AI", title, blocks,
             session=ctx.get("session") or "", task_id=task or ctx.get("task"), extra={"prompt_advice": advice} if advice else None,
         )
+    except reading_view_ai.ReadingError as error:
+        raise ToolError(str(error)) from error
     except ai_panels.PanelError as error:
         raise ToolError(f"{error} Every block's fields: read_guide(topic='panel').")
     asks = [block["id"] for block in panel["blocks"] if block["type"] in ai_panels.INTERACTIVE]
     answer = {"panel": panel["id"], "shown": True,
-              "blocks": [{"id": block["id"], "type": block["type"]} for block in panel["blocks"]]}
+              "blocks": [{"id": block["id"], "type": block["type"], **({"outcome": block["outcome"]} if block["type"] == "reading_view" else {})}
+                         for block in panel["blocks"]]}
     if asks:
         answer["questions"] = asks
         answer["note"] = ("The user answers in Anomalous when they get to it; call get_answers with this panel id "
@@ -252,7 +257,9 @@ def _answer_of(ctx, panel_id, wait_seconds):
 def update_panel(ctx, panel, title=None, blocks=None, closed=None, task=None):
     del ctx, task
     try:
-        updated = ai_panels.update(panel, title, blocks, closed)
+        updated = ai_panels.update(panel, title, reading_view_ai.take_blocks(blocks, update=True), closed)
+    except reading_view_ai.ReadingError as error:
+        raise ToolError(str(error)) from error
     except ai_panels.PanelError as error:
         raise ToolError(f"{error} Every block's fields: read_guide(topic='panel').")
     return {"updated": True, "blocks": [{"id": block.get("id"), "type": block["type"]}

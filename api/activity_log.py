@@ -40,6 +40,7 @@ ROUTE_ACTIONS = {
     '/anomalous/upload_custom_cover': 'model_cover',
     '/anomalous/save_recipe': 'recipe_save',
     '/anomalous/update_recipe': 'recipe_edit',
+    '/anomalous/recipe_reading_view': 'recipe_reading',
     '/anomalous/delete_recipe': 'recipe_delete',
     '/anomalous/restore_recipe_version': 'recipe_restore',
     '/anomalous/set_recipe_gallery_cover': 'recipe_cover',
