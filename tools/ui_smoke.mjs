@@ -114,10 +114,11 @@ async function shutServer(server) {
 
 async function fixture(base, id) {
     const plugin = path.join(base, 'custom_nodes', pluginName);
-    // Only distributable plugin files. Read the working copy so an uncommitted UI edit is exercised.
+    // Only distributable plugin files. Read the working copy so an uncommitted edit is exercised, new files not yet
+    // added to git too (a new api/ module left out would stop the plugin loading: "Isolated host did not start").
     const list = execFileSync('git', ['ls-files', '-z', '--', 'web/', 'api/', ':(top,glob)*.py', 'README.md', 'docs/guides/'], { cwd: root, encoding: 'utf8' });
-    const newWeb = execFileSync('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'web/'], { cwd: root, encoding: 'utf8' });
-    for (const name of (list + newWeb).split('\0').filter(Boolean)) {
+    const added = execFileSync('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'web/', 'api/', ':(top,glob)*.py'], { cwd: root, encoding: 'utf8' });
+    for (const name of (list + added).split('\0').filter(Boolean)) {
         if (path.basename(name).toLowerCase() === 'config.json') continue;
         const source = path.join(root, name);
         if (!fs.existsSync(source)) continue;

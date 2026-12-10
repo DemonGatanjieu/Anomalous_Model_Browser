@@ -36,7 +36,7 @@ Python 用哪个：
 - 否则用便携版 ComfyUI 的 `python_embeded`（就在 ComfyUI 文件夹旁边）；
 - 都没有就用系统的 `python`。用 venv 或 conda 装的 ComfyUI，先激活那个环境再跑。
 
-发版或大改前端后，在插件根目录另跑 `node tools/ui_smoke.mjs --json`。它复用现有 Playwright 和 Google Chrome，在临时 ComfyUI 里点击核心入口，输出一行 JSON；`ok:false` 时按 `issues[].route/kind/detail` 定位，进程退出码为 1；点不了的按钮，`detail` 会写明它是一直没出现、被哪一层藏起来，还是被什么盖住。在独立的 git worktree 里跑也会自己去主目录找 ComfyUI 和便携版 Python（全量测试同样）。非标准安装可指定 `AMB_COMFYUI`（ComfyUI 目录）、`PYTHON`、`AMB_PLAYWRIGHT` 和 `AMB_CHROME`。独立负例 `node tests/ui_smoke/failures.mjs` 可验证报告能抓到故意触发的故障。
+发版或大改前端后，在插件根目录另跑 `node tools/ui_smoke.mjs --json`。它复用现有 Playwright 和 Google Chrome，在临时 ComfyUI 里点击核心入口（插件文件取自工作区，还没 git add 的新文件也带上），输出一行 JSON；`ok:false` 时按 `issues[].route/kind/detail` 定位，进程退出码为 1；点不了的按钮，`detail` 会写明它是一直没出现、被哪一层藏起来，还是被什么盖住。在独立的 git worktree 里跑也会自己去主目录找 ComfyUI 和便携版 Python（全量测试同样）。非标准安装可指定 `AMB_COMFYUI`（ComfyUI 目录）、`PYTHON`、`AMB_PLAYWRIGHT` 和 `AMB_CHROME`。独立负例 `node tests/ui_smoke/failures.mjs` 可验证报告能抓到故意触发的故障。
 
 ## 3. 只跑一部分
 
@@ -82,4 +82,4 @@ node tests/third_party_loras.mjs
 
 Run everything from the plugin folder with `node tools/run_tests.mjs`: the structure check, every `tests/*.mjs`, then all Python tests with `$PYTHON`, the portable build's `python_embeded`, or `python`. Single parts: `node tools/check_structure.mjs`, `node tests/<name>.mjs`, `python -B -m unittest discover -s tests -p "test_*.py"`. New tests import the real modules and replace only outside systems; keep real paths and personal data out of them.
 
-Before releases or after frontend UI changes, also run `node tools/ui_smoke.mjs --json` to run the isolated Chrome smoke check (one-line JSON output; a button it cannot press is reported as never shown, hidden by which element, or covered by what; from a git worktree it finds ComfyUI and the portable Python through the main checkout; `node tests/ui_smoke/failures.mjs` verifies fault capture).
+Before releases or after frontend UI changes, also run `node tools/ui_smoke.mjs --json` to run the isolated Chrome smoke check (on the working copy's plugin files, new ones not yet added to git included; one-line JSON output; a button it cannot press is reported as never shown, hidden by which element, or covered by what; from a git worktree it finds ComfyUI and the portable Python through the main checkout; `node tests/ui_smoke/failures.mjs` verifies fault capture).
