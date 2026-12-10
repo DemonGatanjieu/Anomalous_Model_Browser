@@ -226,7 +226,8 @@
   ComfyUI's VAEDecodeTiled, `small_card`: one 2x decode took 20 minutes on 6 GB), a control block a ControlNet whose
   base model fits the canvas's model (the page's `block_model`, `model_advice.py`) and the
   picture to follow, copied into the input folder (`ai_pictures.to_input`); a block marked
-  `scene` takes a second picture the same way (`add_nodes(scene=…)`, `$scene`)
+  `scene` takes a second picture the same way (`add_nodes(scene=…)`, `$scene`); a way or node known to go wrong on the
+  canvas's model (FaceDetailer on Anima) brings a `heads_up` with what to take instead (`api/fit_tips.py`, backend.md)
   (`tests/test_reference_blocks.py`). Its links name roles that `web/modules/canvas_roles.js`
   finds on the canvas by their sockets (the sampler, its decode, the output node its picture
   reaches, what feeds an input upstream; several samplers: near_node_id); a node "like" a role

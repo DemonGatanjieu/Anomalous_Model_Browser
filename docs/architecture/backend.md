@@ -391,6 +391,20 @@ A block file's `guide` ({zh, en}: what, fits, canvas, needs) is plain words for 
 hands it to the Ways panel (`GET /anomalous/ai_blocks`) and nothing an AI is handed carries it (directory, begin_task,
 `lookup("ways")`, tools/list), which `tests/test_reference_blocks.py` checks, so the tool budget is untouched.
 
+Heads-ups on fit (`api/fit_tips.py`, its data `api/fit_tips.json`) flag a way or a node type known to go wrong on
+some canvases: FaceDetailer (`detail_face_hands`) on an Anima model breaks faces and mixes several people's
+expressions, so the AI is told what to take instead (crop and stitch per face, a detail LoRA with the Tile upscale).
+A tip names its ways and node types, its conditions (`families` as `model_advice.family` reads them,
+`card_gb_at_most`) and one sentence; its `instead` names ways, rendered as `add_nodes` calls and kept only when
+this ComfyUI runs them on that canvas (a family's variant: crop and stitch on Anima needs its LLLite) and the user has
+them on. It speaks in the ways' directory (`fit_tips.directory`, `heads_up` beside the uses in begin_task and in
+get_situation without it; the canvas's model from the page's read-only `block_model`, 5 s, nothing without a page)
+and on the answer of `add_nodes` (a way, or a group holding the node), `add_node` and a plan. A canvas the tip does
+not fit, or whose model is not known, gets nothing, and the canvas's model is asked only when a tip is about what is
+being done. It never stops the call, and what is built is the same (`tests/test_fit_tips.py`). A new lesson (a 6 GB
+card, a video model) is a tip in the data file; a new kind of condition is an entry in `fit_tips.CONDITIONS`. No tool
+and no tool description changes, so the tool count and budget stay.
+
 Skills (`api/ai_skills.py`, one data file each in `api/skills/`) are advice an agent fetches
 for a kind of job, beside the blocks that build nodes. A skill holds judgment only: which blocks
 there are and when each fits comes from the blocks' own files ("when"), listed with the skill's

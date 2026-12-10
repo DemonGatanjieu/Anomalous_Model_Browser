@@ -4,7 +4,7 @@ show_panel / update_panel draw a panel from Anomalous's blocks (ai_panels.py), g
 reads what the user picked or typed on it, log_outside keeps what the AI did with other tools
 (ai_outside.py)."""
 
-from . import ai_answer_wait, ai_darkroom, ai_decisions, ai_marks, ai_message_refs, ai_outside, ai_panels, ai_repaint, ai_run_control, ai_run_tracking, ai_sealed_adjust, ai_sealed_notes, ai_task_links, ai_task_runs, ai_tasks, ai_toolbox, ai_privacy, ai_skills, mcp_routes, reference_blocks
+from . import ai_answer_wait, ai_darkroom, ai_decisions, ai_marks, ai_message_refs, ai_outside, ai_panels, ai_repaint, ai_run_control, ai_run_tracking, ai_sealed_adjust, ai_sealed_notes, ai_task_links, ai_task_runs, ai_tasks, ai_toolbox, ai_privacy, ai_skills, fit_tips, mcp_routes, reference_blocks
 from .mcp_actions import downloads as model_downloads
 from .mcp_tools import MAX_LIMIT, ToolError, _schema
 
@@ -94,7 +94,7 @@ def _blocks(ctx):
     return {"note": "add_nodes(use=…, want=…) builds the best one this ComfyUI can run, wired in; prefer it. A picture in several "
                     "of these steps (the picture, a redraw on another model, details, an enlargement): add_nodes(plan=[{use: "
                     "'picture', model}, {use: …}, …]) shows the steps to the user and builds them all on a new tab.",
-            **reference_blocks.directory(info)}
+            **reference_blocks.directory(info), **fit_tips.directory(info)}
 
 
 def report(ctx, text="", images=None, done=False, reply_to=None, task=None):

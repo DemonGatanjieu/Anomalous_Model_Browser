@@ -13,7 +13,7 @@ import os
 import threading
 import time
 
-from . import ai_gates, ai_pictures, ai_tasks, ai_toolbox, mcp_fill, mcp_plans, mcp_routes, model_advice, model_download, reference_blocks
+from . import ai_gates, ai_pictures, ai_tasks, ai_toolbox, fit_tips, mcp_fill, mcp_plans, mcp_routes, model_advice, model_download, reference_blocks
 from .mcp_actions import _action, _local, _page
 from .media_routes import picture_size
 from .mcp_tools import ToolError, _resolve_model
@@ -221,8 +221,9 @@ def add_node(ctx, type, values=None, title="", near_node_id=None, insert_after=N
     if insert_after is not None:
         wiring.update(insert_after=_id(insert_after, "insert_after"), insert_type=insert_type)
     _allowed(ctx, [_type(type)])
-    return _next(_page("add_node", {"type": _type(type), "values": mcp_fill.flat_values(values), "title": str(title or "")[:120],
-                                    "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"), **wiring}))
+    answer = _next(_page("add_node", {"type": _type(type), "values": mcp_fill.flat_values(values), "title": str(title or "")[:120],
+                                      "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"), **wiring}))
+    return _heads_up(ctx, answer, [], [_type(type)], lambda: _line_base(near_node_id))
 
 
 def _api_nodes(nodes, canvas_refs=False):
@@ -256,6 +257,28 @@ def _api_nodes(nodes, canvas_refs=False):
 def _model_line(near_node_id):
     """The selected sampler’s model line and optional latent width and height from the page."""
     return _page("block_model", {"near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id")})
+
+
+def _line_base(near_node_id):
+    """The base model of the canvas's model line (by `near_node_id`), or "" when the page cannot say."""
+    try:
+        return model_advice._main_base((_model_line(near_node_id) or {}).get("model") or "")
+    except ToolError:
+        return ""
+
+
+def _heads_up(ctx, answer, ways, types, base):
+    """`answer` with the heads-ups (fit_tips.py) on ways `ways` and node types `types` just put on this canvas (`base()`: its
+    base model, asked only when a tip is about one of them), when its model is one they go wrong on."""
+    def node_list():  # which ways to take instead this ComfyUI can run; not known, all of them
+        try:
+            return object_info(ctx)
+        except ToolError:
+            return None
+    found = fit_tips.about(ways, types, fit_tips.Facts(base), node_list) if isinstance(answer, dict) else []
+    if found:
+        answer["heads_up"] = found
+    return answer
 
 
 def _base_of(name):
@@ -357,8 +380,10 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
                 line = _model_line(near_node_id) or {}
             return model_advice._main_base(line.get("model") or "")
 
+        main_base = (lambda: base) if loader else canvas_base
+
         def build():  # a ready-made block (reference_blocks.py): its roles are found on the canvas, what it cannot splice it replaces
-            return reference_blocks.build(str(block), object_info(ctx), image, (lambda: base) if loader else canvas_base,
+            return reference_blocks.build(str(block), object_info(ctx), image, main_base,
                                           _base_of, scene, lambda name: picture_size(ai_tasks.folder_paths.get_annotated_filepath(name)), loader)
         try:
             try:
@@ -372,6 +397,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
             raise ToolError(str(error))
     else:
         _api_nodes(nodes, canvas_refs=True)
+        main_base = lambda: _line_base(near_node_id)  # noqa: E731
     _allowed(ctx, [spec["class_type"] for spec in nodes.values()])
     if block == "control_pose_preset":
         from . import pose_render
@@ -393,7 +419,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         answer["next"] = built["after"]
         if built["tested"]:
             answer["tested"] = built["tested"]  # so the AI can say how long it will take
-    return answer
+    return _heads_up(ctx, answer, [str(block)] if block is not None else [], [spec["class_type"] for spec in nodes.values()], main_base)
 
 
 def connect_nodes(ctx, from_node_id, to_node_id, input=None, output=None, replace=None):

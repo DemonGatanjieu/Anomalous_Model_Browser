@@ -1,5 +1,14 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.68 / Unreleased
+
+- 画布用的是 Anima 这类模型时，AI 想用「部位细化（脸和手）」（FaceDetailer）修脸，会先收到一句提醒：这类新模型上它容易把脸修崩、像贴上去的，几个人共用一句描述还会串表情；更稳的是「局部重绘·裁切缝合」一张脸一张脸圈出来、各写各的描述重画，或者加细节 LoRA 再用「Tile 锁图放大」提整体清晰度。只是提醒，你坚持要用照样能用；SDXL、SD1.5 的画布上什么都不会多说。AI 开工看做法目录、真的放上这个做法或节点、排多步方案时都会看到。
+- 做法面板里这两个做法的说明也写清了各自适合什么：部位细化是 SD1.5、SDXL 远景小脸的兜底，裁切缝合适合一张脸一张脸地改，Anima 上修脸先用它。
+- 这类提醒放在一份清单里，按底模家族（以后也可以按显存）对上了才说一句，往后积累新模型、小显存的经验只要往清单里加一条。
+- On an Anima canvas, when the AI reaches for Face and hand detailing (FaceDetailer) it first gets a one-line heads-up: on newer models like Anima it tends to break faces or look pasted on, and several people sharing one prompt get mixed expressions; steadier is Repaint: crop and stitch, one face at a time with its own words, or a detail LoRA with Upscale held by Tile for detail all over. Only a heads-up: if you want FaceDetailer, the AI still builds it; on SDXL and SD 1.5 canvases nothing extra is said. The AI sees it when it reads the ways at the start of a task, when it puts that way or node on the canvas, and in a plan of steps.
+- The Ways panel's guides for these two now say what each suits: detailing is a fallback for small, distant faces on SD 1.5 and SDXL; crop and stitch is for changing faces one at a time, and the first choice for faces on Anima.
+- These heads-ups live in one list, each speaking only when its condition (a base model family, later also the graphics card's memory) fits the canvas, so a new lesson about a model or a small card is one more entry in the list.
+
 ## v1.67.3 (No native browser dialogs, model editor draft guard & startup flash fix) — 2026-12-09
 
 - 编辑模型信息时改了名字、链接、备注，勾了改文件名或挑了新封面还没保存，误点窗口外或按 Esc 不再一下子把改动丢掉：先问一句，「继续编辑」（或再按 Esc）留着改动接着改，「不保存，关掉」才关；没改动时照常一点就关。怎么关都不会动模型文件。去图库挑封面前的那句提醒也换成了 AMB 自己的弹窗。

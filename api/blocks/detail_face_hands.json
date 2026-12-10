@@ -13,13 +13,13 @@
   "guide": {
     "zh": {
       "what": "出图后自动找到脸和手，各自放大重画再贴回去。",
-      "fits": "全身图、人物小，脸和手糊的时候。",
+      "fits": "SD1.5、SDXL 的全身图，远处的小脸、小手糊了时兜底用。Anima 这类新模型上容易修崩、像贴上去的；几个人要分别改表情，用「局部重绘·裁切缝合」一张脸一张脸圈出来重画。",
       "canvas": "在出图后面接脸部、手部细化节点。",
       "needs": "要装 Impact-Pack 和 Impact-Subpack 插件，和脸、手检测模型。"
     },
     "en": {
       "what": "After the picture, finds faces and hands, enlarges and redraws each, and puts them back.",
-      "fits": "Full-body pictures with small, blurry faces and hands.",
+      "fits": "A fallback for SD 1.5 and SDXL full-body pictures whose small, distant faces and hands came out blurry. On newer models such as Anima it often breaks faces or looks pasted on; to change several people's expressions one by one, use Repaint: crop and stitch, one face at a time.",
       "canvas": "Face and hand detailer nodes after your graph.",
       "needs": "The Impact-Pack and Impact-Subpack packs, and face and hand detection models."
     }

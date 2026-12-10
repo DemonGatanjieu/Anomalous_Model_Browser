@@ -25,7 +25,7 @@ import re
 
 from aiohttp import web
 
-from . import action_catalog, ai_skills, ai_tasks, mcp_apps, reference_blocks
+from . import action_catalog, ai_skills, ai_tasks, fit_tips, mcp_apps, reference_blocks
 from .mcp_canvas_edit import object_info
 from .mcp_tools import ToolError, retext
 from .path_utils import atomic_write_json
@@ -131,7 +131,7 @@ def chat_start(result, name, names, ctx, private):
         info = object_info(ctx)
     except ToolError:
         info = None
-    extra = {"blocks": {"note": WAYS_NOTE, **reference_blocks.directory(info)}}
+    extra = {"blocks": {"note": WAYS_NOTE, **reference_blocks.directory(info), **fit_tips.directory(info)}}
     if not private and ai_skills.directory():
         extra["skills"] = ai_skills.directory()
     retext(result, {**data, **extra})

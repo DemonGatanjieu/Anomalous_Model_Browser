@@ -1,0 +1,17 @@
+{
+  "about": "Heads-ups on a way (a block in api/blocks) or a node type that is known to go wrong on some canvases, read by api/fit_tips.py. A tip: id; ways (block names) and/or nodes (node types) it is about; when, all of which must hold: families (base model families, read as model_advice.family reads them) and/or card_gb_at_most (the graphics card's memory); say: what goes wrong, one sentence for the AI; instead: the ways to take instead, each {way, how}. A heads-up only: the call is made, and the AI goes on when the user asks for it. A new lesson is a new tip here, no code.",
+  "tips": [
+    {
+      "id": "face_detailer_on_anima",
+      "ways": ["detail_face_hands"],
+      "nodes": ["FaceDetailer", "FaceDetailerPipe"],
+      "when": {"families": ["Anima"]},
+      "say": "FaceDetailer often breaks faces here and leaves a pasted-on look, and with several people its one prompt gives every face the same expression.",
+      "instead": [
+        {"way": "inpaint_crop_stitch", "how": "one face at a time, each with its own prompt"},
+        {"way": "upscale_tile", "how": "with a detail LoRA, for detail all over"}
+      ],
+      "learned": "2026-12: multi-person Anima pictures; FaceDetailer redraws came out broken or pasted on, and shared prompts mixed expressions. Crop-and-stitch per face, or a detail LoRA with the Tile upscale, held up."
+    }
+  ]
+}

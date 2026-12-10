@@ -6,7 +6,7 @@ may name a model (the first step's drawing model, else the task's picked one; a 
 block's own loader). With "build without asking" on, the card shows what was built at once. A card
 answered after the AI stopped waiting is built by add_nodes(route=<its panel id>)."""
 
-from . import ai_answer_wait, ai_panels, ai_plans, ai_tasks, ai_toolbox, block_chain, model_advice, reference_blocks
+from . import ai_answer_wait, ai_panels, ai_plans, ai_tasks, ai_toolbox, block_chain, fit_tips, model_advice, reference_blocks
 from .mcp_routes import NEXT, ONE_PASS
 from .mcp_tools import ToolError, _resolve_model, get_metadata, search_models
 
@@ -100,8 +100,16 @@ def _built(ctx, plan, name):
 
 
 def propose(ctx, plan, wait_seconds=ai_panels.MAX_WAIT):
-    """Shows the plan card and waits for the user, building it when they say build (at once with "build without asking")."""
+    """Shows the plan card and waits for the user, building it when they say build (at once with "build without asking");
+    its answer carries the heads-ups (fit_tips.py) on its steps for the picture's model, when they go wrong on it."""
     steps = resolve(ctx, plan)
+    answer = _shown(ctx, steps, wait_seconds)
+    built = answer.get("built") or [step["block"] for step in steps]  # what was built, else what the card shows
+    found = fit_tips.about(built, (), fit_tips.Facts(lambda: _model(steps[0]["model"])[2]))
+    return {**answer, "heads_up": found} if found else answer
+
+
+def _shown(ctx, steps, wait_seconds):
     client, task = ctx.get("client") or "AI", ctx.get("task")
     try:
         panel = ai_panels.show(client, "Blueprint", [{"type": "plan", "id": "answer", "steps": steps}],
