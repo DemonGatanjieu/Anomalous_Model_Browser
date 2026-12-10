@@ -16,6 +16,7 @@ import { usableSourceUrl } from './model_source_data.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
+import { openLinkFetch } from './ui_link_fetch.js';
 
 const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 6;
@@ -58,6 +59,7 @@ async function postJson(url, body) {
 /** The line under the title: where the model's information came from ('' for files scans never read). */
 function originLine(model, meta) {
     if (meta.info_source === 'civitai') return t('modelEditFromCivitai');
+    if (meta.info_source === 'link') return t('modelSourceLink', { site: t(meta.link_site === 'modelscope' ? 'linkSiteModelscope' : 'linkSiteOther') });
     if (meta.info_source === 'local') {
         return meta.unmatched_reason === 'damaged' ? `⚠ ${t('modelSourceDamaged')}`
             : `≈ ${t('modelSourceLocal')} · ${reasonText(meta.unmatched_reason)}`;
@@ -206,8 +208,9 @@ export function showEditModal(model) {
     head.append(titles, shut);
 
     const body = el('div', 'anomalous-medit-body');
-    const dirty = () => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
-        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || linkInput.value.trim() !== (meta.source_url || '')
+    // `withLink` false: the link typed is not a change to lose (Fetch takes it along).
+    const dirty = (withLink = true) => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
+        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || (withLink && linkInput.value.trim() !== (meta.source_url || ''))
         || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked;
     const cover = coverSide(body, model, place, (change) => { coverChange = change; }, async () => {
         if (!await mayDrop(t('modelEditLeaveForGallery'), t('modelEditToGallery'))) return;
@@ -253,7 +256,15 @@ export function showEditModal(model) {
     showSite();
     linkRow.append(linkInput, site);
     const linkHint = meta.info_source === 'local' ? 'modelEditLinkLocalHint' : meta.civitai_url ? 'modelEditLinkCivitaiHint' : 'modelEditLinkHint';
-    field(fields, t('modelEditLink'), linkRow, [el('small', 'anomalous-medit-hint', t(linkHint))], linkInput);
+    // Fill in from the page the link points to (ui_link_fetch.js), the editor closing first.
+    const fetchLink = button('anomalous-medit-fetch', t('linkEditorFetch'), async () => {
+        if (busy || !await mayDrop(t('linkEditorLeave'), t('modelEditDiscard'), false)) return;
+        const link = linkInput.value.trim();
+        close();
+        openLinkFetch({ place, url: link, onSaved: () => refreshModelDetail(owner, place) });
+    });
+    fetchLink.title = t('linkEditorFetchHint');
+    field(fields, t('modelEditLink'), linkRow, [fetchLink, el('small', 'anomalous-medit-hint', t(linkHint))], linkInput);
 
     const notesInput = el('textarea', 'anomalous-medit-input anomalous-medit-notes');
     notesInput.maxLength = 5000;
@@ -285,8 +296,8 @@ export function showEditModal(model) {
     }
     /** Whether the changes not saved may go: yes at once when there are none, else the user's answer
      * (Keep editing, Esc or Cancel keep them, and the focus goes back where it was). */
-    async function mayDrop(message, okLabel) {
-        if (!dirty()) return true;
+    async function mayDrop(message, okLabel, withLink = true) {
+        if (!dirty(withLink)) return true;
         if (asking) return false;
         asking = true;
         const back = document.activeElement;

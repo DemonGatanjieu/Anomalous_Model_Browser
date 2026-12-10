@@ -4,7 +4,7 @@ from . import (
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
     model_guide, job_sheets, prompt_language, lllite_fit, description_translation, voice_covers, rail_hints, workflow_import, reading_view, recipe_model_fix,
-    official_template_routes, pose_routes, sandbox,
+    official_template_routes, pose_routes, sandbox, link_fetch,
 )
 from .scanner import *
 from .config import *
@@ -198,6 +198,7 @@ def setup_routes(app):
     model_placement.register_routes(app)
     backup.register_routes(app)
     rail_hints.register_routes(app)
+    link_fetch.register_routes(app)
     sandbox.register_routes(app)
     pose_routes.register_routes(app)
     official_template_routes.register_routes(app)

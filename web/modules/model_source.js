@@ -6,7 +6,9 @@
  * (metadata.user_fields, from <model>.anomalous.json), and for a model not scanned whose header
  * looks like no drawing model, or one set to "don't scan", a button to change that. Its links
  * open the source link (named after its site) and Civitai's page; a model Civitai does not know
- * gets a note under it saying what was read from the file.
+ * gets a note under it saying what was read from the file, with a box to paste its page's link.
+ * A model filled in from another site's page ("link") names that site; one whose page's file has
+ * another fingerprint says so.
  */
 
 import { translate as t } from './locales.js';
@@ -71,6 +73,7 @@ export function renderSourceLine(span, model, meta) {
     if (meta.baseModel) parts.push(`${escapeHtml(t('modelBaseLabel'))} ${meta.info_source === 'local' ? '≈ ' : ''}${escapeHtml(meta.baseModel)}`);
     const skipped = meta.scan_choice === 'skip';
     const source = meta.info_source === 'civitai' ? t('modelSourceCivitai')
+        : meta.info_source === 'link' ? t('modelSourceLink', { site: t(meta.link_site === 'modelscope' ? 'linkSiteModelscope' : 'linkSiteOther') })
         : meta.info_source === 'local' ? t('modelSourceLocal')
             : scannable(model) ? t(skipped ? 'modelSourceSkipped' : 'modelSourceNotScanned') : '';
     // Civitai's own link beside the line names it already.
@@ -79,6 +82,8 @@ export function renderSourceLine(span, model, meta) {
     if (meta.info_source === 'local' && meta.unmatched_reason === 'damaged') {
         parts.push(`<span class="anomalous-source-damaged">⚠ ${escapeHtml(t('modelSourceDamaged'))}</span>`);
     }
+    // Filled in from a page whose file has another fingerprint: kept because the user said so.
+    if (meta.link_check === 'mismatch') parts.push(`<span class="anomalous-source-damaged">⚠ ${escapeHtml(t('modelSourceLinkMismatch'))}</span>`);
     const edited = (meta.user_fields || []).map(field => t(FIELD_KEYS[field] || field));
     if (edited.length) parts.push(escapeHtml(t('modelSourceEdited', { fields: edited.join(t('modelSourceListSep')) })));
     span.innerHTML = parts.join('<span class="anomalous-source-sep"> · </span>');
@@ -120,9 +125,11 @@ export function renderDetailLinks(meta) {
 
 /**
  * Under the detail header of a model Civitai does not know: why, that the base model was read
- * from the file (and may be off), and a button to add a name and a source link. Null for others.
+ * from the file (and may be off), a box to paste a link to its page (ModelScope, Civitai) and
+ * fill it in from there (`onLink(link)`, ui_link_fetch.js), and a button to edit it by hand.
+ * Null for others.
  */
-export function renderInferredNote(meta, onEdit) {
+export function renderInferredNote(meta, onEdit, onLink) {
     if (meta.info_source !== 'local') return null;
     const damaged = meta.unmatched_reason === 'damaged';
     const note = document.createElement('div');
@@ -145,7 +152,36 @@ export function renderInferredNote(meta, onEdit) {
     edit.textContent = t(meta.source_url ? 'modelInferredEdit' : 'modelInferredFill');
     edit.onclick = onEdit;
     note.append(mark, text, edit);
+    if (onLink && !damaged) note.append(linkBox(meta, onLink));
     return note;
+}
+
+/** "Paste its page's link" and Fetch, in the note itself. */
+function linkBox(meta, onLink) {
+    const box = document.createElement('div');
+    box.className = 'anomalous-inferred-link';
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'text', inputMode: 'url', spellcheck: false, maxLength: 2048, className: 'anomalous-inferred-link-input' });
+    input.placeholder = t('linkInlinePlaceholder');
+    input.setAttribute('aria-label', t('linkInlinePlaceholder'));
+    if (/modelscope\.(cn|ai)|civitai\.(com|red)/i.test(meta.source_url || '')) input.value = meta.source_url;
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'anomalous-inferred-link-go';
+    go.textContent = t('linkInlineFetch');
+    const open = () => onLink(input.value.trim());
+    go.onclick = open;
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            open();
+        }
+    });
+    const hint = document.createElement('small');
+    hint.className = 'anomalous-inferred-link-hint';
+    hint.textContent = t('linkInlineHint');
+    box.append(input, go, hint);
+    return box;
 }
 
 /** "Don't scan" / "Scan it after all" in the detail header: saves the choice, then draws the line again. */

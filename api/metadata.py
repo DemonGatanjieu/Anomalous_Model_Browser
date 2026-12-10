@@ -121,8 +121,11 @@ def _read_metadata(file_path, *, inspect_header=True):
         "ai_about": [],  # the paragraphs of its description the user lets an AI read (description_parts.py)
         "version_name": "",  # the Civitai version ("v2.0", "Illustrious"…), told apart on the card
         "base_guess": "",  # no base model known yet (not scanned): what the file's header tells
-        # "civitai" (matched), "local" (only what the file tells: no match, or offline) or "" (not scanned)
+        # "civitai" (matched), "link" (filled in from another site's page), "local" (only what the
+        # file tells: no match, or offline) or "" (not scanned)
         "info_source": "",
+        "link_site": "",  # filled in from a link: "modelscope" | "civitai" (link_record.py)
+        "link_check": "",  # its fingerprint check then: match | mismatch | size | unknown
         "unmatched_reason": "",  # for "local": not_found | network | offline | "" (scanned before this was kept)
         "user_fields": [],
         "scan_choice": "",  # the user's "skip" / "scan" (model_identity.scan_choice)
@@ -194,6 +197,13 @@ def _read_metadata(file_path, *, inspect_header=True):
     if scan is not None:
         metadata["info_source"] = "local" if is_unmatched(scan) else "civitai"
         metadata["unmatched_reason"] = unmatched_reason(scan)
+        # Filled in from a link to its page (link_record.py): which site, and the fingerprint check.
+        link = scan.get("anomalous_link") if isinstance(scan.get("anomalous_link"), dict) else None
+        if link and not is_unmatched(scan):
+            metadata["link_site"] = str(link.get("site") or "")
+            metadata["link_check"] = str(link.get("check") or "")
+            if metadata["link_site"] != "civitai":
+                metadata["info_source"] = "link"
     if scan is None and inspect_header:
         found = inspect_file(file_path)
         if not metadata["baseModel"]:

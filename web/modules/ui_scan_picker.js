@@ -53,7 +53,7 @@ function store(view) {
 /** How the last scan left a model, from the metadata its card badge reads too. */
 export function scanState(meta) {
     if (meta.scan_choice === 'skip') return 'skip';
-    if (meta.info_source === 'civitai') return 'matched';
+    if (meta.info_source === 'civitai' || meta.info_source === 'link') return 'matched';
     if (meta.info_source === 'local') return meta.unmatched_reason === 'damaged' ? 'damaged' : 'unmatched';
     return 'new';
 }

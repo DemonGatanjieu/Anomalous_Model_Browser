@@ -704,7 +704,35 @@ a `model_download` entry. A file from Hugging Face first gets its repository's m
 (`api/hf_card.py`, `/api/models/<repo>` on the same host): the first example image (else
 the repository's first picture) as `<model>.preview.<ext>` when the model has no cover, and
 its base model, trigger words (`instance_prompt`) and example prompts as notes plus the
-repository as link in the user layer, only where those are empty. `GET /anomalous/download/status` lists the jobs of this run,
+repository as link in the user layer, only where those are empty.
+
+Fill in from a link (`api/link_fetch.py`). `POST /anomalous/link_fetch/preview` takes a model
+(type, path_idx, subfolder, filename) and a pasted link. `link_sources.parse_link` reads only the
+link's parts; the request goes to an address built from them: ModelScope's
+`/api/v1/models/{owner}/{name}` on the link's site (the other of modelscope.cn / .ai on a 404),
+its files' SHA-256 from `ModelInfos` else `/repo/files?Revision=master`; Civitai's
+`/api/v1/models/{id}` and `/model-versions/{id}` through `civitai_client.api_hosts` with the
+saved key. Every request goes through `link_guard.get`: https on the fixed API hosts, pictures
+only from the sites' picture servers, no IP literals, user info or other ports, the host's
+addresses looked up first (loopback, private and link-local refused; 198.18.0.0/15, a proxy
+app's fake IP, allowed; a name that does not resolve here passes when a proxy is set), each
+redirect checked the same way, 15 s and 8 MiB (JSON) / 20 MiB (pictures), a picture known by
+its first bytes. The answer: the page's name, kind, weight line, the start of its description as
+text, each version's base model, trigger words, pictures (as
+`GET /anomalous/link_fetch/picture?token&version&index`, only that preview's pictures) and the
+fingerprint check against the file's known SHA-256 (never computed here): match, mismatch, the
+same size, or unknown; and what the model has now. Previews stay in memory 30 minutes (16 at most).
+`POST /anomalous/link_fetch/apply` (token, version, choices, confirmed) answers 409 for a
+mismatch until confirmed, then `link_record.apply` writes the page's facts as `<model>.info`
+(Civitai's version record as a scan writes it; for ModelScope the same shape without Civitai ids)
+with `anomalous_link` {site, url, check, at} and the file's identity, so the metadata reads
+`info_source` "link" (or "civitai") with `link_site` / `link_check`, and a scan that finds
+nothing on Civitai keeps it (`scraper.py`). The user's layer changes only as ticked: the page as
+source link, notes only where empty, their name removed so the page's shows; the AI note never.
+A picked picture becomes the cover through `model_media._publish_cover` (old covers kept) and
+is noted as the site's (`anomalous_cover_sha256`); over a cover the user chose only when ticked.
+Page text is escaped before the few tags `link_text.html_of` adds, and shown through
+`safe_dom.setSafeRichHtml`. `GET /anomalous/download/status` lists the jobs of this run,
 `POST /anomalous/download/cancel` stops one (its `.part` goes). The default place is
 `user/anomalous/download_settings.json` (`{place: workflow | folder, folder, hf_mirror}`).
 With `hf_mirror` (the lookup's flag; the page sends the setting, or for a Chinese interface

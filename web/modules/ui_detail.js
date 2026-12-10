@@ -9,7 +9,8 @@ import { introFolded, introLanguage, keepIntroFolded, paragraphsOf } from './det
 import { applyDetailVideoPrefs } from './detail_video_prefs.js';
 import { escapeHtml, setSafeRichHtml } from './safe_dom.js';
 import { renderInferredNote } from './model_source.js';
-import { createModelFileFoot } from './model_location.js';
+import { createModelFileFoot, modelPlace, refreshModelDetail } from './model_location.js';
+import { openLinkFetch } from './ui_link_fetch.js';
 import { createDetailHead } from './model_detail_head.js';
 import { nameAndVersion } from './model_names.js';
 import { civitaiVersionsBox } from './ui_civitai_versions.js';
@@ -174,7 +175,10 @@ export function showDetail(model) {
         };
         rightPanel.appendChild(createDetailHead(this, model, goBack, openVersion));
         const onCivitai = civitaiVersionsBox(this, model, openVersion); // a row of the facts below
-        const inferredNote = renderInferredNote(m, () => this.showEditModal(model));
+        const inferredNote = renderInferredNote(m, () => this.showEditModal(model), (link) => {
+            const place = modelPlace(this, model);
+            openLinkFetch({ place, url: link, onSaved: () => refreshModelDetail(this, place) });
+        });
         if (inferredNote) rightPanel.appendChild(inferredNote);
 
         // 1.5 Custom Notes Section (Google Material Card)

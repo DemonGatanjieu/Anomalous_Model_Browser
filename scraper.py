@@ -195,6 +195,10 @@ def scan_one(args, state, rename_log, root, filename, previous):
         civitai_data, reason = ask_civitai(args, state, file_hash)
         # A damaged header changes the file's hash and hides its tensors: say so instead of
         # "Civitai does not know it", so the user downloads it again.
+        if not civitai_data and isinstance((previous or {}).get("anomalous_link"), dict):
+            # Filled in from a link to its page (api/link_record.py): what the page said stays.
+            print(f"[*] Civitai 没有这个文件，保留之前从链接补全的信息: {filename}")
+            return None
         damage = "" if civitai_data else safetensors_damage(file_path)
         if damage:
             print(f"\033[91m[-] 文件头损坏 ({damage})，文件可能不完整或被改坏了，建议重新下载: {filename}\033[0m")

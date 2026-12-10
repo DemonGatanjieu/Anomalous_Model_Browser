@@ -94,7 +94,18 @@
 - `model_source.js` shows where a model's information came from: the card badge (marked only
   when inferred from the file, "推断", or not scanned yet), the details' source line with
   the fields the user set, its links (source link, Civitai) and, for a model Civitai
-  does not know, the note on what was read from the file.
+  does not know, the note on what was read from the file with a box to paste its page's link.
+  A model filled in from another site's page reads as "link" and names the site.
+- "Fill in from a link" (贴链接补全): `ui_link_fetch.js` is the dialog (paste a ModelScope or
+  Civitai model page, Fetch, look, Save; Esc, × and Cancel save nothing; a link to another site
+  is kept as the source link only), `ui_link_preview.js` draws what the page says (version,
+  fingerprint check with its own tick when the file differs, base model, trigger words, weight
+  line, description as text, cover pictures) and what happens to what the user wrote,
+  `link_fetch_data.js` asks `/anomalous/link_fetch/*` and sets what starts ticked (their name,
+  notes, AI note, cover and source link stay unless ticked). Opened from the scan page's
+  unmatched rows (`ui_scan_lists.js` / `ui_scan_page.js`), an unmatched model's note
+  (`model_source.js`, `ui_detail.js`) and the editor's "fetch from the link". Styles in
+  `styles/77-link-fetch.css`.
 - `ui_grid.js` and model-detail modules own model presentation: `ui_grid.js` manages chunked card rendering,
   card placeholder ergonomics (eliminating misleading unclickable text in favor of pure centered icon and status),
   card action buttons (one-click canvas addition with plus icon, model metadata editor, direct precision scanner without wizard modal popups)

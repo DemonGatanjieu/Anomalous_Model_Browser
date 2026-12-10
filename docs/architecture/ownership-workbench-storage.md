@@ -380,6 +380,18 @@
   (`GET /anomalous/download/versions`, this computer only, asked from a model's details).
   `api/hf_card.py` gives a model downloaded from Hugging Face its model card's example image
   as cover and its trigger words and example prompts as notes (never over the user's).
+- Fill in from a link (`/anomalous/link_fetch/*`, this computer only): `api/link_fetch.py`
+  has the routes (preview, the preview's pictures, apply) and keeps previews a while in memory;
+  `api/link_sources.py` reads what a pasted link names (ModelScope `/models/{owner}/{name}…`,
+  Civitai model, version and download links, anything else "web"), one reader per site;
+  `api/link_modelscope.py` and `api/link_civitai.py` ask each site's API and put the page in
+  one shape (name, kind, description, weight line, versions with base, trigger words, pictures
+  and files' SHA-256); `api/link_guard.py` is their only way to the web (fixed API hosts and
+  picture servers, https, no local addresses, redirects checked, time and size limits,
+  pictures known by their first bytes); `api/link_text.py` makes the page's words safe HTML and
+  finds the weight line; `api/link_record.py` checks the fingerprint and keeps it: the page's
+  facts as the scan record (`anomalous_link`), the user's layer touched only as ticked, a cover
+  kept the way an upload keeps one.
 - `api/model_import.py` puts model files the user drops on the models page into the right
   models folder (`/anomalous/import/*`): finds the dropped file in this computer's Downloads
   or Desktop and moves it (or uploads a copy), tells what it is, checks it against Civitai

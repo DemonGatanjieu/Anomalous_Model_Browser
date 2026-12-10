@@ -49,7 +49,7 @@ MAX_TEXT = 1500
 MAX_PLANS = 12  # 方案 listed for one workflow
 MAX_IMAGE_BYTES = 1_500_000
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-SOURCES = {"civitai": "civitai", "local": "inferred_from_file", "": "not_scanned"}
+SOURCES = {"civitai": "civitai", "link": "model_page", "local": "inferred_from_file", "": "not_scanned"}
 
 
 class ToolError(Exception):

@@ -6,7 +6,8 @@
  * (GET /anomalous/scan_summary, /anomalous/last_scan), and the models found on Civitai, with
  * a box to find one by name (/anomalous/scan_matched, read when the list opens).
  * On the scan page itself the last scan is one summary card with a way to its list.
- * Every row opens its model; rows offer "scan" / "look up again" and a Civitai search. Two
+ * Every row opens its model; rows offer "scan" / "look up again" and a Civitai search, and an
+ * unmatched one first "paste its link" (fill it in from its page, ui_link_fetch.js). Two
  * more lists: the new models whose header looks like no drawing model ("don't scan" / "scan
  * as usual"), and the models set to "don't scan" ("scan it after all").
  * The page passes what the buttons do (`actions`); this module only renders.
@@ -75,8 +76,8 @@ function row(item, detail, buttons, mark = '') {
     copy.append(name, el('small', 'anomalous-scan-row-where', where(item)));
     if (detail) copy.append(el('small', 'anomalous-scan-row-detail', detail));
     const actions = el('div', 'anomalous-scan-row-actions');
-    for (const [label, onClick, disabled] of buttons) {
-        const node = button('anomalous-scan-row-btn', label, onClick);
+    for (const [label, onClick, disabled, look] of buttons) {
+        const node = button(`anomalous-scan-row-btn${look ? ` ${look}` : ''}`, label, onClick);
         node.disabled = Boolean(disabled);
         actions.append(node);
     }
@@ -84,9 +85,10 @@ function row(item, detail, buttons, mark = '') {
     return line;
 }
 
-/** Buttons for an unmatched model. */
+/** Buttons for an unmatched model: first, filling it in from a link to its page (ModelScope, Civitai). */
 function unmatchedButtons(item, actions) {
     return [
+        ...(actions.link && item.reason !== 'damaged' ? [[t('linkRowButton'), () => actions.link(item), false, 'is-link']] : []),
         [t('scanRowOpen'), () => actions.open(item)],
         ...(actions.offline ? [] : [[t('scanRowRetry'), () => actions.scan([item], { retry: true }), actions.busy]]),
         [t('scanRowSearch'), () => searchCivitai(item)],

@@ -283,7 +283,8 @@
   the components and the last scan open a
   list page from `ui_scan_lists.js` (not scanned, unmatched, other formats, the last scan's
   models) with Back, a button for the whole list (scan these / look them up again) and rows
-  that open a model, whose Back returns to the list, or scan it;
+  that open a model, whose Back returns to the list, or scan it; an unmatched row first offers
+  "paste link" (`ui_link_fetch.js`), and the page is read again after a save;
   `scan_results.js` holds the words for scan results (a cover that did not come, with why:
   `coverMissed`), shared with the activity page;
   `net_failure.js` the words for why Civitai could not be reached (net_proxy.py's codes), for

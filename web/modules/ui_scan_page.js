@@ -23,6 +23,8 @@ import { isScanRunning, startScan, targetsForItems } from './scan_runner.js';
 import { setScanProgressHost } from './scan_progress.js';
 import { scanIcon } from './scan_icons.js';
 import { openListedModel, renderLastScan, renderListPage } from './ui_scan_lists.js';
+import { openLinkFetch } from './ui_link_fetch.js';
+import { placeOfItem } from './link_fetch_data.js';
 import { openScanPicker, pickKey, picksLine } from './ui_scan_picker.js';
 import { renderScanSettings, scanOptions as options } from './ui_scan_settings.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
@@ -359,6 +361,8 @@ function listActions(owner, panel, busy) {
             openListedModel(owner, item, () => openScanPage(owner, view, scroll));
         },
         scan: (items, { retry = false } = {}) => run(owner, panel, { targets: targetsForItems(items), retryUnmatched: retry }),
+        // Fill it in from a link to its page; the list is read again after a save (it leaves the unmatched).
+        link: (item) => openLinkFetch({ place: placeOfItem(item), onSaved: () => renderScanPage(owner, panel) }),
         choose: (items, choice) => setChoice(owner, panel, items, choice),
     };
 }

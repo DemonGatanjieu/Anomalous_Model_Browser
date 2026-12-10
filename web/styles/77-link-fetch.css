@@ -1,0 +1,313 @@
+/* "Fill in from a link" (ui_link_fetch.js, ui_link_preview.js): the dialog borrows the model
+   editor's frame (31-model-info.css) and adds the paste row, the page's facts, the fingerprint
+   check, the cover pictures and what happens to what the user wrote. Also the paste box in an
+   unmatched model's note (model_source.js), the editor's Fetch button and the scan row's button. */
+
+.anomalous-linkfetch {
+    width: min(660px, 100%);
+    container: linkfetch / inline-size;
+}
+
+.anomalous-linkfetch-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    padding: 18px 24px;
+    overflow-y: auto;
+    clip-path: inset(0);
+}
+
+.anomalous-linkfetch-row {
+    display: flex;
+    gap: 8px;
+}
+
+.anomalous-linkfetch-row > .anomalous-medit-input { flex: 1; min-width: 0; }
+
+.anomalous-linkfetch-go,
+.anomalous-inferred-link-go {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border: 1px solid color-mix(in srgb, var(--amb-link) 55%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.anomalous-linkfetch-go:hover:not(:disabled),
+.anomalous-inferred-link-go:hover { background: color-mix(in srgb, var(--amb-link) 24%, transparent); }
+
+.anomalous-linkfetch-status {
+    margin: 0;
+    color: var(--amb-text-muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.anomalous-linkfetch-status.is-working { color: var(--amb-link); }
+
+.anomalous-linkfetch-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.anomalous-linkfetch-page {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.anomalous-linkfetch-page-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.anomalous-linkfetch-page-title > strong { overflow-wrap: anywhere; }
+
+.anomalous-linkfetch-site,
+.anomalous-linkfetch-kind {
+    padding: 1px 8px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 999px;
+    color: var(--amb-text-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.anomalous-linkfetch-site.is-modelscope,
+.anomalous-linkfetch-site.is-civitai {
+    border-color: color-mix(in srgb, var(--amb-link) 50%, transparent);
+    color: var(--amb-link);
+}
+
+.anomalous-linkfetch-version {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--amb-text-muted);
+    font-size: 12.5px;
+}
+
+.anomalous-linkfetch-version > select { width: auto; max-width: 240px; padding: 5px 8px; font-size: 13px; }
+
+.anomalous-linkfetch-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 9px;
+    color: var(--amb-text-soft);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.anomalous-linkfetch-check > span:nth-child(2) { flex: 1 1 260px; min-width: 0; }
+
+.anomalous-linkfetch-check-mark {
+    width: 18px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.anomalous-linkfetch-check.is-ok {
+    border-color: color-mix(in srgb, var(--amb-ok-text) 40%, transparent);
+    color: var(--amb-ok-text);
+}
+
+.anomalous-linkfetch-check.is-warn {
+    border-color: color-mix(in srgb, var(--amb-warn-text) 50%, transparent);
+    background: color-mix(in srgb, var(--amb-warn-text) 8%, transparent);
+    color: var(--amb-warn-text);
+}
+
+.anomalous-linkfetch-check.is-muted .anomalous-linkfetch-check-mark { color: var(--amb-text-muted); }
+
+.anomalous-linkfetch-confirm {
+    flex-basis: 100%;
+    margin-left: 26px;
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
+
+.anomalous-linkfetch-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 14px;
+    font-size: 13px;
+}
+
+.anomalous-linkfetch-fact { display: contents; }
+
+.anomalous-linkfetch-fact-label { color: var(--amb-text-muted); }
+
+.anomalous-linkfetch-fact-value { overflow-wrap: anywhere; }
+
+.anomalous-linkfetch-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.anomalous-linkfetch-word {
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: rgba(var(--amb-ink-rgb), 0.07);
+    color: var(--amb-text-main);
+    font: 12px/1.6 ui-monospace, Consolas, monospace;
+}
+
+.anomalous-linkfetch-about {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--amb-text-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+}
+
+.anomalous-linkfetch-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 10px;
+    border-top: 1px solid var(--amb-border);
+}
+
+.anomalous-linkfetch-section > h4 {
+    margin: 0;
+    color: var(--amb-text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.anomalous-linkfetch-section > .anomalous-medit-hint { margin: 0; }
+
+.anomalous-linkfetch-covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+}
+
+.anomalous-linkfetch-cover {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--amb-border);
+    border-radius: 8px;
+    background: rgba(var(--amb-ink-rgb), 0.05);
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.anomalous-linkfetch-cover > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.anomalous-linkfetch-cover.is-broken > img { visibility: hidden; }
+
+.anomalous-linkfetch-cover:hover { border-color: var(--amb-border-hover); }
+
+.anomalous-linkfetch-cover.is-on {
+    border-color: var(--amb-link);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 25%, transparent);
+}
+
+.anomalous-linkfetch-cover:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
+.anomalous-linkfetch-warn {
+    margin: 0;
+    color: var(--amb-warn-text);
+    font-size: 12.5px;
+}
+
+@container linkfetch (max-width: 460px) {
+    .anomalous-linkfetch-body { padding: 14px 16px; }
+    .anomalous-linkfetch-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .anomalous-linkfetch-fact-value,
+    .anomalous-linkfetch-words { margin-bottom: 6px; }
+    .anomalous-linkfetch-covers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* The paste box in an unmatched model's note, across the note's full width. */
+.anomalous-inferred-link {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding-left: 32px;
+}
+
+.anomalous-inferred-link-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 7px;
+    background: var(--amb-bg-input);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.anomalous-inferred-link-input:focus {
+    border-color: color-mix(in srgb, var(--amb-link) 70%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--amb-link) 18%, transparent);
+}
+
+.anomalous-inferred-link-input::placeholder { color: var(--amb-text-dim); }
+
+.anomalous-inferred-link-go { padding: 6px 14px; font-size: 12.5px; }
+
+.anomalous-inferred-link-hint {
+    flex-basis: 100%;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+}
+
+/* The model editor's "fetch from the link", under the link. */
+.anomalous-medit-fetch {
+    width: fit-content;
+    padding: 5px 12px;
+    border: 1px solid color-mix(in srgb, var(--amb-link) 45%, transparent);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.anomalous-medit-fetch:hover:not(:disabled) { background: color-mix(in srgb, var(--amb-link) 14%, transparent); }
+
+/* The scan list's "paste link", the first of an unmatched row's buttons. */
+.anomalous-scan-row-btn.is-link {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    color: var(--amb-text-main);
+    font-weight: 600;
+}

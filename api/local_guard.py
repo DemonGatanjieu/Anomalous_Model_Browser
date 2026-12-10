@@ -41,6 +41,7 @@ LOCAL_GETS = frozenset({
     "/anomalous/import/folders",
     "/anomalous/civitai_check",
     "/anomalous/download/versions",  # asks Civitai
+    "/anomalous/link_fetch/picture",  # asks ModelScope or Civitai
     "/anomalous/usage/check",  # reads every output and saved workflow
 })
 # Routes that answer other devices themselves (MCP replies in JSON-RPC).

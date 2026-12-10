@@ -245,7 +245,7 @@ MODEL_TOOLS = dict([
                 "query": _QUERY,
                 "type": {"type": "string", "description": "A models folder: checkpoints, loras, vae…"},
                 "base_model": {"type": "string", "description": "e.g. SDXL, Pony, Flux."},
-                "source": {"type": "string", "enum": ["civitai", "inferred_from_file", "not_scanned"],
+                "source": {"type": "string", "enum": ["civitai", "model_page", "inferred_from_file", "not_scanned"],
                            "description": "Where the model's information came from."},
                 "limit": _LIMIT}, read_only=True),
     _action("get_model", "Model details, outputs and combos",
