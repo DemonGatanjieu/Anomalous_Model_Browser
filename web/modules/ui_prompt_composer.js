@@ -10,6 +10,7 @@
 import { createViewScope, bindDrawerResize } from './ui_lifecycle.js';
 import { createPromptWorkbench } from './ui_prompt_workbench.js';
 import { translate as t } from './locales.js';
+import { createCanvasHintReturnBar } from './ui_canvas_node_hint.js';
 
 const DEFAULT_WIDTH = 620;
 // The studio being shown: { mode: 'page' | 'docked', scope }.
@@ -62,6 +63,8 @@ export function showPromptPage(owner) {
         mode: 'page',
         onDock: () => dockPromptStudio(owner),
     });
+    const backBar = createCanvasHintReturnBar(owner, 'prompts');
+    if (backBar) host.prepend(backBar);
 }
 
 /** Moves the studio beside the canvas: the browser folds away so the canvas has room. */

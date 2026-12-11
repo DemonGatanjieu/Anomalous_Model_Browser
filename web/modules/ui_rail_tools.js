@@ -79,5 +79,6 @@ export function renderRailTools(owner, { settingsButton }) {
     });
     owner.railTools.replaceChildren(...tools, moreButton(owner));
     owner.railFoot.replaceChildren(settingsButton);
+    owner.syncCanvasNodeRailHint?.();
     refreshRailMore();
 }

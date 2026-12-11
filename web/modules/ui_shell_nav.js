@@ -146,12 +146,14 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     };
 
     const enter = (page) => {
+        owner.clearCanvasHintReturn?.();
         current = page;
         container.classList.remove('is-rail-peek');
         if (railOf(page) === 'voices') lastVoiceView = page;
         if (REMEMBERED.has(page)) write(LAST_PAGE_KEY, page);
         rail.setActive(railOf(page));
         setTitle(page);
+        owner.refreshCanvasNodeHint?.();
     };
 
     const showModels = () => {
@@ -210,10 +212,12 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
             // Workspaces belong to the image side: from an audio page they open over the models.
             if (AUDIO_PAGES.has(current)) owner.goTo('models');
+            owner.clearCanvasHintReturn?.();
             rail.setActive(page);
             setTitle(page);
             if (page === 'recipes' || page === 'saves') openRecipes({ saves: page === 'saves' });
             else void owner.showNotebooks();
+            owner.refreshCanvasNodeHint?.();
             return;
         }
         if (inWorkspace) owner.closeWorkspace();
@@ -247,6 +251,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
 
     /** Scan, doctor and assistant: image-side pages without a rail entry, opened from the tools. */
     owner.enterToolPage = (page) => {
+        owner.clearCanvasHintReturn?.();
         dismissFirstRunDialog();
         if (owner.nbPanel?.style.display === 'flex') owner.closeWorkspace();
         useDomain('visual');
@@ -256,12 +261,15 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         setTitle(page);
         applyList(page);
         if (page === 'assistant') container.classList.add('anomalous-sidebar-closed');
+        owner.refreshCanvasNodeHint?.();
     };
 
     // A workspace opened another way (a combo from elsewhere) marks the rail and title.
     owner.markWorkspace = (page) => {
+        owner.clearCanvasHintReturn?.();
         rail.setActive(page);
         setTitle(page);
+        owner.refreshCanvasNodeHint?.();
     };
 
     // Other modules mark tabs through these; they map onto the rail now.
@@ -284,6 +292,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         listToggle.setAttribute('aria-label', t('sidebarToggle'));
         listToggle.dataset.ambTooltip = t('sidebarToggle');
         owner.onActivityRecorded();
+        owner.refreshCanvasNodeHint?.();
         if (current === 'ai' && owner.aiPanel?.style.display !== 'none') renderAiWorkbench(owner, owner.aiPanel);
     };
 
@@ -299,6 +308,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     };
 
     owner.currentShellPage = () => current;
+    owner.pageDisplayName = (page) => (page && TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : '');
     // Beside the job sheet the Prompts page folds the rail away (54-job-sheet.css); this shows it until a page is picked.
     owner.peekRail = (on = !container.classList.contains('is-rail-peek')) => container.classList.toggle('is-rail-peek', on);
     // A dot on a rail entry: something new there (the AI workbench while the AI works elsewhere).

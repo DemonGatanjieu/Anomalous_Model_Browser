@@ -213,7 +213,11 @@
   an open page under More lights More instead. `ui_shell_nav.js` owns page
   navigation (`goTo`): the domain each page needs, which pages have a list and whether
   it is open (remembered per page; closed and overlaying below 760 px), the header's
-  page title, and the page reopened next time. `ui_home.js` owns the converged three-tier home page (four large cards for
+  page title, and the page reopened next time. `canvas_node_hint.js` (pure node capability
+  classification, ignoring multi-selection) and `ui_canvas_node_hint.js` (header discovery
+  pill, calm accent dot on the matching rail icon, and one-click return strip inside Current
+  node / Prompt Studio) let users notice and jump to a selected canvas node while AMB stays
+  open on another page without stealing focus. `ui_home.js` owns the converged three-tier home page (four large cards for
   the rail's four working pages — models with "+ Import models", Model check, gallery, workflows with square art `home_recipes.webp` —,
   the "Let the AI do it" slot, an always-open "More tools" row of the small cards the rail does not show already (Run my preset always),
   and one quiet footer line: tour, help and feedback (the settings page's Help tab), star; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_shell_frame.js` owns dragging, resizing and keeping the

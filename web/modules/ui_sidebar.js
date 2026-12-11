@@ -25,6 +25,7 @@ import { renderFolderColumn } from './ui_folder_list.js';
 import { createModelSearch } from './ui_model_search.js';
 import { attachModelDrop } from './ui_model_import.js';
 import { createPageTip } from './ui_page_tip.js';
+import { installCanvasNodeHint } from './ui_canvas_node_hint.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -250,6 +251,7 @@ export function createDOM() {
         this.modal.appendChild(container);
 
         installShellNavigation(this, { container, rail, listToggle, title: pageTitle });
+        installCanvasNodeHint(this, { rightGroup, before: this.headerTools });
         watchCanvasChanges(this);
         watchOpenedWorkflows();
 

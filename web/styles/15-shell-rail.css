@@ -248,6 +248,24 @@
     box-shadow: 0 0 0 2px var(--amb-bg-panel, #16161a);
 }
 
+/* Calm accent dot on Current node / Prompts when a single canvas node is selected while viewing another page. */
+#anomalous-rail .anomalous-rail-tools button {
+    position: relative;
+}
+
+.anomalous-rail-item.has-canvas-node::after,
+#anomalous-rail .anomalous-rail-tools button.has-canvas-node::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: 11px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amb-link);
+    box-shadow: 0 0 0 2px var(--amb-bg-panel, #16161a);
+}
+
 /* A scan runs while scan is under More: a small turning ring at the icon's other corner. */
 #anomalous-more-btn.is-scanning::before {
     content: '';
@@ -480,7 +498,110 @@
    Guide is its book alone, and the models search takes a row of its own under the title. */
 .anomalous-header-left { flex: 0 1 auto; }
 .anomalous-header-right { flex: none; }
+
+/* Non-intrusive header pill offering one-click jump to the selected canvas node (ui_canvas_node_hint.js). */
+#anomalous-header button.anomalous-canvas-node-pill[hidden] {
+    display: none !important;
+}
+
+#anomalous-header button.anomalous-canvas-node-pill {
+    max-width: 256px;
+    min-width: 0;
+    padding: 0 10px !important;
+    border-radius: 999px !important;
+    border-color: color-mix(in srgb, var(--amb-link) 36%, transparent) !important;
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent) !important;
+    color: var(--amb-text-main) !important;
+    gap: 5px !important;
+}
+
+#anomalous-header button.anomalous-canvas-node-pill:hover {
+    border-color: color-mix(in srgb, var(--amb-link) 58%, transparent) !important;
+    background: color-mix(in srgb, var(--amb-link) 20%, transparent) !important;
+}
+
+.anomalous-canvas-node-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amb-link);
+    flex-shrink: 0;
+}
+
+.anomalous-canvas-node-name {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.anomalous-canvas-node-sep {
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+
+.anomalous-canvas-node-action {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--amb-link);
+    font-weight: 600;
+}
+
+.anomalous-canvas-node-arrow {
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+/* One-click return strip at the top of Current node / Prompt Studio after jumping from the header pill. */
+.anomalous-canvas-return-bar {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px 0;
+    flex-shrink: 0;
+}
+
+.anomalous-canvas-return-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: rgba(var(--amb-ink-rgb), 0.04);
+    color: var(--amb-text-soft);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.anomalous-canvas-return-btn:hover {
+    border-color: color-mix(in srgb, var(--amb-link) 40%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 10%, transparent);
+    color: var(--amb-text-main);
+}
+
+@container (max-width: 820px) {
+    .anomalous-canvas-node-name,
+    .anomalous-canvas-node-sep {
+        display: none;
+    }
+    #anomalous-header button.anomalous-canvas-node-pill {
+        max-width: 148px;
+    }
+}
+
 @container (max-width: 560px) {
+    #anomalous-header button.anomalous-canvas-node-pill {
+        max-width: 112px;
+        padding: 0 7px !important;
+        font-size: 11px !important;
+    }
+    .anomalous-canvas-node-arrow {
+        display: none;
+    }
     #anomalous-header .anomalous-update-notice-label { display: none; }
     #anomalous-header button.anomalous-update-notice-btn { justify-content: center; padding: 0 !important; }
     [data-page="models"] #anomalous-header {
