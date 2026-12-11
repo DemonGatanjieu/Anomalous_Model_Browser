@@ -12,7 +12,6 @@
     line-height: 1.5;
 }
 
-.anomalous-lorawords-where.is-warn,
 .anomalous-ps-lora.is-stale .anomalous-ps-lora-note,
 .anomalous-lorapack-note { color: var(--amb-warn); }
 
@@ -43,6 +42,11 @@
 .anomalous-lorawords-btn.is-quiet:hover { color: var(--amb-text-main); }
 
 /* Current node */
+.anomalous-lorapack-prefs { margin-inline-start: auto; }
+.anomalous-lorapack-prefs summary { cursor: pointer; list-style: none; text-align: end; color: var(--amb-text-muted); }
+.anomalous-lorapack-prefs[open] { flex-basis: 100%; }
+.anomalous-lorawords-where select { max-width: 100%; margin-inline-start: .4em; color: inherit; background: var(--amb-bg-card); }
+
 .anomalous-lorawords {
     display: flex;
     flex-direction: column;

@@ -3,8 +3,8 @@
  * chosen file (a node with a lora_name drop-down) and each row of rgthree's Power Lora Loader, with
  * whether it is on, muted, bypassed or a row switched off. A LoRA's prompt is found by the links, never
  * by title or place: its model line followed down to the samplers it reaches, then the positive
- * prompt boxes wired into those samplers (prompt_boxes.js). One box is an answer; none or several is
- * not, and nothing is written then. No ComfyUI imports, so it is tested on its own.
+ * prompt boxes wired into those samplers (prompt_boxes.js). Current node remembers the chosen widget
+ * per loader; a disconnected widget is never a target.
  */
 
 import { POWER_LORA, powerLoraRows } from './lora_nodes.js';
@@ -78,20 +78,47 @@ export function promptTargets(graph, node) {
         if (other.mode === 2 || other.mode === 4) continue;
         const boxes = promptBoxes(other).filter(box => box.role === 'positive' || box.role === 'both');
         if (!boxes.length) continue;
-        const reach = wiredRole(other, graph).samplers;
+        const reach = wiredRole(other, graph, 'positive').samplers;
         if ([...reach].some(id => samplers.has(id))) found.push(...boxes.map(box => ({ node: other, box })));
     }
     return found;
 }
 
-/**
- * The one box the words go in: { target } or { reason: 'none' | 'many', targets }. `preferred` (the node
- * Prompt Studio edits) settles several when it is one of them and has one positive box.
- */
+const pickedBoxes = new WeakMap();
+const preferenceKey = 'anomalous_lora_prompt_targets';
+
+function workflowSlot(graph, node) {
+    return typeof graph?.id === 'string' && graph.id ? JSON.stringify([graph.id, node.id, node.type]) : '';
+}
+
+function preferences() {
+    try {
+        const values = JSON.parse(globalThis.localStorage?.getItem(preferenceKey) || '[]');
+        return Array.isArray(values) ? values : [];
+    } catch { return []; }
+}
+
+export function chooseTarget(carrier, target) {
+    pickedBoxes.set(carrier, target.box.widget);
+    const slot = workflowSlot(carrier.graph, carrier);
+    if (!slot) return;
+    const kept = preferences().filter(row => row?.slot !== slot).slice(-63);
+    kept.push({ slot, id: target.node.id, type: target.node.type, widget: target.box.name });
+    try { globalThis.localStorage?.setItem(preferenceKey, JSON.stringify(kept)); } catch { /* session choice still applies */ }
+}
+
+/** Prefer the positive box being edited, then the loader's remembered, still-connected box. */
 export function soleTarget(graph, node, preferred = null) {
     const targets = promptTargets(graph, node);
     if (targets.length === 1) return { target: targets[0], targets };
     const mine = preferred ? targets.filter(item => item.node === preferred) : [];
     if (mine.length === 1) return { target: mine[0], targets };
-    return { target: null, reason: targets.length ? 'many' : 'none', targets };
+    const picked = targets.find(item => item.box.widget === pickedBoxes.get(node));
+    if (picked) return { target: picked, targets };
+    if (!targets.length) return { target: null, reason: 'none', targets };
+    const slot = workflowSlot(graph, node);
+    const saved = slot && preferences().find(row => row?.slot === slot);
+    const match = saved && targets.find(item => item.node.id === saved.id && item.node.type === saved.type && item.box.name === saved.widget);
+    if (match) pickedBoxes.set(node, match.box.widget);
+    return { target: match || targets[0], targets };
 }

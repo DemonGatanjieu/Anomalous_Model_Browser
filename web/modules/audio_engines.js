@@ -150,7 +150,9 @@ let statusCache = null; // { at, promise } — GPT-SoVITS setup status
  */
 export function loadGptSovitsStatus({ force = false } = {}) {
     if (!force && fresh(statusCache)) return statusCache.promise;
-    const promise = getJson('/anomalous_tts/status').then(({ ok, status, data }) => {
+    const promise = isTtsInstalled().then(async installed => {
+        if (!installed) return null;
+        const { ok, status, data } = await getJson('/anomalous_tts/status');
         if (status === 404) return null;
         if (!ok || !data) throw new Error(`HTTP ${status}`);
         return data;

@@ -13,7 +13,7 @@ PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 
 from api import link_civitai, link_guard, link_modelscope, link_text  # noqa: E402
-from api.link_sources import parse_link  # noqa: E402
+from api.link_sources import parse_link, saved_links, source_links  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
 SHA_A = "9c3206bd487717d2cbc24059917d16833ae4b5e207bde5c450dcf19f59b01f8f"
@@ -53,6 +53,27 @@ def civitai_model():
                  "images": [{"url": "https://image.civitai.com/a/b/width=450/1.jpeg", "type": "image"},
                             {"url": "https://image.civitai.com/a/b/2.mp4", "type": "video"}]},
                 {"id": 8, "name": "v1", "baseModel": "Pony", "trainedWords": [], "files": [], "images": []}]}
+
+
+class ReleaseCovers(unittest.TestCase):
+    def test_saved_links_preserve_order_and_read_the_legacy_field(self):
+        old = "https://modelscope.cn/aigc/models/team/ink/files?tab=files"
+        same = "https://www.modelscope.cn/models/team/ink"
+        other = "https://huggingface.co/team/ink"
+        self.assertEqual(saved_links({"source_url": old}), [old])
+        self.assertEqual(source_links([old, other, same, other]), [old, other])
+        self.assertEqual(saved_links({"source_url": old, "source_urls": "damaged"}), [old])
+        with self.assertRaises(ValueError):
+            source_links([other, "javascript:void(0)"])
+
+    def test_aigc_page_and_video_headers(self):
+        link = parse_link("https://www.modelscope.cn/aigc/models/muse/Wan2.2-TI2V-5B-FP8/files?tab=readme")
+        self.assertEqual(link["owner"], "muse")
+        mp4 = bytes.fromhex("000000186674797069736f6d0000020069736f6d6d703432")
+        self.assertEqual(link_guard.picture_type(mp4), ".mp4")
+        self.assertEqual(link_guard.picture_type(bytes.fromhex("1a45dfa3874282847765626d")), ".webm")
+        self.assertEqual(link_guard.picture_type(mp4.replace(b"isom", b"avif").replace(b"mp42", b"mif1")), "")
+        self.assertEqual(link_guard.picture_type(bytes.fromhex("1a45dfa3") + b"garbage webm"), "")
 
 
 class Response:
@@ -251,7 +272,7 @@ class CivitaiTests(unittest.TestCase):
         self.assertEqual(found["hint"], "Use weight 0.6-0.8")
         v2 = found["versions"][0]
         self.assertEqual((v2["key"], v2["base"], v2["trigger"]), ("9", "Illustrious", ["glowstyle"]))
-        self.assertEqual(v2["images"], ["https://image.civitai.com/a/b/width=450/1.jpeg"])  # no videos
+        self.assertEqual(v2["images"], ["https://image.civitai.com/a/b/width=450/1.jpeg", "https://image.civitai.com/a/b/2.mp4"])
         self.assertEqual(v2["files"], [{"name": "glow_v2.safetensors", "sha256": SHA_B, "size": 1024}])
         record = found["records"]["9"]
         self.assertEqual((record["modelId"], record["model"]["name"], record["description"]), (77, "Glow", "<p>Use weight 0.6-0.8</p>"))

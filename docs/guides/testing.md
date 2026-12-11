@@ -83,3 +83,5 @@ node tests/third_party_loras.mjs
 Run everything from the plugin folder with `node tools/run_tests.mjs`: the structure check, every `tests/*.mjs`, then all Python tests with `$PYTHON`, the portable build's `python_embeded`, or `python`. Single parts: `node tools/check_structure.mjs`, `node tests/<name>.mjs`, `python -B -m unittest discover -s tests -p "test_*.py"`. New tests import the real modules and replace only outside systems; keep real paths and personal data out of them.
 
 Before releases or after frontend UI changes, also run `node tools/ui_smoke.mjs --json` to run the isolated Chrome smoke check (on the working copy's plugin files, new ones not yet added to git included; one-line JSON output; a button it cannot press is reported as never shown, hidden by which element, or covered by what; from a git worktree it finds ComfyUI and the portable Python through the main checkout; `node tests/ui_smoke/failures.mjs` verifies fault capture).
+
+模型资料回归覆盖 AIGC 页面、视频文件头、封面失败后保存文字，以及清除站点资料后保留用户层。当前节点回归覆盖多正向框、画布数值同步和连续应用的撤销回执。

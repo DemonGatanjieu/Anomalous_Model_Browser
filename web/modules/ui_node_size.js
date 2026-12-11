@@ -58,6 +58,7 @@ function write(app, node, entries, place) {
 function sizeSection(app, node, container) {
     const place = section(container, t('nodeSizeTitle'), 'picture', (now, body) => {
         const size = sizeOf(node);
+        if (!size) { now.textContent = ""; return; }
         now.textContent = `${size.width.value} × ${size.height.value}`;
         if (size.wired) {
             text(body, 'p', t('nodeSizeWired'), 'anomalous-node-size-note');
@@ -85,7 +86,8 @@ function sizeSection(app, node, container) {
 function videoSection(app, node, container) {
     const place = section(container, t('nodeVideoTitle'), 'video', (now, body) => {
         const video = videoAround(node.graph || app.graph, node);
-        now.textContent = lengthText(video);
+        now.textContent = lengthText(video || {});
+        if (!video) return;
         if (video.rateNode && video.rateNode !== node) text(body, 'p', t('nodeVideoRateFrom', { name: nodeName(video.rateNode) }), 'anomalous-node-size-note');
         const box = video.box;
         if (!box) return;
@@ -109,8 +111,23 @@ function videoSection(app, node, container) {
 }
 
 /** The size and video sections for `node` (on `app`'s canvas) in `container`; none for a node without such boxes. */
-export function renderNodeSize(app, node, container) {
-    if (sizeOf(node)) sizeSection(app, node, container);
+export function renderNodeSize(app, node, container, signal) {
+    const picture = sizeOf(node) && sizeSection(app, node, container);
     const graph = node.graph || app.graph;
-    if (graph && videoAround(graph, node)) videoSection(app, node, container);
+    const video = graph && videoAround(graph, node) && videoSection(app, node, container);
+    if (!signal || (!picture && !video)) return;
+    const sample = () => {
+        const size = picture && sizeOf(node);
+        const length = video && videoAround(graph, node);
+        return [size && [size.width.value, size.height.value, size.wired].join('/'),
+            length && [length.frames, length.fps, length.rateNode?.id, length.rateNode?.title].join('/')];
+    };
+    let last = sample();
+    const timer = setInterval(() => {
+        const next = sample();
+        if (picture && next[0] !== last[0]) picture.redraw();
+        if (video && next[1] !== last[1]) video.redraw();
+        last = next;
+    }, 220);
+    signal.addEventListener('abort', () => clearInterval(timer), { once: true });
 }

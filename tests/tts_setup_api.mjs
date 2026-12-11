@@ -11,6 +11,7 @@ let received = 0;
 globalThis.fetch = async (url, opts = {}) => {
     calls.push({ url, opts });
     const reply = (data, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(data), json: async () => data });
+    if (url === '/object_info/AnomalousTTS_CharacterSpeech') return reply({ AnomalousTTS_CharacterSpeech: {} });
     if (url === '/anomalous_tts/status') {
         statusCalls += 1;
         return reply({ format: 3, local: true, libraries: [{ path: 'D:/v', characters: 2, writable: true }],

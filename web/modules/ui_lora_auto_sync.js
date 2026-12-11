@@ -4,7 +4,7 @@
  * word packs): the new LoRA's default words into its positive prompt, the words of the LoRA swapped out
  * taken out (a word a LoRA still on uses stays), and its recommended strength. No bar to confirm: it is
  * part of the change, one Ctrl+Z step with it, and a toast says what was done, with an Undo for it. With
- * no single positive box (lora_canvas.js) no word is written: the toast says so and offers to copy them,
+ * no connected positive box (lora_canvas.js) no word is written: the toast says so and offers to copy them,
  * and the strength is still set when ticked. A tick off leaves that part alone.
  */
 
@@ -105,7 +105,7 @@ export function tellLoraSync(result, after = () => {}) {
     if (done?.added.length) parts.push(t('loraAutoAdded', { words: done.added.join(', ') }));
     if (done?.removed.length) parts.push(t('loraAutoRemoved', { words: done.removed.join(', ') }));
     if (done?.weighted) parts.push(t('loraAutoWeighted', { weight: result.weight }));
-    if (unwritten.length) parts.push(t(result.reason === 'many' ? 'loraAutoManyTargets' : 'loraAutoNoTarget'));
+    if (unwritten.length) parts.push(t('loraAutoNoTarget'));
     const actions = [];
     if (done) {
         actions.push({ label: t('loraSyncUndo'), run: () => {

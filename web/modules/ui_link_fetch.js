@@ -7,9 +7,9 @@
  * the dialog says so. Esc, × and Cancel close it without saving anything.
  */
 
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_model_sources.js';
 import { applyLink, choicesToSend, defaultChoices, errorWords, keepSourceOnly, previewLink, versionOf } from './link_fetch_data.js';
-import { renderLinkPreview } from './ui_link_preview.js';
+import { previewMedia, renderLinkPreview } from './ui_link_preview.js';
 import { anomalousAlert } from './ui_dialog.js';
 
 function el(tag, className, text) {
@@ -75,6 +75,7 @@ export function openLinkFetch({ place, url = '', onSaved = () => {} }) {
     function close() {
         if (busy) return;
         asked += 1; // a preview still on its way is dropped
+        state?.media.close();
         overlay.remove();
     }
 
@@ -96,6 +97,8 @@ export function openLinkFetch({ place, url = '', onSaved = () => {} }) {
 
     function change(patch) {
         if (patch.key) {
+            state.media.close();
+            state.media = previewMedia();
             state.key = patch.key;
             state.choices = defaultChoices(preview, versionOf(preview, patch.key));
             state.confirmed = false;
@@ -115,6 +118,8 @@ export function openLinkFetch({ place, url = '', onSaved = () => {} }) {
             return;
         }
         const mine = ++asked;
+        state?.media.close();
+        state = null;
         preview = null;
         webLink = '';
         error.textContent = '';
@@ -131,7 +136,7 @@ export function openLinkFetch({ place, url = '', onSaved = () => {} }) {
             } else {
                 preview = found;
                 const key = found.chosen || found.versions[0]?.key;
-                state = { key, choices: defaultChoices(found, versionOf(found, key)), confirmed: false };
+                state = { key, media: previewMedia(), choices: defaultChoices(found, versionOf(found, key)), confirmed: false };
                 status.textContent = t('linkFetched');
             }
         } catch (failure) {
@@ -167,7 +172,11 @@ export function openLinkFetch({ place, url = '', onSaved = () => {} }) {
         busy = false;
         close();
         await onSaved(result);
-        if (result.cover === 'failed') void anomalousAlert(t('linkCoverFailed'), t('linkTitle'));
+        if (result.cover === 'failed' || (result.cover === 'new' && result.cover_reason)) {
+            const reason = { too_big: 'modelCoverTooBig', not_picture: 'modelCoverFormat' }[result.cover_reason] || 'modelCoverNetwork';
+            const outcome = result.cover === 'new' ? t('modelCoverFallback', { n: result.cover_index + 1 }) : t('linkCoverFailed');
+            void anomalousAlert(outcome + ' ' + t(reason), t('linkTitle'));
+        }
     }
 
     overlay.addEventListener('mousedown', (event) => {

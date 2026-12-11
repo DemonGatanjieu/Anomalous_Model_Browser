@@ -1,5 +1,6 @@
 """Model metadata, physical rename, deletion, and sidecar lifecycle."""
 
+import asyncio
 import json
 import math
 import os
@@ -16,9 +17,10 @@ from .model_constants import (
     CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, MODEL_EXTENSIONS,
     PREVIEW_SUFFIXES, SIDECAR_SUFFIXES,
 )
+from .link_sources import saved_links, set_links, source_links
 from .activity_log import ACTIVITY_DETAIL
 from .lora_packs import clean_packs, follow_single_fields, packs_of, packs_text, prompt_weight, prompt_words, store_packs
-from .metadata import get_metadata
+from .metadata import get_metadata, model_edit_lock
 from .model_catalog import _resolve_paths_to_model_info_sync
 from .trash import move_to_trash, trash_failure
 from .utils import atomic_write_json
@@ -153,6 +155,13 @@ def _is_web_link(text):
 async def api_update_metadata(request):
     try:
         data = await request.json()
+        return await asyncio.to_thread(_update_metadata, request, data)
+    except Exception as e:
+        return web.json_response({"status": "error", "message": str(e)})
+
+
+def _update_metadata(request, data):
+    with model_edit_lock:
         folder_type = data.get('type', 'checkpoints')
         subfolder = data.get('subfolder', '/')
         raw_filename = data.get('filename', '')
@@ -227,8 +236,18 @@ async def api_update_metadata(request):
             user_data["custom_name"] = str(custom_name)
         if 'custom_notes' in data:
             user_data["custom_notes"] = str(custom_notes)
-        if custom_source_url is not None:
-            user_data["source_url"] = str(custom_source_url).strip()
+        if "source_urls" in data or custom_source_url is not None:
+            try:
+                if "source_urls" in data:
+                    if not isinstance(data["source_urls"], list) or len(data["source_urls"]) > 64:
+                        raise ValueError("Too many source links")
+                    links = source_links(data["source_urls"])
+                else:
+                    previous = saved_links(before)
+                    links = source_links([str(custom_source_url)] + (previous if custom_source_url else previous[1:]))
+                set_links(user_data, links)
+            except ValueError:
+                return web.json_response({"status": "error", "message": "Invalid source links"}, status=400)
         if 'ai_note' in data:
             user_data["ai_note"] = str(data['ai_note']).strip()[:300]
         if 'prompt_words' in data:
@@ -296,5 +315,3 @@ async def api_update_metadata(request):
                 "cover_reset_warning": cover_reset_warning,
             })
         return web.json_response(response_data)
-    except Exception as e:
-        return web.json_response({"status": "error", "message": str(e)})

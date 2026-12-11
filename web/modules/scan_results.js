@@ -4,10 +4,10 @@
  * counts. Shared by the scan page, the activity page and the progress box. No DOM.
  */
 
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_model_sources.js';
 import { failureWords } from './net_failure.js';
 
-const REASON_KEYS = { not_found: 'scanReasonNotFound', network: 'scanReasonNetwork', offline: 'scanReasonOffline', damaged: 'scanReasonDamaged' };
+const REASON_KEYS = { cleared: 'modelFetchedCleared', not_found: 'scanReasonNotFound', network: 'scanReasonNetwork', offline: 'scanReasonOffline', damaged: 'scanReasonDamaged' };
 const ERROR_KEYS = { name_conflict: 'scanErrorNameConflict', duplicate_kept: 'scanErrorDuplicateKept' };
 const COUNT_KEYS = [
     ['matched', 'scanCountMatched'], ['inferred', 'scanCountInferred'], ['failed', 'scanCountFailed'],

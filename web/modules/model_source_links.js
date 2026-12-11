@@ -19,7 +19,7 @@ const PLATFORMS = [
     [/civitai\.(com|red)/i, 'Civitai', '56, 189, 248'],
     [/huggingface\.co/i, 'HuggingFace', '251, 191, 36'],
     [/liblib/i, 'LiblibAI', '236, 72, 153'],
-    [/modelscope\.cn/i, 'ModelScope', '168, 85, 247'],
+    [/modelscope\.(cn|ai)/i, 'ModelScope', '168, 85, 247'],
     [/github\.com/i, 'GitHub', '52, 211, 153'],
     [/pan\.baidu|123pan|quark|lanzou/i, 'CloudNet', '6, 182, 212'],
 ];

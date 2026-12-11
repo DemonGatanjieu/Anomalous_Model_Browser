@@ -27,7 +27,7 @@ def listed():
 class BudgetTests(unittest.TestCase):
     def test_the_set_does_not_grow(self):
         tools = listed()
-        self.assertLessEqual(len(tools), MAX_TOOLS, "a new tool: merge or cut one")
+        self.assertEqual(len(tools), MAX_TOOLS, "release tool catalog")
         self.assertLessEqual(len(json.dumps(tools, ensure_ascii=False)), MAX_CHARS)
         self.assertLessEqual(len(mcp_server.INSTRUCTIONS), INSTRUCTIONS_CHARS)
 

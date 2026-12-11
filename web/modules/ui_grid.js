@@ -3,7 +3,7 @@
  * Extracted Grid methods.
  */
 
-import { coverVariant, isVideoCover, mountCover } from './ui_model_cover.js';
+import { cancelCoverRelease, coverVariant, isVideoCover, mountCover, updateCardVisibility } from './ui_model_cover.js';
 import { app } from "../../../scripts/app.js";
 import { translate } from './locales.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
@@ -148,6 +148,7 @@ export function modelCardFace(owner, model, index, pin = null) {
 function modelCard(owner, model, index, pin = null) {
     const card = modelCardFace(owner, model, index, pin);
     cardModels.set(card, model);
+    if (owner.models?.length > 80) owner._modelMediaObserver?.observe(card);
     card.onclick = () => {
         owner.recipeModelReturn = null;
         focusModel(owner, model);
@@ -273,27 +274,7 @@ export async function loadModels() {
             const renderGeneration = this._modelRenderGeneration;
             if (this._modelMediaObserver) this._modelMediaObserver.disconnect();
             this._modelMediaObserver = typeof IntersectionObserver === 'function'
-                ? new IntersectionObserver((entries, observer) => {
-                    entries.forEach(entry => {
-                        const media = entry.target;
-                        const shouldAutoplay = media.tagName === 'VIDEO' && media.dataset.anomalousAutoplay === 'true';
-                        if (!entry.isIntersecting) {
-                            if (media.tagName === 'VIDEO') {
-                                media.pause();
-                                if (media.getAttribute('src')) {
-                                    media.removeAttribute('src');
-                                    media.load();
-                                }
-                            }
-                            return;
-                        }
-                        if (media.tagName === 'VIDEO' && !shouldAutoplay) return;
-                        const pendingSrc = media.dataset.anomalousSrc;
-                        if (pendingSrc && !media.getAttribute('src')) media.src = pendingSrc;
-                        if (shouldAutoplay) media.play().catch(() => {});
-                    });
-                }, { rootMargin: '300px' })
-                : null;
+                ? new IntersectionObserver(updateCardVisibility, { rootMargin: '400px' }) : null;
             stopMediaInContainer(this.grid);
             this.grid.replaceChildren(renderModelTabs(this), renderTypeBar(this, (data.models || []).length));
 
@@ -429,6 +410,7 @@ export function stopMediaInContainer(container) {
         if (!container) return;
         const mediaElements = container.querySelectorAll('video, audio');
         mediaElements.forEach(media => {
+            cancelCoverRelease(media);
             media.pause();
             media.removeAttribute('src');
             media.load();

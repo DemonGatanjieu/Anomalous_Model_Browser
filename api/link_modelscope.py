@@ -93,6 +93,8 @@ def read_record(record, link, files=None):
     page_words = _words(record.get("TriggerWords"))
     readme = str(record.get("ReadMeContent") or "")
     description = str(record.get("Description") or "")
+    covers = [{"url": item} if isinstance(item, str) else item for item in record.get("CoverImages") or []]
+    page_covers = _pictures({"coverImages": covers})
     versions = []
     for version in (muse.get("versions") or [])[:MAX_VERSIONS]:
         if not isinstance(version, dict):
@@ -104,12 +106,11 @@ def read_record(record, link, files=None):
             "key": str(version.get("id") or len(versions)), "name": name,
             "base": base_name(version.get("stableDiffusionSubVersion"), version.get("stableDiffusionSubVersionDesc")) or page_base,
             "trigger": page_words or _words(about.get("triggerWords")),
-            "images": _pictures(version), "files": own or files,
+            "images": list(dict.fromkeys(_pictures(version) + page_covers))[:MAX_PICTURES], "files": own or files,
         })
     if not versions:
-        covers = [{"url": item} if isinstance(item, str) else item for item in record.get("CoverImages") or []]
         versions.append({"key": "page", "name": "", "base": page_base, "trigger": page_words,
-                         "images": _pictures({"coverImages": covers}), "files": files})
+                         "images": page_covers, "files": files})
     return {
         "site": "modelscope", "page": link["page"],
         "name": str(record.get("ChineseName") or record.get("Name") or link["name"]).strip()[:200],

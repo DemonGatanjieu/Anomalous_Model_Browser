@@ -30,8 +30,7 @@ export function createSettingsHub(owner, {
 
     const applyViewMode = (mode) => {
         prefs.viewMode = VIEW_MODES.includes(mode) ? mode : 'compact';
-        container.classList.remove(...VIEW_MODES.map(name => `view-mode-${name}`));
-        container.classList.add(`view-mode-${prefs.viewMode}`);
+        for (const name of VIEW_MODES) container.classList.toggle(`view-mode-${name}`, name === prefs.viewMode);
     };
     applyViewMode(prefs.viewMode);
 

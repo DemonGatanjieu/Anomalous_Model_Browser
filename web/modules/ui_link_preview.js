@@ -7,7 +7,7 @@
  * Every word from the page goes in as text, never as markup.
  */
 
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_model_sources.js';
 import { checkWords, notesText, versionOf } from './link_fetch_data.js';
 
 const SITE_KEYS = { modelscope: 'linkSiteModelscope', civitai: 'linkSiteCivitai' };
@@ -78,6 +78,36 @@ function checkOf(preview, version, state, change) {
     return box;
 }
 
+/** One version's bounded media requests. Repainting a selection reuses them. */
+export function previewMedia() {
+    const ctrl = new AbortController();
+    const pending = new Map();
+    const objects = [];
+    async function load(url) {
+        const response = await fetch(url + '&preview=1', { signal: ctrl.signal });
+        if (!response.ok) throw new Error('read');
+        if (response.headers.get('content-type')?.includes('application/json')) {
+            throw new Error((await response.json()).unavailable);
+        }
+        const blob = await response.blob();
+        ctrl.signal.throwIfAborted();
+        const src = URL.createObjectURL(blob);
+        objects.push(src);
+        return { src, video: blob.type.startsWith('video/') };
+    }
+    return {
+        get(url) {
+            if (!pending.has(url)) pending.set(url, load(url));
+            return pending.get(url);
+        },
+        close() {
+            ctrl.abort();
+            for (const url of objects) URL.revokeObjectURL(url);
+            pending.clear();
+        },
+    };
+}
+
 function coversOf(preview, version, state, change) {
     const section = el('section', 'anomalous-linkfetch-section');
     section.append(el('h4', '', t('linkCover')));
@@ -99,10 +129,22 @@ function coversOf(preview, version, state, change) {
         pick.type = 'button';
         pick.title = t('linkCoverPick', { n: index + 1 });
         pick.setAttribute('aria-pressed', String(state.choices.cover === index));
-        const image = el('img');
-        Object.assign(image, { src: url, alt: t('linkCoverPick', { n: index + 1 }), loading: 'lazy', decoding: 'async' });
-        image.onerror = () => pick.classList.add('is-broken');
-        pick.append(image);
+        const unavailable = why => {
+            if (!pick.isConnected) return;
+            pick.classList.add('is-broken');
+            pick.disabled = true;
+            pick.title = t(why === 'too_big' ? 'modelCoverTooBig' : why === 'not_picture' ? 'modelCoverFormat' : 'modelCoverUnavailable');
+            pick.textContent = pick.title;
+        };
+        state.media.get(url).then(({ src, video }) => {
+            if (!pick.isConnected) return;
+            const media = el(video ? 'video' : 'img');
+            if (video) Object.assign(media, { muted: true, loop: true, autoplay: true, playsInline: true });
+            else media.alt = pick.title;
+            media.onerror = () => unavailable('not_picture');
+            media.src = src;
+            pick.append(media);
+        }, error => unavailable(error.message));
         pick.onclick = () => choose(index);
         strip.append(pick);
     });
@@ -128,7 +170,7 @@ function yoursOf(preview, version, state, change) {
     else if (notes) section.append(tick(t('linkNotesFill'), state.choices.notes, value => change({ choices: { notes: value } })));
     if (local.ai_note) section.append(el('p', 'anomalous-medit-hint', t('linkAiNoteKept')));
     if (preview.page && local.source_url !== preview.page) {
-        section.append(tick(t(local.source_url ? 'linkSourceReplace' : 'linkSourceKeep'), state.choices.source_url,
+        section.append(tick(t('linkSourceKeep'), state.choices.source_url,
             value => change({ choices: { source_url: value } })));
     }
     if (local.info_source === 'civitai' && preview.site !== 'civitai') section.append(el('p', 'anomalous-linkfetch-warn', t('linkReplacesCivitai')));

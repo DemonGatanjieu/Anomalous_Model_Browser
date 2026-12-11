@@ -10,7 +10,7 @@ link_fetch.py): fixed sites, https, a time limit and a size limit.
   addresses a proxy app's "fake IP" mode answers with. When a proxy is set (net_proxy.py) and
   the name does not resolve here, the proxy resolves it.
 - Answers stop at MAX_JSON / MAX_PICTURE bytes and TIMEOUT seconds. A picture counts only when
-  its first bytes are one (PNG, JPEG, WebP, GIF): sites send pictures as octet-stream too.
+  its header identifies a supported image, MP4 or WebM: sites send pictures as octet-stream too.
 """
 
 import ipaddress
@@ -153,6 +153,32 @@ def picture_type(data):
         return ".webp"
     if data[:6] in (b"GIF87a", b"GIF89a"):
         return ".gif"
+    # ISO BMFF: a complete file-type box naming a supported MP4 brand. AVIF/HEIF also use ftyp.
+    if data[4:8] == b"ftyp":
+        size = int.from_bytes(data[:4], "big")
+        brands = {b"isom", b"iso2", b"mp41", b"mp42", b"avc1", b"M4V ", b"dash"}
+        if 16 <= size <= min(4096, len(data)) and size % 4 == 0 and data[8:12] in brands:
+            return ".mp4"
+    # A WebM EBML header contains its DocType element inside the declared header.
+    if data.startswith(bytes.fromhex("1a45dfa3")):
+        def vint(pos):
+            first = data[pos] if pos < len(data) else 0
+            width = 9 - first.bit_length()
+            if width > 8 or pos + width > len(data):
+                return None, pos
+            return int.from_bytes(data[pos:pos + width], "big") ^ (1 << (7 * width)), pos + width
+        length, pos = vint(4)
+        if length is not None and length <= 4096 and pos + length <= len(data):
+            end = pos + length
+            while pos < end:
+                start = pos
+                element, pos = vint(pos)
+                size, value = vint(pos)
+                if element is None or size is None or value + size > end:
+                    break
+                if data[start:pos] == b"\x42\x82" and data[value:value + size] == b"webm":
+                    return ".webm"
+                pos = value + size
     return ""
 
 

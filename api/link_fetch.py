@@ -19,6 +19,9 @@ import os
 import secrets
 import threading
 import time
+from urllib.parse import urlencode
+
+from .model_constants import is_model_file
 
 from aiohttp import web
 
@@ -61,7 +64,7 @@ def _model_path(data):
         raise ValueError("path_idx")
     _base, folder = resolve_folder_subdir(data.get("type", "checkpoints"), index, data.get("subfolder", "/"))
     path = model_file_within(folder, require_filename(data.get("filename")))
-    if not os.path.isfile(path):
+    if not is_model_file(path) or not os.path.isfile(path):
         raise ValueError("missing")
     return path
 
@@ -74,8 +77,8 @@ def _shown(token, found, local):
     """The preview as the page draws it: no records, pictures as this server's addresses."""
     versions = []
     for version in found["versions"]:
-        pictures = [f"/anomalous/link_fetch/picture?token={token}&version={version['key']}&index={index}"
-                    for index in range(len(version["images"]))]
+        pictures = ["/anomalous/link_fetch/picture?" + urlencode({"token": token, "version": version["key"], "index": i})
+                    for i in range(len(version["images"]))]
         versions.append({**{key: version[key] for key in ("key", "name", "base", "trigger")}, "images": pictures,
                          "check": link_record.check(local["hash"], local["size"], version["files"])})
     text = " ".join(plain_of(found["description"]).split())
@@ -122,10 +125,12 @@ async def api_picture(request):
         return web.Response(status=404)
     try:
         data, extension = await asyncio.to_thread(link_guard.get_picture, version["images"][int(index)])
-    except (link_guard.Refused, link_guard.Missing, link_guard.Unreachable):
+    except (link_guard.Refused, link_guard.Missing, link_guard.Unreachable) as error:
+        if request.query.get("preview") == "1":
+            return web.json_response({"unavailable": str(error.args[0]) if error.args else "read"})
         return web.Response(status=502)
     kind = {".jpg": "jpeg"}.get(extension, extension[1:])
-    return web.Response(body=data, content_type=f"image/{kind}", headers={"Cache-Control": "private, max-age=600"})
+    return web.Response(body=data, content_type=("video/" if extension in (".mp4", ".webm") else "image/") + kind, headers={"Cache-Control": "private, max-age=600"})
 
 
 async def api_apply(request):
@@ -145,12 +150,24 @@ async def api_apply(request):
                                          choices, data.get("confirmed") is True)
     except link_record.LinkError as error:
         return _error(error.args[0], 409 if error.args[0] == "mismatch" else 400)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         return _error("write", 500, why=str(error))
     return web.json_response({"status": "success", **result})
 
 
+async def api_clear(request):
+    try:
+        path = _model_path(await request.json())
+        await asyncio.to_thread(link_record.clear_fetched, path)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return _error("model")
+    except OSError:
+        return _error("write", 500)
+    return web.json_response({"status": "success"})
+
+
 def register_routes(app):
+    app.router.add_post("/anomalous/link_fetch/clear", api_clear)
     app.router.add_post("/anomalous/link_fetch/preview", api_preview)
     app.router.add_get("/anomalous/link_fetch/picture", api_picture)
     app.router.add_post("/anomalous/link_fetch/apply", api_apply)

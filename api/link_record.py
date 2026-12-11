@@ -23,16 +23,17 @@ import time
 
 try:
     from ..model_identity import USER_INFO_SUFFIX, computed_file_identity, normalise_sha256, read_json, sidecar_info
-    from ..model_sidecars import COVER_HASH_KEY, backups, is_civitai_cover, note_cover_hash, target
+    from ..model_sidecars import COVER_HASH_KEY, backups, is_civitai_cover, target
 except ImportError:  # loaded outside the package (tests)
     from model_identity import USER_INFO_SUFFIX, computed_file_identity, normalise_sha256, read_json, sidecar_info
-    from model_sidecars import COVER_HASH_KEY, backups, is_civitai_cover, note_cover_hash, target
+    from model_sidecars import COVER_HASH_KEY, backups, is_civitai_cover, target
+from .link_sources import saved_links, set_links, source_links
 from . import link_guard
-from .metadata import clear_metadata_cache, get_metadata
+from .metadata import clear_metadata_cache, get_metadata, model_edit_lock
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 from .model_match import known_hash
 from .model_media import _publish_cover
-from .path_utils import atomic_write_json
+from .path_utils import atomic_write_json, resolve_within
 
 MAX_NOTES = 5000
 
@@ -45,11 +46,14 @@ def local_state(file_path):
     """What the model has now: its known SHA-256, the user's fields, and its cover."""
     base = os.path.splitext(file_path)[0]
     meta = get_metadata(file_path)
+    attribution = (sidecar_info(base) or {}).get("anomalous_link")
+    active_page = attribution.get("url") if isinstance(attribution, dict) else ""
     shown = next((base + suffix for suffix in PREVIEW_SUFFIXES + MEDIA_EXTENSIONS if os.path.isfile(base + suffix)), "")
     return {
         "hash": known_hash(file_path), "size": os.path.getsize(file_path),
         "name": meta.get("name") or "", "custom_name": meta.get("custom_name") or "",
         "custom_notes": meta.get("custom_notes") or "", "ai_note": meta.get("ai_note") or "",
+        "active_page": active_page or meta.get("civitai_url") or "",
         "source_url": meta.get("source_url") or "", "info_source": meta.get("info_source") or "",
         "cover": bool(shown), "cover_custom": bool(shown) and not is_civitai_cover(shown, base, backups(base)),
     }
@@ -94,6 +98,9 @@ def record_for(found, version, result, previous, file_path, local_hash):
     if normalise_sha256(local_hash):
         record["anomalous_file_identity"] = computed_file_identity(file_path, local_hash)
     previous = previous or {}
+    for key in ("anomalous_custom_name", "anomalous_custom_notes", "anomalous_source_url"):
+        if key in previous:
+            record[key] = previous[key]
     if previous.get(COVER_HASH_KEY):
         record[COVER_HASH_KEY] = previous[COVER_HASH_KEY]  # the cover it has stays known as the site's
     if not record.get("trainedWords") and isinstance(previous.get("anomalous_header_words"), list):
@@ -101,18 +108,26 @@ def record_for(found, version, result, previous, file_path, local_hash):
     return record
 
 
-def _save_cover(base, data, extension):
+def _save_cover(base, data, extension, replace_custom):
     folder = os.path.dirname(base)
     fd, staged = tempfile.mkstemp(prefix=".amb-link-cover-", suffix=".part", dir=folder)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
         dest = base + ".preview" + extension
-        _publish_cover(base, dest, staged)
-        note_cover_hash(base, dest)
+        return _publish_cover(base, dest, staged, from_site=True, replace_custom=replace_custom)
     finally:
         if os.path.exists(staged):
             os.remove(staged)
+
+
+def _side_file(base, suffix):
+    path = target(base, suffix)
+    folder = os.path.dirname(base)
+    resolve_within(folder, os.path.relpath(path, folder))
+    if os.path.islink(path):
+        raise ValueError("Linked sidecar")
+    return path
 
 
 def apply(file_path, found, key, choices, confirmed=False):
@@ -123,7 +138,7 @@ def apply(file_path, found, key, choices, confirmed=False):
     if not version:
         raise LinkError("version")
     base = os.path.splitext(file_path)[0]
-    user_path = target(base, USER_INFO_SUFFIX)
+    user_path = _side_file(base, USER_INFO_SUFFIX)
     if os.path.exists(user_path) and read_json(user_path) is None:
         raise LinkError("user_file")
     local = local_state(file_path)
@@ -131,35 +146,96 @@ def apply(file_path, found, key, choices, confirmed=False):
     if result["state"] == "mismatch" and not confirmed:
         raise LinkError("mismatch")
     picture, cover = None, "none"
+    reason = ""
+    used = None
     index = choices.get("cover", -1)
     if isinstance(index, int) and 0 <= index < len(version["images"]):
         if local["cover_custom"] and not choices.get("replace_cover"):
             cover = "kept"
         else:
-            try:
-                picture = link_guard.get_picture(version["images"][index])
-            except (link_guard.Refused, link_guard.Missing, link_guard.Unreachable):
-                cover = "failed"
-    atomic_write_json(target(base, ".info"), record_for(found, version, result, sidecar_info(base), file_path, local["hash"]))
-    if picture:
-        try:
-            _save_cover(base, *picture)
-            cover = "new"
-        except (OSError, ValueError):
-            cover = "failed"
-    user = read_json(user_path) or {"format": 1}
+            for candidate in [index] + [i for i in range(len(version["images"])) if i != index]:
+                try:
+                    picture = link_guard.get_picture(version["images"][candidate])
+                    used = candidate
+                    break
+                except (link_guard.Refused, link_guard.Missing, link_guard.Unreachable) as error:
+                    if not reason:
+                        reason = str(error.args[0]) if error.args else "read"
+                    cover = "failed"
+    with model_edit_lock:
+        return _publish(file_path, found, version, choices, confirmed, local["custom_name"], picture, cover, used, reason)
+
+
+def _publish(file_path, found, version, choices, confirmed, original_name, picture, cover, used, reason):
+    # Re-read after the download. The model, user edits or chosen cover may have changed.
+    base = os.path.splitext(file_path)[0]
+    info_path, user_path = _side_file(base, ".info"), _side_file(base, USER_INFO_SUFFIX)
+    local = local_state(file_path)
+    result = check(local["hash"], local["size"], version["files"])
+    if result["state"] == "mismatch" and not confirmed:
+        raise LinkError("mismatch")
+    user = read_json(user_path) if os.path.exists(user_path) else {"format": 1}
+    if not isinstance(user, dict):
+        raise LinkError("user_file")
     changed = []
-    if choices.get("source_url") and user.get("source_url") != found["page"] and found["page"]:
-        user["source_url"] = found["page"]
+    previous = saved_links({**user, "source_url": user.get("source_url") or local["source_url"]})
+    links = previous
+    if local["active_page"] and local["active_page"] != found["page"]:
+        links = saved_links({"source_urls": [*previous, local["active_page"]]})
+    if choices.get("source_url") and found["page"]:
+        links = source_links([found["page"], *links])
+    if links != previous:
+        set_links(user, links)
         changed.append("source_url")
     notes = str(choices.get("notes") or "").strip()[:MAX_NOTES]
-    if notes and not str(user.get("custom_notes") or "").strip():
+    if notes and not local["custom_notes"].strip():
         user["custom_notes"] = notes
         changed.append("custom_notes")
-    if choices.get("use_name") and str(user.get("custom_name") or ""):
+    if choices.get("use_name") and user.get("custom_name") == original_name and original_name:
         user.pop("custom_name", None)
         changed.append("custom_name")
-    if changed:
-        atomic_write_json(user_path, user)
+    old = read_json(info_path) if os.path.exists(info_path) else None
+    if os.path.exists(info_path) and not isinstance(old, dict):
+        raise LinkError("user_file")
+    record = record_for(found, version, result, sidecar_info(base), file_path, local["hash"])
+    atomic_write_json(info_path, record)
+    try:
+        if changed:
+            atomic_write_json(user_path, user)
+    except (OSError, ValueError):
+        if old is None:
+            os.remove(info_path)  # only the record just created here
+        else:
+            atomic_write_json(info_path, old)
+        raise
+    if picture:
+        try:
+            saved = _save_cover(base, *picture, choices.get("replace_cover") is True)
+            cover = "new" if saved else "kept"
+        except (OSError, ValueError):
+            cover, reason = "failed", "write"
     clear_metadata_cache()
-    return {"check": result, "cover": cover, "user": changed}
+    return {"check": result, "cover": cover, "cover_index": used, "cover_reason": reason, "user": changed}
+
+
+def clear_fetched(file_path):
+    """Replace the active external record with the scanner's unmatched state; keep all covers."""
+    base = os.path.splitext(file_path)[0]
+    with model_edit_lock:
+        _clear_record(base, file_path)
+
+
+def _clear_record(base, file_path):
+    info_path = _side_file(base, ".info")
+    active = sidecar_info(base)
+    if not active:
+        active = get_metadata(file_path)
+        if active.get("info_source") not in ("link", "civitai"):
+            return
+    if active.get("id") == -1:
+        return
+    keep = ("anomalous_file_identity", COVER_HASH_KEY, "anomalous_custom_name", "anomalous_custom_notes", "anomalous_source_url")
+    record = {key: active[key] for key in keep if key in active}
+    record.update(id=-1, anomalous_unmatched_reason="cleared")
+    atomic_write_json(info_path, record)
+    clear_metadata_cache()

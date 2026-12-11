@@ -50,8 +50,8 @@
   in their note for the AI, else Civitai's trigger words) and recommended strength, its several packs (the
   first the default, `api/lora_packs.py`), which pack a prompt holds, and the plain text edits of a prompt with them (add the missing words after a comma, take out
   only whole comma-parted entries, no word twice); `lora_canvas.js` lists the canvas's LoRAs (loaders and
-  Power Lora rows, on / muted / bypassed / off) and finds a LoRA's one positive prompt box by the links
-  (its model line to the samplers, their positive inputs back to the prompt nodes; none or several: no box);
+  Power Lora rows, on / muted / bypassed / off) and finds the positive prompt boxes reachable from each LoRA
+  (its model line to the samplers, their positive inputs back to the prompt nodes). The loader remembers a chosen widget while it remains connected;
   `lora_sync.js` writes words and strengths through `node_material_actions.js`, one Ctrl+Z step with an undo,
   keeping the words of LoRAs still on; `lora_words_data.js` reads packs from the metadata through
   `resolve_paths_to_previews` (kept for the visit, forgotten when the editor saves). On screen:
@@ -404,3 +404,5 @@
 - `styles.css` is the ordered import manifest for `web/styles/*.css`, which own
   presentation and theme overrides. Color values, dimensions
   and visual design descriptions are not duplicated as architectural contracts.
+
+Model editor source rows share the effective record with the detail page. A link preview holds verified media object URLs for the selected version and releases them on close, a new lookup or a version change. Size and duration share the current-node receipt and refresh only their own section while the panel is open.

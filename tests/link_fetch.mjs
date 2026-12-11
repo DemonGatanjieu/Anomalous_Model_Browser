@@ -8,7 +8,10 @@ import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle } f
 
 let answer = () => ({});
 const server = recordingFetch(call => answer(call));
-installPage({ fetch: server.fetch });
+installPage({ fetch: (url, options) => String(url).includes('/link_fetch/picture?')
+    ? Promise.resolve({ ok: true, headers: new Map([['content-type', 'application/octet-stream']]),
+        blob: async () => new Blob(['fixture'], { type: String(url).includes('index=1') ? 'video/webm' : 'image/png' }) })
+    : server.fetch(url, options) });
 const { translate: t } = await import('../web/modules/locales.js');
 const data = await import('../web/modules/link_fetch_data.js');
 const { openLinkFetch } = await import('../web/modules/ui_link_fetch.js');
@@ -73,7 +76,8 @@ for (const words of ['3D 风格 LoRA', t('linkSiteModelscope'), 'Qwen 2.1', '推
     assert.ok(text.includes(words), `missing "${words}"`);
 }
 assert.ok(dialog().querySelector('.anomalous-linkfetch-about').textContent.includes('<b>LoRA</b>'), 'the page\'s words stay text');
-assert.equal(dialog().querySelectorAll('img').length, 2);
+assert.equal(dialog().querySelectorAll('img').length, 1);
+assert.ok(dialog().querySelector('video').muted && dialog().querySelector('video').loop);
 assert.equal(dialog().querySelectorAll('.anomalous-linkfetch-cover.is-on').length, 1);
 dialog().querySelectorAll('.anomalous-linkfetch-cover')[2].click(); // the second picture
 assert.equal(dialog().querySelectorAll('.anomalous-linkfetch-cover')[2].getAttribute('aria-pressed'), 'true');
@@ -107,7 +111,7 @@ answer = call => (call.url.endsWith('/preview')
 openLinkFetch({ place: PLACE, url: 'https://modelscope.cn/models/o/n' });
 await settle();
 text = dialog().textContent;
-for (const words of [t('linkUseName', { mine: '我的名字' }), t('linkNotesKept'), t('linkAiNoteKept'), t('linkCoverYours'), t('linkSourceReplace')]) {
+for (const words of [t('linkUseName', { mine: '我的名字' }), t('linkNotesKept'), t('linkAiNoteKept'), t('linkCoverYours'), t('linkSourceKeep')]) {
     assert.ok(text.includes(words), `missing "${words}"`);
 }
 assert.equal(dialog().querySelectorAll('.anomalous-linkfetch-cover.is-keep.is-on').length, 1, 'their cover stays picked');

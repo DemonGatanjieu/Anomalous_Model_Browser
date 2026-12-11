@@ -2,6 +2,10 @@
 
 ## v1.68 / Unreleased
 
+- 当前节点可点 LoRA 触发词，多个正向框可选择目标。画幅、帧数和下游帧率随画布更新，快捷应用共用一条撤销回执。
+- 魔搭 AIGC 链接、MP4/WebM 封面和备用封面可用于贴链接补全。来源链接可存多条，清除站点资料时保留自填内容和封面。模型库布局切换原地重排。
+- Current node supports clickable LoRA trigger words, a choice of positive prompts and live canvas sizes and frame rates. Model details support multiple source links, video covers, fallback covers and clearing fetched details. Model cards reflow in place.
+
 - 修好：副驾驶全屏时，点「发剧本配音」、对话里的「在音频库里找」、阅读页卡片的「打开看看」，AMB 窗口其实已经打开却被副驾驶盖在下面。现在任何地方打开 AMB 窗口，开着的副驾驶（全屏也是）都会先收起，和点它的关闭一样，画布上的挂牌照常。
 - Fixed: with the co-pilot full screen, "Voice a script", "Find in the audio gallery" and a reading card's "Open it" opened AMB's window underneath it. Opening AMB's window from anywhere now puts the co-pilot away first (full screen too), as its Close does, the canvas card kept.
 - AI 工作台多了「发剧本配音」：主页「让 AI 帮你做」六张卡下面一条细长条，副驾驶的开始页也有。贴一段台词（或选、拖进 .txt / .md），写成「名字：台词」就能多角色，可以点选想用的音色、选每句一个文件还是同一个人连着说的合成一个。点「开始」，AI 会先看你有哪些角色音色、对不上就先问你，再按顺序一句句读出来。没装 Anomalous_TTS 或还没有能用的音色时，页面上直接说清楚并给出去处，不会白建一个任务。AI 读出来的音频在对话里那一步下面就能播放，旁边「在音频库里找」。AI 工具数和工具说明都没变。

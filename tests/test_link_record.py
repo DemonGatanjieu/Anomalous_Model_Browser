@@ -75,6 +75,49 @@ class RecordTests(unittest.TestCase):
         metadata_module.clear_metadata_cache()
         return result, fetched
 
+    def test_fallback_cover_and_clear_preserve_user_layer(self):
+        found = page()
+        found["versions"][0]["images"].append("https://www.modelscope.cn/still.png")
+        user = {"custom_name": "mine", "custom_notes": "notes", "ai_note": "ai", "prompt_packs": [{"words": "ink"}],
+                "source_url": "https://huggingface.co/demo/ink"}
+        write(self.base + ".anomalous.json", user)
+        with mock.patch.object(link_guard, "get_picture", side_effect=[link_guard.Unreachable("too_big"), (PNG, ".png")]):
+            result = link_record.apply(str(self.model), found, "2", {"cover": 0, "source_url": True})
+        self.assertEqual((result["cover"], result["cover_index"], result["cover_reason"]), ("new", 1, "too_big"))
+        before = Path(self.base + ".anomalous.json").read_bytes()
+        self.assertEqual(get_metadata(str(self.model))["source_urls"], [found["page"], user["source_url"]])
+        # A legacy Civitai record beside the primary must not reappear after clearing.
+        write(self.base + ".civitai.info", {"id": 7, "modelId": 2, "trainedWords": ["stale"]})
+        link_record.clear_fetched(str(self.model))
+        meta = get_metadata(str(self.model))
+        self.assertEqual(meta["info_source"], "local")
+        self.assertFalse(meta["trainedWords"])
+        self.assertEqual(Path(self.base + ".anomalous.json").read_bytes(), before)
+        self.assertEqual(Path(self.base + ".preview.png").read_bytes(), PNG)
+        self.assertEqual(self.model.read_bytes(), b"model bytes")
+
+    def test_switching_main_record_keeps_an_earlier_active_page(self):
+        self.apply(page(site="civitai"), choices={"cover": -1})
+        self.apply(page(), choices={"cover": -1, "source_url": True})
+        meta = get_metadata(str(self.model))
+        self.assertEqual(meta["link_site"], "modelscope")
+        self.assertEqual(meta["source_urls"], [page()["page"], page(site="civitai")["page"]])
+        self.assertFalse(meta["civitai_url"])
+
+    def test_failed_user_write_restores_previous_primary_record(self):
+        old = {"name": "original", "modelId": 4}
+        write(self.base + ".info", old)
+        store = link_record.atomic_write_json
+        def fail_user(path, value):
+            if path.endswith(".anomalous.json"):
+                raise OSError("Disk full")
+            store(path, value)
+        with mock.patch.object(link_record, "atomic_write_json", side_effect=fail_user):
+            with self.assertRaises(OSError):
+                self.apply(choices={"source_url": True, "cover": 0})
+        self.assertEqual(read(self.base + ".info"), old)
+        self.assertFalse(Path(self.base + ".preview.png").exists())
+
     def test_the_fingerprint_check(self):
         files = [{"name": "a", "sha256": SHA_OTHER.upper(), "size": 5}, {"name": "b", "sha256": SHA_LOCAL, "size": 11}]
         self.assertEqual(link_record.check(SHA_LOCAL, 11, files), {"state": "match", "file": "b"})

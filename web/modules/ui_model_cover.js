@@ -104,3 +104,35 @@ export function mountCover(box, url, { fallback, imageUrl, hoverTarget = box }) 
     img.src = imageUrl || coverVariant(url, 'card');
     box.append(img);
 }
+
+// Reflow briefly moves covers across the observer margin. Suspend playback immediately,
+// but release the decoder only when a video stays away from the viewport.
+const pendingRelease = new WeakMap();
+
+export function cancelCoverRelease(media) {
+    clearTimeout(pendingRelease.get(media));
+    pendingRelease.delete(media);
+}
+
+export function updateCardVisibility(entries) {
+    for (const { target: media, isIntersecting } of entries) {
+        if (media.classList.contains('anomalous-card')) {
+            media.classList.toggle('is-distant', !isIntersecting);
+            continue;
+        }
+        cancelCoverRelease(media);
+        if (!isIntersecting) {
+            media.pause();
+            if (media.getAttribute('src')) {
+                pendingRelease.set(media, setTimeout(() => {
+                    pendingRelease.delete(media);
+                    media.removeAttribute('src');
+                    media.load();
+                }, 600));
+            }
+        } else if (media.dataset.anomalousAutoplay === 'true') {
+            if (!media.getAttribute('src')) media.src = media.dataset.anomalousSrc;
+            media.play().catch(() => {});
+        }
+    }
+}

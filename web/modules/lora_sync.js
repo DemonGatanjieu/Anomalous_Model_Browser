@@ -1,7 +1,6 @@
 /**
  * Puts a LoRA's words in its positive prompt, takes them out again, and sets its recommended strength,
- * all as plain text and numbers on ComfyUI's own nodes. Where the words go is lora_canvas.js's one box
- * (none found or several: no words are written). A word another LoRA still on also uses stays when
+ * all as plain text and numbers on ComfyUI's own nodes. lora_canvas.js resolves the selected positive box. A word another LoRA still on also uses stays when
  * one is taken out. Every write goes through node_material_actions.js and the lot is one Ctrl+Z step,
  * with an undo of its own. `app` is passed in, so this is tested without ComfyUI.
  */

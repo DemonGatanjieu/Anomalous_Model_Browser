@@ -104,7 +104,7 @@ export function renderDetailLinks(meta) {
     const box = document.createElement('span');
     box.className = 'anomalous-detail-links';
     const civitai = openable(meta.civitai_url);
-    const source = openable(meta.source_url);
+    const sources = new Set([meta.source_url, ...(meta.source_urls || [])].map(openable).filter(Boolean));
     const link = (url, label, colour) => {
         const node = document.createElement('a');
         node.className = 'anomalous-detail-link';
@@ -115,7 +115,8 @@ export function renderDetailLinks(meta) {
         node.append(dot, `${label} ↗`);
         box.append(node);
     };
-    if (source && source !== civitai) {
+    for (const source of sources) {
+        if (source === civitai) continue;
         const platform = detectPlatform(source);
         link(source, platform.name === 'Web Link' ? t('modelLinkSource') : platform.name, platform.name === 'Web Link' ? '' : platform.color);
     }
@@ -132,6 +133,7 @@ export function renderDetailLinks(meta) {
 export function renderInferredNote(meta, onEdit, onLink) {
     if (meta.info_source !== 'local') return null;
     const damaged = meta.unmatched_reason === 'damaged';
+    const cleared = meta.unmatched_reason === 'cleared';
     const note = document.createElement('div');
     note.className = `anomalous-inferred-note${damaged ? ' is-damaged' : ''}`;
     const mark = document.createElement('span');
@@ -145,7 +147,8 @@ export function renderInferredNote(meta, onEdit, onLink) {
     body.textContent = damaged ? reasonText('damaged')
         : [t(meta.baseModel ? 'modelInferredBase' : 'modelInferredNoBase', { base: meta.baseModel }),
             isPending(meta.unmatched_reason) ? t('modelInferredPending') : ''].filter(Boolean).join(' ');
-    text.append(title, body);
+    text.append(title);
+    if (!cleared) text.append(body);
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'anomalous-inferred-edit';

@@ -72,7 +72,7 @@ def is_unmatched(info):
 # Why an unmatched model has no Civitai record: Civitai does not know the file; Civitai could
 # not be reached; the scan was offline; the file's header is damaged (safetensors_damage), so
 # neither Civitai nor the header can tell what it is. Scans before this was recorded leave it empty.
-UNMATCHED_REASONS = ("not_found", "network", "offline", "damaged")
+UNMATCHED_REASONS = ("not_found", "network", "offline", "damaged", "cleared")
 
 
 def safetensors_damage(file_path):

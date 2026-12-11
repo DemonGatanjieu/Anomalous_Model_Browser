@@ -59,4 +59,12 @@ const detail = await engines.fetchGptSovitsCharacter('阿罗娜/日配');
 assert.deepEqual(detail.audio, ['ref/a.wav', 'ref/a.开心.wav']);
 assert.equal(calls.at(-1), `/anomalous_tts/characters?name=${encodeURIComponent('阿罗娜/日配')}`);
 
+engines.invalidateEngineCache();
+const absentRequests = [];
+globalThis.fetch = async url => {
+    absentRequests.push(url);
+    return { ok: true, status: 200, json: async () => ({}) };
+};
+assert.equal(await engines.loadGptSovitsStatus(), null);
+assert.ok(absentRequests.length && absentRequests.every(url => url.startsWith('/object_info/')));
 console.log('audio_engines: ok');

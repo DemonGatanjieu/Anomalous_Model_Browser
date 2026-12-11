@@ -42,7 +42,7 @@ def ask(path):
 def _pictures(version):
     urls = []
     for image in version.get("images") or []:
-        if not isinstance(image, dict) or str(image.get("type") or "image") != "image":
+        if not isinstance(image, dict) or str(image.get("type") or "image").lower() not in ("image", "video"):
             continue
         url = str(image.get("url") or "")
         if link_guard.allowed(url, "picture"):

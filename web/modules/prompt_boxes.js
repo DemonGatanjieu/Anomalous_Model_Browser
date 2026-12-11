@@ -57,7 +57,7 @@ function downstream(node, graph) {
  * Where a node's output ends up: { role: 'positive' | 'negative' | 'both' | '', samplers }
  * with the ids of the nodes whose positive / negative input it reaches.
  */
-export function wiredRole(node, graph = node?.graph) {
+export function wiredRole(node, graph = node?.graph, samplerRole = null) {
     const roles = new Set();
     const samplers = new Set();
     if (!node || !graph) return { role: '', samplers };
@@ -71,7 +71,7 @@ export function wiredRole(node, graph = node?.graph) {
                 const role = /positive/i.test(input) || guider ? 'positive' : /negative/i.test(input) ? 'negative' : '';
                 if (role) {
                     roles.add(role);
-                    samplers.add(target.id);
+                    if (!samplerRole || role === samplerRole) samplers.add(target.id);
                 } else if (!seen.has(target.id)) {
                     seen.add(target.id);
                     next.push(target);

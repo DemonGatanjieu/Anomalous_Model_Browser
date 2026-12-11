@@ -89,8 +89,15 @@ const meta = { ...META['ink.safetensors'] };
 const place = { type: 'loras', path_idx: 0, subfolder: '/', filename: 'ink.safetensors' };
 assert.equal(renderLoraWordsCard(zone, { node: lora, name: 'ink.safetensors', meta, place }), true, 'shown with no pack');
 const card = () => zone.querySelector('.anomalous-lorawords');
-assert.ok(card().textContent.includes(t('loraPacksEmpty')) && card().textContent.includes(t('loraPackOfficial')));
+assert.ok(!card().textContent.includes(t('loraPacksEmpty')) && card().textContent.includes(t('loraPackOfficial')));
 assert.equal(card().querySelectorAll('.anomalous-lora-tick input').filter(box => box.checked).length, 2, 'both ticks on at first');
+
+const prefsDisclosure = card().querySelector('details');
+assert.ok(prefsDisclosure && !prefsDisclosure.open);
+fire(buttonNamed(card(), 'inkstyle'), 'click');
+assert.ok(pos.widgets[0].value.includes('inkstyle'));
+fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
+steps.length = 0;
 
 // A new pack: the trigger words brought in, own words after them, a weight; Save and put in.
 fire(buttonNamed(card(), t('loraPackCreate')), 'click');

@@ -12,9 +12,9 @@ import folder_paths
 
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
 try:
-    from ..model_sidecars import backups, is_civitai_cover, target as sidecar_target
+    from ..model_sidecars import backups, is_civitai_cover, note_cover_hash, target as sidecar_target
 except ImportError:
-    from model_sidecars import backups, is_civitai_cover, target as sidecar_target
+    from model_sidecars import backups, is_civitai_cover, note_cover_hash, target as sidecar_target
 from .path_utils import rename_new
 from .utils import model_file_within, require_filename, resolve_folder_subdir, resolve_within
 
@@ -28,10 +28,14 @@ def _cache_token(file_path):
 _cover_publish = threading.Lock()
 
 
-def _publish_cover(base, dest, staged):
+def _publish_cover(base, dest, staged, *, from_site=False, replace_custom=False):
     """Preserve each active preview before claiming its name; competing saves serialize here."""
     folder = os.path.dirname(base)
     with _cover_publish:
+        if from_site and not replace_custom:
+            shown = next((base + s for s in PREVIEW_SUFFIXES + MEDIA_EXTENSIONS if os.path.isfile(base + s)), None)
+            if shown and not is_civitai_cover(shown, base):
+                return False
         covers = [base + suffix for suffix in PREVIEW_SUFFIXES if os.path.lexists(base + suffix)]
         if any(os.path.islink(path) or not os.path.isfile(path) for path in covers):
             raise ValueError("Cannot replace a linked or non-file cover")
@@ -52,6 +56,12 @@ def _publish_cover(base, dest, staged):
                 rename_new(old, saved)
                 moved.append((old, saved))
             rename_new(staged, dest)
+            if from_site:
+                try:
+                    note_cover_hash(base, dest)
+                except (ValueError, OSError):
+                    os.replace(dest, staged)
+                    raise
         except (OSError, ValueError):
             for old, saved in reversed(moved):
                 rename_new(saved, old)
@@ -59,6 +69,7 @@ def _publish_cover(base, dest, staged):
         finally:
             if recovery and not os.listdir(recovery):
                 os.rmdir(recovery)
+        return True
 
 
 async def _handle_custom_cover(target_dir, filename, save_func, source_ext='.png'):

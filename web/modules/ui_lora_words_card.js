@@ -7,14 +7,13 @@
  * Make default, Delete; a new pack from "+ New", its form in ui_lora_pack_form.js. The packs are the ones
  * every other place reads (POST /anomalous/update_metadata's prompt_packs; the first is the model editor's
  * fields). Other LoRA nodes (rgthree's rows, other loaders) only show the default's words, as before. The
- * prompt is the one box lora_canvas.js finds by the links; with none or several no word is written and
- * copying is offered. Each change on the canvas is one Ctrl+Z step, also undone from its toast; a pack
+ * prompt is chosen among the boxes connected to this loader. With none, copying is offered. Each change on the canvas is one Ctrl+Z step, also undone from its toast; a pack
  * deleted comes back from its toast's Undo.
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate as t } from './locales.js';
-import { canvasLoras, isLoraLoader, soleTarget } from './lora_canvas.js';
+import { translate as t } from './locales_model_sources.js';
+import { canvasLoras, chooseTarget, isLoraLoader, soleTarget } from './lora_canvas.js';
 import { activePack, officialWords, wordIn, wordPack, wordPacks } from './lora_words.js';
 import { forgetLoraPacks, loraPacks } from './lora_words_data.js';
 import { applyLoraChange, weightEntries, wordsStillUsed } from './lora_sync.js';
@@ -106,6 +105,7 @@ export function renderLoraWordsCard(zone, { node, name, meta, place = null }) {
         const { target, reason } = soleTarget(graph, node);
         const prefs = loraSyncPrefs();
         const keep = others.length && prefs.words ? await keepWords(graph) : [];
+        if (!card.isConnected || (target && soleTarget(graphOf(), node).target?.box.widget !== target.box.widget)) return;
         run({ target, reason, add: target ? pack.words : [], remove: target && prefs.words && keep ? others : [], keep: keep || [],
             weights: prefs.weight && pack.weight !== null ? [{ node, value: pack.weight }] : [] }, pack.words);
     };
@@ -113,7 +113,7 @@ export function renderLoraWordsCard(zone, { node, name, meta, place = null }) {
         const graph = graphOf();
         const { target } = soleTarget(graph, node);
         const keep = await keepWords(graph);
-        if (target && keep) run({ target, remove: words, keep });
+        if (card.isConnected && target && keep && soleTarget(graphOf(), node).target?.box.widget === target.box.widget) run({ target, remove: words, keep });
     };
     const store = async (next, { told, undo = null, then = () => {} } = {}) => {
         if (busy) return false;
@@ -144,20 +144,36 @@ export function renderLoraWordsCard(zone, { node, name, meta, place = null }) {
             const inside = Boolean(target) && wordIn(text, word);
             const chip = el('button', inside ? 'anomalous-lorawords-word is-in' : 'anomalous-lorawords-word', word);
             chip.type = 'button';
-            chip.title = (inside ? t('loraWordsInPrompt') + ' · ' : '') + t('clickToCopy') + word;
-            chip.onclick = () => navigator.clipboard?.writeText(word);
+            chip.title = target ? t(inside ? 'loraWordsInPrompt' : 'loraPackPut') : t('clickToCopy') + word;
+            chip.onclick = () => target ? run({ target, add: [word] }) : navigator.clipboard?.writeText(word);
             list.append(chip);
         }
         return list;
     };
-    const where = (target, reason) => el('p', target ? 'anomalous-lorawords-where' : 'anomalous-lorawords-where is-warn', target
-        ? t('loraSyncTarget', { node: `${materialNodeHeading(target.node) || target.node.type} #${target.node.id}` })
-        : t(reason === 'many' ? 'loraSyncManyTargets' : 'loraSyncNoTarget'));
+    const where = (target, targets) => {
+        const row = el('label', 'anomalous-lorawords-where');
+        const label = item => `${materialNodeHeading(item.node) || item.node.type} #${item.node.id}`;
+        if (targets.length < 2) {
+            row.textContent = target ? t('loraSyncTarget', { node: label(target) }) : t('loraCopyOnly');
+            return row;
+        }
+        const select = el('select');
+        targets.forEach((item, index) => {
+            const twin = targets.some(other => other !== item && other.node === item.node);
+            const option = el('option', '', label(item) + (twin ? ' · ' + item.box.name : ''));
+            option.value = String(index);
+            option.selected = item === target;
+            select.append(option);
+        });
+        select.onchange = () => { chooseTarget(node, targets[Number(select.value)]); draw(); };
+        row.append(el('span', '', t('loraTargetBox')), select);
+        return row;
+    };
 
     /** The words of one set (a pack, or the trigger words when there is none) with what can be done with them. */
-    const view = (words, weight, { target, reason, text }, extra = []) => {
+    const view = (words, weight, { target, targets, text }) => {
         const parts = [];
-        if (words.length) parts.push(chips(words, text, target), where(target, reason));
+        if (words.length) parts.push(chips(words, text, target), where(target, targets));
         const buttons = el('div', 'anomalous-lorawords-actions');
         const missing = target ? words.filter(word => !wordIn(text, word)) : [];
         const present = target ? words.filter(word => wordIn(text, word)) : [];
@@ -169,7 +185,6 @@ export function renderLoraWordsCard(zone, { node, name, meta, place = null }) {
         if (present.length) buttons.append(action(t('loraWordsTakeOut'), () => void takeOut(words), 'anomalous-lorawords-out'));
         if (weightEntries(node, weight).length) buttons.append(action(t('loraWordsUseWeight', { weight }), () => run({ weights: [{ node, value: weight }] }), 'anomalous-lorawords-use-weight'));
         if (!target && words.length) buttons.append(action(t('loraSyncCopy'), () => navigator.clipboard?.writeText(words.join(', '))));
-        buttons.append(...extra);
         if (buttons.children.length) parts.push(buttons);
         return parts;
     };
@@ -212,14 +227,22 @@ export function renderLoraWordsCard(zone, { node, name, meta, place = null }) {
     function draw() {
         if (!card.isConnected) return;
         const graph = graphOf();
-        const { target, reason } = soleTarget(graph, node);
+        const { target, targets } = soleTarget(graph, node);
         const text = String(target?.box.widget.value ?? '');
-        const state = { target, reason, text };
+        const state = { target, targets, text };
         card.replaceChildren();
         card.classList.toggle('is-busy', busy);
         const head = el('div', 'anomalous-lorawords-head');
         head.append(el('span', 'anomalous-lorawords-title', t(editable ? 'loraPacksTitle' : legacy.source === 'user' ? 'loraWordsField' : 'loraWordsTrigger')));
         card.append(head);
+        if (editable) {
+            const prefs = el('details', 'anomalous-lorapack-prefs');
+            const summary = el('summary', '', '⚙');
+            summary.title = t('loraPackPrefs');
+            summary.setAttribute('aria-label', summary.title);
+            prefs.append(summary, loraSyncTicks());
+            head.append(prefs);
+        }
         if (!editable) {
             if (legacy.weight !== null) head.append(el('span', 'anomalous-lorawords-weight', t('loraWordsWeightIs', { weight: legacy.weight })));
             card.append(...view(legacy.words, legacy.weight, state));
@@ -244,18 +267,19 @@ export function renderLoraWordsCard(zone, { node, name, meta, place = null }) {
                 const before = packs;
                 void store(packs.filter((_, at) => at !== index), { told: t('loraPackDeleted', { name: packLabel(before[index], index) }), undo: before, then: () => { picked = null; } });
             }, 'is-quiet anomalous-lorapack-delete'));
-            card.append(...view(pack.words, pack.weight, state, extra));
+            card.append(...view(pack.words, pack.weight, state));
+            const available = official.filter(word => !pack.words.some(own => own.toLowerCase() === word.toLowerCase()));
+            if (available.length) card.append(el('span', 'anomalous-lorawords-title', t('loraPackOfficial')), chips(available, text, target));
+            head.querySelector('details').append(...extra);
         } else {
-            card.append(el('p', 'anomalous-lorawords-where', t('loraPacksEmpty')));
             if (official.length) {
                 card.append(el('span', 'anomalous-lorawords-title', t('loraPackOfficial')));
-                card.append(...view(official, null, state));
+                card.append(chips(official, text, target), where(target, targets));
             }
             const actions = el('div', 'anomalous-lorawords-actions');
             actions.append(action(t('loraPackCreate'), () => { editing = { index: -1 }; draw(); }, 'is-main anomalous-lorapack-create'));
             card.append(actions);
         }
-        card.append(loraSyncTicks());
         card.querySelectorAll('button').forEach(button => { if (busy) button.disabled = true; });
     }
 

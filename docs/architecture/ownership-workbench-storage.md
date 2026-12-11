@@ -539,3 +539,11 @@
   per-character dialog behind the card's Own settings button, shown only
   with interface 16. `ui_tab_strip.js` is the row of tabs over one part at a time, shared by
   that dialog and Voice-over's side panel (the tab left open is remembered).
+
+- Model pages accept ModelScope's optional `aigc` prefix. Link cover requests validate image, MP4 or WebM
+  headers within the same download limits. Apply tries the other candidates on failure and reports
+  the chosen index or failure reason independently of saving the text.
+- The first `source_urls` entry is also exposed as `source_url`. Old one-link records remain readable.
+  `POST /anomalous/link_fetch/clear` writes the scanner's unmatched marker to the primary record.
+  User metadata, local file identity and cover provenance survive. A legacy Civitai file can contribute
+  user edits while a primary record exists, but its remote fields cannot override the primary record.

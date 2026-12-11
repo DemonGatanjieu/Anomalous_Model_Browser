@@ -4,7 +4,7 @@ Only the parts of the link are read here, nothing is fetched: link_modelscope.py
 link_civitai.py ask each site's own API, on addresses built from these parts, never the link
 itself. Each site is one reader in SITES; another site (Hugging Face, …) is one more reader.
 
-- ModelScope (modelscope.cn, modelscope.ai): /models/{owner}/{name}, with any page after it
+- ModelScope (modelscope.cn, modelscope.ai): /models/{owner}/{name} or /aigc/models/{owner}/{name}, with any page after it
   (/summary, /files, /file/view/…, /resolve/…) and any query.
 - Civitai (civitai.com, civitai.red): /models/{id}[/slug][?modelVersionId=V], a version's
   download link (/api/download/models/V) and the API's own /api/v1/models/{id} and
@@ -30,7 +30,9 @@ def _modelscope(parsed, host):
     if not on_site(host, MODELSCOPE_SITES):
         return None
     parts = [urllib.parse.unquote(part) for part in parsed.path.split("/") if part]
-    if len(parts) < 3 or parts[0] != "models" or not all(_REPO_PART.match(part) for part in parts[1:3]):
+    if parts[:1] == ["aigc"]:
+        parts = parts[1:]
+    if len(parts) < 3 or parts[0] != "models" or not all(_REPO_PART.fullmatch(part) for part in parts[1:3]):
         return {"site": "modelscope", "error": "not_model_page"}
     owner, name = parts[1], parts[2]
     domain = "modelscope.ai" if on_site(host, ("modelscope.ai",)) else "modelscope.cn"
@@ -90,3 +92,35 @@ def parse_link(text):
         if found:
             return found
     return {"site": "web", "page": value}
+
+
+def source_links(values):
+    """Validate editor input and keep the first spelling of each distinct model page."""
+    if not isinstance(values, list):
+        raise ValueError("Invalid source links")
+    result, seen = [], set()
+    for raw in values:
+        if not isinstance(raw, str):
+            raise ValueError("Invalid source link")
+        url = raw.strip()
+        if not url:
+            continue
+        parsed = parse_link(url)
+        if not parsed:
+            raise ValueError("Invalid source link")
+        key = parsed.get("page") or url
+        if key not in seen:
+            result.append(url)
+            seen.add(key)
+    return result
+
+
+def saved_links(meta):
+    extra = meta.get("source_urls")
+    values = [meta.get("source_url") or "", *(extra if isinstance(extra, list) else [])]
+    return source_links([value for value in values if isinstance(value, str) and parse_link(value)])
+
+
+def set_links(user, links):
+    user["source_urls"] = links
+    user["source_url"] = links[0] if links else ""

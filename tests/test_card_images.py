@@ -47,6 +47,17 @@ class CardImageTests(unittest.TestCase):
         directory = os.path.join(self.user, 'anomalous', 'cache', 'card_thumbnails')
         return sorted(os.listdir(directory)) if os.path.isdir(directory) else []
 
+    def test_optional_video_poster_can_be_absent_while_the_movie_is_served(self):
+        from aiohttp.test_utils import make_mocked_request
+        Path(self.root, 'cover.mp4').write_bytes(b'fixture')
+        with mock.patch.object(media_routes, 'resolve_folder_subdir', return_value=(None, self.root)), \
+                mock.patch.object(media_routes, '_build_video_poster', return_value=None):
+            def get(query):
+                return asyncio.run(media_routes.api_serve_image(make_mocked_request(
+                    'GET', '/anomalous/image?filename=cover.mp4' + query)))
+            self.assertEqual(get('&variant=poster').status, 204)
+            self.assertEqual(get('').headers['Content-Type'], 'video/mp4')
+
     def test_thumbnail_is_kept_in_the_user_folder(self):
         cover = os.path.join(self.root, 'model.preview.png')
         Image.new('RGB', (1200, 1600), (10, 20, 30)).save(cover)

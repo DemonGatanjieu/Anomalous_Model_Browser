@@ -45,10 +45,11 @@ function canvas(nodes, links = []) {
 
 const values = node => node.widgets.map(widget => widget.value);
 const onStep = (value, widget) => assert.equal(snap(value, widget), value, `${value} on ${widget.name}'s step`);
-function panel(app, node) {
+function panel(app, node, signal) {
     const host = document.createElement('div');
+    host.id = 'anomalous-assistant-node-content';
     document.body.appendChild(host);
-    renderNodeSize(app, node, host);
+    renderNodeSize(app, node, host, signal);
     return host;
 }
 const click = button => fire(button, 'click');
@@ -184,7 +185,8 @@ const click = button => fire(button, 'click');
     const decode = { id: 3, type: 'VAEDecode', widgets: [] };
     const create = { id: 4, type: 'CreateVideo', title: '合成视频', widgets: [num('fps', 16, { min: 1, max: 120 })] };
     const { app, steps } = canvas([latent, decode, create], [[11, 1, 3], [12, 3, 4]]);
-    const host = panel(app, latent);
+    const life = new AbortController();
+    const host = panel(app, latent, life.signal);
     const video = host.querySelector('.anomalous-node-size.is-video');
     assert.equal(video.querySelector('.anomalous-node-size-now').textContent, '约 3.1 秒（50 帧 · 16fps）');
     assert.ok(video.textContent.includes(t('nodeVideoRateFrom', { name: '合成视频' })));
@@ -200,6 +202,14 @@ const click = button => fire(button, 'click');
     click(buttonNamed(host.querySelector('.anomalous-node-size.is-picture'), `⇄ ${t('nodeSizeTurn')}`));
     assert.deepEqual(values(latent), [480, 832, 81]);
     assert.equal(steps.length, 3);
+    assert.equal(host.querySelectorAll('.anomalous-material-application-result').length, 1);
+    create.widgets[0].value = 24;
+    latent.widgets[2].value = 50;
+    await new Promise(resolve => setTimeout(resolve, 260));
+    life.abort();
+    assert.ok(video.textContent.includes('24fps'));
+    assert.ok(video.querySelector('.is-warning'));
+    assert.ok(buttonNamed(video, '2 秒 · 49 帧'));
 }
 
 // No frame rate on the canvas: the frames said as frames, no lengths offered in seconds.

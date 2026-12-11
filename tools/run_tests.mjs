@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { comfyPython } from './comfy_paths.mjs';
+import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const python = comfyPython(ROOT) || 'python';
@@ -21,6 +21,10 @@ const run = (label, command, args, { quiet = false } = {}) => {
         const output = `${result.stdout || ''}${result.stderr || ''}${result.error ? String(result.error) : ''}`.trim();
         if (output && !ok) console.log(output.split('\n').map(line => `     ${line}`).join('\n'));
     }
+    if (ok && label.startsWith('Python tests')) {
+        const summary = result.stderr.match(/Ran \d+ tests? in [^\n]+[\r\n]+OK(?: \(skipped=\d+\))?/);
+        if (summary) console.log(summary[0].trim());
+    }
     if (!ok) failed.push(label);
 };
 
@@ -28,7 +32,7 @@ run('structure check', process.execPath, ['tools/check_structure.mjs'], { quiet:
 for (const file of fs.readdirSync(path.join(ROOT, 'tests')).filter(name => name.endsWith('.mjs')).sort()) {
     run(`tests/${file}`, process.execPath, [path.join('tests', file)], { quiet: true });
 }
-run(`Python tests (${path.basename(python)})`, python, ['-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py'], { quiet: true });
+run(`Python tests (${path.basename(python)})`, python, ['-B', path.join(ROOT, 'tools/run_python_tests.py'), comfyRoot(ROOT)], { quiet: true });
 
 console.log(failed.length ? `\n${failed.length} failed: ${failed.join(', ')}` : '\nAll passed.');
 process.exit(failed.length ? 1 : 0);

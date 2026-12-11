@@ -9,9 +9,9 @@
  * safe answer), as leaving for the gallery does. Closing never writes anything.
  */
 
-import { translate } from './locales.js';
+import { translate } from './locales_model_sources.js';
 import { isPhysicalRenameProtectedType } from './model_policies.js';
-import { detectPlatform, normalizeUrl } from './model_source_links.js';
+import { normalizeUrl } from './model_source_links.js';
 import { usableSourceUrl } from './model_source_data.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
@@ -211,7 +211,7 @@ export function showEditModal(model) {
     const body = el('div', 'anomalous-medit-body');
     // `withLink` false: the link typed is not a change to lose (Fetch takes it along).
     const dirty = (withLink = true) => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
-        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || (withLink && linkInput.value.trim() !== (meta.source_url || ''))
+        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || (linksDirty() && (withLink || inputs.length > 1 || initialLinks.length > 1))
         || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked || Boolean(loraWords?.dirty());
     const cover = coverSide(body, model, place, (change) => { coverChange = change; }, async () => {
         if (!await mayDrop(t('modelEditLeaveForGallery'), t('modelEditToGallery'))) return;
@@ -237,35 +237,68 @@ export function showEditModal(model) {
     rename.onchange = () => { renameHint.textContent = t(rename.checked ? 'modelEditRenameHint' : 'modelEditNameHint'); };
     field(fields, t('modelEditName'), nameInput, [renameRow, renameHint]);
 
-    const linkRow = el('div', 'anomalous-medit-link');
-    const linkInput = el('input', 'anomalous-medit-input');
-    linkInput.type = 'text';
-    linkInput.inputMode = 'url';
-    linkInput.spellcheck = false;
-    linkInput.maxLength = 2048;
-    linkInput.value = meta.source_url || '';
-    linkInput.placeholder = t('modelEditLinkPlaceholder');
-    const site = el('span', 'anomalous-medit-site');
-    const showSite = () => {
-        const platform = linkInput.value.trim() ? detectPlatform(linkInput.value) : null;
-        site.hidden = !platform;
-        site.textContent = platform?.name === 'Web Link' ? t('modelEditLinkWeb') : platform?.name || '';
-        site.style.color = platform?.color || '';
-        site.style.borderColor = platform?.border || '';
-    };
-    linkInput.oninput = showSite;
-    showSite();
-    linkRow.append(linkInput, site);
-    const linkHint = meta.info_source === 'local' ? 'modelEditLinkLocalHint' : meta.civitai_url ? 'modelEditLinkCivitaiHint' : 'modelEditLinkHint';
-    // Fill in from the page the link points to (ui_link_fetch.js), the editor closing first.
-    const fetchLink = button('anomalous-medit-fetch', t('linkEditorFetch'), async () => {
-        if (busy || !await mayDrop(t('linkEditorLeave'), t('modelEditDiscard'), false)) return;
-        const link = linkInput.value.trim();
+    const initialLinks = Array.from(new Set([meta.source_url, ...(meta.source_urls || [])].filter(Boolean)));
+    const inputs = [];
+    const links = el('div', 'anomalous-medit-sources');
+    const values = () => [...new Set(inputs.map(input => input.value.trim()).filter(Boolean))];
+    const linksDirty = () => JSON.stringify(values()) !== JSON.stringify(initialLinks);
+    async function fetchFrom(input) {
+        if (busy || asking || !await mayDrop(t('linkEditorLeave'), t('modelEditDiscard'), false)) return;
         close();
-        openLinkFetch({ place, url: link, onSaved: () => refreshModelDetail(owner, place) });
-    });
-    fetchLink.title = t('linkEditorFetchHint');
-    field(fields, t('modelEditLink'), linkRow, [fetchLink, el('small', 'anomalous-medit-hint', t(linkHint))], linkInput);
+        openLinkFetch({ place, url: input.value.trim(), onSaved: () => refreshModelDetail(owner, place) });
+    }
+    function addLink(value) {
+        const row = el('div', 'anomalous-medit-link');
+        const input = el('input', 'anomalous-medit-input');
+        Object.assign(input, { type: 'text', inputMode: 'url', spellcheck: false, maxLength: 2048,
+            value, placeholder: t('modelEditLinkPlaceholder') });
+        input.setAttribute('aria-label', t('modelEditLink'));
+        const refresh = button('anomalous-medit-fetch', '↻', () => fetchFrom(input));
+        refresh.title = t('modelRefreshSource');
+        refresh.setAttribute('aria-label', refresh.title);
+        const update = () => {
+            let supported = false;
+            try {
+                supported = /(^|\.)(modelscope\.(cn|ai)|civitai\.(com|red))$/i.test(new URL(normalizeUrl(input.value)).hostname);
+            } catch { /* An incomplete address can still be edited. */ }
+            refresh.hidden = !!input.value.trim() && !supported;
+        };
+        input.oninput = update;
+        update();
+        const remove = button('anomalous-medit-fetch', '×', () => {
+            if (inputs.length === 1) { input.value = ''; update(); input.focus(); }
+            else { inputs.splice(inputs.indexOf(input), 1); row.remove(); }
+        });
+        remove.title = t('modelRemoveSource');
+        remove.setAttribute('aria-label', remove.title);
+        row.append(input, refresh, remove);
+        inputs.push(input);
+        links.append(row);
+        return input;
+    }
+    for (const url of initialLinks.length ? initialLinks : ['']) addLink(url);
+    const add = button('anomalous-medit-fetch', '+ ' + t('modelAddSource'), () => addLink('').focus());
+    const tools = el('div', 'anomalous-source-actions');
+    tools.append(add);
+    if (['link', 'civitai'].includes(meta.info_source)) {
+        tools.append(button('anomalous-medit-fetch', t('modelClearFetched'), async () => {
+            if (asking || busy || !await mayDrop(t('modelEditDiscardText'), t('modelEditDiscard'))) return;
+            asking = true;
+            const yes = await anomalousConfirm(t('modelClearExplain'), t('modelClearFetched'), { okLabel: t('modelClearFetched') });
+            asking = false;
+            if (!yes || !overlay.isConnected) return;
+            setBusy(true);
+            try {
+                await postJson('/anomalous/link_fetch/clear', place);
+            } catch (failure) {
+                setBusy(false);
+                return fail(t('modelEditSaveFailed', { error: failure.message }));
+            }
+            close();
+            await refreshModelDetail(owner, place);
+        }));
+    }
+    field(fields, t('modelEditLink'), links, [tools], inputs[0]);
 
     const notesInput = el('textarea', 'anomalous-medit-input anomalous-medit-notes');
     notesInput.maxLength = 5000;
@@ -327,8 +360,8 @@ export function showEditModal(model) {
         if (busy) return;
         const name = nameInput.value.trim();
         const notes = notesInput.value.trim();
-        const link = linkValue(linkInput.value);
-        if (link === null) return fail(t('modelEditLinkInvalid'), linkInput);
+        const invalid = inputs.find(input => linkValue(input.value) === null);
+        if (invalid) return fail(t('modelEditLinkInvalid'), invalid);
         if (rename.checked && !name) return fail(t('modelEditRenameNeedsName'), nameInput);
         const badWeight = loraWords?.invalid();
         if (badWeight) return fail(t('loraWeightInvalid'), badWeight);
@@ -336,7 +369,7 @@ export function showEditModal(model) {
         if (name !== (meta.custom_name || '') || rename.checked) request.custom_name = name;
         if (notes !== (meta.custom_notes || '').trim()) request.custom_notes = notes;
         if (aiNoteInput.value.trim() !== (meta.ai_note || '')) request.ai_note = aiNoteInput.value.trim();
-        if (link !== (meta.source_url || '')) request.custom_source_url = link;
+        if (linksDirty()) request.source_urls = values().map(linkValue);
         if (coverChange?.civitai) request.reset_cover = true;
         Object.assign(request, loraWords?.request());
         setBusy(true);

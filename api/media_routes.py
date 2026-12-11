@@ -440,10 +440,11 @@ async def api_serve_image(request):
         if served_path != file_path:
             content_type = 'image/webp'
     elif variant == 'poster':
-        # The card's still image of a video cover; nothing (404) when it cannot be read.
+        # A video can be played even if its optional still cannot be generated.
         poster = await asyncio.to_thread(_build_video_poster, file_path) if ext in CARD_POSTER_VIDEO_EXTENSIONS else None
         if not poster:
-            return web.Response(status=404, text='No poster')
+            # The video exists. An unavailable optional still lets the card use its first frame.
+            return web.Response(status=204, headers={'Cache-Control': 'no-store'})
         served_path, content_type = poster, 'image/webp'
 
     headers = {'Content-Type': content_type}

@@ -3,7 +3,7 @@
 // Ctrl+Z step with an undo, muted / bypassed / switched-off LoRAs, and nodes that are no LoRA left alone.
 import assert from 'node:assert/strict';
 import { addWords, removeWords, splitWords, swapWords, wordIn, wordPack } from '../web/modules/lora_words.js';
-import { canvasLoras, isLoraLoader, promptTargets, soleTarget } from '../web/modules/lora_canvas.js';
+import { chooseTarget, canvasLoras, isLoraLoader, promptTargets, soleTarget } from '../web/modules/lora_canvas.js';
 import { applyLoraChange, previewWords, weightEntries, wordsStillUsed } from '../web/modules/lora_sync.js';
 
 const multiline = ['STRING', { multiline: true }];
@@ -105,9 +105,23 @@ function simple() {
     const pos2 = c.encoder(7, 'second');
     c.connect(pos2, 0, ks2, 'positive');
     const { target, reason } = soleTarget(c.graph, c.lora);
-    assert.equal(target, null);
-    assert.equal(reason, 'many');
+    assert.equal(target.node, c.pos);
+    assert.equal(reason, undefined);
+    // A prompt that is positive only for another, unrelated sampler must not be offered.
+    const outside = c.sampler(9);
+    c.connect(c.neg, 0, outside, 'positive');
+    assert.ok(!promptTargets(c.graph, c.lora).some(item => item.node === c.neg));
+    c.graph.id = 'workflow-a';
+    const cache = new Map();
+    globalThis.localStorage = { getItem: key => cache.get(key), setItem: (key, value) => cache.set(key, value) };
+    const choice = soleTarget(c.graph, c.lora, pos2).target;
+    chooseTarget(c.lora, choice);
+    assert.equal(soleTarget(c.graph, c.lora).target.node, pos2);
     assert.equal(soleTarget(c.graph, c.lora, pos2).target.node, pos2, 'the box the studio edits settles it');
+    const reloaded = { ...c.lora };
+    assert.equal(soleTarget(c.graph, reloaded).target.node, pos2);
+    assert.equal(soleTarget({ ...c.graph, id: 'workflow-b' }, { ...c.lora }).target.node, c.pos);
+    delete globalThis.localStorage;
 }
 {
     // A LoRA wired to nothing: no box, nothing written.

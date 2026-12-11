@@ -119,6 +119,11 @@ documents.
    cached names, and workflow fingerprints never replace the authoritative
    serialized workflow or model provenance record.
 
+Model links have one active scan record. The ordered source links and the user's edits live
+in the user sidecar. Clearing a fetched record writes the scanner's unmatched state and leaves
+covers in place. `web/modules/locales_model_sources.js` adds model-source and node-card labels
+to the existing bilingual catalog.
+
 ## Data and compatibility boundaries
 
 - Runtime settings and newly saved API keys live in `api/config.json`.

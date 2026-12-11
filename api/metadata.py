@@ -18,8 +18,12 @@ except ImportError:
     from model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
     from model_sidecars import find
 from .description_parts import picked
+from .link_sources import saved_links
 from .lora_packs import packs_of
 from .model_heads import inspect as inspect_file  # the header, read once per file version
+
+# Serialize user-sidecar edits with the short publish phase of link refreshes.
+model_edit_lock = threading.RLock()
 
 # Fields the model editor sets: <model>.anomalous.json key -> metadata key.
 USER_FIELDS = {"custom_name": "custom_name", "custom_notes": "custom_notes", "source_url": "source_url", "ai_note": "ai_note",
@@ -139,12 +143,16 @@ def _read_metadata(file_path, *, inspect_header=True):
     }
     
     info_files = [path for path in (find(info_base, ".info"), f"{info_base}.civitai.info") if path]
+    primary = find(info_base, ".info")
     for info_file in info_files:
         if os.path.exists(info_file):
             try:
                 with open(info_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
                     
+                    if primary and info_file != primary:
+                        # A legacy file can still carry user edits. Its remote facts belong to an older scan.
+                        data = {k: v for k, v in data.items() if k.startswith("anomalous_custom_") or k == "anomalous_source_url"}
                     name = data.get("name", "")
                     if "model" in data and isinstance(data["model"], dict):
                         model_name = data["model"].get("name", "")
@@ -225,6 +233,7 @@ def _read_metadata(file_path, *, inspect_header=True):
         if isinstance(user.get(key), str):
             metadata[field] = user[key]
             metadata["user_fields"].append(field)
+    metadata["source_urls"] = saved_links({"source_url": metadata["source_url"], "source_urls": user.get("source_urls", [])})
     weight = user.get("prompt_weight")
     if isinstance(weight, (int, float)) and not isinstance(weight, bool) and math.isfinite(weight):
         metadata["prompt_weight"] = float(weight)

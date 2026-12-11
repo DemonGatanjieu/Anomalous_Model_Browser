@@ -139,6 +139,12 @@ let morphing = null;
 
 /** Runs `change`, which gives `container` another frame, and carries the picture from the old frame to the new. */
 export function morphFrame(container, change) {
+    // Scaling the entire model grid scales its rasterized card layers during the reflow.
+    if (container.dataset.page === 'models') {
+        morphing?.cancel();
+        change();
+        return;
+    }
     const from = container.getBoundingClientRect();
     morphing?.cancel();
     change();
