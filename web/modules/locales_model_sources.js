@@ -25,6 +25,13 @@ Object.assign(i18n.zh, {
     modelEditUserLinks: '你保存的来源链接',
     modelEditUserLinksHint: '可补充魔搭、C 站、HuggingFace、LiblibAI 等下载地址；详情页会一并展示，分享工作流也会带上。',
     modelEditOpenLink: '打开链接', modelEditCopyLink: '复制', modelEditCopiedLink: '已复制',
+    loraPackDialogNew: '新建专属词包', loraPackDialogEdit: '编辑专属词包',
+    loraPackDialogIntro: '把常用提示词存成一套搭配；之后在当前节点一键套用或切换。',
+    loraPackPickOfficial: '点词可单个加入，或一键全部带入：',
+    loraPackAutoBtn: '自动', loraPackAutoTitle: '换模型或切换词包时自动执行',
+    loraPackTargetEmpty: '（当前为空）',
+    loraPackTargetHint: '悬停可在画布实时高亮，点击选为写入目标',
+    loraPackApplyNow: '套用', loraPackActiveNow: '使用中', loraPackSaving: '保存中…',
 });
 Object.assign(i18n.en, {
     modelClearFetched: 'Clear fetched details', modelFetchedCleared: 'Fetched details cleared',
@@ -49,4 +56,11 @@ Object.assign(i18n.en, {
     modelEditUserLinks: 'Your saved links',
     modelEditUserLinksHint: 'Add download pages (ModelScope, Civitai, HuggingFace, LiblibAI…); shown in details and carried in shared workflows.',
     modelEditOpenLink: 'Open link', modelEditCopyLink: 'Copy', modelEditCopiedLink: 'Copied',
+    loraPackDialogNew: 'New word pack', loraPackDialogEdit: 'Edit word pack',
+    loraPackDialogIntro: 'Save a reusable set of prompt words to apply or switch in one click from Current node.',
+    loraPackPickOfficial: 'Click trigger words to toggle, or bring in all:',
+    loraPackAutoBtn: 'Auto', loraPackAutoTitle: 'Run automatically when swapping models or packs',
+    loraPackTargetEmpty: '(empty)',
+    loraPackTargetHint: 'Hover to highlight on canvas, click to choose as target',
+    loraPackApplyNow: 'Apply', loraPackActiveNow: 'Active', loraPackSaving: 'Saving…',
 });

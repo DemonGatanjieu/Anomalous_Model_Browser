@@ -383,7 +383,7 @@ export const i18n = {
         loraSyncFailed: "没改成：{error}",
         loraSyncUndo: "撤销",
         loraSyncUndone: "已撤销",
-        loraPacksTitle: "词包",
+        loraPacksTitle: "专属词包",
         loraPackDefault: "默认",
         loraPackNth: "第 {n} 套",
         loraPackNew: "＋ 新建",

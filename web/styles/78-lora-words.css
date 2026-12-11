@@ -43,10 +43,216 @@
 .anomalous-lorawords-btn.is-danger:hover { color: var(--amb-danger, #ff6b6b); background: color-mix(in srgb, var(--amb-danger, #ff6b6b) 12%, transparent); }
 
 /* Current node */
-.anomalous-lorapack-prefs { margin-inline-start: auto; }
-.anomalous-lorapack-prefs summary { cursor: pointer; list-style: none; text-align: end; color: var(--amb-text-muted); padding: 2px 4px; border-radius: 5px; }
-.anomalous-lorapack-prefs summary:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.06); }
-.anomalous-lorapack-prefs[open] { flex-basis: 100%; }
+.anomalous-lorawords-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.anomalous-lorawords-count {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(var(--amb-ink-rgb), 0.08);
+    color: var(--amb-text-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.anomalous-lorawords-head-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+}
+
+.anomalous-lorapack-prefs-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.anomalous-lorapack-prefs-btn:hover,
+.anomalous-lorapack-prefs-btn.is-open {
+    border-color: var(--amb-border-strong);
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    color: var(--amb-text-main);
+}
+
+.anomalous-lorapack-prefs-btn:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
+.anomalous-lorapack-prefs-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.85;
+}
+
+.anomalous-lorapack-prefs-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amb-border-strong);
+}
+
+.anomalous-lorapack-prefs-dot.is-on { background: var(--amb-ok); }
+
+.anomalous-lorapack-add {
+    padding: 3px 9px;
+    border-style: dashed;
+    border-radius: 999px;
+    color: var(--amb-text-soft);
+    font-size: 11.5px;
+}
+
+.anomalous-lorapack-add:hover {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    color: var(--amb-link);
+}
+
+/* Anchored floating popovers (auto-sync settings & canvas target box picker) on document.body */
+.anomalous-lorapack-popover {
+    position: fixed;
+    z-index: var(--amb-z-popup);
+    box-sizing: border-box;
+    min-width: 220px;
+    max-width: min(330px, calc(100vw - 20px));
+    padding: 10px 12px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 10px;
+    background: var(--amb-bg-panel);
+    box-shadow: 0 14px 34px rgba(var(--amb-shadow-rgb), 0.36);
+    color: var(--amb-text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.anomalous-lorapack-popover.is-targets {
+    min-width: 256px;
+    padding: 8px;
+    gap: 6px;
+}
+
+.anomalous-lorapack-pop-head {
+    padding: 2px 4px 6px;
+    border-bottom: 1px solid var(--amb-border);
+    color: var(--amb-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.anomalous-target-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 260px;
+    overflow-y: auto;
+    clip-path: inset(0);
+}
+
+.anomalous-target-opt {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.anomalous-target-opt:hover,
+.anomalous-target-opt:focus-within {
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    border-color: var(--amb-border);
+}
+
+.anomalous-target-opt.is-selected {
+    background: color-mix(in srgb, var(--amb-link) 11%, transparent);
+    border-color: color-mix(in srgb, var(--amb-link) 35%, transparent);
+}
+
+.anomalous-target-opt-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.anomalous-target-opt-main:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
+
+.anomalous-target-opt-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.anomalous-target-opt-check {
+    flex: none;
+    width: 12px;
+    color: var(--amb-link);
+    font-weight: 800;
+}
+
+.anomalous-target-opt-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-target-opt-snip {
+    padding-inline-start: 18px;
+    overflow: hidden;
+    color: var(--amb-text-muted);
+    font-size: 11px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-target-opt-snip.is-empty { color: var(--amb-text-dim); font-style: italic; }
+
+.anomalous-target-opt-loc {
+    flex: none;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.anomalous-target-opt-loc:hover,
+.anomalous-target-opt-loc:focus-visible {
+    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
+    color: var(--amb-link);
+    outline: none;
+}
 
 .anomalous-lorapack-bar {
     display: flex;
@@ -105,45 +311,71 @@
     gap: 6px;
 }
 
-.anomalous-lorawords-where-pick {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    flex: 1 1 auto;
+.anomalous-lorawords-where-label {
+    color: var(--amb-text-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
 }
 
-.anomalous-lorawords-where select {
-    max-width: 100%;
+.anomalous-lorawords-target-pick {
+    flex: 1 1 120px;
     min-width: 0;
-    flex: 1 1 8em;
-    padding: 3px 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 9px;
     border: 1px solid var(--amb-border-strong);
-    border-radius: 6px;
-    color: var(--amb-text-main);
+    border-radius: 7px;
     background: var(--amb-bg-card);
+    color: var(--amb-text-main);
     font: inherit;
     font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.anomalous-lorawords-target-pick:hover,
+.anomalous-lorawords-target-pick.is-open {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 8%, var(--amb-bg-card));
+}
+
+.anomalous-lorawords-target-pick:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
+.anomalous-lorawords-target-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-lorawords-target-caret {
+    flex: none;
+    color: var(--amb-text-muted);
+    font-size: 11px;
 }
 
 .anomalous-lorawords-target-btn,
 .anomalous-lorawords-locate {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
     max-width: 100%;
-    padding: 3px 8px;
-    border: 1px solid transparent;
-    border-radius: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--amb-border);
+    border-radius: 7px;
     background: rgba(var(--amb-ink-rgb), 0.05);
     color: var(--amb-text-muted);
     font: inherit;
-    font-size: 11.5px;
+    font-size: 12px;
     cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.anomalous-lorawords-locate { flex: none; min-width: 28px; }
 
 .anomalous-lorawords-target-btn:hover,
 .anomalous-lorawords-locate:hover,
@@ -230,31 +462,59 @@
 
 .anomalous-lorawords.is-busy { opacity: 0.7; }
 
-/* The packs as tabs: the one shown pressed, one the prompt holds with a dot */
-.anomalous-lorapack-tabs {
+/* Pack rows: scannable cards showing name, weight, 1-line words preview and 1-click Apply/Active. */
+.anomalous-lorapack-list {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.anomalous-lorapack-row {
+    display: flex;
+    align-items: center;
     gap: 6px;
+    padding: 4px 6px 4px 4px;
+    border: 1px solid var(--amb-border);
+    border-radius: 9px;
+    background: rgba(var(--amb-ink-rgb), 0.025);
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.anomalous-lorapack-row.is-selected {
+    border-color: color-mix(in srgb, var(--amb-link) 50%, var(--amb-border));
+    background: color-mix(in srgb, var(--amb-link) 8%, transparent);
+}
+
+.anomalous-lorapack-row.is-in {
+    border-color: color-mix(in srgb, var(--amb-ok) 45%, var(--amb-border));
 }
 
 .anomalous-lorapack-tab {
-    display: inline-flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.anomalous-lorapack-tab:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -1px; }
+
+.anomalous-lorapack-tab-top {
+    display: flex;
     align-items: center;
     gap: 6px;
-    max-width: 14em;
-    padding: 3px 10px;
-    border-radius: 999px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    min-width: 0;
 }
 
-.anomalous-lorapack-tab.is-in {
-    border-color: color-mix(in srgb, var(--amb-ok) 55%, transparent);
-    background: color-mix(in srgb, var(--amb-ok) 12%, transparent);
-}
-
-.anomalous-lorapack-tab.is-in::before {
+.anomalous-lorapack-tab.is-in .anomalous-lorapack-tab-top::before {
     content: "✓";
     flex: none;
     color: var(--amb-ok);
@@ -263,7 +523,7 @@
     line-height: 1;
 }
 
-.anomalous-lorapack-tab.is-partial::before {
+.anomalous-lorapack-tab.is-partial .anomalous-lorapack-tab-top::before {
     content: "";
     flex: none;
     width: 6px;
@@ -272,65 +532,149 @@
     background: var(--amb-link);
 }
 
-.anomalous-lorapack-tab[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--amb-link) 60%, transparent);
-    background: var(--amb-current-bg);
-    color: var(--amb-current-text);
+.anomalous-lorapack-tab-name {
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.anomalous-lorapack-tab.is-new { border-style: dashed; color: var(--amb-text-muted); }
+.anomalous-lorapack-tab-weight {
+    flex: none;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(var(--amb-ink-rgb), 0.08);
+    color: var(--amb-text-muted);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+}
 
-/* A pack's form */
-.anomalous-lorapack-form {
+.anomalous-lorapack-tab-sub {
+    overflow: hidden;
+    color: var(--amb-text-muted);
+    font-size: 11px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-lorapack-row-act {
+    flex: none;
+    display: flex;
+    align-items: center;
+}
+
+.anomalous-lorapack-quick-apply {
+    padding: 3px 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
+}
+
+.anomalous-lorapack-active-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--amb-ok) 16%, transparent);
+    color: var(--amb-ok);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.anomalous-lorapack-active-pill::before { content: "✓"; font-weight: 800; }
+
+.anomalous-lorapack-detail {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--amb-border);
 }
 
-.anomalous-lorapack-field {
+/* Centered word-pack creation/edit modal (reuses .anomalous-medit-overlay / .anomalous-medit frame) */
+.anomalous-pack-dialog {
+    width: min(480px, 100%);
+}
+
+.anomalous-pack-dialog-form {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    min-height: 0;
 }
 
-.anomalous-lorapack-label {
-    color: var(--amb-text-muted);
-    font-size: 11px;
-    font-weight: 700;
+.anomalous-pack-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    padding: 18px 22px;
+    overflow-y: auto;
+    clip-path: inset(0);
 }
 
-.anomalous-lorapack-name,
-.anomalous-lorapack-words,
-.anomalous-lorapack-weight {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 6px 9px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 7px;
-    background: var(--amb-bg-input, rgba(var(--amb-ink-rgb), 0.04));
-    color: var(--amb-text-main);
+.anomalous-pack-official {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 11px;
+    border: 1px solid var(--amb-border);
+    border-radius: 8px;
+    background: rgba(var(--amb-ink-rgb), 0.025);
+}
+
+.anomalous-pack-official-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.anomalous-pack-official-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.anomalous-pack-official-chip {
+    padding: 2px 9px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
     font: inherit;
-    font-size: 13px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
 }
+
+.anomalous-pack-official-chip:hover {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    color: var(--amb-text-main);
+}
+
+.anomalous-pack-official-chip.is-added {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--amb-ok) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-ok) 14%, transparent);
+    color: var(--amb-ok);
+}
+
+.anomalous-pack-official-chip.is-added::before { content: "✓ "; font-weight: 700; }
 
 .anomalous-lorapack-words { /* scroll-clip: none — it grows with its words */
-    min-height: 0;
-    field-sizing: content;
+    min-height: 88px;
+    line-height: 1.55;
     resize: vertical;
 }
 
 .anomalous-lorapack-weight { width: 9em; }
-.anomalous-lorapack-weight[aria-invalid="true"] { border-color: var(--amb-warn); }
 
-.anomalous-lorapack-name:focus-visible,
-.anomalous-lorapack-words:focus-visible,
-.anomalous-lorapack-weight:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--amb-link) 60%, transparent);
-    outline-offset: 1px;
-}
-
-.anomalous-lorapack-foot { justify-content: flex-end; }
+.anomalous-lorapack-foot { justify-content: flex-end; gap: 8px; }
 
 /* The two remembered ticks (Current node and the model picker's foot) */
 .anomalous-lora-ticks {

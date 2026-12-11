@@ -51,23 +51,30 @@
 .anomalous-node-model-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
 .anomalous-node-model-profile {
     flex: 1;
-    padding: 10px 12px;
-    border: 1px solid color-mix(in srgb, var(--amb-link) 22%, transparent);
+    padding: 7px 12px;
+    border: 1px solid color-mix(in srgb, var(--amb-link) 28%, transparent);
     border-radius: 9px;
-    background: color-mix(in srgb, var(--amb-link) 9%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 10%, transparent);
     color: var(--amb-link);
-    font-size: 12px;
+    font: inherit;
+    font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
-    transition: filter 0.2s;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.anomalous-node-model-profile:hover { filter: brightness(1.2); }
+.anomalous-node-model-profile:hover {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 18%, transparent);
+}
+
+.anomalous-node-model-profile:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 
 .anomalous-node-model-names {
     display: inline-flex;
@@ -99,8 +106,8 @@
     }
 
     .anomalous-node-model > :not(.anomalous-node-model-cover) { grid-column: 2; }
-    .anomalous-node-model-actions { align-self: end; }
-    .anomalous-node-model-profile { flex: 0 0 auto; padding-inline: 18px; }
+    .anomalous-node-model-actions { align-self: start; }
+    .anomalous-node-model-profile { flex: 0 0 auto; padding-inline: 16px; }
 }
 
 .anomalous-node-section {

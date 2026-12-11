@@ -94,12 +94,7 @@ export function renderAssistantModelCard(node, w, container) {
         identityRow.append(identityCopy, modelTypeBadge);
         wrapper.appendChild(identityRow);
 
-        // Metadata zone (populated async)
-        const metaZone = document.createElement('div');
-        metaZone.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
-        wrapper.appendChild(metaZone);
-
-        // Secondary action; model replacement lives in the prominent node toolbar.
+        // High-frequency model profile button sits right under the name, before word packs and works.
         const actionRow = document.createElement('div');
         actionRow.className = 'anomalous-node-model-actions';
         const profileBtn = document.createElement('button');
@@ -109,6 +104,11 @@ export function renderAssistantModelCard(node, w, container) {
 
         actionRow.append(profileBtn, modelNameSwitch('anomalous-node-model-names'));
         wrapper.appendChild(actionRow);
+
+        // Metadata zone (populated async)
+        const metaZone = document.createElement('div');
+        metaZone.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+        wrapper.appendChild(metaZone);
         container.appendChild(wrapper);
 
         // Async: load preview + metadata
@@ -170,7 +170,8 @@ if (isVid) {
                     // LoRAs and base models (Checkpoint / UNet / GGUF): word packs card; other models: trigger words.
                     const place = { type: d.type, path_idx: d.path_idx ?? 0, subfolder: d.subfolder ?? '/', filename: d.model.filename };
                     const wordsCard = WORD_PACK_TYPES.has(d.type) && renderLoraWordsCard(metaZone, {
-                        node, name: val, meta, place, allowWeight: d.type === 'loras', signal: this.assistantHistoryRequest?.signal || null,
+                        node, name: val, modelTitle: modelName(meta, filename), meta, place, allowWeight: d.type === 'loras',
+                        signal: this.assistantHistoryRequest?.signal || null,
                     });
                     const triggers = !wordsCard && (meta.trainedWords || meta.trigger_words || meta.trained_words);
 if (triggers && triggers.length > 0) {

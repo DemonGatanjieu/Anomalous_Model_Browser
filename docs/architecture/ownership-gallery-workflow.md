@@ -56,8 +56,10 @@
   keeping the words of LoRAs still on; `lora_words_data.js` reads packs from the metadata through
   `resolve_paths_to_previews` (kept for the visit, forgotten when the editor saves). On screen:
   `ui_lora_words_field.js` (the editor's default pack fields: words and LoRA strength, words only for base models),
-  `ui_lora_words_card.js` (Current node's word packs for LoRAs and base models: visible edit/default/delete, live
-  inserted-state badges and toggle chips, canvas target highlight/locate), `ui_lora_pack_form.js` (a pack's form),
+  `ui_lora_words_card.js` (Current node's word packs for LoRAs and base models: scannable pack rows with 1-click
+  apply/active badges, visible edit/default/delete, live inserted-state badges and toggle chips),
+  `ui_lora_card_menus.js` (anchored floating auto-sync popover and interactive canvas target picker with live
+  prompt snippets & hover glow), `ui_lora_pack_form.js` (centered modal dialog for creating/editing a pack),
   `ui_pack_preview.js` (delayed hover/focus pack preview popover and the model picker's footer pack chooser),
   `ui_lora_auto_sync.js` (what goes with Insert LoRA or a LoRA/base model swapped in the picker, done
   with it in its Ctrl+Z step as the remembered ticks and chosen pack say, with an Undo toast),

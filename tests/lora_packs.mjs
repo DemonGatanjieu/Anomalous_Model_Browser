@@ -5,7 +5,7 @@
 // LoRA put on or swapped in the picker (ui_lora_auto_sync.js): done at once, unrecorded so the picker's step
 // holds it, as the remembered ticks say, nothing written with no single positive box. No native dialog.
 import assert from 'node:assert/strict';
-import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle } from './fake_page/dom.mjs';
+import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle, topDialog } from './fake_page/dom.mjs';
 
 const META = {
     'ink.safetensors': { trainedWords: ['inkstyle'], custom_name: '水墨' },
@@ -91,10 +91,22 @@ const place = { type: 'loras', path_idx: 0, subfolder: '/', filename: 'ink.safet
 assert.equal(renderLoraWordsCard(zone, { node: lora, name: 'ink.safetensors', meta, place }), true, 'shown with no pack');
 const card = () => zone.querySelector('.anomalous-lorawords');
 assert.ok(!card().textContent.includes(t('loraPacksEmpty')) && card().textContent.includes(t('loraPackOfficial')));
-assert.equal(card().querySelectorAll('.anomalous-lora-tick input').filter(box => box.checked).length, 2, 'both ticks on at first');
-
-const prefsDisclosure = card().querySelector('details');
-assert.ok(prefsDisclosure && !prefsDisclosure.open);
+const openPrefs = (root = card()) => {
+    const btn = root.querySelector('.anomalous-lorapack-prefs-btn');
+    assert.ok(btn, 'auto-sync header button renders');
+    fire(btn, 'click');
+    const pop = document.querySelector('.anomalous-lorapack-popover.is-prefs');
+    assert.ok(pop, 'auto-sync popover opens on document.body');
+    return { btn, pop };
+};
+{
+    const { btn, pop } = openPrefs();
+    assert.equal(btn.getAttribute('aria-expanded'), 'true');
+    assert.equal(pop.querySelectorAll('.anomalous-lora-tick input').filter(box => box.checked).length, 2, 'both ticks on at first');
+    fire(window, 'keydown', { key: 'Escape' });
+    assert.equal(document.querySelector('.anomalous-lorapack-popover.is-prefs'), null, 'Escape closes auto-sync popover');
+    assert.equal(btn.getAttribute('aria-expanded'), 'false');
+}
 fire(buttonNamed(card(), 'inkstyle'), 'click');
 assert.ok(pos.widgets[0].value.includes('inkstyle'));
 // Clicking an already-inserted word chip toggles it back out.
@@ -106,17 +118,24 @@ assert.ok(pos.widgets[0].value.includes('inkstyle'));
 fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
 steps.length = 0;
 
-// A new pack: the trigger words brought in, own words after them, a weight; Save and put in.
+// A new pack opens in a centered modal on document.body (not inline inside the narrow card).
 fire(buttonNamed(card(), t('loraPackCreate')), 'click');
-const form = () => card().querySelector('.anomalous-lorapack-form');
-assert.ok(form());
-fire(buttonNamed(form(), t('loraPackTakeOfficial')), 'click');
+const dialog = () => document.querySelector('.anomalous-pack-dialog');
+const form = () => dialog()?.querySelector('.anomalous-lorapack-form') || null;
+assert.ok(form() && !card().querySelector('.anomalous-lorapack-form'), 'pack form opens in centered modal dialog');
+// Clicking individual official trigger chip toggles it into words, and Take all brings official words to front.
+fire(buttonNamed(form(), 'inkstyle'), 'click');
 const words = () => form().querySelector('.anomalous-lorapack-words');
+assert.equal(words().value, 'inkstyle', 'clicking an official trigger chip adds it');
+fire(buttonNamed(form(), 'inkstyle'), 'click');
+assert.equal(words().value, '', 'clicking again removes it');
+fire(buttonNamed(form(), t('loraPackTakeOfficial')), 'click');
 assert.equal(words().value, 'inkstyle, ');
 words().value += 'brush strokes, shared';
 form().querySelector('.anomalous-lorapack-weight').value = '0.65';
 fire(buttonNamed(form(), t('loraPackSaveAndPut')), 'click');
 for (let i = 0; i < 6; i++) await settle();
+assert.equal(dialog(), null, 'modal closes after saving');
 assert.deepEqual(posts().at(-1), [{ name: '', words: 'inkstyle, brush strokes, shared', weight: 0.65 }]);
 assert.equal(pos.widgets[0].value, 'girl, shared, inkstyle, brush strokes', 'its words in once');
 assert.deepEqual([lora.widgets[1].value, lora.widgets[2].value], [0.65, 0.65]);
@@ -124,6 +143,7 @@ assert.deepEqual([neg.widgets[0].value, other.widgets[1].value], ['blurry', 1], 
 assert.deepEqual(steps, ['step'], 'one Ctrl+Z step');
 assert.ok(toast().textContent.includes(t('loraAutoAdded', { words: 'inkstyle, brush strokes' })) && toast().textContent.includes(t('loraAutoWeighted', { weight: 0.65 })));
 assert.ok(card().querySelector('.anomalous-lorapack-tab.is-in'), 'its tab marked: in the prompt');
+assert.ok(card().querySelector('.anomalous-lorapack-active-pill'), 'active pack row shows Active pill');
 fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
 assert.equal(pos.widgets[0].value, 'girl, shared');
 assert.equal(lora.widgets[1].value, 1);
@@ -131,17 +151,22 @@ fire(buttonNamed(card(), t('loraPackPut')), 'click');
 await settle();
 assert.equal(pos.widgets[0].value, 'girl, shared, inkstyle, brush strokes', 'put in again from the card');
 
-// A second pack, saved; switching to it takes the first one's words out, the word another LoRA uses stays.
+// A second pack, saved; one-click Switch right from its pack row takes the first pack's words out, keeping shared words.
 fire(buttonNamed(card(), t('loraPackNew')), 'click');
 form().querySelector('.anomalous-lorapack-name').value = '夜晚';
 words().value = 'night, moon';
 fire(form(), 'submit');
 for (let i = 0; i < 4; i++) await settle();
 assert.deepEqual(posts().at(-1).map(pack => pack.name), ['', '夜晚']);
-assert.equal(card().querySelector('.anomalous-lorapack-tab[aria-pressed="true"]').textContent, '夜晚', 'the new pack shown');
+assert.equal(card().querySelector('.anomalous-lorapack-tab[aria-pressed="true"] .anomalous-lorapack-tab-name').textContent, '夜晚', 'the new pack shown');
 assert.equal(pos.widgets[0].value, 'girl, shared, inkstyle, brush strokes', 'Save alone writes nothing');
+// Switch back to inspecting default pack first, then one-click Switch straight from the 夜晚 row!
+const defaultTab = card().querySelectorAll('.anomalous-lorapack-tab').find(btn => btn.querySelector('.anomalous-lorapack-tab-name')?.textContent === t('loraPackDefault'));
+fire(defaultTab, 'click');
 steps.length = 0;
-fire(buttonNamed(card(), t('loraPackSwitch')), 'click');
+const quickSwitch = card().querySelector('.anomalous-lorapack-quick-apply');
+assert.ok(quickSwitch && quickSwitch.textContent.trim() === t('loraPackSwitch'), 'inactive pack row offers direct 1-click Switch');
+fire(quickSwitch, 'click');
 for (let i = 0; i < 4; i++) await settle();
 assert.equal(pos.widgets[0].value, 'girl, shared, night, moon');
 assert.equal(lora.widgets[1].value, 0.65, 'no weight in this pack: the strength stays');
@@ -149,26 +174,34 @@ assert.deepEqual(steps, ['step']);
 fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
 assert.equal(pos.widgets[0].value, 'girl, shared, inkstyle, brush strokes', 'Undo: the first pack back');
 
-// The words tick off: the other pack's words stay.
+// The words tick off (via floating auto-sync popover): the other pack's words stay.
 const tickIn = (root, key) => root.querySelectorAll('.anomalous-lora-tick input').find(box => box.dataset.pref === key);
-const wordsTick = tickIn(card(), 'words');
-wordsTick.checked = false;
-fire(wordsTick, 'change');
-assert.equal(loraSyncPrefs().words, false, 'remembered');
+{
+    const { pop } = openPrefs();
+    const wordsTick = tickIn(pop, 'words');
+    wordsTick.checked = false;
+    fire(wordsTick, 'change');
+    assert.equal(loraSyncPrefs().words, false, 'remembered');
+    fire(window, 'keydown', { key: 'Escape' });
+}
 fire(buttonNamed(card(), t('loraPackSwitch')), 'click');
 for (let i = 0; i < 4; i++) await settle();
 assert.equal(pos.widgets[0].value, 'girl, shared, inkstyle, brush strokes, night, moon');
 fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
-const back = tickIn(card(), 'words');
-back.checked = true;
-fire(back, 'change');
+{
+    const { pop } = openPrefs();
+    const back = tickIn(pop, 'words');
+    back.checked = true;
+    fire(back, 'change');
+    fire(window, 'keydown', { key: 'Escape' });
+}
 
-// Edit / Make default / Delete live visibly outside the gear <details>, and pack tabs preview words on focus.
-assert.ok(card().querySelector('.anomalous-lorapack-bar .anomalous-lorapack-edit'), 'Edit is visible outside settings gear');
-assert.ok(card().querySelector('.anomalous-lorapack-bar .anomalous-lorapack-delete'), 'Delete is visible outside settings gear');
-assert.equal(card().querySelector('details .anomalous-lorapack-delete'), null, 'Delete is not hidden inside gear');
+// Edit / Make default / Delete live visibly in the pack detail bar, and pack rows preview full words on focus.
+assert.ok(card().querySelector('.anomalous-lorapack-bar .anomalous-lorapack-edit'), 'Edit is visible outside settings popover');
+assert.ok(card().querySelector('.anomalous-lorapack-bar .anomalous-lorapack-delete'), 'Delete is visible outside settings popover');
+assert.equal(card().querySelector('details'), null, 'old awkward <details> gear is gone');
 assert.equal(card().querySelector('.anomalous-lorapack-state')?.textContent, t('loraPackStateOut'), 'uninserted status badge is clear');
-const nightTab = card().querySelectorAll('.anomalous-lorapack-tab').find(btn => btn.textContent === '夜晚');
+const nightTab = card().querySelectorAll('.anomalous-lorapack-tab').find(btn => btn.querySelector('.anomalous-lorapack-tab-name')?.textContent === '夜晚');
 fire(nightTab, 'focus');
 const pop = document.getElementById('anomalous-pack-popover');
 assert.ok(pop && !pop.hidden && pop.textContent.includes('night') && pop.textContent.includes('moon'), 'hover/focus popover previews pack words');
@@ -189,19 +222,58 @@ fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
 for (let i = 0; i < 4; i++) await settle();
 assert.deepEqual(posts().at(-1).map(pack => pack.name), ['夜晚', ''], 'back as it was');
 
-// The form's checks: nothing written, nothing sent.
+// The modal's validation, dirty-draft Escape guard, and clean Escape: nothing written, nothing sent.
 const sent = posts().length;
 fire(buttonNamed(card(), t('loraPackNew')), 'click');
 fire(form(), 'submit');
 assert.equal(form().querySelector('.anomalous-lorapack-note').textContent, t('loraPackNeedWords'));
+assert.equal(words().getAttribute('aria-invalid'), 'true', 'empty words marks aria-invalid');
 words().value = 'x';
 form().querySelector('.anomalous-lorapack-weight').value = '12';
 fire(form(), 'submit');
 assert.equal(form().querySelector('.anomalous-lorapack-note').textContent, t('loraPackBadWeight'));
-fire(form(), 'keydown', { key: 'Escape' });
-assert.equal(form(), null, 'Esc leaves the form');
+// Dirty Escape asks confirmation in AMB's dialog instead of silently losing text.
+fire(dialog(), 'keydown', { key: 'Escape' });
 await settle();
+assert.ok(topDialog(), 'dirty modal Escape asks before discarding');
+buttonNamed(topDialog(), t('modelEditDiscard')).click();
+await settle();
+assert.equal(form(), null, 'confirming discard closes the modal');
 assert.equal(posts().length, sent);
+
+// Clean Escape closes modal immediately without confirmation.
+fire(buttonNamed(card(), t('loraPackNew')), 'click');
+fire(dialog(), 'keydown', { key: 'Escape' });
+await settle();
+assert.equal(topDialog(), null, 'clean modal Escape does not ask');
+assert.equal(form(), null, 'clean modal Escape closes immediately');
+
+// Multi-target interactive canvas target picker: replaces native <select> with snippet-rich listbox.
+const pos2 = add(30, 'CLIPTextEncode', ['clip'], ['CONDITIONING'], [{ name: 'text', value: 'portrait closeup, warm sunlight' }]);
+const ks2 = add(31, 'KSampler', ['model', 'positive', 'negative'], ['LATENT']);
+connect(other, 0, ks2, 'model');
+connect(pos2, 0, ks2, 'positive');
+// Re-render card now that 2 positive boxes are reachable.
+const multiZone = document.createElement('div');
+document.body.append(multiZone);
+renderLoraWordsCard(multiZone, { node: lora, name: 'ink.safetensors', modelTitle: '水墨', meta, place });
+const multiCard = multiZone.querySelector('.anomalous-lorawords');
+assert.equal(multiCard.querySelector('select'), null, 'native <select> replaced by custom interactive picker');
+const targetBtn = multiCard.querySelector('.anomalous-lorawords-target-pick');
+assert.ok(targetBtn, 'multi-target picker button renders');
+fire(targetBtn, 'click');
+const targetPop = document.querySelector('.anomalous-lorapack-popover.is-targets');
+assert.ok(targetPop, 'target listbox opens on document.body');
+assert.ok(targetPop.textContent.includes('portrait closeup, warm sunlight'), 'target picker shows live prompt snippet');
+const secondOpt = targetPop.querySelectorAll('.anomalous-target-opt-main')[1];
+fire(secondOpt, 'click');
+await settle();
+assert.equal(document.querySelector('.anomalous-lorapack-popover.is-targets'), null, 'choosing a target closes the listbox');
+assert.ok(multiCard.querySelector('.anomalous-lorawords-target-pick').textContent.includes('#30'), 'picked second prompt box');
+multiZone.remove();
+// Clean up extra test nodes so later picker tests still see single target.
+other.outputs[0].links.pop();
+nodes.splice(nodes.indexOf(pos2), 2);
 
 // Not ComfyUI's own loader (rgthree's rows): only the default's words, as before; nothing at all: no card.
 const power = add(8, 'Power Lora Loader (rgthree)', ['model'], ['MODEL'], []);
@@ -279,11 +351,16 @@ const baseZone = document.createElement('div');
 document.body.append(baseZone);
 const baseMeta = { ...META['base.safetensors'] };
 const basePlace = { type: 'checkpoints', path_idx: 0, subfolder: '/', filename: 'base.safetensors' };
-assert.equal(renderLoraWordsCard(baseZone, { node: ckpt, name: 'base.safetensors', meta: baseMeta, place: basePlace, allowWeight: false }), true, 'base model gets word packs');
-assert.equal(baseZone.querySelectorAll('.anomalous-lora-tick input').length, 1, 'base model hides weight preference tick');
+assert.equal(renderLoraWordsCard(baseZone, { node: ckpt, name: 'base.safetensors', modelTitle: 'Anima Base', meta: baseMeta, place: basePlace, allowWeight: false }), true, 'base model gets word packs');
+{
+    const { pop } = openPrefs(baseZone);
+    assert.equal(pop.querySelectorAll('.anomalous-lora-tick input').length, 1, 'base model hides weight preference tick');
+    fire(window, 'keydown', { key: 'Escape' });
+}
 fire(buttonNamed(baseZone, t('loraPackNew')), 'click');
-assert.equal(baseZone.querySelector('.anomalous-lorapack-weight'), null, 'base model pack form omits weight field');
-fire(baseZone.querySelector('.anomalous-lorapack-form'), 'keydown', { key: 'Escape' });
+assert.equal(document.querySelector('.anomalous-pack-dialog .anomalous-lorapack-weight'), null, 'base model pack modal omits weight field');
+fire(document.querySelector('.anomalous-pack-dialog'), 'keydown', { key: 'Escape' });
+await settle();
 assert.ok(baseZone.querySelector('.anomalous-lorawords-target-btn'), 'single target shows clickable canvas locator');
 
 // Picker pack chooser selects pack #2 or "No words" (-1) on insert/swap.
