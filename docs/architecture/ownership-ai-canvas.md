@@ -121,7 +121,9 @@
   `civitai_client.py` is the scraper's network side (version by hash, model page, media),
   telling "Civitai does not know the file" from "Civitai could not be asked" (and why); it
   asks Civitai's other address (civitai.red) when civitai.com does not answer (`api_hosts`,
-  also for import, Model Check and the network test).
+  also for import, Model Check and the network test), attaches `CIVITAI_API_KEY` only as an
+  unredirected header on API requests, and never sends `Authorization` to media CDN hosts
+  (Backblaze B2 behind `image.civitai.com/.../original=true/...` rejects it with HTTP 401).
   `net_proxy.py` is the proxy every request of the plugin goes through (Settings → Network,
   `NETWORK_PROXY` in api/config.json; empty = urllib's own: HTTPS_PROXY or the Windows proxy),
   handed to the scan process as HTTP(S)_PROXY, and the names of why a request failed;

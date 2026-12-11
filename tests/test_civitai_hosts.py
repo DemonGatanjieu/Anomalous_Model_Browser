@@ -43,6 +43,36 @@ class MediaTests(unittest.TestCase):
                 civitai_client.download_media("https://image.civitai.com/a/b/orig", "unused", max_retries=2)
         self.assertEqual(caught.exception.args[0], "http:404")
 
+    def test_media_download_never_sends_civitai_api_key(self):
+        import tempfile
+        seen = []
+
+        class _ImageAnswer(_Answer):
+            headers = {"Content-Type": "image/png"}
+
+        def opened(request, timeout):
+            seen.append(request)
+            return _ImageAnswer(b"\x89PNG\r\n\x1a\nfake")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = str(Path(tmp) / "cover")
+            with mock.patch.object(civitai_client, "CIVITAI_API_KEY", "secret-token"), \
+                    mock.patch.object(civitai_client, "urlopen", side_effect=opened):
+                saved = civitai_client.download_media(
+                    "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/abc/original=true/1.jpeg", target, max_retries=1
+                )
+            self.assertTrue(saved.endswith(".png"))
+            self.assertEqual(len(seen), 1)
+            self.assertIsNone(seen[0].get_header("Authorization"))
+            self.assertNotIn("Authorization", seen[0].unredirected_hdrs)
+
+    def test_api_request_sends_api_key_as_unredirected_header(self):
+        with mock.patch.object(civitai_client, "CIVITAI_API_KEY", "secret-token"):
+            req = civitai_client._api_request("https://civitai.com/api/v1/models/1")
+        self.assertEqual(req.get_header("Authorization"), "Bearer secret-token")
+        self.assertIn("Authorization", req.unredirected_hdrs)
+        self.assertNotIn("Authorization", req.headers)
+
 
 class CivitaiHostsTests(unittest.TestCase):
     def setUp(self):

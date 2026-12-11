@@ -66,6 +66,19 @@ def _load_api_key():
 CIVITAI_API_KEY = _load_api_key()
 
 
+def _media_headers():
+    """Headers for preview media hosts: never send the Civitai API key to CDN/object storage
+    (image.civitai.com forwards Authorization on original=true to Backblaze B2, causing HTTP 401)."""
+    return {"User-Agent": USER_AGENT}
+
+
+def _api_request(url: str) -> urllib.request.Request:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    if CIVITAI_API_KEY:
+        request.add_unredirected_header("Authorization", f"Bearer {CIVITAI_API_KEY}")
+    return request
+
+
 def _headers():
     headers = {"User-Agent": USER_AGENT}
     if CIVITAI_API_KEY:
@@ -82,7 +95,7 @@ def fetch_civitai_info(file_hash: str, max_retries: int = 3) -> Optional[Dict]:
         for host in api_hosts():
             url = f"https://{host}/api/v1/model-versions/by-hash/{file_hash}"
             try:
-                with urlopen(urllib.request.Request(url, headers=_headers()), timeout=15) as response:
+                with urlopen(_api_request(url), timeout=15) as response:
                     data = json.loads(response.read().decode('utf-8'))
                 answered(host)
                 return data
@@ -109,7 +122,7 @@ def fetch_civitai_info(file_hash: str, max_retries: int = 3) -> Optional[Dict]:
 def fetch_model_description(model_id) -> str:
     """The model page's description (the version record only has the version's); '' when unavailable."""
     try:
-        request = urllib.request.Request(f"https://{api_hosts()[0]}/api/v1/models/{model_id}", headers=_headers())
+        request = _api_request(f"https://{api_hosts()[0]}/api/v1/models/{model_id}")
         with urlopen(request, timeout=10) as response:
             return json.loads(response.read().decode('utf-8')).get("description") or ""
     except Exception as e:
@@ -123,7 +136,7 @@ def download_media(url: str, base_path: str, max_retries: int = 3):
     why = "other"
     for attempt in range(max_retries):
         try:
-            with urlopen(urllib.request.Request(url, headers=_headers()), timeout=15) as response:
+            with urlopen(urllib.request.Request(url, headers=_media_headers()), timeout=15) as response:
                 content_type = response.headers.get("Content-Type", "").lower()
                 ext = ".png"
                 if "video/mp4" in content_type: ext = ".mp4"

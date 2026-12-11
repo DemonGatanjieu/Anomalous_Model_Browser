@@ -2,6 +2,9 @@
 
 ## v1.68.0 (Word Packs, Paste-Link Fetch, Current Node Size/Video & Unified Grouping) — 2026-12-12
 
+- 修好：配置了 Civitai API Key 后，扫描下载原图封面（`image.civitai.com/.../original=true/...`）持续报 `HTTP 401` 失败的问题。原因在于之前把 API Key 的 `Authorization` 请求头一起发给了图片 CDN，被后端对象存储直接拒收；现仅在访问 Civitai API 时作为不随重定向传递的请求头发送，下载封面媒体不再携带 Key。
+- Fixed: scanning models with a Civitai API key set repeatedly failed cover downloads on `image.civitai.com/.../original=true/...` with `HTTP 401`, because the `Authorization` header was forwarded to media object storage. Cover downloads no longer send the API key, and API calls attach it as an unredirected header.
+
 - AI 副驾驶全屏返回与起手框「＋」加素材：从 AMB 进入全屏或打开副驾驶时，顶栏左上角新增显眼的「← 返回 AI 工作台 / 主页 / AMB」胶囊，一键退回刚离开的 AMB 页面；右上角「×」悬停明确提示「关闭，回到画布」，不再误把整个 AMB 关掉。起手页「想让 AI 帮你做什么？」大输入框左下角新增「＋」按钮，可「从图库选图」或「上传图片或文档」（支持本地图与 `.json` / `.txt` / `.md`），同时支持直接拖入文件与 `Ctrl+V` 粘贴截图，附带素材以缩略图小芯片展示并随第一条留言直接交给 AI。
 - AI co-pilot full-screen return & start-box "+" attachments: opening the co-pilot full screen or from AMB now shows a clear top-left "← Back to …" pill that returns directly to your previous AMB page, while the top-right close button clearly reads "Close to canvas". The "What should the AI help with?" start box gains a bottom-left "+" menu to pick from the gallery or upload pictures and `.json`/`.txt`/`.md` files (plus drag-and-drop and screenshot paste), displaying removable preview chips sent with the task's first message.
 
