@@ -114,6 +114,26 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     gap: 4px 6px;
     padding: 10px 10px 6px 12px;
 }
+.anomalous-copilot-back-amb {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 11px 0 7px;
+    color: var(--amb-text-soft);
+    background: var(--cp-tonal);
+    border: 0;
+    border-radius: 999px;
+    font-size: 13px !important;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.anomalous-copilot-back-amb:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
+.anomalous-copilot-back-amb[hidden] { display: none; }
+.anomalous-copilot-back-amb-words { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot:not(.is-cover) .anomalous-copilot-back-amb { height: 28px; padding: 0 9px 0 6px; font-size: 12.5px !important; }
+.anomalous-copilot:not(.is-cover) .anomalous-copilot-back-amb-words { max-width: 92px; }
 .anomalous-copilot-switch {
     display: flex;
     flex: 1 1 170px;
@@ -299,7 +319,8 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 @keyframes anomalous-copilot-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes anomalous-copilot-slide { from { left: -30%; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) {
-    .anomalous-copilot-beat-dot, .anomalous-copilot-beat-bar > i, .anomalous-copilot-bar > i { animation: none !important; }
+    .anomalous-copilot-beat-dot, .anomalous-copilot-beat-bar > i, .anomalous-copilot-bar > i,
+    .anomalous-copilot-home-ask.is-uploading .anomalous-copilot-home-plus { animation: none !important; }
 }
 
 /* The conversation. */
@@ -561,16 +582,68 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-home-ask {
     position: relative;
     display: flex;
-    padding: 12px 12px 12px 14px;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 12px 10px 14px;
     background: var(--amb-bg-card);
     border: 1px solid var(--amb-border);
     border-radius: 18px;
     box-shadow: 0 6px 18px rgba(var(--amb-shadow-rgb), 0.12);
 }
 .anomalous-copilot-home-ask:focus-within { border-color: color-mix(in srgb, var(--amb-link) 60%, transparent); }
+.anomalous-copilot-home-ask.is-dropping { border-color: var(--amb-link); }
+.anomalous-copilot-home-ask.is-dropping::after {
+    content: attr(data-drop);
+    position: absolute;
+    inset: 4px;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    color: var(--cp-link-text);
+    background: color-mix(in srgb, var(--amb-bg-card) 92%, var(--amb-link));
+    border: 1.5px dashed var(--amb-link);
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 650;
+    pointer-events: none;
+}
+.anomalous-copilot-home-tray { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-copilot-home-tray[hidden] { display: none; }
+.anomalous-copilot-home-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 220px;
+    padding: 3px 6px 3px 5px;
+    color: var(--amb-text-main);
+    background: var(--cp-tonal);
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    font-size: 12.5px;
+}
+.anomalous-copilot-home-chip > img { flex: none; width: 22px; height: 22px; border-radius: 5px; object-fit: cover; }
+.anomalous-copilot-home-chip > .anomalous-tb-icon { flex: none; color: var(--amb-text-soft); }
+.anomalous-copilot-home-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-home-chip-remove {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    color: var(--amb-text-soft);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 1;
+}
+.anomalous-copilot-home-chip-remove:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
 .anomalous-copilot-home-input {
-    flex: 1;
-    min-height: 72px;
+    width: 100%;
+    min-height: 62px;
     padding: 0;
     color: var(--amb-text-main);
     background: none;
@@ -580,8 +653,54 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     font: inherit;
     font-size: 15px;
 }
+.anomalous-copilot-home-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.anomalous-copilot-home-plus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    color: var(--amb-text-soft);
+    background: var(--cp-tonal);
+    border: 1px solid var(--amb-border);
+    border-radius: 50%;
+}
+.anomalous-copilot-home-plus:hover,
+.anomalous-copilot-home-plus:focus-visible { color: var(--amb-text-main); background: var(--cp-tonal-strong); border-color: var(--amb-border-strong); }
+.anomalous-copilot-home-plus.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); }
+.anomalous-copilot-home-ask.is-uploading .anomalous-copilot-home-plus { animation: anomalous-copilot-pulse 1.2s ease-in-out infinite; }
+.anomalous-copilot-home-plus-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(330px, 100%);
+    box-sizing: border-box;
+    padding: 8px;
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(var(--amb-shadow-rgb), 0.34);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .anomalous-copilot-home-plus-menu { animation: anomalous-copilot-menu-in 0.12s ease-out; }
+}
+@keyframes anomalous-copilot-menu-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+/* Open the gallery picker downward under the start box so it never shoots above the viewport top. */
+.anomalous-copilot-home-ask > .anomalous-ai-pics {
+    top: calc(100% + 8px);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    z-index: 8;
+    height: min(380px, 52vh);
+}
+.anomalous-copilot-home-attach-note { margin-top: -10px; color: var(--amb-danger-text, var(--amb-danger)); font-size: 12.5px; line-height: 1.45; }
+.anomalous-copilot-home-attach-note[hidden] { display: none; }
 .anomalous-copilot-home-go {
-    align-self: flex-end;
     display: inline-flex;
     align-items: center;
     justify-content: center;

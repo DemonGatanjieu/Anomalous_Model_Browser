@@ -2,6 +2,9 @@
 
 ## v1.68 / Unreleased
 
+- AI 副驾驶全屏返回与起手框「＋」加素材：从 AMB 进入全屏或打开副驾驶时，顶栏左上角新增显眼的「← 返回 AI 工作台 / 主页 / AMB」胶囊，一键退回刚离开的 AMB 页面；右上角「×」悬停明确提示「关闭，回到画布」，不再误把整个 AMB 关掉。起手页「想让 AI 帮你做什么？」大输入框左下角新增「＋」按钮，可「从图库选图」或「上传图片或文档」（支持本地图与 `.json` / `.txt` / `.md`），同时支持直接拖入文件与 `Ctrl+V` 粘贴截图，附带素材以缩略图小芯片展示并随第一条留言直接交给 AI。
+- AI co-pilot full-screen return & start-box "+" attachments: opening the co-pilot full screen or from AMB now shows a clear top-left "← Back to …" pill that returns directly to your previous AMB page, while the top-right close button clearly reads "Close to canvas". The "What should the AI help with?" start box gains a bottom-left "+" menu to pick from the gallery or upload pictures and `.json`/`.txt`/`.md` files (plus drag-and-drop and screenshot paste), displaying removable preview chips sent with the task's first message.
+
 - 常驻窗口「画布节点轻提示胶囊」：AMB 打开或停靠在画布旁时，点选画布上的单个节点绝不抢页打断当前浏览；窗口顶栏会安静浮出一个胶囊，直接写明选中节点的名字与可用功能（如「LoRA加载器 · 词包 / 换模型 →」「空Latent · 调画幅比例 →」「文本编码 · 去提示词工坊 →」），同时侧栏对应图标轻亮提示点；点胶囊一键直达「当前节点」或「提示词工坊」，顶部附「← 回到上一页」随时一秒回原位（包括刚看的模型详情页）；框选多节点或点空白处自动隐藏。
 - Non-intrusive canvas node pill while AMB stays open: selecting a single node on the canvas never steals focus from Models, AI Workbench, Gallery or Settings; instead a compact header pill names the node and what Current node or Prompt Studio can do with it (word packs / model swap, picture size / video length, prompt editing, values / presets), paired with a calm accent dot on the matching rail icon. Clicking jumps right there with a one-click "← Back to …" strip (restoring an open model detail too); box-selecting multiple nodes or clicking empty canvas hides it cleanly.
 - 修好：提示词工坊在停靠或窄窗口模式下，当画布上有多个带词包的 LoRA 时，「画布上的 LoRA」卡片区域不再挤压并重叠到上方提示词输入框上，而是稳稳排在提示词框下方并随列表顺滑滚动。

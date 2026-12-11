@@ -189,11 +189,49 @@ copilot.closeCopilot();
 
 // --- AMB's window and the co-pilot: one gives way to the other, full screen too ----------------------------------
 let browserClosed = 0;
-copilot.watchCopilot(() => ({ close: () => { browserClosed++; } }));
+const shownPages = [];
+let browserVisible = false;
+let currentPage = 'home';
+const fakeBrowser = {
+    modal: { classList: { contains: name => name === 'visible' && browserVisible } },
+    currentShellPage: () => currentPage,
+    pageDisplayName: page => ({ home: 'Home', ai: 'AI' }[page] || ''),
+    close: () => { browserClosed++; browserVisible = false; },
+    show: opts => { shownPages.push(opts?.page || ''); browserVisible = true; },
+};
+copilot.watchCopilot(() => fakeBrowser);
 assert.equal(windowHeard['anomalous-browser-open']?.length, 1, 'listening for AMB\'s window');
+browserVisible = true;
+currentPage = 'home';
 await copilot.openCopilot('a');
 assert.equal(browserClosed, 1, 'the co-pilot opening puts AMB\'s window away');
 assert.deepEqual([where().cover, root().hidden], [true, false]);
+const backBtn = () => root().querySelector('.anomalous-copilot-back-amb');
+const closeBtn = () => root().querySelector('.is-close');
+assert.equal(backBtn().hidden, false, 'full screen shows top-left return pill');
+assert.equal(backBtn().querySelector('.anomalous-copilot-back-amb-words').textContent, 'copilotBackToPage');
+assert.equal(closeBtn().title, 'copilotCloseToCanvas', 'close button clarifies it returns to the canvas');
+// Switching tasks inside full screen keeps the remembered AMB return page.
+await copilot.openCopilot('b');
+assert.equal(backBtn().hidden, false);
+backBtn().onclick();
+assert.equal(root().hidden, true, 'clicking return pill closes co-pilot');
+assert.deepEqual(shownPages, ['home'], 'clicking return pill restores the previous AMB page');
+// Opening full screen directly from the canvas (AMB closed) still offers Back to AMB (-> ai).
+browserVisible = false;
+await copilot.openCopilot(null);
+assert.equal(backBtn().hidden, false, 'full screen without prior AMB still offers Back to AMB');
+assert.equal(backBtn().querySelector('.anomalous-copilot-back-amb-words').textContent, 'copilotBackToAmb');
+backBtn().onclick();
+assert.deepEqual(shownPages, ['home', 'ai'], 'direct full screen Back to AMB opens the AI page');
+// Closing with × goes back to canvas without reopening AMB.
+browserVisible = true;
+currentPage = 'ai';
+await copilot.openCopilot('a');
+closeBtn().onclick();
+assert.equal(root().hidden, true);
+assert.equal(shownPages.length, 2, 'closing with × stays on canvas and does not reopen AMB');
+await copilot.openCopilot('a');
 windowHeard['anomalous-browser-open'][0]();
 assert.equal(root().hidden, true, 'AMB\'s window opening (a page asked from the co-pilot, say): the full-screen co-pilot is gone at once');
 assert.equal(local.getItem('anomalous_copilot_view'), 'cover', 'full screen still remembered for the next opening');

@@ -13,6 +13,7 @@ import { taskState } from './ai_task_view.js';
 import { CANVAS_WISHES } from './ui_ai_canvas_hand.js';
 import { icon } from './ui_ai_icons.js';
 import { hideButton } from './ai_hide_mark.js';
+import { createHomeAttach } from './ui_copilot_home_attach.js';
 
 const GO_ON = 4;
 const PRIVATE_KEY = 'anomalous_copilot_start_private';
@@ -106,12 +107,16 @@ export function drawHome(box, ctx) {
     field.placeholder = t('copilotHomePlaceholder');
     field.value = ctx.draft || '';
     field.addEventListener('input', () => ctx.setDraft?.(field.value));
+    const ask = el('div', 'anomalous-copilot-home-ask');
+    const attach = createHomeAttach(ask, field, ctx.attachments);
     const privacy = privacyRow(field);
     const go = button('anomalous-copilot-home-go', icon('arrowUp', 18), () => {
         const text = field.value.trim();
-        if (!text) return field.focus();
+        if (!text && !attach.hasItems()) return field.focus();
         go.disabled = true;
-        void Promise.resolve(ctx.start(text, { secret: privacy.isOn() })).finally(() => { go.disabled = false; });
+        const brought = attach.read();
+        const headline = text || attach.defaultTitle();
+        void Promise.resolve(ctx.start(headline, { secret: privacy.isOn(), ...brought })).finally(() => { go.disabled = false; });
     });
     go.title = t('copilotHomeGo');
     go.setAttribute('aria-label', t('copilotHomeGo'));
@@ -122,9 +127,10 @@ export function drawHome(box, ctx) {
             go.click();
         }
     });
-    const ask = el('div', 'anomalous-copilot-home-ask');
-    ask.append(field, go);
-    page.append(ask, privacy.row);
+    const bar = el('div', 'anomalous-copilot-home-bar');
+    bar.append(attach.plusBtn, go);
+    ask.append(attach.tray, field, bar, attach.fileInput);
+    page.append(ask, attach.status, privacy.row);
     const wishes = el('div', 'anomalous-copilot-home-wishes');
     wishes.append(el('div', 'anomalous-copilot-home-label', ctx.canvasName ? t('copilotFromCanvasNamed', { name: ctx.canvasName }) : t('copilotFromCanvas')));
     const chips = el('div', 'anomalous-copilot-home-chips');
@@ -160,4 +166,5 @@ export function drawHome(box, ctx) {
     }
     box.replaceChildren(page);
     requestAnimationFrame(() => field.focus({ preventScroll: true }));
+    return { dispose: () => attach.dispose() };
 }

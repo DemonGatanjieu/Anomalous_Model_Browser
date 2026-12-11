@@ -174,9 +174,16 @@ export function galleryPicker(box, room, onPick, button, words = { hint: 'aiPics
             onPick(items);
         };
         const outside = (event) => {
-            if (!panel?.contains(event.target) && !event.target.closest?.('.anomalous-ai-message-pics')) close();
+            if (!panel?.contains(event.target) && !button?.contains?.(event.target) && !event.target.closest?.('.anomalous-ai-message-pics')) close();
         };
         const escape = (event) => { if (event.key === 'Escape') setTimeout(close); }; // after the window's own Esc saw the panel
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+                button?.focus?.();
+            }
+        });
         document.addEventListener('pointerdown', outside, true);
         document.addEventListener('keydown', escape);
         stop = () => {

@@ -117,7 +117,11 @@
   `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box that starts a task on the
-  canvas open now, the canvas hand-off's wishes, "Voice a script", the tasks to go on with).
+  canvas open now, with a bottom-left `+` menu in `ui_copilot_home_attach.js` to pick gallery pictures, upload local
+  pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots while keeping attachments across redraws; the canvas
+  hand-off's wishes, "Voice a script", the tasks to go on with). In full screen or when opened from AMB's window, the
+  head also shows a top-left back pill returning to the previous AMB page, while the close button explicitly closes to
+  the canvas.
   "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; `openVoiceStart` from the co-pilot)
   first reads whether Anomalous_TTS is installed with a usable character voice (`audio_engines.js` loadVoices) and,
   without, says so with the way to the Voices page and starts nothing; then the script, pasted or a .txt / .md (read
