@@ -1,0 +1,38 @@
+name: Live site check (Civitai & ModelScope)
+
+on:
+  schedule:
+    # Weekly on Monday at 02:23 UTC (10:23 UTC+8) to catch upstream API/CDN rule changes early.
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      strict_modelscope:
+        description: Fail the job if ModelScope blocks or fails (otherwise warn only on GitHub runners).
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-site-check
+  cancel-in-progress: true
+
+jobs:
+  canary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run live Civitai & ModelScope canary
+        env:
+          CIVITAI_API_KEY: ${{ secrets.CIVITAI_API_KEY }}
+          STRICT_MODELSCOPE: ${{ inputs.strict_modelscope }}
+        run: |
+          args=(--soft-modelscope)
+          if [[ "$STRICT_MODELSCOPE" == "true" ]]; then
+            args=()
+          fi
+          python3 tools/live_site_check.py "${args[@]}"

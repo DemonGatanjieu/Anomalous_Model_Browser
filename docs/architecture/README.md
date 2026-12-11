@@ -14,6 +14,10 @@ open only the topic needed for the current task.
   `tools/ui_smoke_host.py` starts ComfyUI with private paths and offline HTTP transports.
 - `tools/comfy_paths.mjs` finds ComfyUI and its Python for the tools, also from a git worktree outside
   `custom_nodes` (through the main checkout); `AMB_COMFYUI` and `PYTHON` override.
+- `tools/live_site_check.py` is the standalone live canary against real Civitai (API, `by-hash`,
+  link fetch, and `original=true` media CDN with a non-empty API key active) and ModelScope
+  endpoints; it uses Python stdlib only and runs weekly via `.github/workflows/live-site-check.yml`
+  (with `--soft-modelscope` on overseas runners). Offline tests stay in `tests/test_live_site_check.py`.
 - [`backend.md`](backend.md): Python routes, filesystem safety, persistence,
   scan state, model sidecars, and backend performance.
 - [`frontend.md`](frontend.md): extension bootstrap, UI ownership, localization,
