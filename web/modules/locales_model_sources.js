@@ -32,6 +32,11 @@ Object.assign(i18n.zh, {
     loraPackTargetEmpty: '（当前为空）',
     loraPackTargetHint: '悬停可在画布实时高亮，点击选为写入目标',
     loraPackApplyNow: '套用', loraPackActiveNow: '使用中', loraPackSaving: '保存中…',
+    modelEditTabBasic: '基本与备注', modelEditTabSources: '来源与站点', modelEditTabPacks: '专属词包',
+    modelEditPacksIntro: '管理这个模型的全部专属词包；第一套为默认词包，点右下角「保存」统一生效。',
+    modelEditPacksEmpty: '还没有专属词包。在这里提前建好几套常用搭配，之后在当前节点和选模型窗口就能直接选用。',
+    modelEditPacksSeedOfficial: '用官方触发词新建',
+    modelEditPackEmptyErr: '每套词包至少填写几个词（或推荐权重），或者删掉空白这套。',
 });
 Object.assign(i18n.en, {
     modelClearFetched: 'Clear fetched details', modelFetchedCleared: 'Fetched details cleared',
@@ -63,4 +68,9 @@ Object.assign(i18n.en, {
     loraPackTargetEmpty: '(empty)',
     loraPackTargetHint: 'Hover to highlight on canvas, click to choose as target',
     loraPackApplyNow: 'Apply', loraPackActiveNow: 'Active', loraPackSaving: 'Saving…',
+    modelEditTabBasic: 'Basic & notes', modelEditTabSources: 'Sources & site', modelEditTabPacks: 'Word packs',
+    modelEditPacksIntro: 'Manage all word packs for this model. The first pack is the default; click Save below to apply.',
+    modelEditPacksEmpty: 'No word packs yet. Set up reusable prompt packs here so Current node and the model picker can apply them in one click.',
+    modelEditPacksSeedOfficial: 'Start from trigger words',
+    modelEditPackEmptyErr: 'Give each pack some words (or a strength), or remove the blank pack.',
 });

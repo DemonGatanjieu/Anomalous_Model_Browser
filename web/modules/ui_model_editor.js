@@ -216,15 +216,21 @@ export function showEditModal(model) {
     const origin = originLine(model, meta);
     if (origin) metaStrip.append(el('span', `anomalous-medit-origin is-${meta.info_source || 'none'}`, origin));
     titles.append(heading, intro, metaStrip);
-    const shut = button('anomalous-medit-close', '×', () => close());
+    const shut = button('anomalous-medit-close', '×', () => closeOrAsk());
     shut.setAttribute('aria-label', t('modelEditClose'));
     head.append(titles, shut);
 
+    const tabBar = el('div', 'anomalous-medit-tabs');
+    tabBar.setAttribute('role', 'tablist');
+    tabBar.setAttribute('aria-label', t('modelEditTitle'));
+
     const body = el('div', 'anomalous-medit-body');
+    const basicDirty = () => nameInput.value.trim() !== (meta.custom_name || '')
+        || notesInput.value.trim() !== (meta.custom_notes || '').trim()
+        || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked;
     // `withLink` false: the link typed is not a change to lose (Fetch takes it along).
-    const dirty = (withLink = true) => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
-        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || sources.dirty(withLink)
-        || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked || Boolean(loraWords?.dirty());
+    const dirty = (withLink = true) => Boolean(coverChange) || basicDirty()
+        || sources.dirty(withLink) || Boolean(loraWords?.dirty());
     const cover = coverSide(body, model, place, (change) => { coverChange = change; }, async () => {
         if (!await mayDrop(t('modelEditLeaveForGallery'), t('modelEditToGallery'))) return;
         close();
@@ -233,7 +239,59 @@ export function showEditModal(model) {
     const fields = el('div', 'anomalous-medit-fields');
     body.append(fields);
 
-    const basicSec = section(fields, t('modelEditSecBasic'));
+    const tabItems = [];
+    let activeTab = 'basic';
+    const activateTab = (id, moveFocus = false) => {
+        activeTab = id;
+        for (const item of tabItems) {
+            const on = item.id === id;
+            item.tab.setAttribute('aria-selected', String(on));
+            item.tab.tabIndex = on ? 0 : -1;
+            item.panel.hidden = !on;
+            if (on && moveFocus) item.tab.focus?.();
+        }
+    };
+    const addTab = (id, labelText, withCount = false) => {
+        const tabId = `anomalous-medit-tab-${id}-${++fieldCount}`;
+        const tab = el('button', 'anomalous-medit-tab');
+        tab.type = 'button';
+        tab.id = tabId;
+        tab.setAttribute('role', 'tab');
+        tab.append(el('span', 'anomalous-medit-tab-label', labelText));
+        const countEl = withCount ? el('span', 'anomalous-medit-tab-count') : null;
+        if (countEl) {
+            countEl.hidden = true;
+            tab.append(countEl);
+        }
+        const dotEl = el('span', 'anomalous-medit-tab-dot');
+        dotEl.setAttribute('aria-hidden', 'true');
+        tab.append(dotEl);
+        tab.onclick = () => activateTab(id);
+        tabBar.append(tab);
+
+        const panel = el('div', 'anomalous-medit-panel');
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', tabId);
+        fields.append(panel);
+        const item = { id, tab, panel, countEl, dotEl };
+        tabItems.push(item);
+        return item;
+    };
+    tabBar.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !tabItems.length) return;
+        event.preventDefault();
+        const cur = tabItems.findIndex(item => item.id === activeTab);
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabItems.length - 1
+            : (cur + (event.key === 'ArrowLeft' ? -1 : 1) + tabItems.length) % tabItems.length;
+        activateTab(tabItems[next].id, true);
+    });
+
+    const basicTab = addTab('basic', t('modelEditTabBasic'));
+    const sourcesTab = addTab('sources', t('modelEditTabSources'));
+    const packModel = ['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf'].includes(place.type);
+    const packsTab = packModel ? addTab('packs', t('modelEditTabPacks'), true) : null;
+
+    const basicSec = section(basicTab.panel, t('modelEditSecBasic'));
     const nameInput = el('input', 'anomalous-medit-input');
     nameInput.type = 'text';
     nameInput.maxLength = 200;
@@ -247,8 +305,26 @@ export function showEditModal(model) {
     renameRow.classList.toggle('is-disabled', locked);
     renameRow.append(rename, el('span', '', t('modelEditRename')));
     const renameHint = el('small', 'anomalous-medit-hint', t(locked ? 'modelEditRenameProtected' : 'modelEditNameHint'));
-    rename.onchange = () => { renameHint.textContent = t(rename.checked ? 'modelEditRenameHint' : 'modelEditNameHint'); };
+    rename.onchange = () => {
+        renameHint.textContent = t(rename.checked ? 'modelEditRenameHint' : 'modelEditNameHint');
+        syncTabState();
+    };
     field(basicSec, t('modelEditName'), nameInput, [renameRow, renameHint]);
+
+    const notesSec = section(basicTab.panel, t('modelEditSecNotes'));
+    const notesInput = el('textarea', 'anomalous-medit-input anomalous-medit-notes');
+    notesInput.maxLength = 5000;
+    notesInput.rows = 4;
+    notesInput.value = meta.custom_notes || '';
+    notesInput.placeholder = t('modelEditNotesPlaceholder');
+    field(notesSec, t('modelEditNotes'), notesInput);
+
+    const aiNoteInput = el('input', 'anomalous-medit-input');
+    aiNoteInput.type = 'text';
+    aiNoteInput.maxLength = 300;
+    aiNoteInput.value = meta.ai_note || '';
+    aiNoteInput.placeholder = t('modelEditAiNotePlaceholder');
+    field(notesSec, t('modelEditAiNote'), aiNoteInput, [el('small', 'anomalous-medit-hint', t('modelEditAiNoteHint'))]);
 
     async function fetchFromUrl(url) {
         if (busy || asking || !await mayDrop(t('linkEditorLeave'), t('modelEditDiscard'), false)) return;
@@ -271,27 +347,25 @@ export function showEditModal(model) {
         close();
         await refreshModelDetail(owner, place);
     }
-    const sourcesSec = section(fields, t('modelEditSecSources'));
+    const sourcesSec = section(sourcesTab.panel, t('modelEditSecSources'));
     const sources = buildSourcesSection(sourcesSec, meta, { field, onFetch: fetchFromUrl, onClearFetched: clearFetched });
 
-    // Word packs for LoRAs (with strength) and base models (Checkpoint / UNet / GGUF, words only).
-    const packModel = ['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf'].includes(place.type);
-    const loraWords = packModel ? loraWordsFields(section(fields, t('modelEditSecWords')), meta, field, { allowWeight: place.type === 'loras' }) : null;
+    const loraWords = packsTab
+        ? loraWordsFields(packsTab.panel, meta, field, { allowWeight: place.type === 'loras', onChange: () => syncTabState() })
+        : null;
 
-    const notesSec = section(fields, t('modelEditSecNotes'));
-    const notesInput = el('textarea', 'anomalous-medit-input anomalous-medit-notes');
-    notesInput.maxLength = 5000;
-    notesInput.rows = 4;
-    notesInput.value = meta.custom_notes || '';
-    notesInput.placeholder = t('modelEditNotesPlaceholder');
-    field(notesSec, t('modelEditNotes'), notesInput);
-
-    const aiNoteInput = el('input', 'anomalous-medit-input');
-    aiNoteInput.type = 'text';
-    aiNoteInput.maxLength = 300;
-    aiNoteInput.value = meta.ai_note || '';
-    aiNoteInput.placeholder = t('modelEditAiNotePlaceholder');
-    field(notesSec, t('modelEditAiNote'), aiNoteInput, [el('small', 'anomalous-medit-hint', t('modelEditAiNoteHint'))]);
+    function syncTabState() {
+        basicTab.dotEl.classList.toggle('is-dirty', basicDirty());
+        sourcesTab.dotEl.classList.toggle('is-dirty', sources.linksDirty());
+        if (packsTab && loraWords) {
+            const count = loraWords.count();
+            packsTab.countEl.hidden = count === 0;
+            packsTab.countEl.textContent = String(count);
+            packsTab.dotEl.classList.toggle('is-dirty', loraWords.dirty());
+        }
+    }
+    activateTab('basic');
+    syncTabState();
 
     const foot = el('div', 'anomalous-medit-foot');
     const reset = button('anomalous-medit-reset', t('modelEditReset'), () => resetAll());
@@ -301,7 +375,7 @@ export function showEditModal(model) {
     const cancel = button('anomalous-medit-cancel', t('modelEditCancel'), () => close());
     const save = button('anomalous-btn-primary anomalous-medit-save', t('modelEditSave'), () => submit());
     foot.append(reset, error, cancel, save);
-    dialog.append(head, body, foot);
+    dialog.append(head, tabBar, body, foot);
 
     function close() {
         cover.dispose();
@@ -333,13 +407,14 @@ export function showEditModal(model) {
         if (node?.removeAttribute) node.removeAttribute('aria-invalid');
         if (node === invalidTarget) invalidTarget = null;
     }
-    function fail(message, focus) {
+    function fail(message, focus, tabId = null) {
         clearInvalid();
+        if (tabId) activateTab(tabId);
         error.textContent = message;
         if (focus) {
             focus.setAttribute('aria-invalid', 'true');
             invalidTarget = focus;
-            focus.focus();
+            focus.focus?.();
         }
     }
 
@@ -349,10 +424,10 @@ export function showEditModal(model) {
         const name = nameInput.value.trim();
         const notes = notesInput.value.trim();
         const invalid = sources.invalid();
-        if (invalid) return fail(t('modelEditLinkInvalid'), invalid);
-        if (rename.checked && !name) return fail(t('modelEditRenameNeedsName'), nameInput);
-        const badWeight = loraWords?.invalid();
-        if (badWeight) return fail(t('loraWeightInvalid'), badWeight);
+        if (invalid) return fail(t('modelEditLinkInvalid'), invalid, 'sources');
+        if (rename.checked && !name) return fail(t('modelEditRenameNeedsName'), nameInput, 'basic');
+        const badPack = loraWords?.invalid();
+        if (badPack) return fail(badPack.message, badPack.focus, 'packs');
         const request = { ...place, physical_rename: rename.checked };
         if (name !== (meta.custom_name || '') || rename.checked) request.custom_name = name;
         if (notes !== (meta.custom_notes || '').trim()) request.custom_notes = notes;
@@ -398,7 +473,9 @@ export function showEditModal(model) {
 
     overlay.addEventListener('input', (event) => {
         if (event.target?.getAttribute?.('aria-invalid') === 'true') clearInvalid(event.target);
+        syncTabState();
     });
+    overlay.addEventListener('click', () => syncTabState());
     overlay.addEventListener('mousedown', (event) => {
         if (event.target === overlay) void closeOrAsk();
     });

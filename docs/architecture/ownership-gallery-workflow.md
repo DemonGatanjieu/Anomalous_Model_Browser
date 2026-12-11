@@ -55,7 +55,7 @@
   `lora_sync.js` writes words and strengths through `node_material_actions.js`, one Ctrl+Z step with an undo,
   keeping the words of LoRAs still on; `lora_words_data.js` reads packs from the metadata through
   `resolve_paths_to_previews` (kept for the visit, forgotten when the editor saves). On screen:
-  `ui_lora_words_field.js` (the editor's default pack fields: words and LoRA strength, words only for base models),
+  `ui_lora_words_field.js` (the editor's standalone Word packs tab: full create/edit/reorder-default/delete multi-pack manager for LoRAs and base models, words only for base models),
   `ui_lora_words_card.js` (Current node's word packs for LoRAs and base models: scannable pack rows with 1-click
   apply/active badges, visible edit/default/delete, live inserted-state badges and toggle chips),
   `ui_lora_card_menus.js` (anchored floating auto-sync popover and interactive canvas target picker with live
@@ -133,8 +133,9 @@
   coordinates detail display (cover column, then the head from `model_detail_head.js`: back crumb, name, source line,
   Add node / Edit / Folder / Outputs; the foot with the path, Copy and Delete, and Show in folder, in
   `model_location.js`), `ui_model_editor.js` (with `ui_model_editor_sources.js` for the read-only recognized
-  Civitai/ModelScope site page and editable user source links) owns sectioned metadata editing (cover with labeled
-  Upload/Gallery buttons, basic info, sources & site details, default word pack, notes & AI context; Esc or a click
+  Civitai/ModelScope site page and editable user source links, and `ui_lora_words_field.js` for the standalone
+  multi-pack tab) owns tabbed metadata editing (fixed cover column with labeled Upload/Gallery buttons; top tabs
+  for Basic & notes, Sources & site, and Word packs with live dirty dots and pack counts; Esc or a click
   beside closes at once only while nothing changed, else asks first; closing never writes;
   styles `styles/31-model-info.css`), and
   `model_widget_path.js` puts a model path into a loader's widget. What a model is called: `model_names.js`

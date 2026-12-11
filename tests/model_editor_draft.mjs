@@ -209,19 +209,37 @@ const esc = target => fire(target, 'keydown', { key: 'Escape' });
     assert.equal(topDialog(), null);
 }
 
-// Section hierarchy, recognized site links (without polluting user links), IME-safe Enter and aria-invalid.
+// Tabbed layout, recognized site links (without polluting user links), IME-safe Enter, auto-tab validation and multi-pack tab.
 {
     const civitaiUrl = 'https://civitai.com/models/42?modelVersionId=99';
     const editor = open({ metadata: { civitai_url: civitaiUrl, source_url: '' } });
     assert.ok(editor.overlay.getAttribute('aria-labelledby'), 'dialog has aria-labelledby');
     assert.ok(editor.overlay.getAttribute('aria-describedby'), 'dialog has aria-describedby');
-    assert.equal(editor.overlay.querySelectorAll('fieldset.anomalous-medit-section').length, 4, 'checkpoint shows four grouped sections');
-    const recognized = editor.overlay.querySelector('.anomalous-medit-recognized');
-    assert.ok(recognized, 'recognized Civitai link box renders');
+    const tabs = editor.overlay.querySelectorAll('[role="tab"]');
+    const panels = editor.overlay.querySelectorAll('[role="tabpanel"]');
+    assert.equal(tabs.length, 3, 'checkpoint shows three tabs (Basic, Sources, Word packs)');
+    assert.equal(tabs[0].getAttribute('aria-selected'), 'true', 'Basic tab selected initially');
+    assert.equal(panels[0].hidden, false);
+    assert.equal(panels[1].hidden, true);
+    assert.equal(panels[2].hidden, true);
+
+    // ArrowRight moves selection to Sources tab.
+    fire(editor.overlay.querySelector('[role="tablist"]'), 'keydown', { key: 'ArrowRight' });
+    assert.equal(tabs[1].getAttribute('aria-selected'), 'true', 'ArrowRight activates Sources tab');
+    assert.equal(panels[1].hidden, false);
+    const recognized = panels[1].querySelector('.anomalous-medit-recognized');
+    assert.ok(recognized, 'recognized Civitai link box renders on Sources tab');
     assert.ok(recognized.textContent.includes(civitaiUrl), 'shows recognized Civitai URL');
     assert.ok(recognized.textContent.includes('Civitai'), 'shows Civitai platform tag');
-    const linkInput = editor.overlay.querySelector('.anomalous-medit-link input.anomalous-medit-input');
+    const linkInput = panels[1].querySelector('.anomalous-medit-link input.anomalous-medit-input');
     assert.equal(linkInput.value, '', 'recognized link is not copied into editable user source_urls');
+
+    // Invalid link on Sources tab, then switch back to Basic tab: Save jumps back to Sources and sets aria-invalid.
+    linkInput.value = 'not a url';
+    fire(linkInput, 'input');
+    assert.ok(tabs[1].querySelector('.anomalous-medit-tab-dot.is-dirty'), 'edited Sources tab shows dirty dot');
+    tabs[0].click();
+    assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
 
     // Composing Enter must not submit the editor.
     const savesBefore = net.writes('/anomalous/update_metadata').length;
@@ -231,10 +249,9 @@ const esc = target => fire(target, 'keydown', { key: 'Escape' });
     assert.equal(net.writes('/anomalous/update_metadata').length, savesBefore, 'IME composing Enter does not submit');
     assert.ok(editor.overlay.isConnected);
 
-    // Invalid link sets aria-invalid and typing clears it.
-    linkInput.value = 'not a url';
     buttonNamed(editor.overlay, t('modelEditSave')).click();
     await settle();
+    assert.equal(tabs[1].getAttribute('aria-selected'), 'true', 'validation auto-switches to Sources tab');
     assert.equal(linkInput.getAttribute('aria-invalid'), 'true', 'invalid link marks aria-invalid');
     linkInput.value = '';
     fire(linkInput, 'input');
@@ -247,9 +264,47 @@ const esc = target => fire(target, 'keydown', { key: 'Escape' });
     assert.equal(lastBody.custom_name, 'IME Draft');
     assert.equal('source_urls' in lastBody, false, 'recognized link does not pollute saved source_urls');
 
-    // ModelScope link-fetched model shows its link_url even with empty source_urls; non-pack type hides word pack section.
+    // Standalone Word packs tab on LoRA: create a 2nd pack, toggle official trigger chip, promote to default, save prompt_packs.
+    const loraEd = open({
+        type: 'loras',
+        metadata: { trainedWords: ['glow'], prompt_packs: [{ name: '日常', words: 'daylight', weight: 0.8 }] },
+    });
+    const loraTabs = loraEd.overlay.querySelectorAll('[role="tab"]');
+    const loraPanels = loraEd.overlay.querySelectorAll('[role="tabpanel"]');
+    assert.equal(loraTabs[2].querySelector('.anomalous-medit-tab-count')?.textContent, '1', 'pack count badge shows 1');
+    loraTabs[2].click();
+    assert.equal(loraPanels[2].hidden, false);
+    buttonNamed(loraPanels[2], t('loraPackNew')).click();
+    const cards = loraPanels[2].querySelectorAll('.anomalous-medit-pack-card');
+    assert.equal(cards.length, 2, 'added second pack card');
+    assert.equal(loraTabs[2].querySelector('.anomalous-medit-tab-count')?.textContent, '2', 'count badge updates to 2');
+    const secondCard = cards[1];
+    const secondName = secondCard.querySelector('.anomalous-medit-pack-name');
+    secondName.value = '夜景';
+    fire(secondName, 'input');
+    const secondWeight = secondCard.querySelector('.anomalous-medit-pack-weight');
+    secondWeight.value = '0.7';
+    fire(secondWeight, 'input');
+    buttonNamed(secondCard, 'glow').click();
+    assert.ok(secondCard.querySelector('.anomalous-medit-lora-words').value.includes('glow'), 'official trigger chip toggles into pack');
+    buttonNamed(secondCard, t('loraPackMakeDefault')).click();
+    assert.ok(loraTabs[2].querySelector('.anomalous-medit-tab-dot.is-dirty'), 'Word packs tab shows dirty dot');
+    buttonNamed(loraEd.overlay, t('modelEditSave')).click();
+    await settle();
+    const savedPacks = JSON.parse(net.writes('/anomalous/update_metadata').at(-1).body).prompt_packs;
+    assert.deepEqual(savedPacks, [
+        { name: '夜景', words: 'glow', weight: 0.7 },
+        { name: '日常', words: 'daylight', weight: 0.8 },
+    ], 'reordered multi-pack list saved cleanly');
+
+    // Base model hides weight inputs in Word packs tab; non-pack type (vae) shows only 2 tabs and renders ModelScope link_url.
+    const ckptEd = open({ type: 'checkpoints', metadata: { prompt_packs: [{ name: '起手', words: 'masterpiece', weight: null }] } });
+    assert.equal(ckptEd.overlay.querySelector('.anomalous-medit-pack-weight'), null, 'base model hides weight in Word packs tab');
+    esc(ckptEd.name);
+    await settle();
+
     const vae = open({ type: 'vae', metadata: { info_source: 'link', link_site: 'modelscope', link_url: 'https://www.modelscope.cn/models/o/n', civitai_url: '' } });
-    assert.equal(vae.overlay.querySelectorAll('fieldset.anomalous-medit-section').length, 3, 'non-pack model shows three grouped sections');
+    assert.equal(vae.overlay.querySelectorAll('[role="tab"]').length, 2, 'non-pack model shows two tabs');
     assert.ok(vae.overlay.querySelector('.anomalous-medit-recognized')?.textContent.includes('ModelScope'), 'shows recognized ModelScope link');
     esc(vae.name);
     await settle();
