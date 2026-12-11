@@ -138,6 +138,7 @@ class RecordTests(unittest.TestCase):
         fetched.assert_called_once_with("https://resources.modelscope.cn/cover-images/b.png")
         meta = get_metadata(str(self.model))
         self.assertEqual((meta["info_source"], meta["link_site"], meta["link_check"]), ("link", "modelscope", "match"))
+        self.assertEqual(meta["link_url"], "https://www.modelscope.cn/models/o/n")
         self.assertEqual((meta["name"], meta["baseModel"], meta["trainedWords"]), ("3D 风格 - st2000", "Qwen 2.1", ["3D"]))
         self.assertEqual((meta["hash"], meta["civitai_url"]), (SHA_LOCAL, ""))
         self.assertEqual((meta["source_url"], meta["custom_notes"]), ("https://www.modelscope.cn/models/o/n", "触发词：3D"))
@@ -184,6 +185,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual((result["check"]["state"], result["cover"]), ("unknown", "none"))
         meta = get_metadata(str(self.model))
         self.assertEqual((meta["info_source"], meta["link_site"], meta["civitai_url"]), ("civitai", "civitai", "https://civitai.com/models/77?modelVersionId=2"))
+        self.assertEqual(meta["link_url"], "https://civitai.com/models/77")
         self.assertEqual(meta["trainedWords"], ["glow"])
 
     def test_a_cover_that_fails_leaves_the_rest_saved(self):

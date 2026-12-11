@@ -305,6 +305,19 @@
 
 .anomalous-medit-fetch:hover:not(:disabled) { background: color-mix(in srgb, var(--amb-link) 14%, transparent); }
 
+.anomalous-medit-fetch.is-clear {
+    margin-inline-start: auto;
+    border-color: color-mix(in srgb, var(--amb-danger-text) 35%, var(--amb-border-strong));
+    color: var(--amb-text-soft);
+    font-weight: 500;
+}
+
+.anomalous-medit-fetch.is-clear:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--amb-danger-text) 60%, transparent);
+    background: color-mix(in srgb, var(--amb-danger-text) 10%, transparent);
+    color: var(--amb-danger-text);
+}
+
 /* The scan list's "paste link", the first of an unmatched row's buttons. */
 .anomalous-scan-row-btn.is-link {
     border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
@@ -322,5 +335,5 @@
     overflow-x: auto;
     clip-path: inset(0);
 }
-.anomalous-medit-sources { display: grid; gap: .35rem; min-width: 0; }
-.anomalous-source-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.anomalous-medit-sources { display: grid; gap: 7px; min-width: 0; }
+.anomalous-source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -25,15 +25,18 @@ const { translate: t } = await import('../web/modules/locales.js');
 const model = { filename: 'demo_model.safetensors', type: 'checkpoints', path_idx: 0, subfolder: '',
     metadata: { custom_name: '', custom_notes: 'old notes', source_url: '', ai_note: '', info_source: 'civitai' } };
 
-function open() {
+function open(override = {}) {
     const owner = { gallery: [], loadModels: async () => {}, showGallerySelectMode: (m) => owner.toGallery.push(m), toGallery: [] };
-    showEditModal.call(owner, structuredClone(model));
+    const sample = structuredClone(model);
+    if (override.type) sample.type = override.type;
+    if (override.metadata) Object.assign(sample.metadata, override.metadata);
+    showEditModal.call(owner, sample);
     const overlay = document.querySelector('.anomalous-medit-overlay');
     assert.ok(overlay?.isConnected, 'the editor opens');
     return {
         owner, overlay,
         name: overlay.querySelector('input.anomalous-medit-input'),
-        notes: overlay.querySelector('textarea'),
+        notes: overlay.querySelector('textarea.anomalous-medit-notes'),
         rename: overlay.querySelector('.anomalous-medit-check input'),
         gallery: overlay.querySelectorAll('.anomalous-medit-choice').find(node => node.title === t('modelEditCoverGallery')),
         upload: overlay.querySelectorAll('input').find(node => node.type === 'file'),
@@ -204,6 +207,53 @@ const esc = target => fire(target, 'keydown', { key: 'Escape' });
     buttonNamed(topDialog(), t('dialogOk')).click();
     await settle();
     assert.equal(topDialog(), null);
+}
+
+// Section hierarchy, recognized site links (without polluting user links), IME-safe Enter and aria-invalid.
+{
+    const civitaiUrl = 'https://civitai.com/models/42?modelVersionId=99';
+    const editor = open({ metadata: { civitai_url: civitaiUrl, source_url: '' } });
+    assert.ok(editor.overlay.getAttribute('aria-labelledby'), 'dialog has aria-labelledby');
+    assert.ok(editor.overlay.getAttribute('aria-describedby'), 'dialog has aria-describedby');
+    assert.equal(editor.overlay.querySelectorAll('fieldset.anomalous-medit-section').length, 4, 'checkpoint shows four grouped sections');
+    const recognized = editor.overlay.querySelector('.anomalous-medit-recognized');
+    assert.ok(recognized, 'recognized Civitai link box renders');
+    assert.ok(recognized.textContent.includes(civitaiUrl), 'shows recognized Civitai URL');
+    assert.ok(recognized.textContent.includes('Civitai'), 'shows Civitai platform tag');
+    const linkInput = editor.overlay.querySelector('.anomalous-medit-link input.anomalous-medit-input');
+    assert.equal(linkInput.value, '', 'recognized link is not copied into editable user source_urls');
+
+    // Composing Enter must not submit the editor.
+    const savesBefore = net.writes('/anomalous/update_metadata').length;
+    editor.name.value = 'IME Draft';
+    fire(editor.name, 'keydown', { key: 'Enter', isComposing: true });
+    await settle();
+    assert.equal(net.writes('/anomalous/update_metadata').length, savesBefore, 'IME composing Enter does not submit');
+    assert.ok(editor.overlay.isConnected);
+
+    // Invalid link sets aria-invalid and typing clears it.
+    linkInput.value = 'not a url';
+    buttonNamed(editor.overlay, t('modelEditSave')).click();
+    await settle();
+    assert.equal(linkInput.getAttribute('aria-invalid'), 'true', 'invalid link marks aria-invalid');
+    linkInput.value = '';
+    fire(linkInput, 'input');
+    assert.equal(linkInput.getAttribute('aria-invalid'), null, 'editing clears aria-invalid');
+
+    // Saving only custom_name keeps source_urls absent so the user layer stays untouched.
+    buttonNamed(editor.overlay, t('modelEditSave')).click();
+    await settle();
+    const lastBody = JSON.parse(net.writes('/anomalous/update_metadata').at(-1).body);
+    assert.equal(lastBody.custom_name, 'IME Draft');
+    assert.equal('source_urls' in lastBody, false, 'recognized link does not pollute saved source_urls');
+
+    // ModelScope link-fetched model shows its link_url even with empty source_urls; non-pack type hides word pack section.
+    const vae = open({ type: 'vae', metadata: { info_source: 'link', link_site: 'modelscope', link_url: 'https://www.modelscope.cn/models/o/n', civitai_url: '' } });
+    assert.equal(vae.overlay.querySelectorAll('fieldset.anomalous-medit-section').length, 3, 'non-pack model shows three grouped sections');
+    assert.ok(vae.overlay.querySelector('.anomalous-medit-recognized')?.textContent.includes('ModelScope'), 'shows recognized ModelScope link');
+    esc(vae.name);
+    await settle();
+    assert.equal(vae.overlay.isConnected, false);
 }
 
 assert.deepEqual(nativeCalls, [], 'no native alert, confirm or prompt');

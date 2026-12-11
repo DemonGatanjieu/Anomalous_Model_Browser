@@ -10,7 +10,7 @@
  * downloaded here (ui_model_versions.js), `onOpen(model)` showing one.
  */
 
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_model_sources.js';
 import { renderDetailLinks, renderSourceLine } from './model_source.js';
 import { showInFolder } from './model_location.js';
 import { cardPosterUrl, cardPreviewUrl } from './ui_grid.js';
@@ -93,10 +93,19 @@ export function createDetailHead(owner, model, onBack, onOpen) {
     if (versions) title.append(versions);
     named.append(title);
 
+    const editBtn = button('anomalous-detail-action is-secondary', '', () => owner.showEditModal(model), t('detailEditHint'));
+    const editIcon = el('span', 'anomalous-detail-action-icon');
+    editIcon.setAttribute('aria-hidden', 'true');
+    editIcon.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5a1.5 1.5 0 0 1 2.1 2.1L5.2 13 2 14l1-3.2Z"/></svg>';
+    editBtn.append(editIcon, el('span', '', t('detailEdit')));
+    const sep = el('span', 'anomalous-detail-sep');
+    sep.setAttribute('aria-hidden', 'true');
+
     const actions = el('div', 'anomalous-detail-actions');
     actions.append(
         button('anomalous-detail-action is-primary', t('applyToCanvas'), () => owner.applyModelToCanvas(owner.currentType, owner.currentSubfolder, model)),
-        button('anomalous-detail-action', t('detailEdit'), () => owner.showEditModal(model)),
+        editBtn,
+        sep,
         button('anomalous-detail-action', t('detailFolder'), () => showInFolder(model, where),
             `${t('detailOpenFolder')}\n${model.file_path || model.filename}`),
         button('anomalous-detail-action', t('retypeAction'), () => openRetype(owner, {

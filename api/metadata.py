@@ -135,6 +135,7 @@ def _read_metadata(file_path, *, inspect_header=True):
         # file tells: no match, or offline) or "" (not scanned)
         "info_source": "",
         "link_site": "",  # filled in from a link: "modelscope" | "civitai" (link_record.py)
+        "link_url": "",  # filled in from a link: its source page URL (link_record.py)
         "link_check": "",  # its fingerprint check then: match | mismatch | size | unknown
         "unmatched_reason": "",  # for "local": not_found | network | offline | "" (scanned before this was kept)
         "user_fields": [],
@@ -215,6 +216,7 @@ def _read_metadata(file_path, *, inspect_header=True):
         link = scan.get("anomalous_link") if isinstance(scan.get("anomalous_link"), dict) else None
         if link and not is_unmatched(scan):
             metadata["link_site"] = str(link.get("site") or "")
+            metadata["link_url"] = str(link.get("url") or "")
             metadata["link_check"] = str(link.get("check") or "")
             if metadata["link_site"] != "civitai":
                 metadata["info_source"] = "link"

@@ -2,6 +2,8 @@
 
 ## v1.68 / Unreleased
 
+- 模型详情操作栏与「编辑模型信息」弹窗体验升级：详情页「编辑资料」升级为带图标和描边底色的次主按钮，与「插入节点」并列、再以轻竖线隔开其余轻量工具；弹窗顶部明确说明修改仅保存在用户资料层且重扫不覆盖，左侧封面将上传与从图库挑改为清晰文字按钮，右侧拆分为基本信息、来源与站点资料、默认词包、备注与 AI 说明四个清晰分区，并在来源区顶部只读展示系统已自动识别的 C 站或魔搭站点链接（可直接打开、复制或刷新，不污染用户自填来源链接）。
+- Upgraded the model detail action bar and "Edit model info" modal: "Edit info" now stands out as an outlined secondary button beside "Add node" before a divider separating utility actions; the editor header explains that edits live in your own layer and survive rescans, cover actions use clear labeled Upload and Gallery buttons, fields are grouped into Basic info, Sources & site details, Default word pack and Notes & AI context, and the auto-matched Civitai or ModelScope page is shown read-only at the top of Sources with open/copy/refresh actions without polluting your saved links.
 - 词包体验再升级并扩展到主模型（Checkpoint / UNet / GGUF，主模型自动隐藏强度）：当前节点的「编辑」「设为默认」「删除」放回明面不再藏在齿轮里；词包标签与状态标清晰区分「已写入 / 部分写入 / 未写入」，点单个词块可开关写入或移出并随画布手改实时同步；悬停词包标签可弹出不裁切、可按 Esc 关闭的预览浮窗；悬停或点击目标文本框标识直接在画布上高亮并定位对应节点；在选模型窗口插入或更换多词包模型时，底部可直接挑要带入哪套词包（或「不带词」）。
 - Word packs now work on base models too (Checkpoint / UNet / GGUF, with strength hidden) and get clearer controls: Edit, Make default and Delete sit visibly on the card; pack tabs and status pills show In prompt / Partial / Not in prompt and live-sync with canvas edits; clicking a word chip toggles it in or out; hovering a pack tab shows a viewport-safe preview popover; hovering or clicking the target prompt badge highlights and locates that box on the canvas; and the model picker lets you choose which pack (or No words) to bring in when a model has multiple packs.
 - 当前节点可点 LoRA 触发词，多个正向框可选择目标。画幅、帧数和下游帧率随画布更新，快捷应用共用一条撤销回执。

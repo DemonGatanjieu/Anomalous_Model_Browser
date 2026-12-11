@@ -11,13 +11,12 @@
 
 import { translate } from './locales_model_sources.js';
 import { isPhysicalRenameProtectedType } from './model_policies.js';
-import { normalizeUrl } from './model_source_links.js';
-import { usableSourceUrl } from './model_source_data.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { openLinkFetch } from './ui_link_fetch.js';
 import { loraWordsFields } from './ui_lora_words_field.js';
+import { buildSourcesSection } from './ui_model_editor_sources.js';
 
 const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 6;
@@ -57,6 +56,15 @@ async function postJson(url, body) {
     return data;
 }
 
+/** A semantic fieldset group inside the editor right column (`legend` as first child). */
+function section(parent, title) {
+    const group = el('fieldset', 'anomalous-medit-section');
+    const body = el('div', 'anomalous-medit-section-body');
+    group.append(el('legend', 'anomalous-medit-legend', title), body);
+    parent.append(group);
+    return body;
+}
+
 /** The line under the title: where the model's information came from ('' for files scans never read). */
 function originLine(model, meta) {
     if (meta.info_source === 'civitai') return t('modelEditFromCivitai');
@@ -68,14 +76,6 @@ function originLine(model, meta) {
     return /\.safetensors$/i.test(model.filename) ? t('modelSourceNotScanned') : '';
 }
 
-/** A web address to keep ('' for none), or null when it is not one. */
-function linkValue(raw) {
-    const text = raw.trim();
-    if (!text) return '';
-    const url = normalizeUrl(text);
-    return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(url) && usableSourceUrl(url) ? url : null;
-}
-
 /**
  * The cover side: the chosen cover large, the choices under it. `pick(change)` gets what Save is
  * to do: null keeps the cover, { picture } copies an output picture, { file } uploads one,
@@ -84,10 +84,11 @@ function linkValue(raw) {
 function coverSide(parent, model, place, pick, toGallery) {
     const side = el('div', 'anomalous-medit-cover-side');
     const preview = el('div', 'anomalous-medit-cover');
+    const actions = el('div', 'anomalous-medit-cover-actions');
     const hint = el('small', 'anomalous-medit-hint');
     const choices = el('div', 'anomalous-medit-choices');
     const objectUrls = [];
-    side.append(preview, el('span', 'anomalous-medit-label', t('modelEditCover')), choices, hint);
+    side.append(preview, actions, el('span', 'anomalous-medit-label', t('modelEditCoverQuick')), choices, hint);
     parent.append(side);
 
     const show = (url, video = VIDEO.test(url || '')) => {
@@ -127,9 +128,10 @@ function coverSide(parent, model, place, pick, toGallery) {
 
     const current = model.preview_url || '';
     const now = tile(t('modelEditCoverNow'), current ? thumbOf(current) : '', () => choose(now, current, null, ''), 'is-selected');
-    if (!current) now.append(el('span', 'anomalous-medit-choice-mark', '∅'));
-    const upload = tile(t('modelEditCoverUpload'), '', () => input.click(), 'is-action');
-    upload.append(el('span', 'anomalous-medit-choice-mark', '⤒'));
+    if (!current) now.append(el('span', 'anomalous-medit-choice-text', t('modelEditCoverNoneShort')));
+    const upload = button('anomalous-medit-cover-btn anomalous-medit-choice is-action', `↑ ${t('modelEditCoverUploadShort')}`, () => input.click());
+    upload.title = t('modelEditCoverUpload');
+    upload.setAttribute('aria-label', t('modelEditCoverUpload'));
     const input = el('input');
     input.type = 'file';
     input.accept = 'image/*,video/mp4,video/webm';
@@ -142,13 +144,15 @@ function coverSide(parent, model, place, pick, toGallery) {
         objectUrls.push(url);
         const chosen = tile(file.name, video ? '' : url, () => choose(chosen, url, { file }, t('modelEditCoverHint'), video));
         if (video) chosen.append(el('span', 'anomalous-medit-choice-mark', '▶'));
-        upload.before(chosen);
+        choices.append(chosen);
         chosen.click();
         input.value = '';
     };
-    const gallery = tile(t('modelEditCoverGallery'), '', toGallery, 'is-action');
-    gallery.append(el('span', 'anomalous-medit-choice-mark', '…'));
-    choices.append(now, upload, gallery, input);
+    const gallery = button('anomalous-medit-cover-btn anomalous-medit-choice is-action', t('modelEditCoverGalleryShort'), toGallery);
+    gallery.title = t('modelEditCoverGallery');
+    gallery.setAttribute('aria-label', t('modelEditCoverGallery'));
+    actions.append(upload, gallery, input);
+    choices.append(now);
     show(current);
 
     // Civitai's own cover, when the one shown is the user's; then the newest pictures.
@@ -165,7 +169,7 @@ function coverSide(parent, model, place, pick, toGallery) {
             const thumb = `/anomalous/output_thumbnail?${new URLSearchParams({ filename: image.filename, subfolder: image.subfolder || '' })}`;
             const source = image.subfolder ? `${image.subfolder}/${image.filename}` : image.filename;
             const chosen = tile(image.filename, thumb, () => choose(chosen, thumb, { picture: source }, t('modelEditCoverHint'), false));
-            upload.before(chosen);
+            choices.append(chosen);
         }
     }).catch(() => {});
     return { dispose: () => objectUrls.forEach(url => URL.revokeObjectURL(url)) };
@@ -201,9 +205,17 @@ export function showEditModal(model) {
 
     const head = el('div', 'anomalous-medit-head');
     const titles = el('div', 'anomalous-medit-titles');
-    titles.append(el('h3', '', t('modelEditTitle')), el('p', 'anomalous-medit-file', model.filename));
+    const heading = el('h3', '', t('modelEditTitle'));
+    heading.id = `anomalous-medit-title-${++fieldCount}`;
+    const intro = el('p', 'anomalous-medit-sub', t('modelEditIntro'));
+    intro.id = `anomalous-medit-intro-${++fieldCount}`;
+    overlay.setAttribute('aria-labelledby', heading.id);
+    overlay.setAttribute('aria-describedby', intro.id);
+    const metaStrip = el('div', 'anomalous-medit-meta');
+    metaStrip.append(el('span', 'anomalous-medit-file', model.filename));
     const origin = originLine(model, meta);
-    if (origin) titles.append(el('p', `anomalous-medit-origin is-${meta.info_source || 'none'}`, origin));
+    if (origin) metaStrip.append(el('span', `anomalous-medit-origin is-${meta.info_source || 'none'}`, origin));
+    titles.append(heading, intro, metaStrip);
     const shut = button('anomalous-medit-close', '×', () => close());
     shut.setAttribute('aria-label', t('modelEditClose'));
     head.append(titles, shut);
@@ -211,7 +223,7 @@ export function showEditModal(model) {
     const body = el('div', 'anomalous-medit-body');
     // `withLink` false: the link typed is not a change to lose (Fetch takes it along).
     const dirty = (withLink = true) => coverChange || nameInput.value.trim() !== (meta.custom_name || '')
-        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || (linksDirty() && (withLink || inputs.length > 1 || initialLinks.length > 1))
+        || notesInput.value.trim() !== (meta.custom_notes || '').trim() || sources.dirty(withLink)
         || aiNoteInput.value.trim() !== (meta.ai_note || '') || rename.checked || Boolean(loraWords?.dirty());
     const cover = coverSide(body, model, place, (change) => { coverChange = change; }, async () => {
         if (!await mayDrop(t('modelEditLeaveForGallery'), t('modelEditToGallery'))) return;
@@ -221,6 +233,7 @@ export function showEditModal(model) {
     const fields = el('div', 'anomalous-medit-fields');
     body.append(fields);
 
+    const basicSec = section(fields, t('modelEditSecBasic'));
     const nameInput = el('input', 'anomalous-medit-input');
     nameInput.type = 'text';
     nameInput.maxLength = 200;
@@ -235,87 +248,50 @@ export function showEditModal(model) {
     renameRow.append(rename, el('span', '', t('modelEditRename')));
     const renameHint = el('small', 'anomalous-medit-hint', t(locked ? 'modelEditRenameProtected' : 'modelEditNameHint'));
     rename.onchange = () => { renameHint.textContent = t(rename.checked ? 'modelEditRenameHint' : 'modelEditNameHint'); };
-    field(fields, t('modelEditName'), nameInput, [renameRow, renameHint]);
+    field(basicSec, t('modelEditName'), nameInput, [renameRow, renameHint]);
 
-    const initialLinks = Array.from(new Set([meta.source_url, ...(meta.source_urls || [])].filter(Boolean)));
-    const inputs = [];
-    const links = el('div', 'anomalous-medit-sources');
-    const values = () => [...new Set(inputs.map(input => input.value.trim()).filter(Boolean))];
-    const linksDirty = () => JSON.stringify(values()) !== JSON.stringify(initialLinks);
-    async function fetchFrom(input) {
+    async function fetchFromUrl(url) {
         if (busy || asking || !await mayDrop(t('linkEditorLeave'), t('modelEditDiscard'), false)) return;
         close();
-        openLinkFetch({ place, url: input.value.trim(), onSaved: () => refreshModelDetail(owner, place) });
+        openLinkFetch({ place, url, onSaved: () => refreshModelDetail(owner, place) });
     }
-    function addLink(value) {
-        const row = el('div', 'anomalous-medit-link');
-        const input = el('input', 'anomalous-medit-input');
-        Object.assign(input, { type: 'text', inputMode: 'url', spellcheck: false, maxLength: 2048,
-            value, placeholder: t('modelEditLinkPlaceholder') });
-        input.setAttribute('aria-label', t('modelEditLink'));
-        const refresh = button('anomalous-medit-fetch', '↻', () => fetchFrom(input));
-        refresh.title = t('modelRefreshSource');
-        refresh.setAttribute('aria-label', refresh.title);
-        const update = () => {
-            let supported = false;
-            try {
-                supported = /(^|\.)(modelscope\.(cn|ai)|civitai\.(com|red))$/i.test(new URL(normalizeUrl(input.value)).hostname);
-            } catch { /* An incomplete address can still be edited. */ }
-            refresh.hidden = !!input.value.trim() && !supported;
-        };
-        input.oninput = update;
-        update();
-        const remove = button('anomalous-medit-fetch', '×', () => {
-            if (inputs.length === 1) { input.value = ''; update(); input.focus(); }
-            else { inputs.splice(inputs.indexOf(input), 1); row.remove(); }
-        });
-        remove.title = t('modelRemoveSource');
-        remove.setAttribute('aria-label', remove.title);
-        row.append(input, refresh, remove);
-        inputs.push(input);
-        links.append(row);
-        return input;
+    async function clearFetched() {
+        if (asking || busy || !await mayDrop(t('modelEditDiscardText'), t('modelEditDiscard'))) return;
+        asking = true;
+        const yes = await anomalousConfirm(t('modelClearExplain'), t('modelClearFetched'), { okLabel: t('modelClearFetched') });
+        asking = false;
+        if (!yes || !overlay.isConnected) return;
+        setBusy(true);
+        try {
+            await postJson('/anomalous/link_fetch/clear', place);
+        } catch (failure) {
+            setBusy(false);
+            return fail(t('modelEditSaveFailed', { error: failure.message }));
+        }
+        close();
+        await refreshModelDetail(owner, place);
     }
-    for (const url of initialLinks.length ? initialLinks : ['']) addLink(url);
-    const add = button('anomalous-medit-fetch', '+ ' + t('modelAddSource'), () => addLink('').focus());
-    const tools = el('div', 'anomalous-source-actions');
-    tools.append(add);
-    if (['link', 'civitai'].includes(meta.info_source)) {
-        tools.append(button('anomalous-medit-fetch', t('modelClearFetched'), async () => {
-            if (asking || busy || !await mayDrop(t('modelEditDiscardText'), t('modelEditDiscard'))) return;
-            asking = true;
-            const yes = await anomalousConfirm(t('modelClearExplain'), t('modelClearFetched'), { okLabel: t('modelClearFetched') });
-            asking = false;
-            if (!yes || !overlay.isConnected) return;
-            setBusy(true);
-            try {
-                await postJson('/anomalous/link_fetch/clear', place);
-            } catch (failure) {
-                setBusy(false);
-                return fail(t('modelEditSaveFailed', { error: failure.message }));
-            }
-            close();
-            await refreshModelDetail(owner, place);
-        }));
-    }
-    field(fields, t('modelEditLink'), links, [tools], inputs[0]);
+    const sourcesSec = section(fields, t('modelEditSecSources'));
+    const sources = buildSourcesSection(sourcesSec, meta, { field, onFetch: fetchFromUrl, onClearFetched: clearFetched });
 
+    // Word packs for LoRAs (with strength) and base models (Checkpoint / UNet / GGUF, words only).
+    const packModel = ['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf'].includes(place.type);
+    const loraWords = packModel ? loraWordsFields(section(fields, t('modelEditSecWords')), meta, field, { allowWeight: place.type === 'loras' }) : null;
+
+    const notesSec = section(fields, t('modelEditSecNotes'));
     const notesInput = el('textarea', 'anomalous-medit-input anomalous-medit-notes');
     notesInput.maxLength = 5000;
-    notesInput.rows = 6;
+    notesInput.rows = 4;
     notesInput.value = meta.custom_notes || '';
     notesInput.placeholder = t('modelEditNotesPlaceholder');
-    field(fields, t('modelEditNotes'), notesInput);
+    field(notesSec, t('modelEditNotes'), notesInput);
 
     const aiNoteInput = el('input', 'anomalous-medit-input');
     aiNoteInput.type = 'text';
     aiNoteInput.maxLength = 300;
     aiNoteInput.value = meta.ai_note || '';
     aiNoteInput.placeholder = t('modelEditAiNotePlaceholder');
-    field(fields, t('modelEditAiNote'), aiNoteInput, [el('small', 'anomalous-medit-hint', t('modelEditAiNoteHint'))]);
-    // Word packs for LoRAs (with strength) and base models (Checkpoint / UNet / GGUF, words only).
-    const packModel = ['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf'].includes(place.type);
-    const loraWords = packModel ? loraWordsFields(fields, meta, field, { allowWeight: place.type === 'loras' }) : null;
+    field(notesSec, t('modelEditAiNote'), aiNoteInput, [el('small', 'anomalous-medit-hint', t('modelEditAiNoteHint'))]);
 
     const foot = el('div', 'anomalous-medit-foot');
     const reset = button('anomalous-medit-reset', t('modelEditReset'), () => resetAll());
@@ -352,16 +328,27 @@ export function showEditModal(model) {
         for (const node of [reset, cancel, save]) node.disabled = on;
         save.textContent = t(on ? 'modelEditSaving' : 'modelEditSave');
     }
+    let invalidTarget = null;
+    function clearInvalid(node = invalidTarget) {
+        if (node?.removeAttribute) node.removeAttribute('aria-invalid');
+        if (node === invalidTarget) invalidTarget = null;
+    }
     function fail(message, focus) {
+        clearInvalid();
         error.textContent = message;
-        focus?.focus();
+        if (focus) {
+            focus.setAttribute('aria-invalid', 'true');
+            invalidTarget = focus;
+            focus.focus();
+        }
     }
 
     async function submit() {
         if (busy) return;
+        clearInvalid();
         const name = nameInput.value.trim();
         const notes = notesInput.value.trim();
-        const invalid = inputs.find(input => linkValue(input.value) === null);
+        const invalid = sources.invalid();
         if (invalid) return fail(t('modelEditLinkInvalid'), invalid);
         if (rename.checked && !name) return fail(t('modelEditRenameNeedsName'), nameInput);
         const badWeight = loraWords?.invalid();
@@ -370,7 +357,7 @@ export function showEditModal(model) {
         if (name !== (meta.custom_name || '') || rename.checked) request.custom_name = name;
         if (notes !== (meta.custom_notes || '').trim()) request.custom_notes = notes;
         if (aiNoteInput.value.trim() !== (meta.ai_note || '')) request.ai_note = aiNoteInput.value.trim();
-        if (linksDirty()) request.source_urls = values().map(linkValue);
+        if (sources.linksDirty()) request.source_urls = sources.normalizedValues();
         if (coverChange?.civitai) request.reset_cover = true;
         Object.assign(request, loraWords?.request());
         setBusy(true);
@@ -409,6 +396,9 @@ export function showEditModal(model) {
         }
     }
 
+    overlay.addEventListener('input', (event) => {
+        if (event.target?.getAttribute?.('aria-invalid') === 'true') clearInvalid(event.target);
+    });
     overlay.addEventListener('mousedown', (event) => {
         if (event.target === overlay) void closeOrAsk();
     });
@@ -416,7 +406,7 @@ export function showEditModal(model) {
         if (event.key === 'Escape') {
             event.stopPropagation();
             void closeOrAsk();
-        } else if (event.key === 'Enter' && (event.target.tagName === 'INPUT' && event.target.type === 'text' || event.ctrlKey || event.metaKey)) {
+        } else if (event.key === 'Enter' && !event.isComposing && (event.target.tagName === 'INPUT' && event.target.type === 'text' || event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             submit();
         }

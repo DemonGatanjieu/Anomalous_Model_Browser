@@ -18,7 +18,7 @@
 .anomalous-medit {
     display: flex;
     flex-direction: column;
-    width: min(800px, 100%);
+    width: min(860px, 100%);
     max-height: 100%;
     border: 1px solid var(--amb-border-strong);
     border-radius: 14px;
@@ -34,7 +34,7 @@
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 18px 18px 14px 24px;
+    padding: 16px 18px 14px 24px;
     border-bottom: 1px solid var(--amb-border);
 }
 
@@ -43,7 +43,7 @@
     flex: 1;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
 }
 
@@ -53,16 +53,35 @@
     font-weight: 600;
 }
 
-.anomalous-medit-file {
+.anomalous-medit-sub {
     margin: 0;
     color: var(--amb-text-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.anomalous-medit-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-top: 2px;
+    min-width: 0;
+}
+
+.anomalous-medit-file {
+    margin: 0;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    color: var(--amb-text-soft);
     font: 12px/1.4 ui-monospace, Consolas, monospace;
     overflow-wrap: anywhere;
 }
 
 /* Where the information came from, as a small chip: dashed when read from the file. */
 .anomalous-medit-origin {
-    margin: 2px 0 0;
+    margin: 0;
     padding: 2px 9px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 999px;
@@ -141,9 +160,26 @@
     font-size: 13px;
 }
 
+.anomalous-medit-cover-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.anomalous-medit-cover-btn {
+    aspect-ratio: auto;
+    padding: 6px 8px;
+    border-radius: 8px;
+    color: var(--amb-text-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
 .anomalous-medit-choices {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
 }
 
@@ -175,6 +211,13 @@
     line-height: 1;
 }
 
+.anomalous-medit-choice-text {
+    grid-area: 1 / 1;
+    color: var(--amb-text-dim);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
 .anomalous-medit-choice:hover { border-color: var(--amb-border-hover); }
 
 .anomalous-medit-choice.is-selected {
@@ -199,32 +242,62 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
+    min-width: 0;
+}
+
+.anomalous-medit-section {
+    margin: 0;
+    padding: 13px 15px 15px;
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    background: rgba(var(--amb-ink-rgb), 0.025);
+    min-width: 0;
+}
+
+.anomalous-medit-legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 11px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--amb-border);
+    color: var(--amb-text-main);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.anomalous-medit-section-body {
+    clear: both;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     min-width: 0;
 }
 
 .anomalous-medit-field {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 5px;
+    min-width: 0;
 }
 
 .anomalous-medit-label {
     color: var(--amb-text-soft);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
 }
 
 .anomalous-medit-input {
     width: 100%;
     box-sizing: border-box;
-    padding: 9px 12px;
+    padding: 8px 11px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 8px;
     background: var(--amb-bg-input);
     color: var(--amb-text-main);
     font: inherit;
-    font-size: 14px;
+    font-size: 13.5px;
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -236,34 +309,150 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--amb-link) 18%, transparent);
 }
 
+.anomalous-medit-input[aria-invalid="true"] {
+    border-color: var(--amb-danger-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--amb-danger-text) 16%, transparent);
+}
+
 .anomalous-medit-notes {
-    min-height: 132px;
+    min-height: 88px;
     line-height: 1.6;
     resize: vertical;
 }
 
-/* The link, with the site it points to named at its end. */
-.anomalous-medit-link {
-    position: relative;
+/* Read-only matched / fetched site page above user-saved source links. */
+.anomalous-medit-recognized {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--amb-link) 32%, var(--amb-border));
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--amb-link) 6%, transparent);
+    min-width: 0;
+}
+
+.anomalous-medit-recognized-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.anomalous-medit-recognized-tag {
+    color: var(--amb-text-soft);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.anomalous-medit-recognized-acts {
     display: flex;
     align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
 }
 
-.anomalous-medit-link > .anomalous-medit-input { padding-right: 104px; }
+.anomalous-medit-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 6px;
+    background: var(--amb-bg-panel);
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+}
 
-.anomalous-medit-site {
-    position: absolute;
-    right: 8px;
-    padding: 2px 9px;
+.anomalous-medit-mini-btn:hover {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    color: var(--amb-text-main);
+}
+
+.anomalous-medit-mini-btn:focus-visible,
+.anomalous-medit-icon-btn:focus-visible,
+.anomalous-medit-choice:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+
+.anomalous-medit-mini-btn.is-copied {
+    border-color: color-mix(in srgb, var(--amb-ok-text) 50%, transparent);
+    color: var(--amb-ok-text);
+}
+
+.anomalous-medit-recognized-url {
+    display: block;
+    overflow: hidden;
+    color: var(--amb-link);
+    font: 12px/1.45 ui-monospace, Consolas, monospace;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-medit-recognized-url:hover { text-decoration: underline; }
+
+/* Editable source link rows: URL input, live platform pill, and compact row actions. */
+.anomalous-medit-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.anomalous-medit-link > .anomalous-medit-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.anomalous-medit-site-tag {
+    flex: none;
+    padding: 2px 8px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 999px;
-    background: var(--amb-bg-input);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
-    pointer-events: none;
+    line-height: 1.35;
+    white-space: nowrap;
 }
 
-.anomalous-medit-site[hidden] { display: none; }
+.anomalous-medit-site-tag[hidden] { display: none; }
+
+.anomalous-medit-icon-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.anomalous-medit-icon-btn[hidden] { display: none; }
+
+.anomalous-medit-icon-btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 10%, transparent);
+    color: var(--amb-text-main);
+}
+
+.anomalous-medit-icon-btn.is-remove:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--amb-danger-text) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-danger-text) 10%, transparent);
+    color: var(--amb-danger-text);
+}
 
 .anomalous-medit-hint {
     color: var(--amb-text-muted);
@@ -348,18 +537,21 @@
 
 /* Narrow (docked, a small window): the cover small on the left of its choices, above the fields. */
 @container medit (max-width: 620px) {
-    .anomalous-medit-body { flex-direction: column; gap: 20px; padding: 16px 18px 18px; }
+    .anomalous-medit-body { flex-direction: column; gap: 16px; padding: 14px 16px 18px; }
     .anomalous-medit-cover-side {
         display: grid;
         grid-template-columns: 96px minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
+        grid-template-rows: auto auto auto 1fr;
         gap: 6px 14px;
         width: auto;
     }
-    .anomalous-medit-cover { grid-row: 1 / 4; }
+    .anomalous-medit-cover { grid-row: 1 / 5; }
     .anomalous-medit-choices { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
     .anomalous-medit-head { padding: 14px 14px 12px 18px; }
     .anomalous-medit-foot { flex-wrap: wrap; padding: 12px 18px; }
+    .anomalous-medit-link { flex-wrap: wrap; }
+    .anomalous-medit-link > .anomalous-medit-input { flex: 1 1 180px; }
+    .anomalous-medit-site-tag.is-inline { order: 4; }
 }
 
 /* The top of a model's details (model_detail_head.js), laid out like a profile: the crumb back, the name
@@ -567,12 +759,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px;
+    gap: 6px 4px;
 }
 
 .anomalous-detail-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 7px 12px;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 8px;
     background: transparent;
     color: var(--amb-text-soft);
@@ -580,17 +775,50 @@
     font-size: 13px;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .anomalous-detail-action:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
 
+.anomalous-detail-action:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
 /* The page's colour as text: dark on the light accents of the dark themes, light on the light theme's. */
 .anomalous-detail-action.is-primary {
-    margin-right: 8px;
+    margin-right: 4px;
     padding-inline: 20px;
     background: var(--amb-btn-primary-bg);
     color: var(--amb-btn-primary-text);
     font-weight: 600;
+}
+
+/* Secondary prominent action (Edit info): distinct bordered surface beside Add node, above utility links. */
+.anomalous-detail-action.is-secondary {
+    padding-inline: 14px;
+    border-color: var(--amb-border-strong);
+    background: rgba(var(--amb-ink-rgb), 0.06);
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
+
+.anomalous-detail-action.is-secondary:hover {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, var(--amb-border-strong));
+    background: color-mix(in srgb, var(--amb-link) 11%, rgba(var(--amb-ink-rgb), 0.06));
+    color: var(--amb-text-main);
+}
+
+.anomalous-detail-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.85;
+}
+
+.anomalous-detail-sep {
+    width: 1px;
+    height: 18px;
+    margin-inline: 4px;
+    background: var(--amb-border-strong);
+    opacity: 0.7;
 }
 
 /* A model's description is Civitai's HTML; its headings stay a little above the text, not poster size. */
