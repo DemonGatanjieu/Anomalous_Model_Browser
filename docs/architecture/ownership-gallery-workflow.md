@@ -93,11 +93,13 @@
   `owner.modelScope`, what the grid lists: a whole group (`/anomalous/type_models?group=`), one
   root inside a multi-root group, or one subfolder shown as a crumb. The
   grid's cards set `currentType/PathIdx/Subfolder` to their own model's folder (`focusModel`),
-  which the editor, the scanner and "add to canvas" read. Its Import chip and files dropped on
+  which the editor, the scanner and "add to canvas" read. The page's tab bar heads the grid
+  with All models, Tidy (with how many things it found) and Sources inside `role="tablist"`,
+  plus the right-aligned Import action outside `role="tablist"` (keeping the type chip row free
+  of orphan right-aligned wraps); Import and files dropped on
   the grid open `ui_model_import.js`, the import window (one card per file: type, base model,
   where it goes, warnings, progress); `model_import.js` reads each file's header and asks,
-  moves or uploads it, then scans the new files. The page's tabs (All models, Tidy with how
-  many things it found, Sources) head the grid; under All models the type chips and the base
+  moves or uploads it, then scans the new files. Under All models sit the type chips and the base
   model chips (`owner.modelBase`; `model_bases.js` names each model's family from its scanned
   base model or its header's guess). The Tidy tab is `ui_model_tidy.js` (`owner.modelView ===
   'tidy'`): cards with covers in steps — models in a folder whose loader cannot read them

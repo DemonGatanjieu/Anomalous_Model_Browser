@@ -1,11 +1,12 @@
 /**
- * The models page's bars, first in the grid. The tabs: All models (the cards), Tidy (with how
+ * The models page's bars, first in the grid. The tab bar: All models (the cards), Tidy (with how
  * many things it found; models in the wrong folder and identical copies, `owner.modelView ===
  * 'tidy'`, ui_model_tidy.js) and Sources (where each model is downloaded, `'sources'`,
- * ui_model_sources.js). Under All models, the type bar: one chip per models folder
+ * ui_model_sources.js), with the page-level Import button (ui_model_import.js) aligned at its
+ * right end outside the tablist. Under All models, the type bar: one chip per models folder
  * (Checkpoint, LoRA, …) with its model count — a chip lists that whole folder, subfolders
  * included; a folder picked in the list narrows the grid to that folder alone, shown as a
- * crumb whose ✕ leads back to the whole type — and Import (ui_model_import.js); then the base
+ * crumb whose ✕ leads back to the whole type; then the base
  * model bar, one chip per base model family the listed models have (`owner.modelBase`, null =
  * all; model_bases.js), shown when there are two or more.
  *
@@ -147,21 +148,16 @@ export function renderTypeBar(owner, listed) {
         crumb.onclick = () => openType(owner, group);
         bar.appendChild(crumb);
     }
-    const importer = document.createElement('button');
-    importer.type = 'button';
-    importer.className = 'anomalous-model-type-chip is-tool';
-    importer.textContent = t('importChip');
-    importer.title = t('importChipTitle');
-    importer.onclick = () => pickModelFiles(owner);
-    bar.appendChild(importer);
     return bar;
 }
 
-/** The page's tabs: All models, Tidy (with its count), Sources. */
+/** The page's tabs (All models, Tidy with its count, Sources) plus the right-aligned Import action. */
 export function renderModelTabs(owner) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-model-tabs';
-    bar.setAttribute('role', 'tablist');
+    const list = document.createElement('div');
+    list.className = 'anomalous-model-tabs-list';
+    list.setAttribute('role', 'tablist');
     const current = ['tidy', 'sources'].includes(owner.modelView) ? owner.modelView : '';
     const tabs = [
         ['', 'modelTabAll', () => { owner.modelView = ''; owner.loadModels(); }],
@@ -188,8 +184,15 @@ export function renderModelTabs(owner) {
                 tab.append(number);
             });
         }
-        bar.appendChild(tab);
+        list.appendChild(tab);
     }
+    const importer = document.createElement('button');
+    importer.type = 'button';
+    importer.className = 'anomalous-model-type-chip anomalous-model-tabs-import';
+    importer.textContent = t('importChip');
+    importer.title = t('importChipTitle');
+    importer.onclick = () => pickModelFiles(owner);
+    bar.append(list, importer);
     return bar;
 }
 

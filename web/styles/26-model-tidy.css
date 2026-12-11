@@ -4,8 +4,23 @@
 .anomalous-model-tabs {
     grid-column: 1 / -1;
     display: flex;
-    gap: 2px;
+    align-items: stretch;
+    gap: 8px;
     border-bottom: 1px solid var(--amb-border);
+}
+
+.anomalous-model-tabs-list {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 0;
+}
+
+.anomalous-model-tabs-import {
+    margin-inline-start: auto;
+    align-self: center;
+    flex-shrink: 0;
+    height: 26px;
 }
 
 .anomalous-model-tab {
@@ -25,9 +40,10 @@
     cursor: pointer;
 }
 
-/* A narrow window: the three tabs stay one line each, a little tighter. */
+/* A narrow window: the three tabs and Import stay on one line, a little tighter. */
 @container (max-width: 560px) {
     .anomalous-model-tab { padding-inline: 9px; }
+    .anomalous-model-tabs-import { padding-inline: 9px; font-size: 12px; }
 }
 
 .anomalous-model-tab:hover { border-bottom-color: color-mix(in srgb, var(--amb-link) 45%, transparent); color: var(--amb-text-main); }

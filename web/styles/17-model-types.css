@@ -122,12 +122,6 @@
     opacity: 0.5;
 }
 
-/* Import sits at the end of the bar. */
-.anomalous-model-type-chip:not(.is-tool) + .anomalous-model-type-chip.is-tool,
-.anomalous-model-type-crumb + .anomalous-model-type-chip.is-tool {
-    margin-left: auto;
-}
-
 /* The models search in the header (ui_model_search.js); shown on the models page only. */
 .anomalous-model-search {
     display: none;

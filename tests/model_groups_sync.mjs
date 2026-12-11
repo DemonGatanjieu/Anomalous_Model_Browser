@@ -8,7 +8,7 @@ const { adaptPickerModel, filterPickerModels, modelTypes } = await import('../we
 const { catalogItems, invalidateCatalog, keptCatalog, loadCatalog } = await import('../web/modules/ai_toolbox_data.js');
 const { findModelGroup, groupModelCount, modelGroupKey, modelGroupOrder, sameGroup, typeLabel } = await import('../web/modules/model_type_labels.js');
 const { facetOf, facets } = await import('../web/modules/ui_ai_toolbox_sources.js');
-const { modelListUrl, renderTypeBar } = await import('../web/modules/ui_model_types.js');
+const { modelListUrl, renderModelTabs, renderTypeBar } = await import('../web/modules/ui_model_types.js');
 const { renderFolderColumn } = await import('../web/modules/ui_folder_list.js');
 
 test('model_type_labels unifies naming, multi-root matching, and counting', () => {
@@ -45,7 +45,15 @@ test('model_type_labels unifies naming, multi-root matching, and counting', () =
         loadModels() {},
     };
     assert.equal(modelListUrl(owner), '/anomalous/type_models?group=text_encoders');
+    const tabsBar = renderModelTabs(owner);
+    const tablist = tabsBar.querySelector('[role="tablist"]');
+    assert.ok(tablist, 'model tabs wrap role="tab" items inside role="tablist"');
+    assert.equal(tablist.querySelectorAll('[role="tab"]').length, 3);
+    const importBtn = tabsBar.querySelector('.anomalous-model-tabs-import');
+    assert.ok(importBtn && !tablist.contains(importBtn), 'Import action sits in the tab bar outside role="tablist"');
+
     const bar = renderTypeBar(owner, 5);
+    assert.equal(bar.querySelectorAll('.anomalous-model-type-chip').length, 1);
     const chip = bar.querySelector('.anomalous-model-type-chip');
     assert.equal(chip.textContent, 'Text Encoder5');
 
