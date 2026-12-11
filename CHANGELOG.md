@@ -1,6 +1,6 @@
 # 📈 Anomalous Model Browser Changelog
 
-## v1.68 / Unreleased
+## v1.68.0 (Word Packs, Paste-Link Fetch, Current Node Size/Video & Unified Grouping) — 2026-12-12
 
 - AI 副驾驶全屏返回与起手框「＋」加素材：从 AMB 进入全屏或打开副驾驶时，顶栏左上角新增显眼的「← 返回 AI 工作台 / 主页 / AMB」胶囊，一键退回刚离开的 AMB 页面；右上角「×」悬停明确提示「关闭，回到画布」，不再误把整个 AMB 关掉。起手页「想让 AI 帮你做什么？」大输入框左下角新增「＋」按钮，可「从图库选图」或「上传图片或文档」（支持本地图与 `.json` / `.txt` / `.md`），同时支持直接拖入文件与 `Ctrl+V` 粘贴截图，附带素材以缩略图小芯片展示并随第一条留言直接交给 AI。
 - AI co-pilot full-screen return & start-box "+" attachments: opening the co-pilot full screen or from AMB now shows a clear top-left "← Back to …" pill that returns directly to your previous AMB page, while the top-right close button clearly reads "Close to canvas". The "What should the AI help with?" start box gains a bottom-left "+" menu to pick from the gallery or upload pictures and `.json`/`.txt`/`.md` files (plus drag-and-drop and screenshot paste), displaying removable preview chips sent with the task's first message.

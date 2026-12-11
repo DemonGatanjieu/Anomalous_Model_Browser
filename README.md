@@ -12,7 +12,7 @@
 
 [![ComfyUI Manager](https://img.shields.io/badge/ComfyUI-Manager-green?style=for-the-badge&logo=comfyui)](https://github.com/ltdrdata/ComfyUI-Manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
-[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.67.3-blue?style=for-the-badge)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.68.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![Bilibili Video](https://img.shields.io/badge/Bilibili-视频演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1boHx61Enc/)
 [![Bilibili Voices](https://img.shields.io/badge/Bilibili-配音演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1bkpZ6uEZQ/)
 [![Reddit](https://img.shields.io/badge/Reddit-r%2Fcomfyui-FF4500?style=for-the-badge&logo=reddit)](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/)
@@ -31,9 +31,9 @@
 
 ---
 
-**New in v1.67:** a paper-style **Workflow Read view** with a drag-and-snap assembly composer, a redesigned **Values view** and **Combos** page, modern workflow parsing (Flux split samplers, Power Lora Loader, video, subgraphs, and 732 official template shapes), in-place missing-model fixes & **Model Check sync back to saved cards** (plus visual preset model picking and a slim reason-based version timeline), **AI co-pilot true fullscreen** with a full-size Compare lightbox, graph-context **Current node** grouping, and ComfyUI `v0.47.4` `QueueSubmission` compatibility (#32). [What's new](#whats-new-en)
+**New in v1.68:** **Word packs** for LoRAs and base models (with live prompt sync, hover preview, canvas target highlight, picker selection, and a tabbed **Edit info** modal), **ModelScope & Civitai paste-link fetch** (#34) with MP4/WebM video covers, multi-source links & clear fetched info, **Current node** aspect-ratio swaps, humanized video duration & a non-intrusive **header canvas-node pill**, a **unified model grouping hub** across Models / Settings / AI Workbench, **AI workflow reading pages**, **Voice a script** with inline audio playback, **Anima ecosystem fit tips**, and **co-pilot full-screen Back + start-box `+` attachments**. [What's new](#whats-new-en)
 
-**1.67 新版：** 现代纸面风格的 **工作流阅读视图** 与左纸右盘拼装台、全面焕新的 **参数视图** 与 **搭配** 页面、现代工作流解析（Flux 拆分采样、Power Lora Loader、视频、子图与 732 个官方模板体检）、工作流 **缺失模型就地修复 & 模型检查回写卡片**（同步关联预设、新版纸面版本历史与可视化预设选模）、**AI 副驾驶真全屏** 与大图对比灯箱、按图上下文分组的 **当前节点**，以及兼容新版 ComfyUI `v0.47.4`（#32）。[看更新内容](#whats-new-zh)
+**1.68 新版：** LoRA 与主模型 **专属词包**（支持多套切换、单点词块开关、画布目标框高亮定位、选模型直选词包与分页式 **编辑资料** 弹窗）、**魔搭 & C 站贴链接补全**（#34，支持 MP4/WebM 动态视频封面、多来源链接与清除已拉资料）、**当前节点** 一键画幅互换 / 常用比例 / 视频时长换算与常驻窗口 **画布节点轻提示胶囊**、**模型分类统一控制中枢**（模型库 / 设置 / AI 工作台全同步）、**AI 写工作流阅读页**、**发剧本配音** 与对话内试听、**Anima 生态适配提醒**，以及 **AI 副驾驶全屏一键返回与起手框「＋」加图/文档**。[看更新内容](#whats-new-zh)
 
 <h2 id="english">🇬🇧 English</h2>
 
@@ -236,15 +236,14 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <a id="whats-new-en"></a>
 <details>
-<summary><b>🆕 What's new in v1.67</b></summary>
+<summary><b>🆕 What's new in v1.68</b></summary>
 
-- **Workflow Read view & drag-and-snap composer.** Workflow details add a remembered **Read | Values** switch: Read shows a clean paper card (idea, numbered steps, covered model cards, live preset-driven key values, and pictures, auto-drafted when unsaved), while Edit provides a left-paper / right-parts-tray drag-and-snap assembly table saved as safe JSON blocks inside workflows and packages.
-- **Redesigned Values view & Combos page.** The Values view shares the warm-paper/dark reading layout and groups nodes by sampling stage with hover flow explanations; Combos list and recipe details are redesigned with live slot previewing while keeping exact saved LoRA precision on canvas placement.
-- **Modern workflow parsing & 732 official templates.** Workflow details and AI routes share one graph parser covering Flux split samplers, rgthree Power Lora Loader rows, video frames/FPS, subgraphs, ComfyUI switches, and general structural patterns from 732 official ComfyUI templates.
-- **Missing-model fix sync, visual preset picker & slim version history.** Header, Read, and Values share one model list (including ModelPatchLoader / Anima LLLite control & patch models); missing models can be fixed in place or synced back from canvas Model Check to saved cards and matching stale presets (with version backups), New preset picks models via AMB's visual card picker, and Versions becomes a plain-reason paper timeline with one-click merge of legacy repeats.
-- **AI co-pilot true fullscreen & full-size Compare.** Wide view is now a remembered true fullscreen overlay covering the canvas and top bar, portrait comparisons cap their height to stay on screen with the input box, and a fullscreen Compare lightbox adds wheel/button zoom, pan, and multi-image switching.
-- **Current node graph context & cross-node mapping.** Current node groups saved parameter sets by upstream sampling stage, base model, active LoRAs, and prompt role, and exchanges shared settings across compatible standard/advanced KSamplers and single-LoRA loaders with undo.
-- **ComfyUI `v0.47.4` `QueueSubmission` compatibility (#32).** AI `run_workflow` now identifies queue requests from the `promptQueueing` event and checks `app.queueSubmission.processingQueue`, fixing submission errors on newer ComfyUI frontends while preserving older frontends.
+- **Word packs for LoRAs & base models + tabbed Model Editor.** Save multiple word packs (and recommended weights for LoRAs) on LoRAs, Checkpoints, UNets and GGUFs, apply/switch in one click from Current node or the model picker, toggle individual word chips in live sync with the canvas, hover packs to preview, highlight target prompt boxes on the canvas, clean up stale LoRA words in Prompt Studio, and manage everything cleanly in the upgraded tabbed **Edit info** modal (with read-only recognized site cards).
+- **ModelScope & Civitai paste-link fetch (#34), video covers & multi-source links.** Paste ModelScope (`/models/` and `/aigc/models/`) or Civitai links from Scan → Not found, model details, or Edit info to preview and fill metadata with hash verification and image/MP4/WebM covers; store multiple source links per model, clear fetched site metadata while preserving your own notes and covers, and enjoy flicker-free model grid reflow.
+- **Current node picture size, video length & non-intrusive canvas-node pill.** Size nodes get one-click aspect swap and common ratios aligned to node rules; video nodes and Workflow details show frame-rate-aware durations in seconds with valid `4n+1` steps and one-click invalid-frame fixes. While AMB stays open, selecting a canvas node surfaces a quiet header pill + rail dot to jump to Current node or Prompt Studio with a one-click Back strip instead of stealing focus.
+- **Unified model grouping hub.** Models (by model type or by disk folders), Settings → Model folders, AI Workbench materials picker, reusable model pickers, and AI Privacy now share one consistent source of truth for grouping, naming, and ordering.
+- **AI workflow reading pages, Voice a script & ecosystem fit tips.** Have AI write or polish plain-language workflow Read pages (never overwriting hand-written ones), launch multi-speaker **Voice a script** tasks from Home or the co-pilot start with lazy inline audio players, and give your AI targeted Anima ecosystem fit tips — with zero new MCP tools (52 unchanged).
+- **AI co-pilot full-screen Back & start-box `+` attachments.** Full-screen co-pilot now shows a clear top-left **Back** pill returning to your previous AMB page while Close explicitly returns to the canvas; the start box gains a bottom-left `+` menu for gallery pictures, local image/document uploads (`.json`, `.txt`, `.md`), drag-and-drop, and screenshot paste.
 
 </details>
 
@@ -453,15 +452,14 @@ Antigravity、Claude、Cursor、Cherry Studio、VS Code 等支持 MCP 的客户�
 
 <a id="whats-new-zh"></a>
 <details>
-<summary><b>🆕 v1.67 更新内容</b></summary>
+<summary><b>🆕 v1.68 更新内容</b></summary>
 
-- **工作流「阅读视图」与左纸右盘拼装编辑**：工作流详情新增记住上次选择的「阅读 | 参数」切换；阅读态以纸面排版呈现想法、步骤、带封面模型卡、随预设实时变化的关键参数和效果图（无稿自动起稿），编辑态提供左纸右盘拖放吸附拼装台，以纯 JSON 块随工作流与配方包分享。
-- **「参数视图」与「搭配」页面焕新**：参数视图沿用纸面排版并按采样阶段分组，悬停流程块显示用途解释；搭配列表与详情全面重做并支持槽位预览换模，放置画布时严格保留 LoRA 原始精度。
-- **现代工作流解析与 732 个官方模板适配**：统一工作流页、当前节点与 AI 路由的图解析，支持 Flux 拆分采样、rgthree Power Lora Loader 逐行显示、视频帧率、子图、ComfyUI 开关及 732 个官方模板的通用结构读法。
-- **缺失模型闭环修复、可视化预设选模与新版版本历史**：统一顶栏、阅读与参数三处模型清单（含 ModelPatchLoader / Anima LLLite 等控制与补丁模型）；缺失模型可就地修复，画布「模型检查」修正后可询问同步回写来源卡片及其他同失效路径卡片，并同步更新同死链预设与保留版本备份；新建预设接入 AMB 可视化选模，版本历史转为带人话原因的纸面时间线并支持一键合并旧重复版本。
-- **AI 副驾驶真全屏与大图对比**：宽窗升级为记住选择的真全屏覆盖，对话内竖图对比限高完整显示，新增全屏「大图对比」灯箱支持缩放、拖动与多图切换。
-- **「当前节点」图上下文分组与跨节点映射**：按原图采样阶段、底模、已用 LoRA 与提示词方向优先列出可用方案，支持普通/高级 KSampler 与两种单 LoRA 加载器安全互套共享参数并可撤销。
-- **兼容新版 ComfyUI `v0.47.4` 队列机制（#32）**：AI `run_workflow` 改为从 `promptQueueing` 事件识别提交并兼容 `app.queueSubmission.processingQueue`，修复新版 ComfyUI 前端下 AI 出图报错，同时兼容旧版前端。
+- **LoRA 与主模型「专属词包」+ 分页式编辑资料**：支持给 LoRA、Checkpoint、UNet、GGUF 保存多套专属词与推荐权重；在「当前节点」或选模型窗口可一键套用/切换、单点词块开关、悬停预览、画布高亮定位目标正向框，一步 Ctrl+Z 撤销，停用 LoRA 后在提示词工坊一键清理残留词；模型详情升级为分页式「编辑资料」弹窗，清楚展示系统自动识别的站点来源并独立管理多套词包。
+- **魔搭 & C 站贴链接补全（#34）、动态视频封面与多来源链接**：在扫描页「没查到」、模型详情或编辑资料里贴入魔搭（`/models/` 与 `/aigc/models/`）或 C 站链接，先预览并核对指纹再保存，支持静态与 MP4/WebM 动态视频封面、多条来源链接、一键清除站点资料（保留自填内容与封面），模型库切换布局不再闪烁。
+- **「当前节点」画幅 / 视频时长与常驻窗口轻提示胶囊**：空图/视频节点支持一键横竖互换、5 档常用比例与顺着连线换算的视频秒数（含合规帧数档位与越界修复，工作流详情同步显示）；AMB 开着时点选画布节点不打断当前页面，顶栏安静浮出胶囊一键直达并带「← 回到上一页」。
+- **模型分类统一控制中枢**：模型库（按类型 / 按硬盘文件夹）、设置「模型文件夹」、AI 工作台素材选择器、选模型弹窗与隐私总览彻底共用同一套分组、命名与排序，修改即刻同步。
+- **AI 写工作流阅读页、发剧本配音与生态适配提醒**：工作流「阅读」页可交给 AI 整理或润色（绝不覆盖手写版）；主页与副驾驶新增「发剧本配音」并支持对话内直接播放音频；Anima 画布下为 AI 提供数据驱动的修脸避坑提醒（MCP 工具保持 52 个不变）。
+- **AI 副驾驶全屏一键返回与起手框「＋」加素材**：全屏顶栏左上角新增「← 返回」胶囊一键退回刚才的 AMB 页面，右上角关闭键明确回到画布；起手大框左下角新增「＋」菜单支持从图库选图、上传图片与 `.json`/`.txt`/`.md` 文档，以及拖拽和粘贴截图。
 
 </details>
 
