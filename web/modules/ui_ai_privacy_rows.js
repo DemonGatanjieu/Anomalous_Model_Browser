@@ -149,7 +149,7 @@ function modelReach(model, task) {
         const base = item?.base || item?.metadata?.base_guess || '';
         const gets = [
             model.hidden ? t('aiPrivacyReachCode', { token: model.token || '[M…]' }) : t('aiPrivacyReachName'),
-            t('aiPrivacyReachType', { type: typeLabel({ type: model.type || '' }) }), base ? t('aiPrivacyReachBase', { base }) : '',
+            t('aiPrivacyReachType', { type: typeLabel({ type: model.group || model.type || '' }) }), base ? t('aiPrivacyReachBase', { base }) : '',
             t('aiPrivacyReachSettings'),
             whole ? t('aiPrivacyReachAboutAll') : picked ? t('aiPrivacyReachAboutN', { count: picked }) : t('aiPrivacyReachAboutNone'),
             item?.words?.length ? t(model.hidden ? 'aiPrivacyReachWordsCode' : 'aiPrivacyReachWords') : '',
@@ -189,7 +189,7 @@ export function modelRow(model, task, ctx) {
     const open = linkButton(t('aiPrivacyModelOpen'), () => ctx.openModel(model), 'pencil');
     open.title = t('aiPrivacyModelOpenHint');
     const body = el('div', 'anomalous-ai-priv-trow-stack');
-    body.append(rowHead(model.file || model.id, model.type, flip, open), modelReach(model, task));
+    body.append(rowHead(model.file || model.id, typeLabel({ type: model.group || model.type || '' }), flip, open), modelReach(model, task));
     if (model.words?.length) {
         const words = el('div', 'anomalous-ai-priv-model-words');
         words.append(el('span', '', t('aiPrivacyModelWords')));

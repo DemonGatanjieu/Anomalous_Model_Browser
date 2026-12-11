@@ -53,6 +53,8 @@ def compact_models(models, scan_state=False):
             "ai_name": meta.get("ai_name") or "",  # the user's choice for AIs (ai_model_choice.py)
         }
         if scan_state:
+            entry["group"] = model.get("group") or folder
+            entry["group_order"] = model.get("group_order")
             entry["scan"] = {field: meta.get(field) for field in SCAN_FIELDS}
         found.append(entry)
     return found

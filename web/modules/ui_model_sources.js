@@ -67,7 +67,7 @@ function renderRow(model) {
     name.title = model.filename;
     const where = model.nodeId != null
         ? `${model.nodeTitle} #${model.nodeId}`
-        : [model.type ? typeLabel({ type: model.type }) : '', model.subfolder].filter(Boolean).join(' · ');
+        : [model.group || model.type ? typeLabel({ type: model.group || model.type }) : '', model.subfolder].filter(Boolean).join(' · ');
     info.append(name, el('small', 'anomalous-msrc-where', where));
     const component = foundationModelType(model);
     if (component) info.append(el('span', 'anomalous-msrc-tag', `${t(COMPONENT_LABELS[component] || 'modelSourcesTypeVae')} · ${t('modelSourcesStatusUnfilledOptional')}`));

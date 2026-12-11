@@ -46,11 +46,16 @@ Never rely only on `..` rejection. Absolute Windows paths, UNC paths, alternate
 separators, device paths, and symlinks can bypass naïve string checks. Media
 routes also enforce an explicit extension allowlist.
 
-Configured model scope belongs to `api.folder_types`. Category mode uses
-`get_active_folder_types()`; folder-manager-facing library enumeration uses
-`get_active_model_roots()` so physical mode can retain the exact registered
-`type`, `path_idx`, and real root for every enabled directory. Real roots are
-deduplicated without merging same-named files from different roots. Do not
+Configured model scope, grouping mode, and display ordering belong to one hub,
+`api.folder_types` (`get_active_model_groups()` / `get_active_model_roots()`).
+Category (`abstract`) mode merges legacy ComfyUI aliases (`unet` → `diffusion_models`,
+`clip` → `text_encoders`) and multiple registered paths of a type into one logical group;
+disk (`physical`) mode groups by physical folder basename. Saving `folder_types_config`
+or `physical_folders_config` syncs the companion mode via `sync_folder_configs()` and
+invalidates `ai_toolbox_catalog` so Models, `/anomalous/folders`, `/anomalous/type_models?group=`,
+`/anomalous/all_scan_models`, AI Workbench, and reusable pickers share identical grouping,
+naming, and order while retaining exact `type`/`path_idx` locators for every file. Real roots
+are deduplicated without merging same-named files from different roots. Do not
 hardcode a walk across `checkpoints`, `loras`, or another category. A directory
 disabled in `config.json` must cause no walk or metadata I/O.
 

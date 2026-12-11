@@ -67,7 +67,7 @@ export function mountItemCover(box, item, options) {
 
 function picture(item, className, hoverTarget) {
     const box = el('div', className);
-    mountItemCover(box, item, { hoverTarget, fallback: () => box.replaceChildren(standInCover(item.kind, item.type)) });
+    mountItemCover(box, item, { hoverTarget, fallback: () => box.replaceChildren(standInCover(item.kind, item.group || item.type)) });
     return box;
 }
 
@@ -121,7 +121,7 @@ function tags(item) {
     } else if (item.kind === 'prompts') {
         add(t(`aiTbPromptFrom_${item.source}`), item.source);
     } else if (item.kind === 'models') {
-        add(typeLabel({ type: item.type }));
+        add(typeLabel({ type: item.group || item.type }));
         if (item.base) add(item.base);
     } else if (item.kind === 'ways') {
         if (item.job) add(t(`aiBlocksJob_${item.job}`), 'soft');

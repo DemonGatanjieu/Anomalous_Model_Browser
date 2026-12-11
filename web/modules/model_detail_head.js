@@ -14,7 +14,7 @@ import { translate as t } from './locales_model_sources.js';
 import { renderDetailLinks, renderSourceLine } from './model_source.js';
 import { showInFolder } from './model_location.js';
 import { cardPosterUrl, cardPreviewUrl } from './ui_grid.js';
-import { typeLabel } from './ui_model_types.js';
+import { findModelGroup, typeLabel } from './ui_model_types.js';
 import { handModelToAi } from './ui_ai_handoff.js';
 import { openRetype } from './ui_model_retype.js';
 import { modelComboSection } from './ui_model_combos.js';
@@ -44,8 +44,8 @@ function backLabel(owner) {
     if (last?.type === 'assistant') return [t('detailBackAssistant'), true];
     if (owner.historyStack.length) return [t('detailBackPrevModel'), false];
     if (typeof owner.recipeModelReturn === 'function') return [t('detailBack'), true];
-    const group = (owner.foldersData || []).find(item => item.type === owner.currentType && item.path_idx === owner.currentPathIdx);
-    return [t('detailBackModels', { type: group ? typeLabel(group) : owner.currentType }), false];
+    const group = findModelGroup(owner.foldersData, owner.currentType, owner.currentPathIdx);
+    return [t('detailBackModels', { type: group ? typeLabel(group) : typeLabel({ type: owner.currentType }) }), false];
 }
 
 function smallCover(owner, model) {
@@ -59,8 +59,8 @@ function smallCover(owner, model) {
 
 /** The type the models page lists `owner`'s models under ("LoRA", without its count), or its folder type. */
 function typeName(owner) {
-    const group = (owner.foldersData || []).find(item => item.type === owner.currentType && item.path_idx === owner.currentPathIdx);
-    return group ? typeLabel(group).replace(/\s*\(\d+\)$/, '') : owner.currentType || '';
+    const group = findModelGroup(owner.foldersData, owner.currentType, owner.currentPathIdx);
+    return group ? typeLabel(group).replace(/\s*\(\d+\)$/, '') : typeLabel({ type: owner.currentType || '' });
 }
 
 /** `onBack()` leads back and `onOpen(model)` shows another version (ui_detail.js owns both). */

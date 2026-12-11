@@ -17,7 +17,7 @@ from aiohttp import web
 import folder_paths
 
 from .activity_log import MAX_CHANGES, add_entry, log_path
-from .folder_types import get_active_folder_types
+from .folder_types import get_active_folder_types, get_active_model_roots
 from .model_catalog import _model_info_for_path
 from .path_utils import atomic_write_json, resolve_folder_subdir
 
@@ -30,8 +30,11 @@ def last_scan_path():
 
 
 def locate_root(directory):
-    """(type, path_idx) of the models folder that is `directory`, shown types first; None if none."""
+    """(type, path_idx) of the models folder that is `directory`, shown roots first; None if none."""
     target = os.path.normcase(os.path.realpath(directory))
+    for root in get_active_model_roots():
+        if os.path.normcase(os.path.realpath(root["base_dir"])) == target:
+            return root["type"], root["path_idx"]
     active = get_active_folder_types()
     types = active + [name for name in folder_paths.folder_names_and_paths if name not in active]
     for folder_type in types:

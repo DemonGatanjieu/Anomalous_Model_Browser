@@ -83,8 +83,15 @@
   a recipe package from a card or the detail's More menu and takes one in as a new card. `share_code.js` is the AMB2 code (lean workflow
   checked by rebuilding it, else the whole workflow; AMB0/AMB1 still open); details in
   `docs/architecture/frontend.md`.
-- `ui_model_types.js` owns the models page's type chips (one per models folder, with its count) and
-  `owner.modelScope`, what the grid lists: a whole type, or one list folder shown as a crumb. The
+- `model_type_labels.js` is the pure, zero-DOM source of truth for model-group display names,
+  default priority order (`typeOrderRank`), group matching (`sameGroup`, `findModelGroup`), and
+  group key/order extraction (`modelGroupKey`, `modelGroupOrder`), shared by `ui_model_types.js`,
+  `ui_folder_list.js`, `ui_folder_manager.js`, `ai_toolbox_data.js`, `ui_ai_toolbox_sources.js`,
+  and `ai_model_pick.js`.
+- `ui_model_types.js` owns the models page's type chips (one per unified model group from
+  `api.folder_types`, with its total count across merged paths) and
+  `owner.modelScope`, what the grid lists: a whole group (`/anomalous/type_models?group=`), one
+  root inside a multi-root group, or one subfolder shown as a crumb. The
   grid's cards set `currentType/PathIdx/Subfolder` to their own model's folder (`focusModel`),
   which the editor, the scanner and "add to canvas" read. Its Import chip and files dropped on
   the grid open `ui_model_import.js`, the import window (one card per file: type, base model,

@@ -15,8 +15,7 @@ except ImportError:
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
 from .model_media import _cache_token, _preview_url_for_model
 from .folder_types import (
-    get_active_folder_types, get_active_model_roots,
-    get_active_physical_basenames, get_folder_view_mode,
+    canonical_folder_type, get_active_model_groups, get_active_model_roots,
 )
 from .path_utils import model_reference_within, resolve_folder_subdir
 
@@ -104,97 +103,38 @@ def _collect_folder_models(target_dir, folder_type, path_idx, rel_subfolder, pag
 
 
 def _collect_folders():
-    mode = get_folder_view_mode()
+    active = get_active_model_groups()
     result = []
-    seen_dirs = set()
-    
-    if mode == "physical":
-        active_bns = get_active_physical_basenames()
-        all_paths_info = []
-        
-        for t in folder_paths.folder_names_and_paths.keys():
-            try:
-                paths = folder_paths.get_folder_paths(t)
-                if not paths: continue
-                for path_idx, base_dir in enumerate(paths):
-                    if not os.path.exists(base_dir): continue
-                    real_path = os.path.realpath(base_dir)
-                    if real_path in seen_dirs: continue
-                    seen_dirs.add(real_path)
-                    
-                    bn = os.path.basename(os.path.normpath(base_dir))
-                    all_paths_info.append({
-                        "t": t,
-                        "path_idx": path_idx,
-                        "base_dir": base_dir,
-                        "bn": bn
-                    })
-            except:
-                pass
-                
-        for target_bn in active_bns:
-            matched = [p for p in all_paths_info if p["bn"] == target_bn]
-            if not matched: continue
-            
-            for item in matched:
-                base_dir = item["base_dir"]
-                tree = _folder_tree(base_dir)
-                
-                label = item["bn"]
-                if len(matched) > 1:
-                    label += f" ({item['path_idx'] + 1})"
-                    
-                result.append({
-                    "type": item["t"],
-                    "path_idx": item["path_idx"],
-                    "label": label,
-                    "folders": tree
-                })
-    else:
-        types = get_active_folder_types()
-        for t in types:
-            try:
-                paths = folder_paths.get_folder_paths(t)
-            except Exception:
-                continue
-            if not paths:
-                continue
-                
-            for path_idx, base_dir in enumerate(paths):
-                if not os.path.exists(base_dir):
-                    continue
-                real_path = os.path.realpath(base_dir)
-                if real_path in seen_dirs:
-                    continue
-                seen_dirs.add(real_path)
-                
-                tree = _folder_tree(base_dir)
-                    
-                try:
-                    folder_basename = os.path.basename(os.path.normpath(base_dir))
-                    if not folder_basename:
-                        folder_basename = t
-                except:
-                    folder_basename = t
-                    
-                label = folder_basename
-                    
-                basenames = []
-                try:
-                    basenames = [os.path.basename(os.path.normpath(p)) for p in paths]
-                except:
-                    pass
-                if basenames.count(folder_basename) > 1:
-                    label += f" ({path_idx + 1})"
-                    
-                result.append({
-                    "type": t,
-                    "path_idx": path_idx,
-                    "label": label,
-                    "folders": tree
-                })
-        
-    return {"folders": result}
+    for group in active["groups"]:
+        root_entries = []
+        total_models = 0
+        for root in group["roots"]:
+            tree = _folder_tree(root["base_dir"])
+            count = sum(folder.get("model_count", 0) for folder in tree.values())
+            total_models += count
+            root_entries.append({
+                "type": root["type"],
+                "path_idx": root["path_idx"],
+                "label": root["basename"],
+                "parent": root["parent"],
+                "model_count": count,
+                "folders": tree,
+            })
+        if not root_entries:
+            continue
+        primary = next((item for item in root_entries if item["model_count"] > 0), root_entries[0])
+        result.append({
+            "group_id": group["group_id"],
+            "mode": group["mode"],
+            "order": group["order"],
+            "type": primary["type"],
+            "path_idx": primary["path_idx"],
+            "label": group["label"],
+            "model_count": total_models,
+            "folders": primary["folders"],
+            "roots": root_entries,
+        })
+    return {"mode": active["mode"], "folders": result}
 
 
 async def api_get_folders(request):
@@ -365,20 +305,31 @@ async def api_compatible_models(request):
     return web.json_response({"models": models})
 
 
-def _base_models_sync(target_types):
+def _base_models_sync():
     base_models = set()
     unlabeled = False
-    for *_, meta in _walk_model_files(target_types):
-        label = str(meta.get("baseModel") or "").strip()
-        if label:
-            base_models.add(label)
-        else:
-            unlabeled = True
+    seen_files = set()
+    for model_root in get_active_model_roots():
+        for root, dirs, files in os.walk(model_root["base_dir"]):
+            dirs[:] = [name for name in dirs if name != HIDDEN_DIR]
+            for filename in files:
+                if not is_model_file(filename):
+                    continue
+                file_path = os.path.join(root, filename)
+                real_path = os.path.realpath(file_path)
+                if real_path in seen_files:
+                    continue
+                seen_files.add(real_path)
+                label = str(get_metadata(file_path).get("baseModel") or "").strip()
+                if label:
+                    base_models.add(label)
+                else:
+                    unlabeled = True
     return sorted(base_models), unlabeled
 
 
 async def api_base_models(request):
-    base_models, unlabeled = await asyncio.to_thread(_base_models_sync, get_active_folder_types())
+    base_models, unlabeled = await asyncio.to_thread(_base_models_sync)
     return web.json_response({"base_models": base_models, "unlabeled": unlabeled})
 
 
@@ -533,27 +484,30 @@ async def api_resolve_paths_to_previews(request):
 
 def _collect_all_scan_models(page, limit):
     all_tuples = []
-    for model_root in get_active_model_roots():
+    for index, model_root in enumerate(get_active_model_roots()):
         t = model_root["type"]
         path_idx = model_root["path_idx"]
         base_dir = model_root["base_dir"]
+        group = model_root.get("group") or canonical_folder_type(t)
+        group_order = model_root.get("group_order", index)
         for root, dirs, files in os.walk(base_dir):
+            dirs[:] = [name for name in dirs if name != HIDDEN_DIR]
             for f in files:
                 if is_model_file(f):
-                    all_tuples.append((t, path_idx, root, base_dir, f))
-                        
-    all_tuples.sort(key=lambda x: (x[0], x[4].lower()))
+                    all_tuples.append((group_order, group, t, path_idx, root, base_dir, f))
+
+    all_tuples.sort(key=lambda x: (x[0], x[2], x[6].lower()))
     total = len(all_tuples)
-    
+
     if limit > 0:
         start = (page - 1) * limit
         end = start + limit
         sliced = all_tuples[start:end]
     else:
         sliced = all_tuples
-        
+
     all_models = []
-    for t, path_idx, root, base_dir, f in sliced:
+    for group_order, group, t, path_idx, root, base_dir, f in sliced:
         file_path = os.path.join(root, f)
         rel_subfolder = os.path.relpath(root, base_dir)
         if rel_subfolder == '.': rel_subfolder = ''
@@ -580,6 +534,7 @@ def _collect_all_scan_models(page, limit):
             preview_url = f"/anomalous/image?type={q_type}&path_idx={q_idx}&subfolder={q_sub}&filename={q_file}&t={mtime}"
         all_models.append({
             "type": t, "path_idx": path_idx, "subfolder": rel_subfolder,
+            "group": group, "group_order": group_order,
             "filename": f, "size_mb": size_mb, "size_bytes": size_bytes,
             "preview_url": preview_url, "metadata": meta
         })

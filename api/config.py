@@ -93,18 +93,34 @@ async def api_save_config(request):
             
         if folder_types_config is not None:
             cfg["folder_types_config"] = folder_types_config
-            
+
         if "physical_folders_config" in data:
             cfg["physical_folders_config"] = data.get("physical_folders_config")
-            
+
         if "folder_view_mode" in data:
             cfg["folder_view_mode"] = data.get("folder_view_mode")
-            
+
+        folder_changed = (
+            folder_types_config is not None
+            or "physical_folders_config" in data
+            or "folder_view_mode" in data
+        )
+        if folder_changed:
+            from . import ai_toolbox_catalog, folder_types
+            changed_key = (
+                "folder_types_config" if folder_types_config is not None
+                else "physical_folders_config" if "physical_folders_config" in data
+                else None
+            )
+            folder_types.sync_folder_configs(cfg, changed_key)
+
         temp_path = config_path + ".tmp"
         with open(temp_path, 'w', encoding='utf-8') as f:
             json.dump(cfg, f, indent=4)
         os.replace(temp_path, config_path)
-            
+        if folder_changed:
+            ai_toolbox_catalog.forget()
+
         return web.json_response({"status": "ok"})
     except Exception as e:
         return web.json_response({"status": "error", "message": str(e)})

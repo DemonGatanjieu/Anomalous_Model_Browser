@@ -18,29 +18,13 @@ import { translate as t } from './locales.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { showModelTidy } from './ui_model_tidy.js';
 import { tidyCount } from './model_placement.js';
+import {
+    DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isCommonModelType, sameGroup, typeLabel, typeOrderRank,
+} from './model_type_labels.js';
+
+export { DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isCommonModelType, sameGroup, typeLabel, typeOrderRank };
 
 const SCOPE_KEY = 'anomalous_model_scope';
-
-// Folder names ComfyUI registers → what people call them.
-const TYPE_NAMES = {
-    checkpoints: 'Checkpoint', loras: 'LoRA', vae: 'VAE', controlnet: 'ControlNet',
-    unet: 'UNet', diffusion_models: 'Diffusion', clip: 'CLIP', text_encoders: 'Text Encoder',
-    clip_vision: 'CLIP Vision', embeddings: 'Embedding', upscale_models: 'Upscale',
-    hypernetworks: 'Hypernetwork', style_models: 'Style', gligen: 'GLIGEN', photomaker: 'PhotoMaker',
-};
-
-export function typeLabel(group) {
-    const [, base, suffix = ''] = String(group.label || group.type).match(/^(.*?)( \(\d+\))?$/);
-    return (TYPE_NAMES[base] || base) + suffix;
-}
-
-const modelCount = group => Object.values(group.folders || {}).reduce((sum, folder) => sum + (folder.model_count || 0), 0);
-const sameGroup = (group, scope) => Boolean(scope) && group.type === scope.type && group.path_idx === scope.path_idx;
-
-/** The model types most libraries use (they have a name of their own); the rest are folded away in folder settings. */
-export function isCommonModelType(type) {
-    return Object.hasOwn(TYPE_NAMES, type);
-}
 
 function readSaved() {
     try {
@@ -51,7 +35,9 @@ function readSaved() {
 }
 
 function showType(owner, group) {
-    owner.modelScope = { type: group.type, path_idx: group.path_idx };
+    owner.modelScope = group.group_id
+        ? { group_id: group.group_id, type: group.type, path_idx: group.path_idx }
+        : { type: group.type, path_idx: group.path_idx };
     owner.currentType = group.type;
     owner.currentPathIdx = group.path_idx;
     owner.currentSubfolder = '/';
@@ -68,15 +54,19 @@ export function openType(owner, group) {
     owner.loadModels();
 }
 
-/** After the folders load: keeps a scope whose folder still exists, else the remembered chip or the first with models. */
+/** After the folders load: keeps a scope whose group still exists, else the remembered chip or the first with models. */
 export function settleModelScope(owner) {
     const groups = owner.foldersData || [];
     if (!groups.length) return;
-    if (owner.firstLoadDone && groups.some(group => sameGroup(group, owner.modelScope))) return;
+    const current = owner.firstLoadDone && groups.find(group => sameGroup(group, owner.modelScope));
+    if (current) {
+        if (current.group_id && !owner.modelScope.group_id) owner.modelScope.group_id = current.group_id;
+        return;
+    }
     owner.firstLoadDone = true;
     const saved = readSaved();
-    const group = groups.find(item => sameGroup(item, saved) && modelCount(item) > 0)
-        || groups.find(item => modelCount(item) > 0)
+    const group = groups.find(item => sameGroup(item, saved) && groupModelCount(item) > 0)
+        || groups.find(item => groupModelCount(item) > 0)
         || groups[0];
     showType(owner, group);
 }
@@ -84,7 +74,13 @@ export function settleModelScope(owner) {
 /** Where the grid's models come from. */
 export function modelListUrl(owner) {
     const scope = owner.modelScope;
-    if (scope && !scope.subfolder) {
+    if (scope && !scope.subfolder && !scope.rootOnly) {
+        if (scope.group_id) {
+            return `/anomalous/type_models?${new URLSearchParams({ group: scope.group_id })}`;
+        }
+        return `/anomalous/type_models?${new URLSearchParams({ type: scope.type, path_idx: scope.path_idx })}`;
+    }
+    if (scope?.rootOnly) {
         return `/anomalous/type_models?${new URLSearchParams({ type: scope.type, path_idx: scope.path_idx })}`;
     }
     const params = scope
@@ -100,6 +96,14 @@ export function focusModel(owner, model) {
     owner.currentSubfolder = model.subfolder ? `/${model.subfolder}` : '/';
 }
 
+function crumbText(scope) {
+    if (scope.rootOnly) return scope.rootLabel || typeLabel({ type: scope.type });
+    const leaf = scope.subfolder === '/'
+        ? t('modelTypesRoot')
+        : scope.subfolder.split('/').filter(Boolean).pop();
+    return scope.rootLabel ? `${scope.rootLabel} / ${leaf}` : leaf;
+}
+
 /** The chip bar, the grid's first child (it spans the whole row). `listed`: models the grid just got. */
 export function renderTypeBar(owner, listed) {
     const bar = document.createElement('div');
@@ -110,9 +114,9 @@ export function renderTypeBar(owner, listed) {
     const groups = owner.foldersData || [];
     for (const group of groups) {
         const active = sameGroup(group, scope);
-        const whole = active && !scope.subfolder;
+        const whole = active && !scope.subfolder && !scope.rootOnly;
         // The folder counts date from the last folder load; the listed type counts what it shows.
-        const count = whole ? listed : modelCount(group);
+        const count = whole ? listed : groupModelCount(group);
         if (!count && !active) continue;
         const chip = document.createElement('button');
         chip.type = 'button';
@@ -128,16 +132,14 @@ export function renderTypeBar(owner, listed) {
         chip.onclick = () => { if (!whole) openType(owner, group); };
         bar.appendChild(chip);
     }
-    const group = scope?.subfolder && groups.find(item => sameGroup(item, scope));
+    const group = (scope?.subfolder || scope?.rootOnly) && groups.find(item => sameGroup(item, scope));
     if (group) {
         const crumb = document.createElement('button');
         crumb.type = 'button';
         crumb.className = 'anomalous-model-type-crumb';
         crumb.title = t('modelTypesCrumbHint', { type: typeLabel(group) });
         const name = document.createElement('span');
-        name.textContent = scope.subfolder === '/'
-            ? t('modelTypesRoot')
-            : scope.subfolder.split('/').filter(Boolean).pop();
+        name.textContent = crumbText(scope);
         const close = document.createElement('span');
         close.className = 'anomalous-model-type-crumb-x';
         close.textContent = '✕';

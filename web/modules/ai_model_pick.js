@@ -4,9 +4,9 @@
  */
 
 import { inFamily } from './model_bases.js';
+import { modelGroupKey, modelGroupOrder, typeLabel, typeOrderRank } from './model_type_labels.js';
 import { groupByPage, pageId } from './model_versions.js';
 
-const TYPE_ORDER = ['checkpoints', 'diffusion_models', 'unet', 'loras', 'vae', 'controlnet', 'clip', 'embeddings', 'upscale_models'];
 const basename = value => String(value || '').split(':').pop().split(/[\\/]/).pop() || '';
 const lower = value => String(value || '').trim().toLowerCase();
 
@@ -22,6 +22,8 @@ export function adaptPickerModel(item) {
     const displayName = String(rawMeta.custom_name || item?.name || item?.title || file);
     const previewUrl = String(item?.preview_url || item?.cover || '');
     const type = String(item?.type || (modelId.includes(':') ? modelId.split(':', 1)[0] : '')).trim();
+    const group = String(item?.group || type).trim();
+    const groupOrder = typeof item?.group_order === 'number' && Number.isFinite(item.group_order) ? item.group_order : null;
     return {
         ...item,
         id: modelId,
@@ -31,6 +33,8 @@ export function adaptPickerModel(item) {
         file,
         folder: String(item?.folder ?? item?.subfolder ?? ''),
         type,
+        group,
+        group_order: groupOrder,
         base: baseModel,
         family: String(item?.family || ''),
         favourite: Boolean(item?.favourite),
@@ -49,32 +53,38 @@ export function adaptPickerModel(item) {
     };
 }
 
-/** Distinct `[type, count]` entries in `models`, in standard ComfyUI folder priority order. */
+/** Distinct `[group, count]` entries in `models`, following the central model-folder order. */
 export function modelTypes(models) {
-    const counts = new Map();
+    const entries = new Map();
     for (const item of models || []) {
-        const kind = String(item?.type || '').trim();
+        const kind = modelGroupKey(item);
         if (!kind) continue;
-        counts.set(kind, (counts.get(kind) || 0) + 1);
+        const order = modelGroupOrder(item);
+        const current = entries.get(kind);
+        if (current) {
+            current.count += 1;
+            if (order < current.order) current.order = order;
+        } else {
+            entries.set(kind, { count: 1, order });
+        }
     }
-    const rank = key => {
-        const at = TYPE_ORDER.indexOf(key);
-        return at >= 0 ? at : TYPE_ORDER.length;
-    };
-    return [...counts.entries()].sort((a, b) => (rank(a[0]) - rank(b[0])) || (b[1] - a[1]) || a[0].localeCompare(b[0]));
+    return [...entries.entries()]
+        .sort((a, b) => (a[1].order - b[1].order) || (typeOrderRank(a[0]) - typeOrderRank(b[0])) || (b[1].count - a[1].count) || a[0].localeCompare(b[0]))
+        .map(([kind, info]) => [kind, info.count]);
 }
 
 /** Filters adapted `models` by `query` (all whitespace terms across name/file/version/base/type/words), `type`, exact `baseFamily`, and `favouritesOnly`. */
 export function filterPickerModels(models, { query = '', type = null, baseFamily = null, favouritesOnly = false } = {}) {
     const terms = lower(query).split(/\s+/).filter(Boolean);
     return (models || []).filter((item) => {
-        if (type !== null && (item.type || '') !== type) return false;
+        if (type !== null && modelGroupKey(item) !== type && (item.type || '') !== type) return false;
         if (favouritesOnly && !item.favourite) return false;
         if (!inFamily(item, baseFamily)) return false;
         if (!terms.length) return true;
         const meta = item.metadata || {};
+        const group = modelGroupKey(item);
         const haystack = lower([
-            item.name, item.filename, item.folder, item.type, item.family, item.base,
+            item.name, item.filename, item.folder, item.type, group, typeLabel({ type: group }), item.family, item.base,
             meta.baseModel, meta.base_guess, meta.version_name, ...(item.words || []),
         ].join(' '));
         return terms.every(term => haystack.includes(term));

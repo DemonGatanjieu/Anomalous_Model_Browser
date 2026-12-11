@@ -100,6 +100,13 @@
 
 .anomalous-folder-item:hover { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
 .anomalous-folder-item.is-empty { opacity: 0.45; }
+.anomalous-folder-item.is-root-group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(var(--amb-ink-rgb), 0.06);
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
 
 .anomalous-folder-item.active {
     border-left-color: var(--amb-link);

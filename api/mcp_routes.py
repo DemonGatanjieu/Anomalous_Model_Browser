@@ -90,7 +90,8 @@ def main_models():
             continue
         name = item.get("name") or item.get("file") or model_id
         out.append({"model_id": model_id, "name": name, "family": model_advice.family(base),
-                    "base": base, "type": item.get("type") or "", "file": item.get("file") or "",
+                    "base": base, "type": item.get("type") or "", "group": item.get("group") or item.get("type") or "",
+                    "group_order": item.get("group_order"), "file": item.get("file") or "",
                     "folder": item.get("folder") or "", "metadata": meta,
                     "favourite": model_id in order, "cover": item.get("cover") or ""})
     out.sort(key=lambda item: (0 if item["favourite"] else 1, order.get(item["model_id"], 0),

@@ -8,6 +8,8 @@
  * opened meanwhile uses what is kept and refreshes it behind. searchItems matches and ranks.
  */
 
+import { modelGroupKey, typeLabel } from './model_type_labels.js';
+
 export const KINDS = Object.freeze(['models', 'ways', 'combos', 'workflows', 'prompts', 'nodes']);
 /** What can be picked: the kinds, and whole custom node packs (picked from the nodes' sources). */
 export const PICK_KINDS = Object.freeze(['nodes', 'packs', 'combos', 'workflows', 'prompts', 'models', 'ways']);
@@ -124,8 +126,9 @@ export function catalogItems(payload) {
             haystack: lower([prompt.name, prompt.positive, prompt.negative, ...(prompt.tags || [])].join(' ')) });
     }
     for (const model of payload?.models || []) {
-        out.push({ kind: 'models', ...model, id: model.id, title: model.name, short: nameWithoutVersion(model), sub: model.file, filename: model.file,
-            haystack: lower([model.name, model.file, model.folder, model.type, model.base, model.metadata?.version_name, ...(model.words || [])].join(' ')) });
+        const group = modelGroupKey(model);
+        out.push({ kind: 'models', ...model, group, id: model.id, title: model.name, short: nameWithoutVersion(model), sub: model.file, filename: model.file,
+            haystack: lower([model.name, model.file, model.folder, model.type, group, typeLabel({ type: group }), model.base, model.metadata?.version_name, ...(model.words || [])].join(' ')) });
     }
     return out;
 }
@@ -174,6 +177,12 @@ export function loadCatalog({ fresh = false, fetcher = globalThis.fetch } = {}) 
 
 /** What is kept now (even when old), or null: a window shows it at once while loadCatalog refreshes. */
 export const keptCatalog = () => kept?.items || null;
+
+/** Drops the cached catalog (called when folder visibility, grouping mode, or order changes). */
+export function invalidateCatalog() {
+    kept = null;
+    loading = null;
+}
 
 /** What way `name` (a pick from the ways) is called in `locale`, once the catalogue was read; else its name. */
 export function wayTitle(name, locale) {

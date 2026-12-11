@@ -12,7 +12,7 @@ import { nodeItems, nodeSources } from './ai_toolbox_data.js';
 import { el, kindIcon, tbButton } from './ui_ai_toolbox_cards.js';
 import { icon } from './ui_ai_icons.js';
 import { sourceBadge } from './ui_ai_toolbox_icons.js';
-import { typeLabel } from './ui_model_types.js';
+import { modelGroupKey, modelGroupOrder, typeLabel } from './model_type_labels.js';
 import { countBases } from './model_bases.js';
 
 let nodesKept = null; // the page's node types do not change while it is open
@@ -34,7 +34,10 @@ export function packItems(nodes) {
 export function facetOf(item) {
     if (item.kind === 'nodes') return { key: item.source.key, label: item.source.kind === 'pack' ? item.source.label : t(`aiTbSource_${item.source.kind}`), source: item.source };
     if (item.kind === 'prompts') return { key: item.source, label: t(`aiTbPromptFrom_${item.source}`) };
-    if (item.kind === 'models') return { key: item.type, label: typeLabel({ type: item.type }) };
+    if (item.kind === 'models') {
+        const key = modelGroupKey(item);
+        return { key, label: typeLabel({ type: key }), order: modelGroupOrder(item) };
+    }
     if (item.kind === 'ways' && item.job) return { key: item.job, label: t(`aiBlocksJob_${item.job}`) };
     return null;
 }
@@ -51,7 +54,11 @@ export function facets(items, kind) {
         if (!facet) continue;
         const entry = found.get(facet.key) || { ...facet, count: 0 };
         entry.count++;
+        if (kind === 'models' && facet.order < entry.order) entry.order = facet.order;
         found.set(facet.key, entry);
+    }
+    if (kind === 'models') {
+        return [...found.values()].sort((a, b) => (a.order - b.order) || (b.count - a.count) || a.label.localeCompare(b.label));
     }
     return [...found.values()].sort((a, b) => b.count - a.count);
 }

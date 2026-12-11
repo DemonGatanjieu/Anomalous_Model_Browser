@@ -24,6 +24,7 @@ export function shapeLibrarySourceModels(rawList, detectPlatform) {
         return {
             key: `lib_${m.type}_${m.path_idx}_${relPath}`,
             type: m.type,
+            group: m.group || m.type,
             path_idx: m.path_idx,
             subfolder: m.subfolder || '',
             filename: m.filename,

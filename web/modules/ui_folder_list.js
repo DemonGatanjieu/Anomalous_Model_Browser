@@ -8,7 +8,7 @@
  */
 
 import { translate as t } from './locales.js';
-import { openType, typeLabel } from './ui_model_types.js';
+import { groupModelCount, openType, sameGroup, typeLabel } from './ui_model_types.js';
 import { openModelFolder } from './model_location.js';
 
 function el(tag, className, text) {
@@ -29,11 +29,17 @@ function openButton(where, label = '') {
     return button;
 }
 
-function listFolder(owner, group, subfolder) {
-    owner.modelScope = { type: group.type, path_idx: group.path_idx, subfolder };
+function listFolder(owner, group, root, subfolder, rootLabel = '') {
+    owner.modelScope = {
+        ...(group.group_id ? { group_id: group.group_id } : {}),
+        type: root.type,
+        path_idx: root.path_idx,
+        subfolder,
+        ...(rootLabel ? { rootLabel } : {}),
+    };
     owner.modelView = '';
-    owner.currentType = group.type;
-    owner.currentPathIdx = group.path_idx;
+    owner.currentType = root.type;
+    owner.currentPathIdx = root.path_idx;
     owner.currentSubfolder = subfolder;
     owner.hideAllPanels();
     owner.grid.style.display = 'grid';
@@ -41,25 +47,66 @@ function listFolder(owner, group, subfolder) {
     owner.loadModels();
 }
 
+function listRoot(owner, group, root, rootLabel) {
+    owner.modelScope = {
+        ...(group.group_id ? { group_id: group.group_id } : {}),
+        type: root.type,
+        path_idx: root.path_idx,
+        rootOnly: true,
+        rootLabel,
+    };
+    owner.modelView = '';
+    owner.currentType = root.type;
+    owner.currentPathIdx = root.path_idx;
+    owner.currentSubfolder = '/';
+    owner.hideAllPanels();
+    owner.grid.style.display = 'grid';
+    owner.renderSidebar();
+    owner.loadModels();
+}
+
+function treeCount(folders, path) {
+    const paths = Object.keys(folders || {});
+    return paths
+        .filter(item => path === '/' || item === path || item.startsWith(`${path}/`))
+        .reduce((sum, item) => sum + (folders[item]?.model_count || 0), 0);
+}
+
+function rootDisplayNames(roots) {
+    const counts = new Map();
+    for (const root of roots) {
+        const key = root.label || root.type;
+        counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return roots.map((root, index) => {
+        const base = root.label || root.type;
+        if ((counts.get(base) || 0) <= 1) return base;
+        return root.parent ? `${root.parent}/${base}` : `${base} (${index + 1})`;
+    });
+}
+
 export function renderFolderColumn(owner) {
     const box = el('div', 'anomalous-folder-column');
     const scope = owner.modelScope;
-    const group = (owner.foldersData || []).find(item => item.type === scope?.type && item.path_idx === scope?.path_idx);
+    const group = (owner.foldersData || []).find(item => sameGroup(item, scope));
     if (!group) return box;
-    const where = (subfolder) => ({ type: group.type, path_idx: group.path_idx, subfolder });
-    const folders = group.folders || {};
-    const paths = Object.keys(folders);
-    const subfolders = paths.filter(path => path !== '/').sort((a, b) => a.localeCompare(b));
-    const count = (path) => paths
-        .filter(item => path === '/' || item === path || item.startsWith(`${path}/`))
-        .reduce((sum, item) => sum + (folders[item].model_count || 0), 0);
-    const folded = owner.collapsedFolders;
 
-    const row = ({ label, number, depth, active, onPick, path, toggle }) => {
-        const item = el('div', 'anomalous-folder-item');
+    const allRoots = Array.isArray(group.roots) && group.roots.length
+        ? group.roots
+        : [{ type: group.type, path_idx: group.path_idx, label: group.label || group.type, parent: '', folders: group.folders || {} }];
+    const nonEmpty = allRoots.filter(root => treeCount(root.folders, '/') > 0);
+    const activeRoots = nonEmpty.length > 1 ? nonEmpty : [nonEmpty[0] || allRoots[0]];
+    const multiRoot = activeRoots.length > 1;
+    const labels = multiRoot ? rootDisplayNames(activeRoots) : [''];
+    const folded = owner.collapsedFolders;
+    const sameRoot = root => scope?.type === root.type && scope?.path_idx === root.path_idx;
+
+    const row = ({ label, number, depth, active, onPick, where, toggle, extraClass = '' }) => {
+        const item = el('div', `anomalous-folder-item${extraClass ? ` ${extraClass}` : ''}`);
         item.style.paddingLeft = `${12 + depth * 14}px`;
         item.classList.toggle('active', active);
         item.classList.toggle('is-empty', !number);
+        if (active) item.setAttribute('aria-current', 'true');
         const fold = el('span', 'anomalous-folder-toggle', toggle ? (folded.has(toggle) ? '▸' : '▾') : '');
         if (toggle) {
             fold.onclick = (event) => {
@@ -72,27 +119,74 @@ export function renderFolderColumn(owner) {
         const name = el('span', 'anomalous-folder-name', label);
         name.title = label;
         item.append(fold, name, el('span', 'anomalous-folder-count', String(number)));
-        if (path) item.append(openButton(where(path)));
+        if (where) item.append(openButton(where));
         item.onclick = onPick;
         return item;
     };
 
+    const primary = activeRoots[0];
     const head = el('div', 'anomalous-folder-head');
-    head.append(el('span', 'anomalous-folder-head-name', typeLabel(group)), openButton(where('/'), t('folderOpen')));
-    box.append(head, row({ label: t('folderAll'), number: count('/'), depth: 0, active: !scope.subfolder, onPick: () => openType(owner, group) }));
-    for (const path of subfolders) {
-        const parts = path.split('/').filter(Boolean);
-        const hidden = parts.slice(0, -1).some((_, index) => folded.has(`${group.type}/${parts.slice(0, index + 1).join('/')}`));
-        if (hidden) continue;
-        const hasChildren = subfolders.some(item => item.startsWith(`${path}/`));
-        box.append(row({
-            label: folders[path].name, number: count(path), depth: parts.length, path,
-            active: scope.subfolder === path, toggle: hasChildren ? group.type + path : '',
-            onPick: () => listFolder(owner, group, path),
-        }));
-    }
-    if (subfolders.length && folders['/']?.model_count) {
-        box.append(row({ label: t('folderTopOnly'), number: folders['/'].model_count, depth: 0, path: '/', active: scope.subfolder === '/', onPick: () => listFolder(owner, group, '/') }));
-    }
+    head.append(
+        el('span', 'anomalous-folder-head-name', typeLabel(group)),
+        openButton({ type: primary.type, path_idx: primary.path_idx, subfolder: '/' }, t('folderOpen')),
+    );
+    box.append(head, row({
+        label: t('folderAll'),
+        number: groupModelCount(group),
+        depth: 0,
+        active: !scope?.subfolder && !scope?.rootOnly,
+        onPick: () => openType(owner, group),
+    }));
+
+    activeRoots.forEach((root, rootIndex) => {
+        const folders = root.folders || {};
+        const paths = Object.keys(folders);
+        const subfolders = paths.filter(path => path !== '/').sort((a, b) => a.localeCompare(b));
+        const rootLabel = labels[rootIndex];
+        const rootKey = `${group.group_id || group.type}:${root.type}:${root.path_idx}`;
+        const where = subfolder => ({ type: root.type, path_idx: root.path_idx, subfolder });
+        const baseDepth = multiRoot ? 1 : 0;
+
+        if (multiRoot) {
+            const rootFoldKey = `${rootKey}/__root__`;
+            box.append(row({
+                label: rootLabel,
+                number: treeCount(folders, '/'),
+                depth: 0,
+                active: Boolean(scope?.rootOnly) && sameRoot(root),
+                where: where('/'),
+                toggle: subfolders.length ? rootFoldKey : '',
+                extraClass: 'is-root-group',
+                onPick: () => listRoot(owner, group, root, rootLabel),
+            }));
+            if (folded.has(rootFoldKey)) return;
+        }
+
+        for (const path of subfolders) {
+            const parts = path.split('/').filter(Boolean);
+            const hidden = parts.slice(0, -1).some((_, index) => folded.has(`${rootKey}/${parts.slice(0, index + 1).join('/')}`));
+            if (hidden) continue;
+            const hasChildren = subfolders.some(item => item.startsWith(`${path}/`));
+            box.append(row({
+                label: folders[path].name,
+                number: treeCount(folders, path),
+                depth: baseDepth + parts.length,
+                where: where(path),
+                active: sameRoot(root) && scope?.subfolder === path,
+                toggle: hasChildren ? `${rootKey}${path}` : '',
+                onPick: () => listFolder(owner, group, root, path, rootLabel),
+            }));
+        }
+        if (subfolders.length && folders['/']?.model_count) {
+            box.append(row({
+                label: t('folderTopOnly'),
+                number: folders['/'].model_count,
+                depth: baseDepth,
+                where: where('/'),
+                active: sameRoot(root) && scope?.subfolder === '/',
+                onPick: () => listFolder(owner, group, root, '/', rootLabel),
+            }));
+        }
+    });
     return box;
 }

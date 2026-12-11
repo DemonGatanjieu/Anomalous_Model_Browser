@@ -133,7 +133,7 @@ function getsLine(item, ctx, picked) {
         const task = ctx.task?.();
         const hidden = nameHidden(item, task);
         const whole = !hidden && !task?.private;
-        const parts = [t(hidden ? 'aiTbGetsCode' : 'aiTbGetsName'), typeLabel({ type: item.type }), item.base || item.metadata?.base_guess || ''];
+        const parts = [t(hidden ? 'aiTbGetsCode' : 'aiTbGetsName'), typeLabel({ type: item.group || item.type }), item.base || item.metadata?.base_guess || ''];
         if (whole) parts.push(t('aiTbGetsAll'));
         else parts.push(picked().length ? t('aiTbGetsPicked', { count: picked().length }) : t('aiTbGetsNoAbout'));
         line.replaceChildren(icon(hidden ? 'lock' : 'eye', 12), node('span', '', t('aiTbGets', { what: parts.filter(Boolean).join(' · ') })));

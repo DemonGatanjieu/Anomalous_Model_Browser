@@ -12,7 +12,7 @@ gives get_toolbox the text of picked prompts."""
 import threading
 import time
 
-from . import mcp_tools, reference_blocks
+from . import folder_types, mcp_tools, reference_blocks
 from .model_catalog import _collect_all_scan_models
 from .notebooks import _list_notebooks
 from .quick_index import compact_models
@@ -65,7 +65,8 @@ def _models():
     for model in compact_models(_collect_all_scan_models(1, 0).get("models") or [], scan_state=True):
         place = f"{model['subfolder']}/{model['filename']}" if model["subfolder"] else model["filename"]
         out.append({"id": f"{model['type']}:{model['path_idx']}:{place}", "name": model["name"] or model["civitai_name"] or model["filename"],
-                    "file": model["filename"], "type": model["type"], "base": model["base"], "words": model["words"],
+                    "file": model["filename"], "type": model["type"], "group": model.get("group") or model["type"],
+                    "group_order": model.get("group_order"), "base": model["base"], "words": model["words"],
                     "cover": model["preview_url"], "folder": model["subfolder"], "ai_name": model["ai_name"],
                     "metadata": {"model_id": model["page"], "version_id": model["version"], "version_name": model["version_name"],
                                  "baseModel": model["base"], "base_guess": model["base_guess"], **model["scan"]}})
@@ -126,7 +127,8 @@ def everything(fresh=False):
             combos, workflows = _combos(), _workflows()
             _cache.update(at=time.monotonic(), data={"combos": combos, "workflows": workflows,
                                                      "ways": {name: block["title"] for name, block in reference_blocks.BLOCKS.items()},
-                                                     "prompts": prompt_entries(combos, workflows), "models": rows})
+                                                     "prompts": prompt_entries(combos, workflows), "models": rows,
+                                                     "model_groups": folder_types.get_group_summary()})
         elif _cache["data"]["models"] is not rows:
-            _cache["data"] = {**_cache["data"], "models": rows}
+            _cache["data"] = {**_cache["data"], "models": rows, "model_groups": folder_types.get_group_summary()}
         return _cache["data"]

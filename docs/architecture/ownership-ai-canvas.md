@@ -424,7 +424,9 @@
   `loadPickerSources`, `wayItems`/`fetchUsableWays` from `GET /anomalous/ai_blocks`, so no extra ways table),
   the rest in one answer from `api/ai_toolbox_catalog.py` (combos, workflows with covers and prompts,
   prompts saved or inside combos and workflows as `combo:<name>` / `workflow:<name>`, models with
-  covers), read ahead when a task header is drawn and kept a minute.
+  covers plus `group`/`group_order` from `api/folder_types.py` so facets, cards, and pickers stay
+  in lockstep with Settings → Model folders; invalidated immediately via `invalidateCatalog()` and
+  `ai_toolbox_catalog.forget()` on folder config changes), read ahead when a task header is drawn and kept a minute.
   (What a task was handed shows as one line over the co-pilot's conversation, `ui_copilot_stream.givenLine`.)
   `web/modules/ui_ai_toolbox_cards.js` draws the cards (in the large window a bar over the cover on the pointer
   or focus, Put on the message and a model's own page, and a picked card's note to the AI on the card,

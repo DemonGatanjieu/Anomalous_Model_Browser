@@ -6,6 +6,7 @@
  */
 
 import { translate } from './locales.js';
+import { invalidateCatalog } from './ai_toolbox_data.js';
 import { typeLabel, isCommonModelType } from './ui_model_types.js';
 
 const t = (key, params) => translate(key, params);
@@ -47,10 +48,12 @@ export async function renderFolderPage(owner, page, onBack) {
     const state = { mode: 'abstract', items: [], error: '' };
     let reloadTimer = null;
 
-    const reloadFolders = () => {
+    const reloadFolders = ({ resetScope = false } = {}) => {
+        invalidateCatalog();
         clearTimeout(reloadTimer);
         reloadTimer = setTimeout(() => {
             owner.firstLoadDone = false;
+            if (resetScope) owner.modelScope = null;
             owner.loadFolders?.();
         }, RELOAD_DELAY_MS);
     };
@@ -86,7 +89,7 @@ export async function renderFolderPage(owner, page, onBack) {
         try {
             await postConfig({ folder_view_mode: mode });
             owner.collapsedFolders?.clear();
-            reloadFolders();
+            reloadFolders({ resetScope: true });
             await load();
         } catch (error) {
             state.error = t('foldersSaveFailed', { error: error.message });
@@ -119,7 +122,10 @@ export async function renderFolderPage(owner, page, onBack) {
         const copy = el('span', 'anomalous-scan-setting-copy');
         const name = typeLabel({ type: item.type });
         copy.append(el('span', 'anomalous-scan-setting-title', name));
-        if (name !== item.type) copy.append(el('code', 'anomalous-folder-raw', item.type));
+        const rawNote = state.mode === 'abstract' && Array.isArray(item.folders) && item.folders.length
+            ? item.folders.join(' · ')
+            : item.type;
+        if (rawNote && rawNote !== name) copy.append(el('code', 'anomalous-folder-raw', rawNote));
         const controls = el('span', 'anomalous-folder-controls');
         if (item.visible) {
             const up = button('anomalous-folder-move', '↑', () => move(item, -1), t('foldersMoveUp'));

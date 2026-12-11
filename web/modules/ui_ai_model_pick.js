@@ -32,7 +32,8 @@ function el(tag, className, text) {
 export function modelMetaSummary(model) {
     if (!model) return '';
     const base = baseFamily(model) || model.metadata?.baseModel || model.base || model.family || '';
-    const type = model.type ? typeLabel({ type: model.type }) : '';
+    const kind = model.group || model.type;
+    const type = kind ? typeLabel({ type: kind }) : '';
     const version = String(model.metadata?.version_name || '').trim();
     return [type, base, version].filter(Boolean).join(' · ');
 }
@@ -41,7 +42,7 @@ export function modelMetaSummary(model) {
 export function modelThumb(model, className) {
     const box = el('span', className);
     mountCover(box, model.cover || model.preview_url, { hoverTarget: null,
-        fallback: () => box.replaceChildren(standInCover('models', model.type)) });
+        fallback: () => box.replaceChildren(standInCover('models', model.group || model.type)) });
     return box;
 }
 
@@ -278,7 +279,8 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
             star.append(icon('starOn', 12));
             topRight.append(star);
         }
-        if (model.type) topRight.append(el('span', 'anomalous-ai-pick-type', typeLabel({ type: model.type })));
+        const kind = model.group || model.type;
+        if (kind) topRight.append(el('span', 'anomalous-ai-pick-type', typeLabel({ type: kind })));
         card.append(topRight);
 
         card.onclick = () => toggle(model);
