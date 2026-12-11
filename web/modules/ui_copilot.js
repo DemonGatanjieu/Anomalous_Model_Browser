@@ -516,7 +516,7 @@ function heard(event) {
 
 // --- opening and closing --------------------------------------------------------------------------
 
-/** Opens the co-pilot on task `id` (null: the start, holding `draft` when given). AMB's window, if open, gives the canvas back. */
+/** Opens the co-pilot on task `id` (null: the start, holding `draft` when given). AMB's window, if open, gives the canvas back (and the other way round: watchCopilot). */
 export async function openCopilot(id = null, { draft = null } = {}) {
     owner()?.close?.();
     if (draft !== null) state.homeDraft = draft;
@@ -583,6 +583,7 @@ export function watchCopilot(getBrowser) {
     registerDeskSurface({ active: () => isOpen() && !state.parts.desk.hidden && !state.task?.ended,
         show: () => deskNudge(() => void toDesktop(), { button: state.parts.desk, host: state.root }) });
     window.addEventListener('resize', () => { if (isOpen()) fit(); });
+    window.addEventListener('anomalous-browser-open', () => { if (isOpen()) closeCopilot(); }); // AMB's window opened: as × does, its card kept
     window.addEventListener('anomalous-language-change', () => {
         state.parts?.tail && delete state.parts.tail.dataset.task;
         if (isOpen()) draw();

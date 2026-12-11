@@ -17,6 +17,7 @@ from .model_constants import (
     PREVIEW_SUFFIXES, SIDECAR_SUFFIXES,
 )
 from .activity_log import ACTIVITY_DETAIL
+from .lora_packs import clean_packs, follow_single_fields, packs_of, packs_text, prompt_weight, prompt_words, store_packs
 from .metadata import get_metadata
 from .model_catalog import _resolve_paths_to_model_info_sync
 from .trash import move_to_trash, trash_failure
@@ -145,32 +146,6 @@ async def api_delete_model(request):
         return web.json_response({"status": "error", "message": str(e)}, status=500)
 
 
-WORDS_MAX = 1000
-
-
-def prompt_words(text):
-    """A LoRA's word pack as kept: its words trimmed, each once, ", " between them."""
-    seen, words = set(), []
-    for piece in re.split(r"[,，;；\n]", str(text or "")[:WORDS_MAX]):
-        word = piece.strip()
-        if word and word.lower() not in seen:
-            seen.add(word.lower())
-            words.append(word)
-    return ", ".join(words)
-
-
-def prompt_weight(value):
-    """The recommended strength as kept: a number from -10 to 10 (two decimals), None to clear it; ValueError else."""
-    if value is None or value == "":
-        return None
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        raise ValueError("weight")
-    number = float(value)
-    if not math.isfinite(number) or not -10 <= number <= 10:
-        raise ValueError("weight")
-    return round(number, 2)
-
-
 def _is_web_link(text):
     return not text or (len(text) <= 2048 and re.fullmatch(r"https?://[^\s/]+\.\S+", text, re.IGNORECASE) is not None)
 
@@ -228,6 +203,7 @@ async def api_update_metadata(request):
             return web.json_response({"status": "error", "message": "The source link must be an http(s) address."}, status=400)
         try:
             weight = prompt_weight(data.get('prompt_weight'))
+            packs = clean_packs(data['prompt_packs']) if 'prompt_packs' in data else None
         except ValueError:
             return web.json_response({"status": "error", "message": "The recommended weight must be a number from -10 to 10."}, status=400)
 
@@ -246,6 +222,7 @@ async def api_update_metadata(request):
             return web.json_response({"status": "error", "message": f"{os.path.basename(user_file)} is unreadable; nothing was changed."})
         user_data = read_json(user_file) or {"format": 1}
         before = get_metadata(file_path)  # what was shown, for the activity log
+        packs_before = packs_of(user_data)
         if 'custom_name' in data:
             user_data["custom_name"] = str(custom_name)
         if 'custom_notes' in data:
@@ -261,6 +238,10 @@ async def api_update_metadata(request):
                 user_data.pop("prompt_weight", None)
             else:
                 user_data["prompt_weight"] = weight
+        if packs is not None:  # the word packs, managed in Current node: the list wins over the single fields
+            store_packs(user_data, packs)
+        elif 'prompt_words' in data or 'prompt_weight' in data:
+            follow_single_fields(user_data)
         
         reset_cover = data.get('reset_cover', False)
         cover_reset = None
@@ -296,6 +277,8 @@ async def api_update_metadata(request):
                   for key in sent if user_data[key] != (before.get(key) or "")]
         if 'prompt_weight' in data and user_data.get("prompt_weight") != before.get("prompt_weight"):
             fields.append({"field": "prompt_weight", "before": before.get("prompt_weight"), "after": user_data.get("prompt_weight")})
+        if packs is not None and packs_of(user_data) != packs_before:
+            fields.append({"field": "prompt_packs", "before": packs_text(packs_before), "after": packs_text(packs_of(user_data))})
         if new_filename != filename:
             fields.append({"field": "filename", "before": filename, "after": new_filename})
         request[ACTIVITY_DETAIL] = {"fields": fields}
@@ -304,6 +287,8 @@ async def api_update_metadata(request):
             "new_filename": new_filename,
             "physical_rename_skipped": physical_rename_skipped,
         }
+        if packs is not None:
+            response_data["prompt_packs"] = packs_of(user_data)
         if reset_cover:
             response_data.update({
                 "cover_reset": cover_reset,

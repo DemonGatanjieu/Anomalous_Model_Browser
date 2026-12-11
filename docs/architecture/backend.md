@@ -137,7 +137,8 @@ Writes validate their bounded schema and use atomic replacement.
 Backend modules follow route/domain/storage ownership. Model discovery,
 identity recovery, metadata mutation, and cover media live in
 `model_catalog.py`, `model_resolution.py`, `model_metadata.py`, and
-`model_media.py`. Recipe graph rules, recipe shaping, image processing, and
+`model_media.py`; `lora_packs.py` keeps a LoRA's word packs in the user layer (several, the first
+mirrored in the older single fields `prompt_words` / `prompt_weight`, so old data is one pack). Recipe graph rules, recipe shaping, image processing, and
 persistence/history live in `workflow_schema.py`, `recipe_schema.py`,
 `recipe_images.py`, and `recipe_store.py`; `recipes.py` is the HTTP facade.
 Material shaping, private assets, and the single persistence lock/summary cache

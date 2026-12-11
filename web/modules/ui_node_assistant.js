@@ -1,5 +1,5 @@
 /** The current-node panel (Node Assistant): the selected node's model actions (change it,
- * insert a LoRA), model cards with their history (a LoRA's with its words and strength, ui_lora_words_card.js), its picture size and video length (ui_node_size.js),
+ * insert a LoRA), model cards with their history (a LoRA's with its word packs, ui_lora_words_card.js), its picture size and video length (ui_node_size.js),
  * its prompt boxes with translation (ui_node_prompts.js) and its parameters (ui_node_parameters.js). */
 
 import { app } from "../../../scripts/app.js";
@@ -166,8 +166,9 @@ if (isVid) {
                         metaZone.appendChild(badgeRow);
                     }
 
-                    // A LoRA: its words with the prompt they go in (ui_lora_words_card.js); other models: their trigger words.
-                    const wordsCard = d.type === 'loras' && renderLoraWordsCard(metaZone, { node, name: val, meta });
+                    // A LoRA: its word packs with the prompt they go in (ui_lora_words_card.js); other models: their trigger words.
+                    const place = { type: d.type, path_idx: d.path_idx ?? 0, subfolder: d.subfolder ?? '/', filename: d.model.filename };
+                    const wordsCard = d.type === 'loras' && renderLoraWordsCard(metaZone, { node, name: val, meta, place });
                     const triggers = !wordsCard && (meta.trainedWords || meta.trigger_words || meta.trained_words);
 if (triggers && triggers.length > 0) {
                         const trigSection = document.createElement('div');

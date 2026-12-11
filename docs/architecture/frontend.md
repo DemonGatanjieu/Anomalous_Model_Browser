@@ -334,7 +334,7 @@ line goes through only when the LoRA file trains the text encoder (`api/lora_inf
 reads its header): from the same node, a UNet workflow's one CLIP source, or, before a
 sampler, the source the prompts wired into it share. Otherwise a model-only LoRA loader
 is used. A failed connection removes the node and restores every link. After Insert LoRA, or a LoRA
-swapped in the picker, `ui_lora_sync_bar.js` offers the LoRA's words and recommended strength (lora_sync.js). Picker candidates come
+swapped in the picker, `ui_lora_auto_sync.js` brings the LoRA's words and recommended strength in the same step (lora_sync.js). Picker candidates come
 from the target widget's native combo values; metadata may filter or decorate
 that set but may not introduce foreign category values.
 

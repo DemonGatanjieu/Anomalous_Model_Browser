@@ -1,7 +1,7 @@
 // node tests/copilot_fullscreen.mjs — the co-pilot's full screen is the person's choice and it stays: remembered
 // (copilot_view.js) across opening, another task, a new task, a task read again after it ended; only Back to the
 // edge or asking to see nodes on the canvas docks it; and a new task does not go off to the desktop window while
-// working full screen (ui_ai_float.js deskFirst). The real modules run; only their host and UI neighbours are stand-ins.
+// working full screen (ui_ai_float.js deskFirst); AMB's window opened from anywhere puts it away, full screen too. The real modules run; only their host and UI neighbours are stand-ins.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as view from '../web/modules/copilot_view.js';
@@ -73,7 +73,8 @@ documentElement.append(body);
 body.append(panel);
 globalThis.document = { documentElement, body, createElement: tag => new Element(tag), querySelector: selector => (selector === '.graph-canvas-panel' ? panel : null),
     addEventListener() {}, activeElement: null };
-globalThis.window = { innerWidth: 1536, innerHeight: 760, addEventListener() {} };
+const windowHeard = {};
+globalThis.window = { innerWidth: 1536, innerHeight: 760, addEventListener: (type, listener) => (windowHeard[type] ||= []).push(listener) };
 globalThis.requestAnimationFrame = () => 0;
 const local = memory();
 globalThis.localStorage = local;
@@ -185,6 +186,19 @@ copilot.closeCopilot();
 await copilot.openCopilot('b');
 assert.deepEqual(where(), { cover: true, onPage: true, saved: 'cover' }, 'reopened: as remembered');
 copilot.closeCopilot();
+
+// --- AMB's window and the co-pilot: one gives way to the other, full screen too ----------------------------------
+let browserClosed = 0;
+copilot.watchCopilot(() => ({ close: () => { browserClosed++; } }));
+assert.equal(windowHeard['anomalous-browser-open']?.length, 1, 'listening for AMB\'s window');
+await copilot.openCopilot('a');
+assert.equal(browserClosed, 1, 'the co-pilot opening puts AMB\'s window away');
+assert.deepEqual([where().cover, root().hidden], [true, false]);
+windowHeard['anomalous-browser-open'][0]();
+assert.equal(root().hidden, true, 'AMB\'s window opening (a page asked from the co-pilot, say): the full-screen co-pilot is gone at once');
+assert.equal(local.getItem('anomalous_copilot_view'), 'cover', 'full screen still remembered for the next opening');
+windowHeard['anomalous-browser-open'][0]();
+assert.equal(root().hidden, true, 'closed already: nothing more');
 
 // --- a new task while working full screen stays here, not in the desktop window ------------------------------
 const card = await load('ui_ai_float.js');

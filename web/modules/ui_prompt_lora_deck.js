@@ -1,8 +1,9 @@
 /**
  * Prompt Studio's "LoRAs on the canvas" (in the prompt column, under the boxes; ui_prompt_target.js):
- * each LoRA on the canvas that has words, grouped by LoRA, its words marked when its positive prompt
- * (lora_canvas.js, by the links; the box the studio edits settles several) has them, with "Add" and
- * "Take out". A LoRA muted, bypassed or switched off whose words are still in the prompt gets a quiet
+ * each LoRA on the canvas that has words, grouped by LoRA, the words of its pack the prompt holds (the
+ * default when none; a LoRA's packs are kept in Current node, ui_lora_words_card.js) marked when its
+ * positive prompt (lora_canvas.js, by the links; the box the studio edits settles several) has them,
+ * with "Add" and "Take out" (any pack's words). A LoRA muted, bypassed or switched off whose words are still in the prompt gets a quiet
  * line and "Clean up"; so does one taken off the canvas while the studio was open (seen here before),
  * when exactly one positive box still has its words. Nothing shows without such a LoRA. Looks at the
  * canvas once a second while the studio is open; each press is one Ctrl+Z step, undone from its toast.
@@ -11,7 +12,7 @@
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { canvasLoras, soleTarget } from './lora_canvas.js';
-import { wordIn } from './lora_words.js';
+import { activePack, wordIn } from './lora_words.js';
 import { loraPacks } from './lora_words_data.js';
 import { applyLoraChange, wordsStillUsed } from './lora_sync.js';
 import { modelName } from './model_names.js';
@@ -40,6 +41,13 @@ const nameOf = (packs, name) => {
     const model = packs.get(name)?.model;
     return modelName(model?.metadata || {}, model?.filename || String(name).split(/[\\/]/).pop());
 };
+
+/** { words: the pack `text` holds (else the default, else the trigger words), every: any pack's words } of a LoRA. */
+function wordsOf(packs, name, text) {
+    const read = packs.get(name);
+    const sets = read?.packs?.length ? read.packs : [read?.pack || { words: [] }];
+    return { words: sets[activePack(sets, text)].words, every: read?.every || read?.pack.words || [] };
+}
 
 /** The section, to put in the prompt column. `preferred()`: the node the studio edits now (or null). */
 export function createPromptLoraDeck(scope, preferred = () => null) {
@@ -72,10 +80,10 @@ export function createPromptLoraDeck(scope, preferred = () => null) {
     };
 
     function group(packs, graph, entry) {
-        const { words } = packs.get(entry.name).pack;
         const { target, reason } = soleTarget(graph, entry.node, preferred());
         const text = String(target?.box.widget.value ?? '');
-        const present = target ? words.filter(word => wordIn(text, word)) : [];
+        const { words, every } = wordsOf(packs, entry.name, text);
+        const present = target ? every.filter(word => wordIn(text, word)) : [];
         const off = entry.state !== 'on';
         const kept = new Set(wordsStillUsed(graph, packs, [entry]).map(word => word.toLowerCase()));
         const left = off ? present.filter(word => !kept.has(word.toLowerCase())) : [];
@@ -83,13 +91,13 @@ export function createPromptLoraDeck(scope, preferred = () => null) {
         const head = el('div', 'anomalous-ps-lora-head');
         head.append(el('span', 'anomalous-ps-lora-name', nameOf(packs, entry.name)));
         if (off) head.append(el('span', 'anomalous-ps-lora-state', t(STATE_KEYS[entry.state])));
-        if (target && !off && present.length < words.length) head.append(action('is-add', t('loraDeckAdd'), () => run({ target, add: words })));
+        if (target && !off && words.some(word => !wordIn(text, word))) head.append(action('is-add', t('loraDeckAdd'), () => run({ target, add: words })));
         if (target && (off ? left.length : present.length)) {
-            head.append(action(off ? 'is-clean' : 'is-out', t(off ? 'loraDeckClean' : 'loraDeckOut'), () => run({ target, remove: words, keep: [...kept] })));
+            head.append(action(off ? 'is-clean' : 'is-out', t(off ? 'loraDeckClean' : 'loraDeckOut'), () => run({ target, remove: every, keep: [...kept] })));
         }
         box.append(head);
         const list = el('div', 'anomalous-ps-lora-words');
-        for (const word of words) list.append(el('span', present.includes(word) ? 'anomalous-ps-lora-word is-in' : 'anomalous-ps-lora-word', word));
+        for (const word of [...words, ...present.filter(word => !words.includes(word))]) list.append(el('span', present.includes(word) ? 'anomalous-ps-lora-word is-in' : 'anomalous-ps-lora-word', word));
         box.append(list);
         if (left.length) box.append(el('p', 'anomalous-ps-lora-note', t('loraDeckStaleNote')));
         else if (!target) box.append(el('p', 'anomalous-ps-lora-note', t(reason === 'many' ? 'loraSyncManyTargets' : 'loraSyncNoTarget')));
@@ -99,7 +107,7 @@ export function createPromptLoraDeck(scope, preferred = () => null) {
     /** A LoRA gone from the canvas whose words one positive box still has. */
     function gone(packs, graph, name) {
         const kept = new Set(wordsStillUsed(graph, packs).map(word => word.toLowerCase()));
-        const words = packs.get(name).pack.words.filter(word => !kept.has(word.toLowerCase()));
+        const words = wordsOf(packs, name, '').every.filter(word => !kept.has(word.toLowerCase()));
         const boxes = activePositiveBoxes(graph).filter(item => words.some(word => wordIn(String(item.widget.value ?? ''), word)));
         if (boxes.length !== 1) return null;
         const target = { node: boxes[0].node, box: { widget: boxes[0].widget, index: boxes[0].node.widgets.indexOf(boxes[0].widget) } };
@@ -133,9 +141,9 @@ export function createPromptLoraDeck(scope, preferred = () => null) {
         }
         if (scope.signal.aborted || app.graph !== graph) return;
         drawn = key;
-        const withWords = entry => packs.get(entry.name)?.pack.words.length;
+        const withWords = entry => wordsOf(packs, entry.name, '').every.length;
         const groups = entries.filter(withWords).map(entry => group(packs, graph, entry));
-        const leftovers = away.filter(name => packs.get(name)?.pack.words.length).map(name => gone(packs, graph, name)).filter(Boolean);
+        const leftovers = away.filter(name => wordsOf(packs, name, '').every.length).map(name => gone(packs, graph, name)).filter(Boolean);
         section.replaceChildren();
         section.hidden = !groups.length && !leftovers.length;
         if (section.hidden) return;

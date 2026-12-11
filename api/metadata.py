@@ -18,6 +18,7 @@ except ImportError:
     from model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
     from model_sidecars import find
 from .description_parts import picked
+from .lora_packs import packs_of
 from .model_heads import inspect as inspect_file  # the header, read once per file version
 
 # Fields the model editor sets: <model>.anomalous.json key -> metadata key.
@@ -120,6 +121,7 @@ def _read_metadata(file_path, *, inspect_header=True):
         "custom_notes": "",
         "prompt_words": "",  # a LoRA's word pack: the user's own words for its prompt, comma parted (lora_words.js)
         "prompt_weight": None,  # and the strength they recommend for it
+        "prompt_packs": [],  # every word pack [{name, words, weight}], the first being the two above (lora_packs.py)
         "ai_note": "",  # the user's words for an AI on what it is for; a private task hiding model names gives it too
         "ai_name": "",  # "hidden" / "shown": whether an AI may know it by name, in every task (ai_model_choice.py)
         "ai_about": [],  # the paragraphs of its description the user lets an AI read (description_parts.py)
@@ -227,6 +229,11 @@ def _read_metadata(file_path, *, inspect_header=True):
     if isinstance(weight, (int, float)) and not isinstance(weight, bool) and math.isfinite(weight):
         metadata["prompt_weight"] = float(weight)
         metadata["user_fields"].append("prompt_weight")
+    metadata["prompt_packs"] = packs_of(user)
+    if metadata["prompt_packs"] and isinstance(user.get("prompt_packs"), list):
+        # The default is the first pack, also when an older AMB emptied the single fields.
+        metadata["prompt_words"] = metadata["prompt_packs"][0]["words"]
+        metadata["prompt_weight"] = metadata["prompt_packs"][0]["weight"]
     if user.get("ai_name") in ("hidden", "shown"):
         metadata["ai_name"] = user["ai_name"]
     if isinstance(user.get("ai_about"), list):

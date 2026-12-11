@@ -1,13 +1,14 @@
 /**
- * The model editor's two fields for a LoRA (ui_model_editor.js): its word pack (the words that go in
+ * The model editor's two fields for a LoRA (ui_model_editor.js): its default word pack (the words that go in
  * the prompt with it, comma parted; Civitai's or a link's trigger words shown as the placeholder and
  * taken in with one button, never on their own) and the strength the user recommends. Kept in the
- * user's layer (prompt_words, prompt_weight); a field left as it was is not sent. Saving forgets the
- * packs read elsewhere (lora_words_data.js).
+ * user's layer (prompt_words, prompt_weight: the first of its packs, the others kept by Current node's
+ * card, ui_lora_words_card.js, which a line here points to); a field left as it was is not sent. Saving
+ * forgets the packs read elsewhere (lora_words_data.js).
  */
 
 import { translate as t } from './locales.js';
-import { splitWords, wordPack } from './lora_words.js';
+import { splitWords, wordPack, wordPacks } from './lora_words.js';
 import { forgetLoraPacks } from './lora_words_data.js';
 
 function el(tag, className, text) {
@@ -41,6 +42,8 @@ export function loraWordsFields(parent, meta, field) {
         under.push(take);
     }
     under.push(el('small', 'anomalous-medit-hint', t('loraWordsHint')));
+    const more = wordPacks(meta).length - 1;
+    under.push(el('small', 'anomalous-medit-hint anomalous-medit-lora-packs', more > 0 ? t('loraWordsEditorMore', { count: more }) : t('loraWordsEditorWhere')));
     field(parent, t('loraWordsField'), wordsInput, under);
 
     const weightInput = el('input', 'anomalous-medit-input anomalous-medit-lora-weight');
@@ -71,7 +74,7 @@ export function loraWordsFields(parent, meta, field) {
         },
         clear: () => {
             forgetLoraPacks();
-            return { prompt_words: '', prompt_weight: null };
+            return { prompt_words: '', prompt_weight: null, prompt_packs: [] };
         },
     };
 }

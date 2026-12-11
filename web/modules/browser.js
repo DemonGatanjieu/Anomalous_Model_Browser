@@ -85,6 +85,7 @@ export class AnomalousBrowser {
         const followed = followSelection && followsSelection() ? selectedCanvasNode() : null;
         const page = wanted || (!node && sheetEditing() ? 'prompts' : pageForNode(node || followed, NODE_KINDS));
         this.setTriggerVisible(false);
+        window.dispatchEvent(new CustomEvent('anomalous-browser-open')); // the co-pilot, full screen or docked, makes way (ui_copilot.js)
         this.modal.classList.add('visible');
         setAiFloatBrowserOpen(true); // the AI's card on the canvas steps back
         if (page === 'assistant') {

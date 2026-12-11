@@ -15,12 +15,12 @@ const STRENGTHS = ['strength_model', 'strength_clip'];
 
 /**
  * The words of every LoRA on the canvas that is on, but `except` ({ node, row } entries), from `packs`
- * (name → { pack }): what taking another LoRA's words out must leave.
+ * (name → { every } or { pack }; every pack of each, whichever is in): what taking other words out must leave.
  */
 export function wordsStillUsed(graph, packs, except = []) {
     const skip = entry => except.some(item => item.node === entry.node && (item.row ?? null) === entry.row);
     return canvasLoras(graph).filter(entry => entry.state === 'on' && !skip(entry))
-        .flatMap(entry => packs.get(entry.name)?.pack.words || []);
+        .flatMap(entry => packs.get(entry.name)?.every || packs.get(entry.name)?.pack.words || []);
 }
 
 /** [{ index, value }] setting a ComfyUI LoRA loader's strengths to `weight`; [] when they already are or it has none. */
@@ -44,9 +44,10 @@ export function previewWords(graph, carrier, { add = [], remove = [], keep = [],
 /**
  * Writes it: the words on `target` (from previewWords; read again now, so a box edited meanwhile is
  * edited as it is) and `weights` ([{ node, value }]) on their loaders. One Ctrl+Z step. Returns
- * { added, removed, weighted, undo() }; throws, with nothing left changed, when a write fails.
+ * { added, removed, weighted, undo() }; throws, with nothing left changed, when a write fails. `record`
+ * false: the caller records the step (a LoRA swapped and its words, one Ctrl+Z).
  */
-export function applyLoraChange(app, { target = null, add = [], remove = [], keep = [], weights = [] }) {
+export function applyLoraChange(app, { target = null, add = [], remove = [], keep = [], weights = [], record = true }) {
     const undos = [];
     const result = { added: [], removed: [], weighted: false };
     try {
@@ -68,7 +69,7 @@ export function applyLoraChange(app, { target = null, add = [], remove = [], kee
         for (const done of undos.reverse()) done.undo();
         throw error;
     }
-    if (undos.length) recordCanvasStep(app);
+    if (undos.length && record) recordCanvasStep(app);
     return {
         ...result,
         changed: undos.length > 0,

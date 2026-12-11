@@ -1,93 +1,21 @@
-/* A LoRA's words (lora_words.js): the bar after a LoRA went on the canvas or was swapped
-   (ui_lora_sync_bar.js), Current node's card (ui_lora_words_card.js), the line on a picker card,
-   Prompt Studio's "LoRAs on the canvas" (ui_prompt_lora_deck.js) and the editor's two fields
-   (ui_lora_words_field.js, in the model editor's frame of 31-model-info.css). */
+/* A LoRA's words (lora_words.js): Current node's word packs (ui_lora_words_card.js, its form
+   ui_lora_pack_form.js), the two remembered ticks (ui_lora_auto_sync.js, also in the model picker's
+   foot), the line on a picker card, Prompt Studio's "LoRAs on the canvas" (ui_prompt_lora_deck.js)
+   and the editor's two fields (ui_lora_words_field.js, in the model editor's frame of 31-model-info.css). */
 
-.anomalous-lorasync {
-    position: fixed;
-    left: 50%;
-    bottom: 72px;
-    z-index: calc(var(--amb-z-popup) + 1);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: min(460px, calc(100vw - 24px));
-    padding: 12px 14px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 10px;
-    background: var(--amb-bg-panel);
-    color: var(--amb-text-main);
-    font-size: 13px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    transform: translateX(-50%);
-}
-
-.anomalous-lorasync-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.anomalous-lorasync-head > strong {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.anomalous-lorasync-x {
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.anomalous-lorasync-x:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
-
-.anomalous-lorasync-options {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.anomalous-lorasync-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    line-height: 1.5;
-    cursor: pointer;
-}
-
-.anomalous-lorasync-option > input { margin-top: 3px; accent-color: var(--amb-link); }
-.anomalous-lorasync-option > span { min-width: 0; overflow-wrap: anywhere; }
-
-.anomalous-lorasync-where,
 .anomalous-lorawords-where,
-.anomalous-ps-lora-note {
+.anomalous-ps-lora-note,
+.anomalous-lorapack-note {
     margin: 0;
     color: var(--amb-text-muted);
     font-size: 12px;
     line-height: 1.5;
 }
 
-.anomalous-lorasync-where.is-warn,
 .anomalous-lorawords-where.is-warn,
-.anomalous-ps-lora.is-stale .anomalous-ps-lora-note { color: var(--amb-warn); }
+.anomalous-ps-lora.is-stale .anomalous-ps-lora-note,
+.anomalous-lorapack-note { color: var(--amb-warn); }
 
-.anomalous-lorasync-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.anomalous-lorasync-copy,
-.anomalous-lorasync-skip,
 .anomalous-lorawords-btn,
 .anomalous-ps-loras-btn {
     padding: 5px 12px;
@@ -100,12 +28,19 @@
     cursor: pointer;
 }
 
-.anomalous-lorasync-copy:hover,
-.anomalous-lorasync-skip:hover,
 .anomalous-lorawords-btn:hover,
 .anomalous-ps-loras-btn:hover { background: rgba(var(--amb-ink-rgb), 0.07); }
+.anomalous-lorawords-btn:disabled { cursor: default; opacity: 0.5; }
 
-.anomalous-lorasync-apply { padding: 5px 16px; }
+.anomalous-lorawords-btn.is-main {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 16%, transparent);
+    font-weight: 600;
+}
+
+.anomalous-lorawords-btn.is-main:hover { background: color-mix(in srgb, var(--amb-link) 26%, transparent); }
+.anomalous-lorawords-btn.is-quiet { border-color: transparent; color: var(--amb-text-muted); }
+.anomalous-lorawords-btn.is-quiet:hover { color: var(--amb-text-main); }
 
 /* Current node */
 .anomalous-lorawords {
@@ -168,6 +103,118 @@
     flex-wrap: wrap;
     gap: 6px;
 }
+
+.anomalous-lorawords.is-busy { opacity: 0.7; }
+
+/* The packs as tabs: the one shown pressed, one the prompt holds with a dot */
+.anomalous-lorapack-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.anomalous-lorapack-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 14em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.anomalous-lorapack-tab.is-in::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amb-ok);
+}
+
+.anomalous-lorapack-tab[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--amb-link) 60%, transparent);
+    background: var(--amb-current-bg);
+    color: var(--amb-current-text);
+}
+
+.anomalous-lorapack-tab.is-new { border-style: dashed; color: var(--amb-text-muted); }
+
+/* A pack's form */
+.anomalous-lorapack-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.anomalous-lorapack-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.anomalous-lorapack-label {
+    color: var(--amb-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.anomalous-lorapack-name,
+.anomalous-lorapack-words,
+.anomalous-lorapack-weight {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 7px;
+    background: var(--amb-bg-input, rgba(var(--amb-ink-rgb), 0.04));
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 13px;
+}
+
+.anomalous-lorapack-words { /* scroll-clip: none — it grows with its words */
+    min-height: 0;
+    field-sizing: content;
+    resize: vertical;
+}
+
+.anomalous-lorapack-weight { width: 9em; }
+.anomalous-lorapack-weight[aria-invalid="true"] { border-color: var(--amb-warn); }
+
+.anomalous-lorapack-name:focus-visible,
+.anomalous-lorapack-words:focus-visible,
+.anomalous-lorapack-weight:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--amb-link) 60%, transparent);
+    outline-offset: 1px;
+}
+
+.anomalous-lorapack-foot { justify-content: flex-end; }
+
+/* The two remembered ticks (Current node and the model picker's foot) */
+.anomalous-lora-ticks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.anomalous-lora-tick {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+    cursor: pointer;
+}
+
+.anomalous-lora-tick > input { margin: 2px 0 0; accent-color: var(--amb-link); }
+.anomalous-lora-tick > span { min-width: 0; overflow-wrap: anywhere; }
+.anomalous-lorawords .anomalous-lora-ticks { padding-top: 6px; border-top: 1px solid var(--amb-border-strong); }
 
 /* The model picker's card */
 .anomalous-picker-lorawords {

@@ -1,6 +1,7 @@
 """A LoRA's word pack and recommended weight: kept in the user's layer by the model editor, read back
 with the metadata (models saved before have neither), refused when not a number, and what the AI's
-add_lora and get_model are told first."""
+add_lora and get_model are told first. Several packs: the first is the single fields, old data is one pack,
+the model editor's field keeps the first in step, and a bad pack saves nothing."""
 import asyncio
 import json
 import sys
@@ -94,6 +95,48 @@ class LoraWordsTests(unittest.TestCase):
         self.assertEqual(model_guide.trigger_guide("x", meta)[:2], ("user_words", ["mine", "more"]))
         self.assertEqual(model_guide.trigger_guide("x", {**meta, "prompt_words": ""})[:2], ("ai_note", ["note word"]))
         self.assertEqual(model_guide.trigger_guide("x", {"trainedWords": ["civitai word"]})[:2], ("civitai", ["civitai word"]))
+
+
+    def test_old_data_is_one_pack_and_nothing_is_none(self):
+        self.user.write_text(json.dumps({"format": 1, "prompt_words": "a, b", "prompt_weight": 0.7}), encoding="utf-8")
+        self.assertEqual(self.meta()["prompt_packs"], [{"name": "", "words": "a, b", "weight": 0.7}])
+        self.user.write_text(json.dumps({"format": 1}), encoding="utf-8")
+        metadata_module.clear_metadata_cache()
+        self.assertEqual(self.meta()["prompt_packs"], [])
+
+    def test_packs_are_kept_and_the_first_is_the_default(self):
+        self.edit(prompt_words="old", prompt_weight=0.5)
+        packs = [{"name": " 日常 ", "words": "a，b, a", "weight": "0.8"}, {"name": "战斗", "words": "c"}, {"name": "空", "words": " "}]
+        response = self.edit(prompt_packs=packs)
+        kept = [{"name": "日常", "words": "a, b", "weight": 0.8}, {"name": "战斗", "words": "c", "weight": None}]
+        self.assertEqual(json.loads(response.text)["prompt_packs"], kept)
+        user = json.loads(self.user.read_text(encoding="utf-8"))
+        self.assertEqual((user["prompt_words"], user["prompt_weight"], user["prompt_packs"]), ("a, b", 0.8, kept))
+        meta = self.meta()
+        self.assertEqual((meta["prompt_words"], meta["prompt_weight"], meta["prompt_packs"]), ("a, b", 0.8, kept))
+        # The model editor edits the default: the list's first follows, the others stay.
+        self.edit(prompt_words="a, b, z", prompt_weight=None)
+        meta = self.meta()
+        self.assertEqual(meta["prompt_packs"], [{"name": "日常", "words": "a, b, z", "weight": None}, kept[1]])
+        self.assertEqual(json.loads(self.user.read_text(encoding="utf-8"))["prompt_packs"][0]["words"], "a, b, z")
+        # A second pack made the default (put first), then all removed.
+        self.edit(prompt_packs=[kept[1], kept[0]])
+        self.assertEqual((self.meta()["prompt_words"], self.meta()["prompt_weight"]), ("c", None))
+        self.edit(prompt_packs=[])
+        user = json.loads(self.user.read_text(encoding="utf-8"))
+        self.assertEqual((user["prompt_words"], "prompt_packs" in user, "prompt_weight" in user), ("", False, False))
+        self.assertEqual(self.meta()["prompt_packs"], [])
+
+    def test_a_bad_pack_saves_nothing_and_the_log_tells_the_change(self):
+        self.edit(prompt_packs=[{"words": "a"}])
+        before = self.user.read_text(encoding="utf-8")
+        for bad in ("a", ["a"], [{"words": "x", "weight": 12}], [{"words": "x", "weight": "strong"}]):
+            self.assertEqual(self.edit(prompt_packs=bad).status, 400, bad)
+        self.assertEqual(self.user.read_text(encoding="utf-8"), before)
+        request = Request({"type": "loras", "filename": "m.safetensors", "prompt_packs": [{"words": "a"}, {"name": "夜", "words": "n", "weight": 0.6}]})
+        with mock.patch.object(model_metadata, "resolve_folder_subdir", return_value=(str(self.dir), str(self.dir))):
+            asyncio.run(model_metadata.api_update_metadata(request))
+        self.assertEqual(request[model_metadata.ACTIVITY_DETAIL]["fields"], [{"field": "prompt_packs", "before": "a", "after": "a / 夜: n (0.6)"}])
 
 
 if __name__ == "__main__":

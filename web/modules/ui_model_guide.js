@@ -9,7 +9,7 @@
  * a newer page cancels the request, and a page left before it answers is not filled.
  */
 import { translate } from './locales.js';
-import { splitWords } from './lora_words.js';
+import { wordPacks } from './lora_words.js';
 
 const t = (key, params) => translate(key, params);
 let asking = null;
@@ -87,12 +87,13 @@ function partRows(parts) {
 export function createModelGuide(model, more = {}) {
     const box = el('div', 'anomalous-guide');
     const trained = (model.metadata?.trainedWords || []).filter(word => String(word).trim());
-    // A LoRA's own words and strength, from the model editor (ui_lora_words_field.js), go first.
-    const own = model.type === 'loras' ? splitWords(model.metadata?.prompt_words) : [];
-    if (own.length) box.append(...wordsRow(t('loraWordsField'), own));
-    if (model.type === 'loras' && typeof model.metadata?.prompt_weight === 'number') {
-        box.append(...row(t('loraWeightField'), el('span', 'anomalous-guide-settings', String(model.metadata.prompt_weight))));
-    }
+    // A LoRA's own word packs and strength (the model editor's default, Current node's others) go first.
+    const packs = model.type === 'loras' ? wordPacks(model.metadata || {}) : [];
+    packs.forEach((pack, index) => {
+        const tag = packs.length > 1 ? ` · ${pack.name || (index === 0 ? t('loraPackDefault') : t('loraPackNth', { n: index + 1 }))}` : '';
+        if (pack.words.length) box.append(...wordsRow(t('loraWordsField') + tag, pack.words));
+        if (pack.weight !== null) box.append(...row(t('loraWeightField') + tag, el('span', 'anomalous-guide-settings', String(pack.weight))));
+    });
     if (trained.length) box.append(...wordsRow(t('detailRowWords'), trained));
     const tail = [
         ...(more.versions ? row(t('detailRowVersions'), more.versions) : []),

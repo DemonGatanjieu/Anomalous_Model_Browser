@@ -6,7 +6,7 @@ import { placeNodes } from "./graph_splice.js";
 import { insertLoras } from "./lora_insert.js";
 import { POWER_LORA, isInstalled, loraNodeKind } from "./lora_nodes.js";
 import { isLoraLoader } from "./lora_canvas.js";
-import { offerLoraSync } from "./ui_lora_sync_bar.js";
+import { loraSyncTicks, readLoraPacks, syncLoraChange, tellLoraSync } from "./ui_lora_auto_sync.js";
 import { loraWordsTag } from "./ui_lora_words_card.js";
 import { collectMainModelContextRequests, getBaseModelFamily, inferPickerModelType } from "./model_picker.js";
 import { escapeHtml } from "./safe_dom.js";
@@ -219,7 +219,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
         modal.appendChild(body);
 
         const footer = document.createElement('div');
-        footer.style.cssText = 'display:flex;align-items:center;gap:12px;margin-top:14px;flex-shrink:0;';
+        footer.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px;flex-shrink:0;';
         const selectionText = document.createElement('div');
         selectionText.style.cssText = 'min-width:0;flex:1;color:var(--amb-text-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         const cancelBtn = document.createElement('button');
@@ -235,6 +235,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
         if (!isInstalled(loraNodeKind(loraNode.loraNode))) loraNode.loraNode = 'core';
         if (mode === 'insert') footer.append(selectionText, createLoraNodeChoice(loraNode, () => localStorage.setItem(LORA_NODE_KEY, loraNode.loraNode)));
         else footer.append(selectionText);
+        if (pickerType.isLora) footer.append(loraSyncTicks()); // what goes with the LoRA, done with it (ui_lora_auto_sync.js)
         footer.append(cancelBtn, confirmBtn);
         modal.appendChild(footer);
         // Opened from the canvas's right-click menu the browser is closed, so the floating button would sit on the picker's head.
@@ -435,6 +436,9 @@ export function _openGalleryReplacer(node, w, options = {}) {
             updateSelection();
             const oldValue = w.value;
             try {
+                // A LoRA's words and strength go with it, in the same Ctrl+Z step: read before the change.
+                const packs = pickerType.isLora ? await readLoraPacks(app.graph, [...chosen, oldValue].filter(Boolean)) : null;
+                if (!modal.isConnected) return;
                 if (mode === 'insert') {
                     // The CLIP line goes through the LoRAs only when a file trains the text encoder.
                     const trained = await Promise.all(chosen.map(loraTrainsTextEncoder));
@@ -463,15 +467,15 @@ export function _openGalleryReplacer(node, w, options = {}) {
                         await nodesSettled();
                         placeNodes(graph, anchorNode, inserted, direction);
                     }
+                    const loaders = inserted.filter(isLoraLoader);
+                    const head = kind.head && inserted.find(item => item.type === kind.head);
+                    const synced = syncLoraChange(graph, packs, { added: loaders.length ? loaders.map(item => ({ node: item, name: findModelComboWidget(item).value }))
+                        : head ? chosen.map(name => ({ node: head, name })) : [] });
                     recordCanvasStep(app);
                     closeModal();
                     app.canvas.selectNodes(inserted);
                     bringIntoView(inserted[0]);
-                    // Its words and strength, offered on a bar (ui_lora_sync_bar.js).
-                    const loaders = inserted.filter(isLoraLoader);
-                    const head = kind.head && inserted.find(item => item.type === kind.head);
-                    void offerLoraSync(graph, { added: loaders.length ? loaders.map(item => ({ node: item, name: findModelComboWidget(item).value }))
-                        : head ? chosen.map(name => ({ node: head, name })) : [] });
+                    tellLoraSync(synced);
                     return;
                 } else {
                     app.graph?.beforeChange?.(node);
@@ -495,11 +499,11 @@ export function _openGalleryReplacer(node, w, options = {}) {
                 if (app.lastNodeErrors?.[node.id]) delete app.lastNodeErrors[node.id];
                 if (typeof app.clearErrors === 'function') app.clearErrors();
                 try { window.dispatchEvent(new CustomEvent('graphChanged')); } catch (error) {}
+                const swapped = (isLoraLoader(node) || node.type === POWER_LORA) && oldValue !== w.value;
+                const synced = swapped ? syncLoraChange(node.graph || app.graph, packs, { added: [{ node, name: w.value }], removed: oldValue ? [oldValue] : [] }) : null;
                 recordCanvasStep(app);
                 closeModal();
-                if ((isLoraLoader(node) || node.type === POWER_LORA) && oldValue !== w.value) {
-                    void offerLoraSync(node.graph || app.graph, { added: [{ node, name: w.value }], removed: oldValue ? [oldValue] : [] });
-                }
+                tellLoraSync(synced);
                 if (options.onApplied) options.onApplied();
                 else this.diagnoseNode(node);
             } catch (error) {

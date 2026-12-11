@@ -1,6 +1,7 @@
 /**
- * A LoRA's words in a prompt: its word pack (the user's own words from the model editor, else a
- * "触发词：" line in their note for the AI, else Civitai's trigger words; the user's recommended weight),
+ * A LoRA's words in a prompt: its word pack (the user's own words, else a "触发词：" line in their note
+ * for the AI, else Civitai's trigger words; the user's recommended weight), its other packs (several sets
+ * of the user's words, the first being the default: api/lora_packs.py), which of them a prompt holds,
  * and plain text edits of a prompt with them: whether a word is in it, adding the missing ones after
  * a comma, taking out only whole comma-parted entries (also when written "(word:1.2)"), leaving every
  * other character as it was. No DOM, no ComfyUI, so it is tested on its own.
@@ -34,6 +35,34 @@ export function wordPack(meta = {}) {
     if (note && splitWords(note[1]).length) return { words: splitWords(note[1]), source: 'note', weight };
     const trained = listWords(meta.trainedWords || []);
     return { words: trained, source: trained.length ? 'trained' : '', weight };
+}
+
+/** The user's packs [{ name, words: [...], weight }], the default first; older metadata: its single fields. */
+export function wordPacks(meta = {}) {
+    const weightOf = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+    const list = Array.isArray(meta.prompt_packs) ? meta.prompt_packs
+        : (meta.prompt_words || weightOf(meta.prompt_weight) !== null ? [{ name: '', words: meta.prompt_words, weight: meta.prompt_weight }] : []);
+    return list.map(pack => ({ name: String(pack?.name || ''), words: splitWords(pack?.words), weight: weightOf(pack?.weight) }))
+        .filter(pack => pack.words.length || pack.weight !== null);
+}
+
+/** The words the LoRA comes with, not the user's: the note's "触发词：" line, else Civitai's or a link's. */
+export function officialWords(meta = {}) {
+    return wordPack({ ...meta, prompt_words: '' }).words;
+}
+
+/** Every word any pack of the LoRA has, with the words it comes with: what taking it out of a prompt looks for. */
+export function everyWord(meta = {}) {
+    return splitWords([...wordPacks(meta).flatMap(pack => pack.words), ...wordPack(meta).words].join(','));
+}
+
+/** The index of the pack `text` holds: the first with all its words in, else the one with most in, else 0. */
+export function activePack(packs, text) {
+    const counts = packs.map(pack => pack.words.filter(word => wordIn(text, word)).length);
+    const whole = packs.findIndex((pack, index) => pack.words.length && counts[index] === pack.words.length);
+    if (whole >= 0) return whole;
+    const most = Math.max(0, ...counts);
+    return most ? counts.indexOf(most) : 0;
 }
 
 const plain = entry => entry.trim().replace(/^\((.*?)(?::\s*-?[\d.]+)?\)$/s, '$1').trim().toLowerCase();

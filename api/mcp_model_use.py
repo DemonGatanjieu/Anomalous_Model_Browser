@@ -162,6 +162,8 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
     # A LoRA's word pack and recommended strength, set by the user in the model editor.
     detail.update((key, meta[field]) for key, field in (("user_prompt_words", "prompt_words"), ("user_weight", "prompt_weight"))
                   if meta.get(field) not in (None, ""))
+    if len(meta.get("prompt_packs") or []) > 1:  # more sets of the user's words; the first is the one above
+        detail["user_word_packs"] = meta["prompt_packs"]
     guessed = model_guide.words(path, folder_type, meta)
     if guessed:
         detail["header_words"] = guessed
