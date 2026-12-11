@@ -6,19 +6,20 @@
  */
 
 import { recordCanvasStep } from './canvas_history.js';
-import { canvasLoras, isLoraLoader, soleTarget } from './lora_canvas.js';
+import { canvasLoras, canvasMainModels, isLoraLoader, soleTarget } from './lora_canvas.js';
 import { swapWords } from './lora_words.js';
 import { applyNodeMaterialValues } from './node_material_actions.js';
 
 const STRENGTHS = ['strength_model', 'strength_clip'];
 
 /**
- * The words of every LoRA on the canvas that is on, but `except` ({ node, row } entries), from `packs`
- * (name → { every } or { pack }; every pack of each, whichever is in): what taking other words out must leave.
+ * The words of every LoRA or base model on the canvas that is on, except `except` ({ node, row } entries),
+ * from `packs` (name → { every } or { pack }): what taking other words out must leave.
  */
 export function wordsStillUsed(graph, packs, except = []) {
     const skip = entry => except.some(item => item.node === entry.node && (item.row ?? null) === entry.row);
-    return canvasLoras(graph).filter(entry => entry.state === 'on' && !skip(entry))
+    return [...canvasLoras(graph), ...canvasMainModels(graph)]
+        .filter(entry => entry.state === 'on' && !skip(entry))
         .flatMap(entry => packs.get(entry.name)?.every || packs.get(entry.name)?.pack.words || []);
 }
 

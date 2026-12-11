@@ -10,6 +10,10 @@ Object.assign(i18n.zh, {
     modelCoverFormat: '封面格式不受支持。', modelCoverNetwork: '封面读取或保存失败。',
     modelCoverUnavailable: '此封面不可用', loraCopyOnly: '未连接正向框 · 点词复制',
     loraTargetBox: '写入目标', loraPackPrefs: '词包设置',
+    loraPackStateIn: '已写入', loraPackStatePartial: '已写入 {have}/{total}', loraPackStateOut: '未写入',
+    loraPackLocate: '定位文本框', loraPackLocateHint: '悬停高亮画布文本框，点击定位',
+    loraWordToggleIn: '已在提示词里 · 点击移出', loraWordToggleOut: '未写入 · 点击加入提示词',
+    loraPackMoreWords: '另有 {count} 个词', pickerPackChoose: '带入词包', pickerPackNone: '不带词',
 });
 Object.assign(i18n.en, {
     modelClearFetched: 'Clear fetched details', modelFetchedCleared: 'Fetched details cleared',
@@ -19,4 +23,8 @@ Object.assign(i18n.en, {
     modelCoverFormat: 'Unsupported cover format.', modelCoverNetwork: 'Could not read or save the cover.',
     modelCoverUnavailable: 'Cover unavailable', loraCopyOnly: 'No positive prompt connected · click a word to copy',
     loraTargetBox: 'Write to', loraPackPrefs: 'Word pack settings',
+    loraPackStateIn: 'In prompt', loraPackStatePartial: '{have}/{total} in prompt', loraPackStateOut: 'Not in prompt',
+    loraPackLocate: 'Locate box', loraPackLocateHint: 'Hover to highlight on canvas, click to focus',
+    loraWordToggleIn: 'In prompt · click to remove', loraWordToggleOut: 'Not in prompt · click to add',
+    loraPackMoreWords: '+{count} more', pickerPackChoose: 'Word pack', pickerPackNone: 'No words',
 });

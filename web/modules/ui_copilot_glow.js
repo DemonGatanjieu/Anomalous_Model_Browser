@@ -59,10 +59,10 @@ function draw() {
     frame = requestAnimationFrame(draw);
 }
 
-/** Lets the nodes `ids` glow for a few seconds (again from the start for those glowing already). */
-export function glowNodes(ids) {
+/** Lets the nodes `ids` glow for `duration` ms (again from the start for those glowing already). */
+export function glowNodes(ids, { duration = GLOW_MS } = {}) {
     const nodes = nodesOf(ids);
-    if (!nodes.length) return 0;
+    if (!nodes.length || !canvas()?.canvas?.isConnected || typeof requestAnimationFrame !== 'function') return 0;
     if (!layer) {
         layer = document.createElement('div');
         layer.className = 'anomalous-copilot-glow';
@@ -70,17 +70,33 @@ export function glowNodes(ids) {
     }
     const home = document.querySelector('.graph-canvas-panel') || document.body;
     if (layer.parentElement !== home) home.prepend(layer);
-    const until = Date.now() + GLOW_MS;
+    const until = Date.now() + Math.max(200, Number(duration) || GLOW_MS);
     glowing = [...glowing.filter(item => !nodes.includes(item.node)), ...nodes.map(node => ({ node, until }))];
     if (!frame) frame = requestAnimationFrame(draw);
     return nodes.length;
 }
 
+/** Stops glowing `ids` immediately (or every glowing node when `ids` is omitted). */
+export function clearGlow(ids = null) {
+    if (!glowing.length) return;
+    if (!ids) {
+        glowing = [];
+    } else {
+        const drop = new Set(nodesOf(ids));
+        glowing = glowing.filter(item => !drop.has(item.node));
+    }
+    if (!glowing.length) {
+        layer?.replaceChildren();
+        if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+        frame = 0;
+    }
+}
+
 /**
- * Brings the nodes `ids` into the middle of the canvas left free beside the co-pilot (`covered`: how
- * many pixels it covers at the canvas's right) and lets them glow. False when none is on this canvas.
+ * Brings the nodes `ids` into the middle of the canvas left free beside a docked panel (`covered`: how
+ * many pixels it covers on `side`: 'right' for the co-pilot, 'left' for AMB's window) and lets them glow.
  */
-export function showNodes(ids, covered = 0) {
+export function showNodes(ids, covered = 0, { side = 'right', duration = GLOW_MS } = {}) {
     const view = canvas();
     const nodes = nodesOf(ids);
     const element = view?.canvas;
@@ -92,12 +108,13 @@ export function showNodes(ids, covered = 0) {
     const bottom = Math.max(...boxes.map(box => box[1] + box[3]));
     const rect = element.getBoundingClientRect();
     const free = Math.max(160, rect.width - covered);
+    const centerX = side === 'left' ? covered + free / 2 : free / 2;
     const fit = Math.min(free / Math.max(1, right - left + 160), rect.height / Math.max(1, bottom - top + 160));
     const scale = Math.max(0.35, Math.min(view.ds.scale, fit, 1.25));
     view.ds.scale = scale;
-    view.ds.offset[0] = free / 2 / scale - (left + right) / 2;
+    view.ds.offset[0] = centerX / scale - (left + right) / 2;
     view.ds.offset[1] = rect.height / 2 / scale - (top + bottom) / 2;
     view.setDirty?.(true, true);
-    glowNodes(ids);
+    glowNodes(ids, { duration });
     return true;
 }

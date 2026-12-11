@@ -55,10 +55,12 @@
   `lora_sync.js` writes words and strengths through `node_material_actions.js`, one Ctrl+Z step with an undo,
   keeping the words of LoRAs still on; `lora_words_data.js` reads packs from the metadata through
   `resolve_paths_to_previews` (kept for the visit, forgotten when the editor saves). On screen:
-  `ui_lora_words_field.js` (the editor's two fields: the default pack), `ui_lora_words_card.js` (Current
-  node's word packs, made, edited, switched, deleted there, and the picker card's line), `ui_lora_pack_form.js`
-  (a pack's form), `ui_lora_auto_sync.js` (what goes with Insert LoRA or a LoRA swapped in the picker, done
-  with it in its Ctrl+Z step as two remembered ticks say, with an Undo toast),
+  `ui_lora_words_field.js` (the editor's default pack fields: words and LoRA strength, words only for base models),
+  `ui_lora_words_card.js` (Current node's word packs for LoRAs and base models: visible edit/default/delete, live
+  inserted-state badges and toggle chips, canvas target highlight/locate), `ui_lora_pack_form.js` (a pack's form),
+  `ui_pack_preview.js` (delayed hover/focus pack preview popover and the model picker's footer pack chooser),
+  `ui_lora_auto_sync.js` (what goes with Insert LoRA or a LoRA/base model swapped in the picker, done
+  with it in its Ctrl+Z step as the remembered ticks and chosen pack say, with an Undo toast),
   `ui_prompt_lora_deck.js` (Prompt Studio's "LoRAs on the canvas"); styles in `styles/78-lora-words.css`.
 - `detached_graph.js` lays a workflow on a graph of its own, off the canvas, under an id of its own: ComfyUI keeps widget
   values by graph id, so a copy under the canvas's id would write its values onto the canvas.

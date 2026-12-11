@@ -7,38 +7,43 @@
 
 import { everyWord, wordPack, wordPacks } from './lora_words.js';
 
+export const WORD_PACK_FOLDERS = ['loras', 'checkpoints', 'diffusion_models', 'unet', 'unet_gguf'];
+
 const MAX_KEPT = 200;
-const kept = new Map(); // name → { pack, packs, every, model } (model null: no such LoRA here)
+const kept = new Map(); // cacheKey → { pack, packs, every, model } (model null: no such model here)
 
 const entryOf = model => {
     const meta = model?.metadata || {};
     return { pack: wordPack(meta), packs: wordPacks(meta), every: everyWord(meta), model };
 };
 
-/** Forgets every pack read (after the user changed a LoRA's words or weight). */
+/** Forgets every pack read (after the user changed a model's words or weight). */
 export function forgetLoraPacks() {
     kept.clear();
 }
 
 /**
  * Map name → { pack (the default, else the words it comes with), packs (the user's, lora_words.wordPacks),
- * every (each word of them all), model } for `names`; a LoRA not found has nothing and model null.
+ * every (each word of them all), model } for `names`; a model not found has nothing and model null.
  */
-export async function loraPacks(names, { signal } = {}) {
+export async function loraPacks(names, { signal, folderTypes = ['loras'] } = {}) {
     const wanted = [...new Set(names.filter(name => typeof name === 'string' && name))];
+    const types = Array.isArray(folderTypes) && folderTypes.length ? folderTypes : ['loras'];
+    const scope = types.join(',');
+    const keyOf = name => `${scope}\0${name}`;
     if (kept.size + wanted.length > MAX_KEPT) kept.clear();
-    const missing = wanted.filter(name => !kept.has(name));
+    const missing = wanted.filter(name => !kept.has(keyOf(name)));
     if (missing.length) {
         const response = await fetch('/anomalous/resolve_paths_to_previews', {
             method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paths: missing, folder_types: ['loras'], exact_only: true }),
+            body: JSON.stringify({ paths: missing, folder_types: types, exact_only: true }),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const models = (await response.json()).models || {};
         for (const name of missing) {
             const model = models[name] || null;
-            kept.set(name, entryOf(model));
+            kept.set(keyOf(name), entryOf(model));
         }
     }
-    return new Map(wanted.map(name => [name, kept.get(name) || entryOf(null)]));
+    return new Map(wanted.map(name => [name, kept.get(keyOf(name)) || entryOf(null)]));
 }

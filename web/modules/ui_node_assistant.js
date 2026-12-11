@@ -16,6 +16,7 @@ import { anomalousAlert } from "./ui_dialog.js";
 import { renderLoraWordsCard } from "./ui_lora_words_card.js";
 
 const t = (key, params) => translate(key, params);
+const WORD_PACK_TYPES = new Set(['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf']);
 
 export function initAssistantPanel() {
         this.assistantPanelInitialized = true;
@@ -166,9 +167,11 @@ if (isVid) {
                         metaZone.appendChild(badgeRow);
                     }
 
-                    // A LoRA: its word packs with the prompt they go in (ui_lora_words_card.js); other models: their trigger words.
+                    // LoRAs and base models (Checkpoint / UNet / GGUF): word packs card; other models: trigger words.
                     const place = { type: d.type, path_idx: d.path_idx ?? 0, subfolder: d.subfolder ?? '/', filename: d.model.filename };
-                    const wordsCard = d.type === 'loras' && renderLoraWordsCard(metaZone, { node, name: val, meta, place });
+                    const wordsCard = WORD_PACK_TYPES.has(d.type) && renderLoraWordsCard(metaZone, {
+                        node, name: val, meta, place, allowWeight: d.type === 'loras', signal: this.assistantHistoryRequest?.signal || null,
+                    });
                     const triggers = !wordsCard && (meta.trainedWords || meta.trigger_words || meta.trained_words);
 if (triggers && triggers.length > 0) {
                         const trigSection = document.createElement('div');

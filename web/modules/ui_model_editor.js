@@ -313,8 +313,9 @@ export function showEditModal(model) {
     aiNoteInput.value = meta.ai_note || '';
     aiNoteInput.placeholder = t('modelEditAiNotePlaceholder');
     field(fields, t('modelEditAiNote'), aiNoteInput, [el('small', 'anomalous-medit-hint', t('modelEditAiNoteHint'))]);
-    // A LoRA's words for its prompt and its recommended strength (ui_lora_words_field.js).
-    const loraWords = place.type === 'loras' ? loraWordsFields(fields, meta, field) : null;
+    // Word packs for LoRAs (with strength) and base models (Checkpoint / UNet / GGUF, words only).
+    const packModel = ['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf'].includes(place.type);
+    const loraWords = packModel ? loraWordsFields(fields, meta, field, { allowWeight: place.type === 'loras' }) : null;
 
     const foot = el('div', 'anomalous-medit-foot');
     const reset = button('anomalous-medit-reset', t('modelEditReset'), () => resetAll());

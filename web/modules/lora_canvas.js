@@ -8,6 +8,7 @@
  */
 
 import { POWER_LORA, powerLoraRows } from './lora_nodes.js';
+import { MODEL_FILE_PATTERN } from './model_picker.js';
 import { promptBoxes, wiredRole } from './prompt_boxes.js';
 
 const MAX_HOPS = 24;
@@ -15,10 +16,17 @@ const OFF = { 2: 'muted', 4: 'bypassed' };
 const PLACEHOLDER = /^(none|null|undefined)?$/i;
 
 const loraWidget = node => (node?.widgets || []).find(widget => widget.name === 'lora_name' && typeof widget.value === 'string');
+const modelFileWidget = node => (node?.widgets || []).find(widget => typeof widget?.value === 'string' && MODEL_FILE_PATTERN.test(widget.value));
 
 /** Whether the node is a LoRA loader of ComfyUI's kind (one file in its lora_name box). */
 export function isLoraLoader(node) {
     return Boolean(loraWidget(node)) && /lora/i.test(String(node?.type || ''));
+}
+
+/** Whether the node is a main-model loader (Checkpoint / UNet / Diffusion / GGUF) outputting MODEL. */
+export function isBaseModelLoader(node) {
+    if (!node || node.type === POWER_LORA || isLoraLoader(node)) return false;
+    return (node.outputs || []).some(output => String(output?.type || '').toUpperCase() === 'MODEL');
 }
 
 /** [{ node, name, row, state }]: row is the Power Lora row's index (null for a loader); state 'on' | 'muted' | 'bypassed' | 'off'. */
@@ -34,6 +42,17 @@ export function canvasLoras(graph) {
             const name = loraWidget(node).value;
             if (!PLACEHOLDER.test(name)) found.push({ node, name, row: null, state: nodeState });
         }
+    }
+    return found;
+}
+
+/** [{ node, name, row: null, state }] of main-model loaders on `graph` holding a model file. */
+export function canvasMainModels(graph) {
+    const found = [];
+    for (const node of graph?._nodes || []) {
+        if (!isBaseModelLoader(node)) continue;
+        const widget = modelFileWidget(node);
+        if (widget && !PLACEHOLDER.test(widget.value)) found.push({ node, name: widget.value, row: null, state: OFF[node.mode] || 'on' });
     }
     return found;
 }

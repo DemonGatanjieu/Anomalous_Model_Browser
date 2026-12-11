@@ -10,9 +10,10 @@
 
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
-import { canvasLoras } from './lora_canvas.js';
-import { loraPacks } from './lora_words_data.js';
+import { canvasLoras, canvasMainModels } from './lora_canvas.js';
+import { loraPacks, WORD_PACK_FOLDERS } from './lora_words_data.js';
 import { applyLoraChange, previewWords, weightEntries, wordsStillUsed } from './lora_sync.js';
+import { glowNodes } from './ui_copilot_glow.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const PREFS_KEY = 'anomalous_lora_auto_sync';
@@ -38,11 +39,12 @@ export function setLoraSyncPrefs(change) {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ ...loraSyncPrefs(), ...change }));
 }
 
-/** The two ticks, each change remembered for every place that shows them. */
-export function loraSyncTicks() {
+/** The remembered auto-sync ticks; `showWeight` hides the LoRA strength tick for base models. */
+export function loraSyncTicks({ showWeight = true } = {}) {
     const box = el('div', 'anomalous-lora-ticks');
     const prefs = loraSyncPrefs();
-    for (const [key, label] of [['words', 'loraAutoWords'], ['weight', 'loraAutoWeight']]) {
+    const rows = showWeight ? [['words', 'loraAutoWords'], ['weight', 'loraAutoWeight']] : [['words', 'loraAutoWords']];
+    for (const [key, label] of rows) {
         const row = el('label', 'anomalous-lora-tick');
         const input = el('input');
         input.type = 'checkbox';
@@ -55,31 +57,38 @@ export function loraSyncTicks() {
     return box;
 }
 
-/** The packs a change needs, read before it is made: `names` and the canvas's LoRAs (null when unread: nothing goes with it). */
-export async function readLoraPacks(graph, names) {
+/** The packs a change needs, read before it is made (null when unread: nothing goes with it). */
+export async function readLoraPacks(graph, names, { folderTypes = WORD_PACK_FOLDERS } = {}) {
     try {
-        return await loraPacks([...names, ...canvasLoras(graph).map(item => item.name)]);
+        const onCanvas = [...canvasLoras(graph), ...canvasMainModels(graph)].map(item => item.name);
+        return await loraPacks([...names, ...onCanvas], { folderTypes });
     } catch (error) {
-        console.warn('[AMB] LoRA words not read:', error);
+        console.warn('[AMB] Word packs not read:', error);
         return null;
     }
 }
 
+function chosenPackFor(packs, name, packChoices) {
+    const entry = packs.get(name);
+    const picked = packChoices?.get?.(name);
+    if (picked === -1) return { words: [], weight: null };
+    if (typeof picked === 'number' && picked >= 0 && entry?.packs?.[picked]) return entry.packs[picked];
+    return entry?.pack || { words: [], weight: null };
+}
+
 /**
- * Does it on `graph`, the change made: `added` [{ node, name }] (the loaders, or the node holding the rows),
- * `removed` [names] swapped out; `packs` from readLoraPacks. Not recorded: the caller records the change
- * with it as one step. Returns what tellLoraSync says, or null when nothing went with it.
+ * Does it on `graph`, the change made: `added` [{ node, name }], `removed` [names] swapped out;
+ * `packs` from readLoraPacks; optional `packChoices` (Map name → pack index or -1 for no words).
  */
-export function syncLoraChange(graph, packs, { added = [], removed = [] }) {
+export function syncLoraChange(graph, packs, { added = [], removed = [], packChoices = null }) {
     const prefs = loraSyncPrefs();
     if (!packs || !added.length || (!prefs.words && !prefs.weight)) return null;
-    const words = names => [...new Set(names.flatMap(name => packs.get(name)?.pack.words || []))];
-    const add = prefs.words ? words(added.map(item => item.name)) : [];
+    const add = prefs.words ? [...new Set(added.flatMap(item => chosenPackFor(packs, item.name, packChoices).words || []))] : [];
     const remove = prefs.words ? [...new Set(removed.flatMap(name => packs.get(name)?.every || []))] : [];
     const keep = wordsStillUsed(graph, packs);
     const preview = previewWords(graph, added[0].node, { add, remove, keep });
     const weights = prefs.weight ? added.flatMap(({ node, name }) => {
-        const value = packs.get(name)?.pack.weight;
+        const value = chosenPackFor(packs, name, packChoices).weight;
         return weightEntries(node, value).length ? [{ node, value }] : [];
     }) : [];
     const unwritten = preview.target ? [] : add;
@@ -87,6 +96,7 @@ export function syncLoraChange(graph, packs, { added = [], removed = [] }) {
     try {
         const done = applyLoraChange(app, { target: preview.target, add, remove, keep, weights, record: false });
         if (!done.changed && !unwritten.length) return null;
+        if (preview.target && (done.added.length || done.removed.length)) glowNodes([preview.target.node.id], { duration: 1600 });
         return { done: done.changed ? done : null, unwritten, reason: preview.reason, weight: weights[0]?.value };
     } catch (error) {
         return { error };

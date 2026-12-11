@@ -2,6 +2,8 @@
 
 ## v1.68 / Unreleased
 
+- 词包体验再升级并扩展到主模型（Checkpoint / UNet / GGUF，主模型自动隐藏强度）：当前节点的「编辑」「设为默认」「删除」放回明面不再藏在齿轮里；词包标签与状态标清晰区分「已写入 / 部分写入 / 未写入」，点单个词块可开关写入或移出并随画布手改实时同步；悬停词包标签可弹出不裁切、可按 Esc 关闭的预览浮窗；悬停或点击目标文本框标识直接在画布上高亮并定位对应节点；在选模型窗口插入或更换多词包模型时，底部可直接挑要带入哪套词包（或「不带词」）。
+- Word packs now work on base models too (Checkpoint / UNet / GGUF, with strength hidden) and get clearer controls: Edit, Make default and Delete sit visibly on the card; pack tabs and status pills show In prompt / Partial / Not in prompt and live-sync with canvas edits; clicking a word chip toggles it in or out; hovering a pack tab shows a viewport-safe preview popover; hovering or clicking the target prompt badge highlights and locates that box on the canvas; and the model picker lets you choose which pack (or No words) to bring in when a model has multiple packs.
 - 当前节点可点 LoRA 触发词，多个正向框可选择目标。画幅、帧数和下游帧率随画布更新，快捷应用共用一条撤销回执。
 - 魔搭 AIGC 链接、MP4/WebM 封面和备用封面可用于贴链接补全。来源链接可存多条，清除站点资料时保留自填内容和封面。模型库布局切换原地重排。
 - Current node supports clickable LoRA trigger words, a choice of positive prompts and live canvas sizes and frame rates. Model details support multiple source links, video covers, fallback covers and clearing fetched details. Model cards reflow in place.

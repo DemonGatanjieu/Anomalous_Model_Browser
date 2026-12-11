@@ -64,10 +64,11 @@ connect(other, 0, ks, 'model');
 connect(pos, 0, ks, 'positive');
 connect(neg, 0, ks, 'negative');
 
-const { translate: t } = await import('../web/modules/locales.js');
+const { translate: t } = await import('../web/modules/locales_model_sources.js');
 const { activePack, everyWord, officialWords, wordPacks } = await import('../web/modules/lora_words.js');
 const { renderLoraWordsCard } = await import('../web/modules/ui_lora_words_card.js');
 const { loraSyncPrefs, loraSyncTicks, readLoraPacks, syncLoraChange, tellLoraSync } = await import('../web/modules/ui_lora_auto_sync.js');
+const { createPickerPackBar, hidePackPreview } = await import('../web/modules/ui_pack_preview.js');
 
 // ---- the packs as read ----
 assert.deepEqual(wordPacks({}), []);
@@ -94,6 +95,12 @@ assert.equal(card().querySelectorAll('.anomalous-lora-tick input').filter(box =>
 
 const prefsDisclosure = card().querySelector('details');
 assert.ok(prefsDisclosure && !prefsDisclosure.open);
+fire(buttonNamed(card(), 'inkstyle'), 'click');
+assert.ok(pos.widgets[0].value.includes('inkstyle'));
+// Clicking an already-inserted word chip toggles it back out.
+fire(buttonNamed(card(), 'inkstyle'), 'click');
+await settle();
+assert.ok(!pos.widgets[0].value.includes('inkstyle'), 'clicking an active word chip removes it');
 fire(buttonNamed(card(), 'inkstyle'), 'click');
 assert.ok(pos.widgets[0].value.includes('inkstyle'));
 fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
@@ -155,6 +162,19 @@ fire(buttonNamed(toast(), t('loraSyncUndo')), 'click');
 const back = tickIn(card(), 'words');
 back.checked = true;
 fire(back, 'change');
+
+// Edit / Make default / Delete live visibly outside the gear <details>, and pack tabs preview words on focus.
+assert.ok(card().querySelector('.anomalous-lorapack-bar .anomalous-lorapack-edit'), 'Edit is visible outside settings gear');
+assert.ok(card().querySelector('.anomalous-lorapack-bar .anomalous-lorapack-delete'), 'Delete is visible outside settings gear');
+assert.equal(card().querySelector('details .anomalous-lorapack-delete'), null, 'Delete is not hidden inside gear');
+assert.equal(card().querySelector('.anomalous-lorapack-state')?.textContent, t('loraPackStateOut'), 'uninserted status badge is clear');
+const nightTab = card().querySelectorAll('.anomalous-lorapack-tab').find(btn => btn.textContent === '夜晚');
+fire(nightTab, 'focus');
+const pop = document.getElementById('anomalous-pack-popover');
+assert.ok(pop && !pop.hidden && pop.textContent.includes('night') && pop.textContent.includes('moon'), 'hover/focus popover previews pack words');
+fire(window, 'keydown', { key: 'Escape' });
+assert.equal(pop.hidden, true, 'Escape dismisses pack preview popover');
+hidePackPreview();
 
 // Make default, Delete with Undo.
 fire(buttonNamed(card(), t('loraPackMakeDefault')), 'click');
@@ -241,6 +261,48 @@ assert.equal(lone.widgets[1].value, 0.7);
 tellLoraSync(result);
 assert.ok(toast().textContent.includes(t('loraAutoNoTarget')));
 assert.ok(buttonNamed(toast(), t('loraSyncCopy')) && buttonNamed(toast(), t('loraSyncUndo')));
+
+// ---- Base model word packs (no weight) + picker pack choice ----
+META['base.safetensors'] = {
+    prompt_packs: [
+        { name: '质量起手', words: 'masterpiece, best quality', weight: null },
+        { name: '暗调', words: 'dark lighting, moody', weight: null },
+    ],
+    prompt_words: 'masterpiece, best quality',
+    custom_name: 'Anima Base',
+};
+const ckpt = add(20, 'CheckpointLoaderSimple', [], ['MODEL', 'CLIP', 'VAE'], [
+    { name: 'ckpt_name', value: 'base.safetensors', options: { values: ['base.safetensors'] } },
+]);
+connect(ckpt, 0, lora, 'model');
+const baseZone = document.createElement('div');
+document.body.append(baseZone);
+const baseMeta = { ...META['base.safetensors'] };
+const basePlace = { type: 'checkpoints', path_idx: 0, subfolder: '/', filename: 'base.safetensors' };
+assert.equal(renderLoraWordsCard(baseZone, { node: ckpt, name: 'base.safetensors', meta: baseMeta, place: basePlace, allowWeight: false }), true, 'base model gets word packs');
+assert.equal(baseZone.querySelectorAll('.anomalous-lora-tick input').length, 1, 'base model hides weight preference tick');
+fire(buttonNamed(baseZone, t('loraPackNew')), 'click');
+assert.equal(baseZone.querySelector('.anomalous-lorapack-weight'), null, 'base model pack form omits weight field');
+fire(baseZone.querySelector('.anomalous-lorapack-form'), 'keydown', { key: 'Escape' });
+assert.ok(baseZone.querySelector('.anomalous-lorawords-target-btn'), 'single target shows clickable canvas locator');
+
+// Picker pack chooser selects pack #2 or "No words" (-1) on insert/swap.
+const bar = createPickerPackBar();
+document.body.append(bar.element);
+const modelInfo = { 'base.safetensors': { metadata: META['base.safetensors'] } };
+bar.update({ chosen: ['base.safetensors'], modelInfo, showWeight: false, getName: p => p });
+assert.equal(bar.element.hidden, false, 'pack bar shows when chosen model has 2+ packs');
+fire(buttonNamed(bar.element, '暗调'), 'click');
+pos.widgets[0].value = 'girl';
+const basePacks = await readLoraPacks(graph, ['base.safetensors']);
+const pickedSync = syncLoraChange(graph, basePacks, { added: [{ node: ckpt, name: 'base.safetensors' }], packChoices: bar.choices() });
+assert.equal(pos.widgets[0].value, 'girl, dark lighting, moody', 'chosen second pack injected on swap');
+assert.equal(pickedSync.done.weighted, false, 'base model swap never writes strength');
+fire(buttonNamed(bar.element, t('pickerPackNone')), 'click');
+pos.widgets[0].value = 'girl';
+const skipped = syncLoraChange(graph, basePacks, { added: [{ node: ckpt, name: 'base.safetensors' }], packChoices: bar.choices() });
+assert.equal(skipped, null, 'choosing No words skips injecting words');
+bar.dispose();
 
 await settle();
 assert.deepEqual(nativeCalls, []);

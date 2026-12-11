@@ -22,9 +22,10 @@ const tidy = text => splitWords(text).join(', ');
 
 /**
  * Adds the fields to `parent` through `field(parent, label, control, under, input)` (the editor's).
+ * `allowWeight`: false for base models (Checkpoint / UNet / GGUF), hiding the LoRA strength input.
  * Returns { dirty(), request(), invalid() (the input to fix, or null), clear() (for Reset) }.
  */
-export function loraWordsFields(parent, meta, field) {
+export function loraWordsFields(parent, meta, field, { allowWeight = true } = {}) {
     const shown = wordPack({ ...meta, prompt_words: '' }).words;
     const wordsInput = el('textarea', 'anomalous-medit-input anomalous-medit-lora-words');
     wordsInput.rows = 2;
@@ -46,22 +47,26 @@ export function loraWordsFields(parent, meta, field) {
     under.push(el('small', 'anomalous-medit-hint anomalous-medit-lora-packs', more > 0 ? t('loraWordsEditorMore', { count: more }) : t('loraWordsEditorWhere')));
     field(parent, t('loraWordsField'), wordsInput, under);
 
-    const weightInput = el('input', 'anomalous-medit-input anomalous-medit-lora-weight');
-    weightInput.type = 'number';
-    weightInput.step = '0.05';
-    weightInput.min = '-10';
-    weightInput.max = '10';
-    weightInput.inputMode = 'decimal';
-    weightInput.value = meta.prompt_weight ?? '';
-    weightInput.placeholder = '0.8';
-    field(parent, t('loraWeightField'), weightInput, [el('small', 'anomalous-medit-hint', t('loraWeightHint'))]);
+    let weightInput = null;
+    if (allowWeight) {
+        weightInput = el('input', 'anomalous-medit-input anomalous-medit-lora-weight');
+        weightInput.type = 'number';
+        weightInput.step = '0.05';
+        weightInput.min = '-10';
+        weightInput.max = '10';
+        weightInput.inputMode = 'decimal';
+        weightInput.value = meta.prompt_weight ?? '';
+        weightInput.placeholder = '0.8';
+        field(parent, t('loraWeightField'), weightInput, [el('small', 'anomalous-medit-hint', t('loraWeightHint'))]);
+    }
 
-    const weight = () => (weightInput.value.trim() === '' ? null : Number(weightInput.value));
+    const weight = () => (!weightInput || weightInput.value.trim() === '' ? null : Number(weightInput.value));
     const wordsChanged = () => tidy(wordsInput.value) !== tidy(meta.prompt_words || '');
-    const weightChanged = () => weight() !== (meta.prompt_weight ?? null);
+    const weightChanged = () => Boolean(weightInput) && weight() !== (meta.prompt_weight ?? null);
     return {
         dirty: () => wordsChanged() || weightChanged(),
         invalid: () => {
+            if (!weightInput) return null;
             const value = weight();
             return value === null || (Number.isFinite(value) && value >= -10 && value <= 10) ? null : weightInput;
         },

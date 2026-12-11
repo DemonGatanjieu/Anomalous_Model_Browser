@@ -22,8 +22,8 @@ function labelled(label, control, ...under) {
     return row;
 }
 
-/** The form for `pack` (null: a new one); `official`: the LoRA's own trigger words. */
-export function loraPackForm({ pack = null, official = [], onSave, onCancel }) {
+/** The form for `pack` (null: a new one); `official`: the model's own trigger words; `allowWeight`: LoRA strength input. */
+export function loraPackForm({ pack = null, official = [], allowWeight = true, onSave, onCancel }) {
     const form = el('form', 'anomalous-lorapack-form');
     form.noValidate = true;
     const name = el('input', 'anomalous-lorapack-name');
@@ -47,23 +47,25 @@ export function loraPackForm({ pack = null, official = [], onSave, onCancel }) {
         };
         under.push(take);
     }
-    const weight = el('input', 'anomalous-lorapack-weight');
-    weight.type = 'number';
-    weight.step = '0.05';
-    weight.min = '-10';
-    weight.max = '10';
-    weight.inputMode = 'decimal';
-    weight.placeholder = '0.8';
-    weight.value = pack?.weight ?? '';
+    const weight = allowWeight ? el('input', 'anomalous-lorapack-weight') : null;
+    if (weight) {
+        weight.type = 'number';
+        weight.step = '0.05';
+        weight.min = '-10';
+        weight.max = '10';
+        weight.inputMode = 'decimal';
+        weight.placeholder = '0.8';
+        weight.value = pack?.weight ?? '';
+    }
     const note = el('p', 'anomalous-lorapack-note');
     note.setAttribute('role', 'alert');
     note.hidden = true;
 
     const read = () => {
-        const value = weight.value.trim() === '' ? null : Number(weight.value);
+        const value = !weight || weight.value.trim() === '' ? null : Number(weight.value);
         const picked = { name: name.value.trim(), words: splitWords(words.value), weight: value };
-        weight.removeAttribute('aria-invalid');
-        if (value !== null && !(Number.isFinite(value) && value >= -10 && value <= 10)) {
+        weight?.removeAttribute('aria-invalid');
+        if (weight && value !== null && !(Number.isFinite(value) && value >= -10 && value <= 10)) {
             weight.setAttribute('aria-invalid', 'true');
             return { error: t('loraPackBadWeight'), focus: weight };
         }
@@ -92,7 +94,9 @@ export function loraPackForm({ pack = null, official = [], onSave, onCancel }) {
     put.type = 'button';
     put.onclick = () => submit(true);
     foot.append(cancel, save, put);
-    form.append(labelled(t('loraPackName'), name), labelled(t('loraPackWords'), words, ...under), labelled(t('loraPackWeight'), weight), note, foot);
+    const fields = [labelled(t('loraPackName'), name), labelled(t('loraPackWords'), words, ...under)];
+    if (weight) fields.push(labelled(t('loraPackWeight'), weight));
+    form.append(...fields, note, foot);
     form.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         event.stopPropagation();

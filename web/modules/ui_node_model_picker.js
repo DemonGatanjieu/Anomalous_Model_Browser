@@ -5,9 +5,10 @@ import { translate } from "./locales.js";
 import { placeNodes } from "./graph_splice.js";
 import { insertLoras } from "./lora_insert.js";
 import { POWER_LORA, isInstalled, loraNodeKind } from "./lora_nodes.js";
-import { isLoraLoader } from "./lora_canvas.js";
+import { isBaseModelLoader, isLoraLoader } from "./lora_canvas.js";
 import { loraSyncTicks, readLoraPacks, syncLoraChange, tellLoraSync } from "./ui_lora_auto_sync.js";
 import { loraWordsTag } from "./ui_lora_words_card.js";
+import { createPickerPackBar } from "./ui_pack_preview.js";
 import { collectMainModelContextRequests, getBaseModelFamily, inferPickerModelType } from "./model_picker.js";
 import { escapeHtml } from "./safe_dom.js";
 import { recordCanvasStep } from "./canvas_history.js";
@@ -80,6 +81,7 @@ export function setWidgetValue(node, widget, value) {
 export function _openGalleryReplacer(node, w, options = {}) {
         const mode = options.mode === 'insert' ? 'insert' : 'replace';
         const pickerType = inferPickerModelType(node, w, options);
+        const supportsPacks = pickerType.isLora || pickerType.folderTypes.some(type => ['checkpoints', 'diffusion_models', 'unet', 'unet_gguf'].includes(type)) || isBaseModelLoader(node);
         const validPaths = getNativeWidgetValues(node, w);
         const heading = mode === 'insert'
             ? (options.direction === 'before' ? t('pickerInsertBeforeTitle') : t('pickerInsertAfterTitle'))
@@ -129,6 +131,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
         };
         const closeModal = () => {
             renderGeneration += 1;
+            packBar.dispose();
             window.removeEventListener('keydown', onEscape, true);
             stopMedia(modal);
             modal.remove();
@@ -231,11 +234,12 @@ export function _openGalleryReplacer(node, w, options = {}) {
             ? t('pickerInsertConfirm')
             : t('pickerReplaceConfirm');
         confirmBtn.style.cssText = 'padding:10px 20px;background:#1976d2;color:#fff;border:none;border-radius:7px;cursor:pointer;font-weight:700;';
+        const packBar = createPickerPackBar();
         const loraNode = { loraNode: localStorage.getItem(LORA_NODE_KEY) };
         if (!isInstalled(loraNodeKind(loraNode.loraNode))) loraNode.loraNode = 'core';
         if (mode === 'insert') footer.append(selectionText, createLoraNodeChoice(loraNode, () => localStorage.setItem(LORA_NODE_KEY, loraNode.loraNode)));
         else footer.append(selectionText);
-        if (pickerType.isLora) footer.append(loraSyncTicks()); // what goes with the LoRA, done with it (ui_lora_auto_sync.js)
+        if (supportsPacks) footer.append(packBar.element, loraSyncTicks({ showWeight: pickerType.isLora }));
         footer.append(cancelBtn, confirmBtn);
         modal.appendChild(footer);
         // Opened from the canvas's right-click menu the browser is closed, so the floating button would sit on the picker's head.
@@ -278,6 +282,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
             confirmBtn.disabled = !chosen.length || applying;
             confirmBtn.style.opacity = confirmBtn.disabled ? '0.45' : '1';
             confirmBtn.style.cursor = confirmBtn.disabled ? 'not-allowed' : 'pointer';
+            if (supportsPacks) packBar.update({ chosen, modelInfo, showWeight: pickerType.isLora, getName });
         };
 
         let renderCards = () => {};
@@ -388,7 +393,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
                     const info = modelInfo[path] || { filename: getName(path), metadata: {} };
                     const card = modelCardFace(cardOwner, { ...info, preview_url: info.preview_url || previews[path] || '' }, index);
                     card.classList.add('anomalous-picker-card');
-                    const wordsTag = info.type === 'loras' && loraWordsTag(info.metadata);
+                    const wordsTag = (info.type === 'loras' || supportsPacks) && loraWordsTag(info.metadata, { showWeight: pickerType.isLora });
                     if (wordsTag) card.append(wordsTag);
                     card.tabIndex = 0;
                     card.setAttribute('role', 'button');
@@ -436,8 +441,8 @@ export function _openGalleryReplacer(node, w, options = {}) {
             updateSelection();
             const oldValue = w.value;
             try {
-                // A LoRA's words and strength go with it, in the same Ctrl+Z step: read before the change.
-                const packs = pickerType.isLora ? await readLoraPacks(app.graph, [...chosen, oldValue].filter(Boolean)) : null;
+                // Word packs (and LoRA strength) go with the change, in the same Ctrl+Z step: read before changing.
+                const packs = supportsPacks ? await readLoraPacks(app.graph, [...chosen, oldValue].filter(Boolean)) : null;
                 if (!modal.isConnected) return;
                 if (mode === 'insert') {
                     // The CLIP line goes through the LoRAs only when a file trains the text encoder.
@@ -470,7 +475,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
                     const loaders = inserted.filter(isLoraLoader);
                     const head = kind.head && inserted.find(item => item.type === kind.head);
                     const synced = syncLoraChange(graph, packs, { added: loaders.length ? loaders.map(item => ({ node: item, name: findModelComboWidget(item).value }))
-                        : head ? chosen.map(name => ({ node: head, name })) : [] });
+                        : head ? chosen.map(name => ({ node: head, name })) : [], packChoices: packBar.choices() });
                     recordCanvasStep(app);
                     closeModal();
                     app.canvas.selectNodes(inserted);
@@ -499,8 +504,10 @@ export function _openGalleryReplacer(node, w, options = {}) {
                 if (app.lastNodeErrors?.[node.id]) delete app.lastNodeErrors[node.id];
                 if (typeof app.clearErrors === 'function') app.clearErrors();
                 try { window.dispatchEvent(new CustomEvent('graphChanged')); } catch (error) {}
-                const swapped = (isLoraLoader(node) || node.type === POWER_LORA) && oldValue !== w.value;
-                const synced = swapped ? syncLoraChange(node.graph || app.graph, packs, { added: [{ node, name: w.value }], removed: oldValue ? [oldValue] : [] }) : null;
+                const swapped = (isLoraLoader(node) || node.type === POWER_LORA || isBaseModelLoader(node)) && oldValue !== w.value;
+                const synced = swapped && supportsPacks ? syncLoraChange(node.graph || app.graph, packs, {
+                    added: [{ node, name: w.value }], removed: oldValue ? [oldValue] : [], packChoices: packBar.choices(),
+                }) : null;
                 recordCanvasStep(app);
                 closeModal();
                 tellLoraSync(synced);
