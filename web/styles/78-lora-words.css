@@ -711,6 +711,7 @@
 /* Prompt Studio */
 .anomalous-ps-loras {
     display: flex;
+    flex-shrink: 0;
     flex-direction: column;
     gap: 8px;
     padding-top: 10px;

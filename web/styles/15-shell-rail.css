@@ -562,6 +562,10 @@
     flex-shrink: 0;
 }
 
+.anomalous-prompt-page > .anomalous-canvas-return-bar {
+    padding: 8px 12px 0;
+}
+
 .anomalous-canvas-return-btn {
     display: inline-flex;
     align-items: center;

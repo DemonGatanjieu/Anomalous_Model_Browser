@@ -25,13 +25,14 @@
 }
 
 /* On the page the boxes take the room there is: side by side when it is wide, sharing the height (one above the
-   other in a short window, each only as tall as fits: no scroll bar for empty space). */
+   other in a short window, each only as tall as fits: no scroll bar for empty space). Never shrink smaller than
+   the grid rows' own minimum height, or "LoRAs on the canvas" below would overlap the prompt box. */
 .anomalous-prompt-page .anomalous-ps-boxes {
     display: grid;
-    flex: 1;
+    flex: 1 1 0%;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-    grid-auto-rows: minmax(120px, 1fr);
-    min-height: 0;
+    grid-auto-rows: minmax(156px, 1fr);
+    min-height: min-content;
 }
 
 .anomalous-prompt-page .anomalous-ps-box { min-height: 0; }
@@ -549,6 +550,7 @@
 
 .anomalous-ps-target-head {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 6px;
 }
@@ -610,6 +612,7 @@
 .anomalous-ps-target-step:disabled { opacity: 0.35; cursor: default; }
 
 .anomalous-ps-target-note {
+    flex-shrink: 0;
     margin: 0;
 }
 
