@@ -272,6 +272,17 @@ async function exercise(page, origin, plugin, state) {
         } finally { releaseStyles(); }
     });
     await ready();
+    await step('startup/reopen', async () => {
+        const modal = loc('#anomalous-modal');
+        await shell();
+        assert.equal(await modal.evaluate(el => el.hidden), false);
+        await loc('#anomalous-close').click();
+        assert.equal(await modal.evaluate(el => el.hidden), true);
+        assert.equal(await modal.isVisible(), false);
+        await loc('#anomalous-trigger-btn').waitFor({state:'visible'});
+        await shell();
+        assert.equal(await modal.evaluate(el => el.hidden), false);
+    });
     for (const [name,id,target] of [
         ['home','home','#anomalous-home-panel'], ['models','models','#anomalous-grid'],
         ['gallery','gallery','#anomalous-gallery-panel'], ['workflows','notebook','.anomalous-nb-modal'],

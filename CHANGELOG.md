@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## v1.68.1 (Floating button fix) — 2026-12-12
+
+- 修复部分环境下点击悬浮球后按钮消失、AMB 窗口打不开的问题（#37）。关闭窗口后可再次点击悬浮球打开，无需刷新页面。
+- Fixed an issue where the floating button disappeared without opening AMB in some browsers (#37). Closing and reopening now works without refreshing the page.
+
 ## v1.68.0 (Word Packs, Paste-Link Fetch, Current Node Size/Video & Unified Grouping) — 2026-12-12
 
 - 修好：配置了 Civitai API Key 后，扫描下载原图封面（`image.civitai.com/.../original=true/...`）持续报 `HTTP 401` 失败的问题。原因在于之前把 API Key 的 `Authorization` 请求头一起发给了图片 CDN，被后端对象存储直接拒收；现仅在访问 Civitai API 时作为不随重定向传递的请求头发送，下载封面媒体不再携带 Key。

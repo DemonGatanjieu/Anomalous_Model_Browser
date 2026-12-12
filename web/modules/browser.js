@@ -86,6 +86,7 @@ export class AnomalousBrowser {
         const page = wanted || (!node && sheetEditing() ? 'prompts' : pageForNode(node || followed, NODE_KINDS));
         this.setTriggerVisible(false);
         window.dispatchEvent(new CustomEvent('anomalous-browser-open')); // the co-pilot, full screen or docked, makes way (ui_copilot.js)
+        this.modal.hidden = false;
         this.modal.classList.add('visible');
         setAiFloatBrowserOpen(true); // the AI's card on the canvas steps back
         this.refreshCanvasNodeHint?.();
@@ -202,6 +203,7 @@ export class AnomalousBrowser {
         closeRailMore();
         leaveScanPage(); // a running scan's progress floats over the canvas
         this.modal.classList.remove('visible');
+        this.modal.hidden = true;
         this.clearCanvasHintReturn?.();
         this.refreshCanvasNodeHint?.();
         this.setTriggerVisible(true);
