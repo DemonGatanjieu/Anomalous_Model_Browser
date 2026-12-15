@@ -3,12 +3,12 @@
 ## Unreleased
 
 - 侧栏「更多」可钉选姿势骨架库。直接拖动关节，隐藏或恢复局部，也能移动、缩放、镜像和撤销。个人 JSON 骨架保留构图，可直接保存或另存。旧版 PNG 仍可整图调整。
-- 骨架库支持按中英文名称、动作或 PNG / JSON 搜索。编辑舞台随可用空间放大。骨架库随 AMB 停靠，窄栏可在列表和编辑间切换。点击「放入画布」后预览跟随鼠标，单击空白处放下，Esc 取消。也可拖卡片或按钮新建 LoadImage，拖到已有 LoadImage 换图并保留连线。只更新目标节点的图片列表，支持一步撤销。图库和加载节点的 PNG 可右键收藏。
+- 骨架库支持按中英文名称、动作或 PNG / JSON 搜索。编辑舞台随可用空间放大。选中关节可按方向键微调，支持重做。切换卡片时保留本次打开期间的草稿。骨架库随 AMB 停靠，窄栏可在列表和编辑间切换。点击「放入画布」后预览跟随鼠标，单击空白处放下，Esc 取消。也可拖卡片或按钮新建 LoadImage，拖到已有 LoadImage 换图并保留连线。只更新目标节点的图片列表，支持一步撤销。图库和加载节点的 PNG 可右键收藏。
 - 人工和 AI 自动接线仅支持单个标准 KSampler 的文生图流程。核对底模、控制模型指纹和现有接线后才接入，完成后复查。已有控制或无法确认时显示原因，仍可单独放图。
 - 拖入 PNG、AMB JSON 或单帧 OpenPose 18/25 点 JSON，预览后保存到「我的」。JSON 可继续调整身体关节，也可导出可编辑副本。
 - AI 可以选择底稿和人物，用动作词微调姿势。保存新副本前需在 AMB 预览确认，画布保持原样。隐私任务只用内置姿势。
 
-- Pin Pose Library from More. Search in English, Chinese or by PNG / JSON. The stage expands to fit the available space. Drag joints, hide or restore them, move, scale, mirror and undo. Update your own JSON poses with framing preserved or save a copy. Existing PNGs still support whole-image changes.
+- Pin Pose Library from More. Search in English, Chinese or by PNG / JSON. The stage expands to fit the available space. Nudge joints with the arrow keys, redo edits and switch cards without losing drafts while the library is open. Drag joints, hide or restore them, move, scale, mirror and undo. Update your own JSON poses with framing preserved or save a copy. Existing PNGs still support whole-image changes.
 - Pose Library docks with AMB and switches between browsing and editing in narrow panels. Click Place on canvas for a preview that follows the pointer. Click empty space to place or press Esc to cancel. Drag a card or the button to add a LoadImage or replace its picture with wires intact. Only the target image list is updated. Undo in one step or collect PNGs from gallery and node menus.
 - Manual and AI pose auto-wiring now require a standard text-to-image path with one KSampler. AMB checks the base model, control file fingerprint and wiring before connecting, then verifies the result. Existing or uncertain control paths show a reason and leave image placement available.
 - Drop a PNG, AMB JSON or single-frame OpenPose JSON with 18 or 25 body joints. Preview before saving to Mine. Edit body joints and export an editable JSON copy.

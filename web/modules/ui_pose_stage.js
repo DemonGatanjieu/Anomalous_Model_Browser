@@ -40,6 +40,18 @@ export function poseStage(stage, change) {
     image.draggable = false;
     let current, hiding = false, active = 0, grab = null;
 
+    let selected = null;
+    function highlight(hit) {
+        const dot = hit && layer.querySelector('[data-person="' + hit.person + '"][data-joint="' + hit.index + '"]');
+        const previous = layer.querySelector('.is-target');
+        if (previous !== dot) {
+            previous?.classList.remove('is-target');
+            dot?.classList.add('is-target');
+        }
+        stage.classList.toggle('is-over-joint', Boolean(dot));
+        stage.classList.toggle('is-grabbing', Boolean(grab));
+    }
+
     function draw(pose) {
         current = pose;
         const { width, height, flip } = pose.view;
@@ -58,53 +70,68 @@ export function poseStage(stage, change) {
         layer.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         layer.replaceChildren();
         pose.people.forEach((_, i) => figure(layer, pose, i, box, i === active));
+        highlight(selected);
     }
 
     function closest(event) {
-        let best = 13, result = null;
-        for (const dot of layer.querySelectorAll('circle')) {
-            const rect = dot.getBoundingClientRect();
-            const d = Math.hypot(event.clientX - rect.left - rect.width/2, event.clientY - rect.top - rect.height/2);
-            if (d < best) {
+        if (!current?.people) return null;
+        const rect = stage.getBoundingClientRect();
+        const box = frame(current);
+        let best = event.pointerType === 'touch' ? 20 : 13, result = null;
+        current.people.forEach((person, n) => person.forEach((point, i) => {
+            if (!point) return;
+            const [x,y] = box.project(point);
+            const d = Math.hypot(event.clientX - rect.left - x * rect.width / current.view.width,
+                event.clientY - rect.top - y * rect.height / current.view.height);
+            if (d < best || (d === best && result && n === active)) {
                 best = d;
-                result = { index:Number(dot.dataset.joint), person:Number(dot.dataset.person) };
+                result = {index:i, person:n};
             }
-        }
+        }));
         return result;
     }
 
+    function shift(pose, hit, dx, dy) {
+        if (!hit) {
+            pose.view.offset_x = clamp(pose.view.offset_x + dx, -.5, .5);
+            pose.view.offset_y = clamp(pose.view.offset_y + dy, -.3, .3);
+            return;
+        }
+        const box = frame(pose);
+        const person = pose.people[hit.person];
+        const [u,v] = box.project(person[hit.index]);
+        const target = box.unproject([u + dx * pose.view.width, v + dy * pose.view.height]);
+        pose.people[hit.person] = moveJoint(person, hit.index, target, ratio(pose));
+    }
+
     stage.tabIndex = 0;
+    stage.title = t('poseNudge');
     stage.onpointerdown = event => {
         if (grab || event.button !== 0 || !current) return;
         event.preventDefault();
-        stage.focus({ preventScroll:true });
-        const hit = current.people && closest(event);
+        stage.focus({preventScroll:true});
+        const hit = closest(event);
         if (hit) active = hit.person;
+        selected = hit;
         if (hit && (hiding || current.hidden[active].includes(hit.index))) {
+            selected = null;
             change(p => toggleHidden(p, active, [hit.index]));
             return;
         }
         if (hiding) return;
         stage.setPointerCapture(event.pointerId);
-        grab = { id:event.pointerId, x:event.clientX, y:event.clientY, hit, pose:current, rect:stage.getBoundingClientRect() };
+        grab = {id:event.pointerId, x:event.clientX, y:event.clientY, hit, pose:current, rect:stage.getBoundingClientRect()};
+        highlight(hit);
     };
     stage.onpointermove = event => {
-        if (!grab || grab.id !== event.pointerId) return;
-        const { pose, hit, rect, x, y } = grab;
-        const dx = (event.clientX-x) / rect.width, dy = (event.clientY-y) / rect.height;
+        if (!grab) return highlight(closest(event));
+        if (grab.id !== event.pointerId) return;
+        const {pose, hit, rect, x, y} = grab;
         const next = structuredClone(pose);
-        if (hit) {
-            const box = frame(pose);
-            const person = pose.people[hit.person];
-            const [u,v] = box.project(person[hit.index]);
-            const target = box.unproject([u + dx * pose.view.width, v + dy * pose.view.height]);
-            next.people[hit.person] = moveJoint(person, hit.index, target, ratio(pose));
-        } else {
-            next.view.offset_x = clamp(pose.view.offset_x + dx, -.5, .5);
-            next.view.offset_y = clamp(pose.view.offset_y + dy, -.3, .3);
-        }
+        shift(next, hit, (event.clientX-x)/rect.width, (event.clientY-y)/rect.height);
         draw(next);
     };
+    stage.onpointerleave = () => { if (!grab) highlight(selected); };
     stage.onpointerup = event => {
         if (grab?.id !== event.pointerId) return;
         grab = null;
@@ -116,9 +143,23 @@ export function poseStage(stage, change) {
         grab = null;
         draw(pose);
     };
+    stage.onkeydown = event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || grab || hiding || !current) return;
+        const direction = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]}[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const delta = event.shiftKey ? 10 : 1;
+        change(p => shift(p, selected, direction[0]*delta/p.view.width, direction[1]*delta/p.view.height));
+    };
     return {
         draw, person: () => active,
-        reset() { active = 0; grab = null; hiding = false; },
-        hideMode(on) { hiding = on; },
+        select(n) { active = n; selected = null; },
+        reset() { active = 0; grab = null; selected = null; hiding = false; highlight(null); },
+        hideMode(on) {
+            if (on !== hiding) selected = null;
+            hiding = on;
+            stage.classList.toggle('is-hiding', hiding);
+        },
     };
 }

@@ -162,7 +162,28 @@
 .anomalous-pose-stage-img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
 .anomalous-pose-stage svg { display: block; width: 100%; height: 100%; }
 .anomalous-pose-stage circle { cursor: grab; }
-.anomalous-pose-stage circle:hover { stroke-width: 2; }
+.anomalous-pose-stage circle.is-target {
+    stroke: #fff;
+    stroke-width: 2;
+    opacity: 1;
+    filter: drop-shadow(0 0 3px white);
+}
+.anomalous-pose-stage:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-pose-stage.is-over-joint { cursor: grab; }
+.anomalous-pose-stage.is-hiding, .anomalous-pose-stage.is-hiding circle { cursor: pointer; }
+.anomalous-pose-stage.is-grabbing { cursor: grabbing; }
+.anomalous-pose-pick.is-draft .anomalous-pose-frame { container-type: size; }
+.anomalous-pose-pick.is-draft .anomalous-pose-card-tag { color: var(--amb-link); }
+.anomalous-pose-pick.is-draft .anomalous-pose-thumb { display: none; }
+.anomalous-pose-draft {
+    position: relative;
+    overflow: hidden;
+    width: min(100cqw, calc(100cqh * var(--amb-pose-ratio)));
+    aspect-ratio: var(--amb-pose-ratio);
+}
+.anomalous-pose-draft svg { width: 100%; height: 100%; display: block; }
+.anomalous-pose-toggles select { min-width: 0; max-width: 100%; }
+.anomalous-pose-toggles .anomalous-pose-reset:disabled { text-decoration: none; }
 .anomalous-pose-settings { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; }
 .anomalous-pose-settings select { min-width: 0; width: 100%; }
 .anomalous-pose-options summary { cursor: pointer; list-style: none; padding: 6px; }
@@ -171,7 +192,7 @@
 .anomalous-pose-side-body [hidden] { display: none; }
 .anomalous-pose-side-body button:disabled { opacity: .45; cursor: default; }
 .anomalous-pose-more-actions > button { flex: 1; }
-.anomalous-pose-side-title { flex: 1; min-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-pose-toggles .anomalous-pose-side-title { flex: 1; min-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anomalous-pose-side-title { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
 .anomalous-pose-side-desc { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
 .anomalous-pose-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

@@ -116,7 +116,11 @@ export function openPosePicker(owner, host = null) {
         closeWindow();
         owner?.close?.();
     };
-    const adjust = poseAdjust(side, { owner, target: canvasTarget(), finish, scope, onSaved, showLack: showModels });
+    const adjust = poseAdjust(side, { owner, target: canvasTarget(), finish, scope, onSaved, onDraft, showLack: showModels });
+    function onDraft(id) {
+        const active = grid.querySelector('.anomalous-pose-pick[aria-pressed="true"]');
+        if (active?.dataset.id === id) adjust.markCard(active);
+    }
     function onSaved(saved, updated = false) {
         if (updated) {
             Object.assign(state.selected, {width:saved.width, height:saved.height, revision:saved.revision});
@@ -159,6 +163,7 @@ export function openPosePicker(owner, host = null) {
         if (!ok) return;
         try {
             await deletePose(pose.id);
+            adjust.forget(pose.id);
             if (state.selected?.id === pose.id) state.selected = null;
             await reload();
         } catch (error) {
@@ -188,6 +193,7 @@ export function openPosePicker(owner, host = null) {
         label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${aspect}`) : 'PNG'));
         pick.title = (words(pose.desc) || words(pose.title)) + '\n' + t('poseDropHint');
         pick.append(frame, label);
+        adjust.markCard(pick);
         item.append(pick);
         if (pose.category === 'custom') {
             const del = button('anomalous-pose-card-delete', '×', () => void remove(pose));

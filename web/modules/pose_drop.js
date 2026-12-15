@@ -26,6 +26,7 @@ export function followPose(start, stage, owner, scope, place) {
     preview.setAttribute('role', 'status');
     const clone = stage.cloneNode(true);
     clone.removeAttribute('tabindex');
+    clone.querySelector('.is-target')?.classList.remove('is-target');
     clone.setAttribute('aria-hidden', 'true');
     clone.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
     preview.append(clone, t('poseFollow'));

@@ -64,9 +64,11 @@ function problemText(error) {
     return t('poseFailed', { error: error.message });
 }
 
-export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, scope }) {
+export function poseAdjust(holder, { owner, target, finish, onSaved, onDraft, showLack, scope }) {
     let pose, original, request = 0, busy = false, hiding = false;
-    const history = [];
+    let history = [], future = [];
+    // Drafts and their histories live only for the lifetime of this picker.
+    const drafts = new Map();
     const canvasSize = target.width && target.height ? [target.width, target.height] : null;
     const formSlot = el('div', 'anomalous-pose-form-slot');
     const panel = el('div', 'anomalous-pose-side-body');
@@ -79,14 +81,28 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     const tool = (label, action) => button('anomalous-pose-toggle', t(label), action);
     const mirror = tool('poseMirror', () => change(p => { p.view.flip = !p.view.flip; }));
     const hide = tool('poseHide', () => { hiding = !hiding; draw(); });
-    const undo = tool('poseUndo', () => { if (history.length) { pose = history.pop(); draw(); } });
+    function step(from, to) {
+        if (!from.length || busy) return;
+        to.push(pose);
+        pose = from.pop();
+        say('');
+        draw();
+    }
+    const undo = tool('poseUndo', () => step(history, future));
+    const redo = tool('poseRedo', () => step(future, history));
+    undo.title = t('poseUndo') + ' (Ctrl+Z)';
+    redo.title = t('poseRedo') + ' (Ctrl+Shift+Z)';
     const reset = button('anomalous-pose-reset', t('poseReset'), () => change(p => Object.assign(p, structuredClone(original))));
     const groups = el('div', 'anomalous-pose-toggles');
     for (const [key, indices] of [['poseLegs',[8,9,10,11,12,13]], ['poseWrists',[4,7]], ['poseFeet',[10,13]]]) {
         groups.append(tool(key, () => change(p => toggleHidden(p, editor.person(), indices))));
     }
     groups.append(tool('poseRestore', () => change(p => { p.hidden[editor.person()] = []; })));
-    toggles.append(title, mirror, hide, undo, reset);
+    const person = el('select', 'anomalous-pose-size-select');
+    person.setAttribute('aria-label', t('poseChoosePerson'));
+    person.onchange = () => { editor.select(Number(person.value)); draw(); };
+    groups.prepend(person);
+    toggles.append(title, mirror, hide, undo, redo, reset);
 
     const scale = slider(t('poseScale'), { min: .5, max: 1.5, step: .01 }, n => Math.round(n*100)+'%',
         n => editor.draw({ ...pose, view:{...pose.view, scale:n} }));
@@ -165,6 +181,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         const next = structuredClone(pose);
         edit(next);
         if (JSON.stringify(next) !== JSON.stringify(pose)) {
+            future.length = 0;
             history.push(pose);
             if (history.length > 60) history.shift();
             pose = next;
@@ -181,26 +198,43 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         hide.setAttribute('aria-pressed', String(hiding));
         groups.hidden = !hiding;
         hint.textContent = t(!pose.editable ? 'poseRaster' : hiding ? 'poseHideHint' : 'poseDragHint');
-        if (hiding && pose.people.length > 1) hint.textContent += ' · ' + t('posePerson', {n: editor.person()+1});
+        person.hidden = !(pose.people?.length > 1);
+        person.value = String(editor.person());
+        redo.disabled = !future.length;
+        const dirty = JSON.stringify(pose) !== JSON.stringify(original);
+        reset.disabled = !dirty;
+        if (history.length || future.length) {
+            const preview = dirty ? stage.cloneNode(true) : null;
+            if (preview) {
+                preview.className = 'anomalous-pose-draft';
+                preview.removeAttribute('tabindex');
+                preview.setAttribute('aria-hidden','true');
+                preview.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
+            }
+            drafts.set(pose.id, {pose, original, history, future, preview});
+        } else drafts.delete(pose.id);
+        onDraft(pose.id);
         undo.disabled = !history.length;
         scale.set(pose.view.scale);
         select.value = [pose.view.width, pose.view.height].join('x');
         save.hidden = !pose.revision;
         keep.textContent = t(pose.revision ? 'poseSaveCopy' : 'poseSaveMine');
     }
-    function mount(data) {
+    function mount(data, session) {
         pose = data;
         const [width, height] = canvasSize || sizeForAspect(pose.aspect);
         pose.view = {width, height, scale:1, flip:false, offset_x:0, offset_y:0, ...pose.view};
-        original = structuredClone(pose);
+        original = session?.original || structuredClone(pose);
         hiding = false;
-        history.length = 0;
+        history = session?.history || [];
+        future = session?.future || [];
+        person.replaceChildren(...(pose.people || []).map((_,i) => new Option(t('posePerson',{n:i+1}),String(i))));
         editor.reset();
         title.textContent = words(pose.title);
         title.title = [words(pose.title), words(pose.desc)].filter(Boolean).join('\n');
         more.open = false;
         select.replaceChildren();
-        const choices = [canvasSize, [pose.view.width, pose.view.height], ...POSE_SIZES].filter(Boolean);
+        const choices = [canvasSize, [original.view.width, original.view.height], ...POSE_SIZES].filter(Boolean);
         for (const pair of choices) {
             const value = pair.join('x');
             if ([...select.options].some(o => o.value === value)) continue;
@@ -218,6 +252,8 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         say('');
         holder.replaceChildren(formSlot, el('p', 'anomalous-pose-side-empty', t(next ? 'poseLoading' : 'poseSideEmpty')), note);
         if (!next) return;
+        const session = drafts.get(next.id);
+        if (session) return mount(session.pose, session);
         try {
             const data = await poseDetail(next.id, scope.signal);
             if (request === id && !scope.signal.aborted) mount(data);
@@ -244,8 +280,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
             if (picker) picker.inert = false;
         }
     }
-    const draft = () => portablePose(pose);
-    const params = () => ({ id:pose.id, ...pose.view, ...(pose.editable ? {draft:draft()} : {}) });
+    const params = (p = pose) => ({ id:p.id, ...p.view, ...(p.editable ? {draft:portablePose(p)} : {}) });
 
     function place(wanted, node = null, position = null, destination) {
         return run(async () => {
@@ -258,6 +293,8 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     function cardParams(card) {
         if (busy) return null;
         if (pose?.id === card.id) return params();
+        const session = drafts.get(card.id);
+        if (session) return params(session.pose);
         if (card.width && card.height) return {id:card.id, width:card.width, height:card.height};
         const [width, height] = canvasSize || sizeForAspect(card.aspect);
         return {id:card.id, width, height};
@@ -278,7 +315,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
 
     async function overwrite() {
         if (!pose.revision || !pose.id.startsWith('user:')) return;
-        const saved = await savePose({ ...draft(), name:pose.id.slice(5), revision:pose.revision });
+        const saved = await savePose({ ...portablePose(pose), name:pose.id.slice(5), revision:pose.revision });
         if (scope.signal.aborted) return;
         mount(saved);
         onSaved(saved, true);
@@ -288,27 +325,57 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     function showForm(form, heading) {
         formSlot.replaceChildren(el('div', 'anomalous-pose-form-head', heading), form);
         panel.inert = true;
+        formSlot.setAttribute('data-anomalous-escape', '');
+        holder.scrollTop = 0;
         const input = form.querySelector('input');
         input?.focus();
         input?.select();
     }
-    function closeForm() { formSlot.replaceChildren(); panel.inert = false; }
+    function closeForm() {
+        formSlot.replaceChildren();
+        formSlot.removeAttribute('data-anomalous-escape');
+        panel.inert = false;
+    }
     function saveMine() {
         const wanted = structuredClone(params());
         showForm(poseSaveForm({
             title: (words(pose.title) + ' ' + t('poseMineSuffix')).slice(0, 60),
             source: async () => wanted.draft || {type:'input', image:(await renderPose(wanted)).image},
-            onSaved: saved => { if (!scope.signal.aborted) { closeForm(); onSaved(saved); } },
+            onSaved: saved => {
+                if (scope.signal.aborted) return;
+                if (drafts.get(wanted.id)?.pose === pose && pose?.id === wanted.id) drafts.delete(wanted.id);
+                closeForm();
+                onSaved(saved);
+            },
             onCancel: closeForm,
         }), t('poseSaveMineHead'));
     }
 
     scope.listen(window, 'keydown', event => {
-        if (!pose || busy || panel.inert || !holder.contains(event.target) || event.key?.toLowerCase() !== 'z' ||
-            !(event.ctrlKey || event.metaKey) || event.shiftKey || event.target.matches?.('input[type=text],textarea')) return;
+        if (!pose || busy || !holder.contains(event.target) || event.isComposing) return;
+        if (event.key === 'Escape' && panel.inert) {
+            event.preventDefault();
+            event.stopPropagation();
+            formSlot.querySelector('button[type=button]')?.click();
+            keep.focus();
+            return;
+        }
+        const key = event.key?.toLowerCase();
+        if (panel.inert || !['y','z'].includes(key) || !(event.ctrlKey || event.metaKey) ||
+            event.altKey || event.target.matches?.('input[type=text],textarea')) return;
         event.preventDefault();
         event.stopPropagation();
-        undo.click();
+        (key === 'y' || event.shiftKey ? redo : undo).click();
     }, true);
-    return { show, say, showForm, closeForm, cardParams, place };
+    function markCard(card) {
+        const preview = drafts.get(card.dataset.id)?.preview;
+        const frame = card.querySelector('.anomalous-pose-frame');
+        frame.querySelector('.anomalous-pose-draft')?.remove();
+        if (preview) frame.append(preview);
+        card.classList.toggle('is-draft', Boolean(preview));
+        const tag = card.querySelector('.anomalous-pose-card-tag');
+        tag.dataset.kind ??= tag.textContent;
+        tag.textContent = preview ? t('poseDraft') : tag.dataset.kind;
+    }
+    return { show, say, closeForm, cardParams, place, markCard, forget:id => drafts.delete(id) };
 }
