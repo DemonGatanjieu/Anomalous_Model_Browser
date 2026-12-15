@@ -1,11 +1,4 @@
-/**
- * The pose picker: a page of AMB's standard stick-figure poses and the user's own (pose_library.js).
- * On top, which base families have a pose model here (a missing one opens the recommended downloads,
- * from the 做法 panel's list); then the categories and "Import a skeleton picture"; then the cards, each the
- * real skeleton on black, and beside them the chosen pose's adjustments and actions (ui_pose_adjust.js).
- * Shared by the rail, Home and the Follow a skeleton way.
- */
-
+/** Search and drag pose cards in the AMB shell, dock or AI block picker. */
 import { resolveLocale, translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { anomalousConfirm } from './ui_dialog.js';
@@ -92,25 +85,44 @@ export function openPosePicker(owner, host = null) {
     const side = el('section', 'anomalous-pose-side');
     side.setAttribute('aria-label', t('poseSideLabel'));
     const main = el('div', 'anomalous-pose-main');
-    main.append(grid, side);
+    const browser = el('div', 'anomalous-pose-browser');
+    const search = el('input', 'anomalous-pose-search');
+    search.type = 'search';
+    search.placeholder = t('poseSearch');
+    search.setAttribute('aria-label', search.placeholder);
+    search.autocomplete = 'off';
+    const bar = el('div', 'anomalous-pose-bar');
+    const models = button('anomalous-pose-toggle', t('poseModels'), () => showModels());
+    let closeModels;
+    function showModels(family) {
+        const info = el('div','anomalous-pose-models');
+        lack.box.hidden = true;
+        info.append(statusSlot, lack.box);
+        closeModels = aiWindow(t('poseStatusLabel'), info, () => { closeModels = null; });
+        if (family) void lack.show(family);
+    }
+    scope.onDispose(() => closeModels?.());
+    main.append(browser, side);
     const guide = el('div', 'anomalous-pose-guide', t('poseCardGuide'));
     const back = button('anomalous-pose-toggle anomalous-pose-back', t('poseBack'), () => {
         body.classList.remove('is-editing');
         grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     });
-    body.append(statusSlot, lack.box, chips, guide, back, main);
+    browser.append(bar, chips, guide, grid);
+    body.append(back, main);
 
     const finish = () => {
         if (host?.closest('.anomalous-docked')) return;
         closeWindow();
         owner?.close?.();
     };
-    const adjust = poseAdjust(side, { owner, target: canvasTarget(), finish, scope, onSaved, showLack: family => lack.show(family) });
+    const adjust = poseAdjust(side, { owner, target: canvasTarget(), finish, scope, onSaved, showLack: showModels });
     function onSaved(saved, updated = false) {
         if (updated) {
             Object.assign(state.selected, {width:saved.width, height:saved.height, revision:saved.revision});
             drawGrid();
         } else {
+            search.value = '';
             state.category = 'custom';
             void reload(saved.id);
         }
@@ -187,9 +199,39 @@ export function openPosePicker(owner, host = null) {
     }
 
     function drawGrid() {
-        const shown = state.items.filter(pose => state.category === 'all' || pose.category === state.category);
+        const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const shown = state.items.filter(pose => {
+            if (state.category !== 'all' && pose.category !== state.category) return false;
+            const text = [pose.id, pose.title?.zh, pose.title?.en, pose.desc?.zh, pose.desc?.en,
+                pose.editable ? 'JSON' : 'PNG', t('poseCategory_' + pose.category)].join(' ').toLowerCase();
+            return terms.every(term => text.includes(term));
+        });
         grid.replaceChildren(...shown.map(card));
-        if (!shown.length) grid.append(el('p', 'anomalous-pose-empty', t(state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
+        if (!shown.length) grid.append(el('p', 'anomalous-pose-empty',
+            t(terms.length ? 'poseNoResults' : state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
+        return shown;
+    }
+
+    function filter() {
+        const shown = drawGrid();
+        grid.scrollTop = 0;
+        if (!shown.includes(state.selected)) choose(shown[0] || null);
+    }
+    search.oninput = () => {
+        filter();
+        if (search.value) search.setAttribute('data-anomalous-escape', '');
+        else search.removeAttribute('data-anomalous-escape');
+    };
+    search.onblur = () => search.removeAttribute('data-anomalous-escape');
+    search.onfocus = () => { if (search.value) search.setAttribute('data-anomalous-escape', ''); };
+    search.onkeydown = event => {
+        if (event.key === 'Escape' && search.value && !event.isComposing) {
+            event.preventDefault();
+            event.stopPropagation();
+            search.value = '';
+            search.oninput();
+        }
+        if (event.key === 'Enter' && !event.isComposing) grid.querySelector('.anomalous-pose-pick')?.click();
     }
 
     const importFile = poseImport(body, scope, saved => {
@@ -199,19 +241,21 @@ export function openPosePicker(owner, host = null) {
     });
     const importButton = button('anomalous-pose-import', t('poseImport'), importFile);
     importButton.title = t('poseImportHint');
+    importButton.setAttribute('aria-label', t('poseImport'));
+    bar.append(search, importButton, models);
 
     function drawChips() {
         const count = category => state.items.filter(pose => category === 'all' || pose.category === category).length;
-        const pills = ['all', ...POSE_CATEGORIES].map((category) => {
+        const pills = ['all', 'custom', ...POSE_CATEGORIES.filter(key => key !== 'custom')].map((category) => {
             const pill = button('anomalous-pose-chip', `${t(`poseCategory_${category}`)} ${count(category)}`, () => {
                 state.category = category;
                 drawChips();
-                drawGrid();
+                filter();
             });
             pill.setAttribute('aria-pressed', String(state.category === category));
             return pill;
         });
-        chips.replaceChildren(...pills, importButton);
+        chips.replaceChildren(...pills);
     }
 
     let latest = 0;
@@ -223,10 +267,11 @@ export function openPosePicker(owner, host = null) {
             state.items = data.items || [];
             state.control = data.control || {};
             statusSlot.replaceChildren(statusBar(state.control, family => lack.show(family)));
-            if (data.skipped) statusSlot.append(el('div', 'anomalous-pose-skipped', t('poseSkipped', { count: data.skipped })));
+            guide.textContent = t('poseCardGuide') + (data.skipped ? ' · ' + t('poseSkipped', {count:data.skipped}) : '');
             drawChips();
-            drawGrid();
-            choose(state.items.find(pose => pose.id === selectId) || state.items.find(pose => state.category === 'all' || pose.category === state.category) || null);
+            const shown = drawGrid();
+            choose(shown.find(pose => pose.id === selectId) || shown[0] || null);
+            grid.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
         } catch (error) {
             if (scope.signal.aborted) return;
             grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoadFailed', { error: error.message })));

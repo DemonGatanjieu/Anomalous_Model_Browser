@@ -86,7 +86,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         groups.append(tool(key, () => change(p => toggleHidden(p, editor.person(), indices))));
     }
     groups.append(tool('poseRestore', () => change(p => { p.hidden[editor.person()] = []; })));
-    toggles.append(mirror, hide, undo, reset);
+    toggles.append(title, mirror, hide, undo, reset);
 
     const scale = slider(t('poseScale'), { min: .5, max: 1.5, step: .01 }, n => Math.round(n*100)+'%',
         n => editor.draw({ ...pose, view:{...pose.view, scale:n} }));
@@ -151,8 +151,9 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     const saves = el('div', 'anomalous-pose-toggles');
     saves.append(save, keep, more);
     const hint = el('p', 'anomalous-pose-side-desc');
-    const guide = el('p', 'anomalous-pose-side-desc', t('posePlaceGuide'));
-    panel.append(title, stage, hint, toggles, groups, settings, actions, reason, guide, saves);
+    const viewport = el('div', 'anomalous-pose-viewport');
+    viewport.append(stage);
+    panel.append(toggles, groups, viewport, hint, settings, actions, reason, saves);
 
     function say(text, tone = '') {
         if (tone === 'bad' && !holder.getClientRects().length) showWorkbenchToast(text);
@@ -196,7 +197,8 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         history.length = 0;
         editor.reset();
         title.textContent = words(pose.title);
-        title.title = words(pose.desc);
+        title.title = [words(pose.title), words(pose.desc)].filter(Boolean).join('\n');
+        more.open = false;
         select.replaceChildren();
         const choices = [canvasSize, [pose.view.width, pose.view.height], ...POSE_SIZES].filter(Boolean);
         for (const pair of choices) {
