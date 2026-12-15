@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { poseFixtures, exerciseWiring } from '../tests/ui_smoke/pose_wiring.mjs';
-import { exercisePoses, exercisePoseMcp } from '../tests/ui_smoke/poses.mjs';
+import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -360,6 +360,7 @@ async function exercise(page, origin, plugin, state) {
         await check('#anomalous-home-panel');
     });
     await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));
+    await step('poses/import-export', () => exerciseExchange(page, {shell,check}, origin));
     await step('poses/mcp-confirm-image', () => exercisePoseMcp(page, origin));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
 }

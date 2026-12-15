@@ -43,6 +43,23 @@ class PoseTests(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def test_imported_frame_proportions_survive_edit_render_and_ai(self):
+        from api import pose_actions
+        source = poses.detail("wave")
+        data = dict(people=source["people"], ratio=1.77, aspect="landscape", view={"width":880, "height":496})
+        saved = poses.save(dict(name="imported", **data))
+        self.assertEqual(saved["ratio"], 1.77)
+        changed, _ = pose_actions.adjust(saved, 1, {"left_hand":"higher"}, {})
+        self.assertEqual(changed["ratio"], 1.77)
+        revised = poses.save(dict(name="imported", revision=saved["revision"], **changed))
+        self.assertEqual(poses.detail(revised["id"])["ratio"], 1.77)
+        wide = render.render(revised["id"], 880, 496)
+        altered = render.render(revised["id"], 880, 496, draft={**changed, "ratio":1.33})
+        self.assertNotEqual(wide["image"], altered["image"])
+        for bad in (0, True, 17, -1, None, float("nan"), "wide"):
+            with self.assertRaises(ValueError):
+                poses.skeleton(dict(data, ratio=bad))
+
     def test_editable_round_trip_conflict_and_atomic_update(self):
         draft = poses.detail("wave")
         draft.update(hidden=[[4, 7]], view=dict(offset_x=.1, scale=.9, width=384, height=512, flip=True))

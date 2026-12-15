@@ -12,7 +12,7 @@ function el(tag, className, text) {
 }
 
 function failure(error) {
-    if (error.status === 400) return t('poseSaveBadPicture');
+    if (error.status === 400 || error.message === 'poseSaveBadPicture') return t('poseSaveBadPicture');
     if (error.status === 403) return /sandbox/i.test(`${error.reason} ${error.message}`) ? t('poseSandbox') : t('poseLocalOnly');
     return t('poseSaveFailed', { error: error.message });
 }
@@ -37,8 +37,8 @@ export function poseSaveForm({ title, source, onSaved, onCancel }) {
     form.onsubmit = async (event) => {
         event.preventDefault();
         const name = input.value.trim();
-        if (!name) return;
-        save.disabled = true;
+        if (!name || save.disabled) return;
+        cancel.disabled = save.disabled = true;
         note.className = 'anomalous-pose-note';
         note.textContent = t('poseSaving');
         try {
@@ -48,7 +48,7 @@ export function poseSaveForm({ title, source, onSaved, onCancel }) {
         } catch (error) {
             note.className = 'anomalous-pose-note is-bad';
             note.textContent = failure(error);
-            save.disabled = false;
+            cancel.disabled = save.disabled = false;
         }
     };
     return form;

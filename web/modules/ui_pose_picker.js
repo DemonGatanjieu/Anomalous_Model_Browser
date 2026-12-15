@@ -13,9 +13,9 @@ import { createViewScope } from './ui_lifecycle.js';
 import { recommendedModels } from './ui_ai_blocks.js';
 import { bindPoseDrag } from './pose_drop.js';
 import { poseAdjust } from './ui_pose_adjust.js';
-import { poseSaveForm } from './ui_pose_save.js';
+import { poseImport } from './ui_pose_import.js';
 import {
-    POSE_CATEGORIES, POSE_FAMILIES, canvasTarget, deletePose, familyOfBase, listPoses, previewSize, previewUrl, thumbSize, uploadPosePng,
+    POSE_CATEGORIES, POSE_FAMILIES, canvasTarget, deletePose, familyOfBase, listPoses, previewSize, previewUrl, thumbSize,
 } from './pose_library.js';
 
 const dimensions = pose => pose.width && pose.height ? previewSize(pose.width, pose.height) : thumbSize(pose.aspect);
@@ -192,28 +192,13 @@ export function openPosePicker(owner, host = null) {
         if (!shown.length) grid.append(el('p', 'anomalous-pose-empty', t(state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
     }
 
-    function importButton() {
-        const input = el('input');
-        Object.assign(input, { type: 'file', accept: '.png,image/png', hidden: true });
-        input.onchange = () => {
-            const [file] = input.files || [];
-            input.value = '';
-            if (!file) return;
-            const form = poseSaveForm({
-                title: file.name.replace(/\.png$/i, '').slice(0, 60),
-                source: async () => ({ type: 'input', image: await uploadPosePng(file) }),
-                onSaved: saved => { if (!scope.signal.aborted) { adjust.closeForm(); onSaved(saved); } },
-                onCancel: () => adjust.closeForm(),
-            });
-            body.classList.add('is-editing');
-            adjust.showForm(form, t('poseImportHead', { name: file.name }));
-        };
-        const open = button('anomalous-pose-import', t('poseImport'), () => input.click());
-        open.title = t('poseImportHint');
-        const wrap = el('span', 'anomalous-pose-import-wrap');
-        wrap.append(open, input);
-        return wrap;
-    }
+    const importFile = poseImport(body, scope, saved => {
+        body.classList.add('is-editing');
+        onSaved(saved);
+        adjust.closeForm();
+    });
+    const importButton = button('anomalous-pose-import', t('poseImport'), importFile);
+    importButton.title = t('poseImportHint');
 
     function drawChips() {
         const count = category => state.items.filter(pose => category === 'all' || pose.category === category).length;
@@ -226,7 +211,7 @@ export function openPosePicker(owner, host = null) {
             pill.setAttribute('aria-pressed', String(state.category === category));
             return pill;
         });
-        chips.replaceChildren(...pills, importButton());
+        chips.replaceChildren(...pills, importButton);
     }
 
     let latest = 0;

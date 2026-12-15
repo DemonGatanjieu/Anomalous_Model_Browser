@@ -65,7 +65,13 @@ def skeleton(data):
     if view:
         from .pose_render import options
         options(**{"width": 832, "height": 1216, **view})
-    return {"people": people, "hidden": hidden, "view": view}
+    geometry = {"people": people, "hidden": hidden, "view": view}
+    if "ratio" in data:  # original coordinate space, independent of later output-size changes
+        ratio = data["ratio"]
+        if type(ratio) not in (float, int) or not 1 / 16 <= ratio <= 16:
+            raise ValueError("Invalid coordinate aspect ratio.")
+        geometry["ratio"] = ratio
+    return geometry
 
 
 def metadata(name, data):

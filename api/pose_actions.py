@@ -137,7 +137,7 @@ def adjust(source, person, changes, view):
     pose["aspect"] = source["aspect"]
     pose["view"].update(view)
     idx = person - 1
-    width = presets.ASPECTS[pose["aspect"]]
+    width = pose.get("ratio", presets.ASPECTS[pose["aspect"]])
     flip = pose["view"].get("flip", False)
     order = SWAP if flip else range(18)
     original = pose["people"][idx]

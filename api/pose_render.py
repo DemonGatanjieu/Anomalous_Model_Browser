@@ -98,7 +98,7 @@ def draw(pose, width, height, flip=False, scale=1., offset_y=0., offset_x=0.):
         # Inverse mapping clips at the output edges; a tall/thin input never allocates an oversized intermediate.
         return pic.transform(result.size, Image.Transform.AFFINE, (pic.width/w, 0, -dx*pic.width/w,
                              0, pic.height/h, -dy*pic.height/h), Image.Resampling.NEAREST)
-    box = frame(presets.ASPECTS[pose["aspect"]], width, height, scale, offset_y, offset_x)
+    box = frame(pose.get("ratio", presets.ASPECTS[pose["aspect"]]), width, height, scale, offset_y, offset_x)
     pen = ImageDraw.Draw(result)
     for i, person in enumerate(pose["people"]):
         if pose.get("hidden"):
@@ -147,7 +147,7 @@ def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=
     fields = dict(flip=flip, scale=scale, offset_x=offset_x, offset_y=offset_y)
     view = {**pose.get("view", {}), **{k: v for k, v in fields.items() if v is not ...}}
     args = options(**{**view, "width": width, "height": height})
-    key = json.dumps(["body18-v2", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden")])
+    key = json.dumps(["body18-v2", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden"), pose.get("ratio")])
     # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
     # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
     filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"

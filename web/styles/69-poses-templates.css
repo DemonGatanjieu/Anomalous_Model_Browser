@@ -61,7 +61,7 @@
 .anomalous-pose-lack-none { color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
 
 .anomalous-pose-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.anomalous-pose-import-wrap { margin-left: auto; }
+.anomalous-pose-import { margin-left: auto; }
 .anomalous-pose-import { border-style: dashed; }
 
 .anomalous-pose-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(338px, 39%); gap: 16px; align-items: start; }
@@ -234,7 +234,7 @@
 }
 @media (max-width: 760px) {
     .anomalous-pose-main { grid-template-columns: minmax(0, 1fr); }
-    .anomalous-pose-import-wrap { margin-left: 0; }
+    .anomalous-pose-import { margin-left: 0; }
     .anomalous-pose-side { grid-row: 1; padding: 10px; }
     .anomalous-ai-connect-dialog.is-pose-picker { padding: 12px; width: 100%; min-width: 0; }
     .anomalous-pose-side-body { gap: 7px; }
@@ -306,6 +306,31 @@
 .anomalous-pose-follow, .anomalous-pose-follow * { pointer-events: none; }
 .anomalous-pose-follow .anomalous-pose-stage { width: min(100%, calc(102px * var(--amb-pose-ratio))); margin-bottom: 6px; }
 .anomalous-pose-follow.is-pending { opacity: .65; }
+
+/* External files preview locally before a copy is saved. */
+.anomalous-pose-picker { position: relative; }
+.anomalous-pose-drop-zone:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    border: 2px dashed var(--amb-link);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--amb-bg-card) 94%, transparent);
+    color: var(--amb-text-main);
+    text-align: center;
+    font-weight: 600;
+    font-size: 16px;
+    pointer-events: none;
+}
+.anomalous-ai-connect-dialog.is-pose-import { width: min(440px, 94vw); min-width: 0; }
+.anomalous-pose-import-preview { display: grid; gap: 12px; min-width: 0; }
+.anomalous-pose-import-preview .anomalous-pose-stage {
+    width: min(100%, calc(min(38vh,320px) * var(--amb-pose-ratio)));
+    pointer-events: none;
+}
 
 /* ---- Examples & templates window ---- */
 .anomalous-examples-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--amb-border); }

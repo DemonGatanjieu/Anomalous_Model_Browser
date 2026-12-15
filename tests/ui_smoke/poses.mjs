@@ -230,6 +230,68 @@ export async function exercisePoses(page, { shell, check }) {
     });
 }
 
+/** Import a frame from the file manager, cancel a PNG and reopen the downloaded editable copy. */
+export async function exerciseExchange(page, {shell, check}, origin) {
+    await shell();
+    await page.locator('#anomalous-poses-btn').click();
+    const picker = page.locator('#anomalous-pose-panel');
+    const file = picker.locator('input[type=file]');
+    const preview = page.locator('.is-pose-import');
+    const title = picker.locator('.anomalous-pose-side-title');
+    const list = async () => (await (await page.request.get(origin+'/anomalous/poses')).json()).items;
+    const start = (await list()).length;
+    const png = await page.request.get(origin+'/anomalous/poses/preview?id=wave&w=176&h=256');
+    const uploaded = [];
+    const count = request => { if (/upload\/image|poses\/save/.test(request.url())) uploaded.push(request.url()); };
+    page.on('request',count);
+    await file.setInputFiles({name:'source.png',mimeType:'image/png',buffer:await png.body()});
+    await preview.locator('canvas').waitFor();
+    await page.keyboard.press('Escape');
+    await preview.waitFor({state:'detached'});
+    assert.equal(uploaded.length,0);
+    assert.equal((await list()).length,start);
+    const payload = {canvas_width:768,canvas_height:432,
+        people:[{pose_keypoints_2d:Array.from({length:25},(_,i) => [100+14*i,60+12*i,1]).flat()}]};
+    await picker.locator('.anomalous-pose-grid').evaluate((grid, payload) => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File([JSON.stringify([payload])],'outside.json',{type:'application/json'}));
+        for (const type of ['dragenter','dragover','drop']) grid.dispatchEvent(new DragEvent(type,{dataTransfer,bubbles:true,cancelable:true}));
+    },payload);
+    await preview.locator('svg').waitFor();
+    await check('.is-pose-import');
+    assert.equal(await preview.locator('circle').count(),18);
+    assert.equal(uploaded.length,0);
+    await preview.locator('button[type=submit]').click();
+    await title.filter({hasText:'outside'}).waitFor();
+    assert.equal(uploaded.length,1);
+    assert.equal((await list()).length,start+1);
+    await picker.locator('.anomalous-pose-options summary').click();
+    const pending = page.waitForEvent('download');
+    await picker.getByRole('button',{name:'导出可编辑 JSON'}).click();
+    const download = await pending;
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    const copy = JSON.parse(body.toString());
+    assert.equal(copy.ratio,768/432);
+    assert.equal(copy.people[0].length,18);
+    assert.equal(copy.revision,undefined);
+    await file.setInputFiles({name:'copy.json',mimeType:'application/json',buffer:body});
+    await preview.locator('.anomalous-pose-save-name').fill('Returned copy');
+    await preview.locator('button[type=submit]').click();
+    await title.filter({hasText:'Returned copy'}).waitFor();
+    assert.equal((await list()).length,start+2);
+    await file.setInputFiles({name:'source.png',mimeType:'image/png',buffer:await png.body()});
+    await preview.locator('canvas').waitFor();
+    await preview.locator('button[type=submit]').click();
+    await title.filter({hasText:'source'}).waitFor();
+    assert.equal((await list()).length,start+3);
+    assert.equal(await picker.locator('.anomalous-pose-stage img').count(),1);
+    page.off('request',count);
+    await page.locator('#anomalous-home-btn').click();
+    await page.locator('#anomalous-close').click();
+}
+
 /** Exercise the actual local bridge. Saving must not open or switch workflow tabs. */
 export async function exercisePoseMcp(page, origin) {
     const call = async (name, args) => {

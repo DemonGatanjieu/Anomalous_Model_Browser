@@ -39,7 +39,7 @@ release history. Neither is the source of truth for internal architecture.
 
 ## Pose conditioning
 
-- `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library.
+- `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library. Optional `ratio` stores the original coordinate aspect of imports independently of output framing. Rendering and semantic adjustments both use it.
 - Pose reads for rendering and pose mutations hold the sandbox switch lock across the file operation. The pose picker and MCP bridge share `latentSize` in `canvas_roles.js`. The bridge returns dimensions alongside the chosen sampler’s model. `add_nodes` resolves explicit pose options against that pair or the preset’s aspect.
 - `api/pose_actions.py` applies semantic edits to one BODY-18 person in an aspect-correct plane.
 - `api/mcp_poses.py` validates destinations, guards personal poses, prepares drafts, offers on-demand guidance and asks the user before creating a copy.

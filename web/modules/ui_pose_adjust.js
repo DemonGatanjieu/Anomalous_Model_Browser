@@ -1,6 +1,7 @@
 /* Pose editor controls, local history and explicit library/graph actions. */
 import { beginPoseWiring } from './mcp_canvas_edit.js';
 import { bindPoseDrag, followPose, placeImage } from './pose_drop.js';
+import { portablePose, exportPose } from './pose_exchange.js';
 import { poseStage } from './ui_pose_stage.js';
 import { toggleHidden } from './pose_geometry.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -135,8 +136,9 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         say(t('poseRendered', { file: picture.image }), 'ok');
     }));
     render.title = t('poseRenderHint');
-    more.append(el('summary', '', '•••'), render);
-    more.querySelector('summary').title = t('poseRenderHint');
+    const download = tool('poseExport', () => exportPose(pose, words(pose.title)));
+    more.append(el('summary', '', '•••'), download, render);
+    more.querySelector('summary').title = t('poseMore');
     const actions = el('div', 'anomalous-pose-more-actions');
     const insert = button('anomalous-pose-apply', t('poseInsert'), event => {
         if (busy || !pose) return;
@@ -174,6 +176,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         editor.draw(pose);
         mirror.setAttribute('aria-pressed', String(pose.view.flip));
         hide.hidden = !pose.editable;
+        download.hidden = !pose.editable;
         hide.setAttribute('aria-pressed', String(hiding));
         groups.hidden = !hiding;
         hint.textContent = t(!pose.editable ? 'poseRaster' : hiding ? 'poseHideHint' : 'poseDragHint');
@@ -239,7 +242,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
             if (picker) picker.inert = false;
         }
     }
-    const draft = () => ({ people:pose.people, hidden:pose.hidden, aspect:pose.aspect, view:pose.view });
+    const draft = () => portablePose(pose);
     const params = () => ({ id:pose.id, ...pose.view, ...(pose.editable ? {draft:draft()} : {}) });
 
     function place(wanted, node = null, position = null, destination) {
