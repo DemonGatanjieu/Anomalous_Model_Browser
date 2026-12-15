@@ -31,6 +31,39 @@ class PoseTests(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def test_editable_round_trip_conflict_and_atomic_update(self):
+        draft = poses.detail("wave")
+        draft.update(hidden=[[4, 7]], view=dict(offset_x=.1, scale=.9, width=384, height=512, flip=True))
+        args = {key: draft[key] for key in ("people", "view", "hidden", "aspect")}
+        saved = poses.save(dict(name="copy", **args))
+        self.assertTrue(saved["editable"])
+        self.assertEqual(poses.detail("user:copy"), saved)
+        self.assertEqual(saved["people"][0][7], draft["people"][0][7])
+        a = render.render("wave", 384, 512, draft=draft)
+        b = render.render("user:copy", 384, 512)
+        def pixels(row):
+            with Image.open(self.root / "input" / row["image"]) as image:
+                return image.tobytes()
+        self.assertEqual(pixels(a), pixels(b))
+        draft["hidden"] = [[]]
+        self.assertNotEqual(pixels(a), pixels(render.render("wave", 384, 512, draft=draft)))
+        change = dict(name="copy", revision=saved["revision"], people=saved["people"], hidden=[[]])
+        with mock.patch.object(poses, "atomic_write_json", side_effect=OSError), self.assertRaises(OSError):
+            poses.save(change)
+        self.assertEqual(poses.detail("user:copy"), saved)
+        self.assertNotEqual(poses.save(change)["revision"], saved["revision"])
+        with self.assertRaises(FileExistsError):
+            poses.save(change)
+        png = poses.save(dict(name="flat", image=a["image"]))
+        self.assertFalse(poses.detail(png["id"])["editable"])
+        self.assertNotIn("png", poses.detail(png["id"]))
+        with self.assertRaises(FileExistsError):
+            poses.save({**change, "name": "flat"})
+        for bad in ({"hidden": [[18]]}, {"hidden": [[]]*2}, {"view": {"offset_x": .8}},
+                    {"view": {"maximum": 32000}}, {"hidden": [list(range(18))]}):
+            with self.assertRaises(ValueError):
+                render.render("wave", draft={**args, **bad})
+
     def test_original_figures_and_isotropic_fit(self):
         self.assertEqual(len(poses.BUILTINS), 24)
         for p in poses.BUILTINS.values():

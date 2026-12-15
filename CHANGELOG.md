@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- 个人骨架可保留关节、隐藏状态与构图，重新打开后仍能调整。保存时会检查原稿是否已被修改。
+- Editable poses retain joints, visibility and framing. Saving checks whether the original has changed since opening.
+
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15
 
 - 修复 #35。按硬盘文件夹查看时，ComfyUI 通过 `extra_model_paths.yaml` 注册的自定义目录和盘符根目录跟随模型类型显示。旧版曾默认隐藏的自定义目录在所属类型开启时会恢复显示一次。左侧目录树标出盘符，同名目录再用上级目录或序号区分。

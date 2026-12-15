@@ -1,4 +1,5 @@
 """Original BODY-18 figures and the user's single-file PNG/JSON pose library."""
+import hashlib
 import json
 import math
 import os
@@ -45,6 +46,26 @@ def validate_people(value):
                     not all(type(n) in (int, float) and 0 <= n <= 1 and math.isfinite(n) for n in point)):
                 raise ValueError("Each visible point needs normalized [x,y].")
     return value
+
+
+def skeleton(data):
+    """Keep hidden points available for later edits. Null means the source never supplied that joint."""
+    people = validate_people(data.get("people"))
+    hidden = data.get("hidden", [[] for _ in people])
+    if not isinstance(hidden, list) or len(hidden) != len(people):
+        raise ValueError("Expected a hidden joint list per person.")
+    for person, indices in zip(people, hidden):
+        if (not isinstance(indices, list) or len(indices) > 18 or
+                any(type(i) is not int or not 0 <= i < 18 for i in indices)
+                or not any(p and i not in indices for i, p in enumerate(person))):
+            raise ValueError("Invalid hidden joints or empty figure.")
+    view = data.get("view", {})
+    if not isinstance(view, dict) or view.keys() - {"width", "height", "flip", "scale", "offset_x", "offset_y"}:
+        raise ValueError("Invalid framing.")
+    if view:
+        from .pose_render import options
+        options(**{"width": 832, "height": 1216, **view})
+    return {"people": people, "hidden": hidden, "view": view}
 
 
 def metadata(name, data):
@@ -108,15 +129,29 @@ def read(pose_id):
             if not isinstance(raw, dict):
                 raise ValueError("Invalid PNG pose metadata.")
             raw.setdefault("aspect", _closest_aspect(pic))
-            return {**metadata(path.stem, raw), "png": path}
-    raw = json.loads(path.read_bytes())
+            return {**metadata(path.stem, raw), "png": path, "ratio": pic.width / pic.height}
+    content = path.read_bytes()
+    raw = json.loads(content)
     if not isinstance(raw, dict):
         raise ValueError("Expected a pose object.")
-    return {**metadata(path.stem, raw), "people": validate_people(raw.get("people"))}
+    return {**metadata(path.stem, raw), **skeleton(raw),
+            "revision": hashlib.sha256(str(path).encode() + content).hexdigest()}
+
+
+def detail(pose_id):
+    with sandbox.store_switch_lock, LOCK:
+        return _detail(read(pose_id))
+
+
+def _detail(pose):
+    if "png" in pose:
+        return {**summary(pose), "ratio": pose["ratio"]}
+    return {**summary(pose), **skeleton(pose), "revision": pose.get("revision")}
 
 
 def summary(pose):
     return {**{key: pose[key] for key in ("id", "category", "aspect", "title", "desc")},
+            "editable": "people" in pose, "count": len(pose.get("people", [])),
             "preview": "/anomalous/poses/preview?id=" + pose["id"]}
 
 
@@ -158,10 +193,20 @@ def save(data):
     with sandbox.store_switch_lock, LOCK:
         root = library()
         root.mkdir(parents=True, exist_ok=True)
+        if "revision" in data:
+            if "people" not in data or not isinstance(data["revision"], str):
+                raise ValueError("Only editable poses can be updated.")
+            current = read("user:" + name)
+            if current.get("revision") != data["revision"]:
+                raise FileExistsError("Pose has changed. Save a copy or reopen it.")
+            updated = {**metadata(name, current), **skeleton(data)}
+            atomic_write_json(_file(name, ".json"), updated, max_bytes=64 << 10)
+            return _detail(read(updated["id"]))
         if any(_file(name, ext).exists() for ext in (".json", ".png")):
             raise FileExistsError("Pose name already in use.")
         if "people" in data:
-            atomic_write_json(_file(name, ".json"), {**meta, "people": validate_people(data["people"])}, create_only=True)
+            atomic_write_json(_file(name, ".json"), {**meta, **skeleton(data)}, max_bytes=64 << 10, create_only=True)
+            return _detail(read(meta["id"]))
         else:
             with Image.open(_source(data)) as pic:
                 check_png(pic)

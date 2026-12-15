@@ -71,6 +71,10 @@ async def api_list(request):
     return await handle(listing)
 
 
+async def api_detail(request):
+    return await handle(pose_presets.detail, request.query.get("id"))
+
+
 async def api_preview(request):
     q = request.query
     def read():
@@ -91,9 +95,13 @@ async def mutate(request, fn):
     return await handle(fn, data)
 
 
+def render_fields(data):
+    return {k: data[k] for k in ("width", "height", "flip", "scale", "offset_x", "offset_y", "draft") if k in data}
+
+
 async def api_render(request):
     def render(data):
-        fields = {k: data[k] for k in ("width", "height", "flip", "scale", "offset_y") if k in data}
+        fields = render_fields(data)
         return pose_render.render(data.get("id"), **fields)
     return await mutate(request, render)
 
@@ -104,8 +112,8 @@ def block(data):
     from .mcp_canvas_edit import _base_of
     from .model_download import forget_file_lists
 
-    fields = {k: data[k] for k in ("width", "height", "flip", "scale", "offset_y") if k in data}
-    pose_render.options(**{"width": 832, "height": 1216, **fields})
+    fields = render_fields(data)
+    pose_render.options(**{"width": 832, "height": 1216, **{k: v for k, v in fields.items() if k != "draft"}})
     pose_presets.locate(data.get("id"))
     main = data.get("main_base")
     if not isinstance(main, str) or len(main) > 1024:
@@ -151,6 +159,7 @@ async def api_delete(request):
 def register_routes(app):
     root = "/anomalous/poses"
     app.router.add_get(root, api_list)
+    app.router.add_get(root + "/detail", api_detail)
     app.router.add_get(root + "/preview", api_preview)
     app.router.add_post(root + "/render", api_render)
     app.router.add_post(root + "/block", api_block)

@@ -25,22 +25,22 @@ SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
 STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
 
 
-def options(width, height, flip=False, scale=1., offset_y=0., *, maximum=4096):
+def options(width, height, flip=False, scale=1., offset_y=0., offset_x=0., *, maximum=4096):
     for n in (width, height):
         if type(n) is not int or not 16 <= n <= maximum:
             raise ValueError(f"Dimensions must be integers between 16 and {maximum}.")
     if type(flip) is not bool:
         raise ValueError("flip must be boolean.")
-    for n, low, high in ((scale, .5, 1.5), (offset_y, -.3, .3)):
+    for n, low, high in ((scale, .5, 1.5), (offset_y, -.3, .3), (offset_x, -.5, .5)):
         if type(n) not in (float, int) or not low <= n <= high:
-            raise ValueError("scale must be 0.5..1.5 and offset_y -0.3..0.3.")
-    return width, height, flip, float(scale), float(offset_y)
+            raise ValueError("scale must be 0.5..1.5, offset_y -0.3..0.3 and offset_x -0.5..0.5.")
+    return width, height, flip, float(scale), float(offset_y), float(offset_x)
 
 
-def frame(aspect, width, height, scale, offset_y):
+def frame(aspect, width, height, scale, offset_y, offset_x=0.):
     h = min(height, width / aspect) * scale
     w = h * aspect
-    return w, h, (width - w) / 2, (height - h) / 2 + offset_y * height
+    return w, h, (width - w) / 2 + offset_x * width, (height - h) / 2 + offset_y * height
 
 
 def _figure(draw, person, box, flip, radius):
@@ -85,21 +85,23 @@ def _mirror_rgb(pic):
     return result
 
 
-def draw(pose, width, height, flip=False, scale=1., offset_y=0.):
+def draw(pose, width, height, flip=False, scale=1., offset_y=0., offset_x=0.):
     result = Image.new("RGB", (width, height))
     if "png" in pose:
         with Image.open(pose["png"]) as original:
             presets.check_png(original)
             pic = original.convert("RGB")
-        w, h, dx, dy = frame(pic.width / pic.height, width, height, scale, offset_y)
+        w, h, dx, dy = frame(pic.width / pic.height, width, height, scale, offset_y, offset_x)
         if flip:
             pic = _mirror_rgb(pic)
         # Inverse mapping clips at the output edges; a tall/thin input never allocates an oversized intermediate.
         return pic.transform(result.size, Image.Transform.AFFINE, (pic.width/w, 0, -dx*pic.width/w,
                              0, pic.height/h, -dy*pic.height/h), Image.Resampling.NEAREST)
-    box = frame(presets.ASPECTS[pose["aspect"]], width, height, scale, offset_y)
+    box = frame(presets.ASPECTS[pose["aspect"]], width, height, scale, offset_y, offset_x)
     pen = ImageDraw.Draw(result)
-    for person in pose["people"]:
+    for i, person in enumerate(pose["people"]):
+        if pose.get("hidden"):
+            person = [p if j not in pose["hidden"][i] else None for j, p in enumerate(person)]
         _figure(pen, person, box, flip, max(1, min(box[:2]) / 105))
     return result
 
@@ -115,7 +117,10 @@ def _version(pose_id):
 @lru_cache(maxsize=64)
 def _preview(pose_id, args, revision):
     output = io.BytesIO()
-    draw(presets.read(pose_id), *args).save(output, "PNG")
+    pose = presets.read(pose_id)
+    view = pose.get("view", {})
+    draw(pose, *args[:2], args[2] ^ view.get("flip", False), view.get("scale", 1.),
+         view.get("offset_y", 0.), view.get("offset_x", 0.)).save(output, "PNG")
     return output.getvalue()
 
 
@@ -125,16 +130,23 @@ def preview(pose_id, width, height, flip=False):
         return _preview(pose_id, args, repr(_version(pose_id)))
 
 
-def render(pose_id, width=832, height=1216, flip=False, scale=1., offset_y=0.):
+def render(pose_id, width=832, height=1216, flip=None, scale=None, offset_y=None, offset_x=None, *, draft=None):
     with sandbox.store_switch_lock, presets.LOCK:
-        return _render(pose_id, width, height, flip, scale, offset_y)
+        return _render(pose_id, width, height, flip, scale, offset_y, offset_x, draft=draft)
 
 
-def _render(pose_id, width, height, flip=False, scale=1., offset_y=0.):
+def _render(pose_id, width, height, flip=None, scale=None, offset_y=None, offset_x=None, *, draft=None):
     if sandbox.is_on():
         raise PermissionError("Leave the sandbox to write a conditioning image to ComfyUI input.")
-    args = options(width, height, flip, scale, offset_y)
-    key = json.dumps(["body18-v1", pose_id, _version(pose_id), args])
+    pose = presets.read(pose_id)
+    if draft is not None:
+        if "png" in pose or not isinstance(draft, dict):
+            raise ValueError("Expected an editable pose.")
+        pose = {**pose, **presets.skeleton(draft)}
+    fields = dict(flip=flip, scale=scale, offset_x=offset_x, offset_y=offset_y)
+    view = {**pose.get("view", {}), **{k: v for k, v in fields.items() if v is not None}}
+    args = options(**{**view, "width": width, "height": height})
+    key = json.dumps(["body18-v2", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden")])
     # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
     # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
     filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
@@ -142,7 +154,7 @@ def _render(pose_id, width, height, flip=False, scale=1., offset_y=0.):
     root.mkdir(exist_ok=True, parents=True)
     target = Path(resolve_within(root, filename))
     if not target.is_file():
-        image = draw(presets.read(pose_id), *args)
+        image = draw(pose, *args)
         fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as out:
