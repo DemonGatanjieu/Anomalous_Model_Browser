@@ -1,5 +1,5 @@
 /**
- * The pose picker: a window of AMB's standard stick-figure poses and the user's own (pose_library.js).
+ * The pose picker: a page of AMB's standard stick-figure poses and the user's own (pose_library.js).
  * On top, which base families have a pose model here (a missing one opens the recommended downloads,
  * from the 做法 panel's list); then the categories and "Import a skeleton picture"; then the cards, each the
  * real skeleton on black, and beside them the chosen pose's adjustments and actions (ui_pose_adjust.js).
@@ -79,8 +79,8 @@ function statusBar(control, onLack) {
     return bar;
 }
 
-/** The window; `owner`: AMB's browser window (closed once a pose lands on the canvas). */
-export function openPosePicker(owner) {
+/** Rail and Home use the shell page. The AI block browser can still open a nested dialog. */
+export function openPosePicker(owner, host = null) {
     const scope = createViewScope();
     const state = { items: [], control: null, category: 'all', selected: null };
     const body = el('div', 'anomalous-pose-picker');
@@ -93,9 +93,15 @@ export function openPosePicker(owner) {
     side.setAttribute('aria-label', t('poseSideLabel'));
     const main = el('div', 'anomalous-pose-main');
     main.append(grid, side);
-    body.append(statusSlot, lack.box, chips, main);
+    const guide = el('div', 'anomalous-pose-guide', t('poseCardGuide'));
+    const back = button('anomalous-pose-toggle anomalous-pose-back', t('poseBack'), () => {
+        body.classList.remove('is-editing');
+        grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    });
+    body.append(statusSlot, lack.box, chips, guide, back, main);
 
     const finish = () => {
+        if (host?.closest('.anomalous-docked')) return;
         closeWindow();
         owner?.close?.();
     };
@@ -109,11 +115,25 @@ export function openPosePicker(owner) {
             void reload(saved.id);
         }
     }
-    const closeWindow = aiWindow(t('posePickerTitle'), body, () => scope.dispose());
-    body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-pose-picker');
+    let closeWindow;
+    if (host) {
+        host.style.display = 'flex';
+        host.replaceChildren(body);
+        body.classList.add('is-pose-picker');
+        closeWindow = () => {
+            scope.dispose();
+            body.remove();
+            host.style.display = 'none';
+            owner.closePosePage = null;
+        };
+    } else {
+        closeWindow = aiWindow(t('posePickerTitle'), body, () => scope.dispose());
+        body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-pose-picker');
+    }
 
     function choose(pose) {
         state.selected = pose;
+        side.scrollTop = 0;
         for (const node of grid.querySelectorAll('.anomalous-pose-pick')) {
             node.setAttribute('aria-pressed', String(node.dataset.id === pose?.id));
         }
@@ -138,6 +158,7 @@ export function openPosePicker(owner) {
         const item = el('div', `anomalous-pose-card${pose.category === 'custom' ? ' is-custom' : ''}`);
         item.setAttribute('role', 'listitem');
         const pick = button('anomalous-pose-pick', '', () => {
+            body.classList.add('is-editing');
             if (pose !== state.selected || !side.querySelector('.anomalous-pose-stage')) choose(pose);
             else side.scrollIntoView({ block:'nearest' });
         });
@@ -153,7 +174,7 @@ export function openPosePicker(owner) {
         bindPoseDrag(pick, owner, scope, () => adjust.cardParams(pose), adjust.place);
         const label = el('span', 'anomalous-pose-card-words');
         label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${aspect}`) : 'PNG'));
-        pick.title = words(pose.desc) || words(pose.title);
+        pick.title = (words(pose.desc) || words(pose.title)) + '\n' + t('poseDropHint');
         pick.append(frame, label);
         item.append(pick);
         if (pose.category === 'custom') {
@@ -184,6 +205,7 @@ export function openPosePicker(owner) {
                 onSaved: saved => { if (!scope.signal.aborted) { adjust.closeForm(); onSaved(saved); } },
                 onCancel: () => adjust.closeForm(),
             });
+            body.classList.add('is-editing');
             adjust.showForm(form, t('poseImportHead', { name: file.name }));
         };
         const open = button('anomalous-pose-import', t('poseImport'), () => input.click());

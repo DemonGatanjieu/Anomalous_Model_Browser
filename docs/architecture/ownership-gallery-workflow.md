@@ -296,13 +296,15 @@
   The pose picker: `pose_library.js` holds the pose requests (`/anomalous/poses…`, ComfyUI's own `/upload/image`
   for an imported skeleton PNG), reads the canvas's one sampler (its model loader value and the empty latent's size)
   and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a
-  plain `recorded` (one Ctrl+Z step, the user's own change, not logged as the AI's). `ui_pose_picker.js` is the
-  window (pose-model status per base family, a missing one opening `ui_ai_blocks.js`'s `recommendedModels` for it;
-  category pills; skeleton cards; custom ones deletable), opened from the Follow a skeleton way (`ui_ai_blocks.js`
-  "Browse poses"), the pinnable rail tool and Home. `ui_pose_adjust.js` owns draft history,
-  actions, JSON update and copy. `pose_drop.js` uses the material drag surface for blank drops and
-  LoadImage replacement. Both use the guarded image change in `mcp_canvas_edit.js` and own their
-  single host undo step. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
+  plain `recorded` (one Ctrl+Z step, attributed to the user). Rail and Home route to the `poses` shell
+  page. `ui_pose_picker.js` uses the panel width to switch between two columns and a compact list/editor.
+  Docked panels stay open on placement. The Follow a skeleton way opens the same content in a nested
+  dialog. Missing models open `ui_ai_blocks.js`'s `recommendedModels`. `ui_pose_adjust.js` owns draft
+  history, actions, JSON update and copy. `pose_drop.js` uses the material drag surface for blank drops and
+  LoadImage replacement. Click placement follows the pointer with a local preview until a canvas click.
+  Esc before placement discards the preview without rendering or touching history. `mcp_canvas_edit.js`
+  checks the workflow and target again after rendering and records one host undo step. `canvas_build.js`
+  publishes the rendered filename to the image widget directly. Auto-wiring retains the full graph guard. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
   `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
   JSON or PNG record. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.

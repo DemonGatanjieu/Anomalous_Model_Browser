@@ -25,6 +25,17 @@ export function widgetChoices(widget) {
     return Array.isArray(values) ? values : null;
 }
 
+/** Publish only a rendered pose to the target combo, as for a gallery insert. No host-wide refresh. */
+export function renderedPoseWidget(node, file) {
+    if (node?.type !== 'LoadImage' || typeof file !== 'string' || !/^amb_pose_[a-f0-9]{32}\.png$/.test(file)
+        || node.inputs?.some(input => input.name === 'image' && input.link != null)) return null;
+    const widget = node.widgets?.find(w => w.name === 'image' && w.type !== 'button');
+    if (!widget) return null;
+    const choices = widget.options?.values;
+    if (Array.isArray(choices) && Object.isExtensible(choices) && !choices.includes(file)) choices.push(file);
+    return widget;
+}
+
 const plain = value => String(value).replace(/\\/g, '/').toLowerCase();
 const shown = list => `${list.slice(0, MAX_SHOWN).join(' | ')}${list.length > MAX_SHOWN ? ` … (${list.length} in all)` : ''}`;
 

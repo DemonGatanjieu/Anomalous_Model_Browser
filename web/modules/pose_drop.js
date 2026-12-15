@@ -1,14 +1,91 @@
 /** A gesture from the library temporarily yields to the canvas. Never accept external drag data. */
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
-import { bindMaterialDrag } from './material_drag.js';
+import { createViewScope } from './ui_lifecycle.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { bindMaterialDrag, getCanvasPosition } from './material_drag.js';
 import { poseDestination, putPoseImage } from './mcp_canvas_edit.js';
 import { renderPose } from './pose_library.js';
 
-export async function placeImage(params, node, position, signal) {
-    const destination = poseDestination(node, signal);
+export async function placeImage(params, node, position, signal, destination = poseDestination(node, signal)) {
+    destination();
     const picture = await renderPose(params);
     return putPoseImage(picture.image, node, position, destination);
+}
+
+/** Keep the preview out of graph history and the input folder until a real canvas click. */
+export function followPose(start, stage, owner, scope, place) {
+    const canvas = app.canvas;
+    if (!canvas?.canvas || !canvas.graph || stage.hasAttribute('data-anomalous-escape')) return;
+    const destination = poseDestination(null, scope.signal);
+    const session = createViewScope();
+    const overlays = [...document.querySelectorAll('.anomalous-ai-connect-overlay')];
+    if (owner?.modal && !owner.modal.querySelector('.anomalous-docked')) overlays.push(owner.modal);
+    const preview = document.createElement('div');
+    preview.className = 'anomalous-pose-follow';
+    preview.setAttribute('role', 'status');
+    const clone = stage.cloneNode(true);
+    clone.removeAttribute('tabindex');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
+    preview.append(clone, t('poseFollow'));
+    document.body.append(preview);
+    stage.setAttribute('data-anomalous-escape', '');
+    overlays.forEach(el => el.classList.add('anomalous-material-dragging'));
+    const release = scope.onDispose(() => session.dispose());
+    session.onDispose(() => {
+        release();
+        stage.removeAttribute('data-anomalous-escape');
+        overlays.forEach(el => el.classList.remove('anomalous-material-dragging'));
+        preview.remove();
+    });
+
+    let pending = false;
+    const move = event => {
+        if (pending) return;
+        const x = event.clientX, y = event.clientY;
+        preview.style.left = (x + 220 < innerWidth ? x + 12 : Math.max(4, x - 208)) + 'px';
+        preview.style.top = Math.max(4, Math.min(y + 12, innerHeight - 174)) + 'px';
+    };
+    const stop = event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    };
+    const cancel = event => {
+        if (pending) return;
+        if (event.type !== 'blur') stop(event);
+        session.dispose();
+    };
+    const drop = async event => {
+        if (event.button !== 0 || pending) return;
+        if (event.target !== canvas.canvas || app.canvas !== canvas) {
+            session.dispose();
+            return;
+        }
+        stop(event);
+        if (event.type !== 'click') return;
+        try { destination(); } catch (error) {
+            session.dispose();
+            showWorkbenchToast(error.message);
+            return;
+        }
+        const position = getCanvasPosition(event, canvas);
+        if (!position || canvas.graph.getNodeOnPos?.(...position)) {
+            showWorkbenchToast(t('poseEmptySpot'));
+            return;
+        }
+        pending = true;
+        preview.classList.add('is-pending');
+        try { await place(position, destination); }
+        finally { session.dispose(); }
+    };
+    move(start);
+    session.listen(window, 'pointermove', move, true);
+    session.listen(window, 'keydown', event => { if (event.key === 'Escape') cancel(event); }, true);
+    session.listen(window, 'contextmenu', cancel, true);
+    session.listen(window, 'blur', cancel);
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
+        session.listen(window, type, drop, true);
 }
 
 export function bindPoseDrag(handle, owner, scope, source, place) {
@@ -17,9 +94,10 @@ export function bindPoseDrag(handle, owner, scope, source, place) {
         signal:scope.signal, recordsOwnStep:true,
         payload() {
             const params = source();
-            return params && { params, dragHint:t('poseDropHint') };
+            return params && { params, keepDock:true, dragHint:t('poseDropHint') };
         },
         onStart() {
+            handle.setAttribute('data-anomalous-escape', '');
             const overlays = [...document.querySelectorAll('.anomalous-ai-connect-overlay')];
             const timer = setTimeout(() => overlays.forEach(o => o.classList.add('anomalous-material-dragging')), 0);
             highlight = document.createElement('div');
@@ -28,6 +106,7 @@ export function bindPoseDrag(handle, owner, scope, source, place) {
             document.body.append(highlight);
             return () => {
                 clearTimeout(timer);
+                handle.removeAttribute('data-anomalous-escape');
                 overlays.forEach(o => o.classList.remove('anomalous-material-dragging'));
                 highlight.remove();
             };

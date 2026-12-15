@@ -25,7 +25,6 @@ import { pickModelFiles } from './ui_model_import.js';
 import { savesFromHome } from './ui_snapshot_bar.js';
 import { fadeIn } from './ui_ai_art.js';
 import { inSandbox } from './sandbox_mode.js';
-import { openPosePicker } from './ui_pose_picker.js';
 
 // One card per task: where it goes and its text (`homeCard<Name>Title` / `…Body`). The everyday four come
 // first, large with their pictures; the rest sit under "More tools" unless the rail shows them already
@@ -41,7 +40,7 @@ const MORE_CARDS = Object.freeze([
     { name: 'Combos', page: 'combos', icon: PAGE_ICONS.combos, open: owner => owner.goTo('combos') },
     { name: 'Prompts', page: 'prompts', icon: PAGE_ICONS.prompts, open: owner => owner.goTo('prompts') },
     { name: 'Preset', icon: PAGE_ICONS.presets, open: owner => void openPresetSheet(owner) },
-    { name: 'Poses', page: 'poses', icon: PAGE_ICONS.poses, open: owner => openPosePicker(owner) },
+    { name: 'Poses', page: 'poses', icon: PAGE_ICONS.poses, open: owner => owner.goTo('poses') },
     { name: 'Voices', page: 'voices', icon: PAGE_ICONS.script, open: owner => owner.goTo('script') },
 ]);
 const ENGINE_HINT_KEY = 'anomalous_home_engine_hint_dismissed';

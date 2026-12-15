@@ -22,6 +22,7 @@ function restoreWorkspaceReturnPanel(owner) {
         ['activity', owner.activityPanel],
         ['ai', owner.aiPanel],
         ['prompt', owner.promptPanel],
+        ['poses', owner.posePanel],
         ['scan', owner.scanPanel],
         ['settings', owner.settingsPanel],
     ];
@@ -139,6 +140,7 @@ export function hideAllPanels() {
     if (this.aiPanel) this.aiPanel.style.display = 'none';
     if (this.promptPanel) this.promptPanel.style.display = 'none';
     leavePromptPage();
+    this.closePosePage?.();
     if (this.scanPanel) this.scanPanel.style.display = 'none';
     if (this.settingsPanel) this.settingsPanel.style.display = 'none';
     document.getElementById('anomalous-global-settings-btn')?.classList.remove('is-active');

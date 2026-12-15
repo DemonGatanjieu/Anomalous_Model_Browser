@@ -73,9 +73,11 @@ export function poseStage(stage, change) {
         return result;
     }
 
+    stage.tabIndex = 0;
     stage.onpointerdown = event => {
         if (grab || event.button !== 0 || !current) return;
         event.preventDefault();
+        stage.focus({ preventScroll:true });
         const hit = current.people && closest(event);
         if (hit) active = hit.person;
         if (hit && (hiding || current.hidden[active].includes(hit.index))) {

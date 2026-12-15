@@ -3,11 +3,11 @@
 ## Unreleased
 
 - 侧栏「更多」可钉选姿势骨架库。直接拖动关节，隐藏或恢复局部，也能移动、缩放、镜像和撤销。个人 JSON 骨架保留构图，可直接保存或另存。旧版 PNG 仍可整图调整。
-- 拖卡片或「放入画布」按钮到空白处新建 LoadImage，拖到已有节点只换图，保留连线，一步撤销。仍可一键接好姿势控制模块。图库和加载节点的 PNG 可右键收藏。
+- 骨架库随 AMB 停靠，窄栏可在列表和编辑间切换。点击「放入画布」后预览跟随鼠标，单击空白处放下，Esc 取消。也可拖卡片或按钮新建 LoadImage，拖到已有 LoadImage 换图并保留连线。只更新目标节点的图片列表，支持一步撤销。仍可一键接好姿势控制模块，图库和加载节点的 PNG 可右键收藏。
 - AI 可以选择底稿和人物，用动作词微调姿势。保存新副本前需在 AMB 预览确认，画布保持原样。隐私任务只用内置姿势。
 
 - Pin Pose Library from More. Drag joints, hide or restore them, move, scale, mirror and undo. Update your own JSON poses with framing preserved or save a copy. Existing PNGs still support whole-image changes.
-- Drag a card or the Place on canvas button to add a LoadImage. Drop on an existing LoadImage to replace its picture with wires intact. Undo in one step, auto-wire pose control or collect PNGs from gallery and node menus.
+- Pose Library docks with AMB and switches between browsing and editing in narrow panels. Click Place on canvas for a preview that follows the pointer. Click empty space to place or press Esc to cancel. Drag a card or the button to add a LoadImage or replace its picture with wires intact. Only the target image list is updated. Undo in one step, auto-wire pose control or collect PNGs from gallery and node menus.
 - AI can adjust one person in a chosen pose with short action words. Saving a new copy requires preview confirmation in AMB and leaves the canvas alone. Private tasks use built-ins only.
 
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15

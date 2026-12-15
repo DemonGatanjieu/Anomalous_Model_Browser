@@ -131,7 +131,10 @@ export function bindMaterialDrag(element, owner, { payload, accepts, drop, dropO
         const escape = event => { if (event.key === 'Escape') cleanup(); };
         const listeners = [['dragover', over], ['drop', finish], ['dragend', cleanup], ['keydown', escape], ['blur', cleanup]];
         // Let the browser capture the card's drag image before revealing the canvas.
-        const reveal = setTimeout(() => owner?.modal?.classList.add('anomalous-material-dragging'), 0);
+        const reveal = setTimeout(() => {
+            if (!data.keepDock || !owner?.modal?.querySelector('.anomalous-docked'))
+                owner?.modal?.classList.add('anomalous-material-dragging');
+        }, 0);
         activeDrag = cleanup;
         signal?.addEventListener('abort', cleanup, { once:true });
         for (const [name, fn] of listeners) window.addEventListener(name, fn, true);

@@ -3,19 +3,27 @@ import assert from 'node:assert/strict';
 
 export async function exercisePoses(page, { shell, check }) {
     const loc = s => page.locator(s);
-    const stage = loc('.anomalous-pose-stage');
+    const stage = loc('#anomalous-pose-panel .anomalous-pose-stage');
+    const ghost = loc('.anomalous-pose-follow');
     const button = name => loc('.is-pose-picker').getByRole('button', {name, exact:true});
     const open = async () => {
         await shell();
         await loc('#anomalous-poses-btn').click();
-        await stage.locator('svg').waitFor();
+        await stage.locator('svg').waitFor({state:'attached'});
     };
     await loc('#anomalous-more-btn').click();
     await loc('[data-rail-more="pin:poses"]').click();
     await page.keyboard.press('Escape');
     await open();
     await check('.is-pose-picker');
+    assert.equal(await stage.isVisible(),false);
+    await loc('.anomalous-pose-pick').first().click();
+    await stage.waitFor();
+    await check('#anomalous-pose-panel');
+    await button('← 返回姿势列表').click();
+    await loc('.anomalous-pose-pick').first().waitFor();
     await page.setViewportSize({width:1366,height:790});
+    await stage.waitFor();
     const joint = stage.locator('[data-joint="7"]');
     const before = await joint.getAttribute('cx');
     const box = await joint.boundingBox();
@@ -49,22 +57,77 @@ export async function exercisePoses(page, { shell, check }) {
     const nodes = () => page.evaluate(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage')
         .map(n => ({ id:n.id, file:n.widgets.find(w => w.name === 'image').value, pos:[...n.pos] })));
     const closed = () => loc('.is-pose-picker').waitFor({state:'detached'});
+    await button('自动接线').click();
+    await loc('.anomalous-pose-note.is-bad').filter({hasText:'需要采样器'}).waitFor();
+    assert.equal(await page.evaluate(() => window.app.graph._nodes.length),0);
+    await page.evaluate(() => {
+        for (let i=0; i<2; i++) window.app.graph.add(window.LiteGraph.createNode('KSampler'));
+    });
+    const graphState = () => page.evaluate(() => JSON.stringify(window.app.graph.serialize()));
+    const two = await graphState();
+    await button('自动接线').click();
+    await loc('.anomalous-pose-note.is-bad').filter({hasText:'多个采样器'}).waitFor();
+    assert.equal(await graphState(),two);
+    await page.evaluate(() => {
+        window.app.graph.clear();
+        window.app.extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
+    });
+    const renders = [];
+    const watchRender = req => { if (req.url().includes('/poses/render')) renders.push(req.url()); };
+    page.on('request', watchRender);
+    await page.evaluate(() => {
+        const refresh = window.app.refreshComboInNodes;
+        window.restorePoseRefresh = () => { window.app.refreshComboInNodes = refresh; };
+        window.poseRefreshes = 0;
+        window.app.refreshComboInNodes = function (...args) {
+            window.poseRefreshes++;
+            return refresh.apply(this, args);
+        };
+    });
     await button('放入画布').click();
+    await ghost.waitFor();
+    await page.mouse.move(780,250);
+    const start = await ghost.boundingBox();
+    await page.mouse.move(880,320);
+    assert.equal((await ghost.boundingBox()).x - start.x, 100);
+    assert.deepEqual(await nodes(),[]);
+    await page.keyboard.press('Escape');
+    await ghost.waitFor({state:'detached'});
+    assert.equal(renders.length,0);
+    assert.equal(await button('保存').isVisible(),true);
+    await button('放入画布').click();
+    await ghost.waitFor();
+    const spot = async (x,y) => page.evaluate(([clientX,clientY]) =>
+        [...window.app.canvas.convertEventToCanvasOffset({clientX,clientY})], [x,y]);
+    const expected = await spot(735,235);
+    await page.mouse.click(735,235);
     await closed();
+    assert.equal(renders.length,1);
+    page.off('request', watchRender);
     assert.equal((await nodes()).length,1);
+    assert.deepEqual((await nodes())[0].pos,expected);
+    const listed = () => page.evaluate(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage').every(n => {
+        const widget = n.widgets.find(w => w.name === 'image');
+        const values = widget.options.values;
+        return (typeof values === 'function' ? widget.options.values() : values).includes(widget.value);
+    }));
+    assert.equal(await listed(),true);
+    assert.equal(await page.evaluate(() => window.poseRefreshes),0);
     await page.keyboard.press('Control+z');
     await page.waitForFunction(() => !window.app.graph._nodes.some(n => n.type === 'LoadImage'));
-    async function drop(source, x, y) {
+    async function drop(source, x, y, docked = false) {
         await source.scrollIntoViewIfNeeded();
         const r = await source.boundingBox();
         await page.mouse.move(r.x+r.width/2,r.y+r.height/2);
         await page.mouse.down();
         await page.mouse.move(r.x+10,r.y+10,{steps:5});
-        await loc('.anomalous-ai-connect-overlay.anomalous-material-dragging').waitFor({state:'attached'});
+        await loc('.anomalous-material-drag-hint').waitFor();
+        if (docked) assert.equal(await loc('#anomalous-modal.anomalous-material-dragging').count(),0);
+        else await loc('#anomalous-modal.anomalous-material-dragging').waitFor({state:'attached'});
         await page.mouse.move(x,y,{steps:15});
         await page.mouse.move(x+1,y+1);
         await page.mouse.up();
-        await closed();
+        if (!docked) await closed();
     }
     await open();
     await drop(loc('[data-id="wave"].anomalous-pose-pick'),520,340);
@@ -88,10 +151,41 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(replaced.length,1);
     assert.equal(replaced[0].id,original.id);
     assert.notEqual(replaced[0].file,original.file);
+    assert.equal(await listed(),true);
     await page.keyboard.press('Control+z');
     await page.waitForFunction(file => window.app.graph._nodes.some(n => n.type === 'LoadImage' &&
         n.widgets.find(w => w.name === 'image').value === file),original.file);
     assert.equal(await link(), wire);
+
+    // The dock uses its own width. It stays open, and the canvas owns undo after a placement.
+    await open();
+    await loc('#anomalous-dock-btn').click();
+    await loc('#anomalous-container.anomalous-docked').waitFor();
+    await stage.waitFor({state:'hidden'});
+    await loc('.anomalous-pose-pick[data-id="chair"]').click();
+    await stage.waitFor();
+    await check('#anomalous-pose-panel');
+    await button('放入画布').click();
+    await ghost.waitFor();
+    const dockSpot = await spot(1030,160);
+    await page.mouse.click(1030,160);
+    await ghost.waitFor({state:'detached'});
+    const docked = await nodes();
+    assert.equal(docked.length,2);
+    assert.deepEqual(docked.at(-1).pos,dockSpot);
+    assert.equal(await stage.isVisible(),true);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage').length === 1);
+    assert.equal(await link(),wire);
+    await button('← 返回姿势列表').click();
+    await drop(loc('.anomalous-pose-pick[data-id="chair"]'),995,145,true);
+    await page.waitForFunction(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage').length === 2);
+    assert.equal(await loc('.anomalous-pose-grid').isVisible(),true);
+    assert.equal(await listed(),true);
+    assert.equal(await page.evaluate(() => window.poseRefreshes),0);
+    await page.evaluate(() => window.restorePoseRefresh());
+    await loc('#anomalous-dock-btn').click();
+    await loc('#anomalous-home-btn').click();
 
     // Reopen a legacy raster in English and the dark palette, under the same disposable host.
     const imported = await page.request.post(new URL('/anomalous/poses/save', page.url()).href, {
@@ -110,7 +204,14 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await stage.locator('circle').count(),0);
     assert.equal(await button('Hide').isVisible(),false);
     await check('.is-pose-picker');
-    await loc('.is-pose-picker .anomalous-ai-connect-close').click();
+    for (const height of [760,600]) {
+        await page.setViewportSize({width:1536,height});
+        await check('#anomalous-pose-panel');
+        const extraScroll = await loc('#anomalous-pose-panel').evaluate(el => el.scrollHeight - el.clientHeight);
+        assert.ok(extraScroll <= 1, 'The shell should not also scroll around the pose grid');
+    }
+    await page.setViewportSize({width:1366,height:790});
+    await loc('#anomalous-home-btn').click();
     await loc('#anomalous-close').click();
     await page.evaluate(() => {
         window.anomalous_browser_lang = 'zh';

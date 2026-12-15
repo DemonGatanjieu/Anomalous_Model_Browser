@@ -1,6 +1,6 @@
 /* Pose editor controls, local history and explicit library/graph actions. */
 import { poseDestination } from './mcp_canvas_edit.js';
-import { bindPoseDrag, placeImage } from './pose_drop.js';
+import { bindPoseDrag, followPose, placeImage } from './pose_drop.js';
 import { poseStage } from './ui_pose_stage.js';
 import { toggleHidden } from './pose_geometry.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -109,16 +109,22 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     more.append(el('summary', '', '•••'), render);
     more.querySelector('summary').title = t('poseRenderHint');
     const actions = el('div', 'anomalous-pose-more-actions');
-    const insert = button('anomalous-pose-apply', t('poseInsert'), () => place(params()));
-    insert.title = t('poseDropHint');
+    const insert = button('anomalous-pose-apply', t('poseInsert'), event => {
+        if (busy || !pose) return;
+        const wanted = params();
+        followPose(event, stage, owner, scope, (position, destination) => place(wanted, null, position, destination));
+    });
+    insert.title = t('posePlaceGuide');
     bindPoseDrag(insert, owner, scope, () => pose && params(), place);
     actions.append(insert, apply);
     const saves = el('div', 'anomalous-pose-toggles');
     saves.append(save, keep, more);
     const hint = el('p', 'anomalous-pose-side-desc');
-    panel.append(title, stage, hint, toggles, groups, settings, actions, saves);
+    const guide = el('p', 'anomalous-pose-side-desc', t('posePlaceGuide'));
+    panel.append(title, stage, hint, toggles, groups, settings, actions, guide, saves);
 
     function say(text, tone = '') {
+        if (tone === 'bad' && !holder.getClientRects().length) showWorkbenchToast(text);
         note.textContent = text;
         note.className = 'anomalous-pose-note' + (tone ? ' is-' + tone : '');
     }
@@ -187,7 +193,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         }
     }
     async function run(action) {
-        if (busy || !pose) return;
+        if (busy) return;
         busy = true;
         holder.closest('.anomalous-pose-picker').inert = true;
         say('');
@@ -205,24 +211,24 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     const draft = () => ({ people:pose.people, hidden:pose.hidden, aspect:pose.aspect, view:pose.view });
     const params = () => ({ id:pose.id, ...pose.view, ...(pose.editable ? {draft:draft()} : {}) });
 
-    function place(wanted, node = null, position = null) {
+    function place(wanted, node = null, position = null, destination) {
         return run(async () => {
-            const answer = await placeImage(wanted, node, position, scope.signal);
+            const answer = await placeImage(wanted, node, position, scope.signal, destination);
             if (scope.signal.aborted) return;
             showWorkbenchToast(t(answer.unchanged ? 'poseUnchanged' : node ? 'poseReplaced' : 'poseInserted'));
             finish();
         });
     }
     function cardParams(card) {
-        if (!pose || busy) return null;
-        if (pose.id === card.id) return params();
+        if (busy) return null;
+        if (pose?.id === card.id) return params();
         if (card.width && card.height) return {id:card.id, width:card.width, height:card.height};
         const [width, height] = canvasSize || sizeForAspect(card.aspect);
         return {id:card.id, width, height};
     }
 
     async function applyToCanvas() {
-        const destination = poseDestination(null, scope.signal);
+        const destination = poseDestination(null, scope.signal, { wiring:true });
         const here = canvasTarget();
         if (here.problem) return say(t('poseCanvas_' + here.problem), 'bad');
         say(t('poseApplying'));
@@ -262,7 +268,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     }
 
     scope.listen(window, 'keydown', event => {
-        if (!pose || busy || panel.inert || !holder.isConnected || event.key?.toLowerCase() !== 'z' ||
+        if (!pose || busy || panel.inert || !holder.contains(event.target) || event.key?.toLowerCase() !== 'z' ||
             !(event.ctrlKey || event.metaKey) || event.shiftKey || event.target.matches?.('input[type=text],textarea')) return;
         event.preventDefault();
         event.stopPropagation();

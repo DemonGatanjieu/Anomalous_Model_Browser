@@ -4,7 +4,7 @@
  * page title in the header; the page reopened next time; the number keys 1-9 to the pages
  * shown on the rail while the browser is open (shell_open_rules.js).
  *
- * Pages: home, activity, ai (the AI workbench), models, gallery, prompts (Prompt Studio, which can also move beside the
+ * Pages: home, activity, ai (the AI workbench), models, gallery, poses, prompts (Prompt Studio, which can also move beside the
  * canvas), voices, script, audio-gallery (base pages); recipes, combos (workspaces over the base
  * page, closed with `closeWorkspace()`); doctor, assistant, scan, settings (tool pages, entered
  * through `owner.enterToolPage`).
@@ -16,12 +16,13 @@ import { renderHome } from './ui_home.js';
 import { renderActivityPage } from './ui_activity.js';
 import { renderAiWorkbench, watchAiTasks } from './ui_ai_workbench.js';
 import { watchForUser } from './ui_ai_notify.js';
+import { openPosePicker } from './ui_pose_picker.js';
 import { showPromptPage } from './ui_prompt_composer.js';
 import { dismissFirstRunDialog } from './ui_first_run.js';
 import { railPageForKey } from './shell_open_rules.js';
 
 const LAST_PAGE_KEY = 'anomalous_last_page';
-const REMEMBERED = new Set(['home', 'activity', 'ai', 'models', 'gallery', 'prompts', 'voices', 'script', 'audio-gallery']);
+const REMEMBERED = new Set(['home', 'activity', 'ai', 'models', 'gallery', 'prompts', 'poses', 'voices', 'script', 'audio-gallery']);
 const AUDIO_PAGES = new Set(['voices', 'script', 'audio-gallery']);
 // The audio tab (browser.switchAudioTab) of each audio page.
 const AUDIO_TABS = { voices: 'presets', script: 'script', 'audio-gallery': 'gallery' };
@@ -36,7 +37,7 @@ const LIST_KEYS = {
     'audio-gallery': 'anomalous_audio_list_closed',
 };
 const TITLE_KEYS = {
-    home: 'shellHome', activity: 'activityTitle', ai: 'shellAi', models: 'shellTitleModels', gallery: 'gallery', prompts: 'shellPrompts', recipes: 'recipeTitle',
+    home: 'shellHome', activity: 'activityTitle', ai: 'shellAi', models: 'shellTitleModels', gallery: 'gallery', prompts: 'shellPrompts', poses: 'posePickerTitle', recipes: 'recipeTitle',
     combos: 'shellCombos', voices: 'shellVoices', script: 'shellVoices', 'audio-gallery': 'shellVoices',
     doctor: 'sidebarDoctor', assistant: 'sidebarAssistant', scan: 'scanPageTitle', saves: 'snapshotTitle', settings: 'sidebarSettings',
 };
@@ -207,6 +208,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
             toggleList();
             return;
         }
+        if (page === 'poses' && current === page && owner.closePosePage && !inWorkspace) return;
         if (fromRail && page === 'voices') page = lastVoiceView;
         if (page !== 'home') dismissFirstRunDialog();
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
@@ -240,6 +242,8 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         } else if (page === 'ai') {
             owner.aiPanel.style.display = 'flex';
             renderAiWorkbench(owner, owner.aiPanel);
+        } else if (page === 'poses') {
+            owner.closePosePage = openPosePicker(owner, owner.posePanel);
         } else if (page === 'gallery') {
             showGallery();
         } else if (page === 'prompts') {
@@ -282,7 +286,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         const result = closeWorkspace.apply(this, args);
         rail.setActive(railOf(current)); // a tool's page lights its tool again
         setTitle(current);
-        if (current === 'prompts' && !args[0]?.returnToModel) owner.goTo('prompts'); // its studio stopped when the workspace opened
+        if (['prompts', 'poses'].includes(current) && !args[0]?.returnToModel) owner.goTo(current);
         return result;
     };
 

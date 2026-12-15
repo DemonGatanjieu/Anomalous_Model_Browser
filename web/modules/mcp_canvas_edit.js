@@ -11,7 +11,7 @@
 
 import { app } from '../../../scripts/app.js';
 import { recordCanvasStep } from './canvas_history.js';
-import { apiLinks, freeSpot, layered, placedBlock, typesFit, valuePlan } from './canvas_build.js';
+import { apiLinks, freeSpot, layered, placedBlock, renderedPoseWidget, typesFit, valuePlan } from './canvas_build.js';
 import { fedBy, linkOf, sockets, unwired } from './mcp_canvas_brief.js';
 import { fillPlan, valuesPlan } from './mcp_fill.js';
 import { parsePngMetadataFromUrl } from './png_metadata.js';
@@ -147,19 +147,20 @@ async function withFreshChoices(make) {
     }
 }
 
-/** Capture the exact destination before rendering or refreshing the host's file choices. */
-export function poseDestination(node = null, signal) {
+/** Only wiring depends on the whole graph. An image only needs the same tab and an unchanged target. */
+export function poseDestination(node = null, signal, { wiring = false } = {}) {
     const g = app.canvas?.graph || app.graph;
     const key = workflowKey(app);
     const widget = node?.widgets?.find(w => w.name === 'image');
     const old = widget?.value;
-    if (!g || (node && (node.type !== 'LoadImage' || !widget || node.inputs?.some(i => i.name === 'image' && i.link != null))))
-        throw new Error(t('poseWrongTarget'));
-    const snapshot = JSON.stringify(g.serialize());
+    const blocked = () => node && (node.type !== 'LoadImage' || !widget ||
+        !node.widgets?.includes(widget) || node.inputs?.some(i => i.name === 'image' && i.link != null));
+    if (!g || blocked()) throw new Error(t('poseWrongTarget'));
+    const snapshot = wiring && JSON.stringify(g.serialize());
     return () => {
         if (signal?.aborted || (app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key ||
-            (node && (g.getNodeById(node.id) !== node || !node.widgets.includes(widget) || widget.value !== old)) ||
-            JSON.stringify(g.serialize()) !== snapshot) throw new Error(t('poseStale'));
+            (node && (blocked() || g.getNodeById(node.id) !== node || widget.value !== old)) ||
+            (wiring && JSON.stringify(g.serialize()) !== snapshot)) throw new Error(t('poseStale'));
         return g;
     };
 }
@@ -167,24 +168,22 @@ export function poseDestination(node = null, signal) {
 /** Shared by local drops, the shortcut and the AI's image-only action. */
 export async function putPoseImage(image, node, position, destination) {
     const g = destination();
-    const { target, plan } = await withFreshChoices(() => {
-        const target = node || newNode('LoadImage');
-        return { target, plan:valuePlan(target, {image}) };
-    });
-    destination();
-    if (node && plan[0][0].value === image) return { node_id:node.id, unchanged:true };
-    const previous = plan[0][0].value;
+    const target = node || newNode('LoadImage');
+    const widget = renderedPoseWidget(target, image);
+    if (!widget) throw new Error(t('poseWrongTarget'));
+    if (node && widget.value === image) return { node_id:node.id, unchanged:true };
+    const previous = widget.value;
     g.beforeChange?.();
     try {
         if (!node) {
             target.pos = position || freeSpot(target, g._nodes || []);
             g.add(target);
         }
-        apply(target, plan);
+        apply(target, [[widget, image]]);
         if (app.lastNodeErrors?.[target.id]) delete app.lastNodeErrors[target.id];
     } catch (error) {
         if (!node && target.graph === g) g.remove(target);
-        else if (node) setWidgetValue(target, plan[0][0], previous);
+        else if (node) setWidgetValue(target, widget, previous);
         throw error;
     } finally { g.afterChange?.(); }
     g.setDirtyCanvas?.(true, true);

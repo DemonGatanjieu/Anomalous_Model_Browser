@@ -1,6 +1,6 @@
 // node tests/canvas_build.mjs — the pure part of building a workflow on the canvas.
 import assert from 'node:assert/strict';
-import { apiLinks, checkedValue, freeSpot, layered, placedBlock, typesFit, valuePlan } from '../web/modules/canvas_build.js';
+import { apiLinks, checkedValue, freeSpot, layered, placedBlock, renderedPoseWidget, typesFit, valuePlan } from '../web/modules/canvas_build.js';
 
 assert.ok(typesFit('MODEL', 'MODEL'));
 assert.ok(typesFit('model', 'MODEL'), 'case does not matter');
@@ -31,6 +31,18 @@ assert.throws(() => checkedValue(3, sampler.widgets[1], 'ddim'), /choices: euler
 const picture = { name: 'image', value: '', options: { values: [] } };
 assert.equal(checkedValue(7, picture, 'ComfyUI_00001_.png [output]'), 'ComfyUI_00001_.png [output]', 'an output picture, with an empty input folder');
 assert.throws(() => checkedValue(7, picture, 'ComfyUI_00001_.png'), /no choices at all/);
+const load = {type:'LoadImage', widgets:[picture]};
+const poseFile = 'amb_pose_' + '3e'.repeat(16) + '.png';
+assert.equal(renderedPoseWidget(load, '../' + poseFile),null);
+assert.equal(renderedPoseWidget(load, 'unknown.png'),null);
+assert.equal(renderedPoseWidget({...load, type:'PreviewImage'}, poseFile),null);
+assert.equal(renderedPoseWidget({...load, inputs:[{name:'image',link:0}]}, poseFile),null);
+assert.deepEqual(picture.options.values,[]);
+assert.equal(renderedPoseWidget(load, poseFile),picture);
+assert.equal(renderedPoseWidget(load, poseFile),picture);
+assert.deepEqual(picture.options.values,[poseFile]);
+assert.equal(checkedValue(7, picture, poseFile),poseFile);
+assert.throws(() => checkedValue(7, picture, 'unknown.png'), /no choice/);
 assert.equal(checkedValue(5, note, 'hello'), 'hello');
 assert.throws(() => checkedValue(5, note, 3), /takes text/);
 assert.throws(() => checkedValue(6, flag, 'yes'), /true or false/);

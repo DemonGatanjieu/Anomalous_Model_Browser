@@ -12,13 +12,12 @@ import { translate as t } from './locales.js';
 import { TOOL_ICONS } from './tool_registry.js';
 import { PAGE_ICONS, RAIL_PAGES } from './ui_shell_rail.js';
 import { SCAN_ICON, setScanButtonState } from './scan_runner.js';
-import { openPosePicker } from './ui_pose_picker.js';
 import { openRailMore, refreshRailMore } from './ui_rail_more.js';
 
 const TOOLS = Object.freeze([
     { id: 'anomalous-doctor-btn', page: 'doctor', nameKey: 'sidebarDoctor', railKey: 'railDoctor', icon: TOOL_ICONS.DOCTOR, open: owner => owner.openDoctorPage() },
     { id: 'anomalous-saves-btn', page: 'saves', nameKey: 'savesPageTitle', railKey: 'savesListToggle', icon: PAGE_ICONS.saves, open: owner => owner.showSaves() },
-    { id: 'anomalous-poses-btn', page: 'poses', nameKey: 'posePickerTitle', railKey: 'poseRail', icon: PAGE_ICONS.poses, open: owner => openPosePicker(owner) },
+    { id: 'anomalous-poses-btn', page: 'poses', nameKey: 'posePickerTitle', railKey: 'poseRail', icon: PAGE_ICONS.poses, open: owner => owner.goTo('poses') },
     { id: 'anomalous-assistant-btn', page: 'assistant', nameKey: 'sidebarAssistant', railKey: 'railAssistant', icon: TOOL_ICONS.ASSISTANT, open: owner => owner.openCurrentNode() },
     { id: 'anomalous-scan-btn', page: 'scan', nameKey: 'sidebarScan', railKey: 'railScan', open: owner => owner.openScanPage() },
 ]);

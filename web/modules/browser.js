@@ -112,7 +112,7 @@ export class AnomalousBrowser {
             this.loadModels();
         }
         if (this.currentShellPage() === 'gallery') void this.refreshGalleryImages();
-        if (this.currentShellPage() === 'prompts') this.goTo('prompts'); // its studio stopped when the browser closed
+        if (['prompts', 'poses'].includes(this.currentShellPage())) this.goTo(this.currentShellPage());
         if (this.currentShellPage() === 'scan') void renderScanPage(this, this.scanPanel);
         if (this.savesListOn && this.nbPanel?.style.display === 'flex') void refreshSaves(this);
     }
@@ -199,6 +199,7 @@ export class AnomalousBrowser {
         this.closeModelHistory?.();
         this.flushCanvasActivity?.();
         leavePromptPage();
+        this.closePosePage?.();
         closeUpdateGuide(this);
         closeRailMore();
         leaveScanPage(); // a running scan's progress floats over the canvas
