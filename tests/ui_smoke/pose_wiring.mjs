@@ -125,28 +125,30 @@ async function verify(page, family) {
 }
 
 export async function exerciseWiring(page, shell, origin) {
-    const apply = page.locator('.anomalous-pose-secondary');
-    const reason = page.locator('.anomalous-pose-wire-reason');
+    // The preview's quiet auto-wire button; the editor has its own, hidden while browsing.
+    const apply = page.locator('.anomalous-pose-preview .anomalous-pose-wire');
+    const reason = page.locator('.anomalous-pose-preview .anomalous-pose-wire-reason');
     const open = async () => {
         await shell();
         await page.locator('#anomalous-poses-btn').click();
+        await page.locator('.anomalous-pose-pick').first().click();
         await apply.waitFor();
     };
     for (const family of ['xl','v15','anima']) {
         await build(page, family);
         await open();
-        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-secondary')?.disabled ||
-            /^(?!正在核对).+/.test(document.querySelector('.anomalous-pose-wire-reason')?.textContent || ''));
+        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-preview .anomalous-pose-wire')?.disabled ||
+            /^(?!正在核对).+/.test(document.querySelector('.anomalous-pose-preview .anomalous-pose-wire-reason')?.textContent || ''));
         assert.equal(await apply.isEnabled(),true,family+' '+await reason.textContent());
         await apply.click();
-        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-secondary') ||
+        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-preview .anomalous-pose-wire') ||
             document.querySelector('.anomalous-pose-note.is-bad'));
         assert.equal(await apply.count(),0,family+' '+await page.locator('.anomalous-pose-note').allTextContents());
         await verify(page,family);
         await open();
         await reason.filter({hasText:'已有控制'}).waitFor();
         assert.equal(await apply.isDisabled(),true);
-        assert.equal(await page.locator('.anomalous-pose-apply').isEnabled(),true);
+        assert.equal(await page.locator('.anomalous-pose-preview .anomalous-pose-insert').isEnabled(),true);
         await page.locator('#anomalous-close').click();
         await settled(page);
         const history = await page.evaluate(() => {
@@ -171,7 +173,7 @@ export async function exerciseWiring(page, shell, origin) {
     // A canvas edit between preflight and rendering cancels the insertion, without undoing that edit.
     await build(page,'xl');
     await open();
-    await page.waitForFunction(() => document.querySelector('.anomalous-pose-secondary:enabled') != null);
+    await page.waitForFunction(() => document.querySelector('.anomalous-pose-preview .anomalous-pose-wire:enabled') != null);
     await page.route('**/anomalous/poses/block', async route => {
         await page.evaluate(() => {
             const sampler = window.app.graph._nodes.find(n => n.type === 'KSampler');

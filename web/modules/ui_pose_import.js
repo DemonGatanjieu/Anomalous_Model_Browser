@@ -40,7 +40,7 @@ async function jsonPreview(file) {
     const [width,height] = sizeForAspect(draft.aspect);
     const preview = document.createElement('div');
     preview.className = 'anomalous-pose-stage';
-    const figure = poseStage(preview, () => {});
+    const figure = poseStage(preview, () => {}, {readOnly:true});
     figure.draw({...draft, view:{width,height,scale:1,flip:false,offset_x:0,offset_y:0,...draft.view}});
     preview.inert = true;
     const name = title?.[resolveLocale()] || title?.en || title?.zh;

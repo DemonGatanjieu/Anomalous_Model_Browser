@@ -1,43 +1,70 @@
 /** Runs only inside tools/ui_smoke.mjs's disposable ComfyUI with a private graph and input directory. */
 import assert from 'node:assert/strict';
 
+/** Browse, preview (still), edit (drafts, undo, hide, save), size, auto-wire checks, place, drop, replace and the dock. */
 export async function exercisePoses(page, { shell, check }) {
     const loc = s => page.locator(s);
-    const stage = loc('#anomalous-pose-panel .anomalous-pose-stage');
+    const still = loc('#anomalous-pose-panel .anomalous-pose-preview .anomalous-pose-stage');
+    const stage = loc('#anomalous-pose-panel .anomalous-pose-editor .anomalous-pose-stage');
+    const preview = loc('#anomalous-pose-panel .anomalous-pose-preview');
     const ghost = loc('.anomalous-pose-follow');
     const button = name => loc('.is-pose-picker').getByRole('button', {name, exact:true});
+    const card = id => loc(`.anomalous-pose-pick[data-id="${id}"]`);
     const open = async () => {
         await shell();
         await loc('#anomalous-poses-btn').click();
-        await stage.locator('svg').waitFor({state:'attached'});
+        await loc('.anomalous-pose-pick').first().waitFor();
+    };
+    const edit = async id => {
+        await card(id).click();
+        await preview.waitFor();
+        await button('编辑姿势').click();
+        await stage.locator('svg').waitFor();
     };
     await loc('#anomalous-more-btn').click();
     await loc('[data-rail-more="pin:poses"]').click();
     await page.keyboard.press('Escape');
     await open();
     await check('.is-pose-picker');
-    assert.equal(await stage.isVisible(),false);
-    await loc('.anomalous-pose-pick').first().click();
-    await stage.waitFor();
+    // Browse is only the grid: nothing to bend, nothing selected.
+    assert.equal(await preview.count(), 0);
+    assert.equal(await loc('.anomalous-pose-pick[aria-pressed="true"]').count(), 0);
+    await card('relaxed').click();
+    await still.locator('svg').waitFor();
     await check('#anomalous-pose-panel');
-    await button('← 返回姿势列表').click();
-    await loc('.anomalous-pose-pick').first().waitFor();
+    // The preview cannot be bent by a stray drag.
+    const stillJoint = still.locator('[data-joint="7"]');
+    const at = await stillJoint.getAttribute('cx');
+    const spot = await stillJoint.boundingBox();
+    await page.mouse.move(spot.x + 2, spot.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(spot.x + 40, spot.y - 30, {steps:4});
+    await page.mouse.up();
+    assert.equal(await stillJoint.getAttribute('cx'), at);
+    assert.equal(await loc('.anomalous-pose-badge.is-draft:visible').count(), 0);
+    await card('relaxed').focus();
+    await page.keyboard.press('Escape');
+    await preview.waitFor({state:'detached'});
+    assert.equal(await loc('#anomalous-container').isVisible(), true);
     const search = loc('.anomalous-pose-search');
     await search.fill('Wave');
     assert.equal(await loc('.anomalous-pose-pick').count(), 1);
     await search.press('Enter');
-    await stage.waitFor();
-    await button('← 返回姿势列表').click();
+    await still.waitFor();
+    assert.match(await preview.locator('.anomalous-pose-preview-title').textContent(), /挥手/);
     await search.fill('挥手');
     assert.equal(await loc('.anomalous-pose-pick').getAttribute('data-id'), 'wave');
     await search.fill('no-match-123');
     await loc('.anomalous-pose-empty').waitFor();
     await search.press('Escape');
+    assert.equal(await search.inputValue(), '');
     await button('控制模型').click();
     await loc('.anomalous-pose-models').waitFor();
     await page.keyboard.press('Escape');
+    await loc('.anomalous-pose-models').waitFor({state:'detached'});
     await page.setViewportSize({width:1366,height:790});
-    await stage.waitFor();
+    await edit('relaxed');
+    await check('#anomalous-pose-panel');
     assert.ok((await stage.boundingBox()).height > 285);
     const joint = stage.locator('[data-joint="7"]');
     const before = await joint.getAttribute('cx');
@@ -55,20 +82,24 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await joint.getAttribute('cx'),moved);
     await page.keyboard.press('Control+Shift+z');
     assert.equal(await joint.getAttribute('cx'),nudged);
-    const originalCard = loc('.anomalous-pose-pick').first();
-    const pair = loc('.anomalous-pose-pick[data-id="companions"]');
-    await pair.click();
-    await stage.locator('[data-person="1"]').first().waitFor();
-    await button('隐藏').click();
-    await loc('.anomalous-pose-toggles select').selectOption('1');
+    // Back keeps the draft: the card shows it, the preview says so.
+    await button('返回').click();
+    await still.waitFor();
+    await card('relaxed').locator('.anomalous-pose-draft svg').waitFor();
+    await preview.locator('.anomalous-pose-badge.is-draft').waitFor();
+    await edit('companions');
+    await button('隐藏关节').click();
+    await loc('.anomalous-pose-editor-hide select').selectOption('1');
     await button('手腕').click();
     assert.equal(await joint.first().getAttribute('opacity'),'1');
     assert.ok(Number(await joint.last().getAttribute('opacity')) < .5);
-    await button('复原').click();
+    await button('全部恢复').click();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await still.waitFor();
     await search.fill('wave');
     await search.press('Escape');
-    await originalCard.locator('.anomalous-pose-draft svg').waitFor();
-    await originalCard.click();
+    await edit('relaxed');
     assert.equal(await joint.getAttribute('cx'),nudged);
     await button('撤销').click();
     await button('撤销').click();
@@ -77,12 +108,14 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await joint.getAttribute('cx'),moved);
     await button('撤销').click();
     assert.equal(await joint.getAttribute('cx'),before);
-    await button('隐藏').click();
+    await button('隐藏关节').click();
     await button('手腕').click();
     assert.ok(Number(await joint.getAttribute('opacity')) < .5);
     await button('镜像').click();
     await button('存为我的姿势').click();
     await loc('.anomalous-pose-save-name').press('Escape');
+    await loc('.anomalous-pose-save-name').waitFor({state:'detached'});
+    assert.equal(await stage.isVisible(), true);
     await button('存为我的姿势').click();
     await loc('.anomalous-pose-save-name').fill('Smoke pose');
     await loc('.anomalous-pose-save button[type=submit]').click();
@@ -90,8 +123,8 @@ export async function exercisePoses(page, { shell, check }) {
     assert.ok(Number(await joint.getAttribute('opacity')) < .5);
     await joint.click();
     await button('保存').click();
-    await loc('.anomalous-pose-note.is-ok').waitFor();
-    assert.equal(await loc('.anomalous-pose-card.is-custom').count(),1);
+    await loc('.anomalous-pose-editor .anomalous-pose-note.is-ok').waitFor();
+    assert.equal(await loc('.anomalous-pose-pick[data-id^="user:"]').count(),1);
     await page.evaluate(() => {
         const {graph, canvas} = window.app;
         graph.clear();
@@ -102,10 +135,31 @@ export async function exercisePoses(page, { shell, check }) {
     const nodes = () => page.evaluate(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage')
         .map(n => ({ id:n.id, file:n.widgets.find(w => w.name === 'image').value, pos:[...n.pos] })));
     const closed = () => loc('.is-pose-picker').waitFor({state:'detached'});
+    const reason = loc('.anomalous-pose-editor .anomalous-pose-wire-reason');
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('graphChanged')));
-    await loc('.anomalous-pose-wire-reason').filter({hasText:'需要采样器'}).waitFor();
+    await reason.filter({hasText:'需要采样器'}).waitFor();
     assert.equal(await button('自动接线').isDisabled(),true);
     assert.equal(await page.evaluate(() => window.app.graph._nodes.length),0);
+    // Without a canvas size the output follows the pose's own framing; a 16:9 pick reframes the stage.
+    const sizeChip = loc('.anomalous-pose-editor .anomalous-pose-size-chip');
+    const viewBox = async () => (await stage.locator('svg').getAttribute('viewBox')).split(' ').slice(2).map(Number);
+    await sizeChip.click();
+    await loc('.anomalous-pose-size-panel').waitFor();
+    const checked = loc('.anomalous-pose-size-mode[aria-checked="true"]');
+    assert.match(await checked.textContent(), /^原始构图/);
+    const own = (await checked.locator('small').textContent()).split(' × ').map(Number);
+    assert.deepEqual(await viewBox(), own);
+    await loc('.anomalous-pose-size-ratio').filter({hasText:'16:9'}).click();
+    await page.keyboard.press('Escape');
+    await loc('.anomalous-pose-size-panel').waitFor({state:'detached'});
+    assert.equal(await stage.isVisible(), true);
+    const [wide, high] = await viewBox();
+    assert.ok(Math.abs(wide / high - 16 / 9) < 0.01 && wide % 8 === 0, 'A ratio pick reframes the stage');
+    assert.match(await sizeChip.textContent(), new RegExp('自定义' + wide + ' × ' + high));
+    await sizeChip.click();
+    await loc('.anomalous-pose-size-mode').filter({hasText:'原始构图'}).click();
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await viewBox(), own);
     await page.evaluate(() => {
         for (let i=0; i<2; i++) window.app.graph.add(window.LiteGraph.createNode('KSampler'));
     });
@@ -114,7 +168,7 @@ export async function exercisePoses(page, { shell, check }) {
     ])));
     const two = await graphState();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('graphChanged')));
-    await loc('.anomalous-pose-wire-reason').filter({hasText:'多个采样器'}).waitFor();
+    await reason.filter({hasText:'多个采样器'}).waitFor();
     assert.equal(await button('自动接线').isDisabled(),true);
     assert.equal(await graphState(),two);
     await page.evaluate(() => {
@@ -153,9 +207,9 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await button('保存').isVisible(),true);
     await button('放入画布').click();
     await ghost.waitFor();
-    const spot = async (x,y) => page.evaluate(([clientX,clientY]) =>
+    const canvasSpot = async (x,y) => page.evaluate(([clientX,clientY]) =>
         [...window.app.canvas.convertEventToCanvasOffset({clientX,clientY})], [x,y]);
-    const expected = await spot(735,235);
+    const expected = await canvasSpot(735,235);
     await page.mouse.click(735,235);
     await closed();
     assert.equal(renders.length,1);
@@ -186,20 +240,21 @@ export async function exercisePoses(page, { shell, check }) {
         if (!docked) await closed();
     }
     await open();
-    await drop(loc('[data-id="wave"].anomalous-pose-pick'),520,340);
+    await drop(card('wave'),520,340);
     const [original] = await nodes();
     assert.match(original.file,/^amb_pose_.*\.png$/);
     const link = () => page.evaluate(() => window.app.graph._nodes.find(n => n.type === 'PreviewImage').inputs[0].link);
     await page.evaluate(id => {
-        const preview = window.LiteGraph.createNode('PreviewImage');
-        preview.pos = [900, 340];
-        window.app.graph.add(preview);
-        window.app.graph.getNodeById(id).connect(0,preview,0);
+        const previewNode = window.LiteGraph.createNode('PreviewImage');
+        previewNode.pos = [900, 340];
+        window.app.graph.add(previewNode);
+        window.app.graph.getNodeById(id).connect(0,previewNode,0);
         window.app.extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
     },original.id);
     const wire = await link();
     assert.ok(wire != null);
     await open();
+    await edit('wave');
     await button('镜像').click();
     await drop(button('放入画布'),570,363);
     const replaced = await nodes();
@@ -217,14 +272,18 @@ export async function exercisePoses(page, { shell, check }) {
     await open();
     await loc('#anomalous-dock-btn').click();
     await loc('#anomalous-container.anomalous-docked').waitFor();
-    await stage.waitFor({state:'hidden'});
-    await loc('.anomalous-pose-pick[data-id="chair"]').click();
+    assert.equal(await preview.count(), 0);
+    await card('chair').click();
+    await still.waitFor();
+    await check('#anomalous-pose-panel');
+    assert.ok((await loc('.anomalous-pose-grid').boundingBox()).height > 110, 'The grid stays usable above the preview');
+    await button('编辑姿势').click();
     await stage.waitFor();
     await check('#anomalous-pose-panel');
     await button('镜像').click();
     await button('放入画布').click();
     await ghost.waitFor();
-    const dockSpot = await spot(1030,160);
+    const dockSpot = await canvasSpot(1030,160);
     await page.mouse.click(1030,160);
     await ghost.waitFor({state:'detached'});
     const docked = await nodes();
@@ -234,8 +293,12 @@ export async function exercisePoses(page, { shell, check }) {
     await page.keyboard.press('Control+z');
     await page.waitForFunction(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage').length === 1);
     assert.equal(await link(),wire);
-    await button('← 返回姿势列表').click();
-    await drop(loc('.anomalous-pose-pick[data-id="chair"]'),995,145,true);
+    await button('返回').click();
+    await still.waitFor();
+    await card('chair').focus();
+    await page.keyboard.press('Escape');
+    await preview.waitFor({state:'detached'});
+    await drop(card('chair'),995,145,true);
     await page.waitForFunction(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage').length === 2);
     assert.equal((await nodes()).at(-1).file, docked.at(-1).file);
     assert.equal(await loc('.anomalous-pose-grid').isVisible(),true);
@@ -257,13 +320,14 @@ export async function exercisePoses(page, { shell, check }) {
         document.documentElement.classList.remove('amb-theme-light');
     });
     await loc('#anomalous-poses-btn').click();
-    await button('Place on canvas').waitFor();
-    assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), false);
-    await loc('.anomalous-pose-pick[data-id="user:legacy"]').click();
-    await stage.locator('img').evaluate(img => img.decode());
-    assert.equal(await stage.locator('circle').count(),0);
-    assert.equal(await button('Hide').isVisible(),false);
+    await card('user:legacy').click();
+    await still.locator('img').evaluate(img => img.decode());
+    assert.equal(await still.locator('circle').count(),0);
+    await button('Adjust picture').click();
+    await stage.locator('img').waitFor();
+    assert.equal(await button('Hide joints').isVisible(),false);
     await check('.is-pose-picker');
+    await button('Back').click();
     for (const height of [760,600]) {
         await page.setViewportSize({width:1536,height});
         await check('#anomalous-pose-panel');
@@ -287,7 +351,7 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     const picker = page.locator('#anomalous-pose-panel');
     const file = picker.locator('input[type=file]');
     const preview = page.locator('.is-pose-import');
-    const title = picker.locator('.anomalous-pose-side-title');
+    const title = picker.locator('.anomalous-pose-preview-title');
     const list = async () => (await (await page.request.get(origin+'/anomalous/poses')).json()).items;
     const start = (await list()).length;
     const png = await page.request.get(origin+'/anomalous/poses/preview?id=wave&w=176&h=256');
@@ -327,9 +391,13 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     await title.filter({hasText:'outside'}).waitFor();
     assert.equal(uploaded.length,1);
     assert.equal((await list()).length,start+1);
-    await picker.locator('.anomalous-pose-options summary').click();
+    // Export sits in the preview's ⋯ menu, a floating menu that leaves the layout alone.
+    const panel = await picker.locator('.anomalous-pose-preview').boundingBox();
+    await picker.getByRole('button',{name:'更多操作'}).click();
+    await page.getByRole('menuitem',{name:'导出可编辑 JSON'}).waitFor();
+    assert.deepEqual(await picker.locator('.anomalous-pose-preview').boundingBox(), panel);
     const pending = page.waitForEvent('download');
-    await picker.getByRole('button',{name:'导出可编辑 JSON'}).click();
+    await page.getByRole('menuitem',{name:'导出可编辑 JSON'}).click();
     const download = await pending;
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
@@ -350,7 +418,7 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     assert.equal((await savedPng).postDataJSON().type,'temp');
     await title.filter({hasText:'source'}).waitFor();
     assert.equal((await list()).length,start+3);
-    assert.equal(await picker.locator('.anomalous-pose-stage img').count(),1);
+    assert.equal(await picker.locator('.anomalous-pose-preview .anomalous-pose-stage img').count(),1);
     page.off('request',count);
     await page.locator('#anomalous-home-btn').click();
     await page.locator('#anomalous-close').click();

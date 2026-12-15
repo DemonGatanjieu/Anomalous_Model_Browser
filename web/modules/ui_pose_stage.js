@@ -33,7 +33,8 @@ function figure(layer, pose, person, box, active) {
     });
 }
 
-export function poseStage(stage, change) {
+/** `readOnly`: a picture only (the preview), without focus, gestures or keys. */
+export function poseStage(stage, change, { readOnly = false } = {}) {
     const layer = svg('svg', {role:'img', 'aria-label':t('poseDragHint')});
     const image = document.createElement('img');
     image.className = 'anomalous-pose-stage-img';
@@ -104,6 +105,20 @@ export function poseStage(stage, change) {
         pose.people[hit.person] = moveJoint(person, hit.index, target, ratio(pose));
     }
 
+    const api = {
+        draw, person: () => active,
+        select(n) { active = n; selected = null; },
+        reset() { active = 0; grab = null; selected = null; hiding = false; highlight(null); },
+        hideMode(on) {
+            if (on !== hiding) selected = null;
+            hiding = on;
+            stage.classList.toggle('is-hiding', hiding);
+        },
+    };
+    if (readOnly) {
+        stage.classList.add('is-still');
+        return api;
+    }
     stage.tabIndex = 0;
     stage.title = t('poseNudge');
     stage.onpointerdown = event => {
@@ -152,14 +167,5 @@ export function poseStage(stage, change) {
         const delta = event.shiftKey ? 10 : 1;
         change(p => shift(p, selected, direction[0]*delta/p.view.width, direction[1]*delta/p.view.height));
     };
-    return {
-        draw, person: () => active,
-        select(n) { active = n; selected = null; },
-        reset() { active = 0; grab = null; selected = null; hiding = false; highlight(null); },
-        hideMode(on) {
-            if (on !== hiding) selected = null;
-            hiding = on;
-            stage.classList.toggle('is-hiding', hiding);
-        },
-    };
+    return api;
 }

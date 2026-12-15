@@ -1,0 +1,261 @@
+/**
+ * The focused pose editor: a large stage, its tools (undo, mirror, hide joints, reset, size) above and the
+ * ways out (save, save as, place on canvas) around it. Drafts and their histories live in `drafts`, for the
+ * lifetime of the library window; leaving keeps a draft, the cards show it.
+ */
+import { portablePose } from './pose_exchange.js';
+import { toggleHidden } from './pose_geometry.js';
+import { resolveLocale, translate as t } from './locales.js';
+import { icon } from './ui_ai_icons.js';
+import { escapeTakenAbove } from './ui_pose_actions.js';
+import { poseStage } from './ui_pose_stage.js';
+import { poseSaveForm } from './ui_pose_save.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { renderPose, savePose } from './pose_library.js';
+
+const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+}
+
+/** A toolbar button; `keys` (a shortcut) goes into its tooltip only. Icon-only ones are named by `label`. */
+function tool(className, iconName, label, onClick, { iconOnly = false, keys = '' } = {}) {
+    const node = el('button', className);
+    node.type = 'button';
+    if (iconName) node.append(icon(iconName, 16));
+    // A tool with an icon is named by aria-label too, as the narrowest panel keeps only its icon.
+    if (iconName || iconOnly) node.setAttribute('aria-label', label);
+    if (!iconOnly) node.append(el('span', 'anomalous-pose-tool-word', label));
+    node.title = keys ? `${label} (${keys})` : label;
+    node.onclick = onClick;
+    return node;
+}
+
+/** The view is a draft when its joints or framing differ from what was opened; the output size never counts. */
+export const isDirty = session => JSON.stringify(session.pose) !== JSON.stringify(session.original);
+
+/**
+ * `size`: ui_pose_size's choice. `actions`: ui_pose_actions for this window. `sizeOf(pose)`: the pose's own
+ * framing. `onSaved(saved, updated)`, `onLeave()` back to the preview, `onDraft(id)` after a change.
+ */
+export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSaved, onLeave, onDraft }) {
+    let session = null, hiding = false;
+    const root = el('div', 'anomalous-pose-editor');
+    root.setAttribute('data-anomalous-escape', '');
+    const back = tool('anomalous-pose-quiet anomalous-pose-editor-back', 'arrowLeft', t('poseBack'), () => leave());
+    const title = el('h3', 'anomalous-pose-editor-title');
+    const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
+    const heading = el('div', 'anomalous-pose-editor-heading');
+    heading.append(title, badge);
+    const step = (from, to) => {
+        if (!session || !from.length || actions.busy) return;
+        to.push(session.pose);
+        session.pose = from.pop();
+        say('');
+        draw();
+    };
+    const undo = tool('anomalous-pose-tool', 'undo', t('poseUndo'), () => step(session.history, session.future), { iconOnly: true, keys: 'Ctrl+Z' });
+    const redo = tool('anomalous-pose-tool is-redo', 'undo', t('poseRedo'), () => step(session.future, session.history), { iconOnly: true, keys: 'Ctrl+Shift+Z' });
+    const mirror = tool('anomalous-pose-tool', 'swap', t('poseMirror'), () => change(p => { p.view.flip = !p.view.flip; }));
+    const hide = tool('anomalous-pose-tool', 'eye', t('poseHide'), () => { hiding = !hiding; draw(); });
+    const reset = tool('anomalous-pose-tool', '', t('poseReset'), () => change(p => Object.assign(p, structuredClone(session.original))));
+    const tools = el('div', 'anomalous-pose-editor-tools');
+    tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, reset);
+    const saveAs = tool('anomalous-pose-quiet', '', t('poseSaveMine'), () => saveCopy());
+    const save = tool('anomalous-pose-secondary', 'check', t('poseSave'), () => actions.run(overwrite));
+    const saves = el('div', 'anomalous-pose-editor-saves');
+    saves.append(saveAs, save);
+    const top = el('div', 'anomalous-pose-editor-top');
+    top.append(back, heading, tools, saves);
+
+    const person = el('select', 'anomalous-pose-select');
+    person.setAttribute('aria-label', t('poseChoosePerson'));
+    person.onchange = () => { editor.select(Number(person.value)); draw(); };
+    const groups = el('div', 'anomalous-pose-editor-hide');
+    groups.append(person);
+    for (const [key, indices] of [['poseLegs', [8, 9, 10, 11, 12, 13]], ['poseWrists', [4, 7]], ['poseFeet', [10, 13]]])
+        groups.append(tool('anomalous-pose-tool', '', t(key), () => change(p => toggleHidden(p, editor.person(), indices))));
+    groups.append(tool('anomalous-pose-tool', '', t('poseRestore'), () => change(p => { p.hidden[editor.person()] = []; })),
+        el('span', 'anomalous-pose-editor-hide-hint', t('poseHideHint')));
+
+    const stage = el('div', 'anomalous-pose-stage');
+    const editor = poseStage(stage, change);
+    const hint = el('p', 'anomalous-pose-editor-hint');
+    const formSlot = el('div', 'anomalous-pose-form-slot');
+    const viewport = el('div', 'anomalous-pose-viewport');
+    viewport.append(stage, hint, formSlot);
+
+    const scale = el('label', 'anomalous-pose-slider');
+    const scaleInput = el('input');
+    Object.assign(scaleInput, { type: 'range', min: '.5', max: '1.5', step: '.01' });
+    const scaleValue = el('output', 'anomalous-pose-slider-value');
+    scale.append(el('span', '', t('poseScale')), scaleInput, scaleValue);
+    scaleInput.oninput = () => {
+        scaleValue.textContent = Math.round(scaleInput.value * 100) + '%';
+        editor.draw({ ...session.pose, view: { ...session.pose.view, scale: Number(scaleInput.value) } });
+    };
+    scaleInput.onchange = () => change(p => { p.view.scale = Number(scaleInput.value); });
+    const wire = actions.wireControl();
+    const foot = el('div', 'anomalous-pose-editor-foot');
+    const sizeSlot = el('span', 'anomalous-pose-size-slot');
+    const place = el('div', 'anomalous-pose-editor-place');
+    place.append(wire.button, actions.insertButton(() => stage));
+    foot.append(scale, sizeSlot, wire.reason, place);
+    const note = el('p', 'anomalous-pose-note');
+    note.setAttribute('role', 'status');
+    root.append(top, groups, viewport, foot, note);
+
+    function say(text, tone = '') {
+        if (tone === 'bad' && !root.isConnected) showWorkbenchToast(text);
+        note.textContent = text;
+        note.className = 'anomalous-pose-note' + (tone ? ' is-' + tone : '');
+    }
+    function change(edit) {
+        if (!session || actions.busy) return;
+        const next = structuredClone(session.pose);
+        edit(next);
+        if (JSON.stringify(next) !== JSON.stringify(session.pose)) {
+            session.future.length = 0;
+            session.history.push(session.pose);
+            if (session.history.length > 60) session.history.shift();
+            session.pose = next;
+            say('');
+        }
+        draw();
+    }
+    /** The output size is a framing of every state, so undo never changes it and it never makes a draft. */
+    function fit() {
+        const [width, height] = size.resolve(sizeOf(session.original.id));
+        for (const p of [session.pose, session.original, ...session.history, ...session.future]) Object.assign(p.view, { width, height });
+    }
+    function draw() {
+        const { pose } = session;
+        editor.hideMode(hiding);
+        editor.draw(pose);
+        mirror.setAttribute('aria-pressed', String(pose.view.flip));
+        hide.hidden = !pose.editable;
+        hide.setAttribute('aria-pressed', String(hiding));
+        groups.hidden = !hiding;
+        hint.textContent = t(!pose.editable ? 'poseRaster' : 'poseDragHint');
+        hint.hidden = hiding;
+        person.hidden = !(pose.people?.length > 1);
+        person.value = String(editor.person());
+        undo.disabled = !session.history.length;
+        redo.disabled = !session.future.length;
+        const dirty = isDirty(session);
+        reset.disabled = !dirty;
+        badge.hidden = !dirty;
+        scaleInput.value = String(pose.view.scale);
+        scaleValue.textContent = Math.round(pose.view.scale * 100) + '%';
+        save.hidden = !pose.revision;
+        saveAs.querySelector('span').textContent = t(pose.revision ? 'poseSaveCopy' : 'poseSaveMine');
+        // A built-in pose has one way to keep a change; one of the user's own has two, "Save" first.
+        saveAs.className = pose.revision ? 'anomalous-pose-quiet' : 'anomalous-pose-secondary';
+        if (session.history.length || session.future.length) {
+            const preview = dirty ? stage.cloneNode(true) : null;
+            if (preview) {
+                preview.className = 'anomalous-pose-draft';
+                preview.removeAttribute('tabindex');
+                preview.setAttribute('aria-hidden', 'true');
+                preview.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
+            }
+            drafts.set(pose.id, { ...session, preview });
+        } else drafts.delete(pose.id);
+        onDraft(pose.id);
+    }
+
+    /** Open `data` (a pose detail), or its draft when this window has one. */
+    function open(data) {
+        const kept = drafts.get(data.id);
+        const pose = kept?.pose || structuredClone(data);
+        pose.view = { scale: 1, flip: false, offset_x: 0, offset_y: 0, ...pose.view };
+        session = kept ? { pose, original: kept.original, history: kept.history, future: kept.future }
+            : { pose, original: structuredClone(pose), history: [], future: [] };
+        hiding = false;
+        fit();
+        person.replaceChildren(...(pose.people || []).map((_, i) => new Option(t('posePerson', { n: i + 1 }), String(i))));
+        editor.reset();
+        title.textContent = words(pose.title);
+        title.title = [words(pose.title), words(pose.desc)].filter(Boolean).join('\n');
+        sizeSlot.replaceChildren(size.chip(() => sizeOf(session.original.id)));
+        closeForm();
+        say('');
+        holder.replaceChildren(root);
+        draw();
+        stage.focus({ preventScroll: true });
+        void actions.refresh();
+    }
+    function leave() {
+        if (actions.busy) return;
+        closeForm();
+        onLeave();
+    }
+
+    async function overwrite() {
+        const { pose } = session;
+        if (!pose.revision || !pose.id.startsWith('user:')) return;
+        const saved = await savePose({ ...portablePose(pose), name: pose.id.slice(5), revision: pose.revision });
+        if (scope.signal.aborted) return;
+        drafts.delete(pose.id);
+        await onSaved(saved, true);
+    }
+    function closeForm() {
+        formSlot.replaceChildren();
+        formSlot.removeAttribute('data-anomalous-escape');
+        top.inert = foot.inert = stage.inert = false;
+    }
+    function saveCopy() {
+        if (!session || actions.busy) return;
+        const wanted = structuredClone(params());
+        const { pose } = session;
+        formSlot.replaceChildren(el('div', 'anomalous-pose-form-head', t('poseSaveMineHead')), poseSaveForm({
+            title: (words(pose.title) + (pose.revision ? '' : ' ' + t('poseMineSuffix'))).slice(0, 60),
+            source: async () => wanted.draft || { type: 'input', image: (await renderPose(wanted)).image },
+            onSaved: saved => {
+                if (scope.signal.aborted) return;
+                if (drafts.get(wanted.id)?.pose === session?.pose) drafts.delete(wanted.id);
+                closeForm();
+                onSaved(saved, false);
+            },
+            onCancel: () => { closeForm(); saveAs.focus(); },
+        }));
+        formSlot.setAttribute('data-anomalous-escape', '');
+        top.inert = foot.inert = stage.inert = true;
+        const input = formSlot.querySelector('input');
+        input?.focus();
+        input?.select();
+    }
+    function params(p = session?.pose) {
+        if (!p) return null;
+        return { id: p.id, ...p.view, ...(p.editable ? { draft: portablePose(p) } : {}) };
+    }
+
+    scope.listen(window, 'keydown', event => {
+        if (!session || !root.isConnected || actions.busy || !root.contains(event.target) || event.isComposing) return;
+        if (event.key === 'Escape') {
+            if (escapeTakenAbove(root)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (formSlot.childElementCount) { closeForm(); saveAs.focus(); }
+            else if (hiding) { hiding = false; draw(); hide.focus(); }
+            else leave();
+            return;
+        }
+        const key = event.key?.toLowerCase();
+        if (formSlot.childElementCount || !['y', 'z'].includes(key) || !(event.ctrlKey || event.metaKey) ||
+            event.altKey || event.target.matches?.('input[type=text],textarea')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        (key === 'y' || event.shiftKey ? redo : undo).click();
+    }, true);
+
+    return {
+        open, params, say,
+        /** The output size changed: reframe what is open. */
+        refit() { if (session && root.isConnected) { fit(); draw(); } },
+    };
+}

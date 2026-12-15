@@ -1,21 +1,17 @@
-/* The pose picker (ui_pose_picker.js, ui_pose_adjust.js, ui_pose_save.js) and the "Examples & templates"
-   window's ComfyUI templates tab (ui_recipe_examples.js, ui_official_templates.js, ui_official_template_detail.js).
+/* The pose library (ui_pose_picker.js and its views: ui_pose_preview.js, ui_pose_editor.js, ui_pose_size.js,
+   ui_pose_models.js, ui_pose_import.js, ui_pose_save.js) and the "Examples & templates" window's ComfyUI
+   templates tab (ui_recipe_examples.js, ui_official_templates.js, ui_official_template_detail.js).
    Skeleton pictures stay on black in both themes, as ControlNet reads them; the words beside them follow the theme. */
 
 /* A fixed height, so the window does not jump while a search or a filter changes how much is listed. */
-.anomalous-ai-connect-dialog.is-pose-picker { width: min(1080px, 96vw); height: 90vh; max-height: 90vh; }
+.anomalous-ai-connect-dialog.is-pose-picker { width: min(1120px, 96vw); height: 90vh; max-height: 90vh; overflow: hidden; }
 .anomalous-ai-connect-dialog.is-examples-window { width: min(1120px, 96vw); height: 90vh; max-height: 90vh; }
 
-.anomalous-pose-picker,
 .anomalous-examples-window { display: flex; flex-direction: column; gap: 12px; min-width: 0; color: var(--amb-text-main); font-size: 13px; }
-
-.anomalous-pose-picker :is(button, input, select):focus-visible,
 .anomalous-examples-window :is(button, input, select):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 
-/* Pills and chips shared by both windows. */
-.anomalous-pose-chip,
-.anomalous-tpl-cat,
-.anomalous-pose-import {
+/* The templates window's category pills. */
+.anomalous-tpl-cat {
     height: 30px;
     padding: 0 12px;
     border: 1px solid var(--amb-border-strong);
@@ -27,82 +23,198 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.anomalous-pose-chip:hover,
-.anomalous-tpl-cat:hover,
-.anomalous-pose-import:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
-.anomalous-pose-chip[aria-pressed="true"],
+.anomalous-tpl-cat:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
 .anomalous-tpl-cat[aria-pressed="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
 
-/* ---- Pose picker ---- */
-.anomalous-pose-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.anomalous-pose-status-label { color: var(--amb-text-soft); font-size: 13px; }
-.anomalous-pose-pill {
-    display: inline-flex;
+/* ---- Pose library ---- */
+.anomalous-pose-picker,
+.anomalous-pose-size-panel {
+    /* Where skeletons sit: dark in both themes, as the pictures are drawn on black. */
+    --amb-pose-ground: radial-gradient(120% 90% at 50% 30%, #1c2029 0%, #0c0e13 62%, #07080b 100%);
+}
+.anomalous-pose-picker {
+    container: pose-page / inline-size;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    outline: none;
+    color: var(--amb-text-main);
+    font-size: 13px;
+}
+.anomalous-pose-picker :is(button, input, select, [tabindex="0"]):focus-visible,
+.anomalous-pose-size-panel :is(button, input):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-pose-picker [hidden] { display: none; }
+
+#anomalous-pose-panel {
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    padding: 14px 18px 12px;
+    overflow-y: auto;
+    clip-path: inset(0);
+}
+
+/* The bar: search, the families of poses, import and the pose models' state. */
+.anomalous-pose-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.anomalous-pose-search-box {
+    display: flex;
+    flex: 0 1 280px;
     align-items: center;
     gap: 7px;
-    height: 28px;
+    min-width: 170px;
+    height: 34px;
     padding: 0 12px;
+    box-sizing: border-box;
     border: 1px solid var(--amb-border-strong);
     border-radius: 999px;
-    background: transparent;
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 12.5px;
+    background: var(--amb-bg-input);
+    color: var(--amb-text-muted);
+    transition: border-color var(--amb-motion-enter) ease, box-shadow var(--amb-motion-enter) ease;
 }
-.anomalous-pose-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--amb-ok); }
-.anomalous-pose-pill.is-missing { color: var(--amb-warn-text); cursor: pointer; }
-.anomalous-pose-pill.is-missing::before { background: var(--amb-warn); }
-.anomalous-pose-pill.is-missing:hover { border-color: var(--amb-warn); }
-.anomalous-pose-skipped { margin-top: 6px; color: var(--amb-text-muted); font-size: 12.5px; }
-
-.anomalous-pose-lack { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px dashed var(--amb-border-strong); border-radius: 10px; }
-.anomalous-pose-lack[hidden] { display: none; }
-.anomalous-pose-lack-head { font-size: 13px; font-weight: 650; }
-.anomalous-pose-lack-none { color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
-
-.anomalous-pose-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.anomalous-pose-browser, .anomalous-pose-models { display: flex; flex-direction: column; gap: 9px; min-width: 0; min-height: 0; }
-.anomalous-pose-bar { display: flex; gap: 8px; align-items: center; }
+.anomalous-pose-search-box:focus-within { border-color: var(--amb-link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amb-link) 18%, transparent); }
 .anomalous-pose-search {
     flex: 1;
     min-width: 0;
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 9px;
-    font: inherit;
-    background: var(--amb-bg-card);
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
     color: var(--amb-text-main);
-    border: 1px solid var(--amb-border-strong);
+    font: inherit;
 }
-.anomalous-pose-bar > button { height: 34px; border-radius: 9px; }
-.anomalous-pose-bar .anomalous-pose-import { color: var(--amb-link); font-weight: 600; }
-.anomalous-pose-bar > button:hover { background: var(--amb-bg-card-hover); }
-.anomalous-pose-bar .anomalous-pose-import::before { content: "＋"; margin-right: 4px; }
-
-.anomalous-pose-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(338px, 39%); gap: 16px; align-items: start; }
-.anomalous-pose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr)); gap: 10px; min-width: 0; }
-.anomalous-pose-empty { grid-column: 1 / -1; margin: 12px 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
-
-.anomalous-pose-card { position: relative; min-width: 0; container-type: inline-size; }
-@container (max-width: 165px) {
-    .anomalous-pose-pick:not(.is-draft) .anomalous-pose-card-tag.is-aspect { display: none; }
+.anomalous-pose-picker .anomalous-pose-search:focus-visible { outline: none; }
+.anomalous-pose-chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.anomalous-pose-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
 }
+.anomalous-pose-chip:hover { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
+.anomalous-pose-chip[aria-pressed="true"] { background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
+.anomalous-pose-chip-count { font-size: 11.5px; font-variant-numeric: tabular-nums; opacity: 0.55; }
+.anomalous-pose-bar-tools { display: flex; gap: 6px; margin-left: auto; }
+.anomalous-pose-bar-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-pose-bar-button:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
+.anomalous-pose-models-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amb-ok); }
+.anomalous-pose-models-dot.is-missing { background: var(--amb-warn); }
+
+/* Browse: the grid. A preview takes a column beside it (a row under it when narrow). */
+.anomalous-pose-main {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    min-height: 0;
+}
+.anomalous-pose-picker.is-previewing .anomalous-pose-main { grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 380px); }
+.anomalous-pose-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr));
+    align-content: start;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    padding: 3px 4px 14px 3px;
+    overflow-y: auto;
+    clip-path: inset(0);
+    scrollbar-width: thin;
+}
+.anomalous-pose-empty,
+.anomalous-pose-skipped { grid-column: 1 / -1; margin: 12px 2px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
+.anomalous-pose-skipped { margin-top: 4px; color: var(--amb-text-muted); font-size: 12px; }
+
+.anomalous-pose-card { min-width: 0; }
 .anomalous-pose-pick {
     display: flex;
     flex-direction: column;
     width: 100%;
-    padding: 0;
-    overflow: hidden;
+    padding: 5px;
     border: 1px solid var(--amb-border);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--amb-bg-card);
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: grab;
+    transition: transform var(--amb-motion-enter) var(--amb-ease-out), border-color var(--amb-motion-enter) ease, box-shadow var(--amb-motion-enter) ease;
 }
 .anomalous-pose-pick > * { pointer-events: none; }
-.anomalous-pose-pick[draggable], .anomalous-pose-apply[draggable] { cursor: grab; }
+.anomalous-pose-pick:hover { transform: translateY(-2px); border-color: var(--amb-border-strong); box-shadow: 0 12px 26px -14px rgba(var(--amb-shadow-rgb), 0.6); }
+.anomalous-pose-pick[aria-pressed="true"] { border-color: var(--amb-link); box-shadow: 0 0 0 1px var(--amb-link), 0 12px 26px -14px rgba(var(--amb-shadow-rgb), 0.55); }
+.anomalous-pose-frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 8px;
+    background: var(--amb-pose-ground);
+}
+/* The picture's black drops into the ground, so the figure floats on it. */
+.anomalous-pose-thumb {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    mix-blend-mode: lighten;
+    transition: transform 0.3s var(--amb-ease-out);
+}
+.anomalous-pose-pick:hover .anomalous-pose-thumb { transform: scale(1.035); }
+.anomalous-pose-card-words { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 8px 4px 3px; }
+.anomalous-pose-card-title { flex: 1; min-width: 0; overflow: hidden; font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-pose-badge {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(var(--amb-ink-rgb), 0.07);
+    color: var(--amb-text-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+.anomalous-pose-badge.is-draft { background: color-mix(in srgb, var(--amb-link) 15%, transparent); color: var(--amb-link); }
+/* A card with a draft shows the draft, as a drag from it places the draft. */
+.anomalous-pose-pick.is-draft .anomalous-pose-frame { container-type: size; }
+.anomalous-pose-pick.is-draft .anomalous-pose-thumb { display: none; }
+.anomalous-pose-draft {
+    position: relative;
+    overflow: hidden;
+    width: min(100cqw, calc(100cqh * var(--amb-pose-ratio)));
+    aspect-ratio: var(--amb-pose-ratio);
+}
+.anomalous-pose-draft svg { display: block; width: 100%; height: 100%; }
 .anomalous-pose-drop-target {
     pointer-events: none;
     position: fixed;
@@ -111,309 +223,121 @@
     border-radius: 10px;
     background: color-mix(in srgb, var(--amb-link) 12%, transparent);
 }
-.anomalous-pose-pick:hover { border-color: var(--amb-border-hover); background: var(--amb-bg-card-hover); }
-.anomalous-pose-pick[aria-pressed="true"] { border-color: var(--amb-link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 45%, transparent); }
-.anomalous-pose-frame { display: flex; align-items: center; justify-content: center; height: 150px; background: #000; }
-.anomalous-pose-thumb { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; }
-.anomalous-pose-card-words { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 8px; min-width: 0; }
-.anomalous-pose-card-title { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-pose-card-tag { flex: none; color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-pose-card-delete {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 26px;
-    height: 26px;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.62);
-    color: #fff;
-    font: inherit;
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
-}
-@media (hover: hover) {
-    .anomalous-pose-card:not(:hover, :focus-within) .anomalous-pose-card-delete { opacity: 0; }
-}
-.anomalous-pose-card-delete:hover { background: var(--amb-danger); }
 
-.anomalous-pose-side {
-    container: pose-editor / inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid var(--amb-border);
-    border-radius: 12px;
-    background: rgba(var(--amb-ink-rgb), 0.03);
-}
-.anomalous-pose-side-empty { margin: 24px 4px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.7; text-align: center; }
-.anomalous-pose-side-body { display: flex; flex-direction: column; gap: 10px; }
-.anomalous-pose-stage {
-    width: min(100%, calc(clamp(210px, calc(90vh - 440px), 460px) * var(--amb-pose-ratio, 0.684)));
+/* The skeleton: an artboard of the output's shape on a quiet ground. */
+.anomalous-pose-viewport {
     position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    container-type: size;
+    border-radius: 12px;
+    background: rgba(var(--amb-ink-rgb), 0.035) radial-gradient(rgba(var(--amb-ink-rgb), 0.13) 1px, transparent 1.3px) 0 0 / 16px 16px;
+}
+.anomalous-pose-stage {
+    position: relative;
+    width: min(calc(100cqw - 28px), calc((100cqh - 28px) * var(--amb-pose-ratio, 0.684)));
+    aspect-ratio: var(--amb-pose-ratio, 0.684);
+    overflow: hidden;
+    border-radius: 6px;
+    background: #000;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 34px -16px rgba(0, 0, 0, 0.75);
     touch-action: none;
     user-select: none;
     cursor: move;
-    aspect-ratio: var(--amb-pose-ratio, 0.684);
-    margin: 0 auto;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #000;
 }
+.anomalous-pose-stage.is-still { cursor: default; }
 .anomalous-pose-stage-img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
 .anomalous-pose-stage svg { display: block; width: 100%; height: 100%; }
-.anomalous-pose-stage circle { cursor: grab; }
-.anomalous-pose-stage circle.is-target {
-    stroke: #fff;
-    stroke-width: 2;
-    opacity: 1;
-    filter: drop-shadow(0 0 3px white);
-}
-.anomalous-pose-stage:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-pose-stage:not(.is-still) circle { cursor: grab; }
+.anomalous-pose-stage circle.is-target { stroke: #fff; stroke-width: 2; opacity: 1; filter: drop-shadow(0 0 3px white); }
 .anomalous-pose-stage.is-over-joint { cursor: grab; }
 .anomalous-pose-stage.is-hiding, .anomalous-pose-stage.is-hiding circle { cursor: pointer; }
 .anomalous-pose-stage.is-grabbing { cursor: grabbing; }
-.anomalous-pose-pick.is-draft .anomalous-pose-frame { container-type: size; }
-.anomalous-pose-pick.is-draft .anomalous-pose-card-tag { color: var(--amb-link); }
-.anomalous-pose-pick.is-draft .anomalous-pose-thumb { display: none; }
-.anomalous-pose-draft {
-    position: relative;
-    overflow: hidden;
-    width: min(100cqw, calc(100cqh * var(--amb-pose-ratio)));
-    aspect-ratio: var(--amb-pose-ratio);
-}
-.anomalous-pose-draft svg { width: 100%; height: 100%; display: block; }
-.anomalous-pose-toggles .anomalous-pose-history {
-    display: inline-grid;
-    place-items: center;
-    width: 30px;
-    padding: 0;
-}
-.anomalous-pose-history.is-redo svg { transform: scaleX(-1); }
-.anomalous-pose-toggle:enabled:hover { border-color: var(--amb-border-hover); }
-.anomalous-pose-toggles select { min-width: 0; max-width: 100%; }
-.anomalous-pose-toggles .anomalous-pose-reset:disabled { text-decoration: none; }
-.anomalous-pose-settings { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; }
-.anomalous-pose-settings select { min-width: 0; width: 100%; }
-@container pose-editor (max-width: 370px) {
-    .anomalous-pose-side-body .anomalous-pose-toggles .anomalous-pose-side-title { flex-basis: 100%; }
-    .anomalous-pose-side-title ~ .anomalous-pose-toggle:not(.anomalous-pose-history) { flex: 1; }
-    .anomalous-pose-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 8px; }
-    .anomalous-pose-settings select { padding: 0 4px; font-size: 12px; }
-    .anomalous-pose-settings .anomalous-pose-slider { min-width: 0; }
-}
-.anomalous-pose-options summary { cursor: pointer; list-style: none; padding: 6px; }
-.anomalous-pose-options[open] { flex-basis: 100%; }
-.anomalous-pose-options[open] summary { display: inline; }
-.anomalous-pose-side-body [hidden] { display: none; }
-.anomalous-pose-side-body button:disabled { opacity: .45; cursor: default; }
-.anomalous-pose-more-actions > button { flex: 1; }
-.anomalous-pose-toggles .anomalous-pose-side-title { flex: 1; min-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-pose-side-title { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
-.anomalous-pose-side-desc { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
-.anomalous-pose-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.anomalous-pose-toggle {
-    min-height: 30px;
-    padding: 0 9px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-}
-.anomalous-pose-toggle[aria-pressed="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
-.anomalous-pose-reset { padding: 4px 2px; border: 0; background: none; color: var(--amb-text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
-.anomalous-pose-reset:hover { color: var(--amb-text-main); text-decoration: underline; }
-.anomalous-pose-slider,
-.anomalous-pose-size,
-.anomalous-pose-save-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-.anomalous-pose-slider-head { display: flex; justify-content: space-between; gap: 8px; }
-.anomalous-pose-slider-value { color: var(--amb-text-muted); font-variant-numeric: tabular-nums; }
-.anomalous-pose-slider > input { width: 100%; margin: 0; accent-color: var(--amb-link); }
-.anomalous-pose-size-select,
-.anomalous-pose-save-name {
-    height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 7px;
-    background: var(--amb-bg-input);
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 13px;
-}
-.anomalous-pose-more-actions { display: flex; gap: 8px; }
-.anomalous-pose-more-actions .anomalous-pose-apply { min-height: 38px; height: auto; padding: 4px 9px; }
-.anomalous-pose-more-actions .anomalous-pose-apply::before {
-    content: "";
-    display: inline-block;
-    width: 8px;
-    height: 12px;
-    margin-right: 7px;
-    background: radial-gradient(currentColor 1px, transparent 1.5px) 0 0 / 4px 4px;
-    opacity: .8;
-}
+
+/* Buttons of the preview and the editor. */
+.anomalous-pose-primary,
 .anomalous-pose-apply {
-    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
     padding: 0 16px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--amb-btn-primary-bg);
     color: var(--amb-btn-primary-text);
     font: inherit;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 650;
+    white-space: nowrap;
     cursor: pointer;
 }
+.anomalous-pose-primary { cursor: grab; }
+.anomalous-pose-primary:hover,
 .anomalous-pose-apply:hover { background: var(--amb-btn-primary-hover); }
 .anomalous-pose-secondary {
-    flex: 1;
-    min-height: 32px;
-    padding: 4px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 14px;
     border: 1px solid var(--amb-border-strong);
-    border-radius: 8px;
+    border-radius: 10px;
     background: transparent;
     color: var(--amb-text-main);
     font: inherit;
     font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
 }
 .anomalous-pose-secondary:hover { border-color: var(--amb-border-hover); background: rgba(var(--amb-ink-rgb), 0.05); }
-:is(.anomalous-pose-apply, .anomalous-pose-secondary):disabled { opacity: 0.5; cursor: default; }
-.anomalous-pose-note { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.anomalous-pose-quiet,
+.anomalous-pose-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-pose-tool { color: var(--amb-text-main); }
+.anomalous-pose-quiet:hover, .anomalous-pose-tool:hover { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
+.anomalous-pose-tool[aria-pressed="true"] { background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
+.anomalous-pose-tool.is-redo svg { transform: scaleX(-1); }
+.anomalous-pose-icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    cursor: pointer;
+}
+.anomalous-pose-icon-button:hover,
+.anomalous-pose-icon-button[aria-expanded="true"] { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
+.anomalous-pose-picker :is(.anomalous-pose-primary, .anomalous-pose-secondary, .anomalous-pose-quiet, .anomalous-pose-tool):disabled,
+:is(.anomalous-pose-apply, .anomalous-pose-secondary):disabled { opacity: 0.42; cursor: default; background: transparent; }
+.anomalous-pose-picker .anomalous-pose-primary:disabled { background: var(--amb-btn-primary-bg); }
+.anomalous-pose-note { margin: 0; font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
 .anomalous-pose-note:empty { display: none; }
 .anomalous-pose-note.is-bad { color: var(--amb-danger-text); }
 .anomalous-pose-note.is-ok { color: var(--amb-ok-text); }
-.anomalous-pose-form-slot { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--amb-border-strong); border-radius: 10px; background: var(--amb-bg-card); }
-.anomalous-pose-form-slot:empty { display: none; }
-.anomalous-pose-form-head { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
-.anomalous-pose-confirm { width: 100%; height: min(40vh, 384px); object-fit: contain; background: black; border-radius: 10px; }
-.anomalous-pose-save { display: flex; flex-direction: column; gap: 8px; }
-.anomalous-pose-save-buttons { display: flex; justify-content: flex-end; gap: 8px; }
-.anomalous-pose-save-buttons > button { flex: none; height: 32px; font-size: 13px; }
-
-/* Kept in view while the cards scroll, only where the whole panel fits on the screen. */
-@media (min-width: 761px) and (min-height: 650px) {
-    .anomalous-pose-side { position: sticky; top: 0; }
-}
-@media (max-width: 760px) {
-    .anomalous-pose-main { grid-template-columns: minmax(0, 1fr); }
-    .anomalous-pose-side { grid-row: 1; padding: 10px; }
-    .anomalous-ai-connect-dialog.is-pose-picker { padding: 12px; width: 100%; min-width: 0; }
-    .anomalous-pose-side-body { gap: 7px; }
-    .anomalous-pose-pill { padding: 0 7px; }
-    .anomalous-pose-status-label { display: none; }
-}
-
-/* Follow the available panel width, including a docked AMB on a wide monitor. */
-#anomalous-pose-panel {
-    container: pose-page / inline-size;
-    min-width: 0;
-    min-height: 0;
-    flex: 1;
-    padding: 12px 16px;
-    overflow-y: auto;
-    clip-path: inset(0);
-}
-#anomalous-pose-panel .anomalous-pose-picker { flex: 1; gap: 9px; min-height: 0; }
-#anomalous-pose-panel .anomalous-pose-main {
-    flex: 1;
-    min-height: 220px;
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-}
-#anomalous-pose-panel :is(.anomalous-pose-side, .anomalous-pose-grid) {
-    min-height: 0;
-    overflow-y: auto;
-    clip-path: inset(0);
-    position: static;
-    align-content: start;
-}
-#anomalous-pose-panel .anomalous-pose-grid { flex: 1; padding: 3px; }
-#anomalous-pose-panel .anomalous-pose-side-body { gap: 8px; flex: 1 0 auto; }
-#anomalous-pose-panel .anomalous-pose-viewport {
-    flex: 1;
-    min-height: 165px;
-    display: grid;
-    place-items: center;
-    container-type: size;
-    border-radius: 10px;
-    background: rgba(var(--amb-ink-rgb), .045);
-}
-#anomalous-pose-panel .anomalous-pose-stage {
-    width: min(100cqw, calc(100cqh * var(--amb-pose-ratio)));
-}
-.anomalous-pose-viewport + p { text-align: center; font-size: 12px; }
-.anomalous-pose-guide { color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.5; }
-.anomalous-pose-back { display: none; align-self: flex-start; }
-@container pose-page (max-width: 710px) {
-    .anomalous-pose-picker .anomalous-pose-main { grid-template-columns: minmax(0, 1fr); }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-side,
-    .anomalous-pose-picker.is-editing .anomalous-pose-browser,
-    .anomalous-pose-status-label { display: none; }
-    .anomalous-pose-picker.is-editing .anomalous-pose-back { display: block; }
-    .anomalous-pose-picker .anomalous-pose-side { padding: 10px; }
-    .anomalous-pose-picker .anomalous-pose-pill { padding: 0 7px; }
-    .anomalous-pose-picker .anomalous-pose-frame { height: 132px; }
-    .anomalous-pose-picker .anomalous-pose-chip { padding: 0 8px; }
-}
-@container pose-page (max-width: 400px) {
-    .anomalous-pose-bar { gap: 5px; }
-    .anomalous-pose-toggles .anomalous-pose-side-title { min-width: 4em; }
-    .anomalous-pose-toggles { gap: 4px; }
-    .anomalous-pose-bar > button { padding: 0 7px; }
-    .anomalous-pose-picker .anomalous-pose-toggle { padding: 0 6px; }
-    .anomalous-pose-bar .anomalous-pose-import::before { content: none; }
-    .anomalous-pose-picker .anomalous-pose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.anomalous-pose-follow {
-    position: fixed;
-    z-index: calc(var(--amb-z-popup) + 2);
-    width: 196px;
-    box-sizing: border-box;
-    padding: 8px;
-    border: 1px solid var(--amb-link);
-    border-radius: 10px;
-    background: var(--amb-bg-card);
-    box-shadow: 0 6px 22px #0004;
-    color: var(--amb-text-main);
-    font-size: 12px;
-    text-align: center;
-    line-height: 1.45;
-}
-.anomalous-pose-follow, .anomalous-pose-follow * { pointer-events: none; }
-.anomalous-pose-follow .anomalous-pose-stage { width: min(100%, calc(102px * var(--amb-pose-ratio))); margin-bottom: 6px; }
-.anomalous-pose-follow.is-pending { opacity: .65; }
-
-/* External files preview locally before a copy is saved. */
-.anomalous-pose-picker { position: relative; }
-.anomalous-pose-drop-zone:not([hidden]) {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    border: 2px dashed var(--amb-link);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--amb-bg-card) 94%, transparent);
-    color: var(--amb-text-main);
-    text-align: center;
-    font-weight: 600;
-    font-size: 16px;
-    pointer-events: none;
-}
-.anomalous-ai-connect-dialog.is-pose-import { width: min(440px, 94vw); min-width: 0; }
-.anomalous-pose-import-preview { display: grid; gap: 12px; min-width: 0; }
-.anomalous-pose-import-preview .anomalous-pose-stage {
-    width: min(100%, calc(min(38vh,320px) * var(--amb-pose-ratio)));
-    pointer-events: none;
-}
+.anomalous-pose-wire-reason { flex: 1; min-width: 0; margin: 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.45; }
 
 /* ---- Examples & templates window ---- */
 .anomalous-examples-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--amb-border); }
