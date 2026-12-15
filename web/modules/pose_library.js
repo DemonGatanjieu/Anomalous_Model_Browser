@@ -8,6 +8,7 @@
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
+import { moduleLoader } from './pose_module.js';
 import { poseTarget } from './pose_wiring.js';
 
 export const POSE_CATEGORIES = Object.freeze(['standing', 'sitting', 'action', 'portrait', 'couple', 'custom']);
@@ -36,6 +37,8 @@ export const listPoses = signal => json('/anomalous/poses', { signal });
 export const renderPose = body => post('/anomalous/poses/render', body);
 /** The checked block for the canvas model: {image, nodes, roles, after}; a 409 carries `reason` and `family`. */
 export const poseBlock = body => post('/anomalous/poses/block', body);
+export const poseModule = body => post('/anomalous/poses/module', body);
+export const poseModuleLoader = () => moduleLoader(graph(), canvasTarget());
 export const savePose = body => post('/anomalous/poses/save', body);
 export const deletePose = id => json(`/anomalous/poses/${encodeURIComponent(id)}`, { method: 'DELETE' });
 

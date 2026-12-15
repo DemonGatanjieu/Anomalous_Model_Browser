@@ -103,7 +103,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const foot = el('div', 'anomalous-pose-editor-foot');
     const sizeSlot = el('span', 'anomalous-pose-size-slot');
     const place = el('div', 'anomalous-pose-editor-place');
-    place.append(wire.button, actions.insertButton(() => stage));
+    place.append(wire.button, actions.insertButton(() => stage), actions.moduleButton(() => stage));
     foot.append(scale, sizeSlot, wire.reason, place);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'status');

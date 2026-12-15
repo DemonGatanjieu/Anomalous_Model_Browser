@@ -1,0 +1,75 @@
+/** Local model preferences and the only node shapes allowed in a detached pose module. */
+const STORE = 'anomalous_pose_controls_v1';
+const FAMILIES = ['SDXL', 'SD 1.5', 'Anima'];
+
+function read(storage) {
+    try {
+        const saved = JSON.parse((storage || globalThis.localStorage).getItem(STORE));
+        if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+    } catch { /* storage disabled or invalid */ }
+    return {};
+}
+
+/** Save only after the graph accepted every node and wire. Never guess a replacement for a missing key. */
+export function rememberModule(choice, family, storage) {
+    const next = read(storage);
+    next.last = choice.key;
+    const group = choice.family || family;
+    if (FAMILIES.includes(group)) next[group] = choice.key;
+    try { (storage || globalThis.localStorage).setItem(STORE, JSON.stringify(next)); }
+    catch { /* placement still works without persistent storage */ }
+}
+
+export function preferredModule(choices, family, storage) {
+    const saved = read(storage);
+    const key = saved[family || 'last'];
+    if (typeof key === 'string') {
+        const choice = choices.find(row => row.key === key);
+        return { choice, missing: !choice };
+    }
+    const eligible = choices.filter(row => !family || row.family === family);
+    const choice = eligible.length === 1 && eligible[0].verified ? eligible[0] : undefined;
+    return { choice, missing: false };
+}
+
+/** A single active model loader is a hint even on an otherwise unsupported workflow. */
+export function moduleLoader(graph, target) {
+    if (target?.model && target.loader) return {loader:target.loader, model:target.model};
+    const fields = {CheckpointLoaderSimple:'ckpt_name', UNETLoader:'unet_name'};
+    const loaders = (graph?._nodes || []).filter(n => !n.mode && Object.hasOwn(fields,n.type));
+    if (loaders.length !== 1) return {};
+    const node = loaders[0], field = fields[node.type];
+    if (node.inputs?.some(i => i.name === field && i.link != null)) return {};
+    const model = node.widgets?.find(w => w.name === field)?.value;
+    return typeof model === 'string' && model ? {loader:node.type, model} : {};
+}
+
+export function moduleCount(kind) {
+    return kind === 'anima' ? 2 : kind === 'union' ? 4 : 3;
+}
+
+/** No roles, external links, substitutions or arbitrary node types. */
+export function validPoseModule(nodes, choice) {
+    const anima = choice.kind === 'anima', union = choice.kind === 'union';
+    const types = {reference:'LoadImage', steer:anima ? 'AnimaLLLiteApply_sdscripts' : 'ControlNetApplyAdvanced'};
+    if (!anima) types.controlnet = 'ControlNetLoader';
+    if (union) types.union_type = 'SetUnionControlNetType';
+    if (!nodes || Object.keys(nodes).length !== Object.keys(types).length) return false;
+    const links = { 'steer.image':'reference' };
+    if (!anima) links['steer.control_net'] = union ? 'union_type' : 'controlnet';
+    if (union) links['union_type.control_net'] = 'controlnet';
+    for (const [key,type] of Object.entries(types)) {
+        const spec = nodes[key];
+        if (spec?.class_type !== type || !spec.inputs || Object.keys(spec).some(k => !['class_type','inputs'].includes(k))) return false;
+        for (const [field,value] of Object.entries(spec.inputs)) {
+            if (!Array.isArray(value)) continue;
+            const input = key + '.' + field;
+            if (value.length !== 2 || links[input] !== value[0] || value[1] !== 0) return false;
+            delete links[input];
+        }
+    }
+    const model = anima ? nodes.steer.inputs.lllite_name : nodes.controlnet.inputs.control_net_name;
+    return !Object.keys(links).length && model === choice.model &&
+        (!union || nodes.union_type.inputs.type === 'openpose') &&
+        /^amb_pose_[a-f0-9]{32}\.png$/.test(nodes.reference.inputs.image);
+}

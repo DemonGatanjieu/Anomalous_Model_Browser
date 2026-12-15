@@ -25,7 +25,7 @@ export async function poseFixtures(base, plugin) {
     await write('loras','style.safetensors',['lora_unet_input_blocks.lora_up.weight']);
     const catalog = path.join(plugin,'api','block_models.json');
     const models = JSON.parse(await fs.readFile(catalog,'utf8'));
-    for (const [id,name] of [['thibauld_openpose_sdxl','xl'],['openpose_sd15_fp16','v15'],['anima_lllite_pose','anima']]) {
+    for (const [id,name] of [['thibauld_openpose_sdxl','xl'],['union_promax_sdxl','union'],['openpose_sd15_fp16','v15'],['anima_lllite_pose','anima']]) {
         const stamp = await write('controlnet',name+'.safetensors',['input_hint_block.'+name+'.weight']);
         Object.assign(models[id], stamp);
     }
@@ -207,4 +207,121 @@ export async function exerciseWiring(page, shell, origin) {
     assert.ok(refused.isError);
     assert.match(JSON.stringify(refused.content),/已有控制|Controls already present/);
     assert.deepEqual(await contents(),before);
+}
+
+/** Verify the user's detached placement against the host's own graph, selection and undo stack. */
+export async function exerciseModules(page, shell, check) {
+    const main = page.locator('.anomalous-pose-module-main:visible');
+    const arrow = page.locator('.anomalous-pose-module-arrow:visible');
+    const ghost = page.locator('.anomalous-pose-follow');
+    const menu = page.locator('.anomalous-pose-module-menu');
+    const choose = name => menu.locator('button[title="'+name+'.safetensors"]').click();
+    const storage = () => page.evaluate(() => localStorage.getItem('anomalous_pose_controls_v1'));
+    const open = async () => {
+        await shell();
+        await page.locator('#anomalous-poses-btn').click();
+        await page.locator('.anomalous-pose-pick[data-id="wave"]').click();
+        await page.locator('.anomalous-pose-module-main:visible:enabled').waitFor();
+    };
+    const base = async family => {
+        if (family) await build(page, family);
+        await page.evaluate(empty => {
+            const {canvas,graph} = window.app;
+            canvas.ds.scale = 1;
+            canvas.ds.offset[0] = canvas.ds.offset[1] = 0;
+            if (empty) graph.clear();
+            else for (const n of graph._nodes) n.pos = [-900,-900];
+            window.app.extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
+        }, !family);
+        await settled(page);
+    };
+    const graph = () => page.evaluate(() => window.app.graph._nodes.map(n=>({
+        id:n.id, type:n.type, pos:[...n.pos], pins:(n.inputs || []).map(i=>[i.name,i.link]),
+        // ComfyUI rebuilds the transient preview on restore. Compare the actual workflow values.
+        values:Object.fromEntries((n.widgets || []).filter(w=>w.type !== 'button' && w.name !== '$$canvas-image-preview')
+            .map(w=>[w.name,w.value])),
+    })));
+    const complete = async (before, name, count, x=526, y=235) => {
+        await ghost.waitFor({state:'detached'});
+        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-preview') ||
+            document.querySelector('.anomalous-pose-note.is-bad'));
+        assert.equal(await main.count(),0,name+' '+await page.locator('.anomalous-pose-note').allTextContents());
+        await settled(page);
+        const after = await graph();
+        assert.deepEqual(after.slice(0,before.length), before);
+        const added = after.slice(before.length);
+        assert.equal(added.length,count);
+        const image = added.find(n => n.type === 'LoadImage');
+        assert.match(image.values.image,/^amb_pose_.*\.png$/);
+        assert.deepEqual(image.pos,[x,y]);
+        const pins = added.flatMap(n => n.pins.filter(([,id])=>id!=null).map(([pin])=>pin));
+        assert.deepEqual(pins.sort(), ['image', ...Array(count-2).fill('control_net')].sort());
+        const models = added.map(n => n.values.control_net_name || n.values.lllite_name).filter(Boolean);
+        assert.deepEqual(models,[name+'.safetensors']);
+        if (name === 'union') assert.equal(added.find(n=>n.type==='SetUnionControlNetType').values.type,'openpose');
+        const selected = await page.evaluate(() => Object.values(window.app.canvas.selected_nodes || {}).map(n => n.id));
+        assert.deepEqual(selected.sort(),added.map(n=>n.id).sort());
+        await page.keyboard.press('Control+z');
+        await page.waitForFunction(count => window.app.graph._nodes.length === count, before.length);
+        await settled(page);
+        assert.deepEqual(await graph(),before);
+    };
+    await base('xl');
+    await open();
+    assert.match(await main.textContent(),/选择控制模型/);
+    await main.click();
+    await menu.waitFor();
+    await check('.anomalous-pose-module-menu');
+    assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),2);
+    await choose('union');
+    await ghost.waitFor();
+    await page.keyboard.press('Escape');
+    await ghost.waitFor({state:'detached'});
+    assert.equal(await storage(),null);
+    await arrow.click();
+    await choose('union');
+    const original = await graph();
+    await ghost.waitFor();
+    await page.mouse.click(526,235);
+    await complete(original,'union',4);
+    const prior = await storage();
+    assert.ok(prior);
+    await open();
+    assert.match(await main.textContent(),/union/);
+    await arrow.click();
+    await choose('xl');
+    await ghost.waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await storage(),prior);
+    await arrow.click();
+    await choose('xl');
+    await ghost.waitFor();
+    await page.mouse.click(526,235);
+    await complete(original,'xl',3);
+    for (const [family,name,count] of [['v15','v15',3],['anima','anima',2],['','anima',2]]) {
+        await base(family);
+        const before = await graph();
+        await open();
+        assert.ok((await main.textContent()).includes(name));
+        await main.click();
+        await ghost.waitFor();
+        await page.mouse.click(526,235);
+        await complete(before,name,count);
+    }
+    await base('xl');
+    const before = await graph();
+    await open();
+    assert.match(await main.textContent(),/xl/);
+    await page.locator('.anomalous-pose-edit').click();
+    await page.getByRole('button',{name:'镜像',exact:true}).click();
+    await main.scrollIntoViewIfNeeded();
+    const box = await main.boundingBox();
+    await page.mouse.move(box.x+24,box.y+12);
+    await page.mouse.down();
+    await page.mouse.move(box.x+48,box.y+18,{steps:4});
+    await page.locator('.anomalous-material-drag-hint').waitFor();
+    await page.mouse.move(525,234,{steps:12});
+    await page.mouse.move(526,235);
+    await page.mouse.up();
+    await complete(before,'xl',3);
 }

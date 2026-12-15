@@ -140,6 +140,77 @@
 .anomalous-pose-preview-actions .anomalous-pose-secondary { min-height: 40px; }
 .anomalous-pose-preview-wire { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -4px 0 0 -10px; }
 
+/* A detached group has its own placement action. The model picker never changes the layout. */
+.anomalous-pose-module-split {
+    grid-column: 1 / -1;
+    display: flex;
+    min-width: 0;
+    align-self: stretch;
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 10px;
+}
+.anomalous-pose-module-split button, .anomalous-pose-module-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    min-width: 0;
+    padding: 8px 11px;
+    font: inherit;
+    color: var(--amb-text-main);
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
+}
+.anomalous-pose-module-split button:hover, .anomalous-pose-module-menu button:hover,
+.anomalous-pose-module-arrow[aria-expanded="true"] { background: var(--amb-bg-card-hover); }
+.anomalous-pose-module-split .anomalous-pose-module-main { flex: 1; justify-content: center; border-radius: 9px 0 0 9px; }
+.anomalous-pose-module-main[draggable="true"] { cursor: grab; }
+.anomalous-pose-module-main > * { pointer-events: none; }
+.anomalous-pose-module-split .anomalous-pose-module-arrow {
+    border-left: 1px solid var(--amb-border);
+    border-radius: 0 9px 9px 0;
+    flex: none;
+}
+.anomalous-pose-module-caption { display: grid; min-width: 0; gap: 2px; text-align: left; line-height: 1.25; }
+.anomalous-pose-module-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.anomalous-pose-module-caption strong { font-size: 13px; font-weight: 600; }
+.anomalous-pose-module-info, .anomalous-pose-module-caption small { font-size: 12px; color: var(--amb-text-soft); }
+.anomalous-pose-module-menu {
+    position: fixed;
+    z-index: calc(var(--amb-z-popup) + 3);
+    box-sizing: border-box;
+    width: min(320px, 100vw - 16px);
+    padding: 7px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    border: 1px solid var(--amb-border-strong);
+    border-radius: var(--amb-radius-panel);
+    box-shadow: 0 12px 32px rgba(var(--amb-shadow-rgb),.35);
+    font-size: 13px;
+}
+.anomalous-pose-module-list {
+    max-height: min(420px, 68vh);
+    overflow-y: auto;
+    clip-path: inset(0);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--amb-ink-rgb), 0.23) transparent;
+}
+.anomalous-pose-module-menu button { width: 100%; }
+.anomalous-pose-module-menu button[aria-pressed="true"] { color: var(--amb-link); background: var(--amb-current-bg); }
+.anomalous-pose-module-menu .anomalous-pose-module-get { color: var(--amb-link); }
+.anomalous-pose-module-heading, .anomalous-pose-module-menu > .anomalous-pose-module-info {
+    padding: 6px 11px;
+    font-size: 12px;
+    color: var(--amb-text-soft);
+}
+.anomalous-pose-module-heading { font-weight: 600; }
+.anomalous-pose-editor-place .anomalous-pose-module-split { width: 220px; }
+.anomalous-pose-follow > strong { display: block; margin-bottom: 6px; }
+
 /* Edit: the editor takes the place of the bar, the grid and the preview. */
 .anomalous-pose-studio { display: none; }
 .anomalous-pose-picker.is-editing :is(.anomalous-pose-bar, .anomalous-pose-main) { display: none; }
@@ -230,7 +301,7 @@
 .anomalous-pose-slider-value { min-width: 3.2em; color: var(--amb-text-muted); font-variant-numeric: tabular-nums; }
 .anomalous-pose-size-slot { display: flex; min-width: 0; }
 .anomalous-pose-editor-foot .anomalous-pose-wire-reason { flex: 1 1 140px; text-align: right; }
-.anomalous-pose-editor-place { display: flex; gap: 8px; margin-left: auto; }
+.anomalous-pose-editor-place { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
 @media (prefers-reduced-motion: no-preference) {
     .anomalous-pose-preview { animation: amb-pose-enter var(--amb-motion-enter) var(--amb-ease-out); }
@@ -263,10 +334,12 @@
     .anomalous-pose-preview > .anomalous-pose-note { grid-area: note; }
     .anomalous-pose-editor-tools { order: 3; flex-basis: 100%; box-sizing: border-box; }
     .anomalous-pose-editor-place { flex-basis: 100%; }
-    .anomalous-pose-editor-place > * { flex: 1; }
+    .anomalous-pose-editor-place > .anomalous-pose-insert { flex: 1; }
+    .anomalous-pose-editor-place .anomalous-pose-module-split { flex: 1.4; }
     .anomalous-pose-editor-foot .anomalous-pose-wire-reason { order: 3; flex-basis: 100%; text-align: left; }
 }
 @container pose-page (max-width: 440px) {
+    .anomalous-pose-editor-place .anomalous-pose-module-split { flex: 1 0 100%; width: auto; box-sizing: border-box; }
     .anomalous-pose-bar-word { display: none; }
     .anomalous-pose-preview { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "view" "size" "actions" "wire" "note"; grid-template-rows: none; }
     .anomalous-pose-preview-desc { display: none; }

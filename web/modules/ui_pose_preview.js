@@ -55,7 +55,7 @@ export function posePreview(holder, { drafts, size, sizeOf, actions, onEdit, onC
     edit.append(icon('pencil', 15), el('span'));
     edit.onclick = () => onEdit();
     const buttons = el('div', 'anomalous-pose-preview-actions');
-    buttons.append(actions.insertButton(() => stage), edit);
+    buttons.append(actions.insertButton(() => stage), edit, actions.moduleButton(() => stage));
     const wire = actions.wireControl();
     const wireRow = el('div', 'anomalous-pose-preview-wire');
     wireRow.append(wire.button, wire.reason);

@@ -302,7 +302,7 @@
   preview beside the grid or under it. Docked panels stay open on placement. The Follow a skeleton way opens
   the same content in a nested dialog. `ui_pose_preview.js` shows one pose still (`ui_pose_stage.js` read-only)
   with its ⋯ menu (`action_menu.js`: export, picture only, delete). `ui_pose_editor.js` owns the focused
-  editor: draft history, tools, JSON update and copy. `ui_pose_actions.js` is Place on canvas and auto-wiring
+  editor: draft history, tools, JSON update and copy. `ui_pose_module.js` owns the split button and floating picker. `pose_module.js` resolves per-family preferences, the loader hint and the internal-only shape check. `ui_pose_actions.js` owns image and module placement and auto-wiring
   for both, and which layer takes Esc. `ui_pose_size.js` holds the window's output size choice (follow the
   canvas, the pose's own framing, a ratio or exact size; one choice per window) with `pose_size.js` doing the
   arithmetic. `ui_pose_models.js` shows which base families have a pose model and opens

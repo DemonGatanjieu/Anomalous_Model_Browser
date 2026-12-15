@@ -3,13 +3,15 @@
 ## Unreleased
 
 - 侧栏「更多」可钉选姿势骨架库。打开是一排干净的骨架卡片：按中英文名称、动作或 PNG / JSON 搜索，按分类筛选，把卡片拖到画布空白处新建 LoadImage，拖到已有 LoadImage 上换图并保留连线。点卡片在旁边预览，骨架不会被误改；点「编辑姿势」才进入专注的编辑区：拖关节、隐藏或恢复局部、移动、缩放、镜像、撤销和重做，方向键微调。个人 JSON 骨架可直接保存或另存，旧版 PNG 仍可整图调整。
-- 输出尺寸默认跟随工作流画布，也可保留原始构图，或选常用比例、自定义宽高（16–4096），能锁定比例、交换宽高。停靠在画布旁时预览排在卡片下面，卡片照样能拖。点击「放入画布」后骨架跟随鼠标，单击空白处放下，Esc 取消。返回时保留本次打开期间的草稿，卡片标「未保存」。只更新目标节点的图片列表，支持一步撤销。图库和加载节点的 PNG 可右键收藏。
+- 输出尺寸默认跟随工作流画布，也可保留原始构图，或选常用比例、自定义宽高（16–4096），能锁定比例、交换宽高。停靠在画布旁时预览排在卡片下面，卡片照样能拖。点击「放入骨架图片」后骨架跟随鼠标，单击空白处放下，Esc 取消。返回时保留本次打开期间的草稿，卡片标「未保存」。只更新目标节点的图片列表，支持一步撤销。图库和加载节点的 PNG 可右键收藏。
+- 从预览或编辑器放入独立姿势控制模块，支持 ControlNet、Union 和 Anima LLLite。箭头换模型，成功放置后按底模家族记忆。只接内部连线，可一步撤销。
 - 人工和 AI 自动接线仅支持单个标准 KSampler 的文生图流程。核对底模、控制模型指纹和现有接线后才接入，完成后复查。已有控制或无法确认时显示原因，仍可单独放图。
 - 拖入或粘贴 PNG、AMB JSON 或单帧 OpenPose 18/25 点 JSON，预览后保存到「我的」。JSON 可继续调整身体关节，也可导出可编辑副本。
 - 「我的」按最近修改排序。AI 可按名称找已导入的骨架，选择底稿和人物，用动作词微调姿势。保存新副本前需在 AMB 预览确认，画布保持原样。隐私任务只用内置姿势。
 
 - Pin Pose Library from More. It opens as a quiet grid of skeletons: search in English, Chinese or by PNG / JSON, filter by category, and drag a card to empty canvas for a new LoadImage or onto a LoadImage to replace its picture with wires intact. Click a card to preview it without any risk of bending it. Edit pose opens a focused editor: drag joints, hide or restore them, move, scale, mirror, undo and redo, and nudge with the arrow keys. Update your own JSON poses or save a copy. Existing PNGs still support whole-image changes.
-- The output size follows the workflow's canvas by default. Keep the pose's own framing instead, or pick a common ratio or an exact size (16–4096) with ratio lock and swap. Docked beside the canvas, the preview sits under the cards, which stay draggable. Click Place on canvas and the skeleton follows the pointer; click empty space to place or press Esc to cancel. Drafts stay while the library is open and their cards say so. Only the target image list is updated. Undo in one step or collect PNGs from gallery and node menus.
+- The output size follows the workflow's canvas by default. Keep the pose's own framing instead, or pick a common ratio or an exact size (16–4096) with ratio lock and swap. Docked beside the canvas, the preview sits under the cards, which stay draggable. Click Place pose image and the skeleton follows the pointer; click empty space to place or press Esc to cancel. Drafts stay while the library is open and their cards say so. Only the target image list is updated. Undo in one step or collect PNGs from gallery and node menus.
+- Place a standalone ControlNet, Union or Anima LLLite group from preview or edit. Change the model with the arrow. Successful placements are remembered per base family. Only the new nodes are linked, with one-step undo.
 - Manual and AI pose auto-wiring now require a standard text-to-image path with one KSampler. AMB checks the base model, control file fingerprint and wiring before connecting, then verifies the result. Existing or uncertain control paths show a reason and leave image placement available.
 - Drop or paste PNG, AMB JSON or single-frame OpenPose JSON with 18 or 25 body joints. Preview before saving to Mine. Edit body joints and export an editable JSON copy.
 - Mine shows recent edits first. AI can look up imported poses by name and adjust one person in a chosen pose with short action words. Saving a new copy requires preview confirmation in AMB and leaves the canvas alone. Private tasks use built-ins only.

@@ -24,6 +24,7 @@ import { addWires, applyWires, groupWires, pairWires, reachesOutput, validateWir
 import { readFlow } from './recipe_flow.js';
 import { removeLoadedLora, switchBypass } from './graph_splice.js';
 import { workflowKey } from './canvas_undo.js';
+import { validPoseModule } from './pose_module.js';
 import { poseTarget, poseAudit } from './pose_wiring.js';
 import { findRoles, placeRoles } from './canvas_roles.js';
 
@@ -191,6 +192,41 @@ export function poseDestination(node = null, signal, { wiring = false } = {}) {
             (wiring && poseState(g) !== snapshot)) throw new Error(t('poseStale'));
         return g;
     };
+}
+
+/** Local placement only. Never pass through sampler role resolution or the MCP dispatch table. */
+export function putPoseModule(nodes, choice, position, destination) {
+    const g = destination();
+    if (!position || g.getNodeOnPos?.(...position)) throw new Error(t('poseModuleBlank'));
+    if (!validPoseModule(nodes, choice)) throw new Error(t('poseModuleInvalid'));
+    let built;
+    try { built = prepare(nodes, true); }
+    catch { throw new Error(t('poseModuleInvalid')); }
+    const {made, plans, links} = built;
+    const wires = validateWires(g, groupWires(g, made, nodes), false);
+    const added = Object.values(made);
+    if (wires.some(p => !added.includes(p.from) || !added.includes(p.to))) throw new Error(t('poseModuleInvalid'));
+    const spots = layered(made, links, position);
+    for (const [key,node] of Object.entries(made)) node.pos = spots[key];
+    destination();
+    g.beforeChange?.();
+    try {
+        applyWires(g, wires, added, () => {
+            for (const [key,node] of Object.entries(made)) apply(node, plans[key]);
+        }, () => {
+            for (const [key,plan] of Object.entries(plans)) {
+                for (const [widget] of plan) {
+                    const expected = nodes[key].inputs[widget.name];
+                    if (typeof expected === 'string' && widget.value !== expected) throw new Error(t('poseModuleInvalid'));
+                }
+            }
+        });
+    } catch {
+        throw new Error(t('poseModuleInvalid'));
+    } finally { g.afterChange?.(); }
+    g.setDirtyCanvas?.(true,true);
+    recordCanvasStep(app);
+    app.canvas.selectNodes?.(added);
 }
 
 /** Shared by local drops, the shortcut and the AI's image-only action. */

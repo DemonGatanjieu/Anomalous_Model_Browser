@@ -2,6 +2,7 @@
  * Putting the shown pose on the canvas, from the preview or the editor: "Place on canvas" (drag it, or click
  * and the skeleton follows the pointer), auto-wiring under the full canvas check, and plain words for a refusal.
  */
+import { poseModuleControl } from './ui_pose_module.js';
 import { beginPoseWiring } from './mcp_canvas_edit.js';
 import { bindPoseDrag, followPose, placeImage } from './pose_drop.js';
 import { translate as t } from './locales.js';
@@ -14,7 +15,7 @@ import { canvasTarget, familyLabel, placePoseBlock, poseBlock } from './pose_lib
  * a drag, or a window opened over the one `root` is in.
  */
 export function escapeTakenAbove(root) {
-    if (document.querySelector('.anomalous-action-menu, .anomalous-pose-size-panel, .anomalous-pose-follow, .anomalous-material-drag-hint')) return true;
+    if (document.querySelector('.anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel, .anomalous-pose-follow, .anomalous-material-drag-hint')) return true;
     const top = [...document.querySelectorAll('.anomalous-ai-connect-overlay, .anomalous-dialog-overlay')].at(-1);
     return Boolean(top && !top.contains(root));
 }
@@ -23,6 +24,8 @@ export function escapeTakenAbove(root) {
 export function problemText(error) {
     const family = familyLabel(error.family);
     if (['poseWrongTarget', 'poseStale'].some(key => t(key) === error.message)) return error.message;
+    if (error.reason === 'module_missing') return t('poseModuleMissing');
+    if (['poseModuleBlank','poseModuleInvalid'].some(key => t(key) === error.message)) return error.message;
     if (error.reason === 'unknown_base') return t('poseNoBase');
     if (error.reason === 'missing_model') return t('poseNoModel', { family });
     if (error.reason === 'blocked') {
@@ -44,6 +47,7 @@ export function problemText(error) {
 export function poseCanvasActions({ owner, scope, root, finish, params, title, say, showLack }) {
     let busy = false, checked = '', generation = 0, problem = t('poseChecking');
     const wires = new Set();
+    const modules = poseModuleControl({owner, scope, params, showLack, problemText, run, finish});
 
     async function run(action) {
         if (busy) return;
@@ -121,6 +125,7 @@ export function poseCanvasActions({ owner, scope, root, finish, params, title, s
     async function refresh() {
         const wanted = params();
         if (scope.signal.aborted || !wanted || busy) return;
+        void modules.refresh();
         const here = canvasTarget();
         const key = JSON.stringify([here.problem, here.loader, here.model]);
         if (checked === key) return;
@@ -152,5 +157,5 @@ export function poseCanvasActions({ owner, scope, root, finish, params, title, s
         finish();
     }
 
-    return { run, place, insertButton, wireControl, refresh, get busy() { return busy; } };
+    return { run, place, insertButton, moduleButton:modules.button, wireControl, refresh, get busy() { return busy; } };
 }

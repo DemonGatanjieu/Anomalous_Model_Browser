@@ -14,7 +14,7 @@ export async function placeImage(params, node, position, signal, destination = p
 }
 
 /** Keep the preview out of graph history and the input folder until a real canvas click. */
-export function followPose(start, stage, owner, scope, place) {
+export function followPose(start, stage, owner, scope, place, moduleLabel = '') {
     const canvas = app.canvas;
     if (!canvas?.canvas || !canvas.graph || stage.hasAttribute('data-anomalous-escape')) return;
     const destination = poseDestination(null, scope.signal);
@@ -29,6 +29,11 @@ export function followPose(start, stage, owner, scope, place) {
     clone.querySelector('.is-target')?.classList.remove('is-target');
     clone.setAttribute('aria-hidden', 'true');
     clone.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
+    if (moduleLabel) {
+        const label = document.createElement('strong');
+        label.textContent = moduleLabel;
+        preview.append(label);
+    }
     preview.append(clone, t('poseFollow'));
     document.body.append(preview);
     stage.setAttribute('data-anomalous-escape', '');
@@ -72,7 +77,7 @@ export function followPose(start, stage, owner, scope, place) {
         }
         const position = getCanvasPosition(event, canvas);
         if (!position || canvas.graph.getNodeOnPos?.(...position)) {
-            showWorkbenchToast(t('poseEmptySpot'));
+            showWorkbenchToast(t(moduleLabel ? 'poseModuleBlank' : 'poseEmptySpot'));
             return;
         }
         pending = true;
@@ -89,13 +94,14 @@ export function followPose(start, stage, owner, scope, place) {
         session.listen(window, type, drop, true);
 }
 
-export function bindPoseDrag(handle, owner, scope, source, place) {
+export function bindPoseDrag(handle, owner, scope, source, place, moduleOnly = false) {
     let highlight;
     bindMaterialDrag(handle, owner, {
         signal:scope.signal, recordsOwnStep:true,
         payload() {
             const params = source();
-            return params && { params, keepDock:true, dragHint:t('poseDropHint') };
+            return params && { params, keepDock:true, dragHint:t(moduleOnly ? 'poseModuleBlank' : 'poseDropHint'),
+                destination:moduleOnly ? poseDestination(null, scope.signal) : null };
         },
         onStart() {
             handle.setAttribute('data-anomalous-escape', '');
@@ -112,10 +118,10 @@ export function bindPoseDrag(handle, owner, scope, source, place) {
                 highlight.remove();
             };
         },
-        accepts: node => node.type === 'LoadImage' && node.widgets?.some(w => w.name === 'image')
+        accepts: node => !moduleOnly && node.type === 'LoadImage' && node.widgets?.some(w => w.name === 'image')
             && !node.inputs?.some(i => i.name === 'image' && i.link != null),
         targetHint: () => t('poseReplace'),
-        rejectHint: () => t('poseWrongTarget'),
+        rejectHint: () => t(moduleOnly ? 'poseModuleBlank' : 'poseWrongTarget'),
         onMove(node) {
             highlight.hidden = !node;
             if (!node) return;
@@ -128,6 +134,6 @@ export function bindPoseDrag(handle, owner, scope, source, place) {
             });
         },
         drop: (node, data) => place(data.params, node),
-        dropOnCanvas: (_event, data, _graph, position) => position && place(data.params, null, position),
+        dropOnCanvas: (_event, data, _graph, position) => position && place(data.params, null, position, data.destination || undefined),
     });
 }

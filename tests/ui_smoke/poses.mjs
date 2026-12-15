@@ -187,7 +187,7 @@ export async function exercisePoses(page, { shell, check }) {
             return refresh.apply(this, args);
         };
     });
-    await button('放入画布').click();
+    await button('放入骨架图片').click();
     await ghost.waitFor();
     const follow = async (x,y) => {
         await page.mouse.move(x,y);
@@ -205,7 +205,7 @@ export async function exercisePoses(page, { shell, check }) {
     await ghost.waitFor({state:'detached'});
     assert.equal(renders.length,0);
     assert.equal(await button('保存').isVisible(),true);
-    await button('放入画布').click();
+    await button('放入骨架图片').click();
     await ghost.waitFor();
     const canvasSpot = async (x,y) => page.evaluate(([clientX,clientY]) =>
         [...window.app.canvas.convertEventToCanvasOffset({clientX,clientY})], [x,y]);
@@ -256,7 +256,7 @@ export async function exercisePoses(page, { shell, check }) {
     await open();
     await edit('wave');
     await button('镜像').click();
-    await drop(button('放入画布'),570,363);
+    await drop(button('放入骨架图片'),570,363);
     const replaced = await nodes();
     assert.equal(await link(),wire);
     assert.equal(replaced.length,1);
@@ -281,7 +281,7 @@ export async function exercisePoses(page, { shell, check }) {
     await stage.waitFor();
     await check('#anomalous-pose-panel');
     await button('镜像').click();
-    await button('放入画布').click();
+    await button('放入骨架图片').click();
     await ghost.waitFor();
     const dockSpot = await canvasSpot(1030,160);
     await page.mouse.click(1030,160);
