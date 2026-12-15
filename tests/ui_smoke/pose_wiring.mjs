@@ -129,32 +129,57 @@ async function verify(page, family) {
         inputs:Array(2).fill(family === 'anima' ? 'CLIPTextEncode' : 'ControlNetApplyAdvanced'),control:family+'.safetensors'});
 }
 
+/** The pose library on a fresh window: choose `id`, wait until the bar has looked at the canvas. */
+async function library(page, shell, id = 'wave') {
+    await shell();
+    await page.locator('#anomalous-poses-btn').click();
+    await page.locator(`.anomalous-pose-pick[data-id="${id}"]`).click();
+    await page.locator('.anomalous-pose-module-chip:visible:enabled').waitFor();
+    await page.waitForFunction(() => document.querySelector('.anomalous-pose-use-go[aria-busy="false"]'));
+}
+
+/** Pick `name` (a model file without .safetensors, or '' for the image only) in the Control menu. */
+async function choose(page, name) {
+    const menu = page.locator('.anomalous-pose-module-menu');
+    await page.locator('.anomalous-pose-module-chip:visible').click();
+    await menu.waitFor();
+    await (name ? menu.locator('button[title="'+name+'.safetensors"]') : menu.getByRole('button',{name:/只放骨架图/})).click();
+    await menu.waitFor({state:'detached'});
+    await page.waitForFunction(() => document.querySelector('.anomalous-pose-use-go[aria-busy="false"]'));
+}
+
 export async function exerciseWiring(page, shell, origin) {
-    // The preview's quiet auto-wire button; the editor has its own, hidden while browsing.
-    const apply = page.locator('.anomalous-pose-preview .anomalous-pose-wire');
-    const reason = page.locator('.anomalous-pose-preview .anomalous-pose-wire-reason');
-    const open = async () => {
-        await shell();
-        await page.locator('#anomalous-poses-btn').click();
-        await page.locator('.anomalous-pose-pick').first().click();
-        await apply.waitFor();
-    };
+    const go = page.locator('.anomalous-pose-use-go');
+    const closed = () => page.locator('.is-pose-picker').waitFor({state:'detached'});
+    const picture = () => page.evaluate(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage')
+        .map(n => n.widgets.find(w => w.name === 'image').value));
     for (const family of ['xl','v15','anima']) {
         await build(page, family);
-        await open();
-        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-preview .anomalous-pose-wire')?.disabled ||
-            /^(?!正在核对).+/.test(document.querySelector('.anomalous-pose-preview .anomalous-pose-wire-reason')?.textContent || ''));
-        assert.equal(await apply.isEnabled(),true,family+' '+await reason.textContent());
-        await apply.click();
-        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-preview .anomalous-pose-wire') ||
-            document.querySelector('.anomalous-pose-note.is-bad'));
-        assert.equal(await apply.count(),0,family+' '+await page.locator('.anomalous-pose-note').allTextContents());
+        await page.evaluate(() => localStorage.removeItem('anomalous_pose_controls_v1'));
+        await library(page, shell);
+        // The model chosen in Control is the one wired, not the server's own pick.
+        await choose(page, family);
+        await go.filter({hasText:'用这个姿势'}).waitFor();
+        assert.match(await page.locator('.anomalous-pose-use-status').textContent(),/会自动接好控制/);
+        await go.click();
+        await closed();
         await verify(page,family);
-        await open();
-        await reason.filter({hasText:'已有控制'}).waitFor();
-        assert.equal(await apply.isDisabled(),true);
-        assert.equal(await page.locator('.anomalous-pose-preview .anomalous-pose-insert').isEnabled(),true);
-        await page.locator('#anomalous-close').click();
+        const [wired] = await picture();
+        // Now a pose picture is in use: the same button swaps it, nothing else changes.
+        await library(page, shell, 'relaxed');
+        await go.filter({hasText:'换成这个'}).waitFor();
+        assert.match(await page.locator('.anomalous-pose-use-status').textContent(),/画布上正在用「挥手/);
+        const count = await page.evaluate(() => window.app.graph._nodes.length);
+        await go.click();
+        await closed();
+        await verify(page,family);
+        const [swapped] = await picture();
+        assert.notEqual(swapped,wired);
+        assert.equal(await page.evaluate(() => window.app.graph._nodes.length),count);
+        await settled(page);
+        await page.keyboard.press('Control+z');
+        await page.waitForFunction(file => window.app.graph._nodes.some(n => n.type === 'LoadImage' &&
+            n.widgets.find(w => w.name === 'image').value === file),wired);
         await settled(page);
         const history = await page.evaluate(() => {
             const tracker = window.app.extensionManager.workflow.activeWorkflow.changeTracker;
@@ -164,9 +189,7 @@ export async function exerciseWiring(page, shell, origin) {
                 if (!other) return [n.type];
                 return Object.keys(n).filter(k => JSON.stringify(n[k]) !== JSON.stringify(other[k])).map(k => n.type+'.'+k);
             });
-            const size = state => state?.nodes.find(n => n.type === 'LoadImage')?.size;
-            return {diff, prior:old?.nodes?.length, count:tracker.activeState.nodes.length,
-                sizes:[size(old),size(tracker.activeState)]};
+            return {diff, prior:old?.nodes?.length, count:tracker.activeState.nodes.length};
         });
         await page.keyboard.press('Control+z');
         await page.waitForFunction(() => window.app.graph._nodes.some(n => n.type === 'LoraLoader') &&
@@ -175,10 +198,11 @@ export async function exerciseWiring(page, shell, origin) {
         });
         assert.equal(await page.evaluate(() => window.app.graph._nodes.filter(n => n.type === 'LoraLoader').length),1);
     }
-    // A canvas edit between preflight and rendering cancels the insertion, without undoing that edit.
+    // A canvas edit between the check and the wiring cancels it, without undoing that edit.
     await build(page,'xl');
-    await open();
-    await page.waitForFunction(() => document.querySelector('.anomalous-pose-preview .anomalous-pose-wire:enabled') != null);
+    await library(page, shell);
+    await choose(page,'xl');
+    await go.filter({hasText:'用这个姿势'}).waitFor();
     await page.route('**/anomalous/poses/block', async route => {
         await page.evaluate(() => {
             const sampler = window.app.graph._nodes.find(n => n.type === 'KSampler');
@@ -186,8 +210,8 @@ export async function exerciseWiring(page, shell, origin) {
         });
         await route.continue();
     },{times:1});
-    await apply.click();
-    await page.locator('.anomalous-pose-note.is-bad').filter({hasText:'已变更'}).waitFor();
+    await go.click();
+    await page.locator('.anomalous-pose-use .anomalous-pose-note.is-bad').filter({hasText:'已变更'}).waitFor();
     assert.deepEqual(await page.evaluate(() => {
         const nodes = window.app.graph._nodes;
         const steps = nodes.find(n => n.type === 'KSampler').widgets.find(w => w.name === 'steps').value;
@@ -214,26 +238,14 @@ export async function exerciseWiring(page, shell, origin) {
     assert.deepEqual(await contents(),before);
 }
 
-/** Verify the user's detached placement against the host's own graph, selection and undo stack. */
+/** A canvas AMB cannot wire: the group goes right of the workflow, checked against the host's graph, selection and undo. */
 export async function exerciseModules(page, shell, check) {
-    // One "Place on canvas" for everything; the Control chip beside the output size says what it brings.
-    const main = page.locator('.anomalous-pose-insert:visible');
+    const go = page.locator('.anomalous-pose-use-go');
     const chip = page.locator('.anomalous-pose-module-chip:visible');
-    const ghost = page.locator('.anomalous-pose-follow');
     const menu = page.locator('.anomalous-pose-module-menu');
-    const choose = async name => {
-        await chip.click();
-        await menu.waitFor();
-        await (name ? menu.locator('button[title="'+name+'.safetensors"]') : menu.getByRole('button',{name:/只放骨架图/})).click();
-        await menu.waitFor({state:'detached'});
-    };
+    const status = page.locator('.anomalous-pose-use-status');
     const storage = () => page.evaluate(() => localStorage.getItem('anomalous_pose_controls_v1'));
-    const open = async () => {
-        await shell();
-        await page.locator('#anomalous-poses-btn').click();
-        await page.locator('.anomalous-pose-pick[data-id="wave"]').click();
-        await page.locator('.anomalous-pose-module-chip:visible:enabled').waitFor();
-    };
+    // A workflow with two samplers (or none at all): nothing to auto-wire into.
     const base = async family => {
         if (family) await build(page, family);
         await page.evaluate(empty => {
@@ -244,7 +256,7 @@ export async function exerciseModules(page, shell, check) {
                 graph.clear();
                 for (const id of Object.keys(window.app.nodeOutputs || {})) delete window.app.nodeOutputs[id];
             }
-            else for (const n of graph._nodes) n.pos = [-900,-900];
+            else graph.add(window.LiteGraph.createNode('KSampler'));
             window.app.extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
         }, !family);
         await settled(page);
@@ -255,11 +267,16 @@ export async function exerciseModules(page, shell, check) {
         values:Object.fromEntries((n.widgets || []).filter(w=>w.type !== 'button' && w.name !== '$$canvas-image-preview')
             .map(w=>[w.name,w.value])),
     })));
-    const complete = async (before, name, count, x=526, y=235) => {
-        await ghost.waitFor({state:'detached'});
-        await page.waitForFunction(() => !document.querySelector('.anomalous-pose-preview') ||
+    // Right of the whole workflow, level with its top (pose_use.js).
+    const beside = () => page.evaluate(() => {
+        const nodes = window.app.graph._nodes;
+        if (!nodes.length) return [80,80];
+        return [Math.round(Math.max(...nodes.map(n => n.pos[0] + n.size[0])) + 80), Math.round(Math.min(...nodes.map(n => n.pos[1])))];
+    });
+    const complete = async (before, spot, name, count) => {
+        await page.waitForFunction(() => !document.querySelector('.is-pose-picker') ||
             document.querySelector('.anomalous-pose-note.is-bad'));
-        assert.equal(await main.count(),0,name+' '+await page.locator('.anomalous-pose-note').allTextContents());
+        assert.equal(await go.count(),0,name+' '+await page.locator('.anomalous-pose-note').allTextContents());
         await settled(page);
         const after = await graph();
         assert.deepEqual(after.slice(0,before.length), before);
@@ -267,7 +284,7 @@ export async function exerciseModules(page, shell, check) {
         assert.equal(added.length,count);
         const image = added.find(n => n.type === 'LoadImage');
         assert.match(image.values.image,/^amb_pose_.*\.png$/);
-        assert.deepEqual(image.pos,[x,y]);
+        assert.equal(Math.round(Math.min(...added.map(n => n.pos[0]))),spot[0]);
         const pins = added.flatMap(n => n.pins.filter(([,id])=>id!=null).map(([pin])=>pin));
         assert.deepEqual(pins.sort(), ['image', ...Array(count-2).fill('control_net')].sort());
         const models = added.map(n => n.values.control_net_name || n.values.lllite_name).filter(Boolean);
@@ -280,11 +297,14 @@ export async function exerciseModules(page, shell, check) {
         await settled(page);
         assert.deepEqual(await graph(),before);
     };
+    await page.evaluate(() => localStorage.removeItem('anomalous_pose_controls_v1'));
     await base('xl');
-    await open();
-    // Four SDXL models and nothing chosen yet: the image only, until a model is picked. Six models in all, so the
-    // menu is short: this workflow's family, then every model in AMB's picker.
-    assert.match(await chip.textContent(),/只放骨架图/);
+    await library(page, shell);
+    // Nothing chosen yet: the family's first verified model. Six models in all, so the menu is short: the
+    // chosen one, this workflow's family, then every model in AMB's picker.
+    assert.match(await chip.textContent(),/union/);
+    await go.filter({hasText:'放到画布旁边'}).waitFor();
+    assert.match(await status.textContent(),/多个采样器.*会在工作流右边放一组控制节点/);
     await chip.click();
     await menu.waitFor();
     await check('.anomalous-pose-module-menu');
@@ -293,31 +313,23 @@ export async function exerciseModules(page, shell, check) {
     assert.match(await menu.textContent(),/SDXL 底模会记住这个选择/);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
-    // Picking only chooses: nothing follows the pointer, and the choice is remembered at once.
-    await choose('union');
-    assert.equal(await ghost.count(),0);
+    // Picking only chooses, and is remembered at once.
+    await choose(page,'union');
     assert.match(await chip.textContent(),/union/);
     const prior = await storage();
     assert.ok(prior);
-    await main.click();
-    await ghost.waitFor();
-    await page.keyboard.press('Escape');
-    await ghost.waitFor({state:'detached'});
     const original = await graph();
-    await main.click();
-    await ghost.waitFor();
-    await page.mouse.click(526,235);
-    await complete(original,'union',4);
-    await open();
+    let spot = await beside();
+    await go.click();
+    await complete(original,spot,'union',4);
+    await library(page, shell);
     assert.match(await chip.textContent(),/union/);
-    await choose('xl');
+    await choose(page,'xl');
     assert.notEqual(await storage(),prior);
-    await main.click();
-    await ghost.waitFor();
-    await page.mouse.click(526,235);
-    await complete(original,'xl',3);
+    await go.click();
+    await complete(original,spot,'xl',3);
     // AMB's model picker holds every model; its pick becomes the choice and leads the recent ones.
-    await open();
+    await library(page, shell);
     await chip.click();
     await menu.locator('.anomalous-pose-module-all').click();
     const picker = page.locator('.anomalous-ai-connect-overlay').filter({hasText:'选择姿势控制模型'});
@@ -333,50 +345,47 @@ export async function exerciseModules(page, shell, check) {
     assert.match(await menu.locator('.anomalous-pose-module-pick[aria-pressed="true"]').textContent(),/noobai_xl_openpose/);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
+    // A remembered model that is gone: the button asks for a new pick.
+    await page.evaluate(() => {
+        const saved = JSON.parse(localStorage.getItem('anomalous_pose_controls_v1'));
+        localStorage.setItem('anomalous_pose_controls_v1', JSON.stringify({...saved, SDXL:'gone', last:'gone'}));
+        window.dispatchEvent(new Event('focus'));
+    });
+    await go.filter({hasText:'重新选控制模型'}).waitFor();
+    await go.click();
+    await menu.waitFor();
+    await menu.locator('button[title="xl.safetensors"]').click();
+    await menu.waitFor({state:'detached'});
     await page.locator('#anomalous-close').click();
     for (const [family,name,count] of [['v15','v15',3],['anima','anima',2],['','anima',2]]) {
         await base(family);
         const before = await graph();
-        await open();
+        spot = await beside();
+        await library(page, shell);
         assert.ok((await chip.textContent()).includes(name));
-        await main.click();
-        await ghost.waitFor();
-        await page.mouse.click(526,235);
-        await complete(before,name,count);
+        await go.filter({hasText:'放到画布旁边'}).waitFor();
+        await go.click();
+        await complete(before,spot,name,count);
     }
-    // The image only is a choice too, remembered for SDXL: one LoadImage, no control nodes.
+    // The image only is a choice too, remembered for SDXL: one LoadImage right of the workflow, no control nodes.
     await base('xl');
-    let before = await graph();
-    await open();
-    await choose('');
+    const before = await graph();
+    spot = await beside();
+    await library(page, shell);
+    await choose(page,'');
     assert.match(await chip.textContent(),/只放骨架图/);
-    await main.click();
-    await ghost.waitFor();
-    await page.mouse.click(526,235);
-    await ghost.waitFor({state:'detached'});
+    await go.filter({hasText:'放进画布'}).waitFor();
+    await go.click();
+    await page.locator('.is-pose-picker').waitFor({state:'detached'});
     await settled(page);
     const added = (await graph()).slice(before.length);
-    assert.deepEqual(added.map(n => n.type),['LoadImage']);
+    assert.deepEqual(added.map(n => [n.type, n.pos]),[['LoadImage', spot]]);
     await page.keyboard.press('Control+z');
     await page.waitForFunction(count => window.app.graph._nodes.length === count, before.length);
     await settled(page);
-    await open();
+    await library(page, shell);
     assert.match(await chip.textContent(),/只放骨架图/);
-    // A drag of the editor's button with a model chosen drops the group on empty canvas.
-    await choose('xl');
-    before = await graph();
-    await page.locator('.anomalous-pose-edit').click();
-    await page.getByRole('button',{name:'镜像',exact:true}).click();
-    await main.scrollIntoViewIfNeeded();
-    const box = await main.boundingBox();
-    await page.mouse.move(box.x+24,box.y+12);
-    await page.mouse.down();
-    await page.mouse.move(box.x+48,box.y+18,{steps:4});
-    await page.locator('.anomalous-material-drag-hint').waitFor();
-    await page.mouse.move(525,234,{steps:12});
-    await page.mouse.move(526,235);
-    await page.mouse.up();
-    await complete(before,'xl',3);
-    // Leave the image only chosen, as a new user has it.
+    await page.locator('#anomalous-close').click();
+    // Leave nothing chosen, as a new user has it.
     await page.evaluate(() => localStorage.removeItem('anomalous_pose_controls_v1'));
 }

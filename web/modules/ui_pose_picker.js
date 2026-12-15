@@ -1,7 +1,7 @@
 /**
- * The pose library in the AMB shell, the dock or the AI block picker's window. Three states: browse (a quiet
- * grid to search, filter and drag from), preview (one pose, still, beside the grid or as a sheet when narrow)
- * and edit (a focused editor in place of both). Drafts live as long as this window.
+ * The pose library in the AMB shell, the dock or the AI block picker's window: a grid of poses to search, filter
+ * and drag from, an editor in its place while one pose is being changed, and one action bar under both
+ * (ui_pose_bar.js) whose button puts the chosen pose on the canvas. Drafts live as long as this window.
  */
 import { openActionMenu } from './action_menu.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -12,13 +12,13 @@ import { anomalousConfirm } from './ui_dialog.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { bindPoseDrag } from './pose_drop.js';
 import { escapeTakenAbove, poseCanvasActions } from './ui_pose_actions.js';
+import { poseBar } from './ui_pose_bar.js';
 import { poseEditor } from './ui_pose_editor.js';
 import { poseImport } from './ui_pose_import.js';
 import { poseModels } from './ui_pose_models.js';
-import { posePreview } from './ui_pose_preview.js';
 import { poseSizeChoice } from './ui_pose_size.js';
 import {
-    POSE_CATEGORIES, canvasTarget, deletePose, listPoses, poseDetail, previewSize, previewUrl, sizeForAspect, thumbSize, watchPoseCanvas,
+    POSE_CATEGORIES, canvasTarget, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
 
 const dimensions = pose => pose.width && pose.height ? previewSize(pose.width, pose.height) : thumbSize(pose.aspect);
@@ -51,17 +51,13 @@ export function openPosePicker(owner, host = null) {
     importButton.title = t('poseImportHint');
     importButton.setAttribute('aria-label', t('poseImport'));
     const bar = el('div', 'anomalous-pose-bar');
-    const tools = el('div', 'anomalous-pose-bar-tools');
-    tools.append(importButton, models.button);
-    bar.append(searchBox, chips, tools);
+    bar.append(searchBox, chips, importButton);
     const grid = el('div', 'anomalous-pose-grid');
     grid.setAttribute('role', 'list');
     grid.setAttribute('aria-label', t('posePickerTitle'));
-    const side = el('div', 'anomalous-pose-side');
-    const main = el('div', 'anomalous-pose-main');
-    main.append(grid, side);
     const studio = el('div', 'anomalous-pose-studio');
-    body.append(bar, main, studio);
+    const main = el('div', 'anomalous-pose-main');
+    main.append(grid, studio);
 
     let closeWindow;
     const finish = () => {
@@ -74,19 +70,24 @@ export function openPosePicker(owner, host = null) {
         const item = state.items.find(entry => entry.id === id);
         return framing.get(id) || (item?.width && item?.height ? [item.width, item.height] : sizeForAspect(item?.aspect));
     };
-    const size = poseSizeChoice(scope, () => { preview.refit(); editor.refit(); });
+    const size = poseSizeChoice(scope, () => editor.refit());
     const actions = poseCanvasActions({
-        owner, scope, root: body, finish,
-        params: () => state.mode === 'edit' ? editor.params() : state.mode === 'preview' ? preview.params() : null,
+        scope, root: body, finish,
+        params: () => state.mode === 'edit' ? editor.params() : state.selected ? cardParams(state.selected) : null,
         title: () => words(state.selected?.title),
-        say: (text, tone) => (state.mode === 'edit' ? editor : preview).say(text, tone),
+        onState: next => useBar.update(next),
+        say: (text, tone) => useBar.say(text, tone),
         showLack: family => models.show(family),
     });
-    const preview = posePreview(side, { drafts, size, sizeOf, actions, onEdit: () => void edit(), onClose: () => closePreview(), onDelete: remove });
+    const useBar = poseBar({ actions, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family) });
     const editor = poseEditor(studio, {
         scope, drafts, size, sizeOf, actions,
-        onSaved, onLeave: () => leaveEditor(), onDraft: id => mark(grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`)),
+        onSaved, onLeave: () => leaveEditor(), onDraft: id => {
+            mark(cardOf(id));
+            if (state.selected?.id === id) useBar.picture(thumbOf(id));
+        },
     });
+    body.append(bar, main, useBar.root);
 
     if (host) {
         host.style.display = 'flex';
@@ -105,17 +106,17 @@ export function openPosePicker(owner, host = null) {
 
     function setMode(mode) {
         state.mode = mode;
-        body.classList.toggle('is-previewing', mode === 'preview');
         body.classList.toggle('is-editing', mode === 'edit');
+        useBar.editing(mode === 'edit');
         if (mode !== 'edit') studio.replaceChildren();
-        if (mode === 'browse') side.replaceChildren();
     }
-    const cardOf = id => grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`);
+    const cardOf = id => id ? grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`) : null;
+    /** The bar's small picture: a copy of the card's, draft included. */
+    const thumbOf = id => cardOf(id)?.querySelector('.anomalous-pose-frame')?.cloneNode(true) || el('span');
     function press(id) {
         for (const node of grid.querySelectorAll('.anomalous-pose-pick')) node.setAttribute('aria-pressed', String(node.dataset.id === id));
     }
 
-    let request = 0;
     async function detail(item) {
         if (details.has(item.id)) return details.get(item.id);
         const data = await poseDetail(item.id, scope.signal);
@@ -125,46 +126,40 @@ export function openPosePicker(owner, host = null) {
         details.set(item.id, data);
         return data;
     }
-    /** Preview `item`, or edit it straight away with `then === 'edit'`. */
-    async function select(item, then = 'preview') {
-        const id = ++request;
+    /** Choose `item`: the bar shows it, its own framing is read for the size chip. */
+    function select(item) {
         state.selected = item;
         press(item.id);
-        try {
-            const data = await detail(item);
-            if (id !== request || scope.signal.aborted) return;
-            setMode('preview');
-            preview.open(item, data);
-            if (then === 'edit') void edit();
-            else cardOf(item.id)?.scrollIntoView({ block: 'nearest' });
-        } catch (error) {
-            if (id !== request || scope.signal.aborted) return;
-            setMode('preview');
-            side.replaceChildren(el('p', 'anomalous-pose-empty', t('poseFailed', { error: error.message })));
-        }
+        const sizeChip = size.chip(() => sizeOf(item.id));
+        useBar.show({ title: words(item.title), picture: thumbOf(item.id), sizeChip, editable: item.editable });
+        void actions.refresh();
+        void detail(item).then(() => { if (state.selected === item) size.repaint(); }).catch(() => {});
     }
-    function closePreview() {
-        if (actions.busy) return;
+    function deselect() {
+        if (actions.busy || state.mode === 'edit') return;
         const id = state.selected?.id;
-        request++;
         state.selected = null;
         press(null);
-        setMode('browse');
-        if (id) cardOf(id)?.focus({ preventScroll: true });
+        useBar.show(null);
+        cardOf(id)?.focus({ preventScroll: true });
     }
-    async function edit() {
-        const item = state.selected;
+    async function edit(item = state.selected) {
         if (!item || actions.busy) return;
-        const data = await detail(item);
-        if (scope.signal.aborted || state.selected !== item) return;
-        setMode('edit');
-        editor.open(data);
+        if (state.selected !== item) select(item);
+        try {
+            const data = await detail(item);
+            if (scope.signal.aborted || state.selected !== item) return;
+            setMode('edit');
+            editor.open(data);
+        } catch (error) {
+            if (!scope.signal.aborted) useBar.say(t('poseFailed', { error: error.message }), 'bad');
+        }
     }
     function leaveEditor() {
         const item = state.selected;
-        setMode('preview');
-        if (item && details.has(item.id)) preview.open(item, details.get(item.id));
-        cardOf(item?.id || '')?.focus({ preventScroll: true });
+        setMode('browse');
+        if (item) select(item);
+        cardOf(item?.id)?.focus({ preventScroll: true });
     }
     /** After a save: an update stays in the editor on the new revision, a new copy opens in the editor. */
     async function onSaved(saved, updated) {
@@ -193,14 +188,14 @@ export function openPosePicker(owner, host = null) {
             await deletePose(item.id);
             drafts.delete(item.id);
             details.delete(item.id);
-            if (state.selected?.id === item.id) closePreview();
+            if (state.selected?.id === item.id) deselect();
             await reload();
         } catch (error) {
-            preview.say(t('poseDeleteFailed', { error: error.message }), 'bad');
+            useBar.say(t('poseDeleteFailed', { error: error.message }), 'bad');
         }
     }
 
-    /** What a drag from a card places: its draft, else the pose itself, at the chosen size. */
+    /** What a card places: its draft, else the pose itself, at the chosen size. */
     function cardParams(item) {
         if (actions.busy) return null;
         const kept = drafts.get(item.id)?.pose;
@@ -220,16 +215,30 @@ export function openPosePicker(owner, host = null) {
         pick.querySelector('.anomalous-pose-badge.is-draft').hidden = !preview;
     }
 
-    function cardMenu(event, item) {
-        event.preventDefault();
-        const entries = [{ icon: '◫', label: t('posePreview'), run: () => void select(item) },
-            { icon: '✎', label: t(item.editable ? 'poseEdit' : 'poseAdjustPicture'), run: () => void select(item, 'edit') }];
-        if (item.editable) entries.push({ icon: '⤓', label: t('poseExport'), run: async () => {
+    /** Export, a picture file and delete: for the chosen pose on the bar, and with Edit on a card's right click. */
+    function entries(item) {
+        const list = [];
+        if (item.editable) list.push({ icon: '⤓', label: t('poseExport'), run: async () => {
             const data = await detail(item);
             exportPose(drafts.get(item.id)?.pose || data, words(item.title));
         } });
-        if (item.category === 'custom') entries.push({ icon: '🗑', label: t('poseDelete'), danger: true, run: () => void remove(item) });
-        openActionMenu(event, entries);
+        list.push({ icon: '▣', label: t('poseRender'), run: () => actions.run(async () => {
+            const picture = await renderPose(cardParams(item));
+            useBar.say(t('poseRendered', { file: picture.image }), 'ok');
+        }) });
+        if (item.category === 'custom') list.push({ icon: '🗑', label: t('poseDelete'), danger: true, run: () => void remove(item) });
+        return list;
+    }
+    function more(button) {
+        if (!state.selected) return;
+        button.setAttribute('aria-expanded', 'true');
+        openActionMenu(button, entries(state.selected), { onClose: () => button.setAttribute('aria-expanded', 'false') });
+    }
+    function cardMenu(event, item) {
+        event.preventDefault();
+        if (state.mode === 'edit') return;
+        select(item);
+        openActionMenu(event, [{ icon: '✎', label: t(item.editable ? 'poseEdit' : 'poseAdjustPicture'), run: () => void edit(item) }, ...entries(item)]);
     }
 
     function card(item) {
@@ -239,8 +248,8 @@ export function openPosePicker(owner, host = null) {
         pick.type = 'button';
         pick.dataset.id = item.id;
         pick.setAttribute('aria-pressed', String(state.selected?.id === item.id));
-        pick.onclick = () => state.selected?.id === item.id && state.mode === 'preview' ? closePreview() : void select(item);
-        pick.ondblclick = () => void select(item, 'edit');
+        pick.onclick = () => state.selected?.id === item.id ? deselect() : select(item);
+        pick.ondblclick = () => void edit(item);
         pick.oncontextmenu = event => cardMenu(event, item);
         const frame = el('span', 'anomalous-pose-frame');
         const [w, h] = dimensions(item);
@@ -255,9 +264,9 @@ export function openPosePicker(owner, host = null) {
         const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
         badge.hidden = true;
         label.append(badge);
-        pick.title = [words(item.desc) || words(item.title), t('poseDropHint')].join('\n');
+        pick.title = [words(item.desc) || words(item.title), t('poseCardHint')].join('\n');
         pick.append(frame, label);
-        bindPoseDrag(pick, owner, scope, () => cardParams(item), actions.place);
+        bindPoseDrag(pick, owner, scope, () => cardParams(item), (wanted, node, position) => actions.place(wanted, node, position, words(item.title)));
         mark(pick);
         node.append(pick);
         return node;
@@ -312,13 +321,13 @@ export function openPosePicker(owner, host = null) {
         }
         if (event.key === 'Enter') grid.querySelector('.anomalous-pose-pick')?.click();
     };
-    // Esc steps back one state: the preview closes (the editor and the size panel take their own Esc first).
+    // Esc lets go of the chosen pose first (the editor, menus and the size panel take their own Esc before this).
     scope.listen(window, 'keydown', event => {
-        if (event.key !== 'Escape' || state.mode !== 'preview' || event.isComposing || !body.contains(event.target) ||
+        if (event.key !== 'Escape' || state.mode !== 'browse' || !state.selected || event.isComposing || !body.contains(event.target) ||
             event.target.closest('input, textarea, select') || escapeTakenAbove(body)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        closePreview();
+        deselect();
     }, true);
 
     const importFile = poseImport(body, scope, saved => {
@@ -329,8 +338,8 @@ export function openPosePicker(owner, host = null) {
     importButton.onclick = importFile;
 
     let latest = 0;
-    /** Read the list again; with `selectId`, open that pose (`then`: 'preview' or 'edit'). */
-    async function reload(selectId = null, then = 'preview') {
+    /** Read the list again; with `selectId`, choose that pose (and with `then === 'edit'`, edit it). */
+    async function reload(selectId = null, then = 'choose') {
         const ticket = ++latest;
         try {
             const data = await listPoses(scope.signal);
@@ -341,8 +350,15 @@ export function openPosePicker(owner, host = null) {
             drawChips();
             drawGrid();
             const item = state.items.find(entry => entry.id === (selectId || state.selected?.id));
-            if (item) await select(item, selectId ? then : state.mode === 'edit' ? 'edit' : 'preview');
-            else if (state.selected) closePreview();
+            if (!item) {
+                if (state.selected) {
+                    setMode('browse');
+                    deselect();
+                }
+                return;
+            }
+            select(item);
+            if (then === 'edit' || (!selectId && state.mode === 'edit')) await edit(item);
         } catch (error) {
             if (scope.signal.aborted) return;
             grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoadFailed', { error: error.message })));
@@ -353,6 +369,7 @@ export function openPosePicker(owner, host = null) {
         void actions.refresh();
     });
     size.setCanvas(canvasTarget());
+    useBar.show(null);
     grid.append(el('p', 'anomalous-pose-empty', t('poseLoading')));
     body.focus({ preventScroll: true });
     void reload();

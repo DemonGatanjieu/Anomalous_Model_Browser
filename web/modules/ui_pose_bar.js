@@ -1,0 +1,131 @@
+/**
+ * The pose library's action bar, under the grid and under the editor: the chosen pose, one line saying what its
+ * button will do on this canvas (ui_pose_actions.js decides), the Control and output size chips, "Edit pose", ⋯,
+ * and the one button. With no pose chosen it says how to choose one.
+ */
+import { translate as t } from './locales.js';
+import { icon } from './ui_ai_icons.js';
+import { familyLabel } from './pose_library.js';
+import { pictureTitle } from './pose_use.js';
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    if (tag === 'button') node.type = 'button';
+    return node;
+}
+
+/** The button's words for each plan. */
+const LABEL = { loading: 'poseUseGo', swap: 'poseUseSwapGo', wire: 'poseUseGo', module: 'poseUseModuleGo', image: 'poseUseImageGo' };
+
+/** What the button will do, in one line, and its tone: ok, swap, warn or quiet. */
+export function planWords({ plan, swap, target, wireProblem, control }) {
+    if (plan === 'loading') return { text: t('poseUseChecking'), tone: 'quiet' };
+    if (plan === 'swap') {
+        const name = pictureTitle(swap.picture);
+        const which = swap.count > 1 ? t(swap.picked ? 'poseUseSwapPicked' : 'poseUseSwapNewest', { n: swap.count }) : '';
+        return { text: [name ? t('poseUseSwap', { name }) : t('poseUseSwapAny'), which].filter(Boolean).join(' · '), tone: 'swap' };
+    }
+    const family = familyLabel(control.family);
+    if (plan === 'wire') return { text: t('poseUseWire', { family }), tone: 'ok' };
+    if (plan === 'module') {
+        const why = wireProblem || (target.problem ? t('poseCanvas_' + target.problem)
+            : t('poseUseOtherFamily', { family: familyLabel(control.choice.family) }));
+        // One sentence: the reason without its own full stop, then what the button does.
+        return { text: t('poseUseModule', { why: why.replace(/[。.]\s*$/, '') }), tone: 'warn' };
+    }
+    if (control.mode === 'missing') return { text: t('poseModuleMissing'), tone: 'warn', link: 'pick' };
+    if (control.problem) return { text: control.problem, tone: 'warn' };
+    if (!control.count && control.family) return { text: t('poseUseNoModel', { family }), tone: 'warn', link: 'get' };
+    return { text: t('poseUseImageOnly'), tone: 'quiet' };
+}
+
+/** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model). */
+export function poseBar({ actions, onEdit, onMore, onGet }) {
+    let state = null, chosen = false;
+    const root = el('footer', 'anomalous-pose-use');
+    const thumb = el('span', 'anomalous-pose-use-thumb');
+    const name = el('strong', 'anomalous-pose-use-name');
+    const dot = el('span', 'anomalous-pose-use-dot');
+    const words = el('span', 'anomalous-pose-use-words');
+    const link = el('button', 'anomalous-pose-use-link');
+    const status = el('span', 'anomalous-pose-use-status');
+    status.setAttribute('role', 'status');
+    status.append(dot, words, link);
+    const about = el('div', 'anomalous-pose-use-about');
+    about.append(name, status);
+    const sizeSlot = el('span', 'anomalous-pose-use-size');
+    const settings = el('div', 'anomalous-pose-use-settings');
+    settings.append(sizeSlot, actions.chip());
+    const edit = el('button', 'anomalous-pose-secondary anomalous-pose-use-edit');
+    edit.append(icon('pencil', 15), el('span'));
+    edit.onclick = () => onEdit();
+    const more = el('button', 'anomalous-pose-icon-button anomalous-pose-use-more');
+    more.append(icon('dots', 16));
+    more.title = t('poseMore');
+    more.setAttribute('aria-label', t('poseMore'));
+    more.setAttribute('aria-haspopup', 'menu');
+    more.onclick = () => onMore(more);
+    const go = el('button', 'anomalous-pose-primary anomalous-pose-use-go');
+    go.append(icon('image', 16), el('span'));
+    go.onclick = () => actions.go();
+    const buttons = el('div', 'anomalous-pose-use-buttons');
+    buttons.append(edit, more, go);
+    const note = el('p', 'anomalous-pose-note');
+    note.setAttribute('role', 'alert');
+    root.append(thumb, about, settings, buttons, note);
+
+    function paint() {
+        root.classList.toggle('is-empty', !chosen);
+        // A chosen pose takes Esc before AMB's window does: Esc lets go of it, a second Esc goes back as usual.
+        root.toggleAttribute('data-anomalous-escape', chosen);
+        // Nothing chosen: only the words saying how to choose; size, Control and the buttons come with a pose.
+        for (const node of [thumb, settings, buttons]) node.hidden = !chosen;
+        if (!chosen) {
+            name.textContent = t('poseUseNone');
+            words.textContent = t('poseUseNoneHint');
+            dot.dataset.tone = 'quiet';
+            link.hidden = true;
+            return;
+        }
+        if (!state) return;
+        const said = planWords(state);
+        words.textContent = said.text;
+        dot.dataset.tone = said.tone;
+        link.hidden = !said.link;
+        link.textContent = said.link ? t(said.link === 'get' ? 'poseModuleGet' : 'poseUsePickAgain') : '';
+        link.onclick = () => said.link === 'get' ? onGet(familyLabel(state.control.family)) : actions.openControl();
+        const missing = state.plan !== 'swap' && state.control.mode === 'missing';
+        go.lastChild.textContent = t(missing ? 'poseUsePickAgain' : LABEL[state.plan]);
+        go.setAttribute('aria-busy', String(state.plan === 'loading' || state.busy));
+        go.title = said.text;
+    }
+
+    return {
+        root,
+        /** The chosen pose: its name, a copy of its card picture, its size chip and whether it can be edited. Null for none. */
+        show(pose) {
+            chosen = Boolean(pose);
+            if (pose) {
+                name.textContent = pose.title;
+                name.title = pose.title;
+                thumb.replaceChildren(pose.picture);
+                sizeSlot.replaceChildren(pose.sizeChip);
+                edit.lastChild.textContent = t(pose.editable ? 'poseEdit' : 'poseAdjustPicture');
+            }
+            note.textContent = '';
+            paint();
+        },
+        /** The chosen pose's picture changed (a draft made or undone). */
+        picture(node) { thumb.replaceChildren(node); },
+        /** ui_pose_actions' state after each look at the canvas. */
+        update(next) { state = next; paint(); },
+        /** In the editor the stage shows the pose: no thumbnail and no way to open the editor again. */
+        editing(on) { root.classList.toggle('is-editing', on); edit.hidden = on; },
+        say(text, tone = '') {
+            note.textContent = text;
+            note.className = 'anomalous-pose-note' + (tone ? ' is-' + tone : '');
+        },
+    };
+}

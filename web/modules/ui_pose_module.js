@@ -1,16 +1,13 @@
 /**
- * The pose's "Control" setting, shown beside its output size in the preview and the editor: the pose image only,
- * or a standalone control group with one local model. A choice is remembered per base family as soon as it is
- * made (pose_module.js), so the chip always says what "Place on canvas" will bring next time too.
+ * The pose library's "Control" chip on its action bar: which local control model a pose brings, or the pose image
+ * only. A choice is remembered per base family as soon as it is made (pose_module.js). A short menu (recent ones and
+ * a few of this base), and AMB's model picker for the whole list. ui_pose_actions.js decides what that means here.
  */
 import { translate as t } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { icon } from './ui_ai_icons.js';
-import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { putPoseModule } from './mcp_canvas_edit.js';
-import { followPose } from './pose_drop.js';
 import { poseModule, poseModuleLoader, POSE_FAMILIES } from './pose_library.js';
-import { RECENT, moduleCount, preferredModule, recentModules, rememberModule } from './pose_module.js';
+import { RECENT, preferredModule, recentModules, rememberModule } from './pose_module.js';
 import { modelIndex, modelInFolder, nameForValue } from './model_names.js';
 import { openModelPicker } from './ui_ai_model_pick.js';
 
@@ -27,14 +24,15 @@ const types = {control:'ControlNet', union:'Union · OpenPose', anima:'Anima LLL
 const FEW = 5, FAMILY_ROWS = 4;
 const kindOf = row => types[row.kind] + (row.verified ? '' : ' · ' + t('poseModuleUnverified'));
 
-export function poseModuleControl({owner, scope, params, showLack, run, finish, problemText}) {
+/** `active()`: is a pose window showing. `onChange()` after a pick or a new list. */
+export function poseModuleControl({scope, active, showLack, problemText, onChange}) {
     const chips = new Set();
     let family = '', choices = [], choice = null, missing = false, problem = '', loading = true;
     let context, generation = 0, popup, found = null;
     /** AMB's name for a model (its Civitai or own name, or the file when file names are shown). */
     const nameOf = row => (found && nameForValue(found, row.model)) || short(row.model);
 
-    /** What "Place on canvas" does now: wait, ask again, place the image, or place a control group. */
+    /** Waiting, a remembered model gone, the image only, or a model chosen. */
     const mode = () => loading ? 'loading' : missing ? 'missing' : choice ? 'module' : 'image';
 
     function paint() {
@@ -51,7 +49,7 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
     }
 
     async function refresh(force = false) {
-        if (scope.signal.aborted || !params()) return;
+        if (scope.signal.aborted || !active()) return;
         const loader = poseModuleLoader();
         const key = JSON.stringify(loader);
         if (!force && key === context) return;
@@ -77,43 +75,7 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
         }
         loading = false;
         paint();
-    }
-
-    /** A drag or a click's data for the chosen group; null while it cannot be placed as it is. */
-    function payload() {
-        const wanted = params();
-        if (mode() !== 'module' || !wanted) return null;
-        if (JSON.stringify(poseModuleLoader()) !== context) {
-            void refresh();
-            showWorkbenchToast(t('poseStale'));
-            return null;
-        }
-        return {row:choice, wanted, family};
-    }
-
-    function place(data, _node, position, destination) {
-        return run(async () => {
-            destination();
-            const {row, wanted} = data;
-            let result;
-            try { result = await poseModule({...wanted, key:row.key}); }
-            catch (error) {
-                if (error.reason === 'module_missing') void refresh(true);
-                throw error;
-            }
-            putPoseModule(result.nodes, row, position, destination);
-            // A placed model is the one to offer next, also when it was only preselected.
-            rememberModule(row, data.family);
-            showWorkbenchToast(t('poseModulePlaced', {n:moduleCount(row.kind)}));
-            finish();
-        });
-    }
-
-    function follow(event, stage) {
-        const data = payload();
-        if (data) followPose(event, stage, owner, scope,
-            (position, destination) => place(data, null, position, destination),
-            t('poseModuleCount', {n:moduleCount(data.row.kind)}));
+        onChange();
     }
 
     function select(row) {
@@ -121,6 +83,7 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
         missing = false;
         rememberModule(row, family);
         paint();
+        onChange();
     }
 
     function menu(entry) {
@@ -174,11 +137,14 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
                 section(name === family && name ? t('poseModuleCurrent',{family:name}) : name || t('poseModuleUnknown'),
                     choices.filter(item => item.family === name));
         } else {
-            // Many: the chosen and recent ones, a few of this workflow's family, and the whole list in AMB's picker.
-            const recent = [...new Set([choice, ...recentModules(choices)].filter(Boolean))].slice(0, RECENT);
+            // Many: the recent ones, a few of this workflow's family, and the whole list in AMB's picker. A choice
+            // never used yet (the family's default) leads the family's rows rather than claiming to be recent.
+            let recent = recentModules(choices).slice(0, RECENT);
+            const lead = choice && !recent.includes(choice) ? [choice] : [];
+            if (!family) recent = [...lead, ...recent];
             section(t('poseModuleRecent'), recent);
-            if (family) section(t('poseModuleCurrent',{family}),
-                choices.filter(item => item.family === family && !recent.includes(item)).slice(0, FAMILY_ROWS));
+            if (family) section(t('poseModuleCurrent',{family}), [...lead,
+                ...choices.filter(item => item.family === family && !recent.includes(item) && item !== choice).slice(0, FAMILY_ROWS)]);
             const all = el('button','all',t('poseModuleBrowse',{n:choices.length}));
             all.append(icon('chevronRight',14));
             all.onclick = () => { session.dispose(); void browse(chip); };
@@ -227,7 +193,7 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
         });
     }
 
-    /** The chip of one view. Both views' chips say the same, as there is one choice per window. */
+    /** The chip on the action bar. */
     function chip() {
         const node = el('button','chip');
         node.setAttribute('aria-haspopup','dialog');
@@ -242,12 +208,12 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
         return node;
     }
 
-    /** Ask again where it is seen: "Place on canvas" with a model that is gone. */
+    /** Ask again, on the chip that is seen: a remembered model that is gone. */
     function open() {
         const entry = [...chips].find(item => item.chip.checkVisibility?.() ?? item.chip.isConnected);
         if (entry) menu(entry);
     }
 
     scope.listen(window,'focus',() => void refresh(true));
-    return {chip, mode, payload, place, follow, open, refresh};
+    return {chip, mode, open, refresh, state: () => ({mode: mode(), choice, family, problem, count: choices.filter(row => row.family === family).length})};
 }

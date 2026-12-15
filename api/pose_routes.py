@@ -121,9 +121,17 @@ def block(data):
     family = pose_wiring.family(base)
     if not family:
         return Refused("unknown_base", "Pose control needs a confirmed base model family. Select a known checkpoint first.")
+    control = None
+    if "key" in data:  # the library's chosen model, by its catalogue key; never a file name
+        row = next((row for row in pose_modules.catalogue(control_info()) if row["key"] == data["key"]), None)
+        if not row:
+            return Refused("module_missing", "Select an installed pose control model again.", family)
+        if row["family"] != family:
+            return Refused("module_family", f"That control model is for {row['family'] or 'another base'}, the canvas model is {family}.", family)
+        control = (row["model"], row["kind"] == "union")
 
     def build():
-        return reference_blocks.build("control_pose_preset", control_info(), "$preset", lambda: base)
+        return reference_blocks.build("control_pose_preset", control_info(), "$preset", lambda: base, control=control)
     try:
         try:
             built = build()

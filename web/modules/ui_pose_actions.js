@@ -1,21 +1,21 @@
 /**
- * Putting the shown pose on the canvas, from the preview or the editor: "Place on canvas" (drag it, or click
- * and the skeleton follows the pointer), auto-wiring under the full canvas check, and plain words for a refusal.
+ * The pose library's one button and what it does on the canvas as it is now (pose_use.js decides): put the pose
+ * into the pose picture already in use, auto-wire it with the chosen control model, or place a control group or
+ * the picture alone just right of the workflow. A card dropped on the canvas places its picture (pose_drop.js).
  */
-import { poseModuleControl } from './ui_pose_module.js';
-import { beginPoseWiring } from './mcp_canvas_edit.js';
-import { bindPoseDrag, followPose, placeImage } from './pose_drop.js';
+import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
-import { icon } from './ui_ai_icons.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { canvasTarget, familyLabel, placePoseBlock, poseBlock } from './pose_library.js';
+import { beginPoseWiring, poseDestination, putPoseImage, putPoseModule } from './mcp_canvas_edit.js';
+import { placeImage } from './pose_drop.js';
+import { moduleCount, rememberModule } from './pose_module.js';
+import { besideWorkflow, poseToSwap, rememberPicture, usePlan } from './pose_use.js';
+import { poseModuleControl } from './ui_pose_module.js';
+import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, renderPose } from './pose_library.js';
 
-/**
- * Something over the library takes Esc first: a menu, the size panel, a skeleton following the pointer,
- * a drag, or a window opened over the one `root` is in.
- */
+/** Something over the library takes Esc first: a menu, the size panel, a drag, or a window opened over `root`'s. */
 export function escapeTakenAbove(root) {
-    if (document.querySelector('.anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel, .anomalous-pose-follow, .anomalous-material-drag-hint')) return true;
+    if (document.querySelector('.anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel, .anomalous-material-drag-hint')) return true;
     const top = [...document.querySelectorAll('.anomalous-ai-connect-overlay, .anomalous-dialog-overlay')].at(-1);
     return Boolean(top && !top.contains(root));
 }
@@ -23,9 +23,9 @@ export function escapeTakenAbove(root) {
 /** Plain words for a refused or failed pose: the server's reason code, else its status. */
 export function problemText(error) {
     const family = familyLabel(error.family);
-    if (['poseWrongTarget', 'poseStale'].some(key => t(key) === error.message)) return error.message;
+    if (['poseWrongTarget', 'poseStale', 'poseModuleInvalid'].some(key => t(key) === error.message)) return error.message;
     if (error.reason === 'module_missing') return t('poseModuleMissing');
-    if (['poseModuleBlank','poseModuleInvalid'].some(key => t(key) === error.message)) return error.message;
+    if (error.reason === 'module_family') return t('poseUseOtherFamily', { family });
     if (error.reason === 'unknown_base') return t('poseNoBase');
     if (error.reason === 'missing_model') return t('poseNoModel', { family });
     if (error.reason === 'blocked') {
@@ -40,134 +40,139 @@ export function problemText(error) {
     return t('poseFailed', { error: error.message });
 }
 
+const graph = () => app.canvas?.graph || app.graph;
+/** The ids of what is selected on the canvas. */
+const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
+
+/** Bring what was just placed into view, picked, so it is easy to find and to wire. */
+function reveal(ids) {
+    const g = graph();
+    const nodes = ids.map(id => g?.getNodeById?.(id)).filter(Boolean);
+    if (!nodes.length) return;
+    app.canvas.selectNodes?.(nodes);
+    app.canvas.centerOnNode?.(nodes[0]);
+}
+
 /**
- * `params()`: what to render for the shown pose (null while none). `say(text, tone)`: the status line of the
- * view in front. `root` goes inert while an action runs; `finish()` after a placement.
+ * `params()`: what to render for the chosen pose (null while none). `title()`: its name. `onState(state)` after
+ * every check; `say(text, tone)` for a failure. `root` goes inert while an action runs; `finish()` after one.
  */
-export function poseCanvasActions({ owner, scope, root, finish, params, title, say, showLack }) {
-    let busy = false, checked = '', generation = 0, problem = t('poseChecking');
-    const wires = new Set();
-    const modules = poseModuleControl({owner, scope, params, showLack, problemText, run, finish});
+export function poseCanvasActions({ scope, root, finish, params, title, onState, say, showLack }) {
+    let busy = false, plan = 'loading', swap = null, target = {}, wireProblem = '', checked = '', generation = 0;
+    const control = poseModuleControl({ scope, active: () => !scope.signal.aborted, showLack, problemText, onChange: () => void refresh() });
+
+    const state = () => ({ plan, swap, target, wireProblem, busy, control: control.state() });
 
     async function run(action) {
         if (busy) return;
         busy = true;
         root.inert = true;
         say('');
+        onState(state());
         try { await action(); }
         catch (error) {
             if (scope.signal.aborted) return;
             say(problemText(error), 'bad');
+            if (error.reason === 'module_missing') void control.refresh(true);
             if (error.reason === 'missing_model') showLack(familyLabel(error.family));
         } finally {
             busy = false;
             root.inert = false;
+            checked = '';
             void refresh();
         }
     }
 
-    function place(wanted, node = null, position = null, destination) {
+    /** Card `name` dropped on the canvas: a new Load Image there, or the picture of the Load Image it fell on. */
+    function place(wanted, node = null, position = null, name = title()) {
         return run(async () => {
-            const answer = await placeImage(wanted, node, position, scope.signal, destination);
+            const answer = await placeImage(wanted, node, position, scope.signal);
             if (scope.signal.aborted) return;
+            rememberPicture(answer.image, name);
             showWorkbenchToast(t(answer.unchanged ? 'poseUnchanged' : node ? 'poseReplaced' : 'poseInserted'));
             finish();
         });
     }
 
-    /**
-     * The primary button. A drag drops it; a click lets the skeleton of `stage()` follow the pointer. What lands is
-     * the Control chip's choice: the pose image (new, or into a LoadImage), or a control group on empty canvas.
-     */
-    function insertButton(stage) {
-        const node = document.createElement('button');
-        node.type = 'button';
-        node.className = 'anomalous-pose-primary anomalous-pose-insert';
-        node.append(icon('image', 16), Object.assign(document.createElement('span'), { textContent: t('poseInsert') }));
-        node.title = t('poseDropHint');
-        node.onclick = event => {
-            if (busy) return;
-            const now = modules.mode();
-            if (now === 'missing') return modules.open();
-            if (now === 'module') return modules.follow(event, stage());
-            const wanted = now === 'image' && params();
-            if (wanted) followPose(event, stage(), owner, scope, (position, destination) => place(wanted, null, position, destination));
-        };
-        const source = () => {
-            const now = !busy && modules.mode();
-            return now === 'module' ? modules.payload() : now === 'image' ? params() : null;
-        };
-        bindPoseDrag(node, owner, scope, source,
-            (data, ...rest) => data?.row ? modules.place(data, ...rest) : place(data, ...rest), () => modules.mode() === 'module');
-        return node;
-    }
-
-    function paint() {
-        // One for the preview and one for the editor, both for the life of the window.
-        for (const entry of wires) {
-            entry.button.disabled = Boolean(problem);
-            entry.button.title = problem || t('poseApplyHint');
-            entry.reason.textContent = problem;
-            entry.reason.hidden = !problem;
-        }
-    }
-
-    /** "Auto-wire" and the one quiet line that says why it cannot, while it cannot. */
-    function wireControl() {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'anomalous-pose-quiet anomalous-pose-wire';
-        button.append(icon('plug', 15), Object.assign(document.createElement('span'), { textContent: t('poseApply') }));
-        button.onclick = () => run(applyToCanvas);
-        const reason = document.createElement('p');
-        reason.className = 'anomalous-pose-wire-reason';
-        reason.setAttribute('role', 'status');
-        const entry = { button, reason };
-        wires.add(entry);
-        paint();
-        return entry;
-    }
-
-    function availability(message = '') {
-        problem = message;
-        paint();
-    }
-
-    /** Check again when the canvas changed; the answer does not depend on which pose is shown. */
+    /** Look at the canvas again. A wire is asked of the server first, so the bar never promises one it refuses. */
     async function refresh() {
-        const wanted = params();
-        if (scope.signal.aborted || !wanted || busy) return;
-        void modules.refresh();
-        const here = canvasTarget();
-        const key = JSON.stringify([here.problem, here.loader, here.model]);
-        if (checked === key) return;
-        checked = key;
+        if (scope.signal.aborted || busy) return;
+        void control.refresh();
+        swap = poseToSwap(graph(), selectedIds());
+        target = canvasTarget();
+        const now = control.state(), wanted = params();
+        const could = !swap && now.mode === 'module' && !target.problem && now.choice.family === now.family;
+        const key = JSON.stringify([target.loader, target.model, now.choice?.key, wanted?.id]);
         const current = ++generation;
-        if (here.problem) return availability(t('poseCanvas_' + here.problem));
-        availability(t('poseChecking'));
-        try {
-            const answer = await poseBlock({ id: wanted.id, loader: here.loader, main_base: here.model, check: true });
-            if (current !== generation || scope.signal.aborted) return;
-            if (answer.reason) return availability(problemText({ ...answer, message: answer.error }));
-            const installed = Object.values(answer.nodes).every(spec => globalThis.LiteGraph?.registered_node_types?.[spec.class_type]);
-            availability(installed ? '' : t('poseNeedsPack'));
-        } catch (error) {
-            if (current === generation && !scope.signal.aborted) availability(problemText(error));
-        }
+        if (could && wanted && key !== checked) {
+            plan = 'loading';
+            onState(state());
+            try {
+                const answer = await poseBlock({ id: wanted.id, loader: target.loader, main_base: target.model, key: now.choice.key, check: true });
+                if (current !== generation || scope.signal.aborted) return;
+                const installed = !answer.reason && Object.values(answer.nodes).every(spec => globalThis.LiteGraph?.registered_node_types?.[spec.class_type]);
+                wireProblem = answer.reason ? problemText({ ...answer, message: answer.error }) : installed ? '' : t('poseNeedsPack');
+            } catch (error) {
+                if (current !== generation || scope.signal.aborted) return;
+                wireProblem = problemText(error);
+            }
+            checked = key;
+        } else if (!could) wireProblem = '';
+        if (current !== generation) return;
+        plan = usePlan({ swap, target, control: control.state(), wireProblem });
+        onState(state());
     }
 
-    async function applyToCanvas() {
-        const here = canvasTarget();
-        if (here.problem) return availability(t('poseCanvas_' + here.problem));
-        const { model, loader, ticket } = beginPoseWiring(null, scope.signal);
-        checked = '';
-        say(t('poseApplying'));
-        const block = await poseBlock({ ...params(), main_base: model, loader });
-        if (scope.signal.aborted) return;
-        await placePoseBlock(block.nodes, block.roles, { ticket, model, family: block.family });
-        showWorkbenchToast(t('posePlaced', { name: title() }));
-        finish();
+    /** The one button. */
+    function go() {
+        if (busy || plan === 'loading') return;
+        const now = control.state();
+        if (plan !== 'swap' && now.mode === 'missing') return control.open();
+        const wanted = params();
+        if (!wanted) return;
+        const name = title();
+        if (plan === 'swap') return run(async () => {
+            const { node } = swap;
+            const destination = poseDestination(node, scope.signal);
+            const picture = await renderPose(wanted);
+            const answer = await putPoseImage(picture.image, node, null, destination);
+            rememberPicture(picture.image, name);
+            showWorkbenchToast(answer.unchanged ? t('poseUnchanged') : t('poseUseSwapped', { name }));
+            finish();
+        });
+        if (plan === 'wire') return run(async () => {
+            const { model, loader, ticket } = beginPoseWiring(null, scope.signal);
+            const block = await poseBlock({ ...wanted, main_base: model, loader, key: now.choice.key });
+            if (scope.signal.aborted) return;
+            await placePoseBlock(block.nodes, block.roles, { ticket, model, family: block.family });
+            rememberPicture(block.image, name);
+            rememberModule(now.choice, now.family);
+            showWorkbenchToast(t('posePlaced', { name }));
+            finish();
+        });
+        if (plan === 'module') return run(async () => {
+            const destination = poseDestination(null, scope.signal);
+            const group = await poseModule({ ...wanted, key: now.choice.key });
+            putPoseModule(group.nodes, now.choice, besideWorkflow(destination()), destination);
+            rememberPicture(group.image, name);
+            rememberModule(now.choice, now.family);
+            reveal([...selectedIds()]);
+            showWorkbenchToast(t('poseUseModulePlaced', { n: moduleCount(now.choice.kind) }));
+            finish();
+        });
+        return run(async () => {
+            const destination = poseDestination(null, scope.signal);
+            const picture = await renderPose(wanted);
+            const answer = await putPoseImage(picture.image, null, besideWorkflow(destination()), destination);
+            rememberPicture(picture.image, name);
+            reveal([answer.node_id]);
+            showWorkbenchToast(t('poseUseImagePlaced'));
+            finish();
+        });
     }
 
-    return { run, place, insertButton, controlChip:modules.chip, wireControl, refresh, get busy() { return busy; } };
+    return {
+        run, place, go, refresh, state, chip: control.chip, openControl: control.open,
+        get busy() { return busy; },
+    };
 }

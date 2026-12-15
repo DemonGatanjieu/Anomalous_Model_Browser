@@ -474,7 +474,8 @@ def enlargement(rule, size):
     return round(min(rule["most"], max(1.0, math.sqrt(rule["megapixels"] * 1_000_000 / (size[0] * size[1])))), 2)
 
 
-def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "", scene=None, size_of=lambda image: None, model=None):
+def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "", scene=None, size_of=lambda image: None, model=None,
+          control=None):
     """Block `name` built for this canvas: {nodes (add_nodes' group, its values filled in), roles, after},
     or BlockError saying why not. A block with variants or a ControlNet asks `main_base()` (once) for
     the canvas's model's base model (a standalone one's: `model`'s, the loader value it is built on),
@@ -533,7 +534,8 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
         fills["$fit"] = round(block.get("upscale_by", 1) / times, 4)  # the model's 4× brought back to the block's size
     nodes = dict(block["nodes"])
     if name == "control_pose_preset":
-        choice, union = pose_wiring.verified_control(info, main())
+        # The person's own pick from the pose library (model, is it a Union), checked by the caller; else a verified one.
+        choice, union = control or pose_wiring.verified_control(info, main())
         fills["$lllite" if block.get("lllite") else "$controlnet"] = choice
         if union:
             nodes = _told_its_type(nodes, UNION_TYPES["pose"])

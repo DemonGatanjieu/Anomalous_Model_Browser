@@ -34,8 +34,8 @@ export function preferredModule(choices, family, storage) {
         const choice = choices.find(row => row.key === key);
         return { choice, missing: !choice };
     }
-    const eligible = choices.filter(row => !family || row.family === family);
-    const choice = eligible.length === 1 && eligible[0].verified ? eligible[0] : undefined;
+    // Nothing chosen yet for this base: its first verified model, which the Control chip shows before anything is placed.
+    const choice = family ? choices.find(row => row.family === family && row.verified) : undefined;
     return { choice, missing: false };
 }
 

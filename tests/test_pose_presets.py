@@ -369,6 +369,17 @@ class PoseTests(unittest.TestCase):
                 self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
                 self.assertEqual(data["nodes"]["controlnet"]["inputs"]["control_net_name"], "sdxl-openpose.safetensors")
                 self.assertIn("after", data)
+                own = "custom-openpose-xl.safetensors"  # the library's pick wires that very model
+                (self.models / own).write_bytes(b"manual")
+                with mock.patch.object(pose_routes, "control_info", return_value=info(own)):
+                    key = next(row["key"] for row in pose_routes.module({"list": True})["choices"] if row["model"] == own)
+                status, data = await block(own, {**ask, "key": key})
+                self.assertEqual((status, data["nodes"]["controlnet"]["inputs"]["control_net_name"]), (200, own))
+                status, data = await block(own, {**ask, "key": key, "main_base": "SD 1.5"})
+                self.assertEqual((status, data["reason"]), (409, "module_family"))
+                status, data = await block(own, {**ask, "key": own})
+                self.assertEqual((status, data["reason"]), (409, "module_missing"))
+                (self.models / own).unlink()
                 status, data = await block("sdxl-union-promax.safetensors", ask)
                 self.assertEqual(data["nodes"]["union_type"]["inputs"]["type"], "openpose")
                 status, data = await block(None, {**ask, "main_base": "Anima"})

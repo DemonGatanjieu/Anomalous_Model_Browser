@@ -109,42 +109,43 @@
 .anomalous-pose-size-tool:hover { color: var(--amb-text-main); border-color: var(--amb-border-hover); }
 .anomalous-pose-size-tool[aria-pressed="true"] { border-color: var(--amb-link); color: var(--amb-link); }
 
-/* Preview: one pose, still. */
-.anomalous-pose-side { display: flex; min-width: 0; min-height: 0; }
-.anomalous-pose-picker:not(.is-previewing) .anomalous-pose-side { display: none; }
-.anomalous-pose-preview {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    min-height: 0;
-    padding: 14px;
+/* The action bar under the grid and the editor: the chosen pose, what its one button does on this canvas,
+   the output size and Control chips, Edit, ⋯ and the button. One row when wide, stacked in the dock. */
+.anomalous-pose-use {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "thumb about settings buttons" "note note note note";
+    align-items: center;
+    gap: 6px 14px;
+    padding: 10px 12px 10px 10px;
     border: 1px solid var(--amb-border);
     border-radius: 14px;
-    outline: none;
     background: var(--amb-bg-card);
-    box-shadow: 0 18px 40px -26px rgba(var(--amb-shadow-rgb), 0.7);
+    box-shadow: 0 -12px 30px -28px rgba(var(--amb-shadow-rgb), 0.8);
 }
-.anomalous-pose-preview-head { display: flex; align-items: flex-start; gap: 2px; }
-.anomalous-pose-preview-names { flex: 1; min-width: 0; }
-.anomalous-pose-preview-title,
+.anomalous-pose-use.is-empty { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "about settings" "note note"; }
+.anomalous-pose-use-thumb { grid-area: thumb; display: flex; width: 42px; }
+.anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; border-radius: 7px; }
+.anomalous-pose-use-about { grid-area: about; display: grid; gap: 3px; min-width: 0; }
+.anomalous-pose-use-name { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-pose-use-status { display: flex; align-items: flex-start; gap: 7px; min-width: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.45; }
+.anomalous-pose-use-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--amb-text-muted); }
+.anomalous-pose-use-dot[data-tone="ok"] { background: var(--amb-ok); }
+.anomalous-pose-use-dot[data-tone="swap"] { background: var(--amb-link); }
+.anomalous-pose-use-dot[data-tone="warn"] { background: var(--amb-warn); }
+.anomalous-pose-use-words { min-width: 0; }
+.anomalous-pose-use-link { flex: none; padding: 0; border: 0; background: none; color: var(--amb-link); font: inherit; font-weight: 600; cursor: pointer; }
+.anomalous-pose-use-link:hover { text-decoration: underline; }
+.anomalous-pose-use-settings { grid-area: settings; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.anomalous-pose-use-size { display: flex; }
+.anomalous-pose-use-buttons { grid-area: buttons; display: flex; align-items: center; gap: 6px; }
+.anomalous-pose-use > .anomalous-pose-note { grid-area: note; }
+.anomalous-pose-use-go { min-width: 128px; }
+.anomalous-pose-use-go[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .anomalous-pose-editor-title { margin: 0; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-pose-preview-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-pose-preview-meta > span:not(.anomalous-pose-badge) + span:not(.anomalous-pose-badge)::before { content: "·"; margin-right: 6px; }
-.anomalous-pose-preview .anomalous-pose-viewport { flex: 1 1 200px; min-height: 160px; }
-.anomalous-pose-preview-desc { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.5; }
-/* Output and Control: two quiet settings, labels in one column. */
-.anomalous-pose-preview-size { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; min-width: 0; }
-.anomalous-pose-setting { display: contents; }
-.anomalous-pose-preview-size > .anomalous-pose-setting > button { justify-self: start; }
-.anomalous-pose-preview-label { color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-pose-preview-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.anomalous-pose-preview-actions .anomalous-pose-secondary { min-height: 40px; }
-.anomalous-pose-preview-wire { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -4px 0 0 -10px; }
 
-/* The Control chip: what Place on canvas brings, the pose image only or a control group with this model.
-   It looks like the output size chip; its menu floats on the page and never changes the layout. */
+/* The Control chip: which control model a pose brings, or the pose image only. It looks like the output
+   size chip; its menu floats on the page and never changes the layout. */
 .anomalous-pose-module-chip {
     display: inline-flex;
     align-items: center;
@@ -239,12 +240,11 @@
     color: var(--amb-text-muted);
     font-size: 11.5px;
 }
-.anomalous-pose-follow > strong { display: block; margin-bottom: 6px; }
 
-/* Edit: the editor takes the place of the bar, the grid and the preview. */
+/* Edit: the editor takes the place of the search bar and the grid; the action bar stays under it. */
 .anomalous-pose-studio { display: none; }
-.anomalous-pose-picker.is-editing :is(.anomalous-pose-bar, .anomalous-pose-main) { display: none; }
-.anomalous-pose-picker.is-editing .anomalous-pose-studio { display: flex; flex: 1; min-height: 0; }
+.anomalous-pose-picker.is-editing :is(.anomalous-pose-bar, .anomalous-pose-grid) { display: none; }
+.anomalous-pose-picker.is-editing .anomalous-pose-studio { display: flex; min-height: 0; }
 .anomalous-pose-editor {
     display: flex;
     flex: 1;
@@ -329,72 +329,34 @@
 .anomalous-pose-slider { display: flex; align-items: center; gap: 8px; color: var(--amb-text-soft); font-size: 12.5px; }
 .anomalous-pose-slider > input { width: 120px; margin: 0; accent-color: var(--amb-link); }
 .anomalous-pose-slider-value { min-width: 3.2em; color: var(--amb-text-muted); font-variant-numeric: tabular-nums; }
-.anomalous-pose-size-slot { display: flex; min-width: 0; }
-.anomalous-pose-editor-foot .anomalous-pose-wire-reason { flex: 1 1 140px; text-align: right; }
-.anomalous-pose-editor-place { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
 @media (prefers-reduced-motion: no-preference) {
-    .anomalous-pose-preview { animation: amb-pose-enter var(--amb-motion-enter) var(--amb-ease-out); }
     .anomalous-pose-editor { animation: amb-pose-enter 0.22s var(--amb-ease-out); }
 }
 @keyframes amb-pose-enter { from { opacity: 0; translate: 0 6px; } }
 
-/* Narrow (the dock beside the canvas): the grid keeps the top, a preview sits under it, the editor stacks. */
+/* Medium: the bar's settings go under its words. */
+@container pose-page (max-width: 900px) {
+    .anomalous-pose-use { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "thumb about buttons" "thumb settings settings" "note note note"; gap: 8px 12px; }
+    .anomalous-pose-use.is-empty { grid-template-columns: minmax(0, 1fr); grid-template-areas: "about" "settings" "note"; }
+}
+/* Narrow (the dock beside the canvas): the grid keeps the top, the bar stacks, the editor's tools wrap. */
 @container pose-page (max-width: 720px) {
     .anomalous-pose-bar { gap: 8px; }
     .anomalous-pose-search-box { flex: 1 1 160px; }
     .anomalous-pose-chips { order: 3; flex-basis: 100%; }
-    .anomalous-pose-bar-tools .anomalous-pose-bar-button { padding: 0 10px; }
+    .anomalous-pose-import { padding: 0 10px; }
     .anomalous-pose-grid { grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr)); gap: 10px; }
-    .anomalous-pose-picker.is-previewing .anomalous-pose-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) auto; gap: 10px; }
-    .anomalous-pose-preview {
-        display: grid;
-        grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
-        grid-template-areas: "head head" "view desc" "view size" "view actions" "view wire" "view note";
-        grid-template-rows: auto auto auto auto 1fr auto;
-        gap: 8px 14px;
-        padding: 12px;
-    }
-    .anomalous-pose-preview-head { grid-area: head; }
-    .anomalous-pose-preview .anomalous-pose-viewport { grid-area: view; min-height: 0; height: clamp(170px, 30vh, 250px); }
-    .anomalous-pose-preview-desc { grid-area: desc; }
-    .anomalous-pose-preview-size { grid-area: size; }
-    .anomalous-pose-preview-actions { grid-area: actions; grid-template-columns: minmax(0, 1fr); }
-    .anomalous-pose-preview-wire { grid-area: wire; flex-wrap: wrap; align-content: start; }
-    .anomalous-pose-preview > .anomalous-pose-note { grid-area: note; }
     .anomalous-pose-editor-tools { order: 3; flex-basis: 100%; box-sizing: border-box; }
-    .anomalous-pose-editor-place { flex-basis: 100%; }
-    .anomalous-pose-editor-place > .anomalous-pose-insert { flex: 1; }
-    .anomalous-pose-editor-foot .anomalous-pose-wire-reason { order: 3; flex-basis: 100%; text-align: left; }
+}
+@container pose-page (max-width: 520px) {
+    .anomalous-pose-use { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "thumb about" "settings settings" "buttons buttons" "note note"; }
+    .anomalous-pose-use-go { flex: 1; min-width: 0; }
 }
 @container pose-page (max-width: 440px) {
     .anomalous-pose-bar-word { display: none; }
-    .anomalous-pose-preview { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "view" "size" "actions" "wire" "note"; grid-template-rows: none; }
-    .anomalous-pose-preview-desc { display: none; }
-    .anomalous-pose-preview .anomalous-pose-viewport { height: clamp(120px, 20vh, 180px); }
-    .anomalous-pose-preview-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .anomalous-pose-tool:has(.anomalous-tb-icon) > .anomalous-pose-tool-word { display: none; }
 }
-
-/* The skeleton following the pointer to its spot on the canvas (pose_drop.js). */
-.anomalous-pose-follow {
-    position: fixed;
-    z-index: calc(var(--amb-z-popup) + 2);
-    width: 196px;
-    box-sizing: border-box;
-    padding: 8px;
-    border: 1px solid var(--amb-link);
-    border-radius: 10px;
-    background: var(--amb-bg-card);
-    box-shadow: 0 6px 22px #0004;
-    color: var(--amb-text-main);
-    font-size: 12px;
-    text-align: center;
-    line-height: 1.45;
-}
-.anomalous-pose-follow, .anomalous-pose-follow * { pointer-events: none; }
-.anomalous-pose-follow .anomalous-pose-stage { width: min(100%, calc(102px * var(--amb-pose-ratio))); margin: 0 auto 6px; }
-.anomalous-pose-follow.is-pending { opacity: .65; }
 
 /* The pose models' window (ui_pose_models.js). */
 .anomalous-pose-models { display: flex; flex-direction: column; gap: 10px; min-width: 0; }

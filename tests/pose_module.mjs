@@ -8,7 +8,7 @@ const other = {...xl, key:'b',model:'b.safetensors',kind:'union'};
 const anima = {...xl,key:'c',family:'Anima',kind:'anima'};
 const rows = [xl,other,anima];
 const pick = (family, choices=rows) => preferredModule(choices, family, storage);
-assert.equal(pick('SDXL').choice,undefined);
+assert.equal(pick('SDXL').choice,xl);
 assert.equal(pick('Anima').choice,anima);
 assert.equal(pick('').choice,undefined);
 assert.equal(pick('SDXL',[{...xl,verified:false}]).choice,undefined);

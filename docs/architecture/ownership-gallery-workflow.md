@@ -297,22 +297,29 @@
   for an imported skeleton PNG staged in temp), reads the canvas's one sampler (its model loader value and the empty latent's size)
   and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a
   plain `recorded` (one Ctrl+Z step, attributed to the user). Rail and Home route to the `poses` shell
-  page. `ui_pose_picker.js` owns the three states (browse: the grid, its search, filters, card drags and
-  right-click menu; preview; edit), the drafts and the window; the panel's width (a container query) puts the
-  preview beside the grid or under it. Docked panels stay open on placement. The Follow a skeleton way opens
-  the same content in a nested dialog. `ui_pose_preview.js` shows one pose still (`ui_pose_stage.js` read-only)
-  with its ⋯ menu (`action_menu.js`: export, picture only, delete). `ui_pose_editor.js` owns the focused
-  editor: draft history, tools, JSON update and copy. `ui_pose_module.js` owns the Control chip beside the output size (the pose image only, or a standalone control group with one model) and its floating picker (all models when there are a few; else the recent ones, a few of this family and `ui_ai_model_pick.js` for the whole list); a pick is remembered at once. `pose_module.js` resolves per-family preferences ("image only" included), the loader hint and the internal-only shape check. `ui_pose_actions.js` owns image and module placement and auto-wiring
-  for both, and which layer takes Esc. `ui_pose_size.js` holds the window's output size choice (follow the
+  page. `ui_pose_picker.js` owns the window: the grid (search, filters, card drags and right-click menu), the
+  editor in the grid's place while one pose is changed, the chosen pose and the drafts. Docked panels stay open on
+  placement. The Follow a skeleton way opens the same content in a nested dialog. `ui_pose_bar.js` is the action
+  bar under both: the chosen pose, one line on what its button does on this canvas, the output size and Control
+  chips, Edit, ⋯ (`action_menu.js`: export, picture only, delete) and the one button. `ui_pose_editor.js` owns the
+  focused editor: draft history, tools, JSON update and copy. `pose_use.js` decides what the button does (no page,
+  no server): swap the picture of a pose picture already in use, auto-wire, place a control group beside the
+  workflow, or the picture alone beside it; it also finds the free spot right of the workflow. `ui_pose_actions.js`
+  does it: it rechecks the canvas, asks the server first whether a wire would be refused, places, and says which
+  layer takes Esc. Auto-wiring sends the chosen model's catalogue key, which `pose_routes.block` checks against
+  the canvas family before `reference_blocks.build` uses it in place of the verified pick. `ui_pose_module.js`
+  owns the Control chip and its floating menu (all models when there are a few; else the recent ones, a few of
+  this family and `ui_ai_model_pick.js` for the whole list); a pick is remembered at once. `pose_module.js`
+  resolves per-family preferences ("image only" included; else the family's first verified model), the loader
+  hint and the internal-only shape check. `ui_pose_size.js` holds the window's output size choice (follow the
   canvas, the pose's own framing, a ratio or exact size; one choice per window) with `pose_size.js` doing the
   arithmetic. `ui_pose_models.js` shows which base families have a pose model and opens
-  `ui_ai_blocks.js`'s `recommendedModels` for a missing one. `pose_drop.js` uses the material drag surface for blank drops and
-  LoadImage replacement. Click placement follows the pointer with a local preview until a canvas click.
-  Esc before placement discards the preview without rendering or touching history. `mcp_canvas_edit.js`
+  `ui_ai_blocks.js`'s `recommendedModels` for a missing one, from the bar's "Get control models". `pose_drop.js`
+  uses the material drag surface for a card dropped on blank canvas or on a LoadImage. `mcp_canvas_edit.js`
   checks the workflow and target again after rendering and records one host undo step. `canvas_build.js`
   publishes the rendered filename to the image widget directly. Auto-wiring retains the full graph guard. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
   `ui_pose_import.js` handles file drops, paste events inside the library and local previews. `pose_exchange.js` validates
-  single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title. Styles: the window, bar, grid, cards, stage and buttons in `styles/69-poses-templates.css`; the size panel, preview, editor, narrow layouts and the smaller windows in `styles/81-pose-views.css`.
+  single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title. Styles: the window, search bar, grid, cards, stage and buttons in `styles/69-poses-templates.css`; the size panel, action bar, Control menu, editor, narrow layouts and the smaller windows in `styles/81-pose-views.css`.
   `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
   JSON or PNG record. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.

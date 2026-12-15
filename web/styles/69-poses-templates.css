@@ -58,7 +58,7 @@
     clip-path: inset(0);
 }
 
-/* The bar: search, the families of poses, import and the pose models' state. */
+/* The search bar: search, the families of poses, import. */
 .anomalous-pose-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .anomalous-pose-search-box {
     display: flex;
@@ -107,7 +107,6 @@
 .anomalous-pose-chip:hover { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
 .anomalous-pose-chip[aria-pressed="true"] { background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
 .anomalous-pose-chip-count { font-size: 11.5px; font-variant-numeric: tabular-nums; opacity: 0.55; }
-.anomalous-pose-bar-tools { display: flex; gap: 6px; margin-left: auto; }
 .anomalous-pose-bar-button {
     display: inline-flex;
     align-items: center;
@@ -124,10 +123,8 @@
     cursor: pointer;
 }
 .anomalous-pose-bar-button:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
-.anomalous-pose-models-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amb-ok); }
-.anomalous-pose-models-dot.is-missing { background: var(--amb-warn); }
 
-/* Browse: the grid. A preview takes a column beside it (a row under it when narrow). */
+/* Browse: the grid, or the editor in its place. */
 .anomalous-pose-main {
     display: grid;
     flex: 1;
@@ -136,7 +133,6 @@
     gap: 16px;
     min-height: 0;
 }
-.anomalous-pose-picker.is-previewing .anomalous-pose-main { grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 380px); }
 .anomalous-pose-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr));
@@ -255,7 +251,7 @@
 .anomalous-pose-stage.is-hiding, .anomalous-pose-stage.is-hiding circle { cursor: pointer; }
 .anomalous-pose-stage.is-grabbing { cursor: grabbing; }
 
-/* Buttons of the preview and the editor. */
+/* Buttons of the action bar and the editor. */
 .anomalous-pose-primary,
 .anomalous-pose-apply {
     display: inline-flex;
@@ -274,7 +270,6 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.anomalous-pose-primary { cursor: grab; }
 .anomalous-pose-primary:hover,
 .anomalous-pose-apply:hover { background: var(--amb-btn-primary-hover); }
 .anomalous-pose-secondary {
@@ -337,7 +332,6 @@
 .anomalous-pose-note:empty { display: none; }
 .anomalous-pose-note.is-bad { color: var(--amb-danger-text); }
 .anomalous-pose-note.is-ok { color: var(--amb-ok-text); }
-.anomalous-pose-wire-reason { flex: 1; min-width: 0; margin: 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.45; }
 
 /* ---- Examples & templates window ---- */
 .anomalous-examples-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--amb-border); }

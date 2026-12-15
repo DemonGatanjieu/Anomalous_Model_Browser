@@ -1,6 +1,6 @@
 /**
- * The focused pose editor: a large stage, its tools (undo, mirror, hide joints, reset, size) above and the
- * ways out (save, save as, place on canvas) around it. Drafts and their histories live in `drafts`, for the
+ * The focused pose editor: a large stage, its tools (undo, mirror, hide joints, reset) above, its scale below and
+ * the ways to keep a change (save, save as). The library's action bar under it sizes and places the pose. Drafts and their histories live in `drafts`, for the
  * lifetime of the library window; leaving keeps a draft, the cards show it.
  */
 import { portablePose } from './pose_exchange.js';
@@ -39,8 +39,8 @@ function tool(className, iconName, label, onClick, { iconOnly = false, keys = ''
 export const isDirty = session => JSON.stringify(session.pose) !== JSON.stringify(session.original);
 
 /**
- * `size`: ui_pose_size's choice. `actions`: ui_pose_actions for this window. `sizeOf(pose)`: the pose's own
- * framing. `onSaved(saved, updated)`, `onLeave()` back to the preview, `onDraft(id)` after a change.
+ * `size`: ui_pose_size's choice. `actions`: ui_pose_actions for this window. `sizeOf(id)`: the pose's own
+ * framing. `onSaved(saved, updated)`, `onLeave()` back to the grid, `onDraft(id)` after a change.
  */
 export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSaved, onLeave, onDraft }) {
     let session = null, hiding = false;
@@ -99,12 +99,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         editor.draw({ ...session.pose, view: { ...session.pose.view, scale: Number(scaleInput.value) } });
     };
     scaleInput.onchange = () => change(p => { p.view.scale = Number(scaleInput.value); });
-    const wire = actions.wireControl();
     const foot = el('div', 'anomalous-pose-editor-foot');
-    const sizeSlot = el('span', 'anomalous-pose-size-slot');
-    const place = el('div', 'anomalous-pose-editor-place');
-    place.append(wire.button, actions.insertButton(() => stage));
-    foot.append(scale, sizeSlot, actions.controlChip(), wire.reason, place);
+    foot.append(scale);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'status');
     root.append(top, groups, viewport, foot, note);
@@ -181,7 +177,6 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         editor.reset();
         title.textContent = words(pose.title);
         title.title = [words(pose.title), words(pose.desc)].filter(Boolean).join('\n');
-        sizeSlot.replaceChildren(size.chip(() => sizeOf(session.original.id)));
         closeForm();
         say('');
         holder.replaceChildren(root);

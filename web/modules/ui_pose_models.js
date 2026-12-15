@@ -1,4 +1,4 @@
-/** Which base families can follow a pose here: a quiet button with one dot, and a small window with each family's state and downloads. */
+/** Which base families can follow a pose here: a small window with each family's state and downloads, opened from the pose library's action bar. */
 import { translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { recommendedModels } from './ui_ai_blocks.js';
@@ -20,11 +20,6 @@ function button(className, label, onClick) {
 
 export function poseModels(owner, scope) {
     let control = {}, block = null, closeWindow = null;
-    const open = el('button', 'anomalous-pose-bar-button anomalous-pose-models-button');
-    open.type = 'button';
-    open.onclick = () => show();
-    const dot = el('span', 'anomalous-pose-models-dot');
-    open.append(dot, el('span', 'anomalous-pose-bar-word', t('poseModels')));
     scope.onDispose(() => closeWindow?.());
 
     async function lack(box, family) {
@@ -65,11 +60,6 @@ export function poseModels(owner, scope) {
     }
 
     /** The families' state from the library list. */
-    function update(next) {
-        control = next || {};
-        const missing = POSE_FAMILIES.filter(name => !control[name]?.available);
-        dot.classList.toggle('is-missing', missing.length > 0);
-        open.title = missing.length ? t('poseModelsMissing', { families: missing.join(' · ') }) : t('poseModelsReady');
-    }
-    return { button: open, update, show };
+    function update(next) { control = next || {}; }
+    return { update, show };
 }
