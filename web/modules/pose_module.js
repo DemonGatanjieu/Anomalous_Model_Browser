@@ -3,6 +3,8 @@ const STORE = 'anomalous_pose_controls_v1';
 const FAMILIES = ['SDXL', 'SD 1.5', 'Anima'];
 /** The saved key of "the pose image only", a choice like any model. */
 const IMAGE = 'image-only';
+/** How many models the short menu offers as recently used. */
+export const RECENT = 3;
 
 function read(storage) {
     try {
@@ -19,6 +21,7 @@ export function rememberModule(choice, family, storage) {
     next.last = key;
     const group = choice?.family || family;
     if (FAMILIES.includes(group)) next[group] = key;
+    if (choice) next.recent = [key, ...(Array.isArray(next.recent) ? next.recent : []).filter(item => item !== key)].slice(0, 8);
     try { (storage || globalThis.localStorage).setItem(STORE, JSON.stringify(next)); }
     catch { /* placement still works without persistent storage */ }
 }
@@ -34,6 +37,13 @@ export function preferredModule(choices, family, storage) {
     const eligible = choices.filter(row => !family || row.family === family);
     const choice = eligible.length === 1 && eligible[0].verified ? eligible[0] : undefined;
     return { choice, missing: false };
+}
+
+/** Models picked or placed lately, newest first, that are still here; at most `RECENT`. */
+export function recentModules(choices, storage) {
+    const saved = read(storage).recent;
+    const keys = Array.isArray(saved) ? saved : [];
+    return keys.map(key => choices.find(row => row.key === key)).filter(Boolean).slice(0, RECENT);
 }
 
 /** A single active model loader is a hint even on an otherwise unsupported workflow. */

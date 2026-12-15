@@ -549,6 +549,8 @@ cards:
 - Keeps all versions of the same Civitai model page (`model_versions.js` `groupByPage`)
   expanded side by side in contiguous groups so versions stay easy to inspect and
   compare in one view without layout jumping when toggling selections.
+- With `max: 1` a click on another card replaces the choice (no "at most 1" refusal);
+  past one, a full selection still says so.
 
 ## Reusable Workflow Picker (`ui_workflow_pick.js`)
 

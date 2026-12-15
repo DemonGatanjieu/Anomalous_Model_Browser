@@ -29,6 +29,8 @@ export async function poseFixtures(base, plugin) {
         const stamp = await write('controlnet',name+'.safetensors',['input_hint_block.'+name+'.weight']);
         Object.assign(models[id], stamp);
     }
+    // Pose models known only by name, so SDXL has more than the Control menu lists before AMB's model picker.
+    for (const name of ['noobai_xl_openpose','sdxl_openpose_extra']) await write('controlnet',name+'.safetensors',['input_hint_block.'+name+'.weight']);
     await fs.writeFile(catalog,JSON.stringify(models));
     // This file belongs to the fixture copy under the temporary custom_nodes directory.
     await fs.appendFile(path.join(plugin,'__init__.py'), `
@@ -280,12 +282,14 @@ export async function exerciseModules(page, shell, check) {
     };
     await base('xl');
     await open();
-    // Two SDXL models and nothing chosen yet: the image only, until a model is picked.
+    // Four SDXL models and nothing chosen yet: the image only, until a model is picked. Six models in all, so the
+    // menu is short: this workflow's family, then every model in AMB's picker.
     assert.match(await chip.textContent(),/只放骨架图/);
     await chip.click();
     await menu.waitFor();
     await check('.anomalous-pose-module-menu');
-    assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),3);
+    assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),5);
+    assert.match(await menu.locator('.anomalous-pose-module-all').textContent(),/浏览全部控制模型（6）/);
     assert.match(await menu.textContent(),/SDXL 底模会记住这个选择/);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
@@ -312,6 +316,24 @@ export async function exerciseModules(page, shell, check) {
     await ghost.waitFor();
     await page.mouse.click(526,235);
     await complete(original,'xl',3);
+    // AMB's model picker holds every model; its pick becomes the choice and leads the recent ones.
+    await open();
+    await chip.click();
+    await menu.locator('.anomalous-pose-module-all').click();
+    const picker = page.locator('.anomalous-ai-connect-overlay').filter({hasText:'选择姿势控制模型'});
+    await picker.waitFor();
+    await check('.anomalous-ai-connect-overlay');
+    await picker.locator('.anomalous-ai-pick-grid button, .anomalous-ai-pick-card').filter({hasText:/noobai_xl_openpose/}).first().click();
+    await picker.getByRole('button',{name:/^好了$/}).click();
+    await picker.waitFor({state:'detached'});
+    assert.match(await chip.textContent(),/noobai_xl_openpose/);
+    await chip.click();
+    await menu.waitFor();
+    assert.match(await menu.locator('.anomalous-pose-module-heading').first().textContent(),/最近用过/);
+    assert.match(await menu.locator('.anomalous-pose-module-pick[aria-pressed="true"]').textContent(),/noobai_xl_openpose/);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({state:'detached'});
+    await page.locator('#anomalous-close').click();
     for (const [family,name,count] of [['v15','v15',3],['anima','anima',2],['','anima',2]]) {
         await base(family);
         const before = await graph();

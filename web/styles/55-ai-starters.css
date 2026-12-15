@@ -506,10 +506,11 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
 .anomalous-ai-pick-type {
     overflow: hidden;
     padding: 2px 6px;
-    border: 1px solid var(--amb-border-strong);
+    /* Always a dark tag on the cover, so its words stay light in both themes. */
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 5px;
     background: rgba(16, 18, 24, 0.82);
-    color: var(--amb-text-soft);
+    color: rgba(255, 255, 255, 0.86);
     font-size: 10.5px;
     font-weight: 600;
     text-overflow: ellipsis;

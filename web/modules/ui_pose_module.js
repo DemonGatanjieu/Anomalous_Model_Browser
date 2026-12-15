@@ -10,7 +10,9 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { putPoseModule } from './mcp_canvas_edit.js';
 import { followPose } from './pose_drop.js';
 import { poseModule, poseModuleLoader, POSE_FAMILIES } from './pose_library.js';
-import { moduleCount, preferredModule, rememberModule } from './pose_module.js';
+import { RECENT, moduleCount, preferredModule, recentModules, rememberModule } from './pose_module.js';
+import { modelIndex, modelInFolder, nameForValue } from './model_names.js';
+import { openModelPicker } from './ui_ai_model_pick.js';
 
 function el(tag, name, text) {
     const node = document.createElement(tag);
@@ -21,11 +23,16 @@ function el(tag, name, text) {
 }
 const short = file => file.split(/[\\/]/).pop().replace(/\.(safetensors|ckpt|pt|pth|bin|sft)$/i, '');
 const types = {control:'ControlNet', union:'Union · OpenPose', anima:'Anima LLLite'};
+/** Up to this many models the menu lists them all; past it, the recent ones, a few of this family and AMB's picker. */
+const FEW = 5, FAMILY_ROWS = 4;
+const kindOf = row => types[row.kind] + (row.verified ? '' : ' · ' + t('poseModuleUnverified'));
 
 export function poseModuleControl({owner, scope, params, showLack, run, finish, problemText}) {
     const chips = new Set();
     let family = '', choices = [], choice = null, missing = false, problem = '', loading = true;
-    let context, generation = 0, popup;
+    let context, generation = 0, popup, found = null;
+    /** AMB's name for a model (its Civitai or own name, or the file when file names are shown). */
+    const nameOf = row => (found && nameForValue(found, row.model)) || short(row.model);
 
     /** What "Place on canvas" does now: wait, ask again, place the image, or place a control group. */
     const mode = () => loading ? 'loading' : missing ? 'missing' : choice ? 'module' : 'image';
@@ -35,7 +42,7 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
             chip.disabled = loading;
             chip.classList.toggle('is-missing', mode() === 'missing');
             name.textContent = loading ? t('poseChecking') : missing ? t('poseModuleGone')
-                : choice ? short(choice.model) : t('poseModuleImage');
+                : choice ? nameOf(choice) : t('poseModuleImage');
             kind.textContent = mode() === 'module' ? types[choice.kind] : '';
             kind.hidden = !kind.textContent;
             chip.title = mode() === 'module' ? [choice.family, choice.model].filter(Boolean).join('\n')
@@ -55,7 +62,8 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
         problem = '';
         paint();
         try {
-            const info = await poseModule({list:true, ...loader});
+            const [info, index] = await Promise.all([poseModule({list:true, ...loader}), modelIndex().catch(() => null)]);
+            found = index;
             if (request !== generation || scope.signal.aborted) return;
             family = info.family;
             choices = info.choices;
@@ -152,36 +160,32 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
             pick.onclick = () => { onPick(); close(); };
             list.append(pick);
         };
-        const group = name => {
-            const rows = choices.filter(item => item.family === name);
+        const section = (title, rows) => {
             if (!rows.length) return;
-            list.append(el('div','heading', name === family && name ? t('poseModuleCurrent',{family:name}) : name || t('poseModuleUnknown')));
-            for (const row of rows) {
-                const duplicate = rows.some(other => other !== row && short(other.model) === short(row.model));
-                option(duplicate ? row.model : short(row.model),
-                    types[row.kind] + (row.verified ? '' : ' · ' + t('poseModuleUnverified')),
-                    row.key === choice?.key, () => select(row), row.model);
-            }
+            list.append(el('div','heading',title));
+            for (const row of rows) option(nameOf(row), kindOf(row), row.key === choice?.key, () => select(row), row.model);
         };
         option(t('poseModuleImage'), t('poseModuleImageHint'), mode() === 'image', () => select(null));
         if (problem || missing || !choices.length)
             list.append(el('div','info',problem || t(missing ? 'poseModuleMissing' : 'poseModuleNone')));
-        const families = [...POSE_FAMILIES, ''];
-        const fold = family && choices.some(item => item.family === family);
-        if (fold) group(family);
+        if (choices.length <= FEW) {
+            // A few models: all of them, this workflow's family first.
+            for (const name of [...new Set([family, ...POSE_FAMILIES, ''])])
+                section(name === family && name ? t('poseModuleCurrent',{family:name}) : name || t('poseModuleUnknown'),
+                    choices.filter(item => item.family === name));
+        } else {
+            // Many: the chosen and recent ones, a few of this workflow's family, and the whole list in AMB's picker.
+            const recent = [...new Set([choice, ...recentModules(choices)].filter(Boolean))].slice(0, RECENT);
+            section(t('poseModuleRecent'), recent);
+            if (family) section(t('poseModuleCurrent',{family}),
+                choices.filter(item => item.family === family && !recent.includes(item)).slice(0, FAMILY_ROWS));
+            const all = el('button','all',t('poseModuleBrowse',{n:choices.length}));
+            all.append(icon('chevronRight',14));
+            all.onclick = () => { session.dispose(); void browse(chip); };
+            list.append(all);
+        }
         const get = el('button','get',t('poseModuleGet'));
         get.onclick = () => { session.dispose(); showLack(family); };
-        if (fold && choices.some(item => item.family !== family)) {
-            const more = el('button','other',t('poseModuleOther'));
-            more.append(icon('chevronRight',14));
-            more.onclick = () => {
-                more.remove();
-                for (const name of families) if (name !== family) group(name);
-                list.append(get);
-                position();
-            };
-            list.append(more);
-        } else if (!fold) families.forEach(group);
         list.append(get);
         panel.append(el('p','foot', family ? t('poseModuleRemember',{family}) : t('poseModuleRememberAll')));
         position();
@@ -196,6 +200,31 @@ export function poseModuleControl({owner, scope, params, showLack, run, finish, 
             event.stopImmediatePropagation();
             close();
         },true);
+    }
+
+    /** Every control model here in AMB's model picker: covers, names, search and the base model filter. */
+    async function browse(chip) {
+        const index = await modelIndex().catch(() => found);
+        if (scope.signal.aborted) return;
+        found = index || found;
+        const models = choices.map(row => {
+            const model = modelInFolder(found, row.model, 'controlnet');
+            return {
+                id: row.key, value: row.model, name: nameOf(row), filename: row.model.split(/[\\/]/).pop(), type: 'controlnet',
+                preview_url: model?.preview_url || '',
+                // The card already says ControlNet; its pill adds only Union or LLLite, and whether the model is unverified.
+                metadata: { baseModel: row.family || model?.base || '', base_guess: model?.base_guess || '',
+                    version_name: [row.kind === 'control' ? '' : types[row.kind], row.verified ? '' : t('poseModuleUnverified')].filter(Boolean).join(' · ') },
+            };
+        });
+        openModelPicker({
+            title: t('poseModuleBrowseTitle'), models, picked: choice ? [choice.key] : [], max: 1, min: 1, from: chip,
+            note: t('poseModuleBrowseNote'),
+            onDone: ids => {
+                const row = choices.find(item => item.key === ids[0]);
+                if (row) select(row);
+            },
+        });
     }
 
     /** The chip of one view. Both views' chips say the same, as there is one choice per window. */

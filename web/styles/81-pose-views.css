@@ -192,7 +192,14 @@
 }
 .anomalous-pose-module-menu button:hover { background: var(--amb-bg-card-hover); }
 .anomalous-pose-module-caption { display: grid; min-width: 0; gap: 2px; text-align: left; line-height: 1.25; }
-.anomalous-pose-module-caption .anomalous-pose-module-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Two lines before a long name is cut, so names that differ near the end stay apart. */
+.anomalous-pose-module-caption .anomalous-pose-module-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
 .anomalous-pose-module-caption strong { font-size: 13px; font-weight: 600; }
 .anomalous-pose-module-info, .anomalous-pose-module-caption small { font-size: 12px; color: var(--amb-text-soft); }
 .anomalous-pose-module-menu {
@@ -218,6 +225,7 @@
 }
 .anomalous-pose-module-menu button[aria-pressed="true"] { color: var(--amb-link); background: var(--amb-current-bg); }
 .anomalous-pose-module-menu .anomalous-pose-module-get { color: var(--amb-link); }
+.anomalous-pose-module-menu .anomalous-pose-module-all { margin-top: 4px; border-top: 1px solid var(--amb-border); border-radius: 0 0 9px 9px; color: var(--amb-link); font-weight: 600; }
 .anomalous-pose-module-heading, .anomalous-pose-module-list > .anomalous-pose-module-info {
     padding: 6px 11px;
     font-size: 12px;

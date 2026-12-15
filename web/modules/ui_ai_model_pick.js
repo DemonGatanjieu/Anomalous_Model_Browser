@@ -239,6 +239,8 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
         const at = chosen.indexOf(model.model_id);
         if (at >= 0) chosen.splice(at, 1);
         else if (!fits(chosen, model)) return tell(unfit, true);
+        // One to choose: another card takes its place, as a choice between options does.
+        else if (max === 1 && chosen.length) chosen.splice(0, 1, model.model_id);
         else if (chosen.length >= max) return tell(t('aiPickMax', { max }), true);
         else chosen.push(model.model_id);
         tell();
