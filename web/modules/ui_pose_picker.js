@@ -3,7 +3,7 @@
  * On top, which base families have a pose model here (a missing one opens the recommended downloads,
  * from the 做法 panel's list); then the categories and "Import a skeleton picture"; then the cards, each the
  * real skeleton on black, and beside them the chosen pose's adjustments and actions (ui_pose_adjust.js).
- * Opened from the "Follow a skeleton" way (ui_ai_blocks.js) and Home's More tools (ui_home.js).
+ * Shared by the rail, Home and the Follow a skeleton way.
  */
 
 import { resolveLocale, translate as t } from './locales.js';
@@ -97,7 +97,16 @@ export function openPosePicker(owner) {
         closeWindow();
         owner?.close?.();
     };
-    const adjust = poseAdjust(side, { target: canvasTarget(), finish, onSaved: saved => reload(saved.id), showLack: family => lack.show(family) });
+    const adjust = poseAdjust(side, { target: canvasTarget(), finish, scope, onSaved, showLack: family => lack.show(family) });
+    function onSaved(saved, updated = false) {
+        if (updated) {
+            const img = [...grid.querySelectorAll('.anomalous-pose-pick')].find(p => p.dataset.id === saved.id)?.querySelector('img');
+            if (img) img.src = previewUrl(saved.id, ...thumbSize(saved.aspect)) + '&rev=' + saved.revision;
+        } else {
+            state.category = 'custom';
+            void reload(saved.id);
+        }
+    }
     const closeWindow = aiWindow(t('posePickerTitle'), body, () => scope.dispose());
     body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-pose-picker');
 
@@ -106,8 +115,9 @@ export function openPosePicker(owner) {
         for (const node of grid.querySelectorAll('.anomalous-pose-pick')) {
             node.setAttribute('aria-pressed', String(node.dataset.id === pose?.id));
         }
-        adjust.show(pose);
-        if (pose && side.getBoundingClientRect().top > window.innerHeight) side.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        void adjust.show(pose);
+        if (pose && side.getBoundingClientRect().top < 0)
+            side.scrollIntoView({ block: 'start' });
     }
 
     async function remove(pose) {
@@ -134,7 +144,7 @@ export function openPosePicker(owner) {
         Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h, src: previewUrl(pose.id, w, h) });
         frame.append(img);
         const label = el('span', 'anomalous-pose-card-words');
-        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', t(`poseAspect_${pose.aspect}`)));
+        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${pose.aspect}`) : 'PNG'));
         pick.title = words(pose.desc) || words(pose.title);
         pick.append(frame, label);
         item.append(pick);
@@ -163,7 +173,7 @@ export function openPosePicker(owner) {
             const form = poseSaveForm({
                 title: file.name.replace(/\.png$/i, '').slice(0, 60),
                 source: async () => ({ type: 'input', image: await uploadPosePng(file) }),
-                onSaved: saved => { adjust.closeForm(); void reload(saved.id); },
+                onSaved: saved => { if (!scope.signal.aborted) { adjust.closeForm(); onSaved(saved); } },
                 onCancel: () => adjust.closeForm(),
             });
             adjust.showForm(form, t('poseImportHead', { name: file.name }));
@@ -189,16 +199,19 @@ export function openPosePicker(owner) {
         chips.replaceChildren(...pills, importButton());
     }
 
+    let latest = 0;
     async function reload(selectId = state.selected?.id) {
+        const ticket = ++latest;
         try {
             const data = await listPoses(scope.signal);
+            if (scope.signal.aborted || ticket !== latest) return;
             state.items = data.items || [];
             state.control = data.control || {};
             statusSlot.replaceChildren(statusBar(state.control, family => lack.show(family)));
             if (data.skipped) statusSlot.append(el('div', 'anomalous-pose-skipped', t('poseSkipped', { count: data.skipped })));
             drawChips();
             drawGrid();
-            choose(state.items.find(pose => pose.id === selectId) || null);
+            choose(state.items.find(pose => pose.id === selectId) || state.items.find(pose => state.category === 'all' || pose.category === state.category) || null);
         } catch (error) {
             if (scope.signal.aborted) return;
             grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoadFailed', { error: error.message })));

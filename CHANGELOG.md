@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 侧栏「更多」可钉选姿势骨架库。支持拖动关节、隐藏与恢复、镜像、平移和撤销，个人 JSON 支持直接保存或另存。
+- Pin Pose Library from More. Drag joints, hide or restore them, mirror, move and undo. Update your own JSON poses or save a copy.
+
 - 个人骨架可保留关节、隐藏状态与构图，重新打开后仍能调整。保存时会检查原稿是否已被修改。
 - Editable poses retain joints, visibility and framing. Saving checks whether the original has changed since opening.
 

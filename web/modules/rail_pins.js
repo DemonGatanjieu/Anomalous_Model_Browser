@@ -11,7 +11,7 @@
 
 export const RAIL_PINS_KEY = 'anomalous_rail_pins';
 export const CORE_RAIL_ENTRIES = Object.freeze(['home', 'models', 'gallery', 'recipes', 'doctor']);
-export const OPTIONAL_RAIL_ENTRIES = Object.freeze(['combos', 'prompts', 'ai', 'activity', 'voices', 'saves', 'assistant', 'scan']);
+export const OPTIONAL_RAIL_ENTRIES = Object.freeze(['combos', 'prompts', 'ai', 'activity', 'voices', 'saves', 'poses', 'assistant', 'scan']);
 // Written by earlier versions as they were used: any of them means this browser ran Anomalous before.
 export const LEGACY_STORAGE_KEYS = Object.freeze([
     'anomalous_last_page', 'anomalous_model_scope', 'anomalous_user_sidebar_closed', 'anomalous_audio_list_closed',

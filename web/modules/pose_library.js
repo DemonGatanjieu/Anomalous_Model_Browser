@@ -32,6 +32,7 @@ async function json(url, options = {}) {
 const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** {items, skipped, control}: the poses, built-in first, and which pose models each base family has here. */
+export const poseDetail = (id, signal) => json('/anomalous/poses/detail?' + new URLSearchParams({ id }), { signal });
 export const listPoses = signal => json('/anomalous/poses', { signal });
 /** A pose rendered into ComfyUI's input folder: {id, image, width, height}. */
 export const renderPose = body => post('/anomalous/poses/render', body);

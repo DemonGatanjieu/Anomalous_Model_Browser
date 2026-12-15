@@ -41,7 +41,7 @@ const MORE_CARDS = Object.freeze([
     { name: 'Combos', page: 'combos', icon: PAGE_ICONS.combos, open: owner => owner.goTo('combos') },
     { name: 'Prompts', page: 'prompts', icon: PAGE_ICONS.prompts, open: owner => owner.goTo('prompts') },
     { name: 'Preset', icon: PAGE_ICONS.presets, open: owner => void openPresetSheet(owner) },
-    { name: 'Poses', icon: PAGE_ICONS.poses, open: owner => openPosePicker(owner) },
+    { name: 'Poses', page: 'poses', icon: PAGE_ICONS.poses, open: owner => openPosePicker(owner) },
     { name: 'Voices', page: 'voices', icon: PAGE_ICONS.script, open: owner => owner.goTo('script') },
 ]);
 const ENGINE_HINT_KEY = 'anomalous_home_engine_hint_dismissed';

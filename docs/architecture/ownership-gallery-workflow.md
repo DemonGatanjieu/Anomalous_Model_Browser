@@ -299,10 +299,10 @@
   plain `recorded` (one Ctrl+Z step, the user's own change, not logged as the AI's). `ui_pose_picker.js` is the
   window (pose-model status per base family, a missing one opening `ui_ai_blocks.js`'s `recommendedModels` for it;
   category pills; skeleton cards; custom ones deletable), opened from the Follow a skeleton way (`ui_ai_blocks.js`
-  "Browse poses") and Home's More tools (`ui_home.js`). `ui_pose_adjust.js` is its side panel: the preview in the
-  picture's own shape (size and up/down as a CSS transform matching `pose_render.frame`, mirror and size asked
-  anew), Apply to canvas, Render to input, Save as my pose; `ui_pose_save.js` the one-field form that saves a
-  skeleton picture as a custom pose (safe file name made on the page, `POST /anomalous/poses/save`). A long list goes without
+  "Browse poses"), the pinnable rail tool and Home. `ui_pose_adjust.js` owns draft history,
+  actions, JSON update and copy. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
+  `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
+  JSON or PNG record. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.
   `ui_recipe_catalog.js` is the Workflows page: one bar (search, the filter menu with kind and tag,
   the count, grid or list, share and import, save the canvas), the list, the empty page's three-step

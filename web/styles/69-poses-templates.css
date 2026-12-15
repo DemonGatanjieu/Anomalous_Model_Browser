@@ -64,8 +64,8 @@
 .anomalous-pose-import-wrap { margin-left: auto; }
 .anomalous-pose-import { border-style: dashed; }
 
-.anomalous-pose-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
-.anomalous-pose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; min-width: 0; }
+.anomalous-pose-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(338px, 39%); gap: 16px; align-items: start; }
+.anomalous-pose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr)); gap: 10px; min-width: 0; }
 .anomalous-pose-empty { grid-column: 1 / -1; margin: 12px 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
 
 .anomalous-pose-card { position: relative; min-width: 0; }
@@ -120,20 +120,36 @@
 .anomalous-pose-side-empty { margin: 24px 4px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.7; text-align: center; }
 .anomalous-pose-side-body { display: flex; flex-direction: column; gap: 10px; }
 .anomalous-pose-stage {
-    width: min(100%, calc(min(300px, 30vh) * var(--amb-pose-ratio, 0.684)));
+    width: min(100%, calc(clamp(210px, calc(90vh - 440px), 460px) * var(--amb-pose-ratio, 0.684)));
+    position: relative;
+    touch-action: none;
+    user-select: none;
+    cursor: move;
     aspect-ratio: var(--amb-pose-ratio, 0.684);
     margin: 0 auto;
     overflow: hidden;
     border-radius: 8px;
     background: #000;
 }
-.anomalous-pose-stage-img { display: block; width: 100%; height: 100%; transform-origin: center; transition: transform 0.12s ease-out; }
+.anomalous-pose-stage-img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
+.anomalous-pose-stage svg { display: block; width: 100%; height: 100%; }
+.anomalous-pose-stage circle { cursor: grab; }
+.anomalous-pose-stage circle:hover { stroke-width: 2; }
+.anomalous-pose-settings { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; }
+.anomalous-pose-settings select { min-width: 0; width: 100%; }
+.anomalous-pose-options summary { cursor: pointer; list-style: none; padding: 6px; }
+.anomalous-pose-options[open] { flex-basis: 100%; }
+.anomalous-pose-options[open] summary { display: inline; }
+.anomalous-pose-side-body [hidden] { display: none; }
+.anomalous-pose-side-body button:disabled { opacity: .45; cursor: default; }
+.anomalous-pose-more-actions > button { flex: 1; }
+.anomalous-pose-side-title { overflow-wrap: anywhere; }
 .anomalous-pose-side-title { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
 .anomalous-pose-side-desc { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
-.anomalous-pose-toggles { display: flex; align-items: center; gap: 10px; }
+.anomalous-pose-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-pose-toggle {
-    height: 30px;
-    padding: 0 12px;
+    min-height: 30px;
+    padding: 0 9px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 8px;
     background: transparent;
@@ -162,9 +178,6 @@
     font: inherit;
     font-size: 13px;
 }
-.anomalous-pose-canvas { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
-.anomalous-pose-canvas.is-warn { color: var(--amb-warn-text); }
-.anomalous-pose-actions { display: flex; flex-direction: column; gap: 8px; }
 .anomalous-pose-more-actions { display: flex; gap: 8px; }
 .anomalous-pose-apply {
     height: 38px;
@@ -205,12 +218,17 @@
 .anomalous-pose-save-buttons > button { flex: none; height: 32px; font-size: 13px; }
 
 /* Kept in view while the cards scroll, only where the whole panel fits on the screen. */
-@media (min-width: 761px) and (min-height: 820px) {
+@media (min-width: 761px) and (min-height: 650px) {
     .anomalous-pose-side { position: sticky; top: 0; }
 }
 @media (max-width: 760px) {
     .anomalous-pose-main { grid-template-columns: minmax(0, 1fr); }
     .anomalous-pose-import-wrap { margin-left: 0; }
+    .anomalous-pose-side { grid-row: 1; padding: 10px; }
+    .anomalous-ai-connect-dialog.is-pose-picker { padding: 12px; width: 100%; min-width: 0; }
+    .anomalous-pose-side-body { gap: 7px; }
+    .anomalous-pose-pill { padding: 0 7px; }
+    .anomalous-pose-status-label { display: none; }
 }
 
 /* ---- Examples & templates window ---- */

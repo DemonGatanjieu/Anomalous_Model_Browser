@@ -1,21 +1,14 @@
-/**
- * The pose picker's side panel (ui_pose_picker.js): the chosen pose large, on black in the picture's own
- * shape, with light adjustments (mirror, size, up/down, picture size: the canvas's, else a common one), the
- * canvas it goes onto, and the actions: "Apply to canvas" (POST /anomalous/poses/block checks the canvas
- * model first; pose_library.js wires it to the sampler as one Ctrl+Z step), "Render to input", and "Save as
- * my pose" (ui_pose_save.js). Size and up/down show at once on the preview (a CSS transform matching the
- * server's drawing); mirror and picture size ask the preview again. What went wrong is said in plain words.
- */
-
+/* Pose editor controls, local history and explicit library/graph actions. */
+import { poseStage } from './ui_pose_stage.js';
+import { toggleHidden } from './pose_geometry.js';
 import { resolveLocale, translate as t } from './locales.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import {
-    POSE_SIZES, canvasTarget, familyLabel, placePoseBlock, poseBlock, previewSize, previewUrl, renderPose, sizeForAspect,
+    POSE_SIZES, canvasTarget, familyLabel, placePoseBlock, poseBlock, poseDetail, savePose, renderPose, sizeForAspect,
 } from './pose_library.js';
 
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
-const shortName = value => String(value || '').split(/[\\/]/).pop();
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -67,210 +60,189 @@ function problemText(error) {
     return t('poseFailed', { error: error.message });
 }
 
-/**
- * Builds the panel into `holder`. `target`: the canvas as the window opened (pose_library.js canvasTarget);
- * `finish()` closes the picker and AMB's window once the pose is on the canvas; `onSaved(pose)` after a custom
- * pose was saved; `showLack(family)` opens the downloads of a family's pose model.
- */
-export function poseAdjust(holder, { target, finish, onSaved, showLack }) {
-    let pose = null;
-    let flip = false;
-    let scale = 1;
-    let offset = 0;
-    let sizeChoice = 'canvas';
-    let busy = false;
+export function poseAdjust(holder, { target, finish, onSaved, showLack, scope }) {
+    let pose, original, request = 0, busy = false, hiding = false;
+    const history = [];
     const canvasSize = target.width && target.height ? [target.width, target.height] : null;
-
-    const empty = el('p', 'anomalous-pose-side-empty', t('poseSideEmpty'));
-    const panel = el('div', 'anomalous-pose-side-body');
     const formSlot = el('div', 'anomalous-pose-form-slot');
+    const panel = el('div', 'anomalous-pose-side-body');
     const stage = el('div', 'anomalous-pose-stage');
-    const picture = el('img', 'anomalous-pose-stage-img');
-    picture.alt = '';
-    stage.append(picture);
     const title = el('h3', 'anomalous-pose-side-title');
-    const desc = el('p', 'anomalous-pose-side-desc');
-
-    const mirror = button('anomalous-pose-toggle', t('poseMirror'), () => {
-        flip = !flip;
-        draw();
-    });
-    const reset = button('anomalous-pose-reset', t('poseReset'), () => {
-        flip = false;
-        scale = 1;
-        offset = 0;
-        draw();
-    });
-    const toggles = el('div', 'anomalous-pose-toggles');
-    toggles.append(mirror, reset);
-    const size = slider(t('poseScale'), { min: 0.5, max: 1.5, step: 0.05 }, n => `${Math.round(n * 100)}%`, (n) => { scale = n; place(); });
-    const move = slider(t('poseOffset'), { min: -0.3, max: 0.3, step: 0.02 }, (n) => {
-        const percent = Math.round(Math.abs(n) * 100);
-        return percent ? t(n < 0 ? 'poseOffsetUp' : 'poseOffsetDown', { percent }) : t('poseOffsetMiddle');
-    }, (n) => { offset = n; place(); });
-
-    const sizeRow = el('label', 'anomalous-pose-size');
-    sizeRow.append(el('span', '', t('poseSize')));
-    const select = el('select', 'anomalous-pose-size-select');
-    const choices = [...(canvasSize ? [['canvas', t('poseSizeCanvas', { w: canvasSize[0], h: canvasSize[1] })]] : []),
-        ...POSE_SIZES.map(([w, h]) => [`${w}x${h}`, t(w > h ? 'poseSizeLandscape' : w < h ? 'poseSizePortrait' : 'poseSizeSquare', { w, h })])];
-    for (const [value, label] of choices) {
-        const option = el('option', '', label);
-        option.value = value;
-        select.append(option);
-    }
-    select.onchange = () => {
-        sizeChoice = select.value;
-        draw();
-    };
-    sizeRow.append(select);
-
-    const canvasLine = el('p', 'anomalous-pose-canvas');
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'status');
-    const apply = button('anomalous-pose-apply', t('poseApply'), () => void applyToCanvas());
+    const editor = poseStage(stage, change);
+    const toggles = el('div', 'anomalous-pose-toggles');
+    const tool = (label, action) => button('anomalous-pose-toggle', t(label), action);
+    const mirror = tool('poseMirror', () => change(p => { p.view.flip = !p.view.flip; }));
+    const hide = tool('poseHide', () => { hiding = !hiding; draw(); });
+    const undo = tool('poseUndo', () => { if (history.length) { pose = history.pop(); draw(); } });
+    const reset = button('anomalous-pose-reset', t('poseReset'), () => change(p => Object.assign(p, structuredClone(original))));
+    const groups = el('div', 'anomalous-pose-toggles');
+    for (const [key, indices] of [['poseLegs',[8,9,10,11,12,13]], ['poseWrists',[4,7]], ['poseFeet',[10,13]]]) {
+        groups.append(tool(key, () => change(p => toggleHidden(p, editor.person(), indices))));
+    }
+    groups.append(tool('poseRestore', () => change(p => { p.hidden[editor.person()] = []; })));
+    toggles.append(mirror, hide, undo, reset);
+
+    const scale = slider(t('poseScale'), { min: .5, max: 1.5, step: .01 }, n => Math.round(n*100)+'%',
+        n => editor.draw({ ...pose, view:{...pose.view, scale:n} }));
+    scale.row.querySelector('input').onchange = e => change(p => { p.view.scale = Number(e.target.value); });
+    const select = el('select', 'anomalous-pose-size-select');
+    select.setAttribute('aria-label', t('poseSize'));
+    select.onchange = () => change(p => { [p.view.width, p.view.height] = select.value.split('x').map(Number); });
+    const settings = el('div', 'anomalous-pose-settings');
+    settings.append(scale.row, select);
+
+    const apply = button('anomalous-pose-apply', t('poseApply'), () => run(applyToCanvas));
     apply.title = t('poseApplyHint');
-    const render = button('anomalous-pose-secondary', t('poseRender'), () => void renderToInput());
+    const keep = tool('poseSaveMine', saveMine);
+    const save = tool('poseSave', () => run(overwrite));
+    const more = el('details', 'anomalous-pose-options');
+    const render = tool('poseRender', () => run(async () => {
+        const picture = await renderPose(params());
+        say(t('poseRendered', { file: picture.image }), 'ok');
+    }));
     render.title = t('poseRenderHint');
-    const keep = button('anomalous-pose-secondary', t('poseSaveMine'), () => saveMine());
-    keep.title = t('poseSaveMineHint');
-    const actions = el('div', 'anomalous-pose-actions');
-    const more = el('div', 'anomalous-pose-more-actions');
-    more.append(render, keep);
-    actions.append(apply, more);
-    panel.append(stage, title, desc, toggles, size.row, move.row, sizeRow, canvasLine, actions, note);
-    holder.replaceChildren(formSlot, empty);
+    more.append(el('summary', '', '•••'), render);
+    more.querySelector('summary').title = t('poseRenderHint');
+    const actions = el('div', 'anomalous-pose-more-actions');
+    actions.append(apply);
+    const saves = el('div', 'anomalous-pose-toggles');
+    saves.append(save, keep, more);
+    const hint = el('p', 'anomalous-pose-side-desc');
+    panel.append(title, stage, hint, toggles, groups, settings, actions, saves);
 
     function say(text, tone = '') {
-        note.textContent = text || '';
-        note.className = `anomalous-pose-note${tone ? ` is-${tone}` : ''}`;
+        note.textContent = text;
+        note.className = 'anomalous-pose-note' + (tone ? ' is-' + tone : '');
     }
-
-    const pictureSize = () => {
-        if (sizeChoice === 'canvas' && canvasSize) return canvasSize;
-        const picked = POSE_SIZES.find(([w, h]) => `${w}x${h}` === sizeChoice);
-        return picked || sizeForAspect(pose?.aspect);
-    };
-
-    const params = () => {
-        const [width, height] = pictureSize();
-        return { id: pose.id, width, height, flip, scale, offset_y: offset };
-    };
-
-    /** Size and up/down on the preview: scaled about the centre, moved by a share of the picture's height. */
-    function place() {
-        picture.style.transform = `translateY(${(offset * 100).toFixed(1)}%) scale(${scale})`;
-    }
-
-    function draw() {
-        if (!pose) return;
-        const [width, height] = pictureSize();
-        stage.style.setProperty('--amb-pose-ratio', String(width / height));
-        const [w, h] = previewSize(width, height);
-        const src = previewUrl(pose.id, w, h, flip);
-        if (picture.getAttribute('src') !== src) picture.src = src;
-        mirror.setAttribute('aria-pressed', String(flip));
-        size.set(scale);
-        move.set(offset);
-        place();
-    }
-
-    function canvasWords() {
-        const here = canvasTarget();
-        if (here.problem) {
-            canvasLine.textContent = t(`poseCanvas_${here.problem}`);
-            canvasLine.classList.add('is-warn');
-            return;
-        }
-        canvasLine.classList.remove('is-warn');
-        canvasLine.textContent = t('poseCanvasLine', { model: shortName(here.model) || t('poseCanvasNoModel') });
-    }
-
-    function setBusy(on) {
-        busy = on;
-        for (const node of [apply, render, keep]) node.disabled = on;
-    }
-
-    async function applyToCanvas() {
+    function change(edit) {
         if (!pose || busy) return;
-        const here = canvasTarget();
-        if (here.problem) {
-            say(t(`poseCanvas_${here.problem}`), 'bad');
-            return;
+        const next = structuredClone(pose);
+        edit(next);
+        if (JSON.stringify(next) !== JSON.stringify(pose)) {
+            history.push(pose);
+            if (history.length > 60) history.shift();
+            pose = next;
+            say('');
         }
-        setBusy(true);
-        say(t('poseApplying'));
+        draw();
+    }
+    function draw() {
+        editor.hideMode(hiding);
+        editor.draw(pose);
+        mirror.setAttribute('aria-pressed', String(pose.view.flip));
+        hide.hidden = !pose.editable;
+        hide.setAttribute('aria-pressed', String(hiding));
+        groups.hidden = !hiding;
+        hint.textContent = t(!pose.editable ? 'poseRaster' : hiding ? 'poseHideHint' : 'poseDragHint');
+        if (hiding && pose.people.length > 1) hint.textContent += ' · ' + t('posePerson', {n: editor.person()+1});
+        undo.disabled = !history.length;
+        scale.set(pose.view.scale);
+        select.value = [pose.view.width, pose.view.height].join('x');
+        save.hidden = !pose.revision;
+        keep.textContent = t(pose.revision ? 'poseSaveCopy' : 'poseSaveMine');
+    }
+    function mount(data) {
+        pose = data;
+        const [width, height] = canvasSize || sizeForAspect(pose.aspect);
+        pose.view = {width, height, scale:1, flip:false, offset_x:0, offset_y:0, ...pose.view};
+        original = structuredClone(pose);
+        hiding = false;
+        history.length = 0;
+        editor.reset();
+        title.textContent = words(pose.title);
+        title.title = words(pose.desc);
+        select.replaceChildren();
+        const choices = [canvasSize, [pose.view.width, pose.view.height], ...POSE_SIZES].filter(Boolean);
+        for (const pair of choices) {
+            const value = pair.join('x');
+            if ([...select.options].some(o => o.value === value)) continue;
+            const [w, h] = pair;
+            select.add(new Option(pair === canvasSize ? t('poseSizeCanvas',{w,h}) : w+' × '+h, value));
+        }
+        holder.replaceChildren(formSlot, panel, note);
+        draw();
+    }
+    async function show(next) {
+        const id = ++request;
+        pose = null;
+        closeForm();
+        say('');
+        holder.replaceChildren(formSlot, el('p', 'anomalous-pose-side-empty', t(next ? 'poseLoading' : 'poseSideEmpty')), note);
+        if (!next) return;
         try {
-            const block = await poseBlock({ ...params(), main_base: here.model });
-            await placePoseBlock(block.nodes, block.roles);
-            showWorkbenchToast(t('posePlaced', { name: words(pose.title) }));
-            finish();
+            const data = await poseDetail(next.id, scope.signal);
+            if (request === id && !scope.signal.aborted) mount(data);
         } catch (error) {
+            if (request !== id || scope.signal.aborted) return;
+            holder.replaceChildren(formSlot, note);
             say(problemText(error), 'bad');
+        }
+    }
+    async function run(action) {
+        if (busy || !pose) return;
+        busy = true;
+        holder.closest('.anomalous-pose-picker').inert = true;
+        say('');
+        try { await action(); }
+        catch (error) {
+            if (scope.signal.aborted) return;
+            say(error.status === 409 && !error.reason ? t('poseConflict') : problemText(error), 'bad');
             if (error.reason === 'missing_model') showLack(familyLabel(error.family));
         } finally {
-            setBusy(false);
+            busy = false;
+            const picker = holder.closest('.anomalous-pose-picker');
+            if (picker) picker.inert = false;
         }
     }
+    const draft = () => ({ people:pose.people, hidden:pose.hidden, aspect:pose.aspect, view:pose.view });
+    const params = () => ({ id:pose.id, ...pose.view, ...(pose.editable ? {draft:draft()} : {}) });
 
-    async function renderToInput() {
-        if (!pose || busy) return;
-        setBusy(true);
-        try {
-            const picture = await renderPose(params());
-            say(t('poseRendered', { file: picture.image }), 'ok');
-        } catch (error) {
-            say(problemText(error), 'bad');
-        } finally {
-            setBusy(false);
-        }
+    async function applyToCanvas() {
+        const here = canvasTarget();
+        if (here.problem) return say(t('poseCanvas_' + here.problem), 'bad');
+        say(t('poseApplying'));
+        const block = await poseBlock({ ...params(), main_base: here.model });
+        if (scope.signal.aborted) return;
+        await placePoseBlock(block.nodes, block.roles);
+        showWorkbenchToast(t('posePlaced', {name:words(pose.title)}));
+        finish();
+    }
+
+    async function overwrite() {
+        if (!pose.revision || !pose.id.startsWith('user:')) return;
+        const saved = await savePose({ ...draft(), name:pose.id.slice(5), revision:pose.revision });
+        if (scope.signal.aborted) return;
+        mount(saved);
+        onSaved(saved, true);
+        say(t('poseUpdated'), 'ok');
     }
 
     function showForm(form, heading) {
-        const head = el('div', 'anomalous-pose-form-head', heading);
-        formSlot.replaceChildren(head, form);
+        formSlot.replaceChildren(el('div', 'anomalous-pose-form-head', heading), form);
+        panel.inert = true;
         const input = form.querySelector('input');
         input?.focus();
         input?.select();
     }
-
-    function closeForm() {
-        formSlot.replaceChildren();
-    }
-
+    function closeForm() { formSlot.replaceChildren(); panel.inert = false; }
     function saveMine() {
-        if (!pose || busy) return;
-        const wanted = params();
+        const wanted = structuredClone(params());
         showForm(poseSaveForm({
-            title: `${words(pose.title)} ${t('poseMineSuffix')}`.slice(0, 60),
-            source: async () => ({ type: 'input', image: (await renderPose(wanted)).image }),
-            onSaved: (saved) => { closeForm(); onSaved(saved); },
+            title: (words(pose.title) + ' ' + t('poseMineSuffix')).slice(0, 60),
+            source: async () => wanted.draft || {type:'input', image:(await renderPose(wanted)).image},
+            onSaved: saved => { if (!scope.signal.aborted) { closeForm(); onSaved(saved); } },
             onCancel: closeForm,
         }), t('poseSaveMineHead'));
     }
 
-    return {
-        show(next) {
-            pose = next;
-            say('');
-            if (!pose) {
-                holder.replaceChildren(formSlot, empty);
-                return;
-            }
-            flip = false;
-            scale = 1;
-            offset = 0;
-            const fits = canvasSize ? 'canvas' : sizeForAspect(pose.aspect).join('x');
-            sizeChoice = fits;
-            select.value = fits;
-            title.textContent = words(pose.title);
-            desc.textContent = words(pose.desc);
-            canvasWords();
-            holder.replaceChildren(formSlot, panel);
-            draw();
-        },
-        say,
-        showForm,
-        closeForm,
-    };
+    scope.listen(window, 'keydown', event => {
+        if (!pose || busy || panel.inert || !holder.isConnected || event.key.toLowerCase() !== 'z' ||
+            !(event.ctrlKey || event.metaKey) || event.shiftKey || event.target.matches?.('input[type=text],textarea')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        undo.click();
+    }, true);
+    return { show, say, showForm, closeForm };
 }

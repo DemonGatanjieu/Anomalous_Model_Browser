@@ -1,10 +1,4 @@
-/**
- * The small form that keeps a skeleton picture as one of the user's own poses (POST /anomalous/poses/save):
- * only a name people read; the file name is made safe here and the server checks the picture. `source()`
- * gives the picture as {type, image} once Save is pressed: the pose as adjusted, rendered into ComfyUI's
- * input folder (ui_pose_adjust.js), or a PNG the user picked, uploaded there (ui_pose_picker.js).
- */
-
+/** Name a new editable pose or a PNG copy. The server enforces create-only saves. */
 import { translate as t } from './locales.js';
 import { newPoseName, savePose } from './pose_library.js';
 
