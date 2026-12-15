@@ -223,7 +223,13 @@ export function canvasEditActions({ recorded, nodeById }) {
     }
 
     /** A group of new nodes in API form, wired among themselves, to the canvas ("#12", or a block's roles: canvas_roles.js) and by wire_to, as one block and one Ctrl+Z step. */
-    function addNodes({ nodes: asked, near_node_id: nearId, save_node_id: saveId = null, replace = false, roles = {} }, getOwner) {
+    function addNodes({ nodes: asked, near_node_id: nearId, save_node_id: saveId = null, replace = false, roles = {},
+        pose_image: image, node_id: targetId }, getOwner) {
+        if (image) {
+            const node = targetId == null ? null : nodeById(targetId);
+            return recorded(getOwner, node ? 'mcpDidValues' : 'mcpDidNodes',
+                () => putPoseImage(image, node, null, poseDestination(node)));
+        }
         return recorded(getOwner, 'mcpDidNodes', async (g) => {
             const nodes = placeRoles(g, asked, nearId, saveId);
             // A block's settings on the canvas nodes it goes with (the sampler's denoise), in the same Ctrl+Z step.

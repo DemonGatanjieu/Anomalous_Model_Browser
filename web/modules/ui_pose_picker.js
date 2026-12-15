@@ -15,9 +15,10 @@ import { bindPoseDrag } from './pose_drop.js';
 import { poseAdjust } from './ui_pose_adjust.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import {
-    POSE_CATEGORIES, POSE_FAMILIES, canvasTarget, deletePose, familyOfBase, listPoses, previewUrl, thumbSize, uploadPosePng,
+    POSE_CATEGORIES, POSE_FAMILIES, canvasTarget, deletePose, familyOfBase, listPoses, previewSize, previewUrl, thumbSize, uploadPosePng,
 } from './pose_library.js';
 
+const dimensions = pose => pose.width && pose.height ? previewSize(pose.width, pose.height) : thumbSize(pose.aspect);
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
 
 function el(tag, className, text) {
@@ -101,8 +102,8 @@ export function openPosePicker(owner) {
     const adjust = poseAdjust(side, { owner, target: canvasTarget(), finish, scope, onSaved, showLack: family => lack.show(family) });
     function onSaved(saved, updated = false) {
         if (updated) {
-            const img = [...grid.querySelectorAll('.anomalous-pose-pick')].find(p => p.dataset.id === saved.id)?.querySelector('img');
-            if (img) img.src = previewUrl(saved.id, ...thumbSize(saved.aspect)) + '&rev=' + saved.revision;
+            Object.assign(state.selected, {width:saved.width, height:saved.height, revision:saved.revision});
+            drawGrid();
         } else {
             state.category = 'custom';
             void reload(saved.id);
@@ -136,18 +137,22 @@ export function openPosePicker(owner) {
     function card(pose) {
         const item = el('div', `anomalous-pose-card${pose.category === 'custom' ? ' is-custom' : ''}`);
         item.setAttribute('role', 'listitem');
-        const pick = button('anomalous-pose-pick', '', () => choose(pose));
+        const pick = button('anomalous-pose-pick', '', () => {
+            if (pose !== state.selected || !side.querySelector('.anomalous-pose-stage')) choose(pose);
+            else side.scrollIntoView({ block:'nearest' });
+        });
         pick.dataset.id = pose.id;
         pick.setAttribute('aria-pressed', String(state.selected?.id === pose.id));
         const frame = el('span', 'anomalous-pose-frame');
-        const [w, h] = thumbSize(pose.aspect);
+        const [w, h] = dimensions(pose);
+        const aspect = w === h ? 'square' : w > h ? 'landscape' : 'portrait';
         const img = el('img', 'anomalous-pose-thumb');
-        Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h, src: previewUrl(pose.id, w, h) });
+        Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h, src: previewUrl(pose.id, w, h) + (pose.revision ? '&rev=' + pose.revision : '') });
         img.draggable = false;
         frame.append(img);
         bindPoseDrag(pick, owner, scope, () => adjust.cardParams(pose), adjust.place);
         const label = el('span', 'anomalous-pose-card-words');
-        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${pose.aspect}`) : 'PNG'));
+        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${aspect}`) : 'PNG'));
         pick.title = words(pose.desc) || words(pose.title);
         pick.append(frame, label);
         item.append(pick);

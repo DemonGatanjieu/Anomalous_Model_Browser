@@ -223,6 +223,7 @@
 .anomalous-pose-form-slot { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--amb-border-strong); border-radius: 10px; background: var(--amb-bg-card); }
 .anomalous-pose-form-slot:empty { display: none; }
 .anomalous-pose-form-head { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.anomalous-pose-confirm { width: 100%; height: min(40vh, 384px); object-fit: contain; background: black; border-radius: 10px; }
 .anomalous-pose-save { display: flex; flex-direction: column; gap: 8px; }
 .anomalous-pose-save-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .anomalous-pose-save-buttons > button { flex: none; height: 32px; font-size: 13px; }

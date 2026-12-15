@@ -1,5 +1,6 @@
 /** Name a new editable pose or a PNG copy. The server enforces create-only saves. */
 import { translate as t } from './locales.js';
+import { aiWindow } from './ui_ai_connect.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { newPoseName, savePose } from './pose_library.js';
 
@@ -63,4 +64,28 @@ export async function collectPose(image, type = 'input') {
     } catch (error) {
         showWorkbenchToast(failure(error));
     }
+}
+
+/** A local preview only. The waiting server creates the copy after explicit acceptance. */
+export function confirmPoseCopy({title, preview}) {
+    return new Promise(resolve => {
+        const body = el('div', 'anomalous-pose-save');
+        const image = el('img', 'anomalous-pose-confirm');
+        image.src = 'data:image/png;base64,' + preview;
+        image.alt = title;
+        const controls = el('div', 'anomalous-pose-save-buttons');
+        const cancel = el('button', 'anomalous-pose-secondary', t('dialogCancel'));
+        const accept = el('button', 'anomalous-pose-apply', t('poseSaveCopy'));
+        controls.append(cancel, accept);
+        body.append(image, el('strong', 'anomalous-pose-side-title', title), controls);
+        let approved = false;
+        const close = aiWindow(t('aiTool_pose_save'), body, () => {
+            clearTimeout(timer);
+            resolve(approved);
+        });
+        const timer = setTimeout(close, 52000);
+        cancel.onclick = close;
+        accept.onclick = () => { approved = true; close(); };
+        cancel.focus();
+    });
 }

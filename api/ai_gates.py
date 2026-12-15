@@ -270,7 +270,8 @@ def _halt(step_ref):
 
 def check(tool, arguments, step_ref, now=None):
     """None when the call may go ahead; else the result to give the AI instead of running it."""
-    gate = action_catalog.entry(tool).gate
+    step_tool, what = action_catalog.for_call(tool, arguments or {})
+    gate = what.gate
     halt = _halt(step_ref) if gate else None
     if halt:
         return _blocked(f"{halt} This call did nothing.")
@@ -279,6 +280,8 @@ def check(tool, arguments, step_ref, now=None):
         gate = max((gate, "canvas"), key=lambda name: strict.get(policies().get(name, "auto"), 0))
     policy = policies().get(gate, "auto") if gate else "auto"
     now = time.time() if now is None else now
+    if step_tool == "pose_save" and policy != "never":
+        return None  # save_copy always asks with the actual preview, even under auto
     if policy == "auto" and _route_gate(tool, arguments, step_ref, now):
         policy, gate = "ask", "route"
     if policy == "auto":

@@ -331,12 +331,30 @@ def _empty_canvas():
 
 def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, image=None, scene=None, use=None, want=None, model=None, route=None,
               save_node_id=None, plan=None, pose_id=None, pose_options=...):
-    if pose_options is not ...:
-        if pose_id is None:
-            raise ToolError("pose_options requires pose_id.")
-        if not isinstance(pose_options, dict) or pose_options.keys() - {"width", "height", "flip", "scale", "offset_y"}:
-            raise ToolError("pose_options takes an object with width, height, flip, scale or offset_y.")
+    limited = []
+    if pose_options is not ... and pose_id is None:
+        raise ToolError("pose_options requires pose_id.")
     if pose_id is not None:
+        from . import mcp_poses, pose_render
+        options = {} if pose_options is ... else pose_options
+        to, pose_options, limited = mcp_poses.prepare(ctx, pose_id, options)
+        if to != "block":
+            if replace is not False or any(v is not None for v in (
+                    nodes, near_node_id, block, image, scene, use, want, model, route, save_node_id, plan)):
+                raise ToolError("Use only pose_id and pose_options for image or save.")
+            if to == "save":
+                answer = mcp_poses.save_copy(ctx, pose_options["draft"], options)
+            else:
+                target_id = _id(options["node_id"], "node_id") if "node_id" in options else None
+                _allowed(ctx, ["LoadImage"])
+                try:
+                    picture = pose_render.render_for_canvas(pose_id, {}, pose_options)
+                except (OSError, ValueError) as exc:
+                    raise ToolError(pose_render.file_error(exc) if isinstance(exc, OSError) else str(exc)) from exc
+                answer = _page("add_nodes", {"pose_image": picture["image"], "node_id": target_id}, timeout=60)
+            if limited:
+                answer["limited"] = limited
+            return answer
         if (block not in (None, "control_pose_preset") or use not in (None, "follow") or want not in (None, "preset")
                 or any(v is not None for v in (nodes, image, route, plan))):
             raise ToolError("Use pose_id alone or with the follow/preset block.")
@@ -403,7 +421,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         from . import pose_render
         if pose_id is not None:
             try:
-                image = pose_render.render_for_canvas(pose_id, line or {}, {} if pose_options is ... else pose_options)["image"]
+                image = pose_render.render_for_canvas(pose_id, line or {}, pose_options)["image"]
             except OSError as error:
                 raise ToolError(pose_render.file_error(error)) from error
             except ValueError as error:
@@ -413,6 +431,8 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
                                        "roles": built["roles"] if block is not None else {},
                                        "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"),
                                        "save_node_id": None if save_node_id is None else _id(save_node_id, "save_node_id")}, timeout=60))
+    if limited and isinstance(answer, dict):
+        answer["limited"] = limited
     if block is not None and isinstance(answer, dict):
         answer["block"] = str(block)  # which one this ComfyUI ran for the use (block_chain.py reads what it gives)
     if block is not None and isinstance(answer, dict) and not answer.get("unwired") and answer.get("reaches_output") is not False:
@@ -513,15 +533,13 @@ CANVAS_TOOLS = dict([
             'Add API nodes as one undoable group: {"a":{"class_type":"VAEEncode","inputs":{"pixels":["#12",0],'
             '"vae":["#4","VAE"]}},"b":{...,"inputs":{"samples":["a",0]},"wire_to":15}}. Links name a group key '
             'or canvas "#id" and an output slot/name; wire_to as in add_node. Returns node IDs by key. '
-            "use/want picks a block; near_node_id picks its sampler. pose_id wires a skeleton from get_toolbox(skill='poses'); "
-            "pose_options requires pose_id. plan builds a picture on a new tab after the user agrees.",
+            "use/want picks a block; near_node_id picks its sampler. pose_id and pose_options: get_toolbox(skill='poses'). "
+            "plan builds a picture on a new tab after the user agrees.",
             add_nodes, {"nodes": {"type": "object"}, "use": {"type": "string", "enum": list(reference_blocks.JOBS)},
                         "want": {"type": "string", "description": "Kind from begin_task."},
                         "block": {"type": "string"},
                         "pose_id": {"type": "string"},
-                        "pose_options": {"type": "object", "additionalProperties": False, "properties": {
-                            "flip": {"type": "boolean"}, "scale": {"type": "number"}, "offset_y": {"type": "number"},
-                            "width": _NODE_ID, "height": _NODE_ID}},
+                        "pose_options": {"type": "object"},
                         "image": {"type": "string", "description": "Repaint mask, reference, or follow/preset skeleton."},
                         "scene": {"type": "string", "description": "Background for place_in_scene."},
                         "near_node_id": _NODE_ID, "replace": {"type": "boolean"},

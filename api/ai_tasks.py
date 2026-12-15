@@ -437,7 +437,7 @@ def begin_step(client, tool, arguments, started=None, read_only=False, session="
     try:
         started = time.time() if started is None else started
         args = arguments if isinstance(arguments, dict) else {}
-        what = action_catalog.entry(tool, read_only)
+        tool, what = action_catalog.for_call(tool, args, read_only)
         step = {"id": uuid.uuid4().hex[:10], "at": started, "ms": 0, "tool": tool, "kind": what.kind, "stage": what.stage,
                 "ok": True, "state": "running", "summary": summary_of(tool, args), "results": [],
                 "recovery_target": recovery_target(tool, args)}
@@ -462,7 +462,7 @@ def finish_step(client, tool, arguments, result, started, read_only=False, step_
         failed = not isinstance(result, dict) or bool(result.get("isError"))
         error = _short(" ".join(item.get("text", "") for item in result.get("content") or [] if isinstance(item, dict))) if failed and isinstance(result, dict) else ""
         ms = max(0, int((time.time() - started) * 1000))
-        what = action_catalog.entry(tool, read_only)
+        tool, what = action_catalog.for_call(tool, args, read_only)
         kind = what.kind
         waiting = isinstance(data, dict) and data.get("waiting_for_user")  # a gate the user has not answered (ai_gates.py)
         state = "error" if failed else "asking" if waiting else "running" if tool == "run_workflow" else "done"

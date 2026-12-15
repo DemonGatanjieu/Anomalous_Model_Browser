@@ -103,7 +103,9 @@ for (const mode of ['fresh', 'upgraded', 'full']) assert.deepEqual(read(railPres
 assert.deepEqual(railPreset('fresh').pinned, ['home', 'models', 'gallery', 'recipes', 'doctor']);
 assert.deepEqual(railPreset('upgraded').pinned.slice(5), ['combos', 'prompts', 'ai', 'saves', 'scan']);
 assert.equal(railPreset('upgraded').seeded, 'upgraded');
-assert.equal(railPreset('full').pinned.length, 13);
+assert.equal(railPreset('full').pinned.length, 14);
+assert.ok(railPreset('full').pinned.includes('poses'));
+assert.ok(!railPreset('fresh').pinned.includes('poses'));
 assert.equal(railPreset('full').customized, true);
 
 console.log('review_scenarios: every rehearsal, the presses on the card and the rail users passed');

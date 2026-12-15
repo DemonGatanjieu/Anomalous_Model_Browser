@@ -151,6 +151,7 @@ def _detail(pose):
 
 def summary(pose):
     return {**{key: pose[key] for key in ("id", "category", "aspect", "title", "desc")},
+            **{k: v for k, v in pose.get("view", {}).items() if k in ("width", "height")},
             "editable": "people" in pose, "count": len(pose.get("people", [])),
             "preview": "/anomalous/poses/preview?id=" + pose["id"]}
 
@@ -185,12 +186,14 @@ def _source(data):
     return path
 
 
-def save(data):
+def save(data, *, ai_copy=False):
     name = slug(data.get("name"))
     if ("image" in data) == ("people" in data):
         raise ValueError("Give exactly one of image or people.")
     meta = metadata(name, data)
     with sandbox.store_switch_lock, LOCK:
+        if ai_copy and (sandbox.is_on() or "revision" in data or "people" not in data):
+            raise PermissionError("Only a new editable copy may be saved.")
         root = library()
         root.mkdir(parents=True, exist_ok=True)
         if "revision" in data:

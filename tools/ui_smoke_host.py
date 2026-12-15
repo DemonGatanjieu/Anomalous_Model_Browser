@@ -21,7 +21,7 @@ def socket_guard(event, data):
     if event in {"subprocess.Popen", "os.system", "os.startfile", "os.posix_spawn"}:
         raise PermissionError("child processes are disabled in the isolated smoke host")
     if event == "socket.bind" and isinstance(data[1], tuple) and data[1][0] in {"127.0.0.1", "::1"}:
-        if data[1][1] in {8188, 8787}:
+        if data[1][1] in {8188, 8787, 18188}:
             raise PermissionError("reserved port")
         listeners.add(data[0])
 

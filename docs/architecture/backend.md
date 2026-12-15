@@ -13,6 +13,14 @@ GET `/anomalous/poses/detail?id=…` returns BODY-18 points, per-person hidden i
 
 The user's poses are single PNG or JSON records under `sandbox.home(user_dir)/anomalous/poses`. A collision returns 409. Deletion recycles the file. Previews are bounded, memory-only and versioned by the source. Rendering creates an atomic PNG under ComfyUI input and is disabled in the sandbox. The HTTP mutations use the shared local guard. The MCP block uses the same renderer. `POST /anomalous/poses/block` is the page's way to the same block: it takes the canvas model's loader value (or a base name), checks the family, node packs and pose models with `reference_blocks.build` before it renders, and answers 409 with a `reason` code (`unknown_base`, `missing_model`, `blocked`) and the family when the canvas cannot take it.
 
+### AI pose edits
+
+`get_toolbox(skill="poses")` supplies the action vocabulary only on demand. The existing `add_nodes` takes `pose_id` plus a strictly validated `pose_options` object. One-based `person` selects a single BODY-18 figure, defaulting to the first. A mirrored figure exchanges anatomical sides before adjustment. Rotations and two-link reach operate in the source aspect ratio. Missing joints are refused. An unreachable target is shortened or the out-of-frame action is skipped and listed in `limited`. No points or file paths are required from the AI.
+
+- `to="block"` preserves the existing model and sampler checks. `to="image"` creates a LoadImage, or updates the image of the specified `node_id` without changing wires. Both follow the task's canvas permissions, tab and activity history.
+- `to="save"` is a library request. `action_catalog.for_call` assigns the internal timeline label `pose_save`. This label is never registered as an MCP tool. The files policy can forbid the request. Otherwise the only approval is the preview in AMB, including under automatic approval. The bridge keeps the preview in memory until a local page claims it. Only an explicit positive reply can create a randomly named JSON copy. Timeout and dismissal never write. The server rechecks privacy, file policy and sandbox state before publication. No input image, graph mutation, workflow tab or canvas activity is created.
+- Private tasks get only built-in IDs and cannot resolve or save personal poses. The HTTP library remains available to the person using the UI.
+
 ## Runtime and route boundary
 
 `__init__.py` exposes the frontend directory and imports the modular route

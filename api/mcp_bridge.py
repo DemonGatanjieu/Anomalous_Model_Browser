@@ -50,6 +50,9 @@ def ask_page(action, args=None, timeout=TIMEOUT_SECONDS, required_capability=Non
         args = {**(args or {}), "_task_canvas": task_canvas}
     request_id = uuid.uuid4().hex
     entry = {"event": threading.Event(), "claimed": False, "outcome": None, "required": required_capability, "sent": time.monotonic()}
+    if action == "pose_confirm":
+        entry["pose"] = args  # only the local page that claims this request gets the preview
+        args = {}
     with _lock:
         if len(_waiting) >= MAX_WAITING:
             raise PageUnavailable("Too many canvas actions are waiting; try again in a moment.")
@@ -87,7 +90,7 @@ def claim(request_id, capabilities=None, page=None):
         entry["claimed"] = True
         if page:
             _last["page"] = page
-        return True
+        return {"pose": entry["pose"]} if "pose" in entry else True
 
 
 def resolve(request_id, outcome):

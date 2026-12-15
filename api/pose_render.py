@@ -20,6 +20,7 @@ COLORS = ((255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0)
           (85, 255, 0), (0, 255, 0), (0, 255, 85), (0, 255, 170), (0, 255, 255),
           (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255),
           (255, 0, 255), (255, 0, 170), (255, 0, 85))
+SIZES = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 832)}
 PREFIX = "amb_pose_"  # a rendered skeleton in ComfyUI's input folder: amb_pose_<hash>.png
 SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
 STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
@@ -33,7 +34,7 @@ def options(width, height, flip=False, scale=1., offset_y=0., offset_x=0., *, ma
         raise ValueError("flip must be boolean.")
     for n, low, high in ((scale, .5, 1.5), (offset_y, -.3, .3), (offset_x, -.5, .5)):
         if type(n) not in (float, int) or not low <= n <= high:
-            raise ValueError("scale must be 0.5..1.5, offset_y -0.3..0.3 and offset_x -0.5..0.5.")
+            raise ValueError("scale must be 0.5..1.5, offset_y -0.3..0.3, offset_x -0.5..0.5.")
     return width, height, flip, float(scale), float(offset_y), float(offset_x)
 
 
@@ -130,12 +131,12 @@ def preview(pose_id, width, height, flip=False):
         return _preview(pose_id, args, repr(_version(pose_id)))
 
 
-def render(pose_id, width=832, height=1216, flip=None, scale=None, offset_y=None, offset_x=None, *, draft=None):
+def render(pose_id, width=832, height=1216, flip=..., scale=..., offset_y=..., offset_x=..., *, draft=None):
     with sandbox.store_switch_lock, presets.LOCK:
         return _render(pose_id, width, height, flip, scale, offset_y, offset_x, draft=draft)
 
 
-def _render(pose_id, width, height, flip=None, scale=None, offset_y=None, offset_x=None, *, draft=None):
+def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=..., *, draft=None):
     if sandbox.is_on():
         raise PermissionError("Leave the sandbox to write a conditioning image to ComfyUI input.")
     pose = presets.read(pose_id)
@@ -144,7 +145,7 @@ def _render(pose_id, width, height, flip=None, scale=None, offset_y=None, offset
             raise ValueError("Expected an editable pose.")
         pose = {**pose, **presets.skeleton(draft)}
     fields = dict(flip=flip, scale=scale, offset_x=offset_x, offset_y=offset_y)
-    view = {**pose.get("view", {}), **{k: v for k, v in fields.items() if v is not None}}
+    view = {**pose.get("view", {}), **{k: v for k, v in fields.items() if v is not ...}}
     args = options(**{**view, "width": width, "height": height})
     key = json.dumps(["body18-v2", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden")])
     # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
@@ -173,8 +174,10 @@ def render_for_canvas(pose_id, line, overrides):
             try:
                 options(width, height)
             except ValueError:
-                sizes = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 832)}
-                width, height = sizes[presets.read(pose_id)["aspect"]]
+                source = overrides.get("draft") or presets.read(pose_id)
+                w, h = SIZES[source["aspect"]]
+                view = source.get("view", {})
+                width, height = view.get("width", w), view.get("height", h)
         return _render(pose_id, **{"width": width, "height": height, **overrides})
 
 

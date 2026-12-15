@@ -2,14 +2,13 @@
 
 ## Unreleased
 
-- 拖卡片或「放入画布」按钮新建或替换 LoadImage，保留接线，一步撤销。图库和加载节点的 PNG 可右键收藏。
-- Drop a pose card or the Place button to add a LoadImage or replace its picture with wires intact. Undo in one step. Collect PNGs from gallery and node menus.
+- 侧栏「更多」可钉选姿势骨架库。直接拖动关节，隐藏或恢复局部，也能移动、缩放、镜像和撤销。个人 JSON 骨架保留构图，可直接保存或另存。旧版 PNG 仍可整图调整。
+- 拖卡片或「放入画布」按钮到空白处新建 LoadImage，拖到已有节点只换图，保留连线，一步撤销。仍可一键接好姿势控制模块。图库和加载节点的 PNG 可右键收藏。
+- AI 可以选择底稿和人物，用动作词微调姿势。保存新副本前需在 AMB 预览确认，画布保持原样。隐私任务只用内置姿势。
 
-- 侧栏「更多」可钉选姿势骨架库。支持拖动关节、隐藏与恢复、镜像、平移和撤销，个人 JSON 支持直接保存或另存。
-- Pin Pose Library from More. Drag joints, hide or restore them, mirror, move and undo. Update your own JSON poses or save a copy.
-
-- 个人骨架可保留关节、隐藏状态与构图，重新打开后仍能调整。保存时会检查原稿是否已被修改。
-- Editable poses retain joints, visibility and framing. Saving checks whether the original has changed since opening.
+- Pin Pose Library from More. Drag joints, hide or restore them, move, scale, mirror and undo. Update your own JSON poses with framing preserved or save a copy. Existing PNGs still support whole-image changes.
+- Drag a card or the Place on canvas button to add a LoadImage. Drop on an existing LoadImage to replace its picture with wires intact. Undo in one step, auto-wire pose control or collect PNGs from gallery and node menus.
+- AI can adjust one person in a chosen pose with short action words. Saving a new copy requires preview confirmation in AMB and leaves the canvas alone. Private tasks use built-ins only.
 
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15
 

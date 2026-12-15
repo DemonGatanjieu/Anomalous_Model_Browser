@@ -96,7 +96,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     const settings = el('div', 'anomalous-pose-settings');
     settings.append(scale.row, select);
 
-    const apply = button('anomalous-pose-apply', t('poseApply'), () => run(applyToCanvas));
+    const apply = button('anomalous-pose-secondary', t('poseApply'), () => run(applyToCanvas));
     apply.title = t('poseApplyHint');
     const keep = tool('poseSaveMine', saveMine);
     const save = tool('poseSave', () => run(overwrite));
@@ -112,7 +112,6 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     const insert = button('anomalous-pose-apply', t('poseInsert'), () => place(params()));
     insert.title = t('poseDropHint');
     bindPoseDrag(insert, owner, scope, () => pose && params(), place);
-    apply.className = 'anomalous-pose-secondary';
     actions.append(insert, apply);
     const saves = el('div', 'anomalous-pose-toggles');
     saves.append(save, keep, more);
@@ -217,6 +216,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     function cardParams(card) {
         if (!pose || busy) return null;
         if (pose.id === card.id) return params();
+        if (card.width && card.height) return {id:card.id, width:card.width, height:card.height};
         const [width, height] = canvasSize || sizeForAspect(card.aspect);
         return {id:card.id, width, height};
     }
@@ -262,7 +262,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     }
 
     scope.listen(window, 'keydown', event => {
-        if (!pose || busy || panel.inert || !holder.isConnected || event.key.toLowerCase() !== 'z' ||
+        if (!pose || busy || panel.inert || !holder.isConnected || event.key?.toLowerCase() !== 'z' ||
             !(event.ctrlKey || event.metaKey) || event.shiftKey || event.target.matches?.('input[type=text],textarea')) return;
         event.preventDefault();
         event.stopPropagation();

@@ -381,6 +381,8 @@ async def api_mcp_bridge(request):
         granted = mcp_bridge.claim(body["id"], body.get("capabilities"), page)
         if granted == "later":  # another page did the last action: ask again when it has had its turn
             return web.json_response({"granted": False, "retry_ms": int(mcp_bridge.HOLD_SECONDS * 1000) + 300})
+        if isinstance(granted, dict):
+            return web.json_response({"granted": True, **granted})
         return web.json_response({"granted": granted})
     return web.json_response({"accepted": mcp_bridge.resolve(body["id"], body.get("outcome"))})
 

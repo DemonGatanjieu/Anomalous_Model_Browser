@@ -37,6 +37,19 @@ class GateTests(unittest.TestCase):
         ai_tasks.finish_step("Claude", tool, arguments, result, time.time(), False, step_ref=ref)
         return ref, verdict
 
+    def test_pose_copy_is_a_library_request_even_when_canvas_is_disabled(self):
+        ai_gates.set_policy("canvas", "never")
+        args = {"pose_id": "wave", "pose_options": {"to": "save"}}
+        ref, verdict = self.call("add_nodes", args)
+        self.assertIsNone(verdict)
+        step = ai_tasks.get_task(ref[0])["steps"][-1]
+        self.assertEqual((step["stage"], step["kind"], step["tool"]), ("library", "act", "pose_save"))
+        self.assertFalse(step["results"])
+        self.assertTrue(self.call("add_nodes", {"pose_id": "wave"})[1]["isError"])
+        self.assertTrue(self.call("add_nodes", {"pose_id": "wave", "pose_options":{"to":"image"}})[1]["isError"])
+        ai_gates.set_policy("files", "never")
+        self.assertTrue(self.call("add_nodes", args)[1]["isError"])
+
     def answer_soon(self, ref, decision, text=""):
         def later():
             for _ in range(100):

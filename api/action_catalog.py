@@ -103,6 +103,15 @@ def entry(tool, read_only=True):
     return Entry("look" if read_only else "act", None, None)
 
 
+def for_call(tool, arguments, read_only=False):
+    """A save proposal has a library step and its own user confirmation. It never edits a graph."""
+    if tool == "add_nodes" and arguments.get("pose_id") is not None and "pose_options" in arguments:
+        options = arguments["pose_options"]
+        if isinstance(options, dict) and options.get("to") == "save":
+            return "pose_save", Entry("act", "library", "files")
+    return tool, entry(tool, read_only)
+
+
 def is_step(tool):
     """Whether a call of `tool` is a step of its own in a task."""
     return entry(tool).kind is not None

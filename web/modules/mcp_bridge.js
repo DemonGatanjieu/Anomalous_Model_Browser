@@ -16,6 +16,7 @@ import { diffSnapshots, snapshotGraph } from './activity_diff.js';
 import { postCanvasActivity } from './activity_log.js';
 import { keepUndo, workflowKey } from './canvas_undo.js';
 import { canvasBrief, line as briefLine, unwired } from './mcp_canvas_brief.js';
+import { confirmPoseCopy } from './ui_pose_save.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
 import { findRoles, latentSize } from './canvas_roles.js';
 import { onTaskTab } from './mcp_task_tab.js';
@@ -428,6 +429,7 @@ function blockModel({ near_node_id: nearId }) {
 }
 
 const ACTIONS = {
+    pose_confirm: confirmPoseCopy,
     describe_canvas: describeCanvas,
     job_sheet: startFromAi,
     block_model: blockModel,
@@ -474,6 +476,11 @@ async function handle(detail, getOwner) {
         claim = await ask();
     }
     if (!claim?.granted) return; // another tab took it
+    if (action === 'pose_confirm') {
+        const allowed = claim.pose && await run(claim.pose);
+        await post({ id, outcome:{ok:true, value:allowed === true} });
+        return;
+    }
     const { _task_canvas: taskCanvas, ...given } = args || {};
     let outcome;
     let tab = null; // a tab made or opened for the task is kept even when the action then fails
