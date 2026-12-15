@@ -20,6 +20,11 @@ import hashlib
 import json
 import os
 
+try:
+    from .model_tree import redirected_directory
+except ImportError:
+    from model_tree import redirected_directory
+
 MEDIA_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.webm', '.mov', '.avi')  # as api/model_constants.py
 CIVITAI_BACKUP_SUFFIXES = tuple(f'.civitai_bak{ext}' for ext in MEDIA_EXTENSIONS)
 ACTIVE_COVER_SUFFIXES = tuple(f'.preview{ext}' for ext in MEDIA_EXTENSIONS) + MEDIA_EXTENSIONS  # <model>.preview.png, else <model>.png
@@ -60,16 +65,12 @@ def is_hidden(path):
     return os.path.basename(os.path.dirname(path)) == HIDDEN_DIR
 
 
-def _redirect(path):
-    return os.path.islink(path) or getattr(os.path, "isjunction", lambda _: False)(path)
-
-
 def places(base, suffix, wanted=None):
     """Where a side file of `suffix` may be, the place `wanted` (the setting when None) first."""
     if suffix not in OWN_SUFFIXES:
         return [base + suffix]
     pair = [hidden_path(base, suffix), base + suffix]
-    if _redirect(os.path.dirname(pair[0])):
+    if redirected_directory(os.path.dirname(pair[0])):
         return [base + suffix]
     return pair if (wanted or layout()) == 'hidden' else pair[::-1]
 
@@ -82,7 +83,7 @@ def find(base, suffix):
 def make_hidden_dir(folder):
     """<folder>/.amb, made when missing (and hidden from Explorer on Windows)."""
     path = os.path.join(folder, HIDDEN_DIR)
-    if _redirect(path):
+    if redirected_directory(path):
         raise ValueError("Linked sidecar directory")
     if not os.path.isdir(path):
         os.makedirs(path, exist_ok=True)
@@ -122,7 +123,7 @@ def drop_empty_hidden_dir(folder):
     """Removes <folder>/.amb when nothing is left in it."""
     try:
         path = os.path.join(folder, HIDDEN_DIR)
-        if not _redirect(path):
+        if not redirected_directory(path):
             os.rmdir(path)
     except OSError:
         pass  # missing, or still holds files

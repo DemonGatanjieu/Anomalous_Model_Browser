@@ -50,7 +50,8 @@ class CardImageTests(unittest.TestCase):
     def test_optional_video_poster_can_be_absent_while_the_movie_is_served(self):
         from aiohttp.test_utils import make_mocked_request
         Path(self.root, 'cover.mp4').write_bytes(b'fixture')
-        with mock.patch.object(media_routes, 'resolve_folder_subdir', return_value=(None, self.root)), \
+        Path(self.root, 'cover.safetensors').write_bytes(b'model')
+        with mock.patch.object(media_routes.folder_paths, 'get_folder_paths', return_value=[self.root]), \
                 mock.patch.object(media_routes, '_build_video_poster', return_value=None):
             def get(query):
                 return asyncio.run(media_routes.api_serve_image(make_mocked_request(

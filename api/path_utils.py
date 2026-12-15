@@ -85,21 +85,23 @@ def get_folder_root(folder_type, path_idx=0):
     return os.path.realpath(paths[path_idx])
 
 
-def resolve_folder_subdir(folder_type, path_idx=0, subfolder='/'):
+def _contains_model(base, folder):
+    """Stop at the first actual model. Never treat a second mount as evidence."""
+    for current, _, files in walk_models(folder, registered_root=base, mounted=True):
+        if any(is_model_file(name) and os.path.isfile(os.path.join(current, name)) for name in files):
+            return True
+    return False
+
+
+def resolve_folder_subdir(folder_type, path_idx=0, subfolder='/', *, cover=False):
+    """Folder access needs a model in the subtree. Media verifies the exact owner instead."""
     base_dir = get_folder_root(folder_type, path_idx)
     relative = str(subfolder or "").replace("\\", "/")
     if relative.startswith("//"):
         raise ValueError("Invalid model directory")
-    target, mounted = model_directory(base_dir, relative.strip("/"))
-    if mounted:
-        # An external mount exposes model folders, never arbitrary directories.
-        folder = os.path.dirname(target) if os.path.basename(target).casefold() == ".amb" else target
-        try:
-            with os.scandir(folder) as files:
-                if not any(is_model_file(entry.name) and entry.is_file() for entry in files):
-                    raise ValueError("Not a model directory")
-        except OSError as exc:
-            raise ValueError("Invalid model directory") from exc
+    target, mounted = model_directory(base_dir, relative.strip("/"), cover=cover)
+    if mounted and not cover and not _contains_model(base_dir, target):
+        raise ValueError("Not a model directory")
     return base_dir, target
 
 

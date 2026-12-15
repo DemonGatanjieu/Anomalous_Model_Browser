@@ -4,8 +4,10 @@
 
 - 修复 #35。按硬盘文件夹查看时，ComfyUI 通过 `extra_model_paths.yaml` 注册的自定义目录和盘符根目录跟随模型类型显示。旧版曾默认隐藏的自定义目录在所属类型开启时会恢复显示一次。左侧目录树标出盘符，同名目录再用上级目录或序号区分。
 - 模型页、画布搜索、选模型、当前节点、扫描和 AI 查找都能识别模型目录内的本地目录链接和 Windows 联接。不同根目录的同名文件保留各自的封面和资料。保存时原位置失效会报错，避免改到另一份同名模型。
+- 外盘联接里只有子目录放模型时，也能点开父目录、打开文件夹或从这里扫描。单扫普通子目录会找到下层联接里的模型。Windows 上留在原位置的同步、去重和压缩目录也会显示。
 - Fixed #35. Disk view now follows the model type for custom folders and drive roots registered through `extra_model_paths.yaml`. For enabled types, custom folders hidden by the old defaults are shown again once. The folder tree distinguishes drives and uses parent names or numbers for ties.
 - Browsing, canvas search, pickers, Current node, scans and AI lookup now follow local directory links and Windows junctions in model folders. Same-named files on separate roots keep separate covers and details. Saving to a missing location fails safely.
+- Mounted folders can be browsed, opened and scanned when only their subfolders contain models. Scanning an ordinary subfolder includes mounts below it. Windows sync, deduplication and compression folders that stay in place remain visible.
 
 ## v1.68.1 (Floating button fix) — 2026-12-12
 

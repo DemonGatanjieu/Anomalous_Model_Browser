@@ -19,12 +19,24 @@ def _folder_tree(base_dir):
     """{'/'-relative folder: {path, name, has_models, model_count}} under a model root; the
     .amb folders hold side files only (model_sidecars)."""
     tree = {}
-    for root, _, files in walk_models(base_dir):
-        count = sum(1 for f in files if is_model_file(f))
+    mounted, empty = set(), set()
+    for root, _, files in walk_models(base_dir, mounted_dirs=mounted):
+        count = sum(1 for f in files if is_model_file(f)
+                    and (root not in mounted or os.path.isfile(os.path.join(root, f))))
         rel = os.path.relpath(root, base_dir)
         rel = '/' if rel == '.' else '/' + rel.replace('\\', '/')
+        if root in mounted:
+            if not count:
+                empty.add(rel)
+            else:
+                parent = rel.rpartition("/")[0]
+                while parent in empty:
+                    empty.remove(parent)
+                    parent = parent.rpartition("/")[0]
         tree[rel] = {"path": rel, "name": os.path.basename(root) if rel != '/' else '[Root]',
                      "has_models": count > 0, "model_count": count}
+    for path in empty:
+        del tree[path]
     return tree
 
 
@@ -53,6 +65,7 @@ def _collect_folder_models(target_dir, folder_type, path_idx, rel_subfolder, pag
     else:
         sliced = valid_files
 
+    by_name = {os.path.normcase(name): name for name in file_entries}
     q_type = urllib.parse.quote(folder_type)
     q_idx = str(path_idx)
     q_sub = urllib.parse.quote(rel_subfolder.strip('/')) if rel_subfolder and rel_subfolder != '/' else ""
@@ -62,7 +75,8 @@ def _collect_folder_models(target_dir, folder_type, path_idx, rel_subfolder, pag
         metadata = get_metadata(file_path)
         base_name = os.path.splitext(filename)[0]
         preview_file = next(
-            (base_name + suffix for suffix in PREVIEW_SUFFIXES + MEDIA_EXTENSIONS if base_name + suffix in file_entries),
+            (match for suffix in PREVIEW_SUFFIXES + MEDIA_EXTENSIONS
+             if (match := by_name.get(os.path.normcase(base_name + suffix)))),
             None,
         )
         preview_url = ""
@@ -147,7 +161,7 @@ async def api_get_models(request):
     except (TypeError, ValueError):
         return web.Response(status=400, text="Invalid path_idx")
     try:
-        _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+        _, target_dir = await asyncio.to_thread(resolve_folder_subdir, folder_type, path_idx, subfolder)
     except (ValueError, KeyError):
         return web.Response(status=400, text='Invalid subfolder')
     rel_subfolder = "" if subfolder == '/' else subfolder.strip('/\\')

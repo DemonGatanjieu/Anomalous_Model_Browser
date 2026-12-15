@@ -2,6 +2,7 @@
 selected, the folder on Linux; or, without a file name, opens a models folder (a type's root
 or a subfolder). The request names it the way the browser lists it (type, folder index,
 subfolder, file name), never a path, and local_guard lets only this computer ask (a POST)."""
+import asyncio
 import os
 import subprocess
 import sys
@@ -111,7 +112,9 @@ async def api_open_model_folder(request):
     if not isinstance(data, dict):
         return web.json_response({"status": "error", "message": "Invalid request body"}, status=400)
     try:
-        _, folder = resolve_folder_subdir(data.get("type", ""), int(data.get("path_idx", 0)), data.get("subfolder", "/"))
+        _, folder = await asyncio.to_thread(
+            resolve_folder_subdir, data.get("type", ""), int(data.get("path_idx", 0)), data.get("subfolder", "/")
+        )
         filename = data.get("filename")
         path = model_file_within(folder, filename) if filename else None
     except (ValueError, KeyError, TypeError):

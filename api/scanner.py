@@ -13,7 +13,7 @@ from aiohttp import web
 import folder_paths
 import struct
 from .folder_types import get_active_scan_paths
-from .path_utils import resolve_folder_subdir
+from .path_utils import model_directory, resolve_folder_subdir
 from .scan_report import ScanJob, locate_root
 try:
     from ..model_policies import is_physical_rename_protected
@@ -294,9 +294,18 @@ async def api_scan_status(request):
     folder's scan, with the whole-library one under "global": a page follows both with one request."""
     if 'type' not in request.query:
         return web.json_response(_global_scan_status())
-    data = _folder_scan_status(request.query)
+    data = await asyncio.to_thread(_folder_scan_status, request.query)
     data["global"] = _global_scan_status()
     return web.json_response(data)
+
+
+def _scan_scope_flags(base_dir, target_dir):
+    """A normal subfolder may still contain a mount. Carry its real registration context."""
+    if target_dir == base_dir:
+        return []
+    _, mounted = model_directory(base_dir, os.path.relpath(target_dir, base_dir))
+    return ["--model-root", base_dir] + (["--scoped"] if mounted else [])
+
 
 async def api_scan_folder(request):
     """Launches the scraper in the background for one folder (a model card's scan)."""
@@ -308,7 +317,7 @@ async def api_scan_folder(request):
         return web.json_response({"status": "error", "message": "Invalid path_idx"}, status=400)
 
     try:
-        base_dir, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+        base_dir, target_dir = await asyncio.to_thread(resolve_folder_subdir, folder_type, path_idx, subfolder)
     except (ValueError, KeyError):
         return web.json_response({"status": "error", "message": "Invalid folder type"})
     if not os.path.exists(target_dir):
@@ -352,8 +361,7 @@ async def api_scan_folder(request):
         def run_bg():
             try:
                 cmd = [sys.executable, SCRAPER_PATH, target_dir, "--folder-type", folder_type, *flags]
-                if target_dir != base_dir:
-                    cmd.append("--scoped")
+                cmd.extend(_scan_scope_flags(base_dir, target_dir))
                 cmd.extend(["--progress-file", progress_file, "--report-file", report_file])
                 process = subprocess.Popen(cmd, cwd=PLUGIN_DIR, env=child_env())
                 _update_scan_marker(marker_file, worker_pid=process.pid)
@@ -421,7 +429,7 @@ async def api_scan_all(request):
     if not isinstance(data, dict):
         return web.json_response({"status": "error", "message": "Invalid request body"}, status=400)
     try:
-        plan = _global_scan_plan(data) if data.get("targets") else None
+        plan = await asyncio.to_thread(_global_scan_plan, data) if data.get("targets") else None
     except (ValueError, KeyError, TypeError) as e:
         return web.json_response({"status": "error", "message": f"Invalid targets: {e}"}, status=400)
     picked = sum(len(files) for _dir, _loc, _base, files, _type in plan or ())
@@ -450,8 +458,7 @@ async def api_scan_all(request):
                             error="",
                         )
                         cmd = [sys.executable, SCRAPER_PATH, scan_dir]
-                        if scan_dir != base_dir:
-                            cmd.append("--scoped")
+                        cmd.extend(_scan_scope_flags(base_dir, scan_dir))
                         if policy_type:
                             cmd.extend(["--folder-type", policy_type])
                         cmd.extend(_scraper_flags(data, True, not is_physical_rename_protected(

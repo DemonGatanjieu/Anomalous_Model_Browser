@@ -103,7 +103,7 @@ async def api_delete_model(request):
         try:
             path_idx = int(data.get('path_idx', 0))
             filename = require_filename(filename)
-            _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+            _, target_dir = await asyncio.to_thread(resolve_folder_subdir, folder_type, path_idx, subfolder)
             model_path = model_file_within(target_dir, filename)
         except (ValueError, KeyError, TypeError):
             return web.json_response({"status": "error", "message": "Invalid request parameters"}, status=400)

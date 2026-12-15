@@ -104,7 +104,7 @@ async def api_set_custom_cover(request):
         if not isinstance(data, dict):
             return web.json_response({"status": "error", "message": "Expected a cover request"}, status=400)
         try:
-            target_dir, filename = _cover_target(data)
+            target_dir, filename = await asyncio.to_thread(_cover_target, data)
             source_image = data.get('source_image', '')
             output_dir = folder_paths.get_output_directory()
             src_path = resolve_within(output_dir, source_image)
@@ -134,7 +134,7 @@ async def api_upload_custom_cover(request):
         data = await request.post()
         image_field = data.get('image')
         try:
-            target_dir, filename = _cover_target(data)
+            target_dir, filename = await asyncio.to_thread(_cover_target, data)
         except FileNotFoundError:
             return web.json_response({"status": "error", "message": "Model not found"}, status=404)
         except (ValueError, KeyError, TypeError):
@@ -213,7 +213,7 @@ async def api_model_covers(request):
         folder_type = request.query.get('type', '')
         path_idx = int(request.query.get('path_idx', 0))
         filename = require_filename(request.query.get('filename', ''))
-        base_dir, target_dir = resolve_folder_subdir(folder_type, path_idx, request.query.get('subfolder', '/'))
+        base_dir, target_dir = await asyncio.to_thread(resolve_folder_subdir, folder_type, path_idx, request.query.get('subfolder', '/'))
         file_path = model_file_within(target_dir, filename)
     except (ValueError, KeyError, TypeError):
         return web.json_response({"error": "Invalid model location"}, status=400)

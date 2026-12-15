@@ -110,7 +110,7 @@ async def api_model_guide(request):
     query = request.query
     folder_type = query.get("type", "")
     try:
-        _base, folder = resolve_folder_subdir(folder_type, int(query.get("path_idx", 0)), query.get("subfolder", ""))
+        _base, folder = await asyncio.to_thread(resolve_folder_subdir, folder_type, int(query.get("path_idx", 0)), query.get("subfolder", ""))
         filename = query.get("filename", "")
         if not filename.lower().endswith(MODEL_EXTENSIONS):
             return web.json_response({"error": "not found"}, status=404)

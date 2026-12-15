@@ -93,7 +93,7 @@ def _shown(token, found, local):
 async def api_preview(request):
     try:
         data = await request.json()
-        file_path = _model_path(data)
+        file_path = await asyncio.to_thread(_model_path, data)
     except (ValueError, KeyError, TypeError, AttributeError):
         return _error("model")
     link = parse_link(data.get("url"))
@@ -136,7 +136,7 @@ async def api_picture(request):
 async def api_apply(request):
     try:
         data = await request.json()
-        file_path = _model_path(data)
+        file_path = await asyncio.to_thread(_model_path, data)
     except (ValueError, KeyError, TypeError, AttributeError):
         return _error("model")
     entry = _kept_preview(data.get("token"))
@@ -157,7 +157,7 @@ async def api_apply(request):
 
 async def api_clear(request):
     try:
-        path = _model_path(await request.json())
+        path = await asyncio.to_thread(_model_path, await request.json())
         await asyncio.to_thread(link_record.clear_fetched, path)
     except (ValueError, KeyError, TypeError, AttributeError):
         return _error("model")

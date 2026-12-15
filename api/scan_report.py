@@ -163,7 +163,7 @@ async def api_scan_model(request):
     subfolder, filename = os.path.split(rel)
     try:
         path_idx = int(request.query.get("path_idx", 0))
-        base_dir, target_dir = resolve_folder_subdir(request.query.get("type", ""), path_idx, "/" + subfolder)
+        base_dir, target_dir = await asyncio.to_thread(resolve_folder_subdir, request.query.get("type", ""), path_idx, "/" + subfolder)
         file_path = model_file_within(target_dir, filename)
     except (ValueError, KeyError, TypeError):
         return web.json_response({"error": "Invalid model location"}, status=400)

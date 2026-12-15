@@ -46,9 +46,18 @@ a ComfyUI root and checks directory components and ancestor identities. A direct
 symlink or junction can mount a separate local model directory. A second escape from
 that mount, a cycle, an ancestor or volume-root redirect, and a linked `.amb` are refused.
 Registered volume roots remain valid. Relative locators retain link names for ComfyUI,
-scan reports and MCP. Direct subfolder requests outside the original root require a
-model in that directory (or the parent of the sidecar folder). Cover reads require
-a matching model and a regular cover. Metadata writes never search for another file.
+scan reports and MCP. In-place Windows reparse points are allowed only inside the
+current boundary. Unknown name surrogates and redirects into the Windows system
+directory are rejected. The tree and direct folder requests require at least one
+model in the accessible subtree of an external folder. Empty branches, cycles,
+second mounts and hidden sidecars cannot supply that model.
+
+Subfolder scans pass the registered root to the worker so counting and scanning
+rebuild the same ancestor checks as a full walk. Only a target already across an
+external link gets `--scoped`. Backup enumeration and cached Model Check directory
+membership apply the same directory checks. Cover reads check the exact sibling
+model instead of scanning descendants. Only a model's Civitai backup may be served
+from its real `.amb` directory. Metadata writes never search for another file.
 The general `resolve_within` boundary still applies to imports, downloads and other files.
 
 Never rely only on `..` rejection. Absolute Windows paths, UNC paths, alternate

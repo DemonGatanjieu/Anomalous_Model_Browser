@@ -44,9 +44,12 @@ def _set_scan_choice(targets, choice):
         except ValueError:
             failed.append(name)
             continue
+        if not name.lower().endswith(".safetensors") or not os.path.isfile(path):
+            failed.append(name)
+            continue
         user_file = sidecar_target(os.path.splitext(path)[0], USER_INFO_SUFFIX)
         user = read_json(user_file)
-        if not name.lower().endswith(".safetensors") or not os.path.isfile(path) or (user is None and os.path.exists(user_file)):
+        if user is None and os.path.exists(user_file):
             failed.append(name)
             continue
         user = user or {"format": 1}

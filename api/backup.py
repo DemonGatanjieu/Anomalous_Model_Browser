@@ -38,7 +38,7 @@ from .model_download import settings_path as download_settings_path
 from .notebooks import get_notebooks_dir
 from .parameters import _invalidate_parameter_notebooks_cache, get_parameters_dir
 from .workflow_saves import saves_dir
-from .path_utils import atomic_write_json, require_filename, resolve_within
+from .path_utils import atomic_write_json, require_filename, resolve_within, walk_models
 from .recipe_store import get_recipes_dir
 from .trash import TrashUnavailable, move_to_trash, trash_failure
 from . import version_manager
@@ -126,7 +126,7 @@ def _model_roots():
 def _models():
     """(type, root, path, '/'-relative path) of every model file."""
     for folder_type, root in _model_roots():
-        for walk_root, dirs, files in os.walk(root):
+        for walk_root, dirs, files in walk_models(root):
             dirs.sort()
             for name in sorted(files):
                 if is_model_file(name):

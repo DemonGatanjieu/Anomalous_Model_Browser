@@ -75,10 +75,10 @@ def left_out(root, filename, selected):
     return not selected and scan_choice(os.path.join(root, os.path.splitext(filename)[0])) == "skip"
 
 
-def count_scan_files(target_folder, target_files_basenames, unmatched_only=False, scoped=False):
+def count_scan_files(target_folder, target_files_basenames, unmatched_only=False, scoped=False, model_root=None):
     total = 0
     selected = set(target_files_basenames)
-    for root, _, files in walk_models(target_folder, mounted=scoped):
+    for root, _, files in walk_models(target_folder, mounted=scoped, registered_root=model_root):
         total += sum(
             1 for filename in files
             if filename.lower().endswith(".safetensors") and (not selected or filename in selected)
@@ -383,6 +383,7 @@ def main():
     parser.add_argument("--skip-local-metadata", action="store_true", help="忽略本地已有的.info / .json文件")
     parser.add_argument("--target-files", type=str, default="", help="仅扫描逗号分隔的具体文件(相对路径)")
     parser.add_argument("--folder-type", default="", help="由 ComfyUI 传入的模型目录类型，用于执行安全策略")
+    parser.add_argument("--model-root", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--scoped", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--progress-file", default="", help=argparse.SUPPRESS)
     parser.add_argument("--targets-file", default="", help=argparse.SUPPRESS)  # JSON list of file names
@@ -466,14 +467,14 @@ def main():
         print("[!] 未配置 Civitai API Key。部分限制级模型或将无法获取图片。")
 
     write_scan_progress(args.progress_file, "enumerating")
-    total_files = count_scan_files(target_folder, target_files_basenames, args.retry_unmatched, args.scoped)
+    total_files = count_scan_files(target_folder, target_files_basenames, args.retry_unmatched, args.scoped, args.model_root)
     write_scan_progress(args.progress_file, "scanning", total_files)
     current_file = 0
     last_progress_write = 0.0
     state = {"network_failures": 0, "civitai_down": args.civitai_down, "cover_failures": 0, "covers_down": False}
     counts = {"success": 0, "fail": 0, "unchanged": 0}
 
-    for root, _, files in walk_models(target_folder, mounted=args.scoped):
+    for root, _, files in walk_models(target_folder, mounted=args.scoped, registered_root=args.model_root):
         for filename in files:
             if not filename.lower().endswith(".safetensors"):
                 continue

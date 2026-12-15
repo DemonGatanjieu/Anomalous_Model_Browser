@@ -398,17 +398,18 @@ def _model_cover(directory, name):
     """A mounted model disk must not become an arbitrary image server."""
     hidden = os.path.basename(directory).casefold() == ".amb"
     folder = os.path.dirname(directory) if hidden else directory
-    suffixes = CIVITAI_BACKUP_SUFFIXES if hidden else PREVIEW_SUFFIXES + CIVITAI_BACKUP_SUFFIXES + MEDIA_EXTENSIONS
+    suffixes = CIVITAI_BACKUP_SUFFIXES
+    if not hidden:
+        suffixes += PREVIEW_SUFFIXES + MEDIA_EXTENSIONS + (".mkv", ".preview.mkv")
     stems = {name[:-len(ext)] for ext in suffixes if name.lower().endswith(ext)}
     if not stems:
         return False
     if any(os.path.isfile(os.path.join(folder, stem + ext)) for stem in stems for ext in MODEL_EXTENSIONS):
         return True
-    if os.name != "nt":  # mixed-case model extensions on a case-sensitive volume
-        with os.scandir(folder) as entries:
-            return any(os.path.splitext(e.name)[0] in stems and e.name.lower().endswith(MODEL_EXTENSIONS)
-                       and e.is_file() for e in entries)
-    return False
+    # Windows also supports per-directory case sensitivity.
+    with os.scandir(folder) as entries:
+        return any(os.path.splitext(e.name)[0] in stems and e.name.lower().endswith(MODEL_EXTENSIONS)
+                   and e.is_file() for e in entries)
 
 
 async def api_serve_image(request):
@@ -423,17 +424,16 @@ async def api_serve_image(request):
     
     try:
         filename = check_name(filename)
-        base, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+        _, target_dir = await asyncio.to_thread(resolve_folder_subdir, folder_type, path_idx, subfolder, cover=True)
         file_path = resolve_within(target_dir, filename)
         if os.path.islink(os.path.join(target_dir, filename)):
             raise ValueError("Linked cover")
-        if base and not await asyncio.to_thread(_model_cover, target_dir, filename):
+        if not os.path.isfile(file_path):
+            return web.Response(status=404, text='Image not found')
+        if not await asyncio.to_thread(_model_cover, target_dir, filename):
             return web.Response(status=404, text="Cover not found")
     except (OSError, ValueError, KeyError):
         return web.Response(status=400, text='Invalid request')
-    
-    if not os.path.exists(file_path) or not os.path.isfile(file_path):
-        return web.Response(status=404, text='Image not found')
     
     ext = os.path.splitext(filename)[1].lower()
     content_types = {

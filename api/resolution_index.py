@@ -8,6 +8,7 @@ from threading import Lock
 
 from .metadata import _info_base, _select_info_file, sidecar_file_hash
 from .model_constants import MODEL_EXTENSIONS
+from .path_utils import model_directory
 try:
     from ..model_sidecars import layout, places
 except ImportError:
@@ -33,7 +34,7 @@ def _scan(directory):
         for entry in entries:
             try:
                 if entry.is_dir():
-                    if not entry.is_symlink():
+                    if entry.name.casefold() != ".amb":
                         children.append(entry.name)
                 elif entry.name.lower().endswith(MODEL_EXTENSIONS):
                     models.append((entry.name, entry.is_symlink()))
@@ -58,11 +59,17 @@ def _members(directory, version):
 
 
 def candidates(folder_type, base_dir, seen):
-    pending = [os.path.abspath(base_dir)]
+    root = os.path.abspath(base_dir)
+    pending = [root]
     wanted = layout()
     visited = set()
     while pending:
         directory = pending.pop()
+        if directory != root:
+            try:
+                model_directory(root, os.path.relpath(directory, root))
+            except ValueError:
+                continue
         real_dir = os.path.realpath(directory)
         if real_dir in visited:
             continue
