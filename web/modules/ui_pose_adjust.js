@@ -2,6 +2,7 @@
 import { beginPoseWiring } from './mcp_canvas_edit.js';
 import { bindPoseDrag, followPose, placeImage } from './pose_drop.js';
 import { portablePose, exportPose } from './pose_exchange.js';
+import { iconButton } from './ui_ai_icons.js';
 import { poseStage } from './ui_pose_stage.js';
 import { toggleHidden } from './pose_geometry.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -88,10 +89,11 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, onDraft, sh
         say('');
         draw();
     }
-    const undo = tool('poseUndo', () => step(history, future));
-    const redo = tool('poseRedo', () => step(future, history));
-    undo.title = t('poseUndo') + ' (Ctrl+Z)';
-    redo.title = t('poseRedo') + ' (Ctrl+Shift+Z)';
+    const historyButton = (key, keys, action) => iconButton('anomalous-pose-toggle anomalous-pose-history',
+        'undo', t(key), action, { iconOnly:true, title:t(key) + ' (' + keys + ')' });
+    const undo = historyButton('poseUndo', 'Ctrl+Z', () => step(history, future));
+    const redo = historyButton('poseRedo', 'Ctrl+Shift+Z', () => step(future, history));
+    redo.classList.add('is-redo');
     const reset = button('anomalous-pose-reset', t('poseReset'), () => change(p => Object.assign(p, structuredClone(original))));
     const groups = el('div', 'anomalous-pose-toggles');
     for (const [key, indices] of [['poseLegs',[8,9,10,11,12,13]], ['poseWrists',[4,7]], ['poseFeet',[10,13]]]) {
@@ -155,6 +157,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, onDraft, sh
     const download = tool('poseExport', () => exportPose(pose, words(pose.title)));
     more.append(el('summary', '', '•••'), download, render);
     more.querySelector('summary').title = t('poseMore');
+    more.querySelector('summary').setAttribute('aria-label', t('poseMore'));
     const actions = el('div', 'anomalous-pose-more-actions');
     const insert = button('anomalous-pose-apply', t('poseInsert'), event => {
         if (busy || !pose) return;

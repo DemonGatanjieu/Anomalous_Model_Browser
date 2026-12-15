@@ -88,6 +88,11 @@ export function openPosePicker(owner, host = null) {
     const browser = el('div', 'anomalous-pose-browser');
     const search = el('input', 'anomalous-pose-search');
     search.type = 'search';
+    const small = new ResizeObserver(() => {
+        search.placeholder = t(search.clientWidth < 300 ? 'poseSearchShort' : 'poseSearch');
+    });
+    small.observe(search);
+    scope.onDispose(() => small.disconnect());
     search.placeholder = t('poseSearch');
     search.setAttribute('aria-label', search.placeholder);
     search.autocomplete = 'off';
@@ -190,7 +195,7 @@ export function openPosePicker(owner, host = null) {
         frame.append(img);
         bindPoseDrag(pick, owner, scope, () => adjust.cardParams(pose), adjust.place);
         const label = el('span', 'anomalous-pose-card-words');
-        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${aspect}`) : 'PNG'));
+        label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag' + (pose.editable ? ' is-aspect' : ''), pose.editable ? t(`poseAspect_${aspect}`) : 'PNG'));
         pick.title = (words(pose.desc) || words(pose.title)) + '\n' + t('poseDropHint');
         pick.append(frame, label);
         adjust.markCard(pick);
@@ -285,6 +290,8 @@ export function openPosePicker(owner, host = null) {
     }
 
     grid.append(el('p', 'anomalous-pose-empty', t('poseLoading')));
+    body.tabIndex = -1;
+    body.focus({preventScroll:true});
     void reload();
     return closeWindow;
 }

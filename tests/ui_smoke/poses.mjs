@@ -253,10 +253,12 @@ export async function exercisePoses(page, { shell, check }) {
     await shell();
     await page.evaluate(() => {
         window.anomalous_browser_lang = 'en';
+        localStorage.setItem('anomalous_theme','dark');
         document.documentElement.classList.remove('amb-theme-light');
     });
     await loc('#anomalous-poses-btn').click();
     await button('Place on canvas').waitFor();
+    assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), false);
     await loc('.anomalous-pose-pick[data-id="user:legacy"]').click();
     await stage.locator('img').evaluate(img => img.decode());
     assert.equal(await stage.locator('circle').count(),0);
@@ -273,6 +275,7 @@ export async function exercisePoses(page, { shell, check }) {
     await loc('#anomalous-close').click();
     await page.evaluate(() => {
         window.anomalous_browser_lang = 'zh';
+        localStorage.setItem('anomalous_theme','light');
         document.documentElement.classList.add('amb-theme-light');
     });
 }
@@ -299,6 +302,18 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     assert.equal((await list()).length,start);
     const payload = {canvas_width:768,canvas_height:432,
         people:[{pose_keypoints_2d:Array.from({length:25},(_,i) => [100+14*i,60+12*i,1]).flat()}]};
+    const paste = text => picker.locator('.anomalous-pose-search').evaluate((input,text) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', text);
+        return input.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));
+    }, text);
+    assert.equal(await paste('wave'),true);
+    assert.equal(await paste('{"nodes":[]}'),true);
+    assert.equal(await paste(JSON.stringify(payload)),false);
+    await preview.locator('svg').waitFor();
+    await page.keyboard.press('Escape');
+    await preview.waitFor({state:'detached'});
+    assert.equal(uploaded.length,0);
     await picker.locator('.anomalous-pose-grid').evaluate((grid, payload) => {
         const dataTransfer = new DataTransfer();
         dataTransfer.items.add(new File([JSON.stringify([payload])],'outside.json',{type:'application/json'}));
@@ -330,7 +345,9 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     assert.equal((await list()).length,start+2);
     await file.setInputFiles({name:'source.png',mimeType:'image/png',buffer:await png.body()});
     await preview.locator('canvas').waitFor();
+    const savedPng = page.waitForRequest(request => request.url().endsWith('/poses/save'));
     await preview.locator('button[type=submit]').click();
+    assert.equal((await savedPng).postDataJSON().type,'temp');
     await title.filter({hasText:'source'}).waitFor();
     assert.equal((await list()).length,start+3);
     assert.equal(await picker.locator('.anomalous-pose-stage img').count(),1);

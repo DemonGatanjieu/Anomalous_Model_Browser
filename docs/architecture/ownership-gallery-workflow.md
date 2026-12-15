@@ -294,7 +294,7 @@
   malformed metadata, and never inventories models or parses template graphs. `mcp_fill.opening`
   obtains both titles in a single catalog lookup.
   The pose picker: `pose_library.js` holds the pose requests (`/anomalous/poses…`, ComfyUI's own `/upload/image`
-  for an imported skeleton PNG), reads the canvas's one sampler (its model loader value and the empty latent's size)
+  for an imported skeleton PNG staged in temp), reads the canvas's one sampler (its model loader value and the empty latent's size)
   and places the checked block from `POST /anomalous/poses/block` through `mcp_canvas_edit.js`'s add_nodes with a
   plain `recorded` (one Ctrl+Z step, attributed to the user). Rail and Home route to the `poses` shell
   page. `ui_pose_picker.js` uses the panel width to switch between two columns and a compact list/editor.
@@ -305,7 +305,7 @@
   Esc before placement discards the preview without rendering or touching history. `mcp_canvas_edit.js`
   checks the workflow and target again after rendering and records one host undo step. `canvas_build.js`
   publishes the rendered filename to the image widget directly. Auto-wiring retains the full graph guard. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
-  `ui_pose_import.js` handles external file drops and local previews. `pose_exchange.js` validates
+  `ui_pose_import.js` handles file drops, paste events inside the library and local previews. `pose_exchange.js` validates
   single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title.
   `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
   JSON or PNG record. A long list goes without

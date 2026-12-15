@@ -29,7 +29,7 @@ async function pngPreview(file) {
         const blob = await new Promise(resolve => preview.toBlob(resolve,'image/png'));
         if (!blob || blob.size > 32 * 1024 * 1024) fail('poseSaveBadPicture');
         const png = new File([blob], 'pose-' + Date.now().toString(36) + '.png', {type:'image/png'});
-        return {type:'input', image:await uploadPosePng(png)};
+        return {type:'temp', image:await uploadPosePng(png)};
     };
     return {preview, source, note:t('poseRaster')};
 }
@@ -83,7 +83,11 @@ export function poseImport(body, scope, saved) {
                 onCancel:() => closeDialog?.(),
             });
             content.append(data.preview,note,form);
-            closeDialog = aiWindow(t('poseImportHead'),content,() => { open = false; closeDialog = null; });
+            closeDialog = aiWindow(t('poseImportHead'),content,() => {
+                open = false;
+                closeDialog = null;
+                if (!scope.signal.aborted) body.focus({preventScroll:true});
+            });
             content.closest('.anomalous-ai-connect-dialog').classList.add('is-pose-import');
             const name = form.querySelector('input');
             name.focus();
@@ -99,6 +103,23 @@ export function poseImport(body, scope, saved) {
         input.value = '';
         void receive(files);
     };
+    // Handle only an explicit paste inside this view. Never read the system clipboard on our own.
+    scope.listen(window, 'paste', event => {
+        const data = event.clipboardData;
+        if (!data || open || event.defaultPrevented || !body.contains(event.target) ||
+            event.target.closest('textarea, [contenteditable], .anomalous-pose-save')) return;
+        const files = [...data.files];
+        if (files.length) {
+            if (!files.some(f => /\.(png|json)$/i.test(f.name))) return;
+        } else {
+            const text = data.getData('text/plain');
+            if (text.length > 1024*1024 || !/^\s*[[{]/.test(text) || !/"people"\s*:\s*\[/.test(text)) return;
+            files.push(new File([text], 'pose.json', {type:'application/json'}));
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        void receive(files);
+    }, true);
     const end = () => { hint.hidden = true; };
     const drag = event => {
         if (!event.dataTransfer?.types.includes('Files') || !body.contains(event.target)) return;

@@ -72,15 +72,15 @@ export function familyOfBase(base) {
     return 'SDXL';
 }
 
-/** A PNG the user picked, put in ComfyUI's input folder (its own upload): `amb_poses/<name>` as saved. */
+/** Stage confirmed imports in ComfyUI's temp folder without adding to LoadImage's input list. */
 export async function uploadPosePng(file) {
     const body = new FormData();
     body.append('image', file);
     body.append('subfolder', 'amb_poses');
-    body.append('type', 'input');
+    body.append('type', 'temp');
     const response = await api.fetchApi('/upload/image', { method: 'POST', body });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.name) throw new Error(data.error || `HTTP ${response.status}`);
+    if (!response.ok || !data.name || data.type !== 'temp') throw new Error(data.error || `HTTP ${response.status}`);
     return [data.subfolder, data.name].filter(Boolean).join('/');
 }
 
