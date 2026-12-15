@@ -8,9 +8,7 @@
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
-import { findRoles, latentSize } from './canvas_roles.js';
-import { modelLineStart } from './graph_splice.js';
-import { findModelComboWidget } from './ui_node_model_picker.js';
+import { poseTarget } from './pose_wiring.js';
 
 export const POSE_CATEGORIES = Object.freeze(['standing', 'sitting', 'action', 'portrait', 'couple', 'custom']);
 export const POSE_SIZES = Object.freeze([[832, 1216], [1024, 1024], [1216, 832]]);
@@ -91,21 +89,21 @@ export const newPoseName = () => `my-pose-${Date.now().toString(36)}`;
 
 const graph = () => app.canvas?.graph || app.graph;
 
-/**
- * The canvas the pose goes onto: {model (its loader's value), width?, height?}, or {problem}:
- * 'no_graph', 'no_sampler' or 'several' samplers.
- */
-export function canvasTarget() {
-    const g = graph();
-    if (!g) return { problem: 'no_graph' };
-    let roles;
-    try {
-        roles = findRoles(g);
-    } catch (error) {
-        return { problem: /Several/.test(error.message) ? 'several' : 'no_sampler' };
-    }
-    const model = findModelComboWidget(modelLineStart(g, roles.sampler))?.value;
-    return { model: typeof model === 'string' ? model : '', ...latentSize(g, roles.sampler) };
+export const canvasTarget = () => poseTarget(graph());
+
+/** Recheck the open page after edits, workflow switches, undo and changes made in the dock. */
+export function watchPoseCanvas(scope, update) {
+    let timer;
+    const queue = () => {
+        clearTimeout(timer);
+        timer = setTimeout(update, 100);
+    };
+    scope.listen(api, 'graphChanged', queue);
+    scope.listen(window, 'graphChanged', queue);
+    scope.listen(window, 'focus', queue);
+    scope.listen(window, 'pointerup', queue, true);
+    scope.listen(window, 'keyup', queue, true);
+    scope.onDispose(() => clearTimeout(timer));
 }
 
 function nodeById(id) {
@@ -115,10 +113,10 @@ function nodeById(id) {
 }
 
 /** The block's nodes onto the canvas, wired to its sampler, as one Ctrl+Z step: {nodes, wired, …}. */
-export async function placePoseBlock(nodes, roles) {
+export async function placePoseBlock(nodes, roles, guard) {
     const userStep = (_owner, _toast, change) => change(graph());
     const { add_nodes: addNodes } = canvasEditActions({ recorded: userStep, nodeById });
-    const answer = await addNodes({ nodes, roles: roles || {}, replace: true }, () => null);
+    const answer = await addNodes({ nodes, roles: roles || {}, replace: true, pose_wire:guard }, () => null);
     delete answer?.toast;
     return answer;
 }

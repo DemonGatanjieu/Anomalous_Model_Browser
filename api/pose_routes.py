@@ -4,7 +4,7 @@ import asyncio
 from aiohttp import web
 from PIL import Image
 
-from . import model_advice, pose_presets, pose_render, reference_blocks
+from . import model_advice, pose_presets, pose_render, pose_wiring, reference_blocks
 
 MODEL_FILE = (".safetensors", ".ckpt", ".pt", ".pth", ".bin", ".gguf", ".sft")
 
@@ -25,18 +25,11 @@ def control_info():
 
 
 def availability():
-    from .mcp_canvas_edit import _base_of
-
     info = control_info()
     result = {}
     for label in ("SDXL", "SD 1.5", "Anima"):
         try:
-            if label == "Anima":
-                model = reference_blocks._lllite(info, "pose", confirmed_anima=True)
-            else:
-                model = reference_blocks._controlnet(info, "pose", label, _base_of)
-                if reference_blocks._is_union_controlnet(model) and "SetUnionControlNetType" not in info:
-                    raise reference_blocks.BlockError("Union pose control requires SetUnionControlNetType.")
+            model, _ = pose_wiring.verified_control(info, label)
             result[label] = {"available": True, "model": model}
         except reference_blocks.BlockError as exc:
             result[label] = {"available": False, "reason": str(exc)}
@@ -109,7 +102,6 @@ async def api_render(request):
 def block(data):
     """The pose block for the canvas's model (`main_base`: its loader value or a base model name), checked
     before the skeleton is rendered: {id, image, width, height, nodes, roles, after}."""
-    from .mcp_canvas_edit import _base_of
     from .model_download import forget_file_lists
 
     fields = render_fields(data)
@@ -122,30 +114,42 @@ def block(data):
     if is_file and any(part in ("", ".", "..") or ":" in part or "\x00" in part
                        for part in main.replace("\\", "/").split("/")):
         raise ValueError("main_base takes a relative loader name.")
-    base = model_advice._main_base(main) if is_file else main.strip()
-    family = model_advice.family(base)
+    if "loader" in data:
+        base = pose_wiring.loader_base(main, data["loader"])
+    else:  # older callers request a detached block by base name
+        base = model_advice._main_base(main) if is_file else main.strip()
+    family = pose_wiring.family(base)
     if not family:
         return Refused("unknown_base", "Pose control needs a confirmed base model family. Select a known checkpoint first.")
 
     def build():
-        return reference_blocks.build("control_pose_preset", control_info(), "$preset", lambda: base, _base_of)
+        return reference_blocks.build("control_pose_preset", control_info(), "$preset", lambda: base)
     try:
         try:
             built = build()
-        except reference_blocks.MissingModel:  # a model just downloaded: ComfyUI's lists see it once read anew
+        except reference_blocks.MissingModel:  # refresh only on explicit insertion
+            if data.get("check") is True:
+                raise
             forget_file_lists()
             built = build()
     except reference_blocks.MissingModel as exc:
         return Refused("missing_model", str(exc), family)
     except reference_blocks.BlockError as exc:
         return Refused("blocked", str(exc), family)
+    if data.get("check") is True:
+        return {"family": family, "nodes": built["nodes"]}
     picture = pose_render.render(data["id"], **fields)
     built["nodes"]["reference"]["inputs"]["image"] = pose_render.load_image_value(picture["image"])
-    return {**picture, "nodes": built["nodes"], "roles": built["roles"], "after": built["after"]}
+    return {**picture, "family": family, "nodes": built["nodes"], "roles": built["roles"], "after": built["after"]}
 
 
 async def api_block(request):
-    return await mutate(request, block)
+    def request_block(data):
+        result = block(data)
+        if data.get("check") is True and isinstance(result, Refused):
+            return dict(result)  # an unavailable action is a normal preflight result
+        return result
+    return await mutate(request, request_block)
 
 
 async def api_save(request):

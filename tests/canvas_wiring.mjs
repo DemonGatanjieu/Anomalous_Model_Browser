@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { poseTarget, poseAudit } from '../web/modules/pose_wiring.js';
 import { addWires, applyWires, groupWires, pairWires, reachesOutput, validateWires } from '../web/modules/canvas_wiring.js';
 
 class Graph {
@@ -222,5 +223,78 @@ const source = (g, n, slot) => g.getLink(n.inputs[slot].link).origin_id;
     applyWires(g, plan, Object.values(made));
     assert.deepEqual([0, 1, 2, 3].map(slot => source(g, made.s, slot)), [ckpt.id, pos.id, neg.id, made.e.id]);
     assert.equal(source(g, decode, 0), made.s.id, 'what the old node fed now comes from the new one');
+}
+// A typed but semantically wrong connection must be refused, including silent rewrites by the host.
+{
+    const {g,ckpt,pos,neg,sampler} = textToImage();
+    ckpt.type = 'CheckpointLoaderSimple';
+    ckpt.widgets = [{name:'ckpt_name',value:'model.safetensors'}];
+    pos.type = neg.type = 'CLIPTextEncode';
+    sampler.type = 'KSampler';
+    sampler.inputs.push({name:'latent_image',type:'LATENT'});
+    const empty = node(g,[],[['LATENT','LATENT']]);
+    empty.type = 'EmptyLatentImage';
+    empty.widgets = ['width','height'].map(name => ({name,value:512}));
+    empty.connect(0,sampler,3);
+    const decode = node(g,[['samples','LATENT'],['vae','VAE']],[['IMAGE','IMAGE']]);
+    decode.type = 'VAEDecode';
+    const save = node(g,[['images','IMAGE']],[],true);
+    save.type = 'SaveImage';
+    sampler.connect(0,decode,0); ckpt.connect(2,decode,1); decode.connect(0,save,0);
+    const target = poseTarget(g);
+    assert.equal(target.sampler,sampler);
+    assert.equal(poseTarget(g,save.id).problem,'sampler');
+    for (const [part, type, problem] of [[pos,'ControlNetApplyAdvanced','controlled'],[ckpt,'AnimaLLLiteApply_sdscripts','controlled'],
+        [neg,'ConditioningSetArea','structure'], [sampler,'KSamplerAdvanced','sampler'], [empty,'VAEEncode','structure'],
+        [decode,'VAEDecodeTiled','structure'], [ckpt,'AnotherLoader','loader']]) {
+        const original = part.type;
+        part.type = type;
+        assert.equal(poseTarget(g).problem,problem);
+        part.type = original;
+    }
+    const extra = node(g);
+    extra.type = 'KSampler';
+    assert.equal(poseTarget(g,sampler.id).problem,'several');
+    extra.mode = 4;
+    assert.equal(poseTarget(g).sampler,sampler);
+    const reference = node(null,[],[['IMAGE','IMAGE']]), controlnet = node(null,[],[['CONTROL_NET','CONTROL_NET']]);
+    reference.type = 'LoadImage';
+    controlnet.type = 'ControlNetLoader';
+    const steer = controlNet();
+    steer.type = 'ControlNetApplyAdvanced';
+    steer.inputs.push({name:'vae',type:'VAE'});
+    const made = {reference, controlnet, steer};
+    const plans = {reference:[],controlnet:[],steer:[]};
+    const proposed = () => validateWires(g,groupWires(g,made,{steer:{inputs:{
+        image:['reference',0],control_net:['controlnet',0],positive:['#'+pos.id,0],negative:['#'+neg.id,0],vae:['#'+ckpt.id,2],
+    },wire_to:sampler.id}}),true);
+    const before = snapshot(g), wires = proposed();
+    assert.throws(() => poseAudit(g,target,'Anima',{made,plans},wires),/verified/);
+    assert.throws(() => poseAudit(g,target,'SDXL',{made,plans},wires.map(w => w.to === sampler ? {...w,slot:1-w.slot} : w)),/verified/);
+    const verify = poseAudit(g,target,'SDXL',{made,plans},wires);
+    assert.throws(() => applyWires(g,wires,Object.values(made),undefined,() => {
+        steer.connect(1,sampler,1);
+        verify();
+    }),/Original connections restored/);
+    assert.deepEqual(snapshot(g),before);
+    assert.equal(poseTarget(g).sampler,sampler);
+    const union = node(null,[['control_net','CONTROL_NET']],[['CONTROL_NET','CONTROL_NET']]);
+    union.type = 'SetUnionControlNetType';
+    const unionMade = {...made, union_type:union};
+    const widget = {name:'type', value:'openpose'};
+    const unionBuilt = {made:unionMade, plans:{...plans,union_type:[[widget,'openpose']]}};
+    const unionWires = validateWires(g,[
+        ...wires.map(w => w.from === controlnet ? {...w,from:union} : w),
+        {from:controlnet,slot:0,to:union,target:0},
+    ],true);
+    assert.throws(() => poseAudit(g,target,'SD 1.5',unionBuilt,unionWires),/verified/);
+    const audit = poseAudit(g,target,'SDXL',unionBuilt,unionWires);
+    assert.throws(() => applyWires(g,unionWires,Object.values(unionMade),undefined,() => {
+        widget.value = 'auto';
+        audit();
+    }),/Original connections restored/);
+    assert.deepEqual(snapshot(g),before);
+    applyWires(g,wires,Object.values(made),undefined,poseAudit(g,target,'SDXL',{made,plans},wires));
+    assert.equal(poseTarget(g).problem,'controlled');
 }
 console.log('Typed wiring: insertion, splices, same-name pairs, groups, fan-out, inpainting, ambiguity, cycles and rollback passed.');

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import io
 import json
 import sys
@@ -14,7 +15,7 @@ from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from api import local_guard, mcp_canvas_edit, pose_presets as poses, pose_render as render, pose_routes, reference_blocks
+from api import local_guard, mcp_canvas_edit, pose_presets as poses, pose_render as render, pose_routes, pose_wiring, reference_blocks
 
 
 class PoseTests(unittest.TestCase):
@@ -25,6 +26,17 @@ class PoseTests(unittest.TestCase):
         paths = mock.patch.dict(poses.folder_paths.folder_names_and_paths, {"controlnet": ([str(self.root / "models")], {".safetensors"})}, clear=True)
         paths.start()
         self.addCleanup(paths.stop)
+        self.models = self.root / "models"
+        self.models.mkdir()
+        for key, filename in [("thibauld_openpose_sdxl", "sdxl-openpose.safetensors"),
+                              ("union_promax_sdxl", "sdxl-union-promax.safetensors"),
+                              ("openpose_sd15_fp16", "verified.safetensors"),
+                              ("anima_lllite_pose", "anima-lllite-pose.safetensors")]:
+            data = (key + "-fixture").encode()
+            (self.models / filename).write_bytes(data)
+            patch = mock.patch.dict(reference_blocks.MODELS[key], size=len(data), sha256=hashlib.sha256(data).hexdigest())
+            patch.start()
+            self.addCleanup(patch.stop)
         for name in ("user", "input", "output", "temp"):
             (self.root / name).mkdir()
             p = mock.patch.object(poses.folder_paths, "get_" + name + "_directory", return_value=str(self.root / name))
@@ -132,7 +144,7 @@ class PoseTests(unittest.TestCase):
         def group(base, control):
             return reference_blocks.nodes_of("control_pose_preset", info(control), "amb_poses/a.png", lambda: base)
         for base, model in (("SDXL","sdxl-openpose.safetensors"),("SDXL","sdxl-union-promax.safetensors"),
-                            ("Anima","anima-lllite-pose.safetensors")):
+                            ("SD 1.5","verified.safetensors"), ("Anima","anima-lllite-pose.safetensors")):
             nodes = group(base, model)
             self.assertEqual(nodes["steer"]["inputs"]["image"], ["reference",0])
             self.assertNotIn("DWPreprocessor", [n["class_type"] for n in nodes.values()])
@@ -149,26 +161,54 @@ class PoseTests(unittest.TestCase):
             with self.assertRaises(reference_blocks.BlockError):
                 group(base,"sdxl-openpose.safetensors")
         with mock.patch.object(mcp_canvas_edit,"object_info",return_value=info("sdxl-openpose.safetensors")), \
-                mock.patch.object(mcp_canvas_edit.model_advice,"_main_base",return_value="SDXL"), \
-                mock.patch.object(mcp_canvas_edit,"_page",return_value={}) as page:
+                mock.patch.object(pose_wiring,"loader_base",return_value="SDXL"), \
+                mock.patch.object(mcp_canvas_edit,"_page",side_effect=[{"model":"a", "loader":"CheckpointLoaderSimple", "ticket":"ok"}, {}]) as page:
             answer = mcp_canvas_edit.add_nodes({}, pose_id="wave")
             self.assertEqual(answer["block"],"control_pose_preset")
+            self.assertEqual(page.call_args.args[1]["pose_wire"], {"ticket":"ok", "model":"a", "family":"SDXL"})
             image = page.call_args.args[1]["nodes"]["reference"]["inputs"]["image"]
-            self.assertRegex(image, r"^amb_pose_[0-9a-f]{32}\.png$")  # bare: the page reads its list anew
+            self.assertRegex(image, r"^amb_pose_[0-9a-f]{32}\.png$")  # bare name is published on the target widget
             self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
+
+    def test_verified_wiring_only(self):
+        mock_info = lambda file: {"ControlNetLoader":{"input":{"required":{"control_net_name":[[file]]}}}}
+        bad = "openpose-sdxl.safetensors"
+        (self.models / bad).write_bytes(b"?" * (self.models / "sdxl-openpose.safetensors").stat().st_size)
+        for file, base in [(bad, "SDXL"), ("verified.safetensors", "SDXL"),
+                           ("sdxl-openpose.safetensors", "SD 1.5"), ("verified.safetensors", "SD 1.4"),
+                           ("sdxl-openpose.safetensors", "SDXL Refiner")]:
+            with self.assertRaises(reference_blocks.BlockError):
+                pose_wiring.verified_control(mock_info(file), base)
+        with mock.patch.object(pose_wiring.model_match, "full_path", return_value="fixture"), \
+                mock.patch.object(pose_wiring.model_heads, "inspect") as head, \
+                mock.patch.object(pose_wiring.model_advice, "base_of", return_value="SDXL"):
+            head.return_value = dict(base="SDXL", kind="checkpoints", sure=True, format="safetensors")
+            self.assertEqual(pose_wiring.loader_base("file", "CheckpointLoaderSimple"), "SDXL")
+            self.assertFalse(pose_wiring.loader_base("file", "UNETLoader"))
+            head.return_value["sure"] = False
+            self.assertFalse(pose_wiring.loader_base("file", "CheckpointLoaderSimple"))
+            head.return_value.update(sure=True, base="SD 1.5")
+            self.assertFalse(pose_wiring.loader_base("file", "CheckpointLoaderSimple"))
+        with mock.patch.object(mcp_canvas_edit, "_page", return_value={"model":"x"}) as page, \
+                mock.patch.object(mcp_canvas_edit, "object_info", return_value=mock_info("verified.safetensors")), \
+                mock.patch.object(render, "render_for_canvas") as renderer:
+            with self.assertRaisesRegex(mcp_canvas_edit.ToolError, "fresh canvas"):
+                mcp_canvas_edit.add_nodes({}, pose_id="wave")
+            self.assertEqual(page.call_count, 1)
+            renderer.assert_not_called()
 
     def test_mcp_canvas_pose_size_overrides_and_aspect(self):
         info = {"ControlNetLoader": {"input": {"required": {"control_net_name": [["sdxl-openpose.safetensors"]]}}}}
         def place(pose_id, line, **params):
             def bridge(action, data, **kwargs):
                 if action == "block_model":
-                    self.assertEqual(data, {"near_node_id": 19})
-                    return {"model": "model.safetensors", **line}
+                    self.assertEqual(data, {"near_node_id": 19, "pose": True})
+                    return {"model": "model.safetensors", "loader":"CheckpointLoaderSimple", "ticket":"ok", **line}
                 image = self.root / "input" / data["nodes"]["reference"]["inputs"]["image"]
                 with Image.open(image) as pic:
                     return {"size": pic.size, "pixels": pic.tobytes()}
             with mock.patch.object(mcp_canvas_edit, "object_info", return_value=info), \
-                    mock.patch.object(mcp_canvas_edit.model_advice, "_main_base", return_value="SDXL"), \
+                    mock.patch.object(pose_wiring, "loader_base", return_value="SDXL"), \
                     mock.patch.object(mcp_canvas_edit, "_page", side_effect=bridge) as page:
                 result = mcp_canvas_edit.add_nodes({}, pose_id=pose_id, near_node_id=19, **params)
                 self.assertEqual([c.args[0] for c in page.call_args_list], ["block_model", "add_nodes"])
@@ -262,6 +302,10 @@ class PoseTests(unittest.TestCase):
                         r = await client.post("/anomalous/poses/block", json=body)
                         return r.status, await r.json()
                 ask = {"id": "wave", "width": 832, "height": 1216, "flip": True, "main_base": "SDXL"}
+                with mock.patch.object(render, "render") as renderer:
+                    status, checked = await block("sdxl-openpose.safetensors", {**ask, "check":True})
+                    self.assertEqual((status, checked["family"]), (200, "SDXL"))
+                    renderer.assert_not_called()
                 status, data = await block("sdxl-openpose.safetensors", ask)
                 self.assertEqual(status, 200)
                 self.assertEqual((data["width"], data["height"]), (832, 1216))

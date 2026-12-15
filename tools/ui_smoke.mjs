@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { poseFixtures, exerciseWiring } from '../tests/ui_smoke/pose_wiring.mjs';
 import { exercisePoses, exercisePoseMcp } from '../tests/ui_smoke/poses.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 
@@ -134,6 +135,7 @@ async function fixture(base, id) {
     await fsp.writeFile(path.join(user, 'comfy.templates.json'), '[]');
     await fsp.writeFile(path.join(user, 'comfy.settings.json'), JSON.stringify({'Comfy.TutorialCompleted': true}));
     await fsp.writeFile(path.join(user, 'anomalous_model_browser/model_check_memory.json'), '{"version":1,"workflows":{}}');
+    await poseFixtures(base, plugin);
     await fsp.writeFile(path.join(plugin, 'web', 'smoke-instance.txt'), id);
     return plugin;
 }
@@ -225,7 +227,8 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            record(name, 'route', await describeFailure(page, err));
+            const source = err.stack?.match(/(?:poses|pose_wiring)\.mjs:\d+:\d+/)?.[0];
+            record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
             await ready();
@@ -358,6 +361,7 @@ async function exercise(page, origin, plugin, state) {
     });
     await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));
     await step('poses/mcp-confirm-image', () => exercisePoseMcp(page, origin));
+    await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
 }
 
 export async function runSmoke() {

@@ -1,5 +1,5 @@
 /* Pose editor controls, local history and explicit library/graph actions. */
-import { poseDestination } from './mcp_canvas_edit.js';
+import { beginPoseWiring } from './mcp_canvas_edit.js';
 import { bindPoseDrag, followPose, placeImage } from './pose_drop.js';
 import { poseStage } from './ui_pose_stage.js';
 import { toggleHidden } from './pose_geometry.js';
@@ -7,7 +7,7 @@ import { resolveLocale, translate as t } from './locales.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import {
-    POSE_SIZES, canvasTarget, familyLabel, placePoseBlock, poseBlock, poseDetail, savePose, renderPose, sizeForAspect,
+    POSE_SIZES, canvasTarget, watchPoseCanvas, familyLabel, placePoseBlock, poseBlock, poseDetail, savePose, renderPose, sizeForAspect,
 } from './pose_library.js';
 
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
@@ -97,7 +97,36 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     settings.append(scale.row, select);
 
     const apply = button('anomalous-pose-secondary', t('poseApply'), () => run(applyToCanvas));
-    apply.title = t('poseApplyHint');
+    apply.disabled = true;
+    const reason = el('p', 'anomalous-pose-side-desc anomalous-pose-wire-reason');
+    reason.setAttribute('role', 'status');
+    let checked = '', generation = 0;
+    function availability(message = '') {
+        apply.disabled = Boolean(message);
+        apply.title = message || t('poseApplyHint');
+        reason.textContent = message;
+        reason.hidden = !message;
+    }
+    async function refreshWiring() {
+        if (scope.signal.aborted || !pose || busy) return;
+        const here = canvasTarget();
+        const key = JSON.stringify([here.problem, here.loader, here.model]);
+        if (checked === key) return;
+        checked = key;
+        const current = ++generation;
+        if (here.problem) return availability(t('poseCanvas_' + here.problem));
+        availability(t('poseChecking'));
+        try {
+            const answer = await poseBlock({id:pose.id, loader:here.loader, main_base:here.model, check:true});
+            if (current !== generation || scope.signal.aborted) return;
+            if (answer.reason) return availability(problemText({...answer, message:answer.error}));
+            const installed = Object.values(answer.nodes).every(spec => globalThis.LiteGraph?.registered_node_types?.[spec.class_type]);
+            availability(installed ? '' : t('poseNeedsPack'));
+        } catch (error) {
+            if (current === generation && !scope.signal.aborted) availability(problemText(error));
+        }
+    }
+    watchPoseCanvas(scope, refreshWiring);
     const keep = tool('poseSaveMine', saveMine);
     const save = tool('poseSave', () => run(overwrite));
     const more = el('details', 'anomalous-pose-options');
@@ -121,7 +150,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     saves.append(save, keep, more);
     const hint = el('p', 'anomalous-pose-side-desc');
     const guide = el('p', 'anomalous-pose-side-desc', t('posePlaceGuide'));
-    panel.append(title, stage, hint, toggles, groups, settings, actions, guide, saves);
+    panel.append(title, stage, hint, toggles, groups, settings, actions, reason, guide, saves);
 
     function say(text, tone = '') {
         if (tone === 'bad' && !holder.getClientRects().length) showWorkbenchToast(text);
@@ -175,6 +204,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
         }
         holder.replaceChildren(formSlot, panel, note);
         draw();
+        void refreshWiring();
     }
     async function show(next) {
         const id = ++request;
@@ -204,6 +234,7 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
             if (error.reason === 'missing_model') showLack(familyLabel(error.family));
         } finally {
             busy = false;
+            void refreshWiring();
             const picker = holder.closest('.anomalous-pose-picker');
             if (picker) picker.inert = false;
         }
@@ -228,14 +259,14 @@ export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, s
     }
 
     async function applyToCanvas() {
-        const destination = poseDestination(null, scope.signal, { wiring:true });
         const here = canvasTarget();
-        if (here.problem) return say(t('poseCanvas_' + here.problem), 'bad');
+        if (here.problem) return availability(t('poseCanvas_' + here.problem));
+        const {model, loader, ticket} = beginPoseWiring(null, scope.signal);
+        checked = '';
         say(t('poseApplying'));
-        const block = await poseBlock({ ...params(), main_base: here.model });
+        const block = await poseBlock({ ...params(), main_base:model, loader });
         if (scope.signal.aborted) return;
-        destination();
-        await placePoseBlock(block.nodes, block.roles);
+        await placePoseBlock(block.nodes, block.roles, {ticket, model, family:block.family});
         showWorkbenchToast(t('posePlaced', {name:words(pose.title)}));
         finish();
     }

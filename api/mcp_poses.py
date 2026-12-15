@@ -22,7 +22,8 @@ def guide(hidden):
     result = {
         "poses": [p["id"] for p in rows],
         "multiple": {key: count for key, count in counts.items() if count > 1},
-        "next": "add_nodes(pose_id=<id>) auto-wires pose control (no model search). Pick a close preset, "
+        "next": "add_nodes(pose_id=<id>) auto-wires one standard text-to-image KSampler with verified controls (no model search). "
+                "If unsupported, offer to='image' and do not rewire by hand. Pick a close preset, "
                 "then use only the changes needed. Left/right are the person's own: facing the camera, "
                 "screen left is their right hand.",
         "example": 'add_nodes(pose_id="companions", pose_options={"person":2,"adjust":{"left_hand":"higher"},"to":"image"})',

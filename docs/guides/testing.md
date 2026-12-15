@@ -1,6 +1,6 @@
 # 测试怎么跑
 
-姿势测试见 `tests/test_pose_presets.py`、`tests/test_pose_actions.py`、`tests/pose_geometry.mjs`。隔离浏览器门禁还会运行 `tests/ui_smoke/poses.mjs`，检查关节拖动、可编辑保存、侧栏停靠、鼠标跟随与取消、放入与换图撤销、无采样器及多采样器拒绝接线、MCP 保存确认和节点更新。测试使用临时模型、用户、输入和输出目录，并验证画布接收的子目录图片路径可由 ComfyUI 解析。
+姿势测试见 `tests/test_pose_presets.py`、`tests/test_pose_actions.py`、`tests/pose_geometry.mjs`。隔离浏览器门禁还会运行 `tests/ui_smoke/poses.mjs`，检查关节拖动、可编辑保存、侧栏停靠、鼠标跟随与取消、放入与换图撤销、无采样器及多采样器拒绝接线、MCP 保存确认和节点更新。`tests/ui_smoke/pose_wiring.mjs` 在临时副本中用合成文件和 Anima 接口替身验证三种接线、LoRA 保留、撤销和防重复，不加载实际权重。测试使用临时模型、用户、输入和输出目录，并验证画布接收的子目录图片路径可由 ComfyUI 解析。
 
 `tests/` 里是插件自己的测试：Python 测试检查后端（扫描、文件读写、回收站、模型下载、MCP 等），`.mjs` 测试检查前端里不依赖浏览器的规则（提示词词块、搭配的空位、往画布插 LoRA、撤销等）。改代码或提 PR 之前跑一遍，就知道有没有弄坏别的地方。
 
@@ -82,7 +82,7 @@ node tests/third_party_loras.mjs
 
 Run everything from the plugin folder with `node tools/run_tests.mjs`: the structure check, every `tests/*.mjs`, then all Python tests with `$PYTHON`, the portable build's `python_embeded`, or `python`. Single parts: `node tools/check_structure.mjs`, `node tests/<name>.mjs`, `python -B -m unittest discover -s tests -p "test_*.py"`. New tests import the real modules and replace only outside systems; keep real paths and personal data out of them.
 
-Pose regressions live in `tests/test_pose_presets.py`, `tests/test_pose_actions.py` and `tests/pose_geometry.mjs`. The isolated browser also runs `tests/ui_smoke/poses.mjs` for editing, saving, docking, pointer placement and cancellation, drag/drop, undo, auto-wire refusal with zero or multiple samplers, MCP approval and image updates.
+Pose regressions live in `tests/test_pose_presets.py`, `tests/test_pose_actions.py` and `tests/pose_geometry.mjs`. The isolated browser also runs `tests/ui_smoke/poses.mjs` for editing, saving, docking, pointer placement and cancellation, drag/drop, undo, auto-wire refusal with zero or multiple samplers, MCP approval and image updates. `tests/ui_smoke/pose_wiring.mjs` uses synthetic weights and an Anima socket fixture in the disposable copy to test three wiring paths, LoRA preservation, undo and duplicate refusal without inference.
 
 Before releases or after frontend UI changes, also run `node tools/ui_smoke.mjs --json` to run the isolated Chrome smoke check (on the working copy's plugin files, new ones not yet added to git included; one-line JSON output; a button it cannot press is reported as never shown, hidden by which element, or covered by what; from a git worktree it finds ComfyUI and the portable Python through the main checkout; `node tests/ui_smoke/failures.mjs` verifies fault capture).
 

@@ -51,7 +51,9 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(listed["repaint"], "Repaint an area", "only what runs here: the built-in one, no want to name")
         self.assertIn("LanPaint: repaint best", listed["Not here yet, needs"], "what to install, by pack")
         self.assertIn("upscaler model: upscale", listed["Not here yet, needs"], "built-in nodes, but no upscale model")
-        everything = reference_blocks.directory(EVERYTHING)
+        self.assertNotIn("preset", reference_blocks.directory(EVERYTHING)["follow"], "names alone do not verify pose weights")
+        with mock.patch.object(reference_blocks.pose_wiring, "verified_control", return_value=("pose.safetensors", False)):
+            everything = reference_blocks.directory(EVERYTHING)
         self.assertNotIn("Not here yet, needs", everything)
         self.assertEqual(list(everything), list(reference_blocks.JOBS), "a line a use")
         self.assertEqual(everything["follow"], "Follow a given picture (want: pose, layout, lines, style, preset); "

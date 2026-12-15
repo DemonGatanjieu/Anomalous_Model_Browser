@@ -217,6 +217,10 @@
   drops the marks of the tab it ran on: the saved workflow that tab came from and its group of
   saves); `mcp_fill.opening` says what a name opens, for run_workflow's `workflow` too. The tab's
   mark goes into the workflow before it loads, so ComfyUI finishing the new tab does not drop it.
+  `web/modules/pose_wiring.js` accepts the standard text-to-image paths only. It checks every planned
+  wire independently and audits the finished connections inside the rollback boundary. Both the picker
+  and MCP use one-use canvas tickets and `api/pose_wiring.py` for loader-specific header checks and
+  allowlisted control file fingerprints. The block check can run without rendering.
   `web/modules/canvas_wiring.js` plans unique concrete-type connections, selected-branch insertion,
   splices, the wires of a group added in API form (add_nodes; `canvas_build.placedBlock` lays it
   out as one block), conflict/cycle checks and rollback on application failure (`tests/canvas_wiring.mjs`).

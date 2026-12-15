@@ -13,7 +13,7 @@ import os
 import threading
 import time
 
-from . import ai_gates, ai_pictures, ai_tasks, ai_toolbox, fit_tips, mcp_fill, mcp_plans, mcp_routes, model_advice, model_download, reference_blocks
+from . import ai_gates, ai_pictures, ai_tasks, ai_toolbox, fit_tips, mcp_fill, mcp_plans, mcp_routes, model_advice, model_download, pose_wiring, reference_blocks
 from .mcp_actions import _action, _local, _page
 from .media_routes import picture_size
 from .mcp_tools import ToolError, _resolve_model
@@ -254,9 +254,10 @@ def _api_nodes(nodes, canvas_refs=False):
     return nodes
 
 
-def _model_line(near_node_id):
+def _model_line(near_node_id, *, pose=False):
     """The selected sampler’s model line and optional latent width and height from the page."""
-    return _page("block_model", {"near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id")})
+    return _page("block_model", {"near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"),
+                                 **({"pose": True} if pose else {})})
 
 
 def _line_base(near_node_id):
@@ -391,11 +392,17 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
             image = ai_pictures.to_input(image)  # the picture to follow or work on, where LoadImage reads
         if reference_blocks.BLOCKS.get(str(block), {}).get("scene") and scene:
             scene = ai_pictures.to_input(scene)
-        line = None
+        line, verified_base = None, None
         def canvas_base():
-            nonlocal line
+            nonlocal line, verified_base
             if line is None:
-                line = _model_line(near_node_id) or {}
+                line = _model_line(near_node_id, pose=block == "control_pose_preset") or {}
+            if block == "control_pose_preset":
+                if not line.get("ticket"):
+                    raise ToolError("Pose auto-wiring needs a fresh canvas check. Reload AMB or use pose_options.to=image.")
+                if verified_base is None:
+                    verified_base = pose_wiring.loader_base(line.get("model"), line.get("loader"))
+                return verified_base
             return model_advice._main_base(line.get("model") or "")
 
         main_base = (lambda: base) if loader else canvas_base
@@ -417,8 +424,10 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         _api_nodes(nodes, canvas_refs=True)
         main_base = lambda: _line_base(near_node_id)  # noqa: E731
     _allowed(ctx, [spec["class_type"] for spec in nodes.values()])
+    guard = {}
     if block == "control_pose_preset":
         from . import pose_render
+        guard = {"pose_wire": {"ticket": line["ticket"], "model": line["model"], "family": pose_wiring.family(verified_base)}}
         if pose_id is not None:
             try:
                 image = pose_render.render_for_canvas(pose_id, line or {}, pose_options)["image"]
@@ -427,7 +436,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
             except ValueError as error:
                 raise ToolError(str(error)) from error
         nodes["reference"]["inputs"]["image"] = pose_render.load_image_value(image)
-    answer = _next(_page("add_nodes", {"nodes": nodes, "replace": replace,
+    answer = _next(_page("add_nodes", {**guard, "nodes": nodes, "replace": replace,
                                        "roles": built["roles"] if block is not None else {},
                                        "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"),
                                        "save_node_id": None if save_node_id is None else _id(save_node_id, "save_node_id")}, timeout=60))

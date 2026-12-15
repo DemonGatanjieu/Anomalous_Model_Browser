@@ -24,6 +24,7 @@ import { addWires, applyWires, groupWires, pairWires, reachesOutput, validateWir
 import { readFlow } from './recipe_flow.js';
 import { removeLoadedLora, switchBypass } from './graph_splice.js';
 import { workflowKey } from './canvas_undo.js';
+import { poseTarget, poseAudit } from './pose_wiring.js';
 import { findRoles, placeRoles } from './canvas_roles.js';
 
 const BLANK = { last_node_id: 0, last_link_id: 0, nodes: [], links: [], groups: [], config: {}, extra: {}, version: 0.4 };
@@ -37,6 +38,14 @@ function shape(g, node) {
         })),
         outputs: (node.outputs || []).map((output, slot) => ({ slot, name: output.name, type: String(output.type) })),
     };
+}
+
+// Reserve the host's image preview (220px plus widget spacing) before the undo snapshot.
+// A later automatic resize must not become another Ctrl+Z step. Never resize an existing user's node.
+function reservePosePreview(node) {
+    if (node.type !== 'LoadImage' || node.widgets?.some(w => w.name === '$$canvas-image-preview')) return;
+    const height = node.computeSize?.()?.[1];
+    if (Number.isFinite(height) && node.size[1] < height + 240) node.setSize([node.size[0], height + 240]);
 }
 
 function newNode(type) {
@@ -98,7 +107,7 @@ export function tabName(name) {
 }
 
 /** The nodes of an API-form workflow, made and checked off the canvas: {key: node}, plans and links. */
-function prepare(nodes) {
+function prepare(nodes, pose = false) {
     const made = {};
     const plans = {};
     const links = apiLinks(nodes);
@@ -107,6 +116,10 @@ function prepare(nodes) {
         if (spec?._meta?.title) node.title = String(spec._meta.title).slice(0, 120);
         const values = Object.fromEntries(Object.entries(spec?.inputs || {}).filter(([, value]) => !Array.isArray(value)));
         try {
+            if (pose && key === 'reference') {
+                reservePosePreview(node);
+                renderedPoseWidget(node, values.image);
+            }
             plans[key] = valuePlan(node, values);
         } catch (error) {
             throw new Error(`Node ${key}: ${error.message}`);
@@ -147,6 +160,19 @@ async function withFreshChoices(make) {
     }
 }
 
+// Canvas repaint and auto-sizing can change serialize() while an MCP request is in flight.
+// Keep topology and values, excluding layout, selection and zoom. This snapshot never leaves the page.
+function poseState(g) {
+    return JSON.stringify((g._nodes || []).map(n => [
+        n.id, n.type, n.mode, n.widgets?.filter(w => w.type !== 'button' && w.serialize !== false).map(w => [w.name, w.value]),
+        n.inputs?.map(i => {
+            const link = i.link == null ? null : linkOf(g, i.link);
+            return [i.name, i.type, i.link, link?.origin_id, link?.origin_slot, link?.target_id, link?.target_slot];
+        }),
+        n.outputs?.map(o => [o.name, o.type, o.links]),
+    ]));
+}
+
 /** Only wiring depends on the whole graph. An image only needs the same tab and an unchanged target. */
 export function poseDestination(node = null, signal, { wiring = false } = {}) {
     const g = app.canvas?.graph || app.graph;
@@ -156,11 +182,13 @@ export function poseDestination(node = null, signal, { wiring = false } = {}) {
     const blocked = () => node && (node.type !== 'LoadImage' || !widget ||
         !node.widgets?.includes(widget) || node.inputs?.some(i => i.name === 'image' && i.link != null));
     if (!g || blocked()) throw new Error(t('poseWrongTarget'));
-    const snapshot = wiring && JSON.stringify(g.serialize());
+    const snapshot = wiring && poseState(g);
+    const workflow = app.extensionManager?.workflow?.activeWorkflow;
     return () => {
         if (signal?.aborted || (app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key ||
             (node && (blocked() || g.getNodeById(node.id) !== node || widget.value !== old)) ||
-            (wiring && JSON.stringify(g.serialize()) !== snapshot)) throw new Error(t('poseStale'));
+            app.extensionManager?.workflow?.activeWorkflow !== workflow ||
+            (wiring && poseState(g) !== snapshot)) throw new Error(t('poseStale'));
         return g;
     };
 }
@@ -169,6 +197,7 @@ export function poseDestination(node = null, signal, { wiring = false } = {}) {
 export async function putPoseImage(image, node, position, destination) {
     const g = destination();
     const target = node || newNode('LoadImage');
+    if (!node) reservePosePreview(target);
     const widget = renderedPoseWidget(target, image);
     if (!widget) throw new Error(t('poseWrongTarget'));
     if (node && widget.value === image) return { node_id:node.id, unchanged:true };
@@ -189,6 +218,31 @@ export async function putPoseImage(image, node, position, destination) {
     g.setDirtyCanvas?.(true, true);
     recordCanvasStep(app);
     return { node_id:target.id, nodes:{ reference:target.id }, updated:Boolean(node), toast:{count:1} };
+}
+
+// A server round trip can outlive its tab. Keep a short-lived, single-use snapshot on this page only.
+let pendingPose;
+export function beginPoseWiring(nearId, signal) {
+    const g = app.canvas?.graph || app.graph;
+    const {problem, model, loader, width, height} = poseTarget(g, nearId);
+    if (problem) throw new Error(t('poseCanvas_' + problem) + ' Use pose_options.to=image for manual placement.');
+    const ticket = freshId();
+    const destination = poseDestination(null, signal, {wiring:true});
+    clearTimeout(pendingPose?.timer);
+    pendingPose = {ticket, destination, timer:setTimeout(() => { pendingPose = null; }, 90000)};
+    return {model, loader, width, height, ticket};
+}
+
+function claimPoseWiring(g, request, nearId, roles, nodes) {
+    if (!pendingPose || pendingPose.ticket !== request.ticket) throw new Error(t('poseStale'));
+    const {destination, timer} = pendingPose;
+    pendingPose = null;
+    clearTimeout(timer);
+    if (destination() !== g || Object.keys(roles).length || Object.values(nodes).some(n => n.replaces || n.feeds || n.copy_of))
+        throw new Error(t('poseStale'));
+    const target = poseTarget(g, nearId);
+    if (target.problem || request.model !== target.model) throw new Error(t('poseStale'));
+    return {target, destination};
 }
 
 /** The canvas-building actions, given mcp_bridge.js's own helpers. */
@@ -223,23 +277,26 @@ export function canvasEditActions({ recorded, nodeById }) {
 
     /** A group of new nodes in API form, wired among themselves, to the canvas ("#12", or a block's roles: canvas_roles.js) and by wire_to, as one block and one Ctrl+Z step. */
     function addNodes({ nodes: asked, near_node_id: nearId, save_node_id: saveId = null, replace = false, roles = {},
-        pose_image: image, node_id: targetId }, getOwner) {
+        pose_image: image, node_id: targetId, pose_wire: pose }, getOwner) {
         if (image) {
             const node = targetId == null ? null : nodeById(targetId);
             return recorded(getOwner, node ? 'mcpDidValues' : 'mcpDidNodes',
                 () => putPoseImage(image, node, null, poseDestination(node)));
         }
         return recorded(getOwner, 'mcpDidNodes', async (g) => {
+            const guard = pose && claimPoseWiring(g, pose, nearId, roles, asked);
             const nodes = placeRoles(g, asked, nearId, saveId);
             // A block's settings on the canvas nodes it goes with (the sampler's denoise), in the same Ctrl+Z step.
             const found = Object.keys(roles).length ? findRoles(g, nearId, saveId) : {};
             const settings = Object.entries(roles).filter(([role]) => found[role]).map(([role, values]) => [found[role], valuePlan(found[role], values)]);
-            const key = workflowKey(app), before = JSON.stringify(g.serialize());
-            const built = await withFreshChoices(() => prepare(nodes));
-            if ((app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key || JSON.stringify(g.serialize()) !== before) {
+            const key = workflowKey(app), before = !guard && JSON.stringify(g.serialize());
+            const built = await withFreshChoices(() => prepare(nodes, Boolean(pose)));
+            if (guard) guard.destination();
+            else if ((app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key || JSON.stringify(g.serialize()) !== before) {
                 throw new Error('The canvas changed while preparing the nodes. Nothing added; read get_situation again.');
             }
             const wires = validateWires(g, groupWires(g, built.made, nodes), replace);
+            const audit = guard ? poseAudit(g, guard.target, pose.family, built, wires) : null;
             const keyOf = new Map(Object.entries(built.made).map(([name, node]) => [node, name]));
             const inside = wires.filter(p => keyOf.has(p.from) && keyOf.has(p.to)).map(p => ({ from: keyOf.get(p.from), to: keyOf.get(p.to) }));
             const spots = placedBlock(built.made, inside, g._nodes || [], nearId != null ? nodeById(nearId) : null);
@@ -250,7 +307,7 @@ export function canvasEditActions({ recorded, nodeById }) {
             g.beforeChange?.();
             try {
                 for (const [name, node] of Object.entries(built.made)) node.pos = spots[name];
-                connections = applyWires(g, wires, added, () => Object.entries(built.made).forEach(([name, node]) => apply(node, built.plans[name])));
+                connections = applyWires(g, wires, added, () => Object.entries(built.made).forEach(([name, node]) => apply(node, built.plans[name])), audit);
                 settings.forEach(([node, plan]) => apply(node, plan));
                 for (const [, old] of gone) g.remove(old);
             } finally { g.afterChange?.(); }

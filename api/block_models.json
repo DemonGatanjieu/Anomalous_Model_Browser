@@ -161,6 +161,23 @@
       }
     ]
   },
+  "openpose_sd15_fp16": {
+    "title": "ControlNet v1.1 OpenPose (SD 1.5 FP16)",
+    "file": "control_v11p_sd15_openpose_fp16.safetensors",
+    "folder": "controlnet",
+    "subfolder": "SD_1.5",
+    "size": 722601100,
+    "sha256": "4003c1da17b0e4ba444e02140e1c0d83bb24b79e4dcfd613c3a554d38f0f89c7",
+    "license": "see the model page",
+    "base": "SD 1.5",
+    "sources": [
+      {
+        "site": "huggingface",
+        "url": "https://huggingface.co/comfyanonymous/ControlNet-v1-1_fp16_safetensors/resolve/main/control_v11p_sd15_openpose_fp16.safetensors",
+        "page": "https://huggingface.co/comfyanonymous/ControlNet-v1-1_fp16_safetensors/blob/main/control_v11p_sd15_openpose_fp16.safetensors"
+      }
+    ]
+  },
   "noob_openpose": {
     "title": "NoobAI XL ControlNet openpose",
     "file": "noobaiXLControlnet_openposeModel.safetensors",

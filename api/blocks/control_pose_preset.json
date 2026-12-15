@@ -115,6 +115,7 @@
     }
   },
   "models": [
+    "openpose_sd15_fp16",
     "noob_openpose",
     "thibauld_openpose_sdxl",
     "union_promax_sdxl",

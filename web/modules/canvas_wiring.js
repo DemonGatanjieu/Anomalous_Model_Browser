@@ -197,7 +197,7 @@ export function validateWires(g, proposed, replace = false) {
 }
 
 /** The caller brackets this in one beforeChange/afterChange and records only success; `added` is a node or several. */
-export function applyWires(g, plan, added = null, prepare = () => {}) {
+export function applyWires(g, plan, added = null, prepare = () => {}, verify = null) {
     const old = plan.map(p => oldSource(g, p.to, p.target));
     const fresh = [added].flat().filter(Boolean);
     try {
@@ -208,6 +208,7 @@ export function applyWires(g, plan, added = null, prepare = () => {}) {
             const actual = oldSource(g, p.to, p.target);
             if (!linked || !actual || !same(p, actual)) throw new Error('ComfyUI refused a planned connection.');
         }
+        verify?.();
     } catch (error) {
         const problems = [];
         // Remove new connections first, then restore original sources even after a partial failure.

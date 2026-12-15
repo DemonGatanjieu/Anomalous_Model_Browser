@@ -28,7 +28,7 @@ import os
 import re
 import threading
 
-from . import model_match
+from . import model_match, pose_wiring
 from .model_advice import family
 
 FOLDER = os.path.join(os.path.dirname(__file__), "blocks")
@@ -152,6 +152,14 @@ def set_on(name, on):
 def _missing_models(block, info):
     """What models block needs that this ComfyUI lacks, none when one of its family variants has all it needs
     (Anima's Tile LLLite without an SDXL tile ControlNet)."""
+    if block is BLOCKS.get("control_pose_preset"):
+        for base in pose_wiring.MODELS:
+            try:
+                pose_wiring.verified_control(info, base)
+                return []
+            except BlockError:
+                continue
+        return [{"kind": "controlnet", "what": "pose"}]
     missing = _lacks(block, info)
     for variant in (block.get("variants") or {}).values():
         merged = {**block, **variant}
@@ -487,7 +495,7 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
             instead = f" Use block {block['instead']} instead, or ask the user to install it with ComfyUI-Manager." if block.get("instead") else \
                 " Ask the user to install it with ComfyUI-Manager."
             raise BlockError(f"Block {name} needs {', '.join(missing)}, not installed here.{instead}")
-    if name == "control_pose_preset" and not family(main()):
+    if name == "control_pose_preset" and not pose_wiring.family(main()):
         raise BlockError("Pose control needs a confirmed base model family. Select a known checkpoint first.")
     packs_here(block)  # before the page is asked which model the canvas has
     block = _variant(name, block, main, info)
@@ -524,15 +532,18 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
         fills["$upscaler"], times = _upscaler(info, block.get("upscale_by", 2.0))
         fills["$fit"] = round(block.get("upscale_by", 1) / times, 4)  # the model's 4× brought back to the block's size
     nodes = dict(block["nodes"])
-    if block.get("control"):
+    if name == "control_pose_preset":
+        choice, union = pose_wiring.verified_control(info, main())
+        fills["$lllite" if block.get("lllite") else "$controlnet"] = choice
+        if union:
+            nodes = _told_its_type(nodes, UNION_TYPES["pose"])
+    elif block.get("control"):
         fills["$controlnet"] = _controlnet(info, block["control"], main(), base_of)
         if _is_union_controlnet(fills["$controlnet"]):
             if "SetUnionControlNetType" in info:
                 nodes = _told_its_type(nodes, UNION_TYPES[block["control"]])
-            elif name == "control_pose_preset":
-                raise BlockError("Union pose control requires SetUnionControlNetType. Update ComfyUI.")
-    if block.get("lllite"):
-        fills["$lllite"] = _lllite(info, block["lllite"], confirmed_anima=name == "control_pose_preset")
+    if block.get("lllite") and name != "control_pose_preset":
+        fills["$lllite"] = _lllite(info, block["lllite"])
     # A node that only makes the block better (ColorMatch after an upscale, SAM3 finding hands before the
     # detector) goes when its pack or its model is missing, or a node it takes from went, or nothing
     # takes from it any more; a link "match|decode" takes the first of those nodes still there, or the role.

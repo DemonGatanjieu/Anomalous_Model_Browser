@@ -57,16 +57,20 @@ export async function exercisePoses(page, { shell, check }) {
     const nodes = () => page.evaluate(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage')
         .map(n => ({ id:n.id, file:n.widgets.find(w => w.name === 'image').value, pos:[...n.pos] })));
     const closed = () => loc('.is-pose-picker').waitFor({state:'detached'});
-    await button('自动接线').click();
-    await loc('.anomalous-pose-note.is-bad').filter({hasText:'需要采样器'}).waitFor();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('graphChanged')));
+    await loc('.anomalous-pose-wire-reason').filter({hasText:'需要采样器'}).waitFor();
+    assert.equal(await button('自动接线').isDisabled(),true);
     assert.equal(await page.evaluate(() => window.app.graph._nodes.length),0);
     await page.evaluate(() => {
         for (let i=0; i<2; i++) window.app.graph.add(window.LiteGraph.createNode('KSampler'));
     });
-    const graphState = () => page.evaluate(() => JSON.stringify(window.app.graph.serialize()));
+    const graphState = () => page.evaluate(() => JSON.stringify(window.app.graph._nodes.map(n => [
+        n.id, n.type, n.inputs.map(i => i.link), n.widgets.map(w => w.value),
+    ])));
     const two = await graphState();
-    await button('自动接线').click();
-    await loc('.anomalous-pose-note.is-bad').filter({hasText:'多个采样器'}).waitFor();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('graphChanged')));
+    await loc('.anomalous-pose-wire-reason').filter({hasText:'多个采样器'}).waitFor();
+    assert.equal(await button('自动接线').isDisabled(),true);
     assert.equal(await graphState(),two);
     await page.evaluate(() => {
         window.app.graph.clear();
@@ -86,9 +90,16 @@ export async function exercisePoses(page, { shell, check }) {
     });
     await button('放入画布').click();
     await ghost.waitFor();
-    await page.mouse.move(780,250);
+    const follow = async (x,y) => {
+        await page.mouse.move(x,y);
+        await page.waitForFunction(({x,y}) => {
+            const box = document.querySelector('.anomalous-pose-follow')?.getBoundingClientRect();
+            return box?.x === x + 12 && box.y === y + 12;
+        },{x,y});
+    };
+    await follow(780,250);
     const start = await ghost.boundingBox();
-    await page.mouse.move(880,320);
+    await follow(880,320);
     assert.equal((await ghost.boundingBox()).x - start.x, 100);
     assert.deepEqual(await nodes(),[]);
     await page.keyboard.press('Escape');
