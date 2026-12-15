@@ -359,6 +359,11 @@ export async function exercisePoseMcp(page, origin) {
     await canvasPolicy('never');
     const guide = await call('get_toolbox', {skill:'poses'});
     assert.ok(guide.poses.includes('companions'));
+    const imported = await call('get_toolbox', {skill:'poses:Returned copy'});
+    assert.equal(imported.poses.length,1);
+    const [external] = imported.poses;
+    assert.equal(imported.personal[external], 'Returned copy');
+    assert.deepEqual(imported.images_only,[]);
     const before = await graph(), start = await count();
     const propose = () => call('add_nodes', {pose_id:'companions',
         pose_options:{person:2, adjust:{head:'tilt_left'}, to:'save', title:'Smoke pair'}});
@@ -379,4 +384,9 @@ export async function exercisePoseMcp(page, origin) {
     const changed = await call('add_nodes', {pose_id:'chair', pose_options:{to:'image',node_id:image.node_id}});
     assert.equal(changed.updated,true);
     assert.equal(changed.node_id,image.node_id);
+    const adjusted = await call('add_nodes', {pose_id:external, pose_options:{
+        to:'image', node_id:image.node_id, adjust:{left_hand:'higher'},
+    }});
+    assert.equal(adjusted.updated,true);
+    assert.equal(adjusted.node_id,image.node_id);
 }

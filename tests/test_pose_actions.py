@@ -1,6 +1,7 @@
 """Semantic poses, guarded MCP destinations and approval without a canvas."""
 import json
 import math
+import os
 import tempfile
 import unittest
 from copy import deepcopy
@@ -64,11 +65,36 @@ class PoseActionTests(unittest.TestCase):
         self.assertIn("screen left", guide["next"])
         self.assertNotIn("people", json.dumps(guide))
 
+    def test_search_recency_exact_names_and_private_filter(self):
+        for name, title, stamp in (("aaa", "Moonstep", 100), ("zzz", "Moonstep higher", 200)):
+            presets.save({**presets.skeleton(presets.BUILTINS["companions"]), "name":name,
+                          "title":{"zh":"练习动作" + name, "en":title}})
+            os.utime(presets.library() / (name + ".json"), (stamp, stamp))
+        self.assertEqual([p["id"] for p in presets.listing()["items"][-2:]], ["user:zzz", "user:aaa"])
+        def lookup(term):
+            return mcp_task_tools.get_toolbox(self.ctx, skill="poses:" + term)
+        self.assertEqual(lookup("MOONSTEP")["poses"][0], "user:aaa")
+        self.assertEqual(lookup("练习动作")["poses"], ["user:zzz", "user:aaa"])
+        self.assertEqual(lookup("user:aaa")["multiple"], {"user:aaa":2})
+        self.assertEqual(lookup("missing-xyz")["poses"], [])
+        with self.assertRaises(ToolError):
+            lookup("q"*129)
+        self.private.return_value = True
+        with mock.patch.object(presets, "listing", side_effect=AssertionError):
+            self.assertEqual(lookup("挥手")["poses"], ["wave"])
+            self.assertEqual(lookup("user:zzz")["poses"], [])
+            self.assertNotIn("personal", lookup("练习动作"))
+
     def test_large_library_keeps_short_guide(self):
         personal = [{"id":"user:" + str(n) + "x"*52, "title":{"zh":"骨架"*30}, "editable":False} for n in range(95)]
         rows = [presets.summary(p) for p in presets.BUILTINS.values()] + personal
         with mock.patch.object(presets, "listing", return_value={"items":rows}):
             guide = mcp_poses.guide(False)
+            last = personal[-1]["id"]
+            match = mcp_poses.guide(False, last)
+            self.assertNotIn(last, guide["poses"])
+            self.assertEqual(match["poses"], [last])
+            self.assertEqual(match["images_only"], [last])
         self.assertLess(len(mcp_poses.tool_text(guide).encode()), 3800)
         self.assertIn("wave", guide["poses"])
         self.assertIn("person", guide["example"])

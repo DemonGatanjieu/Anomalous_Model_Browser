@@ -167,8 +167,16 @@ def listing():
     root = library()
     skipped = 0
     if root.is_dir():
-        names = {path.stem for path in root.iterdir() if path.suffix in (".json", ".png")}
-        for name in sorted(names):
+        # Most recently imported or edited first. Keep filesystem dates out of the response.
+        names = {}
+        for path in root.iterdir():
+            if path.suffix not in (".json", ".png"):
+                continue
+            try:
+                names[path.stem] = max(names.get(path.stem, 0), path.lstat().st_mtime_ns)
+            except OSError:
+                skipped += 1
+        for name in sorted(names, key=lambda key: (-names[key], key)):
             try:
                 rows.append(summary(read("user:" + slug(name))))
             except (ValueError, OSError, Image.DecompressionBombError):

@@ -308,9 +308,10 @@ def get_toolbox(ctx, task=None, skill=None):
     from .mcp_canvas_edit import find_nodes
 
     task_id = task or ctx.get("task") or ai_tasks.active_task_id(ctx.get("client") or "AI", ctx.get("session") or "")
-    if skill == "poses":
+    if isinstance(skill, str) and skill.partition(":")[0] == "poses":
         from . import mcp_poses
-        return mcp_poses.guide(ai_privacy.applies(task_id) or mcp_poses.private(ctx))
+        hidden = ai_privacy.applies(task_id) or mcp_poses.private(ctx)
+        return mcp_poses.guide(hidden, skill.partition(":")[2])
     if skill:
         private = ai_privacy.applies(task_id)
         try:
