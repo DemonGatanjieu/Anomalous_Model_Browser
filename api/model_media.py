@@ -10,7 +10,7 @@ import urllib.parse
 from aiohttp import web
 import folder_paths
 
-from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
+from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 try:
     from ..model_sidecars import backups, is_civitai_cover, note_cover_hash, target as sidecar_target
 except ImportError:
@@ -93,9 +93,7 @@ def _cover_target(data):
         raise ValueError("Invalid model root")
     _, directory = resolve_folder_subdir(data.get('type', 'checkpoints'), index, data.get('subfolder', '/'))
     filename = require_filename(data.get('filename'))
-    if not is_model_file(filename):
-        raise ValueError("Expected a model filename")
-    if not os.path.isfile(os.path.join(directory, filename)):
+    if not os.path.isfile(model_file_within(directory, filename)):
         raise FileNotFoundError(filename)
     return directory, filename
 

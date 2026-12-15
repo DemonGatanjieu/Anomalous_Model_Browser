@@ -59,13 +59,19 @@ export function modelName(meta, filename) {
     return version ? `${name} · ${version}` : name;
 }
 
+export function forgetModelIndex() {
+    index = null;
+    reading = null;
+}
+
 let index = null; // { at, byPath: Map(lower-case "sub/file" -> quick index entry) }
 let reading = null; // the read under way, shared by everyone asking meanwhile
 
 /** Every model file by its place, as a node's value names it; read again after a minute. */
 export async function modelIndex(signal, now = Date.now()) {
     if (index && now - index.at < KEEP_MS) return index;
-    reading ||= (async () => {
+    if (reading) return reading;
+    const pending = (async () => {
         const response = await fetch('/anomalous/quick_index', { signal });
         if (!response.ok) throw new Error(`quick index ${response.status}`);
         const { models = [] } = await response.json();
@@ -73,13 +79,17 @@ export async function modelIndex(signal, now = Date.now()) {
         const byFolder = new Map();
         for (const model of models) {
             const path = pathKey([model.subfolder, model.filename].filter(Boolean).join('/'));
-            byPath.set(path, model);
-            byFolder.set(folderKey(model.type) + '/' + path, model);
+            const key = folderKey(model.type) + '/' + path;
+            const first = byPath.get(path);
+            if (!first || (first.type === model.type && first.path_idx > model.path_idx)) byPath.set(path, model);
+            if (!byFolder.has(key) || byFolder.get(key).path_idx > model.path_idx) byFolder.set(key, model);
         }
-        index = { at: now, byPath, byFolder };
-        return index;
-    })().finally(() => { reading = null; });
-    return reading;
+        const result = { at: now, byPath, byFolder };
+        if (reading === pending) index = result;
+        return result;
+    })().finally(() => { if (reading === pending) reading = null; });
+    reading = pending;
+    return pending;
 }
 
 const folderKey = folder => ({ unet: 'diffusion_models', clip: 'text_encoders' }[folder] || folder);

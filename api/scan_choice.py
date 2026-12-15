@@ -46,7 +46,7 @@ def _set_scan_choice(targets, choice):
             continue
         user_file = sidecar_target(os.path.splitext(path)[0], USER_INFO_SUFFIX)
         user = read_json(user_file)
-        if not name.endswith(".safetensors") or not os.path.isfile(path) or (user is None and os.path.exists(user_file)):
+        if not name.lower().endswith(".safetensors") or not os.path.isfile(path) or (user is None and os.path.exists(user_file)):
             failed.append(name)
             continue
         user = user or {"format": 1}

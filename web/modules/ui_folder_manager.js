@@ -6,6 +6,8 @@
  */
 
 import { translate } from './locales.js';
+import { forgetModelIndex } from './model_names.js';
+import { forgetSources } from './quick_search_data.js';
 import { invalidateCatalog } from './ai_toolbox_data.js';
 import { typeLabel, isCommonModelType } from './ui_model_types.js';
 
@@ -50,6 +52,8 @@ export async function renderFolderPage(owner, page, onBack) {
 
     const reloadFolders = ({ resetScope = false } = {}) => {
         invalidateCatalog();
+        forgetSources();
+        forgetModelIndex();
         clearTimeout(reloadTimer);
         reloadTimer = setTimeout(() => {
             owner.firstLoadDone = false;

@@ -43,7 +43,7 @@ from .local_guard import is_local as _is_local, may_change
 from .model_download import (
     CHUNK, MODEL_EXTENSIONS, SPACE_MARGIN, clean_folder, folder_type_for, forget_file_lists, read_settings, roots_of,
 )
-from .path_utils import rename_new, resolve_within
+from .path_utils import walk_models, rename_new, resolve_within
 
 KINDS = ("checkpoints", "loras", "vae", "text_encoders", "diffusion_models", "controlnet", "embeddings",
          "clip_vision", "upscale_models", "ipadapter", "model_patches")
@@ -171,7 +171,7 @@ def same_name(kind, name):
     for index, base in enumerate(folder_paths.get_folder_paths(kind) or []):
         if not os.path.isdir(base):
             continue
-        for current, _dirs, files in os.walk(base):
+        for current, _dirs, files in walk_models(base):
             for file in files:
                 if file.lower() == wanted:
                     path = os.path.join(current, file)

@@ -61,12 +61,17 @@ export function settleModelScope(owner) {
     if (!groups.length) return;
     const current = owner.firstLoadDone && groups.find(group => sameGroup(group, owner.modelScope));
     if (current) {
-        if (current.group_id && !owner.modelScope.group_id) owner.modelScope.group_id = current.group_id;
+        const scope = owner.modelScope;
+        const root = current.roots?.find(item => item.type === scope.type && item.path_idx === scope.path_idx);
+        if ((scope.rootOnly || scope.subfolder) && current.roots && (!root || (scope.subfolder && !root.folders?.[scope.subfolder]))) {
+            showType(owner, current);
+        } else if (current.group_id && !scope.group_id) scope.group_id = current.group_id;
         return;
     }
     owner.firstLoadDone = true;
     const saved = readSaved();
     const group = groups.find(item => sameGroup(item, saved) && groupModelCount(item) > 0)
+        || groups.find(item => item.type === saved?.type && groupModelCount(item) > 0)
         || groups.find(item => groupModelCount(item) > 0)
         || groups[0];
     showType(owner, group);
@@ -94,7 +99,7 @@ export function modelListUrl(owner) {
 export function focusModel(owner, model) {
     owner.currentType = model.type || owner.currentType;
     owner.currentPathIdx = model.path_idx ?? owner.currentPathIdx;
-    owner.currentSubfolder = model.subfolder ? `/${model.subfolder}` : '/';
+    owner.currentSubfolder = '/' + String(model.subfolder || '').replace(/^\/+/, '');
 }
 
 function crumbText(scope) {

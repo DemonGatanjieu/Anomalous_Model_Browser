@@ -25,7 +25,8 @@ import time
 from aiohttp import web
 import folder_paths
 
-from .path_utils import require_filename, resolve_folder_subdir, resolve_within
+from .path_utils import check_name, resolve_folder_subdir, resolve_within
+from .model_constants import MODEL_EXTENSIONS, PREVIEW_SUFFIXES, CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS
 
 
 CARD_THUMBNAIL_EDGE = 512
@@ -393,21 +394,42 @@ def queue_card_images(paths):
             _warm_thread.start()
 
 
+def _model_cover(directory, name):
+    """A mounted model disk must not become an arbitrary image server."""
+    hidden = os.path.basename(directory).casefold() == ".amb"
+    folder = os.path.dirname(directory) if hidden else directory
+    suffixes = CIVITAI_BACKUP_SUFFIXES if hidden else PREVIEW_SUFFIXES + CIVITAI_BACKUP_SUFFIXES + MEDIA_EXTENSIONS
+    stems = {name[:-len(ext)] for ext in suffixes if name.lower().endswith(ext)}
+    if not stems:
+        return False
+    if any(os.path.isfile(os.path.join(folder, stem + ext)) for stem in stems for ext in MODEL_EXTENSIONS):
+        return True
+    if os.name != "nt":  # mixed-case model extensions on a case-sensitive volume
+        with os.scandir(folder) as entries:
+            return any(os.path.splitext(e.name)[0] in stems and e.name.lower().endswith(MODEL_EXTENSIONS)
+                       and e.is_file() for e in entries)
+    return False
+
+
 async def api_serve_image(request):
     """Dedicated image serving endpoint for model preview images."""
     folder_type = request.query.get('type', 'checkpoints')
     try:
         path_idx = int(request.query.get('path_idx', 0))
-    except:
-        path_idx = 0
+    except (TypeError, ValueError):
+        return web.Response(status=400, text='Invalid path_idx')
     subfolder = request.query.get('subfolder', '')
     filename = request.query.get('filename', '')
     
     try:
-        filename = require_filename(filename)
-        _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+        filename = check_name(filename)
+        base, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
         file_path = resolve_within(target_dir, filename)
-    except (ValueError, KeyError):
+        if os.path.islink(os.path.join(target_dir, filename)):
+            raise ValueError("Linked cover")
+        if base and not await asyncio.to_thread(_model_cover, target_dir, filename):
+            return web.Response(status=404, text="Cover not found")
+    except (OSError, ValueError, KeyError):
         return web.Response(status=400, text='Invalid request')
     
     if not os.path.exists(file_path) or not os.path.isfile(file_path):

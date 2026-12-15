@@ -33,18 +33,36 @@ small `api/utils.py` compatibility facade):
 A model file can be a link: on a cloud server (AutoDL) every model in the models folder links
 into the platform's shared, read-only model disk, under a name like `6b4679…` without an
 extension. Resolving the file would leave the models folder and lose its covers and info, which
-are written beside the link. So the folder part is resolved and must stay inside its root
-(through links too), and the file is taken as named: `model_file_within` is the folder joined
-with a bare `require_filename` name, `get_metadata` reads the sidecars beside the path it is
+are written beside the link. The directory part follows the model-tree rules below.
+`model_file_within` joins a validated directory with a bare model filename, `get_metadata` reads the sidecars beside the path it is
 given (`abspath`, not `realpath`), and edits, renames and deletes act on the link, never on the
 disk behind it. Only when a link has no info beside it are the info files beside the file it
 links to read (`_info_base`): another tool (A1111's Civitai Helper) may have left them there. Nothing in the plugin writes into a model file. Tidy's moves and the
 import's `move_into` tell a rename from a copy by where the link is (`lstat`), so moving a
 linked model renames the link instead of copying the model disk's file onto the server.
 
+Model directory mounts are local filesystem configuration. `model_tree.py` starts from
+a ComfyUI root and checks directory components and ancestor identities. A directory
+symlink or junction can mount a separate local model directory. A second escape from
+that mount, a cycle, an ancestor or volume-root redirect, and a linked `.amb` are refused.
+Registered volume roots remain valid. Relative locators retain link names for ComfyUI,
+scan reports and MCP. Direct subfolder requests outside the original root require a
+model in that directory (or the parent of the sidecar folder). Cover reads require
+a matching model and a regular cover. Metadata writes never search for another file.
+The general `resolve_within` boundary still applies to imports, downloads and other files.
+
 Never rely only on `..` rejection. Absolute Windows paths, UNC paths, alternate
 separators, device paths, and symlinks can bypass naïve string checks. Media
 routes also enforce an explicit extension allowlist.
+
+Use ComfyUI's ordered registry after it loads YAML. A physical folder inherits its
+canonical type's default, with a drive name for bare volumes. On upgrade, old custom
+disk rows for enabled types are restored once and marked `registered_root_defaults`.
+Earlier rows did not distinguish intentional hiding from a saved default. Later
+settings take precedence. `type_models?type=…&all_roots=1` lists every registered
+path for a combo slot. `find_model` accepts an optional comma-separated `folder_types`
+hint. Exact node values resolve in registration order. Quick-index identities include
+the root index. `root_label` carries a short source label for display and filtering.
 
 Configured model scope, grouping mode, and display ordering belong to one hub,
 `api.folder_types` (`get_active_model_groups()` / `get_active_model_roots()`).

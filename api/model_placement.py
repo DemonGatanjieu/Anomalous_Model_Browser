@@ -48,7 +48,7 @@ from .metadata import get_metadata
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, SIDECAR_SUFFIXES
 from .model_download import MODEL_EXTENSIONS, clean_folder, forget_file_lists
 from .model_import import Refused, destination, import_types, move_into
-from .path_utils import model_reference_within
+from .path_utils import walk_models, model_reference_within
 
 # (folder type, what the file is): it loads there all the same. The checkpoint loader reads a
 # file of only the drawing model too (as a diffusion model, without VAE and text encoders).
@@ -88,7 +88,7 @@ def library():
         for index, base in enumerate(folder_paths.get_folder_paths(folder_type) or []):
             if not os.path.isdir(base):
                 continue
-            for current, dirs, names in os.walk(base):
+            for current, dirs, names in walk_models(base):
                 dirs[:] = sorted(name for name in dirs if not name.startswith("."))
                 for name in sorted(names):
                     if not name.lower().endswith(MODEL_EXTENSIONS):

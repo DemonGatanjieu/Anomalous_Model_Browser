@@ -8,6 +8,8 @@ import threading
 from aiohttp import web
 import folder_paths
 
+from .path_utils import walk_models
+
 try:
     from ..model_identity import computed_file_identity, file_sha256, infer_base_model_from_header, normalise_sha256
     from ..model_sidecars import find, target
@@ -285,7 +287,7 @@ def collect_model_hash_index():
                 if base_dir in seen_dirs: continue
                 seen_dirs.add(base_dir)
                 if not os.path.exists(base_dir): continue
-                for root, dirs, files in os.walk(base_dir):
+                for root, dirs, files in walk_models(base_dir):
                     for file in files:
                         if file.lower().endswith(MODEL_EXTENSIONS):
                             file_path = os.path.join(root, file)

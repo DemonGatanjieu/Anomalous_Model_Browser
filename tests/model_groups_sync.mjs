@@ -139,3 +139,27 @@ test('invalidateCatalog drops cached catalog immediately after folder config cha
     assert.equal(second[0].name, 'M2');
     assert.equal(calls, 2);
 });
+
+test('extra paths retain the group, show distinct disks and clear a stale root filter', async () => {
+    const { settleModelScope } = await import('../web/modules/ui_model_types.js');
+    const { matchesModelQuery } = await import('../web/modules/ui_model_search.js');
+    const { modelItem } = await import('../web/modules/quick_search_data.js');
+    const roots = ['D:', 'E:', 'E:'].map((drive, path_idx) => ({
+        type: 'loras', path_idx, drive, parent: 'models', label: 'loras',
+        folders: { '/': { model_count: 1 } },
+    }));
+    const owner = { foldersData: [{ group_id: 'loras', type: 'loras', path_idx: 0, roots }], collapsedFolders: new Set() };
+    localStorage.setItem('anomalous_model_scope', JSON.stringify({ type: 'loras', path_idx: 2 }));
+    settleModelScope(owner);
+    assert.equal(modelListUrl(owner), '/anomalous/type_models?group=loras');
+    const names = renderFolderColumn(owner).querySelectorAll('.is-root-group');
+    const labels = Array.from(names, item => item.querySelector(".anomalous-folder-name").textContent);
+    assert.equal(new Set(labels).size, 3);
+    assert.ok(labels[0].startsWith('D:'));
+    owner.modelScope = { ...owner.modelScope, rootOnly: true, path_idx: 9 };
+    settleModelScope(owner);
+    assert.equal(modelListUrl(owner), '/anomalous/type_models?group=loras');
+    const model = { type: 'loras', path_idx: 1, subfolder: 'Art', filename: 'Bird.safetensors' };
+    assert.equal(matchesModelQuery(model, 'bird art'), true);
+    assert.notEqual(modelItem(model).key, modelItem({ ...model, path_idx: 0 }).key);
+});

@@ -113,7 +113,7 @@ export function renderAssistantModelCard(node, w, container) {
         container.appendChild(wrapper);
 
         // Async: load preview + metadata
-        fetch(`/anomalous/find_model?search=${encodeURIComponent(val.replace(/\\/g, '/'))}`)
+        fetch(`/anomalous/find_model?search=${encodeURIComponent(val.replace(/\\/g, '/'))}&folder_types=${pickerType.folderTypes.join(',')}`)
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(d => {
                 // Preview

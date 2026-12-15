@@ -7,6 +7,11 @@ import tempfile
 import folder_paths
 
 from .recipe_constants import MODEL_FILE_SUFFIXES
+from .model_constants import is_model_file
+try:
+    from ..model_tree import check_name, model_directory, walk_models
+except ImportError:
+    from model_tree import check_name, model_directory, walk_models
 
 
 def resolve_within(base_dir, *parts):
@@ -38,14 +43,19 @@ def model_file_within(directory, filename):
     the models folder links into a shared, read-only model disk). Its covers and info are the
     ones beside the link, edits are written there and a delete moves the link; only the folder
     part must stay inside the models folder, and the name cannot leave it."""
-    return os.path.join(directory, require_filename(filename))
+    if not is_model_file(check_name(filename)):
+        raise ValueError("Invalid model filename")
+    return os.path.join(directory, filename)
 
 
 def model_reference_within(base_dir, relative):
     """model_file_within for a path relative to the models folder `base_dir` (subfolders and
     a file name): the subfolders must stay inside it, through links too."""
-    head, name = os.path.split(relative)
-    return model_file_within(resolve_within(base_dir, head), name)
+    head, _, name = relative.replace("\\", "/").rpartition("/")
+    if relative.startswith(("/", "\\")):
+        raise ValueError("Expected a relative model path")
+    directory, _ = model_directory(base_dir, head)
+    return model_file_within(directory, name)
 
 
 def _resolve_exact_model_reference(saved_value):
@@ -77,8 +87,20 @@ def get_folder_root(folder_type, path_idx=0):
 
 def resolve_folder_subdir(folder_type, path_idx=0, subfolder='/'):
     base_dir = get_folder_root(folder_type, path_idx)
-    relative = "" if subfolder in (None, "", "/") else str(subfolder).strip("/\\")
-    return base_dir, resolve_within(base_dir, relative)
+    relative = str(subfolder or "").replace("\\", "/")
+    if relative.startswith("//"):
+        raise ValueError("Invalid model directory")
+    target, mounted = model_directory(base_dir, relative.strip("/"))
+    if mounted:
+        # An external mount exposes model folders, never arbitrary directories.
+        folder = os.path.dirname(target) if os.path.basename(target).casefold() == ".amb" else target
+        try:
+            with os.scandir(folder) as files:
+                if not any(is_model_file(entry.name) and entry.is_file() for entry in files):
+                    raise ValueError("Not a model directory")
+        except OSError as exc:
+            raise ValueError("Invalid model directory") from exc
+    return base_dir, target
 
 
 def require_filename(filename):

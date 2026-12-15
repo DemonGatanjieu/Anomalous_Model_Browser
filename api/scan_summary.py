@@ -25,7 +25,7 @@ from aiohttp import web
 from .activity_log import log_path
 from .folder_types import get_active_scan_paths
 from .metadata import get_metadata
-from .path_utils import atomic_write_json
+from .path_utils import walk_models, atomic_write_json
 from .model_media import _preview_url_for_model
 from .scan_report import locate_root
 
@@ -60,11 +60,11 @@ def _walk():
     seen = set()
     for base_dir in get_active_scan_paths():
         located = locate_root(base_dir) or ("", 0)
-        for root, _dirs, files in os.walk(base_dir):
+        for root, _dirs, files in walk_models(base_dir):
             hidden = any(part.startswith(".") for part in os.path.relpath(root, base_dir).split(os.sep) if part != ".")
             for filename in files:
                 other = filename.lower().endswith(OTHER_MODEL_EXTENSIONS)
-                if not filename.endswith(".safetensors") and not (other and not hidden):
+                if not filename.lower().endswith(".safetensors") and not (other and not hidden):
                     continue
                 path = os.path.join(root, filename)
                 real = os.path.realpath(path)

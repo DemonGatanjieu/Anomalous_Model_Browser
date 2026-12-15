@@ -46,7 +46,7 @@ function paintCardName(labels, model) {
     const title = document.createElement('div');
     title.className = 'anomalous-card-title';
     title.textContent = showsFileNames() ? filename : nameAndVersion(model?.metadata || {}, filename)[0];
-    title.title = filename;
+    title.title = [model?.root_label, filename].filter(Boolean).join(' · ');
     labels.appendChild(title);
     if (title.textContent === filename || title.textContent === filename.replace(/\.safetensors$/i, '')) return;
     const physicalName = document.createElement('div');

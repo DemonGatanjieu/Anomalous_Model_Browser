@@ -50,6 +50,8 @@
 **1. Not sure which folder a downloaded model goes in? Drop it into AMB.**  
 Drag `.safetensors`, `.gguf`, `.ckpt`, and other model files straight onto the **Models** page (or click **+ Import**). AMB safely reads `.safetensors` and `.gguf` headers (never executing code in pickle formats), identifies the model type (`Checkpoint`, `LoRA`, `Diffusion model`, `Text encoder`, `VAE`, `ControlNet`, `Model patch`…) and base model, lets you review or adjust the destination, and moves files found in Downloads or Desktop straight into the right folder (or copies them from elsewhere) before scanning them automatically. Already dropped models into the wrong place? **Tidy** catches and sorts misplaced files too.
 
+**Models on another drive?** Restart ComfyUI after editing `extra_model_paths.yaml`. In **Models**, choose a type to search all its locations or select one drive on the left. Check **Settings → Model folders** for hidden groups. If two files of the same type have the same relative path, ComfyUI loads the first one in its registered order. Give them different subfolder names to select both on the canvas.
+
 <!-- guide:names -->
 **2. Hard drive full of cryptic filenames? See covers, trigger words, and author settings at a glance.**  
 Press **Scan** once: every `.safetensors` model is matched on Civitai by its SHA-256 file hash for its real title, cover, trigger words, and base model badge. Multiple versions of the same model fold into one card with a numbered side tab so you can compare, switch, or pin your favorite version. Open any model to see **author example settings**, **companion files needed** (such as text encoders and VAEs), **paragraph-by-paragraph description translation**, and **common words from the file header** for LoRAs without Civitai trigger words; its details also open on the newest pictures you made with it (**Outputs**) and list the **Related combos** that use it, as cards with each combo's picture and its LoRA weights exactly as saved. Offline header detection also recognizes **25+ newer architectures** (`Flux.2 Dev / Klein 9B / 4B`, `Flux.3 Klein`, `Qwen 2.1`, `Z-Image`, `Lumina 2`, `MOSS Image`, `HiDream-O1`…).
@@ -265,6 +267,8 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 <!-- guide:import_models -->
 **1. 下完模型不知道放哪个文件夹？直接拖进 AMB 就行。**  
 把下载好的 `.safetensors`、`.gguf`、`.ckpt` 等模型文件直接拖到 **模型** 页面（或点右上角 **＋ 导入**）。AMB 会安全读取 `.safetensors` / `.gguf` 文件头（绝不执行 `.ckpt`/`.pt` 等旧格式里的代码），自动认出它是什么模型（`大模型`、`LoRA`、`扩散模型（UNet）`、`文本编码器`、`VAE`、`ControlNet`、`模型补丁`……）以及底模家族；在“下载”或桌面找到的原文件直接移进对应文件夹（找不到原路径就复制一份过去），还能顺手查重并自动扫描封面。以前已经塞错地方的，点 **整理** 也能一并挑出来归位。
+
+**模型放在别的盘？** 改完 `extra_model_paths.yaml` 后重启 ComfyUI。在「模型」页按类型查看，点类型即可搜索该类型下的所有目录，也可以在左边单选一个盘。隐藏的分组可在「设置 → 模型文件夹」里开启。如果同类型的两份模型连子目录和文件名都一样，画布会按 ComfyUI 注册顺序加载第一份。放进名称不同的子目录，就能在画布上分别选择。
 
 <!-- guide:names -->
 **2. 满硬盘乱码文件名？封面、触发词、作者例图参数一眼看见。**  

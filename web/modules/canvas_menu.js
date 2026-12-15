@@ -14,6 +14,7 @@
 import { translate as t } from './locales.js';
 import { menuSettings } from './canvas_menu_settings.js';
 import { loraInsertionCapabilities } from './graph_splice.js';
+import { inferPickerModelType } from './model_picker.js';
 import { modelComboWidgets } from './ui_node_model_picker.js';
 import { hasComboNodes, menuNodes, saveSelectionAsCombo } from './ui_combo_structure.js';
 import { saveNodeParameters } from './node_parameter_sets.js';
@@ -34,9 +35,10 @@ const jobSheet = () => [item(t('canvasMenuEntry_jobSheet'), openJobSheet)];
 const setModels = node => modelComboWidgets(node).filter(widget => typeof widget.value === 'string' && widget.value && widget.value !== 'None');
 
 /** The model AMB knows for `widget`'s file (with its type, path_idx and subfolder), or null. */
-async function findModel(widget) {
+async function findModel(node, widget) {
     try {
-        const response = await fetch(`/anomalous/find_model?search=${encodeURIComponent(widget.value.replace(/\\/g, '/'))}`);
+        const pickerType = inferPickerModelType(node, widget);
+        const response = await fetch(`/anomalous/find_model?search=${encodeURIComponent(widget.value.replace(/\\/g, '/'))}&folder_types=${pickerType.folderTypes.join(',')}`);
         const found = await response.json();
         if (found.status === 'success' && found.model) return found.model;
     } catch (error) {
@@ -61,14 +63,14 @@ const NODE_ITEMS = {
     parameters: (node, browser) => node.widgets?.length
         ? [item(t('canvasMenuParameters'), () => browser()?.showForNode(node, { section: 'parameters' }))] : [],
     modelOutputs: (node, browser) => perModel(setModels(node), 'canvasMenuOutputs').map(([widget, label]) => item(label, async () => {
-        const model = await findModel(widget);
+        const model = await findModel(node, widget);
         const owner = model && browser();
         if (!owner) return;
         owner.show();
         owner.showGeneratedGallery(model);
     })),
     modelDetails: (node, browser) => perModel(setModels(node), 'canvasMenuDetails').map(([widget, label]) => item(label, async () => {
-        const model = await findModel(widget);
+        const model = await findModel(node, widget);
         if (model) browser()?.openModelDetail(model);
     })),
     saveParameters: node => node.widgets?.length ? [item(t('canvasMenuSaveParams'), async () => {

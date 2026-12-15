@@ -19,7 +19,7 @@ import folder_paths
 from .activity_log import MAX_CHANGES, add_entry, log_path
 from .folder_types import get_active_folder_types, get_active_model_roots
 from .model_catalog import _model_info_for_path
-from .path_utils import atomic_write_json, resolve_folder_subdir
+from .path_utils import atomic_write_json, model_file_within, resolve_folder_subdir
 
 MAX_FILES = 2000  # models kept in the last scan's result
 FILE_FIELDS = ("status", "reason", "name", "base", "cover", "cover_error", "error")
@@ -164,10 +164,10 @@ async def api_scan_model(request):
     try:
         path_idx = int(request.query.get("path_idx", 0))
         base_dir, target_dir = resolve_folder_subdir(request.query.get("type", ""), path_idx, "/" + subfolder)
+        file_path = model_file_within(target_dir, filename)
     except (ValueError, KeyError, TypeError):
         return web.json_response({"error": "Invalid model location"}, status=400)
-    file_path = os.path.join(target_dir, filename)
-    if not filename or filename in (".", "..") or not os.path.isfile(file_path):
+    if not os.path.isfile(file_path):
         return web.json_response({"error": "Model not found"}, status=404)
     model = await asyncio.to_thread(_model_info_for_path, request.query.get("type"), path_idx, base_dir, file_path)
     return web.json_response({"model": model})

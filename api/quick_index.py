@@ -31,7 +31,7 @@ def compact_models(models, scan_state=False):
         if model.get("type") == "custom_nodes":
             continue
         folder = {"unet": "diffusion_models", "clip": "text_encoders"}.get(model.get("type"), model.get("type"))
-        key = (folder, model.get("subfolder") or "", model.get("filename"), model.get("size_bytes"))
+        key = (folder, model.get("path_idx", 0), model.get("subfolder") or "", model.get("filename"), model.get("size_bytes"))
         if key in seen:
             continue
         seen.add(key)
@@ -52,6 +52,8 @@ def compact_models(models, scan_state=False):
             "preview_url": model.get("preview_url") or "",
             "ai_name": meta.get("ai_name") or "",  # the user's choice for AIs (ai_model_choice.py)
         }
+        if model.get("root_label"):
+            entry["root_label"] = model["root_label"]
         if scan_state:
             entry["group"] = model.get("group") or folder
             entry["group_order"] = model.get("group_order")

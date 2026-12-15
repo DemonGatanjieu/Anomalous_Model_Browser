@@ -22,7 +22,6 @@ import { showTranslation, translationTarget } from './ui_translation_peek.js';
 import { el, button, copyPrompt, ingredientName, fillCover, localState, modelPath as modelRel, inputRole } from './ui_combo_recipe.js';
 import { modelIndex, modelInFolder, valueLabel } from './model_names.js';
 import { scheduleComboSave } from './ui_notebooks.js';
-const MAX_PATHS = 4; // models folders a type may have (extra_model_paths)
 const FIXED_MAX_CHARS = 40; // longer saved values are not listed beside a model
 // Slot names by models folder; other folders use the models page's name.
 const SLOT_NAMES = { diffusion_models: 'comboSlotMainModel', checkpoints: 'comboSlotMainModel', unet: 'comboSlotMainModel',
@@ -233,15 +232,12 @@ export async function saveSelectionAsCombo(owner, nodes = null) {
 
 /** The models of a folder type, from every models folder of that type. */
 async function modelsOf(folder) {
-    const lists = await Promise.all(Array.from({ length: MAX_PATHS }, async (_unused, index) => {
-        try {
-            const data = await (await fetch(`/anomalous/type_models?type=${encodeURIComponent(folder)}&path_idx=${index}`)).json();
-            return data.models || [];
-        } catch {
-            return [];
-        }
-    }));
-    return lists.flat();
+    try {
+        const response = await fetch('/anomalous/type_models?' + new URLSearchParams({ type: folder, all_roots: '1' }));
+        return (await response.json()).models || [];
+    } catch {
+        return [];
+    }
 }
 
 /** Picks a model for `slot`: its folder's models with their covers, by base model and name. Resolves { rel, cover } or null. */

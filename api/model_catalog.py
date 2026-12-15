@@ -8,23 +8,18 @@ from aiohttp import web
 import folder_paths
 
 from .metadata import get_metadata
-try:
-    from ..model_sidecars import HIDDEN_DIR
-except ImportError:
-    from model_sidecars import HIDDEN_DIR
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
 from .model_media import _cache_token, _preview_url_for_model
 from .folder_types import (
     canonical_folder_type, get_active_model_groups, get_active_model_roots,
 )
-from .path_utils import model_reference_within, resolve_folder_subdir
+from .path_utils import walk_models, model_reference_within, resolve_folder_subdir
 
 def _folder_tree(base_dir):
     """{'/'-relative folder: {path, name, has_models, model_count}} under a model root; the
     .amb folders hold side files only (model_sidecars)."""
     tree = {}
-    for root, dirs, files in os.walk(base_dir):
-        dirs[:] = [name for name in dirs if name != HIDDEN_DIR]
+    for root, _, files in walk_models(base_dir):
         count = sum(1 for f in files if is_model_file(f))
         rel = os.path.relpath(root, base_dir)
         rel = '/' if rel == '.' else '/' + rel.replace('\\', '/')
@@ -117,6 +112,7 @@ def _collect_folders():
                 "path_idx": root["path_idx"],
                 "label": root["basename"],
                 "parent": root["parent"],
+                "drive": root.get("drive", ""),
                 "model_count": count,
                 "folders": tree,
             })
@@ -148,14 +144,10 @@ async def api_get_models(request):
     limit = int(request.query.get('limit', 0))
     try:
         path_idx = int(request.query.get('path_idx', 0))
-    except:
-        path_idx = 0
+    except (TypeError, ValueError):
+        return web.Response(status=400, text="Invalid path_idx")
     try:
-        paths = folder_paths.get_folder_paths(folder_type)
-    except Exception:
-        return web.json_response({"models": [], "total": 0})
-    try:
-        base_dir, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
+        _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
     except (ValueError, KeyError):
         return web.Response(status=400, text='Invalid subfolder')
     rel_subfolder = "" if subfolder == '/' else subfolder.strip('/\\')
@@ -173,8 +165,8 @@ async def api_get_models(request):
     return web.json_response(payload)
 
 
-def _iter_search_models():
-    for folder_type in folder_paths.folder_names_and_paths.keys():
+def _iter_search_models(types=None):
+    for folder_type in _allowed_folder_types(types):
         try:
             paths = folder_paths.get_folder_paths(folder_type)
         except Exception:
@@ -182,20 +174,24 @@ def _iter_search_models():
         for path_idx, base_dir in enumerate(paths):
             if not os.path.isdir(base_dir):
                 continue
-            for root, _, files in os.walk(base_dir):
+            for root, _, files in walk_models(base_dir):
                 for filename in files:
                     if is_model_file(filename):
                         yield folder_type, path_idx, base_dir, os.path.join(root, filename)
 
 
-def _find_model_sync(search):
+def _find_model_sync(search, types=None):
     normalized_search = search.replace('\\', '/').lower()
-    for folder_type, path_idx, base_dir, file_path in _iter_search_models():
+    if is_model_file(search):
+        exact = _resolve_paths_to_model_info_sync([search], types, exact_only=True)
+        if search in exact or types:
+            return exact.get(search)
+    for folder_type, path_idx, base_dir, file_path in _iter_search_models(types):
         normalized_path = file_path.replace(os.sep, '/').lower()
         if normalized_search in os.path.basename(file_path).lower() or normalized_search in normalized_path:
             return _model_info_for_path(folder_type, path_idx, base_dir, file_path)
 
-    for folder_type, path_idx, base_dir, file_path in _iter_search_models():
+    for folder_type, path_idx, base_dir, file_path in _iter_search_models(types):
         metadata = get_metadata(file_path)
         searchable_names = (metadata.get('custom_name', ''), metadata.get('name', ''))
         if any(normalized_search in str(name).lower() for name in searchable_names if name):
@@ -208,7 +204,8 @@ async def api_find_model(request):
     if not search:
         return web.json_response({"status": "error", "message": "No search query provided"})
 
-    result = await asyncio.to_thread(_find_model_sync, search)
+    types = request.query.get("folder_types", "")
+    result = await asyncio.to_thread(_find_model_sync, search, types.split(",") if types else None)
     if not result:
         return web.json_response({"status": "error", "message": "Model not found"})
     return web.json_response({
@@ -239,7 +236,7 @@ def _walk_model_files(target_types):
         for path_idx, base_dir in enumerate(paths or []):
             if not os.path.exists(base_dir):
                 continue
-            for root, _, files in os.walk(base_dir):
+            for root, _, files in walk_models(base_dir):
                 for filename in files:
                     if not is_model_file(filename):
                         continue
@@ -310,8 +307,7 @@ def _base_models_sync():
     unlabeled = False
     seen_files = set()
     for model_root in get_active_model_roots():
-        for root, dirs, files in os.walk(model_root["base_dir"]):
-            dirs[:] = [name for name in dirs if name != HIDDEN_DIR]
+        for root, _, files in walk_models(model_root["base_dir"]):
             for filename in files:
                 if not is_model_file(filename):
                     continue
@@ -358,7 +354,7 @@ def _model_info_for_path(folder_type, path_idx, base_dir, file_path):
 
 
 def _allowed_folder_types(requested_types=None):
-    available = list(folder_paths.folder_names_and_paths.keys())
+    available = [name for name in folder_paths.folder_names_and_paths if name != "custom_nodes"]
     if requested_types is None:
         return available
     if not isinstance(requested_types, list):
@@ -375,7 +371,8 @@ def _resolve_paths_to_model_info_sync(paths, folder_types=None, exact_only=False
     requested = [
         (path, path.replace('\\', '/').lower(), path.replace('\\', '/'))
         for path in paths
-        if isinstance(path, str)
+        if isinstance(path, str) and not path.startswith(("/", "\\")) and ":" not in path
+        and ".." not in path.replace("\\", "/").split("/")
     ]
     exact_results = {}
     roots = []
@@ -390,6 +387,8 @@ def _resolve_paths_to_model_info_sync(paths, folder_types=None, exact_only=False
             real_base_dir = os.path.realpath(base_dir)
             roots.append((folder_type, path_idx, real_base_dir))
             for original, _, relative_path in requested:
+                if original in exact_results:
+                    continue
                 try:
                     candidate = model_reference_within(real_base_dir, relative_path.replace('/', os.sep))
                 except ValueError:
@@ -408,7 +407,7 @@ def _resolve_paths_to_model_info_sync(paths, folder_types=None, exact_only=False
     rel_matches = {}
     basename_matches = {}
     for folder_type, path_idx, base_dir in roots:
-        for root, _, files in os.walk(base_dir):
+        for root, _, files in walk_models(base_dir):
             for filename in files:
                 if not is_model_file(filename):
                     continue
@@ -423,9 +422,9 @@ def _resolve_paths_to_model_info_sync(paths, folder_types=None, exact_only=False
                     os.path.join(root, filename),
                 )
                 if rel_path in wanted_relpaths:
-                    rel_matches[rel_path] = candidate_info
+                    rel_matches.setdefault(rel_path, candidate_info)
                 if basename in wanted_basenames:
-                    basename_matches[basename] = candidate_info
+                    basename_matches.setdefault(basename, candidate_info)
 
     model_info = dict(exact_results)
     for original, normalized in unresolved:
@@ -484,14 +483,15 @@ async def api_resolve_paths_to_previews(request):
 
 def _collect_all_scan_models(page, limit):
     all_tuples = []
+    labels = {}
     for index, model_root in enumerate(get_active_model_roots()):
         t = model_root["type"]
         path_idx = model_root["path_idx"]
         base_dir = model_root["base_dir"]
+        labels[t, path_idx] = model_root.get("root_label", "")
         group = model_root.get("group") or canonical_folder_type(t)
         group_order = model_root.get("group_order", index)
-        for root, dirs, files in os.walk(base_dir):
-            dirs[:] = [name for name in dirs if name != HIDDEN_DIR]
+        for root, _, files in walk_models(base_dir):
             for f in files:
                 if is_model_file(f):
                     all_tuples.append((group_order, group, t, path_idx, root, base_dir, f))
@@ -534,7 +534,7 @@ def _collect_all_scan_models(page, limit):
             preview_url = f"/anomalous/image?type={q_type}&path_idx={q_idx}&subfolder={q_sub}&filename={q_file}&t={mtime}"
         all_models.append({
             "type": t, "path_idx": path_idx, "subfolder": rel_subfolder,
-            "group": group, "group_order": group_order,
+            "group": group, "group_order": group_order, "root_label": labels[t, path_idx],
             "filename": f, "size_mb": size_mb, "size_bytes": size_bytes,
             "preview_url": preview_url, "metadata": meta
         })

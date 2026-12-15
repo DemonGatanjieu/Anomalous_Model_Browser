@@ -21,7 +21,6 @@ from .link_sources import saved_links, set_links, source_links
 from .activity_log import ACTIVITY_DETAIL
 from .lora_packs import clean_packs, follow_single_fields, packs_of, packs_text, prompt_weight, prompt_words, store_packs
 from .metadata import get_metadata, model_edit_lock
-from .model_catalog import _resolve_paths_to_model_info_sync
 from .trash import move_to_trash, trash_failure
 from .utils import atomic_write_json
 try:
@@ -103,16 +102,12 @@ async def api_delete_model(request):
         filename = data.get('filename', '')
         try:
             path_idx = int(data.get('path_idx', 0))
-        except:
-            path_idx = 0
-            
-        try:
             filename = require_filename(filename)
             _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
             model_path = model_file_within(target_dir, filename)
-        except (ValueError, KeyError):
+        except (ValueError, KeyError, TypeError):
             return web.json_response({"status": "error", "message": "Invalid request parameters"}, status=400)
-        if not os.path.exists(model_path):
+        if not os.path.isfile(model_path):
             return web.json_response({"status": "error", "message": "Model file not found"})
             
         base_name = os.path.splitext(filename)[0]
@@ -169,44 +164,21 @@ def _update_metadata(request, data):
         custom_notes = data.get('custom_notes', '')
         custom_source_url = data.get('custom_source_url', None)
         physical_rename_requested = data.get('physical_rename', False)
-        try: path_idx = int(data.get('path_idx', 0))
-        except: path_idx = 0
-
-        # Normalize filename and subfolder if directory separators are included
-        extracted_filename = raw_filename
-        if isinstance(raw_filename, str) and ('/' in raw_filename or '\\' in raw_filename):
-            if subfolder in (None, '', '/'):
-                extracted_sub = os.path.dirname(raw_filename).replace('\\', '/')
-                if extracted_sub:
-                    subfolder = '/' + extracted_sub.strip('/')
-            extracted_filename = os.path.basename(raw_filename)
-
-        file_path = None
-        target_dir = None
-        filename = extracted_filename
         try:
-            filename = require_filename(extracted_filename)
+            path_idx = int(data.get('path_idx', 0))
+            # Older clients send a relative widget value in the filename field.
+            relative = raw_filename.replace("\\", "/")
+            if "/" in relative:
+                if subfolder not in (None, "", "/") or relative.startswith("/"):
+                    raise ValueError("Ambiguous model location")
+                subfolder, relative = relative.rsplit("/", 1)
+            filename = require_filename(relative)
             _, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
             file_path = model_file_within(target_dir, filename)
-        except (ValueError, KeyError):
-            pass
-
-        if not file_path or not os.path.exists(file_path):
-            # Fallback: attempt to locate model across known model directories
-            search_keys = [k for k in [raw_filename, extracted_filename] if k and isinstance(k, str)]
-            fallback_resolved = _resolve_paths_to_model_info_sync(search_keys)
-            resolved_info = fallback_resolved.get(raw_filename) or fallback_resolved.get(extracted_filename)
-            if resolved_info:
-                resolved_path = resolved_info.get("file_path")
-                if resolved_path and os.path.exists(resolved_path):
-                    file_path = resolved_path
-                    target_dir = os.path.dirname(file_path)
-                    folder_type = resolved_info.get("type", folder_type)
-                    path_idx = resolved_info.get("path_idx", path_idx)
-                    filename = resolved_info.get("filename", filename)
-
-        if not file_path or not os.path.exists(file_path):
-            return web.json_response({"status": "error", "message": "Model not found"})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return web.json_response({"status": "error", "message": "Invalid model location"}, status=400)
+        if not os.path.isfile(file_path):
+            return web.json_response({"status": "error", "message": "Model not found"}, status=404)
         # A source link is opened from the page: a web address or nothing.
         if custom_source_url is not None and not _is_web_link(str(custom_source_url).strip()):
             return web.json_response({"status": "error", "message": "The source link must be an http(s) address."}, status=400)

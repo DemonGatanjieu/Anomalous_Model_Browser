@@ -14,6 +14,9 @@ export const MODEL_LOADERS = Object.freeze({
     diffusion_models: 'UNETLoader',
     vae: 'VAELoader',
     clip: 'CLIPLoader',
+    text_encoders: 'CLIPLoader',
+    clip_vision: 'CLIPVisionLoader',
+    upscale_models: 'UpscaleModelLoader',
     controlnet: 'ControlNetLoader',
 });
 export const KINDS = Object.freeze(['combo', 'model', 'prompt']);
@@ -31,12 +34,12 @@ export function modelItem(model) {
     const title = model.name || model.civitai_name || stem(model.filename);
     return {
         kind: 'model',
-        key: `model|${model.type}|${model.subfolder}|${model.filename}`,
+        key: `model|${model.type}|${model.path_idx ?? 0}|${model.subfolder}|${model.filename}`,
         title,
         type: model.type,
-        detail: [model.base, model.subfolder].filter(Boolean).join(' · '),
+        detail: [model.base, model.root_label, model.subfolder].filter(Boolean).join(' · '),
         thumb: model.preview_url || '',
-        haystack: lower([title, model.civitai_name, model.filename, model.subfolder, model.base, ...(model.words || [])].join(' ')),
+        haystack: lower([title, model.civitai_name, model.filename, model.root_label, model.subfolder, model.base, ...(model.words || [])].join(' ')),
         data: model,
     };
 }

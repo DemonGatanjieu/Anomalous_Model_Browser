@@ -73,16 +73,17 @@ function treeCount(folders, path) {
 }
 
 function rootDisplayNames(roots) {
-    const counts = new Map();
-    for (const root of roots) {
-        const key = root.label || root.type;
-        counts.set(key, (counts.get(key) || 0) + 1);
-    }
-    return roots.map((root, index) => {
-        const base = root.label || root.type;
-        if ((counts.get(base) || 0) <= 1) return base;
-        return root.parent ? `${root.parent}/${base}` : `${base} (${index + 1})`;
+    const labels = roots.map(root => {
+        const name = root.label || root.type;
+        return root.drive && name !== root.drive ? [root.drive, name].join(' · ') : name;
     });
+    const detailed = labels.map((label, i) => {
+        const { drive, parent, type, label: name } = roots[i];
+        if (labels.indexOf(label) === labels.lastIndexOf(label) || !parent) return label;
+        return [drive, [parent, name || type].join('/')].filter(Boolean).join(' · ');
+    });
+    return detailed.map((label, i) => detailed.indexOf(label) === detailed.lastIndexOf(label)
+        ? label : '(' + (i + 1) + ') ' + label);
 }
 
 export function renderFolderColumn(owner) {
@@ -124,7 +125,7 @@ export function renderFolderColumn(owner) {
         return item;
     };
 
-    const primary = activeRoots[0];
+    const primary = activeRoots.find(sameRoot) || activeRoots[0];
     const head = el('div', 'anomalous-folder-head');
     head.append(
         el('span', 'anomalous-folder-head-name', typeLabel(group)),

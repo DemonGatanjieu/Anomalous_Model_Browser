@@ -261,7 +261,7 @@ def _folder_scan_status(query):
     try:
         path_idx = int(query.get('path_idx', 0))
     except (TypeError, ValueError):
-        path_idx = 0
+        return {"scanning": False}
     try:
         paths = folder_paths.get_folder_paths(folder_type)
     except Exception:
@@ -305,7 +305,7 @@ async def api_scan_folder(request):
     try:
         path_idx = int(request.query.get('path_idx', 0))
     except (TypeError, ValueError):
-        path_idx = 0
+        return web.json_response({"status": "error", "message": "Invalid path_idx"}, status=400)
 
     try:
         base_dir, target_dir = resolve_folder_subdir(folder_type, path_idx, subfolder)
@@ -352,6 +352,8 @@ async def api_scan_folder(request):
         def run_bg():
             try:
                 cmd = [sys.executable, SCRAPER_PATH, target_dir, "--folder-type", folder_type, *flags]
+                if target_dir != base_dir:
+                    cmd.append("--scoped")
                 cmd.extend(["--progress-file", progress_file, "--report-file", report_file])
                 process = subprocess.Popen(cmd, cwd=PLUGIN_DIR, env=child_env())
                 _update_scan_marker(marker_file, worker_pid=process.pid)
@@ -448,6 +450,8 @@ async def api_scan_all(request):
                             error="",
                         )
                         cmd = [sys.executable, SCRAPER_PATH, scan_dir]
+                        if scan_dir != base_dir:
+                            cmd.append("--scoped")
                         if policy_type:
                             cmd.extend(["--folder-type", policy_type])
                         cmd.extend(_scraper_flags(data, True, not is_physical_rename_protected(

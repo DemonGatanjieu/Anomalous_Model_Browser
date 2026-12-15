@@ -29,7 +29,7 @@ CANONICAL_DEFAULT_TYPES = ['checkpoints', 'loras', 'diffusion_models', 'controln
 ADDED_IN_2 = {'text_encoders', 'clip', 'clip_vision', 'upscale_models'}
 FOLDER_DEFAULTS_VERSION = 2
 
-DEFAULT_PHYSICAL_FOLDER_NAMES = {
+LEGACY_PHYSICAL_DEFAULTS = {
     'checkpoints', 'loras', 'unet', 'diffusion_models', 'controlnet', 'vae',
     'text_encoders', 'clip', 'clip_vision', 'upscale_models',
 }
@@ -79,7 +79,8 @@ def _folder_topology():
             continue
         for path_idx, base_dir in enumerate(paths):
             norm = os.path.normpath(base_dir)
-            bn = os.path.basename(norm)
+            drive = os.path.splitdrive(norm)[0]
+            bn = os.path.basename(norm) or drive or os.path.sep
             if bn:
                 if bn not in type_to_bns[canonical]:
                     type_to_bns[canonical].append(bn)
@@ -103,6 +104,8 @@ def _folder_topology():
                 "base_dir": real_dir,
                 "basename": bn or raw_type,
                 "parent": parent,
+                "drive": drive if drive.endswith(":") else "",
+                "root_label": f"{drive} · {bn}" if drive.endswith(":") and drive != bn else bn,
             })
     return {
         "type_to_bns": type_to_bns,
@@ -136,6 +139,13 @@ def _dedupe_abstract_items(items, valid_canonical):
     return [{"type": t, "visible": by_canonical[t]} for t in order]
 
 
+def _physical_default(bn, topo, abstract=()):
+    """A disk name is arbitrary. Take its default from the registered model types."""
+    by_type = {item["type"]: item["visible"] for item in
+               _dedupe_abstract_items(abstract, set(topo["all_canonical"]))}
+    return any(by_type.get(ct, ct in CANONICAL_DEFAULT_TYPES) for ct in topo["bn_to_types"][bn])
+
+
 def _derive_physical_from_abstract(abstract_items, existing_physical, topo):
     """Builds a synced `physical_folders_config` from abstract type visibility & order."""
     existing_order = {}
@@ -163,7 +173,7 @@ def _derive_physical_from_abstract(abstract_items, existing_physical, topo):
     for bn in topo["all_bns"]:
         if bn in emitted:
             continue
-        vis = existing_vis.get(bn, bn in DEFAULT_PHYSICAL_FOLDER_NAMES)
+        vis = existing_vis.get(bn, _physical_default(bn, topo, abstract_items))
         (shown if vis else hidden).append({"type": bn, "visible": vis})
     return shown + hidden
 
@@ -205,6 +215,7 @@ def _derive_abstract_from_physical(physical_items, existing_abstract, topo):
 def sync_folder_configs(cfg, changed_key=None):
     """Keeps `folder_types_config` and `physical_folders_config` aligned on config saves."""
     topo = _folder_topology()
+    cfg["registered_root_defaults"] = True
     if changed_key == "folder_types_config":
         cleaned = _dedupe_abstract_items(cfg.get("folder_types_config"), set(topo["all_canonical"]))
         cfg["folder_types_config"] = cleaned
@@ -241,13 +252,29 @@ def upgrade_folder_defaults(path=None):
             cfg = json.load(source)
     except (OSError, ValueError):
         return False  # no config yet: the defaults apply as they are
-    if not isinstance(cfg, dict) or int(cfg.get("folder_defaults_version") or 1) >= FOLDER_DEFAULTS_VERSION:
+    if not isinstance(cfg, dict):
         return False
-    for key in ("folder_types_config", "physical_folders_config"):
-        for item in cfg.get(key) or []:
-            if isinstance(item, dict) and item.get("type") in ADDED_IN_2:
-                item["visible"] = True
-    cfg["folder_defaults_version"] = FOLDER_DEFAULTS_VERSION
+    changed = int(cfg.get("folder_defaults_version") or 1) < FOLDER_DEFAULTS_VERSION
+    if changed:
+        for key in ("folder_types_config", "physical_folders_config"):
+            for item in cfg.get(key) or []:
+                if isinstance(item, dict) and item.get("type") in ADDED_IN_2:
+                    item["visible"] = True
+        cfg["folder_defaults_version"] = FOLDER_DEFAULTS_VERSION
+    physical = cfg.get("physical_folders_config")
+    if isinstance(physical, list) and not cfg.get("registered_root_defaults"):
+        # Old settings saved even untouched, default-hidden disk rows. Restore those
+        # for enabled categories once. Subsequent explicit switches always win.
+        topo = _folder_topology()
+        for row in physical:
+            bn = row.get("type") if isinstance(row, dict) else None
+            if (isinstance(bn, str) and bn in topo["bn_to_types"] and bn not in LEGACY_PHYSICAL_DEFAULTS
+                    and _physical_default(bn, topo, cfg.get("folder_types_config"))):
+                row["visible"] = True
+        cfg["registered_root_defaults"] = True
+        changed = True
+    if not changed:
+        return False
     atomic_write_json(path, cfg)
     return True
 
@@ -282,11 +309,11 @@ def get_active_physical_basenames():
                 if item.get("visible", True):
                     active.append(bn)
         for bn in all_bns:
-            if bn not in configured and bn in DEFAULT_PHYSICAL_FOLDER_NAMES:
+            if bn not in configured and _physical_default(bn, topo, cfg.get("folder_types_config")):
                 active.append(bn)
         return active
 
-    return [bn for bn in all_bns if bn in DEFAULT_PHYSICAL_FOLDER_NAMES]
+    return [bn for bn in all_bns if _physical_default(bn, topo, cfg.get("folder_types_config"))]
 
 
 def get_active_folder_types():
@@ -370,6 +397,7 @@ def get_active_model_roots():
                 "path_idx": root["path_idx"],
                 "base_dir": root["base_dir"],
                 "basename": root["basename"],
+                "root_label": root["root_label"],
                 "group": group["group_id"],
                 "group_order": group["order"],
             })
@@ -411,7 +439,7 @@ def list_all_folder_types():
                 types_for_bn = topo["bn_to_types"].get(bn, [])
                 result.append({
                     "type": bn,
-                    "visible": bn in DEFAULT_PHYSICAL_FOLDER_NAMES,
+                    "visible": _physical_default(bn, topo, cfg.get("folder_types_config")),
                     "canonical_type": types_for_bn[0] if types_for_bn else bn,
                 })
     else:
