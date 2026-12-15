@@ -50,12 +50,18 @@ export function posePreview(holder, { drafts, size, sizeOf, actions, onEdit, onC
     view.append(stage);
     const desc = el('p', 'anomalous-pose-preview-desc');
     const sizeRow = el('div', 'anomalous-pose-preview-size');
+    const control = actions.controlChip();
+    const setting = (word, chip) => {
+        const pair = el('span', 'anomalous-pose-setting');
+        pair.append(el('span', 'anomalous-pose-preview-label', t(word)), chip);
+        return pair;
+    };
     const edit = el('button', 'anomalous-pose-secondary anomalous-pose-edit');
     edit.type = 'button';
     edit.append(icon('pencil', 15), el('span'));
     edit.onclick = () => onEdit();
     const buttons = el('div', 'anomalous-pose-preview-actions');
-    buttons.append(actions.insertButton(() => stage), edit, actions.moduleButton(() => stage));
+    buttons.append(actions.insertButton(() => stage), edit);
     const wire = actions.wireControl();
     const wireRow = el('div', 'anomalous-pose-preview-wire');
     wireRow.append(wire.button, wire.reason);
@@ -101,7 +107,7 @@ export function posePreview(holder, { drafts, size, sizeOf, actions, onEdit, onC
         desc.textContent = words(detail.desc);
         desc.hidden = !desc.textContent;
         edit.lastChild.textContent = t(detail.editable ? 'poseEdit' : 'poseAdjustPicture');
-        sizeRow.replaceChildren(el('span', 'anomalous-pose-preview-label', t('poseOutput')), size.chip(() => sizeOf(detail.id)));
+        sizeRow.replaceChildren(setting('poseOutput', size.chip(() => sizeOf(detail.id))), setting('poseControl', control));
         if (!same) say('');
         if (!root.isConnected) holder.replaceChildren(root);
         draw();

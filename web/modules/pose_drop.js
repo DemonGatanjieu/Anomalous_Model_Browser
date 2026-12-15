@@ -94,14 +94,16 @@ export function followPose(start, stage, owner, scope, place, moduleLabel = '') 
         session.listen(window, type, drop, true);
 }
 
+/** `moduleOnly`: true, or a function asked at each drag, when the drop is a control group that needs empty canvas. */
 export function bindPoseDrag(handle, owner, scope, source, place, moduleOnly = false) {
     let highlight;
+    const only = () => typeof moduleOnly === 'function' ? moduleOnly() : moduleOnly;
     bindMaterialDrag(handle, owner, {
         signal:scope.signal, recordsOwnStep:true,
         payload() {
             const params = source();
-            return params && { params, keepDock:true, dragHint:t(moduleOnly ? 'poseModuleBlank' : 'poseDropHint'),
-                destination:moduleOnly ? poseDestination(null, scope.signal) : null };
+            return params && { params, keepDock:true, dragHint:t(only() ? 'poseModuleBlank' : 'poseDropHint'),
+                destination:only() ? poseDestination(null, scope.signal) : null };
         },
         onStart() {
             handle.setAttribute('data-anomalous-escape', '');
@@ -118,10 +120,10 @@ export function bindPoseDrag(handle, owner, scope, source, place, moduleOnly = f
                 highlight.remove();
             };
         },
-        accepts: node => !moduleOnly && node.type === 'LoadImage' && node.widgets?.some(w => w.name === 'image')
+        accepts: node => !only() && node.type === 'LoadImage' && node.widgets?.some(w => w.name === 'image')
             && !node.inputs?.some(i => i.name === 'image' && i.link != null),
         targetHint: () => t('poseReplace'),
-        rejectHint: () => t(moduleOnly ? 'poseModuleBlank' : 'poseWrongTarget'),
+        rejectHint: () => t(only() ? 'poseModuleBlank' : 'poseWrongTarget'),
         onMove(node) {
             highlight.hidden = !node;
             if (!node) return;

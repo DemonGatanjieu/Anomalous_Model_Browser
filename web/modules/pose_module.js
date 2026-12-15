@@ -1,6 +1,8 @@
 /** Local model preferences and the only node shapes allowed in a detached pose module. */
 const STORE = 'anomalous_pose_controls_v1';
 const FAMILIES = ['SDXL', 'SD 1.5', 'Anima'];
+/** The saved key of "the pose image only", a choice like any model. */
+const IMAGE = 'image-only';
 
 function read(storage) {
     try {
@@ -10,12 +12,13 @@ function read(storage) {
     return {};
 }
 
-/** Save only after the graph accepted every node and wire. Never guess a replacement for a missing key. */
+/** Saved as soon as it is chosen: a model's key, or the image only for `null`. Never guess a replacement for a missing key. */
 export function rememberModule(choice, family, storage) {
     const next = read(storage);
-    next.last = choice.key;
-    const group = choice.family || family;
-    if (FAMILIES.includes(group)) next[group] = choice.key;
+    const key = choice ? choice.key : IMAGE;
+    next.last = key;
+    const group = choice?.family || family;
+    if (FAMILIES.includes(group)) next[group] = key;
     try { (storage || globalThis.localStorage).setItem(STORE, JSON.stringify(next)); }
     catch { /* placement still works without persistent storage */ }
 }
@@ -23,6 +26,7 @@ export function rememberModule(choice, family, storage) {
 export function preferredModule(choices, family, storage) {
     const saved = read(storage);
     const key = saved[family || 'last'];
+    if (key === IMAGE) return { choice: undefined, missing: false };
     if (typeof key === 'string') {
         const choice = choices.find(row => row.key === key);
         return { choice, missing: !choice };

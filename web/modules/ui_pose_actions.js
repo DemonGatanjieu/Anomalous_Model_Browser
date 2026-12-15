@@ -75,7 +75,10 @@ export function poseCanvasActions({ owner, scope, root, finish, params, title, s
         });
     }
 
-    /** The primary button. A drag drops it; a click lets the skeleton of `stage()` follow the pointer. */
+    /**
+     * The primary button. A drag drops it; a click lets the skeleton of `stage()` follow the pointer. What lands is
+     * the Control chip's choice: the pose image (new, or into a LoadImage), or a control group on empty canvas.
+     */
     function insertButton(stage) {
         const node = document.createElement('button');
         node.type = 'button';
@@ -83,10 +86,19 @@ export function poseCanvasActions({ owner, scope, root, finish, params, title, s
         node.append(icon('image', 16), Object.assign(document.createElement('span'), { textContent: t('poseInsert') }));
         node.title = t('poseDropHint');
         node.onclick = event => {
-            const wanted = !busy && params();
+            if (busy) return;
+            const now = modules.mode();
+            if (now === 'missing') return modules.open();
+            if (now === 'module') return modules.follow(event, stage());
+            const wanted = now === 'image' && params();
             if (wanted) followPose(event, stage(), owner, scope, (position, destination) => place(wanted, null, position, destination));
         };
-        bindPoseDrag(node, owner, scope, () => !busy && params(), place);
+        const source = () => {
+            const now = !busy && modules.mode();
+            return now === 'module' ? modules.payload() : now === 'image' ? params() : null;
+        };
+        bindPoseDrag(node, owner, scope, source,
+            (data, ...rest) => data?.row ? modules.place(data, ...rest) : place(data, ...rest), () => modules.mode() === 'module');
         return node;
     }
 
@@ -157,5 +169,5 @@ export function poseCanvasActions({ owner, scope, root, finish, params, title, s
         finish();
     }
 
-    return { run, place, insertButton, moduleButton:modules.button, wireControl, refresh, get busy() { return busy; } };
+    return { run, place, insertButton, controlChip:modules.chip, wireControl, refresh, get busy() { return busy; } };
 }

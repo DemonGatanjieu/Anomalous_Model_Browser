@@ -134,27 +134,53 @@
 .anomalous-pose-preview-meta > span:not(.anomalous-pose-badge) + span:not(.anomalous-pose-badge)::before { content: "·"; margin-right: 6px; }
 .anomalous-pose-preview .anomalous-pose-viewport { flex: 1 1 200px; min-height: 160px; }
 .anomalous-pose-preview-desc { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.5; }
-.anomalous-pose-preview-size { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Output and Control: two quiet settings, labels in one column. */
+.anomalous-pose-preview-size { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; min-width: 0; }
+.anomalous-pose-setting { display: contents; }
+.anomalous-pose-preview-size > .anomalous-pose-setting > button { justify-self: start; }
 .anomalous-pose-preview-label { color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-pose-preview-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .anomalous-pose-preview-actions .anomalous-pose-secondary { min-height: 40px; }
 .anomalous-pose-preview-wire { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -4px 0 0 -10px; }
 
-/* A detached group has its own placement action. The model picker never changes the layout. */
-.anomalous-pose-module-split {
-    grid-column: 1 / -1;
-    display: flex;
+/* The Control chip: what Place on canvas brings, the pose image only or a control group with this model.
+   It looks like the output size chip; its menu floats on the page and never changes the layout. */
+.anomalous-pose-module-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-width: 0;
-    align-self: stretch;
-    background: var(--amb-bg-card);
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 10px;
+    max-width: 100%;
+    height: 30px;
+    padding: 0 10px 0 11px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
 }
-.anomalous-pose-module-split button, .anomalous-pose-module-menu button {
+.anomalous-pose-module-chip:hover,
+.anomalous-pose-module-chip[aria-expanded="true"] { border-color: var(--amb-link); color: var(--amb-text-main); }
+.anomalous-pose-module-chip:disabled { cursor: default; opacity: .6; }
+.anomalous-pose-module-chip .anomalous-pose-module-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
+.anomalous-pose-module-chip .anomalous-pose-module-kind { color: var(--amb-text-muted); font-size: 11.5px; }
+.anomalous-pose-module-chip.is-missing { border-color: var(--amb-warn); color: var(--amb-warn-text); }
+.anomalous-pose-module-chip.is-missing .anomalous-pose-module-name { color: var(--amb-warn-text); }
+.anomalous-pose-module-menu button {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 9px;
+    width: 100%;
     min-width: 0;
     padding: 8px 11px;
     font: inherit;
@@ -164,18 +190,9 @@
     border-radius: 9px;
     cursor: pointer;
 }
-.anomalous-pose-module-split button:hover, .anomalous-pose-module-menu button:hover,
-.anomalous-pose-module-arrow[aria-expanded="true"] { background: var(--amb-bg-card-hover); }
-.anomalous-pose-module-split .anomalous-pose-module-main { flex: 1; justify-content: center; border-radius: 9px 0 0 9px; }
-.anomalous-pose-module-main[draggable="true"] { cursor: grab; }
-.anomalous-pose-module-main > * { pointer-events: none; }
-.anomalous-pose-module-split .anomalous-pose-module-arrow {
-    border-left: 1px solid var(--amb-border);
-    border-radius: 0 9px 9px 0;
-    flex: none;
-}
+.anomalous-pose-module-menu button:hover { background: var(--amb-bg-card-hover); }
 .anomalous-pose-module-caption { display: grid; min-width: 0; gap: 2px; text-align: left; line-height: 1.25; }
-.anomalous-pose-module-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.anomalous-pose-module-caption .anomalous-pose-module-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .anomalous-pose-module-caption strong { font-size: 13px; font-weight: 600; }
 .anomalous-pose-module-info, .anomalous-pose-module-caption small { font-size: 12px; color: var(--amb-text-soft); }
 .anomalous-pose-module-menu {
@@ -199,16 +216,21 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(var(--amb-ink-rgb), 0.23) transparent;
 }
-.anomalous-pose-module-menu button { width: 100%; }
 .anomalous-pose-module-menu button[aria-pressed="true"] { color: var(--amb-link); background: var(--amb-current-bg); }
 .anomalous-pose-module-menu .anomalous-pose-module-get { color: var(--amb-link); }
-.anomalous-pose-module-heading, .anomalous-pose-module-menu > .anomalous-pose-module-info {
+.anomalous-pose-module-heading, .anomalous-pose-module-list > .anomalous-pose-module-info {
     padding: 6px 11px;
     font-size: 12px;
     color: var(--amb-text-soft);
 }
-.anomalous-pose-module-heading { font-weight: 600; }
-.anomalous-pose-editor-place .anomalous-pose-module-split { width: 220px; }
+.anomalous-pose-module-heading { font-weight: 600; margin-top: 4px; border-top: 1px solid var(--amb-border); padding-top: 9px; }
+.anomalous-pose-module-foot {
+    margin: 6px 4px 0;
+    padding: 7px 7px 2px;
+    border-top: 1px solid var(--amb-border);
+    color: var(--amb-text-muted);
+    font-size: 11.5px;
+}
 .anomalous-pose-follow > strong { display: block; margin-bottom: 6px; }
 
 /* Edit: the editor takes the place of the bar, the grid and the preview. */
@@ -335,11 +357,9 @@
     .anomalous-pose-editor-tools { order: 3; flex-basis: 100%; box-sizing: border-box; }
     .anomalous-pose-editor-place { flex-basis: 100%; }
     .anomalous-pose-editor-place > .anomalous-pose-insert { flex: 1; }
-    .anomalous-pose-editor-place .anomalous-pose-module-split { flex: 1.4; }
     .anomalous-pose-editor-foot .anomalous-pose-wire-reason { order: 3; flex-basis: 100%; text-align: left; }
 }
 @container pose-page (max-width: 440px) {
-    .anomalous-pose-editor-place .anomalous-pose-module-split { flex: 1 0 100%; width: auto; box-sizing: border-box; }
     .anomalous-pose-bar-word { display: none; }
     .anomalous-pose-preview { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "view" "size" "actions" "wire" "note"; grid-template-rows: none; }
     .anomalous-pose-preview-desc { display: none; }

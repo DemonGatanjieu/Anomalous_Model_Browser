@@ -61,6 +61,9 @@ async function build(page, family) {
     await page.evaluate(family => {
         const g = window.app.graph;
         g.clear();
+        // ComfyUI keeps a node's last picture by its number across clear(); a new node with that number would show it.
+        const outputs = window.app.nodeOutputs || {};
+        for (const id of Object.keys(outputs)) delete outputs[id];
         const add = (type,values={}) => {
             const n = window.LiteGraph.createNode(type);
             g.add(n);
@@ -211,17 +214,23 @@ export async function exerciseWiring(page, shell, origin) {
 
 /** Verify the user's detached placement against the host's own graph, selection and undo stack. */
 export async function exerciseModules(page, shell, check) {
-    const main = page.locator('.anomalous-pose-module-main:visible');
-    const arrow = page.locator('.anomalous-pose-module-arrow:visible');
+    // One "Place on canvas" for everything; the Control chip beside the output size says what it brings.
+    const main = page.locator('.anomalous-pose-insert:visible');
+    const chip = page.locator('.anomalous-pose-module-chip:visible');
     const ghost = page.locator('.anomalous-pose-follow');
     const menu = page.locator('.anomalous-pose-module-menu');
-    const choose = name => menu.locator('button[title="'+name+'.safetensors"]').click();
+    const choose = async name => {
+        await chip.click();
+        await menu.waitFor();
+        await (name ? menu.locator('button[title="'+name+'.safetensors"]') : menu.getByRole('button',{name:/只放骨架图/})).click();
+        await menu.waitFor({state:'detached'});
+    };
     const storage = () => page.evaluate(() => localStorage.getItem('anomalous_pose_controls_v1'));
     const open = async () => {
         await shell();
         await page.locator('#anomalous-poses-btn').click();
         await page.locator('.anomalous-pose-pick[data-id="wave"]').click();
-        await page.locator('.anomalous-pose-module-main:visible:enabled').waitFor();
+        await page.locator('.anomalous-pose-module-chip:visible:enabled').waitFor();
     };
     const base = async family => {
         if (family) await build(page, family);
@@ -229,7 +238,10 @@ export async function exerciseModules(page, shell, check) {
             const {canvas,graph} = window.app;
             canvas.ds.scale = 1;
             canvas.ds.offset[0] = canvas.ds.offset[1] = 0;
-            if (empty) graph.clear();
+            if (empty) {
+                graph.clear();
+                for (const id of Object.keys(window.app.nodeOutputs || {})) delete window.app.nodeOutputs[id];
+            }
             else for (const n of graph._nodes) n.pos = [-900,-900];
             window.app.extensionManager.workflow.activeWorkflow.changeTracker.captureCanvasState();
         }, !family);
@@ -268,33 +280,35 @@ export async function exerciseModules(page, shell, check) {
     };
     await base('xl');
     await open();
-    assert.match(await main.textContent(),/选择控制模型/);
-    await main.click();
+    // Two SDXL models and nothing chosen yet: the image only, until a model is picked.
+    assert.match(await chip.textContent(),/只放骨架图/);
+    await chip.click();
     await menu.waitFor();
     await check('.anomalous-pose-module-menu');
-    assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),2);
+    assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),3);
+    assert.match(await menu.textContent(),/SDXL 底模会记住这个选择/);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({state:'detached'});
+    // Picking only chooses: nothing follows the pointer, and the choice is remembered at once.
     await choose('union');
+    assert.equal(await ghost.count(),0);
+    assert.match(await chip.textContent(),/union/);
+    const prior = await storage();
+    assert.ok(prior);
+    await main.click();
     await ghost.waitFor();
     await page.keyboard.press('Escape');
     await ghost.waitFor({state:'detached'});
-    assert.equal(await storage(),null);
-    await arrow.click();
-    await choose('union');
     const original = await graph();
+    await main.click();
     await ghost.waitFor();
     await page.mouse.click(526,235);
     await complete(original,'union',4);
-    const prior = await storage();
-    assert.ok(prior);
     await open();
-    assert.match(await main.textContent(),/union/);
-    await arrow.click();
+    assert.match(await chip.textContent(),/union/);
     await choose('xl');
-    await ghost.waitFor();
-    await page.keyboard.press('Escape');
-    assert.equal(await storage(),prior);
-    await arrow.click();
-    await choose('xl');
+    assert.notEqual(await storage(),prior);
+    await main.click();
     await ghost.waitFor();
     await page.mouse.click(526,235);
     await complete(original,'xl',3);
@@ -302,16 +316,33 @@ export async function exerciseModules(page, shell, check) {
         await base(family);
         const before = await graph();
         await open();
-        assert.ok((await main.textContent()).includes(name));
+        assert.ok((await chip.textContent()).includes(name));
         await main.click();
         await ghost.waitFor();
         await page.mouse.click(526,235);
         await complete(before,name,count);
     }
+    // The image only is a choice too, remembered for SDXL: one LoadImage, no control nodes.
     await base('xl');
-    const before = await graph();
+    let before = await graph();
     await open();
-    assert.match(await main.textContent(),/xl/);
+    await choose('');
+    assert.match(await chip.textContent(),/只放骨架图/);
+    await main.click();
+    await ghost.waitFor();
+    await page.mouse.click(526,235);
+    await ghost.waitFor({state:'detached'});
+    await settled(page);
+    const added = (await graph()).slice(before.length);
+    assert.deepEqual(added.map(n => n.type),['LoadImage']);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(count => window.app.graph._nodes.length === count, before.length);
+    await settled(page);
+    await open();
+    assert.match(await chip.textContent(),/只放骨架图/);
+    // A drag of the editor's button with a model chosen drops the group on empty canvas.
+    await choose('xl');
+    before = await graph();
     await page.locator('.anomalous-pose-edit').click();
     await page.getByRole('button',{name:'镜像',exact:true}).click();
     await main.scrollIntoViewIfNeeded();
@@ -324,4 +355,6 @@ export async function exerciseModules(page, shell, check) {
     await page.mouse.move(526,235);
     await page.mouse.up();
     await complete(before,'xl',3);
+    // Leave the image only chosen, as a new user has it.
+    await page.evaluate(() => localStorage.removeItem('anomalous_pose_controls_v1'));
 }
