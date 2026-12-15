@@ -17,6 +17,7 @@ import uuid
 
 import folder_paths
 
+from .path_utils import file_creation
 from . import ai_marks, ai_panels, ai_tasks
 
 SHAPES = ("box", "ellipse")
@@ -108,8 +109,8 @@ def _preview(task_id, picture, area_of):
     area = area_of(base.size).point(lambda value: value * 55 // 100)
     shown = Image.composite(Image.new("RGB", base.size, TINT), base, area)
     name = f"{uuid.uuid4().hex[:10]}.png"
-    os.makedirs(ai_tasks.marks_dir(task_id), exist_ok=True)
-    with open(os.path.join(ai_tasks.marks_dir(task_id), name), "xb") as target:
+    file_creation.ensure_directory(ai_tasks.marks_dir(task_id))
+    with file_creation.open_new(os.path.join(ai_tasks.marks_dir(task_id), name)) as target:
         shown.save(target, "PNG")
     return name
 

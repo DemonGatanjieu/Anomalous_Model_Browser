@@ -10,7 +10,6 @@ import json
 import os
 import shutil
 import stat
-import tempfile
 import time
 import urllib.parse
 import uuid
@@ -18,6 +17,7 @@ import zipfile
 
 from aiohttp import web
 
+from .path_utils import file_creation
 from . import recipe_images, recipe_schema, recipe_store
 from .recipe_store import get_recipes_dir
 from .utils import require_filename, resolve_within
@@ -354,7 +354,7 @@ def _unique_name(name, existing):
 
 def _copy_imported_assets(archive, inspection, staging, source_recipe, target_recipe):
     asset_dir = os.path.join(staging, "assets")
-    os.makedirs(asset_dir, exist_ok=True)
+    file_creation.ensure_directory(asset_dir)
     for name in inspection["asset_names"]:
         asset_id = require_filename(name.split("/", 1)[1])
         data = _read_zip_entry(archive, name)
@@ -399,7 +399,7 @@ def _commit_import(record, payload):
     filename = f"recipe_{int(time.time())}_{uuid.uuid4().hex[:8]}.json"
     normalized = recipe_schema._enrich_recipe(normalized)
 
-    staging = tempfile.mkdtemp(prefix=".recipe-import-", dir=recipes_dir)
+    staging = file_creation.mkdtemp(prefix=".recipe-import-", dir=recipes_dir)
     final_path = resolve_within(recipes_dir, filename)
     final_assets = recipe_images._recipe_assets_dir(recipes_dir, filename)
     final_history = recipe_store._history_dir(recipes_dir, filename)
@@ -411,18 +411,18 @@ def _commit_import(record, payload):
             _write_staged_json(os.path.join(staging, "recipe.json"), normalized)
             if record["history_names"]:
                 history_stage = os.path.join(staging, "history")
-                os.makedirs(history_stage, exist_ok=True)
+                file_creation.ensure_directory(history_stage)
                 for name in record["history_names"]:
                     history = _parse_json(_read_zip_entry(archive, name), "historical recipe")
                     _write_staged_json(os.path.join(history_stage, require_filename(name.split("/", 1)[1])), history)
         # The images first, the recipe last: a recipe card never shows without its pictures.
         staged_assets = os.path.join(staging, "assets")
         if os.listdir(staged_assets):
-            os.makedirs(os.path.dirname(final_assets), exist_ok=True)
+            file_creation.ensure_directory(os.path.dirname(final_assets))
             os.replace(staged_assets, final_assets)
             installed.append(final_assets)
         if record["history_names"]:
-            os.makedirs(os.path.dirname(final_history), exist_ok=True)
+            file_creation.ensure_directory(os.path.dirname(final_history))
             os.replace(os.path.join(staging, "history"), final_history)
             installed.append(final_history)
         os.replace(os.path.join(staging, "recipe.json"), final_path)

@@ -43,7 +43,7 @@ from .local_guard import is_local as _is_local, may_change
 from .model_download import (
     CHUNK, MODEL_EXTENSIONS, SPACE_MARGIN, clean_folder, folder_type_for, forget_file_lists, read_settings, roots_of,
 )
-from .path_utils import walk_models, rename_new, resolve_within
+from .path_utils import file_creation, walk_models, rename_new, resolve_within
 
 KINDS = ("checkpoints", "loras", "vae", "text_encoders", "diffusion_models", "controlnet", "embeddings",
          "clip_vision", "upscale_models", "ipadapter", "model_patches")
@@ -256,7 +256,7 @@ def destination(data, size=0):
         probe = os.path.dirname(probe)
     if size and probe and shutil.disk_usage(probe).free < size + SPACE_MARGIN:
         raise Refused("no_space")
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    file_creation.ensure_directory(os.path.dirname(dest))
     return folder_type, root_index, root, free_path(dest)
 
 

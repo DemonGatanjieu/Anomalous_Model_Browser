@@ -3,8 +3,8 @@
 import hashlib
 import os
 import shutil
-import tempfile
 
+from .path_utils import file_creation
 from .recipe_images import _embedded_workflow_payload, _output_source_path, _recipe_cover_webp_bytes
 from .recipe_schema import _build_model_references, _normalise_source_image
 from .workflow_schema import _validate_workflow
@@ -19,7 +19,7 @@ def _material_assets_dir(materials_dir, filename, create=False):
     stem = os.path.splitext(require_filename(filename))[0]
     assets_dir = resolve_within(materials_dir, ".assets", stem)
     if create:
-        os.makedirs(assets_dir, exist_ok=True)
+        file_creation.ensure_directory(assets_dir)
     return assets_dir
 
 
@@ -64,7 +64,7 @@ def _store_assets(materials_dir, filename, source_path):
     source_asset = f"source-{digest.hexdigest()}.png"
     source_target = resolve_within(assets_dir, source_asset)
     if not os.path.exists(source_target):
-        fd, temp_path = tempfile.mkstemp(prefix=".source-", suffix=".tmp", dir=assets_dir)
+        fd, temp_path = file_creation.mkstemp(prefix=".source-", suffix=".tmp", dir=assets_dir)
         os.close(fd)
         try:
             shutil.copyfile(source_path, temp_path)

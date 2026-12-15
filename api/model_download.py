@@ -37,7 +37,7 @@ from .download_sources import (
     SHA256, USER_AGENT, SourceUnreachable, allowed_download_url, civitai_versions, find_source, host_of, is_civitai,
     same_file, _load_api_key,
 )
-from .path_utils import atomic_write_json, resolve_within
+from .path_utils import file_creation, atomic_write_json, resolve_within
 
 try:
     from ..net_proxy import urlopen
@@ -279,7 +279,7 @@ def _hash_existing(path, digest):
 
 def _fetch(job):
     part = job["dest"] + ".part"
-    os.makedirs(os.path.dirname(job["dest"]), exist_ok=True)
+    file_creation.ensure_directory(os.path.dirname(job["dest"]))
     digest = hashlib.sha256()
     start = os.path.getsize(part) if os.path.isfile(part) else 0
     try:

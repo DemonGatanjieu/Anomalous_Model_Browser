@@ -21,8 +21,10 @@ import json
 import os
 
 try:
+    from . import file_creation
     from .model_tree import redirected_directory
 except ImportError:
+    import file_creation
     from model_tree import redirected_directory
 
 MEDIA_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.webm', '.mov', '.avi')  # as api/model_constants.py
@@ -86,7 +88,7 @@ def make_hidden_dir(folder):
     if redirected_directory(path):
         raise ValueError("Linked sidecar directory")
     if not os.path.isdir(path):
-        os.makedirs(path, exist_ok=True)
+        file_creation.ensure_directory(path)
         if os.name == 'nt':
             try:
                 ctypes.windll.kernel32.SetFileAttributesW(path, FILE_ATTRIBUTE_HIDDEN)

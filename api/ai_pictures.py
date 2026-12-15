@@ -19,6 +19,7 @@ import uuid
 
 from PIL import Image
 
+from .path_utils import file_creation
 from . import ai_run_map, ai_tasks
 from .image_search import read_png_text
 from .mcp_tools import ToolError, _resolve_image
@@ -93,12 +94,12 @@ def save_upload(data, name="", now=None):
         raise PicturesError("Not a picture Anomalous can read (PNG, JPEG, WebP or GIF)")
     stem = re.sub(r"[^\w\- ]+", "", os.path.splitext(os.path.basename(str(name or "")))[0]).strip()[:60] or "pasted"
     folder = os.path.join(ai_tasks.folder_paths.get_output_directory(), INBOX)
-    os.makedirs(folder, exist_ok=True)
+    file_creation.ensure_directory(folder)
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(time.time() if now is None else now))
     for count in range(1, 100):
         filename = f"{stem}_{stamp}{'' if count == 1 else f' ({count})'}{UPLOAD_TYPES[kind]}"
         try:
-            with open(os.path.join(folder, filename), "xb") as out:  # never over a file
+            with file_creation.open_new(os.path.join(folder, filename)) as out:  # never over a file
                 out.write(data)
         except FileExistsError:
             continue
@@ -163,7 +164,7 @@ def to_input(image):
     target = os.path.join(ai_tasks.folder_paths.get_input_directory(), name)
     if not os.path.isfile(target):
         try:
-            with Image.open(io.BytesIO(data)) as picture, open(target, "xb") as out:
+            with Image.open(io.BytesIO(data)) as picture, file_creation.open_new(target) as out:
                 clear = "A" in picture.getbands() or "transparency" in picture.info
                 picture.convert("RGBA" if clear else "RGB").save(out, "PNG")
         except FileExistsError:

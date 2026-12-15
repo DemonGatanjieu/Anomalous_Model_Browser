@@ -18,7 +18,6 @@ them "size" (a file of the page has the same size) or "unknown".
 
 import copy
 import os
-import tempfile
 import time
 
 try:
@@ -33,7 +32,7 @@ from .metadata import clear_metadata_cache, get_metadata, model_edit_lock
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 from .model_match import known_hash
 from .model_media import _publish_cover
-from .path_utils import atomic_write_json, resolve_within
+from .path_utils import file_creation, atomic_write_json, resolve_within
 
 MAX_NOTES = 5000
 
@@ -110,7 +109,7 @@ def record_for(found, version, result, previous, file_path, local_hash):
 
 def _save_cover(base, data, extension, replace_custom):
     folder = os.path.dirname(base)
-    fd, staged = tempfile.mkstemp(prefix=".amb-link-cover-", suffix=".part", dir=folder)
+    fd, staged = file_creation.mkstemp(prefix=".amb-link-cover-", suffix=".part", dir=folder)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)

@@ -13,7 +13,7 @@ from aiohttp import web
 import folder_paths
 import struct
 from .folder_types import get_active_scan_paths
-from .path_utils import model_directory, resolve_folder_subdir
+from .path_utils import file_creation, model_directory, resolve_folder_subdir
 from .scan_report import ScanJob, locate_root
 try:
     from ..model_policies import is_physical_rename_protected
@@ -165,7 +165,7 @@ def _claim_scan_marker(marker_file, kind, artifact_files=()):
             "marker_file": marker_file,
         }
         try:
-            with open(marker_file, 'x', encoding='utf-8') as f:
+            with file_creation.open_new(marker_file, encoding='utf-8') as f:
                 json.dump(marker, f)
         except FileExistsError:
             return False, recovered

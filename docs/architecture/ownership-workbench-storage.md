@@ -458,6 +458,7 @@
   is run by `media_routes.shrunk_in_child` as a child process to shrink a picture past Pillow's
   pixel limit (a card image, or the viewers' 4096 px copy from `gallery_routes` output_preview).
 - `model_policies.py` owns shared backend rename and protected-category policy.
+- `file_creation.py` provides bounded temporary files, directories and exclusive file creation for the API and scanner.
 - `model_tree.py` validates logical directory links and walks model trees for both the server and scanner.
 - `model_sidecars.py` says where a model's side files are, shared with the scanner: beside it,
   or the plugin's own ones (`.info`, `.anomalous.json`, `.civitai_bak.*`) in the folder's hidden

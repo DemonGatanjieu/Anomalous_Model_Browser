@@ -4,7 +4,6 @@ import json
 import math
 import os
 import shutil
-import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -15,7 +14,7 @@ from .evolution_engine import index_db, invoke, native_or
 
 import folder_paths
 
-from .path_utils import rename_new
+from .path_utils import file_creation, rename_new
 from .recipe_constants import MAX_HISTORY_VERSIONS
 from .recipe_images import _recipe_assets_dir
 from .trash import move_to_trash
@@ -32,7 +31,7 @@ def get_recipes_dir():
         else os.path.join(folder_paths.base_path, "user", "default")
     )
     recipes_dir = os.path.join(sandbox.home(user_dir), "workflows", "anomalous_recipes")
-    os.makedirs(recipes_dir, exist_ok=True)
+    file_creation.ensure_directory(recipes_dir)
     return os.path.realpath(recipes_dir)
 
 
@@ -97,7 +96,7 @@ def _python_recipe_for_image(recipes_dir, source):
 
 def _write_recipe(recipes_dir, filename, recipe, *, create_only=False):
     path = resolve_within(recipes_dir, filename)
-    fd, temp_path = tempfile.mkstemp(prefix=".recipe-", suffix=".tmp", dir=recipes_dir)
+    fd, temp_path = file_creation.mkstemp(prefix=".recipe-", suffix=".tmp", dir=recipes_dir)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as recipe_file:
             json.dump(recipe, recipe_file, ensure_ascii=False, separators=(",", ":"))
@@ -120,7 +119,7 @@ def _history_dir(recipes_dir, filename, create=False):
     stem = os.path.splitext(require_filename(filename))[0]
     history_dir = resolve_within(recipes_dir, ".history", stem)
     if create:
-        os.makedirs(history_dir, exist_ok=True)
+        file_creation.ensure_directory(history_dir)
     return history_dir
 
 

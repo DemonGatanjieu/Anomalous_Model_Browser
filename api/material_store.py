@@ -4,12 +4,12 @@ import copy
 import json
 import os
 import shutil
-import tempfile
 import threading
 from functools import lru_cache
 
 import folder_paths
 
+from .path_utils import file_creation
 from . import sandbox
 from .material_assets import _material_assets_dir, _store_assets
 from .material_schema import (
@@ -44,7 +44,7 @@ def get_materials_dir():
     if not user_dir:
         user_dir = os.path.join(folder_paths.base_path, "user", "default")
     materials_dir = os.path.join(sandbox.home(user_dir), "workflows", "anomalous_materials")
-    os.makedirs(materials_dir, exist_ok=True)
+    file_creation.ensure_directory(materials_dir)
     return materials_dir
 
 
@@ -186,7 +186,7 @@ def _persist_material_files(materials_dir, filename, source_path, material, allo
     assets_target = _material_assets_dir(materials_dir, filename)
     if os.path.exists(target) or os.path.exists(assets_target):
         raise ValueError("Material already exists")
-    with tempfile.TemporaryDirectory(prefix=".save-", dir=materials_dir) as staging:
+    with file_creation.temporary_directory(prefix=".save-", dir=materials_dir) as staging:
         material["image"] = _store_assets(staging, filename, source_path)
         if not allow_duplicate:
             selection = sorted(str(value) for value in (material.get("selection") or {}).get("node_ids", []))
@@ -196,7 +196,7 @@ def _persist_material_files(materials_dir, filename, source_path, material, allo
                     return summary
         staged_json = resolve_within(staging, filename)
         _atomic_write_json(staged_json, material)
-        os.makedirs(os.path.dirname(assets_target), exist_ok=True)
+        file_creation.ensure_directory(os.path.dirname(assets_target))
         os.replace(_material_assets_dir(staging, filename), assets_target)
         try:
             os.replace(staged_json, target)

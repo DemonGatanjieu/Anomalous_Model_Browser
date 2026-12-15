@@ -8,6 +8,7 @@
 - 点「改姿势」或双击卡片进入专注的编辑区：拖关节、隐藏或恢复局部、移动、缩放、镜像、撤销和重做，方向键微调，底部操作栏照样在，改完直接用。个人 JSON 骨架可直接保存或另存，旧版 PNG 仍可整图调整。返回时保留本次打开期间的草稿，卡片标「未保存」。停靠在画布旁时操作栏排在卡片下面。只更新目标节点的图片列表。图库和加载节点的 PNG 可右键收藏。
 - 拖入或粘贴 PNG、AMB JSON 或单帧 OpenPose 18/25 点 JSON，预览后保存到「我的」。JSON 可继续调整身体关节，也可导出可编辑副本。
 - 「我的」按最近修改排序。AI 可按名称找已导入的骨架，选择底稿和人物，用动作词微调姿势。保存新副本前需在 AMB 预览确认，画布保持原样。隐私任务只用内置姿势。
+- 修复了部分 Windows 环境下，给通过目录联接挂载的模型换封面、保存资料或启动扫描时，操作可能失败、卡住或持续占用系统内存的问题。
 
 - Pin Pose Library from More. It opens as a quiet grid of skeletons: search in English, Chinese or by PNG / JSON and filter by category. Click a card to choose it: a bar along the bottom says what this pose will do, with one main button; click again or press Esc to let go. Cards still drag straight to empty canvas for a new LoadImage, or onto a LoadImage to replace its picture with wires intact.
 - The main button reads the canvas and its status line says why. A pose picture already in use: Swap to this replaces that picture in place, wires untouched. A standard SDXL, SD 1.5 or Anima text-to-image workflow with one KSampler: Use this pose checks the base model, control file fingerprint and wiring, wires the control in and verifies the result (AI auto-wiring follows the same rules). Several samplers, existing controls or anything else AMB cannot wire: Place beside the workflow adds an internally wired control group right of the workflow and selects it. With no control model, Put on canvas adds the picture only. Each is one undo step.
@@ -15,6 +16,7 @@
 - Edit pose, or a double-click on a card, opens a focused editor: drag joints, hide or restore them, move, scale, mirror, undo and redo, and nudge with the arrow keys, with the same bar underneath to use the result. Update your own JSON poses or save a copy; existing PNGs still support whole-image changes. Drafts stay while the library is open and their cards say so. Docked beside the canvas, the bar sits under the cards. Only the target image list is updated. Collect PNGs from gallery and node menus.
 - Drop or paste PNG, AMB JSON or single-frame OpenPose JSON with 18 or 25 body joints. Preview before saving to Mine. Edit body joints and export an editable JSON copy.
 - Mine shows recent edits first. AI can look up imported poses by name and adjust one person in a chosen pose with short action words. Saving a new copy requires preview confirmation in AMB and leaves the canvas alone. Private tasks use built-ins only.
+- Fixed failures, hangs and rising system memory use on some Windows systems when changing covers, saving model details or starting a scan in folders mounted through directory junctions.
 
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15
 

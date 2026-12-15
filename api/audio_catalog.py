@@ -10,7 +10,7 @@ import folder_paths
 from aiohttp import web
 
 from .audio_metadata import generation_info
-from .path_utils import resolve_within
+from .path_utils import file_creation, resolve_within
 from .trash import move_to_trash, trash_failure
 
 AUDIO_EXTENSIONS = {'.wav', '.mp3', '.flac', '.ogg', '.opus', '.m4a'}
@@ -174,18 +174,17 @@ def _save_preview(temp_dir, output_dir, subfolder, filename):
         raise FileNotFoundError(filename)
 
     dest_dir = resolve_within(output_dir, SAVED_PREVIEW_SUBFOLDER)
-    os.makedirs(dest_dir, exist_ok=True)
+    file_creation.ensure_directory(dest_dir)
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(source)))
     for counter in range(1, 1000):
         name = f"Preview_{stamp}_{counter:02}{ext}"
         target = os.path.join(dest_dir, name)
         try:
-            # O_EXCL: never overwrite an existing file in the library.
-            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0))
+            out = file_creation.open_new(target)
         except FileExistsError:
             continue
         try:
-            with os.fdopen(fd, "wb") as out, open(source, "rb") as src:
+            with out, open(source, "rb") as src:
                 shutil.copyfileobj(src, out)
         except Exception:
             try:

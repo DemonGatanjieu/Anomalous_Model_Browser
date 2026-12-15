@@ -5,7 +5,6 @@ import hmac
 import os
 from pathlib import Path
 import re
-import tempfile
 import threading
 import time
 from urllib.error import HTTPError
@@ -14,6 +13,7 @@ from urllib.request import HTTPRedirectHandler
 
 from aiohttp import web
 
+from .path_utils import file_creation
 from . import evolution_engine as engine, local_guard
 
 try:
@@ -108,10 +108,10 @@ def _download():
         base = f"{_RELEASE}/{ENGINE_RELEASE}"
         with _open_asset(f"{base}/SHA256SUMS.txt") as source:
             expected = _expected_hash(source.read(_MAX_MANIFEST + 1), name)
-        destination.parent.mkdir(parents=True, exist_ok=True)
+        file_creation.ensure_directory(destination.parent)
         if engine.cached_engine() != destination:
             raise DownloadError("unsafe_cache_path")
-        fd, temp_name = tempfile.mkstemp(prefix=".amb-engine-", suffix=f".part{suffix}", dir=destination.parent)
+        fd, temp_name = file_creation.mkstemp(prefix=".amb-engine-", suffix=f".part{suffix}", dir=destination.parent)
         os.close(fd)
         part = Path(temp_name)
         try:

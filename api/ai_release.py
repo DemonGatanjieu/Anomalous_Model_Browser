@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+from .path_utils import file_creation
 from . import ai_tasks
 from .image_search import read_png_text
 
@@ -84,8 +85,8 @@ def crop(picture_path, mark):
 
 
 def _keep(task_id, name, data):
-    os.makedirs(ai_tasks.marks_dir(task_id), exist_ok=True)
-    with open(os.path.join(ai_tasks.marks_dir(task_id), name), "xb") as target:  # a new name: never replaces
+    file_creation.ensure_directory(ai_tasks.marks_dir(task_id))
+    with file_creation.open_new(os.path.join(ai_tasks.marks_dir(task_id), name)) as target:  # a new name: never replaces
         target.write(data)
 
 

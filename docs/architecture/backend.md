@@ -66,6 +66,13 @@ directory are rejected. The tree and direct folder requests require at least one
 model in the accessible subtree of an external folder. Empty branches, cycles,
 second mounts and hidden sidecars cannot supply that model.
 
+After the caller validates the destination, `file_creation.py` resolves the existing
+parent on Windows before creating files or directories. The final filename stays
+unresolved for exclusive creation. Temporary files and directories stay on the
+destination volume. A real collision permits up to eight attempts in total. If
+the filesystem reports a collision for a missing entry, creation fails immediately.
+Exact names such as scan markers are claimed once.
+
 Subfolder scans pass the registered root to the worker so counting and scanning
 rebuild the same ancestor checks as a full walk. Only a target already across an
 external link gets `--scoped`. Backup enumeration and cached Model Check directory

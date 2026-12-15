@@ -133,13 +133,23 @@ class ExtraModelPaths(unittest.TestCase):
 
         asyncio.run(model_media._handle_custom_cover(folder, name, stage))
         self.assertEqual((disk / 'styles/ink.preview.png').read_bytes(), b'png')
+
+        async def replacement(path):
+            Path(path).write_bytes(b'new')
+
+        asyncio.run(model_media._handle_custom_cover(folder, name, replacement))
+        self.assertEqual((disk / 'styles/ink.preview.png').read_bytes(), b'new')
+        backups = list((disk / 'styles/.amb/amb-next-covers').glob('previous-*/ink.preview.png'))
+        self.assertEqual([path.read_bytes() for path in backups], [b'png'])
         url = model_catalog._find_model_sync(rel)['preview_url']
         query = dict(parse_qsl(urlsplit(url).query))
         self.assertEqual(call(media_routes.api_serve_image, **query).status, 200)
         (disk / 'styles/private.png').write_bytes(b'private')
         self.assertNotEqual(call(media_routes.api_serve_image, **dict(query, filename='private.png')).status, 200)
         self.assertEqual(model_metadata._update_metadata({}, dict(location, custom_name='Ink')).status, 200)
-        self.assertTrue((disk / 'styles/ink.anomalous.json').is_file())
+        saved = json.loads((disk / 'styles/ink.anomalous.json').read_text(encoding='utf-8'))
+        self.assertEqual(saved['custom_name'], 'Ink')
+        self.assertFalse(list((disk / 'styles').glob('.write-*.tmp')))
         with self.assertRaises(ValueError):
             path_utils.resolve_within(str(self.local), 'other', 'styles')
         for sub in ['other/escape', 'other/cycle', 'other/styles/loop', 'other/../other', '../private',

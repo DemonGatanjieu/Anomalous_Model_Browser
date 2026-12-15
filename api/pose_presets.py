@@ -4,7 +4,6 @@ import json
 import math
 import os
 import re
-import tempfile
 from pathlib import Path
 from threading import RLock
 
@@ -12,7 +11,7 @@ import folder_paths
 from PIL import Image, PngImagePlugin
 
 from . import sandbox, trash
-from .path_utils import atomic_write_json, rename_new, resolve_within
+from .path_utils import file_creation, atomic_write_json, rename_new, resolve_within
 
 ASPECTS = {"portrait": 2 / 3, "square": 1, "landscape": 1.5}
 BUILTINS = {p["id"]: p for p in json.loads((Path(__file__).parent / "data/pose_presets.json").read_bytes())}
@@ -209,7 +208,7 @@ def save(data, *, ai_copy=False):
         if ai_copy and (sandbox.is_on() or "revision" in data or "people" not in data):
             raise PermissionError("Only a new editable copy may be saved.")
         root = library()
-        root.mkdir(parents=True, exist_ok=True)
+        file_creation.ensure_directory(root)
         if "revision" in data:
             if "people" not in data or not isinstance(data["revision"], str):
                 raise ValueError("Only editable poses can be updated.")
@@ -231,7 +230,7 @@ def save(data, *, ai_copy=False):
                     meta["aspect"] = _closest_aspect(pic)
                 info = PngImagePlugin.PngInfo()
                 info.add_text("amb_pose", json.dumps(meta, ensure_ascii=False))
-                fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")
+                fd, temp = file_creation.mkstemp(dir=root, suffix=".tmp")
                 try:
                     with os.fdopen(fd, "wb") as out:
                         pic.convert("RGB").save(out, "PNG", pnginfo=info)

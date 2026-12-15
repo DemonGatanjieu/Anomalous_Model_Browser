@@ -3,7 +3,6 @@
 import asyncio
 import os
 import shutil
-import tempfile
 import threading
 import urllib.parse
 
@@ -15,7 +14,7 @@ try:
     from ..model_sidecars import backups, is_civitai_cover, note_cover_hash, target as sidecar_target
 except ImportError:
     from model_sidecars import backups, is_civitai_cover, note_cover_hash, target as sidecar_target
-from .path_utils import rename_new
+from .path_utils import file_creation, rename_new
 from .utils import model_file_within, require_filename, resolve_folder_subdir, resolve_within
 
 def _cache_token(file_path):
@@ -50,8 +49,8 @@ def _publish_cover(base, dest, staged, *, from_site=False, replace_custom=False)
                 else:
                     if recovery is None:
                         store = resolve_within(folder, '.amb', 'amb-next-covers')
-                        os.makedirs(store, exist_ok=True)
-                        recovery = tempfile.mkdtemp(prefix='previous-', dir=store)
+                        file_creation.ensure_directory(store)
+                        recovery = file_creation.mkdtemp(prefix='previous-', dir=store)
                     saved = os.path.join(recovery, os.path.basename(old))
                 rename_new(old, saved)
                 moved.append((old, saved))
@@ -75,7 +74,7 @@ def _publish_cover(base, dest, staged, *, from_site=False, replace_custom=False)
 async def _handle_custom_cover(target_dir, filename, save_func, source_ext='.png'):
     base = os.path.join(target_dir, os.path.splitext(filename)[0])
     dest = base + (source_ext if source_ext.startswith('.preview.') else '.preview' + source_ext)
-    fd, staged = tempfile.mkstemp(prefix='.amb-next-cover-', suffix='.part', dir=target_dir)
+    fd, staged = file_creation.mkstemp(prefix='.amb-next-cover-', suffix='.part', dir=target_dir)
     os.close(fd)
     try:
         await save_func(staged)

@@ -26,6 +26,7 @@ import uuid
 
 import folder_paths
 
+from .path_utils import file_creation
 from . import ai_tasks
 from .mcp_tools import _image_content
 
@@ -138,7 +139,7 @@ def write_inpaint(picture, area_of, name_id):
     except Exception:  # noqa: BLE001 - a picture PIL cannot read cannot be repainted either
         raise MarksError("The picture cannot be read for repainting")
     name = f"anomalous_inpaint_{name_id}.png"
-    with open(os.path.join(folder_paths.get_input_directory(), name), "xb") as target:  # never replaces a file
+    with file_creation.open_new(os.path.join(folder_paths.get_input_directory(), name)) as target:  # never replaces a file
         out.save(target, "PNG")
     return name
 
@@ -195,8 +196,8 @@ def save(task_id, image, png, marks, text="", now=None, mask=None, mode=None):
         task = ai_tasks._load().get(task_id)
         if not task:
             raise MarksError("No such task")
-        os.makedirs(ai_tasks.marks_dir(task_id), exist_ok=True)
-        with open(os.path.join(ai_tasks.marks_dir(task_id), f"{step_id}.png"), "xb") as target:  # a new name: never replaces
+        file_creation.ensure_directory(ai_tasks.marks_dir(task_id))
+        with file_creation.open_new(os.path.join(ai_tasks.marks_dir(task_id), f"{step_id}.png")) as target:  # a new name: never replaces
             target.write(data)
         step = {"id": step_id, "at": now, "ms": 0, "tool": "user_marks", "kind": "user", "ok": True, "state": "done",
                 "summary": "user_marks", "text": "\n".join(part for part in (_words(marks, text, mode), released_words) if part), "note": text, "image": picture, "marks": marks, "mode": mode,
