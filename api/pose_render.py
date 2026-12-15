@@ -4,7 +4,6 @@ import io
 import json
 import math
 import os
-import tempfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -12,7 +11,7 @@ import folder_paths
 from PIL import Image, ImageChops, ImageDraw
 
 from . import pose_presets as presets, sandbox
-from .path_utils import resolve_within
+from .path_utils import file_creation, resolve_within
 
 LIMBS = ((1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9),
          (9, 10), (1, 11), (11, 12), (12, 13), (1, 0), (0, 14), (14, 16), (0, 15), (15, 17))
@@ -139,11 +138,11 @@ def _render(pose_id, width, height, flip=False, scale=1., offset_y=0.):
     # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
     filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
     root = Path(folder_paths.get_input_directory())
-    root.mkdir(exist_ok=True, parents=True)
+    file_creation.ensure_directory(root)
     target = Path(resolve_within(root, filename))
     if not target.is_file():
         image = draw(presets.read(pose_id), *args)
-        fd, temp = tempfile.mkstemp(dir=root, suffix=".tmp")
+        fd, temp = file_creation.mkstemp(dir=root, suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as out:
                 image.save(out, "PNG")

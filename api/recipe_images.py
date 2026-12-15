@@ -10,7 +10,7 @@ import os
 import folder_paths
 from PIL import Image
 
-from .path_utils import _resolve_exact_model_reference
+from .path_utils import file_creation, _resolve_exact_model_reference
 from .recipe_constants import *
 from .utils import require_filename, resolve_within
 from .workflow_schema import _node_type, _parameter_signature, _workflow_node_signature
@@ -19,7 +19,7 @@ def _recipe_assets_dir(recipes_dir, filename, create=False):
     stem = os.path.splitext(require_filename(filename))[0]
     assets_dir = resolve_within(recipes_dir, ".assets", stem)
     if create:
-        os.makedirs(assets_dir, exist_ok=True)
+        file_creation.ensure_directory(assets_dir)
     return assets_dir
 
 

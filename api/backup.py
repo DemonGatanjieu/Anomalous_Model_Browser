@@ -21,7 +21,6 @@ import hashlib
 import json
 import os
 import shutil
-import tempfile
 import time
 import uuid
 import zipfile
@@ -38,7 +37,7 @@ from .model_download import settings_path as download_settings_path
 from .notebooks import get_notebooks_dir
 from .parameters import _invalidate_parameter_notebooks_cache, get_parameters_dir
 from .workflow_saves import saves_dir
-from .path_utils import atomic_write_json, require_filename, resolve_within, walk_models
+from .path_utils import file_creation, atomic_write_json, require_filename, resolve_within, walk_models
 from .recipe_store import get_recipes_dir
 from .trash import TrashUnavailable, move_to_trash, trash_failure
 from . import version_manager
@@ -82,7 +81,7 @@ def part_dirs():
 
 def work_dir():
     path = os.path.join(folder_paths.get_temp_directory(), "anomalous_backups")
-    os.makedirs(path, exist_ok=True)
+    file_creation.ensure_directory(path)
     return path
 
 
@@ -364,8 +363,8 @@ def inspect_backup(path):
 # ---------- putting back ----------
 
 def _write_member(archive, info, target):
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=".restore-", suffix=".tmp", dir=os.path.dirname(target))
+    file_creation.ensure_directory(os.path.dirname(target))
+    fd, temporary = file_creation.mkstemp(prefix=".restore-", suffix=".tmp", dir=os.path.dirname(target))
     try:
         with os.fdopen(fd, "wb") as output, archive.open(info) as source:
             shutil.copyfileobj(source, output, CHUNK)
@@ -475,7 +474,7 @@ def _restore_settings(archive, result):
         atomic_write_json(config_path(), merged)
         result["settings"] = True
     if "settings/download_settings.json" in names:
-        os.makedirs(os.path.dirname(download_settings_path()), exist_ok=True)
+        file_creation.ensure_directory(os.path.dirname(download_settings_path()))
         atomic_write_json(download_settings_path(), json.loads(archive.read("settings/download_settings.json")))
 
 

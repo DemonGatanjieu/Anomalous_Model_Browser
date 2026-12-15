@@ -2,15 +2,16 @@
 
 import json
 import os
-import tempfile
 
 import folder_paths
 
 from .recipe_constants import MODEL_FILE_SUFFIXES
 from .model_constants import is_model_file
 try:
+    from .. import file_creation
     from ..model_tree import check_name, model_directory, walk_models
 except ImportError:
+    import file_creation
     from model_tree import check_name, model_directory, walk_models
 
 
@@ -115,7 +116,7 @@ def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024, *, create_only=Fa
     encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(encoded) > max_bytes:
         raise ValueError("JSON record is too large")
-    fd, temporary = tempfile.mkstemp(prefix=".write-", suffix=".tmp", dir=os.path.dirname(path))
+    fd, temporary = file_creation.mkstemp(prefix=".write-", suffix=".tmp", dir=os.path.dirname(path))
     try:
         with os.fdopen(fd, "wb") as output:
             output.write(encoded)
@@ -141,7 +142,7 @@ def rename_new(source, dest):
         raise
     except OSError:  # no hard links here (FAT, some network shares)
         # Claim the name atomically before renaming over our own reservation.
-        with open(dest, "xb") as reservation:
+        with file_creation.open_new(dest) as reservation:
             try:
                 os.replace(source, dest)
             except OSError:

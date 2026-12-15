@@ -1,12 +1,12 @@
 import asyncio
 import os
 import json
-import tempfile
 import time
 import uuid
 import re
 from aiohttp import web
 import folder_paths
+from .path_utils import file_creation
 from .node_context import compatible_node_types, extract_named_values, workflow_node_contexts
 from . import sandbox
 from .utils import require_filename, resolve_within
@@ -33,7 +33,7 @@ def get_parameters_dir():
     parameters_dir = os.path.join(workflows_dir, "anomalous_parameters")
     
     if not os.path.exists(parameters_dir):
-        os.makedirs(parameters_dir, exist_ok=True)
+        file_creation.ensure_directory(parameters_dir)
     return parameters_dir
 
 
@@ -321,7 +321,7 @@ async def api_save_parameter(request):
     try:
         parameters_dir = get_parameters_dir()
         file_path = resolve_within(parameters_dir, filename)
-        fd, temp_path = tempfile.mkstemp(prefix=".parameter-", suffix=".tmp", dir=parameters_dir)
+        fd, temp_path = file_creation.mkstemp(prefix=".parameter-", suffix=".tmp", dir=parameters_dir)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
@@ -385,7 +385,7 @@ async def api_rename_parameter(request):
         nb_data["name"] = new_name
         nb_data["timestamp"] = int(time.time() * 1000)
 
-        fd, temp_path = tempfile.mkstemp(prefix=".parameter-", suffix=".tmp", dir=parameters_dir)
+        fd, temp_path = file_creation.mkstemp(prefix=".parameter-", suffix=".tmp", dir=parameters_dir)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(nb_data, f, ensure_ascii=False, separators=(",", ":"))

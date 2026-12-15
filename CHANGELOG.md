@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- 修复了部分 Windows 环境下，给通过目录联接挂载的模型换封面、保存资料或启动扫描时，操作可能失败、卡住或持续占用系统内存的问题。
+- Fixed failures, hangs and rising system memory use on some Windows systems when changing covers, saving model details or starting a scan in folders mounted through directory junctions.
+
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15
 
 - 修复 #35。按硬盘文件夹查看时，ComfyUI 通过 `extra_model_paths.yaml` 注册的自定义目录和盘符根目录跟随模型类型显示。旧版曾默认隐藏的自定义目录在所属类型开启时会恢复显示一次。左侧目录树标出盘符，同名目录再用上级目录或序号区分。
