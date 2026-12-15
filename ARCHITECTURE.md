@@ -44,6 +44,7 @@ release history. Neither is the source of truth for internal architecture.
 - `api/pose_actions.py` applies semantic edits to one BODY-18 person in an aspect-correct plane.
 - `api/mcp_poses.py` validates destinations, guards personal poses, prepares drafts, offers on-demand guidance and asks the user before creating a copy.
 - `api/pose_render.py` renders color skeletons, bounded previews and content-addressed ComfyUI input images.
+- `api/pose_modules.py` lists local pose control choices and builds detached groups for manual placement, without sampler roles.
 - `api/pose_routes.py` exposes the library, mutations, local model availability and the page's checked block (`POST /anomalous/poses/block`). The `control_pose_preset` block reuses the family-aware ControlNet and Anima wiring in `api/reference_blocks.py`.
 
 ## System shape

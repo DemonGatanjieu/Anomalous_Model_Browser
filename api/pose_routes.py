@@ -4,7 +4,7 @@ import asyncio
 from aiohttp import web
 from PIL import Image
 
-from . import model_advice, pose_presets, pose_render, pose_wiring, reference_blocks
+from . import model_advice, pose_modules, pose_presets, pose_render, pose_wiring, reference_blocks
 
 MODEL_FILE = (".safetensors", ".ckpt", ".pt", ".pth", ".bin", ".gguf", ".sft")
 
@@ -152,6 +152,25 @@ async def api_block(request):
     return await mutate(request, request_block)
 
 
+def module(data):
+    """Catalogue and insertion are local human actions. Recheck the exact choice before any render."""
+    if pose_modules.PRESET in reference_blocks.turned_off():
+        return Refused("blocked", "The user turned block control_pose_preset off.")
+    rows = pose_modules.catalogue(control_info())
+    if data.get("list") is True:
+        base = pose_wiring.loader_base(data.get("model"), data.get("loader"))
+        return {"choices": rows, "family": pose_wiring.family(base)}
+    choice = next((row for row in rows if row["key"] == data.get("key")), None)
+    if not choice:
+        return Refused("module_missing", "Select an installed pose control model again.")
+    picture = pose_render.render(data.get("id"), **render_fields(data))
+    return {**picture, "nodes": pose_modules.detached(choice, pose_render.load_image_value(picture["image"]))}
+
+
+async def api_module(request):
+    return await mutate(request, module)
+
+
 async def api_save(request):
     return await mutate(request, pose_presets.save)
 
@@ -167,5 +186,6 @@ def register_routes(app):
     app.router.add_get(root + "/preview", api_preview)
     app.router.add_post(root + "/render", api_render)
     app.router.add_post(root + "/block", api_block)
+    app.router.add_post(root + "/module", api_module)
     app.router.add_post(root + "/save", api_save)
     app.router.add_delete(root + "/{id}", api_delete)

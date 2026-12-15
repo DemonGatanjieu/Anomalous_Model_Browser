@@ -153,6 +153,44 @@ class PoseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             poses.save({"name":"new","people":[[[2,0]]*18]})
 
+    def test_detached_module_explicit_file_and_internal_links_only(self):
+        model = "custom-openpose-xl.safetensors"
+        (self.models/model).write_bytes(b"manual")
+        files = [path.name for path in self.models.iterdir()] + ["../bad.safetensors", "missing.safetensors"]
+        info = {
+            "ControlNetLoader":{"input":{"required":{"control_net_name":[files]}}},
+            "AnimaLLLiteApply_sdscripts":{"input":{"required":{"lllite_name":[files]}}},
+            "SetUnionControlNetType":{},
+        }
+        with mock.patch.object(pose_routes, "control_info", return_value=info), \
+                mock.patch.object(reference_blocks, "turned_off", return_value=set()):
+            rows = pose_routes.module({"list": True})["choices"]
+            self.assertEqual(len(rows), 5)
+            self.assertEqual(sum(row["verified"] for row in rows), 4)
+            self.assertFalse(any((self.root / "input").iterdir()))
+            for row in rows:
+                result = pose_routes.module({"key":row["key"], "id":"wave", "width":144, "height":256})
+                nodes = result["nodes"]
+                self.assertEqual(len(nodes), {"control":3, "union":4, "anima":2}[row["kind"]])
+                self.assertEqual(nodes["reference"]["inputs"]["image"],result["image"])
+                self.assertIn(row["model"],json.dumps(nodes))
+                self.assertNotIn("$",json.dumps(nodes))
+                for spec in nodes.values():
+                    self.assertEqual(set(spec), {"class_type", "inputs"})
+                    for value in spec["inputs"].values():
+                        if isinstance(value,list):
+                            self.assertIn(value[0],nodes)
+                if row["kind"] == "union":
+                    self.assertEqual(nodes["union_type"]["inputs"]["type"], "openpose")
+                self.assertFalse({"model","positive","negative","vae"} & nodes["steer"]["inputs"].keys())
+            missing = next(row for row in rows if row["model"] == model)
+            (self.models/model).unlink()
+            del info["SetUnionControlNetType"]
+            self.assertNotIn("union", [c["kind"] for c in pose_routes.module({"list":True})["choices"]])
+            with mock.patch.object(render, "render", side_effect=AssertionError):
+                for key in (missing["key"], model, "../x", None):
+                    self.assertEqual(pose_routes.module({"key":key})["reason"],"module_missing")
+
     def test_direct_block_families_and_mcp(self):
         def info(control):
             return {"ControlNetLoader":{"input":{"required":{"control_net_name":[[control]]}}},
@@ -285,7 +323,7 @@ class PoseTests(unittest.TestCase):
             app = web.Application(middlewares=[local_guard.local_only_middleware])
             pose_routes.register_routes(app)
             async with TestClient(TestServer(app)) as client:
-                for method, path in (("post","render"),("post","save"),("delete","wave")):
+                for method, path in (("post","render"),("post","module"),("post","save"),("delete","wave")):
                     r = await getattr(client, method)("/anomalous/poses/"+path,headers={"X-Forwarded-For":"10.0.0.1"})
                     self.assertEqual(r.status,403)
                 r = await client.post("/anomalous/poses/render",json={"id":"wave","width":128,"height":192})
