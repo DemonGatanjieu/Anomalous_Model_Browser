@@ -40,10 +40,11 @@ export function materialDropNode(event, canvas, graph) {
  * After a drop handler finishes the canvas is recorded as a ComfyUI history step, so a drop
  * survives a reload and Ctrl+Z takes it back even when the handler forgot to.
  */
-export function bindMaterialDrag(element, owner, { payload, accepts, drop, dropOnCanvas, targetHint, rejectHint, onStart, onMove, passThrough, effectAllowed = 'copy' }) {
+export function bindMaterialDrag(element, owner, { payload, accepts, drop, dropOnCanvas, targetHint, rejectHint, onStart, onMove, passThrough, signal, recordsOwnStep = false, effectAllowed = 'copy' }) {
     element.draggable = true;
     element.addEventListener('dragstart', event => {
         if (event.target !== element && event.target?.closest?.('button, input, textarea, select')) { event.preventDefault(); return; }
+        if (signal?.aborted) { event.preventDefault(); return; }
         const data = payload();
         const graph = app.graph;
         const canvas = app.canvas;
@@ -57,6 +58,7 @@ export function bindMaterialDrag(element, owner, { payload, accepts, drop, dropO
         hint.setAttribute('role', 'status');
         const stopStart = onStart?.(data);
         const cleanup = () => {
+            signal?.removeEventListener('abort', cleanup);
             clearTimeout(reveal);
             stopStart?.();
             owner?.modal?.classList.remove('anomalous-material-dragging');
@@ -115,13 +117,13 @@ export function bindMaterialDrag(element, owner, { payload, accepts, drop, dropO
             const overCanvas = isOverCanvasSurface(event);
             cleanup();
             if (validNode) {
-                try { await drop(node, data, graph, event); recordCanvasStep(app); }
+                try { await drop(node, data, graph, event); if (!recordsOwnStep) recordCanvasStep(app); }
                 catch (error) { await anomalousAlert(t(error.message) === error.message ? t('materialApplyFailed') : t(error.message)); }
                 return;
             }
             if (!refused && dropOnCanvas && overCanvas) {
                 const pos = getCanvasPosition(event, canvas);
-                try { await dropOnCanvas(event, data, graph, pos); recordCanvasStep(app); }
+                try { await dropOnCanvas(event, data, graph, pos); if (!recordsOwnStep) recordCanvasStep(app); }
                 catch (error) { await anomalousAlert(t(error.message) === error.message ? t('recipeOpenError') : t(error.message)); }
                 return;
             }
@@ -131,6 +133,7 @@ export function bindMaterialDrag(element, owner, { payload, accepts, drop, dropO
         // Let the browser capture the card's drag image before revealing the canvas.
         const reveal = setTimeout(() => owner?.modal?.classList.add('anomalous-material-dragging'), 0);
         activeDrag = cleanup;
+        signal?.addEventListener('abort', cleanup, { once:true });
         for (const [name, fn] of listeners) window.addEventListener(name, fn, true);
     });
 }

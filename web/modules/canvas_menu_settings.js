@@ -20,6 +20,7 @@ export const NODE_ENTRIES = Object.freeze([
     { id: 'modelOutputs', on: false },
     { id: 'modelDetails', on: false },
     { id: 'saveParameters', on: false },
+    { id: 'savePose', on: true },
     { id: 'saveCombo', on: true },
     { id: 'snapshotMark', on: false },
     { id: 'jobSheet', on: false },

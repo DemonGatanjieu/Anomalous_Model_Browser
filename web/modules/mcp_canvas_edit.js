@@ -147,6 +147,51 @@ async function withFreshChoices(make) {
     }
 }
 
+/** Capture the exact destination before rendering or refreshing the host's file choices. */
+export function poseDestination(node = null, signal) {
+    const g = app.canvas?.graph || app.graph;
+    const key = workflowKey(app);
+    const widget = node?.widgets?.find(w => w.name === 'image');
+    const old = widget?.value;
+    if (!g || (node && (node.type !== 'LoadImage' || !widget || node.inputs?.some(i => i.name === 'image' && i.link != null))))
+        throw new Error(t('poseWrongTarget'));
+    const snapshot = JSON.stringify(g.serialize());
+    return () => {
+        if (signal?.aborted || (app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key ||
+            (node && (g.getNodeById(node.id) !== node || !node.widgets.includes(widget) || widget.value !== old)) ||
+            JSON.stringify(g.serialize()) !== snapshot) throw new Error(t('poseStale'));
+        return g;
+    };
+}
+
+/** Shared by local drops, the shortcut and the AI's image-only action. */
+export async function putPoseImage(image, node, position, destination) {
+    const g = destination();
+    const { target, plan } = await withFreshChoices(() => {
+        const target = node || newNode('LoadImage');
+        return { target, plan:valuePlan(target, {image}) };
+    });
+    destination();
+    if (node && plan[0][0].value === image) return { node_id:node.id, unchanged:true };
+    const previous = plan[0][0].value;
+    g.beforeChange?.();
+    try {
+        if (!node) {
+            target.pos = position || freeSpot(target, g._nodes || []);
+            g.add(target);
+        }
+        apply(target, plan);
+        if (app.lastNodeErrors?.[target.id]) delete app.lastNodeErrors[target.id];
+    } catch (error) {
+        if (!node && target.graph === g) g.remove(target);
+        else if (node) setWidgetValue(target, plan[0][0], previous);
+        throw error;
+    } finally { g.afterChange?.(); }
+    g.setDirtyCanvas?.(true, true);
+    recordCanvasStep(app);
+    return { node_id:target.id, nodes:{ reference:target.id }, updated:Boolean(node), toast:{count:1} };
+}
+
 /** The canvas-building actions, given mcp_bridge.js's own helpers. */
 export function canvasEditActions({ recorded, nodeById }) {
     function addNode({ type, title, values, near_node_id: nearId, replace = false, ...wiring }, getOwner) {

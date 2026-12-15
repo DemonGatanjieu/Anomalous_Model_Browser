@@ -1,4 +1,6 @@
 /* Pose editor controls, local history and explicit library/graph actions. */
+import { poseDestination } from './mcp_canvas_edit.js';
+import { bindPoseDrag, placeImage } from './pose_drop.js';
 import { poseStage } from './ui_pose_stage.js';
 import { toggleHidden } from './pose_geometry.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -47,6 +49,7 @@ function slider(label, { min, max, step }, say, onInput) {
 /** Plain words for a refused or failed pose: the server's reason code, else its status. */
 function problemText(error) {
     const family = familyLabel(error.family);
+    if (['poseWrongTarget','poseStale'].some(key => t(key) === error.message)) return error.message;
     if (error.reason === 'unknown_base') return t('poseNoBase');
     if (error.reason === 'missing_model') return t('poseNoModel', { family });
     if (error.reason === 'blocked') {
@@ -60,7 +63,7 @@ function problemText(error) {
     return t('poseFailed', { error: error.message });
 }
 
-export function poseAdjust(holder, { target, finish, onSaved, showLack, scope }) {
+export function poseAdjust(holder, { owner, target, finish, onSaved, showLack, scope }) {
     let pose, original, request = 0, busy = false, hiding = false;
     const history = [];
     const canvasSize = target.width && target.height ? [target.width, target.height] : null;
@@ -106,7 +109,11 @@ export function poseAdjust(holder, { target, finish, onSaved, showLack, scope })
     more.append(el('summary', '', '•••'), render);
     more.querySelector('summary').title = t('poseRenderHint');
     const actions = el('div', 'anomalous-pose-more-actions');
-    actions.append(apply);
+    const insert = button('anomalous-pose-apply', t('poseInsert'), () => place(params()));
+    insert.title = t('poseDropHint');
+    bindPoseDrag(insert, owner, scope, () => pose && params(), place);
+    apply.className = 'anomalous-pose-secondary';
+    actions.append(insert, apply);
     const saves = el('div', 'anomalous-pose-toggles');
     saves.append(save, keep, more);
     const hint = el('p', 'anomalous-pose-side-desc');
@@ -199,12 +206,29 @@ export function poseAdjust(holder, { target, finish, onSaved, showLack, scope })
     const draft = () => ({ people:pose.people, hidden:pose.hidden, aspect:pose.aspect, view:pose.view });
     const params = () => ({ id:pose.id, ...pose.view, ...(pose.editable ? {draft:draft()} : {}) });
 
+    function place(wanted, node = null, position = null) {
+        return run(async () => {
+            const answer = await placeImage(wanted, node, position, scope.signal);
+            if (scope.signal.aborted) return;
+            showWorkbenchToast(t(answer.unchanged ? 'poseUnchanged' : node ? 'poseReplaced' : 'poseInserted'));
+            finish();
+        });
+    }
+    function cardParams(card) {
+        if (!pose || busy) return null;
+        if (pose.id === card.id) return params();
+        const [width, height] = canvasSize || sizeForAspect(card.aspect);
+        return {id:card.id, width, height};
+    }
+
     async function applyToCanvas() {
+        const destination = poseDestination(null, scope.signal);
         const here = canvasTarget();
         if (here.problem) return say(t('poseCanvas_' + here.problem), 'bad');
         say(t('poseApplying'));
         const block = await poseBlock({ ...params(), main_base: here.model });
         if (scope.signal.aborted) return;
+        destination();
         await placePoseBlock(block.nodes, block.roles);
         showWorkbenchToast(t('posePlaced', {name:words(pose.title)}));
         finish();
@@ -244,5 +268,5 @@ export function poseAdjust(holder, { target, finish, onSaved, showLack, scope })
         event.stopPropagation();
         undo.click();
     }, true);
-    return { show, say, showForm, closeForm };
+    return { show, say, showForm, closeForm, cardParams, place };
 }

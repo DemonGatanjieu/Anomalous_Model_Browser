@@ -11,6 +11,7 @@ import { aiWindow } from './ui_ai_connect.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { recommendedModels } from './ui_ai_blocks.js';
+import { bindPoseDrag } from './pose_drop.js';
 import { poseAdjust } from './ui_pose_adjust.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import {
@@ -97,7 +98,7 @@ export function openPosePicker(owner) {
         closeWindow();
         owner?.close?.();
     };
-    const adjust = poseAdjust(side, { target: canvasTarget(), finish, scope, onSaved, showLack: family => lack.show(family) });
+    const adjust = poseAdjust(side, { owner, target: canvasTarget(), finish, scope, onSaved, showLack: family => lack.show(family) });
     function onSaved(saved, updated = false) {
         if (updated) {
             const img = [...grid.querySelectorAll('.anomalous-pose-pick')].find(p => p.dataset.id === saved.id)?.querySelector('img');
@@ -142,7 +143,9 @@ export function openPosePicker(owner) {
         const [w, h] = thumbSize(pose.aspect);
         const img = el('img', 'anomalous-pose-thumb');
         Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h, src: previewUrl(pose.id, w, h) });
+        img.draggable = false;
         frame.append(img);
+        bindPoseDrag(pick, owner, scope, () => adjust.cardParams(pose), adjust.place);
         const label = el('span', 'anomalous-pose-card-words');
         label.append(el('span', 'anomalous-pose-card-title', words(pose.title)), el('span', 'anomalous-pose-card-tag', pose.editable ? t(`poseAspect_${pose.aspect}`) : 'PNG'));
         pick.title = words(pose.desc) || words(pose.title);

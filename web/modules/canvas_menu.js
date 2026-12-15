@@ -12,6 +12,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { collectPose } from './ui_pose_save.js';
 import { menuSettings } from './canvas_menu_settings.js';
 import { loraInsertionCapabilities } from './graph_splice.js';
 import { inferPickerModelType } from './model_picker.js';
@@ -73,6 +74,11 @@ const NODE_ITEMS = {
         const model = await findModel(node, widget);
         if (model) browser()?.openModelDetail(model);
     })),
+    savePose: node => {
+        const image = node.type === 'LoadImage' && node.widgets?.find(w => w.name === 'image')?.value;
+        return typeof image === 'string' && /\.png( \[(input|output|temp)\])?$/i.test(image)
+            ? [item(t('canvasMenuEntry_savePose'), () => collectPose(image))] : [];
+    },
     saveParameters: node => node.widgets?.length ? [item(t('canvasMenuSaveParams'), async () => {
         const name = await anomalousPrompt(t('currentNodeSaveName'), node.title || node.type, t('currentNodeSave'));
         if (name === null) return;

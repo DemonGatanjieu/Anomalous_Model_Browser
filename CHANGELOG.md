@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 拖卡片或「放入画布」按钮新建或替换 LoadImage，保留接线，一步撤销。图库和加载节点的 PNG 可右键收藏。
+- Drop a pose card or the Place button to add a LoadImage or replace its picture with wires intact. Undo in one step. Collect PNGs from gallery and node menus.
+
 - 侧栏「更多」可钉选姿势骨架库。支持拖动关节、隐藏与恢复、镜像、平移和撤销，个人 JSON 支持直接保存或另存。
 - Pin Pose Library from More. Drag joints, hide or restore them, mirror, move and undo. Update your own JSON poses or save a copy.
 

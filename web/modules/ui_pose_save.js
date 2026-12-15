@@ -1,5 +1,6 @@
 /** Name a new editable pose or a PNG copy. The server enforces create-only saves. */
 import { translate as t } from './locales.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { newPoseName, savePose } from './pose_library.js';
 
 function el(tag, className, text) {
@@ -50,4 +51,16 @@ export function poseSaveForm({ title, source, onSaved, onCancel }) {
         }
     };
     return form;
+}
+
+/** Explicit local action for an existing PNG. Only copy its pixels and a new title. */
+export async function collectPose(image, type = 'input') {
+    const raw = image.replace(/ \[(input|output|temp)\]$/, (_, kind) => { type = kind; return ''; });
+    const title = raw.split(/[\\/]/).pop().replace(/\.png$/i, '').slice(0,60);
+    try {
+        await savePose({ name:newPoseName(), image:raw, type, title:{zh:title, en:title} });
+        showWorkbenchToast(t('poseCollected'));
+    } catch (error) {
+        showWorkbenchToast(failure(error));
+    }
 }

@@ -300,7 +300,9 @@
   window (pose-model status per base family, a missing one opening `ui_ai_blocks.js`'s `recommendedModels` for it;
   category pills; skeleton cards; custom ones deletable), opened from the Follow a skeleton way (`ui_ai_blocks.js`
   "Browse poses"), the pinnable rail tool and Home. `ui_pose_adjust.js` owns draft history,
-  actions, JSON update and copy. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
+  actions, JSON update and copy. `pose_drop.js` uses the material drag surface for blank drops and
+  LoadImage replacement. Both use the guarded image change in `mcp_canvas_edit.js` and own their
+  single host undo step. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
   `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
   JSON or PNG record. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { exercisePoses } from '../tests/ui_smoke/poses.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -103,7 +104,7 @@ async function listen(server) {
         server.listen(0, local, resolve);
     });
     const port = server.address().port;
-    if ([8188, 8787].includes(port)) { await shutServer(server); return listen(server); }
+    if ([8188, 8787, 18188].includes(port)) { await shutServer(server); return listen(server); }
     return port;
 }
 async function shutServer(server) {
@@ -355,6 +356,7 @@ async function exercise(page, origin, plugin, state) {
         await rail('#anomalous-home-btn','home');
         await check('#anomalous-home-panel');
     });
+    await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));
 }
 
 export async function runSmoke() {
