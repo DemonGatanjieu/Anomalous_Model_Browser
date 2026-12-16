@@ -18,6 +18,7 @@ import { keptKey } from './image_keep.js';
 import { isComparePicked, pressCompare } from './ui_param_compare.js';
 import { openGalleryCardMenu } from './gallery_card_menu.js';
 import { isGalleryVideo } from './gallery_filter.js';
+import { editMarks } from './ui_gallery_tools.js';
 import { formatSize } from './file_size.js';
 import { refreshModelDetail } from './model_location.js';
 import { outputThumbnail } from './ui_kept_toast.js';
@@ -203,6 +204,7 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
     const url = `/view?${query}&type=output`;
     const card = document.createElement('div');
     card.className = 'anomalous-gallery-card';
+    if (imgData.stamp) card.ambItem = imgData;
 
     const isVideo = isGalleryVideo(imgData);
     card.classList.toggle('is-video', isVideo);
@@ -235,6 +237,10 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         badge.className = 'anomalous-gallery-video-badge';
         badge.innerHTML = PLAY_ICON; // static markup only
         badge.append(image.filename.split('.').pop().toUpperCase());
+        if (imgData.stamp) card.oncontextmenu = e => {
+            e.preventDefault();
+            editMarks([imgData]);
+        };
         card.append(img, remove, badge);
         previewInPlace(owner, card, url);
         return card;
@@ -254,7 +260,8 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         img.click();
     });
     card.addEventListener('contextmenu', (event) => {
-        if (!owner.gallerySelectModel) openGalleryCardMenu(event, image, { owner, openDetails });
+        if (!owner.gallerySelectModel) openGalleryCardMenu(event, image, { owner, openDetails,
+            mark: imgData.stamp ? () => editMarks([imgData]) : null });
     });
 
     card.append(img, remove);

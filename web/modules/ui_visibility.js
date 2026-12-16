@@ -107,7 +107,7 @@ async function drain(signal) {
         batch.forEach(media => waiting.delete(media));
         try {
             const values = await markRequest({ items: entries.map(info => info.ref) }, true, signal);
-            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], values[n]?.rating));
+            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], values[n]?.stamp && values[n].rating));
         } catch { /* unresolved stays masked until refresh */ }
     }
 }
@@ -228,7 +228,12 @@ export function visibilityChoice() {
     const select = document.createElement('select');
     select.className = 'amb-vis-select';
     select.setAttribute('aria-label', t('visTitle'));
-    for (const value of modes) select.add(new Option(t('vis_' + value), value));
+    for (const value of modes) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = t('vis_' + value);
+        select.append(option);
+    }
     select.value = mode;
     select.onchange = () => change(select.value);
     return select;

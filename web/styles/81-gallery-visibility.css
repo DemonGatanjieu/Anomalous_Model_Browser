@@ -72,3 +72,104 @@ span.amb-mask-control { pointer-events: none; }
 }
 .amb-mask-control:hover, .amb-mask-control:focus-visible { opacity: 1; border-color: white; }
 .anomalous-medit-cover-actions { flex-wrap: wrap; }
+
+/* A single scrollable body with a fixed title and actions, including on a short screen. */
+.amb-gf-dialog {
+    box-sizing: border-box;
+    width: min(600px, calc(100vw - 28px));
+    max-width: none;
+    max-height: calc(100dvh - 38px);
+    margin: auto;
+    padding: 16px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 16px;
+    box-shadow: 0 16px 68px #0005;
+    background: var(--amb-bg-panel);
+    color: var(--amb-text-main);
+    overflow: hidden;
+    font: 13px/1.45 system-ui, sans-serif;
+}
+.amb-gf-dialog[open] { display: flex; flex-direction: column; gap: 13px; }
+.amb-gf-dialog::backdrop { background: #080b1466; }
+.amb-gf-dialog strong { font-size: 16px; }
+.amb-gf-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.amb-gf-line b { font-weight: 550; margin-inline-end: 5px; }
+.amb-gf-right { margin-inline-start: auto; }
+.amb-gf-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 2px;
+    clip-path: inset(0);
+}
+.amb-gf-body small { color: var(--amb-text-muted); overflow-wrap: anywhere; font-size: 12px; }
+.amb-gf-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.amb-gf-sizes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.amb-gf-field { min-width: 0; display: grid; gap: 4px; font-size: 12px; }
+.amb-gf-field :is(input, select) {
+    font: inherit;
+    min-width: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 32px;
+    padding: 5px 8px;
+    border: 1px solid var(--amb-border);
+    background: var(--amb-bg-input);
+    color: var(--amb-text-main);
+    border-radius: 8px;
+}
+.amb-gf-field :is(input, select):focus-visible, .amb-gf-btn:focus-visible {
+    outline: 2px solid var(--amb-link);
+}
+.amb-gf-btn {
+    appearance: none;
+    cursor: pointer;
+    display: inline-block;
+    min-width: 0;
+    font: 12px/1.4 system-ui, sans-serif;
+    border: 1px solid var(--amb-border);
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+.amb-gf-line .amb-gf-btn { padding: 5px 8px; }
+.amb-gf-btn:hover, .amb-gf-btn[aria-pressed="true"], .amb-gf-chip, .amb-gf-primary {
+    background: color-mix(in srgb, var(--amb-link) 15%, var(--amb-bg-card));
+    border-color: color-mix(in srgb, var(--amb-link) 42%, transparent);
+    color: var(--amb-link);
+}
+.amb-gf-primary { font-weight: 650; }
+.amb-gf-error { color: var(--amb-text-main); max-width: 60%; font-size: 12px; }
+.amb-gf-btn:disabled { opacity: .5; cursor: default; }
+.amb-gf-select { font-size: 15px; padding: 4px 8px; }
+.amb-gf-chips { flex: 1 0 100%; min-width: 0; font-size: 12px; }
+.amb-gf-chips:empty, .is-cover-selecting .amb-gf-select { display: none; }
+.amb-gf-chip { max-width: min(185px, 48%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amb-selecting .anomalous-gallery-card::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset: 10px auto auto 10px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #fffa;
+    border-radius: 7px;
+    background: #141923ad;
+    color: white;
+}
+.amb-selecting .anomalous-gallery-card.amb-selected::before { content: "✓"; background: #2166bd; }
+.amb-selecting .anomalous-gallery-card.amb-selected { outline: 2px solid var(--amb-link); }
+.amb-selecting .anomalous-gallery-card button:not(.amb-mask-control) { display: none; }
+@media (max-width: 620px) {
+    .amb-gf-dialog { margin: auto auto 8px; padding: 12px; max-height: calc(100dvh - 16px); }
+    .amb-gf-sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .anomalous-gallery-header { margin: 8px 9px 0; gap: 5px; }
+    .anomalous-gallery-media-btn { padding-inline: 6px; }
+    .amb-gf-chips .amb-gf-chip { max-width: 30%; }
+}

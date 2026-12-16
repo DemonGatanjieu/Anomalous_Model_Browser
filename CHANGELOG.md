@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 图库支持按文件修改时间、画幅、格式、尺寸、模型、LoRA、采样器、正负提示词、分级和标签组合筛选。右键单张或多选后可标记分级、增删标签。
+- Filter Gallery by modified date, orientation, format, dimensions, models, LoRAs, sampler, positive and negative prompts, ratings and tags. Mark one file from its menu or select several to edit together.
+
 - 模型库和图库共用内容可见度。默认全部显示，可模糊敏感图片、隐藏 R18+ 或只显示 SFW。点击眼睛临时查看，切页或关闭详情后重新遮住。
 - Models and Gallery share a visibility switch. Show all is the default. Blur sensitive media, hide R18+ or show SFW only. Click the eye for a temporary reveal that resets on navigation or closing details.
 

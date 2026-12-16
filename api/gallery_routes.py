@@ -9,6 +9,8 @@ from aiohttp import web
 import folder_paths
 
 from .image_search import filter_images
+from .media_ratings import stamp
+from .gallery_fields import dimensions
 from .media_routes import (
     CARD_POSTER_VIDEO_EXTENSIONS,
     CARD_THUMBNAIL_STATIC_EXTENSIONS,
@@ -76,11 +78,17 @@ def _collect_gallery_images(output_dir):
             "subfolder": subfolder,
             "type": "output",
             "mtime": stat.st_mtime,
+            "stamp": stamp(stat),
             "bytes": stat.st_size,
             "media_type": "video" if ext in GALLERY_VIDEO_EXTENSIONS else "image",
         }
         # A big file's pixel size from its header: the card says it is a very large picture.
-        size = picture_size(path) if stat.st_size >= BIG_FILE_BYTES and ext in CARD_THUMBNAIL_STATIC_EXTENSIONS else None
+        size = None
+        if stat.st_size >= BIG_FILE_BYTES and ext in CARD_THUMBNAIL_STATIC_EXTENSIONS:
+            try:
+                size = dimensions(resolve_within(output_dir, subfolder, filename))
+            except ValueError:
+                pass
         if size:
             item["width"], item["height"] = size
         images.append(item)
@@ -244,7 +252,7 @@ async def api_delete_gallery_image(request):
                 await asyncio.to_thread(move_to_trash, file_path)
             except OSError as e:
                 return web.json_response({"status": "error", "message": trash_failure(e)}, status=409)
-            _invalidate_gallery_snapshot()
+            await asyncio.to_thread(_invalidate_gallery_snapshot)
             return web.json_response({"status": "success"})
         else:
             return web.json_response({"status": "error", "message": "File not found"})

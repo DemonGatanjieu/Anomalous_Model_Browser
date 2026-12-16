@@ -12,7 +12,8 @@ import { loadKeptImages } from './image_keep.js';
 import { createSearchChips } from './ui_search_chips.js';
 import { newestCompareButton } from './ui_param_compare.js';
 import { createGalleryKeptSwitch, createGalleryMediaSwitch } from './ui_gallery_filter.js';
-import { appendGalleryFilter, galleryKeptOnly } from './gallery_filter.js';
+import { galleryKeptOnly } from './gallery_filter.js';
+import { galleryTools } from './ui_gallery_tools.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -52,38 +53,27 @@ export function createGallerySearchBar(owner) {
     const newestBtn = newestCompareButton('anomalous-gallery-newest');
     owner.refreshGalleryBarLanguage = () => {
         owner.refreshShield?.();
+        owner.galleryTools.render();
         search.refresh({ placeholder: t('gallerySearchPlaceholder'), help: t('gallerySearchHelp') });
         owner.galleryMediaSwitch.refreshLanguage();
         keptSwitch.refreshLanguage();
         newestBtn.refreshLanguage();
     };
     header.append(search.element, owner.galleryMediaSwitch, keptSwitch, newestBtn);
+    owner.galleryTools = galleryTools(owner, header);
     return header;
 }
 
 export async function loadGalleryImages(page = 1, reset = false, { refresh = reset, keepScroll = false } = {}) {
-        if (this.galleryLoading) {
-            // A newer query arrived while loading: run it once the current request settles.
-            if (reset) this.galleryReloadPending = true;
-            return;
-        }
+        if (this.galleryLoading && !reset) return;
         this.galleryLoading = true;
-        const terms = [...(this.gallerySearchTerms || [])];
-        const termsKey = JSON.stringify(terms);
-        const query = terms.length > 0;
+        const id = this.galleryRequestId = Symbol();
+        const query = this.gallerySearchTerms?.length || this.galleryTools.active();
         this.gallerySentinel.textContent = query && page === 1 ? t('gallerySearching') : t('galleryLoading');
 
         try {
-            const params = new URLSearchParams({ page: String(page), limit: '50' });
-            if (refresh) params.set('refresh', '1');
-            terms.forEach(term => params.append('term', term));
-            appendGalleryFilter(params);
-            const res = await fetch(`/anomalous/gallery_images?${params}`);
-            const data = await res.json();
-            if (termsKey !== JSON.stringify(this.gallerySearchTerms || [])) {
-                this.galleryReloadPending = true;
-                return;
-            }
+            const data = await this.galleryTools.load(page, refresh, reset);
+            if (id !== this.galleryRequestId) return;
             this.galleryMediaSwitch?.refresh(Boolean(data.has_videos));
             if (this.gallerySearchCount) {
                 this.gallerySearchCount.textContent = query && Number.isFinite(data.total) ? t('gallerySearchCount', { count: data.total }) : '';
@@ -146,14 +136,12 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                 this.gallerySentinel.textContent = reset ? t(empty) : t('galleryNoMore');
             }
         } catch (e) {
+            if (e.name === 'AbortError' || id !== this.galleryRequestId) return;
+            this.gallerySearchCount.textContent = '';
             console.error('Failed to load gallery images', e);
             this.gallerySentinel.textContent = t('galleryLoadFailed');
         } finally {
-            this.galleryLoading = false;
-            if (this.galleryReloadPending) {
-                this.galleryReloadPending = false;
-                void this.loadGalleryImages(1, true, { refresh: false });
-            }
+            if (id === this.galleryRequestId) this.galleryLoading = false;
         }
     }
 

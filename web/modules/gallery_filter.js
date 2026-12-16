@@ -68,11 +68,3 @@ export function galleryKeptOnly() {
 export function setGalleryKeptOnly(on) {
     write(KEPT_KEY, on ? 'true' : 'false');
 }
-
-/** Adds the gallery's filter to a listing request. */
-export function appendGalleryFilter(params) {
-    params.set('media', galleryMedia());
-    if (galleryKeptOnly()) params.set('kept', '1');
-    const hidden = [...hiddenGalleryFormats()];
-    if (hidden.length) params.set('hide', hidden.join(','));
-}

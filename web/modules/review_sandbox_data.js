@@ -459,6 +459,8 @@ const GET = {
 };
 
 const POST = {
+    '/anomalous/gallery_search': () => reply(copy(EMPTY['/anomalous/gallery_images'])),
+    '/anomalous/media_marks/read': () => reply([]),
     '/anomalous/scan_all': (sandbox, body, query, now) => startScan(sandbox, { kind: body?.targets?.length ? 'picked' : 'all', offline: body?.offline_only, targets: body?.targets, now }),
     '/anomalous/scan': (sandbox, body, query, now) => startScan(sandbox, {
         kind: 'one', offline: body?.offline_only, now,

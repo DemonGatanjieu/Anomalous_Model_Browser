@@ -4,6 +4,7 @@ import asyncio
 from contextlib import closing, contextmanager
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 
@@ -113,7 +114,7 @@ def write(entries, rating=None, add=(), remove=()):
         for path, version in entries:
             if stamp(os.stat(path)) != version:
                 raise ValueError("file changed")
-            uid = key(path)
+            uid = key(os.path.realpath(path))
             row = db.execute("SELECT rating,tags FROM marks WHERE id=? AND stamp=?", (uid, version)).fetchone()
             old, tags = (row[0], json.loads(row[1])) if row else ("unknown", [])
             tags = sorted((set(tags) | {v.strip() for v in add}) - {v.strip() for v in remove})
@@ -126,10 +127,31 @@ def write(entries, rating=None, add=(), remove=()):
                 db.execute("INSERT OR REPLACE INTO marks VALUES(?,?,?,?)", (uid, version, value, json.dumps(tags)))
 
 
-def inherit(source, dest):
-    saved = marks([key(source)]).get(key(source))
-    if saved and saved[0] == stamp(os.stat(source)) and saved[1] != "unknown":
-        write([(dest, stamp(os.stat(dest)))], saved[1])
+def source_rating(source):
+    uid = key(os.path.realpath(source))
+    saved = marks([uid]).get(uid)
+    return saved[1] if saved and saved[0] == stamp(os.stat(source)) else "unknown"
+
+
+def remember_cover(dest, value):
+    """The publishing operation knows the exact source. Never guess by example position."""
+    if value not in RATINGS or value == "unknown":
+        return
+    try:
+        with database("media-covers") as db:
+            db.execute("CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY, stamp TEXT, rating TEXT)")
+            db.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?)",
+                       (key(os.path.realpath(dest)), stamp(os.stat(dest)), value))
+    except (OSError, ValueError, sqlite3.Error):
+        logging.getLogger(__name__).warning("Could not record cover rating")
+
+
+def _sources(keys):
+    with database("media-covers", create=False) as db:
+        if db is None:
+            return {}
+        sql = "SELECT id, stamp, rating FROM sources WHERE id IN (" + ",".join("?" for _ in keys) + ")"
+        return {k: (version, value) for k, version, value in db.execute(sql, keys)}
 
 
 def _cover_rating(path):
@@ -187,14 +209,23 @@ def lookup(items):
     for item in items:
         try:
             path, output = resolve(item)
-            entries.append((key(path), stamp(os.stat(path)), "unknown" if output else _cover_rating(path)))
+            entries.append((key(path), stamp(os.stat(path)), None if output else path))
         except (KeyError, TypeError, ValueError, OSError, RecursionError):
-            entries.append(("", "", "unknown"))
+            entries.append(("", "", None))
     saved = marks([row[0] for row in entries])
+    covers = [uid for uid, _, path in entries if path]
+    sources = _sources(covers) if covers else {}
     results = []
-    for uid, version, default in entries:
+    for uid, version, path in entries:
         record = saved.get(uid)
         manual, tags = record[1:] if record and record[0] == version else ("unknown", [])
+        default = "unknown"
+        if path and manual == "unknown":
+            source = sources.get(uid)
+            try:
+                default = source[1] if source and source[0] == version else _cover_rating(path)
+            except (ValueError, OSError, RecursionError):
+                pass
         results.append({"stamp": version, "rating": default if manual == "unknown" else manual,
                         "manual": manual, "tags": tags})
     return results

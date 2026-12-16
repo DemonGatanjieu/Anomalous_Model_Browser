@@ -52,6 +52,24 @@ class RatingsTests(unittest.TestCase):
         ratings._apply({"items": versions[:1], "rating": "unknown"})
         self.assertEqual(ratings.lookup(items)[0]["rating"], "unknown")
 
+    def test_cover_source_and_manual_priority(self):
+        cover = self.root / "my.preview.png"
+        cover.write_bytes(b"local cover")
+        (self.root / "my.info").write_text('{"nsfwLevel":2}', encoding="utf-8")
+        ref = {"type": "loras", "filename": cover.name}
+        with patch.object(ratings, "resolve", return_value=(str(cover.resolve()), False)):
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+            ratings.remember_cover(str(cover), "safe")
+            saved = ratings.lookup([ref])[0]
+            self.assertEqual(saved["rating"], "safe")
+            self.assertEqual(saved["manual"], "unknown")
+            ratings.write([(str(cover), saved["stamp"])], "adult")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
+            ratings.write([(str(cover), saved["stamp"])], "unknown")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "safe")
+            cover.write_bytes(b"replacement cover")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+
     def test_scope(self):
         self.assertTrue(local_guard.needs_local("POST", "/anomalous/media_marks"))
         self.assertFalse(local_guard.needs_local("POST", "/anomalous/media_marks/read"))

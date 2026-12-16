@@ -2,11 +2,20 @@
 
 ### Local media marks / 本地媒体标记
 
+Confirmed source ratings of newly chosen covers live separately in `media-covers.sqlite`. A manual mark takes priority. Resetting it restores that exact example's rating. On an old unverified cover a safe model alone cannot authorize display in presentation mode.
+从图库或站点选封面时，记录实际保存的那张图的分级。手动标记优先，恢复自动判断时可回到来源分级。旧封面来源不明时，模型安全不能证明图片安全。
+
 `POST /anomalous/media_marks/read` resolves up to 128 output or cover references. Only the local mutation route `POST /anomalous/media_marks` updates ratings and tags in a single transaction (up to 500 stamped files). The sandbox owns its own copy of `anomalous/media-marks.sqlite`. No MCP fields are added.
 模型与图库按文件版本读取分级，替换后旧标记失效。用户标记独立保存，清理索引不会删除标记。PG-13 和 R 为敏感，只有 X 与 XXX 为 R18+。
 
 Read this document for changes to `api/`, `scraper.py`, model files and sidecars,
 recipe persistence, or filesystem-facing routes.
+
+### Gallery search / 图库筛选
+
+`POST /anomalous/gallery_search` takes the existing media, hidden formats, kept state and terms, plus typed filters and display mode. Its opaque cursor pins pagination. A progress response resumes the next bounded batch on demand. The original GET and MCP listing stay separate. Dimensions and model/sampler names live in the disposable `anomalous/cache/gallery-fields-v1.sqlite`. Prompt text is held only in bounded process memory.
+
+按条件先筛再分页。修改时间取文件 mtime，本地日期的结束边界为次日零点。尺寸、模型及采样器按文件版本增量缓存。正负向提示词按连线区分，缺失字段不命中。筛选不进行像素解码。停止请求后，后台不再继续扫描。
 
 ## Official template availability
 
