@@ -133,7 +133,11 @@
 /* The pose's name, then what acts on the pose itself: Edit pose and ⋯, quiet beside it. */
 .anomalous-pose-use-head { display: flex; align-items: center; gap: 2px; min-width: 0; min-height: 30px; }
 .anomalous-pose-use-name { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-pose-use-head .anomalous-pose-use-edit { flex: none; height: 30px; padding: 0 9px; }
+.anomalous-pose-use-tools { display: flex; flex: none; margin-left: 6px; overflow: hidden; border: 1px solid var(--amb-border-strong); border-radius: 9px; }
+.anomalous-pose-use-tools > button { height: 28px; border-radius: 0; }
+.anomalous-pose-use-tools > .anomalous-pose-use-edit { padding: 0 10px; color: var(--amb-text-main); }
+.anomalous-pose-use-tools > .anomalous-pose-use-edit:not([hidden]) + .anomalous-pose-use-more { box-shadow: inset 1px 0 var(--amb-border-strong); }
+.anomalous-pose-use-tools > .anomalous-pose-use-more { width: 32px; color: var(--amb-text-soft); }
 .anomalous-pose-use-status { display: flex; align-items: flex-start; gap: 7px; min-width: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.45; }
 .anomalous-pose-use-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--amb-text-muted); }
 .anomalous-pose-use-dot[data-tone="ok"] { background: var(--amb-ok); }

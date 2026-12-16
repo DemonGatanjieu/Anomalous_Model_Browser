@@ -6,10 +6,13 @@
  * and the foot every saved-asset card has (asset_card_foot.js): Put on canvas (notebook_canvas.js: a new
  * group of nodes that follows the pointer) and ⋯ (hand it to an AI, ui_ai_handoff.js; delete). A card opens
  * the combo in its editor (ui_notebook_editor.js), and dragged onto the canvas becomes a new group of nodes
- * where it is dropped. New names one and opens it.
+ * where it is dropped. New names one and opens it. Chips above the cards file them by what they hold
+ * (skeleton, control, main model, LoRA, other: the server's combo_kind), each card labelled; a skeleton's
+ * combo shows the skeleton it loads.
  */
 
 import { app } from '../../../scripts/app.js';
+import { api } from '../../../scripts/api.js';
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
 import { assetCardFoot } from './asset_card_foot.js';
@@ -27,6 +30,18 @@ function cover(url, image, fallback) {
     if (image?.filename) box.title = t('comboFromImage');
     fillCover(box, url, image, fallback);
     return box;
+}
+
+/** The categories the Combos page files combos under, in this order; the server says which (notebooks.py). */
+const KINDS = ['pose', 'control', 'main', 'lora', 'other'];
+const kindOf = card => (KINDS.includes(card.combo_kind) ? card.combo_kind : 'other');
+
+/** A skeleton from the pose library, from ComfyUI's input folder, where the combo loads it. */
+function posePicture(value) {
+    const path = String(value).replaceAll('\\', '/');
+    const cut = path.lastIndexOf('/');
+    const query = new URLSearchParams({ filename: path.slice(cut + 1), subfolder: cut < 0 ? '' : path.slice(0, cut), type: 'input' });
+    return api.apiURL(`/view?${query}`);
 }
 
 /** A combo's picture as its card shows it: the output it was kept from, else its
@@ -79,7 +94,14 @@ function comboCard(owner, note, load, index) {
             { label: t('deleteNotebook'), danger: true, run: () => void deleteCombo(owner, note) },
         ],
     }));
-    card.append(cover(data.cover, data.source_image, data.prompt?.slice(0, 160) || (data.lora_count ? 'LoRA' : t('comboEyebrow'))), body);
+    const picture = data.pose_image && !data.source_image?.filename
+        ? cover(posePicture(data.pose_image), null, t('comboKind_pose'))
+        : cover(data.cover, data.source_image, data.prompt?.slice(0, 160) || (data.lora_count ? 'LoRA' : t('comboEyebrow')));
+    picture.classList.toggle('is-pose', Boolean(data.pose_image));
+    card.append(picture, body);
+    // The category it is filed under, over its picture (a picture that fails empties its own box); Other is no label.
+    const kind = kindOf(data);
+    if (kind !== 'other') card.append(el('span', 'anomalous-combo-kind', t(`comboKind_${kind}`)));
     bindMaterialDrag(card, owner, {
         payload: () => ({ type: 'combo', filename: note.filename, dragHint: t('comboDragHint'), dragTargetHint: t('comboDragCanvas') }),
         accepts: () => false,
@@ -135,8 +157,12 @@ export async function renderComboList(owner, host) {
     bar.append(el('h2', 'amb-combo-list-title', t('comboEyebrow')), search, modelNameSwitch('amb-combo-name-switch'),
         button('anomalous-combo-secondary', t('comboFromSelectionTitle'), () => void saveSelectionAsCombo(owner)),
         button('anomalous-btn-primary', t('comboNew'), () => void chooseNewCombo(owner, newKind => newCombo(owner, newKind))));
+    const kinds = el('div', 'anomalous-combo-kinds');
+    kinds.setAttribute('role', 'group');
+    kinds.setAttribute('aria-label', t('comboKinds'));
+    kinds.hidden = true;
     const grid = el('div', 'anomalous-combo-grid');
-    host.replaceChildren(bar, grid);
+    host.replaceChildren(bar, kinds, grid);
     grid.append(el('p', 'anomalous-combo-empty', t('loading')));
 
     let combos, index;
@@ -169,9 +195,29 @@ export async function renderComboList(owner, host) {
             if (active()) await anomalousAlert(t(error.message === 'materialTargetChanged' ? error.message : 'comboLoadError'));
         }
     }
+    // A chip per category that holds a combo, with how many, once there are two to tell apart.
+    const counts = new Map(KINDS.map(kind => [kind, combos.filter(({ card }) => kindOf(card) === kind).length]));
+    const present = KINDS.filter(kind => counts.get(kind));
+    if (!present.includes(owner.comboKind)) owner.comboKind = 'all';
+    kinds.hidden = present.length < 2;
+    const chips = ['all', ...present].map((kind) => {
+        const chip = el('button', 'anomalous-combo-kind-chip');
+        chip.type = 'button';
+        chip.dataset.kind = kind;
+        chip.append(el('span', '', t(`comboKind_${kind}`)), el('span', 'anomalous-combo-kind-count', String(kind === 'all' ? combos.length : counts.get(kind))));
+        chip.onclick = () => {
+            owner.comboKind = kind;
+            draw();
+        };
+        return chip;
+    });
+    kinds.replaceChildren(...chips);
     const draw = () => {
         const query = String(owner.comboQuery || '').trim().toLowerCase();
+        const wanted = kinds.hidden ? 'all' : owner.comboKind;
+        for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.kind === wanted));
         const shown = combos.filter(({ name, card }) => {
+            if (wanted !== 'all' && kindOf(card) !== wanted) return false;
             if (!query) return true;
             const words = [name, card.model, card.prompt];
             for (const [folder, path] of card.model_refs || []) {

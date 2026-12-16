@@ -220,6 +220,37 @@ def _note_filename(value):
     return filename
 
 
+_CONTROL_TYPE = re.compile(r"controlnet|t2iadapter|lllite", re.IGNORECASE)
+_POSE_PICTURE = "amb_pose_"  # a skeleton the pose library rendered into the input folder (pose_render.py)
+
+
+def _pose_picture(structure):
+    """The pose library's skeleton a structure loads, or ""."""
+    for node in structure.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        for pair in node.get("widgets") or []:
+            if (isinstance(pair, list) and len(pair) == 2 and pair[0] == "image" and isinstance(pair[1], str)
+                    and pair[1].replace("\\", "/").rsplit("/", 1)[-1].startswith(_POSE_PICTURE)):
+                return pair[1]
+    return ""
+
+
+def _combo_kind(structure, refs, main, lora_count):
+    """What the Combos page files a combo under, from what it holds, the first that fits: a skeleton from the
+    pose library, other control nodes, a main model, LoRAs alone, else other (a prompt)."""
+    if structure is not None:
+        if _pose_picture(structure):
+            return "pose"
+        types = [node.get("type") for node in structure.get("nodes") or [] if isinstance(node, dict)]
+        if any(isinstance(kind, str) and _CONTROL_TYPE.search(kind) for kind in types) \
+                or any(folder in ("controlnet", "model_patches") for folder, _ in refs):
+            return "control"
+    if main:
+        return "main"
+    return "lora" if lora_count else "other"
+
+
 def _card(note):
     data = note["data"]
     structure = data.get("structure")
@@ -248,6 +279,7 @@ def _card(note):
                     name = node.get("title") or node.get("name") or node.get("type")
                     if isinstance(name, str):
                         nodes[name] = nodes.get(name, 0) + 1
+        info.update(combo_kind=_combo_kind(structure, refs, main, info["lora_count"]), pose_image=_pose_picture(structure))
         info.update(models=models[:3], more_models=len(models) > 3, nodes=list(nodes.items()),
                     open_inputs=len(structure.get("open") or []),
                     cover=main_cover or next((v for v in covers.values() if v), ""),
@@ -267,6 +299,7 @@ def _card(note):
                     main_meta={k: metadata[k] for k in ("name", "custom_name", "version_name") if metadata.get(k)})
         info.update(model=model_label(model), cover=model.get("preview_url", "") if isinstance(model, dict) else "",
                     lora_count=len(data.get("loras") or []), prompt=str(data.get("promptEn") or ""))
+        info.update(combo_kind=_combo_kind(None, info["model_refs"], main[1], info["lora_count"]))
     return {"filename": note["filename"], "name": note["name"], "card": info}
 
 

@@ -154,7 +154,7 @@ export function hasComboNodes(nodes) {
 }
 
 /** Saves the canvas's picked nodes (or `nodes`, from the canvas menu) as a new combo, after a dialog showing what is kept. */
-export async function saveSelectionAsCombo(owner, nodes = null) {
+export async function saveSelectionAsCombo(owner, nodes = null, { name: wanted = '', title = t('comboFromSelectionTitle'), saved = null } = {}) {
     const picked = nodes || Object.values(app.canvas?.selected_nodes || {});
     if (!picked.length) {
         await anomalousAlert(t('comboFromSelectionNone'));
@@ -173,13 +173,13 @@ export async function saveSelectionAsCombo(owner, nodes = null) {
         await anomalousAlert(t('comboFromSelectionNothing', { count: dropped.length }));
         return;
     }
-    const name = freeComboName(t('comboStructureName'), await listCombos());
+    const name = freeComboName(wanted || t('comboStructureName'), await listCombos());
 
     const dialog = el('div', 'anomalous-structure-dialog');
     dialog.setAttribute('role', 'dialog');
     const nameInput = el('input', 'anomalous-structure-name');
     nameInput.value = name;
-    dialog.append(el('h3', 'anomalous-structure-title', t('comboFromSelectionTitle')), nameInput,
+    dialog.append(el('h3', 'anomalous-structure-title', title), nameInput,
         el('p', 'anomalous-structure-note', t('comboFromSelectionKept', { count: structure.nodes.length, nodes: structureSummary(structure) })));
     if (dropped.length) {
         dialog.append(el('p', 'anomalous-structure-note is-muted', t('comboFromSelectionDropped', {
@@ -220,10 +220,14 @@ export async function saveSelectionAsCombo(owner, nodes = null) {
         const covers = Object.fromEntries(models.map(slot => [slot.id, modelInFolder(index, keptValues[slot.id], slot.folder)?.preview_url || '']));
         const finalName = freeComboName(nameInput.value.trim() || name, await listCombos());
         close();
-        await saveAndOpen(owner, {
+        const note = {
             filename: `${finalName}.json`, name: finalName,
             data: { name: finalName, kind: STRUCTURED, structure: { ...structure, slots }, values: keptValues, covers },
-        });
+        };
+        // `saved(name)`: the caller stays where it is (the pose library) and says it; else the combo opens.
+        if (!saved) return saveAndOpen(owner, note);
+        if (await owner.saveCurrentNotebook(note)) saved(finalName);
+        else await anomalousAlert(t('comboSaveFailed'));
     }));
     dialog.append(footer);
     nameInput.focus();

@@ -285,5 +285,6 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
 
     scope.listen(window,'focus',() => void refresh(true));
     return {chip, mode, open, refresh, swapping: setSwapping,
-        state: () => ({mode: mode(), choice, family, problem, count: choices.filter(row => row.family === family).length})};
+        state: () => ({mode: mode(), choice, family, problem, count: choices.filter(row => row.family === family).length,
+            short: choice ? linesOf(choice)[0] : ''})};
 }

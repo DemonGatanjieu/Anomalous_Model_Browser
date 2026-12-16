@@ -15,7 +15,7 @@ import { apiLinks, freeSpot, layered, placedBlock, renderedPoseWidget, typesFit,
 import { fedBy, linkOf, sockets, unwired } from './mcp_canvas_brief.js';
 import { fillPlan, valuesPlan } from './mcp_fill.js';
 import { parsePngMetadataFromUrl } from './png_metadata.js';
-import { freshId } from './detached_graph.js';
+import { detachedGraph, freshId } from './detached_graph.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { resolveLocale, translate as t } from './locales.js';
 import { setWidgetValue } from './ui_node_model_picker.js';
@@ -227,6 +227,21 @@ export function putPoseModule(nodes, choice, position, destination) {
     g.setDirtyCanvas?.(true,true);
     recordCanvasStep(app);
     app.canvas.selectNodes?.(added);
+}
+
+/** The same group made on a graph of its own, off the canvas, for `read(nodes)` (kept as a combo); cleared after. */
+export async function readPoseModule(nodes, choice, read) {
+    if (!validPoseModule(nodes, choice)) throw new Error(t('poseModuleInvalid'));
+    const g = detachedGraph({ version: 0.4, last_node_id: 0, last_link_id: 0, nodes: [], links: [], groups: [], config: {}, extra: {} });
+    const { made, plans, links } = prepare(nodes, true);
+    const added = Object.values(made);
+    const wires = validateWires(g, groupWires(g, made, nodes), false);
+    if (wires.some(p => !added.includes(p.from) || !added.includes(p.to))) throw new Error(t('poseModuleInvalid'));
+    const spots = layered(made, links, [0, 0]);
+    for (const [key, node] of Object.entries(made)) node.pos = spots[key];
+    applyWires(g, wires, added, () => { for (const [key, node] of Object.entries(made)) apply(node, plans[key]); });
+    try { return await read(added); }
+    finally { for (const node of added) { try { g.remove(node); } catch { /* goes with the graph */ } } }
 }
 
 /** Shared by local drops, the shortcut and the AI's image-only action. */

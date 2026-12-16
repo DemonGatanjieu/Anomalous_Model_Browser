@@ -21,6 +21,8 @@ import { poseModels } from './ui_pose_models.js';
 import { poseSizeChoice } from './ui_pose_size.js';
 import { holdFullWindow } from './ui_shell_frame.js';
 import { frameFigure } from './ui_pose_figure.js';
+import { readPoseModule } from './mcp_canvas_edit.js';
+import { saveSelectionAsCombo } from './ui_combo_structure.js';
 import {
     POSE_CATEGORIES, canvasSize, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
@@ -259,6 +261,10 @@ export function openPosePicker(owner, host = null) {
             const picture = await renderPose(cardParams(item));
             useBar.say(t('poseRendered', { file: picture.image }), 'ok');
         }) });
+        // The control group the button would place, kept as a combo (the Combos page files it under Skeleton).
+        if (actions.canKeep()) list.push({ icon: '▦', label: t('poseSaveCombo'), run: () => void actions.keep((nodes, choice, name) =>
+            readPoseModule(nodes, choice, made => saveSelectionAsCombo(owner, made, {
+                name, title: t('poseSaveCombo'), saved: saved => useBar.say(t('poseComboSaved', { name: saved }), 'ok') }))) });
         if (item.category === 'custom') list.push({ icon: '🗑', label: t('poseDelete'), danger: true, run: () => void remove(item) });
         return list;
     }

@@ -170,8 +170,23 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
         });
     }
 
+    /** The chosen pose with the chosen control model, made as the group the button places and handed to
+     * `save(nodes, choice, name)`, which keeps it as one of the user's combos. */
+    function keep(save) {
+        const now = control.state(), wanted = params();
+        if (busy || !wanted || now.mode !== 'module') return;
+        const name = [title(), now.short].filter(Boolean).join(' · ');
+        return run(async () => {
+            const group = await poseModule({ ...wanted, key: now.choice.key });
+            if (scope.signal.aborted) return;
+            rememberPicture(group.image, title());
+            await save(group.nodes, now.choice, name);
+        });
+    }
+
     return {
-        run, place, go, refresh, state, chip: control.chip, openControl: control.open,
+        run, place, go, refresh, state, keep, canKeep: () => control.state().mode === 'module',
+        chip: control.chip, openControl: control.open,
         get busy() { return busy; },
     };
 }

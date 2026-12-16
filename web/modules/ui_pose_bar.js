@@ -71,7 +71,10 @@ export function poseBar({ actions, onEdit, onMore, onGet }) {
     more.setAttribute('aria-label', t('poseMore'));
     more.setAttribute('aria-haspopup', 'menu');
     more.onclick = () => onMore(more);
-    head.append(name, edit, more);
+    // One outlined pair, so ⋯ reads as a button and as the pose's own, like Edit beside it.
+    const tools = el('span', 'anomalous-pose-use-tools');
+    tools.append(edit, more);
+    head.append(name, tools);
     const go = el('button', 'anomalous-pose-primary anomalous-pose-use-go');
     go.append(icon('image', 16), el('span'));
     go.onclick = () => actions.go();
@@ -86,7 +89,7 @@ export function poseBar({ actions, onEdit, onMore, onGet }) {
         // A chosen pose takes Esc before AMB's window does: Esc lets go of it, a second Esc goes back as usual.
         root.toggleAttribute('data-anomalous-escape', chosen);
         // Nothing chosen: only the words saying how to choose; size, Control and the buttons come with a pose.
-        for (const node of [thumb, settings, buttons, more]) node.hidden = !chosen;
+        for (const node of [thumb, settings, buttons, tools]) node.hidden = !chosen;
         edit.hidden = !chosen || editing;
         if (!chosen) {
             name.textContent = t('poseUseNone');

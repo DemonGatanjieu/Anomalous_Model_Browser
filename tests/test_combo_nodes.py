@@ -43,6 +43,25 @@ class ComboNodesTests(unittest.TestCase):
         self.assertEqual(card["model_refs"], [("checkpoints", "base")])
         self.assertEqual(card["lora_count"], 0)
 
+    def test_card_files_a_combo_by_what_it_holds(self):
+        def kind(nodes, slots=(), values=None):
+            data = {"kind": "nodes", "structure": {"nodes": nodes, "slots": list(slots)}, "values": values or {}}
+            return _card({"name": "a", "filename": "a.json", "data": data})["card"]
+        pose = kind([{"key": "n1", "type": "LoadImage", "widgets": [["image", "amb_pose_1a2b.png"]]},
+                     {"key": "n2", "type": "ControlNetLoader", "widgets": [["control_net_name", "c.safetensors"]]}])
+        self.assertEqual((pose["combo_kind"], pose["pose_image"]), ("pose", "amb_pose_1a2b.png"))
+        picture = [{"key": "n1", "type": "LoadImage", "widgets": [["image", "photo.png"]]}]
+        self.assertEqual(kind(picture + [{"key": "n2", "type": "ControlNetApplyAdvanced"}])["combo_kind"], "control")
+        self.assertEqual(kind(picture)["combo_kind"], "other")
+        main = [{"key": "n1", "type": "CheckpointLoaderSimple", "widgets": [["ckpt_name", "base"]]}]
+        self.assertEqual(kind(main)["combo_kind"], "main")
+        loras = kind([{"key": "n1", "type": "LoraLoader"}], [{"id": "s1", "kind": "model", "folder": "loras"}], {"s1": "x"})
+        self.assertEqual((loras["combo_kind"], loras["pose_image"]), ("lora", ""))
+        plain = lambda data: _card({"name": "p", "filename": "p.json", "data": data})["card"]["combo_kind"]
+        self.assertEqual(plain({"mainModel": {"filename": "m.safetensors"}, "loras": [{"filename": "l"}]}), "main")
+        self.assertEqual(plain({"mainModel": None, "loras": [{"filename": "l"}]}), "lora")
+        self.assertEqual(plain({"promptEn": "a lake"}), "other")
+
     def test_a_structure_gives_its_nodes_with_what_the_slots_hold_now(self):
         self.assertEqual(original_fields(STRUCTURED, "CLIPTextEncode"), [
             {"title": "", "role": "positive", "values": {"text": "a lake"}},

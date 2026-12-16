@@ -376,6 +376,38 @@ export async function exerciseModules(page, shell, check) {
     assert.match(await menu.locator('.anomalous-pose-module-first').textContent(),/noobai_xl_openpose/);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
+    // ⋯ keeps the group the button would place as one of the user's combos, the canvas untouched; the Combos page
+    // files it under Skeleton, labelled, with the skeleton as its picture.
+    const untouched = await graph();
+    await page.locator('.anomalous-pose-use-tools:visible .anomalous-pose-use-more').click();
+    await page.locator('.anomalous-action-menu').getByText('存为搭配').click();
+    const keep = page.locator('.anomalous-structure-dialog');
+    await keep.waitFor();
+    assert.match(await keep.locator('.anomalous-structure-name').inputValue(),/^挥手问候 · .*noobai_xl_openpose/);
+    await keep.getByRole('button',{name:'保存搭配'}).click();
+    await page.locator('.anomalous-pose-note').filter({hasText:/已存为搭配「挥手问候 · /}).waitFor();
+    assert.deepEqual(await graph(),untouched);
+    // Chips show once there are two categories to tell apart: a prompt-only combo beside it.
+    const plain = {filename:'smoke-plain.json', name:'smoke-plain', data:{name:'smoke-plain', promptEn:'a lake', loras:[], mainModel:null}};
+    await page.evaluate(note => fetch('/anomalous/save_notebook', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(note)}), plain);
+    await page.evaluate(() => window.anomalousBrowserInstance.show({page:'combos'}));
+    const skeleton = page.locator('.anomalous-combo-kind-chip[data-kind="pose"]');
+    await skeleton.waitFor();
+    await skeleton.click();
+    const kept = page.locator('.anomalous-combo-card').filter({hasText:'挥手问候'});
+    await kept.waitFor();
+    assert.equal(await page.locator('.anomalous-combo-card').count(),1);
+    assert.equal(await kept.locator('.anomalous-combo-kind').textContent(),'骨架');
+    await page.waitForFunction(() => document.querySelector('.anomalous-combo-cover.is-pose img')?.naturalWidth > 0);
+    await check('.anomalous-combo-grid');
+    const file = await page.evaluate(async () => (await (await fetch('/anomalous/notebooks?summary=1')).json()).notebooks
+        ?.find(note => note.card?.combo_kind === 'pose')?.filename);
+    assert.ok(file);
+    for (const name of [file, plain.filename]) await page.evaluate(name => fetch('/anomalous/delete_notebook', {method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({filename:name})}), name);
+    await page.locator('#anomalous-close').click();
+    await library(page, shell);
     // A remembered model that is gone: the button asks for a new pick.
     await page.evaluate(() => {
         const saved = JSON.parse(localStorage.getItem('anomalous_pose_controls_v1'));
