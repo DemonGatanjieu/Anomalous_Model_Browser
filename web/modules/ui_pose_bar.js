@@ -37,7 +37,8 @@ export function planWords({ plan, swap, target, wireProblem, control }) {
         // One sentence: the reason without its own full stop, then what the button does.
         return { text: t('poseUseModule', { why: why.replace(/[。.]\s*$/, '') }), tone: 'warn' };
     }
-    if (control.mode === 'missing') return { text: t('poseModuleMissing'), tone: 'warn', link: 'pick' };
+    // The main button already says 「重新选控制模型」: no link saying it again.
+    if (control.mode === 'missing') return { text: t('poseModuleMissing'), tone: 'warn' };
     if (control.problem) return { text: control.problem, tone: 'warn' };
     if (!control.count && control.family) return { text: t('poseUseNoModel', { family }), tone: 'warn', link: 'get' };
     return { text: t('poseUseImageOnly'), tone: 'quiet' };

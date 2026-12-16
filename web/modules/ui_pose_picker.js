@@ -134,19 +134,22 @@ export function openPosePicker(owner, host = null) {
         if (host) owner?.syncRailToggle?.();
     });
     const cardOf = id => id ? grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`) : null;
-    /** The bar's picture: a copy of the card's, draft included, drawn sharper as the dock shows it large. */
+    /** The bar's picture, draft included, drawn sharper as the dock shows it large. Made from the pose itself, not
+     * its card: the chosen pose may be outside the family or search on show (it was blank after the editor then). */
     function thumbOf(id) {
-        const copy = cardOf(id)?.querySelector('.anomalous-pose-frame')?.cloneNode(true);
-        if (!copy) return el('span');
-        const img = copy.querySelector('img.anomalous-pose-thumb');
         const item = state.items.find(entry => entry.id === id);
-        if (img && item) {
-            const [w, h] = dimensions(item), k = 512 / Math.max(w, h);
-            const sharp = [Math.round(w * k), Math.round(h * k)];
-            Object.assign(img, { loading: 'eager', width: sharp[0], height: sharp[1],
-                src: previewUrl(id, ...sharp) + (item.revision ? '&rev=' + item.revision : '') });
-        }
-        return copy;
+        if (!item) return el('span');
+        const [w, h] = dimensions(item), k = 512 / Math.max(w, h);
+        const sharp = [Math.round(w * k), Math.round(h * k)];
+        const frame = el('span', 'anomalous-pose-frame');
+        const img = el('img', 'anomalous-pose-thumb');
+        Object.assign(img, { alt: '', loading: 'eager', decoding: 'async', width: sharp[0], height: sharp[1],
+            src: previewUrl(id, ...sharp) + (item.revision ? '&rev=' + item.revision : '') });
+        img.draggable = false;
+        frame.append(img);
+        const preview = drafts.get(id)?.preview;
+        if (preview) frame.append(preview.cloneNode(true));
+        return frame;
     }
     function press(id) {
         for (const node of grid.querySelectorAll('.anomalous-pose-pick')) node.setAttribute('aria-pressed', String(node.dataset.id === id));
