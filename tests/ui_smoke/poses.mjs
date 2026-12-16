@@ -268,6 +268,13 @@ export async function exercisePoses(page, { shell, check }) {
     await choose('chair');
     await check('#anomalous-pose-panel');
     assert.ok((await loc('.anomalous-pose-grid').boundingBox()).height > 110, 'The grid stays usable above the bar');
+    // Docked: two columns. The poses one list on the left, the chosen pose large on the right with its controls.
+    const [one, two] = [await loc('.anomalous-pose-card').nth(0).boundingBox(), await loc('.anomalous-pose-card').nth(1).boundingBox()];
+    assert.ok(Math.abs(one.x - two.x) < 2 && two.y >= one.y + one.height, 'One list, a pose a row');
+    const list = await loc('.anomalous-pose-grid').boundingBox(), side = await bar.boundingBox();
+    assert.ok(side.x >= list.x + list.width - 1 && side.height > 300, 'The bar is a column right of the list');
+    assert.ok((await bar.locator('.anomalous-pose-use-thumb').boundingBox()).height > 150, 'The chosen pose large');
+    assert.ok(Math.abs((await go.boundingBox()).width - (await bar.locator('.anomalous-pose-use-settings').boundingBox()).width) < 2, 'The button fills its row');
     // Editing borrows the whole page, remembered nowhere; a use gives the dock back with the canvas in sight.
     const saved = () => page.evaluate(() => [localStorage.getItem('anomalous_docked'), localStorage.getItem('anomalous_maximized')].join('/'));
     await button('改姿势').click();

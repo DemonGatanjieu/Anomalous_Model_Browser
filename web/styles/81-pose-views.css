@@ -127,6 +127,8 @@
 .anomalous-pose-use.is-empty { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "about settings" "note note"; }
 .anomalous-pose-use-thumb { grid-area: thumb; display: flex; width: 42px; }
 .anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; border-radius: 7px; }
+/* A copied card with a draft shows the draft only, as its card does. */
+.anomalous-pose-use-thumb .anomalous-pose-frame:has(.anomalous-pose-draft) .anomalous-pose-thumb { display: none; }
 .anomalous-pose-use-about { grid-area: about; display: grid; gap: 3px; min-width: 0; }
 /* The pose's name, then what acts on the pose itself: Edit pose and ⋯, quiet beside it. */
 .anomalous-pose-use-head { display: flex; align-items: center; gap: 2px; min-width: 0; min-height: 30px; }
@@ -438,6 +440,58 @@
 @container pose-page (max-width: 440px) {
     .anomalous-pose-bar-word { display: none; }
     .anomalous-pose-tool:has(.anomalous-tb-icon) > .anomalous-pose-tool-word { display: none; }
+}
+/* The dock: two columns under the search bar, which spans both. Three cards a row were too tight there; the
+   poses become one list on the left (small picture and name, slid up and down), and the bar a column on the
+   right: the chosen pose large, its name with Edit and ⋯, what the button does, size, Control and the button.
+   A dock dragged wide gets the grid back; the editor borrows the whole window and keeps its own layout. */
+@container pose-page (max-width: 600px) {
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout {
+        display: grid;
+        grid-template-columns: minmax(136px, 38%) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas: "top top" "list side";
+        gap: 10px 8px;
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-bar { grid-area: top; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-main { grid-area: list; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 0 4px 12px 0; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick {
+        flex-direction: row;
+        align-items: center;
+        gap: 9px;
+        padding: 4px 6px 4px 4px;
+        border-color: transparent;
+        border-radius: 10px;
+        background: transparent;
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover { transform: none; border-color: transparent; box-shadow: none; background: var(--amb-bg-card-hover); }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amb-link) 60%, transparent); background: color-mix(in srgb, var(--amb-link) 14%, transparent); }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover .anomalous-pose-thumb { transform: none; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { flex: none; width: 42px; border-radius: 6px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-words { flex: 1; flex-wrap: wrap; gap: 3px 6px; padding: 0; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { flex-basis: 100%; font-size: 12.5px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use {
+        grid-area: side;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        min-height: 0;
+        padding: 10px;
+        overflow-y: auto;
+        clip-path: inset(0);
+        scrollbar-width: thin;
+        box-shadow: none;
+    }
+    /* The chosen pose as large as the column leaves room for, 4:5 like the cards. */
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-thumb:not([hidden]) { flex: 1 1 0; display: grid; width: auto; min-height: 120px; container-type: size; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 10px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-settings { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-settings :is(.anomalous-pose-size-chip, .anomalous-pose-module-chip) { width: 100%; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-settings :is(.anomalous-pose-size-dims-word, .anomalous-pose-module-chip > :last-child) { margin-left: auto; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-go { flex: 1; min-width: 0; height: 42px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty { justify-content: center; }
 }
 
 /* The pose models' window (ui_pose_models.js). */

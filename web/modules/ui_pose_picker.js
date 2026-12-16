@@ -1,7 +1,9 @@
 /**
  * The pose library in the AMB shell, the dock or the AI block picker's window: a grid of poses to search, filter
  * and drag from, an editor in its place while one pose is being changed, and one action bar under both
- * (ui_pose_bar.js) whose button puts the chosen pose on the canvas. Drafts live as long as this window.
+ * (ui_pose_bar.js) whose button puts the chosen pose on the canvas. Narrow (the dock), the poses are one list on
+ * the left and the bar a column on the right with the chosen pose large (styles/81-pose-views.css). Drafts live as
+ * long as this window.
  */
 import { openActionMenu } from './action_menu.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -91,7 +93,10 @@ export function openPosePicker(owner, host = null) {
             if (state.selected?.id === id) useBar.picture(thumbOf(id));
         },
     });
-    body.append(bar, main, useBar.root);
+    // The page is the container its narrow layouts ask about, so it lays nothing out itself: this does.
+    const layout = el('div', 'anomalous-pose-layout');
+    layout.append(bar, main, useBar.root);
+    body.append(layout);
 
     if (host) {
         host.style.display = 'flex';
@@ -122,8 +127,20 @@ export function openPosePicker(owner, host = null) {
     }
     scope.onDispose(() => room?.release());
     const cardOf = id => id ? grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`) : null;
-    /** The bar's small picture: a copy of the card's, draft included. */
-    const thumbOf = id => cardOf(id)?.querySelector('.anomalous-pose-frame')?.cloneNode(true) || el('span');
+    /** The bar's picture: a copy of the card's, draft included, drawn sharper as the dock shows it large. */
+    function thumbOf(id) {
+        const copy = cardOf(id)?.querySelector('.anomalous-pose-frame')?.cloneNode(true);
+        if (!copy) return el('span');
+        const img = copy.querySelector('img.anomalous-pose-thumb');
+        const item = state.items.find(entry => entry.id === id);
+        if (img && item) {
+            const [w, h] = dimensions(item), k = 512 / Math.max(w, h);
+            const sharp = [Math.round(w * k), Math.round(h * k)];
+            Object.assign(img, { loading: 'eager', width: sharp[0], height: sharp[1],
+                src: previewUrl(id, ...sharp) + (item.revision ? '&rev=' + item.revision : '') });
+        }
+        return copy;
+    }
     function press(id) {
         for (const node of grid.querySelectorAll('.anomalous-pose-pick')) node.setAttribute('aria-pressed', String(node.dataset.id === id));
     }

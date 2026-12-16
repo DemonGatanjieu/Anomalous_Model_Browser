@@ -38,13 +38,14 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 12px;
     min-width: 0;
     min-height: 0;
     outline: none;
     color: var(--amb-text-main);
     font-size: 13px;
 }
+/* The page's one child, so its narrow layouts can ask the page's width (81-pose-views.css). */
+.anomalous-pose-layout { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
 .anomalous-pose-picker :is(button, input, select, [tabindex="0"]):focus-visible,
 .anomalous-pose-size-panel :is(button, input):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 .anomalous-pose-picker [hidden] { display: none; }
