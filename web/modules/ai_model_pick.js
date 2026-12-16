@@ -47,8 +47,9 @@ export function adaptPickerModel(item) {
             baseModel,
             base_guess: guessBase || baseModel,
             version_name: String(rawMeta.version_name || '').trim(),
-            // The catalog says whether it was scanned (the card badge as on the Models page); other records guess.
-            info_source: 'info_source' in rawMeta ? String(rawMeta.info_source || '') : (inferred ? 'local' : ''),
+            // Keep scan provenance when explicitly supplied (`""` = confirmed unscanned); leave unknown
+            // provenance undefined so partial picker records do not falsely show "Not scanned".
+            info_source: typeof rawMeta.info_source === 'string' ? rawMeta.info_source : (inferred ? 'local' : undefined),
         },
     };
 }

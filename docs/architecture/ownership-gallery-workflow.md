@@ -119,7 +119,9 @@
   search in the header (shown on the models page through the shell's `data-page`): the grid
   lists the models of its type matching every word (`owner.modelQuery`).
 - `model_source.js` shows where a model's information came from: the card badge (marked only
-  when inferred from the file, "推断", or not scanned yet), the details' source line with
+  when inferred from the file, "推断", or confirmed not scanned yet via explicit `info_source: ""`
+  or `scan_choice: "skip"`, so loading placeholders in `ui_node_model_picker.js` and partial picker
+  records in `ai_model_pick.js` never falsely flash "Not scanned"), the details' source line with
   the fields the user set, its links (source link, Civitai) and, for a model Civitai
   does not know, the note on what was read from the file with a box to paste its page's link.
   A model filled in from another site's page reads as "link" and names the site.

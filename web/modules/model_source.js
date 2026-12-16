@@ -47,7 +47,7 @@ export function renderSourceBadge(model) {
         badge.classList.add('is-inferred', ...(baseModel ? [colourClass(baseModel)] : []));
         badge.textContent = baseModel ? t('modelSourceInferredBadge', { base: baseModel }) : t('modelSourceLocalShort');
         badge.title = t('modelSourceLocalHint', { reason: reasonText(meta.unmatched_reason) });
-    } else if (!meta.info_source && scannable(model)) {
+    } else if ((meta.info_source === '' || (!meta.info_source && meta.scan_choice === 'skip')) && scannable(model)) {
         const skipped = meta.scan_choice === 'skip';
         badge.classList.add('is-unscanned');
         badge.textContent = t(skipped ? 'modelSourceSkipped' : 'modelSourceNotScanned');

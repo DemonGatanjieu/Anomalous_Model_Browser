@@ -18,7 +18,7 @@ test('adaptPickerModel preserves type, exact base, inferred local badge and vers
     assert.equal(scanned.metadata.custom_name, 'Foo Anime');
     assert.equal(scanned.metadata.version_name, 'v2.0');
     assert.equal(scanned.metadata.baseModel, 'Illustrious');
-    assert.equal(scanned.metadata.info_source, '');
+    assert.equal(scanned.metadata.info_source, undefined);
     assert.equal(scanned.preview_url, '/anomalous/preview/foo.webp');
 
     const localOnly = adaptPickerModel({
@@ -69,4 +69,38 @@ test('expandModelGroups keeps same-model versions side-by-side and expanded whil
 
     const prioritized = expandModelGroups(models, ['solo']);
     assert.deepEqual(prioritized.map(entry => entry.model.model_id), ['solo', 'a2', 'a1', 'b1']);
+});
+
+test('renderSourceBadge separates confirmed unscanned models from loading or partial picker records', async () => {
+    const { installPage } = await import('./fake_page/dom.mjs');
+    installPage();
+    const { renderSourceBadge } = await import('../web/modules/model_source.js');
+
+    // Loading/unresolved placeholder in ui_node_model_picker.js omits `info_source`: must not flash "Not scanned".
+    assert.equal(renderSourceBadge({ filename: 'pending.safetensors', metadata: {} }), null);
+
+    // Partial picker record without `info_source` still shows its known base model instead of "Not scanned".
+    const partial = adaptPickerModel({
+        model_id: 'controlnet:0:cn.safetensors',
+        file: 'cn.safetensors',
+        base: 'SDXL 1.0',
+        metadata: { baseModel: 'SDXL 1.0' },
+    });
+    const partialBadge = renderSourceBadge(partial);
+    assert.ok(partialBadge);
+    assert.equal(partialBadge.textContent, 'SDXL 1.0');
+    assert.equal(partialBadge.classList.contains('is-unscanned'), false);
+
+    // Confirmed unscanned (`info_source: ""`) and skipped (`scan_choice: "skip"`) .safetensors still render unscanned badges.
+    const unscannedBadge = renderSourceBadge(adaptPickerModel({
+        model_id: 'loras:0:new.safetensors',
+        file: 'new.safetensors',
+        metadata: { info_source: '' },
+    }));
+    assert.ok(unscannedBadge);
+    assert.equal(unscannedBadge.classList.contains('is-unscanned'), true);
+
+    const skippedBadge = renderSourceBadge({ filename: 'voice.safetensors', metadata: { scan_choice: 'skip' } });
+    assert.ok(skippedBadge);
+    assert.equal(skippedBadge.classList.contains('is-unscanned'), true);
 });

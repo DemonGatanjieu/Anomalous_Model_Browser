@@ -390,6 +390,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
                 const end = Math.min(index + 40, paths.length);
                 for (; index < end; index += 1) {
                     const path = paths[index];
+                    // Omit `info_source` on loading/unresolved placeholders so `renderSourceBadge` never flashes "Not scanned".
                     const info = modelInfo[path] || { filename: getName(path), metadata: {} };
                     const card = modelCardFace(cardOwner, { ...info, preview_url: info.preview_url || previews[path] || '' }, index);
                     card.classList.add('anomalous-picker-card');
