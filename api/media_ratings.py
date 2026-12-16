@@ -1,0 +1,255 @@
+"""Local media ratings. The visibility preference belongs to the browser."""
+
+import asyncio
+from contextlib import closing, contextmanager
+import hashlib
+import json
+import logging
+import os
+import sqlite3
+
+from aiohttp import web
+import folder_paths
+
+from . import sandbox
+from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
+from .path_utils import check_name, resolve_folder_subdir, resolve_within
+try:
+    from ..model_sidecars import find
+except ImportError:
+    from model_sidecars import find
+
+RATINGS = ("unknown", "safe", "sensitive", "adult")
+LEVELS = {"PG": "safe", "PG13": "sensitive", "R": "sensitive", "X": "adult", "XXX": "adult",
+          "SOFT": "sensitive", "MATURE": "sensitive", "EXPLICIT": "sensitive"}
+MODES = ("all", "blur", "hide", "sfw")
+
+
+def level(raw):
+    # Civitai NsfwLevel is a bit mask. A bare boolean never proves an X rating.
+    if type(raw) is str:
+        key = raw.upper().replace("-", "").strip()
+        if not key.isascii() or not key.isdigit() or len(key) > 2:
+            return LEVELS.get(key, "unknown")
+        raw = int(key)
+    if type(raw) is int and 0 < raw < 32:
+        return "adult" if raw & 24 else "sensitive" if raw & 6 else "safe"
+    return "unknown"
+
+
+def civitai(data):
+    if not isinstance(data, dict):
+        return "unknown"
+    values = [level(data.get("nsfwLevel")), level(data.get("nsfw"))]
+    if data.get("nsfw") is True:
+        values.append("sensitive")
+    if isinstance(data.get("model"), dict):
+        model = data["model"]
+        values.append(civitai({k: model.get(k) for k in ("nsfw", "nsfwLevel")}))
+    return max(values, key=RATINGS.index)
+
+
+def example_ratings(record, urls):
+    # A link preview skips disallowed URLs. Keep ratings paired by URL, not original index.
+    default = civitai(record)
+    by_url = {}
+    for entry in record.get("images") or []:
+        if isinstance(entry, dict) and isinstance(entry.get("url"), str):
+            rating = civitai(entry)
+            by_url[entry["url"]] = rating if rating != "unknown" else default
+    return [by_url.get(url, default) for url in urls]
+
+
+def visible(mode, rating):
+    if mode == "sfw":
+        return rating == "safe"
+    return mode != "hide" or rating != "adult"
+
+
+def stamp(info):
+    return f"{info.st_mtime_ns}:{info.st_size}:{info.st_ctime_ns}"
+
+
+def key(path):
+    return hashlib.sha256(os.fsencode(os.path.normcase(os.path.abspath(path)))).hexdigest()
+
+
+@contextmanager
+def database(name, cache=False, create=True):
+    # Keep the lock only across a short database operation. Never scan under this lock.
+    with sandbox.store_switch_lock:
+        home = sandbox.home(sandbox.real_user_directory())
+        folder = resolve_within(home, "anomalous", *(["cache"] if cache else []))
+        path = resolve_within(folder, name + ".sqlite")
+        if not create and not os.path.isfile(path):
+            yield None
+            return
+        os.makedirs(folder, exist_ok=True)
+        with closing(sqlite3.connect(path, timeout=2)) as db, db:
+            yield db
+
+
+def marks(keys=None):
+    with database("media-marks", create=False) as db:
+        if db is None:
+            return {}
+        sql = "SELECT id, stamp, rating, tags FROM marks"
+        if keys is None:
+            rows = db.execute(sql)
+        else:
+            rows = db.execute(sql + " WHERE id IN (" + ",".join("?" for _ in keys) + ")", list(keys))
+        return {k: (version, rating, json.loads(tags)) for k, version, rating, tags in rows}
+
+
+def write(entries, rating=None, add=(), remove=()):
+    if rating is not None and rating not in RATINGS:
+        raise ValueError("rating")
+    for group in (add, remove):
+        if not isinstance(group, (list, tuple)) or len(group) > 32 or any(
+                not isinstance(tag, str) or not tag.strip() or len(tag) > 48 or not tag.isprintable() for tag in group):
+            raise ValueError("tags")
+    with database("media-marks") as db:
+        db.execute("CREATE TABLE IF NOT EXISTS marks(id TEXT PRIMARY KEY, stamp TEXT, rating TEXT, tags TEXT)")
+        db.execute("BEGIN IMMEDIATE")
+        for path, version in entries:
+            if stamp(os.stat(path)) != version:
+                raise ValueError("file changed")
+            uid = key(os.path.realpath(path))
+            row = db.execute("SELECT rating,tags FROM marks WHERE id=? AND stamp=?", (uid, version)).fetchone()
+            old, tags = (row[0], json.loads(row[1])) if row else ("unknown", [])
+            tags = sorted((set(tags) | {v.strip() for v in add}) - {v.strip() for v in remove})
+            if len(tags) > 32:
+                raise ValueError("too many tags")
+            value = rating or old
+            if value == "unknown" and not tags:
+                db.execute("DELETE FROM marks WHERE id=?", (uid,))
+            else:
+                db.execute("INSERT OR REPLACE INTO marks VALUES(?,?,?,?)", (uid, version, value, json.dumps(tags)))
+
+
+def source_rating(source):
+    uid = key(os.path.realpath(source))
+    saved = marks([uid]).get(uid)
+    return saved[1] if saved and saved[0] == stamp(os.stat(source)) else "unknown"
+
+
+def remember_cover(dest, value):
+    """The publishing operation knows the exact source. Never guess by example position."""
+    if value not in RATINGS or value == "unknown":
+        return
+    try:
+        with database("media-covers") as db:
+            db.execute("CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY, stamp TEXT, rating TEXT)")
+            db.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?)",
+                       (key(os.path.realpath(dest)), stamp(os.stat(dest)), value))
+    except (OSError, ValueError, sqlite3.Error):
+        logging.getLogger(__name__).warning("Could not record cover rating")
+
+
+def _sources(keys):
+    with database("media-covers", create=False) as db:
+        if db is None:
+            return {}
+        sql = "SELECT id, stamp, rating FROM sources WHERE id IN (" + ",".join("?" for _ in keys) + ")"
+        return {k: (version, value) for k, version, value in db.execute(sql, keys)}
+
+
+def _cover_rating(path):
+    folder, name = os.path.split(path)
+    if os.path.basename(folder) == ".amb":
+        folder = os.path.dirname(folder)
+    for suffix in CIVITAI_BACKUP_SUFFIXES + PREVIEW_SUFFIXES + MEDIA_EXTENSIONS:
+        if not name.lower().endswith(suffix):
+            continue
+        base = os.path.join(folder, name[:-len(suffix)])
+        sidecar = find(base, ".info") or base + ".civitai.info"
+        if not os.path.isfile(sidecar) or os.path.islink(sidecar):
+            continue
+        with open(resolve_within(folder, os.path.relpath(sidecar, folder)), "rb") as stream:
+            raw = stream.read(4 * 1024 * 1024 + 1)
+        if len(raw) > 4 * 1024 * 1024:
+            break
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            break
+        # Older records can't reliably say which example became the cover or if it
+        # was replaced. A safe model must never whitelist an unknown custom image.
+        levels = [civitai(data)]
+        if isinstance(data.get("images"), list):
+            levels.extend(civitai(img) for img in data["images"][:128])
+        worst = max(levels, key=RATINGS.index)
+        return worst if worst != "safe" else "unknown"
+    return "unknown"
+
+
+def resolve(item):
+    from .gallery_routes import GALLERY_IMAGE_EXTENSIONS, GALLERY_VIDEO_EXTENSIONS
+    from .media_routes import _model_cover
+    name = check_name(item["filename"])
+    folder = item.get("subfolder") or ""
+    if not isinstance(folder, str) or not isinstance(item["type"], str):
+        raise ValueError("folder")
+    output = item["type"] == "output"
+    if output:
+        if os.path.splitext(name)[1].lower() not in GALLERY_IMAGE_EXTENSIONS | GALLERY_VIDEO_EXTENSIONS:
+            raise ValueError("format")
+        directory = resolve_within(folder_paths.get_output_directory(), folder)
+    else:
+        _, directory = resolve_folder_subdir(item["type"], int(item.get("path_idx", 0)), folder, cover=True)
+        if not _model_cover(directory, name):
+            raise ValueError("cover")
+    path = resolve_within(directory, name)
+    if os.path.islink(os.path.join(directory, name)) or not os.path.isfile(path):
+        raise ValueError("file")
+    return path, output
+
+
+def lookup(items):
+    entries = []
+    for item in items:
+        try:
+            path, output = resolve(item)
+            entries.append((key(path), stamp(os.stat(path)), None if output else path))
+        except (KeyError, TypeError, ValueError, OSError, RecursionError):
+            entries.append(("", "", None))
+    saved = marks([row[0] for row in entries])
+    covers = [uid for uid, _, path in entries if path]
+    sources = _sources(covers) if covers else {}
+    results = []
+    for uid, version, path in entries:
+        record = saved.get(uid)
+        manual, tags = record[1:] if record and record[0] == version else ("unknown", [])
+        default = "unknown"
+        if path and manual == "unknown":
+            source = sources.get(uid)
+            try:
+                default = source[1] if source and source[0] == version else _cover_rating(path)
+            except (ValueError, OSError, RecursionError):
+                pass
+        results.append({"stamp": version, "rating": default if manual == "unknown" else manual,
+                        "manual": manual, "tags": tags})
+    return results
+
+
+def _apply(data):
+    items = data["items"]
+    if not isinstance(items, list) or not 1 <= len(items) <= 500:
+        raise ValueError("items")
+    entries = [(resolve(item)[0], item["stamp"]) for item in items]
+    write(entries, data.get("rating"), data.get("add", []), data.get("remove", []))
+    return {"ok": True}
+
+
+async def media_marks(request):
+    try:
+        data = await request.json()
+        if request.path.endswith("/read"):
+            items = data["items"]
+            if not isinstance(items, list) or not 1 <= len(items) <= 128:
+                raise ValueError("items")
+            result = await asyncio.to_thread(lookup, items)
+        else:
+            result = await asyncio.to_thread(_apply, data)
+        return web.json_response(result, headers={"Cache-Control": "no-store"})
+    except (ValueError, TypeError, KeyError, OSError, sqlite3.Error, RecursionError):
+        return web.json_response({"error": "Invalid or changed media"}, status=400)

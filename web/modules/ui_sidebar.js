@@ -4,6 +4,7 @@
  */
 
 import { markRemoteView } from './remote_view.js';
+import { createShield } from './ui_visibility.js';
 import { translate } from './locales.js';
 import { showUpdateGuide } from './ui_update_guide.js';
 import { AUDIO_USAGE_GUIDE, CURRENT_UPDATE_GUIDE } from './update_guide_data.js';
@@ -173,7 +174,7 @@ export function createDOM() {
 
         this.headerTools = document.createElement('div'); // a page's own (the AI page's side switch), shown on that page
         this.headerTools.className = 'anomalous-header-page-tools';
-        rightGroup.append(this.headerTools, updateNoticeBtn, maxBtn, dockBtn, closeBtn);
+        rightGroup.append(this.headerTools, createShield(this), updateNoticeBtn, maxBtn, dockBtn, closeBtn);
         centerGroup.append(createModelSearch(this));
         header.append(leftGroup, centerGroup, rightGroup);
         markRemoteView(container, leftGroup); // opened from another device: "view only"

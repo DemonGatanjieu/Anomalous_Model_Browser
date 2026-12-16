@@ -76,6 +76,8 @@ Search your `output` folder by prompt words, checkpoint, LoRA, seed, filename, o
 
 <p align="center"><img src="docs/images/en-gallery.webp" width="820" alt="Gallery search by tag chip, then dragging an output image onto the canvas to restore its workflow"></p>
 
+Use **Filters** in Gallery to combine file properties, generation details, tags and ratings. Separate alternatives in one field with commas. Right-click an image or use ☑ to mark a selection. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Ratings come from metadata and your own marks, so review them before sharing your screen.
+
 ### 🤖 Optional: let your own AI help (with built-in ways & privacy mode)
 
 Want a cloud LLM (Claude, Cursor, Antigravity, or other MCP apps) to help wire, organize, and explore ComfyUI routes faster? AMB ships with **built-in, tested building blocks** your AI can call alongside your own models and workflows—instead of guessing fragile node graphs from scratch. Since v1.65 the **AI co-pilot sits beside the canvas** instead of covering it: one plain-words conversation says what the AI did, the nodes it adds light up on the canvas, and every change is one click from **Undo** (it works on a **copy tab** by default). Don't want a cloud model seeing your prompts, images, or model names? Turn on **Privacy** to keep them strictly local; the eye button shows the conversation exactly as the AI received it. *(The co-pilot, privacy controls & MCP setup are folded below.)*
@@ -293,6 +295,8 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 在 **图库** 里按提示词、大模型、LoRA、种子、文件名或模型哈希秒搜（哪怕几亿像素的超大图也在后台独立进程做缩略图，页面绝不卡顿），点一下图就是大图和完整参数（点 **纯净看图** 或按 `F`，两边的面板收起来，只看图），也能并排对比两张图，直接把图拖进画布，整套工作流原原本本回到眼前。
 
 <p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库按标签词块搜索图片，拖入右侧画布立即还原完整工作流"></p>
+
+图库点 **筛选** 组合文件属性、生成参数、分级与标签，同一栏的多个候选用逗号分隔。右键单张或用 ☑ 多选标记。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。分级来自元数据和人工标记，公开展示前请先核对。
 
 ### 🤖 可选：让你的 AI 帮你搭线和探索（内置实测做法，支持隐私模式）
 

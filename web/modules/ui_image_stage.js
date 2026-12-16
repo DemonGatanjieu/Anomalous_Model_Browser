@@ -7,6 +7,7 @@ import { text } from './ui_dom.js';
 import { fileBaseName } from './material_inspector.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { shownUrl } from './ui_gallery_viewer.js';
+import { visibility } from './ui_visibility.js';
 
 const t = (key, params) => translate(key, params);
 // The thumbnail rail's switch: a frame with a column of thumbnails on its left.
@@ -40,6 +41,7 @@ const RAIL_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" s
  * Preload adjacent images for smooth instant transitions
  */
 export function preloadAdjacentImages(items, currentIndex) {
+    if (visibility() !== 'all') return;
     const indices = [currentIndex - 1, currentIndex + 1];
     for (const idx of indices) {
         if (idx >= 0 && idx < items.length) {

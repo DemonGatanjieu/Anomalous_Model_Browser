@@ -1,5 +1,9 @@
 # Workbench, models and storage
 
+- `api/gallery_fields.py` reads dimensions and typed generation fields without decoding pixels. `api/gallery_index.py` handles paged combinations, suggestion lists and bounded index work. 图片尺寸和生成参数按需索引，提示词只留在内存。
+
+- `api/media_ratings.py` resolves local media, Civitai levels and version-bound user ratings and tags. 本地媒体分级和标签仅保存在用户目录。
+
 - The AI workbench (1.62). `api/ai_task_summary.py` is a task's row for the lists (title, state, counts, newest
   picture, open questions), reading a damaged record (a step that is not an object, a panel that is text) as
   nothing rather than failing, so one bad file never empties the lists (`tests/test_ai_task_summary.py`).

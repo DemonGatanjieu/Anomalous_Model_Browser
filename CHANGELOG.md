@@ -9,6 +9,8 @@
 - 骨架库操作栏上「改姿势」和 ⋯ 合成一组带边框的按钮。⋯ 里新增「存为搭配」：把这个姿势和选好的控制模型存成你自己的一个搭配，画布不动，以后在搭配页一点就能放，能改名也能删。搭配页搜索框下面多了一行分类：骨架、控制、主模型、LoRA、其他，按搭配里装的东西自动分好，旧搭配也一样；每张卡片左上角标着分类，骨架搭配的封面就是那张姿势图。
 - 拖入或粘贴 PNG、AMB JSON 或单帧 OpenPose 18/25 点 JSON，预览后保存到「我的」。JSON 可继续调整身体关节，也可导出可编辑副本。
 - 「我的」按最近修改排序。AI 可按名称找已导入的骨架，选择底稿和人物，用动作词微调姿势。保存新副本前需在 AMB 预览确认，画布保持原样。隐私任务只用内置姿势。
+- 图库支持按文件修改时间、画幅、格式、尺寸、模型、LoRA、采样器、正负提示词、分级和标签组合筛选。右键单张或多选后可标记分级、增删标签。
+- 模型库和图库共用内容可见度。默认全部显示，可模糊敏感图片、隐藏 R18+ 或只显示 SFW。点击眼睛临时查看，切页或关闭详情后重新遮住。
 - 修复了部分 Windows 环境下，给通过目录联接挂载的模型换封面、保存资料或启动扫描时，操作可能失败、卡住或持续占用系统内存的问题。
 
 - Pin Pose Library from More. It opens as a quiet grid of skeletons: search in English, Chinese or by PNG / JSON and filter by category. Click a card to choose it: a bar along the bottom says what this pose will do, with one main button; click again or press Esc to let go. Cards still drag straight to empty canvas for a new LoadImage, or onto a LoadImage to replace its picture with wires intact.
@@ -18,6 +20,8 @@
 - On the pose bar, Edit pose and ⋯ are one outlined pair. ⋯ now has Save as combo: the pose with the chosen control model is kept as one of your combos, the canvas untouched, ready to place from Combos and to rename or delete like any other. The Combos page has a row of categories under the search, Skeleton, Control, Main model, LoRA and Other, filed by what each combo holds, old ones included; each card is labelled, and a skeleton combo shows its pose.
 - Drop or paste PNG, AMB JSON or single-frame OpenPose JSON with 18 or 25 body joints. Preview before saving to Mine. Edit body joints and export an editable JSON copy.
 - Mine shows recent edits first. AI can look up imported poses by name and adjust one person in a chosen pose with short action words. Saving a new copy requires preview confirmation in AMB and leaves the canvas alone. Private tasks use built-ins only.
+- Filter Gallery by modified date, orientation, format, dimensions, models, LoRAs, sampler, positive and negative prompts, ratings and tags. Mark one file from its menu or select several to edit together.
+- Models and Gallery share a visibility switch. Show all is the default. Blur sensitive media, hide R18+ or show SFW only. Click the eye for a temporary reveal that resets on navigation or closing details.
 - Fixed failures, hangs and rising system memory use on some Windows systems when changing covers, saving model details or starting a scan in folders mounted through directory junctions.
 
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15

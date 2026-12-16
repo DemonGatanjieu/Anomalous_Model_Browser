@@ -1,5 +1,6 @@
 import { app } from "../../../scripts/app.js";
 import { showDetail } from './ui_detail.js';
+import { lockReveals } from './ui_visibility.js';
 import { showEditModal } from './ui_model_editor.js';
 import { setWidgetValuePath } from './model_widget_path.js';
 import { loadModels, applyModelToCanvas, stopMediaInContainer } from './ui_grid.js';
@@ -194,6 +195,8 @@ export class AnomalousBrowser {
     }
 
     close() {
+        lockReveals();
+        this.stopGalleryQuery?.();
         this.dismissInspectedImage?.();
         this.assistantHistoryRequest?.abort();
         this.closeModelHistory?.();

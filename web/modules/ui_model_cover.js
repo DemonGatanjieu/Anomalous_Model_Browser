@@ -27,6 +27,7 @@ function videoCover(url, hoverTarget, onError, posterUrl) {
                 video.load();
             };
             const play = () => {
+                if (video.dataset?.ambMask && video.dataset.ambMask !== 'show') return;
                 attach();
                 video.play().catch(() => {}); // A quick exit can interrupt the play promise.
             };
@@ -131,6 +132,7 @@ export function updateCardVisibility(entries) {
                 }, 600));
             }
         } else if (media.dataset.anomalousAutoplay === 'true') {
+            if (media.dataset.ambMask && media.dataset.ambMask !== 'show') continue;
             if (!media.getAttribute('src')) media.src = media.dataset.anomalousSrc;
             media.play().catch(() => {});
         }

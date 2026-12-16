@@ -61,9 +61,10 @@ export async function insertLoadImageNode(owner, image, at) {
 }
 
 /** Opens the menu at the pointer; `openDetails()` opens the picture's parameters. */
-export function openGalleryCardMenu(event, image, { owner, openDetails }) {
+export function openGalleryCardMenu(event, image, { owner, openDetails, mark }) {
     event.preventDefault();
     openActionMenu(event, [
+        ...(mark ? [{ icon: '◇', label: t('markEdit'), run: mark }] : []),
         { icon: '🖼️', label: t('galleryInsertAsNode'), run: (click) => insertLoadImageNode(owner, image, click) },
         ...(/\.png$/i.test(image.filename) ? [{ icon:'☆', label:t('canvasMenuEntry_savePose'),
             run: () => collectPose([image.subfolder, image.filename].filter(Boolean).join('/'), image.type || 'output') }] : []),

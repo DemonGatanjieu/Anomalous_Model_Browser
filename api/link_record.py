@@ -107,14 +107,14 @@ def record_for(found, version, result, previous, file_path, local_hash):
     return record
 
 
-def _save_cover(base, data, extension, replace_custom):
+def _save_cover(base, data, extension, replace_custom, rating):
     folder = os.path.dirname(base)
     fd, staged = file_creation.mkstemp(prefix=".amb-link-cover-", suffix=".part", dir=folder)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
         dest = base + ".preview" + extension
-        return _publish_cover(base, dest, staged, from_site=True, replace_custom=replace_custom)
+        return _publish_cover(base, dest, staged, from_site=True, replace_custom=replace_custom, rating=rating)
     finally:
         if os.path.exists(staged):
             os.remove(staged)
@@ -209,7 +209,9 @@ def _publish(file_path, found, version, choices, confirmed, original_name, pictu
         raise
     if picture:
         try:
-            saved = _save_cover(base, *picture, choices.get("replace_cover") is True)
+            from .media_ratings import example_ratings
+            rating = example_ratings(record, version["images"])[used]
+            saved = _save_cover(base, *picture, choices.get("replace_cover") is True, rating)
             cover = "new" if saved else "kept"
         except (OSError, ValueError):
             cover, reason = "failed", "write"

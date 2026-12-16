@@ -11,6 +11,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { lockReveals } from './ui_visibility.js';
 import { getActiveDomain, setActiveDomain } from './ui_domain_switcher.js';
 import { renderHome } from './ui_home.js';
 import { renderActivityPage } from './ui_activity.js';
@@ -222,6 +223,9 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     };
 
     const enter = (page) => {
+        lockReveals();
+        owner.refreshShield?.();
+        if (page !== 'gallery') owner.stopGalleryQuery?.();
         owner.clearCanvasHintReturn?.();
         current = page;
         container.classList.remove('is-rail-peek');
@@ -290,6 +294,8 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         if (fromRail && page === 'voices') page = lastVoiceView;
         if (page !== 'home') dismissFirstRunDialog();
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
+            lockReveals();
+            owner.stopGalleryQuery?.();
             // Workspaces belong to the image side: from an audio page they open over the models.
             if (AUDIO_PAGES.has(current)) owner.goTo('models');
             owner.clearCanvasHintReturn?.();

@@ -62,7 +62,7 @@ def _files(version):
 def _record(version, model):
     """The version as a scan keeps it: the model's name, kind, nsfw flag and description with it."""
     about = dict(version.get("model") or {})
-    for key in ("name", "type", "nsfw"):
+    for key in ("name", "type", "nsfw", "nsfwLevel"):
         if key in model:
             about[key] = model[key]
     description = model.get("description") or about.get("description") or ""

@@ -1,5 +1,6 @@
 import { api } from '../../../scripts/api.js';
 import { translate as t } from './locales.js';
+import { lockReveals } from './ui_visibility.js';
 import { jsonResponse, text } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { modelPlace, modelPlaceLabel, refreshModelDetail } from './model_location.js';
@@ -165,6 +166,7 @@ export function showGeneratedGallery(model) {
     this.suspendModelHistory(false);
     this.closeModelHistory = () => {
         scope.dispose();
+        lockReveals();
         panel.remove();
         for (const child of below) child.inert = false;
         this.closeModelHistory = null;

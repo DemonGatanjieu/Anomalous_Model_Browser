@@ -1,4 +1,5 @@
 import { openOutputModel } from './ui_output_models.js';
+import { lockReveals, setProtectedSource } from './ui_visibility.js';
 /**
  * ui_gallery_detail.js
  * Professional Image Detail Studio Workbench for ComfyUI.
@@ -195,6 +196,7 @@ function compareWithCanvas(item) {
  */
 function dismissWorkbench() {
     if (!wb) return;
+    lockReveals();
     wb.pageRequest?.abort();
     wb.returnFromModel?.();
     if (wb.panZoom) wb.panZoom.cleanup();
@@ -229,6 +231,7 @@ async function loadWorkflowToComfyCanvas(workflow) {
  */
 async function loadWorkbenchImage(index) {
     if (!wb) return;
+    if (wb.currentIndex !== index) lockReveals();
     if (index < 0 || index >= wb.items.length) {
         const current = wb;
         const paging = current.paging;
@@ -288,7 +291,7 @@ async function loadWorkbenchImage(index) {
 
     // 2. Update Image & reset pan/zoom; the side arrows rest at the first and last picture.
     if (wb.stageImg) {
-        wb.stageImg.src = shownUrl(item.url);
+        setProtectedSource(wb.stageImg, shownUrl(item.url));
         wb.stageImg.alt = fileBaseName(item.filename);
         if (wb.panZoom) wb.panZoom.reset();
     }
@@ -490,7 +493,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
 
     const img = document.createElement('img');
     img.className = 'anomalous-workbench-stage-img';
-    img.src = shownUrl(items[currentIndex].url);
+    setProtectedSource(img, shownUrl(items[currentIndex].url));
     img.alt = fileBaseName(items[currentIndex].filename);
     wb.stageImg = img;
     stage.appendChild(img);

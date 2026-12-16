@@ -37,35 +37,59 @@ def _decode_text(raw):
         return raw.decode("latin-1", "replace")
 
 
+def _inflate(data, budget):
+    decoder = zlib.decompressobj()
+    result = decoder.decompress(data, budget + 1)
+    if len(result) > budget or not decoder.eof:
+        raise ValueError("Invalid or oversized PNG text")
+    return result
+
+
 def read_png_text(path):
     """Text chunks that precede IDAT, as {keyword: text}. Pixel data is never read."""
     chunks = {}
     with open(path, "rb") as handle:
         if handle.read(8) != PNG_SIGNATURE:
             return chunks
-        while True:
+        remaining = decoded = MAX_CHUNK_BYTES
+        for _ in range(8192):
             header = handle.read(8)
             if len(header) < 8:
                 break
             length, kind = struct.unpack(">I4s", header)
-            if kind in (b"IDAT", b"IEND") or length > MAX_CHUNK_BYTES:
+            if kind in (b"IDAT", b"IEND") or length > remaining or decoded <= 0:
                 break
+            remaining -= length
+            if kind not in (b"tEXt", b"iTXt", b"zTXt"):
+                handle.seek(length + 4, os.SEEK_CUR)
+                continue
             data = handle.read(length)
+            if len(data) != length:
+                break
             handle.seek(4, os.SEEK_CUR)
             try:
                 if kind == b"tEXt":
                     key, _, value = data.partition(b"\x00")
-                    chunks[key.decode("latin-1")] = _decode_text(value)
+                    decoded -= len(value)
+                    if decoded >= 0:
+                        chunks[key.decode("latin-1")] = _decode_text(value)
                 elif kind == b"zTXt":
                     key, _, rest = data.partition(b"\x00")
-                    chunks[key.decode("latin-1")] = _decode_text(zlib.decompress(rest[1:]))
+                    value = _inflate(rest[1:], decoded)
+                    decoded -= len(value)
+                    chunks[key.decode("latin-1")] = _decode_text(value)
                 elif kind == b"iTXt":
                     key, _, rest = data.partition(b"\x00")
                     compressed, rest = rest[0], rest[2:]
                     _, _, rest = rest.partition(b"\x00")  # language tag
                     _, _, text = rest.partition(b"\x00")  # translated keyword
-                    chunks[key.decode("latin-1")] = (zlib.decompress(text) if compressed else text).decode("utf-8", "replace")
-            except (zlib.error, IndexError, ValueError):
+                    value = _inflate(text, decoded) if compressed else text
+                    decoded -= len(value)
+                    if decoded >= 0:
+                        chunks[key.decode("latin-1")] = value.decode("utf-8", "replace")
+            except ValueError:
+                break
+            except (zlib.error, IndexError):
                 continue
     return chunks
 
@@ -84,7 +108,7 @@ def prompt_nodes(prompt):
                 yield node_id, kind, inputs
 
 
-def build_record(path):
+def build_record(path, chunks=None):
     """Searchable text, recorded model hashes, referenced model files and node types for one image."""
     name = os.path.basename(path)
     texts = [name]
@@ -93,7 +117,8 @@ def build_record(path):
     types = set()
     if path.lower().endswith(".png"):
         try:
-            chunks = read_png_text(path)
+            if chunks is None:
+                chunks = read_png_text(path)
         except OSError:
             chunks = {}
         prompt = _load_json(chunks.get("prompt"))
@@ -131,7 +156,7 @@ def _load_json(raw):
         return None
     try:
         return json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 

@@ -26,6 +26,7 @@ from .model_constants import is_model_file
 from aiohttp import web
 
 from . import link_civitai, link_guard, link_modelscope, link_record
+from .media_ratings import example_ratings
 from .link_sources import parse_link
 from .link_text import plain_of
 from .utils import model_file_within, require_filename, resolve_folder_subdir
@@ -80,6 +81,7 @@ def _shown(token, found, local):
         pictures = ["/anomalous/link_fetch/picture?" + urlencode({"token": token, "version": version["key"], "index": i})
                     for i in range(len(version["images"]))]
         versions.append({**{key: version[key] for key in ("key", "name", "base", "trigger")}, "images": pictures,
+                         "ratings": example_ratings(found.get("records", {}).get(version["key"], {}), version["images"]),
                          "check": link_record.check(local["hash"], local["size"], version["files"])})
     text = " ".join(plain_of(found["description"]).split())
     return {

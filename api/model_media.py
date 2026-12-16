@@ -27,7 +27,7 @@ def _cache_token(file_path):
 _cover_publish = threading.Lock()
 
 
-def _publish_cover(base, dest, staged, *, from_site=False, replace_custom=False):
+def _publish_cover(base, dest, staged, *, from_site=False, replace_custom=False, rating=None):
     """Preserve each active preview before claiming its name; competing saves serialize here."""
     folder = os.path.dirname(base)
     with _cover_publish:
@@ -61,6 +61,9 @@ def _publish_cover(base, dest, staged, *, from_site=False, replace_custom=False)
                 except (ValueError, OSError):
                     os.replace(dest, staged)
                     raise
+            if rating:
+                from .media_ratings import remember_cover
+                remember_cover(dest, rating)
         except (OSError, ValueError):
             for old, saved in reversed(moved):
                 rename_new(saved, old)
@@ -77,8 +80,8 @@ async def _handle_custom_cover(target_dir, filename, save_func, source_ext='.png
     fd, staged = file_creation.mkstemp(prefix='.amb-next-cover-', suffix='.part', dir=target_dir)
     os.close(fd)
     try:
-        await save_func(staged)
-        await asyncio.to_thread(_publish_cover, base, dest, staged)
+        rating = await save_func(staged)
+        await asyncio.to_thread(_publish_cover, base, dest, staged, rating=rating)
     finally:
         if os.path.exists(staged):
             os.remove(staged)
@@ -118,9 +121,18 @@ async def api_set_custom_cover(request):
         if source_ext not in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.webm', '.mov', '.avi'}:
             return web.json_response({"status": "error", "message": "Unsupported cover format"}, status=415)
             
+        def copy_marked(dest_path):
+            from .media_ratings import source_rating, stamp
+            before = stamp(os.stat(src_path))
+            rating = source_rating(src_path)
+            shutil.copy2(src_path, dest_path)
+            if before != stamp(os.stat(src_path)):
+                raise ValueError("Source changed during cover copy")
+            return rating
+
         async def save_copy(dest_path):
-            await asyncio.to_thread(shutil.copy2, src_path, dest_path)
-            
+            return await asyncio.to_thread(copy_marked, dest_path)
+
         await _handle_custom_cover(target_dir, filename, save_copy, source_ext)
         
         return web.json_response({"status": "success"})

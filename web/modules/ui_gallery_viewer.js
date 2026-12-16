@@ -7,6 +7,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { lockReveals } from './ui_visibility.js';
 import { formatSize } from './file_size.js';
 
 /** Where a picture address is shown from: an output picture's (`/view?…&type=output`) through output_preview, others as they are. */
@@ -96,6 +97,7 @@ export function showGalleryViewer(src, isVideo = false) {
         // The dialog's 'close' event comes later (half a second, seen), when another video
         // may already play in it: it only catches a close nothing else saw.
         const stop = () => {
+            lockReveals();
             resetTransform();
             viewer.stopVideo();
         };
@@ -150,6 +152,7 @@ export function showGalleryViewer(src, isVideo = false) {
     note.hidden = true;
 
     if (isVideo) {
+        img.removeAttribute('src');
         img.style.display = 'none';
         video.style.display = 'block';
         video.src = src;
