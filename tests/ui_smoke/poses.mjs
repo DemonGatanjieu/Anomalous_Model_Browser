@@ -314,10 +314,18 @@ export async function exercisePoses(page, { shell, check }) {
     const [one, two] = [await loc('.anomalous-pose-card').nth(0).boundingBox(), await loc('.anomalous-pose-card').nth(1).boundingBox()];
     assert.ok(Math.abs(one.x - two.x) < 2 && two.y >= one.y + one.height, 'One list, a pose a row');
     const list = await loc('.anomalous-pose-grid').boundingBox(), side = await bar.boundingBox();
-    assert.ok(list.width <= 145, 'Docked pose list stays compact');
+    assert.ok(list.width <= 180, 'Docked pose list stays compact');
     assert.ok(side.x >= list.x + list.width - 1 && side.height > 300 && side.width > 300, 'The bar is a roomy column right of the list');
     assert.ok((await bar.locator('.anomalous-pose-use-thumb').boundingBox()).height > 150, 'The chosen pose large');
     assert.ok(Math.abs((await go.boundingBox()).width - (await bar.locator('.anomalous-pose-use-settings').boundingBox()).width) < 2, 'The button fills its row');
+    // The list scans at a glance: family titles over All, a line saying what each pose is, the figure filling its tile.
+    // The poses saved above come first, under 我的.
+    const titles = await loc('#anomalous-pose-panel .anomalous-pose-group').allInnerTexts();
+    assert.ok(/我的/.test(titles[0]) && titles.some(title => /站姿/.test(title)), 'Family titles: ' + titles.join(' / '));
+    assert.equal(await card('relaxed').locator('.anomalous-pose-card-desc').isVisible(), true);
+    await card('relaxed').locator('.anomalous-pose-thumb.is-framed').waitFor();
+    const tile = await card('relaxed').locator('.anomalous-pose-frame').boundingBox();
+    assert.ok((await card('relaxed').locator('.anomalous-pose-thumb').boundingBox()).height > tile.height, 'The figure fills its tile');
     // Editing borrows the whole page, remembered nowhere; a use gives the dock back with the canvas in sight.
     const saved = () => page.evaluate(() => [localStorage.getItem('anomalous_docked'), localStorage.getItem('anomalous_maximized')].join('/'));
     await button('改姿势').click();

@@ -1,0 +1,64 @@
+/* The dock's pose list (81-pose-views.css lays out its two columns): easy to scan at a glance. The figure fills
+   its tile (ui_pose_figure.js finds it in the picture), each row says what the pose is in a line, rows sit on a
+   quiet plate with the chosen one marked at its edge, and "All" is grouped under each family's name. The page's
+   grid of cards keeps to pictures and names. */
+.anomalous-pose-group,
+.anomalous-pose-card-desc { display: none; }
+
+@container pose-page (max-width: 660px) {
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout { grid-template-columns: clamp(132px, 33%, 176px) minmax(0, 1fr); }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid { gap: 3px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-group {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 6px 0 1px;
+        padding: 3px 7px 4px 4px;
+        background: var(--amb-bg-page);
+        color: var(--amb-text-soft);
+        font-size: 11.5px;
+        font-weight: 650;
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-group:first-child { margin-top: 0; }
+    .anomalous-pose-group-count { color: var(--amb-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick {
+        gap: 8px;
+        padding: 4px 6px 4px 4px;
+        background: rgba(var(--amb-ink-rgb), 0.035);
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick[aria-pressed="true"] {
+        box-shadow: inset 3px 0 0 var(--amb-link), inset 0 0 0 1px color-mix(in srgb, var(--amb-link) 45%, transparent);
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { width: 40px; height: 48px; aspect-ratio: auto; }
+    /* The figure's box centred and fitted to 84% of the tile, at most three tiles wide. */
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-thumb.is-framed {
+        --tile-w: 40px;
+        --tile-h: 48px;
+        --size: min(calc(var(--tile-w) * 0.84 / var(--amb-fig-w)), calc(var(--tile-h) * 0.84 * var(--amb-fig-ratio) / var(--amb-fig-h)), calc(var(--tile-w) * 3));
+        position: absolute;
+        top: calc(var(--tile-h) / 2 - (var(--amb-fig-y) + var(--amb-fig-h) / 2) * var(--size) / var(--amb-fig-ratio));
+        left: calc(var(--tile-w) / 2 - (var(--amb-fig-x) + var(--amb-fig-w) / 2) * var(--size));
+        width: var(--size);
+        height: calc(var(--size) / var(--amb-fig-ratio));
+        max-width: none;
+        max-height: none;
+        /* Lines a pixel thin at this size: brighter, so the figure reads. */
+        filter: brightness(1.8) saturate(1.25);
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { font-size: 12.5px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-desc {
+        display: block;
+        flex-basis: 100%;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--amb-text-muted);
+        font-size: 11px;
+        line-height: 1.35;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

@@ -20,6 +20,7 @@ import { poseImport } from './ui_pose_import.js';
 import { poseModels } from './ui_pose_models.js';
 import { poseSizeChoice } from './ui_pose_size.js';
 import { holdFullWindow } from './ui_shell_frame.js';
+import { frameFigure } from './ui_pose_figure.js';
 import {
     POSE_CATEGORIES, canvasSize, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
@@ -289,6 +290,7 @@ export function openPosePicker(owner, host = null) {
         Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h,
             src: previewUrl(item.id, w, h) + (item.revision ? '&rev=' + item.revision : '') });
         img.draggable = false;
+        frameFigure(img);
         frame.append(img);
         const label = el('span', 'anomalous-pose-card-words');
         label.append(el('span', 'anomalous-pose-card-title', words(item.title)));
@@ -296,12 +298,21 @@ export function openPosePicker(owner, host = null) {
         const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
         badge.hidden = true;
         label.append(badge);
+        // Shown in the dock's list only (styles/83-pose-list.css): the grid's cards keep to their names.
+        if (words(item.desc)) label.append(el('span', 'anomalous-pose-card-desc', words(item.desc).replace(/[。.]\s*$/, '')));
         pick.title = [words(item.desc) || words(item.title), t('poseCardHint')].join('\n');
         pick.append(frame, label);
         bindPoseDrag(pick, owner, scope, () => cardParams(item), (wanted, node, position) => actions.place(wanted, node, position, words(item.title)));
         mark(pick);
         node.append(pick);
         return node;
+    }
+
+    function group(category, count) {
+        const head = el('p', 'anomalous-pose-group');
+        head.setAttribute('aria-hidden', 'true');
+        head.append(el('span', '', t(`poseCategory_${category}`)), el('span', 'anomalous-pose-group-count', count));
+        return head;
     }
 
     let skipped = 0;
@@ -313,7 +324,12 @@ export function openPosePicker(owner, host = null) {
                 item.editable ? 'JSON' : 'PNG', t('poseCategory_' + item.category)].join(' ').toLowerCase();
             return terms.every(term => text.includes(term));
         });
-        grid.replaceChildren(...shown.map(card));
+        // All of them, unsearched: in the families' order, each under its name (a title the dock's list shows).
+        const grouped = state.category === 'all' && !terms.length;
+        const order = ['custom', ...POSE_CATEGORIES.filter(key => key !== 'custom')];
+        if (grouped) shown.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+        grid.replaceChildren(...shown.flatMap((item, i) => grouped && item.category !== shown[i - 1]?.category
+            ? [group(item.category, shown.filter(other => other.category === item.category).length), card(item)] : [card(item)]));
         if (!shown.length) grid.append(el('p', 'anomalous-pose-empty',
             t(terms.length ? 'poseNoResults' : state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
         if (skipped) grid.append(el('p', 'anomalous-pose-skipped', t('poseSkipped', { count: skipped })));
