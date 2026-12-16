@@ -126,7 +126,7 @@
 }
 .anomalous-pose-use.is-empty { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "about settings" "note note"; }
 .anomalous-pose-use-thumb { grid-area: thumb; display: flex; width: 42px; }
-.anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; border-radius: 7px; }
+.anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; border-radius: 7px; container-type: size; }
 /* A copied card with a draft shows the draft only, as its card does. */
 .anomalous-pose-use-thumb .anomalous-pose-frame:has(.anomalous-pose-draft) .anomalous-pose-thumb { display: none; }
 .anomalous-pose-use-about { grid-area: about; display: grid; gap: 3px; min-width: 0; }
@@ -356,9 +356,9 @@
 .anomalous-pose-editor .anomalous-pose-stage { width: min(calc(100cqw - 40px), calc((100cqh - 80px) * var(--amb-pose-ratio, 0.684))); }
 .anomalous-pose-editor-hint {
     position: absolute;
-    bottom: 10px;
-    left: 50%;
-    max-width: calc(100% - 24px);
+    bottom: 12px;
+    left: 12px;
+    max-width: calc(100% - 236px);
     margin: 0;
     padding: 4px 11px;
     overflow: hidden;
@@ -368,7 +368,6 @@
     font-size: 11.5px;
     text-overflow: ellipsis;
     white-space: nowrap;
-    translate: -50% 0;
     pointer-events: none;
 }
 .anomalous-pose-form-slot {

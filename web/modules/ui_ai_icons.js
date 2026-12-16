@@ -16,6 +16,7 @@ const PATHS = {
     check: '<path d="m5 12.5 4.3 4.3L19 7.2"/>',
     checks: '<path d="m2.5 12.5 4.3 4.3L16.5 7.2"/><path d="m11.3 16.6.2.2 10-9.6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     sparkle: '<path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.25 1.7.8 2.25 2.5 2.5-1.7.25-2.25.8-2.5 2.5-.25-1.7-.8-2.25-2.5-2.5 1.7-.25 2.25-.8 2.5-2.5z"/>',
     thinking: '<circle cx="12" cy="12" r="9.5" stroke-opacity="0.2" stroke-width="1.5"/><circle class="anomalous-ai-halo-ring" cx="12" cy="12" r="9.5" stroke-width="1.9" stroke-dasharray="34 26"/><path class="anomalous-ai-halo-star" d="M12 6.6 Q12.6 11.4 17.4 12 Q12.6 12.6 12 17.4 Q11.4 12.6 6.6 12 Q11.4 11.4 12 6.6 Z" fill="currentColor" stroke="none"/>',

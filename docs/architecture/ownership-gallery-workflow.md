@@ -317,9 +317,9 @@
   `ui_ai_blocks.js`'s `recommendedModels` for a missing one, from the bar's "Get control models". `pose_drop.js`
   uses the material drag surface for a card dropped on blank canvas or on a LoadImage. `mcp_canvas_edit.js`
   checks the workflow and target again after rendering and records one host undo step. `canvas_build.js`
-  publishes the rendered filename to the image widget directly. Auto-wiring retains the full graph guard. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview.
+  publishes the rendered filename to the image widget directly. Auto-wiring retains the full graph guard. The gallery and LoadImage menus can collect PNG copies. `ui_pose_stage.js` captures pointer gestures and draws the SVG preview. `ui_pose_view.js` zooms and moves the editor's view (wheel, Space or middle drag, the corner zoom and map) by transforming the stage, so hit tests read its box on screen; dots and limbs keep their screen size through `--amb-pose-zoom`, and the view never touches the pose or output.
   `ui_pose_import.js` handles file drops, paste events inside the library and local previews. `pose_exchange.js` validates
-  single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title. Styles: the window, search bar, grid, cards, stage and buttons in `styles/69-poses-templates.css`; the size panel, action bar, Control menu, editor, narrow layouts and the smaller windows in `styles/81-pose-views.css`.
+  single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title. Styles: the window, search bar, grid, cards, stage and buttons in `styles/69-poses-templates.css`; the size panel, action bar, Control menu, editor, narrow layouts and the smaller windows in `styles/81-pose-views.css`; the editor's zoom, map and the size slider's note in `styles/82-pose-zoom.css`.
   `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
   JSON or PNG record. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.

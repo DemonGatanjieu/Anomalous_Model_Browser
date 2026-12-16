@@ -1,0 +1,90 @@
+/* The pose editor's view (ui_pose_view.js). Zoomed, the stage grows past its box and the viewport clips it; the
+   corner holds the zoom, the map shows where the view is, and dots and lines keep their size on screen. */
+.anomalous-pose-editor .anomalous-pose-viewport { overflow: clip; }
+.anomalous-pose-editor .anomalous-pose-stage circle { stroke-width: calc(0.9px / var(--amb-pose-zoom, 1)); }
+.anomalous-pose-editor .anomalous-pose-stage circle.is-target {
+    stroke-width: calc(2px / var(--amb-pose-zoom, 1));
+    filter: drop-shadow(0 0 calc(3px / var(--amb-pose-zoom, 1)) white);
+}
+.anomalous-pose-viewport.is-pan-ready :is(.anomalous-pose-stage, .anomalous-pose-stage circle) { cursor: grab; }
+.anomalous-pose-viewport.is-panning, .anomalous-pose-viewport.is-panning * { cursor: grabbing; }
+/* Zoomed, the black stage fills the view: the hint becomes a card to stay readable on it. */
+.anomalous-pose-viewport.is-zoomed .anomalous-pose-editor-hint {
+    background: var(--amb-bg-card);
+    box-shadow: 0 0 0 1px var(--amb-border);
+}
+
+.anomalous-pose-zoom {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 3px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: var(--amb-bg-card);
+    box-shadow: 0 8px 20px -12px rgba(var(--amb-shadow-rgb), 0.6);
+}
+.anomalous-pose-zoom button {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.anomalous-pose-zoom .anomalous-pose-zoom-step { width: 28px; padding: 0; }
+.anomalous-pose-zoom button:hover:not(:disabled) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
+.anomalous-pose-zoom button:disabled { opacity: 0.38; cursor: default; }
+.anomalous-pose-zoom-fit { margin-left: 3px; box-shadow: -4px 0 0 -3px var(--amb-border-strong); }
+.anomalous-pose-zoom-value {
+    min-width: 3.4em;
+    color: var(--amb-text-main);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.anomalous-pose-map {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    width: min(96px, calc(96px * var(--amb-pose-ratio, 0.684)));
+    aspect-ratio: var(--amb-pose-ratio, 0.684);
+    overflow: hidden;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 6px;
+    background: #000;
+    cursor: pointer;
+}
+.anomalous-pose-map[hidden] { display: none; }
+.anomalous-pose-map-pose { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.anomalous-pose-map-pose svg { display: block; width: 100%; height: 100%; }
+.anomalous-pose-map-view {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1.5px solid var(--amb-link);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--amb-link) 16%, transparent);
+    pointer-events: none;
+}
+/* The save form takes that corner. */
+.anomalous-pose-form-slot:not(:empty) ~ :is(.anomalous-pose-map, .anomalous-pose-zoom) { display: none; }
+
+.anomalous-pose-slider-note {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--amb-c-amber) 14%, transparent);
+    color: color-mix(in srgb, var(--amb-c-amber) 78%, var(--amb-text-main));
+    font-size: 11px;
+    white-space: nowrap;
+}

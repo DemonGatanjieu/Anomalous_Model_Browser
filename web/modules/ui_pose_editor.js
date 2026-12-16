@@ -1,5 +1,6 @@
 /**
  * The focused pose editor: a large stage under one row of its scale, its tools (undo, mirror, hide joints, reset)
+ * and a view to zoom in on it (ui_pose_view.js), never the output;
  * and the ways to keep a change (save, save as). Opened from AMB's window it has the whole page (ui_pose_picker.js). The library's action bar under it sizes and places the pose. Drafts and their histories live in `drafts`, for the
  * lifetime of the library window; leaving keeps a draft, the cards show it.
  */
@@ -9,6 +10,7 @@ import { resolveLocale, translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { escapeTakenAbove } from './ui_pose_actions.js';
 import { poseStage } from './ui_pose_stage.js';
+import { poseView } from './ui_pose_view.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { renderPose, savePose } from './pose_library.js';
@@ -87,12 +89,15 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const formSlot = el('div', 'anomalous-pose-form-slot');
     const viewport = el('div', 'anomalous-pose-viewport');
     viewport.append(stage, hint, formSlot);
+    const view = poseView(viewport, stage, scope, { onChange: () => { if (session) words(); } });
+    const words = () => { hint.textContent = t(view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : 'poseDragHint'); };
 
     const scale = el('label', 'anomalous-pose-slider');
     const scaleInput = el('input');
     Object.assign(scaleInput, { type: 'range', min: '.5', max: '1.5', step: '.01' });
     const scaleValue = el('output', 'anomalous-pose-slider-value');
-    scale.append(el('span', '', t('poseScale')), scaleInput, scaleValue);
+    scale.title = t('poseScaleTip');
+    scale.append(el('span', '', t('poseScale')), scaleInput, scaleValue, el('span', 'anomalous-pose-slider-note', t('poseScaleNote')));
     scaleInput.oninput = () => {
         scaleValue.textContent = Math.round(scaleInput.value * 100) + '%';
         editor.draw({ ...session.pose, view: { ...session.pose.view, scale: Number(scaleInput.value) } });
@@ -134,7 +139,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         hide.hidden = !pose.editable;
         hide.setAttribute('aria-pressed', String(hiding));
         groups.hidden = !hiding;
-        hint.textContent = t(!pose.editable ? 'poseRaster' : 'poseDragHint');
+        words();
+        view.drawn();
         hint.hidden = hiding;
         person.hidden = !(pose.people?.length > 1);
         person.value = String(editor.person());
@@ -154,6 +160,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
             if (preview) {
                 preview.className = 'anomalous-pose-draft';
                 preview.removeAttribute('tabindex');
+                preview.style.removeProperty('transform');
+                preview.style.removeProperty('--amb-pose-zoom');
                 preview.setAttribute('aria-hidden', 'true');
                 preview.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
             }
@@ -179,6 +187,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         say('');
         holder.replaceChildren(root);
         draw();
+        view.reset();
         stage.focus({ preventScroll: true });
         void actions.refresh();
     }

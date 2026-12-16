@@ -9,6 +9,8 @@ const svg = (name, attrs = {}) => {
     return node;
 };
 const color = (index, light = 50) => 'hsl(' + index * 20 + ' 100% ' + light + '%)';
+/** A thickness that stays its size on screen while the editor's view is zoomed (ui_pose_view.js). */
+const steady = (property, length) => property + ': calc(' + length + 'px / var(--amb-pose-zoom, 1))';
 
 function figure(layer, pose, person, box, active) {
     const flip = pose.view.flip;
@@ -20,12 +22,13 @@ function figure(layer, pose, person, box, active) {
         if (!points[a] || !points[b] || hidden.has(a) || hidden.has(b)) return;
         const [x, y] = points[a], [u, v] = points[b];
         const angle = Math.atan2(v-y, u-x) * 180 / Math.PI;
-        layer.append(svg('ellipse', { rx: Math.hypot(u-x, v-y)/2, ry: r, fill: color(i, 30),
+        layer.append(svg('ellipse', { rx: Math.hypot(u-x, v-y)/2, ry: r, style: steady('ry', r), fill: color(i, 30),
             transform: 'translate(' + (x+u)/2 + ' ' + (y+v)/2 + ') rotate(' + angle + ')' }));
     });
     points.forEach((p, i) => {
         if (!p) return;
-        const dot = svg('circle', { cx:p[0], cy:p[1], r:Math.max(r, pose.view.height / 110),
+        const size = Math.max(r, pose.view.height / 110);
+        const dot = svg('circle', { cx:p[0], cy:p[1], r:size, style:steady('r', size),
             'data-joint':i, 'data-person':person, fill:color(flip ? swap[i] : i),
             stroke:active ? 'white' : '#888', 'stroke-width':0.9, 'vector-effect':'non-scaling-stroke',
             opacity:hidden.has(i) ? .24 : 1 });

@@ -75,6 +75,29 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await joint.getAttribute('cx'),moved);
     await page.keyboard.press('Control+Shift+z');
     assert.equal(await joint.getAttribute('cx'),nudged);
+    // The view zooms around the pointer and moves, never the pose; dots keep their size on screen; Fit goes back.
+    const dot = await joint.boundingBox(), fitted = await stage.boundingBox();
+    await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2);
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
+    // The wheel does not wait for its events: six notches are e^(6 × 0.18) = 294%.
+    await page.waitForFunction(() => document.querySelector('#anomalous-pose-panel .anomalous-pose-zoom-value')?.textContent === '294%');
+    await loc('.anomalous-pose-map').waitFor();
+    const near = await joint.boundingBox(), zoomed = await stage.boundingBox();
+    assert.ok(zoomed.width > fitted.width * 2 && Math.abs(near.x - dot.x) < 3, 'Zoom around the pointer');
+    assert.ok(near.width < dot.width * 1.5, 'Dots keep their size on screen');
+    const view = await loc('#anomalous-pose-panel .anomalous-pose-editor .anomalous-pose-viewport').boundingBox();
+    // The stage's box can still settle around it; the view's own move is its translation.
+    const shift = () => stage.evaluate(s => Number(/translate\(([-\d.]+)px/.exec(s.style.transform)?.[1]));
+    const t0 = await shift();
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+    await page.mouse.down({button:'middle'});
+    await page.mouse.move(view.x + view.width / 2 + 60, view.y + view.height / 2 + 30, {steps:4});
+    await page.mouse.up({button:'middle'});
+    assert.ok(Math.abs(await shift() - t0 - 60) < 0.5, 'The middle button moves the view');
+    assert.equal(await joint.getAttribute('cx'), nudged);
+    await loc('.anomalous-pose-zoom-fit').click();
+    assert.equal(await stage.evaluate(s => s.style.transform), '');
+    assert.equal(await loc('.anomalous-pose-map').isVisible(), false);
     // Back keeps the draft: the card shows it and the bar's picture is the draft.
     await button('返回').click();
     await stage.waitFor({state:'detached'});
