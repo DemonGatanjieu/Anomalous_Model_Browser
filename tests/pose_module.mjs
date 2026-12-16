@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {preferredModule, rememberModule, moduleLoader, validPoseModule} from '../web/modules/pose_module.js';
+import {moduleLines, preferredModule, rememberModule, moduleLoader, validPoseModule} from '../web/modules/pose_module.js';
 
 let value = null;
 const storage = { getItem:() => value, setItem:(_, next) => { value = next; } };
@@ -47,4 +47,12 @@ for (const alter of [n=>n.steer.inputs.image=['#1',0], n=>n.steer.wire_to='$samp
     alter(copy);
     assert.ok(!validPoseModule(copy,xl));
 }
-console.log('Pose module preferences, fallback, stale selection and internal edges passed.');
+// A model's two lines: its name first; the version first only in a series of the same name, never "v1.0" on its own.
+{
+    const names = ['ControlNetXL (CNXL)', 'ControlNetXL (CNXL)', 'NoobAI-XL ControlNet-OPENPOSE', 'control_v11p_sd15_openpose'];
+    assert.deepEqual(moduleLines(['ControlNetXL (CNXL)', 'xinsir-cn-union-promax'], names), ['xinsir-cn-union-promax', 'ControlNetXL (CNXL)']);
+    assert.deepEqual(moduleLines(['NoobAI-XL ControlNet-OPENPOSE', 'openpose model'], names), ['NoobAI-XL ControlNet-OPENPOSE', 'openpose model']);
+    assert.deepEqual(moduleLines(['control_v11p_sd15_openpose', 'v1.0'], names), ['control_v11p_sd15_openpose', 'v1.0']);
+    assert.deepEqual(moduleLines(['xl', ''], ['xl', 'xl']), ['xl', ''], 'no version: the name, even twice');
+}
+console.log('Pose module preferences, fallback, stale selection, names and internal edges passed.');

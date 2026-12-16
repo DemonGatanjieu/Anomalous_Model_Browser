@@ -138,13 +138,29 @@ async function library(page, shell, id = 'wave') {
     await page.waitForFunction(() => document.querySelector('.anomalous-pose-use-go[aria-busy="false"]'));
 }
 
-/** Pick `name` (a model file without .safetensors, or '' for the image only) in the Control menu. */
+/** In the open Control panel: wire up pose control, "Change", and `name` in AMB's model picker (one click closes it). */
+async function pickModel(page, name) {
+    const menu = page.locator('.anomalous-pose-module-menu');
+    const auto = menu.locator('[data-choice="auto"]');
+    if (await auto.getAttribute('aria-checked') !== 'true') await auto.click();
+    await menu.locator('.anomalous-pose-module-change').first().click();
+    await menu.waitFor({state:'detached'});
+    const picker = page.locator('.anomalous-ai-connect-overlay').filter({hasText:'选择姿势控制模型'});
+    await picker.waitFor();
+    await picker.locator(`.anomalous-ai-pick-card[title$="(${name}.safetensors)"]`).click();
+    await picker.waitFor({state:'detached'});
+}
+
+/** Pick `name` (a model file without .safetensors, or '' for the image only) in the Control panel. */
 async function choose(page, name) {
     const menu = page.locator('.anomalous-pose-module-menu');
     await page.locator('.anomalous-pose-module-chip:visible').click();
     await menu.waitFor();
-    await (name ? menu.locator('button[title="'+name+'.safetensors"]') : menu.getByRole('button',{name:/只放骨架图/})).click();
-    await menu.waitFor({state:'detached'});
+    if (name) await pickModel(page, name);
+    else {
+        await menu.locator('[data-choice="image"]').click();
+        await menu.waitFor({state:'detached'});
+    }
     await page.waitForFunction(() => document.querySelector('.anomalous-pose-use-go[aria-busy="false"]'));
 }
 
@@ -169,6 +185,8 @@ export async function exerciseWiring(page, shell, origin) {
         await library(page, shell, 'relaxed');
         await go.filter({hasText:'换成这个'}).waitFor();
         assert.match(await page.locator('.anomalous-pose-use-status').textContent(),/画布上正在用「挥手/);
+        // The Control chip agrees: the image alone changes, the wiring stays.
+        assert.match(await page.locator('.anomalous-pose-module-chip:visible').textContent(),/只换图.*连线不动/);
         const count = await page.evaluate(() => window.app.graph._nodes.length);
         await go.click();
         await closed();
@@ -300,20 +318,22 @@ export async function exerciseModules(page, shell, check) {
     await page.evaluate(() => localStorage.removeItem('anomalous_pose_controls_v1'));
     await base('xl');
     await library(page, shell);
-    // Nothing chosen yet: the family's first verified model. Six models in all, so the menu is short: the
-    // chosen one, this workflow's family, then every model in AMB's picker.
+    // Nothing chosen yet: the family's first verified model. The panel lists no models: two cards, and under the first
+    // the one model in use with "Change (6)", AMB's picker.
     assert.match(await chip.textContent(),/union/);
     await go.filter({hasText:'放到画布旁边'}).waitFor();
     assert.match(await status.textContent(),/多个采样器.*会在工作流右边放一组控制节点/);
     await chip.click();
     await menu.waitFor();
     await check('.anomalous-pose-module-menu');
-    assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),5);
-    // One line a model: the menu stays short however many there are.
-    for (const high of await menu.locator('.anomalous-pose-module-pick').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height)))
-        assert.ok(high < 40, 'one line: ' + high);
-    assert.match(await menu.locator('.anomalous-pose-module-all').textContent(),/浏览全部控制模型（6）/);
-    assert.match(await menu.textContent(),/SDXL 底模会记住这个选择/);
+    assert.equal(await menu.locator('[data-choice="auto"]').getAttribute('aria-checked'),'true');
+    assert.equal(await menu.locator('[data-choice="image"]').getAttribute('aria-checked'),'false');
+    const slot = menu.locator('.anomalous-pose-module-slot');
+    assert.match(await slot.locator('.anomalous-pose-module-label').textContent(),/当前模型 · SDXL/);
+    assert.match(await slot.locator('.anomalous-pose-module-change').textContent(),/更换 \(6\)/);
+    assert.match(await slot.locator('.anomalous-pose-module-first').textContent(),/union/);
+    assert.doesNotMatch(await menu.textContent(),/未核验|会记住/);
+    assert.ok((await menu.boundingBox()).height < 330, 'a small panel: ' + (await menu.boundingBox()).height);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
     // Picking only chooses, and is remembered at once.
@@ -331,22 +351,20 @@ export async function exerciseModules(page, shell, check) {
     assert.notEqual(await storage(),prior);
     await go.click();
     await complete(original,spot,'xl',3);
-    // AMB's model picker holds every model; its pick becomes the choice and leads the recent ones.
+    // AMB's model picker holds every model; one click picks it and closes, no Done button.
     await library(page, shell);
     await chip.click();
-    await menu.locator('.anomalous-pose-module-all').click();
+    await menu.locator('.anomalous-pose-module-change').click();
     const picker = page.locator('.anomalous-ai-connect-overlay').filter({hasText:'选择姿势控制模型'});
     await picker.waitFor();
     await check('.anomalous-ai-connect-overlay');
-    await picker.locator('.anomalous-ai-pick-grid button, .anomalous-ai-pick-card').filter({hasText:/noobai_xl_openpose/}).first().click();
-    await picker.getByRole('button',{name:/^好了$/}).click();
+    assert.equal(await picker.getByRole('button',{name:/^好了$/}).count(),0);
+    await picker.locator('.anomalous-ai-pick-card').filter({hasText:/noobai_xl_openpose/}).first().click();
     await picker.waitFor({state:'detached'});
-    assert.match(await chip.textContent(),/noobai_xl_openpose/);
+    assert.match(await chip.textContent(),/自动接控制.*noobai_xl_openpose/);
     await chip.click();
     await menu.waitFor();
-    assert.match(await menu.locator('.anomalous-pose-module-heading').textContent(),/当前工作流 · SDXL/);
-    assert.equal(await menu.locator('.anomalous-pose-module-pick').nth(1).getAttribute('aria-pressed'),'true','the chosen one leads');
-    assert.match(await menu.locator('.anomalous-pose-module-pick[aria-pressed="true"]').textContent(),/noobai_xl_openpose/);
+    assert.match(await menu.locator('.anomalous-pose-module-first').textContent(),/noobai_xl_openpose/);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
     // A remembered model that is gone: the button asks for a new pick.
@@ -358,8 +376,8 @@ export async function exerciseModules(page, shell, check) {
     await go.filter({hasText:'重新选控制模型'}).waitFor();
     await go.click();
     await menu.waitFor();
-    await menu.locator('button[title="xl.safetensors"]').click();
-    await menu.waitFor({state:'detached'});
+    assert.match(await menu.locator('.anomalous-pose-module-slot').textContent(),/上次的模型不见了/);
+    await pickModel(page,'xl');
     await page.locator('#anomalous-close').click();
     for (const [family,name,count] of [['v15','v15',3],['anima','anima',2],['','anima',2]]) {
         await base(family);
@@ -377,6 +395,16 @@ export async function exerciseModules(page, shell, check) {
     spot = await beside();
     await library(page, shell);
     await choose(page,'');
+    assert.match(await chip.textContent(),/只放骨架图/);
+    // The image only: the model box folds away; wiring up again takes this base's last model back, then off again.
+    await chip.click();
+    await menu.waitFor();
+    assert.equal(await menu.locator('.anomalous-pose-module-slot').count(),0);
+    await menu.locator('[data-choice="auto"]').click();
+    await menu.locator('.anomalous-pose-module-slot').waitFor();
+    assert.match(await menu.locator('.anomalous-pose-module-first').textContent(),/xl/);
+    await menu.locator('[data-choice="image"]').click();
+    await menu.waitFor({state:'detached'});
     assert.match(await chip.textContent(),/只放骨架图/);
     await go.filter({hasText:'放进画布'}).waitFor();
     await go.click();

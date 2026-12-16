@@ -97,6 +97,7 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
         if (scope.signal.aborted || busy) return;
         void control.refresh();
         swap = poseToSwap(graph(), selectedIds());
+        control.swapping(Boolean(swap));
         target = canvasTarget();
         const now = control.state(), wanted = params();
         const could = !swap && now.mode === 'module' && !target.problem && now.choice.family === now.family;

@@ -107,6 +107,13 @@ export function nameForValue(found, value) {
     return model ? modelName(metaOf(model), model.filename) : '';
 }
 
+/** A node's model value as [name, version] (version '' when it has none), or null: file names on, or no file here. */
+export function nameParts(found, value) {
+    if (showsFileNames()) return null;
+    const model = indexedModel(found, value);
+    return model ? nameAndVersion(metaOf(model), model.filename) : null;
+}
+
 /** A node's model value as shown: its name and version, else its file name (the switch on, or a file not here). */
 export function valueLabel(found, value) {
     return nameForValue(found, value) || baseName(value);

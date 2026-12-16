@@ -59,9 +59,10 @@ function buildFilterButton(className, label, pressed, count, onClick) {
 /**
  * Opens the reusable model picker dialog. `models`: list of model objects (`{model_id|id, name, ...}`);
  * `picked`: selected model ids in order; `max`, `min`, `numbered`, `fits(ids, model)`, `unfit`,
- * `role(index)`, `note`, `hint`, `from` (focus restore element), `onDone(ids)`.
+ * `role(index)`, `note`, `hint`, `from` (focus restore element), `onDone(ids)`. `pickCloses`: one to choose, and a
+ * click on a card chooses it and closes, with no "Done" button.
  */
-export function openModelPicker({ title, models, picked = [], max = 1, min = 0, numbered = false, fits = () => true, unfit = '', role = () => '', note = '', hint = '', from = null, onDone }) {
+export function openModelPicker({ title, models, picked = [], max = 1, min = 0, numbered = false, fits = () => true, unfit = '', role = () => '', note = '', hint = '', from = null, onDone, pickCloses = false }) {
     const adapted = (models || []).map(adaptPickerModel);
     const byId = new Map(adapted.map(model => [model.model_id, model]));
     const chosen = picked.filter(id => byId.has(id));
@@ -104,8 +105,9 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
     };
 
     function drawPickedBar() {
-        pickedBar.hidden = !chosen.length;
-        if (!chosen.length) {
+        // One click picks and closes: the picked card's own check says enough.
+        pickedBar.hidden = pickCloses || !chosen.length;
+        if (pickedBar.hidden) {
             pickedBar.replaceChildren();
             return;
         }
@@ -236,6 +238,10 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
     }
 
     function toggle(model) {
+        if (pickCloses && fits([], model)) {
+            onDone([model.model_id]);
+            return close();
+        }
         const at = chosen.indexOf(model.model_id);
         if (at >= 0) chosen.splice(at, 1);
         else if (!fits(chosen, model)) return tell(unfit, true);
@@ -337,6 +343,7 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
         close();
     };
     body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-model-pick');
+    done.hidden = pickCloses;
     tell();
     drawPickedBar();
     drawFilters();

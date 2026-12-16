@@ -167,51 +167,38 @@
 .anomalous-pose-module-chip:hover,
 .anomalous-pose-module-chip[aria-expanded="true"] { border-color: var(--amb-link); color: var(--amb-text-main); }
 .anomalous-pose-module-chip:disabled { cursor: default; opacity: .6; }
+/* What placing does, then the model's short name: the name gives way first in a narrow bar. */
 .anomalous-pose-module-chip .anomalous-pose-module-name {
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--amb-text-main);
     font-weight: 600;
 }
-.anomalous-pose-module-chip .anomalous-pose-module-kind { color: var(--amb-text-muted); font-size: 11.5px; }
+.anomalous-pose-module-chip .anomalous-pose-module-kind {
+    flex: 0 100 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--amb-text-muted);
+    font-size: 11.5px;
+}
+.anomalous-pose-module-chip .anomalous-pose-module-kind::before { content: "· "; }
 .anomalous-pose-module-chip.is-missing { border-color: var(--amb-warn); color: var(--amb-warn-text); }
 .anomalous-pose-module-chip.is-missing .anomalous-pose-module-name { color: var(--amb-warn-text); }
-.anomalous-pose-module-menu button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-    padding: 7px 10px;
-    font: inherit;
-    color: var(--amb-text-main);
-    background: transparent;
-    border: 0;
-    border-radius: 9px;
-    cursor: pointer;
-}
-.anomalous-pose-module-menu button:hover { background: var(--amb-bg-card-hover); }
-/* One line a model: the name cut short (whole on hover and in AMB's picker), its tag kept whole beside it. */
-.anomalous-pose-module-pick > .anomalous-pose-module-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-align: left;
-    font-weight: 600;
-}
-.anomalous-pose-module-tag { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--amb-text-soft); }
-.anomalous-pose-module-pick[aria-pressed="true"] .anomalous-pose-module-tag { color: inherit; opacity: .8; }
-.anomalous-pose-module-info { font-size: 12px; color: var(--amb-text-soft); }
+
+/* The Control panel: two cards, wire up pose control or the pose image only, and under the first the one model it
+   uses now. It lists no models, so it never grows with them; changing one is AMB's model picker. */
 .anomalous-pose-module-menu {
     position: fixed;
     z-index: calc(var(--amb-z-popup) + 3);
     box-sizing: border-box;
-    width: min(360px, 100vw - 16px);
-    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(340px, 100vw - 16px);
+    padding: 14px;
     background: var(--amb-bg-card);
     color: var(--amb-text-main);
     border: 1px solid var(--amb-border-strong);
@@ -219,30 +206,99 @@
     box-shadow: 0 12px 32px rgba(var(--amb-shadow-rgb),.35);
     font-size: 13px;
 }
-.anomalous-pose-module-list {
-    max-height: min(420px, 68vh);
-    overflow-y: auto;
-    clip-path: inset(0);
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(var(--amb-ink-rgb), 0.23) transparent;
-}
-.anomalous-pose-module-menu button[aria-pressed="true"] { color: var(--amb-link); background: var(--amb-current-bg); }
-.anomalous-pose-module-menu .anomalous-pose-module-get { color: var(--amb-link); }
-.anomalous-pose-module-menu .anomalous-pose-module-all { margin-top: 4px; border-top: 1px solid var(--amb-border); border-radius: 0 0 9px 9px; color: var(--amb-link); font-weight: 600; }
-.anomalous-pose-module-heading, .anomalous-pose-module-list > .anomalous-pose-module-info {
-    padding: 6px 11px;
-    font-size: 12px;
+.anomalous-pose-module-menu p { margin: 0; }
+.anomalous-pose-module-head { padding: 0 2px; color: var(--amb-text-soft); font-size: 12px; font-weight: 600; }
+.anomalous-pose-module-menu > .anomalous-pose-module-note {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--amb-bg-input);
     color: var(--amb-text-soft);
+    font-size: 12px;
+    line-height: 1.45;
 }
-.anomalous-pose-module-heading { font-weight: 600; margin-top: 4px; border-top: 1px solid var(--amb-border); padding-top: 9px; }
-.anomalous-pose-module-foot {
-    margin: 6px 4px 0;
-    padding: 7px 7px 2px;
-    border-top: 1px solid var(--amb-border);
-    color: var(--amb-text-muted);
-    font-size: 11.5px;
+.anomalous-pose-module-cards { display: flex; flex-direction: column; gap: 8px; }
+.anomalous-pose-module-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+    transition: border-color .15s, background-color .15s;
 }
+.anomalous-pose-module-card.is-on {
+    border-color: color-mix(in srgb, var(--amb-link) 70%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 8%, transparent);
+}
+.anomalous-pose-module-card:not(.is-on):hover { border-color: var(--amb-border-hover); }
+.anomalous-pose-module-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.anomalous-pose-module-choice:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 4px; border-radius: 6px; }
+.anomalous-pose-module-dot {
+    flex: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border: 1.5px solid var(--amb-text-muted);
+    border-radius: 50%;
+    transition: border .15s;
+}
+.anomalous-pose-module-card.is-on .anomalous-pose-module-dot { border: 5px solid var(--amb-link); }
+.anomalous-pose-module-words { display: grid; gap: 3px; min-width: 0; }
+.anomalous-pose-module-title { font-size: 13.5px; font-weight: 600; }
+.anomalous-pose-module-hint { color: var(--amb-text-soft); font-size: 12px; line-height: 1.4; }
+/* The model in use: two clean lines, the one that tells it apart first; "Change (N)" opens the picker. */
+.anomalous-pose-module-slot {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    margin-left: 26px;
+    padding: 10px 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    background: var(--amb-bg-input);
+}
+.anomalous-pose-module-slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.anomalous-pose-module-label { color: var(--amb-text-muted); font-size: 11.5px; }
+.anomalous-pose-module-slot :is(.anomalous-pose-module-first, .anomalous-pose-module-second) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.anomalous-pose-module-slot .anomalous-pose-module-first { font-size: 13px; font-weight: 600; }
+.anomalous-pose-module-slot.is-guide .anomalous-pose-module-first { white-space: normal; font-weight: 500; color: var(--amb-text-soft); }
+.anomalous-pose-module-second { color: var(--amb-text-soft); font-size: 12px; }
+.anomalous-pose-module-slot .anomalous-pose-module-note { margin-top: 3px; color: var(--amb-text-muted); font-size: 11.5px; line-height: 1.4; }
+.anomalous-pose-module-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 5px; }
+.anomalous-pose-module-menu :is(.anomalous-pose-module-change, .anomalous-pose-module-get, .anomalous-pose-module-more) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-pose-module-menu :is(.anomalous-pose-module-change, .anomalous-pose-module-get, .anomalous-pose-module-more):hover { text-decoration: underline; }
+.anomalous-pose-module-links .anomalous-pose-module-change { color: var(--amb-text-soft); }
+.anomalous-pose-module-menu .anomalous-pose-module-more { align-self: flex-start; padding: 2px; font-size: 12.5px; }
 
 /* Edit: the editor takes the place of the search bar and the grid; the action bar stays under it. */
 .anomalous-pose-studio { display: none; }

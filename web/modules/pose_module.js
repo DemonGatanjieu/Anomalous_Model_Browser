@@ -3,7 +3,7 @@ const STORE = 'anomalous_pose_controls_v1';
 const FAMILIES = ['SDXL', 'SD 1.5', 'Anima'];
 /** The saved key of "the pose image only", a choice like any model. */
 const IMAGE = 'image-only';
-/** How many models the short menu offers as recently used. */
+/** How many recent models recentModules gives. */
 export const RECENT = 3;
 
 function read(storage) {
@@ -44,6 +44,16 @@ export function recentModules(choices, storage) {
     const saved = read(storage).recent;
     const keys = Array.isArray(saved) ? saved : [];
     return keys.map(key => choices.find(row => row.key === key)).filter(Boolean).slice(0, RECENT);
+}
+
+/**
+ * A control model's two lines, from its [name, version]: the name first and the version under it; the version first
+ * only when another model here has the same name (a series such as "ControlNetXL (CNXL)"), so the line that tells
+ * them apart is never the one cut short. `names`: every model's name here, this one's included.
+ */
+export function moduleLines([name, version = ''], names = []) {
+    const series = Boolean(version) && names.filter(item => item === name).length > 1;
+    return series ? [version, name] : [name, version];
 }
 
 /** A single active model loader is a hint even on an otherwise unsupported workflow. */
