@@ -1,6 +1,6 @@
 /**
- * The focused pose editor: a large stage, its tools (undo, mirror, hide joints, reset) above, its scale below and
- * the ways to keep a change (save, save as). The library's action bar under it sizes and places the pose. Drafts and their histories live in `drafts`, for the
+ * The focused pose editor: a large stage under one row of its scale, its tools (undo, mirror, hide joints, reset)
+ * and the ways to keep a change (save, save as). Opened from AMB's window it has the whole page (ui_pose_picker.js). The library's action bar under it sizes and places the pose. Drafts and their histories live in `drafts`, for the
  * lifetime of the library window; leaving keeps a draft, the cards show it.
  */
 import { portablePose } from './pose_exchange.js';
@@ -70,7 +70,6 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const saves = el('div', 'anomalous-pose-editor-saves');
     saves.append(saveAs, save);
     const top = el('div', 'anomalous-pose-editor-top');
-    top.append(back, heading, tools, saves);
 
     const person = el('select', 'anomalous-pose-select');
     person.setAttribute('aria-label', t('poseChoosePerson'));
@@ -99,11 +98,10 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         editor.draw({ ...session.pose, view: { ...session.pose.view, scale: Number(scaleInput.value) } });
     };
     scaleInput.onchange = () => change(p => { p.view.scale = Number(scaleInput.value); });
-    const foot = el('div', 'anomalous-pose-editor-foot');
-    foot.append(scale);
+    top.append(back, heading, scale, tools, saves);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'status');
-    root.append(top, groups, viewport, foot, note);
+    root.append(top, groups, viewport, note);
 
     function say(text, tone = '') {
         if (tone === 'bad' && !root.isConnected) showWorkbenchToast(text);
@@ -201,7 +199,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     function closeForm() {
         formSlot.replaceChildren();
         formSlot.removeAttribute('data-anomalous-escape');
-        top.inert = foot.inert = stage.inert = false;
+        top.inert = stage.inert = false;
     }
     function saveCopy() {
         if (!session || actions.busy) return;
@@ -219,7 +217,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
             onCancel: () => { closeForm(); saveAs.focus(); },
         }));
         formSlot.setAttribute('data-anomalous-escape', '');
-        top.inert = foot.inert = stage.inert = true;
+        top.inert = stage.inert = true;
         const input = formSlot.querySelector('input');
         input?.focus();
         input?.select();

@@ -221,7 +221,7 @@
   the rail's four working pages — models with "+ Import models", Model check, gallery, workflows with square art `home_recipes.webp` —,
   the "Let the AI do it" slot, an always-open "More tools" row of the small cards the rail does not show already (Run my preset always),
   and one quiet footer line: tour, help and feedback (the settings page's Help tab), star; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_shell_frame.js` owns dragging, resizing and keeping the
-  floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the rail's scan
+  floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too), a page borrowing the full window for a while (`holdFullWindow`, the pose editor: put back as it was, remembered nowhere) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the rail's scan
   button, the progress panel and the model reload afterwards: one GET /anomalous/scan_status every 3 s (the folder at hand's
   scan with the whole-library one under "global"; without a folder, the whole-library scan alone), none while the
   browser is closed and no scan runs.

@@ -1,7 +1,8 @@
 /**
  * The floating window's frame: dragged by its header, resized from the corner handle,
  * kept on screen, position and size remembered; or the full ComfyUI page (the header's
- * full-window button, or a double-click on the header), remembered too. Docked and full
+ * full-window button, or a double-click on the header), remembered too; a page may borrow
+ * the full window for a while (holdFullWindow), remembered nowhere. Docked and full
  * window ignore the position and size (CSS); docked has a width of its own, dragged at
  * its right edge. Going between the three, the page is laid out once and only its picture
  * moves (`morphFrame`).
@@ -163,19 +164,54 @@ export function morphFrame(container, change) {
 const MAXIMIZE_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
 const RESTORE_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
 
+/** A page's borrowed full window (holdFullWindow): the frame to put back, and how to show the button. */
+let held = null;
+const buttonShows = new WeakMap();
+
+function putBack() {
+    const { container, docked } = held;
+    held = null;
+    container.classList.remove('anomalous-maximized');
+    container.classList.toggle('anomalous-docked', docked);
+    buttonShows.get(container)?.(false);
+}
+
+/**
+ * Full window for a page that needs room for a while (the pose editor), nothing remembered. Returns
+ * `{ docked, release }`, release putting the frame back as it was; null when it already is full window.
+ * The full-window button (or a double-click on the header) meanwhile puts it back too; the dock button
+ * is the person's own choice and ends the hold where it leaves the frame.
+ */
+export function holdFullWindow(container) {
+    if (!container || container.classList.contains('anomalous-maximized')) return null;
+    const record = { container, docked: container.classList.contains('anomalous-docked') };
+    morphFrame(container, () => {
+        container.classList.remove('anomalous-docked');
+        container.classList.add('anomalous-maximized');
+        buttonShows.get(container)?.(true);
+    });
+    held = record;
+    return { docked: record.docked, release: () => { if (held === record) morphFrame(container, putBack); } };
+}
+
 /** The full-window `button` (and a double-click on `header`); returns `set(on)` for the dock button to turn it off. */
 export function bindShellMaximize(container, header, button) {
+    const show = (on) => {
+        button.innerHTML = on ? RESTORE_ICON : MAXIMIZE_ICON; // static markup only
+        button.setAttribute('aria-pressed', String(on));
+    };
+    buttonShows.set(container, show);
     const set = (on) => {
+        held = null; // the person's own choice: a page's hold ends here
         container.classList.toggle('anomalous-maximized', on);
         if (on) {
             container.classList.remove('anomalous-docked');
             localStorage.setItem('anomalous_docked', 'false');
         }
-        button.innerHTML = on ? RESTORE_ICON : MAXIMIZE_ICON; // static markup only
-        button.setAttribute('aria-pressed', String(on));
+        show(on);
         localStorage.setItem('anomalous_maximized', on ? 'true' : 'false');
     };
-    const toggle = () => morphFrame(container, () => set(!container.classList.contains('anomalous-maximized')));
+    const toggle = () => morphFrame(container, () => held ? putBack() : set(!container.classList.contains('anomalous-maximized')));
     button.onclick = toggle;
     header.addEventListener('dblclick', (e) => {
         if (!e.target.closest('button, input, select, textarea, #anomalous-close')) toggle();

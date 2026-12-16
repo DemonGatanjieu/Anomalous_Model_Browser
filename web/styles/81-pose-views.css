@@ -325,7 +325,6 @@
 }
 .anomalous-pose-form-slot:empty { display: none; }
 .anomalous-pose-form-head { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
-.anomalous-pose-editor-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .anomalous-pose-slider { display: flex; align-items: center; gap: 8px; color: var(--amb-text-soft); font-size: 12.5px; }
 .anomalous-pose-slider > input { width: 120px; margin: 0; accent-color: var(--amb-link); }
 .anomalous-pose-slider-value { min-width: 3.2em; color: var(--amb-text-muted); font-variant-numeric: tabular-nums; }
@@ -340,17 +339,38 @@
     .anomalous-pose-use { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "thumb about buttons" "thumb settings settings" "note note note"; gap: 8px 12px; }
     .anomalous-pose-use.is-empty { grid-template-columns: minmax(0, 1fr); grid-template-areas: "about" "settings" "note"; }
 }
-/* Narrow (the dock beside the canvas): the grid keeps the top, the bar stacks, the editor's tools wrap. */
+/* Narrow (the dock beside the canvas): the search bar is one row, so the grid keeps the room; the bar stacks,
+   the editor's tools wrap. The search is its magnifier until pressed (ui_pose_picker.js: is-searching), then
+   takes the families' row; the families slide sideways, an edge fading where more of them wait. */
 @container pose-page (max-width: 720px) {
-    .anomalous-pose-bar { gap: 8px; }
-    .anomalous-pose-search-box { flex: 1 1 160px; }
-    .anomalous-pose-chips { order: 3; flex-basis: 100%; }
-    .anomalous-pose-import { padding: 0 10px; }
+    .anomalous-pose-bar { flex-wrap: nowrap; gap: 6px; }
+    .anomalous-pose-search-box { flex: none; justify-content: center; gap: 0; width: 34px; min-width: 0; padding: 0; border-color: var(--amb-border); background: transparent; cursor: pointer; }
+    .anomalous-pose-search-box:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
+    .anomalous-pose-search-box > .anomalous-pose-search { flex: none; width: 0; }
+    .anomalous-pose-bar.is-searching .anomalous-pose-search-box {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        gap: 7px;
+        width: auto;
+        padding: 0 12px;
+        border-color: var(--amb-border-strong);
+        background: var(--amb-bg-input);
+        cursor: text;
+    }
+    .anomalous-pose-bar.is-searching .anomalous-pose-search { flex: 1; }
+    .anomalous-pose-bar.is-searching .anomalous-pose-chips { display: none; }
+    .anomalous-pose-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; clip-path: inset(0); }
+    .anomalous-pose-chips .anomalous-pose-chip:focus-visible { outline-offset: -2px; }
+    .anomalous-pose-chips.has-before { mask-image: linear-gradient(to right, transparent, #000 24px); }
+    .anomalous-pose-chips.has-after { mask-image: linear-gradient(to left, transparent, #000 24px); }
+    .anomalous-pose-chips.has-before.has-after { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+    .anomalous-pose-import { flex: none; padding: 0 10px; }
     .anomalous-pose-grid { grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr)); gap: 10px; }
     .anomalous-pose-editor-tools { order: 3; flex-basis: 100%; box-sizing: border-box; }
 }
 @container pose-page (max-width: 520px) {
     .anomalous-pose-use { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "thumb about" "settings settings" "buttons buttons" "note note"; }
+    .anomalous-pose-use-thumb { width: 30px; }
     .anomalous-pose-use-go { flex: 1; min-width: 0; }
 }
 @container pose-page (max-width: 440px) {

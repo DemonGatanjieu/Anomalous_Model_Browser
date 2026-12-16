@@ -42,8 +42,10 @@ export async function exercisePoses(page, { shell, check }) {
     await page.keyboard.press('Escape');
     await bar.filter({hasText:'还没选姿势'}).waitFor();
     assert.equal(await loc('#anomalous-container').isVisible(), true);
-    const search = loc('.anomalous-pose-search');
-    await search.fill('Wave');
+    // A narrow window shows the search as its magnifier: pressing it opens the field.
+    const search = loc('.anomalous-pose-search'), searchBox = loc('.anomalous-pose-search-box');
+    const find = async text => { await searchBox.click(); await search.fill(text); };
+    await find('Wave');
     assert.equal(await loc('.anomalous-pose-pick').count(), 1);
     await search.press('Enter');
     assert.match(await bar.locator('.anomalous-pose-use-name').textContent(), /挥手/);
@@ -88,7 +90,7 @@ export async function exercisePoses(page, { shell, check }) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await stage.waitFor({state:'detached'});
-    await search.fill('wave');
+    await find('wave');
     await search.press('Escape');
     await edit('relaxed');
     assert.equal(await joint.getAttribute('cx'),nudged);
@@ -247,11 +249,27 @@ export async function exercisePoses(page, { shell, check }) {
     await open();
     await loc('#anomalous-dock-btn').click();
     await loc('#anomalous-container.anomalous-docked').waitFor();
+    // Docked, the search bar is one row: the search is its magnifier until pressed, then takes the families' row.
+    const families = loc('.anomalous-pose-chips');
+    assert.ok((await searchBox.boundingBox()).width < 40);
+    const middle = box => box.y + box.height / 2;
+    assert.ok(Math.abs(middle(await searchBox.boundingBox()) - middle(await families.boundingBox())) < 3, 'One row: search and families');
+    await searchBox.click();
+    await page.keyboard.type('chair');
+    assert.equal(await families.isVisible(), false);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    assert.ok((await searchBox.boundingBox()).width < 40);
+    assert.equal(await families.isVisible(), true);
     await choose('chair');
     await check('#anomalous-pose-panel');
     assert.ok((await loc('.anomalous-pose-grid').boundingBox()).height > 110, 'The grid stays usable above the bar');
+    // Editing borrows the whole page, remembered nowhere; a use gives the dock back with the canvas in sight.
+    const saved = () => page.evaluate(() => [localStorage.getItem('anomalous_docked'), localStorage.getItem('anomalous_maximized')].join('/'));
     await button('改姿势').click();
     await stage.waitFor();
+    await loc('#anomalous-container.anomalous-maximized:not(.anomalous-docked)').waitFor();
+    assert.equal(await saved(), 'true/false');
     await check('#anomalous-pose-panel');
     await button('镜像').click();
     await go.filter({hasText:'换成这个'}).waitFor();
@@ -260,13 +278,21 @@ export async function exercisePoses(page, { shell, check }) {
         n.widgets.find(w => w.name === 'image').value !== file),original.file);
     const docked = await nodes();
     assert.equal(docked.length,1);
-    assert.equal(await stage.isVisible(),true);
+    await stage.waitFor({state:'detached'});
+    await loc('#anomalous-container.anomalous-docked:not(.anomalous-maximized)').waitFor();
+    await card('chair').locator('.anomalous-pose-draft svg').waitFor();
     await page.keyboard.press('Control+z');
     await page.waitForFunction(file => window.app.graph._nodes.some(n => n.type === 'LoadImage' &&
         n.widgets.find(w => w.name === 'image').value === file),original.file);
     assert.equal(await link(),wire);
+    // The full-window button while editing puts the dock back too.
+    await button('改姿势').click();
+    await loc('#anomalous-container.anomalous-maximized').waitFor();
+    await loc('#anomalous-max-btn').click();
+    await loc('#anomalous-container.anomalous-docked:not(.anomalous-maximized)').waitFor();
     await button('返回').click();
     await stage.waitFor({state:'detached'});
+    assert.equal(await saved(), 'true/false');
     await card('chair').focus();
     await page.keyboard.press('Escape');
     await bar.filter({hasText:'还没选姿势'}).waitFor();

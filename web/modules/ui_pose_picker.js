@@ -17,6 +17,7 @@ import { poseEditor } from './ui_pose_editor.js';
 import { poseImport } from './ui_pose_import.js';
 import { poseModels } from './ui_pose_models.js';
 import { poseSizeChoice } from './ui_pose_size.js';
+import { holdFullWindow } from './ui_shell_frame.js';
 import {
     POSE_CATEGORIES, canvasTarget, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
@@ -42,6 +43,7 @@ export function openPosePicker(owner, host = null) {
     const search = el('input', 'anomalous-pose-search');
     Object.assign(search, { type: 'search', placeholder: t('poseSearch'), autocomplete: 'off' });
     search.setAttribute('aria-label', t('poseSearch'));
+    searchBox.title = t('poseSearch');
     searchBox.append(icon('search', 15), search);
     const chips = el('div', 'anomalous-pose-chips');
     const models = poseModels(owner, scope);
@@ -59,8 +61,10 @@ export function openPosePicker(owner, host = null) {
     const main = el('div', 'anomalous-pose-main');
     main.append(grid, studio);
 
-    let closeWindow;
+    let closeWindow, room = null;
     const finish = () => {
+        // The editor borrowed the full window: after a use, back to the grid and the frame it had, canvas in sight.
+        if (room) leaveEditor();
         if (host?.closest('.anomalous-docked')) return;
         closeWindow();
         owner?.close?.();
@@ -104,12 +108,19 @@ export function openPosePicker(owner, host = null) {
         body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-pose-picker');
     }
 
+    /** Editing in AMB's window takes the whole ComfyUI page (dragging joints needs room); browsing gives it back. */
     function setMode(mode) {
         state.mode = mode;
         body.classList.toggle('is-editing', mode === 'edit');
         useBar.editing(mode === 'edit');
-        if (mode !== 'edit') studio.replaceChildren();
+        if (mode === 'edit') room ||= host ? holdFullWindow(host.closest('#anomalous-container')) : null;
+        else {
+            studio.replaceChildren();
+            room?.release();
+            room = null;
+        }
     }
+    scope.onDispose(() => room?.release());
     const cardOf = id => id ? grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`) : null;
     /** The bar's small picture: a copy of the card's, draft included. */
     const thumbOf = id => cardOf(id)?.querySelector('.anomalous-pose-frame')?.cloneNode(true) || el('span');
@@ -166,7 +177,7 @@ export function openPosePicker(owner, host = null) {
         details.delete(saved.id);
         framing.delete(saved.id);
         if (!updated) {
-            search.value = '';
+            clearSearch();
             state.category = 'custom';
             return reload(saved.id, 'edit');
         }
@@ -302,22 +313,51 @@ export function openPosePicker(owner, host = null) {
             };
             return pill;
         }));
+        edges();
     }
 
+    /** Narrow, the families are one row that slides: the wheel moves it sideways, an edge fades where more waits. */
+    function edges() {
+        const more = chips.scrollWidth - chips.clientWidth;
+        chips.classList.toggle('has-before', more > 1 && chips.scrollLeft > 1);
+        chips.classList.toggle('has-after', more > 1 && chips.scrollLeft < more - 1);
+    }
+    scope.listen(chips, 'scroll', edges, { passive: true });
+    scope.listen(chips, 'wheel', event => {
+        if (chips.scrollWidth <= chips.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+        event.preventDefault();
+        chips.scrollLeft += event.deltaY;
+    }, { passive: false });
+    const resized = new ResizeObserver(edges);
+    resized.observe(chips);
+    scope.onDispose(() => resized.disconnect());
+
+    // Narrow, the search is a magnifier until pressed; open (focused, or holding words) it takes the families' row.
+    const searching = on => bar.classList.toggle('is-searching', on);
+    function clearSearch() {
+        search.value = '';
+        searching(document.activeElement === search);
+    }
     search.oninput = () => {
+        // A search looks through every pose: a family left chosen would hide matches without a word.
+        if (search.value && state.category !== 'all') {
+            state.category = 'all';
+            drawChips();
+        }
         drawGrid();
         grid.scrollTop = 0;
-        search.toggleAttribute('data-anomalous-escape', Boolean(search.value));
     };
-    search.onblur = () => search.removeAttribute('data-anomalous-escape');
-    search.onfocus = () => search.toggleAttribute('data-anomalous-escape', Boolean(search.value));
+    search.onfocus = () => { search.setAttribute('data-anomalous-escape', ''); searching(true); };
+    search.onblur = () => { search.removeAttribute('data-anomalous-escape'); searching(Boolean(search.value)); };
     search.onkeydown = event => {
         if (event.isComposing) return;
-        if (event.key === 'Escape' && search.value) {
+        // Esc empties the search, then leaves it; AMB's window takes the next one.
+        if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            search.value = '';
-            search.oninput();
+            if (!search.value) return body.focus({ preventScroll: true });
+            clearSearch();
+            drawGrid();
         }
         if (event.key === 'Enter') grid.querySelector('.anomalous-pose-pick')?.click();
     };
@@ -331,7 +371,7 @@ export function openPosePicker(owner, host = null) {
     }, true);
 
     const importFile = poseImport(body, scope, saved => {
-        search.value = '';
+        clearSearch();
         state.category = 'custom';
         void reload(saved.id);
     });
