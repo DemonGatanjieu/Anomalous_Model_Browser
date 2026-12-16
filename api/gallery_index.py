@@ -23,7 +23,9 @@ _used = 0
 _pending = OrderedDict()
 _gate = threading.Lock()
 _LIMITS = fields.SIZE_FIELDS + ("from", "to")
-_LISTS = fields.CATEGORIES + fields.TEXT + ("tags", "ratings", "shape", "formats")
+_LISTS = fields.CATEGORIES + fields.TEXT + ("tags", "ratings", "shape", "formats", "modelTags")
+_PARAMETERS = fields.CATEGORIES + fields.TEXT + ("modelTags", "review")
+_STRUCTURED = _PARAMETERS + fields.SIZE_FIELDS + ("shape",)
 
 
 def validate(raw):
@@ -31,7 +33,10 @@ def validate(raw):
         raise ValueError("filters")
     filters = {}
     for key, value in raw.items():
-        if key in _LISTS:
+        if key == "review" and type(value) is bool:
+            if value:
+                filters[key] = True
+        elif key in _LISTS:
             if not isinstance(value, list) or len(value) > 32:
                 raise ValueError(key)
             if not all(isinstance(v, str) and 0 < len(v.strip()) <= 512 for v in value):
@@ -94,20 +99,25 @@ def _basic(root, images, f, mode):
         rating, tags = mark[1:] if mark and mark[0] == version else ("unknown", [])
         if not ratings.visible(mode, rating) or "ratings" in f and rating not in f["ratings"]:
             continue
+        if f.get("review") and rating != "unknown":
+            continue
         if wanted and not any(tag.casefold() in wanted for tag in tags):
             continue
         yield uid, path, dict(image, rating=rating, tags=tags)
 
 
-def _read(root, row, cache, changed, needs_text):
+def _read(root, row, cache, changed, needs_text, needs_hashes=False):
     uid, path, image = row
     stamp = image["stamp"]
     saved = cache.get(uid)
     memory = _text.get(uid)
     if saved and saved[0] == stamp and (not needs_text or memory and memory[0] == stamp):
-        if memory:
-            _text.move_to_end(uid)
-        return json.loads(saved[1]), memory[1] if needs_text else {}
+        facts = json.loads(saved[1])
+        # Upgrade pre-tag cache rows lazily, only on a tag search.
+        if not needs_hashes or "modelHashes" in facts:
+            if memory:
+                _text.move_to_end(uid)
+            return facts, memory[1] if needs_text else {}
     try:
         path = resolve_within(root, os.path.relpath(path, root))
         if ratings.stamp(os.stat(path)) != stamp:
@@ -121,11 +131,43 @@ def _read(root, row, cache, changed, needs_text):
     return facts, text
 
 
+def _model_tags(wanted=None):
+    """One sidecar pass per explicit lookup, never a model scan for each output."""
+    from . import resolution_index
+    from .model_constants import RESOLVABLE_MODEL_TYPES
+    seen, roots, matches, labels = set(), set(), set(), {}
+    for category in RESOLVABLE_MODEL_TYPES:
+        try:
+            folders = folder_paths.get_folder_paths(category)
+        except (KeyError, OSError):
+            continue
+        for folder in folders or ():
+            if folder in roots:
+                continue
+            roots.add(folder)
+            for item in resolution_index.candidates(category, folder, seen):
+                digest, tags = resolution_index.tagged_hash(item)
+                if not digest:
+                    continue
+                if wanted is not None:
+                    if any(tag.casefold() in wanted for tag in tags):
+                        matches.add(digest)
+                else:
+                    for tag in tags:
+                        labels.setdefault(tag.casefold(), tag)
+                    if len(labels) >= 1000:
+                        return sorted(labels.values(), key=str.casefold)[:1000]
+    return matches if wanted is not None else sorted(labels.values(), key=str.casefold)
+
+
 def _scan(root, rows, f, terms):
     hashes = {s: image_search._local_models_for_hash(s) for s in terms if image_search.HASH_TERM.match(s)}
-    structured = any(k in f for k in fields.CATEGORIES + fields.TEXT + fields.SIZE_FIELDS + ("shape",))
-    parameters = any(k in f for k in fields.CATEGORIES + fields.TEXT)
-    prompts = any(k in f for k in fields.TEXT)
+    structured = any(k in f for k in _STRUCTURED)
+    parameters = any(k in f for k in _PARAMETERS)
+    prompts = any(k in f for k in fields.TEXT) or f.get("review")
+    matched = _model_tags(set(f["modelTags"])) if rows and "modelTags" in f else None
+    if matched is not None and not matched:
+        return
     for start in range(0, len(rows), _BATCH):
         group = rows[start:start + _BATCH]
         cache = _stored([uid for uid, _, _ in group])
@@ -137,7 +179,11 @@ def _scan(root, rows, f, terms):
             if ((search or parameters) and not name.endswith(".png")) or (structured and image["media_type"] != "image"):
                 continue
             if structured or search:
-                facts, text = _read(root, row, cache, changed, search or prompts)
+                facts, text = _read(root, row, cache, changed, search or prompts, matched is not None)
+                if matched is not None and matched.isdisjoint(facts.get("modelHashes", ())):
+                    continue
+                if f.get("review") and not fields.prompt_hint(text.get("positive", ())):
+                    continue
                 if search and ("text" not in text or not all(image_search._term_matches(s, text, hashes) for s in terms)):
                     continue
                 if not fields.matches(f, facts, text):
@@ -176,6 +222,8 @@ def _slice(job):
 def search(root, data):
     if not isinstance(data, dict):
         raise ValueError("query")
+    if data.get("suggest") == "modelTags":
+        return {"modelTags": _model_tags()}
     if data.get("suggest") is True:
         return _suggestions()
     page = max(1, int(data.get("page", 1)))
@@ -202,7 +250,7 @@ def search(root, data):
         images, videos = _gallery_page_source(root, bool(data.get("refresh")), "", media,
                                               set(data.get("hide", [])), data.get("kept") is True)
         rows = list(_basic(root, images, f, mode))
-        deep = terms or any(k in f for k in fields.CATEGORIES + fields.TEXT + fields.SIZE_FIELDS + ("shape",))
+        deep = terms or any(k in f for k in _STRUCTURED)
         token = secrets.token_urlsafe(16)
         job = {"matches": [] if deep else [row[2] for row in rows], "size": len(rows), "videos": videos,
                "scan": _scan(root, rows, f, terms) if deep else None, "identity": identity}

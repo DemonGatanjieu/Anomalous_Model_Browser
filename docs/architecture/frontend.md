@@ -6,6 +6,10 @@ Models search includes local Civitai labels. A leading `#` selects an exact tag,
 Read this document for changes under `web/`, browser entry modes, panel state,
 localization, media, or explicit canvas mutations.
 
+Gallery keeps personal tags separate from Civitai model tags. The review shortcut selects unrated images with positive prompt hits. A browser setting, disabled initially, can blur these hits in Blur and Hide R18+ modes. Show all and SFW only keep their original rules.
+
+图库筛选分别提供个人标签和 C 站模型标签。正向词待复核与显式分级互斥。设置中的辅助模糊默认关闭，命中不会推断 SFW 或 R18+，也不会持久化为用户标记。
+
 ## Bootstrap and module ownership
 
 `web/modules/ai_task_status.js` derives confirmed task execution state;

@@ -322,6 +322,10 @@ async function exercise(page, origin, plugin, state) {
             assert.equal(await radio.getAttribute('aria-checked'),'true');
             assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), theme === 'light');
             await check('#anomalous-settings-panel');
+            const hint = row('按正向提示词辅助模糊').locator('input[type=checkbox]');
+            assert.equal(await hint.isChecked(), theme === 'light');
+            await hint.click();
+            assert.equal(await hint.isChecked(), theme === 'dark');
         });
         await step('gallery/visibility/' + theme, async () => {
             await rail('#anomalous-gallery-btn', 'gallery');

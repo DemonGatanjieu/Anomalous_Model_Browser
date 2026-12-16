@@ -10,8 +10,10 @@ from .metadata import _info_base, _select_info_file, sidecar_file_hash
 from .model_constants import MODEL_EXTENSIONS
 from .path_utils import model_directory
 try:
+    from ..model_identity import civitai_tags, lists_file
     from ..model_sidecars import layout, places
 except ImportError:
+    from model_identity import civitai_tags, lists_file
     from model_sidecars import layout, places
 
 
@@ -111,7 +113,7 @@ def _read_hash(path, model_version, sidecars):
     return value
 
 
-def known_hash(candidate):
+def _sidecars(candidate):
     path = candidate["path"]
     base = os.path.splitext(path)[0]
     linked = candidate["linked"] if "linked" in candidate else os.path.islink(path)
@@ -128,10 +130,43 @@ def known_hash(candidate):
     version = file_version(external)
     if version is not None:
         sidecars.append((external, version))
-    return _read_hash(path, candidate.get("version") or file_version(path), tuple(sidecars)) if sidecars else ""
+    return tuple(sidecars)
+
+
+def known_hash(candidate):
+    path = candidate["path"]
+    sidecars = _sidecars(candidate)
+    return _read_hash(path, candidate.get("version") or file_version(path), sidecars) if sidecars else ""
+
+
+@lru_cache(maxsize=8192)
+def _tagged_hash(path, model_version, info, info_version):
+    """Use only one record for both the tags and file identity. No model bytes or network."""
+    if info_version[0] > 4 * 1024 * 1024 or os.path.islink(info):
+        return "", ()
+    try:
+        with open(info, encoding="utf-8") as source:
+            data = json.load(source)
+        labels = civitai_tags(data)
+        if labels:
+            selected = _select_info_file(data, path)
+            digest, _ = sidecar_file_hash(data, path, selected)
+            if digest and lists_file(data, digest):
+                return digest.upper(), tuple(labels)
+    except (OSError, ValueError, TypeError, AttributeError, RecursionError, OverflowError):
+        pass
+    return "", ()
+
+
+def tagged_hash(candidate):
+    sidecars = _sidecars(candidate)
+    if not sidecars:
+        return "", ()
+    return _tagged_hash(candidate["path"], candidate["version"], *sidecars[0])
 
 
 def clear():
     with _directory_lock:
         _directories.clear()
     _read_hash.cache_clear()
+    _tagged_hash.cache_clear()

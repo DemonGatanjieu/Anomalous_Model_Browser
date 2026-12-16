@@ -10,11 +10,11 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 const KEYS = {
     from: 'gfFrom', to: 'gfTo', shape: 'gfShape', formats: 'gfFormats',
     minWidth: 'gfWidth', maxWidth: 'gfWidth', minHeight: 'gfHeight', maxHeight: 'gfHeight',
-    models: 'gfModels', loras: 'gfLoras', sampler: 'gfSampler', tags: 'markTags',
+    models: 'gfModels', loras: 'gfLoras', sampler: 'gfSampler', tags: 'markTags', modelTags: 'gfModelTags',
     positive: 'gfPositive', negative: 'gfNegative', ratings: 'markRating',
 };
 const names = { wide: 'gfWide', tall: 'gfTall', square: 'gfSquare' };
-const lists = ['models', 'loras', 'sampler', 'tags', 'positive', 'negative'];
+const lists = ['models', 'loras', 'sampler', 'modelTags', 'positive', 'negative', 'tags'];
 const sizes = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'];
 const split = value => [...new Set(value.split(/[,，]/).map(s => s.trim()).filter(Boolean))];
 const day = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
@@ -71,6 +71,10 @@ async function request(data, signal) {
 
 export function toQuery(filters) {
     const result = { ...filters };
+    if (filters.ratings?.includes('review')) {
+        delete result.ratings;
+        result.review = true;
+    }
     for (const key of ['from', 'to']) {
         if (!filters[key]) continue;
         const date = new Date(filters[key] + 'T00:00:00');
@@ -100,19 +104,26 @@ function filtersSheet(values, apply) {
         const line = text(body, 'div', '', 'amb-gf-line');
         text(line, 'b', field(key));
         picks[key] = new Set(values[key] || []);
+        const choices = new Map();
+        const sync = () => choices.forEach((node, value) => node.setAttribute('aria-pressed', String(picks[key].has(value))));
         for (const value of entries) {
             const choice = button(line, key === 'formats' ? value.toUpperCase() : label(key, value), () => {
-                if (picks[key].has(value)) picks[key].delete(value);
-                else picks[key].add(value);
-                mark();
+                const picked = picks[key];
+                if (picked.has(value)) picked.delete(value);
+                else {
+                    if (value === 'review' || picked.has('review')) picked.clear();
+                    picked.add(value);
+                }
+                sync();
             });
-            const mark = () => choice.setAttribute('aria-pressed', String(picks[key].has(value)));
-            mark();
+            if (value === 'review') choice.title = t('gfReviewHelp');
+            choices.set(value, choice);
         }
+        sync();
     }
     options('shape', Object.keys(names));
     options('formats', [...GALLERY_IMAGE_FORMATS, ...GALLERY_VIDEO_FORMATS]);
-    options('ratings', ratings);
+    options('ratings', [...ratings, 'review']);
     const fields = text(body, 'div', '', 'amb-gf-fields');
     for (const key of lists) {
         const node = input(fields, field(key), values[key]?.join(', '));
@@ -121,16 +132,23 @@ function filtersSheet(values, apply) {
         node.maxLength = 1024;
         node.autocomplete = 'off';
     }
-    void request({ suggest: true }, signal).then(data => {
-        if (signal.aborted) return;
-        for (const key of ['models', 'loras', 'sampler', 'tags']) {
-            if (!data[key]?.length) continue;
-            const choices = text(body, 'datalist');
-            choices.id = 'amb-suggest-' + key;
-            controls[key].setAttribute('list', choices.id);
-            for (const value of data[key]) choices.append(new Option(value, value));
-        }
-    }).catch(() => {}); // suggestions are optional
+    const suggest = async type => {
+        try {
+            const data = await request({ suggest: type }, signal);
+            if (signal.aborted) return;
+            for (const [key, values] of Object.entries(data)) {
+                if (!controls[key] || !values.length) continue;
+                const choices = text(body, 'datalist');
+                choices.id = 'amb-suggest-' + key;
+                controls[key].setAttribute('list', choices.id);
+                for (const value of values) choices.append(new Option(value, value));
+            }
+        } catch { /* suggestions are optional */ }
+    };
+    void suggest(true);
+    controls.modelTags.placeholder = t('gfModelHint');
+    controls.modelTags.title = t('gfModelHelp');
+    controls.modelTags.addEventListener('focus', () => void suggest('modelTags'), { once: true, signal });
     const pixels = text(body, 'div', '', 'amb-gf-fields amb-gf-sizes');
     for (const key of sizes) {
         const node = input(pixels, field(key), values[key], 'number');

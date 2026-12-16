@@ -1,5 +1,6 @@
 """Typed fields from bounded headers only. No decoder, workflow execution or network."""
 from collections import defaultdict
+from functools import lru_cache
 import re
 import struct
 
@@ -155,6 +156,29 @@ def extract(chunks):
     return {k: sorted(v) for k, v in values.items()}
 
 
+# A positive prompt is a hint for review, never a safe/adult verdict. Stay conservative:
+# no substring hits inside words, no generic terms such as "skin", no disconnected notes.
+_HINT = re.compile(r"(?<![\w-])(?:nsfw|nude|nudity|naked|r-?18\+?|rating[:_ ]explicit)(?![\w-])|全裸|裸体|成人向", re.I)
+_NEGATED = re.compile(r"(?:\bno|\bnot|\bwithout|不要|避免|禁止|无)\s*$", re.I)
+
+
+def prompt_hint(positive):
+    for text in positive:
+        for hit in _HINT.finditer(text, 0, 65536):
+            if not _NEGATED.search(text[max(0, hit.start() - 16):hit.start()]):
+                return True
+    return False
+
+
+@lru_cache(maxsize=4096)
+def file_hint(path, stamp):
+    # Independent viewers need only a boolean. The version belongs in the key.
+    try:
+        return prompt_hint(extract(read_png_text(path))["positive"])
+    except (OSError, ValueError, TypeError, RecursionError, IndexError):
+        return False
+
+
 def read(path):
     facts, text = {}, {}
     try:
@@ -164,6 +188,7 @@ def read(path):
         if path.lower().endswith(".png"):
             chunks = read_png_text(path)
             text = build_record(path, chunks)
+            facts["modelHashes"] = sorted(h for h in text["hashes"] if re.fullmatch("[0-9A-F]{64}", h))[:128]
             values = extract(chunks)
             for k in TEXT:
                 text[k] = values.pop(k)

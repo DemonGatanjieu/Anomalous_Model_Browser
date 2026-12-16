@@ -4,9 +4,20 @@
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { initialMode, markRequest, mediaRef, modes, policy, ratings, visibilityKey } from './media_visibility.js';
+import { initialHints, initialMode, markRequest, mediaRef, modes, policy, promptKey, ratings, screenRating, visibilityKey } from './media_visibility.js';
 
 let mode = initialMode();
+let hints = initialHints();
+
+export const promptHints = () => hints;
+export function changePromptHints(on, persist = true) {
+    if (on === hints) return;
+    hints = on;
+    if (persist) {
+        try { localStorage.setItem(promptKey, on ? '1' : '0'); } catch { /* session only */ }
+    }
+    if (mode === 'blur' || mode === 'hide') watch();
+}
 let observer, viewport, requests, shell, shield, menu;
 const records = new WeakMap();
 const waiting = new Set();
@@ -136,8 +147,9 @@ async function drain(signal) {
         const entries = batch.map(media => records.get(media));
         batch.forEach(media => waiting.delete(media));
         try {
-            const values = await markRequest({ items: entries.map(info => info.ref) }, true, signal);
-            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], values[n]?.stamp && values[n].rating));
+            const promptHints = hints && (mode === 'blur' || mode === 'hide');
+            const values = await markRequest({ items: entries.map(info => info.ref), promptHints }, true, signal);
+            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], screenRating(values[n])));
         } catch { /* unresolved stays masked until refresh */ }
     }
 }
@@ -242,6 +254,7 @@ export function createShield(owner) {
     watch();
     window.addEventListener('storage', e => {
         if (e.key === visibilityKey) change(e.newValue || 'all', false);
+        if (e.key === promptKey) changePromptHints(e.newValue === '1', false);
     });
     window.addEventListener('blur', lockReveals);
     document.addEventListener('visibilitychange', lockReveals);

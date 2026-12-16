@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 图库可按 PNG 中的模型哈希筛选 C 站模型标签。「正向词待复核」找出含敏感词的未分级 PNG。设置中可开启辅助模糊，默认关闭，不改变人工分级。
+- Filter Gallery by Civitai tags linked through recorded model hashes. Review positive prompt matches in unrated PNGs. Optional blurring is off by default and respects manual ratings.
+
 - 联网扫描或从 Civitai 链接补全时一并保存模型标签。模型库可搜索标签，输入 `#` 查看候选，或在模型详情点标签筛选。
 - Online scans and Civitai link imports now keep model tags. Type `#` for local suggestions or select a tag in model details to filter the grid.
 

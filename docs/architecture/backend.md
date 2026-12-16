@@ -19,6 +19,14 @@ recipe persistence, or filesystem-facing routes.
 
 ### Gallery search / 图库筛选
 
+`modelTags` joins full SHA-256 values in PNG `workflow.extra.anomalous_hashes` against the same local record that supplies the tags. The gallery stores only the digests with its other file facts. The resolution index keys tag evidence by model and sidecar version. Suggestions run on field focus. No match is inferred from names, partial hashes or a conflicting link.
+
+图库的 C 站模型标签按完整哈希精确关联。搜索时只查本地记录，文件同名、短哈希和已知冲突链接不作为证据。模型或资料更新会使对应缓存失效。旧图片索引在首次标签查询时按需补充哈希。
+
+`review: true` matches unrated PNGs with selected terms in the positive prompt. The optional `promptHints` flag on the media read route returns a boolean for the mask. Manual marks win. Neither path saves prompt text, writes a rating or changes task permissions.
+
+正向词待复核只查未分级的 PNG，负向词和孤立的文本节点不参与。遮罩按需读取命中结果，内存按文件版本缓存，手动分级优先。
+
 `POST /anomalous/gallery_search` takes the existing media, hidden formats, kept state and terms, plus typed filters and display mode. Its opaque cursor pins pagination. A progress response resumes the next bounded batch on demand. The original GET and MCP listing stay separate. Dimensions and model/sampler names live in the disposable `anomalous/cache/gallery-fields-v1.sqlite`. Prompt text is held only in bounded process memory.
 
 按条件先筛再分页。修改时间取文件 mtime，本地日期的结束边界为次日零点。尺寸、模型及采样器按文件版本增量缓存。正负向提示词按连线区分，缺失字段不命中。筛选不进行像素解码。停止请求后，后台不再继续扫描。

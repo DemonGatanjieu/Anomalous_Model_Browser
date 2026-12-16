@@ -204,12 +204,15 @@ def resolve(item):
     return path, output
 
 
-def lookup(items):
-    entries = []
+def lookup(items, prompt_hints=False):
+    entries, outputs = [], {}
     for item in items:
         try:
             path, output = resolve(item)
-            entries.append((key(path), stamp(os.stat(path)), None if output else path))
+            uid = key(path)
+            entries.append((uid, stamp(os.stat(path)), None if output else path))
+            if prompt_hints and output and path.lower().endswith(".png"):
+                outputs[uid] = path
         except (KeyError, TypeError, ValueError, OSError, RecursionError):
             entries.append(("", "", None))
     saved = marks([row[0] for row in entries])
@@ -226,8 +229,12 @@ def lookup(items):
                 default = source[1] if source and source[0] == version else _cover_rating(path)
             except (ValueError, OSError, RecursionError):
                 pass
-        results.append({"stamp": version, "rating": default if manual == "unknown" else manual,
-                        "manual": manual, "tags": tags})
+        result = {"stamp": version, "rating": default if manual == "unknown" else manual,
+                  "manual": manual, "tags": tags}
+        if uid in outputs and manual == "unknown":
+            from .gallery_fields import file_hint
+            result["promptHint"] = file_hint(outputs[uid], version)
+        results.append(result)
     return results
 
 
@@ -247,7 +254,7 @@ async def media_marks(request):
             items = data["items"]
             if not isinstance(items, list) or not 1 <= len(items) <= 128:
                 raise ValueError("items")
-            result = await asyncio.to_thread(lookup, items)
+            result = await asyncio.to_thread(lookup, items, data.get("promptHints") is True)
         else:
             result = await asyncio.to_thread(_apply, data)
         return web.json_response(result, headers={"Cache-Control": "no-store"})

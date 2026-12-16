@@ -78,6 +78,8 @@ Search your `output` folder by prompt words, checkpoint, LoRA, seed, filename, o
 
 Use **Filters** in Gallery to combine file properties, generation details, tags and ratings. Separate alternatives in one field with commas. Right-click an image or use ☑ to mark a selection. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Ratings come from metadata and your own marks, so review them before sharing your screen.
 
+An online scan or Civitai link import can save model tags. Type **#** in Models to browse local suggestions. Gallery's **Civitai model tags** field matches PNGs by recorded full model SHA-256. **Review prompt hits** lists unrated PNGs with selected positive terms. Turn on **Blur positive prompt matches** under Settings → Look & Interaction to blur these in Blur and Hide R18+ modes. Words alone can miss or misidentify content.
+
 ### 🤖 Optional: let your own AI help (with built-in ways & privacy mode)
 
 Want a cloud LLM (Claude, Cursor, Antigravity, or other MCP apps) to help wire, organize, and explore ComfyUI routes faster? AMB ships with **built-in, tested building blocks** your AI can call alongside your own models and workflows—instead of guessing fragile node graphs from scratch. Since v1.65 the **AI co-pilot sits beside the canvas** instead of covering it: one plain-words conversation says what the AI did, the nodes it adds light up on the canvas, and every change is one click from **Undo** (it works on a **copy tab** by default). Don't want a cloud model seeing your prompts, images, or model names? Turn on **Privacy** to keep them strictly local; the eye button shows the conversation exactly as the AI received it. *(The co-pilot, privacy controls & MCP setup are folded below.)*
@@ -297,6 +299,8 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 <p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库按标签词块搜索图片，拖入右侧画布立即还原完整工作流"></p>
 
 图库点 **筛选** 组合文件属性、生成参数、分级与标签，同一栏的多个候选用逗号分隔。右键单张或用 ☑ 多选标记。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。分级来自元数据和人工标记，公开展示前请先核对。
+
+联网扫描或从 Civitai 链接补全时会保存模型标签。在模型库输入 **#** 看本地候选。图库的 **C 站模型标签** 按 PNG 记录的完整模型 SHA-256 匹配。**正向词待复核** 只找正向提示词命中的未分级 PNG。可在「设置 → 外观与交互」开启辅助模糊，在模糊和隐藏 R18+ 模式下生效。关键词会误判或漏掉内容，公开演示仍建议选「仅 SFW」。
 
 ### 🤖 可选：让你的 AI 帮你搭线和探索（内置实测做法，支持隐私模式）
 

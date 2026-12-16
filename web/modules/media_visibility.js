@@ -2,6 +2,18 @@
 export const modes = ['all', 'blur', 'hide', 'sfw'];
 export const ratings = ['safe', 'sensitive', 'adult', 'unknown'];
 export const visibilityKey = 'anomalous_content_visibility';
+export const promptKey = 'anomalous_prompt_hint';
+
+export function initialHints() {
+    try { return localStorage.getItem(promptKey) === '1'; }
+    catch { return false; }
+}
+
+// A hint affects the mask only. Unknown files never become SFW or R18+ from words.
+export function screenRating(item) {
+    if (!item?.stamp) return null;
+    return item.rating === 'unknown' && item.promptHint === true ? 'hint' : item.rating;
+}
 
 export function initialMode() {
     try {
