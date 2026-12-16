@@ -150,7 +150,7 @@
   `model_widget_path.js` puts a model path into a loader's widget. What a model is called: `model_names.js`
   (pure apart from its kept choice) gives the one name rule every page uses, the name AMB keeps (yours, else
   Civitai's) with its version, or the file name while "Show file names" is on, and names a node's value
-  from `GET /anomalous/quick_index`, and tells one model in two versions (`versionChange`) so comparisons
+  from `GET /anomalous/quick_index?scan=1` (bringing card scan state for model pickers), and tells one model in two versions (`versionChange`) so comparisons
   say "Name: v1 → v2" (Current node's parameters, Parameter compare); `ui_model_name_switch.js` draws that
   switch as a tick (Current node card, Parameter compare) or a chip (models page), every page redrawing its
   names on a switch, and `paintModelName` names a model value in place on pages drawn at once (workflow

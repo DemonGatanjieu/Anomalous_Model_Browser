@@ -3,7 +3,7 @@
  * Civitai's) with its version, "MiaoMiao RealSkin · Anima1.3"; a file never matched shows its file
  * name. The "Show file names" switch (ui_model_name_switch.js) shows the file's own name everywhere
  * instead; the choice is kept in this browser and every page that names models redraws on it.
- * `modelIndex` reads GET /anomalous/quick_index (kept a minute) for pages that only have a node's
+ * `modelIndex` reads GET /anomalous/quick_index?scan=1 (kept a minute) for pages that only have a node's
  * value, "Anima\\file.safetensors", to name; `versionChange` tells one model in two versions, so a
  * comparison says only the versions. Every page naming a model to the user goes through here.
  */
@@ -72,7 +72,7 @@ export async function modelIndex(signal, now = Date.now()) {
     if (index && now - index.at < KEEP_MS) return index;
     if (reading) return reading;
     const pending = (async () => {
-        const response = await fetch('/anomalous/quick_index', { signal });
+        const response = await fetch('/anomalous/quick_index?scan=1', { signal });
         if (!response.ok) throw new Error(`quick index ${response.status}`);
         const { models = [] } = await response.json();
         const byPath = new Map();

@@ -64,4 +64,5 @@ def compact_models(models, scan_state=False):
 
 async def api_quick_index(request):
     payload = await asyncio.to_thread(_collect_all_scan_models, 1, 0)
-    return web.json_response({"models": compact_models(payload.get("models") or [])})
+    scan = request.query.get("scan") in ("1", "true")
+    return web.json_response({"models": compact_models(payload.get("models") or [], scan_state=scan)})

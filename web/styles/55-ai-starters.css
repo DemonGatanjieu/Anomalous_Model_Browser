@@ -518,7 +518,10 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
     backdrop-filter: blur(6px);
 }
 .anomalous-ai-pick-star { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: rgba(16, 18, 24, 0.78); color: #f2b544; }
-.anomalous-ai-pick-badge {
+.anomalous-ai-pick-top .anomalous-ai-pick-badge {
+    position: static;
+    top: auto;
+    left: auto;
     display: inline-grid;
     place-items: center;
     flex: none;
@@ -532,7 +535,7 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
     font-weight: 700;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
-.anomalous-ai-pick-badge[hidden] { display: none; }
+.anomalous-ai-pick-top .anomalous-ai-pick-badge[hidden] { display: none; }
 .anomalous-ai-pick-sibling {
     flex: none;
     padding: 1px 6px;

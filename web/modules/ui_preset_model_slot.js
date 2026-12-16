@@ -45,7 +45,7 @@ async function pickerModels(folders) {
         return {
             id: `${folder}:${slashes(value)}`, value, name: valueLabel(found, value), filename: fileName(value), type: folder,
             folder: slashes(value).split('/').slice(0, -1).join('/'), preview_url: model?.preview_url || '', base: model?.base || '',
-            metadata: { version_name: model?.version_name || '', baseModel: model?.base || '', base_guess: model?.base_guess || '' },
+            metadata: { ...(model?.scan || {}), version_name: model?.version_name || '', baseModel: model?.base || '', base_guess: model?.base_guess || '' },
         };
     });
 }

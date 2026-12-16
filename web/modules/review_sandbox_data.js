@@ -407,11 +407,12 @@ const GET = {
     },
     '/anomalous/models': inFolder,
     '/anomalous/all_scan_models': sandbox => ({ models: sandbox.models.map(entry), total: sandbox.models.length, page: 1, limit: 0 }),
-    '/anomalous/quick_index': sandbox => ({
+    '/anomalous/quick_index': (sandbox, query) => ({
         models: sandbox.models.map(item => ({
             type: item.type, path_idx: item.path_idx, subfolder: folderOf(item.rel), filename: baseName(item.rel), name: named(item),
             civitai_name: item.known ? item.meta.name : '', base: item.known ? item.meta.baseModel : '', base_guess: '', page: 0, version: 0,
             version_name: item.known ? item.meta.version_name : '', words: item.known ? [...item.meta.trainedWords] : [], preview_url: item.cover, ai_name: '',
+            ...(query?.get('scan') === '1' ? { scan: { info_source: item.known ? 'civitai' : '', unmatched_reason: '', scan_choice: '', not_drawing: false } } : {}),
         })),
     }),
     '/anomalous/scan_pickable': sandbox => ({

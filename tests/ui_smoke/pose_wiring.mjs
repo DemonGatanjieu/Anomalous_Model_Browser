@@ -362,6 +362,12 @@ export async function exerciseModules(page, shell, check) {
     await picker.waitFor();
     await check('.anomalous-ai-connect-overlay');
     assert.equal(await picker.getByRole('button',{name:/^好了$/}).count(),0);
+    const chosenCard = picker.locator('.anomalous-ai-pick-card.is-on');
+    const [badgeBox, typeBox] = [
+        await chosenCard.locator('.anomalous-ai-pick-badge').boundingBox(),
+        await chosenCard.locator('.anomalous-ai-pick-type').boundingBox(),
+    ];
+    assert.ok(badgeBox && typeBox && badgeBox.x + badgeBox.width <= typeBox.x + 1, 'Selected badge stays clear of the type pill');
     await picker.locator('.anomalous-ai-pick-card').filter({hasText:/noobai_xl_openpose/}).first().click();
     await picker.waitFor({state:'detached'});
     assert.match(await chip.textContent(),/自动接控制.*noobai_xl_openpose/);

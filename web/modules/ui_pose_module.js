@@ -241,7 +241,7 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
                 id: row.key, value: row.model, name: nameOf(row), filename: row.model.split(/[\\/]/).pop(), type: 'controlnet',
                 preview_url: model?.preview_url || '',
                 // The card already says ControlNet; its pill adds only Union or LLLite, and whether the model is unverified.
-                metadata: { baseModel: row.family || model?.base || '', base_guess: model?.base_guess || '',
+                metadata: { ...(model?.scan || {}), baseModel: row.family || model?.base || '', base_guess: model?.base_guess || '',
                     version_name: [row.kind === 'control' ? '' : types[row.kind], row.verified ? '' : t('poseModuleUnverified')].filter(Boolean).join(' · ') },
             };
         });

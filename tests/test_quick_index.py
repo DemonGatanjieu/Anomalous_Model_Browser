@@ -1,8 +1,12 @@
 """The quick search's model list in a few words (api/quick_index.py)."""
 
+import asyncio
+import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
@@ -47,6 +51,14 @@ class CompactModelsTest(unittest.TestCase):
         self.assertNotIn("scan", quick_index.compact_models([scanned])[0])
         self.assertEqual(quick_index.compact_models([scanned], scan_state=True)[0]["scan"],
                          {"info_source": "civitai", "unmatched_reason": "", "scan_choice": "", "not_drawing": False})
+
+    def test_route_includes_scan_state_only_with_scan_query(self):
+        scanned = model(metadata={"info_source": "civitai", "unmatched_reason": "", "scan_choice": "", "not_drawing": False})
+        with patch.object(quick_index, "_collect_all_scan_models", return_value={"models": [scanned]}):
+            plain = json.loads(asyncio.run(quick_index.api_quick_index(SimpleNamespace(query={}))).text)["models"][0]
+            with_scan = json.loads(asyncio.run(quick_index.api_quick_index(SimpleNamespace(query={"scan": "1"}))).text)["models"][0]
+        self.assertNotIn("scan", plain)
+        self.assertEqual(with_scan["scan"]["info_source"], "civitai")
 
 
 if __name__ == "__main__":
