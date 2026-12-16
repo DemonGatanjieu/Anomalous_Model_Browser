@@ -9,7 +9,8 @@ import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { canvasEditActions } from './mcp_canvas_edit.js';
 import { moduleLoader } from './pose_module.js';
-import { poseTarget } from './pose_wiring.js';
+import { poseCanvasSize, poseTarget } from './pose_wiring.js';
+import { poseToSwap } from './pose_use.js';
 
 export const POSE_CATEGORIES = Object.freeze(['standing', 'sitting', 'action', 'portrait', 'couple', 'custom']);
 export const POSE_SIZES = Object.freeze([[832, 1216], [1024, 1024], [1216, 832]]);
@@ -93,6 +94,10 @@ export const newPoseName = () => `my-pose-${Date.now().toString(36)}`;
 const graph = () => app.canvas?.graph || app.graph;
 
 export const canvasTarget = () => poseTarget(graph());
+/** The ids of what is selected on the canvas. */
+export const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
+/** The size a pose follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
+export const canvasSize = () => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds())?.node);
 
 /** Recheck the open page after edits, workflow switches, undo and changes made in the dock. */
 export function watchPoseCanvas(scope, update) {

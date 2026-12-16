@@ -1,13 +1,14 @@
 /**
  * The pose library's "Control" chip on its action bar: which local control model a pose brings, or the pose image
- * only. A choice is remembered per base family as soon as it is made (pose_module.js). A short menu (recent ones and
- * a few of this base), and AMB's model picker for the whole list. ui_pose_actions.js decides what that means here.
+ * only. A choice is remembered per base family as soon as it is made (pose_module.js). A short menu, one line a model
+ * and never more than a few (the chosen one, recent ones, this base's), and AMB's model picker for the whole list.
+ * ui_pose_actions.js decides what that means here.
  */
 import { translate as t } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { icon } from './ui_ai_icons.js';
-import { poseModule, poseModuleLoader, POSE_FAMILIES } from './pose_library.js';
-import { RECENT, preferredModule, recentModules, rememberModule } from './pose_module.js';
+import { poseModule, poseModuleLoader } from './pose_library.js';
+import { preferredModule, recentModules, rememberModule } from './pose_module.js';
 import { modelIndex, modelInFolder, nameForValue } from './model_names.js';
 import { openModelPicker } from './ui_ai_model_pick.js';
 
@@ -20,9 +21,12 @@ function el(tag, name, text) {
 }
 const short = file => file.split(/[\\/]/).pop().replace(/\.(safetensors|ckpt|pt|pth|bin|sft)$/i, '');
 const types = {control:'ControlNet', union:'Union · OpenPose', anima:'Anima LLLite'};
-/** Up to this many models the menu lists them all; past it, the recent ones, a few of this family and AMB's picker. */
-const FEW = 5, FAMILY_ROWS = 4;
-const kindOf = row => types[row.kind] + (row.verified ? '' : ' · ' + t('poseModuleUnverified'));
+/** The menu lists this many models at most, however many there are; AMB's model picker holds them all. */
+const ROWS = 4;
+const tags = {union:'Union', anima:'LLLite'};
+/** A model line's short tag, only what sets it apart: its base when the workflow's is unknown, Union or LLLite
+ *  (a plain ControlNet says nothing), and whether it is unverified. The name keeps the room. */
+const tagOf = (row, family) => [family ? '' : row.family, tags[row.kind], row.verified ? '' : t('poseModuleUnverified')].filter(Boolean).join(' · ');
 
 /** `active()`: is a pose window showing. `onChange()` after a pick or a new list. */
 export function poseModuleControl({scope, active, showLack, problemText, onChange}) {
@@ -112,39 +116,30 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
             panel.style.left = Math.max(8,Math.min(box.left, innerWidth-width-8))+'px';
             panel.style.top = Math.max(8,box.bottom+height+14 <= innerHeight ? box.bottom+6 : box.top-height-6)+'px';
         };
-        const option = (title, info, pressed, onPick, tooltip = '') => {
+        const option = (title, tag, pressed, onPick, tooltip) => {
             const pick = el('button','pick');
-            if (tooltip) pick.title = tooltip;
+            pick.title = tooltip;
             pick.setAttribute('aria-pressed', String(pressed));
-            const caption = el('span','caption');
-            caption.append(el('strong','name',title), el('small','info',info));
-            pick.append(caption);
-            if (pressed) pick.append(icon('check',16));
+            pick.append(el('span','name',title));
+            if (tag) pick.append(el('small','tag',tag));
+            if (pressed) pick.append(icon('check',15));
             pick.onclick = () => { onPick(); close(); };
             list.append(pick);
         };
-        const section = (title, rows) => {
-            if (!rows.length) return;
-            list.append(el('div','heading',title));
-            for (const row of rows) option(nameOf(row), kindOf(row), row.key === choice?.key, () => select(row), row.model);
-        };
-        option(t('poseModuleImage'), t('poseModuleImageHint'), mode() === 'image', () => select(null));
+        option(t('poseModuleImage'), t('poseModuleImageTag'), mode() === 'image', () => select(null), t('poseModuleImageHint'));
         if (problem || missing || !choices.length)
             list.append(el('div','info',problem || t(missing ? 'poseModuleMissing' : 'poseModuleNone')));
-        if (choices.length <= FEW) {
-            // A few models: all of them, this workflow's family first.
-            for (const name of [...new Set([family, ...POSE_FAMILIES, ''])])
-                section(name === family && name ? t('poseModuleCurrent',{family:name}) : name || t('poseModuleUnknown'),
-                    choices.filter(item => item.family === name));
-        } else {
-            // Many: the recent ones, a few of this workflow's family, and the whole list in AMB's picker. A choice
-            // never used yet (the family's default) leads the family's rows rather than claiming to be recent.
-            let recent = recentModules(choices).slice(0, RECENT);
-            const lead = choice && !recent.includes(choice) ? [choice] : [];
-            if (!family) recent = [...lead, ...recent];
-            section(t('poseModuleRecent'), recent);
-            if (family) section(t('poseModuleCurrent',{family}), [...lead,
-                ...choices.filter(item => item.family === family && !recent.includes(item) && item !== choice).slice(0, FAMILY_ROWS)]);
+        // The same few lines however many models there are: the chosen one, the recent ones, then the rest, of this
+        // workflow's base when it is known (another base's would not steer it). AMB's picker holds them all.
+        const fits = row => !family || row.family === family;
+        const rows = [...new Set([choice, ...recentModules(choices).filter(fits), ...choices.filter(fits)])].filter(Boolean).slice(0, ROWS);
+        if (family && choices.length && !rows.length) list.append(el('div','info',t('poseUseNoModel',{family})));
+        if (family && rows.length) list.append(el('div','heading',t('poseModuleCurrent',{family})));
+        for (const row of rows) {
+            const name = nameOf(row);
+            option(name, tagOf(row, family), row.key === choice?.key, () => select(row), name === short(row.model) ? row.model : name + '\n' + row.model);
+        }
+        if (choices.length > rows.length) {
             const all = el('button','all',t('poseModuleBrowse',{n:choices.length}));
             all.append(icon('chevronRight',14));
             all.onclick = () => { session.dispose(); void browse(chip); };

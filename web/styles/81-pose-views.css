@@ -22,6 +22,7 @@
 }
 .anomalous-pose-size-chip:hover,
 .anomalous-pose-size-chip[aria-expanded="true"] { border-color: var(--amb-link); color: var(--amb-text-main); }
+.anomalous-pose-size-chip.is-unread .anomalous-pose-size-mode-word { color: var(--amb-warn-text); }
 .anomalous-pose-size-dims-word { color: var(--amb-text-main); font-weight: 600; font-variant-numeric: tabular-nums; }
 .anomalous-pose-size-panel {
     position: fixed;
@@ -180,10 +181,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 9px;
+    gap: 8px;
     width: 100%;
     min-width: 0;
-    padding: 8px 11px;
+    padding: 7px 10px;
     font: inherit;
     color: var(--amb-text-main);
     background: transparent;
@@ -192,22 +193,24 @@
     cursor: pointer;
 }
 .anomalous-pose-module-menu button:hover { background: var(--amb-bg-card-hover); }
-.anomalous-pose-module-caption { display: grid; min-width: 0; gap: 2px; text-align: left; line-height: 1.25; }
-/* Two lines before a long name is cut, so names that differ near the end stay apart. */
-.anomalous-pose-module-caption .anomalous-pose-module-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+/* One line a model: the name cut short (whole on hover and in AMB's picker), its tag kept whole beside it. */
+.anomalous-pose-module-pick > .anomalous-pose-module-name {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    font-weight: 600;
 }
-.anomalous-pose-module-caption strong { font-size: 13px; font-weight: 600; }
-.anomalous-pose-module-info, .anomalous-pose-module-caption small { font-size: 12px; color: var(--amb-text-soft); }
+.anomalous-pose-module-tag { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--amb-text-soft); }
+.anomalous-pose-module-pick[aria-pressed="true"] .anomalous-pose-module-tag { color: inherit; opacity: .8; }
+.anomalous-pose-module-info { font-size: 12px; color: var(--amb-text-soft); }
 .anomalous-pose-module-menu {
     position: fixed;
     z-index: calc(var(--amb-z-popup) + 3);
     box-sizing: border-box;
-    width: min(320px, 100vw - 16px);
+    width: min(360px, 100vw - 16px);
     padding: 7px;
     background: var(--amb-bg-card);
     color: var(--amb-text-main);

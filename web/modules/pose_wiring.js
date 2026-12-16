@@ -1,6 +1,6 @@
 /** The two tested BODY-18 graph shapes. No traversal past unknown nodes, even when types happen to fit. */
 import { linkOf } from './mcp_canvas_brief.js';
-import { latentSize } from './canvas_roles.js';
+import { latentSize, latentSource } from './canvas_roles.js';
 
 const enabled = n => n && (n.mode == null || n.mode === 0);
 const control = /controlnet|lllite|ipadapter|t2iadapter/i;
@@ -113,6 +113,44 @@ export function poseTarget(g, nearId = null) {
         const reason = ['sampler','loader','controlled'].includes(error.message) ? error.message : 'structure';
         return { ...size, problem:reason };
     }
+}
+
+/** A sampler pass: a node starting from a latent_image and giving a latent. */
+const isPass = n => enabled(n) && n.inputs?.some(i => i.name === 'latent_image') &&
+    n.outputs?.some(o => String(o.type).toUpperCase() === 'LATENT');
+
+/** The sampler passes a node's output reaches downstream, through whatever it feeds, never past a pass. */
+function steered(g, start) {
+    const found = new Set(), seen = new Set([start]);
+    let wave = [start];
+    for (let depth = 0; depth < 12 && wave.length; depth++) {
+        const next = [];
+        for (const node of wave) for (const output of node.outputs || []) for (const id of output.links || []) {
+            const to = g.getNodeById(linkOf(g, id)?.target_id);
+            if (!to || seen.has(to) || to.mode === 2) continue;
+            seen.add(to);
+            if (isPass(to)) found.add(to);
+            else next.push(to);
+        }
+        wave = next;
+    }
+    return [...found];
+}
+
+/**
+ * The size a pose follows on this canvas (ui_pose_size.js, "follow canvas"): of the sampler the pose picture in
+ * use steers (`posed`, its Load Image), else of the first pass, the samplers starting from an empty picture (a
+ * second pass works on the first one's picture), when they agree on one. {width, height} or {}.
+ */
+export function poseCanvasSize(g, posed = null) {
+    if (!g) return {};
+    const near = posed ? steered(g, posed) : [];
+    const sized = (near.length ? near : (g._nodes || []).filter(isPass)).map(n => latentSource(g, n)).filter(s => s.width);
+    const fewest = Math.min(...sized.map(s => s.passes));
+    const sizes = new Set(sized.filter(s => s.passes === fewest).map(s => `${s.width}x${s.height}`));
+    if (sizes.size !== 1) return {};
+    const [width, height] = [...sizes][0].split('x').map(Number);
+    return { width, height };
 }
 
 const same = (a,b) => a.from === b.from && a.to === b.to && a.slot === b.slot && a.target === b.target;

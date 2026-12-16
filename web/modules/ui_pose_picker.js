@@ -19,7 +19,7 @@ import { poseModels } from './ui_pose_models.js';
 import { poseSizeChoice } from './ui_pose_size.js';
 import { holdFullWindow } from './ui_shell_frame.js';
 import {
-    POSE_CATEGORIES, canvasTarget, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
+    POSE_CATEGORIES, canvasSize, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
 
 const dimensions = pose => pose.width && pose.height ? previewSize(pose.width, pose.height) : thumbSize(pose.aspect);
@@ -405,10 +405,10 @@ export function openPosePicker(owner, host = null) {
         }
     }
     watchPoseCanvas(scope, () => {
-        size.setCanvas(canvasTarget());
+        size.setCanvas(canvasSize());
         void actions.refresh();
     });
-    size.setCanvas(canvasTarget());
+    size.setCanvas(canvasSize());
     useBar.show(null);
     grid.append(el('p', 'anomalous-pose-empty', t('poseLoading')));
     body.focus({ preventScroll: true });

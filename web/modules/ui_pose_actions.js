@@ -11,7 +11,7 @@ import { placeImage } from './pose_drop.js';
 import { moduleCount, rememberModule } from './pose_module.js';
 import { besideWorkflow, poseToSwap, rememberPicture, usePlan } from './pose_use.js';
 import { poseModuleControl } from './ui_pose_module.js';
-import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, renderPose } from './pose_library.js';
+import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, renderPose, selectedIds } from './pose_library.js';
 
 /** Something over the library takes Esc first: a menu, the size panel, a drag, or a window opened over `root`'s. */
 export function escapeTakenAbove(root) {
@@ -41,8 +41,6 @@ export function problemText(error) {
 }
 
 const graph = () => app.canvas?.graph || app.graph;
-/** The ids of what is selected on the canvas. */
-const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
 
 /** Bring what was just placed into view, picked, so it is easy to find and to wire. */
 function reveal(ids) {

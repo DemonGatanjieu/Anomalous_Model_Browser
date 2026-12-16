@@ -32,6 +32,10 @@ export function poseSizeChoice(scope, onChange) {
         const [w, h] = resolve(entry.original());
         entry.mode.textContent = t('poseSizeMode_' + shownMode());
         entry.dims.textContent = `${w} × ${h}`;
+        // Following a canvas whose size could not be read: say so, rather than look like a choice.
+        const unread = choice.mode === 'canvas' && !canvas;
+        entry.node.classList.toggle('is-unread', unread);
+        entry.node.title = t(unread ? 'poseSizeUnread' : 'poseSizeHint');
     }
     /** Every chip on the page; a chip once shown and now gone is forgotten. */
     function paint() {
@@ -169,7 +173,6 @@ export function poseSizeChoice(scope, onChange) {
         });
         node.setAttribute('aria-haspopup', 'dialog');
         node.setAttribute('aria-expanded', 'false');
-        node.title = t('poseSizeHint');
         const entry = { node, original, mode: el('span', 'anomalous-pose-size-mode-word'), dims: el('span', 'anomalous-pose-size-dims-word') };
         node.append(icon('page', 14), entry.mode, entry.dims);
         chips.add(entry);

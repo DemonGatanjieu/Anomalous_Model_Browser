@@ -309,6 +309,9 @@ export async function exerciseModules(page, shell, check) {
     await menu.waitFor();
     await check('.anomalous-pose-module-menu');
     assert.equal(await menu.locator('.anomalous-pose-module-pick').count(),5);
+    // One line a model: the menu stays short however many there are.
+    for (const high of await menu.locator('.anomalous-pose-module-pick').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height)))
+        assert.ok(high < 40, 'one line: ' + high);
     assert.match(await menu.locator('.anomalous-pose-module-all').textContent(),/浏览全部控制模型（6）/);
     assert.match(await menu.textContent(),/SDXL 底模会记住这个选择/);
     await page.keyboard.press('Escape');
@@ -341,7 +344,8 @@ export async function exerciseModules(page, shell, check) {
     assert.match(await chip.textContent(),/noobai_xl_openpose/);
     await chip.click();
     await menu.waitFor();
-    assert.match(await menu.locator('.anomalous-pose-module-heading').first().textContent(),/最近用过/);
+    assert.match(await menu.locator('.anomalous-pose-module-heading').textContent(),/当前工作流 · SDXL/);
+    assert.equal(await menu.locator('.anomalous-pose-module-pick').nth(1).getAttribute('aria-pressed'),'true','the chosen one leads');
     assert.match(await menu.locator('.anomalous-pose-module-pick[aria-pressed="true"]').textContent(),/noobai_xl_openpose/);
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});

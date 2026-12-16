@@ -35,14 +35,59 @@ function numberWidget(node, name) {
     return Number.isInteger(value) && value >= 16 && value <= 4096 ? value : null;
 }
 
-/** The size of the empty picture the sampler starts from, when it is a node with width and height. */
-export function latentSize(g, sampler) {
-    const input = (sampler.inputs || []).find(item => item.name === 'latent_image');
+/** A whole number (16–4096) in box `name` of `node`: its own value, or the number node wired into it. */
+function sizeNumber(g, node, name) {
+    const input = (node.inputs || []).find(item => (item.widget?.name ?? item.name) === name);
     const link = input?.link == null ? null : linkOf(g, input.link);
-    const source = link ? g.getNodeById(link.origin_id) : null;
-    const width = numberWidget(source, 'width');
-    const height = numberWidget(source, 'height');
-    return width && height ? { width, height } : {};
+    if (!link) return numberWidget(node, name);
+    const from = g.getNodeById(link.origin_id);
+    const numbers = (from?.widgets || []).filter(widget => typeof widget.value === 'number');
+    return numbers.length === 1 ? numberWidget(from, numbers[0].name) : null;
+}
+
+const SIZE_TEXT = /\b(\d{2,4})\s*[x×*]\s*(\d{2,4})\b/;
+
+/** A size picked from a list ("832x1216 (portrait)"), as a resolution preset node offers it. */
+function sizeText(node) {
+    for (const widget of node.widgets || []) {
+        const match = typeof widget.value === 'string' && SIZE_TEXT.exec(widget.value);
+        const [width, height] = match ? [Number(match[1]), Number(match[2])] : [];
+        if (width >= 16 && height >= 16 && width <= 4096 && height <= 4096) return { width, height };
+    }
+    return null;
+}
+
+/**
+ * The size of the picture a sampler works on, up its latent: past reroutes, bypassed nodes and nodes passing a
+ * latent on (an upscale by a factor scales it; another sampler there is a pass before this one) to the node
+ * that sets it, by width and height (typed, or wired from a number node) or a "832x1216" picked from a list.
+ * {width, height, passes} or {} when no such node is reached.
+ */
+export function latentSource(g, sampler) {
+    let node = sampler, factor = 1, passes = 0;
+    for (let hop = 0; hop < 24; hop++) {
+        const pins = (node.inputs || []).filter(item => item.link != null && (node.type === 'Reroute' || upper(item.type) === 'LATENT'));
+        if (pins.length !== 1) return {};
+        const link = linkOf(g, pins[0].link);
+        node = link ? g.getNodeById(link.origin_id) : null;
+        if (!node || node.mode === 2) return {};
+        if (node.type === 'Reroute' || node.mode === 4) continue;
+        const width = sizeNumber(g, node, 'width'), height = sizeNumber(g, node, 'height');
+        if (!width !== !height) return {};
+        const own = width && height ? { width, height }
+            : (node.inputs || []).some(item => upper(item.type) === 'LATENT') ? null : sizeText(node);
+        if (own) return { width: Math.round(own.width * factor), height: Math.round(own.height * factor), passes };
+        if (SAMPLER_INPUTS.every(name => inputNamed(node, name))) passes += 1;
+        const by = Number(node.widgets?.find(widget => widget.name === 'scale_by')?.value);
+        if (Number.isFinite(by) && by > 0) factor *= by;
+    }
+    return {};
+}
+
+/** The size of the picture the sampler works on ({width, height}, see latentSource), or {}. */
+export function latentSize(g, sampler) {
+    const { width, height } = latentSource(g, sampler);
+    return width ? { width, height } : {};
 }
 
 function takers(g, node, slot) {

@@ -137,6 +137,9 @@ export async function exercisePoses(page, { shell, check }) {
     // framing; a 16:9 pick reframes the stage.
     const sizeChip = bar.locator('.anomalous-pose-size-chip');
     const viewBox = async () => (await stage.locator('svg').getAttribute('viewBox')).split(' ').slice(2).map(Number);
+    // Following a canvas with no size reads as such (amber, its own words on hover), not as a choice made.
+    assert.match(await sizeChip.getAttribute('class'), /is-unread/);
+    assert.match(await sizeChip.getAttribute('title'), /没读到画布的尺寸/);
     await sizeChip.click();
     await loc('.anomalous-pose-size-panel').waitFor();
     const checked = loc('.anomalous-pose-size-mode[aria-checked="true"]');
@@ -154,6 +157,7 @@ export async function exercisePoses(page, { shell, check }) {
     await loc('.anomalous-pose-size-mode').filter({hasText:'原始构图'}).click();
     await page.keyboard.press('Escape');
     assert.deepEqual(await viewBox(), own);
+    assert.doesNotMatch(await sizeChip.getAttribute('class'), /is-unread/, 'chosen now');
     const renders = [];
     const watchRender = req => { if (req.url().includes('/poses/render')) renders.push(req.url()); };
     page.on('request', watchRender);
