@@ -280,17 +280,18 @@ export async function exercisePoses(page, { shell, check }) {
     await open();
     await loc('#anomalous-dock-btn').click();
     await loc('#anomalous-container.anomalous-docked').waitFor();
-    // Docked poses fold the 60px nav rail away to widen the preview; the header toggle peeks it and Esc folds it back.
+    // Docked poses fold the 60px nav rail away and turn the header toggle into a direct Back button (mini-widget feel).
     assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Rail folds away in docked pose library');
     const railToggle = loc('#anomalous-list-toggle');
-    assert.equal(await railToggle.isDisabled(), false, 'Header toggle wakes up to peek the nav rail');
-    assert.equal(await railToggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await railToggle.isDisabled(), false, 'Header button turns into Back in docked pose library');
+    assert.match(await railToggle.getAttribute('class'), /is-back-mode/);
+    assert.match(await railToggle.getAttribute('aria-label'), /返回/);
     await railToggle.click();
-    assert.equal(await loc('#anomalous-rail').isVisible(), true);
-    assert.equal(await railToggle.getAttribute('aria-expanded'), 'true');
-    await page.keyboard.press('Escape');
-    assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Esc closes peeked rail');
-    assert.equal(await railToggle.getAttribute('aria-expanded'), 'false');
+    await loc('#anomalous-rail').waitFor();
+    assert.equal(await loc('#anomalous-container').getAttribute('data-page') !== 'poses', true, 'Back returns from docked pose library');
+    await loc('#anomalous-poses-btn').click();
+    await loc('.anomalous-pose-pick').first().waitFor();
+    assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Re-entering docked pose library folds rail again');
     // Docked, the search bar is one row: the search is its magnifier until pressed, then takes the families' row.
     const families = loc('.anomalous-pose-chips');
     assert.ok((await searchBox.boundingBox()).width < 40);
@@ -320,6 +321,15 @@ export async function exercisePoses(page, { shell, check }) {
     await stage.waitFor();
     await loc('#anomalous-container.anomalous-maximized:not(.anomalous-docked)').waitFor();
     assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Rail stays folded while editing a pose');
+    // While editing, the editor toolbar already has Back, so the header toggle peeks the nav rail and Esc closes only it.
+    assert.match(await railToggle.getAttribute('class'), /is-rail-mode/);
+    assert.equal(await railToggle.getAttribute('aria-expanded'), 'false');
+    await railToggle.click();
+    assert.equal(await loc('#anomalous-rail').isVisible(), true);
+    assert.equal(await railToggle.getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Esc closes peeked rail without leaving editor');
+    assert.equal(await stage.isVisible(), true);
     assert.equal(await saved(), 'true/false');
     await check('#anomalous-pose-panel');
     await button('镜像').click();

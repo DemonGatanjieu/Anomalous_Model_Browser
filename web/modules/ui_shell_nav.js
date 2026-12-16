@@ -20,8 +20,10 @@ import { openPosePicker } from './ui_pose_picker.js';
 import { showPromptPage } from './ui_prompt_composer.js';
 import { dismissFirstRunDialog } from './ui_first_run.js';
 import { railPageForKey } from './shell_open_rules.js';
+import { captureReturnState, restoreReturnState } from './ui_canvas_node_hint.js';
 
 const LAST_PAGE_KEY = 'anomalous_last_page';
+const BACK_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>';
 const REMEMBERED = new Set(['home', 'activity', 'ai', 'models', 'gallery', 'prompts', 'poses', 'voices', 'script', 'audio-gallery']);
 const AUDIO_PAGES = new Set(['voices', 'script', 'audio-gallery']);
 // The audio tab (browser.switchAudioTab) of each audio page.
@@ -64,6 +66,9 @@ export function startPage() {
 export function installShellNavigation(owner, { container, rail, listToggle, title }) {
     let current = null;
     let lastVoiceView = 'voices'; // the rail's Voices entry reopens the view used last
+    let poseReturnState = null; // page opened before entering Pose Library, for the docked back button
+    const listIconHtml = listToggle.innerHTML;
+    let listIconMode = 'list';
     const narrow = () => container.clientWidth > 0 && container.clientWidth < NARROW_PX;
 
     const setTitle = (page) => {
@@ -71,20 +76,38 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         container.dataset.page = page || ''; // what the header shows per page (the models search)
     };
 
-    const railFoldedForPage = (page = current) => page === 'poses' && (
-        container.classList.contains('anomalous-docked')
-        || container.classList.contains('anomalous-shell-narrow')
-        || Boolean(container.querySelector('.anomalous-pose-picker.is-editing'))
-    );
+    const poseEditing = () => Boolean(container.querySelector('.anomalous-pose-picker.is-editing'));
+    const poseCompact = () => container.classList.contains('anomalous-docked') || container.classList.contains('anomalous-shell-narrow');
+    const railFoldedForPage = (page = current) => page === 'poses' && (poseCompact() || poseEditing());
+
+    const returnFromPoses = () => {
+        const saved = poseReturnState;
+        poseReturnState = null;
+        if (saved?.page && saved.page !== 'poses') restoreReturnState(owner, saved);
+        else owner.goTo('home');
+    };
+
+    const setToggleIcon = (mode) => {
+        if (listIconMode === mode) return;
+        listIconMode = mode;
+        listToggle.innerHTML = mode === 'back' ? BACK_ICON : listIconHtml;
+    };
 
     const syncRailToggle = (page = current) => {
         const key = LIST_KEYS[page];
-        const railMode = !key && railFoldedForPage(page);
+        const editing = page === 'poses' && poseEditing();
+        const backMode = !key && page === 'poses' && !editing && poseCompact();
+        const railMode = !key && page === 'poses' && editing;
         if (!railMode && page === 'poses') container.classList.remove('is-rail-peek');
         const peeking = railMode && container.classList.contains('is-rail-peek');
         rail.root.toggleAttribute('data-anomalous-escape', peeking);
-        const label = t(railMode ? 'railToggle' : 'sidebarToggle');
-        listToggle.disabled = !key && !railMode;
+        setToggleIcon(backMode ? 'back' : 'list');
+        const backTarget = poseReturnState?.page && poseReturnState.page !== 'poses' ? poseReturnState.page : 'home';
+        const label = backMode
+            ? t('poseBackTo', { page: owner.pageDisplayName?.(backTarget) || backTarget })
+            : t(railMode ? 'railToggle' : 'sidebarToggle');
+        listToggle.disabled = !key && !backMode && !railMode;
+        listToggle.classList.toggle('is-back-mode', backMode);
         listToggle.classList.toggle('is-rail-mode', railMode);
         listToggle.setAttribute('aria-label', label);
         listToggle.dataset.ambTooltip = label;
@@ -146,8 +169,9 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
 
     const toggleList = () => {
         if (listToggle.disabled) return;
-        if (!LIST_KEYS[current] && railFoldedForPage(current)) {
-            owner.peekRail();
+        if (!LIST_KEYS[current] && current === 'poses') {
+            if (poseEditing()) owner.peekRail();
+            else if (poseCompact()) returnFromPoses();
             return;
         }
         const closed = !container.classList.contains('anomalous-sidebar-closed');
@@ -267,6 +291,10 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
             else void owner.showNotebooks();
             owner.refreshCanvasNodeHint?.();
             return;
+        }
+        if (page === 'poses' && current !== 'poses') {
+            const captured = captureReturnState(owner);
+            poseReturnState = captured && captured.page !== 'poses' ? captured : null;
         }
         if (inWorkspace) owner.closeWorkspace();
         enter(page);

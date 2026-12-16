@@ -30,7 +30,7 @@ function activePageOf(owner) {
     return owner.currentShellPage?.() || null;
 }
 
-function captureReturnState(owner) {
+export function captureReturnState(owner) {
     const page = activePageOf(owner);
     if (!page) return null;
     const detailModel = page === 'models' && owner.detailPanel?.style.display !== 'none' && owner.currentDetailModel
@@ -39,7 +39,7 @@ function captureReturnState(owner) {
     return { page, detailModel, modelView: owner.modelView || '' };
 }
 
-function restoreReturnState(owner, saved) {
+export function restoreReturnState(owner, saved) {
     if (!saved?.page) return;
     if (saved.page === 'doctor') {
         owner.openDoctorPage?.();
