@@ -64,7 +64,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const redo = tool('anomalous-pose-tool is-redo', 'undo', t('poseRedo'), () => step(session.future, session.history), { iconOnly: true, keys: 'Ctrl+Shift+Z' });
     const mirror = tool('anomalous-pose-tool', 'swap', t('poseMirror'), () => change(p => { p.view.flip = !p.view.flip; }));
     const hide = tool('anomalous-pose-tool', 'eye', t('poseHide'), () => { hiding = !hiding; draw(); });
-    const reset = tool('anomalous-pose-tool', '', t('poseReset'), () => change(p => Object.assign(p, structuredClone(session.original))));
+    const reset = tool('anomalous-pose-tool', 'reset', t('poseReset'), () => change(p => Object.assign(p, structuredClone(session.original))));
+    reset.title = t('poseResetTip');
     const tools = el('div', 'anomalous-pose-editor-tools');
     tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, reset);
     const saveAs = tool('anomalous-pose-quiet', '', t('poseSaveMine'), () => saveCopy());

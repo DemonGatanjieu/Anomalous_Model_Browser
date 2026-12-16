@@ -379,7 +379,14 @@ export async function exerciseModules(page, shell, check) {
     // ⋯ keeps the group the button would place as one of the user's combos, the canvas untouched; the Combos page
     // files it under Skeleton, labelled, with the skeleton as its picture.
     const untouched = await graph();
-    await page.locator('.anomalous-pose-use-tools:visible .anomalous-pose-use-more').click();
+    // A second click on ⋯ closes its menu (it used to reopen it: a flicker, and the menu stayed).
+    const moreButton = page.locator('.anomalous-pose-use-tools:visible .anomalous-pose-use-more');
+    await moreButton.click();
+    await page.locator('.anomalous-action-menu').waitFor();
+    await moreButton.click();
+    await page.locator('.anomalous-action-menu').waitFor({state:'detached'});
+    assert.equal(await moreButton.getAttribute('aria-expanded'),'false');
+    await moreButton.click();
     await page.locator('.anomalous-action-menu').getByText('存为搭配').click();
     const keep = page.locator('.anomalous-structure-dialog');
     await keep.waitFor();

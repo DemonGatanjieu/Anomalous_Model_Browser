@@ -5,6 +5,7 @@
  */
 
 let closeOpenMenu = null;
+let openedAt = null;
 
 function row({ icon, label, run, danger }, close) {
     const item = document.createElement('button');
@@ -26,10 +27,15 @@ function row({ icon, label, run, danger }, close) {
 
 /**
  * `at`: a pointer event (the menu opens there) or a button (the menu opens under it,
- * right-aligned; a click on that button is left to it, so it can close the menu again).
- * `onClose()` runs however it closes. Returns the close function.
+ * right-aligned). A second click on that button closes the menu: it is not reopened
+ * (it was, so the menu flickered and stayed). `onClose()` runs however it closes.
+ * Returns the close function.
  */
 export function openActionMenu(at, items, { className = '', onClose } = {}) {
+    if (closeOpenMenu && at instanceof Element && openedAt === at) {
+        closeOpenMenu();
+        return () => {};
+    }
     closeOpenMenu?.();
     const menu = document.createElement('div');
     menu.className = `anomalous-keep-menu anomalous-action-menu ${className}`.trim();
@@ -47,7 +53,7 @@ export function openActionMenu(at, items, { className = '', onClose } = {}) {
         window.removeEventListener('pointerdown', onPointer, true);
         window.removeEventListener('keydown', onKey, true);
         window.removeEventListener('wheel', close, true);
-        if (closeOpenMenu === close) closeOpenMenu = null;
+        if (closeOpenMenu === close) closeOpenMenu = openedAt = null;
         onClose?.();
     };
     menu.append(...items.map(item => row(item, close)));
@@ -68,5 +74,6 @@ export function openActionMenu(at, items, { className = '', onClose } = {}) {
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('wheel', close, true);
     closeOpenMenu = close;
+    openedAt = at instanceof Element ? at : null;
     return close;
 }
