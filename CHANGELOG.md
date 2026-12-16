@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- 模型库和图库共用内容可见度。默认全部显示，可模糊敏感图片、隐藏 R18+ 或只显示 SFW。点击眼睛临时查看，切页或关闭详情后重新遮住。
+- Models and Gallery share a visibility switch. Show all is the default. Blur sensitive media, hide R18+ or show SFW only. Click the eye for a temporary reveal that resets on navigation or closing details.
+
 ## v1.68.2 (External model paths & linked folders) — 2026-12-15
 
 - 修复 #35。按硬盘文件夹查看时，ComfyUI 通过 `extra_model_paths.yaml` 注册的自定义目录和盘符根目录跟随模型类型显示。旧版曾默认隐藏的自定义目录在所属类型开启时会恢复显示一次。左侧目录树标出盘符，同名目录再用上级目录或序号区分。

@@ -1,0 +1,74 @@
+/* Content visibility belongs to the media, never the whole card or its actions. */
+.amb-vis-shield {
+    display: none;
+    padding: 5px;
+    color: var(--amb-text-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    cursor: pointer;
+}
+#anomalous-container:is([data-page="gallery"],[data-page="models"]) .amb-vis-shield {
+    display: inline-flex;
+}
+.amb-vis-shield:hover, .amb-vis-shield:not([data-mode="all"]) {
+    color: var(--amb-link);
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent);
+}
+.amb-vis-select {
+    max-width: 100%;
+    background: var(--amb-bg-input);
+    color: var(--amb-text-main);
+    border: 1px solid var(--amb-border);
+    padding: 6px 9px;
+    border-radius: 8px;
+}
+
+.amb-mask-host { position: relative; }
+/* Protection must beat inline viewer styles, hover filters and opacity transitions. */
+[data-amb-mask="hide"], [data-amb-mask="blur"] {
+    transition: none !important;
+    pointer-events: none !important;
+    user-select: none;
+}
+[data-amb-mask="hide"] { visibility: hidden !important; }
+[data-amb-mask="blur"] {
+    filter: blur(24px) brightness(.45) !important;
+    clip-path: inset(0);
+}
+.amb-mask-control {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    max-width: 98%;
+    max-height: 98%;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    border: 1px solid #ffffff55;
+    color: white;
+    background: #10151ecc;
+    z-index: 8;
+    touch-action: manipulation;
+}
+button.amb-mask-control { cursor: pointer; }
+span.amb-mask-control { pointer-events: none; }
+.amb-mask-control[aria-pressed="true"] {
+    inset: 12% auto auto 50%;
+    transform: translateX(-50%);
+    opacity: .8;
+}
+.amb-mask-control[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 2px;
+    background: white;
+    transform: rotate(-45deg);
+}
+.amb-mask-control:hover, .amb-mask-control:focus-visible { opacity: 1; border-color: white; }
+.anomalous-medit-cover-actions { flex-wrap: wrap; }

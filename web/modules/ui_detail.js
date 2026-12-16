@@ -5,6 +5,7 @@
 
 import { app } from "../../../scripts/app.js";
 import { resolveLocale, translate } from './locales.js';
+import { lockReveals } from './ui_visibility.js';
 import { introFolded, introLanguage, keepIntroFolded, paragraphsOf } from './detail_intro.js';
 import { applyDetailVideoPrefs } from './detail_video_prefs.js';
 import { escapeHtml, setSafeRichHtml } from './safe_dom.js';
@@ -42,6 +43,7 @@ export function showDetail(model) {
         this.stopMediaInContainer(this.detailPanel); this.detailPanel.innerHTML = '';
 
         const goBack = () => {
+            lockReveals();
             if (this.currentDetailObserver) {
                 this.currentDetailObserver.disconnect();
                 this.currentDetailObserver = null;

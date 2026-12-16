@@ -1,5 +1,7 @@
 # Model, gallery and workflow UI
 
+- `media_visibility.js` defines browser display rules, local media references and requests. `ui_visibility.js` owns the shield, cover marks and temporary reveal controls. `locales_gallery.js` registers the bilingual catalog. 模型封面与图库共用一套显示规则和临时解锁状态。
+
 - `ui_model_sources.js` renders the Models page's Sources view (the last type chip): where each model is downloaded, for the open workflow or every model, with each link editable and saved in place; `model_source_links.js` owns its data and actions (collecting the workflow's models, resolving them here, saving a link to the model's information and the workflow, the canvas note and the clipboard list).
 - `ui_gallery_card.js` builds one output's gallery card (the picture opens the workbench; cover pick, drag, star, compare, delete; a video's card
   plays in the viewer and has no workbench, star or menu); `gallery_filter.js` holds what the gallery lists (All / Pictures /

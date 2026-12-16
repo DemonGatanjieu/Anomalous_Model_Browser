@@ -51,6 +51,7 @@ export function createGallerySearchBar(owner) {
     const keptSwitch = createGalleryKeptSwitch(() => owner.loadGalleryImages(1, true, { refresh: false }));
     const newestBtn = newestCompareButton('anomalous-gallery-newest');
     owner.refreshGalleryBarLanguage = () => {
+        owner.refreshShield?.();
         search.refresh({ placeholder: t('gallerySearchPlaceholder'), help: t('gallerySearchHelp') });
         owner.galleryMediaSwitch.refreshLanguage();
         keptSwitch.refreshLanguage();

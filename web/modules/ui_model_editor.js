@@ -10,6 +10,7 @@
  */
 
 import { translate } from './locales_model_sources.js';
+import { lockReveals, rateCover } from './ui_visibility.js';
 import { isPhysicalRenameProtectedType } from './model_policies.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
@@ -98,6 +99,7 @@ function coverSide(parent, model, place, pick, toGallery) {
             return;
         }
         const media = el(video ? 'video' : 'img');
+        if (url.startsWith('blob:')) media.dataset.ambRating = 'unknown';
         if (video) Object.assign(media, { muted: true, autoplay: true, loop: true, playsInline: true });
         else media.alt = '';
         media.src = url;
@@ -119,6 +121,7 @@ function coverSide(parent, model, place, pick, toGallery) {
             img.alt = '';
             img.loading = 'lazy';
             img.src = thumb;
+            if (thumb.startsWith('blob:')) img.dataset.ambRating = 'unknown';
             img.onerror = () => img.remove();
             node.append(img);
         }
@@ -152,6 +155,10 @@ function coverSide(parent, model, place, pick, toGallery) {
     gallery.title = t('modelEditCoverGallery');
     gallery.setAttribute('aria-label', t('modelEditCoverGallery'));
     actions.append(upload, gallery, input);
+    if (current) {
+        const rate = button('anomalous-medit-cover-btn anomalous-medit-choice is-action', t('visCover'), () => rateCover(rate, current));
+        actions.append(rate);
+    }
     choices.append(now);
     show(current);
 
@@ -378,6 +385,7 @@ export function showEditModal(model) {
     dialog.append(head, tabBar, body, foot);
 
     function close() {
+        lockReveals();
         cover.dispose();
         overlay.remove();
     }

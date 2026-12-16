@@ -139,6 +139,8 @@ async function deleteImage(owner, image, card, pictures) {
 function previewInPlace(owner, card, url) {
     let video = null;
     const start = () => {
+        const mask = card.querySelector('img')?.dataset.ambMask;
+        if (mask && mask !== 'show') return;
         if (video) return;
         video = Object.assign(document.createElement('video'), {
             className: 'anomalous-gallery-card-video', src: url, muted: true, loop: true, playsInline: true,

@@ -8,6 +8,7 @@
  */
 
 import { translate as t } from './locales_model_sources.js';
+import { lockReveals } from './ui_visibility.js';
 import { checkWords, notesText, versionOf } from './link_fetch_data.js';
 
 const SITE_KEYS = { modelscope: 'linkSiteModelscope', civitai: 'linkSiteCivitai' };
@@ -103,6 +104,7 @@ export function previewMedia() {
         close() {
             ctrl.abort();
             for (const url of objects) URL.revokeObjectURL(url);
+            lockReveals();
             pending.clear();
         },
     };
@@ -139,6 +141,7 @@ function coversOf(preview, version, state, change) {
         state.media.get(url).then(({ src, video }) => {
             if (!pick.isConnected) return;
             const media = el(video ? 'video' : 'img');
+            media.dataset.ambRating = version.ratings?.[index] || 'unknown';
             if (video) Object.assign(media, { muted: true, loop: true, autoplay: true, playsInline: true });
             else media.alt = pick.title;
             media.onerror = () => unavailable('not_picture');

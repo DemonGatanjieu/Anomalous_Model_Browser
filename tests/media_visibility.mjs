@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { initialMode, mediaRef, policy } from '../web/modules/media_visibility.js';
+import { i18n } from '../web/modules/locales.js';
+import '../web/modules/locales_gallery.js';
+
+assert.equal(initialMode(), 'all');
+for (const [mode, actions] of Object.entries({
+    all: ['show', 'show', 'show', 'show'], blur: ['show', 'show', 'blur', 'blur'],
+    hide: ['show', 'show', 'blur', 'hide'], sfw: ['show', 'hide', 'hide', 'hide'],
+})) {
+    assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy(mode, value)), actions);
+}
+globalThis.location = new URL('http://localhost/');
+assert.equal(mediaRef('/view?filename=a.png&type=input'), null);
+assert.equal(mediaRef('https://example.org/view?filename=a.png&type=output'), null);
+assert.equal(mediaRef('/anomalous/output_preview?filename=a.png').type, 'output');
+assert.equal(mediaRef('/anomalous/image?type=loras&path_idx=2&filename=a.preview.jpg').path_idx, '2');
+for (const key of Object.keys(i18n.zh).filter(k => /^(vis|gf|mark|rate_)/.test(k))) assert.ok(i18n.en[key], key);

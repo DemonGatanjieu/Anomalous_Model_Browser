@@ -283,6 +283,11 @@ AI 想用几块现成的出图方法一步步画一张图时，先在面板里�
 
 「备份与帮助」里有「沙盒」（`sandbox_mode.js`，ComfyUI 菜单的「进入或退出沙盒」也一样）：「随便试，不留下」旁边一个「进入沙盒」。先问一句（说清拷哪些、退出就扔掉、哪些事会被拦下），确认后显示复制或清理状态，切换期间不能重复提交，成功后刷新页面。沙盒开着时整个窗口四周一圈蓝色虚线，最下面中间一个小标签（写着几点进来的，“这里存的东西，退出后就没了”）和「退出沙盒」；设置里那一行变成「现在在沙盒里」和「退出沙盒」。里面存提示词、工作流、搭配、任务单、AI 任务照常，全进副本；改模型资料、下载、改设置这类会动到外面的事，点了会说沙盒里不做这件事、为什么。关掉改过的任务单时问的是「留着」或「不要了」（沙盒里不写工作流文件）。队列里还有图在跑时不能切换。
 
+## 内容可见度 / Content visibility
+
+模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认全部显示。仅 SFW 隐藏未分级图片。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
+The shield and Settings use one browser preference. Only the eye toggles a temporary reveal. Presentation mode has no reveal action. The switch affects AMB previews, not files, other apps or AI task permissions.
+
 ## 图库看图器（`ui_image_inspector.js`）
 
 大图工作台右上角的「纯净看图」（或按 F）把参数区和胶片栏收起，图片铺满居中；再点「显示参数」（或再按 F）恢复。换上一张、下一张时保持不变。

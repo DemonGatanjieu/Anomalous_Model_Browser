@@ -1,4 +1,5 @@
 import { openOutputModel } from './ui_output_models.js';
+import { lockReveals } from './ui_visibility.js';
 /**
  * ui_gallery_detail.js
  * Professional Image Detail Studio Workbench for ComfyUI.
@@ -194,6 +195,7 @@ function compareWithCanvas(item) {
  * Dismiss active workbench
  */
 function dismissWorkbench() {
+    lockReveals();
     if (!wb) return;
     wb.pageRequest?.abort();
     wb.returnFromModel?.();
@@ -228,6 +230,7 @@ async function loadWorkflowToComfyCanvas(workflow) {
  * Load and render a specific image in the workbench
  */
 async function loadWorkbenchImage(index) {
+    lockReveals();
     if (!wb) return;
     if (index < 0 || index >= wb.items.length) {
         const current = wb;
