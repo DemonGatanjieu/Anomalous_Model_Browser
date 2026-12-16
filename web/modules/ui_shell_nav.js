@@ -88,9 +88,19 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     };
 
     const setToggleIcon = (mode) => {
+        if (mode === 'back') {
+            const text = t('poseBack');
+            if (listIconMode !== 'back') {
+                listIconMode = 'back';
+                listToggle.innerHTML = `${BACK_ICON}<span class="anomalous-list-toggle-label"></span>`;
+            }
+            const span = listToggle.querySelector('.anomalous-list-toggle-label');
+            if (span && span.textContent !== text) span.textContent = text;
+            return;
+        }
         if (listIconMode === mode) return;
         listIconMode = mode;
-        listToggle.innerHTML = mode === 'back' ? BACK_ICON : listIconHtml;
+        listToggle.innerHTML = listIconHtml;
     };
 
     const syncRailToggle = (page = current) => {

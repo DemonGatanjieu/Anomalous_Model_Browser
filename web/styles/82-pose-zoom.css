@@ -142,6 +142,34 @@
 #anomalous-container[data-page="poses"]:has(.anomalous-pose-picker.is-editing):not(.is-rail-peek) > #anomalous-rail {
     display: none;
 }
+#anomalous-header #anomalous-list-toggle.is-back-mode {
+    height: auto !important;
+    min-block-size: 34px !important;
+    min-inline-size: 68px !important;
+    padding: 0 12px 0 10px !important;
+    margin-right: 4px;
+    gap: 6px !important;
+    border-radius: 8px !important;
+    background: rgba(var(--amb-ink-rgb), 0.07) !important;
+    border-color: var(--amb-border-strong) !important;
+    color: var(--amb-text-main) !important;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+#anomalous-header #anomalous-list-toggle.is-back-mode:hover {
+    background: rgba(var(--amb-ink-rgb), 0.13) !important;
+}
+#anomalous-header #anomalous-list-toggle.is-back-mode svg {
+    width: 15px !important;
+    height: 15px !important;
+}
+@media (pointer: coarse) {
+    #anomalous-header #anomalous-list-toggle.is-back-mode {
+        min-block-size: 40px !important;
+        padding: 0 14px 0 12px !important;
+    }
+}
 #anomalous-header #anomalous-list-toggle.is-rail-mode[aria-expanded="true"] {
     border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
     background: color-mix(in srgb, var(--amb-link) 14%, transparent);

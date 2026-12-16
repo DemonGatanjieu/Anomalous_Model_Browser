@@ -286,6 +286,9 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await railToggle.isDisabled(), false, 'Header button turns into Back in docked pose library');
     assert.match(await railToggle.getAttribute('class'), /is-back-mode/);
     assert.match(await railToggle.getAttribute('aria-label'), /返回/);
+    assert.equal((await railToggle.innerText()).trim(), '返回', 'Docked back button shows readable label');
+    const backBox = await railToggle.boundingBox();
+    assert.ok(backBox.width >= 64 && backBox.height >= 32, 'Docked back button is large enough to click comfortably');
     await railToggle.click();
     await loc('#anomalous-rail').waitFor();
     assert.equal(await loc('#anomalous-container').getAttribute('data-page') !== 'poses', true, 'Back returns from docked pose library');
