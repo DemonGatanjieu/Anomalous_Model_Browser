@@ -71,10 +71,36 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         container.dataset.page = page || ''; // what the header shows per page (the models search)
     };
 
+    const railFoldedForPage = (page = current) => page === 'poses' && (
+        container.classList.contains('anomalous-docked')
+        || container.classList.contains('anomalous-shell-narrow')
+        || Boolean(container.querySelector('.anomalous-pose-picker.is-editing'))
+    );
+
+    const syncRailToggle = (page = current) => {
+        const key = LIST_KEYS[page];
+        const railMode = !key && railFoldedForPage(page);
+        if (!railMode && page === 'poses') container.classList.remove('is-rail-peek');
+        const peeking = railMode && container.classList.contains('is-rail-peek');
+        rail.root.toggleAttribute('data-anomalous-escape', peeking);
+        const label = t(railMode ? 'railToggle' : 'sidebarToggle');
+        listToggle.disabled = !key && !railMode;
+        listToggle.classList.toggle('is-rail-mode', railMode);
+        listToggle.setAttribute('aria-label', label);
+        listToggle.dataset.ambTooltip = label;
+        if (railMode) {
+            listToggle.setAttribute('aria-controls', 'anomalous-rail');
+            listToggle.setAttribute('aria-expanded', String(peeking));
+        } else {
+            listToggle.removeAttribute('aria-controls');
+            listToggle.removeAttribute('aria-expanded');
+        }
+    };
+
     const applyList = (page) => {
         const key = LIST_KEYS[page];
-        listToggle.disabled = !key;
         container.classList.toggle('anomalous-sidebar-closed', !key || narrow() || read(key) === 'true');
+        syncRailToggle(page);
     };
 
     // Narrow window: the open list is a drawer over the page. Picking an entry, pressing the
@@ -90,9 +116,20 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         if (e.target.closest('.anomalous-folder-item, .anomalous-audio-nav-item')) closeDrawer();
     });
     window.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || !drawerOpen() || !owner.modal?.classList.contains('visible')) return;
+        if (e.key !== 'Escape' || !owner.modal?.classList.contains('visible')) return;
         if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-        closeDrawer();
+        if (drawerOpen()) {
+            closeDrawer();
+            return;
+        }
+        if (current === 'poses' && container.classList.contains('is-rail-peek') && railFoldedForPage('poses')
+            && !dialogOpen() && !document.querySelector('.anomalous-popup-menu, .anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel')) {
+            const insideRail = owner.rail?.root?.contains(document.activeElement);
+            owner.peekRail(false);
+            if (insideRail) listToggle.focus({ preventScroll: true });
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
     });
 
     // 1-9: the pages shown on the rail from the top (one under More has no key), while the browser is
@@ -109,6 +146,10 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
 
     const toggleList = () => {
         if (listToggle.disabled) return;
+        if (!LIST_KEYS[current] && railFoldedForPage(current)) {
+            owner.peekRail();
+            return;
+        }
         const closed = !container.classList.contains('anomalous-sidebar-closed');
         container.classList.toggle('anomalous-sidebar-closed', closed);
         if (!narrow() && LIST_KEYS[current]) write(LIST_KEYS[current], String(closed));
@@ -208,15 +249,20 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
             toggleList();
             return;
         }
-        if (page === 'poses' && current === page && owner.closePosePage && !inWorkspace) return;
+        if (page === 'poses' && current === page && owner.closePosePage && !inWorkspace) {
+            if (container.classList.contains('is-rail-peek')) owner.peekRail(false);
+            return;
+        }
         if (fromRail && page === 'voices') page = lastVoiceView;
         if (page !== 'home') dismissFirstRunDialog();
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
             // Workspaces belong to the image side: from an audio page they open over the models.
             if (AUDIO_PAGES.has(current)) owner.goTo('models');
             owner.clearCanvasHintReturn?.();
+            container.classList.remove('is-rail-peek');
             rail.setActive(page);
             setTitle(page);
+            syncRailToggle(page);
             if (page === 'recipes' || page === 'saves') openRecipes({ saves: page === 'saves' });
             else void owner.showNotebooks();
             owner.refreshCanvasNodeHint?.();
@@ -286,6 +332,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         const result = closeWorkspace.apply(this, args);
         rail.setActive(railOf(current)); // a tool's page lights its tool again
         setTitle(current);
+        syncRailToggle(current);
         if (['prompts', 'poses'].includes(current) && !args[0]?.returnToModel) owner.goTo(current);
         return result;
     };
@@ -293,8 +340,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     owner.refreshShellLanguage = () => {
         rail.refreshLanguage();
         setTitle(current);
-        listToggle.setAttribute('aria-label', t('sidebarToggle'));
-        listToggle.dataset.ambTooltip = t('sidebarToggle');
+        syncRailToggle(current);
         owner.onActivityRecorded();
         owner.refreshCanvasNodeHint?.();
         if (current === 'ai' && owner.aiPanel?.style.display !== 'none') renderAiWorkbench(owner, owner.aiPanel);
@@ -313,8 +359,12 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
 
     owner.currentShellPage = () => current;
     owner.pageDisplayName = (page) => (page && TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : '');
-    // Beside the job sheet the Prompts page folds the rail away (54-job-sheet.css); this shows it until a page is picked.
-    owner.peekRail = (on = !container.classList.contains('is-rail-peek')) => container.classList.toggle('is-rail-peek', on);
+    // Beside the job sheet (54-job-sheet.css) or on narrow/editing poses (82-pose-zoom.css) the rail folds away; this shows it until closed or a page is picked.
+    owner.peekRail = (on = !container.classList.contains('is-rail-peek')) => {
+        container.classList.toggle('is-rail-peek', on);
+        syncRailToggle();
+    };
+    owner.syncRailToggle = () => syncRailToggle();
     // A dot on a rail entry: something new there (the AI workbench while the AI works elsewhere).
     owner.railNews = (page, on) => rail.setNews(page, on);
     watchAiTasks(owner);

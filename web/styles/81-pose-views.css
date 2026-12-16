@@ -444,33 +444,42 @@
    poses become one list on the left (small picture and name, slid up and down), and the bar a column on the
    right: the chosen pose large, its name with Edit and ⋯, what the button does, size, Control and the button.
    A dock dragged wide gets the grid back; the editor borrows the whole window and keeps its own layout. */
-@container pose-page (max-width: 600px) {
+@container pose-page (max-width: 660px) {
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout {
         display: grid;
-        grid-template-columns: minmax(136px, 38%) minmax(0, 1fr);
+        grid-template-columns: clamp(114px, 27%, 134px) minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas: "top top" "list side";
-        gap: 10px 8px;
+        gap: 8px 6px;
     }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-bar { grid-area: top; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-main { grid-area: list; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 0 4px 12px 0; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid {
+        --amb-pose-scroll-thumb: color-mix(in srgb, var(--amb-text-soft) 52%, transparent);
+        --amb-pose-scroll-track: transparent;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+        padding: 0 3px 12px 0;
+        scrollbar-color: var(--amb-pose-scroll-thumb) var(--amb-pose-scroll-track);
+    }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick {
         flex-direction: row;
         align-items: center;
-        gap: 9px;
-        padding: 4px 6px 4px 4px;
+        gap: 7px;
+        padding: 3px 5px 3px 3px;
         border-color: transparent;
-        border-radius: 10px;
+        border-radius: 9px;
         background: transparent;
     }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover { transform: none; border-color: transparent; box-shadow: none; background: var(--amb-bg-card-hover); }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amb-link) 60%, transparent); background: color-mix(in srgb, var(--amb-link) 14%, transparent); }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover .anomalous-pose-thumb { transform: none; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { flex: none; width: 42px; border-radius: 6px; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-words { flex: 1; flex-wrap: wrap; gap: 3px 6px; padding: 0; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { flex-basis: 100%; font-size: 12.5px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { flex: none; width: 34px; border-radius: 6px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-words { flex: 1; flex-wrap: wrap; gap: 2px 5px; padding: 0; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { flex-basis: 100%; font-size: 12px; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use {
+        --amb-pose-scroll-thumb: color-mix(in srgb, var(--amb-text-soft) 52%, transparent);
+        --amb-pose-scroll-track: transparent;
         grid-area: side;
         display: flex;
         flex-direction: column;
@@ -481,6 +490,7 @@
         overflow-y: auto;
         clip-path: inset(0);
         scrollbar-width: thin;
+        scrollbar-color: var(--amb-pose-scroll-thumb) var(--amb-pose-scroll-track);
         box-shadow: none;
     }
     /* The chosen pose as large as the column leaves room for, 4:5 like the cards. */

@@ -135,3 +135,31 @@
     }
     .anomalous-pose-use.is-editing .anomalous-pose-use-go { height: 36px; }
 }
+
+/* Pose page rail fold: hide the 60px nav rail in docked/narrow windows and while editing; #anomalous-list-toggle peeks it. */
+#anomalous-container[data-page="poses"].anomalous-docked:not(.is-rail-peek) > #anomalous-rail,
+#anomalous-container[data-page="poses"].anomalous-shell-narrow:not(.is-rail-peek) > #anomalous-rail,
+#anomalous-container[data-page="poses"]:has(.anomalous-pose-picker.is-editing):not(.is-rail-peek) > #anomalous-rail {
+    display: none;
+}
+#anomalous-header #anomalous-list-toggle.is-rail-mode[aria-expanded="true"] {
+    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
+    color: var(--amb-text-main);
+}
+#anomalous-container:is(.anomalous-docked, .anomalous-shell-narrow) #anomalous-pose-panel:not(:has(.anomalous-pose-picker.is-editing)) {
+    padding: 10px 10px 10px;
+}
+/* Subtle scrollbar fallback for older WebKit engines; modern Chromium/Firefox use standard scrollbar-color in 81-pose-views.css. */
+@supports not (scrollbar-color: auto) {
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid::-webkit-scrollbar,
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use::-webkit-scrollbar { width: 5px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid::-webkit-scrollbar-track,
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use::-webkit-scrollbar-track { background: var(--amb-pose-scroll-track, transparent); }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid::-webkit-scrollbar-thumb,
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--amb-pose-scroll-thumb, rgba(var(--amb-ink-rgb), 0.24)); }
+}
+@media (forced-colors: active) {
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid,
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use { scrollbar-color: auto; }
+}

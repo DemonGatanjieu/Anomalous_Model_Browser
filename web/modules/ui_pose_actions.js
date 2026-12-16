@@ -15,7 +15,7 @@ import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, rende
 
 /** Something over the library takes Esc first: a menu, the size panel, a drag, or a window opened over `root`'s. */
 export function escapeTakenAbove(root) {
-    if (document.querySelector('.anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel, .anomalous-material-drag-hint')) return true;
+    if (document.querySelector('.anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel, .anomalous-material-drag-hint, #anomalous-container[data-page="poses"].is-rail-peek')) return true;
     const top = [...document.querySelectorAll('.anomalous-ai-connect-overlay, .anomalous-dialog-overlay')].at(-1);
     return Boolean(top && !top.contains(root));
 }

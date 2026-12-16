@@ -163,6 +163,7 @@ export function createDOM() {
             const docked = container.classList.toggle('anomalous-docked');
             localStorage.setItem('anomalous_docked', docked ? 'true' : 'false');
             if (docked) setMaximized(false);
+            this.syncRailToggle?.();
         });
 
         const closeBtn = document.createElement('div');

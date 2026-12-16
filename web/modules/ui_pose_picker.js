@@ -124,8 +124,12 @@ export function openPosePicker(owner, host = null) {
             room?.release();
             room = null;
         }
+        if (host) owner?.syncRailToggle?.();
     }
-    scope.onDispose(() => room?.release());
+    scope.onDispose(() => {
+        room?.release();
+        if (host) owner?.syncRailToggle?.();
+    });
     const cardOf = id => id ? grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`) : null;
     /** The bar's picture: a copy of the card's, draft included, drawn sharper as the dock shows it large. */
     function thumbOf(id) {

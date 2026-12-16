@@ -280,6 +280,17 @@ export async function exercisePoses(page, { shell, check }) {
     await open();
     await loc('#anomalous-dock-btn').click();
     await loc('#anomalous-container.anomalous-docked').waitFor();
+    // Docked poses fold the 60px nav rail away to widen the preview; the header toggle peeks it and Esc folds it back.
+    assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Rail folds away in docked pose library');
+    const railToggle = loc('#anomalous-list-toggle');
+    assert.equal(await railToggle.isDisabled(), false, 'Header toggle wakes up to peek the nav rail');
+    assert.equal(await railToggle.getAttribute('aria-expanded'), 'false');
+    await railToggle.click();
+    assert.equal(await loc('#anomalous-rail').isVisible(), true);
+    assert.equal(await railToggle.getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Esc closes peeked rail');
+    assert.equal(await railToggle.getAttribute('aria-expanded'), 'false');
     // Docked, the search bar is one row: the search is its magnifier until pressed, then takes the families' row.
     const families = loc('.anomalous-pose-chips');
     assert.ok((await searchBox.boundingBox()).width < 40);
@@ -299,7 +310,8 @@ export async function exercisePoses(page, { shell, check }) {
     const [one, two] = [await loc('.anomalous-pose-card').nth(0).boundingBox(), await loc('.anomalous-pose-card').nth(1).boundingBox()];
     assert.ok(Math.abs(one.x - two.x) < 2 && two.y >= one.y + one.height, 'One list, a pose a row');
     const list = await loc('.anomalous-pose-grid').boundingBox(), side = await bar.boundingBox();
-    assert.ok(side.x >= list.x + list.width - 1 && side.height > 300, 'The bar is a column right of the list');
+    assert.ok(list.width <= 145, 'Docked pose list stays compact');
+    assert.ok(side.x >= list.x + list.width - 1 && side.height > 300 && side.width > 300, 'The bar is a roomy column right of the list');
     assert.ok((await bar.locator('.anomalous-pose-use-thumb').boundingBox()).height > 150, 'The chosen pose large');
     assert.ok(Math.abs((await go.boundingBox()).width - (await bar.locator('.anomalous-pose-use-settings').boundingBox()).width) < 2, 'The button fills its row');
     // Editing borrows the whole page, remembered nowhere; a use gives the dock back with the canvas in sight.
@@ -307,6 +319,7 @@ export async function exercisePoses(page, { shell, check }) {
     await button('改姿势').click();
     await stage.waitFor();
     await loc('#anomalous-container.anomalous-maximized:not(.anomalous-docked)').waitFor();
+    assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Rail stays folded while editing a pose');
     assert.equal(await saved(), 'true/false');
     await check('#anomalous-pose-panel');
     await button('镜像').click();
@@ -342,6 +355,8 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await page.evaluate(() => window.poseRefreshes),0);
     await page.evaluate(() => window.restorePoseRefresh());
     await loc('#anomalous-dock-btn').click();
+    assert.equal(await loc('#anomalous-rail').isVisible(), true, 'Wide pose browsing restores the nav rail');
+    assert.equal(await railToggle.isDisabled(), true);
     await loc('#anomalous-home-btn').click();
 
     // Reopen a legacy raster in English and the dark palette, under the same disposable host.
