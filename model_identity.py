@@ -115,6 +115,33 @@ def unmatched_reason(info):
     return reason if reason in UNMATCHED_REASONS else ""
 
 
+def civitai_tags(record):
+    """Public model-page tags, separate from triggers, user edits and image labels."""
+    if not isinstance(record, dict) or is_unmatched(record):
+        return []
+    link = record.get("anomalous_link")
+    if isinstance(link, dict) and (link.get("site") != "civitai" or link.get("check") == "mismatch"):
+        return []
+    model = record.get("model")
+    raw = model.get("tags") if isinstance(model, dict) else None
+    if raw is None:
+        raw = record.get("tags")
+    if not isinstance(raw, list):
+        return []
+    unique = {}
+    for value in raw[:256]:
+        if isinstance(value, dict):
+            value = value.get("name")
+        if not isinstance(value, str) or len(value) > 128:
+            continue
+        value = " ".join(value.split())
+        if value and value.isprintable():
+            unique.setdefault(value.casefold(), value)
+        if len(unique) >= 64:
+            break
+    return list(unique.values())
+
+
 def normalise_sha256(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", value.strip()):
         return ""

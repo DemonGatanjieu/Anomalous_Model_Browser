@@ -1,5 +1,8 @@
 # Frontend Architecture
 
+Models search includes local Civitai labels. A leading `#` selects an exact tag, including spaces. Suggestions come from the loaded models in the current scope. Clicking a label on a model detail page returns to the filtered grid.
+模型搜索框输入 `#` 可查看当前范围的 C 站标签候选。详情中的标签可以直接筛选同类模型，不会写入提示词。
+
 Read this document for changes under `web/`, browser entry modes, panel state,
 localization, media, or explicit canvas mutations.
 

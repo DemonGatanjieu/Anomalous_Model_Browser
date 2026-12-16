@@ -80,6 +80,14 @@ class CivitaiHostsTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_one_page_lookup_returns_description_and_tags_for_that_model(self):
+        asked = []
+        page = b'{"id":7,"description":"Intro","tags":["style"],"modelVersions":[]}'
+        with mock.patch.object(civitai_client, "urlopen", side_effect=_network(asked, (), page)):
+            self.assertEqual(civitai_client.fetch_model_page(7), {"description": "Intro", "tags": ["style"]})
+            self.assertEqual(asked, ["civitai.com"])
+            self.assertEqual(civitai_client.fetch_model_page(8), {})
+
     def test_the_scan_asks_civitai_red_when_civitai_com_does_not_answer(self):
         asked = []
         with mock.patch.object(civitai_client, "urlopen", side_effect=_network(asked)):

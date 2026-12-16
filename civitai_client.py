@@ -1,5 +1,5 @@
 """Civitai over the network, for the scanner: a model version by file hash, a model page's
-description, and preview media. The API key comes from the plugin's config.json.
+description and tags, and preview media. The API key comes from the plugin's config.json.
 
 fetch_civitai_info tells the two failures apart: None means Civitai answered that it does not
 know the file; CivitaiUnreachable means it could not be asked (no connection, timeouts, errors),
@@ -119,15 +119,23 @@ def fetch_civitai_info(file_hash: str, max_retries: int = 3) -> Optional[Dict]:
     raise CivitaiUnreachable(why)
 
 
-def fetch_model_description(model_id) -> str:
-    """The model page's description (the version record only has the version's); '' when unavailable."""
+def fetch_model_page(model_id) -> dict:
+    """One request for the page-level facts missing from the by-hash record."""
     try:
         request = _api_request(f"https://{api_hosts()[0]}/api/v1/models/{model_id}")
         with urlopen(request, timeout=10) as response:
-            return json.loads(response.read().decode('utf-8')).get("description") or ""
+            page = json.loads(response.read().decode('utf-8'))
+            if not isinstance(page, dict) or str(page.get("id", model_id)) != str(model_id):
+                return {}
+            return {key: page[key] for key in ("description", "tags") if key in page}
     except Exception as e:
-        print(f"[-] 获取模型主页详细说明失败: {e}")
-        return ""
+        print(f"[-] 获取模型主页信息失败: {e}")
+        return {}
+
+
+def fetch_model_description(model_id) -> str:
+    """Description-only caller used by the explicit site connectivity check."""
+    return fetch_model_page(model_id).get("description") or ""
 
 
 def download_media(url: str, base_path: str, max_retries: int = 3):

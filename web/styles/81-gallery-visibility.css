@@ -73,6 +73,32 @@ span.amb-mask-control { pointer-events: none; }
 .amb-mask-control:hover, .amb-mask-control:focus-visible { opacity: 1; border-color: white; }
 .anomalous-medit-cover-actions { flex-wrap: wrap; }
 
+.amb-model-tags {
+    display: flex;
+    flex-wrap: wrap;
+    flex: none;
+    gap: 4px;
+    max-height: 84px;
+    overflow: auto;
+    clip-path: inset(0);
+    padding: 2px;
+    margin-bottom: 12px;
+}
+.amb-model-tags > :is(button, span) {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 4px 8px;
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+    color: var(--amb-text-muted);
+    background: var(--amb-bg-card);
+    font: 12px/1.3 system-ui, sans-serif;
+}
+.amb-model-tags > button { cursor: pointer; }
+.amb-model-tags > button:is(:hover, :focus-visible) { color: var(--amb-link); border-color: currentColor; }
+
 /* A single scrollable body with a fixed title and actions, including on a short screen. */
 .amb-gf-dialog {
     box-sizing: border-box;

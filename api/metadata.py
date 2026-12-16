@@ -13,9 +13,11 @@ import folder_paths
 import struct
 try:
     from ..model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
+    from ..model_identity import civitai_tags
     from ..model_sidecars import find
 except ImportError:
     from model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
+    from model_identity import civitai_tags
     from model_sidecars import find
 from .description_parts import picked
 from .link_sources import saved_links
@@ -177,6 +179,8 @@ def _read_metadata(file_path, *, inspect_header=True):
                         if "model" in data and isinstance(data["model"], dict):
                             is_nsfw = data["model"].get("nsfw", False)
                         
+                        if not isinstance(nsfw_level, (int, float)):
+                            nsfw_level = 1 if str(nsfw_level).upper() in ("1", "PG", "NONE", "0") else 2
                         domain = "civitai.red" if (nsfw_level > 1 or is_nsfw) else "civitai.com"
                         civitai_url = f"https://{domain}/models/{model_id}"
                         if version_id is not None:
@@ -192,6 +196,8 @@ def _read_metadata(file_path, *, inspect_header=True):
                     if description: metadata["description"] = description
                     if notes: metadata["notes"] = notes
                     if trained_words: metadata["trainedWords"] = trained_words
+                    if tags := civitai_tags(data):
+                        metadata["civitai_tags"] = tags
                     kept_words = data.get("anomalous_header_words")
                     if not trained_words and isinstance(kept_words, list):
                         metadata["headerWords"] = [str(word) for word in kept_words if str(word).strip()]

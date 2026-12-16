@@ -183,6 +183,32 @@ export function showDetail(model) {
         });
         if (inferredNote) rightPanel.appendChild(inferredNote);
 
+        if (m.civitai_tags?.length) {
+            const tags = document.createElement('div');
+            tags.className = 'amb-model-tags';
+            tags.setAttribute('role', 'group');
+            tags.setAttribute('aria-label', t('gfModelTags'));
+            const search = this.modelSearchInput;
+            const canFilter = search && !this.recipeModelReturn && !this.historyStack.length;
+            for (const label of m.civitai_tags) {
+                const tag = document.createElement(canFilter ? 'button' : 'span');
+                tag.textContent = '#' + label;
+                tag.title = t('gfModelTags') + ' · ' + label;
+                if (canFilter) {
+                    tag.type = 'button';
+                    tag.onclick = () => {
+                        goBack();
+                        this.currentDetailModel = null;
+                        search.value = '#' + label;
+                        search.dispatchEvent(new Event('input'));
+                        search.focus();
+                    };
+                }
+                tags.append(tag);
+            }
+            rightPanel.append(tags);
+        }
+
         // 1.5 Custom Notes Section (Google Material Card)
         if (m.custom_notes) {
             const notesCard = document.createElement('div');

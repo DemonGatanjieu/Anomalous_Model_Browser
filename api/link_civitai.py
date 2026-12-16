@@ -10,8 +10,10 @@ by version id): link_record.py writes that one, so the model reads as if Civitai
 
 try:
     from ..civitai_client import answered, api_hosts
+    from ..model_identity import civitai_tags
 except ImportError:  # loaded outside the package (tests)
     from civitai_client import answered, api_hosts
+    from model_identity import civitai_tags
 from . import link_guard
 from .download_sources import civitai_headers
 from .link_text import plain_of, weight_hint
@@ -67,6 +69,8 @@ def _record(version, model):
             about[key] = model[key]
     description = model.get("description") or about.get("description") or ""
     about["description"] = description
+    if isinstance(model.get("tags"), list):
+        about["tags"] = civitai_tags(model)
     return {**version, "modelId": version.get("modelId") or model.get("id"), "model": about, "description": description}
 
 

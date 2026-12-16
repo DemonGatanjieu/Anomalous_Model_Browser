@@ -79,6 +79,34 @@ class LayerTests(unittest.TestCase):
         self.assertEqual(meta["info_source"], "civitai")
         self.assertEqual(meta["custom_name"], "Mine")  # the old edit still wins over Civitai's name
 
+    def test_link_and_legacy_tags_do_not_use_example_or_mismatched_labels(self):
+        from api.link_civitai import read_model
+        from model_identity import civitai_tags
+        model = {"id": 3, "tags": ["Painting"], "modelVersions": [{"id": 7, "images": [{"tags": ["photo"]}]}]}
+        record = read_model(model)["records"]["7"]
+        self.assertEqual(civitai_tags(record), ["Painting"])
+        record["anomalous_link"] = {"site": "civitai", "check": "mismatch"}
+        self.assertEqual(civitai_tags(record), [])
+        write(self.base + ".civitai.info", {"modelId": 3, "nsfwLevel": "PG-13", "tags": ["Legacy"]})
+        self.assertEqual(get_metadata(str(self.model))["civitai_tags"], ["Legacy"])
+
+    def test_page_labels_keep_trigger_and_user_fields_separate(self):
+        write(self.base + ".anomalous.json", {"format": 1, "custom_name": "Mine"})
+        page = {"description": "Intro", "tags": [" Style ", "style", {"name": "Ink wash"}, 7, "x" * 200]}
+        with mock.patch.object(scraper, "fetch_model_page", return_value=page) as request:
+            self.scan("--skip-media")
+            request.assert_called_once_with(3)
+        data = get_metadata(str(self.model))
+        self.assertEqual(data["civitai_tags"], ["Style", "Ink wash"])
+        self.assertEqual((data["description"], data["trainedWords"], data["custom_name"]), ("Intro", [], "Mine"))
+        self.assertEqual(self.model.read_bytes(), b"model")
+        with mock.patch.object(scraper, "fetch_model_page", return_value={}):
+            self.scan("--force-overwrite", "--skip-media")
+        self.assertEqual(get_metadata(str(self.model))["civitai_tags"], ["Style", "Ink wash"])
+        with mock.patch.object(scraper, "fetch_model_page", return_value={"tags": []}):
+            self.scan("--force-overwrite", "--skip-media")
+        self.assertFalse(get_metadata(str(self.model)).get("civitai_tags"))
+
     def test_user_layer_wins_and_an_emptied_field_stays_empty(self):
         write(self.base + ".info", {"id": 7, "modelId": 3, "name": "v2", "anomalous_custom_name": "Found_v2"})
         write(self.base + ".anomalous.json", {"format": 1, "custom_name": "Mine", "custom_notes": ""})

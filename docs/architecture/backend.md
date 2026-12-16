@@ -1,5 +1,11 @@
 # Backend Architecture
 
+### Civitai model tags / C 站模型标签
+
+A fresh online scan reuses the model description response. Both scanning and confirmed Civitai link imports keep normalized page labels in `model.tags` in the scan record. The model metadata reader also accepts legacy top-level `tags` and exposes `civitai_tags` to the local model UI. An offline lookup never fills missing labels from the network.
+
+主动联网扫描和链接补全复用模型主页数据。标签与触发词、图片分级及用户标签分开。旧记录可读取已有标签，重新联网扫描时补齐。主页请求失败时保留同一模型已有的标签。
+
 ### Local media marks / 本地媒体标记
 
 Confirmed source ratings of newly chosen covers live separately in `media-covers.sqlite`. A manual mark takes priority. Resetting it restores that exact example's rating. On an old unverified cover a safe model alone cannot authorize display in presentation mode.

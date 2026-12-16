@@ -20,7 +20,8 @@ import shutil
 from model_policies import is_physical_rename_protected
 from recycle_bin import move_to_trash
 from model_identity import USER_INFO_SUFFIX, computed_file_identity, file_sha256, infer_base_model_from_header, is_unmatched, lists_file, safetensors_damage, scan_choice, scan_info_path, sidecar_file_hash, sidecar_info as read_local_info, unmatched_reason
-from civitai_client import CIVITAI_API_KEY, CivitaiUnreachable, MediaUnreachable, download_media, fetch_civitai_info, fetch_model_description
+from civitai_client import CIVITAI_API_KEY, CivitaiUnreachable, MediaUnreachable, download_media, fetch_civitai_info, fetch_model_page
+from model_identity import civitai_tags
 import model_sidecars as sidecars
 from model_tree import walk_models
 import header_words
@@ -219,12 +220,17 @@ def scan_one(args, state, rename_log, root, filename, previous):
 
     model_id = civitai_data.get("modelId")
     if fresh and model_id and model_id != -1 and not state["civitai_down"]:
-        description = fetch_model_description(model_id)
-        if description:
-            civitai_data["description"] = description
-            if not isinstance(civitai_data.get("model"), dict):
-                civitai_data["model"] = {}
-            civitai_data["model"]["description"] = description
+        page = fetch_model_page(model_id)
+        if not isinstance(civitai_data.get("model"), dict):
+            civitai_data["model"] = {}
+        about = civitai_data["model"]
+        if page.get("description"):
+            civitai_data["description"] = about["description"] = page["description"]
+        if isinstance(page.get("tags"), list):
+            about["tags"] = civitai_tags(page)
+        elif previous and previous.get("modelId") == model_id and not civitai_tags(civitai_data):
+            # A failed page request must not erase tags for the same model.
+            about["tags"] = civitai_tags(previous)
 
     model_name = sanitize_filename(civitai_data.get("model", {}).get("name", "UnknownModel"))
     version_name = sanitize_filename(civitai_data.get("name", "UnknownVersion"))

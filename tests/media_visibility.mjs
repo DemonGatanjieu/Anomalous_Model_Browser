@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import { initialMode, mediaRef, policy } from '../web/modules/media_visibility.js';
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
+import { matchesModelQuery } from '../web/modules/ui_model_search.js';
+
+const tagged = { filename: 'test.sft', metadata: { civitai_tags: ['Ink wash', 'Style'], trainedWords: ['trigger'] } };
+assert.ok(matchesModelQuery(tagged, 'TEST ink'));
+assert.ok(matchesModelQuery(tagged, '#ink WASH'));
+assert.ok(matchesModelQuery(tagged, '#'));
+assert.ok(!matchesModelQuery(tagged, '#ink'));
+assert.ok(!matchesModelQuery(tagged, '#trigger'));
+assert.ok(!matchesModelQuery({}, '#'));
 
 assert.equal(initialMode(), 'all');
 for (const [mode, actions] of Object.entries({
