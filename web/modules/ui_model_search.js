@@ -7,6 +7,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { searchSuggestions } from './ui_search_suggestions.js';
 
 const WAIT_MS = 180;
 
@@ -60,28 +61,11 @@ export function createModelSearch(owner) {
         leaveDetail(owner);
         owner.loadModels();
     };
-    const choices = document.createElement('datalist');
-    choices.id = 'amb-model-tag-choices';
+    searchSuggestions(input, function* () {
+        for (const model of owner.models || []) yield* model.metadata?.civitai_tags || [];
+    }, { hash: true });
     input.oninput = () => {
         clearTimeout(timer);
-        if (input.value.startsWith('#')) {
-            const term = input.value.slice(1).trim().toLowerCase();
-            const seen = new Set();
-            choices.replaceChildren();
-            for (const model of owner.models || []) {
-                for (const tag of model.metadata?.civitai_tags || []) {
-                    const key = tag.toLowerCase();
-                    if (seen.has(key) || !key.includes(term)) continue;
-                    seen.add(key);
-                    const option = document.createElement('option');
-                    option.value = '#' + tag;
-                    choices.append(option);
-                    if (seen.size >= 80) break;
-                }
-                if (seen.size >= 80) break;
-            }
-            input.setAttribute('list', choices.id);
-        } else input.removeAttribute('list');
         timer = setTimeout(apply, WAIT_MS);
     };
     input.onkeydown = (event) => {
@@ -92,7 +76,7 @@ export function createModelSearch(owner) {
             apply();
         }
     };
-    box.append(icon, input, choices);
+    box.append(icon, input);
     owner.modelSearchInput = input;
     owner.refreshModelSearchLanguage = () => {
         input.placeholder = t('modelSearchPlaceholder');

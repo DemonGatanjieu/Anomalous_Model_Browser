@@ -81,6 +81,24 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(fresh["images"][0]["rating"], "unknown")
         self.assertEqual(self.search(filters={"models": ["anima"]})["total"], 0)
 
+    def test_gallery_picker_uses_whole_paths_and_or_within_each_kind(self):
+        (self.out / "one.png").write_bytes(fixture(620, 940, GRAPH))
+        (self.out / "two.png").write_bytes(fixture(620, 940, {
+            "1": node("UNETLoader", unet_name="other/Anima.gguf"),
+            "2": node("LoraLoader", lora_name="Pink.safetensors")}))
+        files = {"modelFiles": ["absent.ckpt", r"SET\anima.gguf"], "loraFiles": ["ink.safetensors", "other.sft"]}
+        self.assertEqual(self.search(filters=files)["total"], 1)
+        with patch.object(fields, "read", side_effect=AssertionError("must reuse facts")):
+            self.assertEqual(self.search(filters={"loraFiles": ["Ink.safetensors"]})["total"], 1)
+            self.assertEqual(self.search(filters={**files, "modelFiles": ["other/Anima.gguf"]})["total"], 0)
+            self.assertEqual(self.search(filters={**files, "models": ["other"], "loras": ["pink"]})["total"], 2)
+            self.assertEqual(self.search(filters={"modelFiles": ["Anima.gguf"]})["total"], 0)
+        (self.out / "third.png").write_bytes(image_search.PNG_SIGNATURE + chunk(
+            b"tEXt", b"parameters\0night <lora:ink:1>\nSteps: 12, Model: Anima"))
+        self.assertEqual(self.search(filters=files, refresh=True)["total"], 2)
+        with self.assertRaises(ValueError):
+            index.validate({"modelFiles": ["example"] * 33})
+
     def test_imports_and_limits(self):
         parsed = fields.extract({"parameters": "night <lora:art:1>\nNegative prompt: rain\nSteps: 12, Sampler: DPM, Model: q"})
         self.assertEqual(parsed["negative"], ["rain"])

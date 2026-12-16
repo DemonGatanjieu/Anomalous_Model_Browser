@@ -2,12 +2,15 @@
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
+import { galleryModelButtons } from './ui_gallery_models.js';
+import { searchSuggestions } from './ui_search_suggestions.js';
 import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats, GALLERY_IMAGE_FORMATS, GALLERY_VIDEO_FORMATS } from './gallery_filter.js';
 import { ratings, markRequest } from './media_visibility.js';
 import { lockReveals, reloadMarks, visibility } from './ui_visibility.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const KEYS = {
+    modelFiles: 'gfBase', loraFiles: 'gfLoras',
     from: 'gfFrom', to: 'gfTo', shape: 'gfShape', formats: 'gfFormats',
     minWidth: 'gfWidth', maxWidth: 'gfWidth', minHeight: 'gfHeight', maxHeight: 'gfHeight',
     models: 'gfModels', loras: 'gfLoras', sampler: 'gfSampler', tags: 'markTags', modelTags: 'gfModelTags',
@@ -18,7 +21,7 @@ const lists = ['models', 'loras', 'sampler', 'modelTags', 'positive', 'negative'
 const sizes = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'];
 const split = value => [...new Set(value.split(/[,，]/).map(s => s.trim()).filter(Boolean))];
 const day = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-const label = (key, value) => key === 'ratings' ? t('rate_' + value) : key === 'shape' ? t(names[value]) : value;
+const label = (key, value) => key === 'ratings' ? t('rate_' + value) : key === 'shape' ? t(names[value]) : value.name || value;
 const field = key => sizes.includes(key) ? t(key.startsWith('min') ? 'gfMin' : 'gfMax') + ' ' + t(KEYS[key]) : t(KEYS[key]);
 
 function button(parent, title, onClick, cls = '') {
@@ -47,7 +50,7 @@ function sheet(title) {
     const cancel = button(head, '×', () => dialog.close(), 'amb-gf-right');
     cancel.setAttribute('aria-label', t('gfCancel'));
     const body = text(dialog, 'div', '', 'amb-gf-body');
-    const foot = text(dialog, 'div', '', 'amb-gf-line');
+    const foot = text(dialog, 'div', '', 'amb-gf-line amb-gf-foot');
     const error = text(foot, 'span', '', 'amb-gf-error');
     error.setAttribute('role', 'alert');
     scope.listen(dialog, 'close', () => { scope.dispose(); dialog.remove(); });
@@ -71,6 +74,9 @@ async function request(data, signal) {
 
 export function toQuery(filters) {
     const result = { ...filters };
+    for (const key of ['modelFiles', 'loraFiles']) {
+        if (filters[key]) result[key] = filters[key].map(item => item.path);
+    }
     if (filters.ratings?.includes('review')) {
         delete result.ratings;
         result.review = true;
@@ -85,24 +91,20 @@ export function toQuery(filters) {
 }
 
 function filtersSheet(values, apply) {
-    const { dialog, body, foot, error, signal } = sheet(t('gfTitle'));
+    const view = sheet(t('gfTitle'));
+    const { dialog, body, foot, error, signal } = view;
+    dialog.classList.add('amb-gf-filters');
     const controls = {};
-    const dates = text(body, 'div', '', 'amb-gf-line');
-    text(dates, 'b', t('gfWhen'));
-    for (const [days, key] of [[1, 'gfToday'], [7, 'gfWeek'], [30, 'gfMonth']]) {
-        button(dates, t(key), () => {
-            const start = new Date();
-            controls.to.value = day(start);
-            start.setDate(start.getDate() + 1 - days);
-            controls.from.value = day(start);
-        });
-    }
-    const times = text(body, 'div', '', 'amb-gf-fields');
-    for (const key of ['from', 'to']) controls[key] = input(times, field(key), values[key], 'date');
+    const selected = galleryModelButtons(body, values, sheet, view, (lora, message) => {
+        more.open = true;
+        error.textContent = t(message);
+        controls[lora ? 'loras' : 'models'].focus();
+    });
     const picks = {};
     function options(key, entries) {
-        const line = text(body, 'div', '', 'amb-gf-line');
-        text(line, 'b', field(key));
+        const row = text(body, 'div', '', 'amb-gf-row');
+        text(row, 'b', field(key));
+        const line = text(row, 'div', '', 'amb-gf-line');
         picks[key] = new Set(values[key] || []);
         const choices = new Map();
         const sync = () => choices.forEach((node, value) => node.setAttribute('aria-pressed', String(picks[key].has(value))));
@@ -116,63 +118,131 @@ function filtersSheet(values, apply) {
                 }
                 sync();
             });
-            if (value === 'review') choice.title = t('gfReviewHelp');
+            if (key === 'shape') choice.dataset.shape = value;
+            if (value === 'review') {
+                choice.textContent = t('gfReview');
+                choice.setAttribute('aria-label', t('rate_review'));
+                choice.title = t('gfReviewHelp');
+            }
             choices.set(value, choice);
+        }
+        if (key === 'formats' && entries.length > 5 && !entries.slice(4).some(v => picks[key].has(v))) {
+            const extra = entries.slice(4).map(v => choices.get(v));
+            for (const node of extra) node.hidden = true;
+            const expand = button(line, '…', () => {
+                for (const node of extra) node.hidden = false;
+                expand.remove();
+                extra[0].focus();
+            });
+            expand.setAttribute('aria-label', t('gfOtherFormats'));
+            expand.title = entries.slice(4).join(' · ').toUpperCase();
         }
         sync();
     }
     options('shape', Object.keys(names));
-    options('formats', [...GALLERY_IMAGE_FORMATS, ...GALLERY_VIDEO_FORMATS]);
+    const media = galleryMedia();
+    const hidden = hiddenGalleryFormats();
+    const formats = [...GALLERY_IMAGE_FORMATS, ...GALLERY_VIDEO_FORMATS].filter(v => {
+        if (values.formats?.includes(v)) return true;
+        const type = GALLERY_IMAGE_FORMATS.includes(v) ? 'image' : 'video';
+        return !hidden.has(v) && (media === 'all' || media === type);
+    });
+    if (formats.length) options('formats', formats);
     options('ratings', [...ratings, 'review']);
-    const fields = text(body, 'div', '', 'amb-gf-fields');
-    for (const key of lists) {
-        const node = input(fields, field(key), values[key]?.join(', '));
-        controls[key] = node;
-        node.name = key;
-        node.maxLength = 1024;
-        node.autocomplete = 'off';
+
+    const requests = new Map();
+    function terms(parent, keys) {
+        const fields = text(parent, 'div', '', 'amb-gf-fields');
+        for (const key of keys) {
+            const title = key === 'models' ? t('gfModelText') : key === 'loras' ? t('gfLoraText') : field(key);
+            const node = input(fields, title, values[key]?.join(', '));
+            controls[key] = node;
+            node.name = key;
+            node.maxLength = 1024;
+            node.autocomplete = 'off';
+            if (key === 'positive' || key === 'negative') continue;
+            const type = key === 'modelTags' ? key : true;
+            let choices = [];
+            const refresh = searchSuggestions(node, () => choices, { signal });
+            node.addEventListener('focus', async () => {
+                if (!requests.has(type)) requests.set(type, request({ suggest: type }, signal));
+                try {
+                    const data = await requests.get(type);
+                    if (!signal.aborted) {
+                        choices = data[key] || [];
+                        refresh();
+                    }
+                } catch { requests.delete(type); }
+            }, { signal });
+        }
     }
-    const suggest = async type => {
-        try {
-            const data = await request({ suggest: type }, signal);
-            if (signal.aborted) return;
-            for (const [key, values] of Object.entries(data)) {
-                if (!controls[key] || !values.length) continue;
-                const choices = text(body, 'datalist');
-                choices.id = 'amb-suggest-' + key;
-                controls[key].setAttribute('list', choices.id);
-                for (const value of values) choices.append(new Option(value, value));
-            }
-        } catch { /* suggestions are optional */ }
-    };
-    void suggest(true);
+    terms(body, ['tags', 'modelTags']);
+    controls.tags.placeholder = t('gfTagHint');
     controls.modelTags.placeholder = t('gfModelHint');
     controls.modelTags.title = t('gfModelHelp');
-    controls.modelTags.addEventListener('focus', () => void suggest('modelTags'), { once: true, signal });
-    const pixels = text(body, 'div', '', 'amb-gf-fields amb-gf-sizes');
+
+    const more = text(body, 'details', '', 'amb-gf-more');
+    const summary = text(more, 'summary', t('gfMore'));
+    const advanced = text(more, 'div', '', 'amb-gf-advanced');
+    const dates = text(advanced, 'div', '', 'amb-gf-line');
+    text(dates, 'b', t('gfWhen'));
+    for (const [days, key] of [[1, 'gfToday'], [7, 'gfWeek'], [30, 'gfMonth']]) {
+        button(dates, t(key), () => {
+            const start = new Date();
+            controls.to.value = day(start);
+            start.setDate(start.getDate() + 1 - days);
+            controls.from.value = day(start);
+            updateSummary();
+        });
+    }
+    const times = text(advanced, 'div', '', 'amb-gf-fields');
+    for (const key of ['from', 'to']) controls[key] = input(times, field(key), values[key], 'date');
+    const pixels = text(advanced, 'div', '', 'amb-gf-fields amb-gf-sizes');
     for (const key of sizes) {
         const node = input(pixels, field(key), values[key], 'number');
         node.min = '1';
         node.max = '1000000';
         controls[key] = node;
     }
-    text(body, 'small', t('gfGuide') + ' ' + t('gfNote'));
+    terms(advanced, ['positive', 'negative', 'models', 'loras', 'sampler']);
+    text(advanced, 'small', t('gfGuide') + ' ' + t('gfNote'));
+    const hint = text(summary, 'small');
+    function updateSummary() {
+        const n = Array.from(advanced.querySelectorAll('input')).filter(node => node.value.trim()).length;
+        hint.textContent = n ? t('markCount', { n }) : t('gfMoreHint');
+    }
+    updateSummary();
+    advanced.oninput = updateSummary;
+    more.ontoggle = () => {
+        if (more.open && !advanced.contains(document.activeElement)) more.scrollIntoView({ block: 'nearest' });
+    };
     const submit = next => { dialog.close(); apply(next); };
     button(foot, t('gfReset'), () => submit({}), 'amb-gf-right');
     const go = button(foot, t('gfApply'), () => {
-        const next = {};
+        const next = { ...selected };
         for (const [key, control] of Object.entries(controls)) {
             const value = control.value.trim();
-            if (!control.reportValidity()) return;
+            if (!control.validity.valid) {
+                if (advanced.contains(control)) more.open = true;
+                control.reportValidity();
+                return;
+            }
             if (!value) continue;
             if (lists.includes(key)) {
                 const parts = split(value);
-                if (parts.length > 32 || parts.some(v => v.length > 512)) return void (error.textContent = t('gfInvalid'));
+                if (parts.length > 32 || parts.some(v => v.length > 512)) {
+                    if (advanced.contains(control)) more.open = true;
+                    control.focus();
+                    error.textContent = t('gfInvalid');
+                    return;
+                }
                 if (parts.length) next[key] = parts;
             } else next[key] = sizes.includes(key) ? Number(value) : value;
         }
         for (const [key, picked] of Object.entries(picks)) if (picked.size) next[key] = [...picked];
         if (next.from > next.to || next.minWidth > next.maxWidth || next.minHeight > next.maxHeight) {
+            more.open = true;
+            (next.from > next.to ? controls.from : next.minWidth > next.maxWidth ? controls.minWidth : controls.minHeight).focus();
             error.textContent = t('gfInvalid');
             return;
         }

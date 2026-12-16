@@ -76,9 +76,9 @@ Search your `output` folder by prompt words, checkpoint, LoRA, seed, filename, o
 
 <p align="center"><img src="docs/images/en-gallery.webp" width="820" alt="Gallery search by tag chip, then dragging an output image onto the canvas to restore its workflow"></p>
 
-Use **Filters** in Gallery to combine file properties, generation details, tags and ratings. Separate alternatives in one field with commas. Right-click an image or use ☑ to mark a selection. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Ratings come from metadata and your own marks, so review them before sharing your screen.
+In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several to match any in each group. Choosing both groups requires a match in each. **More filters** has dates, size, prompts, sampler and file names for models you no longer have. Separate text alternatives with commas. Right-click an image or use ☑ to mark a selection. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Ratings come from metadata and your own marks, so review them before sharing your screen.
 
-An online scan or Civitai link import can save model tags. Type **#** in Models to browse local suggestions. Gallery's **Civitai model tags** field matches PNGs by recorded full model SHA-256. **Review prompt hits** lists unrated PNGs with selected positive terms. Turn on **Blur positive prompt matches** under Settings → Look & Interaction to blur these in Blur and Hide R18+ modes. Words alone can miss or misidentify content.
+An online scan or Civitai link import can save model tags. Type **#** in Models to browse local suggestions. Gallery's **Model tags** field matches PNGs by recorded full model SHA-256. **Review prompt hits** lists unrated PNGs with selected positive terms. Turn on **Blur positive prompt matches** under Settings → Look & Interaction to blur these in Blur and Hide R18+ modes. Words alone can miss or misidentify content.
 
 ### 🤖 Optional: let your own AI help (with built-in ways & privacy mode)
 
@@ -298,9 +298,9 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库按标签词块搜索图片，拖入右侧画布立即还原完整工作流"></p>
 
-图库点 **筛选** 组合文件属性、生成参数、分级与标签，同一栏的多个候选用逗号分隔。右键单张或用 ☑ 多选标记。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。分级来自元数据和人工标记，公开展示前请先核对。
+在 **图库 → 筛选** 点 **选择底模** 或 **选择 LoRA**，看封面多选。同一组命中任意一个即可，两组都选时每组都要命中。**更多条件** 里有日期、尺寸、提示词和采样器。已经卸载的模型也能手填文件名查找，多个词用逗号分隔。右键单张或用 ☑ 多选标记。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。分级来自元数据和人工标记，公开展示前请先核对。
 
-联网扫描或从 Civitai 链接补全时会保存模型标签。在模型库输入 **#** 看本地候选。图库的 **C 站模型标签** 按 PNG 记录的完整模型 SHA-256 匹配。**正向词待复核** 只找正向提示词命中的未分级 PNG。可在「设置 → 外观与交互」开启辅助模糊，在模糊和隐藏 R18+ 模式下生效。关键词会误判或漏掉内容，公开演示仍建议选「仅 SFW」。
+联网扫描或从 Civitai 链接补全时会保存模型标签。在模型库输入 **#** 看本地候选。图库的 **模型标签** 按 PNG 记录的完整模型 SHA-256 匹配。**正向词待复核** 只找正向提示词命中的未分级 PNG。可在「设置 → 外观与交互」开启辅助模糊，在模糊和隐藏 R18+ 模式下生效。关键词会误判或漏掉内容，公开演示仍建议选「仅 SFW」。
 
 ### 🤖 可选：让你的 AI 帮你搭线和探索（内置实测做法，支持隐私模式）
 

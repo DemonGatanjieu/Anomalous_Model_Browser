@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 图库筛选可看封面多选底模和 LoRA。日期、尺寸和生成参数收进「更多条件」，仍可手填文件名。图库与模型搜索的候选列表跟随深浅主题。
+- Gallery filters now support choosing multiple base models and LoRAs by cover. More filters contains dates, dimensions, generation settings and file name search. Suggestions in Gallery and Models follow the active theme.
+
 - 图库可按 PNG 中的模型哈希筛选 C 站模型标签。「正向词待复核」找出含敏感词的未分级 PNG。设置中可开启辅助模糊，默认关闭，不改变人工分级。
 - Filter Gallery by Civitai tags linked through recorded model hashes. Review positive prompt matches in unrated PNGs. Optional blurring is off by default and respects manual ratings.
 

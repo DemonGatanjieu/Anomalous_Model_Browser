@@ -3,6 +3,22 @@ import { initialHints, initialMode, mediaRef, policy, screenRating } from '../we
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
 import { matchesModelQuery } from '../web/modules/ui_model_search.js';
+import { pickerCatalog } from '../web/modules/ui_gallery_models.js';
+
+const byFolder = new Map([
+    ['base', { type: 'checkpoints', subfolder: 'line\\art', filename: 'draw.sft', civitai_name: 'Draw', version_name: 'v2' }],
+    ['unet', { type: 'diffusion_models', filename: 'light.gguf', base_guess: 'SDXL' }],
+    ['alias', { type: 'unet', filename: 'light.gguf' }],
+    ['lora', { type: 'loras', filename: 'draw.sft', name: 'My brush' }],
+    ['other', { type: 'vae', filename: 'skip.sft' }],
+]);
+const bases = pickerCatalog({ byFolder }, false);
+assert.deepEqual([...bases.keys()], ['line/art/draw.sft', 'light.gguf']);
+assert.equal(bases.get('line/art/draw.sft').name, 'Draw · v2');
+assert.equal(bases.get('light.gguf').metadata.base_guess, 'SDXL');
+const loras = pickerCatalog({ byFolder }, true);
+assert.equal(loras.size, 1);
+assert.equal(loras.get('draw.sft').name, 'My brush');
 
 const tagged = { filename: 'test.sft', metadata: { civitai_tags: ['Ink wash', 'Style'], trainedWords: ['trigger'] } };
 assert.ok(matchesModelQuery(tagged, 'TEST ink'));

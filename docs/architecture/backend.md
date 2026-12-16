@@ -19,6 +19,10 @@ recipe persistence, or filesystem-facing routes.
 
 ### Gallery search / 图库筛选
 
+`modelFiles` and `loraFiles` accept up to 32 relative file names each. The worker compares normalized paths against existing PNG facts and accepts stems for extensionless parameters. These strings never open files. Each group combines picked files and typed substrings as alternatives. Both groups must match when present.
+
+`modelFiles` 与 `loraFiles` 各可选 32 个。后台复用已有 PNG 索引，统一分隔符和大小写后按相对路径匹配。只记录短名的参数也可以按不含扩展名的名称匹配。筛选值只用于比较，不用于打开文件。同组内点选与手填满足任一即可，底模和 LoRA 两组之间同时满足。
+
 `modelTags` joins full SHA-256 values in PNG `workflow.extra.anomalous_hashes` against the same local record that supplies the tags. The gallery stores only the digests with its other file facts. The resolution index keys tag evidence by model and sidecar version. Suggestions run on field focus. No match is inferred from names, partial hashes or a conflicting link.
 
 图库的 C 站模型标签按完整哈希精确关联。搜索时只查本地记录，文件同名、短哈希和已知冲突链接不作为证据。模型或资料更新会使对应缓存失效。旧图片索引在首次标签查询时按需补充哈希。

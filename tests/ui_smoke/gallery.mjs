@@ -24,7 +24,7 @@ export async function galleryFixture(base) {
             order: 0, mode: 0, inputs: [], outputs: [], properties: {}, widgets_values: ['test tag'] }],
     };
     const png = Buffer.concat([image.subarray(0, 33), chunk('workflow', JSON.stringify(workflow)),
-        chunk('parameters', 'test, nsfw\nNegative prompt: noise\nSteps: 12'), image.subarray(33)]);
+        chunk('parameters', 'test, nsfw <lora:smoke:1>\nNegative prompt: noise\nSteps: 12, Model: alpha'), image.subarray(33)]);
     await fs.writeFile(path.join(dir, 'amb-smoke.png'), png);
 
     // Catalogue stub in the disposable host only. No inference or model loader.
@@ -68,8 +68,57 @@ export async function exerciseModelCover(page) {
     assert.equal(await search.inputValue(), '#Ink wash');
     await page.waitForFunction(() => window.anomalousBrowserInstance.modelQuery === '#Ink wash');
     await img.waitFor();
+    await search.fill('#Ink');
+    await page.getByRole('option', { name: '#Ink wash', exact: true }).waitFor();
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    assert.equal(await search.inputValue(), '#Ink wash');
     await search.fill('');
     await search.press('Enter');
+}
+
+async function exerciseGalleryModels(page, check) {
+    const filters = page.locator('.amb-gf-filters');
+    const picker = page.locator('.amb-gf-picker');
+    const pick = async kind => {
+        await filters.locator('[data-pick="' + kind + '"]').click();
+        await picker.waitFor({ state: 'visible' });
+    };
+    const card = file => picker.locator('[data-model-id="' + file + '"]');
+    const done = () => picker.locator('.anomalous-ai-start-go').click();
+    const dates = filters.locator('input[type=date]');
+    const summary = filters.locator('summary');
+    assert.equal(await filters.locator('input:visible').count(), 2, 'two tag inputs on first view');
+    await summary.click();
+    await filters.getByText('近 7 天', { exact: true }).click();
+    assert.ok(await dates.first().inputValue());
+    await summary.click();
+    assert.equal(await dates.first().isVisible(), false, 'dates collapse');
+    await pick('modelFiles');
+    await check('.amb-gf-picker');
+    await card('alpha.safetensors').click();
+    await card('beta.safetensors').click();
+    assert.equal(await picker.locator('.anomalous-ai-pick-chip').count(), 2, 'both bases selected');
+    await done();
+    await pick('loraFiles');
+    await card('smoke.sft').click();
+    await done();
+    await pick('modelFiles');
+    assert.equal(await picker.locator('.anomalous-ai-pick-chip').count(), 2, 'base selections restored');
+    await card('alpha.safetensors').click();
+    await page.keyboard.press('Escape');
+    await picker.waitFor({ state: 'detached' });
+    assert.equal(await filters.locator('.amb-gf-picked button').count(), 3, 'Escape keeps previous choices');
+    assert.equal(await filters.locator('[data-pick=modelFiles] span:last-child').innerText(), '2', 'visible base count');
+    assert.ok(await dates.first().inputValue());
+    await filters.locator('.amb-gf-primary').click();
+    await page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
+    await page.locator('.anomalous-gallery-card img').first().waitFor();
+    await page.locator('.amb-gf-chips').getByText('清除筛选', { exact: true }).click();
+    await page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
+    await page.locator('.amb-gf-toggle').click();
+    assert.equal(await filters.locator('.amb-gf-picked button').count(), 0, 'clear removes models');
+    assert.equal(await dates.first().inputValue(), '', 'clear resets dates');
 }
 
 export async function exerciseGallery(page, check, theme) {
@@ -86,11 +135,24 @@ export async function exerciseGallery(page, check, theme) {
         await mode('模糊敏感内容');
         await ready();
         await eye.waitFor();
+        // Library covers opened above Gallery still obey the shield. The eye never picks a file.
+        await loc('.amb-gf-toggle').click();
+        await loc('[data-pick=loraFiles]').click();
+        const cover = loc('.amb-gf-picker [data-model-id="smoke.sft"]');
+        const reveal = cover.locator('button.amb-mask-control');
+        await reveal.waitFor();
+        assert.equal(await cover.locator('img').first().getAttribute('data-amb-mask'), 'blur', 'picker respects shield');
+        await reveal.click();
+        assert.equal(await loc('.amb-gf-picker .anomalous-ai-pick-chip').count(), 0, 'reveal is not a pick');
+        await page.keyboard.press('Escape');
+        await loc('.amb-gf-picker').waitFor({ state: 'detached' });
+        await page.keyboard.press('Escape');
+        await loc('.amb-gf-filters').waitFor({ state: 'detached' });
         assert.match(await eye.getAttribute('title'), /待复核/);
         await mode('全部显示');
         await ready();
         await loc('.amb-gf-toggle').click();
-        await loc('.amb-gf-dialog').getByText('正向词待复核', {exact:true}).click();
+        await loc('.amb-gf-dialog').getByRole('button', { name: '正向词待复核', exact: true }).click();
         await loc('.amb-gf-dialog .amb-gf-primary').click();
         await ready();
         await img.waitFor();
@@ -143,10 +205,11 @@ export async function exerciseGallery(page, check, theme) {
         if (theme === 'light') await page.setViewportSize({width:390,height:700});
         await loc('.amb-gf-toggle').click();
         await check('.amb-gf-dialog');
+        await exerciseGalleryModels(page, check);
         const tag = loc('.amb-gf-dialog input[name=modelTags]');
         await tag.focus();
-        await loc('#amb-suggest-modelTags option[value="Ink wash"]').waitFor({ state: 'attached' });
-        await tag.fill('Ink wash');
+        await page.getByRole('option', { name: 'Ink wash', exact: true }).click();
+        assert.equal(await tag.inputValue(), 'Ink wash', 'suggestion fills full tag');
         await loc('.amb-gf-dialog input[name=tags]').fill('test-tag');
         await loc('.amb-gf-dialog').getByText('方图', { exact: true }).click();
         await loc('.amb-gf-dialog .amb-gf-primary').click();

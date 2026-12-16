@@ -8,6 +8,7 @@ from .image_search import _load_json, prompt_nodes, read_png_text, build_record
 
 TEXT = ("positive", "negative")
 CATEGORIES = ("models", "loras", "sampler")
+FILE_FILTERS = {"models": "modelFiles", "loras": "loraFiles"}
 SIZE_FIELDS = ("minWidth", "maxWidth", "minHeight", "maxHeight")
 A1111 = re.compile(r"(?:^|,\s*)(Model|Sampler):\s*([^,\n]+)", re.I)
 LORA = re.compile(r"<lora:([^:>\n]+)(?::[^>\n]*)?>", re.I)
@@ -199,6 +200,18 @@ def read(path):
     return facts, text
 
 
+def picker_keys(paths):
+    """Compare node values as data only. Some A1111 parameters record just the stem."""
+    keys = set()
+    for path in paths:
+        path = path.replace("\\", "/").strip("/").casefold()
+        keys.add(path)
+        stem, _, ext = path.rpartition(".")
+        if stem and ext in ("safetensors", "sft", "ckpt", "pt", "pth", "bin", "gguf"):
+            keys.update((stem, stem.rsplit("/", 1)[-1]))
+    return keys
+
+
 def matches(filters, facts, text):
     for length in ("Width", "Height"):
         value = facts.get(length.lower())
@@ -211,9 +224,12 @@ def matches(filters, facts, text):
         if not w or not h or ("wide" if w > h else "tall" if w < h else "square") not in filters["shape"]:
             return False
     for k in TEXT + CATEGORIES:
-        if k not in filters:
+        files = filters.get(FILE_FILTERS.get(k))
+        if k not in filters and not files:
             continue
         options = text.get(k, ()) if k in TEXT else facts.get(k, ())
-        if not any(term in option.casefold() for option in options for term in filters[k]):
+        if files and any(option.casefold().strip("/") in files for option in options):
+            continue
+        if not any(term in option.casefold() for option in options for term in filters.get(k, ())):
             return False
     return True

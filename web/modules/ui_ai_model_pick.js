@@ -62,7 +62,11 @@ function buildFilterButton(className, label, pressed, count, onClick) {
  * `role(index)`, `note`, `hint`, `from` (focus restore element), `onDone(ids)`. `pickCloses`: one to choose, and a
  * click on a card chooses it and closes, with no "Done" button.
  */
-export function openModelPicker({ title, models, picked = [], max = 1, min = 0, numbered = false, fits = () => true, unfit = '', role = () => '', note = '', hint = '', from = null, onDone, pickCloses = false }) {
+export function openModelPicker({
+    title, models, picked = [], max = 1, min = 0, numbered = false, fits = () => true, unfit = '',
+    role = () => '', note = '', hint = '', from = null, onDone, pickCloses = false,
+    openWindow = aiWindow, focusSearch = true,
+}) {
     const adapted = (models || []).map(adaptPickerModel);
     const byId = new Map(adapted.map(model => [model.model_id, model]));
     const chosen = picked.filter(id => byId.has(id));
@@ -333,7 +337,7 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
         drawBaseBar();
         drawGrid();
     });
-    const close = aiWindow(title, body, () => {
+    const close = openWindow(title, body, () => {
         stopMediaInContainer(grid);
         from?.focus();
     });
@@ -348,5 +352,5 @@ export function openModelPicker({ title, models, picked = [], max = 1, min = 0, 
     drawPickedBar();
     drawFilters();
     drawGrid();
-    search.focus();
+    if (focusSearch) search.focus();
 }

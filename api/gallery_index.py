@@ -23,8 +23,8 @@ _used = 0
 _pending = OrderedDict()
 _gate = threading.Lock()
 _LIMITS = fields.SIZE_FIELDS + ("from", "to")
-_LISTS = fields.CATEGORIES + fields.TEXT + ("tags", "ratings", "shape", "formats", "modelTags")
-_PARAMETERS = fields.CATEGORIES + fields.TEXT + ("modelTags", "review")
+_LISTS = fields.CATEGORIES + fields.TEXT + tuple(fields.FILE_FILTERS.values()) + ("tags", "ratings", "shape", "formats", "modelTags")
+_PARAMETERS = fields.CATEGORIES + fields.TEXT + tuple(fields.FILE_FILTERS.values()) + ("modelTags", "review")
 _STRUCTURED = _PARAMETERS + fields.SIZE_FIELDS + ("shape",)
 
 
@@ -162,6 +162,9 @@ def _model_tags(wanted=None):
 
 def _scan(root, rows, f, terms):
     hashes = {s: image_search._local_models_for_hash(s) for s in terms if image_search.HASH_TERM.match(s)}
+    for key in fields.FILE_FILTERS.values():
+        if key in f:
+            f[key] = fields.picker_keys(f[key])
     structured = any(k in f for k in _STRUCTURED)
     parameters = any(k in f for k in _PARAMETERS)
     prompts = any(k in f for k in fields.TEXT) or f.get("review")

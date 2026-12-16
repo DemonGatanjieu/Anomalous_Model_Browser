@@ -1,5 +1,8 @@
 # Model, gallery and workflow UI
 
+- `ui_gallery_models.js` adapts the local model index for the shared card picker and keeps draft selections in the Gallery dialog. 图库复用模型卡片、多选与搜索，选择结果在筛选窗口中暂存。
+- `ui_search_suggestions.js` owns the themed list and keyboard navigation for model tags and Gallery fields. 模型搜索和图库输入共用跟随主题的候选列表。
+
 - `ui_gallery_tools.js` owns the compact filters, removable conditions, selection, mark dialogs and cancellable Gallery search. 图库筛选、临时选择和标记窗口随当前页面管理。
 
 - `media_visibility.js` defines browser display rules, local media references and requests. `ui_visibility.js` owns the shield, cover marks and temporary reveal controls. `locales_gallery.js` registers the bilingual catalog. 模型封面与图库共用一套显示规则和临时解锁状态。

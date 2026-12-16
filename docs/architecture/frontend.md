@@ -10,6 +10,10 @@ Gallery keeps personal tags separate from Civitai model tags. The review shortcu
 
 图库筛选分别提供个人标签和 C 站模型标签。正向词待复核与显式分级互斥。设置中的辅助模糊默认关闭，命中不会推断 SFW 或 R18+，也不会持久化为用户标记。
 
+Gallery opens the shared AMB card picker above the filter dialog with a nested native dialog. The local quick index loads on demand. Done updates the draft, Escape discards the current picker edits, and Apply sends only relative paths for the selected files. Dates, sizes, prompts, sampler and manual file names live under More filters. Both Gallery and Models use keyboard-accessible themed suggestions.
+
+图库点选底模或 LoRA 时才读取本地模型索引。复用 AMB 模型卡片，在当前筛选窗口上方多选。按 Esc 取消本次改选，点「好了」写回草稿，应用筛选时仅传所选文件的相对路径。日期、尺寸、提示词、采样器和手填文件名放在「更多条件」。图库与模型库共用跟随主题、支持键盘的候选列表。
+
 ## Bootstrap and module ownership
 
 `web/modules/ai_task_status.js` derives confirmed task execution state;
