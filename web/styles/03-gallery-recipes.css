@@ -528,9 +528,10 @@
 
 /* The keep menu under a star or the workbench's Keep (ui_keep_menu.js); the action menus
    (action_menu.js: a gallery card's right-click, a model's ⋯) wear the same look, as wide as their rows. */
-.anomalous-action-menu {
+.anomalous-keep-menu.anomalous-action-menu {
     width: max-content;
     min-width: 200px;
+    max-width: min(320px, calc(100vw - 16px));
 }
 
 .anomalous-keep-menu {

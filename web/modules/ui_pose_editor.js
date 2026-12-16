@@ -215,7 +215,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         const wanted = structuredClone(params());
         const { pose } = session;
         formSlot.replaceChildren(el('div', 'anomalous-pose-form-head', t('poseSaveMineHead')), poseSaveForm({
-            title: (words(pose.title) + (pose.revision ? '' : ' ' + t('poseMineSuffix'))).slice(0, 60),
+            title: (words(pose.title) + (pose.revision ? '' : t('poseMineSuffix'))).slice(0, 60),
             source: async () => wanted.draft || { type: 'input', image: (await renderPose(wanted)).image },
             onSaved: saved => {
                 if (scope.signal.aborted) return;

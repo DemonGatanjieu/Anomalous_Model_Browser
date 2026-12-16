@@ -64,7 +64,7 @@
 .anomalous-pose-size-mode:hover:enabled { border-color: var(--amb-border-hover); }
 .anomalous-pose-size-mode[aria-checked="true"] { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 9%, transparent); font-weight: 600; }
 .anomalous-pose-size-mode:disabled { opacity: 0.45; cursor: default; }
-.anomalous-pose-size-ratios { display: flex; flex-wrap: wrap; gap: 4px; }
+.anomalous-pose-size-ratios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .anomalous-pose-size-ratio {
     height: 26px;
     padding: 0 9px;
@@ -500,6 +500,8 @@
     /* The chosen pose as large as the column leaves room for, 4:5 like the cards. */
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-thumb:not([hidden]) { flex: 1 1 0; display: grid; width: auto; min-height: 120px; container-type: size; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 10px; }
+    /* The whole pose, however the column's shape differs from it: never cropped at the head or the feet. */
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-thumb .anomalous-pose-thumb { width: 100cqw; height: 100cqh; max-width: none; max-height: none; object-fit: contain; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-settings { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-settings :is(.anomalous-pose-size-chip, .anomalous-pose-module-chip) { width: 100%; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use-settings :is(.anomalous-pose-size-dims-word, .anomalous-pose-module-chip > :last-child) { margin-left: auto; }

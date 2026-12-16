@@ -59,6 +59,8 @@ export function openActionMenu(at, items, { className = '', onClose } = {}) {
         const anchor = at.getBoundingClientRect();
         x = anchor.right - width;
         y = anchor.bottom + 6;
+        // No room under the button: above it, never over the button that opened it.
+        if (y + height > window.innerHeight - 8 && anchor.top - 6 - height >= 8) y = anchor.top - 6 - height;
     }
     menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
     menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - height - 8))}px`;

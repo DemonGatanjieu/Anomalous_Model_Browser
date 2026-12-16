@@ -47,6 +47,10 @@ export function planWords({ plan, swap, target, wireProblem, control }) {
 export function poseBar({ actions, onEdit, onMore, onGet }) {
     let state = null, chosen = false, editing = false, drawn = '';
     const root = el('footer', 'anomalous-pose-use');
+    // Nothing chosen, in the docked column: a quiet figure over the words (styles/83-pose-list.css).
+    const mark = el('span', 'anomalous-pose-use-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.append(icon('figure', 30));
     const thumb = el('span', 'anomalous-pose-use-thumb');
     const name = el('strong', 'anomalous-pose-use-name');
     const dot = el('span', 'anomalous-pose-use-dot');
@@ -82,7 +86,7 @@ export function poseBar({ actions, onEdit, onMore, onGet }) {
     buttons.append(go);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'alert');
-    root.append(thumb, about, settings, buttons, note);
+    root.append(mark, thumb, about, settings, buttons, note);
 
     function paint() {
         root.classList.toggle('is-empty', !chosen);
@@ -90,6 +94,7 @@ export function poseBar({ actions, onEdit, onMore, onGet }) {
         root.toggleAttribute('data-anomalous-escape', chosen);
         // Nothing chosen: only the words saying how to choose; size, Control and the buttons come with a pose.
         for (const node of [thumb, settings, buttons, tools]) node.hidden = !chosen;
+        mark.hidden = chosen;
         edit.hidden = !chosen || editing;
         if (!chosen) {
             name.textContent = t('poseUseNone');

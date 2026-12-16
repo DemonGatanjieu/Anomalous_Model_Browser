@@ -10307,7 +10307,7 @@ export const i18n = {
         poseComboSaved: "Saved as the combo “{name}”, under Skeleton on the Combos page",
         poseSaveMine: "Save as my pose",
         poseSaveMineHead: "Save as my pose",
-        poseMineSuffix: "(mine)",
+        poseMineSuffix: " (mine)",
         posePlaced: "Pose \"{name}\" is on the canvas; Ctrl+Z undoes it",
         poseRendered: "Saved to the input folder: {file}",
         poseNoBase: "Cannot verify the base model and loader.",
