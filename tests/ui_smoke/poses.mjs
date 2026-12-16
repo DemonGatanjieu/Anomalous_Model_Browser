@@ -58,7 +58,10 @@ export async function exercisePoses(page, { shell, check }) {
     await page.setViewportSize({width:1366,height:790});
     await edit('relaxed');
     await check('#anomalous-pose-panel');
-    assert.ok((await stage.boundingBox()).height > 285);
+    assert.match(await loc('.anomalous-pose-editor-title').textContent(), /自然站立/);
+    assert.equal(await bar.locator('.anomalous-pose-use-thumb').isVisible(), false);
+    assert.ok((await bar.boundingBox()).height <= 54, 'Slim single-row editor footer');
+    assert.ok((await stage.boundingBox()).height > 520, 'Stage fills most of the editor height');
     const joint = stage.locator('[data-joint="7"]');
     const before = await joint.getAttribute('cx');
     const box = await joint.boundingBox();
@@ -133,6 +136,7 @@ export async function exercisePoses(page, { shell, check }) {
     await loc('.anomalous-pose-save-name').waitFor({state:'detached'});
     assert.equal(await stage.isVisible(), true);
     await button('存为我的姿势').click();
+    assert.match(await loc('.anomalous-pose-save-name').inputValue(), /自然站立/);
     await loc('.anomalous-pose-save-name').fill('Smoke pose');
     await loc('.anomalous-pose-save button[type=submit]').click();
     await button('另存为新姿势').waitFor();

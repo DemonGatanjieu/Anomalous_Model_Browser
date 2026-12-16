@@ -98,6 +98,7 @@ export function poseBar({ actions, onEdit, onMore, onGet }) {
         if (!state) return;
         const said = planWords(state);
         words.textContent = said.text;
+        words.title = said.text;
         dot.dataset.tone = said.tone;
         link.hidden = !said.link;
         link.textContent = said.link ? t(said.link === 'get' ? 'poseModuleGet' : 'poseUsePickAgain') : '';

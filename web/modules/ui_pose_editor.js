@@ -89,8 +89,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const formSlot = el('div', 'anomalous-pose-form-slot');
     const viewport = el('div', 'anomalous-pose-viewport');
     viewport.append(stage, hint, formSlot);
-    const view = poseView(viewport, stage, scope, { onChange: () => { if (session) words(); } });
-    const words = () => { hint.textContent = t(view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : 'poseDragHint'); };
+    const view = poseView(viewport, stage, scope, { onChange: () => { if (session) drawHint(); } });
+    const drawHint = () => { hint.textContent = t(view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : 'poseDragHint'); };
 
     const scale = el('label', 'anomalous-pose-slider');
     const scaleInput = el('input');
@@ -139,7 +139,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         hide.hidden = !pose.editable;
         hide.setAttribute('aria-pressed', String(hiding));
         groups.hidden = !hiding;
-        words();
+        drawHint();
         view.drawn();
         hint.hidden = hiding;
         person.hidden = !(pose.people?.length > 1);

@@ -17,12 +17,12 @@
 .anomalous-pose-zoom {
     position: absolute;
     right: 10px;
-    bottom: 10px;
+    bottom: 8px;
     z-index: 1;
     display: flex;
     align-items: center;
     gap: 1px;
-    padding: 3px;
+    padding: 2px;
     border: 1px solid var(--amb-border);
     border-radius: 999px;
     background: var(--amb-bg-card);
@@ -31,17 +31,17 @@
 .anomalous-pose-zoom button {
     display: grid;
     place-items: center;
-    height: 28px;
-    padding: 0 10px;
+    height: 24px;
+    padding: 0 9px;
     border: 0;
     border-radius: 999px;
     background: none;
     color: var(--amb-text-soft);
     font: inherit;
-    font-size: 12px;
+    font-size: 11.5px;
     cursor: pointer;
 }
-.anomalous-pose-zoom .anomalous-pose-zoom-step { width: 28px; padding: 0; }
+.anomalous-pose-zoom .anomalous-pose-zoom-step { width: 24px; padding: 0; }
 .anomalous-pose-zoom button:hover:not(:disabled) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
 .anomalous-pose-zoom button:disabled { opacity: 0.38; cursor: default; }
 .anomalous-pose-zoom-fit { margin-left: 3px; box-shadow: -4px 0 0 -3px var(--amb-border-strong); }
@@ -55,8 +55,8 @@
 
 .anomalous-pose-map {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 8px;
+    right: 8px;
     z-index: 1;
     width: min(96px, calc(96px * var(--amb-pose-ratio, 0.684)));
     aspect-ratio: var(--amb-pose-ratio, 0.684);
@@ -87,4 +87,51 @@
     color: color-mix(in srgb, var(--amb-c-amber) 78%, var(--amb-text-main));
     font-size: 11px;
     white-space: nowrap;
+}
+
+/* Editing chrome: tighten the shell header, top toolbar and bottom bar so the skeleton stage gets maximum height. */
+#anomalous-container:has(.anomalous-pose-picker.is-editing) #anomalous-header { height: 36px !important; }
+#anomalous-pose-panel:has(.anomalous-pose-picker.is-editing) { padding: 6px 12px; }
+.anomalous-pose-picker.is-editing .anomalous-pose-layout { gap: 6px; }
+.anomalous-pose-picker.is-editing .anomalous-pose-editor { gap: 6px; }
+.anomalous-pose-editor-top { gap: 4px 8px; }
+.anomalous-pose-editor-title { font-size: 14px; }
+.anomalous-pose-editor-tools { padding: 2px; border-radius: 9px; }
+.anomalous-pose-editor-top :is(.anomalous-pose-tool, .anomalous-pose-quiet) { height: 28px; padding: 0 8px; }
+.anomalous-pose-editor-top .anomalous-pose-secondary { min-height: 30px; height: 30px; padding: 0 11px; font-size: 12.5px; }
+.anomalous-pose-editor-top .anomalous-pose-slider { gap: 6px; }
+.anomalous-pose-editor-top .anomalous-pose-slider > input { width: 108px; }
+.anomalous-pose-editor-hide { padding: 3px 6px; border-radius: 9px; }
+.anomalous-pose-editor-hide .anomalous-pose-tool { height: 26px; padding: 0 8px; }
+
+/* In the editor the stage already shows the pose and the top bar names it: keep the footer a slim single row. */
+.anomalous-pose-use.is-editing {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "about settings buttons";
+    gap: 4px 10px;
+    padding: 5px 8px 5px 6px;
+    border-radius: 10px;
+}
+.anomalous-pose-use.is-editing > .anomalous-pose-note { grid-area: auto; grid-column: 1 / -1; }
+.anomalous-pose-use.is-editing :is(.anomalous-pose-use-thumb, .anomalous-pose-use-name) { display: none; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-about { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-head { flex: none; min-height: 0; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-status { flex: 1; align-items: center; gap: 6px; font-size: 12px; line-height: 1.3; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-dot { margin-top: 0; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-pose-use.is-editing :is(.anomalous-pose-size-chip, .anomalous-pose-module-chip) { height: 28px; font-size: 12px; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-go { height: 32px; min-width: 128px; padding: 0 14px; border-radius: 8px; font-size: 13px; }
+@container pose-page (max-width: 900px) {
+    .anomalous-pose-use.is-editing {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "about buttons" "settings settings";
+        gap: 6px 10px;
+    }
+}
+@container pose-page (max-width: 520px) {
+    .anomalous-pose-use.is-editing {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "about" "settings" "buttons";
+    }
+    .anomalous-pose-use.is-editing .anomalous-pose-use-go { height: 36px; }
 }
