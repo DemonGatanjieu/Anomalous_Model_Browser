@@ -321,7 +321,10 @@ export async function exerciseModules(page, shell, check) {
     // Nothing chosen yet: the family's first verified model. The panel lists no models: two cards, and under the first
     // the one model in use with "Change (6)", AMB's picker.
     assert.match(await chip.textContent(),/union/);
-    await go.filter({hasText:'放到画布旁边'}).waitFor();
+    await go.filter({hasText:'放一组控制节点'}).waitFor();
+    // The row under the chips is the one button; Edit pose and ⋯ sit by the pose's name.
+    assert.equal(await page.locator('.anomalous-pose-use-buttons:visible button').count(),1);
+    assert.equal(await page.locator('.anomalous-pose-use-head:visible :is(.anomalous-pose-use-edit, .anomalous-pose-use-more)').count(),2);
     assert.match(await status.textContent(),/多个采样器.*会在工作流右边放一组控制节点/);
     await chip.click();
     await menu.waitFor();
@@ -385,7 +388,7 @@ export async function exerciseModules(page, shell, check) {
         spot = await beside();
         await library(page, shell);
         assert.ok((await chip.textContent()).includes(name));
-        await go.filter({hasText:'放到画布旁边'}).waitFor();
+        await go.filter({hasText:'放一组控制节点'}).waitFor();
         await go.click();
         await complete(before,spot,name,count);
     }

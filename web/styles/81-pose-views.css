@@ -128,7 +128,10 @@
 .anomalous-pose-use-thumb { grid-area: thumb; display: flex; width: 42px; }
 .anomalous-pose-use-thumb .anomalous-pose-frame { width: 100%; border-radius: 7px; }
 .anomalous-pose-use-about { grid-area: about; display: grid; gap: 3px; min-width: 0; }
-.anomalous-pose-use-name { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+/* The pose's name, then what acts on the pose itself: Edit pose and ⋯, quiet beside it. */
+.anomalous-pose-use-head { display: flex; align-items: center; gap: 2px; min-width: 0; min-height: 30px; }
+.anomalous-pose-use-name { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-pose-use-head .anomalous-pose-use-edit { flex: none; height: 30px; padding: 0 9px; }
 .anomalous-pose-use-status { display: flex; align-items: flex-start; gap: 7px; min-width: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.45; }
 .anomalous-pose-use-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--amb-text-muted); }
 .anomalous-pose-use-dot[data-tone="ok"] { background: var(--amb-ok); }
@@ -141,7 +144,7 @@
 .anomalous-pose-use-size { display: flex; }
 .anomalous-pose-use-buttons { grid-area: buttons; display: flex; align-items: center; gap: 6px; }
 .anomalous-pose-use > .anomalous-pose-note { grid-area: note; }
-.anomalous-pose-use-go { min-width: 128px; }
+.anomalous-pose-use-go { min-width: 168px; }
 .anomalous-pose-use-go[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .anomalous-pose-editor-title { margin: 0; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -430,7 +433,7 @@
 @container pose-page (max-width: 520px) {
     .anomalous-pose-use { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "thumb about" "settings settings" "buttons buttons" "note note"; }
     .anomalous-pose-use-thumb { width: 30px; }
-    .anomalous-pose-use-go { flex: 1; min-width: 0; }
+    .anomalous-pose-use-go { flex: 1; min-width: 0; height: 42px; }
 }
 @container pose-page (max-width: 440px) {
     .anomalous-pose-bar-word { display: none; }
