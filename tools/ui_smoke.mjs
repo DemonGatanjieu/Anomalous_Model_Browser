@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
+import { galleryFixture, exerciseGallery, exerciseModelCover } from '../tests/ui_smoke/gallery.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = '127.0.0.1';
@@ -292,6 +293,7 @@ async function exercise(page, origin, plugin, state) {
             await rail('#anomalous-' + id + '-btn', name);
             await check(target);
         });
+        if (name === 'models') await step('models/visibility', () => exerciseModelCover(page));
     }
 
     await step('copilot/ask-first', async () => {
@@ -316,6 +318,10 @@ async function exercise(page, origin, plugin, state) {
             assert.equal(await radio.getAttribute('aria-checked'),'true');
             assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), theme === 'light');
             await check('#anomalous-settings-panel');
+        });
+        await step('gallery/visibility/' + theme, async () => {
+            await rail('#anomalous-gallery-btn', 'gallery');
+            await exerciseGallery(page, check, theme);
         });
     }
     await step('settings/first-run', async () => {
@@ -369,6 +375,7 @@ export async function runSmoke() {
         base = await fsp.mkdtemp(path.join(os.tmpdir(),'amb-ui-smoke-'));
         const id = randomUUID();
         const plugin = await fixture(base,id);
+        await galleryFixture(base);
         mock = http.createServer((req,res) => {
             if (req.url === '/fixture') state.report.mocked.host++;
             res.writeHead(200,{'Content-Type':'application/json'}).end('{}');

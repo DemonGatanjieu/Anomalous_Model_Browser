@@ -5,7 +5,7 @@
 
 import { app } from "../../../scripts/app.js";
 import { resolveLocale, translate } from './locales.js';
-import { lockReveals } from './ui_visibility.js';
+import { lockReveals, setProtectedSource } from './ui_visibility.js';
 import { introFolded, introLanguage, keepIntroFolded, paragraphsOf } from './detail_intro.js';
 import { applyDetailVideoPrefs } from './detail_video_prefs.js';
 import { escapeHtml, setSafeRichHtml } from './safe_dom.js';
@@ -105,14 +105,14 @@ export function showDetail(model) {
                 const isVideo = model.preview_url.match(/\.mp4(?:&|$)/i) || model.preview_url.match(/\.webm(?:&|$)/i);
                 if (isVideo) {
                     const video = applyDetailVideoPrefs(document.createElement('video'));
-                    video.src = model.preview_url;
+                    setProtectedSource(video, model.preview_url);
                     video.style.width = '100%';
                     video.style.height = '100%';
                     video.style.objectFit = 'contain';
                     leftPanel.appendChild(video);
                 } else {
                     const img = document.createElement('img');
-                    img.src = model.preview_url;
+                    setProtectedSource(img, model.preview_url);
                     img.style.width = '100%';
                     img.style.height = '100%';
                     img.style.objectFit = 'contain';

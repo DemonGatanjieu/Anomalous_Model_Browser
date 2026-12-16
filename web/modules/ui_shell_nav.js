@@ -214,6 +214,8 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         if (fromRail && page === 'voices') page = lastVoiceView;
         if (page !== 'home') dismissFirstRunDialog();
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
+            lockReveals();
+            owner.stopGalleryQuery?.();
             // Workspaces belong to the image side: from an audio page they open over the models.
             if (AUDIO_PAGES.has(current)) owner.goTo('models');
             owner.clearCanvasHintReturn?.();

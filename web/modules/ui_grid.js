@@ -6,6 +6,7 @@
 import { cancelCoverRelease, coverVariant, isVideoCover, mountCover, updateCardVisibility } from './ui_model_cover.js';
 import { app } from "../../../scripts/app.js";
 import { translate } from './locales.js';
+import { setProtectedSource } from './ui_visibility.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
 import { matchesModelQuery } from './ui_model_search.js';
@@ -100,7 +101,7 @@ export function modelCardFace(owner, model, index, pin = null) {
             img.className = 'anomalous-skeleton-shimmer';
             img.onload = () => { img.classList.remove('anomalous-skeleton-shimmer'); };
             img.onerror = () => { img.classList.remove('anomalous-skeleton-shimmer'); };
-            img.src = cardPreviewUrl(model.preview_url, owner.cardThumbnailMode);
+            setProtectedSource(img, cardPreviewUrl(model.preview_url, owner.cardThumbnailMode));
             card.appendChild(img);
         }
     } else {

@@ -15,6 +15,25 @@ const query = 'img,video';
 const eye = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 export const visibility = () => mode;
 
+// Model cards and large views can defer the file itself in the two hiding modes.
+// Keep the real URL off the element until a local rating has been resolved.
+export function setProtectedSource(media, src) {
+    if (mode === 'all' || mode === 'blur' || !mediaRef(src)) {
+        delete media.dataset.ambDeferred;
+        media.src = src;
+        return;
+    }
+    media.removeAttribute('src');
+    media.dataset.ambDeferred = src;
+    media.dataset.ambMask = 'hide';
+}
+
+function restoreSource(media) {
+    if (!media.dataset.ambDeferred) return;
+    media.src = media.dataset.ambDeferred;
+    delete media.dataset.ambDeferred;
+}
+
 function cleanup(media) {
     const info = records.get(media);
     if (!info) return;
@@ -24,6 +43,7 @@ function cleanup(media) {
     info.control?.remove();
     records.delete(media);
     delete media.dataset.ambMask;
+    if (mode === 'all') restoreSource(media);
     if (info.autoplay) {
         media.autoplay = true;
         if (media.isConnected && media.getAttribute('src') && media.getClientRects().length) media.play().catch(() => {});
@@ -33,6 +53,7 @@ function cleanup(media) {
 function paint(media, state) {
     const info = records.get(media);
     media.dataset.ambMask = state;
+    if (state !== 'hide') restoreSource(media);
     if (media.tagName === 'VIDEO') {
         if (state !== 'show') {
             media.autoplay = false;
@@ -78,6 +99,7 @@ function apply(media, info, rating) {
         let start = null;
         control.onpointerdown = e => {
             e.stopPropagation();
+            if (e.pointerType === 'mouse') e.preventDefault(); // never start dragging the parent card
             start = [e.clientX, e.clientY];
         };
         control.onpointermove = e => {
@@ -90,8 +112,16 @@ function apply(media, info, rating) {
             if (!e.detail || start) toggle(media, !revealed.has(media));
             start = null;
         };
-        control.onkeydown = e => e.stopPropagation();
-        toggle(media, false);
+        control.onkeydown = e => {
+            if (e.key === ' ' || e.key === 'Enter') e.stopPropagation();
+        };
+        // Opening the same file in the workbench carries just that reveal until it closes.
+        const alreadyOpen = info.ref && media.classList.contains('anomalous-workbench-stage-img')
+            && Array.from(revealed).some(other => {
+                const ref = records.get(other)?.ref;
+                return ref?.type === 'output' && ref.filename === info.ref.filename && ref.subfolder === info.ref.subfolder;
+            });
+        toggle(media, !!alreadyOpen);
     } else {
         control.textContent = '◇';
         control.title = t('visBlocked');
@@ -113,7 +143,8 @@ async function drain(signal) {
 }
 
 function inspect(media) {
-    const src = media.dataset.anomalousSrc || media.parentElement?.raw || media.getAttribute('src') || media.getAttribute('poster');
+    const src = media.dataset.ambDeferred || media.dataset.anomalousSrc || media.parentElement?.raw
+        || media.getAttribute('src') || media.getAttribute('poster');
     const rating = media.dataset.ambRating;
     if (records.has(media) && records.get(media).src === src) return;
     cleanup(media);
@@ -165,7 +196,7 @@ function watch() {
             for (const node of change.addedNodes) visit(node, inspect);
         }
     });
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'poster'] });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'poster', 'data-amb-deferred'] });
     visit(document.body, inspect);
 }
 
@@ -219,7 +250,11 @@ export function createShield(owner) {
     }, true);
     document.addEventListener('dragstart', e => {
         if (e.target.closest?.('[draggable="true"]')?.querySelector('[data-amb-mask]:not([data-amb-mask="show"])')
-            || e.target.matches?.('[data-amb-mask]:not([data-amb-mask="show"])')) e.preventDefault();
+            || e.target.matches?.('[data-amb-mask]:not([data-amb-mask="show"])')) {
+            e.preventDefault();
+            // A cancelled drag has no dragend. Don't let the card schedule hiding the window.
+            e.stopImmediatePropagation();
+        }
     }, true);
     return shield;
 }

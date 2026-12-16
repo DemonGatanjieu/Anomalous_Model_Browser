@@ -115,7 +115,10 @@ The main surfaces are:
 - Gallery: generated outputs (pictures and videos; All / Pictures / Videos beside the search
   and the hidden formats in Settings, `gallery_filter.js` + `ui_gallery_filter.js`) and the
   full-screen Image Detail Studio Workbench, for pictures only.
-  Gallery filters live in the view. One abortable request owns its current cursor. On navigation
+  Gallery filters live in the view. One abortable request owns its current cursor.
+  A card's reveal may follow that same output into the workbench. Closing it re-locks both.
+  单击眼睛后打开同一张大图可继续看，关闭详情会重新遮住。显示限制开启时不预载相邻大图。
+  On navigation
   temporary reveals expire. Protected media are hidden before paint, then rated in visible batches.
   图库筛选仅保留在当前视图，过期查询不回填。遮罩按图临时揭示，切页、关闭详情或切换模式时重置。
   `ui_gallery_card.js` builds each output's card; its star and the workbench's Keep open
