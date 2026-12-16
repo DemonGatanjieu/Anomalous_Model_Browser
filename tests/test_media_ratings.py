@@ -1,0 +1,63 @@
+"""Only synthetic files and a private user directory."""
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from api import media_ratings as ratings
+from api import local_guard, sandbox
+
+
+class RatingsTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for context in [patch.object(sandbox, "real_user_directory", return_value=str(self.root)),
+                        patch.object(ratings.folder_paths, "get_output_directory", return_value=str(self.root))]:
+            context.start()
+            self.addCleanup(context.stop)
+
+    def test_ratings(self):
+        groups = {"safe": [1, "PG"], "adult": [8, 16, "x", "XXX", 9],
+                  "sensitive": [2, 4, "PG-13", "PG13", "R", 7], "unknown": [0, True, 32, None]}
+        for group, values in groups.items():
+            for value in values:
+                self.assertEqual(ratings.level(value), group, value)
+        self.assertEqual(ratings.civitai({"model": {"nsfw": True}}), "sensitive")
+        self.assertEqual(ratings.civitai({"nsfw": False}), "unknown")
+        data = {"nsfwLevel": 4, "images": [{"url": "a", "nsfwLevel": 8}, {"url": "b", "nsfw": "PG"}]}
+        self.assertEqual(ratings.example_ratings(data, ["b", "c", "a"]), ["safe", "sensitive", "adult"])
+        self.assertFalse(ratings.visible("sfw", "unknown"))
+        self.assertTrue(ratings.visible("hide", "sensitive"))
+        self.assertFalse(ratings.visible("hide", "adult"))
+
+    def test_batch_atomic_and_changed_files(self):
+        files = [self.root / f"{n}.png" for n in range(2)]
+        for path in files:
+            path.write_bytes(b"original")
+        items = [{"filename": p.name, "type": "output"} for p in files]
+        versions = [dict(i, stamp=v["stamp"]) for i, v in zip(items, ratings.lookup(items))]
+        ratings._apply({"items": versions, "rating": "safe", "add": ["Art", "Art"]})
+        ratings._apply({"items": versions, "add": ["Ink"], "remove": ["Art"]})
+        self.assertEqual(ratings.lookup(items)[0]["tags"], ["Ink"])
+        old = files[1].stat()
+        files[1].write_bytes(b"replacement")
+        os.utime(files[1], ns=(old.st_atime_ns, old.st_mtime_ns))
+        with self.assertRaises(ValueError):
+            ratings._apply({"items": versions, "rating": "adult"})
+        self.assertEqual([v["rating"] for v in ratings.lookup(items)], ["safe", "unknown"])
+        self.assertEqual(files[0].read_bytes(), b"original")
+        ratings._apply({"items": versions[:1], "rating": "unknown"})
+        self.assertEqual(ratings.lookup(items)[0]["rating"], "unknown")
+
+    def test_scope(self):
+        self.assertTrue(local_guard.needs_local("POST", "/anomalous/media_marks"))
+        self.assertFalse(local_guard.needs_local("POST", "/anomalous/media_marks/read"))
+        with self.assertRaises(ValueError):
+            ratings.resolve({"filename": "a.png", "type": "output", "subfolder": ".."})
+        with self.assertRaises(ValueError):
+            ratings.write([], "not-a-rating")
+        with patch.object(sandbox, "is_on", return_value=True):
+            self.assertFalse(ratings.marks())

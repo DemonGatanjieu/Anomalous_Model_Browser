@@ -1,3 +1,4 @@
+from . import media_ratings
 from . import (
     activity_log, engine_download, evolution_engine, model_history, output_models, audio_catalog, folder_types, gallery_routes, materials, media_routes, model_catalog,
     model_folder, model_media, model_metadata, model_resolution, model_type_listing, kept_images, quick_index, node_material, recipe_packages, recipes, scan_choice, scan_report, scan_summary,
@@ -153,6 +154,8 @@ def setup_routes(app):
 
     app.router.add_post('/anomalous/translate', translation_routes.api_translate)
     app.router.add_get('/anomalous/base_models', model_catalog.api_base_models)
+    app.router.add_post('/anomalous/media_marks/read', media_ratings.media_marks)
+    app.router.add_post('/anomalous/media_marks', media_ratings.media_marks)
     app.router.add_get('/anomalous/gallery_images', gallery_routes.api_get_gallery_images)
     app.router.add_post('/anomalous/delete_gallery_image', gallery_routes.api_delete_gallery_image)
     app.router.add_get('/anomalous/output_thumbnail', gallery_routes.api_output_thumbnail)

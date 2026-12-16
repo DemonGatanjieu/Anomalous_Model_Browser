@@ -1,5 +1,10 @@
 # Backend Architecture
 
+### Local media marks / 本地媒体标记
+
+`POST /anomalous/media_marks/read` resolves up to 128 output or cover references. Only the local mutation route `POST /anomalous/media_marks` updates ratings and tags in a single transaction (up to 500 stamped files). The sandbox owns its own copy of `anomalous/media-marks.sqlite`. No MCP fields are added.
+模型与图库按文件版本读取分级，替换后旧标记失效。用户标记独立保存，清理索引不会删除标记。PG-13 和 R 为敏感，只有 X 与 XXX 为 R18+。
+
 Read this document for changes to `api/`, `scraper.py`, model files and sidecars,
 recipe persistence, or filesystem-facing routes.
 

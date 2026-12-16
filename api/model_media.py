@@ -122,7 +122,10 @@ async def api_set_custom_cover(request):
         async def save_copy(dest_path):
             await asyncio.to_thread(shutil.copy2, src_path, dest_path)
             
+        from .media_ratings import inherit
         await _handle_custom_cover(target_dir, filename, save_copy, source_ext)
+        dest = os.path.join(target_dir, os.path.splitext(filename)[0] + ".preview" + source_ext)
+        await asyncio.to_thread(inherit, src_path, dest)
         
         return web.json_response({"status": "success"})
     except Exception as e:
