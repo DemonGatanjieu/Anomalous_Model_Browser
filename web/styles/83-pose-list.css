@@ -86,7 +86,7 @@
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-head { justify-content: center; min-height: 0; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-name { flex: none; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-dot { display: none; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-status { justify-content: center; color: var(--amb-text-muted); text-wrap: balance; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-status { justify-content: center; color: var(--amb-text-muted); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
     /* No pose found, or none of the user's own yet: said quietly in the middle of the list column. */
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-empty { margin: 28px 8px; color: var(--amb-text-muted); font-size: 12.5px; text-align: center; text-wrap: balance; }
 }

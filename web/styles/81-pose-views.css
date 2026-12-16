@@ -145,7 +145,7 @@
 .anomalous-pose-use-dot[data-tone="ok"] { background: var(--amb-ok); }
 .anomalous-pose-use-dot[data-tone="swap"] { background: var(--amb-link); }
 .anomalous-pose-use-dot[data-tone="warn"] { background: var(--amb-warn); }
-.anomalous-pose-use-words { min-width: 0; text-wrap: pretty; }
+.anomalous-pose-use-words { min-width: 0; text-wrap: balance; }
 .anomalous-pose-use-link { flex: none; padding: 0; border: 0; background: none; color: var(--amb-link); font: inherit; font-weight: 600; cursor: pointer; }
 .anomalous-pose-use-link:hover { text-decoration: underline; }
 .anomalous-pose-use-settings { grid-area: settings; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
