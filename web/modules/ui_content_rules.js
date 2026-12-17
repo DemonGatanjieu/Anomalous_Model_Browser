@@ -85,7 +85,8 @@ function suggestions(view, panel, commit, level) {
     };
 }
 
-export function openRules({ scope = 'gallery', start } = {}) {
+export function openRules({ scope: asked = 'gallery', start } = {}) {
+    let scope = asked === 'models' ? 'models' : 'gallery'; // any other page reads the Gallery's rules
     const view = sheet(t('rulesTitle'));
     const { dialog, body, foot } = view;
     dialog.classList.add('amb-rules');
