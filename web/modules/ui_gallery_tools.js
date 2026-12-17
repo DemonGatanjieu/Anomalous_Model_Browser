@@ -14,7 +14,7 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { dress, relabel } from './ui_gallery_bar.js';
 import { changeVeils } from './ui_veil_menu.js';
 import { currentVeils, loadVeils, outputId } from './media_veils.js';
-import { goneChip } from './ui_gone_view.js';
+import { setGone } from './ui_gone_view.js';
 
 export { editMarks };
 
@@ -37,7 +37,7 @@ export function toQuery(filters) {
 export function galleryTools(owner, header, between = []) {
     const chosen = new Map();
     let filters = {}, cursor, selecting = false, requestScope, lastCard;
-    let gone = false, goneCount = 0; // the 「不显示」 view (ui_gone_view.js)
+    let gone = false, goneCount = 0; // the 「不显示」 view, opened from the shield's card (ui_gone_view.js)
     const watchers = new Set();
     let latest = null;
     const report = news => {
@@ -63,12 +63,11 @@ export function galleryTools(owner, header, between = []) {
     filter.setAttribute('aria-haspopup', 'dialog');
     header.append(...between);
     const select = dress(button(header, '', () => selection(!selecting), 'amb-gf-select'), 'select', t('markSelect'));
-    const goneSlot = text(header, 'span', '', 'amb-gone-slot');
-    const drawGone = () => goneSlot.replaceChildren(...[goneChip(goneCount, gone, () => {
+    const drawGone = () => setGone(owner, 'gallery', { count: goneCount, on: gone, toggle: () => {
         gone = !gone;
         drawGone();
         void owner.loadGalleryImages(1, true, { refresh: false });
-    })].filter(Boolean));
+    } });
     // How many pictures are set to 「不显示」: asked only while something is (by itself or by a tag).
     const countGone = async signal => {
         await loadVeils();

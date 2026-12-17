@@ -461,9 +461,11 @@ html.amb-theme-light .amb-gf-dialog { color-scheme: light; }
     .amb-gf-chips .amb-gf-chip { max-width: 30%; }
 }
 
-/* 「不显示 · N」 (ui_gone_view.js): quiet until pressed, like the other filter chips. */
-.amb-gone-slot{display:contents}
-.amb-gone-chip{height:28px;padding:0 10px;border-radius:999px;border:1px dashed var(--amb-border);background:transparent;color:var(--amb-text-muted);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;flex:none}
-.amb-gone-chip:hover{color:var(--amb-link);border-color:color-mix(in srgb,var(--amb-link) 45%,transparent)}
-.amb-gone-chip[aria-pressed=true]{border-style:solid;border-color:var(--amb-link);color:var(--amb-link);background:color-mix(in srgb,var(--amb-link) 12%,transparent)}
-.amb-gone-chip:focus-visible{outline:2px solid var(--amb-link);outline-offset:2px}
+/* The 「不显示」 view (ui_gone_view.js): a quiet entry in the card's corner, a dot on the shield while on. */
+.amb-shield-corner{display:flex;justify-content:flex-end}
+.amb-shield-corner:empty{display:none}
+.amb-shield-gone{margin-top:6px;padding:2px 0;border:0;background:none;color:var(--amb-text-muted);font:inherit;font-size:11px;cursor:pointer}
+.amb-shield-gone:hover,.amb-shield-gone[aria-pressed=true]{color:var(--amb-link)}
+.amb-shield-gone:focus-visible{outline:2px solid var(--amb-link);outline-offset:2px;border-radius:4px}
+.amb-vis-shield{position:relative}
+.amb-vis-shield[data-gone=true]::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--amb-link);box-shadow:0 0 0 2px var(--amb-bg, #111)}

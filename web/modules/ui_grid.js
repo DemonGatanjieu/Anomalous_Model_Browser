@@ -13,6 +13,7 @@ import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
 import { typeBarTools } from './ui_model_type_tools.js';
 import { loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
 import { veilItems } from './ui_veil_menu.js';
+import { setGone } from './ui_gone_view.js';
 import { openActionMenu } from './action_menu.js';
 import { matchesModelQuery } from './ui_model_search.js';
 import { renderSourceBadge } from './model_source.js';
@@ -75,7 +76,7 @@ export function modelCardFace(owner, model, index, pin = null) {
     const card = document.createElement('div');
     card.className = 'anomalous-card';
     markModelVeil(card, model);
-    if (owner.modelGone && card.dataset.ambVeil === 'hide') card.dataset.ambVeil = 'gone'; // its own view (ui_gone_view.js)
+    if (owner.modelGone && card.dataset.ambVeil === 'hide') card.dataset.ambVeil = 'gone'; // the 「不显示」 view (ui_gone_view.js)
     if (model.preview_url) {
         const isVideo = isVideoCover(model.preview_url);
         if (isVideo && owner.energySaving) {
@@ -280,13 +281,16 @@ export async function loadModels() {
             const res = await fetch(modelListUrl(this), { signal: loadController.signal });
             const data = await res.json();
             await veilsRead;
-            // What you set to 「不显示」 is not listed (media_veils.js) but in its own view (ui_gone_view.js);
-            // a change there draws the list again.
+            // What you set to 「不显示」 is not listed (media_veils.js) but in its own view, opened from the
+            // shield's card (ui_gone_view.js); a change there draws the list again.
             if (data.models) {
                 const gone = visibility() === 'sfw' ? [] : data.models.filter(model => modelVeil(model) === 'hide');
-                this.goneCount = gone.length;
                 if (!gone.length) this.modelGone = false;
                 data.models = this.modelGone ? gone : data.models.filter(model => modelVeil(model) !== 'hide');
+                setGone(this, 'models', { count: gone.length, on: !!this.modelGone, toggle: () => {
+                    this.modelGone = !this.modelGone;
+                    void this.loadModels();
+                } });
             }
             if (!this._hearsVeils) {
                 this._hearsVeils = true;

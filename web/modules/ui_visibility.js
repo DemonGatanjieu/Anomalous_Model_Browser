@@ -240,7 +240,10 @@ function watch() {
 }
 
 function sync() {
-    shield.title = t('visTitle') + ' · ' + t('vis_' + mode);
+    // A dot while the page in front lists only what you set to 「不显示」 (ui_gone_view.js).
+    const gone = mode !== 'sfw' && !!shell?.goneView?.(shell.currentShellPage?.())?.on;
+    shield.dataset.gone = String(gone);
+    shield.title = t('visTitle') + ' · ' + t('vis_' + mode) + (gone ? ' · ' + t('goneOn') : '');
     document.dispatchEvent(new CustomEvent('amb-visibility'));
     shield.setAttribute('aria-label', shield.title);
     shield.dataset.mode = mode;

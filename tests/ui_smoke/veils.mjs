@@ -19,6 +19,15 @@ async function shield(page, level) {
     await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
 }
 
+/** The corner entry of the shield's card (ui_gone_view.js): opens the card, presses it, the card goes. */
+async function gone(page, label) {
+    await page.locator('.amb-vis-shield').click();
+    const entry = page.locator('.amb-vis-menu .amb-shield-gone');
+    assert.equal(await entry.innerText(), label);
+    await entry.click();
+    await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
+}
+
 /** On the models page, showing everything. */
 export async function exerciseModelVeils(page, check) {
     const card = page.locator('#anomalous-grid .anomalous-card', { hasText: 'smoke' }).first();
@@ -76,20 +85,26 @@ export async function exerciseModelVeils(page, check) {
     await dialog.locator('.amb-gf-primary').click();
     await dialog.waitFor({ state: 'detached' });
     await img.waitFor();
-    // 「不显示 · N」 lists only those, blurred, and a right-click puts one back.
-    assert.equal(await page.locator('.amb-gone-chip').count(), 0, 'no switch while nothing is set');
+    // The shield card's corner lists only what is set to 「不显示」, blurred; a right-click puts one back.
+    await page.locator('.amb-vis-shield').click();
+    assert.equal(await page.locator('.amb-vis-menu .amb-shield-gone').count(), 0, 'no entry while nothing is set');
+    await page.keyboard.press('Escape');
+    await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
     await pick(page, card, '不显示');
     await card.waitFor({ state: 'detached' });
-    const goneChip = page.locator('#anomalous-grid .amb-gone-chip');
-    assert.equal(await goneChip.innerText(), '不显示 · 1');
-    await goneChip.click();
+    await gone(page, '不显示的 · 1');
     await card.locator('img[data-amb-mask="blur"]').waitFor();
     assert.equal(await page.locator('#anomalous-grid .anomalous-card').count(), 1, 'only what is set to never show');
+    assert.equal(await page.locator('.amb-vis-shield').getAttribute('data-gone'), 'true', 'the shield says so');
+    await page.locator('.amb-vis-shield').click();
+    await check('.amb-vis-menu');
+    await page.keyboard.press('Escape');
+    await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
     await card.locator('button.amb-mask-control').hover();
     await card.locator('.amb-mask-why').getByText('你设成了「不显示」，右键可放回来', { exact: true }).waitFor();
     await check('#anomalous-grid');
     await pick(page, card, '恢复正常');
-    await goneChip.waitFor({ state: 'detached' });
+    await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
     await img.waitFor();
     assert.equal(await img.getAttribute('data-amb-mask'), null, 'back in the usual list, uncovered');
     // A demo offers none of it, and the page cannot bring anything back.
@@ -113,16 +128,19 @@ export async function exerciseGalleryVeils(page, check) {
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true }).last().click();
     await page.locator('.anomalous-gallery-grid .anomalous-gallery-card img').first().waitFor();
-    // 「不显示」: gone from the grid; 「不显示 · 1」 lists it blurred, and a right-click puts it back.
+    // 「不显示」: gone from the grid; the shield's corner lists it blurred, a right-click puts it back,
+    // and pressing it again goes back.
     await pick(page, card, '不显示');
     await card.waitFor({ state: 'detached' });
-    const goneChip = page.locator('.amb-gone-chip');
-    await goneChip.getByText('不显示 · 1', { exact: true }).waitFor();
-    await goneChip.click();
+    await page.waitForFunction(() => window.anomalousBrowserInstance.goneView?.('gallery')?.count === 1);
+    await gone(page, '不显示的 · 1');
     await page.locator('.anomalous-gallery-card[data-amb-veil=gone] img[data-amb-mask="blur"]').waitFor();
     await check('.anomalous-gallery-grid');
+    await gone(page, '回到平常');
+    await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
+    await gone(page, '不显示的 · 1');
     await pick(page, card, '恢复正常');
-    await goneChip.waitFor({ state: 'detached' });
+    await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
     await page.locator('.anomalous-gallery-grid .anomalous-gallery-card:not([data-amb-veil]) img').first().waitFor();
     // Once more, to bring it back from the 「隐藏和模糊」 page.
     await pick(page, card, '不显示');

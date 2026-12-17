@@ -2,13 +2,15 @@
  * The shield's card and the same choice in Settings: five safety levels side by side (off, light,
  * standard, green and custom), one plain line on what the chosen level does, and always the same
  * three rows: what sensitive, R18+ and unrated media get (show, blur or hide). A preset fills them
- * in; changing a cell turns it into 「自定义」 from there. The card's head leads to the rating rules.
+ * in; changing a cell turns it into 「自定义」 from there. The card's head leads to the rating rules;
+ * its corner, while the page in front has any, to what you set to 「不显示」 (ui_gone_view.js).
  * Picking redraws in place, so the line and rows always match the level.
  */
 import { translate as t } from './locales_gallery.js';
 import { openFloat } from './ui_float_pop.js';
 import { choicesOf, customChoices, customRatings, modes } from './media_visibility.js';
 import { customChoice, manageRules, setCustom, setVisibility, visibility } from './ui_visibility.js';
+import { goneEntry } from './ui_gone_view.js';
 
 function el(tag, className, text = '') {
     const node = document.createElement(tag);
@@ -87,7 +89,10 @@ export function openShieldPanel(shield, owner) {
         };
         head.append(manage);
         const body = el('div', '');
-        pop.append(head, body);
-        levelChooser(body);
+        const corner = el('div', 'amb-shield-corner');
+        const drawCorner = () => corner.replaceChildren(...[goneEntry(owner, close)].filter(Boolean));
+        pop.append(head, body, corner);
+        levelChooser(body, drawCorner); // 「绿色」 takes the entry away
+        drawCorner();
     }, { className: 'amb-vis-menu amb-shield-panel', label: t('visTitle') });
 }

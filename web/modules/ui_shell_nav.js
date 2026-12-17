@@ -224,10 +224,10 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
 
     const enter = (page) => {
         lockReveals();
-        owner.refreshShield?.();
         if (page !== 'gallery') owner.stopGalleryQuery?.();
         owner.clearCanvasHintReturn?.();
         current = page;
+        owner.refreshShield?.(); // after `current`: its dot is the page in front's (ui_gone_view.js)
         container.classList.remove('is-rail-peek');
         if (railOf(page) === 'voices') lastVoiceView = page;
         if (REMEMBERED.has(page)) write(LAST_PAGE_KEY, page);

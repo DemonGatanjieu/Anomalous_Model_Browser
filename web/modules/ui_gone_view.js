@@ -1,21 +1,36 @@
 /**
- * The 「不显示 · N」 switch: on the Models page beside ⚙ (ui_model_type_tools.js) and in the Gallery's
- * bar (ui_gallery_tools.js). Pressed, the list holds only what you set to 「不显示」 (media_veils.js),
- * each covered by a blur its eye reveals (veil "gone", media_visibility.js); a right-click puts one
- * back. Shown only while there is any, and never in a demo.
+ * The 「不显示」 view: the Models page (ui_grid.js) and the Gallery (ui_gallery_tools.js) each say how
+ * many they hold that you set to 「不显示」 (media_veils.js), whether only those are listed, and how to
+ * switch. Its entry sits in the shield card's corner (ui_shield_panel.js) for the page in front; while
+ * it is on, the shield carries a dot (ui_visibility.js) and the list holds only those, each covered by
+ * a blur its eye reveals (veil "gone", media_visibility.js); a right-click puts one back. Pressing the
+ * entry again goes back. Never in a demo.
  */
 import { translate as t } from './locales_gallery.js';
 import { visibility } from './ui_visibility.js';
 
-/** `count` of them, `on` while the view is open; `toggle` opens or leaves it. Null when there is none. */
-export function goneChip(count, on, toggle) {
-    if (visibility() === 'sfw' || !count && !on) return null;
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'amb-gone-chip';
-    chip.textContent = t('goneChip', { n: count });
-    chip.title = t('goneTip');
-    chip.setAttribute('aria-pressed', String(on));
-    chip.onclick = toggle;
-    return chip;
+const sources = {};
+
+/** `page` ("models", "gallery"): `{count, on, toggle}`. The shield is told at once. */
+export function setGone(owner, page, source) {
+    sources[page] = source;
+    owner.goneView = which => sources[which];
+    owner.refreshShield?.();
+}
+
+/** The corner entry of the shield's card for the page in front; null when there is nothing to see. */
+export function goneEntry(owner, close) {
+    const source = sources[owner.currentShellPage?.()];
+    if (visibility() === 'sfw' || !source || !source.count && !source.on) return null;
+    const entry = document.createElement('button');
+    entry.type = 'button';
+    entry.className = 'amb-shield-gone';
+    entry.textContent = t(source.on ? 'goneBack' : 'goneChip', { n: source.count });
+    entry.title = t(source.on ? 'goneBackTip' : 'goneTip');
+    entry.setAttribute('aria-pressed', String(source.on));
+    entry.onclick = () => {
+        close();
+        source.toggle();
+    };
+    return entry;
 }
