@@ -49,6 +49,7 @@ function cleanup(media) {
     waiting.delete(media);
     revealed.delete(media);
     info.control?.remove();
+    info.veil?.remove();
     records.delete(media);
     delete media.dataset.ambMask;
     if (mode === 'all') restoreSource(media);
@@ -61,6 +62,7 @@ function cleanup(media) {
 function paint(media, state) {
     const info = records.get(media);
     media.dataset.ambMask = state;
+    if (info.veil) info.veil.hidden = state !== 'blur';
     if (state !== 'hide') restoreSource(media);
     if (media.tagName === 'VIDEO') {
         if (state !== 'show') {
@@ -103,6 +105,11 @@ function apply(media, info, rating) {
     info.control = control;
     control.className = 'amb-mask-control';
     if (state === 'blur') {
+        // A fine grain over the fog, so the cover reads as frosted glass, not a broken picture.
+        info.veil = document.createElement('span');
+        info.veil.className = 'amb-mask-veil';
+        info.veil.setAttribute('aria-hidden', 'true');
+        parent.append(info.veil);
         control.type = 'button';
         control.innerHTML = eye;
         let start = null;

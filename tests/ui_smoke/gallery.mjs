@@ -250,8 +250,12 @@ export async function exerciseGallery(page, check, theme) {
     await eye.hover();
     assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
     assert.match(await img.evaluate(node => getComputedStyle(node).filter), /blur/);
+    // The fog wears a grain only while it covers the picture.
+    const veil = loc(grid + '.amb-mask-veil').first();
+    assert.equal(await veil.isVisible(), true, 'the grain covers the fog');
     await eye.click();
     assert.equal(await img.getAttribute('data-amb-mask'), 'show');
+    assert.equal(await veil.isVisible(), false, 'no grain over a revealed picture');
     // Looked at: the open eye becomes a smaller closed one, up out of the picture's way.
     assert.equal(await eye.getAttribute('aria-pressed'), 'true');
     await check('#anomalous-gallery-panel');
@@ -270,6 +274,11 @@ export async function exerciseGallery(page, check, theme) {
         const stage = loc('.anomalous-workbench-stage-img');
         await loc('.anomalous-workbench-stage .amb-mask-control').waitFor();
         assert.equal(await stage.getAttribute('data-amb-mask'), 'show');
+        // Covered again in the large view: the fog stays inside the picture's own box.
+        await loc('.anomalous-workbench-stage .amb-mask-control').click();
+        assert.equal(await stage.getAttribute('data-amb-mask'), 'blur');
+        await check('.anomalous-workbench-stage');
+        await loc('.anomalous-workbench-stage .amb-mask-control').click();
         await loc('.anomalous-workbench-close-btn').click();
         assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
     }

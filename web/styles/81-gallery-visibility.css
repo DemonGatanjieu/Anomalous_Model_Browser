@@ -23,10 +23,27 @@
     user-select: none;
 }
 [data-amb-mask="hide"] { visibility: hidden !important; }
+/* A soft fog of the picture's own colours: blurred hard enough that no shape is left, a little
+   richer and darker. Blur pulls dark in at the edges, so the picture is drawn 1.5 times as large and
+   clipped back to its own box (inset 1/6 before scaling is the whole box after), leaving no dark rim.
+   The pair goes together, hence both important. */
 [data-amb-mask="blur"] {
-    filter: blur(24px) brightness(.45) !important;
-    clip-path: inset(0);
+    filter: blur(64px) saturate(1.15) brightness(.62) !important;
+    scale: 1.5 !important;
+    clip-path: inset(16.667%) !important;
 }
+/* The frosted grain over the fog (drawn noise, tiled), shown only while blurred. */
+.amb-mask-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.14;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.7 .7 .7 0 -.55 .7 .7 .7 0 -.55 .7 .7 .7 0 -.55 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.amb-mask-veil[hidden] { display: none; }
 /* The eye sits on a picture, so it is always light on frosted dark glass, whatever the theme. */
 .amb-mask-control {
     position: absolute;
