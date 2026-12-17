@@ -27,9 +27,9 @@ recipe persistence, or filesystem-facing routes.
 
 底层保留按完整哈希关联 C 站资料的兼容接口，图库标签界面不再使用。搜索时只查本地记录，文件同名、短哈希和已知冲突链接不作为证据。模型或资料更新会使对应缓存失效。旧图片索引在首次标签查询时按需补充哈希。
 
-`api/rating_rules.py` owns normalized positive tags and one effective rating for Gallery and media reads. Manual ratings precede known model metadata, then positive rules (R18+ wins), then unknown. Rules never infer SFW. `POST /anomalous/rating_rules` and `POST /anomalous/gallery_tags` are strictly local UI reads/updates, even when remote changes are allowed. Only rules are backed up from `anomalous/content-rules/rules.json` under the active sandbox home.
+`api/rating_rules.py` keeps `gallery` and `models` in one `anomalous/content-rules/rules.json` under the active sandbox home. A legacy file or restored backup becomes Gallery settings in memory. The next save writes both scopes. Local-only `POST /anomalous/rating_rules` returns both configs and built-ins with a shared revision. A write supplies `scope`, `config` and `revision`. Either edit invalidates old queries. `POST /anomalous/gallery_tags` and `GET /anomalous/media_veils/tags?scope=models` offer local UI suggestions only. Rules and manual veils are backed up. Counts and rule data stay outside AI and MCP.
 
-图库与遮罩共用分级引擎，手动优先，其次是模型资料、正向词规则、未分级。内置与自定义词默认启用，排除负向、常见否定前缀及断开的文本节点。规则版本与人工修改会使旧查询失效。词频按当前图库逐图去重统计，规则与统计不进入 MCP 或 AI 上下文。备份只收规则文件，沙盒独立保存。
+图库与遮罩共用分级引擎。人工标记最高。模型封面依次看来源记录、版本与示例的最严分级、完整的 C 站标签，最后为未分级。旧封面的模型安全分级不能证明封面安全。只有图库输出 PNG 进入正向提示词索引，排除负向、常见否定前缀和断开的文本节点。两侧同时命中两档时均取 R18+，规则不推断 SFW。旧规则和旧备份归入图库，首次保存才写入双份结构。沙盒分别保存，任一侧修改都更新共同版本。
 
 `POST /anomalous/gallery_search` takes the existing media, hidden formats, kept state and terms, plus typed filters and display mode. Its opaque cursor pins pagination. A progress response resumes the next bounded batch on demand. The original GET and MCP listing stay separate. Dimensions and model/sampler names live in the disposable `anomalous/cache/gallery-fields-v1.sqlite`. Normalized deduplicated positive terms share the compressed file facts. Raw prompts remain in bounded process memory. Existing rows upgrade lazily by file stamp. 旧索引按需补入归一化标签，改规则不重读 PNG。
 

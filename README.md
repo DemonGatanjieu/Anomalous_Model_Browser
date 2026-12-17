@@ -78,9 +78,9 @@ Search your `output` folder by prompt words, checkpoint, LoRA, seed, filename, o
 
 In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several to match any in each group. Choosing both groups requires a match in each. **More filters** has dates, size, prompts, sampler and file names for models you no longer have. Separate text alternatives with commas. Right-click an image or use **Select** to mark several. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Check your ratings before sharing the screen.
 
-**Gallery → Filters → Tags** counts images with each positive term and lists your personal tags. Click terms to filter. Use ⋯ beside a term to rate it Sensitive or R18+. Only local PNG metadata is indexed. The first count may take a while. **Models → # Tags** filters by the Civitai tags already stored for the current category. You can also type **#** or click a tag in model details.
+**Gallery → Filters → Tags** counts images with each positive term and lists your personal tags. Click terms to filter. Turn on **Rate words** and click a term to rate it Sensitive or R18+. Only local PNG metadata is indexed. The first count may take a while. **Models → # Tags** filters by the Civitai tags already stored for the current category. You can also type **#** or click a tag in model details.
 
-**Manage rating rules** opens from the shield, Settings → Look & Interaction → Gallery, or Gallery filters. Automatic rating and built-in terms start enabled. You can exclude individual terms, paste comma-separated lists or pick terms from Gallery. Turning rating off keeps both lists. Manual marks take priority, followed by model metadata, then positive terms. R18+ wins over Sensitive. Click an automatic badge to mark an image SFW. Right-click to restore automatic rating. Words can miss or misclassify content. Rules never mark an image safe.
+Open **Rating settings** from the shield, Settings → Look & Interaction → Gallery, or Gallery filters. **Models** uses whole Civitai tags to rate covers that have no known rating. Cover prompts are ignored. **Gallery** uses positive prompts and keeps your previous words. Each side has its own switches and lists, enabled by default. Pick common terms or paste several, separated by commas or newlines. Turning off a switch keeps your words. Both sides share the shield and **Hidden & blurred**. Manual ratings take priority. R18+ wins when both lists match. Rules can miss content and never assign SFW. Click a Gallery auto badge to correct a rating or right-click the image to restore automatic rating.
 
 ### 🤖 Optional: let your own AI help (with built-in ways & privacy mode)
 
@@ -302,9 +302,9 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 在 **图库 → 筛选** 点 **选择底模** 或 **选择 LoRA**，看封面多选。同一组命中任意一个即可，两组都选时每组都要命中。**更多条件** 里有日期、尺寸、提示词和采样器。已经卸载的模型也能手填文件名查找，多个词用逗号分隔。右键单张，或点 **多选** 一次标记好几张。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。公开展示前请先核对分级。
 
-**图库 → 筛选 → 标签** 按图片数量列出常用正向提示词和我的标签。点词多选，点旁边的 ⋯ 设为敏感或 R18+。首次统计会在后台读取本地 PNG 元数据。**模型库 → # 标签** 按当前分类已有的 C 站标签多选，仍可输入 **#** 搜索或点击模型详情里的标签。
+**图库 → 筛选 → 标签** 按图片数量列出常用正向提示词和我的标签。点词多选，打开「设分级」后点词可设为敏感或 R18+。首次统计会在后台读取本地 PNG 元数据。**模型库 → # 标签** 按当前分类已有的 C 站标签多选，仍可输入 **#** 搜索或点击模型详情里的标签。
 
-点盾牌底部的 **管理分级规则**，也可以从「设置 → 外观与交互 → 图库」或图库筛选进入。自动分级和内置词库默认开启。可单独屏蔽内置词、粘贴多行或逗号分隔的词，或从图库批量勾选。关闭自动分级会保留词表。人工标记优先，其次是模型资料，再按正向词判断，同时命中时取 R18+。点图片上的自动分级徽标可手动标为 SFW，右键可恢复自动判断。提示词可能误判或漏判，规则不会自动标为 SFW。
+点盾牌底部的 **分级设置…**，也可以从「设置 → 外观与交互 → 图库」或图库筛选进入。在 **模型** 页，只有缺少分级的封面才按完整的 C 站标签匹配。封面里的提示词不参与判断。**图库** 只用正向提示词，升级前的词表留在图库。两边的自动分级和内置词库分别开关，默认开启。可以点选常用词，或粘贴多行、逗号分隔的词。关闭开关会保留词表。盾牌和「隐藏和模糊」共用。人工标记优先，同时命中两档取 R18+。规则可能漏判，不会自动标为 SFW。点图库卡片的自动分级角标可以纠正，右键可恢复自动判断。
 
 ### 🤖 可选：让你的 AI 帮你搭线和探索（内置实测做法，支持隐私模式）
 

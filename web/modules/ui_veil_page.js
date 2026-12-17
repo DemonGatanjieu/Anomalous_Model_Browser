@@ -32,11 +32,11 @@ function describe(id) {
     return { name, model: kind !== 'output', rel: [...path, name].join('/'), where: path.length ? `${where} · ${path.join('/')}` : where };
 }
 
-/** Draws into `parent`; `onCount(n)` hears how many are veiled. Returns nothing: it redraws itself. */
+/** Keep the count live. Wait for the shared page to open before tallying tags across both libraries. */
 export function veilPage(parent, signal, onCount) {
     if (visibility() === 'sfw') {
         text(parent, 'p', t('veilDemo'), 'amb-rule-note amb-rule-say');
-        return;
+        return () => {};
     }
     text(parent, 'p', t('veilSay'), 'amb-rule-note amb-rule-say');
     const status = text(parent, 'small', '', 'amb-veil-status');
@@ -147,8 +147,12 @@ export function veilPage(parent, signal, onCount) {
             back.setAttribute('aria-label', t('veilDrop', { name }));
         }
     }
-    onVeils(() => { void loadVeils().then(draw); void fetchPicks(); }, signal);
+    let requested = false;
+    onVeils(() => { void loadVeils().then(draw); if (requested) void fetchPicks(); }, signal);
     void loadVeils(true).then(draw);
     drawPicks();
-    void fetchPicks();
+    return () => {
+        if (!requested) void fetchPicks();
+        requested = true;
+    };
 }

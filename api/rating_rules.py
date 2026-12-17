@@ -1,4 +1,4 @@
-"""Local UI-only prompt terms, editable policy and the single effective media rating."""
+"""Local UI-only rating rules. The Gallery reads prompts, models use Civitai labels."""
 import asyncio
 import hashlib
 import json
@@ -17,8 +17,15 @@ BUILTIN = {
     "adult": ["nsfw", "r18", "r-18", "r18+", "r-18+", "rating:explicit", "rating explicit",
               "nude", "nudity", "naked", "explicit nudity", "sex", "porn", "全裸", "裸体", "成人向", "色情"],
 }
+BASES = {
+    "gallery": BUILTIN,
+    "models": {
+        "sensitive": ["sexy", "lingerie", "swimsuit", "bikini", "suggestive", "cleavage"],
+        "adult": ["nsfw", "nude", "nudity", "naked", "porn", "hentai", "sex", "explicit"],
+    },
+}
 DEFAULT = {"enabled": True, "builtin": True, "blocked": [], "sensitive": [], "adult": []}
-MAX_BYTES = 512 * 1024
+MAX_BYTES = 1024 * 1024
 _WEIGHT = re.compile(r":\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*$")
 _NEGATION = re.compile(r"(?<![\w-])(?:no|not|without|avoid|exclude|never|non)(?:\s+|[-:])|不要|没有|避免|禁止|排除|非(?=裸|成人)|无(?=裸|性)")
 _TOKEN = re.compile(r"[\u3400-\u9fff]|[^\W_\u3400-\u9fff]+(?:[-:][^\W_\u3400-\u9fff]+)*\+?|[^\w\s]")
@@ -60,7 +67,7 @@ def directory():
     return resolve_within(sandbox.home(sandbox.real_user_directory()), "anomalous", "content-rules")
 
 
-def validate(data):
+def _validate_scope(data):
     if not isinstance(data, dict) or set(data) != set(DEFAULT):
         raise ValueError("rules")
     config = {}
@@ -86,6 +93,15 @@ def validate(data):
     return config
 
 
+def validate(data):
+    """Also validates restored backups. Upgrade the single prompt list in memory only."""
+    if isinstance(data, dict) and set(data) == set(DEFAULT):
+        data = {"gallery": data, "models": DEFAULT}
+    if not isinstance(data, dict) or set(data) != set(BASES):
+        raise ValueError("rule scopes")
+    return {name: _validate_scope(data[name]) for name in BASES}
+
+
 def _load():
     path = resolve_within(directory(), "rules.json")
     try:
@@ -109,28 +125,35 @@ def settings(data=None):
         if data is not None:
             if data.get("revision") != _revision(config):
                 raise FileExistsError("rules changed")
-            config = validate(data["config"])
+            scope = data["scope"]
+            if scope not in BASES:
+                raise ValueError("rule scope")
+            config[scope] = _validate_scope(data["config"])
             folder = directory()
             os.makedirs(folder, exist_ok=True)
             atomic_write_json(resolve_within(folder, "rules.json"), config, MAX_BYTES)
-        return {"config": config, "base": BUILTIN, "defaults": DEFAULT, "revision": _revision(config)}
+        return {"config": config, "base": BASES, "defaults": DEFAULT, "revision": _revision(config)}
 
 
 class Policy:
     """A per-request snapshot. Re-evaluate cached terms whenever its revision changes."""
-    def __init__(self, state=None):
+    def __init__(self, state=None, scope="gallery"):
         state = state or settings()
         self.revision = state["revision"]
-        config = state["config"]
+        config = state["config"][scope]
         self.trie = {}
+        self.labels = {}
         if not config["enabled"]:
             return
         words = {}
         if config["builtin"]:
             for level in LEVELS:
-                words.update((word, level) for word in BUILTIN[level] if word not in config["blocked"])
+                words.update((word, level) for word in state["base"][scope][level] if word not in config["blocked"])
         for level in LEVELS:
             words.update((word, level) for word in config[level])
+        if scope == "models":
+            self.labels = words
+            return
         for word, level in words.items():
             branch = self.trie
             for token in _TOKEN.findall(word):
@@ -138,6 +161,12 @@ class Policy:
             branch[None] = level
 
     def classify(self, tags):
+        if self.labels:
+            # Match a whole tag: "nsfw" must not match "no nsfw" or part of a style name.
+            hits = {self.labels.get(normalize(tag)) for tag in tags}
+            return "adult" if "adult" in hits else "sensitive" if "sensitive" in hits else "unknown"
+        if not self.trie:
+            return "unknown"
         result = "unknown"
         for tag in tags:
             tokens = _TOKEN.findall(tag)
@@ -159,7 +188,7 @@ class Policy:
         if manual != "unknown" or source != "unknown":
             item["rating"] = manual if manual != "unknown" else source
         else:
-            item["rating"] = self.classify(tags) if self.trie else "unknown"
+            item["rating"] = self.classify(tags)
             if item["rating"] != "unknown":
                 item["automatic"] = True
         return item

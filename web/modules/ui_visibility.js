@@ -9,8 +9,8 @@ import { initialMode, markRequest, mediaRef, modes, policy, ratings, screenRatin
 import { anyBlur, loadVeils, onVeils } from './media_veils.js';
 
 let mode = initialMode();
-export function manageRules() {
-    return import('./ui_content_rules.js').then(module => module.openRules());
+export function manageRules(scope = 'gallery') {
+    return import('./ui_content_rules.js').then(module => module.openRules({ scope }));
 }
 let observer, viewport, requests, shell, shield;
 const records = new WeakMap();
@@ -264,7 +264,7 @@ export function createShield(owner) {
             floatRow(pop, { label: t('vis_' + value), note: t('visSay_' + value), level: 'none', checked: value === mode,
                 run: () => setVisibility(value), close });
         }
-        floatRow(pop, { label: t('manageRatings'), run: manageRules, close });
+        floatRow(pop, { label: t('manageRatings'), run: () => manageRules(owner.currentShellPage()), close });
     }, { className: 'amb-vis-menu', role: 'menu', label: t('visTitle') });
     owner.refreshShield = sync;
     onVeils(reloadMarks); // something hidden or blurred by hand: every picture on the page looks again

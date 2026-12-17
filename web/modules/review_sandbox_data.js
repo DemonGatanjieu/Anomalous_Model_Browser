@@ -455,6 +455,7 @@ const GET = {
     '/anomalous/recipe_full': (sandbox, query) => (sandbox.shared && query.get('filename') === RECIPE_FILE
         ? { status: 'success', data: sharedRecipe(sandbox.shared, true) }
         : reply({ status: 'error', message: 'File not found' }, 404)),
+    '/anomalous/media_veils/tags': () => ({ near: [], common: [] }),
     '/anomalous/download/settings': sandbox => ({ ...sandbox.downloadSettings }),
     '/anomalous/download/status': sandbox => ({ jobs: [...sandbox.jobs.values()].map(publicJob) }),
 };
@@ -465,8 +466,10 @@ const POST = {
     '/anomalous/gallery_tags': () => reply({ tags: [], promptTags: [], progress: null, total: 0 }),
     '/anomalous/rating_rules': (sandbox, body) => {
         const defaults = { enabled: true, builtin: true, sensitive: [], adult: [], blocked: [] };
-        if (body?.config) sandbox.contentRules = copy(body.config);
-        return reply({ defaults, config: sandbox.contentRules || defaults, base: { sensitive: ['suggestive'], adult: ['nsfw'] }, revision: 'preview' });
+        const base = { gallery: { sensitive: ['suggestive'], adult: ['nsfw'] }, models: { sensitive: ['bikini'], adult: ['nsfw'] } };
+        const config = sandbox.contentRules ??= { gallery: copy(defaults), models: copy(defaults) };
+        if (body?.config && Object.hasOwn(base, body.scope)) config[body.scope] = copy(body.config);
+        return reply({ defaults, config, base, revision: 'preview' });
     },
     '/anomalous/scan_all': (sandbox, body, query, now) => startScan(sandbox, { kind: body?.targets?.length ? 'picked' : 'all', offline: body?.offline_only, targets: body?.targets, now }),
     '/anomalous/scan': (sandbox, body, query, now) => startScan(sandbox, {

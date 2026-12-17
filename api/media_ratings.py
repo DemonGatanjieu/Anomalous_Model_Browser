@@ -15,8 +15,10 @@ from . import media_veils, rating_rules, sandbox
 from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 from .path_utils import check_name, resolve_folder_subdir, resolve_within
 try:
+    from ..model_identity import civitai_tags
     from ..model_sidecars import find
 except ImportError:
+    from model_identity import civitai_tags
     from model_sidecars import find
 
 RATINGS = ("unknown", "safe", "sensitive", "adult")
@@ -159,7 +161,7 @@ def _sources(keys):
         return {k: (version, value) for k, version, value in db.execute(sql, keys)}
 
 
-def _cover_rating(path):
+def _cover_record(path):
     folder, name = os.path.split(path)
     if os.path.basename(folder) == ".amb":
         folder = os.path.dirname(folder)
@@ -177,14 +179,18 @@ def _cover_rating(path):
         data = json.loads(raw)
         if not isinstance(data, dict):
             break
-        # Older records can't reliably say which example became the cover or if it
-        # was replaced. A safe model must never whitelist an unknown custom image.
-        levels = [civitai(data)]
-        if isinstance(data.get("images"), list):
-            levels.extend(civitai(img) for img in data["images"][:128])
-        worst = max(levels, key=RATINGS.index)
-        return worst if worst != "safe" else "unknown"
-    return "unknown"
+        return data
+    return {}
+
+
+def _cover_rating(data):
+    # Older records can't reliably say which example became the cover or if it
+    # was replaced. A safe model must never whitelist an unknown custom image.
+    levels = [civitai(data)]
+    if isinstance(data.get("images"), list):
+        levels.extend(civitai(img) for img in data["images"][:128])
+    worst = max(levels, key=RATINGS.index)
+    return worst if worst != "safe" else "unknown"
 
 
 def resolve(item):
@@ -210,7 +216,9 @@ def resolve(item):
 
 
 def lookup(items):
-    policy = rating_rules.Policy()
+    state = rating_rules.settings()
+    gallery = rating_rules.Policy(state)
+    models = rating_rules.Policy(state, scope="models")
     veils = media_veils.state()
     entries, outputs, ids = [], {}, {}
     for item in items:
@@ -220,7 +228,7 @@ def lookup(items):
             if output:
                 ids[len(entries)] = media_veils.output_id(item.get("subfolder"), item["filename"])
             entries.append((uid, stamp(os.stat(path)), None if output else path))
-            if path.lower().endswith(".png"):
+            if output and path.lower().endswith(".png"):
                 outputs[uid] = path
         except (KeyError, TypeError, ValueError, OSError, RecursionError):
             entries.append(("", "", None))
@@ -232,21 +240,29 @@ def lookup(items):
         record = saved.get(uid)
         manual, tags = record[1:] if record and record[0] == version else ("unknown", [])
         default = "unknown"
+        labels = ()
         if path and manual == "unknown":
             source = sources.get(uid)
             try:
-                default = source[1] if source and source[0] == version else _cover_rating(path)
+                if source and source[0] == version:
+                    default = source[1]
+                else:
+                    data = _cover_record(path)
+                    default = _cover_rating(data)
+                    if default == "unknown" and models.labels:
+                        labels = civitai_tags(data)
             except (ValueError, OSError, RecursionError):
                 pass
-        result = policy.apply({"stamp": version, "manual": manual, "tags": tags}, source=default)
+        policy = models if path else gallery
+        result = policy.apply({"stamp": version, "manual": manual, "tags": tags}, labels, default)
         if index in ids and (veil := media_veils.veil_of(ids[index], tags, veils)):
             result["veil"] = veil  # you hid or blurred it yourself: the page covers it whatever the mode
-        if uid in outputs and result["rating"] == "unknown" and policy.trie:
+        if index in ids and uid in outputs and result["rating"] == "unknown" and gallery.trie:
             pending.append((uid, outputs[uid], result))
         results.append(result)
     if pending:
         from .gallery_index import rate_batch
-        rate_batch(pending, policy)
+        rate_batch(pending, gallery)
     return results
 
 

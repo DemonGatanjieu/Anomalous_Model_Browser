@@ -148,7 +148,8 @@ class BackupTests(unittest.TestCase):
         self.assertNotIn("library", without)
 
     def test_private_rules_round_trip_without_the_gallery_index(self):
-        data = {**backup.rating_rules.DEFAULT, "adult": ["fixture"]}
+        rules = backup.rating_rules
+        data = {**rules.DEFAULT, "adult": ["fixture"], "sensitive": ["river"], "blocked": ["nude"], "enabled": False}
         self.a.write(os.path.join(self.a.stores["content_rules"], "rules.json"), json.dumps(data))
         self.a.write(os.path.join(self.a.stores["content_rules"], "cache.sqlite"), "skip")
         veils = {"items": {"output:a.png": "hide"}, "tags": {"beach": "blur"}}  # what you hid or blurred goes along
@@ -158,6 +159,27 @@ class BackupTests(unittest.TestCase):
         self.put_back(path)
         self.assertEqual(json.loads(Path(self.b.stores["content_rules"], "rules.json").read_text()), data)
         self.assertEqual(json.loads(Path(self.b.stores["content_rules"], "veils.json").read_text()), veils)
+        folder = self.b.stores["content_rules"]
+        with mock.patch.object(rules, "directory", return_value=folder):
+            state = rules.settings()
+            self.assertEqual(state["config"], {"gallery": data, "models": rules.DEFAULT})
+            self.assertEqual(json.loads(Path(folder, "rules.json").read_text()), data, "reading does not migrate on disk")
+            model = {**rules.DEFAULT, "adult": ["private"]}
+            update = {"revision": state["revision"], "scope": "models", "config": model}
+            with mock.patch.object(rules, "atomic_write_json", side_effect=OSError):
+                with self.assertRaises(OSError):
+                    rules.settings(update)
+            self.assertEqual(json.loads(Path(folder, "rules.json").read_text()), data)
+            rules.settings(update)
+            self.assertEqual(json.loads(Path(folder, "rules.json").read_text()), {"gallery": data, "models": model})
+
+    def test_two_rule_scopes_round_trip(self):
+        rules = backup.rating_rules
+        both = {"gallery": {**rules.DEFAULT, "sensitive": ["river"]}, "models": {**rules.DEFAULT, "adult": ["ink"]}}
+        self.a.write(os.path.join(self.a.stores["content_rules"], "rules.json"), json.dumps(both))
+        path, _manifest = self.export()
+        self.put_back(path)
+        self.assertEqual(json.loads(Path(self.b.stores["content_rules"], "rules.json").read_text()), both)
 
     def test_comfy_workflows_can_be_left_out(self):
         _path, manifest = self.export(include_comfy=False)

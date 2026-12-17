@@ -163,7 +163,8 @@ class GalleryTests(unittest.TestCase):
 
     def rules(self, **edits):
         state = rating_rules.settings()
-        return rating_rules.settings({"config": {**state["config"], **edits}, "revision": state["revision"]})
+        return rating_rules.settings({"scope": "gallery", "config": {**state["config"]["gallery"], **edits},
+                                      "revision": state["revision"]})
 
     def test_shared_rule_priority_revision_and_warm_cache(self):
         yes = self.out / "rule.png"
@@ -200,6 +201,50 @@ class GalleryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             index.validate({"review": True})
 
+    def test_cover_never_enters_the_prompt_index_and_rules_do_not_cross(self):
+        cover, output = self.root / "sample.preview.png", self.out / "gallery.png"
+        image = fixture(32, 32, {**GRAPH, "3": node("CLIPTextEncode", text="nsfw")})
+        for path in (cover, output):
+            path.write_bytes(image)
+        info = self.root / "sample.info"
+        refs = [{"type": "loras", "filename": cover.name}, {"type": "output", "filename": output.name}]
+
+        def resolve(item):
+            return (str(output), True) if item["type"] == "output" else (str(cover), False)
+
+        def check(expected):
+            values = media_ratings.lookup(refs)
+            self.assertEqual([v["rating"] for v in values], expected)
+            for row in values:
+                self.assertEqual(bool(row.get("automatic")), row["rating"] != "unknown")
+
+        with patch.object(media_ratings, "resolve", side_effect=resolve), \
+                patch.object(index.folder_paths, "get_output_directory", return_value=str(self.out)):
+            with patch.object(index, "rate_batch", side_effect=AssertionError("cover sent for prompt analysis")):
+                self.assertEqual(media_ratings.lookup(refs[:1])[0]["rating"], "unknown")
+            check(["unknown", "adult"])
+            info.write_text('{"model":{"tags":["Bikini", "NSFW"]}}')
+            check(["adult", "adult"])
+            before = rating_rules.settings()
+            changed = rating_rules.settings({"scope": "models", "revision": before["revision"],
+                                             "config": {**before["config"]["models"], "blocked": ["nsfw"]}})
+            self.assertNotEqual(changed["revision"], before["revision"])
+            with self.assertRaises(FileExistsError):
+                rating_rules.settings({"scope": "gallery", "revision": before["revision"], "config": rating_rules.DEFAULT})
+            check(["sensitive", "adult"])
+            self.rules(enabled=False)
+            check(["sensitive", "unknown"])
+            self.assertEqual(self.search(filters={"ratings": ["adult"]})["total"], 0)
+            self.assertEqual(self.search(mode="sfw")["total"], 0)
+            info.write_text('{"model":{"tags":["not bikini", "nsfw"]}}')
+            check(["unknown", "unknown"])
+            info.write_text('{"model":{"tags":["Ink_Wash"]}}')
+            custom = {**rating_rules.DEFAULT, "builtin": False, "sensitive": ["ink wash"]}
+            rating_rules.settings({"scope": "models", "revision": rating_rules.settings()["revision"], "config": custom})
+            check(["sensitive", "unknown"])
+            with patch.object(sandbox, "is_on", return_value=True):
+                self.assertEqual(rating_rules.Policy(scope="models").classify(["ink wash"]), "unknown")
+
     def test_terms_negations_builtins_and_sandbox(self):
         tags = rating_rules.terms
         policy = rating_rules.Policy()
@@ -213,7 +258,7 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(rating_rules.Policy().classify(["nsfw"]), "unknown")
         before = self.rules(builtin=False, sensitive=["private_word"])
         with patch.object(sandbox, "is_on", return_value=True):
-            self.assertNotIn("private word", rating_rules.settings()["config"]["sensitive"])
+            self.assertNotIn("private word", rating_rules.settings()["config"]["gallery"]["sensitive"])
             with self.assertRaises(FileExistsError):
                 rating_rules.settings(before)
             self.rules(adult=["other"])

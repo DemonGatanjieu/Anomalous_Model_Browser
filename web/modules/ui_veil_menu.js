@@ -10,7 +10,7 @@ import { visibility } from './ui_visibility.js';
 import { currentVeils, setVeils, tagKey } from './media_veils.js';
 
 export function manageVeils() {
-    return import('./ui_content_rules.js').then(module => module.openRules('veil'));
+    return import('./ui_content_rules.js').then(module => module.openRules({ start: 'veil' }));
 }
 
 /** Veils `keys` of `group` with `value` (null takes it off), then says so, with an undo. */

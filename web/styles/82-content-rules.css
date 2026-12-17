@@ -28,9 +28,30 @@
 .amb-gf-sec-head { display: flex; align-items: center; gap: 6px; min-height: 26px; }
 .amb-gf-sec-head > b { margin-inline-end: auto; font-size: 13px; font-weight: 600; }
 
-/* The rules window: the prompt-rating switch, then one page per level behind two tabs. */
+/* One rule source at a time. The manual veils page belongs to both. */
 .amb-gf-dialog.amb-rules { width: min(640px, calc(100vw - 28px)); padding: 18px 20px; gap: 14px; }
 .amb-rules .amb-gf-body { gap: 12px; }
+.amb-rule-scopes {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(var(--amb-ink-rgb), 0.055);
+}
+.amb-rule-scopes .amb-gf-btn {
+    padding: 6px;
+    color: var(--amb-text-muted);
+    background: transparent;
+    border-color: transparent;
+}
+.amb-rule-scopes .amb-gf-btn[aria-pressed="true"] {
+    color: var(--amb-link);
+    background: var(--amb-bg-card);
+    border-color: var(--amb-border);
+    font-weight: 600;
+}
 .amb-rule-card {
     display: grid;
     gap: 11px;
@@ -86,7 +107,7 @@
     border-radius: 0 0 14px 14px;
     background: color-mix(in srgb, var(--amb-lv) 9%, var(--amb-bg-panel));
 }
-.amb-rule-page[hidden], .amb-rule-tools[hidden] { display: none; }
+.amb-rule-card[hidden], .amb-rule-page[hidden], .amb-rule-tools[hidden] { display: none; }
 .amb-rule-say { margin: 0; color: var(--amb-text-main); }
 .amb-rule-part { display: grid; gap: 8px; min-width: 0; }
 .amb-rule-part[hidden] { display: none; }
@@ -398,6 +419,10 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 
 @media (max-width: 620px) {
     .amb-gf-dialog.amb-rules { padding: 13px; }
+    .amb-gf-btn.amb-rule-tab { flex-direction: column; justify-content: center; gap: 2px; padding: 7px 3px; font-size: 12px; }
+    .amb-rule-tab::before { display: none; }
+    .amb-rule-tab small { margin: 0; }
+    .amb-rule-tab small:empty { display: none; }
     .amb-rule-card { padding: 11px; }
     .amb-rule-page { padding: 11px; }
     .amb-rule-status { display: none; }

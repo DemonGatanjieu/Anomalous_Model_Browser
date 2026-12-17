@@ -36,6 +36,11 @@ export async function exerciseModelVeils(page, check) {
     const dialog = page.locator('.amb-rules');
     const veils = dialog.locator('.amb-veil-page');
     await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
+    for (const scope of ['models', 'gallery']) {
+        await dialog.locator('[data-scope=' + scope + ']').click();
+        assert.equal(await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).count(), 1);
+        assert.equal(await veils.isVisible(), true, 'the shared veils page stays open');
+    }
     assert.equal(await dialog.locator('.amb-rule-tab[data-level=veil]').getAttribute('aria-selected'), 'true');
     assert.equal(await dialog.locator('.amb-rule-tools').isVisible(), false, 'word tools belong to the level pages');
     // Candidates under the box: the most common tags (not the hidden one), narrowed by typing.

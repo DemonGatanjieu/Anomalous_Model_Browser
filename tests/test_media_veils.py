@@ -107,6 +107,8 @@ class VeilTests(unittest.TestCase):
                 patch.object(veil_tags, "_model_tags", return_value=["Style", "City"]), \
                 patch.object(veil_tags, "get_metadata", side_effect=lambda path: {"civitai_tags": tags[Path(path).name]}):
             found = veil_tags.suggestions()
+            with patch.object(media_ratings, "marks", side_effect=AssertionError("read picture tags")):
+                self.assertEqual(dict(veil_tags.suggestions(models_only=True)["common"]), {"style": 1, "city": 1})
         # What the hidden picture and the blurred model carry comes first; a veiled tag never shows.
         self.assertEqual(sorted(found["near"]), [["Beach", 1], ["City", 1], ["Style", 1]])
         self.assertEqual(found["common"], [])  # every common tag is already offered above

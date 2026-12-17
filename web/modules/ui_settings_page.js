@@ -216,7 +216,7 @@ function galleryGroup(owner, redraw) {
         // The line under the title says what the chosen way does, since nothing behind Settings shows it.
         row('visTitle', null, segment(modes.map(value => [value, 'vis_' + value]), visibility(),
             value => { setVisibility(value); redraw(); }), { help: t('visHelp') + ' ' + t('visSay_' + visibility()) }),
-        row('rulesTitle', 'rulesHelp', button('anomalous-scan-secondary anomalous-scan-small-btn', t('manageRatings'), manageRules)),
+        row('rulesTitle', 'rulesHelp', button('anomalous-scan-secondary anomalous-scan-small-btn', t('manageRatings'), () => manageRules())),
         // The gallery lists again when it is next shown.
         row('galleryFormatsTitle', 'galleryFormatsHelp', createGalleryFormatSettings(() => { owner.galleryLoaded = false; })),
     );

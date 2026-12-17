@@ -6,6 +6,10 @@ import { floatRow, openFloat } from './ui_float_pop.js';
 const updates = new EventTarget();
 export const levels = ['sensitive', 'adult'];
 
+export function rulesFor(state, scope) {
+    return { config: state.config[scope], base: state.base[scope] };
+}
+
 export async function localRead(route, data, signal) {
     const response = await fetch('/anomalous/' + route, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal,
@@ -46,13 +50,13 @@ export function ruleSession(view, render) {
             if (!signal.aborted) error.textContent = t(e.message === '403' ? 'rulesLocal' : 'rulesError');
         }
     }
-    async function save(change) {
+    async function save(change, scope) {
         if (!state) return false;
         error.textContent = '';
-        const config = structuredClone(state.config);
-        change(config, state.base, state.defaults);
+        const config = structuredClone(state.config[scope]);
+        change(config, state.base[scope], state.defaults);
         try {
-            const value = await localRead('rating_rules', { revision: state.revision, config });
+            const value = await localRead('rating_rules', { revision: state.revision, scope, config });
             updates.dispatchEvent(new CustomEvent('saved', { detail: value }));
             reloadMarks();
             try { localStorage.setItem('amb-rule-update', String(Date.now())); } catch { /* current tab only */ }
@@ -69,8 +73,8 @@ export function ruleSession(view, render) {
     window.addEventListener('storage', e => { if (e.key === 'amb-rule-update') void read(); }, { signal });
     // Keep rapid chip edits ordered even when writing the first change takes a moment.
     let saving = read();
-    return change => {
-        saving = saving.then(() => save(change));
+    return (change, scope = 'gallery') => {
+        saving = saving.then(() => save(change, scope));
         return saving;
     };
 }

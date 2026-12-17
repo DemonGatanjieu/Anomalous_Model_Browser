@@ -52,6 +52,28 @@ class RatingsTests(unittest.TestCase):
         ratings._apply({"items": versions[:1], "rating": "unknown"})
         self.assertEqual(ratings.lookup(items)[0]["rating"], "unknown")
 
+    def test_model_tag_fallback_and_priority(self):
+        cover = self.root / "model.preview.png"
+        cover.write_bytes(b"synthetic cover")
+        info = self.root / "model.info"
+        ref = {"type": "loras", "filename": cover.name}
+        with patch.object(ratings, "resolve", return_value=(str(cover), False)):
+            info.write_text('{"nsfwLevel":1,"model":{"tags":["nsfw"]}}')
+            auto = ratings.lookup([ref])[0]
+            self.assertEqual((auto["rating"], auto["automatic"]), ("adult", True))
+            info.write_text('{"images":[{"nsfwLevel":2}],"model":{"tags":["nsfw"]}}')
+            source = ratings.lookup([ref])[0]
+            self.assertEqual(source["rating"], "sensitive")
+            self.assertNotIn("automatic", source)
+            info.write_text('{"model":{"tags":["nsfw"]}}')
+            ratings.write([(str(cover), auto["stamp"])], "safe")
+            manual = ratings.lookup([ref])[0]
+            self.assertEqual(manual["rating"], "safe")
+            self.assertNotIn("automatic", manual)
+            ratings.write([(str(cover), auto["stamp"])], "unknown")
+            ratings.remember_cover(str(cover), "sensitive")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+
     def test_cover_source_and_manual_priority(self):
         cover = self.root / "my.preview.png"
         cover.write_bytes(b"local cover")

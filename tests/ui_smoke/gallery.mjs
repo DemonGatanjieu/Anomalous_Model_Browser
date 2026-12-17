@@ -190,6 +190,17 @@ export async function exerciseModelCover(page, check) {
     await tagRow.locator('.amb-mtag-clear').waitFor({ state: 'detached' });
     await img.waitFor();
     await versionEyes(page, card);
+    await page.locator('#anomalous-dock-btn').click();
+    await page.locator('#anomalous-container.anomalous-docked').waitFor();
+    await page.locator('.amb-vis-shield').click();
+    await page.locator('.amb-vis-menu').getByText('分级设置…', { exact: true }).click();
+    await page.locator('.amb-rules [data-scope=models][aria-pressed=true]').waitFor();
+    await page.locator('.amb-rules [data-group=modelTags]').waitFor();
+    await check('.amb-rules');
+    await page.locator('.amb-rules .amb-gf-primary').click();
+    await page.locator('.amb-rules').waitFor({ state: 'detached' });
+    await page.locator('#anomalous-dock-btn').click();
+    await page.locator('#anomalous-container.anomalous-docked').waitFor({ state: 'detached' });
     await setVisibility(page, '隐藏 R18+');
     // PG-13 may be revealed here. It must not be treated as an adult rating.
     const eye = card.locator('button.amb-mask-control');
@@ -294,6 +305,7 @@ export async function exerciseGallery(page, check, theme) {
     await loc('.amb-vis-shield').click();
     await loc('.amb-vis-menu').getByText('分级设置…', { exact: true }).click();
     await loc('.amb-rules input[name=enabled]:enabled').waitFor();
+    await loc('.amb-rules [data-scope=gallery][aria-pressed=true]').waitFor();
     assert.equal(await loc('.amb-rules [data-vis]').count(), 0, 'no display choice in the rules window');
     await loc('.amb-rules .amb-gf-primary').click();
     await loc('.amb-rules').waitFor({ state: 'detached' });
@@ -429,6 +441,7 @@ export async function exerciseGallery(page, check, theme) {
         await menu.getByText('敏感', { exact: true }).click();
         await filters.locator('.amb-tag-chip[data-level=sensitive]').first().waitFor();
         await filters.getByText('全部规则', { exact: true }).click();
+        await loc('.amb-rules [data-scope=gallery][aria-pressed=true]').waitFor();
         await loc('.amb-rules .amb-rule-tab[data-level=sensitive]').click();
         await loc('.amb-rules .amb-rule-page .amb-rule-term:not(.is-builtin)').first().waitFor();
         await loc('.amb-rules .amb-gf-primary').click();
@@ -465,6 +478,7 @@ export async function exerciseContentRules(page, check, theme) {
     const original = page.viewportSize();
     const exact = (root, name) => root.getByText(name, { exact: true });
     const tab = level => dialog.locator('.amb-rule-tab[data-level=' + level + ']');
+    const scope = name => dialog.locator('.amb-rule-scopes [data-scope=' + name + ']');
     const sheet = dialog.locator('.amb-rule-page:not(.amb-veil-page)');
     const own = () => sheet.locator('.amb-rule-term:not(.is-builtin)');
     const builtinWord = word => sheet.locator('.amb-rule-term.is-builtin').getByRole('button', { name: word, exact: true });
@@ -481,6 +495,7 @@ export async function exerciseContentRules(page, check, theme) {
         await exact(settings, '分级设置…').click();
         if (theme === 'light') await page.setViewportSize({ width: 390, height: 700 });
         await dialog.locator('input[name=enabled]:enabled').waitFor();
+        assert.equal(await scope('gallery').getAttribute('aria-pressed'), 'true', 'Settings opens Gallery rules');
         await check('.amb-rules');
         const enabled = dialog.locator('input[name=enabled]');
         await enabled.uncheck();
@@ -500,7 +515,28 @@ export async function exerciseContentRules(page, check, theme) {
         await tab('sensitive').click();
         await entry.fill('dusk, forest, river');
         await exact(dialog, '加到敏感').click();
+        await scope('models').click();
+        await exact(dialog, '按 C 站标签自动分级').waitFor();
+        await builtinWord('bikini').waitFor();
+        assert.equal(await own().count(), 0, 'Gallery edits stay in Gallery');
+        const ink = sheet.locator('.amb-tags').getByRole('button', { name: 'ink wash', exact: true });
+        await ink.click();
+        await own().getByText('ink wash', { exact: true }).waitFor();
+        await check('.amb-rules');
+        await enabled.uncheck();
+        await dialog.getByText(/自动分级关着/).waitFor();
+        await check('.amb-rules');
+        await scope('gallery').click();
+        assert.equal(await enabled.isChecked(), true, 'model toggle does not pause Gallery rules');
         await own().nth(2).waitFor();
+        await scope('models').click();
+        assert.equal(await enabled.isChecked(), false);
+        assert.equal(await ink.getAttribute('aria-pressed'), 'true');
+        await exact(dialog, '恢复默认').click();
+        await page.locator('dialog.anomalous-dialog-overlay .anomalous-btn-danger').click();
+        await own().first().waitFor({ state: 'detached' });
+        await scope('gallery').click();
+        assert.equal(await own().count(), 3, 'model reset leaves Gallery words intact');
         await tab('adult').click();
         assert.equal(await own().count(), 0, 'the R18+ page has its own list');
         await entry.fill('dusk');

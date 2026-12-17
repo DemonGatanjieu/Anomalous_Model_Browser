@@ -1,7 +1,6 @@
 /**
  * 「内容分级」: how pictures get their rating, opened from the shield, Settings and the Gallery filters.
- * A switch for rating from prompts, then one page per level (「敏感」, 「R18+」): your words, the
- * built-in words and words picked from the Gallery, each page edited on its own. A third page lists
+ * Independent model-tag and Gallery prompt rules with one page per level. A shared third page lists
  * what you hid or blurred yourself, whatever its rating (ui_veil_page.js). The lists live on
  * the server and save the moment they change (ui_rule_state.js). How rated pictures then show is not
  * here: the shield and Settings own that, where its effect can be seen.
@@ -10,13 +9,13 @@ import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button, sheet } from './ui_filter_sheet.js';
 import { anomalousConfirm } from './ui_dialog.js';
-import { assignTerm, levels, ruleSession } from './ui_rule_state.js';
+import { assignTerm, levels, ruleSession, rulesFor } from './ui_rule_state.js';
 import { tagBrowser } from './ui_tag_browser.js';
 import { veilPage } from './ui_veil_page.js';
 
 export function galleryTags(view, picks, values, onPick) {
     for (const key of ['promptTags', 'tags']) picks[key] = new Set(values[key] || []);
-    tagBrowser(view, picks, { manage: openRules, onPick });
+    tagBrowser(view, picks, { manage: () => openRules(), onPick });
 }
 
 const clean = word => word.normalize('NFKC').toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
@@ -65,14 +64,52 @@ function section(parent, title) {
 const TAB = 'amb-rule-tab';
 const pages = [...levels, 'veil'];
 
-/** `start`: the page to open on ("veil" from a hide's toast); else the one open last time. */
-export function openRules(start) {
+/** One search box and list per source, loaded only on the first visit. Reuse the dialog's save queue. */
+function suggestions(view, panel, commit, level) {
+    const pick = section(panel, '');
+    const hint = text(pick.head, 'small', '');
+    const slot = text(pick.box, 'div', '');
+    const lists = new Map();
+    return (scope, state, name) => {
+        pick.head.querySelector('b').textContent = t(scope === 'models' ? 'pickModelTerms' : 'pickTerms');
+        hint.textContent = t('pickHintLevel', { level: name });
+        if (!lists.has(scope)) {
+            const parent = document.createElement('div');
+            const editor = { scope, level, save: change => commit(change, scope) };
+            const update = tagBrowser(view, {}, { parent, editor });
+            lists.set(scope, { parent, update });
+        }
+        const { parent, update } = lists.get(scope);
+        if (slot.firstChild !== parent) slot.replaceChildren(parent);
+        update(state);
+    };
+}
+
+export function openRules({ scope = 'gallery', start } = {}) {
     const view = sheet(t('rulesTitle'));
     const { dialog, body, foot } = view;
     dialog.classList.add('amb-rules');
-    const last = start || localStorage.getItem(TAB);
-    let page = pages.includes(last) ? last : levels[0];
+    const last = localStorage.getItem(TAB);
+    let page = start === 'veil' ? start : levels.includes(last) ? last : levels[0];
     let state = null;
+    const commit = ruleSession(view, next => { state = next; draw(); });
+    const save = change => commit(change, scope);
+    const drafts = new Map();
+    const scopes = text(dialog, 'div', '', 'amb-rule-scopes');
+    body.before(scopes);
+    scopes.setAttribute('role', 'group');
+    scopes.setAttribute('aria-label', t('rulesTitle'));
+    for (const key of ['models', 'gallery']) {
+        const choice = button(scopes, t(key === 'models' ? 'ruleModels' : 'ruleGallery'), () => {
+            if (scope === key) return;
+            drafts.set(scope, entry.value);
+            scope = key;
+            entry.value = drafts.get(scope) || '';
+            if (page !== 'veil') body.scrollTop = 0;
+            draw();
+        });
+        choice.dataset.scope = key;
+    }
 
     const auto = card(body, t('rulesEnabled'), 'amb-rule-auto');
     const enabled = switchBox(auto.head, 'enabled', t('rulesEnabled'));
@@ -124,7 +161,10 @@ export function openRules(start) {
         const words = [...new Set(entry.value.split(/[,，、\n\r]/).map(clean).filter(Boolean))];
         if (!words.length) return void entry.focus();
         const level = page;
-        if (await save((config, base) => { for (const word of words) assignTerm(config, base, word, level); })) entry.value = '';
+        const target = scope, submitted = entry.value;
+        if (!await save((config, base) => { for (const word of words) assignTerm(config, base, word, level); })) return;
+        if (scope === target && entry.value === submitted) entry.value = '';
+        if (drafts.get(target) === submitted) drafts.delete(target);
     }, 'amb-rule-add-btn');
     entry.onkeydown = e => {
         if (e.key !== 'Enter' || e.isComposing) return;
@@ -134,12 +174,10 @@ export function openRules(start) {
     const builtinPart = section(panel, t('ruleBuiltinTitle'));
     text(builtinPart.head, 'small', t('ruleBuiltinHint'));
     const builtinList = text(builtinPart.box, 'div', '', 'amb-rule-terms');
-    const pick = section(panel, t('pickTerms'));
-    const pickHint = text(pick.head, 'small', '');
-    const redrawPicks = tagBrowser(view, { promptTags: new Set() }, { parent: pick.box, rateOnly: true, level: () => page });
+    const redrawPicks = suggestions(view, panel, commit, () => page);
     const veils = text(levelsBox, 'div', '', 'amb-rule-page amb-veil-page');
     veils.setAttribute('role', 'tabpanel');
-    veilPage(veils, view.signal, n => { tabButtons.veil.querySelector('small').textContent = n ? String(n) : ''; });
+    const showVeils = veilPage(veils, view.signal, n => { tabButtons.veil.querySelector('small').textContent = n ? String(n) : ''; });
 
     const tools = text(body, 'div', '', 'amb-rule-tools');
     const builtinRow = text(tools, 'label', '', 'amb-rule-builtin');
@@ -148,11 +186,13 @@ export function openRules(start) {
     for (const reset of [false, true]) {
         const title = t(reset ? 'resetRules' : 'clearRules');
         button(tools, title, async () => {
-            if (await anomalousConfirm(t(reset ? 'resetConfirm' : 'clearConfirm'), title, { modal: true })) {
-                await save((config, base, defaults) => {
+            const target = scope;
+            const name = t(target === 'models' ? 'ruleModels' : 'ruleGallery');
+            if (await anomalousConfirm(t(reset ? 'resetConfirm' : 'clearConfirm', { name }), title, { modal: true })) {
+                await commit((config, base, defaults) => {
                     if (reset) Object.assign(config, defaults);
                     else for (const level of levels) config[level] = [];
-                });
+                }, target);
             }
         }, 'amb-text-btn');
     }
@@ -165,33 +205,44 @@ export function openRules(start) {
         input.onchange = async () => {
             const { checked, name } = input;
             input.disabled = true;
-            if (!await save(config => { config[name] = checked; })) input.checked = !checked;
-            input.disabled = false;
+            if (!await save(config => { config[name] = checked; }) && !view.signal.aborted) draw();
         };
     }
 
     function show(level) {
         page = level;
-        try { localStorage.setItem(TAB, level); } catch { /* this session only */ }
+        if (level !== 'veil') {
+            try { localStorage.setItem(TAB, level); } catch { /* this session only */ }
+        }
         draw();
-        if (page !== 'veil') redrawPicks();
     }
     function draw() {
+        const models = scope === 'models';
+        for (const choice of scopes.children) choice.setAttribute('aria-pressed', String(choice.dataset.scope === scope));
+        const title = t(models ? 'ruleModelEnabled' : 'rulesEnabled');
+        auto.head.querySelector('h3').textContent = title;
+        enabled.setAttribute('aria-label', title);
         levelsBox.dataset.level = page;
         for (const level of pages) {
             tabButtons[level].setAttribute('aria-selected', String(level === page));
             tabButtons[level].tabIndex = level === page ? 0 : -1;
         }
         // The words' page and its tools, or the hidden-and-blurred page.
-        panel.hidden = tools.hidden = page === 'veil';
+        auto.box.hidden = panel.hidden = tools.hidden = page === 'veil';
         veils.hidden = page !== 'veil';
-        if (page === 'veil') return;
+        if (page === 'veil') return showVeils();
         const name = t('rate_' + page);
-        say.textContent = t('ruleSay', { level: name });
+        say.textContent = t(models ? 'ruleModelSay' : 'ruleSay', { level: name });
         add.textContent = t('addLevel', { level: name });
-        pickHint.textContent = t('pickHintLevel', { level: name });
         if (!state) return;
-        const { config, base } = state;
+        const current = rulesFor(state, scope);
+        const { config, base } = current;
+        enabled.disabled = builtin.disabled = false;
+        enabled.checked = config.enabled;
+        builtin.checked = config.builtin;
+        dialog.classList.toggle('is-paused', !config.enabled);
+        note.textContent = t(config.enabled ? models ? 'ruleModelNote' : 'ruleNote' : 'rulesPaused');
+        redrawPicks(scope, current, name);
         const blocked = word => config.blocked.includes(word) || levels.some(other => config[other].includes(word));
         for (const level of levels) {
             const live = config.builtin ? base[level].filter(word => !blocked(word)).length : 0;
@@ -204,15 +255,6 @@ export function openRules(start) {
         builtinList.replaceChildren();
         for (const word of base[page]) term(builtinList, word, { own: false, off: blocked(word), level: page, save });
     }
-    const save = ruleSession(view, next => {
-        state = next;
-        enabled.disabled = builtin.disabled = false;
-        enabled.checked = next.config.enabled;
-        builtin.checked = next.config.builtin;
-        dialog.classList.toggle('is-paused', !next.config.enabled);
-        note.textContent = t(next.config.enabled ? 'ruleNote' : 'rulesPaused');
-        draw();
-    });
     draw();
     dialog.showModal();
 }
