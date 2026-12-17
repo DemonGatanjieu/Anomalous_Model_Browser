@@ -6,8 +6,8 @@
  * right end outside the tablist. Under All models, the type bar: one chip per models folder
  * (Checkpoint, LoRA, …) with its model count — a chip lists that whole folder, subfolders
  * included; a folder picked in the list narrows the grid to that folder alone, shown as a
- * crumb whose ✕ leads back to the whole type. The chips slide sideways in one row; what the bar's
- * caller adds (ui_model_type_tools.js: ⚙ and a right-click menu) sits at its end; then the base
+ * crumb whose ✕ leads back to the whole type. What the bar's caller adds (ui_model_type_tools.js:
+ * ⚙ and a right-click menu) sits at its end; types seldom used fold away there. Then the base
  * model bar, one chip per base model family the listed models have (`owner.modelBase`, null =
  * all; model_bases.js), shown when there are two or more.
  *
@@ -17,7 +17,6 @@
  */
 
 import { translate as t } from './locales.js';
-import { slideStrip } from './ui_dom.js';
 import { scanIcon } from './scan_icons.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { showModelTidy } from './ui_model_tidy.js';
@@ -115,16 +114,13 @@ function crumbText(scope) {
 
 /**
  * The chip bar, the grid's first child (it spans the whole row). `listed`: models the grid just got.
- * `menu(event, group)`: a chip's right-click; `tail`: elements put after the strip.
+ * `menu(event, group)`: a chip's right-click; `tail`: elements put after the chips.
  */
 export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-model-types';
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', t('modelTypesLabel'));
-    const strip = document.createElement('div');
-    strip.className = 'anomalous-model-types-strip';
-    let current = null;
     const scope = owner.modelScope;
     const groups = owner.foldersData || [];
     for (const group of groups) {
@@ -149,8 +145,7 @@ export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
             event.preventDefault();
             menu(event, group);
         };
-        if (active) current = chip;
-        strip.appendChild(chip);
+        bar.appendChild(chip);
     }
     const group = (scope?.subfolder || scope?.rootOnly) && groups.find(item => sameGroup(item, scope));
     if (group) {
@@ -165,10 +160,9 @@ export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
         close.textContent = '✕';
         crumb.append(name, close);
         crumb.onclick = () => openType(owner, group);
-        strip.appendChild(crumb);
-        current = crumb;
+        bar.appendChild(crumb);
     }
-    bar.append(slideStrip(strip, current), ...tail);
+    bar.append(...tail);
     return bar;
 }
 

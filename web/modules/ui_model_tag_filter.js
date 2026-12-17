@@ -1,12 +1,12 @@
 /**
  * A row under the models page's type chips: the Civitai tags of the models in this category, most
- * used first, any number picked at once (a model with any of them shows). The row holds the top few
- * and slides sideways when narrow; 「全部」 floats a searchable list of every tag beside it. Picks
+ * used first, any number picked at once (a model with any of them shows). The row holds as many of the
+ * top few as fit on one line (picked ones first); 「全部」 floats a searchable list of every tag beside it. Picks
  * apply at once and are forgotten when the category changes. Nothing here reads the Gallery. Models
  * scanned before AMB kept tags have none: the row then ends with 「补标签」 (ui_model_tags_fill.js).
  */
 import { translate as t } from './locales_gallery.js';
-import { slideStrip, text } from './ui_dom.js';
+import { fitChips, text } from './ui_dom.js';
 import { scanIcon } from './scan_icons.js';
 import { openFloat } from './ui_float_pop.js';
 import { tagVeilMenu } from './ui_veil_menu.js';
@@ -99,15 +99,20 @@ export function modelTagFilter(owner, bar, scope) {
     row.setAttribute('role', 'toolbar');
     row.setAttribute('aria-label', t('gfModelTags'));
     row.appendChild(scanIcon('name', 'anomalous-model-bar-lead')).title = t('gfModelTags');
-    const strip = slideStrip(text(row, 'div', '', 'amb-mtag-strip'));
+    const strip = text(row, 'div', '', 'amb-mtag-strip');
     if (!counts.length) text(strip, 'small', t('modelTagsNone'), 'amb-mtag-none');
     const first = [...counts.filter(item => selected.has(item.key)), ...counts.filter(item => !selected.has(item.key))].slice(0, ROW);
     for (const item of first) chip(strip, item, selected, reload);
-    if (counts.length > ROW) {
+    if (counts.length) {
+        // 「全部」 stays while any tag is off the row; when every one fits it goes.
         const all = text(row, 'button', t('modelTagsAll', { n: counts.length }), 'anomalous-model-base-chip amb-mtag-more');
         all.type = 'button';
         all.setAttribute('aria-haspopup', 'dialog');
         all.onclick = () => openAll(all, counts, selected, reload);
+        fitChips(strip, row, {
+            before: () => { all.hidden = false; },
+            after: shown => { all.hidden = shown >= counts.length; },
+        });
     }
     if (selected.size) {
         const clear = text(row, 'button', t('modelTagsClear', { n: selected.size }), 'anomalous-model-base-chip amb-mtag-clear');

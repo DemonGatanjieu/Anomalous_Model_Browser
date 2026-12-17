@@ -106,8 +106,8 @@
 - `ui_model_types.js` owns the models page's type chips (one per unified model group from
   `api.folder_types`, with its total count across merged paths) and
   `owner.modelScope`, what the grid lists: a whole group (`/anomalous/type_models?group=`), one
-  root inside a multi-root group, or one subfolder shown as a crumb. The chips slide sideways in one
-  row (`ui_dom.js` `slideStrip`, also the tag row's). `ui_model_type_tools.js` adds ⚙ at the row's end
+  root inside a multi-root group, or one subfolder shown as a crumb. The chips wrap; nothing on these
+  bars slides sideways (the tag row shows as many tags as fit, `ui_dom.js` `fitChips`). `ui_model_type_tools.js` adds ⚙ at the row's end
   (Model folders straight away, `openSettingsPage(owner, { view: 'folders' })`, whose Back returns to
   the Models page) and a chip's right-click: fold that type away (`ui_folder_manager.js`
   `setFolderShown`, with undo) or open the same page. The bars' small icons come from `scan_icons.js`. The

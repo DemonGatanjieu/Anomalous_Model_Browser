@@ -1,4 +1,4 @@
-@import url("./styles/00-foundation-models.css?v=20261126-topbar");
+@import url("./styles/00-foundation-models.css?v=20261217-nowide");
 @import url("./styles/01-shell-tools.css?v=20261116-tips");
 @import url("./styles/02-notebooks.css?v=20261116-layers");
 @import url("./styles/03-gallery-recipes.css?v=20261217-bar");
@@ -13,9 +13,9 @@
 @import url("./styles/12-tts-setup.css?v=20261017-feel4");
 @import url("./styles/13-script-director.css?v=20261116-layers");
 @import url("./styles/14-version-manager.css?v=20261116-layers");
-@import url("./styles/15-shell-rail.css?v=20261202-seal");
+@import url("./styles/15-shell-rail.css?v=20261217-models-list");
 @import url("./styles/16-activity.css?v=20261024-feel");
-@import url("./styles/17-model-types.css?v=20261217-bars");
+@import url("./styles/17-model-types.css?v=20261217-nowide");
 @import url("./styles/18-scan-page.css?v=20261202-seal");
 @import url("./styles/19-model-doctor.css?v=20261124-layout-polish");
 @import url("./styles/20-current-node.css?v=20261117-wide");
@@ -82,4 +82,4 @@
 @import url("./styles/82-pose-zoom.css?v=20261216-zoom");
 @import url("./styles/83-pose-list.css?v=20261216-list");
 @import url("./styles/81-gallery-visibility.css?v=20261217-eye2");
-@import url("./styles/82-content-rules.css?v=20261217-bars");
+@import url("./styles/82-content-rules.css?v=20261217-nowide");

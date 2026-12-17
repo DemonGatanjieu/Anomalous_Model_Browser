@@ -3,26 +3,11 @@
 .anomalous-model-types {
     grid-column: 1 / -1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     min-width: 0;
 }
-
-/* The chips in one row, sliding sideways (ui_dom.js slideStrip); a fade where some are cut off. */
-.anomalous-model-types-strip {
-    display: flex;
-    gap: 6px;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    clip-path: inset(0);
-}
-.anomalous-model-types-strip > * { flex: none; }
-:is(.anomalous-model-types-strip, .amb-mtag-strip)[data-more="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-:is(.anomalous-model-types-strip, .amb-mtag-strip)[data-more="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
-:is(.anomalous-model-types-strip, .amb-mtag-strip)[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 
 /* Small line-icon buttons on the bars (⚙ types, all versions, file names); the words are their tooltip. */
 .anomalous-model-icon-btn {

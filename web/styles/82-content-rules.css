@@ -361,17 +361,14 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 .amb-rule-badge:is(:hover, :focus-visible) { opacity: 1; background: rgba(10, 12, 18, 0.78); outline: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .is-cover-selecting .amb-rule-badge { display: none; }
 
-/* Models page: Civitai tags under the type chips. The strip slides sideways instead of wrapping. */
+/* Models page: Civitai tags under the type chips, as many as fit on one line (ui_dom.js fitChips). */
 .amb-mtag-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .amb-mtag-strip {
     display: flex;
     gap: 6px;
-    flex: 0 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    clip-path: inset(0);
+    overflow: hidden;
 }
 .amb-mtag-strip > * { flex: none; }
 .anomalous-model-base-chip.amb-mtag[aria-pressed="true"] { cursor: pointer; }
@@ -382,6 +379,7 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 .anomalous-model-base-chip.amb-mtag-fill { border: 1px dashed color-mix(in srgb, var(--amb-link) 55%, transparent); background: transparent; color: var(--amb-link); }
 .anomalous-model-base-chip.amb-mtag-fill:disabled { opacity: 0.75; cursor: progress; }
 .anomalous-model-base-chip.amb-mtag-more { border: 1px dashed var(--amb-border); background: transparent; }
+.anomalous-model-base-chip.amb-mtag-more[hidden] { display: none; }
 .anomalous-model-base-chip.amb-mtag-clear { color: var(--amb-link); }
 .amb-float.amb-mtag-pop { width: min(380px, calc(100vw - 16px)); max-width: none; padding: 10px; }
 .amb-mtag-pop:popover-open { display: grid; gap: 9px; }

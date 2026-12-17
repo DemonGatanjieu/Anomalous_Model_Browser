@@ -67,6 +67,14 @@ export async function exerciseModelCover(page, check) {
     await tagRow.waitFor();
     assert.equal(await tagRow.locator('.amb-mtag-fill').innerText(), '补标签 · 1', 'models scanned before tags were kept');
     await check('.amb-mtag-row');
+    // Nothing on the page is wider than the grid, so it never slides sideways under a touchpad.
+    const sideways = await page.locator('#anomalous-grid').evaluate(grid => {
+        const edge = grid.getBoundingClientRect().right - parseFloat(getComputedStyle(grid).paddingRight);
+        const wide = [...grid.querySelectorAll('*')].filter(node => node.getBoundingClientRect().right > edge + 1 && node.getClientRects().length)
+            .slice(0, 4).map(node => `${node.tagName.toLowerCase()}.${[...node.classList].join('.')}`);
+        return { over: grid.scrollWidth - grid.clientWidth, wide };
+    });
+    assert.ok(sideways.over <= 0, `the models grid scrolls sideways by ${sideways.over}px: ${sideways.wide.join(', ')}`);
     // Two versions of one page: the bar ends with the two small icon switches, and the cards are drawn.
     await page.locator('.anomalous-versions-all').waitFor();
     assert.equal(await page.locator('.anomalous-model-names-chip').getAttribute('aria-label'), '显示文件名');

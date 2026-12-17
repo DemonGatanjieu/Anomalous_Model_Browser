@@ -413,6 +413,11 @@
     transition: width 0.25s ease, margin 0.25s ease, opacity 0.2s ease;
 }
 
+/* Models: the folder names are short; a long one ends in … with the whole name on hover. */
+#anomalous-container.anomalous-has-rail[data-page="models"]:not(.anomalous-shell-narrow) #anomalous-sidebar-wrapper {
+    width: 200px;
+}
+
 /* Voice-over: the cast column is narrower (11-audio-studio.css). */
 #anomalous-container.anomalous-has-rail[data-page="script"]:not(.anomalous-shell-narrow) #anomalous-sidebar-wrapper {
     width: 176px;

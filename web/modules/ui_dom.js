@@ -7,33 +7,35 @@ export function text(parent, tag, value, className = '') {
 }
 
 /**
- * A strip of chips that slides sideways instead of wrapping (`overflow-x: auto` in its CSS): the wheel
- * slides it while there is more that way, and `data-more` says on which ends chips are cut off
- * (start, end or both), for a fade there. `keep`: an element of it scrolled into view.
+ * A one-line row of chips that shows as many as fit, never sliding or wrapping (the rest are reached
+ * another way). Whenever `watch` (the row, whose width does not follow the chips) changes width, the
+ * chips go back and the last ones come off until the rest fit; `before()` runs first (show what takes
+ * room beside them), `after(shown, all)` after. Returns `strip`.
  */
-export function slideStrip(strip, keep = null) {
-    const mark = () => {
-        const end = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1;
-        const start = strip.scrollLeft > 1;
-        if (start || end) strip.dataset.more = start && end ? 'both' : start ? 'start' : 'end';
-        else delete strip.dataset.more;
-    };
-    strip.addEventListener('wheel', (event) => {
-        const step = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? 0 : event.deltaY;
-        const room = step > 0 ? strip.scrollWidth - strip.clientWidth - strip.scrollLeft : strip.scrollLeft;
-        if (!step || room <= 1) return; // the page scrolls on
-        event.preventDefault();
-        strip.scrollLeft += step;
-    }, { passive: false });
-    strip.addEventListener('scroll', mark, { passive: true });
-    if (typeof ResizeObserver === 'function') new ResizeObserver(mark).observe(strip);
-    requestAnimationFrame(() => {
-        if (keep?.isConnected) {
-            const over = keep.getBoundingClientRect().right - strip.getBoundingClientRect().right;
-            if (over > 0) strip.scrollLeft += over + 24;
+export function fitChips(strip, watch, { before = () => {}, after = () => {} } = {}) {
+    const items = [...strip.children];
+    let width = -1;
+    const fit = () => {
+        if (!strip.isConnected) return;
+        before();
+        strip.replaceChildren(...items);
+        let shown = items.length;
+        while (shown > 1 && strip.scrollWidth > strip.clientWidth + 1) {
+            strip.lastElementChild.remove();
+            shown--;
         }
-        mark();
-    });
+        after(shown, items.length);
+    };
+    requestAnimationFrame(fit);
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(([entry]) => {
+            const now = Math.round(entry.contentRect.width);
+            if (now !== width) {
+                width = now;
+                fit();
+            }
+        }).observe(watch);
+    }
     return strip;
 }
 
