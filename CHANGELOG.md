@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 模型卡临时查看后，小眼睛统一在左上角，有底模标签时放在标签下方。省电模式下的视频封面也不会再被悬停按钮挡住。
+- After a peek, the eye on a model card sits at the top left below any base-model badge, clear of the hover buttons even on energy-saving video covers.
+
 - 模型库左边文件夹列默认窄一些。
 - 模型库顶部更清爽：不再横着滑，分类放不下就换行，标签一行放得下几个就放几个；行尾一个小图标直接打开「文件夹管理」，返回就回到模型库；分类上右键能「收起这个分类」（可撤销）。「展开全部版本」「显示文件名」换成小图标，标签和底模两行行首用小图标代替字。
 - The Models folder column is narrower by default.

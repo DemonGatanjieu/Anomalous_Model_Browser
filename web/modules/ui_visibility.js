@@ -95,14 +95,14 @@ export function lockReveals() {
 
 /** `veil`: from the rating lookup (pictures), or a data-amb-veil on the media or around it (a model's card). */
 function apply(media, info, rating, veil = '') {
-    if (!media.isConnected || records.get(media) !== info) return;
+    if (!media.isConnected || records.get(media) !== info || info.rating) return;
     if (!rating) return; // failed lookup stays covered
     info.rating = rating;
     info.byHand = media.closest('[data-amb-veil]')?.dataset.ambVeil || veil || '';
     const state = policy(mode, rating, info.byHand);
     paint(media, state);
     if (state === 'show' || media.matches('.anomalous-gallery-card-video')) return;
-    const parent = media.parentElement;
+    const parent = info.host;
     if (getComputedStyle(parent).position === 'static') parent.classList.add('amb-mask-host');
     const control = document.createElement(state === 'blur' ? 'button' : 'span');
     info.control = control;
@@ -161,18 +161,27 @@ async function drain(signal) {
     }
 }
 
+// Energy-saving video covers have a player wrapper. The eye and frost belong beside the
+// card's badge and actions, just as they do for a still or an autoplaying video.
+function maskHost(media) {
+    const parent = media.parentElement;
+    return parent?.matches('.anomalous-card > .anomalous-cover-clip') ? parent.parentElement : parent;
+}
+
 function inspect(media) {
     const src = media.dataset.ambDeferred || media.dataset.anomalousSrc || media.parentElement?.raw
         || media.getAttribute('src') || media.getAttribute('poster');
     const rating = media.dataset.ambRating;
-    if (records.has(media) && records.get(media).src === src) return;
+    const host = maskHost(media);
+    const previous = records.get(media);
+    if (previous && previous.src === src && previous.host === host) return;
     cleanup(media);
     if (!src || !media.isConnected) return;
     if (!rating && !src.includes('/anomalous/') && !media.closest('[class*="anomalous-"],[id^="anomalous-"],.amb-history-picture')) return;
     let ref;
     try { ref = mediaRef(src); } catch { return; }
     if (!rating && !ref) return;
-    const info = { ref, src, autoplay: media.autoplay };
+    const info = { ref, src, host, autoplay: media.autoplay };
     records.set(media, info);
     paint(media, 'hide');
     if (rating) apply(media, info, rating);

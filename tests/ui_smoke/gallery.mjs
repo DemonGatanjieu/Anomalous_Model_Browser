@@ -34,10 +34,13 @@ export async function galleryFixture(base) {
     await fs.writeFile(path.join(models, 'smoke.preview.png'), image);
     // Scanned before AMB kept Civitai tags: the tag row offers 「补标签」 (never pressed here: no network).
     await fs.writeFile(path.join(models, 'older.sft'), Buffer.alloc(0));
-    await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ id: 4, modelId: 8, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
+    const versions = { modelId: 8, baseModel: 'SD 1.5', nsfwLevel: 2 };
+    await fs.writeFile(path.join(models, 'older.preview.png'), image);
+    await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ ...versions, id: 4, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
     // A second version of that model page, asked for its tags (it had none): the bar gets 「展开全部版本」.
     await fs.writeFile(path.join(models, 'older-v2.sft'), Buffer.alloc(0));
-    await fs.writeFile(path.join(models, 'older-v2.info'), JSON.stringify({ id: 5, modelId: 8, model: { name: 'Older', tags: [] }, files: [{ hashes: { SHA256: 'C'.repeat(64) } }] }));
+    await fs.writeFile(path.join(models, 'older-v2.preview.png'), image);
+    await fs.writeFile(path.join(models, 'older-v2.info'), JSON.stringify({ ...versions, id: 5, model: { name: 'Older', tags: [] }, files: [{ hashes: { SHA256: 'C'.repeat(64) } }] }));
     await fs.writeFile(path.join(models, 'smoke.info'), JSON.stringify({
         nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting', ...Array.from({ length: 12 }, (_, n) => 'Style ' + String(n + 1).padStart(2, '0'))] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
     }));
@@ -54,6 +57,81 @@ async function openFilters(page) {
     await page.locator('.amb-gf-toggle').click();
     await page.locator('.amb-gf-quick').getByText('更多条件…', { exact: true }).click();
     await page.locator('.amb-gf-filters').waitFor();
+}
+
+async function peek(card) {
+    const control = card.locator('button.amb-mask-control');
+    await control.click();
+    await card.hover();
+    await card.page().waitForTimeout(280);
+    const layout = await card.evaluate(node => {
+        const button = node.querySelector('.amb-mask-control');
+        const eye = button.getBoundingClientRect(), box = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(eye.left + eye.width / 2, eye.top + eye.height / 2);
+        const clash = [...node.querySelectorAll('.anomalous-card-action-btn, .anomalous-card-badge, .anomalous-card-versions-tab')].filter(other => {
+            const rect = other.getBoundingClientRect();
+            return rect.width && eye.left < rect.right && rect.left < eye.right && eye.top < rect.bottom && rect.top < eye.bottom;
+        }).map(other => other.className);
+        const badge = node.querySelector('.anomalous-card-badge');
+        return { left: eye.left - box.left < 14, below: !badge || eye.top > badge.getBoundingClientRect().bottom,
+            small: eye.width === 34, reachable: button.contains(hit), clash };
+    });
+    assert.deepEqual(layout, { left: true, below: true, small: true, reachable: true, clash: [] },
+        `model eye on ${await card.locator('img,video').evaluate(el => el.parentElement.className)}: ${JSON.stringify(layout)}`);
+}
+
+async function versionEyes(page, single) {
+    const grid = page.locator('#anomalous-grid');
+    const folded = grid.locator('.is-version-folded');
+    const open = grid.locator('.is-version-open');
+    const verify = async (count, shown = 0) => {
+        await page.waitForFunction(n => document.querySelectorAll('#anomalous-grid button.amb-mask-control').length >= n, count);
+        const states = await grid.locator('.anomalous-card:has(img,video)').evaluateAll(cards => cards.map(card => {
+            const buttons = card.querySelectorAll('.amb-mask-control');
+            const mask = card.querySelector('img,video')?.dataset.ambMask;
+            const pressed = buttons[0]?.getAttribute('aria-pressed');
+            return buttons.length === 1 && card.querySelectorAll('.amb-mask-veil').length === 1
+                && pressed === String(mask === 'show') ? mask : 'invalid';
+        }));
+        assert.deepEqual(states.sort(), [...Array(count - shown).fill('blur'), ...Array(shown).fill('show')],
+            `expected ${shown} reveals among ${count} covers, got ${states}`);
+    };
+    await setVisibility(page, '模糊敏感内容');
+    await folded.locator('.anomalous-card-badge').waitFor();
+    await verify(2);
+    await peek(folded);
+    await verify(2, 1);
+    await folded.locator('.anomalous-card-versions-tab').click();
+    await open.last().waitFor();
+    await verify(3);
+    await peek(open.last());
+    await verify(3, 1);
+    await open.locator('.anomalous-card-versions-tab').click();
+    await folded.waitFor();
+    await verify(2);
+    // Energy-saving covers put the video inside a clip. Use the same synthetic still as
+    // its poster, with playback disabled. The local lookup ignores the media fragment.
+    await folded.evaluate(async node => {
+        const { mountCover } = await import('/extensions/Anomalous_Model_Browser/modules/ui_model_cover.js');
+        const img = node.querySelector('img');
+        mountCover(node, img.src + '#stub.mp4', { imageUrl: img.src, hoverTarget: null });
+        img.remove();
+    });
+    await folded.locator('video[data-amb-mask=blur]').waitFor();
+    await peek(folded);
+    await verify(2, 1);
+    await single.click({ button: 'right' });
+    await page.locator('.anomalous-action-menu').getByText('模糊', { exact: true }).click();
+    await grid.locator('.anomalous-card[data-amb-veil="blur"]').waitFor();
+    await verify(2);
+    await setVisibility(page, '全部显示');
+    await single.locator('img[data-amb-mask=blur]').waitFor();
+    await folded.locator('img[data-amb-mask=show]').waitFor();
+    assert.equal(await grid.locator('.amb-mask-control').count(), 1);
+    const undo = page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true });
+    await undo.click();
+    await undo.waitFor({ state: 'detached' });
+    await page.waitForFunction(() => !document.querySelector('#anomalous-grid .amb-mask-control'));
 }
 
 export async function exerciseModelCover(page, check) {
@@ -111,27 +189,19 @@ export async function exerciseModelCover(page, check) {
     await tagRow.locator('.amb-mtag-clear').click();
     await tagRow.locator('.amb-mtag-clear').waitFor({ state: 'detached' });
     await img.waitFor();
+    await versionEyes(page, card);
     await setVisibility(page, '隐藏 R18+');
     // PG-13 may be revealed here. It must not be treated as an adult rating.
     const eye = card.locator('button.amb-mask-control');
     await eye.waitFor();
     assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
-    await eye.click();
+    await peek(card);
     assert.equal(await img.getAttribute('data-amb-mask'), 'show');
-    // The closed eye stays clear of the card's buttons and source label, even on hover.
-    await card.hover();
-    await page.waitForTimeout(250);
-    const clash = await card.evaluate(node => {
-        const eye = node.querySelector('.amb-mask-control').getBoundingClientRect();
-        return [...node.querySelectorAll('.anomalous-card-action-btn, .anomalous-card-badge')].filter(other => {
-            const box = other.getBoundingClientRect();
-            return box.width && eye.left < box.right && box.left < eye.right && eye.top < box.bottom && box.top < eye.bottom;
-        }).map(other => other.className);
-    });
-    assert.deepEqual(clash, [], 'nothing covers the eye on a model card');
     await check('#anomalous-grid');
     await setVisibility(page, '仅 SFW · 演示');
     await card.locator('span.amb-mask-control').waitFor();
+    await page.locator('#anomalous-grid .is-version-folded span.amb-mask-control').waitFor();
+    assert.equal(await page.locator('#anomalous-grid button.amb-mask-control').count(), 0);
     assert.equal(await eye.count(), 0);
     assert.equal(await img.isVisible(), false);
     await setVisibility(page, '全部显示');
