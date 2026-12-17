@@ -16,6 +16,7 @@ import { createDetailHead } from './model_detail_head.js';
 import { nameAndVersion } from './model_names.js';
 import { civitaiVersionsBox } from './ui_civitai_versions.js';
 import { createModelGuide } from './ui_model_guide.js';
+import { markModelVeil } from './media_veils.js';
 
 const t = (key, params) => translate(key, params);
 const ENGINES = { deepl: 'DeepL', google: 'Google', mymemory: 'MyMemory' };
@@ -100,6 +101,7 @@ export function showDetail(model) {
             isMediaRendered = shouldRender;
             leftPanel.innerHTML = '';
             if (!shouldRender) return;
+            markModelVeil(leftPanel, model);
 
             if (model.preview_url) {
                 const isVideo = model.preview_url.match(/\.mp4(?:&|$)/i) || model.preview_url.match(/\.webm(?:&|$)/i);

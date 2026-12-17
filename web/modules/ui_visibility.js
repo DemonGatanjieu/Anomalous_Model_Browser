@@ -6,6 +6,7 @@ import { openActionMenu } from './action_menu.js';
 import { floatRow, openFloat } from './ui_float_pop.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { initialMode, markRequest, mediaRef, modes, policy, ratings, screenRating, visibilityKey } from './media_visibility.js';
+import { anyBlur, loadVeils, onVeils } from './media_veils.js';
 
 let mode = initialMode();
 export function manageRules() {
@@ -77,7 +78,7 @@ function paint(media, state) {
 
 function toggle(media, on) {
     const info = records.get(media);
-    if (!info?.control || policy(mode, info.rating) !== 'blur') return;
+    if (!info?.control || policy(mode, info.rating, info.byHand) !== 'blur') return;
     if (on) revealed.add(media);
     else revealed.delete(media);
     paint(media, on ? 'show' : 'blur');
@@ -92,11 +93,13 @@ export function lockReveals() {
     for (const media of revealed) toggle(media, false);
 }
 
-function apply(media, info, rating) {
+/** `veil`: from the rating lookup (pictures), or a data-amb-veil on the media or around it (a model's card). */
+function apply(media, info, rating, veil = '') {
     if (!media.isConnected || records.get(media) !== info) return;
     if (!rating) return; // failed lookup stays covered
     info.rating = rating;
-    const state = policy(mode, rating);
+    info.byHand = media.closest('[data-amb-veil]')?.dataset.ambVeil || veil || '';
+    const state = policy(mode, rating, info.byHand);
     paint(media, state);
     if (state === 'show' || media.matches('.anomalous-gallery-card-video')) return;
     const parent = media.parentElement;
@@ -153,7 +156,7 @@ async function drain(signal) {
         batch.forEach(media => waiting.delete(media));
         try {
             const values = await markRequest({ items: entries.map(info => info.ref) }, true, signal);
-            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], screenRating(values[n])));
+            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], screenRating(values[n]), values[n]?.veil));
         } catch { /* unresolved stays masked until refresh */ }
     }
 }
@@ -189,7 +192,7 @@ function watch() {
     waiting.clear();
     lockReveals();
     document.querySelectorAll('[data-amb-mask]').forEach(cleanup);
-    if (mode === 'all') return;
+    if (mode === 'all' && !anyBlur()) return; // "show everything" still blurs what you blurred yourself
     requests = new AbortController();
     const { signal } = requests;
     let loading = false;
@@ -255,6 +258,8 @@ export function createShield(owner) {
         floatRow(pop, { label: t('manageRatings'), run: manageRules, close });
     }, { className: 'amb-vis-menu', role: 'menu', label: t('visTitle') });
     owner.refreshShield = sync;
+    onVeils(reloadMarks); // something hidden or blurred by hand: every picture on the page looks again
+    void loadVeils();
     sync();
     watch();
     window.addEventListener('storage', e => {

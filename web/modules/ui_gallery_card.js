@@ -20,6 +20,9 @@ import { openKeepMenu } from './ui_keep_menu.js';
 import { keptKey } from './image_keep.js';
 import { isComparePicked, pressCompare } from './ui_param_compare.js';
 import { openGalleryCardMenu } from './gallery_card_menu.js';
+import { openActionMenu } from './action_menu.js';
+import { veilItems } from './ui_veil_menu.js';
+import { outputId } from './media_veils.js';
 import { isGalleryVideo } from './gallery_filter.js';
 import { editMarks } from './ui_gallery_marks.js';
 import { floatRow, openFloat } from './ui_float_pop.js';
@@ -274,9 +277,12 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         badge.className = 'anomalous-gallery-video-badge';
         badge.innerHTML = PLAY_ICON; // static markup only
         badge.append(image.filename.split('.').pop().toUpperCase());
-        if (imgData.stamp) card.oncontextmenu = e => {
+        card.oncontextmenu = e => {
+            const items = [...(imgData.stamp ? [{ icon: '◇', label: t('markEdit'), run: () => editMarks([imgData]) }] : []),
+                ...veilItems('items', outputId(image.subfolder, image.filename), image.filename)];
+            if (!items.length) return;
             e.preventDefault();
-            editMarks([imgData]);
+            openActionMenu(e, items);
         };
         card.append(img, remove, badge);
         previewInPlace(owner, card, url);

@@ -1,0 +1,80 @@
+// Hiding and blurring by hand (ui_veil_menu.js, ui_veil_page.js) in the smoke host: a model card, a
+// Civitai tag, a Gallery picture, the 「隐藏和模糊」 page that brings them back, and none of it in a demo.
+import assert from 'node:assert/strict';
+
+const menu = page => page.locator('.anomalous-action-menu');
+
+async function pick(page, target, label) {
+    await target.click({ button: 'right' });
+    await menu(page).getByText(label, { exact: true }).click();
+    await menu(page).waitFor({ state: 'detached' });
+}
+
+async function shield(page, label) {
+    await page.locator('.amb-vis-shield').click();
+    await page.locator('.amb-vis-menu').getByText(label, { exact: true }).click();
+    await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
+}
+
+/** On the models page, showing everything. */
+export async function exerciseModelVeils(page, check) {
+    const card = page.locator('#anomalous-grid .anomalous-card', { hasText: 'smoke' }).first();
+    const img = card.locator('img').first();
+    await img.waitFor();
+    // Blur one model: its cover blurs even while everything shows, until it is unblurred.
+    await pick(page, card, '模糊');
+    await page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true }).waitFor();
+    await card.locator('img[data-amb-mask="blur"]').waitFor();
+    await check('#anomalous-grid');
+    await pick(page, card, '取消模糊');
+    await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="blur"]'));
+    // Hide by a Civitai tag: the model leaves the list; the toast leads to where it comes back.
+    const tag = page.locator('.amb-mtag-row').getByRole('button', { name: 'Painting', exact: true });
+    await pick(page, tag, '隐藏带「Painting」的');
+    await card.waitFor({ state: 'detached' });
+    await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).click();
+    const dialog = page.locator('.amb-rules');
+    const veils = dialog.locator('.amb-veil-page');
+    await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
+    assert.equal(await dialog.locator('.amb-rule-tab[data-level=veil]').getAttribute('aria-selected'), 'true');
+    assert.equal(await dialog.locator('.amb-rule-tools').isVisible(), false, 'word tools belong to the level pages');
+    await check('.amb-rules');
+    // A typed tag blurs; a click on a chip switches it; × brings it back.
+    await veils.locator('.amb-rule-entry').fill('Ink wash');
+    await veils.getByRole('button', { name: '模糊', exact: true }).click();
+    await veils.locator('.amb-veil-term[data-veil="blur"]', { hasText: 'ink wash' }).waitFor();
+    await veils.getByRole('button', { name: '恢复「painting」', exact: true }).click();
+    await veils.getByRole('button', { name: '恢复「ink wash」', exact: true }).click();
+    await veils.getByText('还没有。也可以在标签上右键。', { exact: true }).waitFor();
+    await dialog.locator('.amb-gf-primary').click();
+    await dialog.waitFor({ state: 'detached' });
+    await img.waitFor();
+    // A demo offers none of it, and the page cannot bring anything back.
+    await shield(page, '仅 SFW · 演示');
+    await card.click({ button: 'right' });
+    await page.waitForTimeout(150);
+    assert.equal(await menu(page).count(), 0, 'no hide or blur in a demo');
+    await shield(page, '全部显示');
+    await img.waitFor();
+}
+
+/** In the Gallery, showing everything. */
+export async function exerciseGalleryVeils(page, check) {
+    await shield(page, '全部显示');
+    const card = page.locator('.anomalous-gallery-grid .anomalous-gallery-card').first();
+    await card.locator('img').waitFor();
+    await pick(page, card, '模糊');
+    await card.locator('img[data-amb-mask="blur"]').waitFor();
+    await pick(page, card, '隐藏');
+    await card.waitFor({ state: 'detached' });
+    await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).last().click();
+    const veils = page.locator('.amb-rules .amb-veil-page');
+    const row = veils.locator('.amb-veil-item[data-veil="hide"]', { hasText: 'amb-smoke.png' });
+    await row.waitFor();
+    await check('.amb-rules');
+    await row.getByRole('button', { name: '恢复「amb-smoke.png」', exact: true }).click();
+    await veils.getByText('还没有。', { exact: true }).waitFor();
+    await page.locator('.amb-rules .amb-gf-primary').click();
+    await page.locator('.amb-rules').waitFor({ state: 'detached' });
+    await page.locator('.anomalous-gallery-grid .anomalous-gallery-card img').first().waitFor();
+}

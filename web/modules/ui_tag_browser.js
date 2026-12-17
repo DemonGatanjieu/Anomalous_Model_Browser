@@ -9,6 +9,7 @@ import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button } from './ui_filter_sheet.js';
 import { assignTerm, localRead, openRuleMenu, ruleLevel, ruleSession } from './ui_rule_state.js';
+import { tagVeilMenu } from './ui_veil_menu.js';
 
 const FIRST = 24;
 const QUICK = 12;
@@ -89,6 +90,7 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
             } else chip.setAttribute('aria-pressed', String(selected.has(word)));
             text(chip, 'span', word);
             if (options.has(word)) text(chip, 'small', options.get(word));
+            if (!prompt) tagVeilMenu(chip, word); // your own tags: right-click hides or blurs every picture with it
         }
         if (shown.length < words.length) {
             button(chips, t('tagsMore', { n: words.length }), () => { all = true; draw(); }, 'amb-tag-more');

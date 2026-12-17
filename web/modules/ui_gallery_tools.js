@@ -12,6 +12,8 @@ import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats } from './gallery_f
 import { lockReveals, visibility } from './ui_visibility.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { dress, relabel } from './ui_gallery_bar.js';
+import { changeVeils } from './ui_veil_menu.js';
+import { outputId } from './media_veils.js';
 
 export { editMarks };
 
@@ -93,6 +95,14 @@ export function galleryTools(owner, header, between = []) {
                 render();
             });
             button(actions, t('markEdit'), () => editMarks([...chosen.values()], () => selection(false)), 'amb-gf-primary').disabled = !chosen.size;
+            // Hide or blur the chosen pictures themselves (ui_veil_menu.js); never in a demo.
+            if (visibility() !== 'sfw') for (const veil of ['hide', 'blur']) {
+                button(actions, t('veilAdd_' + veil), () => {
+                    const ids = [...chosen.values()].map(item => outputId(item.subfolder, item.filename));
+                    selection(false);
+                    void changeVeils('items', ids, veil, t('veilCount', { n: ids.length }));
+                }).disabled = !chosen.size;
+            }
             button(actions, t('markDone'), () => selection(false));
         }
     }

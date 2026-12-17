@@ -13,6 +13,8 @@ import { canvasPoint, followPointer } from './notebook_canvas.js';
 import { openActionMenu } from './action_menu.js';
 import { collectPose } from './ui_pose_save.js';
 import { handPicturesToAi } from './ui_ai_handoff.js';
+import { veilItems } from './ui_veil_menu.js';
+import { outputId } from './media_veils.js';
 
 /** The output picture uploaded into the input folder; its name there for a Load Image node. */
 async function copyToInput(image) {
@@ -60,7 +62,7 @@ export async function insertLoadImageNode(owner, image, at) {
     showWorkbenchToast(t('galleryInsertNodeFollow'));
 }
 
-/** Opens the menu at the pointer; `openDetails()` opens the picture's parameters. */
+/** Opens the menu at the pointer; `openDetails()` opens the picture's parameters. Hide and blur last. */
 export function openGalleryCardMenu(event, image, { owner, openDetails, mark }) {
     event.preventDefault();
     openActionMenu(event, [
@@ -70,5 +72,6 @@ export function openGalleryCardMenu(event, image, { owner, openDetails, mark }) 
             run: () => collectPose([image.subfolder, image.filename].filter(Boolean).join('/'), image.type || 'output') }] : []),
         { icon: '🔍', label: t('materialViewParameters'), run: openDetails },
         ...(image.type && image.type !== 'output' ? [] : [{ icon: '✦', label: t('aiPicturesMenu'), run: () => handPicturesToAi(owner, [[image.subfolder, image.filename].filter(Boolean).join('/')]) }]),
+        ...(image.type && image.type !== 'output' ? [] : veilItems('items', outputId(image.subfolder, image.filename), image.filename)),
     ]);
 }

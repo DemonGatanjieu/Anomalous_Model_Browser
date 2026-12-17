@@ -41,7 +41,7 @@ from .path_utils import model_file_within, resolve_folder_subdir, resolve_within
 from .recipe_store import _list_recipes, get_recipes_dir
 from .scan_report import last_scan_path
 from .scan_summary import _summarize
-from . import example_workflows, official_templates, workflow_route
+from . import example_workflows, media_veils, official_templates, workflow_route
 
 MAX_LIMIT = 50
 MAX_SEARCH_PICTURES = 6  # search_images(with_pictures): the first few attached
@@ -106,7 +106,7 @@ def _resolve_model(model_id):
         file_path = model_file_within(target_dir, filename)
     except (ValueError, KeyError, TypeError):
         raise ToolError(f"No models folder for {model_id}.")
-    if not filename.lower().endswith(MODEL_EXTENSIONS) or not os.path.isfile(file_path):
+    if not filename.lower().endswith(MODEL_EXTENSIONS) or not os.path.isfile(file_path) or media_veils.hidden_model(folder_type, path_idx, base_dir, file_path):
         raise ToolError(f"No model file at {model_id}; it may have been moved or renamed.")
     return folder_type, path_idx, base_dir, file_path
 
@@ -118,7 +118,7 @@ def _resolve_image(image, extensions=IMAGE_TYPES):
         path = resolve_within(folder_paths.get_output_directory(), rel)
     except ValueError:
         raise ToolError("image is a path under ComfyUI's output folder, as search_images returns it.")
-    if os.path.splitext(path)[1].lower() not in extensions or not os.path.isfile(path):
+    if os.path.splitext(path)[1].lower() not in extensions or not os.path.isfile(path) or media_veils.hidden_output(rel, path):
         raise ToolError("No output image found. Use search_images to find a current picture.")
     return rel, path
 
@@ -180,7 +180,7 @@ def _each_model():
         if folder_type == "custom_nodes" or not file_path.lower().endswith(MODEL_EXTENSIONS):
             continue
         real = os.path.normcase(os.path.realpath(file_path))
-        if real in seen:
+        if real in seen or media_veils.hidden_model(folder_type, path_idx, base_dir, file_path):  # you hid it
             continue
         seen.add(real)
         yield folder_type, path_idx, base_dir, file_path

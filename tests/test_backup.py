@@ -151,10 +151,13 @@ class BackupTests(unittest.TestCase):
         data = {**backup.rating_rules.DEFAULT, "adult": ["fixture"]}
         self.a.write(os.path.join(self.a.stores["content_rules"], "rules.json"), json.dumps(data))
         self.a.write(os.path.join(self.a.stores["content_rules"], "cache.sqlite"), "skip")
+        veils = {"items": {"output:a.png": "hide"}, "tags": {"beach": "blur"}}  # what you hid or blurred goes along
+        self.a.write(os.path.join(self.a.stores["content_rules"], "veils.json"), json.dumps(veils))
         path, manifest = self.export()
-        self.assertEqual(manifest["parts"]["content_rules"], 1)
+        self.assertEqual(manifest["parts"]["content_rules"], 2)
         self.put_back(path)
         self.assertEqual(json.loads(Path(self.b.stores["content_rules"], "rules.json").read_text()), data)
+        self.assertEqual(json.loads(Path(self.b.stores["content_rules"], "veils.json").read_text()), veils)
 
     def test_comfy_workflows_can_be_left_out(self):
         _path, manifest = self.export(include_comfy=False)

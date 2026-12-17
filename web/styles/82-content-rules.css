@@ -43,14 +43,15 @@
 .amb-rule-card-head { display: flex; align-items: center; gap: 10px; min-height: 22px; }
 .amb-rule-card-head h3 { margin: 0 auto 0 0; font-size: 14px; font-weight: 600; }
 .amb-rule-note { margin: -5px 0 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.5; }
-.amb-rules.is-paused .amb-rule-levels { opacity: 0.5; }
+.amb-rules.is-paused .amb-rule-levels:not([data-level="veil"]) { opacity: 0.5; }
 .amb-rule-levels, .amb-rule-tab, .amb-tag-chip, .amb-float-row, .amb-rule-badge, .amb-marks-seg > button, .amb-gf-row [data-level] { --amb-lv: var(--amb-text-muted); }
 :is(.amb-rule-levels, .amb-rule-tab, .amb-tag-chip, .amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="sensitive"] { --amb-lv: var(--amb-warn); }
 :is(.amb-rule-levels, .amb-rule-tab, .amb-tag-chip, .amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="adult"] { --amb-lv: var(--amb-danger); }
 :is(.amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="safe"] { --amb-lv: var(--amb-ok); }
-/* Two tabs joined to the page below them; the open one takes the level's colour. */
+:is(.amb-rule-levels, .amb-rule-tab)[data-level="veil"] { --amb-lv: var(--amb-link); }
+/* Three tabs joined to the page below them (the levels, then what you hid or blurred); the open one takes its colour. */
 .amb-rule-levels { display: grid; min-width: 0; }
-.amb-rule-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.amb-rule-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .amb-gf-btn.amb-rule-tab {
     display: flex;
     align-items: center;
@@ -85,6 +86,7 @@
     border-radius: 0 0 14px 14px;
     background: color-mix(in srgb, var(--amb-lv) 9%, var(--amb-bg-panel));
 }
+.amb-rule-page[hidden], .amb-rule-tools[hidden] { display: none; }
 .amb-rule-say { margin: 0; color: var(--amb-text-main); }
 .amb-rule-part { display: grid; gap: 8px; min-width: 0; }
 .amb-rule-part[hidden] { display: none; }
@@ -146,6 +148,22 @@
 .amb-gf-btn.amb-rule-add-btn:hover { background: color-mix(in srgb, var(--amb-lv) 26%, var(--amb-bg-card)); }
 .amb-rule-page .amb-tags.is-rating .amb-tag-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--amb-lv); background: color-mix(in srgb, var(--amb-lv) 16%, var(--amb-bg-card)); }
 .amb-rule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 2px 0; }
+
+/* 「隐藏和模糊」: tags as chips (state, word, ×), single models and pictures as rows; names only. */
+.amb-veil-status { color: var(--amb-danger-text); font-size: 12px; }
+.amb-veil-status:empty { display: none; }
+.amb-veil-term .amb-rule-word { display: inline-flex; align-items: baseline; gap: 6px; }
+.amb-veil-state { color: var(--amb-text-muted); font-size: 11px; }
+.amb-veil-term[data-veil="hide"] { border-color: color-mix(in srgb, var(--amb-danger) 45%, transparent); background: color-mix(in srgb, var(--amb-danger) 10%, var(--amb-bg-card)); }
+.amb-gf-btn.amb-rule-add-btn.amb-veil-add-hide { --amb-lv: var(--amb-danger); }
+.amb-veil-items { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.amb-veil-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 6px 6px 10px; border: 1px solid var(--amb-border); border-radius: 10px; background: var(--amb-bg-card); }
+.amb-veil-name { display: grid; flex: 1 1 auto; min-width: 0; }
+.amb-veil-name b, .amb-veil-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-veil-name b { font-size: 12.5px; font-weight: 600; }
+.amb-veil-name small { color: var(--amb-text-muted); font-size: 11px; }
+.amb-gf-btn.amb-veil-state-btn { flex: none; border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+.amb-veil-item[data-veil="hide"] .amb-veil-state-btn { border-color: color-mix(in srgb, var(--amb-danger) 45%, transparent); color: var(--amb-danger-text); }
 .amb-rule-builtin { display: inline-flex; align-items: center; gap: 9px; margin-inline-end: auto; font-size: 12.5px; cursor: pointer; }
 .amb-rule-status { margin-inline-end: auto; color: var(--amb-text-muted); }
 .amb-rules .amb-gf-error:not(:empty) { flex-basis: 100%; max-width: 100%; }

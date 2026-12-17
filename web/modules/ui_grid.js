@@ -10,6 +10,9 @@ import { setProtectedSource } from './ui_visibility.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
 import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
+import { loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
+import { veilItems } from './ui_veil_menu.js';
+import { openActionMenu } from './action_menu.js';
 import { matchesModelQuery } from './ui_model_search.js';
 import { renderSourceBadge } from './model_source.js';
 import { renderModelSourcesView } from './ui_model_sources.js';
@@ -20,7 +23,7 @@ import { groupByPage, pageId } from './model_versions.js';
 import { chosenVersion, isOpen, moveCards, openAllSwitch, setOpen, versionLabel, versionPin, versionsTab } from './ui_model_versions.js';
 import { createPageTip } from './ui_page_tip.js';
 import { anomalousAlert } from './ui_dialog.js';
-import { nameAndVersion, onModelNamesChange, showsFileNames } from './model_names.js';
+import { modelName, nameAndVersion, onModelNamesChange, showsFileNames } from './model_names.js';
 import { modelNameChip } from './ui_model_name_switch.js';
 
 const t = (key, params) => translate(key, params);
@@ -70,6 +73,7 @@ const cardModels = new WeakMap();
 export function modelCardFace(owner, model, index, pin = null) {
     const card = document.createElement('div');
     card.className = 'anomalous-card';
+    markModelVeil(card, model);
     if (model.preview_url) {
         const isVideo = isVideoCover(model.preview_url);
         if (isVideo && owner.energySaving) {
@@ -200,7 +204,13 @@ function modelCard(owner, model, index, pin = null) {
         owner.scanSingleModel(model, singleScanBtn);
     };
     card.appendChild(singleScanBtn);
-
+    // Right-click: hide this model or blur its cover (ui_veil_menu.js).
+    card.addEventListener('contextmenu', e => {
+        const items = veilItems('items', modelId(model), modelName(model.metadata, model.filename));
+        if (!items.length) return;
+        e.preventDefault();
+        openActionMenu(e, items);
+    });
 
     return card;
 }
@@ -264,8 +274,16 @@ export async function loadModels() {
             }
             const loadController = new AbortController();
             this._modelLoadController = loadController;
+            const veilsRead = loadVeils();
             const res = await fetch(modelListUrl(this), { signal: loadController.signal });
             const data = await res.json();
+            await veilsRead;
+            // What you hid yourself is not listed (media_veils.js); a change there draws the list again.
+            if (data.models) data.models = data.models.filter(model => modelVeil(model) !== 'hide');
+            if (!this._hearsVeils) {
+                this._hearsVeils = true;
+                onVeils(() => { if (this.grid?.getClientRects().length) void this.loadModels(); });
+            }
             if (this._modelLoadController !== loadController) return;
 
             if (window.anomalous_update_hash_cache && data.models) {

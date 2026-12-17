@@ -11,7 +11,7 @@ import sqlite3
 from aiohttp import web
 import folder_paths
 
-from . import rating_rules, sandbox
+from . import media_veils, rating_rules, sandbox
 from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 from .path_utils import check_name, resolve_folder_subdir, resolve_within
 try:
@@ -211,11 +211,14 @@ def resolve(item):
 
 def lookup(items):
     policy = rating_rules.Policy()
-    entries, outputs = [], {}
+    veils = media_veils.state()
+    entries, outputs, ids = [], {}, {}
     for item in items:
         try:
             path, output = resolve(item)
             uid = key(path)
+            if output:
+                ids[len(entries)] = media_veils.output_id(item.get("subfolder"), item["filename"])
             entries.append((uid, stamp(os.stat(path)), None if output else path))
             if path.lower().endswith(".png"):
                 outputs[uid] = path
@@ -225,7 +228,7 @@ def lookup(items):
     covers = [uid for uid, _, path in entries if path]
     sources = _sources(covers) if covers else {}
     results, pending = [], []
-    for uid, version, path in entries:
+    for index, (uid, version, path) in enumerate(entries):
         record = saved.get(uid)
         manual, tags = record[1:] if record and record[0] == version else ("unknown", [])
         default = "unknown"
@@ -236,6 +239,8 @@ def lookup(items):
             except (ValueError, OSError, RecursionError):
                 pass
         result = policy.apply({"stamp": version, "manual": manual, "tags": tags}, source=default)
+        if index in ids and (veil := media_veils.veil_of(ids[index], tags, veils)):
+            result["veil"] = veil  # you hid or blurred it yourself: the page covers it whatever the mode
         if uid in outputs and result["rating"] == "unknown" and policy.trie:
             pending.append((uid, outputs[uid], result))
         results.append(result)

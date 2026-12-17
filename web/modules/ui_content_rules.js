@@ -1,7 +1,8 @@
 /**
  * 「内容分级」: how pictures get their rating, opened from the shield, Settings and the Gallery filters.
  * A switch for rating from prompts, then one page per level (「敏感」, 「R18+」): your words, the
- * built-in words and words picked from the Gallery, each page edited on its own. The lists live on
+ * built-in words and words picked from the Gallery, each page edited on its own. A third page lists
+ * what you hid or blurred yourself, whatever its rating (ui_veil_page.js). The lists live on
  * the server and save the moment they change (ui_rule_state.js). How rated pictures then show is not
  * here: the shield and Settings own that, where its effect can be seen.
  */
@@ -11,6 +12,7 @@ import { button, sheet } from './ui_filter_sheet.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { assignTerm, levels, ruleSession } from './ui_rule_state.js';
 import { tagBrowser } from './ui_tag_browser.js';
+import { veilPage } from './ui_veil_page.js';
 
 export function galleryTags(view, picks, values, onPick) {
     for (const key of ['promptTags', 'tags']) picks[key] = new Set(values[key] || []);
@@ -61,12 +63,15 @@ function section(parent, title) {
 }
 
 const TAB = 'amb-rule-tab';
+const pages = [...levels, 'veil'];
 
-export function openRules() {
+/** `start`: the page to open on ("veil" from a hide's toast); else the one open last time. */
+export function openRules(start) {
     const view = sheet(t('rulesTitle'));
     const { dialog, body, foot } = view;
     dialog.classList.add('amb-rules');
-    let page = levels.includes(localStorage.getItem(TAB)) ? localStorage.getItem(TAB) : levels[0];
+    const last = start || localStorage.getItem(TAB);
+    let page = pages.includes(last) ? last : levels[0];
     let state = null;
 
     const auto = card(body, t('rulesEnabled'), 'amb-rule-auto');
@@ -81,11 +86,11 @@ export function openRules() {
     const panel = text(levelsBox, 'div', '', 'amb-rule-page');
     panel.setAttribute('role', 'tabpanel');
     const tabButtons = {};
-    for (const level of levels) {
+    for (const level of pages) {
         const tab = button(tabs, '', () => show(level), 'amb-rule-tab');
         tab.setAttribute('role', 'tab');
         tab.dataset.level = level;
-        text(tab, 'b', t('rate_' + level));
+        text(tab, 'b', t(level === 'veil' ? 'veilTab' : 'rate_' + level));
         text(tab, 'small', '');
         tabButtons[level] = tab;
     }
@@ -93,7 +98,7 @@ export function openRules() {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
         if (!step) return;
         e.preventDefault();
-        const next = levels[(levels.indexOf(page) + step + levels.length) % levels.length];
+        const next = pages[(pages.indexOf(page) + step + pages.length) % pages.length];
         show(next);
         tabButtons[next].focus();
     };
@@ -132,6 +137,9 @@ export function openRules() {
     const pick = section(panel, t('pickTerms'));
     const pickHint = text(pick.head, 'small', '');
     const redrawPicks = tagBrowser(view, { promptTags: new Set() }, { parent: pick.box, rateOnly: true, level: () => page });
+    const veils = text(levelsBox, 'div', '', 'amb-rule-page amb-veil-page');
+    veils.setAttribute('role', 'tabpanel');
+    veilPage(veils, view.signal, n => { tabButtons.veil.querySelector('small').textContent = n ? String(n) : ''; });
 
     const tools = text(body, 'div', '', 'amb-rule-tools');
     const builtinRow = text(tools, 'label', '', 'amb-rule-builtin');
@@ -166,15 +174,19 @@ export function openRules() {
         page = level;
         try { localStorage.setItem(TAB, level); } catch { /* this session only */ }
         draw();
-        redrawPicks();
+        if (page !== 'veil') redrawPicks();
     }
     function draw() {
-        const name = t('rate_' + page);
         levelsBox.dataset.level = page;
-        for (const level of levels) {
+        for (const level of pages) {
             tabButtons[level].setAttribute('aria-selected', String(level === page));
             tabButtons[level].tabIndex = level === page ? 0 : -1;
         }
+        // The words' page and its tools, or the hidden-and-blurred page.
+        panel.hidden = tools.hidden = page === 'veil';
+        veils.hidden = page !== 'veil';
+        if (page === 'veil') return;
+        const name = t('rate_' + page);
         say.textContent = t('ruleSay', { level: name });
         add.textContent = t('addLevel', { level: name });
         pickHint.textContent = t('pickHintLevel', { level: name });

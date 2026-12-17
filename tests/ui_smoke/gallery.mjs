@@ -365,10 +365,10 @@ export async function exerciseContentRules(page, check, theme) {
     const original = page.viewportSize();
     const exact = (root, name) => root.getByText(name, { exact: true });
     const tab = level => dialog.locator('.amb-rule-tab[data-level=' + level + ']');
-    const sheet = dialog.locator('.amb-rule-page');
+    const sheet = dialog.locator('.amb-rule-page:not(.amb-veil-page)');
     const own = () => sheet.locator('.amb-rule-term:not(.is-builtin)');
     const builtinWord = word => sheet.locator('.amb-rule-term.is-builtin').getByRole('button', { name: word, exact: true });
-    const entry = dialog.locator('.amb-rule-entry');
+    const entry = sheet.locator('.amb-rule-entry');
     try {
         // Settings shows the four ways as buttons; the line under the title follows the choice.
         const settings = page.locator('#anomalous-settings-panel');

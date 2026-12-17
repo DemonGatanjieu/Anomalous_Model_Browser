@@ -14,7 +14,7 @@ import zlib
 from aiohttp import web
 import folder_paths
 
-from . import gallery_fields as fields, image_search, local_guard, media_ratings as ratings, rating_rules, sandbox
+from . import gallery_fields as fields, image_search, local_guard, media_ratings as ratings, media_veils, rating_rules, sandbox
 from .gallery_routes import _format, _gallery_page_source, GALLERY_MEDIA
 from .path_utils import resolve_within
 
@@ -97,7 +97,7 @@ def _basic(root, images, f, mode):
         mark = saved.get(uid)
         version = image["stamp"]
         rating, tags = mark[1:] if mark and mark[0] == version else ("unknown", [])
-        if not ratings.visible(mode, rating):
+        if not ratings.visible(mode, rating) or mode == "sfw" and image.get("veil"):  # never reveal in a demo
             continue
         if wanted and not any(tag.casefold() in wanted for tag in tags):
             continue
@@ -274,7 +274,7 @@ def search(root, data):
     root = os.path.realpath(root)
     policy = rating_rules.Policy()
     # A short-lived result token pins the order while paging. Changing any input replaces the job.
-    identity = ratings.key(root), policy.revision, ratings.marks_revision, json.dumps([mode, media, f, terms, data.get("hide"), data.get("kept")])
+    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, media, f, terms, data.get("hide"), data.get("kept")])
     token = data.get("cursor")
     now = time.monotonic()
     for k in list(_pending):

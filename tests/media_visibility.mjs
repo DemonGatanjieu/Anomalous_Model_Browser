@@ -46,6 +46,14 @@ for (const [mode, actions] of Object.entries({
 })) {
     assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy(mode, value)), actions);
 }
+// Your own veil wins in every mode: hidden stays hidden, blurred is blurred at least, a demo hides it.
+for (const [mode, blurred] of Object.entries({
+    all: ['blur', 'blur', 'blur', 'blur'], blur: ['blur', 'blur', 'blur', 'blur'],
+    hide: ['blur', 'blur', 'blur', 'hide'], sfw: ['hide', 'hide', 'hide', 'hide'],
+})) {
+    assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy(mode, value, 'blur')), blurred, mode);
+    assert.ok(['safe', 'unknown', 'sensitive', 'adult'].every(value => policy(mode, value, 'hide') === 'hide'), mode);
+}
 globalThis.location = new URL('http://localhost/');
 assert.equal(mediaRef('/view?filename=a.png&type=input'), null);
 assert.equal(mediaRef('https://example.org/view?filename=a.png&type=output'), null);

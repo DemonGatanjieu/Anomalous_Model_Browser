@@ -14,10 +14,15 @@ export function initialMode() {
     return 'all';
 }
 
-export function policy(mode, rating) {
-    if (mode === 'all' || rating === 'safe') return 'show';
-    if (mode === 'sfw' || mode === 'hide' && rating === 'adult') return 'hide';
-    return rating === 'unknown' ? 'show' : 'blur';
+/** "show", "blur" or "hide". `veil`: what you hid or blurred yourself (media_veils.js), whatever the
+ * mode; a demo (sfw) never shows a blurred one, since nothing may be revealed there. */
+export function policy(mode, rating, veil = '') {
+    if (veil === 'hide') return 'hide';
+    const state = mode === 'all' || rating === 'safe' ? 'show'
+        : mode === 'sfw' || mode === 'hide' && rating === 'adult' ? 'hide'
+            : rating === 'unknown' ? 'show' : 'blur';
+    if (veil !== 'blur' || state !== 'show') return state;
+    return mode === 'sfw' ? 'hide' : 'blur';
 }
 
 export function mediaRef(src) {

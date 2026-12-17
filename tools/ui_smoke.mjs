@@ -15,6 +15,7 @@ import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
+import { exerciseGalleryVeils, exerciseModelVeils } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = '127.0.0.1';
@@ -305,6 +306,7 @@ async function exercise(page, origin, plugin, state) {
             await check(target);
         });
         if (name === 'models') await step('models/visibility', () => exerciseModelCover(page, check));
+        if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
     }
 
     await step('copilot/ask-first', async () => {
@@ -334,6 +336,7 @@ async function exercise(page, origin, plugin, state) {
         await step('gallery/visibility/' + theme, async () => {
             await rail('#anomalous-gallery-btn', 'gallery');
             await exerciseGallery(page, check, theme);
+            if (theme === 'dark') await exerciseGalleryVeils(page, check);
             if (theme === 'light') {
                 await rail('#anomalous-models-btn', 'models');
                 const before = page.viewportSize();

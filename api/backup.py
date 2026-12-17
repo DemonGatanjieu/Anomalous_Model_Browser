@@ -30,7 +30,7 @@ from aiohttp import web
 
 from .activity_log import add_entry
 from .folder_types import config_path
-from . import rating_rules
+from . import media_veils, rating_rules
 from .material_store import get_materials_dir
 from .metadata import USER_FIELDS, clear_metadata_cache, get_metadata
 from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, RESOLVABLE_MODEL_TYPES, is_model_file
@@ -174,7 +174,7 @@ def build_backup(include_models=True, include_comfy=True, include_library=True, 
             for part in parts:
                 count = 0
                 for file_path, rel in _store_files(dirs[part]):
-                    if part == "content_rules" and (rel != "rules.json" or os.path.islink(file_path)):
+                    if part == "content_rules" and (rel not in media_veils.BACKUP_FILES or os.path.islink(file_path)):
                         continue
                     archive.write(file_path, f"stores/{part}/{rel}")
                     count += 1
@@ -288,9 +288,9 @@ def _store_members(archive):
             _, part, rel = bits
             _safe_rel(rel)
             if part == "content_rules":
-                if rel != "rules.json" or info.file_size > rating_rules.MAX_BYTES:
+                if rel not in media_veils.BACKUP_FILES or info.file_size > media_veils.BACKUP_FILES[rel].MAX_BYTES:
                     raise ValueError("Invalid rules")
-                rating_rules.validate(json.loads(archive.read(info)))
+                media_veils.BACKUP_FILES[rel].validate(json.loads(archive.read(info)))
             yield part, rel, info
 
 

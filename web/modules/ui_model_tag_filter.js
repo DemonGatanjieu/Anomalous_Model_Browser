@@ -7,6 +7,7 @@
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { openFloat } from './ui_float_pop.js';
+import { tagVeilMenu } from './ui_veil_menu.js';
 
 const ROW = 12;
 
@@ -43,6 +44,7 @@ function chip(parent, { key, name, count }, selected, onToggle) {
     node.setAttribute('aria-pressed', String(selected.has(key)));
     text(node, 'span', name);
     text(node, 'span', count, 'anomalous-model-type-count');
+    tagVeilMenu(node, name);
     node.onclick = () => {
         if (selected.has(key)) selected.delete(key);
         else selected.add(key);

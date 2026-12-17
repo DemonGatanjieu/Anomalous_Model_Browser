@@ -9,6 +9,7 @@ from aiohttp import web
 import folder_paths
 
 from .image_search import filter_images
+from . import media_veils
 from .media_ratings import stamp
 from .gallery_fields import dimensions
 from .media_routes import (
@@ -125,7 +126,9 @@ def _gallery_listing(output_dir, refresh, query, media="image", hidden=frozenset
 
 
 def _filter_listing(output_dir, images, query, media, hidden):
-    """Filter a single newest-first snapshot by media, format and generation metadata."""
+    """Filter a single newest-first snapshot by media, format and generation metadata; what you hid
+    yourself never leaves (media_veils.py), what you blurred goes out marked."""
+    images = media_veils.visible_outputs(os.path.realpath(output_dir), images)
     if media != "all" or hidden:
         images = [item for item in images
                   if media in ("all", item["media_type"]) and _format(item["filename"]) not in hidden]
