@@ -1,13 +1,15 @@
 /**
  * 「内容分级」: how pictures get their rating, opened from the shield, Settings and the Gallery filters.
- * The word lists live on the server and save the moment they change (ui_rule_state.js). How rated
- * pictures then show is not here: the shield and Settings own that, where its effect can be seen.
+ * A switch for rating from prompts, then one page per level (「敏感」, 「R18+」): your words, the
+ * built-in words and words picked from the Gallery, each page edited on its own. The lists live on
+ * the server and save the moment they change (ui_rule_state.js). How rated pictures then show is not
+ * here: the shield and Settings own that, where its effect can be seen.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button, sheet } from './ui_filter_sheet.js';
 import { anomalousConfirm } from './ui_dialog.js';
-import { assignTerm, levels, openRuleMenu, ruleSession } from './ui_rule_state.js';
+import { assignTerm, levels, ruleSession } from './ui_rule_state.js';
 import { tagBrowser } from './ui_tag_browser.js';
 
 export function galleryTags(view, picks, values, onPick) {
@@ -34,30 +36,71 @@ function switchBox(parent, name, label) {
     return input;
 }
 
-/** One word of a list: the word opens the rating menu; your own words also get a ×. */
-function term(parent, word, { own, off, state, save }) {
+/** One word on a page: your own words come off with ×; a built-in word turns off and on with a click. */
+function term(parent, word, { own, off, level, save }) {
     const chip = text(parent, 'span', '', 'amb-rule-term');
     chip.classList.toggle('is-builtin', !own);
     chip.classList.toggle('is-off', off);
-    const open = button(chip, word, () => openRuleMenu(open, word, state, save), 'amb-rule-word');
-    open.setAttribute('aria-haspopup', 'menu');
-    open.title = own ? word : t(off ? 'termBuiltinOff' : 'termBuiltin', { word });
-    if (!own) return;
-    const drop = button(chip, '×', () => save((config, base) => assignTerm(config, base, word, '')), 'amb-rule-x');
-    drop.setAttribute('aria-label', t('deleteTerm', { word }));
-    drop.title = drop.getAttribute('aria-label');
+    if (own) {
+        text(chip, 'span', word, 'amb-rule-word');
+        const drop = button(chip, '×', () => save((config, base) => assignTerm(config, base, word, '')), 'amb-rule-x');
+        drop.setAttribute('aria-label', t('deleteTerm', { word }));
+        drop.title = drop.getAttribute('aria-label');
+        return;
+    }
+    // Back on also takes it out of the other level's list, if it was moved there.
+    const flip = button(chip, word, () => save((config, base) => assignTerm(config, base, word, off ? level : '')), 'amb-rule-word');
+    flip.title = t(off ? 'termBuiltinOff' : 'termBuiltin', { word });
 }
+
+function section(parent, title) {
+    const box = text(parent, 'div', '', 'amb-rule-part');
+    const head = text(box, 'div', '', 'amb-rule-part-head');
+    text(head, 'b', title);
+    return { box, head };
+}
+
+const TAB = 'amb-rule-tab';
 
 export function openRules() {
     const view = sheet(t('rulesTitle'));
     const { dialog, body, foot } = view;
     dialog.classList.add('amb-rules');
+    let page = levels.includes(localStorage.getItem(TAB)) ? localStorage.getItem(TAB) : levels[0];
+    let state = null;
 
     const auto = card(body, t('rulesEnabled'), 'amb-rule-auto');
     const enabled = switchBox(auto.head, 'enabled', t('rulesEnabled'));
     const note = text(auto.box, 'p', '', 'amb-rule-note');
-    const lists = text(auto.box, 'div', '', 'amb-rule-lists');
-    const adder = text(auto.box, 'div', '', 'amb-rule-add');
+
+    // One page per level, each edited on its own.
+    const levelsBox = text(body, 'section', '', 'amb-rule-levels');
+    const tabs = text(levelsBox, 'div', '', 'amb-rule-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', t('rulesTitle'));
+    const panel = text(levelsBox, 'div', '', 'amb-rule-page');
+    panel.setAttribute('role', 'tabpanel');
+    const tabButtons = {};
+    for (const level of levels) {
+        const tab = button(tabs, '', () => show(level), 'amb-rule-tab');
+        tab.setAttribute('role', 'tab');
+        tab.dataset.level = level;
+        text(tab, 'b', t('rate_' + level));
+        text(tab, 'small', '');
+        tabButtons[level] = tab;
+    }
+    tabs.onkeydown = e => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = levels[(levels.indexOf(page) + step + levels.length) % levels.length];
+        show(next);
+        tabButtons[next].focus();
+    };
+    const say = text(panel, 'p', '', 'amb-rule-note amb-rule-say');
+    const own = section(panel, t('ruleOwn'));
+    const ownList = text(own.box, 'div', '', 'amb-rule-terms');
+    const adder = text(own.box, 'div', '', 'amb-rule-add');
     const entry = text(adder, 'input', '', 'amb-tag-search amb-rule-entry');
     entry.type = 'text';
     entry.autocomplete = 'off';
@@ -72,18 +115,25 @@ export function openRules() {
         entry.setRangeText(pasted.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean).join(', '),
             entry.selectionStart, entry.selectionEnd, 'end');
     };
-    entry.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
-    for (const level of levels) {
-        const add = button(adder, t('addLevel', { level: t('rate_' + level) }), async () => {
-            const words = [...new Set(entry.value.split(/[,，、\n\r]/).map(clean).filter(Boolean))];
-            if (!words.length) return void entry.focus();
-            if (await save((config, base) => { for (const word of words) assignTerm(config, base, word, level); })) {
-                entry.value = '';
-            }
-        }, 'amb-rule-add-btn');
-        add.dataset.level = level;
-    }
-    const tools = text(auto.box, 'div', '', 'amb-rule-tools');
+    const add = button(adder, '', async () => {
+        const words = [...new Set(entry.value.split(/[,，、\n\r]/).map(clean).filter(Boolean))];
+        if (!words.length) return void entry.focus();
+        const level = page;
+        if (await save((config, base) => { for (const word of words) assignTerm(config, base, word, level); })) entry.value = '';
+    }, 'amb-rule-add-btn');
+    entry.onkeydown = e => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        e.preventDefault();
+        add.click();
+    };
+    const builtinPart = section(panel, t('ruleBuiltinTitle'));
+    text(builtinPart.head, 'small', t('ruleBuiltinHint'));
+    const builtinList = text(builtinPart.box, 'div', '', 'amb-rule-terms');
+    const pick = section(panel, t('pickTerms'));
+    const pickHint = text(pick.head, 'small', '');
+    const redrawPicks = tagBrowser(view, { promptTags: new Set() }, { parent: pick.box, rateOnly: true, level: () => page });
+
+    const tools = text(body, 'div', '', 'amb-rule-tools');
     const builtinRow = text(tools, 'label', '', 'amb-rule-builtin');
     const builtin = switchBox(builtinRow, 'builtin', t('rulesBuiltin'));
     text(builtinRow, 'span', t('rulesBuiltin'));
@@ -99,10 +149,6 @@ export function openRules() {
         }, 'amb-text-btn');
     }
 
-    const pick = card(body, t('pickTerms'), 'amb-rule-pick');
-    text(pick.box, 'p', t('pickHint'), 'amb-rule-note');
-    tagBrowser(view, { promptTags: new Set() }, { parent: pick.box, rateOnly: true });
-
     const status = text(foot, 'small', t('rulesLive'), 'amb-rule-status');
     status.setAttribute('role', 'status');
     button(foot, t('markDone'), () => dialog.close(), 'amb-gf-primary amb-gf-right');
@@ -115,28 +161,46 @@ export function openRules() {
             input.disabled = false;
         };
     }
-    const save = ruleSession(view, state => {
-        const { config, base } = state;
-        enabled.disabled = builtin.disabled = false;
-        enabled.checked = config.enabled;
-        builtin.checked = config.builtin;
-        auto.box.classList.toggle('is-paused', !config.enabled);
-        note.textContent = t(config.enabled ? 'ruleNote' : 'rulesPaused');
-        lists.replaceChildren();
+
+    function show(level) {
+        page = level;
+        try { localStorage.setItem(TAB, level); } catch { /* this session only */ }
+        draw();
+        redrawPicks();
+    }
+    function draw() {
+        const name = t('rate_' + page);
+        levelsBox.dataset.level = page;
         for (const level of levels) {
-            const column = text(lists, 'div', '', 'amb-rule-column');
-            column.dataset.level = level;
-            const head = text(column, 'div', '', 'amb-rule-column-head');
-            text(head, 'b', t('rate_' + level));
-            const built = config.builtin ? base[level] : [];
-            const off = word => config.blocked.includes(word) || levels.some(other => config[other].includes(word));
-            const live = built.filter(word => !off(word)).length;
-            text(head, 'small', t('termCount', { n: config[level].length + live }));
-            const chips = text(column, 'div', '', 'amb-rule-terms');
-            if (!config[level].length && !built.length) text(chips, 'small', t('noCustom'), 'amb-rule-empty');
-            for (const word of config[level]) term(chips, word, { own: true, off: false, state, save });
-            for (const word of built) term(chips, word, { own: false, off: off(word), state, save });
+            tabButtons[level].setAttribute('aria-selected', String(level === page));
+            tabButtons[level].tabIndex = level === page ? 0 : -1;
         }
+        say.textContent = t('ruleSay', { level: name });
+        add.textContent = t('addLevel', { level: name });
+        pickHint.textContent = t('pickHintLevel', { level: name });
+        if (!state) return;
+        const { config, base } = state;
+        const blocked = word => config.blocked.includes(word) || levels.some(other => config[other].includes(word));
+        for (const level of levels) {
+            const live = config.builtin ? base[level].filter(word => !blocked(word)).length : 0;
+            tabButtons[level].querySelector('small').textContent = t('termCount', { n: config[level].length + live });
+        }
+        ownList.replaceChildren();
+        if (!config[page].length) text(ownList, 'small', t('ruleOwnEmpty'), 'amb-rule-empty');
+        for (const word of config[page]) term(ownList, word, { own: true, off: false, save });
+        builtinPart.box.hidden = !config.builtin;
+        builtinList.replaceChildren();
+        for (const word of base[page]) term(builtinList, word, { own: false, off: blocked(word), level: page, save });
+    }
+    const save = ruleSession(view, next => {
+        state = next;
+        enabled.disabled = builtin.disabled = false;
+        enabled.checked = next.config.enabled;
+        builtin.checked = next.config.builtin;
+        dialog.classList.toggle('is-paused', !next.config.enabled);
+        note.textContent = t(next.config.enabled ? 'ruleNote' : 'rulesPaused');
+        draw();
     });
+    draw();
     dialog.showModal();
 }

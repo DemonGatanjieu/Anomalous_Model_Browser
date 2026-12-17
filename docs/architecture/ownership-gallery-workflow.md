@@ -2,7 +2,7 @@
 
 - `ui_filter_sheet.js` owns nested dialogs and their focus and cleanup. 图库与模型筛选共用窗口框架。
 - `ui_float_pop.js` floats a small panel or menu beside the button that opened it (on the open dialog's top layer, so nothing shifts). 点词设分级、盾牌的显示方式、筛选小面板、模型库全部标签都用这个浮层。
-- `ui_content_rules.js` renders the shared rules window: prompt rating on/off with both word lists, adding words, picking from the Gallery's words. 盾牌、设置、筛选窗三处入口共用这个窗口；它只管怎么分级，怎么显示在盾牌菜单和设置页里选。
+- `ui_content_rules.js` renders the shared rules window: prompt rating on/off, then one page per level (your words, built-in words, words picked from the Gallery). 盾牌、设置、筛选窗三处入口共用这个窗口；它只管怎么分级，怎么显示在盾牌菜单和设置页里选。
 - `ui_rule_state.js` synchronizes versioned local edits and owns the one rating menu for a word. 本机规则只在写入成功后通知界面。
 - `ui_tag_browser.js` owns the prompt-word and personal tag chips: picking in Filters, rating with 「设分级」 or in the rules window; the list grows in place. 图库按图计数，不出现窗中滚动盒。
 - `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. 模型库按当前分类多选 C 站标签。

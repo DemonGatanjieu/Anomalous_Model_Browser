@@ -28,7 +28,7 @@
 .amb-gf-sec-head { display: flex; align-items: center; gap: 6px; min-height: 26px; }
 .amb-gf-sec-head > b { margin-inline-end: auto; font-size: 13px; font-weight: 600; }
 
-/* The rules window: two cards, rating from prompts and picking words from the Gallery. */
+/* The rules window: the prompt-rating switch, then one page per level behind two tabs. */
 .amb-gf-dialog.amb-rules { width: min(640px, calc(100vw - 28px)); padding: 18px 20px; gap: 14px; }
 .amb-rules .amb-gf-body { gap: 12px; }
 .amb-rule-card {
@@ -43,26 +43,56 @@
 .amb-rule-card-head { display: flex; align-items: center; gap: 10px; min-height: 22px; }
 .amb-rule-card-head h3 { margin: 0 auto 0 0; font-size: 14px; font-weight: 600; }
 .amb-rule-note { margin: -5px 0 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.5; }
-.amb-rule-auto.is-paused :is(.amb-rule-lists, .amb-rule-add) { opacity: 0.5; }
-.amb-rule-lists { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.amb-rule-column, .amb-tag-chip, .amb-float-row, .amb-rule-badge, .amb-marks-seg > button, .amb-gf-row [data-level] { --amb-lv: var(--amb-text-muted); }
-:is(.amb-rule-column, .amb-tag-chip, .amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="sensitive"] { --amb-lv: var(--amb-warn); }
-:is(.amb-rule-column, .amb-tag-chip, .amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="adult"] { --amb-lv: var(--amb-danger); }
+.amb-rules.is-paused .amb-rule-levels { opacity: 0.5; }
+.amb-rule-levels, .amb-rule-tab, .amb-tag-chip, .amb-float-row, .amb-rule-badge, .amb-marks-seg > button, .amb-gf-row [data-level] { --amb-lv: var(--amb-text-muted); }
+:is(.amb-rule-levels, .amb-rule-tab, .amb-tag-chip, .amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="sensitive"] { --amb-lv: var(--amb-warn); }
+:is(.amb-rule-levels, .amb-rule-tab, .amb-tag-chip, .amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="adult"] { --amb-lv: var(--amb-danger); }
 :is(.amb-float-row, .amb-marks-seg > button, .amb-gf-row button)[data-level="safe"] { --amb-lv: var(--amb-ok); }
-.amb-rule-column {
-    display: grid;
-    align-content: start;
-    gap: 9px;
+/* Two tabs joined to the page below them; the open one takes the level's colour. */
+.amb-rule-levels { display: grid; min-width: 0; }
+.amb-rule-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.amb-gf-btn.amb-rule-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
-    padding: 10px 10px 11px;
-    border: 1px solid color-mix(in srgb, var(--amb-lv) 24%, transparent);
-    border-radius: 11px;
-    background: color-mix(in srgb, var(--amb-lv) 6%, transparent);
+    padding: 10px 14px;
+    border: 1px solid var(--amb-border);
+    border-bottom-color: transparent;
+    border-radius: 12px 12px 0 0;
+    background: rgba(var(--amb-ink-rgb), 0.03);
+    color: var(--amb-text-muted);
+    font-size: 13.5px;
 }
-.amb-rule-column-head { display: flex; align-items: center; gap: 7px; }
-.amb-rule-column-head b { font-size: 13px; font-weight: 600; }
-.amb-rule-column-head small { margin-inline-start: auto; color: var(--amb-text-muted); font-size: 11.5px; }
-.amb-rule-column-head::before, .amb-tag-chip[data-level]::before, .amb-float-mark, .amb-rule-badge::before,
+.amb-rule-tab b { font-weight: 600; }
+.amb-rule-tab small { margin-inline-start: auto; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.amb-gf-btn.amb-rule-tab:hover { color: var(--amb-text-main); }
+.amb-gf-btn.amb-rule-tab[aria-selected="true"] {
+    position: relative;
+    z-index: 1;
+    margin-bottom: -1px;
+    border-color: color-mix(in srgb, var(--amb-lv) 45%, transparent);
+    border-bottom-color: transparent;
+    background: color-mix(in srgb, var(--amb-lv) 9%, var(--amb-bg-panel));
+    color: var(--amb-text-main);
+}
+.amb-rule-page {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--amb-lv) 45%, transparent);
+    border-radius: 0 0 14px 14px;
+    background: color-mix(in srgb, var(--amb-lv) 9%, var(--amb-bg-panel));
+}
+.amb-rule-say { margin: 0; color: var(--amb-text-main); }
+.amb-rule-part { display: grid; gap: 8px; min-width: 0; }
+.amb-rule-part[hidden] { display: none; }
+.amb-rule-part + .amb-rule-part { padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--amb-lv) 18%, var(--amb-border)); }
+.amb-rule-part-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.amb-rule-part-head b { font-size: 13px; font-weight: 600; }
+.amb-rule-part-head small { color: var(--amb-text-muted); font-size: 11.5px; }
+.amb-rule-tab::before, .amb-tag-chip[data-level]::before, .amb-float-mark, .amb-rule-badge::before,
 .amb-marks-seg > button::before, .amb-gf-row button[data-level]::before {
     content: "";
     flex: none;
@@ -105,14 +135,17 @@
 .amb-rule-empty { color: var(--amb-text-muted); font-size: 12px; }
 .amb-rule-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .amb-rule-entry { flex: 1 1 220px; width: auto; }
-.amb-gf-btn.amb-rule-add-btn { --amb-lv: var(--amb-warn); flex: none; border-radius: 10px; padding: 6px 12px; }
-.amb-gf-btn.amb-rule-add-btn[data-level="adult"] { --amb-lv: var(--amb-danger); }
-.amb-gf-btn.amb-rule-add-btn:hover {
-    color: var(--amb-text-main);
+.amb-gf-btn.amb-rule-add-btn {
+    flex: none;
+    border-radius: 10px;
+    padding: 6px 14px;
     border-color: color-mix(in srgb, var(--amb-lv) 55%, transparent);
-    background: color-mix(in srgb, var(--amb-lv) 14%, var(--amb-bg-card));
+    background: color-mix(in srgb, var(--amb-lv) 16%, var(--amb-bg-card));
+    color: var(--amb-text-main);
 }
-.amb-rule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-top: 10px; border-top: 1px dashed var(--amb-border); }
+.amb-gf-btn.amb-rule-add-btn:hover { background: color-mix(in srgb, var(--amb-lv) 26%, var(--amb-bg-card)); }
+.amb-rule-page .amb-tags.is-rating .amb-tag-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--amb-lv); background: color-mix(in srgb, var(--amb-lv) 16%, var(--amb-bg-card)); }
+.amb-rule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 2px 0; }
 .amb-rule-builtin { display: inline-flex; align-items: center; gap: 9px; margin-inline-end: auto; font-size: 12.5px; cursor: pointer; }
 .amb-rule-status { margin-inline-end: auto; color: var(--amb-text-muted); }
 .amb-rules .amb-gf-error:not(:empty) { flex-basis: 100%; max-width: 100%; }
@@ -347,7 +380,7 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 @media (max-width: 620px) {
     .amb-gf-dialog.amb-rules { padding: 13px; }
     .amb-rule-card { padding: 11px; }
-    .amb-rule-lists { grid-template-columns: minmax(0, 1fr); }
+    .amb-rule-page { padding: 11px; }
     .amb-rule-status { display: none; }
     .amb-gf-dialog.amb-marks { padding: 13px; }
 }

@@ -304,7 +304,8 @@ export async function exerciseGallery(page, check, theme) {
         await menu.getByText('敏感', { exact: true }).click();
         await filters.locator('.amb-tag-chip[data-level=sensitive]').first().waitFor();
         await filters.getByText('全部规则', { exact: true }).click();
-        await loc('.amb-rules [data-level=sensitive] .amb-rule-term:not(.is-builtin)').first().waitFor();
+        await loc('.amb-rules .amb-rule-tab[data-level=sensitive]').click();
+        await loc('.amb-rules .amb-rule-page .amb-rule-term:not(.is-builtin)').first().waitFor();
         await loc('.amb-rules .amb-gf-primary').click();
         await loc('.amb-rules').waitFor({ state: 'detached' });
         await term.click();
@@ -336,15 +337,13 @@ export async function exerciseGallery(page, check, theme) {
 
 export async function exerciseContentRules(page, check, theme) {
     const dialog = page.locator('.amb-rules');
-    const menu = page.locator('.amb-rule-menu');
     const original = page.viewportSize();
     const exact = (root, name) => root.getByText(name, { exact: true });
-    const own = level => dialog.locator('[data-level=' + level + '] .amb-rule-term:not(.is-builtin)');
-    const rateAs = async (word, root, level) => {
-        await root.getByRole('button', { name: word, exact: true }).click();
-        await exact(menu, level).click();
-        await menu.waitFor({ state: 'detached' });
-    };
+    const tab = level => dialog.locator('.amb-rule-tab[data-level=' + level + ']');
+    const sheet = dialog.locator('.amb-rule-page');
+    const own = () => sheet.locator('.amb-rule-term:not(.is-builtin)');
+    const builtinWord = word => sheet.locator('.amb-rule-term.is-builtin').getByRole('button', { name: word, exact: true });
+    const entry = dialog.locator('.amb-rule-entry');
     try {
         // Settings shows the four ways as buttons; the line under the title follows the choice.
         const settings = page.locator('#anomalous-settings-panel');
@@ -363,27 +362,39 @@ export async function exerciseContentRules(page, check, theme) {
         await dialog.getByText(/自动分级关着/).waitFor();
         await enabled.check();
         await dialog.getByText(/正向提示词里有这些词/).waitFor();
-        // A built-in word is switched off and back from the same floating menu.
-        const lists = dialog.locator('.amb-rule-lists');
-        await rateAs('nsfw', lists, '不分级');
-        await lists.locator('.amb-rule-term.is-off').first().waitFor();
+        // One page per level; a built-in word turns off and back on with a click.
+        await tab('adult').click();
+        assert.equal(await tab('adult').getAttribute('aria-selected'), 'true');
+        await sheet.getByText('正向提示词里有下面任何一个词，图就算「R18+」。', { exact: true }).waitFor();
+        await builtinWord('nsfw').click();
+        await sheet.locator('.amb-rule-term.is-off').first().waitFor();
         await check('.amb-rules');
-        await rateAs('nsfw', lists, 'R18+');
-        await lists.locator('.amb-rule-term.is-off').first().waitFor({ state: 'detached' });
-        await dialog.locator('.amb-rule-entry').fill('dusk, forest, river');
+        await builtinWord('nsfw').click();
+        await sheet.locator('.amb-rule-term.is-off').first().waitFor({ state: 'detached' });
+        // Words typed on a page go to that page; the same word typed on the other page moves there.
+        await tab('sensitive').click();
+        await entry.fill('dusk, forest, river');
         await exact(dialog, '加到敏感').click();
-        await own('sensitive').nth(2).waitFor();
-        await rateAs('dusk', lists, 'R18+');
-        await own('adult').first().waitFor();
-        await rateAs('test', dialog.locator('.amb-rule-pick'), 'R18+');
-        await own('adult').nth(1).waitFor();
+        await own().nth(2).waitFor();
+        await tab('adult').click();
+        assert.equal(await own().count(), 0, 'the R18+ page has its own list');
+        await entry.fill('dusk');
+        await entry.press('Enter');
+        await own().first().waitFor();
+        // A Gallery word joins this page with one click.
+        const word = sheet.locator('.amb-tags').getByRole('button', { name: 'test', exact: true });
+        await word.click();
+        await own().nth(1).waitFor();
+        await sheet.locator('.amb-tags [aria-label="test"][aria-pressed="true"]').waitFor();
         await check('.amb-rules');
+        await tab('sensitive').click();
+        assert.equal(await own().count(), 2, 'dusk moved off the Sensitive page');
         await exact(dialog, '清空我加的词').click();
         await page.locator('dialog.anomalous-dialog-overlay .anomalous-btn-ghost').click();
-        assert.equal(await dialog.locator('.amb-rule-term:not(.is-builtin)').count(), 4, 'cancel leaves custom terms intact');
+        assert.equal(await own().count(), 2, 'cancel leaves custom terms intact');
         await exact(dialog, '恢复默认').click();
         await page.locator('dialog.anomalous-dialog-overlay .anomalous-btn-danger').click();
-        await dialog.locator('.amb-rule-term:not(.is-builtin)').first().waitFor({ state: 'detached' });
+        await own().first().waitFor({ state: 'detached' });
         await dialog.locator('.amb-gf-primary').click();
         await dialog.waitFor({ state: 'detached' });
     } finally { await page.setViewportSize(original); }

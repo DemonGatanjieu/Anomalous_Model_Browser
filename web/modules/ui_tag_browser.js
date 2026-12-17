@@ -3,17 +3,18 @@
  * click picks a word (`onPick` hears it); with 「设分级」 on (and always in the rules window) a click
  * opens the rating menu beside the word instead. The list grows in place, never inside a second scroll
  * box. `quick` is the small filter panel's version: the most used words, no search and no rating.
+ * `level()` (the rules window's page) makes a click put the word in that level, or take it out again.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button } from './ui_filter_sheet.js';
-import { localRead, openRuleMenu, ruleLevel, ruleSession } from './ui_rule_state.js';
+import { assignTerm, localRead, openRuleMenu, ruleLevel, ruleSession } from './ui_rule_state.js';
 
 const FIRST = 24;
 const QUICK = 12;
 const MAX_PICKS = 32;
 
-export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly = false, quick = false, onPick } = {}) {
+export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly = false, quick = false, onPick, level: page } = {}) {
     const { signal, error } = view;
     const box = text(parent, 'section', '', 'amb-tags' + (rateOnly ? '' : ' amb-gf-sec') + (quick ? ' is-quick' : ''));
     let rating = rateOnly;
@@ -63,7 +64,9 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
         for (const word of shown) {
             const level = prompt ? ruleLevel(state, word) : '';
             const rate = rating && prompt;
+            const here = page && level === page();
             const chip = button(chips, '', () => {
+                if (rate && page) return void save((config, base) => assignTerm(config, base, word, here ? '' : page()));
                 if (rate) return openRuleMenu(chip, word, state, save, more);
                 if (selected.has(word)) selected.delete(word);
                 else if (selected.size >= MAX_PICKS) return void (error.textContent = t('tagLimit', { n: MAX_PICKS }));
@@ -76,7 +79,10 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
             chip.setAttribute('aria-label', word);
             chip.title = level ? word + ' · ' + t('rate_' + level) : word;
             if (level) chip.dataset.level = level;
-            if (rate) {
+            if (rate && page) {
+                chip.disabled = !state;
+                chip.setAttribute('aria-pressed', String(here));
+            } else if (rate) {
                 chip.setAttribute('aria-haspopup', 'menu');
                 chip.disabled = !state;
                 chip.classList.toggle('is-picked', selected.has(word));
@@ -127,5 +133,5 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
     };
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
     void query();
-    return save;
+    return draw;
 }
