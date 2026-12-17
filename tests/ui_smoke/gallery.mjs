@@ -35,6 +35,9 @@ export async function galleryFixture(base) {
     // Scanned before AMB kept Civitai tags: the tag row offers 「补标签」 (never pressed here: no network).
     await fs.writeFile(path.join(models, 'older.sft'), Buffer.alloc(0));
     await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ id: 4, modelId: 8, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
+    // A second version of that model page, asked for its tags (it had none): the bar gets 「展开全部版本」.
+    await fs.writeFile(path.join(models, 'older-v2.sft'), Buffer.alloc(0));
+    await fs.writeFile(path.join(models, 'older-v2.info'), JSON.stringify({ id: 5, modelId: 8, model: { name: 'Older', tags: [] }, files: [{ hashes: { SHA256: 'C'.repeat(64) } }] }));
     await fs.writeFile(path.join(models, 'smoke.info'), JSON.stringify({
         nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting', ...Array.from({ length: 12 }, (_, n) => 'Style ' + String(n + 1).padStart(2, '0'))] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
     }));
@@ -64,6 +67,10 @@ export async function exerciseModelCover(page, check) {
     await tagRow.waitFor();
     assert.equal(await tagRow.locator('.amb-mtag-fill').innerText(), '补标签 · 1', 'models scanned before tags were kept');
     await check('.amb-mtag-row');
+    // Two versions of one page: the bar ends with the two small icon switches, and the cards are drawn.
+    await page.locator('.anomalous-versions-all').waitFor();
+    assert.equal(await page.locator('.anomalous-model-names-chip').getAttribute('aria-label'), '显示文件名');
+    await card.waitFor();
     // ⚙ at the type row's end opens Model folders; its Back comes straight back here.
     await check('.anomalous-model-types');
     await page.locator('.anomalous-model-types-manage').click();

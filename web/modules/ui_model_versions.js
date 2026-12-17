@@ -11,6 +11,7 @@
 import { translate as t } from './locales.js';
 import { formatSize } from './file_size.js';
 import { pageId, versionId, versionsOf } from './model_versions.js';
+import { scanIcon } from './scan_icons.js';
 
 const SHOWN_KEY = 'anomalous.modelVersions'; // { pageId: versionId } shown when folded
 const OPEN_KEY = 'anomalous.modelVersionsOpen'; // { all: true|false, pageId: true|false } models left open
