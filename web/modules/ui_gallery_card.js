@@ -21,7 +21,8 @@ import { keptKey } from './image_keep.js';
 import { isComparePicked, pressCompare } from './ui_param_compare.js';
 import { openGalleryCardMenu } from './gallery_card_menu.js';
 import { isGalleryVideo } from './gallery_filter.js';
-import { editMarks } from './ui_gallery_tools.js';
+import { editMarks } from './ui_gallery_marks.js';
+import { floatRow, openFloat } from './ui_float_pop.js';
 import { formatSize } from './file_size.js';
 import { refreshModelDetail } from './model_location.js';
 import { outputThumbnail } from './ui_kept_toast.js';
@@ -200,6 +201,38 @@ function keepButton(owner, image) {
     return star;
 }
 
+/** A quiet corner mark when the rating came from the prompt's words; it opens a small menu to correct it. */
+function autoBadge(card, image, imgData) {
+    const level = t('rate_' + imgData.rating);
+    const badge = text(card, 'button', '', 'amb-rule-badge');
+    badge.type = 'button';
+    badge.dataset.level = imgData.rating;
+    text(badge, 'span', t('ruleAuto'));
+    text(badge, 'b', level);
+    badge.title = t('ruleSource', { level });
+    badge.setAttribute('aria-label', badge.title);
+    badge.setAttribute('aria-haspopup', 'menu');
+    const mark = async rating => {
+        badge.disabled = true;
+        try {
+            await markRequest({ items: [{ ...image, stamp: imgData.stamp }], rating });
+            reloadMarks();
+        } catch {
+            badge.disabled = false;
+            await anomalousAlert(t('markError'));
+        }
+    };
+    badge.onclick = event => {
+        event.stopPropagation();
+        openFloat(badge, (pop, close) => {
+            text(pop, 'div', badge.title, 'amb-float-head');
+            floatRow(pop, { label: t('ruleNotLevel'), level: 'safe', close, run: () => mark('safe') });
+            floatRow(pop, { label: t('ruleKeepLevel', { level }), level: imgData.rating, close, run: () => mark(imgData.rating) });
+            floatRow(pop, { label: t('markEdit'), close, run: () => editMarks([imgData]) });
+        }, { className: 'amb-rule-badge-menu', role: 'menu', label: badge.title });
+    };
+}
+
 /** The card of `imgData` ({ filename, subfolder, media_type, bytes, width, height } from GET /anomalous/gallery_images). */
 export function createGalleryCard(owner, imgData, { showViewer, pictures = galleryPagePictures(owner) }) {
     const image = { type: 'output', filename: imgData.filename, subfolder: imgData.subfolder || '' };
@@ -208,23 +241,7 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
     const card = document.createElement('div');
     card.className = 'anomalous-gallery-card';
     if (imgData.stamp) card.ambItem = imgData;
-    if (imgData.automatic) {
-        const badge = text(card, 'button', t('rate_' + imgData.rating) + ' · ' + t('ruleAuto'), 'amb-rule-badge');
-        badge.type = 'button';
-        badge.title = t('ruleCorrect');
-        badge.setAttribute('aria-label', t('ruleSource', { level: t('rate_' + imgData.rating) }) + ' · ' + badge.title);
-        badge.onclick = async event => {
-            event.stopPropagation();
-            badge.disabled = true;
-            try {
-                await markRequest({ items: [{ ...image, stamp: imgData.stamp }], rating: 'safe' });
-                reloadMarks();
-            } catch {
-                badge.disabled = false;
-                await anomalousAlert(t('markError'));
-            }
-        };
-    }
+    if (imgData.automatic) autoBadge(card, image, imgData);
 
     const isVideo = isGalleryVideo(imgData);
     card.classList.toggle('is-video', isVideo);

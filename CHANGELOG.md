@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-- 图库筛选可看封面多选底模和 LoRA。日期、尺寸和生成参数收进「更多条件」，仍可手填文件名。图库与模型搜索的候选列表跟随深浅主题。
-- Gallery filters now support choosing multiple base models and LoRAs by cover. More filters contains dates, dimensions, generation settings and file name search. Suggestions in Gallery and Models follow the active theme.
+- 图库筛选可看封面多选底模和 LoRA。常用条件一打开就在；日期、尺寸、提示词、采样器和文件名在「更多条件」里点一下加上，不用时一个 × 去掉。图库与模型搜索的候选列表跟随深浅主题。
+- Gallery filters now support choosing multiple base models and LoRAs by cover. The everyday conditions stand open; dates, size, prompts, sampler and file names are added from More conditions one at a time and removed with ×. Suggestions in Gallery and Models follow the active theme.
 
-- 图库按图片数统计本地 PNG 的常用正向词，可与个人标签组合筛选。C 站标签改在模型库按分类多选。
-- 盾牌、设置和图库筛选共用「内容分级与规则」。内置与自定义词用于敏感和 R18+ 分级，筛选与遮罩同步，人工标记优先。词表随 AMB 备份，可暂停或恢复默认。
-- Gallery counts positive terms across local PNGs and combines them with personal tags. Models now offers Civitai tag multi-select within each category.
-- Open Content ratings and rules from the shield, Settings or Gallery. Filters and masks share Sensitive and R18+ rules. Manual ratings take priority. Rules support backup, pause and reset.
+- 图库按图片数统计本地 PNG 的常用正向词，可与个人标签组合筛选；打开「设分级」后点一个词，旁边浮出小菜单就能设它算敏感还是 R18+。模型库类型条下面多一行 C 站标签，可多选，点了立刻筛。
+- 盾牌、设置和图库筛选共用一个「内容分级」窗口：上面四档显示方式并排可选；中间按提示词自动分级的开关和敏感、R18+ 两栏词，点词改档，× 删掉；下面从图库常用词里挑。改了就自动保存，人工标记优先，词表随 AMB 备份。图库卡片上自动猜出的分级只留一个半透明小角标，点它可以纠正。
+- Gallery counts positive terms across local PNGs and combines them with personal tags; with Rate words on, a word opens a small floating menu to rate it. Models shows a row of Civitai tags under the type chips: pick several, the grid follows at once.
+- The shield, Settings and Gallery filters open one Content ratings window: the four display choices side by side, prompt rating with its Sensitive and R18+ word lists (click a word to change it, × to delete), and words to pick from your Gallery. Changes save at once, manual ratings win, rules are backed up. A guessed rating shows as a small translucent corner mark on the Gallery card that opens a correction menu.
 
 - 联网扫描或从 Civitai 链接补全时一并保存模型标签。模型库可搜索标签，输入 `#` 查看候选，或在模型详情点标签筛选。
 - Online scans and Civitai link imports now keep model tags. Type `#` for local suggestions or select a tag in model details to filter the grid.

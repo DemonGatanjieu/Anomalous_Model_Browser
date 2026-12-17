@@ -290,9 +290,19 @@ The shield and Settings use one browser preference. Only the eye toggles a tempo
 
 ## 内容分级与标签 / Content ratings and tags
 
-从盾牌菜单、外观与交互的图库卡片或筛选窗进入规则面板。点击常用词筛图，点词旁的 ⋯ 设置分级。点击自定义词可换档，× 删除。清空与恢复默认需要确认。图库卡片的自动分级徽标可手动纠正为 SFW。模型库分类条中的 # 标签独立筛选本地 C 站资料。
+盾牌菜单的「分级设置…」、设置页图库那一行、筛选窗的「全部规则」打开同一个「内容分级」窗口，三张卡片：
+- 「敏感内容怎么显示」：四档并排（「全部显示」「模糊敏感内容」「隐藏 R18+」「仅 SFW · 演示」），下面一句话说这一档会怎样。
+- 「按提示词自动分级」：右上一个开关；「敏感」「R18+」两栏词，你加的词实心带 ×，内置词是空心的，停用的变虚线。点任何一个词，旁边浮出小菜单选「敏感」「R18+」「不分级」，不会把窗口顶跳。下面一个输入框（多个词用逗号隔开，粘贴多行也行）和「加到敏感」「加到R18+」；最下面「用内置常用词」开关、「清空我加的词」「恢复默认」（这两个先问一句）。
+- 「从图库挑词」：你的图里最常出现的词，带出现次数，点词就是同一个小菜单。
+改了就自动保存，没有“应用”。
 
-The shield, Gallery settings and filters open one rules panel. Click a term to filter or its adjacent menu to assign a level. Click a custom term to move it, or × to delete it. Clear and reset ask for confirmation. The Gallery badge corrects automatic ratings to SFW. Models has a separate category tag picker.
+筛选窗（「筛选图片」）从上到下：「用到的模型」（选底模、选 LoRA）、画幅 / 分级 / 格式三行小胶囊、「提示词和标签」（搜框 + 常用提示词和我的标签，先列 24 个，「全部 N 个」在原地展开，不套小滚动框）、「更多条件」（一排虚线小胶囊「+ 日期」「+ 尺寸」「+ 正向提示词」等，点一个才出现它的输入框，框右上 × 去掉）。点词是选它来筛图；打开「设分级」后点词改成弹出分级小菜单。
+
+图库卡片左下角「自动 · R18+」这样的小角标只在分级是按提示词猜的时候出现，平时半透明；点它浮出「不对，这张是 SFW」「没错，就是R18+」「分级和标签」。「分级和标签」窗口里分级是一排选项，标签是小胶囊（× 去掉，回车添加）。
+
+模型库类型条下面多一行「标签」（前面一个 #）：这个分类里最常见的 C 站标签（最多 12 个，窄窗口横着滑），可以多选，点了立刻筛；更多的在「全部 N」浮出的列表里搜；有选中时多一个「清除 · N」。换分类就清空。
+
+The shield's 「分级设置…」, the Settings row and the filters' 「全部规则」 open one 「内容分级」 window with three cards: how sensitive media show (four choices side by side and one line saying what the chosen one does), prompt rating (a switch; both word lists, your words with ×, built-in words outlined, disabled ones dashed; any word opens a floating menu to rate it; an input with Add buttons; built-in switch, clear and reset), and words picked from the Gallery. Changes save at once. Filters: models, shape / rating / format, prompt words and tags (24 first, 「全部 N 个」 grows the list in place, no inner scroll box), and 「更多条件」 as add-a-condition chips. With 「设分级」 on, a word opens the rating menu instead of picking it. The Gallery's auto badge opens a small correction menu. Models get a tag row under the type chips; picks apply at once; 「全部 N」 floats every tag.
 
 ## 图库看图器（`ui_image_inspector.js`）
 

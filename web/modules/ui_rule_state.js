@@ -1,6 +1,7 @@
 /** Local UI only. Keep drafts in their own dialogs, publish only after the server commits. */
 import { translate as t } from './locales_gallery.js';
 import { reloadMarks } from './ui_visibility.js';
+import { floatRow, openFloat } from './ui_float_pop.js';
 
 const updates = new EventTarget();
 export const levels = ['sensitive', 'adult'];
@@ -58,7 +59,7 @@ export function ruleSession(view, render) {
             return true;
         } catch (e) {
             if (!signal.aborted) {
-                error.textContent = t(e.message === '409' ? 'rulesChanged' : 'rulesError');
+                error.textContent = t(e.message === '409' ? 'rulesChanged' : e.message === '400' ? 'rulesTooMany' : 'rulesError');
                 await read();
             }
             return false;
@@ -72,4 +73,24 @@ export function ruleSession(view, render) {
         saving = saving.then(() => save(change));
         return saving;
     };
+}
+
+/** The one way to rate a word, wherever it is shown: a floating menu next to it. `more`: extra rows. */
+export function openRuleMenu(anchor, word, state, save, more = []) {
+    if (!state) return;
+    const current = ruleLevel(state, word);
+    openFloat(anchor, (pop, close) => {
+        const head = document.createElement('div');
+        head.className = 'amb-float-head';
+        head.textContent = word;
+        head.title = word;
+        pop.append(head);
+        for (const level of [...levels, '']) {
+            floatRow(pop, {
+                label: t(level ? 'rate_' + level : 'ruleNone'), level: level || 'none', checked: current === level, close,
+                run: () => { if (current !== level) void save((config, base) => assignTerm(config, base, word, level)); },
+            });
+        }
+        for (const row of more) floatRow(pop, { ...row, close });
+    }, { className: 'amb-rule-menu', role: 'menu', label: t('ruleFor', { word }) });
 }

@@ -1,89 +1,95 @@
-/** One local tag browser for Gallery filtering and bulk rule selection. */
+/**
+ * The words of the Gallery's positive prompts and your own tags, counted per picture. In Filters a
+ * click picks a word; with 「设分级」 on (and always in the rules window) a click opens the rating
+ * menu beside the word instead. The list grows in place, never inside a second scroll box.
+ */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button } from './ui_filter_sheet.js';
-import { assignTerm, levels, localRead, ruleLevel, ruleSession } from './ui_rule_state.js';
+import { localRead, openRuleMenu, ruleLevel, ruleSession } from './ui_rule_state.js';
 
-export function tagBrowser(view, picks, { manage, bulk = false } = {}) {
-    const { body, signal, error } = view;
-    const box = text(body, 'div', '', 'amb-tags');
-    const head = text(box, 'div', '', 'amb-gf-line');
-    if (!bulk) text(head, 'b', t('markTags'));
-    const field = text(head, 'input', '', 'amb-tag-search');
+const FIRST = 24;
+const MAX_PICKS = 32;
+
+export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly = false } = {}) {
+    const { signal, error } = view;
+    const box = text(parent, 'section', '', 'amb-tags' + (rateOnly ? '' : ' amb-gf-sec'));
+    let rating = rateOnly;
+    let toggle = null;
+    if (!rateOnly) {
+        const head = text(box, 'div', '', 'amb-gf-sec-head');
+        text(head, 'b', t('tagTitle'));
+        toggle = button(head, t('rateMode'), () => {
+            rating = !rating;
+            toggle.setAttribute('aria-pressed', String(rating));
+            draw();
+        }, 'amb-tag-rate');
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.title = t('rateModeTip');
+        if (manage) button(head, t('allRules'), manage, 'amb-text-btn');
+    }
+    const field = text(box, 'input', '', 'amb-tag-search');
     field.type = 'search';
     field.autocomplete = 'off';
     field.placeholder = t('tagSearch');
     field.setAttribute('aria-label', field.placeholder);
-    if (manage) button(head, t('manageShort'), manage, 'amb-text-btn');
-    const info = text(box, 'small', t('tagReading'));
+    const info = text(box, 'small', t('tagReading'), 'amb-tags-info');
+    info.setAttribute('role', 'status');
     const area = text(box, 'div', '', 'amb-tag-area');
-    const actions = text(box, 'div', '', 'amb-gf-line amb-tag-actions');
-    let state, data, active, cursor, timer, loading = false;
+    let state, data, cursor, timer, loading = false, all = false;
     const save = ruleSession(view, next => { state = next; draw(); });
+    const more = manage ? [{ label: t('allRules'), run: manage }] : [];
 
     function group(key) {
         const prompt = key === 'promptTags';
-        const selected = picks[key];
-        const options = new Map(data[key]);
-        const words = new Set([...selected, ...options.keys()]);
-        if (!words.size && !prompt) return;
+        const selected = picks[key] || new Set();
+        const options = new Map(data[key] || []);
+        const words = [...new Set([...selected, ...options.keys()])];
+        if (!words.length && !prompt) return;
         const section = text(area, 'div', '', 'amb-tag-group');
         section.dataset.group = key;
-        const heading = text(section, 'small', t(prompt ? 'commonTags' : 'myTags'));
-        if (selected.size) heading.textContent += ' · ' + selected.size;
-        if (!words.size) text(section, 'small', t('tagsEmpty'));
+        const heading = rateOnly ? null : text(section, 'small', '', 'amb-tag-heading');
+        const count = () => {
+            if (heading) heading.textContent = t(prompt ? 'commonTags' : 'myTags') + (selected.size ? ' · ' + t('markCount', { n: selected.size }) : '');
+        };
+        count();
+        if (!words.length) return void text(section, 'small', t(field.value.trim() ? 'tagsNone' : 'tagsEmpty'), 'amb-tags-empty');
         const chips = text(section, 'div', '', 'amb-tag-list');
-        for (const word of words) {
-            const item = text(chips, 'span', '', 'amb-tag-item');
-            const level = prompt && ruleLevel(state, word);
-            const pick = button(item, '', () => {
+        const shown = all || field.value.trim() ? words : words.slice(0, FIRST);
+        for (const word of shown) {
+            const level = prompt ? ruleLevel(state, word) : '';
+            const rate = rating && prompt;
+            const chip = button(chips, '', () => {
+                if (rate) return openRuleMenu(chip, word, state, save, more);
                 if (selected.has(word)) selected.delete(word);
-                else if (selected.size >= (bulk ? 512 : 32)) {
-                    error.textContent = t('tagLimit', { n: bulk ? 512 : 32 });
-                    return;
-                } else selected.add(word);
+                else if (selected.size >= MAX_PICKS) return void (error.textContent = t('tagLimit', { n: MAX_PICKS }));
+                else selected.add(word);
                 error.textContent = '';
-                pick.setAttribute('aria-pressed', String(selected.has(word)));
-                heading.textContent = t(prompt ? 'commonTags' : 'myTags') + (selected.size ? ' · ' + selected.size : '');
-            }, 'amb-tag-choice');
-            pick.title = word;
-            pick.setAttribute('aria-label', word);
-            pick.setAttribute('aria-pressed', String(selected.has(word)));
-            text(pick, 'span', word);
-            if (options.has(word)) text(pick, 'small', options.get(word));
-            if (level) item.dataset.level = level;
-            if (!prompt || bulk) continue;
-            const edit = button(item, level ? t('rate_' + level) : '⋯', () => {
-                active = active === word ? null : word;
-                drawActions();
-            }, 'amb-word-action');
-            edit.disabled = !state;
-            edit.title = t('ruleFor', { word });
-            edit.setAttribute('aria-label', edit.title);
+                chip.setAttribute('aria-pressed', String(selected.has(word)));
+                count();
+            }, 'amb-tag-chip');
+            chip.setAttribute('aria-label', word);
+            chip.title = level ? word + ' · ' + t('rate_' + level) : word;
+            if (level) chip.dataset.level = level;
+            if (rate) {
+                chip.setAttribute('aria-haspopup', 'menu');
+                chip.disabled = !state;
+                chip.classList.toggle('is-picked', selected.has(word));
+            } else chip.setAttribute('aria-pressed', String(selected.has(word)));
+            text(chip, 'span', word);
+            if (options.has(word)) text(chip, 'small', options.get(word));
         }
-    }
-    function drawActions() {
-        actions.replaceChildren();
-        if (!active || !state) return;
-        const word = active;
-        const current = ruleLevel(state, word);
-        text(actions, 'b', word);
-        for (const level of [...levels, ...(current ? [''] : [])]) {
-            const set = button(actions, t(level ? 'rate_' + level : 'removeRule'), async () => {
-                active = null;
-                if (!await save((config, base) => assignTerm(config, base, word, level))) drawActions();
-            });
-            set.disabled = current === level;
+        if (shown.length < words.length) {
+            button(chips, t('tagsMore', { n: words.length }), () => { all = true; draw(); }, 'amb-tag-more');
         }
-        button(actions, '×', () => { active = null; drawActions(); }, 'amb-text-btn').ariaLabel = t('gfCancel');
-        actions.scrollIntoView({ block: 'nearest' });
     }
     function draw() {
         if (!data) return;
+        box.classList.toggle('is-rating', rating);
+        info.textContent = rating && !rateOnly ? t('rateHint') : '';
         area.replaceChildren();
         group('promptTags');
-        if (!bulk) group('tags');
-        drawActions();
+        if (!rateOnly) group('tags');
     }
     async function query() {
         if (loading) return;
@@ -100,7 +106,6 @@ export function tagBrowser(view, picks, { manage, bulk = false } = {}) {
                 }
                 if (query !== field.value) continue;
                 data = result;
-                info.textContent = '';
                 draw();
                 return;
             }
@@ -109,8 +114,6 @@ export function tagBrowser(view, picks, { manage, bulk = false } = {}) {
         } finally { loading = false; }
     }
     field.oninput = () => {
-        active = null;
-        actions.replaceChildren();
         clearTimeout(timer);
         timer = setTimeout(query, 180);
     };

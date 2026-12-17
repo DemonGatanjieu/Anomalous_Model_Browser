@@ -207,7 +207,7 @@ function sync() {
     shield.title = t('visTitle') + ' · ' + t('vis_' + mode);
     shield.setAttribute('aria-label', shield.title);
     shield.dataset.mode = mode;
-    document.querySelectorAll('.amb-vis-select').forEach(select => { select.value = mode; });
+    document.querySelectorAll('.amb-vis-choice').forEach(paintChoice);
 }
 
 export function reloadMarks() {
@@ -263,19 +263,45 @@ export function createShield(owner) {
     return shield;
 }
 
-export function visibilityChoice() {
-    const select = document.createElement('select');
-    select.className = 'amb-vis-select';
-    select.setAttribute('aria-label', t('visTitle'));
-    for (const value of modes) {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = t('vis_' + value);
-        select.append(option);
+function paintChoice(box) {
+    for (const option of box.querySelectorAll('[data-vis]')) {
+        const on = option.dataset.vis === mode;
+        option.setAttribute('aria-checked', String(on));
+        option.tabIndex = on ? 0 : -1;
     }
-    select.value = mode;
-    select.onchange = () => change(select.value);
-    return select;
+    box.querySelector('.amb-vis-say').textContent = t('visSay_' + mode);
+}
+
+/** The four ways side by side, with one line saying what the chosen one does. */
+export function visibilityChoice() {
+    const box = document.createElement('div');
+    box.className = 'amb-vis-choice';
+    const group = document.createElement('div');
+    group.className = 'amb-vis-seg';
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', t('visTitle'));
+    for (const value of modes) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.dataset.vis = value;
+        option.setAttribute('role', 'radio');
+        option.textContent = t('vis_' + value);
+        option.onclick = () => change(value);
+        group.append(option);
+    }
+    group.onkeydown = e => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = modes[(modes.indexOf(mode) + step + modes.length) % modes.length];
+        change(next);
+        group.querySelector('[data-vis="' + next + '"]').focus();
+    };
+    const say = document.createElement('small');
+    say.className = 'amb-vis-say';
+    box.append(group, say);
+    paintChoice(box);
+    return box;
 }
 
 export async function rateCover(button, url) {

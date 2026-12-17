@@ -1,7 +1,14 @@
-/** Multi-select within the current library category. Nothing here reads the Gallery. */
+/**
+ * A row under the models page's type chips: the Civitai tags of the models in this category, most
+ * used first, any number picked at once (a model with any of them shows). The row holds the top few
+ * and slides sideways when narrow; 「全部」 floats a searchable list of every tag beside it. Picks
+ * apply at once and are forgotten when the category changes. Nothing here reads the Gallery.
+ */
 import { translate as t } from './locales_gallery.js';
-import { button, sheet } from './ui_filter_sheet.js';
 import { text } from './ui_dom.js';
+import { openFloat } from './ui_float_pop.js';
+
+const ROW = 12;
 
 function tags(model) {
     const values = model.metadata?.civitai_tags;
@@ -28,47 +35,42 @@ export function matchesModelTags(model, selected) {
     return !selected.size || tags(model).some(word => selected.has(word.trim().toLowerCase()));
 }
 
-function choose(owner, counts, selected) {
-    const { dialog, body, foot } = sheet(t('gfModelTags'));
-    dialog.classList.add('amb-model-tag-picker');
-    const input = text(body, 'input', '', 'amb-tag-search');
-    input.type = 'search';
-    input.placeholder = t('tagSearch');
-    input.setAttribute('aria-label', input.placeholder);
-    const list = text(body, 'div', '', 'amb-tag-list');
-    const summary = text(foot, 'small');
-    const draft = new Set(selected);
-    function render() {
-        const query = input.value.trim().toLowerCase();
-        const choices = counts.filter(item => item.key.includes(query));
-        list.replaceChildren();
-        choices.sort((a, b) => Number(draft.has(b.key)) - Number(draft.has(a.key)));
-        if (!choices.length) text(list, 'small', t('tagsEmpty'));
-        for (const { key, name, count } of choices.slice(0, 120)) {
-            const chip = button(list, '', () => {
-                if (draft.has(key)) draft.delete(key);
-                else draft.add(key);
-                chip.setAttribute('aria-pressed', String(draft.has(key)));
-                summary.textContent = t('markCount', { n: draft.size });
-            }, 'amb-tag-choice');
-            chip.title = name;
-            chip.setAttribute('aria-pressed', String(draft.has(key)));
-            chip.setAttribute('aria-label', name);
-            text(chip, 'span', name);
-            text(chip, 'small', count);
-        }
-        summary.textContent = t('markCount', { n: draft.size });
-    }
-    input.oninput = render;
-    const apply = next => {
-        dialog.close();
-        owner.modelTagSelection = next;
-        void owner.loadModels();
+function chip(parent, { key, name, count }, selected, onToggle) {
+    const node = text(parent, 'button', '', 'anomalous-model-base-chip amb-mtag');
+    node.type = 'button';
+    node.title = name;
+    node.setAttribute('aria-label', name);
+    node.setAttribute('aria-pressed', String(selected.has(key)));
+    text(node, 'span', name);
+    text(node, 'span', count, 'anomalous-model-type-count');
+    node.onclick = () => {
+        if (selected.has(key)) selected.delete(key);
+        else selected.add(key);
+        node.setAttribute('aria-pressed', String(selected.has(key)));
+        onToggle();
     };
-    button(foot, t('gfReset'), () => apply(new Set()), 'amb-gf-right');
-    button(foot, t('gfApply'), () => apply(draft), 'amb-gf-primary');
-    render();
-    dialog.showModal();
+    return node;
+}
+
+/** Every tag, searchable, on a floating panel that stays open while the grid redraws under it. */
+function openAll(anchor, counts, selected, onToggle) {
+    openFloat(anchor, pop => {
+        const input = text(pop, 'input', '', 'amb-tag-search');
+        input.type = 'search';
+        input.autocomplete = 'off';
+        input.placeholder = t('tagSearch');
+        input.setAttribute('aria-label', input.placeholder);
+        const list = text(pop, 'div', '', 'amb-mtag-all');
+        const render = () => {
+            const query = input.value.trim().toLowerCase();
+            const found = counts.filter(item => item.key.includes(query));
+            list.replaceChildren();
+            if (!found.length) text(list, 'small', t('tagsNone'), 'amb-tags-empty');
+            for (const item of found.slice(0, 200)) chip(list, item, selected, onToggle);
+        };
+        input.oninput = render;
+        render();
+    }, { className: 'amb-mtag-pop', label: t('gfModelTags') });
 }
 
 export function modelTagFilter(owner, bar, scope) {
@@ -78,11 +80,35 @@ export function modelTagFilter(owner, bar, scope) {
     }
     const selected = owner.modelTagSelection;
     const counts = countModelTags(owner.models);
-    if (counts.length || selected.size) {
-        const chip = button(bar, '# ' + t('markTags') + (selected.size ? ' · ' + selected.size : ''),
-            () => choose(owner, counts, selected), 'amb-model-tag-open');
-        chip.setAttribute('aria-pressed', String(!!selected.size));
-        chip.title = t('gfModelTags');
+    if (!counts.length && !selected.size) return selected;
+    let timer;
+    // Several quick picks make one reload; the floating list stays put meanwhile.
+    const reload = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => owner.loadModels(), 160);
+    };
+    const row = document.createElement('div');
+    row.className = 'amb-mtag-row';
+    row.setAttribute('role', 'toolbar');
+    row.setAttribute('aria-label', t('gfModelTags'));
+    text(row, 'span', t('modelTagsLabel'), 'amb-mtag-label').title = t('gfModelTags');
+    const strip = text(row, 'div', '', 'amb-mtag-strip');
+    const first = [...counts.filter(item => selected.has(item.key)), ...counts.filter(item => !selected.has(item.key))].slice(0, ROW);
+    for (const item of first) chip(strip, item, selected, reload);
+    if (counts.length > ROW) {
+        const all = text(row, 'button', t('modelTagsAll', { n: counts.length }), 'anomalous-model-base-chip amb-mtag-more');
+        all.type = 'button';
+        all.setAttribute('aria-haspopup', 'dialog');
+        all.onclick = () => openAll(all, counts, selected, reload);
     }
+    if (selected.size) {
+        const clear = text(row, 'button', t('modelTagsClear', { n: selected.size }), 'anomalous-model-base-chip amb-mtag-clear');
+        clear.type = 'button';
+        clear.onclick = () => {
+            selected.clear();
+            owner.loadModels();
+        };
+    }
+    bar.after(row);
     return selected;
 }

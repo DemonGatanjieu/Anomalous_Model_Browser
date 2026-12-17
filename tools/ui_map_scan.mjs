@@ -46,6 +46,10 @@ export function reaches(front, back) {
 
 async function words() {
     const { i18n } = await import(pathToFileURL(path.join(ROOT, 'web/modules/locales.js')).href);
+    // Side catalogs (locales_gallery.js …) add their words to the same object when imported.
+    for (const file of list('web/modules', '.js').filter(name => /\/locales_\w+\.js$/.test(name))) {
+        await import(pathToFileURL(path.join(ROOT, file)).href);
+    }
     const text = read('web/modules/locales.js');
     const lines = new Map();
     let lang = null;

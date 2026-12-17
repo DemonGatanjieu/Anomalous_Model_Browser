@@ -223,6 +223,7 @@ async function exercise(page, origin, plugin, state) {
     const loc = s => page.locator(s);
     const button = (node, name) => node.getByRole('button', { name, exact:true });
     const tab = name => page.getByRole('tab', { name,exact:true }).click();
+    let shotCount = 0;
     async function step(name, run) {
         state.route = name;
         report.routes.push(name);
@@ -240,6 +241,12 @@ async function exercise(page, origin, plugin, state) {
         await surface.waitFor({state:'visible'});
         await surface.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         for (const issue of await surface.evaluate(layoutIssues)) record(state.route, 'layout', issue);
+        // AMB_SMOKE_SHOTS=<folder>: a picture of the page at every checked surface, to look at by eye.
+        const shots = process.env.AMB_SMOKE_SHOTS;
+        if (shots) {
+            const name = `${String(++shotCount).padStart(3, '0')}-${state.route}-${selector}`.replace(/[^\w.-]+/g, '_');
+            await page.screenshot({ path: path.join(shots, name + '.png') });
+        }
     }
     async function shell() {
         // Open is AMB's own state (the .visible class), not what is on screen this instant: the window fades.
@@ -329,13 +336,12 @@ async function exercise(page, origin, plugin, state) {
             await exerciseGallery(page, check, theme);
             if (theme === 'light') {
                 await rail('#anomalous-models-btn', 'models');
-                await loc('.amb-model-tag-open').click();
                 const before = page.viewportSize();
                 try {
                     await page.setViewportSize({ width: 390, height: 700 });
-                    await check('.amb-model-tag-picker');
-                    await page.keyboard.press('Escape');
-                    await loc('.amb-model-tag-picker').waitFor({ state: 'detached' });
+                    await check('.amb-mtag-row');
+                    // Narrow: the tag strip slides sideways, it never widens the page.
+                    assert.ok(await loc('.amb-mtag-row').evaluate(row => row.scrollWidth <= row.clientWidth + 1), 'tag row fits');
                 } finally { await page.setViewportSize(before); }
             }
         });
