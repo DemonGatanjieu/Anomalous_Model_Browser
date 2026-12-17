@@ -92,6 +92,31 @@ class RatingsTests(unittest.TestCase):
             cover.write_bytes(b"replacement cover")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
 
+    def test_scan_cover_rated_by_its_own_example(self):
+        import hashlib, json
+        cover = self.root / "scan.preview.png"
+        cover.write_bytes(b"first example")
+        info = self.root / "scan.info"
+        record = {"nsfwLevel": 2, "images": [{"nsfwLevel": 4}, {"url": "a", "nsfwLevel": 1}, {"url": "b", "nsfwLevel": 16}]}
+        ref = {"type": "loras", "filename": cover.name}
+        with patch.object(ratings, "resolve", return_value=(str(cover), False)):
+            # No fingerprint: which example became the cover can't be told, so the worst level.
+            info.write_text(json.dumps(record), encoding="utf-8")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
+            # The scan's own picture: the first example with a link (safe), which stays unknown.
+            noted = dict(record, anomalous_cover_sha256=hashlib.sha256(b"first example").hexdigest())
+            info.write_text(json.dumps(noted), encoding="utf-8")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown")
+            noted["images"][1]["nsfwLevel"] = 4
+            info.write_text(json.dumps(noted), encoding="utf-8")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+            # Replaced by another picture: back to the worst level.
+            cover.write_bytes(b"your own picture")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
+            # A copy of Civitai's picture kept aside counts as the scan's picture.
+            (self.root / "scan.civitai_bak.png").write_bytes(b"your own picture")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+
     def test_scope(self):
         self.assertTrue(local_guard.needs_local("POST", "/anomalous/media_marks"))
         self.assertFalse(local_guard.needs_local("POST", "/anomalous/media_marks/read"))

@@ -5,6 +5,9 @@
 - 「内容分级」分成「模型」和「图库」。模型封面只按已有分级和 C 站标签判断，图库仍按正向提示词判断。旧词表留在图库，盾牌和「隐藏和模糊」两边共用。
 - Content ratings now separates Models and Gallery. Model covers use existing ratings and Civitai tags. Gallery keeps your previous prompt rules. Both share the shield and the Hidden & blurred list.
 
+- 模型库的「敏感」不再标得那么多：封面还是扫描时存的那张，就只看这张图自己在 C 站的分级，不再因为别的示例图偏性感就整体标上。换过的封面仍按最严的算。
+- Fewer models marked Sensitive: while a cover is still the picture the scan saved, only that picture's own Civitai rating counts, not the model's other example pictures. A replaced cover still takes the strictest.
+
 - 模型卡临时查看后，小眼睛统一在左上角，有底模标签时放在标签下方。省电模式下的视频封面也不会再被悬停按钮挡住。
 - After a peek, the eye on a model card sits at the top left below any base-model badge, clear of the hover buttons even on energy-saving video covers.
 

@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import closing, contextmanager
+from functools import lru_cache
 import hashlib
 import json
 import logging
@@ -16,10 +17,10 @@ from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_
 from .path_utils import check_name, resolve_folder_subdir, resolve_within
 try:
     from ..model_identity import civitai_tags
-    from ..model_sidecars import find
+    from ..model_sidecars import COVER_HASH_KEY, backups, file_sha256, find, same_file
 except ImportError:
     from model_identity import civitai_tags
-    from model_sidecars import find
+    from model_sidecars import COVER_HASH_KEY, backups, file_sha256, find, same_file
 
 RATINGS = ("unknown", "safe", "sensitive", "adult")
 LEVELS = {"PG": "safe", "PG13": "sensitive", "R": "sensitive", "X": "adult", "XXX": "adult",
@@ -162,6 +163,7 @@ def _sources(keys):
 
 
 def _cover_record(path):
+    """The model record beside cover `path` and the model's base path, or ({}, "")."""
     folder, name = os.path.split(path)
     if os.path.basename(folder) == ".amb":
         folder = os.path.dirname(folder)
@@ -179,18 +181,39 @@ def _cover_record(path):
         data = json.loads(raw)
         if not isinstance(data, dict):
             break
-        return data
-    return {}
+        return data, base
+    return {}, ""
 
 
-def _cover_rating(data):
-    # Older records can't reliably say which example became the cover or if it
-    # was replaced. A safe model must never whitelist an unknown custom image.
-    levels = [civitai(data)]
-    if isinstance(data.get("images"), list):
-        levels.extend(civitai(img) for img in data["images"][:128])
-    worst = max(levels, key=RATINGS.index)
-    return worst if worst != "safe" else "unknown"
+@lru_cache(maxsize=4096)
+def _sha256(path, version):
+    return file_sha256(path)  # `version` (size and time) makes a changed file hash again
+
+
+def _scan_cover(cover, base, data):
+    """Whether `cover` is still the picture a scan saved: the fingerprint it noted in the record,
+    or a copy of Civitai's picture kept aside when you chose your own."""
+    noted = data.get(COVER_HASH_KEY)
+    try:
+        if isinstance(noted, str) and noted and _sha256(cover, stamp(os.stat(cover))) == noted:
+            return True
+        return any(same_file(cover, kept) for kept in backups(base))
+    except OSError:
+        return False
+
+
+def _cover_rating(data, cover="", base=""):
+    """A cover's level from the model record. The scan saves the first example that has a link
+    (scraper.py); while the cover is still that picture, its own level is the answer. Otherwise
+    it can't be told which example it is, or it was replaced: the worst of the model's levels.
+    Safe never whitelists a cover: it stays unknown, so a demo still hides it."""
+    images = data.get("images") if isinstance(data.get("images"), list) else []
+    first = next((img for img in images if isinstance(img, dict) and img.get("url")), None)
+    if first is not None and cover and _scan_cover(cover, base, data):
+        value = civitai(first)
+    else:
+        value = max([civitai(data)] + [civitai(img) for img in images[:128]], key=RATINGS.index)
+    return value if value != "safe" else "unknown"
 
 
 def resolve(item):
@@ -247,8 +270,8 @@ def lookup(items):
                 if source and source[0] == version:
                     default = source[1]
                 else:
-                    data = _cover_record(path)
-                    default = _cover_rating(data)
+                    data, base = _cover_record(path)
+                    default = _cover_rating(data, path, base)
                     if default == "unknown" and models.labels:
                         labels = civitai_tags(data)
             except (ValueError, OSError, RecursionError):
