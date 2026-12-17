@@ -52,8 +52,8 @@
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     max-width: 98%;
     max-height: 98%;
     padding: 0;
@@ -71,13 +71,19 @@
 button.amb-mask-control { cursor: pointer; }
 span.amb-mask-control { pointer-events: none; opacity: 0.7; }
 /* Looked at: a smaller closed eye near the top, out of the picture's way, to cover it again. */
+.amb-mask-control svg { width: 21px; height: 21px; }
 .amb-mask-control[aria-pressed="true"] {
     inset: 10px auto auto 50%;
     translate: -50% 0;
-    width: 32px;
-    height: 32px;
-    opacity: 0.72;
+    width: 34px;
+    height: 34px;
+    opacity: 0.78;
 }
+.amb-mask-control[aria-pressed="true"] svg { width: 19px; height: 19px; }
+/* A model card's top right holds its buttons on hover: the closed eye goes top left instead,
+   under the source label when there is one. */
+.anomalous-card > .amb-mask-control[aria-pressed="true"] { inset: 8px auto auto 8px; translate: none; }
+.anomalous-card:has(> .anomalous-card-badge) > .amb-mask-control[aria-pressed="true"] { top: 38px; }
 button.amb-mask-control:hover {
     opacity: 1;
     scale: 1.08;

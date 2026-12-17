@@ -88,6 +88,18 @@ export async function exerciseModelCover(page, check) {
     assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
     await eye.click();
     assert.equal(await img.getAttribute('data-amb-mask'), 'show');
+    // The closed eye stays clear of the card's buttons and source label, even on hover.
+    await card.hover();
+    await page.waitForTimeout(250);
+    const clash = await card.evaluate(node => {
+        const eye = node.querySelector('.amb-mask-control').getBoundingClientRect();
+        return [...node.querySelectorAll('.anomalous-card-action-btn, .anomalous-card-badge')].filter(other => {
+            const box = other.getBoundingClientRect();
+            return box.width && eye.left < box.right && box.left < eye.right && eye.top < box.bottom && box.top < eye.bottom;
+        }).map(other => other.className);
+    });
+    assert.deepEqual(clash, [], 'nothing covers the eye on a model card');
+    await check('#anomalous-grid');
     await setVisibility(page, '仅 SFW · 演示');
     await card.locator('span.amb-mask-control').waitFor();
     assert.equal(await eye.count(), 0);
