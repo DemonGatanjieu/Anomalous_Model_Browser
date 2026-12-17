@@ -1,7 +1,8 @@
 /**
- * The 「隐藏和模糊」 page of Content ratings: the tags and the single models and pictures you hid or
- * blurred yourself (media_veils.js), each with a way back, and a box to hide or blur tags. Names only,
- * never a picture. A demo shows a note instead: nothing hidden may be brought back there.
+ * The 「隐藏和模糊」 page of Content ratings: the tags and the single models and pictures you set to
+ * 「模糊」「隐藏」 or 「不显示」 yourself (media_veils.js), each with a menu to change it or bring it back,
+ * and a box to add tags. Names only, never a picture. A demo shows a note instead: nothing hidden may
+ * be brought back there.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
@@ -12,8 +13,16 @@ import { modelIndex, nameForValue } from './model_names.js';
 import { floatRow, openFloat } from './ui_float_pop.js';
 import { veilItems } from './ui_veil_menu.js';
 
-const VEILS = ['hide', 'blur'];
-const other = veil => (veil === 'hide' ? 'blur' : 'hide');
+const ADDS = ['blur', 'cover', 'hide'];
+
+/** A click on `node` opens its choices (ui_veil_menu.js) on the dialog's own top layer (ui_float_pop.js). */
+function changer(node, group, key, name) {
+    node.setAttribute('aria-haspopup', 'menu');
+    node.title = t('veilChange');
+    node.onclick = () => openFloat(node, (pop, close) => {
+        for (const item of veilItems(group, key, name)) floatRow(pop, { label: item.label, run: item.run, close });
+    }, { role: 'menu', label: name });
+}
 
 function part(parent, title, hint) {
     const box = text(parent, 'div', '', 'amb-rule-part');
@@ -56,7 +65,7 @@ export function veilPage(parent, signal, onCount) {
     entry.autocomplete = 'off';
     entry.placeholder = t('veilTagInput');
     entry.setAttribute('aria-label', entry.placeholder);
-    const adds = VEILS.map(veil => button(adder, t('veilAdd_' + veil), async () => {
+    const adds = ADDS.map(veil => button(adder, t('veilAdd_' + veil), async () => {
         const tags = [...new Set(entry.value.split(/[,，、\n\r]/).map(word => word.trim()).filter(Boolean))];
         if (!tags.length) return void entry.focus();
         if (await save({ tags: Object.fromEntries(tags.map(tag => [tag, veil])) })) entry.value = '';
@@ -64,7 +73,7 @@ export function veilPage(parent, signal, onCount) {
     entry.onkeydown = e => {
         if (e.key !== 'Enter' || e.isComposing) return;
         e.preventDefault();
-        adds[0].click();
+        adds[ADDS.indexOf('cover')].click();
     };
     // Tags to pick (api/veil_tags.py): those on what you hid or blurred one by one, then the most
     // common. Typing narrows them; a click asks hide or blur.
@@ -118,10 +127,10 @@ export function veilPage(parent, signal, onCount) {
         for (const [tag, veil] of tags) {
             const chip = text(tagList, 'span', '', 'amb-rule-term amb-veil-term');
             chip.dataset.veil = veil;
-            const flip = button(chip, '', () => save({ tags: { [tag]: other(veil) } }), 'amb-rule-word');
+            const flip = button(chip, '', null, 'amb-rule-word');
             text(flip, 'small', t('veil_' + veil), 'amb-veil-state');
             text(flip, 'span', tag);
-            flip.title = t('veilFlip', { veil: t('veil_' + other(veil)) });
+            changer(flip, 'tags', tag, tag);
             const drop = button(chip, '×', () => save({ tags: { [tag]: null } }), 'amb-rule-x');
             drop.setAttribute('aria-label', t('veilDrop', { name: tag }));
             drop.title = drop.getAttribute('aria-label');
@@ -141,8 +150,7 @@ export function veilPage(parent, signal, onCount) {
                 void names.then(found => { title.textContent = nameForValue(found, rel) || name; });
             }
             text(label, 'small', where);
-            const flip = button(row, t('veil_' + veil), () => save({ items: { [id]: other(veil) } }), 'amb-veil-state-btn');
-            flip.title = t('veilFlip', { veil: t('veil_' + other(veil)) });
+            changer(button(row, t('veil_' + veil), null, 'amb-veil-state-btn'), 'items', id, name);
             const back = button(row, t('veilRestore'), () => save({ items: { [id]: null } }), 'amb-text-btn');
             back.setAttribute('aria-label', t('veilDrop', { name }));
         }

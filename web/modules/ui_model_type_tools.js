@@ -1,7 +1,8 @@
 /**
  * What the Models page's type bar has besides its chips: ⚙ at its end opens Model folders straight away
  * (which types show and in what order; its Back comes here), and a chip's right-click folds that type
- * away as its switch there would (with 撤销 in the note) or opens the same page.
+ * away as its switch there would (with 撤销 in the note) or opens the same page. Before ⚙, while there
+ * is any, 「不显示 · N」 (ui_gone_view.js).
  */
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
@@ -10,6 +11,7 @@ import { setFolderShown } from './ui_folder_manager.js';
 import { openSettingsPage } from './ui_settings_page.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { typeLabel } from './model_type_labels.js';
+import { goneChip } from './ui_gone_view.js';
 
 const manage = owner => openSettingsPage(owner, { view: 'folders' });
 
@@ -40,5 +42,9 @@ export function typeBarTools(owner) {
         { icon: '⌄', label: t('modelTypeFold'), run: () => fold(owner, group) },
         { icon: '⚙', label: t('modelTypesManage'), run: () => manage(owner) },
     ]);
-    return { menu, tail: [gear] };
+    const gone = goneChip(owner.goneCount || 0, !!owner.modelGone, () => {
+        owner.modelGone = !owner.modelGone;
+        void owner.loadModels();
+    });
+    return { menu, tail: gone ? [gone, gear] : [gear] };
 }

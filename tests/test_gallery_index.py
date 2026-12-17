@@ -219,6 +219,11 @@ class GalleryTests(unittest.TestCase):
             path.write_bytes(image)
         info = self.root / "sample.info"
         refs = [{"type": "loras", "filename": cover.name}, {"type": "output", "filename": output.name}]
+        import hashlib
+        # Model tags count only for the scan's own cover that Civitai left unrated (media_ratings._cover_rating).
+        own = hashlib.sha256(image).hexdigest()
+        tagged = lambda *tags: info.write_text(json.dumps({"anomalous_cover_sha256": own, "images": [{"url": "a"}],
+                                                           "model": {"tags": list(tags)}}))
 
         def resolve(item):
             return (str(output), True) if item["type"] == "output" else (str(cover), False)
@@ -234,7 +239,7 @@ class GalleryTests(unittest.TestCase):
             with patch.object(index, "rate_batch", side_effect=AssertionError("cover sent for prompt analysis")):
                 self.assertEqual(media_ratings.lookup(refs[:1])[0]["rating"], "unknown")
             check(["unknown", "adult"])
-            info.write_text('{"model":{"tags":["Bikini", "NSFW"]}}')
+            tagged("Bikini", "NSFW")
             check(["adult", "adult"])
             before = rating_rules.settings()
             changed = rating_rules.settings({"scope": "models", "revision": before["revision"],
@@ -247,9 +252,9 @@ class GalleryTests(unittest.TestCase):
             check(["sensitive", "unknown"])
             self.assertEqual(self.search(filters={"ratings": ["adult"]})["total"], 0)
             self.assertEqual(self.search(mode="sfw")["total"], 0)
-            info.write_text('{"model":{"tags":["not bikini", "nsfw"]}}')
+            tagged("not bikini", "nsfw")
             check(["unknown", "unknown"])
-            info.write_text('{"model":{"tags":["Ink_Wash"]}}')
+            tagged("Ink_Wash")
             custom = {**rating_rules.DEFAULT, "builtin": False, "sensitive": ["ink wash"]}
             rating_rules.settings({"scope": "models", "revision": rating_rules.settings()["revision"], "config": custom})
             check(["sensitive", "unknown"])

@@ -243,6 +243,7 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
     const url = `/view?${query}&type=output`;
     const card = document.createElement('div');
     card.className = 'anomalous-gallery-card';
+    if (imgData.veil === 'gone') card.dataset.ambVeil = 'gone'; // the 「不显示」 view: blurred, never hidden (ui_gone_view.js)
     if (imgData.stamp) card.ambItem = imgData;
     if (imgData.automatic) autoBadge(card, image, imgData);
 

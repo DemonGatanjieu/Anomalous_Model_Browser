@@ -1,7 +1,9 @@
-"""What you chose to hide or blur yourself: single models and pictures, and every model or picture with
-a tag. Kept beside the rating rules (content-rules/veils.json, so the AMB backup carries it) and read on
-every listing: the Gallery's pages and the AI tools never hand out a hidden one, and a blurred one goes
-out marked so the page covers it whatever the display mode. Writing is local only; reading is open, so
+"""What you chose to keep out of sight yourself: single models and pictures, and every model or picture
+with a tag. Three choices: "hide" (「不显示」: left out of every list, picker and AI tool; only the
+「不显示」 view and the current node show it, covered), "cover" (「隐藏」: the picture is hidden as the
+shield hides one, the model stays usable) and "blur". Kept beside the rating rules
+(content-rules/veils.json, so the AMB backup carries it) and read on every listing; a covered or
+blurred one goes out marked so the page covers it whatever the display mode. Writing is local only; reading is open, so
 another device looking on (`--listen`) hides the same things.
 
 Ids: a model is `type:path_idx:folder/file.safetensors` (the AI tools' model_id), a picture in the
@@ -20,7 +22,7 @@ from aiohttp import web
 from . import local_guard, rating_rules, sandbox
 from .path_utils import atomic_write_json, resolve_within
 
-VEILS = ("hide", "blur")
+VEILS = ("hide", "cover", "blur")  # strongest first
 MAX_ITEMS = 10000
 MAX_TAGS = 512
 MAX_BYTES = 2 * 1024 * 1024
@@ -114,24 +116,33 @@ def change(patch):
 
 
 def veil_of(item_id, tags=(), current=None):
-    """"hide", "blur" or None for one model or picture: hide wins over blur, the item over its tags."""
+    """"hide", "cover", "blur" or None for one model or picture: the strongest of its own and its tags'."""
     current = current or state()
     found = {current["items"].get(item_id)}
     if current["tags"]:
         found.update(current["tags"].get(tag_key(tag)) for tag in tags if isinstance(tag, str))
-    return "hide" if "hide" in found else "blur" if "blur" in found else None
+    return next((veil for veil in VEILS if veil in found), None)
+
+
+def model_veil(folder_type, path_idx, rel_path, tags=(), current=None):
+    """The veil of one model file, `rel_path` under its folder; "" when none. For lists that offer models."""
+    current = current or state()
+    if not current["items"] and not current["tags"]:
+        return ""
+    model_id = f"{folder_type}:{path_idx}:{rel_path.replace(os.sep, '/').strip('/')}"
+    return veil_of(model_id, tags if isinstance(tags, (list, tuple)) else (), current) or ""
 
 
 def output_id(subfolder, filename):
     return "output:" + "/".join(part for part in ((subfolder or "").replace("\\", "/"), filename) if part)
 
 
-def visible_outputs(root, images):
-    """The output listing without the hidden pictures (by themselves or by one of your tags); the
-    blurred ones carry `veil`. Untouched when nothing is veiled."""
+def visible_outputs(root, images, gone=False):
+    """The output listing without the pictures set to 「不显示」 (by themselves or by one of your tags);
+    covered and blurred ones carry `veil`. With `gone`, only those, marked "gone" for the 「不显示」 view."""
     current = state()
     if not current["items"] and not current["tags"]:
-        return images
+        return [] if gone else images
     marks = {}
     if current["tags"]:
         from . import media_ratings
@@ -144,7 +155,10 @@ def visible_outputs(root, images):
             mark = marks.get(key(os.path.join(root, image.get("subfolder") or "", image["filename"])))
             tags = mark[2] if mark and mark[0] == image.get("stamp") else ()
         veil = veil_of(output_id(image.get("subfolder"), image["filename"]), tags, current)
-        if veil != "hide":
+        if gone:
+            if veil == "hide":
+                result.append(dict(image, veil="gone"))
+        elif veil != "hide":
             result.append(dict(image, veil=veil) if veil else image)
     return result
 

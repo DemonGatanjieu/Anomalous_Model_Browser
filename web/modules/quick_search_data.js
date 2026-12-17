@@ -3,8 +3,10 @@
  * models a loader node can take (GET /anomalous/quick_index), the combos and the saved
  * prompts, each read when the bar opens and kept a minute. `searchQuick` is the matching
  * itself: every word typed must appear in an item's name, file, base model, trigger words or
- * text; names that start with the words come first. No DOM.
+ * text; names that start with the words come first. Models set to 「不显示」 are not offered. No DOM.
  */
+
+import { offered, onVeils } from './media_veils.js';
 
 // The loader node each model type goes on the canvas with (ui_grid.js applyModelToCanvas).
 export const MODEL_LOADERS = Object.freeze({
@@ -116,11 +118,12 @@ export function keepSources(sources, now = Date.now()) {
 export function forgetSources() {
     cache = null;
 }
+onVeils(forgetSources); // something set to 「不显示」 or back
 
 /** The models a loader node can take, as search items. */
 export async function loadModelItems(signal) {
     const response = await fetch('/anomalous/quick_index', { signal });
     if (!response.ok) throw new Error(`quick index ${response.status}`);
     const { models = [] } = await response.json();
-    return models.filter(model => MODEL_LOADERS[model.type]).map(modelItem);
+    return models.filter(model => MODEL_LOADERS[model.type] && offered(model)).map(modelItem);
 }

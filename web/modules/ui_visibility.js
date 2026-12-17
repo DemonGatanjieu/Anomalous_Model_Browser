@@ -6,7 +6,7 @@ import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { customChoices, customKey, customRatings, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
     screenRating, visibilityKey } from './media_visibility.js';
-import { anyBlur, loadVeils, onVeils } from './media_veils.js';
+import { anyVeil, loadVeils, onVeils } from './media_veils.js';
 import { attachReason, reasonText } from './ui_mask_reason.js';
 
 let mode = initialMode();
@@ -212,7 +212,7 @@ function watch() {
     waiting.clear();
     lockReveals();
     document.querySelectorAll('[data-amb-mask]').forEach(cleanup);
-    if (mode === 'all' && !anyBlur()) return; // "show everything" still blurs what you blurred yourself
+    if (mode === 'all' && !anyVeil()) return; // "show everything" still covers what you set yourself
     requests = new AbortController();
     const { signal } = requests;
     let loading = false;

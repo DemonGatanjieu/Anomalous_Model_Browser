@@ -84,8 +84,10 @@ def _save(changed):
                 db.execute("DELETE FROM facts WHERE rowid IN (SELECT rowid FROM facts ORDER BY rowid LIMIT 10000)")
 
 
-def _basic(root, images, f, mode, custom=None, defer=False):
-    """`defer`: a later pass rates unmarked pictures by their prompts, then decides whether they show."""
+def _basic(root, images, f, mode, custom=None, defer=False, gone=False):
+    """`defer`: a later pass rates unmarked pictures by their prompts, then decides whether they show.
+    A picture you hid yourself (veil "cover") stays out of the grid like one the shield hides; the
+    `gone` view lists what you set to 「不显示」 whatever its rating."""
     saved = ratings.marks()
     wanted = set(f.get("tags", []))
     for image in images:
@@ -98,9 +100,9 @@ def _basic(root, images, f, mode, custom=None, defer=False):
         mark = saved.get(uid)
         version = image["stamp"]
         rating, tags = mark[1:] if mark and mark[0] == version else ("unknown", [])
-        if mode == "sfw" and image.get("veil"):  # never reveal in a demo
+        if not gone and (image.get("veil") == "cover" or mode == "sfw" and image.get("veil")):  # never reveal in a demo
             continue
-        if not ratings.visible(mode, rating, custom) and not (defer and rating == "unknown"):
+        if not gone and not ratings.visible(mode, rating, custom) and not (defer and rating == "unknown"):
             continue
         if wanted and not any(tag.casefold() in wanted for tag in tags):
             continue
@@ -269,6 +271,9 @@ def search(root, data):
     if mode not in ratings.MODES or media not in GALLERY_MEDIA:
         raise ValueError("mode")
     custom = ratings.custom_choices(mode, data.get("custom"))
+    gone = data.get("gone") is True
+    if gone and mode == "sfw":
+        raise ValueError("gone")  # nothing hidden may come back in a demo
     f = validate(data.get("filters", {}))
     if not isinstance(data.get("terms", []), list) or not isinstance(data.get("hide", []), list):
         raise ValueError("terms")
@@ -278,7 +283,7 @@ def search(root, data):
     root = os.path.realpath(root)
     policy = rating_rules.Policy()
     # A short-lived result token pins the order while paging. Changing any input replaces the job.
-    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, custom, media, f, terms, data.get("hide"), data.get("kept")])
+    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, custom, media, f, terms, data.get("hide"), data.get("kept"), gone])
     token = data.get("cursor")
     now = time.monotonic()
     for k in list(_pending):
@@ -287,10 +292,10 @@ def search(root, data):
     job = _pending.pop(token, None)
     if not job or identity != job["identity"]:
         images, videos = _gallery_page_source(root, bool(data.get("refresh")), "", media,
-                                              set(data.get("hide", [])), data.get("kept") is True)
+                                              set(data.get("hide", [])), data.get("kept") is True, gone)
         # Prompt rules can move an unmarked picture to a level that is hidden (or, in custom, shown).
-        rated = bool(policy.trie) and (mode == "hide" or custom is not None and "hide" in custom.values())
-        rows = list(_basic(root, images, f, mode, custom, defer=rated and custom is not None))
+        rated = not gone and bool(policy.trie) and (mode == "hide" or custom is not None and "hide" in custom.values())
+        rows = list(_basic(root, images, f, mode, custom, defer=rated and custom is not None, gone=gone))
         deep = bool(terms or "ratings" in f or rated or any(k in f for k in _STRUCTURED))
         token = secrets.token_urlsafe(16)
         job = {"matches": [] if deep else [row[2] for row in rows], "size": len(rows), "videos": videos,
@@ -379,6 +384,8 @@ async def gallery_search(request, operation=search):
         filters = data.get("filters") if isinstance(data, dict) else None
         if isinstance(filters, dict) and "promptTags" in filters and not local_guard.is_local(request):
             return local_guard.refusal()
+        if isinstance(data, dict) and data.get("gone") is True and not local_guard.may_change(request):
+            return local_guard.refusal()  # what you set to 「不显示」 is listed only on this computer
         result = await asyncio.to_thread(_serial, data, operation)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
     except (ValueError, TypeError, OverflowError, RecursionError):

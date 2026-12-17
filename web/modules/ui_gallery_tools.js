@@ -13,7 +13,8 @@ import { customChoice, lockReveals, visibility } from './ui_visibility.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { dress, relabel } from './ui_gallery_bar.js';
 import { changeVeils } from './ui_veil_menu.js';
-import { outputId } from './media_veils.js';
+import { currentVeils, loadVeils, outputId } from './media_veils.js';
+import { goneChip } from './ui_gone_view.js';
 
 export { editMarks };
 
@@ -36,6 +37,7 @@ export function toQuery(filters) {
 export function galleryTools(owner, header, between = []) {
     const chosen = new Map();
     let filters = {}, cursor, selecting = false, requestScope, lastCard;
+    let gone = false, goneCount = 0; // the 「不显示」 view (ui_gone_view.js)
     const watchers = new Set();
     let latest = null;
     const report = news => {
@@ -61,6 +63,26 @@ export function galleryTools(owner, header, between = []) {
     filter.setAttribute('aria-haspopup', 'dialog');
     header.append(...between);
     const select = dress(button(header, '', () => selection(!selecting), 'amb-gf-select'), 'select', t('markSelect'));
+    const goneSlot = text(header, 'span', '', 'amb-gone-slot');
+    const drawGone = () => goneSlot.replaceChildren(...[goneChip(goneCount, gone, () => {
+        gone = !gone;
+        drawGone();
+        void owner.loadGalleryImages(1, true, { refresh: false });
+    })].filter(Boolean));
+    // How many pictures are set to 「不显示」: asked only while something is (by itself or by a tag).
+    const countGone = async signal => {
+        await loadVeils();
+        const any = Object.entries(currentVeils().items).some(([id, veil]) => veil === 'hide' && id.startsWith('output:'))
+            || Object.values(currentVeils().tags).includes('hide');
+        const result = any && visibility() !== 'sfw' ? await gallerySearch({ gone: true, mode: 'all', page: 1, limit: 1,
+            media: galleryMedia(), hide: [...hiddenGalleryFormats()] }, signal).catch(() => null) : { total: 0 };
+        if (!result || signal.aborted) return;
+        goneCount = result.total;
+        const left = gone && !goneCount; // the last one was put back: back to the usual list
+        if (!goneCount) gone = false;
+        drawGone();
+        if (left) void owner.loadGalleryImages(1, true, { refresh: false });
+    };
     const chips = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
     const actions = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
     function render() {
@@ -96,7 +118,7 @@ export function galleryTools(owner, header, between = []) {
             });
             button(actions, t('markEdit'), () => editMarks([...chosen.values()], () => selection(false)), 'amb-gf-primary').disabled = !chosen.size;
             // Hide or blur the chosen pictures themselves (ui_veil_menu.js); never in a demo.
-            if (visibility() !== 'sfw') for (const veil of ['hide', 'blur']) {
+            if (visibility() !== 'sfw') for (const veil of ['blur', 'cover', 'hide']) {
                 button(actions, t('veilAdd_' + veil), () => {
                     const ids = [...chosen.values()].map(item => outputId(item.subfolder, item.filename));
                     selection(false);
@@ -153,8 +175,11 @@ export function galleryTools(owner, header, between = []) {
             requestScope?.dispose();
             requestScope = createViewScope();
             const { signal } = requestScope;
+            if (gone && visibility() === 'sfw') gone = false;
+            if (reset) void countGone(signal);
             const data = { page, refresh, mode: visibility(), custom: visibility() === 'custom' ? customChoice() : undefined, filters: toQuery(filters), cursor,
-                terms: owner.gallerySearchTerms || [], media: galleryMedia(), kept: galleryKeptOnly(), hide: [...hiddenGalleryFormats()] };
+                terms: owner.gallerySearchTerms || [], media: galleryMedia(), kept: galleryKeptOnly(), hide: [...hiddenGalleryFormats()],
+                gone: gone || undefined };
             for (;;) {
                 const result = await gallerySearch(data, signal).catch(error => {
                     if (!signal.aborted) report({ failed: true });

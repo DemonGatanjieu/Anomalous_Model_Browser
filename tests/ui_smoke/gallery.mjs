@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { crc32 } from 'node:zlib';
+import { createHash } from 'node:crypto';
 
 function chunk(name, data) {
     const text = Buffer.from('tEXt' + name + '\0' + data);
@@ -34,7 +35,10 @@ export async function galleryFixture(base) {
     await fs.writeFile(path.join(models, 'smoke.preview.png'), image);
     // Scanned before AMB kept Civitai tags: the tag row offers 「补标签」 (never pressed here: no network).
     await fs.writeFile(path.join(models, 'older.sft'), Buffer.alloc(0));
-    const versions = { modelId: 8, baseModel: 'SD 1.5', nsfwLevel: 2 };
+    // Each cover is the scan's own first example (its fingerprint kept), so its own level rates it.
+    const scanned = { anomalous_cover_sha256: createHash('sha256').update(image).digest('hex'),
+        images: [{ url: 'data:image/png;base64,' + image.toString('base64'), nsfwLevel: 2 }] };
+    const versions = { modelId: 8, baseModel: 'SD 1.5', nsfwLevel: 2, ...scanned };
     await fs.writeFile(path.join(models, 'older.preview.png'), image);
     await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ ...versions, id: 4, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
     // A second version of that model page, asked for its tags (it had none): the bar gets 「展开全部版本」.
@@ -42,7 +46,7 @@ export async function galleryFixture(base) {
     await fs.writeFile(path.join(models, 'older-v2.preview.png'), image);
     await fs.writeFile(path.join(models, 'older-v2.info'), JSON.stringify({ ...versions, id: 5, model: { name: 'Older', tags: [] }, files: [{ hashes: { SHA256: 'C'.repeat(64) } }] }));
     await fs.writeFile(path.join(models, 'smoke.info'), JSON.stringify({
-        nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting', ...Array.from({ length: 12 }, (_, n) => 'Style ' + String(n + 1).padStart(2, '0'))] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
+        ...scanned, nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting', ...Array.from({ length: 12 }, (_, n) => 'Style ' + String(n + 1).padStart(2, '0'))] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
     }));
 }
 

@@ -8,6 +8,7 @@ import asyncio
 
 from aiohttp import web
 
+from . import media_veils
 from .model_catalog import _collect_all_scan_models
 
 MAX_WORDS = 6
@@ -25,8 +26,10 @@ def _words(meta):
 
 def compact_models(models, scan_state=False):
     """`models` (the shape GET /anomalous/all_scan_models gives) in a few words each; with `scan_state`, also
-    what its card badge needs (`scan`, SCAN_FIELDS)."""
+    what its card badge needs (`scan`, SCAN_FIELDS). `veil`: what you hid yourself (media_veils.py); a list
+    that offers models leaves out "hide", a name lookup keeps it."""
     seen, found = set(), []
+    veils = media_veils.state()
     for model in models:
         if model.get("type") == "custom_nodes":
             continue
@@ -51,6 +54,8 @@ def compact_models(models, scan_state=False):
             "words": _words(meta),
             "preview_url": model.get("preview_url") or "",
             "ai_name": meta.get("ai_name") or "",  # the user's choice for AIs (ai_model_choice.py)
+            "veil": media_veils.model_veil(model.get("type"), model.get("path_idx", 0),
+                                           f"{model.get('subfolder') or ''}/{model.get('filename')}", meta.get("civitai_tags") or (), veils),
         }
         if model.get("root_label"):
             entry["root_label"] = model["root_label"]

@@ -7,6 +7,7 @@ import urllib.parse
 from aiohttp import web
 import folder_paths
 
+from . import media_veils
 from .metadata import get_metadata
 from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
 from .model_media import _cache_token, _preview_url_for_model
@@ -277,6 +278,9 @@ def _compatible_models_sync(base_model, target_types):
             continue
         rel_subfolder = os.path.relpath(root, base_dir)
         rel_subfolder = '/' if rel_subfolder == '.' else '/' + rel_subfolder.replace('\\', '/')
+        veil = media_veils.model_veil(folder_type, path_idx, f"{rel_subfolder}/{filename}", meta.get("civitai_tags") or ())
+        if veil == "hide":
+            continue  # you set it to 「不显示」
         base_name = os.path.splitext(filename)[0]
         preview_file = None
         for ext in PREVIEW_SUFFIXES + MEDIA_EXTENSIONS:
@@ -303,6 +307,7 @@ def _compatible_models_sync(base_model, target_types):
             "size_bytes": size_bytes,
             "preview_url": preview_url,
             "metadata": meta,
+            "veil": veil,
         })
     return compatible_models
 
@@ -354,6 +359,7 @@ def _model_info_for_path(folder_type, path_idx, base_dir, file_path):
         size_bytes = os.path.getsize(file_path)
     except OSError:
         size_bytes = 0
+    metadata = get_metadata(file_path)
     return {
         "type": folder_type,
         "path_idx": path_idx,
@@ -363,7 +369,9 @@ def _model_info_for_path(folder_type, path_idx, base_dir, file_path):
         "size_bytes": size_bytes,
         "size_mb": round(size_bytes / (1024 * 1024), 2),
         "preview_url": _preview_url_for_model(folder_type, path_idx, base_dir, file_path),
-        "metadata": get_metadata(file_path),
+        "metadata": metadata,
+        "veil": media_veils.model_veil(folder_type, path_idx, f"{rel_subfolder}/{os.path.basename(file_path)}",
+                                       metadata.get("civitai_tags") or ()),  # the current node shows it covered
     }
 
 

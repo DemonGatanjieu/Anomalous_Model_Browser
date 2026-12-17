@@ -230,17 +230,16 @@ def _red_site(data):
 def _cover_rating(data, cover="", base=""):
     """A cover's level from the model record. The scan saves the first example that has a link
     (scraper.py); while the cover is still that picture, its own level is the answer, and a safe
-    one is safe, except on a red-site model, where it is at least sensitive. Otherwise it can't be
-    told which example it is, or it was replaced: the worst of the model's levels, and never safe."""
+    one is safe, except on a red-site model, where it is at least sensitive. A cover that was
+    replaced, or can't be told apart, is unrated: you decide, and nothing is guessed for it."""
     images = data.get("images") if isinstance(data.get("images"), list) else []
     first = next((img for img in images if isinstance(img, dict) and img.get("url")), None)
-    if first is not None and cover and _scan_cover(cover, base, data):
-        value = civitai(first)
-        if value == "safe" and _red_site(data):
-            return "sensitive", "red"
-        return value, "own"
-    value = max([civitai(data)] + [civitai(img) for img in images[:128]], key=RATINGS.index)
-    return (value, "examples") if value != "safe" else ("unknown", "")
+    if first is None or not cover or not _scan_cover(cover, base, data):
+        return "unknown", ""
+    value = civitai(first)
+    if value == "safe" and _red_site(data):
+        return "sensitive", "red"
+    return value, "own"
 
 
 def resolve(item):
@@ -300,8 +299,8 @@ def lookup(items):
                     data, base = _cover_record(path)
                     default, reason = _cover_rating(data, path, base)
                     why = {"by": reason} if reason else None
-                    if default == "unknown" and models.labels:
-                        labels = civitai_tags(data)
+                    if default == "unknown" and reason and models.labels:
+                        labels = civitai_tags(data)  # the scan's own cover, which Civitai left unrated
             except (ValueError, OSError, RecursionError):
                 pass
         policy = models if path else gallery

@@ -63,11 +63,13 @@ def _workflows():
 def _models():
     out = []
     for model in compact_models(_collect_all_scan_models(1, 0).get("models") or [], scan_state=True):
+        if model["veil"] == "hide":
+            continue  # you set it to 「不显示」
         place = f"{model['subfolder']}/{model['filename']}" if model["subfolder"] else model["filename"]
         out.append({"id": f"{model['type']}:{model['path_idx']}:{place}", "name": model["name"] or model["civitai_name"] or model["filename"],
                     "file": model["filename"], "type": model["type"], "group": model.get("group") or model["type"],
                     "group_order": model.get("group_order"), "base": model["base"], "words": model["words"],
-                    "cover": model["preview_url"], "folder": model["subfolder"], "ai_name": model["ai_name"],
+                    "cover": model["preview_url"], "folder": model["subfolder"], "ai_name": model["ai_name"], "veil": model["veil"],
                     "metadata": {"model_id": model["page"], "version_id": model["version"], "version_name": model["version_name"],
                                  "baseModel": model["base"], "base_guess": model["base_guess"], **model["scan"]}})
     return out

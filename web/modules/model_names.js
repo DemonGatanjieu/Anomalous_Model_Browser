@@ -8,6 +8,8 @@
  * comparison says only the versions. Every page naming a model to the user goes through here.
  */
 
+import { onVeils } from './media_veils.js';
+
 const KEY = 'anomalous_model_names'; // 'file' while file names are shown
 const CHANGE = 'anomalous-model-names-change';
 const KEEP_MS = 60 * 1000;
@@ -63,6 +65,7 @@ export function forgetModelIndex() {
     index = null;
     reading = null;
 }
+onVeils(forgetModelIndex); // a list offering models reads who is set to 「不显示」 again
 
 let index = null; // { at, byPath: Map(lower-case "sub/file" -> quick index entry) }
 let reading = null; // the read under way, shared by everyone asking meanwhile

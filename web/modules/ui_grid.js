@@ -6,7 +6,7 @@
 import { cancelCoverRelease, coverVariant, isVideoCover, mountCover, updateCardVisibility } from './ui_model_cover.js';
 import { app } from "../../../scripts/app.js";
 import { translate } from './locales.js';
-import { setProtectedSource } from './ui_visibility.js';
+import { setProtectedSource, visibility } from './ui_visibility.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
 import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
@@ -75,6 +75,7 @@ export function modelCardFace(owner, model, index, pin = null) {
     const card = document.createElement('div');
     card.className = 'anomalous-card';
     markModelVeil(card, model);
+    if (owner.modelGone && card.dataset.ambVeil === 'hide') card.dataset.ambVeil = 'gone'; // its own view (ui_gone_view.js)
     if (model.preview_url) {
         const isVideo = isVideoCover(model.preview_url);
         if (isVideo && owner.energySaving) {
@@ -205,7 +206,7 @@ function modelCard(owner, model, index, pin = null) {
         owner.scanSingleModel(model, singleScanBtn);
     };
     card.appendChild(singleScanBtn);
-    // Right-click: hide this model or blur its cover (ui_veil_menu.js).
+    // Right-click: blur, hide or never show this model (ui_veil_menu.js).
     card.addEventListener('contextmenu', e => {
         const items = veilItems('items', modelId(model), modelName(model.metadata, model.filename));
         if (!items.length) return;
@@ -279,8 +280,14 @@ export async function loadModels() {
             const res = await fetch(modelListUrl(this), { signal: loadController.signal });
             const data = await res.json();
             await veilsRead;
-            // What you hid yourself is not listed (media_veils.js); a change there draws the list again.
-            if (data.models) data.models = data.models.filter(model => modelVeil(model) !== 'hide');
+            // What you set to 「不显示」 is not listed (media_veils.js) but in its own view (ui_gone_view.js);
+            // a change there draws the list again.
+            if (data.models) {
+                const gone = visibility() === 'sfw' ? [] : data.models.filter(model => modelVeil(model) === 'hide');
+                this.goneCount = gone.length;
+                if (!gone.length) this.modelGone = false;
+                data.models = this.modelGone ? gone : data.models.filter(model => modelVeil(model) !== 'hide');
+            }
             if (!this._hearsVeils) {
                 this._hearsVeils = true;
                 onVeils(() => { if (this.grid?.getClientRects().length) void this.loadModels(); });

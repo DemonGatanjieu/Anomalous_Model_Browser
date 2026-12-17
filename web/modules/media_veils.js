@@ -1,19 +1,23 @@
 /**
- * What you hid or blurred yourself (api/media_veils.py): single models and pictures, and every one
- * carrying a tag. The server keeps it and leaves hidden pictures out of the Gallery and the AI tools;
- * this page copy decides the models list and what a cover shows. One copy per page, refreshed after
- * each change here or in another tab.
+ * What you kept out of sight yourself (api/media_veils.py): single models and pictures, and every one
+ * carrying a tag. "hide" is 「不显示」 (out of every list and picker; only its own view and the current
+ * node show it, covered), "cover" is 「隐藏」 (the picture hidden as the shield hides one, the model
+ * usable), "blur" blurs. The server leaves 「不显示」 pictures out of the Gallery and the AI tools; this
+ * page copy decides the models list and what a cover shows. One copy per page, refreshed after each
+ * change here or in another tab.
  */
 const news = new EventTarget();
 let veils = { items: {}, tags: {} };
 let reading = null;
 
 export const tagKey = value => String(value).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+export const VEILS = ['hide', 'cover', 'blur']; // strongest first
 export const modelId = model => `${model.type}:${model.path_idx ?? 0}:${[model.subfolder, model.filename]
-    .filter(Boolean).join('/').replace(/\\/g, '/')}`;
+    .filter(Boolean).join('/').replace(/\\/g, '/').replace(/^\/+/, '')}`;
 export const outputId = (subfolder, filename) => 'output:' + [subfolder, filename].filter(Boolean).join('/').replace(/\\/g, '/');
 export const currentVeils = () => veils;
-export const anyBlur = () => [veils.items, veils.tags].some(group => Object.values(group).includes('blur'));
+/** Anything set by hand: even 「关闭」 must look at pictures then (blurred, hidden, or shown covered). */
+export const anyVeil = () => [veils.items, veils.tags].some(group => Object.keys(group).length > 0);
 
 async function call(route, body) {
     const response = await fetch('/anomalous/' + route, {
@@ -36,14 +40,14 @@ export function loadVeils(fresh = false) {
     return reading.then(() => veils);
 }
 
-/** "hide", "blur" or "": hide wins over blur, as on the server. */
+/** "hide", "cover", "blur" or "": the strongest, as on the server. */
 export function veilOf(id, tags = []) {
     const found = new Set([veils.items[id]]);
     for (const tag of tags || []) found.add(veils.tags[tagKey(tag)]);
-    return found.has('hide') ? 'hide' : found.has('blur') ? 'blur' : '';
+    return VEILS.find(veil => found.has(veil)) || '';
 }
 
-/** `patch`: {items: {id: "hide" | "blur" | null}, tags: {...}}. "" once saved, else the message key. */
+/** `patch`: {items: {id: "hide" | "cover" | "blur" | null}, tags: {...}}. "" once saved, else the message key. */
 export async function setVeils(patch) {
     try {
         take(await call('media_veils', { change: patch }));
@@ -54,8 +58,14 @@ export async function setVeils(patch) {
     }
 }
 
-/** A model's own veil, or one from its Civitai tags. */
-export const modelVeil = model => veilOf(modelId(model), model?.metadata?.civitai_tags || []);
+/** A model's own veil, or one from its Civitai tags; a list that gives `veil` (the server read the tags) counts too. */
+export function modelVeil(model) {
+    const found = new Set([veilOf(modelId(model), model?.metadata?.civitai_tags || []), model?.veil]);
+    return VEILS.find(veil => found.has(veil)) || '';
+}
+
+/** Lists that offer models leave out 「不显示」 ones; `keep` (the one in use) stays, covered. */
+export const offered = (model, keep = false) => keep || modelVeil(model) !== 'hide';
 
 /** Marks `holder` (a card, a cover) so whatever cover shows inside it gets the model's veil. */
 export function markModelVeil(holder, model) {
@@ -68,4 +78,4 @@ export function onVeils(hear, signal) {
     news.addEventListener('change', hear, { signal });
 }
 
-globalThis.window?.addEventListener('storage', e => { if (e.key === 'amb-veil-update') void loadVeils(true); });
+globalThis.window?.addEventListener('storage', e => { if (e?.key === 'amb-veil-update') void loadVeils(true); });

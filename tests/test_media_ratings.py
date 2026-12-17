@@ -68,16 +68,24 @@ class RatingsTests(unittest.TestCase):
         cover.write_bytes(b"synthetic cover")
         info = self.root / "model.info"
         ref = {"type": "loras", "filename": cover.name}
+        import hashlib, json
+        own = hashlib.sha256(b"synthetic cover").hexdigest()
+        scanned = lambda **more: info.write_text(json.dumps({"anomalous_cover_sha256": own, **more}))
         with patch.object(ratings, "resolve", return_value=(str(cover), False)):
+            # A cover that can't be told apart is unrated: no tag is matched for it.
             info.write_text('{"nsfwLevel":1,"model":{"tags":["nsfw"]}}')
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown")
+            self.assertNotIn("why", ratings.lookup([ref])[0])
+            # The scan's own cover that Civitai left unrated: its model tags decide.
+            scanned(images=[{"url": "a"}], model={"tags": ["nsfw"]})
             auto = ratings.lookup([ref])[0]
             self.assertEqual((auto["rating"], auto["automatic"]), ("adult", True))
             self.assertEqual(auto["why"], {"by": "tag", "word": "nsfw"})
-            info.write_text('{"images":[{"nsfwLevel":2}],"model":{"tags":["nsfw"]}}')
+            scanned(images=[{"url": "a", "nsfwLevel": 2}], model={"tags": ["nsfw"]})
             source = ratings.lookup([ref])[0]
             self.assertEqual(source["rating"], "sensitive")
             self.assertNotIn("automatic", source)
-            info.write_text('{"model":{"tags":["nsfw"]}}')
+            scanned(images=[{"url": "a"}], model={"tags": ["nsfw"]})
             ratings.write([(str(cover), auto["stamp"])], "safe")
             manual = ratings.lookup([ref])[0]
             self.assertEqual(manual["rating"], "safe")
@@ -94,7 +102,7 @@ class RatingsTests(unittest.TestCase):
         (self.root / "my.info").write_text('{"nsfwLevel":2}', encoding="utf-8")
         ref = {"type": "loras", "filename": cover.name}
         with patch.object(ratings, "resolve", return_value=(str(cover.resolve()), False)):
-            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown", "a local cover: yours to rate")
             ratings.remember_cover(str(cover), "safe")
             saved = ratings.lookup([ref])[0]
             self.assertEqual(saved["rating"], "safe")
@@ -104,7 +112,7 @@ class RatingsTests(unittest.TestCase):
             ratings.write([(str(cover), saved["stamp"])], "unknown")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "safe")
             cover.write_bytes(b"replacement cover")
-            self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown", "replaced: yours to rate")
 
     def test_scan_cover_rated_by_its_own_example(self):
         import hashlib, json
@@ -114,10 +122,10 @@ class RatingsTests(unittest.TestCase):
         record = {"nsfwLevel": 2, "images": [{"nsfwLevel": 4}, {"url": "a", "nsfwLevel": 1}, {"url": "b", "nsfwLevel": 16}]}
         ref = {"type": "loras", "filename": cover.name}
         with patch.object(ratings, "resolve", return_value=(str(cover), False)):
-            # No fingerprint: which example became the cover can't be told, so the worst level.
+            # No fingerprint: which example became the cover can't be told, so it is unrated.
             info.write_text(json.dumps(record), encoding="utf-8")
-            self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
-            self.assertEqual(ratings.lookup([ref])[0]["why"], {"by": "examples"})
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown")
+            self.assertNotIn("why", ratings.lookup([ref])[0])
             # The scan's own picture: the first example with a link. Safe there is safe, however
             # bold the model's other examples (and so its version's level) are.
             noted = dict(record, anomalous_cover_sha256=hashlib.sha256(b"first example").hexdigest())
@@ -134,9 +142,9 @@ class RatingsTests(unittest.TestCase):
             noted["images"][1]["nsfwLevel"] = 4
             info.write_text(json.dumps(noted), encoding="utf-8")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")
-            # Replaced by another picture: back to the worst level.
+            # Replaced by another picture: unrated, for you to decide.
             cover.write_bytes(b"your own picture")
-            self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown")
             # A copy of Civitai's picture kept aside counts as the scan's picture.
             (self.root / "scan.civitai_bak.png").write_bytes(b"your own picture")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")

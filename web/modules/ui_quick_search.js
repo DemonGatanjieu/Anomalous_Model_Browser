@@ -89,6 +89,7 @@ function use(item, position, browser) {
 
 function thumbOf(item) {
     const box = el('span', `anomalous-qs-thumb is-${item.kind}`);
+    if (item.data?.veil) box.dataset.ambVeil = item.data.veil; // hidden or blurred by hand (media_veils.js)
     if (item.thumb) {
         mountCover(box, item.thumb, { imageUrl: item.thumb.startsWith('/anomalous/output_thumbnail?') ? item.thumb : undefined,
             hoverTarget: null, fallback: () => { box.textContent = '◇'; } });

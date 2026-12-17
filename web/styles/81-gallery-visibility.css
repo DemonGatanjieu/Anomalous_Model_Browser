@@ -460,3 +460,10 @@ html.amb-theme-light .amb-gf-dialog { color-scheme: light; }
     .anomalous-gallery-media-btn { padding-inline: 6px; }
     .amb-gf-chips .amb-gf-chip { max-width: 30%; }
 }
+
+/* 「不显示 · N」 (ui_gone_view.js): quiet until pressed, like the other filter chips. */
+.amb-gone-slot{display:contents}
+.amb-gone-chip{height:28px;padding:0 10px;border-radius:999px;border:1px dashed var(--amb-border);background:transparent;color:var(--amb-text-muted);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;flex:none}
+.amb-gone-chip:hover{color:var(--amb-link);border-color:color-mix(in srgb,var(--amb-link) 45%,transparent)}
+.amb-gone-chip[aria-pressed=true]{border-style:solid;border-color:var(--amb-link);color:var(--amb-link);background:color-mix(in srgb,var(--amb-link) 12%,transparent)}
+.amb-gone-chip:focus-visible{outline:2px solid var(--amb-link);outline-offset:2px}

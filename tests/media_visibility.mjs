@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { choicesOf, initialCustom, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
 import { reasonText } from '../web/modules/ui_mask_reason.js';
+import { modelVeil, offered } from '../web/modules/media_veils.js';
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
 import { countModelTags, matchesModelTags } from '../web/modules/ui_model_tag_filter.js';
@@ -54,6 +55,9 @@ for (const [mode, blurred] of Object.entries({
 })) {
     assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy(mode, value, 'blur')), blurred, mode);
     assert.ok(['safe', 'unknown', 'sensitive', 'adult'].every(value => policy(mode, value, 'hide') === 'hide'), mode);
+    assert.ok(['safe', 'unknown', 'sensitive', 'adult'].every(value => policy(mode, value, 'cover') === 'hide'), mode);
+    // The 「不显示」 view blurs each one, whatever its rating; never revealed in a demo.
+    assert.ok(['safe', 'unknown', 'sensitive', 'adult'].every(value => policy(mode, value, 'gone') === (mode === 'sfw' ? 'hide' : 'blur')), mode);
 }
 // 「自定义」: sensitive, R18+ and unrated each get their own choice; safe always shows; your own veil still wins.
 const own = { sensitive: 'show', adult: 'blur', unknown: 'hide' };
@@ -70,9 +74,16 @@ assert.match(reasonText('sensitive', { by: 'prompt', word: 'bikini' }), /bikini/
 assert.match(reasonText('adult', { by: 'own' }), /R18\+/);
 assert.notEqual(reasonText('unknown', null), reasonText('sensitive', null));
 assert.notEqual(reasonText('sensitive', null, 'blur'), reasonText('sensitive', null, 'hide'));
+assert.equal(reasonText('adult', null, 'cover'), reasonText('adult', null, 'hide'));
+assert.match(reasonText('adult', null, 'gone'), /不显示/);
+// A model set to 「不显示」 is not offered, but the one in use is; a list's own `veil` counts too.
+assert.equal(offered({ type: 'loras', filename: 'a.safetensors', veil: 'hide' }), false);
+assert.equal(offered({ type: 'loras', filename: 'a.safetensors', veil: 'hide' }, true), true);
+assert.equal(offered({ type: 'loras', filename: 'a.safetensors', veil: 'cover' }), true);
+assert.equal(modelVeil({ type: 'loras', subfolder: '/set', filename: 'a.safetensors', veil: 'blur' }), 'blur');
 globalThis.location = new URL('http://localhost/');
 assert.equal(mediaRef('/view?filename=a.png&type=input'), null);
 assert.equal(mediaRef('https://example.org/view?filename=a.png&type=output'), null);
 assert.equal(mediaRef('/anomalous/output_preview?filename=a.png').type, 'output');
 assert.equal(mediaRef('/anomalous/image?type=loras&path_idx=2&filename=a.preview.jpg').path_idx, '2');
-for (const key of Object.keys(i18n.zh).filter(k => /^(vis|why|gf|mark|rate_|rule|tag|manage|pickTerms|commonTags|myTags)/.test(k))) assert.ok(i18n.en[key], key);
+for (const key of Object.keys(i18n.zh).filter(k => /^(vis|why|gone|veil|gf|mark|rate_|rule|tag|manage|pickTerms|commonTags|myTags)/.test(k))) assert.ok(i18n.en[key], key);

@@ -11,11 +11,14 @@
 - 盾牌卡片里每一档都摊开同一张三行表（敏感、R18+、未分级各是显示、模糊还是隐藏），想改哪格点哪格，自动变成「自定义」。被挡的图，鼠标放到小眼睛上会说为什么被挡（C 站标的、提示词里哪个词、你自己标的），旁边「改分级」当场改；「绿色」档不说也不能改。
 - Every level on the shield's card shows the same three rows (sensitive, R18+, unrated); change a cell and it becomes Custom. Hover a covered picture's eye to see why it is covered, with Change rating; Green shows nothing.
 
+- 右键拆成三个：「模糊」一直糊着；「隐藏」只藏图，跟盾牌里的「隐藏」一样，模型照常能用；「不显示」哪里都看不到，模型库、图库、快速搜索、挑模型和插 LoRA 的列表、AI 工作台都没有，只有画布上正用着时「当前节点」露个名字、封面遮住。以前右键隐藏的都算「不显示」。有这样的东西时，模型库和图库多一个「不显示 · N」，按下去只看它们，图先模糊着，右键放回来。
+- Right-click now offers three: Blur keeps it blurred; Hide hides only the picture, as the shield does, and the model stays usable; Never show leaves it out of everything (the model library, the Gallery, quick search, model and LoRA pickers, the AI workbench), except that the current node names a model the canvas uses, its cover covered. What you hid before is now Never show. While there is any, the Models page and the Gallery get a 「不显示 · N」 switch that lists only those, blurred, with right-click to bring one back.
+
 - 绿站模型的原封面（还是扫描存的那张、C 站标为安全）现在算 SFW，「绿色」档会照常显示；红站模型的封面最少算敏感。从图库设为封面时，按提示词判出的分级也一起带过去。
 - A Civitai original cover marked safe now counts as SFW, so Green shows it, unless the model itself is adult-only on Civitai, where it is at least sensitive. A Gallery picture made a cover keeps its prompt-based rating too.
 
-- 模型库的「敏感」不再标得那么多：封面还是扫描时存的那张，就只看这张图自己在 C 站的分级，不再因为别的示例图偏性感就整体标上。换过的封面仍按最严的算。
-- Fewer models marked Sensitive: while a cover is still the picture the scan saved, only that picture's own Civitai rating counts, not the model's other example pictures. A replaced cover still takes the strictest.
+- 模型库的「敏感」不再标得那么多：封面还是扫描时存的那张，就只看这张图自己在 C 站的分级，不再因为别的示例图偏性感就整体标上。换过的封面算未分级，挡不挡由你自己标。
+- Fewer models marked Sensitive: while a cover is still the picture the scan saved, only that picture's own Civitai rating counts, not the model's other example pictures. A replaced cover is unrated, yours to mark.
 
 - 模型卡临时查看后，小眼睛统一在左上角，有底模标签时放在标签下方。省电模式下的视频封面也不会再被悬停按钮挡住。
 - After a peek, the eye on a model card sits at the top left below any base-model badge, clear of the hover buttons even on energy-saving video covers.

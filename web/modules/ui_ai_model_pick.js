@@ -17,6 +17,7 @@ import { standInCover } from './ui_ai_toolbox_icons.js';
 import { modelCardFace, stopMediaInContainer } from './ui_grid.js';
 import { typeLabel } from './ui_model_types.js';
 import { versionLabel } from './ui_model_versions.js';
+import { offered } from './media_veils.js';
 
 const PAGE_STEP = 120;
 const CARD_OWNER = { cardThumbnailMode: 'card', energySaving: true };
@@ -67,7 +68,8 @@ export function openModelPicker({
     role = () => '', note = '', hint = '', from = null, onDone, pickCloses = false,
     openWindow = aiWindow, focusSearch = true,
 }) {
-    const adapted = (models || []).map(adaptPickerModel);
+    // 「不显示」 ones are not offered; one already picked stays, covered (media_veils.js).
+    const adapted = (models || []).map(adaptPickerModel).filter(model => offered(model, picked.includes(model.model_id)));
     const byId = new Map(adapted.map(model => [model.model_id, model]));
     const chosen = picked.filter(id => byId.has(id));
     const initialPriority = [...chosen];

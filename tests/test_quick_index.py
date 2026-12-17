@@ -21,6 +21,18 @@ def model(**fields):
 
 
 class CompactModelsTest(unittest.TestCase):
+    def setUp(self):
+        # Never the real veils file: what is hidden by hand is given per test.
+        veils = patch.object(quick_index.media_veils, "state", return_value=quick_index.media_veils.EMPTY)
+        self.veils = veils.start()
+        self.addCleanup(veils.stop)
+
+    def test_veil_marks_what_you_hid(self):
+        self.veils.return_value = {"items": {"loras:0:chars/a.safetensors": "hide"}, "tags": {"style": "cover"}}
+        found = quick_index.compact_models([model(), model(filename="b.safetensors", metadata={"civitai_tags": ["Style"]}),
+                                            model(filename="c.safetensors")])
+        self.assertEqual([entry["veil"] for entry in found], ["hide", "cover", ""])
+
     def test_names_base_and_words(self):
         found = quick_index.compact_models([model(metadata={
             "custom_name": " Ahri ", "name": "Ahri LoRA", "baseModel": "Illustrious",
@@ -29,7 +41,7 @@ class CompactModelsTest(unittest.TestCase):
         self.assertEqual(found, [{
             "type": "loras", "path_idx": 0, "subfolder": "chars", "filename": "a.safetensors",
             "name": "Ahri", "civitai_name": "Ahri LoRA", "base": "Illustrious", "base_guess": "", "page": 0, "version": 0, "version_name": "",
-            "words": ["ahri", "fox ears", "a", "b", "c", "d"], "preview_url": "/anomalous/image?x", "ai_name": "",
+            "words": ["ahri", "fox ears", "a", "b", "c", "d"], "preview_url": "/anomalous/image?x", "ai_name": "", "veil": "",
         }])
 
     def test_one_line_per_file_and_no_node_pack_files(self):

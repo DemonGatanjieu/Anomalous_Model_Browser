@@ -1,5 +1,6 @@
-// Hiding and blurring by hand (ui_veil_menu.js, ui_veil_page.js) in the smoke host: a model card, a
-// Civitai tag, a Gallery picture, the 「隐藏和模糊」 page that brings them back, and none of it in a demo.
+// 「模糊」「隐藏」「不显示」 by hand (ui_veil_menu.js, ui_veil_page.js) in the smoke host: a model card, a
+// Civitai tag, a Gallery picture, the 「不显示 · N」 view (ui_gone_view.js), the 「隐藏和模糊」 page that
+// brings them back, and none of it in a demo.
 import assert from 'node:assert/strict';
 
 const menu = page => page.locator('.anomalous-action-menu');
@@ -28,11 +29,16 @@ export async function exerciseModelVeils(page, check) {
     await page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true }).waitFor();
     await card.locator('img[data-amb-mask="blur"]').waitFor();
     await check('#anomalous-grid');
-    await pick(page, card, '取消模糊');
+    await pick(page, card, '恢复正常');
     await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="blur"]'));
-    // Hide by a Civitai tag: the model leaves the list; the toast leads to where it comes back.
+    // 「隐藏」: only the picture goes, the card stays.
+    await pick(page, card, '隐藏');
+    await card.locator('img[data-amb-mask="hide"]').waitFor({ state: 'attached' });
+    await pick(page, card, '恢复正常');
+    await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="hide"]'));
+    // 「不显示」 by a Civitai tag: the model leaves the list; the toast leads to where it comes back.
     const tag = page.locator('.amb-mtag-row').getByRole('button', { name: 'Painting', exact: true });
-    await pick(page, tag, '隐藏带「Painting」的');
+    await pick(page, tag, '不显示带「Painting」的');
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).click();
     const dialog = page.locator('.amb-rules');
@@ -59,9 +65,9 @@ export async function exerciseModelVeils(page, check) {
     await inkWash.click();
     await page.locator('.amb-float').getByText('模糊带「Ink wash」的', { exact: true }).click();
     await veils.locator('.amb-veil-term[data-veil="blur"]', { hasText: 'ink wash' }).waitFor();
-    // A typed tag hides with the button; × brings each back.
+    // A typed tag is set with a button; × brings each back.
     await entry.fill('Style 01');
-    await veils.getByRole('button', { name: '隐藏', exact: true }).click();
+    await veils.getByRole('button', { name: '不显示', exact: true }).click();
     await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'style 01' }).waitFor();
     for (const tag of ['painting', 'ink wash', 'style 01']) {
         await veils.getByRole('button', { name: `恢复「${tag}」`, exact: true }).click();
@@ -70,6 +76,22 @@ export async function exerciseModelVeils(page, check) {
     await dialog.locator('.amb-gf-primary').click();
     await dialog.waitFor({ state: 'detached' });
     await img.waitFor();
+    // 「不显示 · N」 lists only those, blurred, and a right-click puts one back.
+    assert.equal(await page.locator('.amb-gone-chip').count(), 0, 'no switch while nothing is set');
+    await pick(page, card, '不显示');
+    await card.waitFor({ state: 'detached' });
+    const goneChip = page.locator('#anomalous-grid .amb-gone-chip');
+    assert.equal(await goneChip.innerText(), '不显示 · 1');
+    await goneChip.click();
+    await card.locator('img[data-amb-mask="blur"]').waitFor();
+    assert.equal(await page.locator('#anomalous-grid .anomalous-card').count(), 1, 'only what is set to never show');
+    await card.locator('button.amb-mask-control').hover();
+    await card.locator('.amb-mask-why').getByText('你设成了「不显示」，右键可放回来', { exact: true }).waitFor();
+    await check('#anomalous-grid');
+    await pick(page, card, '恢复正常');
+    await goneChip.waitFor({ state: 'detached' });
+    await img.waitFor();
+    assert.equal(await img.getAttribute('data-amb-mask'), null, 'back in the usual list, uncovered');
     // A demo offers none of it, and the page cannot bring anything back.
     await shield(page, 'sfw');
     await card.click({ button: 'right' });
@@ -86,7 +108,24 @@ export async function exerciseGalleryVeils(page, check) {
     await card.locator('img').waitFor();
     await pick(page, card, '模糊');
     await card.locator('img[data-amb-mask="blur"]').waitFor();
+    // 「隐藏」 leaves the grid as the shield's hide does; 撤销 brings it back.
     await pick(page, card, '隐藏');
+    await card.waitFor({ state: 'detached' });
+    await page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true }).last().click();
+    await page.locator('.anomalous-gallery-grid .anomalous-gallery-card img').first().waitFor();
+    // 「不显示」: gone from the grid; 「不显示 · 1」 lists it blurred, and a right-click puts it back.
+    await pick(page, card, '不显示');
+    await card.waitFor({ state: 'detached' });
+    const goneChip = page.locator('.amb-gone-chip');
+    await goneChip.getByText('不显示 · 1', { exact: true }).waitFor();
+    await goneChip.click();
+    await page.locator('.anomalous-gallery-card[data-amb-veil=gone] img[data-amb-mask="blur"]').waitFor();
+    await check('.anomalous-gallery-grid');
+    await pick(page, card, '恢复正常');
+    await goneChip.waitFor({ state: 'detached' });
+    await page.locator('.anomalous-gallery-grid .anomalous-gallery-card:not([data-amb-veil]) img').first().waitFor();
+    // Once more, to bring it back from the 「隐藏和模糊」 page.
+    await pick(page, card, '不显示');
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).last().click();
     const veils = page.locator('.amb-rules .amb-veil-page');

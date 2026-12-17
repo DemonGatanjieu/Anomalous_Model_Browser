@@ -66,6 +66,24 @@ class VeilTests(unittest.TestCase):
         listing = gallery_routes._gallery_listing(str(self.out), True, "")
         self.assertEqual([image["filename"] for image in listing], ["c.png"])
 
+    def test_cover_keeps_it_out_of_the_grid_and_gone_lists_only_hide(self):
+        media_veils.change({"items": {"output:a.png": "hide", "output:b.png": "cover", "output:set/c.png": "blur"}})
+        # 「隐藏」 hides the picture as the shield does: out of the grid, still handed to other lists.
+        self.assertEqual(self.names(), {"set/c.png": "blur"})
+        self.assertEqual({image["filename"]: image.get("veil") for image in gallery_routes._gallery_listing(str(self.out), True, "")},
+                         {"b.png": "cover", "c.png": "blur"})
+        # The 「不显示」 view: only those, whatever their rating or the shield, never in a demo.
+        self.assertEqual(self.names(gone=True), {"a.png": "gone"})
+        self.assertEqual(self.names(gone=True, mode="hide"), {"a.png": "gone"})
+        with self.assertRaises(ValueError):
+            index.search(str(self.out), {"gone": True, "mode": "sfw"})
+        # The strongest wins: an item over its tags only when stronger.
+        media_veils.change({"tags": {"beach": "cover"}})
+        self.assertEqual(media_veils.veil_of("output:set/c.png", ["Beach"]), "cover")
+        self.assertEqual(media_veils.veil_of("output:a.png", ["Beach"]), "hide")
+        self.assertEqual(media_veils.model_veil("loras", 0, "/set/x.safetensors", ["beach"]), "cover")
+        self.assertEqual(media_veils.model_veil("loras", 0, "set/y.safetensors", ()), "")
+
     def test_ai_tools_skip_hidden_pictures(self):
         c, b = self.out / "set" / "c.png", self.out / "b.png"
         media_ratings.write([(str(b), media_ratings.stamp(b.stat()))], None, ["Beach"])

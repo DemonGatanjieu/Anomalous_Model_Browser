@@ -15,6 +15,7 @@ import { modelNameSwitch } from "./ui_model_name_switch.js";
 import { anomalousAlert } from "./ui_dialog.js";
 import { renderLoraWordsCard } from "./ui_lora_words_card.js";
 import { createCanvasHintReturnBar } from "./ui_canvas_node_hint.js";
+import { markModelVeil } from "./media_veils.js";
 
 const t = (key, params) => translate(key, params);
 const WORD_PACK_TYPES = new Set(['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf']);
@@ -119,6 +120,7 @@ export function renderAssistantModelCard(node, w, container) {
                 // Preview
                 if (d.status === 'success' && d.model && d.model.preview_url) {
                     previewBox.innerHTML = '';
+                    markModelVeil(previewBox, d.model); // set to 「不显示」 or hidden by hand: only its name shows
                     const pu = d.model.preview_url;
                     const isVid = /\.(mp4|webm)(?:$|\?|&|#)/i.test(pu);
 if (isVid) {

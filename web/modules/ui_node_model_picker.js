@@ -15,6 +15,7 @@ import { recordCanvasStep } from "./canvas_history.js";
 import { modelCardFace } from "./ui_grid.js";
 import { createLoraNodeChoice } from "./ui_lora_node_choice.js";
 import { anomalousAlert } from "./ui_dialog.js";
+import { offered } from "./media_veils.js";
 
 const t = (key, params) => translate(key, params);
 const LORA_NODE_KEY = 'anomalous_insert_lora_node'; // the LoRA node last chosen here
@@ -247,7 +248,11 @@ export function _openGalleryReplacer(node, w, options = {}) {
         document.body.appendChild(modal);
 
         let folderCounts = new Map();
+        // A model set to 「不显示」 is not offered, but the one the node holds stays, covered (media_veils.js).
+        // Until the server says which, only that one shows; if it can't say, the node's own list does.
+        let veilsKnown = false;
         const pathMatchesBaseFilter = path => {
+            if (!veilsKnown ? path !== currentPath : !offered(modelInfo[path] || {}, path === currentPath)) return false;
             if (!selectedBaseFamily) return true;
             const baseModel = modelInfo[path]?.metadata?.baseModel;
             return getBaseModelFamily(baseModel) === selectedBaseFamily;
@@ -557,6 +562,8 @@ export function _openGalleryReplacer(node, w, options = {}) {
             if (!modal.isConnected) return;
             previews = data.previews || {};
             modelInfo = data.models || {};
+            veilsKnown = true;
+            rebuildFolderCounts();
             contextModels = data.context_models || {};
             loadingText.style.display = 'none';
             configureBaseFilter();
@@ -567,6 +574,9 @@ export function _openGalleryReplacer(node, w, options = {}) {
             if (!modal.isConnected) return;
             console.error('[Anomalous] Failed to load model previews:', error);
             loadingText.textContent = t('pickerCoversFailed');
+            veilsKnown = true;
+            rebuildFolderCounts();
+            renderCards();
             configureBaseFilter();
             renderFolders();
         });

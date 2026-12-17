@@ -1,13 +1,15 @@
 /**
- * Hide or blur from a right-click: a model card, a Gallery picture, a tag (media_veils.js keeps the
- * list). Each change says what it did with an undo, and a hide also where to bring it back. A demo
- * offers none of it: nothing hidden may be brought back or changed there.
+ * 「模糊」「隐藏」「不显示」 from a right-click: a model card, a Gallery picture, a tag (media_veils.js
+ * keeps the list). Each change says what it did with an undo, and 「不显示」 also where to bring it
+ * back. A demo offers none of it: nothing hidden may be brought back or changed there.
  */
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { visibility } from './ui_visibility.js';
-import { currentVeils, setVeils, tagKey } from './media_veils.js';
+import { currentVeils, setVeils, tagKey, VEILS } from './media_veils.js';
+
+const ICONS = { hide: '⊘', cover: '◐', blur: '◌', off: '↺' };
 
 export function manageVeils() {
     return import('./ui_content_rules.js').then(module => module.openRules({ start: 'veil' }));
@@ -25,17 +27,17 @@ export async function changeVeils(group, keys, value, name) {
 
 /**
  * Menu entries for one model or picture (`group` "items", `key` its id) or one tag ("tags"), named
- * `name` in the messages; none in a demo.
+ * `name` in the messages: the two other choices and 「恢复正常」, or all three; none in a demo.
  */
 export function veilItems(group, key, name = key) {
     if (visibility() === 'sfw') return [];
     if (group === 'tags') key = tagKey(key);
     const now = currentVeils()[group][key] || '';
     const tag = group === 'tags' ? 'Tag' : '';
-    const item = (veil, label) => ({ icon: veil === 'hide' ? '⊘' : veil === 'blur' ? '◌' : '↺',
-        label: t(`veil${tag}Menu_${label}`, { tag: name }), run: () => changeVeils(group, [key], veil, name) });
-    if (now === 'hide') return [item(null, 'unhide')];
-    return [item('hide', 'hide'), now === 'blur' ? item(null, 'unblur') : item('blur', 'blur')];
+    const item = veil => ({ icon: ICONS[veil || 'off'], label: t(`veil${tag}Menu_${veil || 'off'}`, { tag: name }),
+        run: () => changeVeils(group, [key], veil, name) });
+    const order = ['blur', 'cover', 'hide'].filter(veil => veil !== now && VEILS.includes(veil));
+    return [...order.map(item), ...(now ? [item(null)] : [])];
 }
 
 /** Right-click on a tag chip: hide or blur everything carrying the tag. */

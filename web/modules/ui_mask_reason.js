@@ -8,7 +8,7 @@ import { translate as t } from './locales_gallery.js';
 
 /** One plain line: "敏感 · 提示词里有「bikini」". `why` from the rating lookup, `veil` your own. */
 export function reasonText(rating, why, veil) {
-    if (veil) return t(veil === 'hide' ? 'why_veilHide' : 'why_veilBlur');
+    if (veil) return t({ gone: 'why_veilGone', blur: 'why_veilBlur' }[veil] || 'why_veilHide');
     if (rating === 'unknown' || !rating) return t('why_unrated');
     const level = t('rate_' + rating);
     return why?.by ? `${level} · ${t('why_' + why.by, { level, word: why.word || '' })}` : level;

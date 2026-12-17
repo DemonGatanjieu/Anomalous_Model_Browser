@@ -32,11 +32,13 @@ export function initialCustom() {
     return choices;
 }
 
-/** "show", "blur" or "hide". `veil`: what you hid or blurred yourself (media_veils.js), whatever the
- * mode; a demo (sfw) never shows a blurred one, since nothing may be revealed there. `custom`: the
+/** "show", "blur" or "hide". `veil`: what you kept out of sight yourself (media_veils.js), whatever the
+ * mode: "hide" and "cover" hide, "blur" blurs, and "gone" (the 「不显示」 view) blurs whatever the
+ * rating; a demo (sfw) never shows a blurred one, since nothing may be revealed there. `custom`: the
  * choice per rating in 「自定义」; safe always shows. */
 export function policy(mode, rating, veil = '', custom = CUSTOM_START) {
-    if (veil === 'hide') return 'hide';
+    if (veil === 'hide' || veil === 'cover') return 'hide';
+    if (veil === 'gone') return mode === 'sfw' ? 'hide' : 'blur';
     const state = mode === 'all' || rating === 'safe' ? 'show'
         : mode === 'custom' ? custom[rating] || 'show'
             : mode === 'sfw' || mode === 'hide' && rating === 'adult' ? 'hide'
