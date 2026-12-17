@@ -1,8 +1,9 @@
 /**
- * 「筛选图片」: the Gallery's filter window, a draft until 「应用筛选」. The everyday conditions stand
- * open (models, shape, rating, format, prompt words and your tags); the rare ones are named chips under
- * 「更多条件」 that each add their own box, so nothing waits folded away and nothing explains itself
- * before it is used.
+ * 「筛选图片」: the Gallery's full filter window, behind the small panel's 「更多条件…」. Every change
+ * filters at once (typing waits for a pause; a range the wrong way round waits to be fixed) and the
+ * foot says how many pictures match, so 「完成」 only closes. The everyday conditions stand open
+ * (models, shape, rating, format, prompt words and your tags); the rare ones are named chips under
+ * 「更多条件」 that each add their own box, so nothing waits folded away.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
@@ -58,7 +59,7 @@ function section(parent, title) {
     return box;
 }
 
-function chipRow(parent, key, entries, picks, values) {
+export function chipRow(parent, key, entries, picks, values, changed) {
     const row = text(parent, 'div', '', 'amb-gf-row');
     text(row, 'b', field(key));
     const line = text(row, 'div', '', 'amb-gf-line');
@@ -71,6 +72,7 @@ function chipRow(parent, key, entries, picks, values) {
             if (picked.has(value)) picked.delete(value);
             else picked.add(value);
             choice.setAttribute('aria-pressed', String(picked.has(value)));
+            changed();
         });
         choice.setAttribute('aria-pressed', String(picked.has(value)));
         if (key === 'shape') choice.dataset.shape = value;
@@ -90,21 +92,38 @@ function chipRow(parent, key, entries, picks, values) {
     }
 }
 
-export function filtersSheet(values, apply) {
+/** The line that says how many pictures the current filters find, kept up to date while open. */
+export function matchCount(parent, tools, signal) {
+    const line = text(parent, 'span', '', 'amb-gf-count');
+    line.setAttribute('role', 'status');
+    const stop = tools.watch(news => {
+        line.textContent = news.failed ? t('gfFailed') : news.progress ? t('gfLoading', news.progress)
+            : news.total ? t('gfFound', { n: news.total }) : t('gfNone');
+        line.classList.toggle('is-busy', !!news.progress);
+    });
+    signal.addEventListener('abort', stop, { once: true });
+    return line;
+}
+
+export function filtersSheet(tools) {
+    const values = tools.get();
     const view = sheet(t('gfSheetTitle'));
     const { dialog, body, foot, error, signal } = view;
     dialog.classList.add('amb-gf-filters');
     const controls = {};
     const shown = {};
+    let timer;
+    const later = () => { clearTimeout(timer); timer = setTimeout(now, 450); };
+    const now = () => { clearTimeout(timer); timer = null; push(); };
     const modelsBox = section(body, t('gfUsedModels'));
-    const selected = galleryModelButtons(modelsBox, values, sheet, view, (lora, message) => {
+    const selected = galleryModelButtons(modelsBox, values, sheet, { ...view, onChange: now }, (lora, message) => {
         error.textContent = t(message);
         shown[lora ? 'loras' : 'models'](true);
     });
     const picks = {};
     const look = text(body, 'section', '', 'amb-gf-sec amb-gf-rows');
-    chipRow(look, 'shape', Object.keys(names), picks, values);
-    chipRow(look, 'ratings', ratings, picks, values);
+    chipRow(look, 'shape', Object.keys(names), picks, values, now);
+    chipRow(look, 'ratings', ratings, picks, values, now);
     const media = galleryMedia();
     const hidden = hiddenGalleryFormats();
     const formats = [...GALLERY_IMAGE_FORMATS, ...GALLERY_VIDEO_FORMATS].filter(v => {
@@ -112,8 +131,8 @@ export function filtersSheet(values, apply) {
         const type = GALLERY_IMAGE_FORMATS.includes(v) ? 'image' : 'video';
         return !hidden.has(v) && (media === 'all' || media === type);
     });
-    if (formats.length) chipRow(look, 'formats', formats, picks, values);
-    galleryTags(view, picks, values);
+    if (formats.length) chipRow(look, 'formats', formats, picks, values, now);
+    galleryTags(view, picks, values, now);
 
     const more = section(body, t('gfMore'));
     const boxes = text(more, 'div', '', 'amb-gf-conds');
@@ -138,6 +157,7 @@ export function filtersSheet(values, apply) {
                     controls.to.value = day(start);
                     start.setDate(start.getDate() + 1 - days);
                     controls.from.value = day(start);
+                    now();
                 });
             }
         }
@@ -153,6 +173,7 @@ export function filtersSheet(values, apply) {
             node.name = key;
             controls[key] = node;
             if (type === 'number') Object.assign(node, { min: '1', max: '1000000' });
+            node.addEventListener(type === 'date' ? 'change' : 'input', type === 'date' ? now : later, { signal });
             if (type !== 'text') continue;
             node.maxLength = 1024;
             node.autocomplete = 'off';
@@ -174,24 +195,24 @@ export function filtersSheet(values, apply) {
             box.hidden = !on;
             add.hidden = on;
             adds.hidden = !adds.querySelector('.amb-gf-add:not([hidden])');
-            if (!on) for (const key of keys) controls[key].value = '';
-            else if (focus) (controls[keys[0]]).focus();
+            if (!on && keys.some(key => controls[key].value)) {
+                for (const key of keys) controls[key].value = '';
+                now();
+            } else if (on && focus) controls[keys[0]].focus();
         }
         shown[id] = show;
         show(keys.some(key => values[key] != null && String(values[key]) !== ''));
     }
     const reveal = control => shown[EXTRA.find(([, , keys]) => keys.includes(control.name))[0]](true);
 
-    const submit = next => { dialog.close(); apply(next); };
-    button(foot, t('gfReset'), () => submit({}), 'amb-gf-right amb-gf-quiet');
-    const go = button(foot, t('gfApply'), () => {
+    function push() {
         const next = { ...selected };
         error.textContent = '';
         for (const [key, control] of Object.entries(controls)) {
             const value = control.value.trim();
             if (!control.validity.valid) {
                 reveal(control);
-                control.reportValidity();
+                error.textContent = control.validationMessage;
                 return;
             }
             if (!value) continue;
@@ -199,7 +220,6 @@ export function filtersSheet(values, apply) {
                 const parts = split(value);
                 if (parts.length > 32 || parts.some(v => v.length > 512)) {
                     reveal(control);
-                    control.focus();
                     error.textContent = t('gfTooMany');
                     return;
                 }
@@ -208,14 +228,23 @@ export function filtersSheet(values, apply) {
         }
         for (const [key, picked] of Object.entries(picks)) if (picked.size) next[key] = [...picked];
         if (next.from > next.to || next.minWidth > next.maxWidth || next.minHeight > next.maxHeight) {
-            const wrong = next.from > next.to ? controls.from : next.minWidth > next.maxWidth ? controls.minWidth : controls.minHeight;
-            reveal(wrong);
-            wrong.focus();
+            reveal(next.from > next.to ? controls.from : next.minWidth > next.maxWidth ? controls.minWidth : controls.minHeight);
             error.textContent = t('gfInvalid');
             return;
         }
-        submit(next);
-    }, 'amb-gf-primary');
-    body.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'search' && !e.isComposing) go.click(); };
+        tools.apply(next);
+    }
+    foot.prepend(matchCount(foot, tools, signal));
+    button(foot, t('gfReset'), () => {
+        clearTimeout(timer);
+        timer = null;
+        tools.apply({});
+        dialog.close();
+        tools.full();
+    }, 'amb-gf-right amb-gf-quiet');
+    button(foot, t('gfDone'), () => dialog.close(), 'amb-gf-primary');
+    body.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'search' && !e.isComposing) now(); };
+    // Words still waiting for the typing pause count too.
+    signal.addEventListener('abort', () => { if (timer) now(); }, { once: true });
     dialog.showModal();
 }

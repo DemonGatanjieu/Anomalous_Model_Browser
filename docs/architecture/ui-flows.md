@@ -290,19 +290,22 @@ The shield and Settings use one browser preference. Only the eye toggles a tempo
 
 ## 内容分级与标签 / Content ratings and tags
 
-盾牌菜单的「分级设置…」、设置页图库那一行、筛选窗的「全部规则」打开同一个「内容分级」窗口，三张卡片：
-- 「敏感内容怎么显示」：四档并排（「全部显示」「模糊敏感内容」「隐藏 R18+」「仅 SFW · 演示」），下面一句话说这一档会怎样。
+图怎么显示（「全部显示」「模糊敏感内容」「隐藏 R18+」「仅 SFW · 演示」）在两个地方选：图库和模型页顶上的盾牌，点开每一档下面一句话说它会怎样，当前那档打勾，选了菜单就收起、后面的图马上变；设置页图库那一组的「敏感内容怎么显示」一排四个按钮，下面的小字跟着说这一档会怎样。
+
+盾牌菜单的「分级设置…」、设置页图库那一组「内容分级」那一行、筛选窗的「全部规则」打开同一个「内容分级」窗口，只管图怎么分级，两张卡片：
 - 「按提示词自动分级」：右上一个开关；「敏感」「R18+」两栏词，你加的词实心带 ×，内置词是空心的，停用的变虚线。点任何一个词，旁边浮出小菜单选「敏感」「R18+」「不分级」，不会把窗口顶跳。下面一个输入框（多个词用逗号隔开，粘贴多行也行）和「加到敏感」「加到R18+」；最下面「用内置常用词」开关、「清空我加的词」「恢复默认」（这两个先问一句）。
 - 「从图库挑词」：你的图里最常出现的词，带出现次数，点词就是同一个小菜单。
 改了就自动保存，没有“应用”。
 
-筛选窗（「筛选图片」）从上到下：「用到的模型」（选底模、选 LoRA）、画幅 / 分级 / 格式三行小胶囊、「提示词和标签」（搜框 + 常用提示词和我的标签，先列 24 个，「全部 N 个」在原地展开，不套小滚动框）、「更多条件」（一排虚线小胶囊「+ 日期」「+ 尺寸」「+ 正向提示词」等，点一个才出现它的输入框，框右上 × 去掉）。点词是选它来筛图；打开「设分级」后点词改成弹出分级小菜单。
+点图库顶上的「筛选」，按钮下面先浮出一个小面板：画幅、分级两行小胶囊，下面是最常出现的 12 个提示词（「全部 N 个」原地展开），底下一行写着「找到 N 张」，右边「清除筛选」（有条件时才有）和「更多条件…」。点什么图库马上跟着变，面板不关；点面板外面或按 Esc 收起。「更多条件…」打开完整的筛选窗，条件接着用。
+
+筛选窗（「筛选图片」）也是一改就筛，打字的框停手半秒才筛，范围填反了先不筛、在底下说一句；底下一行同样写「找到 N 张」，右边「重置」和「完成」（只是关窗口，没有“应用”这一步）。从上到下：「用到的模型」（选底模、选 LoRA）、画幅 / 分级 / 格式三行小胶囊、「提示词和标签」（搜框 + 常用提示词和我的标签，先列 24 个，「全部 N 个」在原地展开，不套小滚动框）、「更多条件」（一排虚线小胶囊「+ 日期」「+ 尺寸」「+ 正向提示词」等，点一个才出现它的输入框，框右上 × 去掉）。点词是选它来筛图；打开「设分级」后点词改成弹出分级小菜单。
 
 图库卡片左下角「自动 · R18+」这样的小角标只在分级是按提示词猜的时候出现，平时半透明；点它浮出「不对，这张是 SFW」「没错，就是R18+」「分级和标签」。「分级和标签」窗口里分级是一排选项，标签是小胶囊（× 去掉，回车添加）。
 
 模型库类型条下面多一行「标签」（前面一个 #）：这个分类里最常见的 C 站标签（最多 12 个，窄窗口横着滑），可以多选，点了立刻筛；更多的在「全部 N」浮出的列表里搜；有选中时多一个「清除 · N」。换分类就清空。
 
-The shield's 「分级设置…」, the Settings row and the filters' 「全部规则」 open one 「内容分级」 window with three cards: how sensitive media show (four choices side by side and one line saying what the chosen one does), prompt rating (a switch; both word lists, your words with ×, built-in words outlined, disabled ones dashed; any word opens a floating menu to rate it; an input with Add buttons; built-in switch, clear and reset), and words picked from the Gallery. Changes save at once. Filters: models, shape / rating / format, prompt words and tags (24 first, 「全部 N 个」 grows the list in place, no inner scroll box), and 「更多条件」 as add-a-condition chips. With 「设分级」 on, a word opens the rating menu instead of picking it. The Gallery's auto badge opens a small correction menu. Models get a tag row under the type chips; picks apply at once; 「全部 N」 floats every tag.
+How media show is picked on the shield (each way with a line saying what it does; the page behind changes at once) and in Settings (four buttons, the line under the title follows the choice). The shield's 「分级设置…」, the Settings 「内容分级」 row and the filters' 「全部规则」 open one 「内容分级」 window, only about how media get rated, with two cards: prompt rating (a switch; both word lists, your words with ×, built-in words outlined, disabled ones dashed; any word opens a floating menu to rate it; an input with Add buttons; built-in switch, clear and reset), and words picked from the Gallery. Changes save at once. 「筛选」 first floats a small panel (shape, rating, the 12 most used words, a match count, 「清除筛选」 and 「更多条件…」); every pick filters at once. The full window filters as you go too (typing waits for a pause) and ends with 「重置」 and 「完成」. Filters: models, shape / rating / format, prompt words and tags (24 first, 「全部 N 个」 grows the list in place, no inner scroll box), and 「更多条件」 as add-a-condition chips. With 「设分级」 on, a word opens the rating menu instead of picking it. The Gallery's auto badge opens a small correction menu. Models get a tag row under the type chips; picks apply at once; 「全部 N」 floats every tag.
 
 ## 图库看图器（`ui_image_inspector.js`）
 

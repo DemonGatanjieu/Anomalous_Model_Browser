@@ -1,4 +1,5 @@
-/** Use the AMB library's local catalog and shared card picker without leaving the Gallery draft. */
+/** Use the AMB library's local catalog and shared card picker without leaving the Gallery filters;
+ * `onChange` hears each pick or drop. */
 import { translate as t } from './locales_gallery.js';
 import { modelIndex, modelName } from './model_names.js';
 import { text } from './ui_dom.js';
@@ -35,7 +36,7 @@ function pickerWindow(sheet, parent) {
     };
 }
 
-export function galleryModelButtons(parent, values, sheet, { signal, error }, fallback) {
+export function galleryModelButtons(parent, values, sheet, { signal, error, onChange }, fallback) {
     const draft = {};
     const row = text(parent, 'div', '', 'amb-gf-fields amb-gf-models');
     let loading = false;
@@ -51,7 +52,7 @@ export function galleryModelButtons(parent, values, sheet, { signal, error }, fa
         const plus = text(open, 'span', '+');
         plus.setAttribute('aria-hidden', 'true');
         const chips = text(column, 'div', '', 'amb-gf-picked');
-        function update(selected) {
+        function update(selected, quiet = false) {
             if (selected.length) draft[key] = selected;
             else delete draft[key];
             plus.textContent = selected.length || '+';
@@ -66,8 +67,9 @@ export function galleryModelButtons(parent, values, sheet, { signal, error }, fa
                 text(drop, 'span', '×');
                 drop.onclick = () => update(selected.filter(other => other !== item));
             }
+            if (!quiet) onChange?.();
         }
-        update(values[key] || []);
+        update(values[key] || [], true);
         open.onclick = async () => {
             if (loading) return;
             error.textContent = '';

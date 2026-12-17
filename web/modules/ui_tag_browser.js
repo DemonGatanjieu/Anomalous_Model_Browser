@@ -1,7 +1,8 @@
 /**
  * The words of the Gallery's positive prompts and your own tags, counted per picture. In Filters a
- * click picks a word; with 「设分级」 on (and always in the rules window) a click opens the rating
- * menu beside the word instead. The list grows in place, never inside a second scroll box.
+ * click picks a word (`onPick` hears it); with 「设分级」 on (and always in the rules window) a click
+ * opens the rating menu beside the word instead. The list grows in place, never inside a second scroll
+ * box. `quick` is the small filter panel's version: the most used words, no search and no rating.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
@@ -9,14 +10,15 @@ import { button } from './ui_filter_sheet.js';
 import { localRead, openRuleMenu, ruleLevel, ruleSession } from './ui_rule_state.js';
 
 const FIRST = 24;
+const QUICK = 12;
 const MAX_PICKS = 32;
 
-export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly = false } = {}) {
+export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly = false, quick = false, onPick } = {}) {
     const { signal, error } = view;
-    const box = text(parent, 'section', '', 'amb-tags' + (rateOnly ? '' : ' amb-gf-sec'));
+    const box = text(parent, 'section', '', 'amb-tags' + (rateOnly ? '' : ' amb-gf-sec') + (quick ? ' is-quick' : ''));
     let rating = rateOnly;
     let toggle = null;
-    if (!rateOnly) {
+    if (!rateOnly && !quick) {
         const head = text(box, 'div', '', 'amb-gf-sec-head');
         text(head, 'b', t('tagTitle'));
         toggle = button(head, t('rateMode'), () => {
@@ -28,11 +30,13 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
         toggle.title = t('rateModeTip');
         if (manage) button(head, t('allRules'), manage, 'amb-text-btn');
     }
-    const field = text(box, 'input', '', 'amb-tag-search');
-    field.type = 'search';
-    field.autocomplete = 'off';
-    field.placeholder = t('tagSearch');
-    field.setAttribute('aria-label', field.placeholder);
+    const field = quick ? { value: '' } : text(box, 'input', '', 'amb-tag-search');
+    if (!quick) {
+        field.type = 'search';
+        field.autocomplete = 'off';
+        field.placeholder = t('tagSearch');
+        field.setAttribute('aria-label', field.placeholder);
+    }
     const info = text(box, 'small', t('tagReading'), 'amb-tags-info');
     info.setAttribute('role', 'status');
     const area = text(box, 'div', '', 'amb-tag-area');
@@ -55,7 +59,7 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
         count();
         if (!words.length) return void text(section, 'small', t(field.value.trim() ? 'tagsNone' : 'tagsEmpty'), 'amb-tags-empty');
         const chips = text(section, 'div', '', 'amb-tag-list');
-        const shown = all || field.value.trim() ? words : words.slice(0, FIRST);
+        const shown = all || field.value.trim() ? words : words.slice(0, quick ? QUICK : FIRST);
         for (const word of shown) {
             const level = prompt ? ruleLevel(state, word) : '';
             const rate = rating && prompt;
@@ -67,6 +71,7 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
                 error.textContent = '';
                 chip.setAttribute('aria-pressed', String(selected.has(word)));
                 count();
+                onPick?.();
             }, 'amb-tag-chip');
             chip.setAttribute('aria-label', word);
             chip.title = level ? word + ' · ' + t('rate_' + level) : word;
@@ -113,11 +118,11 @@ export function tagBrowser(view, picks, { parent = view.body, manage, rateOnly =
             if (!signal.aborted) info.textContent = t(e.message === '403' ? 'rulesLocal' : 'rulesError');
         } finally { loading = false; }
     }
-    field.oninput = () => {
+    if (!quick) field.oninput = () => {
         clearTimeout(timer);
         timer = setTimeout(query, 180);
     };
-    field.onkeydown = e => {
+    if (!quick) field.onkeydown = e => {
         if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); }
     };
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true });

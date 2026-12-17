@@ -40,6 +40,14 @@ export async function galleryFixture(base) {
 async function setVisibility(page, label) {
     await page.locator('.amb-vis-shield').click();
     await page.locator('.amb-vis-menu').getByText(label, { exact: true }).click();
+    await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
+}
+
+// 「筛选」 floats the small panel; 「更多条件…」 there opens the full window on the same filters.
+async function openFilters(page) {
+    await page.locator('.amb-gf-toggle').click();
+    await page.locator('.amb-gf-quick').getByText('更多条件…', { exact: true }).click();
+    await page.locator('.amb-gf-filters').waitFor();
 }
 
 export async function exerciseModelCover(page, check) {
@@ -136,12 +144,15 @@ async function exerciseGalleryModels(page, check) {
     assert.equal(await filters.locator('.amb-gf-picked button').count(), 3, 'Escape keeps previous choices');
     assert.equal(await filters.locator('[data-pick=modelFiles] span:last-child').innerText(), '2', 'visible base count');
     assert.ok(await dates.first().inputValue());
+    // Every pick filtered already; 「完成」 only closes.
+    assert.ok(await page.evaluate(() => window.anomalousBrowserInstance.galleryTools.active()), 'picks filter at once');
     await filters.locator('.amb-gf-primary').click();
+    await filters.waitFor({ state: 'detached' });
     await page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
-    await page.locator('.anomalous-gallery-card img').first().waitFor();
     await page.locator('.amb-gf-chips').getByText('清除筛选', { exact: true }).click();
     await page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
-    await page.locator('.amb-gf-toggle').click();
+    await page.locator('.anomalous-gallery-card img').first().waitFor();
+    await openFilters(page);
     assert.equal(await filters.locator('.amb-gf-picked button').count(), 0, 'clear removes models');
     assert.equal(await dates.first().inputValue(), '', 'clear resets dates');
 }
@@ -155,23 +166,31 @@ export async function exerciseGallery(page, check, theme) {
     const ready = () => page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
     await ready();
     await img.waitFor();
+    // The shield lists the ways to show, each saying what it does; picking one closes the menu.
     await loc('.amb-vis-shield').click();
-    await loc('.amb-vis-menu').getByText('分级设置…', { exact: true }).click();
-    await loc('.amb-rules [data-vis=blur]').click();
+    await check('.amb-vis-menu');
+    await loc('.amb-vis-menu').getByText(/糊上，点小眼睛/).waitFor();
+    await loc('.amb-vis-menu').getByText('模糊敏感内容', { exact: true }).click();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'blur');
-    assert.equal(await loc('.amb-rules [data-vis=blur]').getAttribute('aria-checked'), 'true');
-    await loc('.amb-rules [data-vis=all]').click();
-    await loc('.amb-rules .amb-gf-primary').click();
-    await loc('.amb-rules').waitFor({ state: 'detached' });
+    await loc('.amb-vis-shield').click();
+    assert.equal(await loc('.amb-vis-menu [aria-checked=true]').innerText().then(s => s.split('\n')[0]), '模糊敏感内容');
+    await loc('.amb-vis-menu').getByText('全部显示', { exact: true }).click();
     await ready();
     await img.waitFor();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'all');
+    // The rules window is only about rating now.
+    await loc('.amb-vis-shield').click();
+    await loc('.amb-vis-menu').getByText('分级设置…', { exact: true }).click();
+    await loc('.amb-rules input[name=enabled]:enabled').waitFor();
+    assert.equal(await loc('.amb-rules [data-vis]').count(), 0, 'no display choice in the rules window');
+    await loc('.amb-rules .amb-gf-primary').click();
+    await loc('.amb-rules').waitFor({ state: 'detached' });
     if (theme === 'dark') {
         await mode('模糊敏感内容');
         await ready();
         await eye.waitFor();
         // Library covers opened above Gallery still obey the shield. The eye never picks a file.
-        await loc('.amb-gf-toggle').click();
+        await openFilters(page);
         await loc('[data-pick=loraFiles]').click();
         const cover = loc('.amb-gf-picker [data-model-id="smoke.sft"]');
         const reveal = cover.locator('button.amb-mask-control');
@@ -201,13 +220,20 @@ export async function exerciseGallery(page, check, theme) {
         await eye.waitFor();
         await mode('全部显示');
         await ready();
+        // The small panel filters on each click and stays open, counting what matches.
         await loc('.amb-gf-toggle').click();
-        await loc('.amb-gf-dialog').getByRole('button', { name: 'R18+', exact: true }).click();
-        await loc('.amb-gf-dialog .amb-gf-primary').click();
+        const quick = loc('.amb-gf-quick');
+        await quick.getByRole('button', { name: 'R18+', exact: true }).click();
         await ready();
         await img.waitFor();
-        await loc('.amb-gf-chips').getByText('清除筛选', {exact:true}).click();
+        await quick.locator('.amb-gf-count').getByText(/找到 \d+ 张/).waitFor();
+        await quick.getByRole('button', { name: 'test', exact: true }).waitFor();
+        await check('.amb-gf-quick');
+        assert.equal(await quick.isVisible(), true, 'the panel stays while picking');
+        await quick.getByText('清除筛选', { exact: true }).click();
+        await quick.waitFor({ state: 'detached' });
         await ready();
+        assert.equal(await loc('.amb-gf-chip').count(), 0, 'the panel clears every condition');
         await loc('.amb-gf-select').click();
         await img.click();
         await loc('.amb-gf-chips .amb-gf-primary').click();
@@ -252,8 +278,17 @@ export async function exerciseGallery(page, check, theme) {
     await img.waitFor();
     const before = page.viewportSize();
     try {
-        if (theme === 'light') await page.setViewportSize({width:390,height:700});
-        await loc('.amb-gf-toggle').click();
+        if (theme === 'light') {
+            await page.setViewportSize({ width: 390, height: 700 });
+            await loc('.amb-gf-toggle').click();
+            await loc('.amb-gf-quick').getByRole('button', { name: 'test', exact: true }).waitFor();
+            await check('.amb-gf-quick');
+            const fits = await loc('.amb-gf-quick').evaluate(pop => pop.getBoundingClientRect().right <= innerWidth && pop.scrollWidth <= pop.clientWidth + 1);
+            assert.ok(fits, 'the small panel fits a narrow window');
+            await page.keyboard.press('Escape');
+            await loc('.amb-gf-quick').waitFor({ state: 'detached' });
+        }
+        await openFilters(page);
         await check('.amb-gf-dialog');
         await exerciseGalleryModels(page, check);
         const filters = loc('.amb-gf-filters');
@@ -284,6 +319,7 @@ export async function exerciseGallery(page, check, theme) {
         await filters.getByRole('button', { name: 'nsfw', exact: true }).waitFor();
         await check('.amb-gf-filters');
         await loc('.amb-gf-dialog').getByText('方图', { exact: true }).click();
+        await filters.locator('.amb-gf-count').getByText(/找到 \d+ 张|没有符合的图/).waitFor();
         await loc('.amb-gf-dialog .amb-gf-primary').click();
         await ready();
         await img.waitFor();
@@ -310,7 +346,15 @@ export async function exerciseContentRules(page, check, theme) {
         await menu.waitFor({ state: 'detached' });
     };
     try {
-        await exact(page.locator('#anomalous-settings-panel'), '分级设置…').click();
+        // Settings shows the four ways as buttons; the line under the title follows the choice.
+        const settings = page.locator('#anomalous-settings-panel');
+        await exact(settings, '模糊敏感内容').click();
+        await settings.getByText(/糊上，点小眼睛/).waitFor();
+        await check('#anomalous-settings-panel');
+        assert.equal(await page.locator('.amb-vis-shield').getAttribute('data-mode'), 'blur');
+        await exact(settings, '全部显示').click();
+        await settings.getByText(/所有图都照常显示/).waitFor();
+        await exact(settings, '分级设置…').click();
         if (theme === 'light') await page.setViewportSize({ width: 390, height: 700 });
         await dialog.locator('input[name=enabled]:enabled').waitFor();
         await check('.amb-rules');

@@ -28,39 +28,7 @@
 .amb-gf-sec-head { display: flex; align-items: center; gap: 6px; min-height: 26px; }
 .amb-gf-sec-head > b { margin-inline-end: auto; font-size: 13px; font-weight: 600; }
 
-/* The four ways to show sensitive media. */
-.amb-vis-choice { display: grid; gap: 8px; }
-.amb-vis-seg {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3px;
-    padding: 3px;
-    border: 1px solid var(--amb-border);
-    border-radius: 12px;
-    background: rgba(var(--amb-ink-rgb), 0.03);
-}
-.amb-vis-seg > button {
-    appearance: none;
-    min-width: 0;
-    padding: 8px 6px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font: 12.5px/1.25 system-ui, sans-serif;
-    text-wrap: balance;
-    cursor: pointer;
-}
-.amb-vis-seg > button:hover { color: var(--amb-text-main); }
-.amb-vis-seg > button[aria-checked="true"] {
-    background: color-mix(in srgb, var(--amb-link) 18%, transparent);
-    color: var(--amb-text-main);
-    font-weight: 600;
-}
-.amb-vis-seg > button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
-.amb-vis-say { color: var(--amb-text-muted); font-size: 12px; }
-
-/* The rules window: three cards. */
+/* The rules window: two cards, rating from prompts and picking words from the Gallery. */
 .amb-gf-dialog.amb-rules { width: min(640px, calc(100vw - 28px)); padding: 18px 20px; gap: 14px; }
 .amb-rules .amb-gf-body { gap: 12px; }
 .amb-rule-card {
@@ -225,6 +193,39 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 .amb-float-row[data-level="none"] .amb-float-mark { background: transparent; box-shadow: inset 0 0 0 1.5px var(--amb-text-muted); }
 .amb-float-row:not([data-level]) .amb-float-mark { background: transparent; }
 .amb-float-row[aria-checked="true"] { font-weight: 600; }
+.amb-float-row > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.amb-float-note { color: var(--amb-text-muted); font-size: 11.5px; font-weight: 400; line-height: 1.4; }
+/* The shield's ways to show: words and a line each, the current one ticked; no level dots. */
+.amb-float.amb-vis-menu { width: min(330px, calc(100vw - 16px)); max-width: none; }
+.amb-vis-menu .amb-float-mark { display: none; }
+.amb-vis-menu .amb-float-row { align-items: start; }
+.amb-vis-menu .amb-float-row[aria-checked="true"]::after { align-self: center; }
+
+/* 「筛选」's small panel (ui_gallery_quick.js): the same rows and words as the full window, tighter. */
+.amb-float.amb-gf-quick {
+    display: grid;
+    gap: 12px;
+    width: min(380px, calc(100vw - 16px));
+    max-width: none;
+    max-height: min(560px, calc(100vh - 16px));
+    padding: 13px 14px 11px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    contain: paint;
+    scrollbar-width: thin;
+}
+.amb-gf-quick .amb-gf-error:empty { display: none; }
+.amb-gf-quick .amb-tags { gap: 7px; }
+.amb-gf-quick .amb-tag-area { gap: 9px; }
+.amb-gf-quick-foot { margin-top: 1px; padding-top: 10px; border-top: 1px solid var(--amb-border); gap: 6px; }
+.amb-gf-quick-foot .amb-gf-btn { padding: 6px 11px; border-radius: 9px; }
+.amb-gf-quick-foot .amb-gf-btn.amb-gf-more-open { color: var(--amb-link); border-color: color-mix(in srgb, var(--amb-link) 40%, transparent); background: transparent; }
+.amb-gf-quick-foot .amb-gf-btn.amb-gf-more-open:hover { background: color-mix(in srgb, var(--amb-link) 12%, transparent); }
+.amb-gf-quick-foot .amb-gf-quiet[hidden] + .amb-gf-more-open { margin-inline-start: auto; }
+.amb-gf-quick-foot .amb-gf-btn[hidden] { display: none; }
+/* How many pictures the filters find, in the panel's and the window's foot. */
+.amb-gf-count { color: var(--amb-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.amb-gf-count.is-busy { color: var(--amb-text-soft, var(--amb-text-muted)); }
 .amb-float-row[aria-checked="true"]::after { content: "✓"; margin-inline-start: auto; color: var(--amb-link); }
 .amb-float-row[data-level] + .amb-float-row:not([data-level]) { margin-top: 4px; box-shadow: 0 -1px 0 var(--amb-border); border-radius: 0 0 8px 8px; color: var(--amb-link); }
 
@@ -346,7 +347,6 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 @media (max-width: 620px) {
     .amb-gf-dialog.amb-rules { padding: 13px; }
     .amb-rule-card { padding: 11px; }
-    .amb-vis-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .amb-rule-lists { grid-template-columns: minmax(0, 1fr); }
     .amb-rule-status { display: none; }
     .amb-gf-dialog.amb-marks { padding: 13px; }

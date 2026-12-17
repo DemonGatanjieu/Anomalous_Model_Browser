@@ -1,8 +1,8 @@
 # Model, gallery and workflow UI
 
 - `ui_filter_sheet.js` owns nested dialogs and their focus and cleanup. 图库与模型筛选共用窗口框架。
-- `ui_float_pop.js` floats a small panel or menu beside the button that opened it (on the open dialog's top layer, so nothing shifts). 点词设分级、模型库全部标签都用这个浮层。
-- `ui_content_rules.js` renders the shared rules window: how sensitive media show, prompt rating on/off with both word lists, adding words, picking from the Gallery's words. 盾牌、设置、筛选窗三处入口共用一个三张卡片的窗口。
+- `ui_float_pop.js` floats a small panel or menu beside the button that opened it (on the open dialog's top layer, so nothing shifts). 点词设分级、盾牌的显示方式、筛选小面板、模型库全部标签都用这个浮层。
+- `ui_content_rules.js` renders the shared rules window: prompt rating on/off with both word lists, adding words, picking from the Gallery's words. 盾牌、设置、筛选窗三处入口共用这个窗口；它只管怎么分级，怎么显示在盾牌菜单和设置页里选。
 - `ui_rule_state.js` synchronizes versioned local edits and owns the one rating menu for a word. 本机规则只在写入成功后通知界面。
 - `ui_tag_browser.js` owns the prompt-word and personal tag chips: picking in Filters, rating with 「设分级」 or in the rules window; the list grows in place. 图库按图计数，不出现窗中滚动盒。
 - `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. 模型库按当前分类多选 C 站标签。
@@ -10,9 +10,9 @@
 - `ui_gallery_models.js` adapts the local model index for the shared card picker and keeps draft selections in the Gallery dialog. 图库复用模型卡片、多选与搜索，选择结果在筛选窗口中暂存。
 - `ui_search_suggestions.js` owns the themed list and keyboard navigation for model tags and Gallery fields. 模型搜索和图库输入共用跟随主题的候选列表。
 
-- `ui_gallery_tools.js` owns the removable condition chips, selection and the cancellable Gallery search; `ui_gallery_filters.js` the 「筛选图片」 window (everyday conditions open, rare ones added from 「更多条件」); `ui_gallery_marks.js` the 「分级和标签」 window. 图库筛选、临时选择和标记窗口随当前页面管理。
+- `ui_gallery_tools.js` owns the filters, the removable condition chips, selection and the cancellable Gallery search, and tells whichever filter view is open each search's progress and count; `ui_gallery_quick.js` the small panel under 「筛选」 (shape, rating, the most used words); `ui_gallery_filters.js` the full 「筛选图片」 window (everyday conditions open, rare ones added from 「更多条件」); `ui_gallery_marks.js` the 「分级和标签」 window. 筛选一改就生效，没有“应用”这一步。图库筛选、临时选择和标记窗口随当前页面管理。
 
-- `media_visibility.js` defines browser display rules, local media references and requests. `ui_visibility.js` owns the shield, cover marks and temporary reveal controls. `locales_gallery.js` registers the bilingual catalog. 模型封面与图库共用一套显示规则和临时解锁状态。
+- `media_visibility.js` defines browser display rules, local media references and requests. `ui_visibility.js` owns the shield and its menu of ways to show, cover marks and temporary reveal controls. `locales_gallery.js` registers the bilingual catalog. 模型封面与图库共用一套显示规则和临时解锁状态。
 
 - `ui_model_sources.js` renders the Models page's Sources view (the last type chip): where each model is downloaded, for the open workflow or every model, with each link editable and saved in place; `model_source_links.js` owns its data and actions (collecting the workflow's models, resolving them here, saving a link to the model's information and the workflow, the canvas note and the clipboard list).
 - `ui_gallery_card.js` builds one output's gallery card (the picture opens the workbench; cover pick, drag, star, compare, delete; a video's card

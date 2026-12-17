@@ -1,9 +1,12 @@
-/** Session filters, selection and the cancellable Gallery search. The filter window is ui_gallery_filters.js. */
+/** Session filters, selection and the cancellable Gallery search. 「筛选」 opens the small panel
+ * (ui_gallery_quick.js), which leads on to the full window (ui_gallery_filters.js). Both change the
+ * filters the moment something is picked; whoever is open hears each search's progress and count. */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { button } from './ui_filter_sheet.js';
 import { field, filtersSheet, gallerySearch, label } from './ui_gallery_filters.js';
+import { quickFilters } from './ui_gallery_quick.js';
 import { editMarks } from './ui_gallery_marks.js';
 import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats } from './gallery_filter.js';
 import { lockReveals, visibility } from './ui_visibility.js';
@@ -29,12 +32,29 @@ export function toQuery(filters) {
 export function galleryTools(owner, header) {
     const chosen = new Map();
     let filters = {}, cursor, selecting = false, requestScope, lastCard;
+    const watchers = new Set();
+    let latest = null;
+    const report = news => {
+        latest = news;
+        for (const hear of watchers) hear(news);
+    };
     const apply = next => {
+        if (JSON.stringify(next) === JSON.stringify(filters)) return;
         filters = next;
         render();
         void owner.loadGalleryImages(1, true, { refresh: false });
     };
-    const filter = button(header, '', () => filtersSheet(filters, apply), 'amb-gf-toggle');
+    const filterTools = {
+        get: () => filters, apply,
+        watch(hear) {
+            if (latest) hear(latest);
+            watchers.add(hear);
+            return () => watchers.delete(hear);
+        },
+        full: () => filtersSheet(filterTools),
+    };
+    const filter = button(header, '', () => quickFilters(filter, filterTools), 'amb-gf-toggle');
+    filter.setAttribute('aria-haspopup', 'dialog');
     const select = button(header, '☑', () => selection(!selecting), 'amb-gf-select');
     const chips = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
     const actions = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
@@ -57,7 +77,7 @@ export function galleryTools(owner, header) {
                 apply(next);
             }, 'amb-gf-chip').title = title;
         }
-        if (keys.length > max) button(chips, '+' + (keys.length - max), () => filter.click());
+        if (keys.length > max) button(chips, '+' + (keys.length - max), filterTools.full);
         if (keys.length) button(chips, t('gfClear'), () => apply({}));
         actions.replaceChildren();
         if (selecting) {
@@ -123,9 +143,13 @@ export function galleryTools(owner, header) {
             const data = { page, refresh, mode: visibility(), filters: toQuery(filters), cursor,
                 terms: owner.gallerySearchTerms || [], media: galleryMedia(), kept: galleryKeptOnly(), hide: [...hiddenGalleryFormats()] };
             for (;;) {
-                const result = await gallerySearch(data, signal);
+                const result = await gallerySearch(data, signal).catch(error => {
+                    if (!signal.aborted) report({ failed: true });
+                    throw error;
+                });
                 signal.throwIfAborted();
                 cursor = data.cursor = result.cursor;
+                if (page === 1) report(result.progress ? { progress: result.progress } : { total: result.total });
                 if (!result.progress) return result;
                 owner.gallerySearchCount.textContent = t('gfLoading', result.progress);
                 data.refresh = false;

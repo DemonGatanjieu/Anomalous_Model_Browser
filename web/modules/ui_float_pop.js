@@ -74,13 +74,18 @@ export function openFloat(anchor, build, { className = '', role = 'dialog', labe
         else place(pop, anchor);
     }, { capture: true, signal });
     window.addEventListener('resize', () => close(), { signal });
+    // Content that arrives later (a word list read from disk) may push it past the window's edge.
+    const grow = new ResizeObserver(() => place(pop, anchor));
+    grow.observe(pop);
+    signal.addEventListener('abort', () => grow.disconnect(), { once: true });
     const first = pop.querySelector('input, [aria-checked="true"], button:not(:disabled)');
     if (first && !matchMedia('(pointer: coarse)').matches) first.focus({ preventScroll: true });
     return close;
 }
 
-/** A row of a floating menu: a mark (✓, a coloured dot …), words, and what it does. */
-export function floatRow(pop, { label, mark = '', level = '', checked = false, run, close }) {
+/** A row of a floating menu: a mark (✓, a coloured dot …), words, an optional line under them saying
+ * what the choice does, and what it does. */
+export function floatRow(pop, { label, note = '', mark = '', level = '', checked = false, run, close }) {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'amb-float-row';
@@ -95,6 +100,14 @@ export function floatRow(pop, { label, mark = '', level = '', checked = false, r
     dot.setAttribute('aria-hidden', 'true');
     const words = document.createElement('span');
     words.textContent = label;
+    if (note) {
+        const name = document.createElement('span');
+        name.textContent = label;
+        const say = document.createElement('small');
+        say.className = 'amb-float-note';
+        say.textContent = note;
+        words.replaceChildren(name, say);
+    }
     row.append(dot, words);
     row.onclick = event => {
         close?.();

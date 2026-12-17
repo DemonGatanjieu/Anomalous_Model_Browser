@@ -3,6 +3,7 @@
  * visible set in batches. A reused viewer element never carries an earlier image's unlock. */
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
+import { floatRow, openFloat } from './ui_float_pop.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { initialMode, markRequest, mediaRef, modes, policy, ratings, screenRating, visibilityKey } from './media_visibility.js';
 
@@ -10,7 +11,7 @@ let mode = initialMode();
 export function manageRules() {
     return import('./ui_content_rules.js').then(module => module.openRules());
 }
-let observer, viewport, requests, shell, shield, menu;
+let observer, viewport, requests, shell, shield;
 const records = new WeakMap();
 const waiting = new Set();
 const revealed = new Set();
@@ -207,7 +208,6 @@ function sync() {
     shield.title = t('visTitle') + ' · ' + t('vis_' + mode);
     shield.setAttribute('aria-label', shield.title);
     shield.dataset.mode = mode;
-    document.querySelectorAll('.amb-vis-choice').forEach(paintChoice);
 }
 
 export function reloadMarks() {
@@ -218,7 +218,7 @@ export function reloadMarks() {
     }
 }
 
-function change(value, persist = true) {
+export function setVisibility(value, persist = true) {
     if (!modes.includes(value) || mode === value) return;
     mode = value;
     if (persist) {
@@ -234,17 +234,19 @@ export function createShield(owner) {
     shield.type = 'button';
     shield.className = 'amb-vis-shield';
     shield.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>';
-    shield.onclick = () => {
-        if (menu) return menu();
-        menu = openActionMenu(shield, modes.map(value => ({
-            label: t('vis_' + value), icon: value === mode ? '✓' : '', run: () => change(value),
-        })).concat({ label: t('manageRatings'), icon: '⚙', run: manageRules }), { className: 'amb-vis-menu', onClose: () => { menu = null; } });
-    };
+    // Each way says what it does, right where its effect shows: the page behind the menu.
+    shield.onclick = () => openFloat(shield, (pop, close) => {
+        for (const value of modes) {
+            floatRow(pop, { label: t('vis_' + value), note: t('visSay_' + value), level: 'none', checked: value === mode,
+                run: () => setVisibility(value), close });
+        }
+        floatRow(pop, { label: t('manageRatings'), run: manageRules, close });
+    }, { className: 'amb-vis-menu', role: 'menu', label: t('visTitle') });
     owner.refreshShield = sync;
     sync();
     watch();
     window.addEventListener('storage', e => {
-        if (e.key === visibilityKey) change(e.newValue || 'all', false);
+        if (e.key === visibilityKey) setVisibility(e.newValue || 'all', false);
         if (e.key === 'amb-rule-update') reloadMarks();
     });
     window.addEventListener('blur', lockReveals);
@@ -261,47 +263,6 @@ export function createShield(owner) {
         }
     }, true);
     return shield;
-}
-
-function paintChoice(box) {
-    for (const option of box.querySelectorAll('[data-vis]')) {
-        const on = option.dataset.vis === mode;
-        option.setAttribute('aria-checked', String(on));
-        option.tabIndex = on ? 0 : -1;
-    }
-    box.querySelector('.amb-vis-say').textContent = t('visSay_' + mode);
-}
-
-/** The four ways side by side, with one line saying what the chosen one does. */
-export function visibilityChoice() {
-    const box = document.createElement('div');
-    box.className = 'amb-vis-choice';
-    const group = document.createElement('div');
-    group.className = 'amb-vis-seg';
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', t('visTitle'));
-    for (const value of modes) {
-        const option = document.createElement('button');
-        option.type = 'button';
-        option.dataset.vis = value;
-        option.setAttribute('role', 'radio');
-        option.textContent = t('vis_' + value);
-        option.onclick = () => change(value);
-        group.append(option);
-    }
-    group.onkeydown = e => {
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (!step) return;
-        e.preventDefault();
-        const next = modes[(modes.indexOf(mode) + step + modes.length) % modes.length];
-        change(next);
-        group.querySelector('[data-vis="' + next + '"]').focus();
-    };
-    const say = document.createElement('small');
-    say.className = 'amb-vis-say';
-    box.append(group, say);
-    paintChoice(box);
-    return box;
 }
 
 export async function rateCover(button, url) {

@@ -1,18 +1,18 @@
 /**
- * 「内容分级」: one window from the shield, Settings and the Gallery filters. How pictures show is this
- * browser's choice; the word lists live on the server and save the moment they change (ui_rule_state.js).
+ * 「内容分级」: how pictures get their rating, opened from the shield, Settings and the Gallery filters.
+ * The word lists live on the server and save the moment they change (ui_rule_state.js). How rated
+ * pictures then show is not here: the shield and Settings own that, where its effect can be seen.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button, sheet } from './ui_filter_sheet.js';
 import { anomalousConfirm } from './ui_dialog.js';
-import { visibilityChoice } from './ui_visibility.js';
 import { assignTerm, levels, openRuleMenu, ruleSession } from './ui_rule_state.js';
 import { tagBrowser } from './ui_tag_browser.js';
 
-export function galleryTags(view, picks, values) {
+export function galleryTags(view, picks, values, onPick) {
     for (const key of ['promptTags', 'tags']) picks[key] = new Set(values[key] || []);
-    tagBrowser(view, picks, { manage: openRules });
+    tagBrowser(view, picks, { manage: openRules, onPick });
 }
 
 const clean = word => word.normalize('NFKC').toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
@@ -52,8 +52,6 @@ export function openRules() {
     const view = sheet(t('rulesTitle'));
     const { dialog, body, foot } = view;
     dialog.classList.add('amb-rules');
-
-    card(body, t('visTitle'), 'amb-rule-show').box.append(visibilityChoice());
 
     const auto = card(body, t('rulesEnabled'), 'amb-rule-auto');
     const enabled = switchBox(auto.head, 'enabled', t('rulesEnabled'));
