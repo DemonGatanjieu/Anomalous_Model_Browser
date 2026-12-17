@@ -15,6 +15,70 @@
     color: var(--amb-link);
     background: color-mix(in srgb, var(--amb-link) 12%, transparent);
 }
+/* The shield's steps: one bar light, two standard, three on a full green shield, sliders custom. */
+.amb-vis-shield :is(.amb-shield-bar, .amb-shield-custom) { display: none; }
+.amb-vis-shield[data-mode="blur"] [data-step="1"],
+.amb-vis-shield[data-mode="hide"] :is([data-step="1"], [data-step="2"]),
+.amb-vis-shield[data-mode="sfw"] .amb-shield-bar,
+.amb-vis-shield[data-mode="custom"] .amb-shield-custom { display: inline; }
+.amb-vis-shield[data-mode="sfw"] { color: var(--amb-ok); background: color-mix(in srgb, var(--amb-ok) 14%, transparent); }
+.amb-vis-shield[data-mode="sfw"] .amb-shield-body { fill: color-mix(in srgb, var(--amb-ok) 30%, transparent); }
+.amb-vis-shield[data-mode="custom"] .amb-shield-custom:is(circle) { fill: var(--amb-bg-panel); }
+
+/* The shield's card (ui_shield_panel.js) and the same levels in Settings. */
+.amb-float.amb-shield-panel[popover] { width: min(340px, calc(100vw - 16px)); max-width: none; padding: 10px 12px 12px; }
+.amb-shield-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.amb-shield-head b { font-size: 13px; font-weight: 600; }
+.amb-shield-manage {
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.amb-shield-manage::after { content: " ›" / ""; }
+.amb-shield-manage:is(:hover, :focus-visible) { text-decoration: underline; }
+.amb-shield-chooser { display: grid; gap: 8px; min-width: 0; }
+.anomalous-scan-setting .amb-shield-chooser { width: min(340px, 100%); }
+.amb-shield-levels, .amb-shield-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--amb-text-main) 7%, transparent);
+}
+.amb-shield-levels button, .amb-shield-seg button {
+    min-width: 0;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.amb-shield-levels button:hover, .amb-shield-seg button:hover { color: var(--amb-text-main); }
+.amb-shield-levels button[aria-pressed="true"], .amb-shield-seg button[aria-pressed="true"] {
+    background: var(--amb-bg-panel);
+    color: var(--amb-link);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(var(--amb-shadow-rgb, 0, 0, 0), 0.22);
+}
+.amb-shield-levels button[data-mode="sfw"][aria-pressed="true"] { color: var(--amb-ok-text, var(--amb-ok)); }
+.amb-shield-say { margin: 0; color: var(--amb-text-muted); font-size: 12px; line-height: 1.5; }
+.amb-shield-rows { display: grid; gap: 6px; }
+.amb-shield-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 8px; }
+.amb-shield-row-name { font-size: 12px; }
+.amb-shield-seg { padding: 2px; }
+.amb-shield-seg button { padding: 4px; }
 .amb-mask-host { position: relative; }
 /* Protection must beat inline viewer styles, hover filters and opacity transitions. */
 [data-amb-mask="hide"], [data-amb-mask="blur"] {

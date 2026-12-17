@@ -46,9 +46,11 @@ export async function galleryFixture(base) {
     }));
 }
 
-async function setVisibility(page, label) {
+/** Picks a level (all, blur, hide, sfw, custom) on the shield's card, which stays open until Esc. */
+async function setVisibility(page, level) {
     await page.locator('.amb-vis-shield').click();
-    await page.locator('.amb-vis-menu').getByText(label, { exact: true }).click();
+    await page.locator('.amb-vis-menu .amb-shield-level[data-mode=' + level + ']').click();
+    await page.keyboard.press('Escape');
     await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
 }
 
@@ -96,7 +98,7 @@ async function versionEyes(page, single) {
         assert.deepEqual(states.sort(), [...Array(count - shown).fill('blur'), ...Array(shown).fill('show')],
             `expected ${shown} reveals among ${count} covers, got ${states}`);
     };
-    await setVisibility(page, '模糊敏感内容');
+    await setVisibility(page, 'blur');
     await folded.locator('.anomalous-card-badge').waitFor();
     await verify(2);
     await peek(folded);
@@ -124,7 +126,7 @@ async function versionEyes(page, single) {
     await page.locator('.anomalous-action-menu').getByText('模糊', { exact: true }).click();
     await grid.locator('.anomalous-card[data-amb-veil="blur"]').waitFor();
     await verify(2);
-    await setVisibility(page, '全部显示');
+    await setVisibility(page, 'all');
     await single.locator('img[data-amb-mask=blur]').waitFor();
     await folded.locator('img[data-amb-mask=show]').waitFor();
     assert.equal(await grid.locator('.amb-mask-control').count(), 1);
@@ -193,7 +195,7 @@ export async function exerciseModelCover(page, check) {
     await page.locator('#anomalous-dock-btn').click();
     await page.locator('#anomalous-container.anomalous-docked').waitFor();
     await page.locator('.amb-vis-shield').click();
-    await page.locator('.amb-vis-menu').getByText('分级设置…', { exact: true }).click();
+    await page.locator('.amb-vis-menu .amb-shield-manage').click();
     await page.locator('.amb-rules [data-scope=models][aria-pressed=true]').waitFor();
     await page.locator('.amb-rules [data-group=modelTags]').waitFor();
     await check('.amb-rules');
@@ -201,7 +203,7 @@ export async function exerciseModelCover(page, check) {
     await page.locator('.amb-rules').waitFor({ state: 'detached' });
     await page.locator('#anomalous-dock-btn').click();
     await page.locator('#anomalous-container.anomalous-docked').waitFor({ state: 'detached' });
-    await setVisibility(page, '隐藏 R18+');
+    await setVisibility(page, 'hide');
     // PG-13 may be revealed here. It must not be treated as an adult rating.
     const eye = card.locator('button.amb-mask-control');
     await eye.waitFor();
@@ -209,13 +211,13 @@ export async function exerciseModelCover(page, check) {
     await peek(card);
     assert.equal(await img.getAttribute('data-amb-mask'), 'show');
     await check('#anomalous-grid');
-    await setVisibility(page, '仅 SFW · 演示');
+    await setVisibility(page, 'sfw');
     await card.locator('span.amb-mask-control').waitFor();
     await page.locator('#anomalous-grid .is-version-folded span.amb-mask-control').waitFor();
     assert.equal(await page.locator('#anomalous-grid button.amb-mask-control').count(), 0);
     assert.equal(await eye.count(), 0);
     assert.equal(await img.isVisible(), false);
-    await setVisibility(page, '全部显示');
+    await setVisibility(page, 'all');
     await img.waitFor();
     assert.equal(await img.getAttribute('data-amb-mask'), null);
     await card.click();
@@ -289,28 +291,38 @@ export async function exerciseGallery(page, check, theme) {
     const ready = () => page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
     await ready();
     await img.waitFor();
-    // The shield lists the ways to show, each saying what it does; picking one closes the menu.
+    // The shield's card: five levels in a row and one line on what the chosen one does. It stays open.
     await loc('.amb-vis-shield').click();
     await check('.amb-vis-menu');
-    await loc('.amb-vis-menu').getByText(/糊上，点小眼睛/).waitFor();
-    await loc('.amb-vis-menu').getByText('模糊敏感内容', { exact: true }).click();
+    await loc('.amb-vis-menu').getByText('全部正常显示。', { exact: true }).waitFor();
+    await loc('.amb-vis-menu').getByText('轻度', { exact: true }).click();
+    await loc('.amb-vis-menu').getByText(/点一下可临时查看/).waitFor();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'blur');
-    await loc('.amb-vis-shield').click();
-    assert.equal(await loc('.amb-vis-menu [aria-checked=true]').innerText().then(s => s.split('\n')[0]), '模糊敏感内容');
-    await loc('.amb-vis-menu').getByText('全部显示', { exact: true }).click();
+    assert.equal(await loc('.amb-vis-menu .amb-shield-level[aria-pressed=true]').innerText(), '轻度');
+    // Custom: show, blur or hide for sensitive, R18+ and unrated; the shield draws sliders.
+    await loc('.amb-vis-menu').getByText('自定义', { exact: true }).click();
+    const unrated = choice => loc('.amb-vis-menu [data-rating=unknown] [data-choice=' + choice + ']');
+    await unrated('hide').click();
+    assert.equal(await unrated('hide').getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'custom');
+    await check('.amb-vis-menu');
+    await unrated('show').click();
+    await loc('.amb-vis-menu').getByText('关闭', { exact: true }).click();
+    await page.keyboard.press('Escape');
+    await loc('.amb-vis-menu').waitFor({ state: 'detached' });
     await ready();
     await img.waitFor();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'all');
     // The rules window is only about rating now.
     await loc('.amb-vis-shield').click();
-    await loc('.amb-vis-menu').getByText('分级设置…', { exact: true }).click();
+    await loc('.amb-vis-menu .amb-shield-manage').click();
     await loc('.amb-rules input[name=enabled]:enabled').waitFor();
     await loc('.amb-rules [data-scope=gallery][aria-pressed=true]').waitFor();
     assert.equal(await loc('.amb-rules [data-vis]').count(), 0, 'no display choice in the rules window');
     await loc('.amb-rules .amb-gf-primary').click();
     await loc('.amb-rules').waitFor({ state: 'detached' });
     if (theme === 'dark') {
-        await mode('模糊敏感内容');
+        await mode('blur');
         await ready();
         await eye.waitFor();
         // Library covers opened above Gallery still obey the shield. The eye never picks a file.
@@ -342,7 +354,7 @@ export async function exerciseGallery(page, check, theme) {
         await loc('.amb-gf-dialog').waitFor({ state: 'detached' });
         await ready();
         await eye.waitFor();
-        await mode('全部显示');
+        await mode('all');
         await ready();
         // The small panel filters on each click and stays open, counting what matches.
         await loc('.amb-gf-toggle').click();
@@ -368,7 +380,7 @@ export async function exerciseGallery(page, check, theme) {
         await loc('.amb-gf-dialog').waitFor({state:'hidden'});
         await ready();
     }
-    await mode('模糊敏感内容');
+    await mode('blur');
     await ready();
     await eye.waitFor();
     await eye.hover();
@@ -406,11 +418,11 @@ export async function exerciseGallery(page, check, theme) {
         await loc('.anomalous-workbench-close-btn').click();
         assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
     }
-    await mode('仅 SFW · 演示');
+    await mode('sfw');
     await ready();
     await img.waitFor({ state: 'detached' });
     assert.equal(await eye.count(), 0);
-    await mode('全部显示');
+    await mode('all');
     await ready();
     await img.waitFor();
     const before = page.viewportSize();
@@ -484,14 +496,14 @@ export async function exerciseContentRules(page, check, theme) {
     const builtinWord = word => sheet.locator('.amb-rule-term.is-builtin').getByRole('button', { name: word, exact: true });
     const entry = sheet.locator('.amb-rule-entry');
     try {
-        // Settings shows the four ways as buttons; the line under the title follows the choice.
+        // Settings shows the same five levels; the line under them follows the choice.
         const settings = page.locator('#anomalous-settings-panel');
-        await exact(settings, '模糊敏感内容').click();
-        await settings.getByText(/糊上，点小眼睛/).waitFor();
+        await settings.locator('.amb-shield-level[data-mode=blur]').click();
+        await settings.getByText(/点一下可临时查看/).waitFor();
         await check('#anomalous-settings-panel');
         assert.equal(await page.locator('.amb-vis-shield').getAttribute('data-mode'), 'blur');
-        await exact(settings, '全部显示').click();
-        await settings.getByText(/所有图都照常显示/).waitFor();
+        await settings.locator('.amb-shield-level[data-mode=all]').click();
+        await settings.getByText('全部正常显示。', { exact: true }).waitFor();
         await exact(settings, '分级设置…').click();
         if (theme === 'light') await page.setViewportSize({ width: 390, height: 700 });
         await dialog.locator('input[name=enabled]:enabled').waitFor();

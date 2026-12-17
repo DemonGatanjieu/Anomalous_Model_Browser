@@ -3,12 +3,13 @@
  * visible set in batches. A reused viewer element never carries an earlier image's unlock. */
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
-import { floatRow, openFloat } from './ui_float_pop.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { initialMode, markRequest, mediaRef, modes, policy, ratings, screenRating, visibilityKey } from './media_visibility.js';
+import { customChoices, customKey, customRatings, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
+    screenRating, visibilityKey } from './media_visibility.js';
 import { anyBlur, loadVeils, onVeils } from './media_veils.js';
 
 let mode = initialMode();
+let custom = initialCustom();
 export function manageRules(scope = 'gallery') {
     return import('./ui_content_rules.js').then(module => module.openRules({ scope }));
 }
@@ -23,11 +24,14 @@ const icon = path => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none
 const eye = icon('<path d="M2.5 12C4.7 7.9 8 5.8 12 5.8s7.3 2.1 9.5 6.2c-2.2 4.1-5.5 6.2-9.5 6.2S4.7 16.1 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>');
 const eyeShut = icon('<path d="M3.5 9.5c2.2 3.4 5.1 5.1 8.5 5.1s6.3-1.7 8.5-5.1M12 14.6v3.2M7.1 13.4l-1.7 2.7M16.9 13.4l1.7 2.7"/>');
 export const visibility = () => mode;
+export const customChoice = () => ({ ...custom });
+const hides = () => mode === 'hide' || mode === 'sfw' || mode === 'custom' && Object.values(custom).includes('hide');
+const screen = (rating, veil) => policy(mode, rating, veil, custom);
 
-// Model cards and large views can defer the file itself in the two hiding modes.
+// Model cards and large views can defer the file itself in any level that hides.
 // Keep the real URL off the element until a local rating has been resolved.
 export function setProtectedSource(media, src) {
-    if (mode === 'all' || mode === 'blur' || !mediaRef(src)) {
+    if (!hides() || !mediaRef(src)) {
         delete media.dataset.ambDeferred;
         media.src = src;
         return;
@@ -78,7 +82,7 @@ function paint(media, state) {
 
 function toggle(media, on) {
     const info = records.get(media);
-    if (!info?.control || policy(mode, info.rating, info.byHand) !== 'blur') return;
+    if (!info?.control || screen(info.rating, info.byHand) !== 'blur') return;
     if (on) revealed.add(media);
     else revealed.delete(media);
     paint(media, on ? 'show' : 'blur');
@@ -99,7 +103,7 @@ function apply(media, info, rating, veil = '') {
     if (!rating) return; // failed lookup stays covered
     info.rating = rating;
     info.byHand = media.closest('[data-amb-veil]')?.dataset.ambVeil || veil || '';
-    const state = policy(mode, rating, info.byHand);
+    const state = screen(rating, info.byHand);
     paint(media, state);
     if (state === 'show' || media.matches('.anomalous-gallery-card-video')) return;
     const parent = info.host;
@@ -230,6 +234,7 @@ function watch() {
 
 function sync() {
     shield.title = t('visTitle') + ' · ' + t('vis_' + mode);
+    document.dispatchEvent(new CustomEvent('amb-visibility'));
     shield.setAttribute('aria-label', shield.title);
     shield.dataset.mode = mode;
 }
@@ -252,20 +257,33 @@ export function setVisibility(value, persist = true) {
     reloadMarks();
 }
 
+/** 「自定义」: `rating` (sensitive, adult or unknown) gets `value` (show, blur or hide). */
+export function setCustomChoice(rating, value, persist = true) {
+    if (!customRatings.includes(rating) || !customChoices.includes(value) || custom[rating] === value) return;
+    custom = { ...custom, [rating]: value };
+    if (persist) {
+        try { localStorage.setItem(customKey, JSON.stringify(custom)); } catch { /* session only */ }
+    }
+    sync();
+    if (mode === 'custom') reloadMarks();
+}
+
+// One shield, its steps drawn in: no bar is off, one is light, two standard, a full green one the
+// demo, and sliders your own choice. CSS shows the step of the shield's data-mode.
+const SHIELD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
+    + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="amb-shield-body" d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/>'
+    + '<path class="amb-shield-bar" data-step="1" d="M8.5 15.5h7"/><path class="amb-shield-bar" data-step="2" d="M8 12h8"/>'
+    + '<path class="amb-shield-bar" data-step="3" d="M8.5 8.5h7"/><path class="amb-shield-custom" d="M8 9.5h8M8 14.5h8"/>'
+    + '<circle class="amb-shield-custom" cx="10.5" cy="9.5" r="1.4"/><circle class="amb-shield-custom" cx="13.5" cy="14.5" r="1.4"/></svg>';
+
 export function createShield(owner) {
     shell = owner;
     shield = document.createElement('button');
     shield.type = 'button';
     shield.className = 'amb-vis-shield';
-    shield.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>';
-    // Each way says what it does, right where its effect shows: the page behind the menu.
-    shield.onclick = () => openFloat(shield, (pop, close) => {
-        for (const value of modes) {
-            floatRow(pop, { label: t('vis_' + value), note: t('visSay_' + value), level: 'none', checked: value === mode,
-                run: () => setVisibility(value), close });
-        }
-        floatRow(pop, { label: t('manageRatings'), run: () => manageRules(owner.currentShellPage()), close });
-    }, { className: 'amb-vis-menu', role: 'menu', label: t('visTitle') });
+    shield.innerHTML = SHIELD;
+    // The levels and what each does sit in one small card, right where their effect shows.
+    shield.onclick = () => void import('./ui_shield_panel.js').then(module => module.openShieldPanel(shield, owner));
     owner.refreshShield = sync;
     onVeils(reloadMarks); // something hidden or blurred by hand: every picture on the page looks again
     void loadVeils();
@@ -273,6 +291,7 @@ export function createShield(owner) {
     watch();
     window.addEventListener('storage', e => {
         if (e.key === visibilityKey) setVisibility(e.newValue || 'all', false);
+        if (e.key === customKey) for (const [rating, value] of Object.entries(initialCustom())) setCustomChoice(rating, value, false);
         if (e.key === 'amb-rule-update') reloadMarks();
     });
     window.addEventListener('blur', lockReveals);

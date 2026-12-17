@@ -185,8 +185,17 @@ class GalleryTests(unittest.TestCase):
                 self.assertTrue(rows[0]["automatic"])
                 results = media_ratings.lookup(items)
                 self.assertEqual([v["rating"] for v in results], ["adult", "unknown"])
+                # Made a model's cover, a picture takes the rating its prompt gives it.
+                self.assertEqual(media_ratings.source_rating(str(yes)), "adult")
                 self.assertEqual(self.search(mode="sfw")["total"], 0)
                 self.assertEqual(self.search(mode="hide")["total"], 1)
+                # Custom: each level its own choice. Hiding unrated still shows one the prompt rates.
+                for custom, total in (({"adult": "hide"}, 1), ({"unknown": "hide"}, 1),
+                                      ({"unknown": "hide", "adult": "hide"}, 0), ({"adult": "blur"}, 2)):
+                    self.assertEqual(self.search(mode="custom", custom=custom)["total"], total, custom)
+                for bad in (None, {"adult": "peek"}, {"safe": "hide"}):
+                    with self.assertRaises(ValueError):
+                        index.search(str(self.out), {"mode": "custom", "custom": bad})
                 self.rules(enabled=False)
                 self.assertEqual(media_ratings.lookup(items)[0]["rating"], "unknown")
                 self.assertEqual(self.search(filters={"ratings": ["adult"]})["total"], 0)

@@ -9,7 +9,7 @@ import { field, filtersSheet, gallerySearch, label } from './ui_gallery_filters.
 import { quickFilters } from './ui_gallery_quick.js';
 import { editMarks } from './ui_gallery_marks.js';
 import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats } from './gallery_filter.js';
-import { lockReveals, visibility } from './ui_visibility.js';
+import { customChoice, lockReveals, visibility } from './ui_visibility.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { dress, relabel } from './ui_gallery_bar.js';
 import { changeVeils } from './ui_veil_menu.js';
@@ -153,7 +153,7 @@ export function galleryTools(owner, header, between = []) {
             requestScope?.dispose();
             requestScope = createViewScope();
             const { signal } = requestScope;
-            const data = { page, refresh, mode: visibility(), filters: toQuery(filters), cursor,
+            const data = { page, refresh, mode: visibility(), custom: visibility() === 'custom' ? customChoice() : undefined, filters: toQuery(filters), cursor,
                 terms: owner.gallerySearchTerms || [], media: galleryMedia(), kept: galleryKeptOnly(), hide: [...hiddenGalleryFormats()] };
             for (;;) {
                 const result = await gallerySearch(data, signal).catch(error => {

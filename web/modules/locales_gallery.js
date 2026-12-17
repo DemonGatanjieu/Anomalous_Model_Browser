@@ -3,10 +3,13 @@ import { i18n } from './locales.js';
 export { translate } from './locales.js';
 
 Object.assign(i18n.zh, {
-    visTitle: '敏感内容怎么显示', visHelp: '封面、示例图和图库都照这个来。',
-    vis_all: '全部显示', vis_blur: '模糊敏感内容', vis_hide: '隐藏 R18+', vis_sfw: '仅 SFW · 演示',
-    visSay_all: '所有图都照常显示。', visSay_blur: '敏感和 R18+ 的图先糊上，点小眼睛能临时看一眼。',
-    visSay_hide: 'R18+ 的图直接藏起来，敏感的先糊上。', visSay_sfw: '只露出标过 SFW 的图，其余都藏起，适合给别人看屏幕。',
+    visTitle: '安全等级', visHelp: '模型封面、示例图、生成历史和图库都照这个来。', visManage: '管理规则',
+    vis_all: '关闭', vis_blur: '轻度', vis_hide: '标准', vis_sfw: '绿色', vis_custom: '自定义',
+    visSay_all: '全部正常显示。', visSay_blur: '模糊 R18+ 与敏感内容，点一下可临时查看。',
+    visSay_hide: '隐藏 R18+，模糊敏感内容。',
+    visSay_sfw: '全站只显示确认安全的内容，其余一律隐藏，也不能临时查看。模型卡片还在，只挡封面；图库里没标过的本地图一并隐藏。',
+    visSay_custom: '敏感、R18+ 和未分级，各自选显示、模糊或隐藏。',
+    visChoice_show: '显示', visChoice_blur: '模糊', visChoice_hide: '隐藏',
     visReveal: '临时看一眼', visLock: '重新遮住', visBlocked: '已藏起', visCover: '给封面分级',
     rate_safe: 'SFW', rate_sensitive: '敏感', rate_adult: 'R18+', rate_unknown: '未分级', rate_reset: '自动判断',
     markEdit: '分级和标签', markEditMany: '分级和标签 · {n} 张', markRating: '分级', markTags: '标签', markSame: '不改',
@@ -74,10 +77,13 @@ Object.assign(i18n.zh, {
 });
 
 Object.assign(i18n.en, {
-    visTitle: 'Sensitive content', visHelp: 'Applies to covers, examples and the Gallery.',
-    vis_all: 'Show all', vis_blur: 'Blur sensitive', vis_hide: 'Hide R18+', vis_sfw: 'SFW only · Presenting',
-    visSay_all: 'Everything shows as usual.', visSay_blur: 'Sensitive and R18+ media are blurred. Click the eye to peek.',
-    visSay_hide: 'R18+ is hidden; sensitive media is blurred.', visSay_sfw: 'Only media marked SFW shows. Handy when sharing your screen.',
+    visTitle: 'Safety level', visHelp: 'Applies to model covers, examples, generation history and the Gallery.', visManage: 'Manage rules',
+    vis_all: 'Off', vis_blur: 'Light', vis_hide: 'Standard', vis_sfw: 'Green', vis_custom: 'Custom',
+    visSay_all: 'Everything shows as usual.', visSay_blur: 'R18+ and sensitive media are blurred. Click to peek.',
+    visSay_hide: 'R18+ is hidden; sensitive media is blurred.',
+    visSay_sfw: 'Only media confirmed safe shows; everything else is hidden and can’t be peeked at. Model cards stay, only their covers are hidden; unrated local pictures in the Gallery are hidden too.',
+    visSay_custom: 'Choose show, blur or hide for sensitive, R18+ and unrated media.',
+    visChoice_show: 'Show', visChoice_blur: 'Blur', visChoice_hide: 'Hide',
     visReveal: 'Peek at this one', visLock: 'Cover again', visBlocked: 'Hidden', visCover: 'Rate cover',
     rate_safe: 'SFW', rate_sensitive: 'Sensitive', rate_adult: 'R18+', rate_unknown: 'Unrated', rate_reset: 'Automatic',
     markEdit: 'Rating and tags', markEditMany: 'Rating and tags · {n}', markRating: 'Rating', markTags: 'Tags', markSame: 'Keep',

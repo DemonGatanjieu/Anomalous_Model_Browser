@@ -33,8 +33,8 @@ import { followsSelection, setFollowsSelection } from './shell_open_rules.js';
 import { detailVideoAudio, detailVideoAutoplay, setDetailVideoAudio, setDetailVideoAutoplay } from './detail_video_prefs.js';
 import { FOLDER_PRESETS, expandFolder } from './download_places.js';
 import { createGalleryFormatSettings } from './ui_gallery_filter.js';
-import { manageRules, setVisibility, visibility } from './ui_visibility.js';
-import { modes } from './media_visibility.js';
+import { manageRules } from './ui_visibility.js';
+import { levelChooser } from './ui_shield_panel.js';
 import { failureWords } from './net_failure.js';
 import { applySidecars, planSidecars } from './sidecar_layout.js';
 import { anomalousConfirm } from './ui_dialog.js';
@@ -211,11 +211,11 @@ function cardsGroup(owner, redraw) {
     );
 }
 
-function galleryGroup(owner, redraw) {
+function galleryGroup(owner) {
+    const levels = document.createElement('div');
+    levelChooser(levels); // the shield's levels, saying what the chosen one does
     return group('settingsGallery',
-        // The line under the title says what the chosen way does, since nothing behind Settings shows it.
-        row('visTitle', null, segment(modes.map(value => [value, 'vis_' + value]), visibility(),
-            value => { setVisibility(value); redraw(); }), { help: t('visHelp') + ' ' + t('visSay_' + visibility()) }),
+        row('visTitle', 'visHelp', levels),
         row('rulesTitle', 'rulesHelp', button('anomalous-scan-secondary anomalous-scan-small-btn', t('manageRatings'), () => manageRules())),
         // The gallery lists again when it is next shown.
         row('galleryFormatsTitle', 'galleryFormatsHelp', createGalleryFormatSettings(() => { owner.galleryLoaded = false; })),

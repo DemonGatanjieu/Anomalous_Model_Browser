@@ -285,14 +285,14 @@ AI 想用几块现成的出图方法一步步画一张图时，先在面板里�
 
 ## 内容可见度 / Content visibility
 
-模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认全部显示。仅 SFW 隐藏未分级图片。糊住的图只剩一团带磨砂颗粒的颜色。点中央的眼睛临时看，再点小闭眼重新遮住。模型卡的图片和视频共用卡片左上角的位置，有底模标签就放在标签下方。图库的小闭眼仍在顶部居中。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
+模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认安全等级「关闭」。「绿色」隐藏未分级图片，也不能临时查看。糊住的图只剩一团带磨砂颗粒的颜色。点中央的眼睛临时看，再点小闭眼重新遮住。模型卡的图片和视频共用卡片左上角的位置，有底模标签就放在标签下方。图库的小闭眼仍在顶部居中。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
 
 图库搜索框右边一排按钮长得一样（小图标加短字），分两组，中间一条细线：挑图的「已收藏」「筛选」（有条件时右边一个数字），干活的「对比最新」（画布和最新出图对比）「多选」。
-The shield and Settings use one browser preference. A blurred picture becomes a fog of its own colours with a fine frosted grain, no shape left. Click the eye to peek and the small closed eye to cover it again. On model cards the closed eye sits at the top left below any base badge for both stills and videos. In the Gallery it stays at the top centre. The Gallery bar groups picking (Kept, Filter with a count) and acting (compare with newest, Select). Presentation mode has no reveal action. The switch affects only AMB previews.
+The shield and Settings use one browser preference: five safety levels (Off, Light, Standard, Green, Custom). The shield's icon shows the level as steps: no bar, one, two, a full green shield, or sliders for Custom. A blurred picture becomes a fog of its own colours with a fine frosted grain, no shape left. Click the eye to peek and the small closed eye to cover it again. On model cards the closed eye sits at the top left below any base badge for both stills and videos. In the Gallery it stays at the top centre. The Gallery bar groups picking (Kept, Filter with a count) and acting (compare with newest, Select). Presentation mode has no reveal action. The switch affects only AMB previews.
 
 ## 内容分级与标签 / Content ratings and tags
 
-图怎么显示（「全部显示」「模糊敏感内容」「隐藏 R18+」「仅 SFW · 演示」）在两个地方选：图库和模型页顶上的盾牌，点开每一档下面一句话说它会怎样，当前那档打勾，选了菜单就收起、后面的图马上变；设置页图库那一组的「敏感内容怎么显示」一排四个按钮，下面的小字跟着说这一档会怎样。
+图怎么显示叫「安全等级」，五档：「关闭」「轻度」「标准」「绿色」「自定义」。盾牌图标跟着档位变：关闭是空盾，轻度一杠，标准两杠，绿色是三杠的绿色满盾，自定义是两条滑杆。点盾牌浮出一张小卡片：顶上右边「管理规则」直达内容分级；下面一排五个按钮，选中的那档下面一句大白话说它会怎样，后面的图马上变，卡片不收起（点外面或按 Esc 收起）。选「自定义」时下面多三行「敏感」「R18+」「未分级」，每行「显示」「模糊」「隐藏」三选一。设置页图库那一组「安全等级」是同一排按钮和同样的说明。
 
 盾牌菜单的「分级设置…」打开当前页对应的一侧。设置页图库里的「内容分级」和筛选窗的「全部规则」默认打开「图库」。
 - 最上面切换「模型」「图库」。模型仅按本地 C 站完整标签补充分级，不读封面提示词。图库沿用正向提示词和旧词表。自动分级开关、内置词和自定义词互相独立。盾牌和手动「隐藏和模糊」两边共用。
@@ -310,7 +310,7 @@ The shield and Settings use one browser preference. A blurred picture becomes a 
 
 模型库类型条下面多一行「标签」（行首一个标签小图标）：这个分类里最常见的 C 站标签（最多 12 个，一行放得下几个就放几个，不横着滑；放不下的在「全部 N」里），可以多选，点了立刻筛；更多的在「全部 N」浮出的列表里搜；有选中时多一个「清除 · N」。换分类就清空。以前扫描的模型没存 C 站标签，这一类里有这样的模型时，行尾多一个虚线的「补标签 · N」（一个标签都没有时前面写「这一类还没有 C 站标签」）；点了去 C 站只取标签，按钮上写还剩几个，补完右上角说一句，列表重新画。
 
-单个隐藏和模糊：模型卡片、图库卡片上右键，菜单里有「隐藏」「模糊」（已模糊的是「取消模糊」）；图库「多选」选好后，底下一排也有「隐藏」「模糊」。按标签：在模型的 C 站标签或你给图打的标签上右键，菜单里是隐藏带这个标签的、模糊带这个标签的。做完右上角说一句，带「撤销」，隐藏的还带「去哪找回」。这些不看分级、也不看显示方式：隐藏的不在模型库、图库和 AI 工作台里出现，模糊的一直糊着（「全部显示」也糊）。「内容分级」窗口第三页「隐藏和模糊」列着全部：上面「按标签」（小胶囊，点一下在隐藏和模糊之间换，× 恢复；输入框加标签，右边「隐藏」「模糊」；输入框下面是候选标签：先是你藏过的作品上的标签，再是常见标签，打字就跟着缩小，点一个浮出隐藏或模糊带它的），下面「单个」（只写名字和在哪，不放图，每行一个隐藏或模糊的小按钮和「恢复」）。演示模式下右键里没有这些，第三页只写一句演示里不能找回。
+单个隐藏和模糊：模型卡片、图库卡片上右键，菜单里有「隐藏」「模糊」（已模糊的是「取消模糊」）；图库「多选」选好后，底下一排也有「隐藏」「模糊」。按标签：在模型的 C 站标签或你给图打的标签上右键，菜单里是隐藏带这个标签的、模糊带这个标签的。做完右上角说一句，带「撤销」，隐藏的还带「去哪找回」。这些不看分级、也不看显示方式：隐藏的不在模型库、图库和 AI 工作台里出现，模糊的一直糊着（安全等级「关闭」也糊）。「内容分级」窗口第三页「隐藏和模糊」列着全部：上面「按标签」（小胶囊，点一下在隐藏和模糊之间换，× 恢复；输入框加标签，右边「隐藏」「模糊」；输入框下面是候选标签：先是你藏过的作品上的标签，再是常见标签，打字就跟着缩小，点一个浮出隐藏或模糊带它的），下面「单个」（只写名字和在哪，不放图，每行一个隐藏或模糊的小按钮和「恢复」）。演示模式下右键里没有这些，第三页只写一句演示里不能找回。
 
 The shield opens Content ratings on the current page’s scope. Settings and Gallery filters open Gallery rules. Model rules match complete local Civitai tags on unrated covers. Gallery uses positive prompts and keeps legacy rules. Each scope has its own switches, Sensitive and R18+ lists, and common terms to pick from. Changes save immediately. Reset and clear affect just the selected scope. Both scopes share one visibility preference and the Hidden & blurred page.
 

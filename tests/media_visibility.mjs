@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
+import { initialCustom, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
 import { countModelTags, matchesModelTags } from '../web/modules/ui_model_tag_filter.js';
@@ -54,6 +54,12 @@ for (const [mode, blurred] of Object.entries({
     assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy(mode, value, 'blur')), blurred, mode);
     assert.ok(['safe', 'unknown', 'sensitive', 'adult'].every(value => policy(mode, value, 'hide') === 'hide'), mode);
 }
+// 「自定义」: sensitive, R18+ and unrated each get their own choice; safe always shows; your own veil still wins.
+const own = { sensitive: 'show', adult: 'blur', unknown: 'hide' };
+assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy('custom', value, '', own)), ['show', 'hide', 'show', 'blur']);
+assert.equal(policy('custom', 'sensitive', 'blur', own), 'blur');
+assert.equal(policy('custom', 'safe', 'hide', own), 'hide');
+assert.deepEqual(initialCustom(), { sensitive: 'blur', adult: 'hide', unknown: 'show' });
 globalThis.location = new URL('http://localhost/');
 assert.equal(mediaRef('/view?filename=a.png&type=input'), null);
 assert.equal(mediaRef('https://example.org/view?filename=a.png&type=output'), null);

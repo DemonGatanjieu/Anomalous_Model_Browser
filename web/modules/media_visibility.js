@@ -1,7 +1,13 @@
 /** Media identity and screen policy. No AI task context or persistent unlocks. */
-export const modes = ['all', 'blur', 'hide', 'sfw'];
+/** Off, light, standard, green (a demo: nothing may be revealed) and your own choice per rating. */
+export const modes = ['all', 'blur', 'hide', 'sfw', 'custom'];
 export const ratings = ['safe', 'sensitive', 'adult', 'unknown'];
 export const visibilityKey = 'anomalous_content_visibility';
+export const customKey = 'anomalous_content_custom';
+/** What 「自定义」 decides, and what each rating gets there: show, blur or hide. */
+export const customRatings = ['sensitive', 'adult', 'unknown'];
+export const customChoices = ['show', 'blur', 'hide'];
+const CUSTOM_START = { sensitive: 'blur', adult: 'hide', unknown: 'show' };
 export function screenRating(item) {
     return item?.stamp ? item.rating : null;
 }
@@ -14,13 +20,27 @@ export function initialMode() {
     return 'all';
 }
 
+/** The saved custom choices; anything missing or unreadable starts like 「标准」. */
+export function initialCustom() {
+    const choices = { ...CUSTOM_START };
+    try {
+        const saved = JSON.parse(localStorage.getItem(customKey) || '{}');
+        for (const rating of customRatings) {
+            if (customChoices.includes(saved?.[rating])) choices[rating] = saved[rating];
+        }
+    } catch { /* private window or a broken value */ }
+    return choices;
+}
+
 /** "show", "blur" or "hide". `veil`: what you hid or blurred yourself (media_veils.js), whatever the
- * mode; a demo (sfw) never shows a blurred one, since nothing may be revealed there. */
-export function policy(mode, rating, veil = '') {
+ * mode; a demo (sfw) never shows a blurred one, since nothing may be revealed there. `custom`: the
+ * choice per rating in 「自定义」; safe always shows. */
+export function policy(mode, rating, veil = '', custom = CUSTOM_START) {
     if (veil === 'hide') return 'hide';
     const state = mode === 'all' || rating === 'safe' ? 'show'
-        : mode === 'sfw' || mode === 'hide' && rating === 'adult' ? 'hide'
-            : rating === 'unknown' ? 'show' : 'blur';
+        : mode === 'custom' ? custom[rating] || 'show'
+            : mode === 'sfw' || mode === 'hide' && rating === 'adult' ? 'hide'
+                : rating === 'unknown' ? 'show' : 'blur';
     if (veil !== 'blur' || state !== 'show') return state;
     return mode === 'sfw' ? 'hide' : 'blur';
 }

@@ -10,9 +10,11 @@ async function pick(page, target, label) {
     await menu(page).waitFor({ state: 'detached' });
 }
 
-async function shield(page, label) {
+/** Picks a level (all, blur, hide, sfw, custom) on the shield's card, which stays open until Esc. */
+async function shield(page, level) {
     await page.locator('.amb-vis-shield').click();
-    await page.locator('.amb-vis-menu').getByText(label, { exact: true }).click();
+    await page.locator('.amb-vis-menu .amb-shield-level[data-mode=' + level + ']').click();
+    await page.keyboard.press('Escape');
     await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
 }
 
@@ -69,17 +71,17 @@ export async function exerciseModelVeils(page, check) {
     await dialog.waitFor({ state: 'detached' });
     await img.waitFor();
     // A demo offers none of it, and the page cannot bring anything back.
-    await shield(page, '仅 SFW · 演示');
+    await shield(page, 'sfw');
     await card.click({ button: 'right' });
     await page.waitForTimeout(150);
     assert.equal(await menu(page).count(), 0, 'no hide or blur in a demo');
-    await shield(page, '全部显示');
+    await shield(page, 'all');
     await img.waitFor();
 }
 
 /** In the Gallery, showing everything. */
 export async function exerciseGalleryVeils(page, check) {
-    await shield(page, '全部显示');
+    await shield(page, 'all');
     const card = page.locator('.anomalous-gallery-grid .anomalous-gallery-card').first();
     await card.locator('img').waitFor();
     await pick(page, card, '模糊');

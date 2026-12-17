@@ -25,7 +25,8 @@ except ImportError:
 RATINGS = ("unknown", "safe", "sensitive", "adult")
 LEVELS = {"PG": "safe", "PG13": "sensitive", "R": "sensitive", "X": "adult", "XXX": "adult",
           "SOFT": "sensitive", "MATURE": "sensitive", "EXPLICIT": "sensitive"}
-MODES = ("all", "blur", "hide", "sfw")
+MODES = ("all", "blur", "hide", "sfw", "custom")
+CUSTOM = ("sensitive", "adult", "unknown")  # what 「自定义」 decides: show, blur or hide each
 
 
 def level(raw):
@@ -63,9 +64,22 @@ def example_ratings(record, urls):
     return [by_url.get(url, default) for url in urls]
 
 
-def visible(mode, rating):
+def custom_choices(mode, value):
+    """The custom choices sent with a list (None for the other levels); ValueError when malformed."""
+    if mode != "custom":
+        return None
+    if not isinstance(value, dict) or set(value) - set(CUSTOM) or any(v not in ("show", "blur", "hide") for v in value.values()):
+        raise ValueError("custom")
+    return {rating: value.get(rating, "show") for rating in CUSTOM}
+
+
+def visible(mode, rating, custom=None):
+    if rating == "safe":
+        return True
+    if mode == "custom":
+        return (custom or {}).get(rating) != "hide"
     if mode == "sfw":
-        return rating == "safe"
+        return False
     return mode != "hide" or rating != "adult"
 
 
@@ -136,9 +150,13 @@ def write(entries, rating=None, add=(), remove=()):
 
 
 def source_rating(source):
-    uid = key(os.path.realpath(source))
-    saved = marks([uid]).get(uid)
-    return saved[1] if saved and saved[0] == stamp(os.stat(source)) else "unknown"
+    """A Gallery picture's rating as the Gallery shows it: your mark, else what its prompt says."""
+    root = os.path.realpath(folder_paths.get_output_directory())
+    relative = os.path.relpath(os.path.realpath(source), root)
+    if relative.startswith("..") or os.path.isabs(relative):
+        return "unknown"
+    folder, name = os.path.split(relative.replace(os.sep, "/"))
+    return lookup([{"type": "output", "filename": name, "subfolder": folder}])[0].get("rating", "unknown")
 
 
 def remember_cover(dest, value):
@@ -202,17 +220,26 @@ def _scan_cover(cover, base, data):
         return False
 
 
+def _red_site(data):
+    """Civitai marks the model itself as adult (its red site): never a safe cover, whatever one
+    example says. The version's level is not this: it sums up every example picture."""
+    model = data.get("model") if isinstance(data.get("model"), dict) else {}
+    return model.get("nsfw") is True or data.get("nsfw") is True or level(model.get("nsfwLevel")) in ("sensitive", "adult")
+
+
 def _cover_rating(data, cover="", base=""):
     """A cover's level from the model record. The scan saves the first example that has a link
-    (scraper.py); while the cover is still that picture, its own level is the answer. Otherwise
-    it can't be told which example it is, or it was replaced: the worst of the model's levels.
-    Safe never whitelists a cover: it stays unknown, so a demo still hides it."""
+    (scraper.py); while the cover is still that picture, its own level is the answer, and a safe
+    one is safe, except on a red-site model, where it is at least sensitive. Otherwise it can't be
+    told which example it is, or it was replaced: the worst of the model's levels, and never safe."""
     images = data.get("images") if isinstance(data.get("images"), list) else []
     first = next((img for img in images if isinstance(img, dict) and img.get("url")), None)
     if first is not None and cover and _scan_cover(cover, base, data):
         value = civitai(first)
-    else:
-        value = max([civitai(data)] + [civitai(img) for img in images[:128]], key=RATINGS.index)
+        if value == "safe" and _red_site(data):
+            return "sensitive"
+        return value
+    value = max([civitai(data)] + [civitai(img) for img in images[:128]], key=RATINGS.index)
     return value if value != "safe" else "unknown"
 
 

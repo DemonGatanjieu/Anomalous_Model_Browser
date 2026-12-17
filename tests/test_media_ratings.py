@@ -19,6 +19,17 @@ class RatingsTests(unittest.TestCase):
             context.start()
             self.addCleanup(context.stop)
 
+    def test_custom_choices(self):
+        self.assertIsNone(ratings.custom_choices("hide", {"x": 1}))
+        self.assertEqual(ratings.custom_choices("custom", {"adult": "hide"}),
+                         {"sensitive": "show", "adult": "hide", "unknown": "show"})
+        for bad in (None, [], {"adult": "peek"}, {"safe": "show"}):
+            with self.assertRaises(ValueError):
+                ratings.custom_choices("custom", bad)
+        own = ratings.custom_choices("custom", {"sensitive": "blur", "unknown": "hide"})
+        self.assertEqual([ratings.visible("custom", r, own) for r in ("safe", "sensitive", "adult", "unknown")],
+                         [True, True, True, False])
+
     def test_ratings(self):
         groups = {"safe": [1, "PG"], "adult": [8, 16, "x", "XXX", 9],
                   "sensitive": [2, 4, "PG-13", "PG13", "R", 7], "unknown": [0, True, 32, None]}
@@ -103,10 +114,17 @@ class RatingsTests(unittest.TestCase):
             # No fingerprint: which example became the cover can't be told, so the worst level.
             info.write_text(json.dumps(record), encoding="utf-8")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
-            # The scan's own picture: the first example with a link (safe), which stays unknown.
+            # The scan's own picture: the first example with a link. Safe there is safe, however
+            # bold the model's other examples (and so its version's level) are.
             noted = dict(record, anomalous_cover_sha256=hashlib.sha256(b"first example").hexdigest())
             info.write_text(json.dumps(noted), encoding="utf-8")
-            self.assertEqual(ratings.lookup([ref])[0]["rating"], "unknown")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "safe")
+            # A red-site model never has a safe cover: at least sensitive.
+            for red in ({"model": {"nsfw": True}}, {"nsfw": True}, {"model": {"nsfwLevel": 8}}):
+                info.write_text(json.dumps(dict(noted, **red)), encoding="utf-8")
+                self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive", red)
+            info.write_text(json.dumps(dict(noted, model={"nsfw": True}, images=[{"url": "a", "nsfwLevel": 16}])), encoding="utf-8")
+            self.assertEqual(ratings.lookup([ref])[0]["rating"], "adult")
             noted["images"][1]["nsfwLevel"] = 4
             info.write_text(json.dumps(noted), encoding="utf-8")
             self.assertEqual(ratings.lookup([ref])[0]["rating"], "sensitive")

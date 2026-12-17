@@ -5,6 +5,12 @@
 - 「内容分级」分成「模型」和「图库」。模型封面只按已有分级和 C 站标签判断，图库仍按正向提示词判断。旧词表留在图库，盾牌和「隐藏和模糊」两边共用。
 - Content ratings now separates Models and Gallery. Model covers use existing ratings and Civitai tags. Gallery keeps your previous prompt rules. Both share the shield and the Hidden & blurred list.
 
+- 顶部盾牌改成安全等级：关闭、轻度、标准、绿色、自定义五档，盾牌图标用杠数一眼看出档位。点开是一张小卡片，每档一句大白话；「自定义」里敏感、R18+、未分级各自选显示、模糊或隐藏，图库列表也照这个来。卡片右上「管理规则」直达内容分级。设置页是同一排按钮。
+- The shield now picks a safety level: Off, Light, Standard, Green or Custom, its icon showing the level as steps. Its card says what each level does; Custom chooses show, blur or hide for sensitive, R18+ and unrated media, and the Gallery list follows it. Manage rules opens Content ratings. Settings shows the same levels.
+
+- 绿站模型的原封面（还是扫描存的那张、C 站标为安全）现在算 SFW，「绿色」档会照常显示；红站模型的封面最少算敏感。从图库设为封面时，按提示词判出的分级也一起带过去。
+- A Civitai original cover marked safe now counts as SFW, so Green shows it, unless the model itself is adult-only on Civitai, where it is at least sensitive. A Gallery picture made a cover keeps its prompt-based rating too.
+
 - 模型库的「敏感」不再标得那么多：封面还是扫描时存的那张，就只看这张图自己在 C 站的分级，不再因为别的示例图偏性感就整体标上。换过的封面仍按最严的算。
 - Fewer models marked Sensitive: while a cover is still the picture the scan saved, only that picture's own Civitai rating counts, not the model's other example pictures. A replaced cover still takes the strictest.
 

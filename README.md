@@ -76,7 +76,7 @@ Search your `output` folder by prompt words, checkpoint, LoRA, seed, filename, o
 
 <p align="center"><img src="docs/images/en-gallery.webp" width="820" alt="Gallery search by tag chip, then dragging an output image onto the canvas to restore its workflow"></p>
 
-In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several to match any in each group. Choosing both groups requires a match in each. **More filters** has dates, size, prompts, sampler and file names for models you no longer have. Separate text alternatives with commas. Right-click an image or use **Select** to mark several. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Check your ratings before sharing the screen.
+In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several to match any in each group. Choosing both groups requires a match in each. **More filters** has dates, size, prompts, sampler and file names for models you no longer have. Separate text alternatives with commas. Right-click an image or use **Select** to mark several. The shield in Models and Gallery picks a safety level: **Off** (the default), **Light**, **Standard**, **Green** or **Custom**. Choose **Green** before presenting: only media confirmed safe shows, nothing can be peeked at. The eye temporarily reveals a blurred picture. Check your ratings before sharing the screen.
 
 **Gallery → Filters → Tags** counts images with each positive term and lists your personal tags. Click terms to filter. Turn on **Rate words** and click a term to rate it Sensitive or R18+. Only local PNG metadata is indexed. The first count may take a while. **Models → # Tags** filters by the Civitai tags already stored for the current category. You can also type **#** or click a tag in model details.
 
@@ -300,7 +300,7 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库按标签词块搜索图片，拖入右侧画布立即还原完整工作流"></p>
 
-在 **图库 → 筛选** 点 **选择底模** 或 **选择 LoRA**，看封面多选。同一组命中任意一个即可，两组都选时每组都要命中。**更多条件** 里有日期、尺寸、提示词和采样器。已经卸载的模型也能手填文件名查找，多个词用逗号分隔。右键单张，或点 **多选** 一次标记好几张。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。公开展示前请先核对分级。
+在 **图库 → 筛选** 点 **选择底模** 或 **选择 LoRA**，看封面多选。同一组命中任意一个即可，两组都选时每组都要命中。**更多条件** 里有日期、尺寸、提示词和采样器。已经卸载的模型也能手填文件名查找，多个词用逗号分隔。右键单张，或点 **多选** 一次标记好几张。模型库与图库顶部的盾牌选安全等级：**关闭**（默认）、**轻度**、**标准**、**绿色**、**自定义**。录屏前选 **绿色**，只露出确认安全的内容，也不能临时查看。模糊模式点眼睛临时查看，再点遮住。公开展示前请先核对分级。
 
 **图库 → 筛选 → 标签** 按图片数量列出常用正向提示词和我的标签。点词多选，打开「设分级」后点词可设为敏感或 R18+。首次统计会在后台读取本地 PNG 元数据。**模型库 → # 标签** 按当前分类已有的 C 站标签多选，仍可输入 **#** 搜索或点击模型详情里的标签。
 

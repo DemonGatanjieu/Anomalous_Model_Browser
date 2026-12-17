@@ -84,7 +84,8 @@ def _save(changed):
                 db.execute("DELETE FROM facts WHERE rowid IN (SELECT rowid FROM facts ORDER BY rowid LIMIT 10000)")
 
 
-def _basic(root, images, f, mode):
+def _basic(root, images, f, mode, custom=None, defer=False):
+    """`defer`: a later pass rates unmarked pictures by their prompts, then decides whether they show."""
     saved = ratings.marks()
     wanted = set(f.get("tags", []))
     for image in images:
@@ -97,7 +98,9 @@ def _basic(root, images, f, mode):
         mark = saved.get(uid)
         version = image["stamp"]
         rating, tags = mark[1:] if mark and mark[0] == version else ("unknown", [])
-        if not ratings.visible(mode, rating) or mode == "sfw" and image.get("veil"):  # never reveal in a demo
+        if mode == "sfw" and image.get("veil"):  # never reveal in a demo
+            continue
+        if not ratings.visible(mode, rating, custom) and not (defer and rating == "unknown"):
             continue
         if wanted and not any(tag.casefold() in wanted for tag in tags):
             continue
@@ -183,7 +186,7 @@ def _model_tags(wanted=None):
     return matches if wanted is not None else sorted(labels.values(), key=str.casefold)
 
 
-def _scan(root, rows, f, terms, policy, mode):
+def _scan(root, rows, f, terms, policy, mode, custom=None):
     hashes = {s: image_search._local_models_for_hash(s) for s in terms if image_search.HASH_TERM.match(s)}
     for key in fields.FILE_FILTERS.values():
         if key in f:
@@ -220,7 +223,7 @@ def _scan(root, rows, f, terms, policy, mode):
                 if auto:
                     policy.apply(image, tags)
                 image.update({k: facts[k] for k in ("width", "height") if k in facts})
-            if not ratings.visible(mode, image["rating"]) or "ratings" in f and image["rating"] not in f["ratings"]:
+            if not ratings.visible(mode, image["rating"], custom) or "ratings" in f and image["rating"] not in f["ratings"]:
                 continue
             hits.append(image)
         _save(changed)
@@ -265,6 +268,7 @@ def search(root, data):
     mode, media = data.get("mode", "all"), data.get("media", "image")
     if mode not in ratings.MODES or media not in GALLERY_MEDIA:
         raise ValueError("mode")
+    custom = ratings.custom_choices(mode, data.get("custom"))
     f = validate(data.get("filters", {}))
     if not isinstance(data.get("terms", []), list) or not isinstance(data.get("hide", []), list):
         raise ValueError("terms")
@@ -274,7 +278,7 @@ def search(root, data):
     root = os.path.realpath(root)
     policy = rating_rules.Policy()
     # A short-lived result token pins the order while paging. Changing any input replaces the job.
-    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, media, f, terms, data.get("hide"), data.get("kept")])
+    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, custom, media, f, terms, data.get("hide"), data.get("kept")])
     token = data.get("cursor")
     now = time.monotonic()
     for k in list(_pending):
@@ -284,11 +288,13 @@ def search(root, data):
     if not job or identity != job["identity"]:
         images, videos = _gallery_page_source(root, bool(data.get("refresh")), "", media,
                                               set(data.get("hide", [])), data.get("kept") is True)
-        rows = list(_basic(root, images, f, mode))
-        deep = bool(terms or "ratings" in f or mode == "hide" and policy.trie or any(k in f for k in _STRUCTURED))
+        # Prompt rules can move an unmarked picture to a level that is hidden (or, in custom, shown).
+        rated = bool(policy.trie) and (mode == "hide" or custom is not None and "hide" in custom.values())
+        rows = list(_basic(root, images, f, mode, custom, defer=rated and custom is not None))
+        deep = bool(terms or "ratings" in f or rated or any(k in f for k in _STRUCTURED))
         token = secrets.token_urlsafe(16)
         job = {"matches": [] if deep else [row[2] for row in rows], "size": len(rows), "videos": videos,
-               "scan": _scan(root, rows, f, terms, policy, mode) if deep else None, "identity": identity, "deep": deep}
+               "scan": _scan(root, rows, f, terms, policy, mode, custom) if deep else None, "identity": identity, "deep": deep}
     progress = _slice(job) if job["scan"] else None
     job["time"] = time.monotonic()
     _pending[token] = job
