@@ -378,7 +378,11 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 .amb-mtag-strip > * { flex: none; }
 .anomalous-model-base-chip.amb-mtag[aria-pressed="true"] { cursor: pointer; }
 .amb-mtag > span:first-child { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-.anomalous-model-base-chip:is(.amb-mtag-more, .amb-mtag-clear) { flex: none; }
+.anomalous-model-base-chip:is(.amb-mtag-more, .amb-mtag-clear, .amb-mtag-fill) { flex: none; }
+.amb-mtag-none { color: var(--amb-text-muted); font-size: 12px; }
+/* 「补标签」: models scanned before tags were kept; it says what is left while it runs. */
+.anomalous-model-base-chip.amb-mtag-fill { border: 1px dashed color-mix(in srgb, var(--amb-link) 55%, transparent); background: transparent; color: var(--amb-link); }
+.anomalous-model-base-chip.amb-mtag-fill:disabled { opacity: 0.75; cursor: progress; }
 .anomalous-model-base-chip.amb-mtag-more { border: 1px dashed var(--amb-border); background: transparent; }
 .anomalous-model-base-chip.amb-mtag-clear { color: var(--amb-link); }
 .amb-float.amb-mtag-pop { width: min(380px, calc(100vw - 16px)); max-width: none; padding: 10px; }

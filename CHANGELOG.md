@@ -14,7 +14,9 @@
 - Hide or blur a single model or picture: right-click its card (or use Gallery multi-select), or right-click a Civitai tag or your own picture tag to hide or blur everything carrying it. This ignores ratings and the display mode: hidden things leave the model library, the Gallery and the AI workbench; blurred ones stay blurred. Each change has an undo, the Content ratings window's new Hidden & blurred page lists everything to restore and offers tags to pick (those on what you hid, then common ones, narrowed as you type), and the list is backed up with AMB. A demo can neither change nor restore it.
 - The buttons beside the Gallery search share one look (a small icon and a short word) in two groups split by a thin line: Kept and Filter pick pictures, vs. newest and Select act on them; Filter shows how many conditions are on.
 
+- 以前扫描的模型没存 C 站标签，模型库标签那一行会多一个「补标签 · N」：点了只去 C 站取标签，不重新算指纹，别的资料不动，按钮上写还剩几个。
 - 联网扫描或从 Civitai 链接补全时一并保存模型标签。模型库可搜索标签，输入 `#` 查看候选，或在模型详情点标签筛选。
+- Models scanned before tags were kept get 「补标签 · N」 at the end of the Models tag row: it fetches only their Civitai tags (no new hash, nothing else changes) and counts down on the button.
 - Online scans and Civitai link imports now keep model tags. Type `#` for local suggestions or select a tag in model details to filter the grid.
 
 - 侧栏「更多」可钉选姿势骨架库。打开是一排干净的骨架卡片：按中英文名称、动作或 PNG / JSON 搜索，按分类筛选。点一张卡片选中它，底部一条操作栏写明这个姿势会怎么用，只有一个主按钮；再点一下或按 Esc 取消选中。卡片也能直接拖到画布空白处新建 LoadImage，拖到已有 LoadImage 上换图并保留连线。

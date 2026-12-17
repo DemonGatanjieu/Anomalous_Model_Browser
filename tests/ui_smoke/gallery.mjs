@@ -32,6 +32,9 @@ export async function galleryFixture(base) {
     await fs.mkdir(models, { recursive: true });
     await fs.writeFile(path.join(models, 'smoke.sft'), Buffer.alloc(0));
     await fs.writeFile(path.join(models, 'smoke.preview.png'), image);
+    // Scanned before AMB kept Civitai tags: the tag row offers 「补标签」 (never pressed here: no network).
+    await fs.writeFile(path.join(models, 'older.sft'), Buffer.alloc(0));
+    await fs.writeFile(path.join(models, 'older.info'), JSON.stringify({ id: 4, modelId: 8, model: { name: 'Older' }, files: [{ hashes: { SHA256: 'B'.repeat(64) } }] }));
     await fs.writeFile(path.join(models, 'smoke.info'), JSON.stringify({
         nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting', ...Array.from({ length: 12 }, (_, n) => 'Style ' + String(n + 1).padStart(2, '0'))] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
     }));
@@ -59,6 +62,7 @@ export async function exerciseModelCover(page, check) {
     // Tags sit in a row under the type chips; a pick applies at once and the row is drawn again.
     const tagRow = page.locator('.amb-mtag-row');
     await tagRow.waitFor();
+    assert.equal(await tagRow.locator('.amb-mtag-fill').innerText(), '补标签 · 1', 'models scanned before tags were kept');
     await check('.amb-mtag-row');
     await tagRow.getByRole('button', { name: 'Ink wash', exact: true }).click();
     await tagRow.getByText('清除 · 1', { exact: true }).waitFor();

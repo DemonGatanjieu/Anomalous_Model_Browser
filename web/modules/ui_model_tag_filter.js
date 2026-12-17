@@ -2,12 +2,14 @@
  * A row under the models page's type chips: the Civitai tags of the models in this category, most
  * used first, any number picked at once (a model with any of them shows). The row holds the top few
  * and slides sideways when narrow; 「全部」 floats a searchable list of every tag beside it. Picks
- * apply at once and are forgotten when the category changes. Nothing here reads the Gallery.
+ * apply at once and are forgotten when the category changes. Nothing here reads the Gallery. Models
+ * scanned before AMB kept tags have none: the row then ends with 「补标签」 (ui_model_tags_fill.js).
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { openFloat } from './ui_float_pop.js';
 import { tagVeilMenu } from './ui_veil_menu.js';
+import { fillButton, filling, unaskedCount } from './ui_model_tags_fill.js';
 
 const ROW = 12;
 
@@ -82,7 +84,9 @@ export function modelTagFilter(owner, bar, scope) {
     }
     const selected = owner.modelTagSelection;
     const counts = countModelTags(owner.models);
-    if (!counts.length && !selected.size) return selected;
+    const unasked = unaskedCount(owner.models);
+    const busy = filling(owner.currentType);
+    if (!counts.length && !selected.size && !unasked && !busy) return selected;
     let timer;
     // Several quick picks make one reload; the floating list stays put meanwhile.
     const reload = () => {
@@ -95,6 +99,7 @@ export function modelTagFilter(owner, bar, scope) {
     row.setAttribute('aria-label', t('gfModelTags'));
     text(row, 'span', t('modelTagsLabel'), 'amb-mtag-label').title = t('gfModelTags');
     const strip = text(row, 'div', '', 'amb-mtag-strip');
+    if (!counts.length) text(strip, 'small', t('modelTagsNone'), 'amb-mtag-none');
     const first = [...counts.filter(item => selected.has(item.key)), ...counts.filter(item => !selected.has(item.key))].slice(0, ROW);
     for (const item of first) chip(strip, item, selected, reload);
     if (counts.length > ROW) {
@@ -111,6 +116,7 @@ export function modelTagFilter(owner, bar, scope) {
             owner.loadModels();
         };
     }
+    if (unasked || busy) fillButton(owner, row, owner.currentType, unasked);
     bar.after(row);
     return selected;
 }

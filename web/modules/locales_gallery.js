@@ -60,6 +60,10 @@ Object.assign(i18n.zh, {
     gfAny: '不限', gfAnyText: '多个用逗号隔开', gfRemoveCond: '去掉「{name}」',
     gfLoading: '正在读图片信息… {done} / {total}', gfInvalid: '范围前后填反了，改过来就会筛。', gfTooMany: '填得太多了，每项最多 32 个。',
     modelTagsLabel: '标签', modelTagsAll: '全部 {n}', modelTagsClear: '清除 · {n}',
+    modelTagsNone: '这一类还没有 C 站标签', modelTagsFill: '补标签 · {n}', modelTagsFillStart: '正在补标签…', modelTagsFilling: '正在补… 还剩 {n} 个',
+    modelTagsFillTip: '{n} 个模型是以前扫描的，那时还不存 C 站标签。点一下去 C 站补上：只要标签，不重新算指纹，别的资料不动。',
+    modelTagsFilled: '补好了 {n} 个模型的标签', modelTagsFillMissed: '补好了 {n} 个，{m} 个这次没取到，稍后再点一次',
+    modelTagsFillOffline: '连不上 C 站，稍后再试', modelTagsFillLocal: '只能在运行 ComfyUI 的这台电脑上补标签', modelTagsFillError: '没补上，稍后再试',
 });
 
 Object.assign(i18n.en, {
@@ -120,4 +124,8 @@ Object.assign(i18n.en, {
     gfAny: 'Any', gfAnyText: 'Separate with commas', gfRemoveCond: 'Remove “{name}”',
     gfLoading: 'Reading image details… {done} / {total}', gfInvalid: 'A range is the wrong way round.', gfTooMany: 'Too many values: up to 32 each.',
     modelTagsLabel: 'Tags', modelTagsAll: 'All {n}', modelTagsClear: 'Clear · {n}',
+    modelTagsNone: 'No Civitai tags in this category yet', modelTagsFill: 'Fetch tags · {n}', modelTagsFillStart: 'Fetching tags…', modelTagsFilling: 'Fetching… {n} left',
+    modelTagsFillTip: '{n} models were scanned before AMB kept Civitai tags. Click to fetch them: tags only, no new hash, nothing else changes.',
+    modelTagsFilled: 'Tags added to {n} models', modelTagsFillMissed: 'Tags added to {n}; {m} not reached this time, try again later',
+    modelTagsFillOffline: 'Civitai is unreachable. Try again later.', modelTagsFillLocal: 'Tags can only be fetched on the computer running ComfyUI', modelTagsFillError: 'Not fetched. Try again later.',
 });

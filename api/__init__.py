@@ -1,4 +1,4 @@
-from . import media_ratings, media_veils, gallery_index, rating_rules, veil_tags
+from . import media_ratings, media_veils, gallery_index, model_tags_fill, rating_rules, veil_tags
 from . import (
     activity_log, engine_download, evolution_engine, model_history, output_models, audio_catalog, folder_types, gallery_routes, materials, media_routes, model_catalog,
     model_folder, model_media, model_metadata, model_resolution, model_type_listing, kept_images, quick_index, node_material, recipe_packages, recipes, scan_choice, scan_report, scan_summary,
@@ -162,6 +162,7 @@ def setup_routes(app):
     app.router.add_post('/anomalous/media_veils/read', media_veils.api_veils)
     app.router.add_post('/anomalous/media_veils', media_veils.api_veils)
     app.router.add_get('/anomalous/media_veils/tags', veil_tags.api_veil_tags)
+    app.router.add_post('/anomalous/model_tags/fill', model_tags_fill.api_fill_tags)
     app.router.add_get('/anomalous/gallery_images', gallery_routes.api_get_gallery_images)
     app.router.add_post('/anomalous/delete_gallery_image', gallery_routes.api_delete_gallery_image)
     app.router.add_get('/anomalous/output_thumbnail', gallery_routes.api_output_thumbnail)

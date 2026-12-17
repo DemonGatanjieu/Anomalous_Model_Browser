@@ -13,11 +13,11 @@ import folder_paths
 import struct
 try:
     from ..model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
-    from ..model_identity import civitai_tags
+    from ..model_identity import civitai_tags, civitai_tags_unasked
     from ..model_sidecars import find
 except ImportError:
     from model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
-    from model_identity import civitai_tags
+    from model_identity import civitai_tags, civitai_tags_unasked
     from model_sidecars import find
 from .description_parts import picked
 from .link_sources import saved_links
@@ -198,6 +198,8 @@ def _read_metadata(file_path, *, inspect_header=True):
                     if trained_words: metadata["trainedWords"] = trained_words
                     if tags := civitai_tags(data):
                         metadata["civitai_tags"] = tags
+                    elif civitai_tags_unasked(data):
+                        metadata["civitai_tags_unasked"] = True  # the Models tag row offers to fetch them
                     kept_words = data.get("anomalous_header_words")
                     if not trained_words and isinstance(kept_words, list):
                         metadata["headerWords"] = [str(word) for word in kept_words if str(word).strip()]

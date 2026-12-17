@@ -142,6 +142,20 @@ def civitai_tags(record):
     return list(unique.values())
 
 
+def civitai_tags_unasked(record):
+    """A Civitai-matched scan record that never asked the model page for its tags (scans before AMB kept
+    them; later scans skip models already scanned). An empty list means asked: the page had none."""
+    if not isinstance(record, dict) or is_unmatched(record):
+        return False
+    link = record.get("anomalous_link")
+    if isinstance(link, dict) and (link.get("site") != "civitai" or link.get("check") == "mismatch"):
+        return False
+    model_id, model = str(record.get("modelId", "")), record.get("model")
+    if not model_id.isdigit() or int(model_id) <= 0 or isinstance(record.get("tags"), list):
+        return False
+    return not (isinstance(model, dict) and isinstance(model.get("tags"), list))
+
+
 def normalise_sha256(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", value.strip()):
         return ""

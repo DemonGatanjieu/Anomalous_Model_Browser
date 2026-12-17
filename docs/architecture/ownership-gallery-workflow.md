@@ -5,7 +5,7 @@
 - `ui_content_rules.js` renders the shared rules window: prompt rating on/off, then one page per level (your words, built-in words, words picked from the Gallery), and a third page drawn by `ui_veil_page.js`: the tags and single models and pictures you hid or blurred, each with a way back (names only; a demo shows a note instead). 盾牌、设置、筛选窗三处入口共用这个窗口；它只管怎么分级，怎么显示在盾牌菜单和设置页里选。
 - `ui_rule_state.js` synchronizes versioned local edits and owns the one rating menu for a word. 本机规则只在写入成功后通知界面。
 - `ui_tag_browser.js` owns the prompt-word and personal tag chips: picking in Filters, rating with 「设分级」 or in the rules window; the list grows in place. 图库按图计数，不出现窗中滚动盒。
-- `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. 模型库按当前分类多选 C 站标签。
+- `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. `ui_model_tags_fill.js` is the row's 「补标签」 for models scanned before tags were kept: pressed, it fetches this category's tags a few model pages at a time and shows what is left. 模型库按当前分类多选 C 站标签。
 
 - `ui_gallery_models.js` adapts the local model index for the shared card picker and keeps draft selections in the Gallery dialog. 图库复用模型卡片、多选与搜索，选择结果在筛选窗口中暂存。
 - `ui_search_suggestions.js` owns the themed list and keyboard navigation for model tags and Gallery fields. 模型搜索和图库输入共用跟随主题的候选列表。
