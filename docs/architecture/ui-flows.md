@@ -288,6 +288,12 @@ AI 想用几块现成的出图方法一步步画一张图时，先在面板里�
 模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认全部显示。仅 SFW 隐藏未分级图片。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
 The shield and Settings use one browser preference. Only the eye toggles a temporary reveal. Presentation mode has no reveal action. The switch affects AMB previews, not files, other apps or AI task permissions.
 
+## 内容分级与标签 / Content ratings and tags
+
+从盾牌菜单、外观与交互的图库卡片或筛选窗进入规则面板。点击常用词筛图，点词旁的 ⋯ 设置分级。点击自定义词可换档，× 删除。清空与恢复默认需要确认。图库卡片的自动分级徽标可手动纠正为 SFW。模型库分类条中的 # 标签独立筛选本地 C 站资料。
+
+The shield, Gallery settings and filters open one rules panel. Click a term to filter or its adjacent menu to assign a level. Click a custom term to move it, or × to delete it. Clear and reset ask for confirmation. The Gallery badge corrects automatic ratings to SFW. Models has a separate category tag picker.
+
 ## 图库看图器（`ui_image_inspector.js`）
 
 大图工作台右上角的「纯净看图」（或按 F）把参数区和胶片栏收起，图片铺满居中；再点「显示参数」（或再按 F）恢复。换上一张、下一张时保持不变。

@@ -3,6 +3,8 @@ import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { galleryModelButtons } from './ui_gallery_models.js';
+import { button, sheet } from './ui_filter_sheet.js';
+import { galleryTags } from './ui_content_rules.js';
 import { searchSuggestions } from './ui_search_suggestions.js';
 import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats, GALLERY_IMAGE_FORMATS, GALLERY_VIDEO_FORMATS } from './gallery_filter.js';
 import { ratings, markRequest } from './media_visibility.js';
@@ -13,23 +15,16 @@ const KEYS = {
     modelFiles: 'gfBase', loraFiles: 'gfLoras',
     from: 'gfFrom', to: 'gfTo', shape: 'gfShape', formats: 'gfFormats',
     minWidth: 'gfWidth', maxWidth: 'gfWidth', minHeight: 'gfHeight', maxHeight: 'gfHeight',
-    models: 'gfModels', loras: 'gfLoras', sampler: 'gfSampler', tags: 'markTags', modelTags: 'gfModelTags',
+    models: 'gfModels', loras: 'gfLoras', sampler: 'gfSampler', tags: 'myTags', promptTags: 'commonTags',
     positive: 'gfPositive', negative: 'gfNegative', ratings: 'markRating',
 };
 const names = { wide: 'gfWide', tall: 'gfTall', square: 'gfSquare' };
-const lists = ['models', 'loras', 'sampler', 'modelTags', 'positive', 'negative', 'tags'];
+const lists = ['models', 'loras', 'sampler', 'positive', 'negative'];
 const sizes = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'];
 const split = value => [...new Set(value.split(/[,，]/).map(s => s.trim()).filter(Boolean))];
 const day = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const label = (key, value) => key === 'ratings' ? t('rate_' + value) : key === 'shape' ? t(names[value]) : value.name || value;
 const field = key => sizes.includes(key) ? t(key.startsWith('min') ? 'gfMin' : 'gfMax') + ' ' + t(KEYS[key]) : t(KEYS[key]);
-
-function button(parent, title, onClick, cls = '') {
-    const node = text(parent, 'button', title, 'amb-gf-btn ' + cls);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function input(parent, title, value, type = 'text') {
     const box = text(parent, 'label', '', 'amb-gf-field');
@@ -39,29 +34,6 @@ function input(parent, title, value, type = 'text') {
     control.value = value || '';
     control.placeholder = t('gfAny');
     return control;
-}
-
-function sheet(title) {
-    const scope = createViewScope();
-    const dialog = text(document.body, 'dialog', '', 'amb-gf-dialog');
-    dialog.setAttribute('aria-label', title);
-    const head = text(dialog, 'div', '', 'amb-gf-line');
-    text(head, 'strong', title);
-    const cancel = button(head, '×', () => dialog.close(), 'amb-gf-right');
-    cancel.setAttribute('aria-label', t('gfCancel'));
-    const body = text(dialog, 'div', '', 'amb-gf-body');
-    const foot = text(dialog, 'div', '', 'amb-gf-line amb-gf-foot');
-    const error = text(foot, 'span', '', 'amb-gf-error');
-    error.setAttribute('role', 'alert');
-    scope.listen(dialog, 'close', () => { scope.dispose(); dialog.remove(); });
-    scope.listen(dialog, 'keydown', event => event.stopPropagation());
-    scope.listen(dialog, 'click', e => {
-        if (e.target === dialog) {
-            const r = dialog.getBoundingClientRect();
-            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-        }
-    });
-    return { dialog, body, foot, error, signal: scope.signal };
 }
 
 async function request(data, signal) {
@@ -77,10 +49,7 @@ export function toQuery(filters) {
     for (const key of ['modelFiles', 'loraFiles']) {
         if (filters[key]) result[key] = filters[key].map(item => item.path);
     }
-    if (filters.ratings?.includes('review')) {
-        delete result.ratings;
-        result.review = true;
-    }
+
     for (const key of ['from', 'to']) {
         if (!filters[key]) continue;
         const date = new Date(filters[key] + 'T00:00:00');
@@ -113,17 +82,12 @@ function filtersSheet(values, apply) {
                 const picked = picks[key];
                 if (picked.has(value)) picked.delete(value);
                 else {
-                    if (value === 'review' || picked.has('review')) picked.clear();
                     picked.add(value);
                 }
                 sync();
             });
             if (key === 'shape') choice.dataset.shape = value;
-            if (value === 'review') {
-                choice.textContent = t('gfReview');
-                choice.setAttribute('aria-label', t('rate_review'));
-                choice.title = t('gfReviewHelp');
-            }
+
             choices.set(value, choice);
         }
         if (key === 'formats' && entries.length > 5 && !entries.slice(4).some(v => picks[key].has(v))) {
@@ -148,9 +112,10 @@ function filtersSheet(values, apply) {
         return !hidden.has(v) && (media === 'all' || media === type);
     });
     if (formats.length) options('formats', formats);
-    options('ratings', [...ratings, 'review']);
+    options('ratings', ratings);
+    galleryTags(view, picks, values);
 
-    const requests = new Map();
+    let requested;
     function terms(parent, keys) {
         const fields = text(parent, 'div', '', 'amb-gf-fields');
         for (const key of keys) {
@@ -161,25 +126,20 @@ function filtersSheet(values, apply) {
             node.maxLength = 1024;
             node.autocomplete = 'off';
             if (key === 'positive' || key === 'negative') continue;
-            const type = key === 'modelTags' ? key : true;
             let choices = [];
             const refresh = searchSuggestions(node, () => choices, { signal });
             node.addEventListener('focus', async () => {
-                if (!requests.has(type)) requests.set(type, request({ suggest: type }, signal));
+                requested ??= request({ suggest: true }, signal);
                 try {
-                    const data = await requests.get(type);
+                    const data = await requested;
                     if (!signal.aborted) {
                         choices = data[key] || [];
                         refresh();
                     }
-                } catch { requests.delete(type); }
+                } catch { requested = null; }
             }, { signal });
         }
     }
-    terms(body, ['tags', 'modelTags']);
-    controls.tags.placeholder = t('gfTagHint');
-    controls.modelTags.placeholder = t('gfModelHint');
-    controls.modelTags.title = t('gfModelHelp');
 
     const more = text(body, 'details', '', 'amb-gf-more');
     const summary = text(more, 'summary', t('gfMore'));
@@ -256,12 +216,13 @@ export function editMarks(items, saved = () => {}) {
     const { dialog, body, foot, error } = sheet(t('markEdit'));
     text(body, 'small', t('markCount', { n: items.length }));
     const single = items.length === 1 ? items[0] : null;
+    if (single?.automatic) text(body, 'small', t('ruleSource', { level: t('rate_' + single.rating) }));
     const box = text(body, 'label', '', 'amb-gf-field');
     text(box, 'span', t('markRating'));
     const select = text(box, 'select');
     select.add(new Option(t('markSame'), ''));
-    for (const value of ratings) select.add(new Option(t('rate_' + value), value));
-    select.value = single?.rating || '';
+    for (const value of ratings) select.add(new Option(t(value === 'unknown' ? 'rate_reset' : 'rate_' + value), value));
+    select.value = single?.manual || '';
     if (single?.tags?.length) text(body, 'small', single.tags.join(' · '));
     const add = input(body, t('markAdd'));
     const remove = input(body, t('markRemove'));
@@ -349,7 +310,7 @@ export function galleryTools(owner, header) {
     }
     owner.galleryGrid.addEventListener('click', e => {
         const card = e.target.closest('.anomalous-gallery-card');
-        if (!selecting || !card || e.target.closest('.amb-mask-control')) return;
+        if (!selecting || !card || e.target.closest('.amb-mask-control, .amb-rule-badge')) return;
         e.stopImmediatePropagation();
         e.preventDefault();
         if (e.shiftKey && lastCard?.isConnected && lastCard !== card) {

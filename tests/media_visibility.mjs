@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { initialHints, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
+import { initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
+import { countModelTags, matchesModelTags } from '../web/modules/ui_model_tag_filter.js';
 import { matchesModelQuery } from '../web/modules/ui_model_search.js';
 import { pickerCatalog } from '../web/modules/ui_gallery_models.js';
 
@@ -29,12 +30,16 @@ assert.ok(!matchesModelQuery(tagged, '#trigger'));
 assert.ok(!matchesModelQuery({}, '#'));
 
 assert.equal(initialMode(), 'all');
-assert.equal(initialHints(), false);
-const hinted = { stamp: '1', rating: 'unknown', promptHint: true };
-assert.equal(screenRating(hinted), 'hint');
-assert.equal(screenRating({ ...hinted, rating: 'safe' }), 'safe');
-assert.equal(screenRating({ ...hinted, stamp: '' }), null);
-assert.deepEqual(['all', 'blur', 'hide', 'sfw'].map(m => policy(m, screenRating(hinted))), ['show', 'blur', 'blur', 'hide']);
+const automatic = { stamp: '1', rating: 'adult', automatic: true };
+assert.equal(screenRating(automatic), 'adult');
+assert.equal(screenRating({ ...automatic, rating: 'safe' }), 'safe');
+assert.equal(screenRating({ ...automatic, stamp: '' }), null);
+assert.deepEqual(['all', 'blur', 'hide', 'sfw'].map(m => policy(m, screenRating(automatic))), ['show', 'blur', 'hide', 'hide']);
+const other = { metadata: { civitai_tags: ['INK WASH', 'Ink wash', 'Character'] } };
+assert.deepEqual(countModelTags([tagged, other, {}])[0], { name: 'Ink wash', key: 'ink wash', count: 2 });
+assert.ok(matchesModelTags(other, new Set(['style', 'character'])));
+assert.ok(!matchesModelTags(other, new Set(['style'])));
+assert.ok(matchesModelTags(tagged, new Set()));
 for (const [mode, actions] of Object.entries({
     all: ['show', 'show', 'show', 'show'], blur: ['show', 'show', 'blur', 'blur'],
     hide: ['show', 'show', 'blur', 'hide'], sfw: ['show', 'hide', 'hide', 'hide'],
@@ -46,4 +51,4 @@ assert.equal(mediaRef('/view?filename=a.png&type=input'), null);
 assert.equal(mediaRef('https://example.org/view?filename=a.png&type=output'), null);
 assert.equal(mediaRef('/anomalous/output_preview?filename=a.png').type, 'output');
 assert.equal(mediaRef('/anomalous/image?type=loras&path_idx=2&filename=a.preview.jpg').path_idx, '2');
-for (const key of Object.keys(i18n.zh).filter(k => /^(vis|gf|mark|rate_)/.test(k))) assert.ok(i18n.en[key], key);
+for (const key of Object.keys(i18n.zh).filter(k => /^(vis|gf|mark|rate_|rule|tag|manage|pickTerms|commonTags|myTags)/.test(k))) assert.ok(i18n.en[key], key);

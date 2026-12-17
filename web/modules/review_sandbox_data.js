@@ -462,6 +462,12 @@ const GET = {
 const POST = {
     '/anomalous/gallery_search': () => reply(copy(EMPTY['/anomalous/gallery_images'])),
     '/anomalous/media_marks/read': () => reply([]),
+    '/anomalous/gallery_tags': () => reply({ tags: [], promptTags: [], progress: null, total: 0 }),
+    '/anomalous/rating_rules': (sandbox, body) => {
+        const defaults = { enabled: true, builtin: true, sensitive: [], adult: [], blocked: [] };
+        if (body?.config) sandbox.contentRules = copy(body.config);
+        return reply({ defaults, config: sandbox.contentRules || defaults, base: { sensitive: ['suggestive'], adult: ['nsfw'] }, revision: 'preview' });
+    },
     '/anomalous/scan_all': (sandbox, body, query, now) => startScan(sandbox, { kind: body?.targets?.length ? 'picked' : 'all', offline: body?.offline_only, targets: body?.targets, now }),
     '/anomalous/scan': (sandbox, body, query, now) => startScan(sandbox, {
         kind: 'one', offline: body?.offline_only, now,

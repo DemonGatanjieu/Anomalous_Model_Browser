@@ -43,7 +43,7 @@ LEFT_OUT = {("anomalous",): {"cache", "amb-next"}}  # remade when needed
 
 # Changes allowed in the sandbox: each writes only in the user folder (home()), or nowhere.
 ALLOWED = frozenset({
-    "/anomalous/media_marks",
+    "/anomalous/media_marks", "/anomalous/rating_rules", "/anomalous/gallery_tags",
     "/anomalous/sandbox", "/anomalous/poses/save",
     # the prompt library (material_store.py, materials.py, node_material.py)
     "/anomalous/save_prompt_plan", "/anomalous/save_image_material", "/anomalous/save_node_material",

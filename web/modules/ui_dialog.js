@@ -152,7 +152,7 @@ export function anomalousAlert(message, title = 'Anomalous', options = {}) {
 
 export function anomalousConfirm(message, title = 'Anomalous', options = {}) {
     return new Promise((resolve) => {
-        const overlay = document.createElement('div');
+        const overlay = document.createElement(options.modal ? 'dialog' : 'div');
         overlay.style.position = 'fixed';
         overlay.style.inset = '0';
         overlay.className = 'anomalous-dialog-overlay';
@@ -230,6 +230,7 @@ export function anomalousConfirm(message, title = 'Anomalous', options = {}) {
         overlay.onkeydown = (e) => {
             if (e.key !== 'Escape') return;
             e.stopPropagation();
+            if (options.modal) e.preventDefault();
             finish(null); // as Cancel
         };
         
@@ -239,6 +240,11 @@ export function anomalousConfirm(message, title = 'Anomalous', options = {}) {
         dialog.append(heading, text, footer);
         overlay.appendChild(dialog);
         document.body.appendChild(overlay);
+        if (options.modal) {
+            Object.assign(overlay.style, { margin: '0', border: '0', maxWidth: 'none', maxHeight: 'none', width: '100%', height: '100%' });
+            overlay.oncancel = event => { event.preventDefault(); finish(null); };
+            overlay.showModal();
+        }
         cancelBtn.focus();
     });
 }

@@ -14,7 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke/pose_wiring.mjs';
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
-import { galleryFixture, exerciseGallery, exerciseModelCover } from '../tests/ui_smoke/gallery.mjs';
+import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = '127.0.0.1';
@@ -297,7 +297,7 @@ async function exercise(page, origin, plugin, state) {
             await rail('#anomalous-' + id + '-btn', name);
             await check(target);
         });
-        if (name === 'models') await step('models/visibility', () => exerciseModelCover(page));
+        if (name === 'models') await step('models/visibility', () => exerciseModelCover(page, check));
     }
 
     await step('copilot/ask-first', async () => {
@@ -322,14 +322,22 @@ async function exercise(page, origin, plugin, state) {
             assert.equal(await radio.getAttribute('aria-checked'),'true');
             assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), theme === 'light');
             await check('#anomalous-settings-panel');
-            const hint = row('按正向提示词辅助模糊').locator('input[type=checkbox]');
-            assert.equal(await hint.isChecked(), theme === 'light');
-            await hint.click();
-            assert.equal(await hint.isChecked(), theme === 'dark');
+            await exerciseContentRules(page, check, theme);
         });
         await step('gallery/visibility/' + theme, async () => {
             await rail('#anomalous-gallery-btn', 'gallery');
             await exerciseGallery(page, check, theme);
+            if (theme === 'light') {
+                await rail('#anomalous-models-btn', 'models');
+                await loc('.amb-model-tag-open').click();
+                const before = page.viewportSize();
+                try {
+                    await page.setViewportSize({ width: 390, height: 700 });
+                    await check('.amb-model-tag-picker');
+                    await page.keyboard.press('Escape');
+                    await loc('.amb-model-tag-picker').waitFor({ state: 'detached' });
+                } finally { await page.setViewportSize(before); }
+            }
         });
     }
     await step('settings/first-run', async () => {

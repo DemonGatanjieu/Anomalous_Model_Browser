@@ -76,9 +76,11 @@ Search your `output` folder by prompt words, checkpoint, LoRA, seed, filename, o
 
 <p align="center"><img src="docs/images/en-gallery.webp" width="820" alt="Gallery search by tag chip, then dragging an output image onto the canvas to restore its workflow"></p>
 
-In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several to match any in each group. Choosing both groups requires a match in each. **More filters** has dates, size, prompts, sampler and file names for models you no longer have. Separate text alternatives with commas. Right-click an image or use ☑ to mark a selection. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Ratings come from metadata and your own marks, so review them before sharing your screen.
+In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several to match any in each group. Choosing both groups requires a match in each. **More filters** has dates, size, prompts, sampler and file names for models you no longer have. Separate text alternatives with commas. Right-click an image or use ☑ to mark a selection. The shield in Models and Gallery defaults to **Show all**. Choose **SFW only** before presenting to hide unrated media too. The eye temporarily reveals a blurred picture. Check your ratings before sharing the screen.
 
-An online scan or Civitai link import can save model tags. Type **#** in Models to browse local suggestions. Gallery's **Model tags** field matches PNGs by recorded full model SHA-256. **Review prompt hits** lists unrated PNGs with selected positive terms. Turn on **Blur positive prompt matches** under Settings → Look & Interaction to blur these in Blur and Hide R18+ modes. Words alone can miss or misidentify content.
+**Gallery → Filters → Tags** counts images with each positive term and lists your personal tags. Click terms to filter. Use ⋯ beside a term to rate it Sensitive or R18+. Only local PNG metadata is indexed. The first count may take a while. **Models → # Tags** filters by the Civitai tags already stored for the current category. You can also type **#** or click a tag in model details.
+
+**Manage rating rules** opens from the shield, Settings → Look & Interaction → Gallery, or Gallery filters. Automatic rating and built-in terms start enabled. You can exclude individual terms, paste comma-separated lists or pick terms from Gallery. Turning rating off keeps both lists. Manual marks take priority, followed by model metadata, then positive terms. R18+ wins over Sensitive. Click an automatic badge to mark an image SFW. Right-click to restore automatic rating. Words can miss or misclassify content. Rules never mark an image safe.
 
 ### 🤖 Optional: let your own AI help (with built-in ways & privacy mode)
 
@@ -298,9 +300,11 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <p align="center"><img src="docs/images/gallery.webp" width="820" alt="图库按标签词块搜索图片，拖入右侧画布立即还原完整工作流"></p>
 
-在 **图库 → 筛选** 点 **选择底模** 或 **选择 LoRA**，看封面多选。同一组命中任意一个即可，两组都选时每组都要命中。**更多条件** 里有日期、尺寸、提示词和采样器。已经卸载的模型也能手填文件名查找，多个词用逗号分隔。右键单张或用 ☑ 多选标记。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。分级来自元数据和人工标记，公开展示前请先核对。
+在 **图库 → 筛选** 点 **选择底模** 或 **选择 LoRA**，看封面多选。同一组命中任意一个即可，两组都选时每组都要命中。**更多条件** 里有日期、尺寸、提示词和采样器。已经卸载的模型也能手填文件名查找，多个词用逗号分隔。右键单张或用 ☑ 多选标记。模型库与图库顶部的盾牌默认 **全部显示**。录屏前选 **仅 SFW**，未分级图片也会隐藏。模糊模式点眼睛临时查看，再点遮住。公开展示前请先核对分级。
 
-联网扫描或从 Civitai 链接补全时会保存模型标签。在模型库输入 **#** 看本地候选。图库的 **模型标签** 按 PNG 记录的完整模型 SHA-256 匹配。**正向词待复核** 只找正向提示词命中的未分级 PNG。可在「设置 → 外观与交互」开启辅助模糊，在模糊和隐藏 R18+ 模式下生效。关键词会误判或漏掉内容，公开演示仍建议选「仅 SFW」。
+**图库 → 筛选 → 标签** 按图片数量列出常用正向提示词和我的标签。点词多选，点旁边的 ⋯ 设为敏感或 R18+。首次统计会在后台读取本地 PNG 元数据。**模型库 → # 标签** 按当前分类已有的 C 站标签多选，仍可输入 **#** 搜索或点击模型详情里的标签。
+
+点盾牌底部的 **管理分级规则**，也可以从「设置 → 外观与交互 → 图库」或图库筛选进入。自动分级和内置词库默认开启。可单独屏蔽内置词、粘贴多行或逗号分隔的词，或从图库批量勾选。关闭自动分级会保留词表。人工标记优先，其次是模型资料，再按正向词判断，同时命中时取 R18+。点图片上的自动分级徽标可手动标为 SFW，右键可恢复自动判断。提示词可能误判或漏判，规则不会自动标为 SFW。
 
 ### 🤖 可选：让你的 AI 帮你搭线和探索（内置实测做法，支持隐私模式）
 

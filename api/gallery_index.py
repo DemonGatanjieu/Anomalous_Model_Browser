@@ -1,6 +1,7 @@
 """Demand-driven gallery queries. One bounded work slice per poll, no idle scanner."""
 import asyncio
-from collections import OrderedDict
+from collections import Counter, OrderedDict
+import heapq
 import json
 import math
 import os
@@ -8,11 +9,12 @@ import secrets
 import sqlite3
 import threading
 import time
+import zlib
 
 from aiohttp import web
 import folder_paths
 
-from . import gallery_fields as fields, image_search, media_ratings as ratings, sandbox
+from . import gallery_fields as fields, image_search, local_guard, media_ratings as ratings, rating_rules, sandbox
 from .gallery_routes import _format, _gallery_page_source, GALLERY_MEDIA
 from .path_utils import resolve_within
 
@@ -21,10 +23,11 @@ _TEXT_LIMIT = 64 * 1024 * 1024
 _text = OrderedDict()
 _used = 0
 _pending = OrderedDict()
-_gate = threading.Lock()
+_gate = threading.RLock()
+_tag_jobs = OrderedDict()
 _LIMITS = fields.SIZE_FIELDS + ("from", "to")
-_LISTS = fields.CATEGORIES + fields.TEXT + tuple(fields.FILE_FILTERS.values()) + ("tags", "ratings", "shape", "formats", "modelTags")
-_PARAMETERS = fields.CATEGORIES + fields.TEXT + tuple(fields.FILE_FILTERS.values()) + ("modelTags", "review")
+_LISTS = fields.CATEGORIES + fields.TEXT + tuple(fields.FILE_FILTERS.values()) + ("tags", "ratings", "shape", "formats", "modelTags", "promptTags")
+_PARAMETERS = fields.CATEGORIES + fields.TEXT + tuple(fields.FILE_FILTERS.values()) + ("modelTags", "promptTags")
 _STRUCTURED = _PARAMETERS + fields.SIZE_FIELDS + ("shape",)
 
 
@@ -33,10 +36,7 @@ def validate(raw):
         raise ValueError("filters")
     filters = {}
     for key, value in raw.items():
-        if key == "review" and type(value) is bool:
-            if value:
-                filters[key] = True
-        elif key in _LISTS:
+        if key in _LISTS:
             if not isinstance(value, list) or len(value) > 32:
                 raise ValueError(key)
             if not all(isinstance(v, str) and 0 < len(v.strip()) <= 512 for v in value):
@@ -97,29 +97,37 @@ def _basic(root, images, f, mode):
         mark = saved.get(uid)
         version = image["stamp"]
         rating, tags = mark[1:] if mark and mark[0] == version else ("unknown", [])
-        if not ratings.visible(mode, rating) or "ratings" in f and rating not in f["ratings"]:
-            continue
-        if f.get("review") and rating != "unknown":
+        if not ratings.visible(mode, rating):
             continue
         if wanted and not any(tag.casefold() in wanted for tag in tags):
             continue
-        yield uid, path, dict(image, rating=rating, tags=tags)
+        yield uid, path, dict(image, rating=rating, manual=rating, tags=tags)
 
 
-def _read(root, row, cache, changed, needs_text, needs_hashes=False):
+def _unpack(raw):
+    if isinstance(raw, bytes):
+        raw = zlib.decompressobj().decompress(raw, 2 * 1024 * 1024)
+    return json.loads(raw)
+
+
+def _read(root, row, cache, changed, needs_text, needs_tags=False):
     uid, path, image = row
     stamp = image["stamp"]
     saved = cache.get(uid)
     memory = _text.get(uid)
     if saved and saved[0] == stamp and (not needs_text or memory and memory[0] == stamp):
-        facts = json.loads(saved[1])
-        # Upgrade pre-tag cache rows lazily, only on a tag search.
-        if not needs_hashes or "modelHashes" in facts:
+        try:
+            facts = _unpack(saved[1])
+        except (ValueError, zlib.error):
+            facts = None
+        # Old JSON rows upgrade on the first query needing normalized terms.
+        if isinstance(facts, dict) and (not needs_tags or "promptTags" in facts):
             if memory:
                 _text.move_to_end(uid)
             return facts, memory[1] if needs_text else {}
     try:
-        path = resolve_within(root, os.path.relpath(path, root))
+        if root is not None:
+            path = resolve_within(root, os.path.relpath(path, root))
         if ratings.stamp(os.stat(path)) != stamp:
             return {}, {}
         facts, text = fields.read(path)
@@ -127,8 +135,23 @@ def _read(root, row, cache, changed, needs_text, needs_hashes=False):
         return {}, {}
     if "text" in text:
         _remember(uid, stamp, text)
-    changed.append((uid, stamp, json.dumps(facts)))
+    if path.lower().endswith(".png"):
+        facts.setdefault("promptTags", [])
+    changed.append((uid, stamp, zlib.compress(json.dumps(facts, ensure_ascii=False).encode(), 1)))
     return facts, text
+
+
+def rate_batch(rows, policy, root=None):
+    """Only a page or visible viewers. Their paths were resolved by the listing or media lookup."""
+    if not rows:
+        return
+    with _gate:
+        cache = _stored([row[0] for row in rows])
+        changed = []
+        for row in rows:
+            facts, _ = _read(root, row, cache, changed, False, True)
+            policy.apply(row[2], facts.get("promptTags", ()))
+        _save(changed)
 
 
 def _model_tags(wanted=None):
@@ -160,14 +183,15 @@ def _model_tags(wanted=None):
     return matches if wanted is not None else sorted(labels.values(), key=str.casefold)
 
 
-def _scan(root, rows, f, terms):
+def _scan(root, rows, f, terms, policy, mode):
     hashes = {s: image_search._local_models_for_hash(s) for s in terms if image_search.HASH_TERM.match(s)}
     for key in fields.FILE_FILTERS.values():
         if key in f:
             f[key] = fields.picker_keys(f[key])
     structured = any(k in f for k in _STRUCTURED)
     parameters = any(k in f for k in _PARAMETERS)
-    prompts = any(k in f for k in fields.TEXT) or f.get("review")
+    prompts = any(k in f for k in fields.TEXT)
+    wanted = set(f.get("promptTags", ()))
     matched = _model_tags(set(f["modelTags"])) if rows and "modelTags" in f else None
     if matched is not None and not matched:
         return
@@ -181,17 +205,23 @@ def _scan(root, rows, f, terms):
             search = terms and not all(term in name for term in terms)
             if ((search or parameters) and not name.endswith(".png")) or (structured and image["media_type"] != "image"):
                 continue
-            if structured or search:
-                facts, text = _read(root, row, cache, changed, search or prompts, matched is not None)
+            auto = policy.trie and image["manual"] == "unknown" and name.endswith(".png")
+            if auto or structured or search:
+                facts, text = _read(root, row, cache, changed, search or prompts, auto or wanted or matched is not None)
                 if matched is not None and matched.isdisjoint(facts.get("modelHashes", ())):
                     continue
-                if f.get("review") and not fields.prompt_hint(text.get("positive", ())):
+                tags = facts.get("promptTags", ())
+                if wanted and wanted.isdisjoint(tags):
                     continue
                 if search and ("text" not in text or not all(image_search._term_matches(s, text, hashes) for s in terms)):
                     continue
                 if not fields.matches(f, facts, text):
                     continue
+                if auto:
+                    policy.apply(image, tags)
                 image.update({k: facts[k] for k in ("width", "height") if k in facts})
+            if not ratings.visible(mode, image["rating"]) or "ratings" in f and image["rating"] not in f["ratings"]:
+                continue
             hits.append(image)
         _save(changed)
         yield hits, start + len(group)
@@ -199,13 +229,14 @@ def _scan(root, rows, f, terms):
 
 def _suggestions():
     # No disk walk on panel open. Offer values seen in previous queries.
-    choices = {name: set() for name in fields.CATEGORIES + ("tags",)}
-    for _, _, tags in ratings.marks().values():
-        choices["tags"].update(tags)
+    choices = {name: set() for name in fields.CATEGORIES}
     with ratings.database("gallery-fields-v1", cache=True, create=False) as db:
         if db is not None:
             for (raw,) in db.execute("SELECT value FROM facts ORDER BY rowid DESC LIMIT 10000"):
-                data = json.loads(raw)
+                try:
+                    data = _unpack(raw)
+                except (ValueError, zlib.error):
+                    continue
                 for name in fields.CATEGORIES:
                     if len(choices[name]) < 1000:
                         choices[name].update(data.get(name, []))
@@ -241,8 +272,9 @@ def search(root, data):
     if len(terms) > 64 or any(len(s) > 2048 for s in terms):
         raise ValueError("terms")
     root = os.path.realpath(root)
+    policy = rating_rules.Policy()
     # A short-lived result token pins the order while paging. Changing any input replaces the job.
-    identity = ratings.key(root), sandbox.is_on(), json.dumps([mode, media, f, terms, data.get("hide"), data.get("kept")])
+    identity = ratings.key(root), policy.revision, ratings.marks_revision, json.dumps([mode, media, f, terms, data.get("hide"), data.get("kept")])
     token = data.get("cursor")
     now = time.monotonic()
     for k in list(_pending):
@@ -253,10 +285,10 @@ def search(root, data):
         images, videos = _gallery_page_source(root, bool(data.get("refresh")), "", media,
                                               set(data.get("hide", [])), data.get("kept") is True)
         rows = list(_basic(root, images, f, mode))
-        deep = terms or any(k in f for k in _STRUCTURED)
+        deep = bool(terms or "ratings" in f or mode == "hide" and policy.trie or any(k in f for k in _STRUCTURED))
         token = secrets.token_urlsafe(16)
         job = {"matches": [] if deep else [row[2] for row in rows], "size": len(rows), "videos": videos,
-               "scan": _scan(root, rows, f, terms) if deep else None, "identity": identity}
+               "scan": _scan(root, rows, f, terms, policy, mode) if deep else None, "identity": identity, "deep": deep}
     progress = _slice(job) if job["scan"] else None
     job["time"] = time.monotonic()
     _pending[token] = job
@@ -265,19 +297,83 @@ def search(root, data):
     matches = job["matches"]
     total = len(matches)
     start = (page - 1) * limit
-    return {"cursor": token, "progress": progress, "images": matches[start:start+limit],
+    output = matches[start:start+limit]
+    if not job["deep"] and policy.trie:
+        page_rows = []
+        for image in output:
+            if image["manual"] == "unknown" and image["filename"].lower().endswith(".png"):
+                path = os.path.join(root, image["subfolder"], image["filename"])
+                page_rows.append((ratings.key(path), path, image))
+        rate_batch(page_rows, policy, root)
+    return {"cursor": token, "progress": progress, "images": output,
             "total": total, "page": page, "pages": (total + limit - 1) // limit, "has_videos": job["videos"]}
 
 
-def _serial(data):
+def tag_stats(root, data):
+    """One resumable aggregation over current files only. A query on the same cursor never rescans."""
+    root = os.path.realpath(root)
+    identity = (root, sandbox.home(sandbox.real_user_directory()), ratings.marks_revision)
+    token = data.get("cursor")
+    now = time.monotonic()
+    for old in list(_tag_jobs):
+        if now - _tag_jobs[old]["time"] > 180:
+            del _tag_jobs[old]
+    job = _tag_jobs.pop(token, None)
+    if not job or job["identity"] != identity:
+        images, _ = _gallery_page_source(root, True, "", "all", set())
+        rows = list(_basic(root, images, {}, "all"))
+        personal = Counter(tag for _, _, image in rows for tag in image["tags"])
+        rows = [row for row in rows if row[2]["filename"].lower().endswith(".png")]
+        job = dict(identity=identity, rows=rows, tags=personal, promptTags=Counter(), done=0, size=len(rows))
+        token = secrets.token_urlsafe(16)
+    while job["done"] < job["size"]:
+        group = job["rows"][job["done"]:job["done"] + _BATCH]
+        cache = _stored([row[0] for row in group])
+        changed = []
+        for row in group:
+            facts, _ = _read(root, row, cache, changed, False, True)
+            job["promptTags"].update(facts.get("promptTags", ()))
+        _save(changed)
+        job["done"] += len(group)
+        if time.monotonic() - now > .22:
+            break
+    job["time"] = time.monotonic()
+    _tag_jobs[token] = job
+    while len(_tag_jobs) > 3:
+        _tag_jobs.popitem(last=False)
+    result = dict(cursor=token, progress=None, total=job["size"])
+    if job["done"] < job["size"]:
+        result["progress"] = {"done": job["done"], "total": job["size"]}
+    else:
+        job.pop("rows", None)
+        needle = str(data.get("query", ""))[:96].casefold().strip()
+        for key in ("tags", "promptTags"):
+            candidates = ((tag, count) for tag, count in job[key].items() if needle in tag.casefold())
+            top = heapq.nsmallest(80, candidates, key=lambda entry: (-entry[1], entry[0]))
+            result[key] = [[tag, count] for tag, count in top]
+    return result
+
+
+def _serial(data, operation=search):
     with _gate:
-        return search(folder_paths.get_output_directory(), data)
+        if not isinstance(data, dict):
+            raise ValueError("query")
+        return operation(folder_paths.get_output_directory(), data)
 
 
-async def gallery_search(request):
+async def gallery_tags(request):
+    if not local_guard.is_local(request):
+        return local_guard.refusal()
+    return await gallery_search(request, tag_stats)
+
+
+async def gallery_search(request, operation=search):
     try:
         data = await request.json()
-        result = await asyncio.to_thread(_serial, data)
+        filters = data.get("filters") if isinstance(data, dict) else None
+        if isinstance(filters, dict) and "promptTags" in filters and not local_guard.is_local(request):
+            return local_guard.refusal()
+        result = await asyncio.to_thread(_serial, data, operation)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
     except (ValueError, TypeError, OverflowError, RecursionError):
         return web.json_response({"error": "Invalid gallery filters"}, status=400)

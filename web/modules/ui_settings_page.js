@@ -33,7 +33,7 @@ import { followsSelection, setFollowsSelection } from './shell_open_rules.js';
 import { detailVideoAudio, detailVideoAutoplay, setDetailVideoAudio, setDetailVideoAutoplay } from './detail_video_prefs.js';
 import { FOLDER_PRESETS, expandFolder } from './download_places.js';
 import { createGalleryFormatSettings } from './ui_gallery_filter.js';
-import { changePromptHints, promptHints, visibilityChoice } from './ui_visibility.js';
+import { manageRules } from './ui_visibility.js';
 import { failureWords } from './net_failure.js';
 import { applySidecars, planSidecars } from './sidecar_layout.js';
 import { anomalousConfirm } from './ui_dialog.js';
@@ -212,8 +212,7 @@ function cardsGroup(owner, redraw) {
 
 function galleryGroup(owner) {
     return group('settingsGallery',
-        row('visTitle', 'visHelp', visibilityChoice()),
-        row('visHints', 'visHintsHelp', toggleSwitch(promptHints(), changePromptHints)),
+        row('visTitle', 'visHelp', button('anomalous-scan-secondary anomalous-scan-small-btn', t('manageRatings'), manageRules)),
         // The gallery lists again when it is next shown.
         row('galleryFormatsTitle', 'galleryFormatsHelp', createGalleryFormatSettings(() => { owner.galleryLoaded = false; })),
     );

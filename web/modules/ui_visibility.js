@@ -4,19 +4,11 @@
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { initialHints, initialMode, markRequest, mediaRef, modes, policy, promptKey, ratings, screenRating, visibilityKey } from './media_visibility.js';
+import { initialMode, markRequest, mediaRef, modes, policy, ratings, screenRating, visibilityKey } from './media_visibility.js';
 
 let mode = initialMode();
-let hints = initialHints();
-
-export const promptHints = () => hints;
-export function changePromptHints(on, persist = true) {
-    if (on === hints) return;
-    hints = on;
-    if (persist) {
-        try { localStorage.setItem(promptKey, on ? '1' : '0'); } catch { /* session only */ }
-    }
-    if (mode === 'blur' || mode === 'hide') watch();
+export function manageRules() {
+    return import('./ui_content_rules.js').then(module => module.openRules());
 }
 let observer, viewport, requests, shell, shield, menu;
 const records = new WeakMap();
@@ -147,8 +139,7 @@ async function drain(signal) {
         const entries = batch.map(media => records.get(media));
         batch.forEach(media => waiting.delete(media));
         try {
-            const promptHints = hints && (mode === 'blur' || mode === 'hide');
-            const values = await markRequest({ items: entries.map(info => info.ref), promptHints }, true, signal);
+            const values = await markRequest({ items: entries.map(info => info.ref) }, true, signal);
             if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], screenRating(values[n])));
         } catch { /* unresolved stays masked until refresh */ }
     }
@@ -247,14 +238,14 @@ export function createShield(owner) {
         if (menu) return menu();
         menu = openActionMenu(shield, modes.map(value => ({
             label: t('vis_' + value), icon: value === mode ? '✓' : '', run: () => change(value),
-        })), { className: 'amb-vis-menu', onClose: () => { menu = null; } });
+        })).concat({ label: t('manageRatings'), icon: '⚙', run: manageRules }), { className: 'amb-vis-menu', onClose: () => { menu = null; } });
     };
     owner.refreshShield = sync;
     sync();
     watch();
     window.addEventListener('storage', e => {
         if (e.key === visibilityKey) change(e.newValue || 'all', false);
-        if (e.key === promptKey) changePromptHints(e.newValue === '1', false);
+        if (e.key === 'amb-rule-update') reloadMarks();
     });
     window.addEventListener('blur', lockReveals);
     document.addEventListener('visibilitychange', lockReveals);

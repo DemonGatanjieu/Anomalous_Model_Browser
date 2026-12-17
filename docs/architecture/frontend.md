@@ -6,9 +6,9 @@ Models search includes local Civitai labels. A leading `#` selects an exact tag,
 Read this document for changes under `web/`, browser entry modes, panel state,
 localization, media, or explicit canvas mutations.
 
-Gallery keeps personal tags separate from Civitai model tags. The review shortcut selects unrated images with positive prompt hits. A browser setting, disabled initially, can blur these hits in Blur and Hide R18+ modes. Show all and SFW only keep their original rules.
+Gallery combines personal tags with local positive terms counted once per PNG. Models filters the loaded category by Civitai tags before grouping versions. Each group matches any selected value. The shield, Settings and Gallery share a versioned rules editor. After a successful write, views reload the effective rating and discard temporary reveals. Only the visibility preference and a change notification live in browser storage.
 
-图库筛选分别提供个人标签和 C 站模型标签。正向词待复核与显式分级互斥。设置中的辅助模糊默认关闭，命中不会推断 SFW 或 R18+，也不会持久化为用户标记。
+图库按正向词和人工标签筛选，模型库在版本分组前按当前分类的 C 站标签过滤。组内任选，组间同时满足。盾牌、设置、图库筛选打开同一管理面板。规则在本机服务端保存，浏览器只记可见度与更新通知。保存后重新计算分级，收起临时揭示。
 
 Gallery opens the shared AMB card picker above the filter dialog with a nested native dialog. The local quick index loads on demand. Done updates the draft, Escape discards the current picker edits, and Apply sends only relative paths for the selected files. Dates, sizes, prompts, sampler and manual file names live under More filters. Both Gallery and Models use keyboard-accessible themed suggestions.
 

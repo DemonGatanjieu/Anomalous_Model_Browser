@@ -23,15 +23,15 @@ recipe persistence, or filesystem-facing routes.
 
 `modelFiles` 与 `loraFiles` 各可选 32 个。后台复用已有 PNG 索引，统一分隔符和大小写后按相对路径匹配。只记录短名的参数也可以按不含扩展名的名称匹配。筛选值只用于比较，不用于打开文件。同组内点选与手填满足任一即可，底模和 LoRA 两组之间同时满足。
 
-`modelTags` joins full SHA-256 values in PNG `workflow.extra.anomalous_hashes` against the same local record that supplies the tags. The gallery stores only the digests with its other file facts. The resolution index keys tag evidence by model and sidecar version. Suggestions run on field focus. No match is inferred from names, partial hashes or a conflicting link.
+`modelTags` joins full SHA-256 values in PNG `workflow.extra.anomalous_hashes` against the same local record that supplies the tags. The gallery stores only the digests with its other file facts. The resolution index keys tag evidence by model and sidecar version. The hash join is retained for compatibility. The model grid counts local tags directly. No match is inferred from names, partial hashes or a conflicting link.
 
-图库的 C 站模型标签按完整哈希精确关联。搜索时只查本地记录，文件同名、短哈希和已知冲突链接不作为证据。模型或资料更新会使对应缓存失效。旧图片索引在首次标签查询时按需补充哈希。
+底层保留按完整哈希关联 C 站资料的兼容接口，图库标签界面不再使用。搜索时只查本地记录，文件同名、短哈希和已知冲突链接不作为证据。模型或资料更新会使对应缓存失效。旧图片索引在首次标签查询时按需补充哈希。
 
-`review: true` matches unrated PNGs with selected terms in the positive prompt. The optional `promptHints` flag on the media read route returns a boolean for the mask. Manual marks win. Neither path saves prompt text, writes a rating or changes task permissions.
+`api/rating_rules.py` owns normalized positive tags and one effective rating for Gallery and media reads. Manual ratings precede known model metadata, then positive rules (R18+ wins), then unknown. Rules never infer SFW. `POST /anomalous/rating_rules` and `POST /anomalous/gallery_tags` are strictly local UI reads/updates, even when remote changes are allowed. Only rules are backed up from `anomalous/content-rules/rules.json` under the active sandbox home.
 
-正向词待复核只查未分级的 PNG，负向词和孤立的文本节点不参与。遮罩按需读取命中结果，内存按文件版本缓存，手动分级优先。
+图库与遮罩共用分级引擎，手动优先，其次是模型资料、正向词规则、未分级。内置与自定义词默认启用，排除负向、常见否定前缀及断开的文本节点。规则版本与人工修改会使旧查询失效。词频按当前图库逐图去重统计，规则与统计不进入 MCP 或 AI 上下文。备份只收规则文件，沙盒独立保存。
 
-`POST /anomalous/gallery_search` takes the existing media, hidden formats, kept state and terms, plus typed filters and display mode. Its opaque cursor pins pagination. A progress response resumes the next bounded batch on demand. The original GET and MCP listing stay separate. Dimensions and model/sampler names live in the disposable `anomalous/cache/gallery-fields-v1.sqlite`. Prompt text is held only in bounded process memory.
+`POST /anomalous/gallery_search` takes the existing media, hidden formats, kept state and terms, plus typed filters and display mode. Its opaque cursor pins pagination. A progress response resumes the next bounded batch on demand. The original GET and MCP listing stay separate. Dimensions and model/sampler names live in the disposable `anomalous/cache/gallery-fields-v1.sqlite`. Normalized deduplicated positive terms share the compressed file facts. Raw prompts remain in bounded process memory. Existing rows upgrade lazily by file stamp. 旧索引按需补入归一化标签，改规则不重读 PNG。
 
 按条件先筛再分页。修改时间取文件 mtime，本地日期的结束边界为次日零点。尺寸、模型及采样器按文件版本增量缓存。正负向提示词按连线区分，缺失字段不命中。筛选不进行像素解码。停止请求后，后台不再继续扫描。
 

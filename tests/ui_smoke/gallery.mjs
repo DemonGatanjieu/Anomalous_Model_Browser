@@ -33,7 +33,7 @@ export async function galleryFixture(base) {
     await fs.writeFile(path.join(models, 'smoke.sft'), Buffer.alloc(0));
     await fs.writeFile(path.join(models, 'smoke.preview.png'), image);
     await fs.writeFile(path.join(models, 'smoke.info'), JSON.stringify({
-        nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash'] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
+        nsfwLevel: 2, id: 3, modelId: 7, model: { tags: ['Ink wash', 'Painting'] }, files: [{ hashes: { SHA256: 'A'.repeat(64) } }],
     }));
 }
 
@@ -42,11 +42,23 @@ async function setVisibility(page, label) {
     await page.locator('.amb-vis-menu').getByText(label, { exact: true }).click();
 }
 
-export async function exerciseModelCover(page) {
+export async function exerciseModelCover(page, check) {
     const loraChip = page.locator('.anomalous-model-types .anomalous-model-type-chip', { hasText: /^LoRA/ }).first();
     if (await loraChip.count()) await loraChip.click();
     const card = page.locator('#anomalous-grid .anomalous-card', { hasText: 'smoke' }).first();
     const img = card.locator('img').first();
+    await img.waitFor();
+    const open = page.locator('.amb-model-tag-open');
+    const picker = page.locator('.amb-model-tag-picker');
+    await open.click();
+    await check('.amb-model-tag-picker');
+    for (const name of ['Ink wash', 'Painting']) await picker.getByRole('button', { name, exact: true }).click();
+    await picker.locator('.amb-gf-primary').click();
+    await page.locator('.amb-model-tag-open[aria-pressed=true]').waitFor();
+    await open.click();
+    assert.equal(await picker.locator('[aria-pressed=true]').count(), 2, 'model tags persist in this category');
+    await picker.getByText('重置', { exact: true }).click();
+    await page.locator('.amb-model-tag-open[aria-pressed=false]').waitFor();
     await img.waitFor();
     await setVisibility(page, '隐藏 R18+');
     // PG-13 may be revealed here. It must not be treated as an adult rating.
@@ -88,7 +100,7 @@ async function exerciseGalleryModels(page, check) {
     const done = () => picker.locator('.anomalous-ai-start-go').click();
     const dates = filters.locator('input[type=date]');
     const summary = filters.locator('summary');
-    assert.equal(await filters.locator('input:visible').count(), 2, 'two tag inputs on first view');
+    assert.equal(await filters.locator('input:visible').count(), 1, 'one tag search on first view');
     await summary.click();
     await filters.getByText('近 7 天', { exact: true }).click();
     assert.ok(await dates.first().inputValue());
@@ -130,6 +142,15 @@ export async function exerciseGallery(page, check, theme) {
     const ready = () => page.waitForFunction(() => !window.anomalousBrowserInstance.galleryLoading);
     await ready();
     await img.waitFor();
+    await loc('.amb-vis-shield').click();
+    await loc('.amb-vis-menu').getByText('管理分级规则…', { exact: true }).click();
+    await loc('.amb-rules .amb-vis-select').selectOption('blur');
+    assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'blur');
+    await loc('.amb-rules .amb-vis-select').selectOption('all');
+    await loc('.amb-rules .amb-gf-primary').click();
+    await loc('.amb-rules').waitFor({ state: 'detached' });
+    await ready();
+    await img.waitFor();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'all');
     if (theme === 'dark') {
         await mode('模糊敏感内容');
@@ -148,11 +169,23 @@ export async function exerciseGallery(page, check, theme) {
         await loc('.amb-gf-picker').waitFor({ state: 'detached' });
         await page.keyboard.press('Escape');
         await loc('.amb-gf-filters').waitFor({ state: 'detached' });
-        assert.match(await eye.getAttribute('title'), /待复核/);
+        assert.match(await eye.getAttribute('title'), /R18/);
+        await loc('.amb-rule-badge').click();
+        await loc('.amb-rule-badge').waitFor({ state: 'detached' });
+        await ready();
+        await img.waitFor();
+        assert.equal(await loc('.amb-rule-badge').count(), 0, 'manual correction supersedes rules');
+        await loc('.anomalous-gallery-card img').first().click({ button: 'right' });
+        await page.getByText('分级和标签', { exact: true }).filter({ visible: true }).first().click();
+        await loc('.amb-gf-dialog select').selectOption('unknown');
+        await loc('.amb-gf-dialog .amb-gf-primary').click();
+        await loc('.amb-gf-dialog').waitFor({ state: 'detached' });
+        await ready();
+        await eye.waitFor();
         await mode('全部显示');
         await ready();
         await loc('.amb-gf-toggle').click();
-        await loc('.amb-gf-dialog').getByRole('button', { name: '正向词待复核', exact: true }).click();
+        await loc('.amb-gf-dialog').getByRole('button', { name: 'R18+', exact: true }).click();
         await loc('.amb-gf-dialog .amb-gf-primary').click();
         await ready();
         await img.waitFor();
@@ -206,11 +239,24 @@ export async function exerciseGallery(page, check, theme) {
         await loc('.amb-gf-toggle').click();
         await check('.amb-gf-dialog');
         await exerciseGalleryModels(page, check);
-        const tag = loc('.amb-gf-dialog input[name=modelTags]');
-        await tag.focus();
-        await page.getByRole('option', { name: 'Ink wash', exact: true }).click();
-        assert.equal(await tag.inputValue(), 'Ink wash', 'suggestion fills full tag');
-        await loc('.amb-gf-dialog input[name=tags]').fill('test-tag');
+        const filters = loc('.amb-gf-filters');
+        const term = filters.locator('[data-group=promptTags] .amb-tag-item').filter({ hasText: 'test' }).first();
+        await term.locator('.amb-word-action').click();
+        await filters.locator('.amb-tag-actions').getByText('敏感', { exact: true }).click();
+        await filters.locator('.amb-tag-item[data-level=sensitive]').first().waitFor();
+        await filters.getByText('管理规则', { exact: true }).click();
+        await loc('.amb-rules [data-level=sensitive] .amb-tag-choice').first().waitFor();
+        await loc('.amb-rules .amb-gf-primary').click();
+        await loc('.amb-rules').waitFor({ state: 'detached' });
+        await term.locator('.amb-word-action').click();
+        await filters.locator('.amb-tag-actions').getByText('移除规则', { exact: true }).click();
+        await filters.locator('.amb-tag-actions button').first().waitFor({ state: 'detached' });
+        await term.locator('.amb-tag-choice').click();
+        await filters.locator('.amb-tag-search').fill('test-tag');
+        await filters.getByRole('button', { name: 'test-tag', exact: true }).click();
+        await filters.locator('.amb-tag-search').fill('');
+        await filters.getByRole('button', { name: 'nsfw', exact: true }).waitFor();
+        await check('.amb-gf-filters');
         await loc('.amb-gf-dialog').getByText('方图', { exact: true }).click();
         await loc('.amb-gf-dialog .amb-gf-primary').click();
         await ready();
@@ -224,4 +270,48 @@ export async function exerciseGallery(page, check, theme) {
     } finally {
         await page.setViewportSize(before);
     }
+}
+
+export async function exerciseContentRules(page, check, theme) {
+    const dialog = page.locator('.amb-rules');
+    const original = page.viewportSize();
+    const exact = (root, name) => root.getByText(name, { exact: true });
+    try {
+        await exact(page.locator('#anomalous-settings-panel'), '管理分级规则…').click();
+        if (theme === 'light') await page.setViewportSize({ width: 390, height: 700 });
+        await dialog.locator('input[name=enabled]:enabled').waitFor();
+        await check('.amb-rules');
+        const enabled = dialog.locator('input[name=enabled]');
+        await enabled.uncheck();
+        await dialog.getByText(/自动分级已暂停/).waitFor();
+        await enabled.check();
+        await dialog.getByText(/只匹配正向提示词/).waitFor();
+        await dialog.locator('summary').click();
+        await check('.amb-rules');
+        await exact(dialog, 'nsfw').click();
+        await dialog.locator('.amb-rule-base button[aria-pressed=false]').first().waitFor();
+        await exact(dialog, 'nsfw').click();
+        await dialog.locator('.amb-rule-base button[aria-pressed=false]').first().waitFor({ state: 'detached' });
+        await dialog.locator('summary').click();
+        await dialog.locator('textarea').fill('dusk, forest\nriver');
+        await exact(dialog, '加入敏感').click();
+        await dialog.locator('[data-level=sensitive] .amb-tag-choice').nth(2).waitFor();
+        await dialog.locator('[data-level=sensitive] .amb-tag-choice').first().click();
+        await dialog.locator('[data-level=adult] .amb-tag-choice').first().waitFor();
+        await exact(dialog, '从图库常用提示词选择').click();
+        const choices = page.locator('.amb-rule-chooser');
+        await choices.getByRole('button', { name: 'test', exact: true }).click();
+        await check('.amb-rule-chooser');
+        await exact(choices, '加入R18+').click();
+        await choices.waitFor({ state: 'detached' });
+        await dialog.locator('[data-level=adult] .amb-tag-choice').nth(1).waitFor();
+        await exact(dialog, '清空自定义').click();
+        await page.locator('dialog.anomalous-dialog-overlay .anomalous-btn-ghost').click();
+        assert.equal(await dialog.locator('.amb-tag-choice').count(), 4, 'cancel leaves custom terms intact');
+        await exact(dialog, '恢复默认').click();
+        await page.locator('dialog.anomalous-dialog-overlay .anomalous-btn-danger').click();
+        await dialog.locator('.amb-tag-choice').first().waitFor({ state: 'detached' });
+        await dialog.locator('.amb-gf-primary').click();
+        await dialog.waitFor({ state: 'detached' });
+    } finally { await page.setViewportSize(original); }
 }

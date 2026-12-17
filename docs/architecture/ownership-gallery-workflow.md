@@ -1,5 +1,11 @@
 # Model, gallery and workflow UI
 
+- `ui_filter_sheet.js` owns nested dialogs and their focus and cleanup. 图库与模型筛选共用窗口框架。
+- `ui_content_rules.js` renders the shared editor. 三处管理入口共用一套界面。
+- `ui_rule_state.js` synchronizes versioned local edits. 本机规则只在写入成功后通知界面。
+- `ui_tag_browser.js` owns the positive term and personal tag chooser. 图库按图计数和批量选择。
+- `ui_model_tag_filter.js` counts Civitai tags for the current model category. 模型库按当前分类多选标签。
+
 - `ui_gallery_models.js` adapts the local model index for the shared card picker and keeps draft selections in the Gallery dialog. 图库复用模型卡片、多选与搜索，选择结果在筛选窗口中暂存。
 - `ui_search_suggestions.js` owns the themed list and keyboard navigation for model tags and Gallery fields. 模型搜索和图库输入共用跟随主题的候选列表。
 

@@ -57,6 +57,7 @@ export function createModelSearch(owner) {
         clearTimeout(timer);
         const query = input.value.trim();
         if (query === (owner.modelQuery || '')) return;
+        if (query.startsWith('#')) owner.modelTagSelection?.clear();
         owner.modelQuery = query;
         leaveDetail(owner);
         owner.loadModels();

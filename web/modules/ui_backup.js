@@ -12,7 +12,7 @@ import { translate as t } from './locales.js';
 import { formatSize } from './file_size.js';
 import { openRestoreDownloads } from './ui_backup_downloads.js';
 
-const PARTS = ['recipes', 'combos', 'materials', 'parameters', 'comfy_workflows'];
+const PARTS = ['recipes', 'combos', 'materials', 'parameters', 'comfy_workflows', 'content_rules'];
 
 function el(tag, className, text) {
     const node = document.createElement(tag);

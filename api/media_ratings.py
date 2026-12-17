@@ -11,7 +11,7 @@ import sqlite3
 from aiohttp import web
 import folder_paths
 
-from . import sandbox
+from . import rating_rules, sandbox
 from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES
 from .path_utils import check_name, resolve_folder_subdir, resolve_within
 try:
@@ -101,7 +101,11 @@ def marks(keys=None):
         return {k: (version, rating, json.loads(tags)) for k, version, rating, tags in rows}
 
 
+marks_revision = 0
+
+
 def write(entries, rating=None, add=(), remove=()):
+    global marks_revision
     if rating is not None and rating not in RATINGS:
         raise ValueError("rating")
     for group in (add, remove):
@@ -125,6 +129,7 @@ def write(entries, rating=None, add=(), remove=()):
                 db.execute("DELETE FROM marks WHERE id=?", (uid,))
             else:
                 db.execute("INSERT OR REPLACE INTO marks VALUES(?,?,?,?)", (uid, version, value, json.dumps(tags)))
+        marks_revision += 1
 
 
 def source_rating(source):
@@ -204,21 +209,22 @@ def resolve(item):
     return path, output
 
 
-def lookup(items, prompt_hints=False):
+def lookup(items):
+    policy = rating_rules.Policy()
     entries, outputs = [], {}
     for item in items:
         try:
             path, output = resolve(item)
             uid = key(path)
             entries.append((uid, stamp(os.stat(path)), None if output else path))
-            if prompt_hints and output and path.lower().endswith(".png"):
+            if path.lower().endswith(".png"):
                 outputs[uid] = path
         except (KeyError, TypeError, ValueError, OSError, RecursionError):
             entries.append(("", "", None))
     saved = marks([row[0] for row in entries])
     covers = [uid for uid, _, path in entries if path]
     sources = _sources(covers) if covers else {}
-    results = []
+    results, pending = [], []
     for uid, version, path in entries:
         record = saved.get(uid)
         manual, tags = record[1:] if record and record[0] == version else ("unknown", [])
@@ -229,12 +235,13 @@ def lookup(items, prompt_hints=False):
                 default = source[1] if source and source[0] == version else _cover_rating(path)
             except (ValueError, OSError, RecursionError):
                 pass
-        result = {"stamp": version, "rating": default if manual == "unknown" else manual,
-                  "manual": manual, "tags": tags}
-        if uid in outputs and manual == "unknown":
-            from .gallery_fields import file_hint
-            result["promptHint"] = file_hint(outputs[uid], version)
+        result = policy.apply({"stamp": version, "manual": manual, "tags": tags}, source=default)
+        if uid in outputs and result["rating"] == "unknown" and policy.trie:
+            pending.append((uid, outputs[uid], result))
         results.append(result)
+    if pending:
+        from .gallery_index import rate_batch
+        rate_batch(pending, policy)
     return results
 
 
@@ -254,7 +261,7 @@ async def media_marks(request):
             items = data["items"]
             if not isinstance(items, list) or not 1 <= len(items) <= 128:
                 raise ValueError("items")
-            result = await asyncio.to_thread(lookup, items, data.get("promptHints") is True)
+            result = await asyncio.to_thread(lookup, items)
         else:
             result = await asyncio.to_thread(_apply, data)
         return web.json_response(result, headers={"Cache-Control": "no-store"})

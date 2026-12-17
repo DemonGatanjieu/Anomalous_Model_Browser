@@ -10,7 +10,10 @@
  * of other pictures than the gallery page's say so with `pictures` (a save's, ui_saves_pictures.js).
  */
 
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_gallery.js';
+import { markRequest } from './media_visibility.js';
+import { reloadMarks } from './ui_visibility.js';
+import { text } from './ui_dom.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { showImageWorkbench } from './ui_gallery_detail.js';
 import { openKeepMenu } from './ui_keep_menu.js';
@@ -205,6 +208,23 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
     const card = document.createElement('div');
     card.className = 'anomalous-gallery-card';
     if (imgData.stamp) card.ambItem = imgData;
+    if (imgData.automatic) {
+        const badge = text(card, 'button', t('rate_' + imgData.rating) + ' · ' + t('ruleAuto'), 'amb-rule-badge');
+        badge.type = 'button';
+        badge.title = t('ruleCorrect');
+        badge.setAttribute('aria-label', t('ruleSource', { level: t('rate_' + imgData.rating) }) + ' · ' + badge.title);
+        badge.onclick = async event => {
+            event.stopPropagation();
+            badge.disabled = true;
+            try {
+                await markRequest({ items: [{ ...image, stamp: imgData.stamp }], rating: 'safe' });
+                reloadMarks();
+            } catch {
+                badge.disabled = false;
+                await anomalousAlert(t('markError'));
+            }
+        };
+    }
 
     const isVideo = isGalleryVideo(imgData);
     card.classList.toggle('is-video', isVideo);

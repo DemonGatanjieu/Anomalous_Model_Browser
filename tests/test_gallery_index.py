@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 import zlib
 
-from api import gallery_fields as fields, gallery_index as index, image_search, media_ratings, sandbox
+from api import gallery_fields as fields, gallery_index as index, image_search, media_ratings, rating_rules, sandbox
 
 
 def chunk(name, data):
@@ -42,6 +42,7 @@ class GalleryTests(unittest.TestCase):
         context = patch.object(sandbox, "real_user_directory", return_value=str(self.root))
         context.start()
         self.addCleanup(context.stop)
+        index._tag_jobs.clear()
         index._pending.clear()
         index._text.clear()
         index._used = 0
@@ -120,7 +121,7 @@ class GalleryTests(unittest.TestCase):
                 for i in range(10000, 0, -1)]
         with patch.object(index, "_gallery_page_source", return_value=(rows, False)), patch.object(
                 fields, "read", side_effect=AssertionError("unnecessary header read")):
-            result = self.search(filters={"from": 200, "to": 9200, "formats": ["png"], "ratings": ["unknown"]}, page=2)
+            result = self.search(filters={"from": 200, "to": 9200, "formats": ["png"]}, page=2)
             self.assertEqual((result["total"], result["pages"]), (9000, 180))
             self.assertEqual(result["images"][0]["filename"], "9149.png")
             self.assertEqual(self.search(mode="sfw")["total"], 0)
@@ -160,35 +161,125 @@ class GalleryTests(unittest.TestCase):
                 info.write_text(json.dumps(page))
                 self.assertEqual(self.search(filters={"modelTags": ["new label"]})["total"], 0)
 
-    def test_prompt_review_is_opt_in_positive_only_and_manual_marks_win(self):
-        yes = self.out / "review.png"
+    def rules(self, **edits):
+        state = rating_rules.settings()
+        return rating_rules.settings({"config": {**state["config"], **edits}, "revision": state["revision"]})
+
+    def test_shared_rule_priority_revision_and_warm_cache(self):
+        yes = self.out / "rule.png"
         no = self.out / "nsfw.png"
-        yes.write_bytes(fixture(32, 32, {**GRAPH, "3": node("CLIPTextEncode", text="(NSFW:1.1)")}))
-        no.write_bytes(fixture(32, 32, {**GRAPH, "5": node("CLIPTextEncode", text="nsfw"),
+        yes.write_bytes(fixture(32, 32, {**GRAPH, "3": node("CLIPTextEncode", text="(Moon_Rise:1.1), silver")}))
+        no.write_bytes(fixture(32, 32, {**GRAPH, "3": node("CLIPTextEncode", text="winter"),
+                                         "5": node("CLIPTextEncode", text="nsfw"),
                                          "8": node("CLIPTextEncode", text="nude")}))
         items = [{"filename": path.name, "type": "output"} for path in (yes, no)]
         with patch.object(index.folder_paths, "get_output_directory", return_value=str(self.out)):
-            with patch.object(fields, "read_png_text", side_effect=AssertionError("implicit scan")):
-                self.assertNotIn("promptHint", media_ratings.lookup(items)[0])
-                self.assertEqual(self.search()["total"], 2)
-            results = media_ratings.lookup(items, True)
-            self.assertEqual([v["promptHint"] for v in results], [True, False])
-            self.assertEqual([v["rating"] for v in results], ["unknown", "unknown"])
-            self.assertEqual(self.search(filters={"review": True}, mode="sfw")["total"], 0)
-            hits = self.search(filters={"review": True})["images"]
-            self.assertEqual([row["filename"] for row in hits], [yes.name])
-            with patch.object(fields, "read_png_text", side_effect=AssertionError("uncached")):
-                self.assertTrue(media_ratings.lookup(items, True)[0]["promptHint"])
+            cached = self.search(filters={"ratings": ["adult"]})
+            self.assertEqual(cached["total"], 0)
+            index._text.clear()
+            with patch.object(fields, "read_png_text", side_effect=AssertionError("must use warm index")):
+                self.rules(sensitive=["silver"], adult=["moon rise"])
+                rows = self.search(filters={"ratings": ["adult"]}, cursor=cached["cursor"])["images"]
+                self.assertEqual([i["filename"] for i in rows], [yes.name])
+                self.assertTrue(rows[0]["automatic"])
+                results = media_ratings.lookup(items)
+                self.assertEqual([v["rating"] for v in results], ["adult", "unknown"])
+                self.assertEqual(self.search(mode="sfw")["total"], 0)
+                self.assertEqual(self.search(mode="hide")["total"], 1)
+                self.rules(enabled=False)
+                self.assertEqual(media_ratings.lookup(items)[0]["rating"], "unknown")
+                self.assertEqual(self.search(filters={"ratings": ["adult"]})["total"], 0)
+                self.rules(enabled=True, adult=[])
+                self.assertEqual(media_ratings.lookup(items)[0]["rating"], "sensitive")
+                self.assertEqual(self.search(filters={"ratings": ["sensitive"]})["total"], 1)
                 media_ratings.write([(str(yes), results[0]["stamp"])], "safe")
-                self.assertNotIn("promptHint", media_ratings.lookup(items, True)[0])
-                self.assertEqual(self.search(filters={"review": True})["total"], 0)
+                self.assertEqual(media_ratings.lookup(items)[0]["rating"], "safe")
+                self.assertEqual(self.search(mode="sfw")["total"], 1)
             yes.write_bytes(fixture(64, 64, GRAPH))
-            self.assertFalse(media_ratings.lookup(items, True)[0]["promptHint"])
-        self.assertFalse(fields.prompt_hint(["no nsfw, not nude, nudely, non-nude, 不要全裸"]))
-        self.assertTrue(fields.prompt_hint(["a, R-18"]))
-        self.assertTrue(fields.prompt_hint(["全裸"]))
+            self.assertEqual(media_ratings.lookup(items)[0]["rating"], "sensitive")
         with self.assertRaises(ValueError):
-            index.validate({"review": "yes"})
+            index.validate({"review": True})
+
+    def test_terms_negations_builtins_and_sandbox(self):
+        tags = rating_rules.terms
+        policy = rating_rules.Policy()
+        self.assertEqual(tags(["(Winter_Street:1.25), winter street, [WINTER STREET], <lora:file:1>"]), ["winter street"])
+        self.assertEqual(policy.classify(tags(["no nsfw, not nude, nudely, non-nude, 不要全裸, without nudity"])), "unknown")
+        for word in ["(NSFW:1.1)", "a, R-18", "全裸", "lingerie, nude"]:
+            self.assertEqual(policy.classify(tags([word])), "adult")
+        self.assertEqual(policy.apply({"manual": "unknown"}, ["nsfw"], "sensitive")["rating"], "sensitive")
+        self.assertEqual(policy.apply({"manual": "safe"}, ["nsfw"], "adult")["rating"], "safe")
+        self.rules(blocked=["nsfw"])
+        self.assertEqual(rating_rules.Policy().classify(["nsfw"]), "unknown")
+        before = self.rules(builtin=False, sensitive=["private_word"])
+        with patch.object(sandbox, "is_on", return_value=True):
+            self.assertNotIn("private word", rating_rules.settings()["config"]["sensitive"])
+            with self.assertRaises(FileExistsError):
+                rating_rules.settings(before)
+            self.rules(adult=["other"])
+        self.assertEqual(rating_rules.settings()["config"], before["config"])
+
+    def test_counts_per_image_incremental_and_private(self):
+        def stats(**data):
+            result = index.tag_stats(str(self.out), data)
+            while result["progress"]:
+                result = index.tag_stats(str(self.out), {**data, "cursor": result["cursor"]})
+            return result
+        for i, desc in enumerate(["(Moon_Rise:1.1), moon rise, lake", "Moon Rise, sun", "stars"]):
+            (self.out / f"{i}.png").write_bytes(fixture(32, 32, {**GRAPH, "3": node("CLIPTextEncode", text=desc)}))
+        path = self.out / "0.png"
+        media_ratings.write([(str(path), media_ratings.stamp(path.stat()))], add=["Personal"])
+        with patch("PIL.Image.open", side_effect=AssertionError("pixels")), patch.object(index, "_BATCH", 1):
+            result = stats()
+            self.assertEqual(result["promptTags"][0], ["moon rise", 2])
+            self.assertNotIn("fog", dict(result["promptTags"]))
+            self.assertEqual(result["tags"], [["Personal", 1]])
+            path.unlink()
+            with patch.object(fields, "read", side_effect=AssertionError("unchanged")):
+                updated = stats()
+                self.assertEqual(updated["tags"], [])
+                self.assertEqual(stats(cursor=updated["cursor"], query="moon")["promptTags"], [["moon rise", 1]])
+                hit = self.search(filters={"promptTags": ["moon rise"]}, refresh=True)
+                self.assertEqual(hit["total"], 1)
+                self.assertNotIn("promptTags", hit["images"][0])
+        from api import local_guard, mcp_server, mcp_tools
+        self.rules(adult=["private-marker", "sun"])
+        with patch.object(index.folder_paths, "get_output_directory", return_value=str(self.out)), \
+                patch.object(mcp_tools, "_kept_lookup", return_value={}):
+            response = mcp_tools.search_images()
+            self.assertTrue(response["images"])
+            self.assertEqual(set(response["images"][0]), {"image", "created"})
+            for value in ("private-marker", "promptTags", "automatic", "rating", "moon rise"):
+                self.assertNotIn(value, json.dumps(response))
+        tools = mcp_server._tool_list(True)["tools"]
+        self.assertEqual(len(tools), 52)
+        for name in ("gallery_tags", "rating_rules"):
+            self.assertTrue(local_guard.needs_local("POST", "/anomalous/" + name))
+            self.assertNotIn(name, json.dumps(tools))
+            with patch.object(sandbox, "is_on", return_value=True):
+                self.assertFalse(sandbox.needs_check("POST", "/anomalous/" + name))
+
+    def test_cached_ten_thousand_rule_and_tag_results_are_paginated(self):
+        import zlib
+        rows = [{"filename": f"{i}.png", "subfolder": "", "media_type": "image", "mtime": i, "stamp": "1"}
+                for i in range(10000)]
+        hot = zlib.compress(b'{"promptTags":["night","lake"]}')
+        cold = zlib.compress(b'{"promptTags":["lake"]}')
+        root = self.out.resolve()
+        known = {media_ratings.key(str(root / item["filename"])): ("1", hot if i % 2 else cold)
+                 for i, item in enumerate(rows)}
+        self.rules(adult=["night"])
+        with patch.object(index, "_gallery_page_source", return_value=(rows, False)), \
+                patch.object(index, "_stored", return_value=known), \
+                patch.object(fields, "read_png_text", side_effect=AssertionError("unnecessary metadata read")):
+            result = self.search(filters={"ratings": ["adult"], "promptTags": ["lake"]}, page=2)
+            self.assertEqual(result["total"], 5000)
+            self.assertEqual(result["images"][0]["filename"], "101.png")
+            self.assertEqual(self.search(mode="hide")["total"], 5000)
+            state = index.tag_stats(str(self.out), {})
+            while state["progress"]:
+                state = index.tag_stats(str(self.out), {"cursor": state["cursor"]})
+            self.assertEqual(state["promptTags"], [["lake", 10000], ["night", 5000]])
 
     def test_cold_work_is_resumable(self):
         for n in range(8):

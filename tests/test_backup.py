@@ -17,7 +17,7 @@ sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 import isolated_layout  # noqa: E402,F401 - side files beside the model, whatever this computer chose
 from api import backup  # noqa: E402
 
-PARTS = ("recipes", "combos", "materials", "parameters", "saves", "comfy_workflows")
+PARTS = ("recipes", "combos", "materials", "parameters", "saves", "comfy_workflows", "content_rules")
 
 
 class Computer:
@@ -146,6 +146,15 @@ class BackupTests(unittest.TestCase):
         self.assertEqual([(m["rel"], m["sha256"]) for m in summary["library"]["missing"]], [("Style/cute.safetensors", "ab" * 32)])
         _path, without = self.export(include_library=False)
         self.assertNotIn("library", without)
+
+    def test_private_rules_round_trip_without_the_gallery_index(self):
+        data = {**backup.rating_rules.DEFAULT, "adult": ["fixture"]}
+        self.a.write(os.path.join(self.a.stores["content_rules"], "rules.json"), json.dumps(data))
+        self.a.write(os.path.join(self.a.stores["content_rules"], "cache.sqlite"), "skip")
+        path, manifest = self.export()
+        self.assertEqual(manifest["parts"]["content_rules"], 1)
+        self.put_back(path)
+        self.assertEqual(json.loads(Path(self.b.stores["content_rules"], "rules.json").read_text()), data)
 
     def test_comfy_workflows_can_be_left_out(self):
         _path, manifest = self.export(include_comfy=False)

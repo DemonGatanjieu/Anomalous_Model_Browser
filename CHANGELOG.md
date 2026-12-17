@@ -5,8 +5,10 @@
 - 图库筛选可看封面多选底模和 LoRA。日期、尺寸和生成参数收进「更多条件」，仍可手填文件名。图库与模型搜索的候选列表跟随深浅主题。
 - Gallery filters now support choosing multiple base models and LoRAs by cover. More filters contains dates, dimensions, generation settings and file name search. Suggestions in Gallery and Models follow the active theme.
 
-- 图库可按 PNG 中的模型哈希筛选 C 站模型标签。「正向词待复核」找出含敏感词的未分级 PNG。设置中可开启辅助模糊，默认关闭，不改变人工分级。
-- Filter Gallery by Civitai tags linked through recorded model hashes. Review positive prompt matches in unrated PNGs. Optional blurring is off by default and respects manual ratings.
+- 图库按图片数统计本地 PNG 的常用正向词，可与个人标签组合筛选。C 站标签改在模型库按分类多选。
+- 盾牌、设置和图库筛选共用「内容分级与规则」。内置与自定义词用于敏感和 R18+ 分级，筛选与遮罩同步，人工标记优先。词表随 AMB 备份，可暂停或恢复默认。
+- Gallery counts positive terms across local PNGs and combines them with personal tags. Models now offers Civitai tag multi-select within each category.
+- Open Content ratings and rules from the shield, Settings or Gallery. Filters and masks share Sensitive and R18+ rules. Manual ratings take priority. Rules support backup, pause and reset.
 
 - 联网扫描或从 Civitai 链接补全时一并保存模型标签。模型库可搜索标签，输入 `#` 查看候选，或在模型详情点标签筛选。
 - Online scans and Civitai link imports now keep model tags. Type `#` for local suggestions or select a tag in model details to filter the grid.

@@ -9,6 +9,7 @@ import { translate } from './locales.js';
 import { setProtectedSource } from './ui_visibility.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
+import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
 import { matchesModelQuery } from './ui_model_search.js';
 import { renderSourceBadge } from './model_source.js';
 import { renderModelSourcesView } from './ui_model_sources.js';
@@ -277,7 +278,10 @@ export async function loadModels() {
             this._modelMediaObserver = typeof IntersectionObserver === 'function'
                 ? new IntersectionObserver(updateCardVisibility, { rootMargin: '400px' }) : null;
             stopMediaInContainer(this.grid);
-            this.grid.replaceChildren(renderModelTabs(this), renderTypeBar(this, (data.models || []).length));
+            const types = renderTypeBar(this, this.models.length);
+            this.grid.replaceChildren(renderModelTabs(this), types);
+            const selected = modelTagFilter(this, types, modelListUrl(this));
+            if (selected.size) data.models = this.models.filter(model => matchesModelTags(model, selected));
 
             const query = this.modelQuery || '';
             if (data.models?.length && query) data.models = data.models.filter(model => matchesModelQuery(model, query));

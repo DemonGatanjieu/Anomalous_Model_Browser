@@ -30,6 +30,7 @@ from aiohttp import web
 
 from .activity_log import add_entry
 from .folder_types import config_path
+from . import rating_rules
 from .material_store import get_materials_dir
 from .metadata import USER_FIELDS, clear_metadata_cache, get_metadata
 from .model_constants import CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, RESOLVABLE_MODEL_TYPES, is_model_file
@@ -60,7 +61,7 @@ MAX_MEMBERS = 200_000
 KEEP_EXPORTS = 3  # finished exports kept in the temp folder for downloading
 CHUNK = 1024 * 1024
 
-PART_ORDER = ("recipes", "combos", "materials", "parameters", "saves", "comfy_workflows")
+PART_ORDER = ("recipes", "combos", "materials", "parameters", "saves", "comfy_workflows", "content_rules")
 
 
 def _comfy_workflows_dir():
@@ -68,8 +69,8 @@ def _comfy_workflows_dir():
 
 
 def part_dirs():
-    """Each kept store and where it lives on this computer."""
     return {
+        "content_rules": rating_rules.directory(),
         "recipes": get_recipes_dir(),
         "combos": get_notebooks_dir(),
         "materials": get_materials_dir(),
@@ -173,6 +174,8 @@ def build_backup(include_models=True, include_comfy=True, include_library=True, 
             for part in parts:
                 count = 0
                 for file_path, rel in _store_files(dirs[part]):
+                    if part == "content_rules" and (rel != "rules.json" or os.path.islink(file_path)):
+                        continue
                     archive.write(file_path, f"stores/{part}/{rel}")
                     count += 1
                 manifest["parts"][part] = count
@@ -284,6 +287,10 @@ def _store_members(archive):
         if len(bits) == 3 and bits[1] in PART_ORDER:
             _, part, rel = bits
             _safe_rel(rel)
+            if part == "content_rules":
+                if rel != "rules.json" or info.file_size > rating_rules.MAX_BYTES:
+                    raise ValueError("Invalid rules")
+                rating_rules.validate(json.loads(archive.read(info)))
             yield part, rel, info
 
 
