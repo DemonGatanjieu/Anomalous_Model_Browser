@@ -8,6 +8,9 @@
 - 顶部盾牌改成安全等级：关闭、轻度、标准、绿色、自定义五档，盾牌图标用杠数一眼看出档位。点开是一张小卡片，每档一句大白话；「自定义」里敏感、R18+、未分级各自选显示、模糊或隐藏，图库列表也照这个来。卡片右上「管理规则」直达内容分级。设置页是同一排按钮。
 - The shield now picks a safety level: Off, Light, Standard, Green or Custom, its icon showing the level as steps. Its card says what each level does; Custom chooses show, blur or hide for sensitive, R18+ and unrated media, and the Gallery list follows it. Manage rules opens Content ratings. Settings shows the same levels.
 
+- 盾牌卡片里每一档都摊开同一张三行表（敏感、R18+、未分级各是显示、模糊还是隐藏），想改哪格点哪格，自动变成「自定义」。被挡的图，鼠标放到小眼睛上会说为什么被挡（C 站标的、提示词里哪个词、你自己标的），旁边「改分级」当场改；「绿色」档不说也不能改。
+- Every level on the shield's card shows the same three rows (sensitive, R18+, unrated); change a cell and it becomes Custom. Hover a covered picture's eye to see why it is covered, with Change rating; Green shows nothing.
+
 - 绿站模型的原封面（还是扫描存的那张、C 站标为安全）现在算 SFW，「绿色」档会照常显示；红站模型的封面最少算敏感。从图库设为封面时，按提示词判出的分级也一起带过去。
 - A Civitai original cover marked safe now counts as SFW, so Green shows it, unless the model itself is adult-only on Civitai, where it is at least sensitive. A Gallery picture made a cover keeps its prompt-based rating too.
 

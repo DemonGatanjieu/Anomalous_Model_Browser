@@ -134,6 +134,39 @@
 }
 button.amb-mask-control { cursor: pointer; }
 span.amb-mask-control { pointer-events: none; opacity: 0.7; }
+/* A hidden picture's closed eye still says why on hover (not in a demo), and lets clicks through. */
+span.amb-mask-control.has-why { pointer-events: auto; cursor: help; }
+/* Why it is covered (ui_mask_reason.js): along the picture's foot, on the same dark glass as the eye. */
+.amb-mask-why {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 9;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(12, 15, 22, 0.86);
+    color: #fff;
+    font: 12px/1.45 system-ui, sans-serif;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.amb-mask-why button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #9cc4ff;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.amb-mask-why button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.amb-shield-hint { color: var(--amb-text-muted); font-size: 11px; }
 /* Looked at: a smaller closed eye near the top, out of the picture's way, to cover it again. */
 .amb-mask-control svg { width: 21px; height: 21px; }
 .amb-mask-control[aria-pressed="true"] {

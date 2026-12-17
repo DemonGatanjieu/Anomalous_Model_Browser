@@ -7,6 +7,7 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { customChoices, customKey, customRatings, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
     screenRating, visibilityKey } from './media_visibility.js';
 import { anyBlur, loadVeils, onVeils } from './media_veils.js';
+import { attachReason, reasonText } from './ui_mask_reason.js';
 
 let mode = initialMode();
 let custom = initialCustom();
@@ -55,6 +56,7 @@ function cleanup(media) {
     revealed.delete(media);
     info.control?.remove();
     info.veil?.remove();
+    info.dropWhy?.();
     records.delete(media);
     delete media.dataset.ambMask;
     if (mode === 'all') restoreSource(media);
@@ -88,8 +90,8 @@ function toggle(media, on) {
     paint(media, on ? 'show' : 'blur');
     const button = info.control;
     button.innerHTML = on ? eyeShut : eye;
-    button.title = t(on ? 'visLock' : 'visReveal') + ' · ' + t('rate_' + info.rating);
-    button.setAttribute('aria-label', button.title);
+    // Why it is covered shows on hover (ui_mask_reason.js); the label says what a click does.
+    button.setAttribute('aria-label', t(on ? 'visLock' : 'visReveal') + ' · ' + t('rate_' + info.rating));
     button.setAttribute('aria-pressed', String(on));
 }
 
@@ -98,10 +100,11 @@ export function lockReveals() {
 }
 
 /** `veil`: from the rating lookup (pictures), or a data-amb-veil on the media or around it (a model's card). */
-function apply(media, info, rating, veil = '') {
+function apply(media, info, rating, veil = '', why = null) {
     if (!media.isConnected || records.get(media) !== info || info.rating) return;
     if (!rating) return; // failed lookup stays covered
     info.rating = rating;
+    info.why = why;
     info.byHand = media.closest('[data-amb-veil]')?.dataset.ambVeil || veil || '';
     const state = screen(rating, info.byHand);
     paint(media, state);
@@ -147,10 +150,14 @@ function apply(media, info, rating, veil = '') {
         toggle(media, !!alreadyOpen);
     } else {
         control.innerHTML = eyeShut;
-        control.title = t('visBlocked');
-        control.setAttribute('aria-label', control.title);
+        control.setAttribute('aria-label', t('visBlocked'));
     }
     parent.append(control);
+    // Say why, and let the rating be changed there; a demo (green) says nothing and changes nothing.
+    if (mode === 'sfw') return;
+    control.classList.add('has-why');
+    const edit = info.ref && !info.byHand ? button => rateCover(button, info.src) : null;
+    info.dropWhy = attachReason(control, parent, reasonText(rating, why, info.byHand), edit);
 }
 
 async function drain(signal) {
@@ -160,7 +167,7 @@ async function drain(signal) {
         batch.forEach(media => waiting.delete(media));
         try {
             const values = await markRequest({ items: entries.map(info => info.ref) }, true, signal);
-            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], screenRating(values[n]), values[n]?.veil));
+            if (!signal.aborted) batch.forEach((media, n) => apply(media, entries[n], screenRating(values[n]), values[n]?.veil, values[n]?.why));
         } catch { /* unresolved stays masked until refresh */ }
     }
 }
@@ -188,7 +195,7 @@ function inspect(media) {
     const info = { ref, src, host, autoplay: media.autoplay };
     records.set(media, info);
     paint(media, 'hide');
-    if (rating) apply(media, info, rating);
+    if (rating) apply(media, info, rating, '', media.dataset.ambWhy ? { by: media.dataset.ambWhy } : null);
     else viewport.observe(media);
 }
 
@@ -257,10 +264,14 @@ export function setVisibility(value, persist = true) {
     reloadMarks();
 }
 
-/** 「自定义」: `rating` (sensitive, adult or unknown) gets `value` (show, blur or hide). */
-export function setCustomChoice(rating, value, persist = true) {
-    if (!customRatings.includes(rating) || !customChoices.includes(value) || custom[rating] === value) return;
-    custom = { ...custom, [rating]: value };
+/** 「自定义」: each of `choices` (sensitive, adult, unknown) gets show, blur or hide. */
+export function setCustom(choices, persist = true) {
+    const next = { ...custom };
+    for (const rating of customRatings) {
+        if (customChoices.includes(choices[rating])) next[rating] = choices[rating];
+    }
+    if (customRatings.every(rating => next[rating] === custom[rating])) return;
+    custom = next;
     if (persist) {
         try { localStorage.setItem(customKey, JSON.stringify(custom)); } catch { /* session only */ }
     }
@@ -291,7 +302,7 @@ export function createShield(owner) {
     watch();
     window.addEventListener('storage', e => {
         if (e.key === visibilityKey) setVisibility(e.newValue || 'all', false);
-        if (e.key === customKey) for (const [rating, value] of Object.entries(initialCustom())) setCustomChoice(rating, value, false);
+        if (e.key === customKey) setCustom(initialCustom(), false);
         if (e.key === 'amb-rule-update') reloadMarks();
     });
     window.addEventListener('blur', lockReveals);

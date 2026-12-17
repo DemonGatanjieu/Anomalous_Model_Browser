@@ -208,6 +208,11 @@ export async function exerciseModelCover(page, check) {
     const eye = card.locator('button.amb-mask-control');
     await eye.waitFor();
     assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
+    // The eye says why it is covered, with 「改分级」 right there.
+    await eye.hover();
+    await card.locator('.amb-mask-why').getByText(/^敏感 · /).waitFor();
+    await card.locator('.amb-mask-why').getByRole('button', { name: '改分级' }).waitFor();
+    await check('#anomalous-grid');
     await peek(card);
     assert.equal(await img.getAttribute('data-amb-mask'), 'show');
     await check('#anomalous-grid');
@@ -215,6 +220,7 @@ export async function exerciseModelCover(page, check) {
     await card.locator('span.amb-mask-control').waitFor();
     await page.locator('#anomalous-grid .is-version-folded span.amb-mask-control').waitFor();
     assert.equal(await page.locator('#anomalous-grid button.amb-mask-control').count(), 0);
+    assert.equal(await page.locator('#anomalous-grid .has-why').count(), 0, 'a demo says nothing about why');
     assert.equal(await eye.count(), 0);
     assert.equal(await img.isVisible(), false);
     await setVisibility(page, 'all');
@@ -299,11 +305,14 @@ export async function exerciseGallery(page, check, theme) {
     await loc('.amb-vis-menu').getByText(/点一下可临时查看/).waitFor();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'blur');
     assert.equal(await loc('.amb-vis-menu .amb-shield-level[aria-pressed=true]').innerText(), '轻度');
-    // Custom: show, blur or hide for sensitive, R18+ and unrated; the shield draws sliders.
-    await loc('.amb-vis-menu').getByText('自定义', { exact: true }).click();
-    const unrated = choice => loc('.amb-vis-menu [data-rating=unknown] [data-choice=' + choice + ']');
+    // Every level spreads out the same three rows; changing a cell makes it Custom from there.
+    const cell = (rating, choice) => loc('.amb-vis-menu [data-rating=' + rating + '] [data-choice=' + choice + ']');
+    assert.equal(await cell('adult', 'blur').getAttribute('aria-pressed'), 'true');
+    const unrated = choice => cell('unknown', choice);
     await unrated('hide').click();
     assert.equal(await unrated('hide').getAttribute('aria-pressed'), 'true');
+    assert.equal(await cell('adult', 'blur').getAttribute('aria-pressed'), 'true');
+    assert.equal(await loc('.amb-vis-menu .amb-shield-level[aria-pressed=true]').innerText(), '自定义');
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'custom');
     await check('.amb-vis-menu');
     await unrated('show').click();
@@ -338,7 +347,8 @@ export async function exerciseGallery(page, check, theme) {
         await loc('.amb-gf-picker').waitFor({ state: 'detached' });
         await page.keyboard.press('Escape');
         await loc('.amb-gf-filters').waitFor({ state: 'detached' });
-        assert.match(await eye.getAttribute('title'), /R18/);
+        assert.match(await eye.getAttribute('aria-label'), /R18/);
+        assert.match(await eye.getAttribute('aria-description'), /^R18\+ · 提示词里有「/);
         await loc('.amb-rule-badge').click();
         await check('.amb-rule-badge-menu');
         await loc('.amb-rule-badge-menu').getByText('不对，这张是 SFW', { exact: true }).click();

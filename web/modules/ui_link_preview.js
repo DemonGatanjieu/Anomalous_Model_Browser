@@ -142,6 +142,7 @@ function coversOf(preview, version, state, change) {
             if (!pick.isConnected) return;
             const media = el(video ? 'video' : 'img');
             media.dataset.ambRating = version.ratings?.[index] || 'unknown';
+            media.dataset.ambWhy = 'example';
             if (video) Object.assign(media, { muted: true, loop: true, autoplay: true, playsInline: true });
             else media.alt = pick.title;
             media.onerror = () => unavailable('not_picture');

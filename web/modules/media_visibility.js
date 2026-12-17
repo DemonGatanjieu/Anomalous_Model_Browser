@@ -45,6 +45,11 @@ export function policy(mode, rating, veil = '', custom = CUSTOM_START) {
     return mode === 'sfw' ? 'hide' : 'blur';
 }
 
+/** What a level does to sensitive, R18+ and unrated media, as the three rows the shield shows. */
+export function choicesOf(mode, custom = CUSTOM_START) {
+    return Object.fromEntries(customRatings.map(rating => [rating, policy(mode, rating, '', custom)]));
+}
+
 export function mediaRef(src) {
     if (!src) return null;
     const url = new URL(src, location.href);

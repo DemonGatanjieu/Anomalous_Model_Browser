@@ -212,7 +212,7 @@ function autoBadge(card, image, imgData) {
     badge.dataset.level = imgData.rating;
     text(badge, 'span', t('ruleAuto'));
     text(badge, 'b', level);
-    badge.title = t('ruleSource', { level });
+    badge.title = imgData.why?.word ? level + ' · ' + t('why_prompt', { word: imgData.why.word }) : t('ruleSource', { level });
     badge.setAttribute('aria-label', badge.title);
     badge.setAttribute('aria-haspopup', 'menu');
     const mark = async rating => {

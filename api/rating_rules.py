@@ -158,17 +158,21 @@ class Policy:
             branch = self.trie
             for token in _TOKEN.findall(word):
                 branch = branch.setdefault(token, {})
-            branch[None] = level
+            branch[None] = (level, word)
 
-    def classify(self, tags):
+    def match(self, tags):
+        """(level, the word that gave it), R18+ first; ("unknown", "") when nothing matches."""
+        found = ("unknown", "")
         if self.labels:
             # Match a whole tag: "nsfw" must not match "no nsfw" or part of a style name.
-            hits = {self.labels.get(normalize(tag)) for tag in tags}
-            return "adult" if "adult" in hits else "sensitive" if "sensitive" in hits else "unknown"
-        if not self.trie:
-            return "unknown"
-        result = "unknown"
-        for tag in tags:
+            for tag in tags:
+                level = self.labels.get(normalize(tag))
+                if level == "adult":
+                    return level, normalize(tag)
+                if level and found[0] == "unknown":
+                    found = (level, normalize(tag))
+            return found
+        for tag in tags if self.trie else ():
             tokens = _TOKEN.findall(tag)
             for start in range(len(tokens)):
                 node = self.trie
@@ -177,20 +181,31 @@ class Policy:
                     if node is None:
                         break
                     if None in node:
-                        result = node[None]
-                        if result == "adult":
-                            return result
-        return result
+                        found = node[None]
+                        if found[0] == "adult":
+                            return found
+        return found
 
-    def apply(self, item, tags=(), source="unknown"):
+    def classify(self, tags):
+        return self.match(tags)[0]
+
+    def apply(self, item, tags=(), source="unknown", why=None):
+        """Sets the rating and `why` it is so (your mark, the source's reason, or the word that matched).
+        `why` stays on screen only: it never goes into an AI task's context."""
         item.pop("automatic", None)
+        item.pop("why", None)
         manual = item.get("manual", "unknown")
-        if manual != "unknown" or source != "unknown":
-            item["rating"] = manual if manual != "unknown" else source
+        if manual != "unknown":
+            item["rating"], item["why"] = manual, {"by": "manual"}
+        elif source != "unknown":
+            item["rating"] = source
+            if why:
+                item["why"] = why
         else:
-            item["rating"] = self.classify(tags)
+            item["rating"], word = self.match(tags)
             if item["rating"] != "unknown":
                 item["automatic"] = True
+                item["why"] = {"by": "tag" if self.labels else "prompt", "word": word}
         return item
 
 

@@ -288,11 +288,11 @@ AI 想用几块现成的出图方法一步步画一张图时，先在面板里�
 模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认安全等级「关闭」。「绿色」隐藏未分级图片，也不能临时查看。糊住的图只剩一团带磨砂颗粒的颜色。点中央的眼睛临时看，再点小闭眼重新遮住。模型卡的图片和视频共用卡片左上角的位置，有底模标签就放在标签下方。图库的小闭眼仍在顶部居中。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
 
 图库搜索框右边一排按钮长得一样（小图标加短字），分两组，中间一条细线：挑图的「已收藏」「筛选」（有条件时右边一个数字），干活的「对比最新」（画布和最新出图对比）「多选」。
-The shield and Settings use one browser preference: five safety levels (Off, Light, Standard, Green, Custom). The shield's icon shows the level as steps: no bar, one, two, a full green shield, or sliders for Custom. A blurred picture becomes a fog of its own colours with a fine frosted grain, no shape left. Click the eye to peek and the small closed eye to cover it again. On model cards the closed eye sits at the top left below any base badge for both stills and videos. In the Gallery it stays at the top centre. The Gallery bar groups picking (Kept, Filter with a count) and acting (compare with newest, Select). Presentation mode has no reveal action. The switch affects only AMB previews.
+The shield and Settings use one browser preference: five safety levels (Off, Light, Standard, Green, Custom). The shield's icon shows the level as steps: no bar, one, two, a full green shield, or sliders for Custom. Every level shows the same three rows (sensitive, R18+, unrated: show, blur or hide); changing a cell makes it Custom. Hovering a covered picture's eye tells why it is covered (Civitai's rating, the matching word, your own mark) with Change rating; Green tells nothing. A blurred picture becomes a fog of its own colours with a fine frosted grain, no shape left. Click the eye to peek and the small closed eye to cover it again. On model cards the closed eye sits at the top left below any base badge for both stills and videos. In the Gallery it stays at the top centre. The Gallery bar groups picking (Kept, Filter with a count) and acting (compare with newest, Select). Presentation mode has no reveal action. The switch affects only AMB previews.
 
 ## 内容分级与标签 / Content ratings and tags
 
-图怎么显示叫「安全等级」，五档：「关闭」「轻度」「标准」「绿色」「自定义」。盾牌图标跟着档位变：关闭是空盾，轻度一杠，标准两杠，绿色是三杠的绿色满盾，自定义是两条滑杆。点盾牌浮出一张小卡片：顶上右边「管理规则」直达内容分级；下面一排五个按钮，选中的那档下面一句大白话说它会怎样，后面的图马上变，卡片不收起（点外面或按 Esc 收起）。选「自定义」时下面多三行「敏感」「R18+」「未分级」，每行「显示」「模糊」「隐藏」三选一。设置页图库那一组「安全等级」是同一排按钮和同样的说明。
+图怎么显示叫「安全等级」，五档：「关闭」「轻度」「标准」「绿色」「自定义」。盾牌图标跟着档位变：关闭是空盾，轻度一杠，标准两杠，绿色是三杠的绿色满盾，自定义是两条滑杆。点盾牌浮出一张小卡片：顶上右边「管理规则」直达内容分级；下面一排五个按钮，选中的那档下面一句大白话说它会怎样，后面的图马上变，卡片不收起（点外面或按 Esc 收起）。下面总是同样三行「敏感」「R18+」「未分级」，每行「显示」「模糊」「隐藏」，预设档已经填好；点哪一格就从这档变成「自定义」改那一格。被模糊或藏起的图，鼠标放到小眼睛上，图的底边浮出一句为什么：先写档位，再写来源：C 站标的、提示词或模型标签里哪个词、「你自己标的」，旁边「改分级」当场改。「绿色」档不说原因、也不能改。设置页图库那一组「安全等级」是同一排按钮和同样的说明。
 
 盾牌菜单的「分级设置…」打开当前页对应的一侧。设置页图库里的「内容分级」和筛选窗的「全部规则」默认打开「图库」。
 - 最上面切换「模型」「图库」。模型仅按本地 C 站完整标签补充分级，不读封面提示词。图库沿用正向提示词和旧词表。自动分级开关、内置词和自定义词互相独立。盾牌和手动「隐藏和模糊」两边共用。

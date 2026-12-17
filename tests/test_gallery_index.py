@@ -185,6 +185,8 @@ class GalleryTests(unittest.TestCase):
                 self.assertTrue(rows[0]["automatic"])
                 results = media_ratings.lookup(items)
                 self.assertEqual([v["rating"] for v in results], ["adult", "unknown"])
+                self.assertEqual(results[0]["why"], {"by": "prompt", "word": "moon rise"})
+                self.assertNotIn("why", results[1])
                 # Made a model's cover, a picture takes the rating its prompt gives it.
                 self.assertEqual(media_ratings.source_rating(str(yes)), "adult")
                 self.assertEqual(self.search(mode="sfw")["total"], 0)

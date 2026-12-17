@@ -237,10 +237,10 @@ def _cover_rating(data, cover="", base=""):
     if first is not None and cover and _scan_cover(cover, base, data):
         value = civitai(first)
         if value == "safe" and _red_site(data):
-            return "sensitive"
-        return value
+            return "sensitive", "red"
+        return value, "own"
     value = max([civitai(data)] + [civitai(img) for img in images[:128]], key=RATINGS.index)
-    return value if value != "safe" else "unknown"
+    return (value, "examples") if value != "safe" else ("unknown", "")
 
 
 def resolve(item):
@@ -289,22 +289,23 @@ def lookup(items):
     for index, (uid, version, path) in enumerate(entries):
         record = saved.get(uid)
         manual, tags = record[1:] if record and record[0] == version else ("unknown", [])
-        default = "unknown"
+        default, why = "unknown", None
         labels = ()
         if path and manual == "unknown":
             source = sources.get(uid)
             try:
                 if source and source[0] == version:
-                    default = source[1]
+                    default, why = source[1], {"by": "gallery"}
                 else:
                     data, base = _cover_record(path)
-                    default = _cover_rating(data, path, base)
+                    default, reason = _cover_rating(data, path, base)
+                    why = {"by": reason} if reason else None
                     if default == "unknown" and models.labels:
                         labels = civitai_tags(data)
             except (ValueError, OSError, RecursionError):
                 pass
         policy = models if path else gallery
-        result = policy.apply({"stamp": version, "manual": manual, "tags": tags}, labels, default)
+        result = policy.apply({"stamp": version, "manual": manual, "tags": tags}, labels, default, why)
         if index in ids and (veil := media_veils.veil_of(ids[index], tags, veils)):
             result["veil"] = veil  # you hid or blurred it yourself: the page covers it whatever the mode
         if index in ids and uid in outputs and result["rating"] == "unknown" and gallery.trie:

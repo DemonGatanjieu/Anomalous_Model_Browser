@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { initialCustom, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
+import { choicesOf, initialCustom, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
+import { reasonText } from '../web/modules/ui_mask_reason.js';
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
 import { countModelTags, matchesModelTags } from '../web/modules/ui_model_tag_filter.js';
@@ -60,9 +61,18 @@ assert.deepEqual(['safe', 'unknown', 'sensitive', 'adult'].map(value => policy('
 assert.equal(policy('custom', 'sensitive', 'blur', own), 'blur');
 assert.equal(policy('custom', 'safe', 'hide', own), 'hide');
 assert.deepEqual(initialCustom(), { sensitive: 'blur', adult: 'hide', unknown: 'show' });
+// The shield's three rows for each level; custom shows its own.
+assert.deepEqual(choicesOf('hide'), { sensitive: 'blur', adult: 'hide', unknown: 'show' });
+assert.deepEqual(choicesOf('sfw'), { sensitive: 'hide', adult: 'hide', unknown: 'hide' });
+assert.deepEqual(choicesOf('custom', own), own);
+// Why it is covered, in one plain line.
+assert.match(reasonText('sensitive', { by: 'prompt', word: 'bikini' }), /bikini/);
+assert.match(reasonText('adult', { by: 'own' }), /R18\+/);
+assert.notEqual(reasonText('unknown', null), reasonText('sensitive', null));
+assert.notEqual(reasonText('sensitive', null, 'blur'), reasonText('sensitive', null, 'hide'));
 globalThis.location = new URL('http://localhost/');
 assert.equal(mediaRef('/view?filename=a.png&type=input'), null);
 assert.equal(mediaRef('https://example.org/view?filename=a.png&type=output'), null);
 assert.equal(mediaRef('/anomalous/output_preview?filename=a.png').type, 'output');
 assert.equal(mediaRef('/anomalous/image?type=loras&path_idx=2&filename=a.preview.jpg').path_idx, '2');
-for (const key of Object.keys(i18n.zh).filter(k => /^(vis|gf|mark|rate_|rule|tag|manage|pickTerms|commonTags|myTags)/.test(k))) assert.ok(i18n.en[key], key);
+for (const key of Object.keys(i18n.zh).filter(k => /^(vis|why|gf|mark|rate_|rule|tag|manage|pickTerms|commonTags|myTags)/.test(k))) assert.ok(i18n.en[key], key);
