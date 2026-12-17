@@ -64,6 +64,17 @@ export async function exerciseModelCover(page, check) {
     await tagRow.waitFor();
     assert.equal(await tagRow.locator('.amb-mtag-fill').innerText(), '补标签 · 1', 'models scanned before tags were kept');
     await check('.amb-mtag-row');
+    // ⚙ at the type row's end opens Model folders; its Back comes straight back here.
+    await check('.anomalous-model-types');
+    await page.locator('.anomalous-model-types-manage').click();
+    await page.getByRole('heading', { name: '文件夹管理' }).waitFor();
+    await page.locator('.anomalous-scan-back').first().click();
+    await tagRow.waitFor();
+    // A chip's right-click offers to fold its type away (not picked here: it would write the config).
+    await loraChip.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: '收起这个分类' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('menuitem', { name: '收起这个分类' }).waitFor({ state: 'detached' });
     await tagRow.getByRole('button', { name: 'Ink wash', exact: true }).click();
     await tagRow.getByText('清除 · 1', { exact: true }).waitFor();
     await tagRow.getByRole('button', { name: 'Painting', exact: true }).click();

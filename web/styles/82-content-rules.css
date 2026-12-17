@@ -363,8 +363,6 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 
 /* Models page: Civitai tags under the type chips. The strip slides sideways instead of wrapping. */
 .amb-mtag-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.amb-mtag-label { flex: none; color: var(--amb-text-muted); font-size: 12px; }
-.amb-mtag-label::before { content: "#"; margin-inline-end: 3px; opacity: 0.7; }
 .amb-mtag-strip {
     display: flex;
     gap: 6px;

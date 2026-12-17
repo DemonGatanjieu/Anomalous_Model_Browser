@@ -227,6 +227,7 @@ function foldersGroup(owner) {
         row('sidebarManageFolders', 'settingsFoldersHelp',
             button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsOpen'), () => {
                 owner.settingsView = 'folders';
+                owner.settingsViewDirect = false;
                 render(owner);
             })));
 }
@@ -502,6 +503,15 @@ function render(owner) {
     if (owner.settingsView === 'folders') {
         panel.replaceChildren(page);
         panel.scrollTop = 0;
+        // Opened straight from the Models page's ⚙: Back goes there, not to the settings.
+        if (owner.settingsViewDirect) {
+            renderFolderPage(owner, page, () => {
+                owner.settingsView = '';
+                owner.settingsViewDirect = false;
+                leaveSettingsPage(owner);
+            }, t('settingsBack'));
+            return;
+        }
         renderFolderPage(owner, page, () => {
             owner.settingsView = '';
             render(owner);
@@ -537,11 +547,17 @@ export function isSettingsPageOpen(owner) {
 
 /** Opens the page (at `tab`, an old tab's name too, scrolled to its card `section`, there `focus` given
  * focus: the box marked data-settings-focus; else the tab seen last); `keepReturn`: drawn again in place
- * (language change), Back still goes where it went. */
-export function openSettingsPage(owner, { keepReturn = false, tab = '', section = '', focus = '' } = {}) {
+ * (language change), Back still goes where it went. `view: 'folders'`: straight to Model folders, whose
+ * Back then leaves the settings. */
+export function openSettingsPage(owner, { keepReturn = false, tab = '', section = '', focus = '', view = '' } = {}) {
     if (!keepReturn && !isSettingsPageOpen(owner)) {
         owner.settingsReturn = owner.currentShellPage?.() || 'home';
         owner.settingsView = '';
+        owner.settingsViewDirect = false;
+    }
+    if (view === 'folders') {
+        owner.settingsView = 'folders';
+        owner.settingsViewDirect = true;
     }
     if (tab) {
         const target = resolveSettingsTarget(tab, section);

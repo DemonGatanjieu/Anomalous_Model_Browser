@@ -99,7 +99,6 @@ html.amb-theme-light .anomalous-card.is-version-open:hover {
 }
 
 .anomalous-versions-all { margin-left: auto; }
-.anomalous-versions-all[aria-pressed="true"] { cursor: pointer; }
 /* "Show file names" (ui_model_name_switch.js) at the bar's end, after "Open all versions" when that is there. */
 .anomalous-model-names-chip { margin-left: auto; }
 .anomalous-versions-all + .anomalous-model-names-chip { margin-left: 0; }

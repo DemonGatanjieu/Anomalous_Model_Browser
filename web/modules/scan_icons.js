@@ -1,6 +1,6 @@
 /**
- * The scan page's line icons (24-unit grid, drawn in the current text colour), static markup
- * put in with innerHTML; `scanIcon(name)` gives an element holding one.
+ * The line icons of the scan page and of the models page's bars (24-unit grid, drawn in the current
+ * text colour), static markup put in with innerHTML; `scanIcon(name)` gives an element holding one.
  */
 
 const ICONS = {
@@ -19,6 +19,10 @@ const ICONS = {
     key: '<circle cx="8" cy="15.5" r="4"/><path d="M10.9 12.6L20 3.5M16.5 7l2.5 2.5M14.5 9l2 2"/>',
     history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 8v4.5l3 2"/>',
     next: '<path d="M9 6l6 6-6 6"/>',
+    fileName: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/>',
+    versions: '<rect x="4" y="8" width="13" height="12" rx="2"/><path d="M7.5 5h10.5a2 2 0 0 1 2 2v10"/>',
+    layers: '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12l8.5 4.5 8.5-4.5"/><path d="M3.5 16l8.5 4.5 8.5-4.5"/>',
+    tune: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
 };
 
 /** `<span class="anomalous-scan-icon">` holding the named icon. */

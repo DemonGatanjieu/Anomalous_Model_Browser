@@ -5,6 +5,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { scanIcon } from './scan_icons.js';
 import { modelIndex, modelInFolder, modelName, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
 
 /** The tick, with `className` on its label; it follows a switch made elsewhere. */
@@ -24,13 +25,14 @@ export function modelNameSwitch(className) {
     return label;
 }
 
-/** The same switch as a chip (pressed while file names show), for bars of chips like the models page's. */
+/** The same switch as a small icon button (pressed while file names show), for the models page's bar. */
 export function modelNameChip(className) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = className;
-    chip.title = t('modelNamesShowFilesHint');
-    chip.textContent = t('modelNamesShowFiles');
+    chip.title = `${t('modelNamesShowFiles')} · ${t('modelNamesShowFilesHint')}`;
+    chip.setAttribute('aria-label', t('modelNamesShowFiles'));
+    chip.append(scanIcon('fileName'));
     const paint = () => chip.setAttribute('aria-pressed', String(showsFileNames()));
     paint();
     chip.onclick = () => setShowsFileNames(!showsFileNames());

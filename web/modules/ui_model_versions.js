@@ -100,12 +100,14 @@ export function versionPin(model, shown, onPin) {
     return pin;
 }
 
-/** The "Open all versions" switch; `onChange` redraws the list. */
+/** The "Open all versions" switch, a small icon button; `onChange` redraws the list. */
 export function openAllSwitch(onChange) {
-    const chip = el('button', 'anomalous-model-base-chip anomalous-versions-all', t('modelVersionsAll'));
+    const chip = el('button', 'anomalous-model-icon-btn anomalous-versions-all');
     chip.type = 'button';
     chip.setAttribute('aria-pressed', String(allOpen()));
-    chip.title = t('modelVersionsAllHint');
+    chip.setAttribute('aria-label', t('modelVersionsAll'));
+    chip.title = `${t('modelVersionsAll')} · ${t('modelVersionsAllHint')}`;
+    chip.append(scanIcon('versions'));
     chip.onclick = () => {
         setAllOpen(!allOpen());
         onChange();

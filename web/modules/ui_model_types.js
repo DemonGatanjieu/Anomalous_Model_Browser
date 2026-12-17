@@ -6,7 +6,8 @@
  * right end outside the tablist. Under All models, the type bar: one chip per models folder
  * (Checkpoint, LoRA, …) with its model count — a chip lists that whole folder, subfolders
  * included; a folder picked in the list narrows the grid to that folder alone, shown as a
- * crumb whose ✕ leads back to the whole type; then the base
+ * crumb whose ✕ leads back to the whole type. The chips slide sideways in one row; what the bar's
+ * caller adds (ui_model_type_tools.js: ⚙ and a right-click menu) sits at its end; then the base
  * model bar, one chip per base model family the listed models have (`owner.modelBase`, null =
  * all; model_bases.js), shown when there are two or more.
  *
@@ -16,6 +17,8 @@
  */
 
 import { translate as t } from './locales.js';
+import { slideStrip } from './ui_dom.js';
+import { scanIcon } from './scan_icons.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { showModelTidy } from './ui_model_tidy.js';
 import { tidyCount } from './model_placement.js';
@@ -110,12 +113,18 @@ function crumbText(scope) {
     return scope.rootLabel ? `${scope.rootLabel} / ${leaf}` : leaf;
 }
 
-/** The chip bar, the grid's first child (it spans the whole row). `listed`: models the grid just got. */
-export function renderTypeBar(owner, listed) {
+/**
+ * The chip bar, the grid's first child (it spans the whole row). `listed`: models the grid just got.
+ * `menu(event, group)`: a chip's right-click; `tail`: elements put after the strip.
+ */
+export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-model-types';
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', t('modelTypesLabel'));
+    const strip = document.createElement('div');
+    strip.className = 'anomalous-model-types-strip';
+    let current = null;
     const scope = owner.modelScope;
     const groups = owner.foldersData || [];
     for (const group of groups) {
@@ -136,7 +145,12 @@ export function renderTypeBar(owner, listed) {
         number.textContent = String(count);
         chip.append(name, number);
         chip.onclick = () => { if (!whole) openType(owner, group); };
-        bar.appendChild(chip);
+        if (menu) chip.oncontextmenu = (event) => {
+            event.preventDefault();
+            menu(event, group);
+        };
+        if (active) current = chip;
+        strip.appendChild(chip);
     }
     const group = (scope?.subfolder || scope?.rootOnly) && groups.find(item => sameGroup(item, scope));
     if (group) {
@@ -151,8 +165,10 @@ export function renderTypeBar(owner, listed) {
         close.textContent = '✕';
         crumb.append(name, close);
         crumb.onclick = () => openType(owner, group);
-        bar.appendChild(crumb);
+        strip.appendChild(crumb);
+        current = crumb;
     }
+    bar.append(slideStrip(strip, current), ...tail);
     return bar;
 }
 
@@ -209,6 +225,9 @@ export function renderBaseBar(owner, counts) {
     bar.className = 'anomalous-model-bases';
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', t('modelBasesLabel'));
+    const lead = scanIcon('layers', 'anomalous-model-bar-lead');
+    lead.title = t('modelBasesLabel');
+    bar.appendChild(lead);
     const current = counts.some(([family]) => family === owner.modelBase) ? owner.modelBase : null;
     for (const [family, count] of [[null, total], ...counts]) {
         const chip = document.createElement('button');

@@ -6,7 +6,8 @@
  * scanned before AMB kept tags have none: the row then ends with 「补标签」 (ui_model_tags_fill.js).
  */
 import { translate as t } from './locales_gallery.js';
-import { text } from './ui_dom.js';
+import { slideStrip, text } from './ui_dom.js';
+import { scanIcon } from './scan_icons.js';
 import { openFloat } from './ui_float_pop.js';
 import { tagVeilMenu } from './ui_veil_menu.js';
 import { fillButton, filling, unaskedCount } from './ui_model_tags_fill.js';
@@ -97,8 +98,8 @@ export function modelTagFilter(owner, bar, scope) {
     row.className = 'amb-mtag-row';
     row.setAttribute('role', 'toolbar');
     row.setAttribute('aria-label', t('gfModelTags'));
-    text(row, 'span', t('modelTagsLabel'), 'amb-mtag-label').title = t('gfModelTags');
-    const strip = text(row, 'div', '', 'amb-mtag-strip');
+    row.appendChild(scanIcon('name', 'anomalous-model-bar-lead')).title = t('gfModelTags');
+    const strip = slideStrip(text(row, 'div', '', 'amb-mtag-strip'));
     if (!counts.length) text(strip, 'small', t('modelTagsNone'), 'amb-mtag-none');
     const first = [...counts.filter(item => selected.has(item.key)), ...counts.filter(item => !selected.has(item.key))].slice(0, ROW);
     for (const item of first) chip(strip, item, selected, reload);

@@ -10,6 +10,7 @@ import { setProtectedSource } from './ui_visibility.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
 import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
+import { typeBarTools } from './ui_model_type_tools.js';
 import { loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
 import { veilItems } from './ui_veil_menu.js';
 import { openActionMenu } from './action_menu.js';
@@ -296,7 +297,7 @@ export async function loadModels() {
             this._modelMediaObserver = typeof IntersectionObserver === 'function'
                 ? new IntersectionObserver(updateCardVisibility, { rootMargin: '400px' }) : null;
             stopMediaInContainer(this.grid);
-            const types = renderTypeBar(this, this.models.length);
+            const types = renderTypeBar(this, this.models.length, typeBarTools(this));
             this.grid.replaceChildren(renderModelTabs(this), types);
             const selected = modelTagFilter(this, types, modelListUrl(this));
             if (selected.size) data.models = this.models.filter(model => matchesModelTags(model, selected));
@@ -321,7 +322,7 @@ export async function loadModels() {
             const entries = groupByPage(data.models, chosenVersion);
             const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
             if (entries.some(entry => entry.versions.length > 1)) bar.appendChild(openAllSwitch(() => this.loadModels()));
-            bar.appendChild(modelNameChip('anomalous-model-base-chip anomalous-model-names-chip'));
+            bar.appendChild(modelNameChip('anomalous-model-icon-btn anomalous-model-names-chip'));
             // The names on the cards follow "Show file names", wherever it is switched.
             this._stopModelNames ||= onModelNamesChange(() => this.grid?.querySelectorAll('.anomalous-card').forEach(card => {
                 const labels = card.querySelector('.anomalous-card-labels');

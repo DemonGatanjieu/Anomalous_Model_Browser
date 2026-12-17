@@ -106,7 +106,11 @@
 - `ui_model_types.js` owns the models page's type chips (one per unified model group from
   `api.folder_types`, with its total count across merged paths) and
   `owner.modelScope`, what the grid lists: a whole group (`/anomalous/type_models?group=`), one
-  root inside a multi-root group, or one subfolder shown as a crumb. The
+  root inside a multi-root group, or one subfolder shown as a crumb. The chips slide sideways in one
+  row (`ui_dom.js` `slideStrip`, also the tag row's). `ui_model_type_tools.js` adds ⚙ at the row's end
+  (Model folders straight away, `openSettingsPage(owner, { view: 'folders' })`, whose Back returns to
+  the Models page) and a chip's right-click: fold that type away (`ui_folder_manager.js`
+  `setFolderShown`, with undo) or open the same page. The bars' small icons come from `scan_icons.js`. The
   grid's cards set `currentType/PathIdx/Subfolder` to their own model's folder (`focusModel`),
   which the editor, the scanner and "add to canvas" read. The page's tab bar heads the grid
   with All models, Tidy (with how many things it found) and Sources inside `role="tablist"`,

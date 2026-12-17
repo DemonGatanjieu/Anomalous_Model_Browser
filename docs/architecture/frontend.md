@@ -102,7 +102,7 @@ command path only when the host did not open the studio, so handled shortcuts ar
 `ui_browser_navigation.js` owns shared panel hiding, recoverable detail cleanup,
 and workspace return. `ui_scan_page.js` owns the scan page and `scan_runner.js` scan launch and polling (an online scan first goes through `scan_connection.js`: Civitai reachable, or the user picks scanning from the files),
 `ui_folder_manager.js` is the settings page's Model folders view (grouping mode,
-visibility and order, saved on each change). Public entry functions remain
+visibility and order, saved on each change; `setFolderShown` is one switch of it, for the Models page), opened from Settings or straight from the Models page (Back then returns there). Public entry functions remain
 browser-instance methods so existing actions share current browser state.
 
 Update-guide content and UI lifecycle are separate modules. The header and Help

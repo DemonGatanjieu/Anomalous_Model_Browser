@@ -2,7 +2,8 @@
  * Model folders, a view of the settings page: how the models are grouped (by ComfyUI's
  * model types or by the folders on disk), which groups show on the Models page and in
  * what order. Folders that are off are neither read nor scanned. Each change is saved at
- * once (POST /anomalous/save_config) and the folder list reloads shortly after.
+ * once (POST /anomalous/save_config) and the folder list reloads shortly after. `setFolderShown`
+ * is the same switch for one group, used by the Models page's type chips (右键「收起这个分类」).
  */
 
 import { translate } from './locales.js';
@@ -42,25 +43,46 @@ async function postConfig(body) {
     if (!res.ok || data.status === 'error') throw new Error(data.message || `HTTP ${res.status}`);
 }
 
-/**
- * Renders the view into `page` (an emptied settings page). `onBack` returns to the
- * settings. The list lives in this view only; the browser's folder list is reloaded.
- */
-export async function renderFolderPage(owner, page, onBack) {
-    const state = { mode: 'abstract', items: [], error: '' };
-    let reloadTimer = null;
+let reloadTimer = null;
 
-    const reloadFolders = ({ resetScope = false } = {}) => {
-        invalidateCatalog();
-        forgetSources();
-        forgetModelIndex();
-        clearTimeout(reloadTimer);
-        reloadTimer = setTimeout(() => {
-            owner.firstLoadDone = false;
-            if (resetScope) owner.modelScope = null;
-            owner.loadFolders?.();
-        }, RELOAD_DELAY_MS);
-    };
+function reloadFolderList(owner, { resetScope = false } = {}) {
+    invalidateCatalog();
+    forgetSources();
+    forgetModelIndex();
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+        owner.firstLoadDone = false;
+        if (resetScope) owner.modelScope = null;
+        owner.loadFolders?.();
+    }, RELOAD_DELAY_MS);
+}
+
+/**
+ * Shows or hides the group `id` (a folder group's id: its type, or its folder on disk) as its switch in
+ * this view does, keeping the order. False when it would hide the last one shown. Throws when not saved.
+ */
+export async function setFolderShown(owner, id, on) {
+    const response = await fetch('/anomalous/all_folder_types');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const items = data.folder_types || [];
+    const item = items.find(entry => entry.type === id);
+    if (!item) throw new Error(id);
+    if (!on && item.visible && items.filter(entry => entry.visible).length < 2) return false;
+    item.visible = on;
+    const key = data.folder_view_mode === 'physical' ? 'physical_folders_config' : 'folder_types_config';
+    await postConfig({ [key]: items.map(({ type, visible }) => ({ type, visible })) });
+    reloadFolderList(owner);
+    return true;
+}
+
+/**
+ * Renders the view into `page` (an emptied settings page). `onBack` returns to where it was opened
+ * from, labelled `backLabel`. The list lives in this view only; the browser's folder list is reloaded.
+ */
+export async function renderFolderPage(owner, page, onBack, backLabel = t('foldersBack')) {
+    const state = { mode: 'abstract', items: [], error: '' };
+    const reloadFolders = options => reloadFolderList(owner, options);
 
     const save = async () => {
         const key = state.mode === 'physical' ? 'physical_folders_config' : 'folder_types_config';
@@ -184,7 +206,7 @@ export async function renderFolderPage(owner, page, onBack) {
             hiddenRows.push(fold);
         }
         page.replaceChildren(
-            button('anomalous-scan-back', t('foldersBack'), onBack),
+            button('anomalous-scan-back', backLabel, onBack),
             el('h1', 'anomalous-scan-title', t('sidebarManageFolders')),
             el('p', 'anomalous-scan-lead', t('foldersLead')),
             ...(state.error ? [el('p', 'anomalous-scan-note is-error', state.error)] : []),
@@ -194,6 +216,6 @@ export async function renderFolderPage(owner, page, onBack) {
         );
     }
 
-    page.replaceChildren(button('anomalous-scan-back', t('foldersBack'), onBack), el('p', 'anomalous-scan-muted', t('audioLoading')));
+    page.replaceChildren(button('anomalous-scan-back', backLabel, onBack), el('p', 'anomalous-scan-muted', t('audioLoading')));
     await load();
 }

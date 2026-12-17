@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 模型库顶部更清爽：分类只占一行，放不下就横着滑；行尾一个小图标直接打开「文件夹管理」，返回就回到模型库；分类上右键能「收起这个分类」（可撤销）。「展开全部版本」「显示文件名」换成小图标，标签和底模两行行首用小图标代替字。
+- The Models page header is calmer: type chips keep to one row that slides sideways, ⚙ at its end opens Model folders and returns to the Models page, and a chip's right-click folds that type away (with undo). Open all versions and Show file names are small icon buttons; the tag and base-model rows start with an icon instead of a word.
+
 - 图库「筛选」先在按钮下面浮出一个小面板：画幅、分级和最常用的提示词，点一下图库马上跟着变，底下写着找到几张；「更多条件…」进完整的筛选窗。筛选窗也是一改就筛，没有“应用”，按「完成」关上。完整窗口可看封面多选底模和 LoRA；日期、尺寸、提示词、采样器和文件名在「更多条件」里点一下加上，不用时一个 × 去掉。图库与模型搜索的候选列表跟随深浅主题。
 - 「筛选」 now opens a small panel under the button: shape, rating and the most used prompt words. Every click filters the Gallery at once and the panel says how many match; 「更多条件…」 opens the full window, which also filters as you go and closes with Done. There you can pick several base models and LoRAs by cover; dates, size, prompts, sampler and file names are added one at a time and removed with ×. Suggestions in Gallery and Models follow the active theme.
 
