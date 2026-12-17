@@ -4,6 +4,7 @@
 
 - `api/media_ratings.py` resolves local media, Civitai levels and version-bound user ratings and tags, and each output's veil. 本地媒体分级和标签仅保存在用户目录。
 - `api/media_veils.py` keeps what you hid or blurred yourself (single models by `type:path_idx:path`, outputs by `output:path`, and tags: a model's Civitai tags, your picture tags) in `content-rules/veils.json` beside the rating words, so the AMB backup carries it; the Gallery listing and search leave hidden outputs out and mark blurred ones, and the AI tools never list a hidden model or picture. 写入只接受本机请求，读取开放（局域网查看时同样藏起来）。
+- `api/veil_tags.py` offers tags on the 「隐藏和模糊」 page: those on what you hid or blurred one by one (a model's Civitai tags, your tags on a picture), then the most common across the model library and your pictures, without the tags already veiled. 每次打开现算，不缓存。
 
 - The AI workbench (1.62). `api/ai_task_summary.py` is a task's row for the lists (title, state, counts, newest
   picture, open questions), reading a damaged record (a step that is not an object, a panel that is text) as

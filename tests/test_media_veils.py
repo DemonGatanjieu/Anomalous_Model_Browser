@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import folder_paths
 
-from api import backup, gallery_index as index, gallery_routes, media_ratings, media_veils, sandbox
+from api import backup, gallery_index as index, gallery_routes, media_ratings, media_veils, sandbox, veil_tags
 
 
 class VeilTests(unittest.TestCase):
@@ -95,6 +95,28 @@ class VeilTests(unittest.TestCase):
         media_veils.change({"items": {"loras:0:set/Ink.safetensors": None}, "tags": {"style": "hide"}})
         with patch("api.metadata.get_metadata", return_value={"civitai_tags": ["Style"]}):
             self.assertTrue(media_veils.hidden_model("loras", 0, str(base), str(model)))
+
+    def test_tag_suggestions_from_veiled_items_then_common(self):
+        a, b, c = self.out / "a.png", self.out / "b.png", self.out / "set" / "c.png"
+        for path, tags in ((a, ["Beach", "Sunset"]), (b, ["beach", "City"]), (c, ["City"])):
+            media_ratings.write([(str(path), media_ratings.stamp(path.stat()))], None, tags)
+        models = [("loras", 0, str(self.root), str(self.root / "Ink.safetensors"))]
+        tags = {"Ink.safetensors": ["Style", "City"]}
+        media_veils.change({"items": {"output:a.png": "hide", "loras:0:Ink.safetensors": "blur"}, "tags": {"sunset": "hide"}})
+        with patch.object(veil_tags, "_iter_search_models", return_value=models), \
+                patch.object(veil_tags, "_model_tags", return_value=["Style", "City"]), \
+                patch.object(veil_tags, "get_metadata", side_effect=lambda path: {"civitai_tags": tags[Path(path).name]}):
+            found = veil_tags.suggestions()
+        # What the hidden picture and the blurred model carry comes first; a veiled tag never shows.
+        self.assertEqual(sorted(found["near"]), [["Beach", 1], ["City", 1], ["Style", 1]])
+        self.assertEqual(found["common"], [])  # every common tag is already offered above
+        media_veils.change({"items": {"output:a.png": None, "loras:0:Ink.safetensors": None}})
+        with patch.object(veil_tags, "_iter_search_models", return_value=models), \
+                patch.object(veil_tags, "get_metadata", side_effect=lambda path: {"civitai_tags": tags[Path(path).name]}):
+            found = veil_tags.suggestions()
+        self.assertEqual(found["near"], [])
+        self.assertEqual(found["common"][0], ["City", 3])
+        self.assertNotIn("Sunset", [tag for tag, _n in found["common"]])
 
     def test_backup_takes_and_checks_the_veils(self):
         self.assertIs(media_veils.BACKUP_FILES["veils.json"], media_veils)

@@ -9,6 +9,8 @@ import { button } from './ui_filter_sheet.js';
 import { visibility } from './ui_visibility.js';
 import { loadVeils, onVeils, setVeils } from './media_veils.js';
 import { modelIndex, nameForValue } from './model_names.js';
+import { floatRow, openFloat } from './ui_float_pop.js';
+import { veilItems } from './ui_veil_menu.js';
 
 const VEILS = ['hide', 'blur'];
 const other = veil => (veil === 'hide' ? 'blur' : 'hide');
@@ -64,6 +66,45 @@ export function veilPage(parent, signal, onCount) {
         e.preventDefault();
         adds[0].click();
     };
+    // Tags to pick (api/veil_tags.py): those on what you hid or blurred one by one, then the most
+    // common. Typing narrows them; a click asks hide or blur.
+    const picks = text(tagBox, 'div', '', 'amb-veil-picks');
+    let offered = null;
+    let all = false;
+    const fetchPicks = () => fetch('/anomalous/media_veils/tags', { signal })
+        .then(response => (response.ok ? response.json() : Promise.reject(Error(String(response.status)))))
+        .then(data => { offered = data; }, () => { offered = { near: [], common: [] }; })
+        .then(() => { if (!signal.aborted) drawPicks(); });
+    function drawPicks() {
+        picks.replaceChildren();
+        if (!offered) return void text(picks, 'small', t('gfReading'), 'amb-rule-empty');
+        const query = (entry.value.split(/[,，、]/).pop() || '').trim().toLowerCase();
+        let shown = 0;
+        for (const group of ['near', 'common']) {
+            const tags = offered[group].filter(([tag]) => !query || tag.toLowerCase().includes(query));
+            if (!tags.length) continue;
+            const row = text(picks, 'div', '', 'amb-tag-group');
+            row.dataset.group = group;
+            text(row, 'small', t('veilPicks_' + group), 'amb-tag-heading');
+            const list = text(row, 'div', '', 'amb-tag-list');
+            const cut = all || query ? tags : tags.slice(0, group === 'near' ? 12 : 16);
+            for (const [tag, count] of cut) {
+                // On the dialog's own top layer (ui_float_pop.js): a menu on the page would sit behind it.
+                const chip = button(list, '', () => openFloat(chip, (pop, close) => {
+                    for (const item of veilItems('tags', tag)) floatRow(pop, { label: item.label, run: item.run, close });
+                }, { role: 'menu', label: tag }), 'amb-tag-chip');
+                chip.setAttribute('aria-haspopup', 'menu');
+                chip.setAttribute('aria-label', tag);
+                chip.title = t('veilPickTip', { tag });
+                text(chip, 'span', tag);
+                text(chip, 'small', String(count));
+            }
+            if (cut.length < tags.length) button(list, t('tagsMore', { n: tags.length }), () => { all = true; drawPicks(); }, 'amb-tag-more');
+            shown += tags.length;
+        }
+        if (!shown) text(picks, 'small', t(query ? 'tagsNone' : 'veilPicksNone'), 'amb-rule-empty');
+    }
+    entry.oninput = drawPicks;
 
     const itemBox = part(parent, t('veilItems'), t('veilItemsHint'));
     const itemList = text(itemBox, 'ul', '', 'amb-veil-items');
@@ -106,6 +147,8 @@ export function veilPage(parent, signal, onCount) {
             back.setAttribute('aria-label', t('veilDrop', { name }));
         }
     }
-    onVeils(() => loadVeils().then(draw), signal);
+    onVeils(() => { void loadVeils().then(draw); void fetchPicks(); }, signal);
     void loadVeils(true).then(draw);
+    drawPicks();
+    void fetchPicks();
 }

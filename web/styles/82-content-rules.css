@@ -151,6 +151,7 @@
 
 /* 「隐藏和模糊」: tags as chips (state, word, ×), single models and pictures as rows; names only. */
 .amb-veil-status { color: var(--amb-danger-text); font-size: 12px; }
+.amb-veil-picks { display: grid; gap: 10px; min-width: 0; }
 .amb-veil-status:empty { display: none; }
 .amb-veil-term .amb-rule-word { display: inline-flex; align-items: baseline; gap: 6px; }
 .amb-veil-state { color: var(--amb-text-muted); font-size: 11px; }

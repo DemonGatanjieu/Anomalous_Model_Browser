@@ -38,13 +38,27 @@ export async function exerciseModelVeils(page, check) {
     await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
     assert.equal(await dialog.locator('.amb-rule-tab[data-level=veil]').getAttribute('aria-selected'), 'true');
     assert.equal(await dialog.locator('.amb-rule-tools').isVisible(), false, 'word tools belong to the level pages');
+    // Candidates under the box: the most common tags (not the hidden one), narrowed by typing.
+    const common = veils.locator('.amb-veil-picks [data-group=common]');
+    const inkWash = common.getByRole('button', { name: 'Ink wash', exact: true });
+    await inkWash.waitFor();
+    assert.equal(await common.getByRole('button', { name: 'Painting', exact: true }).count(), 0, 'a hidden tag is not offered');
     await check('.amb-rules');
-    // A typed tag blurs; a click on a chip switches it; × brings it back.
-    await veils.locator('.amb-rule-entry').fill('Ink wash');
-    await veils.getByRole('button', { name: '模糊', exact: true }).click();
+    const entry = veils.locator('.amb-rule-entry');
+    await entry.fill('style 1');
+    await page.waitForFunction(() => document.querySelectorAll('.amb-veil-picks [data-group=common] .amb-tag-chip').length === 3);
+    await entry.fill('');
+    // A click on a candidate asks hide or blur.
+    await inkWash.click();
+    await page.locator('.amb-float').getByText('模糊带「Ink wash」的', { exact: true }).click();
     await veils.locator('.amb-veil-term[data-veil="blur"]', { hasText: 'ink wash' }).waitFor();
-    await veils.getByRole('button', { name: '恢复「painting」', exact: true }).click();
-    await veils.getByRole('button', { name: '恢复「ink wash」', exact: true }).click();
+    // A typed tag hides with the button; × brings each back.
+    await entry.fill('Style 01');
+    await veils.getByRole('button', { name: '隐藏', exact: true }).click();
+    await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'style 01' }).waitFor();
+    for (const tag of ['painting', 'ink wash', 'style 01']) {
+        await veils.getByRole('button', { name: `恢复「${tag}」`, exact: true }).click();
+    }
     await veils.getByText('还没有。也可以在标签上右键。', { exact: true }).waitFor();
     await dialog.locator('.amb-gf-primary').click();
     await dialog.waitFor({ state: 'detached' });
