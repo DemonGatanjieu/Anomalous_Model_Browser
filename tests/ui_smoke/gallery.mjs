@@ -227,6 +227,7 @@ export async function exerciseGallery(page, check, theme) {
         await ready();
         await img.waitFor();
         await quick.locator('.amb-gf-count').getByText(/找到 \d+ 张/).waitFor();
+        assert.equal(await loc('.amb-gf-toggle .amb-bar-count').innerText(), '1', 'the button counts the conditions');
         await quick.getByRole('button', { name: 'test', exact: true }).waitFor();
         await check('.amb-gf-quick');
         assert.equal(await quick.isVisible(), true, 'the panel stays while picking');
@@ -251,6 +252,9 @@ export async function exerciseGallery(page, check, theme) {
     assert.match(await img.evaluate(node => getComputedStyle(node).filter), /blur/);
     await eye.click();
     assert.equal(await img.getAttribute('data-amb-mask'), 'show');
+    // Looked at: the open eye becomes a smaller closed one, up out of the picture's way.
+    assert.equal(await eye.getAttribute('aria-pressed'), 'true');
+    await check('#anomalous-gallery-panel');
     await eye.click();
     assert.equal(await img.getAttribute('data-amb-mask'), 'blur');
     if (theme === 'dark') {

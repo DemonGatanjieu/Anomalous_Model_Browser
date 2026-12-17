@@ -1,6 +1,6 @@
 /**
  * The output gallery's filters (state in gallery_filter.js): All / Pictures / Videos beside its
- * search, shown once the output folder has a video (or while Pictures or Videos is chosen), ★ Kept
+ * search, shown once the output folder has a video (or while Pictures or Videos is chosen), Kept
  * (only the images kept as a workflow, combo or prompt), and Settings → Gallery's formats, each
  * clicked to hide it or show it again.
  */
@@ -16,6 +16,7 @@ import {
     setGalleryFormatHidden,
     setGalleryMedia,
 } from './gallery_filter.js';
+import { dress, relabel } from './ui_gallery_bar.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -59,9 +60,9 @@ export function createGalleryMediaSwitch(onChange) {
     return box;
 }
 
-/** ★ Kept: on, the gallery lists only the images kept as something; `onChange()` after a click. */
+/** Kept: on, the gallery lists only the images kept as something; `onChange()` after a click. */
 export function createGalleryKeptSwitch(onChange) {
-    const toggle = el('button', 'anomalous-gallery-kept-only', t('galleryKeptOnly'));
+    const toggle = dress(el('button', 'anomalous-gallery-kept-only'), 'star', t('galleryKeptOnly'));
     toggle.type = 'button';
     toggle.title = t('galleryKeptOnlyHint');
     const mark = () => toggle.setAttribute('aria-pressed', String(galleryKeptOnly()));
@@ -71,7 +72,7 @@ export function createGalleryKeptSwitch(onChange) {
         onChange();
     };
     toggle.refreshLanguage = () => {
-        toggle.textContent = t('galleryKeptOnly');
+        relabel(toggle, t('galleryKeptOnly'));
         toggle.title = t('galleryKeptOnlyHint');
     };
     mark();

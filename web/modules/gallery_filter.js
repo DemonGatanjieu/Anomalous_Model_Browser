@@ -1,6 +1,6 @@
 /**
  * What the output gallery lists: everything, pictures or videos (the switch beside its search),
- * minus the formats hidden in Settings, or only the kept images (★ Kept). Both are this browser's own (localStorage). A format is
+ * minus the formats hidden in Settings, or only the kept images (Kept). Both are this browser's own (localStorage). A format is
  * stored when hidden, so one added later shows. The server's side is GET
  * /anomalous/gallery_images?media=..&hide=.. (api/gallery_routes.py).
  */

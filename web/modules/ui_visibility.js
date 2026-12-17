@@ -16,7 +16,11 @@ const records = new WeakMap();
 const waiting = new Set();
 const revealed = new Set();
 const query = 'img,video';
-const eye = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+// Open eye to take a look; a closed one, lashes down, to cover it again (and on a hidden picture).
+const icon = path => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"'
+    + ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const eye = icon('<path d="M2.5 12C4.7 7.9 8 5.8 12 5.8s7.3 2.1 9.5 6.2c-2.2 4.1-5.5 6.2-9.5 6.2S4.7 16.1 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>');
+const eyeShut = icon('<path d="M3.5 9.5c2.2 3.4 5.1 5.1 8.5 5.1s6.3-1.7 8.5-5.1M12 14.6v3.2M7.1 13.4l-1.7 2.7M16.9 13.4l1.7 2.7"/>');
 export const visibility = () => mode;
 
 // Model cards and large views can defer the file itself in the two hiding modes.
@@ -76,6 +80,7 @@ function toggle(media, on) {
     else revealed.delete(media);
     paint(media, on ? 'show' : 'blur');
     const button = info.control;
+    button.innerHTML = on ? eyeShut : eye;
     button.title = t(on ? 'visLock' : 'visReveal') + ' · ' + t('rate_' + info.rating);
     button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-pressed', String(on));
@@ -127,7 +132,7 @@ function apply(media, info, rating) {
             });
         toggle(media, !!alreadyOpen);
     } else {
-        control.textContent = '◇';
+        control.innerHTML = eyeShut;
         control.title = t('visBlocked');
         control.setAttribute('aria-label', control.title);
     }

@@ -17,7 +17,7 @@
 - `ui_model_sources.js` renders the Models page's Sources view (the last type chip): where each model is downloaded, for the open workflow or every model, with each link editable and saved in place; `model_source_links.js` owns its data and actions (collecting the workflow's models, resolving them here, saving a link to the model's information and the workflow, the canvas note and the clipboard list).
 - `ui_gallery_card.js` builds one output's gallery card (the picture opens the workbench; cover pick, drag, star, compare, delete; a video's card
   plays in the viewer and has no workbench, star or menu); `gallery_filter.js` holds what the gallery lists (All / Pictures /
-  Videos and the formats hidden in Settings, per browser) and `ui_gallery_filter.js` draws both controls;
+  Videos and the formats hidden in Settings, per browser) and `ui_gallery_filter.js` draws both controls; `ui_gallery_bar.js` gives the bar above the Gallery one button look (icon and short word) in two groups, picking pictures and acting on them;
   `gallery_card_menu.js` is its right-click menu (insert as a Load Image node reading the output file, parameters),
   drawn by `action_menu.js` (a small menu at the pointer or under a button);
   `ui_param_compare.js` compares parameters: a card's ⇄ picks an image, a second image's ⇄ or

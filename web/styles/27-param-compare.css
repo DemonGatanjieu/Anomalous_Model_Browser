@@ -1,7 +1,7 @@
 /* Comparing parameters (ui_param_compare.js): the gallery card's ⇄, the pick bar, the window,
-   the canvas-vs-newest-picture buttons; a parameter set's key values (ui_param_set_keys.js). */
+   the activity page's canvas-vs-newest-picture button (the Gallery's takes the bar's look);
+   a parameter set's key values (ui_param_set_keys.js). */
 
-.anomalous-gallery-newest,
 .anomalous-activity-newest {
     flex: 0 0 auto;
     padding: 5px 12px;
@@ -16,13 +16,11 @@
 
 .anomalous-activity-newest { margin-left: auto; }
 
-.anomalous-gallery-newest:hover,
 .anomalous-activity-newest:hover {
     border-color: var(--amb-link);
     color: var(--amb-text-main);
 }
 
-.anomalous-gallery-newest:disabled,
 .anomalous-activity-newest:disabled { opacity: 0.6; cursor: default; }
 
 .anomalous-gallery-compare {

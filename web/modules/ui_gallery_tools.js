@@ -11,6 +11,7 @@ import { editMarks } from './ui_gallery_marks.js';
 import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats } from './gallery_filter.js';
 import { lockReveals, visibility } from './ui_visibility.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { dress, relabel } from './ui_gallery_bar.js';
 
 export { editMarks };
 
@@ -29,7 +30,8 @@ export function toQuery(filters) {
     return result;
 }
 
-export function galleryTools(owner, header) {
+/** `between`: the bar's nodes that go after 「筛选」 and before 「多选」. */
+export function galleryTools(owner, header, between = []) {
     const chosen = new Map();
     let filters = {}, cursor, selecting = false, requestScope, lastCard;
     const watchers = new Set();
@@ -53,17 +55,18 @@ export function galleryTools(owner, header) {
         },
         full: () => filtersSheet(filterTools),
     };
-    const filter = button(header, '', () => quickFilters(filter, filterTools), 'amb-gf-toggle');
+    const filter = dress(button(header, '', () => quickFilters(filter, filterTools), 'amb-gf-toggle'), 'filter', t('gfTitle'));
     filter.setAttribute('aria-haspopup', 'dialog');
-    const select = button(header, '☑', () => selection(!selecting), 'amb-gf-select');
+    header.append(...between);
+    const select = dress(button(header, '', () => selection(!selecting), 'amb-gf-select'), 'select', t('markSelect'));
     const chips = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
     const actions = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
     function render() {
         const keys = Object.keys(filters);
-        filter.textContent = t('gfTitle') + (keys.length ? ' · ' + keys.length : '');
+        relabel(filter, t('gfTitle'), keys.length);
         filter.setAttribute('aria-pressed', String(!!keys.length));
+        relabel(select, t('markSelect'));
         select.title = t(selecting ? 'markDone' : 'markSelect');
-        select.setAttribute('aria-label', select.title);
         select.setAttribute('aria-pressed', String(selecting));
         chips.replaceChildren();
         const max = owner.galleryPanel.clientWidth < 620 ? 2 : 5;

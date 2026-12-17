@@ -1,25 +1,3 @@
-/* ★ Kept: only the kept pictures. */
-.anomalous-gallery-kept-only {
-    padding: 6px 12px;
-    border: 1px solid var(--amb-border);
-    border-radius: 10px;
-    background: rgba(var(--amb-ink-rgb), 0.03);
-    color: var(--amb-text-muted);
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.anomalous-gallery-kept-only:hover { color: var(--amb-text-main); }
-
-.anomalous-gallery-kept-only[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--amb-warn) 55%, transparent);
-    background: color-mix(in srgb, var(--amb-warn) 16%, transparent);
-    color: var(--amb-text-main);
-    font-weight: 600;
-}
-
 /* A combo's editor: the head (ui_combo_hero.js); narrow editors stack it. */
 .anomalous-nb-editor { container: anomalous-combo / inline-size; }
 

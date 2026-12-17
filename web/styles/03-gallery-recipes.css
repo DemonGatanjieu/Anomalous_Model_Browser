@@ -210,15 +210,67 @@
     padding-bottom: 4px;
 }
 
-/* The search, and All / Pictures / Videos beside it (ui_gallery_filter.js) once there are videos. */
+/* The search, All / Pictures / Videos beside it (ui_gallery_filter.js) once there are videos, then the
+   bar's two groups of buttons (ui_gallery_bar.js): Kept and 「筛选」, a thin line, compare and 「多选」. */
 .anomalous-gallery-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 10px;
+    gap: 8px;
     margin: 12px 20px 0;
     flex-shrink: 0;
 }
+
+.anomalous-gallery-header > .amb-bar-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 9px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-soft);
+    font: 500 12.5px/1 system-ui, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-gallery-header > .amb-bar-btn svg { flex: none; }
+.anomalous-gallery-header > .amb-bar-btn:hover {
+    border-color: color-mix(in srgb, var(--amb-link) 45%, transparent);
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+}
+.anomalous-gallery-header > .amb-bar-btn[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--amb-link) 50%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 15%, var(--amb-bg-card));
+    color: var(--amb-link);
+}
+/* Kept keeps the star's own colour, filled while on. */
+.anomalous-gallery-header > .anomalous-gallery-kept-only[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--amb-warn) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-warn) 15%, var(--amb-bg-card));
+    color: var(--amb-text-main);
+}
+.anomalous-gallery-kept-only[aria-pressed="true"] svg { color: var(--amb-warn); fill: currentColor; }
+.anomalous-gallery-header > .amb-bar-btn:disabled { opacity: 0.6; cursor: default; }
+.anomalous-gallery-header > .amb-bar-btn:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.amb-bar-count {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--amb-link);
+    color: var(--amb-on-link);
+    font-size: 11px;
+    font-weight: 650;
+}
+.amb-bar-sep { flex: none; width: 1px; height: 20px; margin-inline: 2px; background: var(--amb-border-strong); }
 
 .anomalous-gallery-header .anomalous-gallery-search {
     flex: 1 1 260px;

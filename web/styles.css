@@ -1,7 +1,7 @@
 @import url("./styles/00-foundation-models.css?v=20261126-topbar");
 @import url("./styles/01-shell-tools.css?v=20261116-tips");
 @import url("./styles/02-notebooks.css?v=20261116-layers");
-@import url("./styles/03-gallery-recipes.css?v=20261124-layout-polish");
+@import url("./styles/03-gallery-recipes.css?v=20261217-bar");
 @import url("./styles/04-dialogs-materials.css?v=20261020-tidy");
 @import url("./styles/05-recipe-studio-overrides.css?v=20261011-wfd-3");
 @import url("./styles/06-material-workbench.css?v=20261202-seal");
@@ -25,14 +25,14 @@
 @import url("./styles/24-backup.css?v=20261116-layers");
 @import url("./styles/25-model-import.css?v=20261202-seal");
 @import url("./styles/26-model-tidy.css?v=20261124-layout-polish");
-@import url("./styles/27-param-compare.css?v=20261116-layers");
+@import url("./styles/27-param-compare.css?v=20261217-bar");
 @import url("./styles/28-workflows.css?v=20261124-layout-polish");
 @import url("./styles/29-workflow-detail.css?v=20261208-params");
 @import url("./styles/73-workflow-parameters.css?v=20261210-length");
 @import url("./styles/30-scan-picker.css?v=20261116-layers");
 @import url("./styles/31-model-info.css?v=20261116-layers");
 @import url("./styles/32-canvas-tools.css?v=20261116-layers");
-@import url("./styles/33-kept-combos.css?v=20261019-hero");
+@import url("./styles/33-kept-combos.css?v=20261217-bar");
 @import url("./styles/34-voice-over-panel.css?v=20261021-sample");
 @import url("./styles/35-voice-over-drafts.css?v=20261020-drafts");
 @import url("./styles/36-reference-audio.css?v=20261020-remove");
@@ -81,5 +81,5 @@
 @import url("./styles/81-pose-views.css?v=20261215-pose");
 @import url("./styles/82-pose-zoom.css?v=20261216-zoom");
 @import url("./styles/83-pose-list.css?v=20261216-list");
-@import url("./styles/81-gallery-visibility.css?v=20261217-ui3");
-@import url("./styles/82-content-rules.css?v=20261217-ui3");
+@import url("./styles/81-gallery-visibility.css?v=20261217-ui4");
+@import url("./styles/82-content-rules.css?v=20261217-ui4");

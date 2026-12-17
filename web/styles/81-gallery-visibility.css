@@ -27,41 +27,48 @@
     filter: blur(24px) brightness(.45) !important;
     clip-path: inset(0);
 }
+/* The eye sits on a picture, so it is always light on frosted dark glass, whatever the theme. */
 .amb-mask-control {
     position: absolute;
     inset: 50% auto auto 50%;
-    transform: translate(-50%, -50%);
+    translate: -50% -50%;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
     max-width: 98%;
     max-height: 98%;
     padding: 0;
     margin: 0;
     border-radius: 50%;
-    border: 1px solid #ffffff55;
-    color: white;
-    background: #10151ecc;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    color: #fff;
+    background: rgba(12, 15, 22, 0.5);
+    backdrop-filter: blur(8px) saturate(1.3);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     z-index: 8;
     touch-action: manipulation;
+    transition: scale 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 button.amb-mask-control { cursor: pointer; }
-span.amb-mask-control { pointer-events: none; }
+span.amb-mask-control { pointer-events: none; opacity: 0.7; }
+/* Looked at: a smaller closed eye near the top, out of the picture's way, to cover it again. */
 .amb-mask-control[aria-pressed="true"] {
-    inset: 12% auto auto 50%;
-    transform: translateX(-50%);
-    opacity: .8;
+    inset: 10px auto auto 50%;
+    translate: -50% 0;
+    width: 32px;
+    height: 32px;
+    opacity: 0.72;
 }
-.amb-mask-control[aria-pressed="true"]::after {
-    content: "";
-    position: absolute;
-    width: 20px;
-    height: 2px;
-    background: white;
-    transform: rotate(-45deg);
+button.amb-mask-control:hover {
+    opacity: 1;
+    scale: 1.08;
+    background: rgba(12, 15, 22, 0.72);
+    border-color: rgba(255, 255, 255, 0.6);
 }
-.amb-mask-control:hover, .amb-mask-control:focus-visible { opacity: 1; border-color: white; }
+button.amb-mask-control:focus-visible { opacity: 1; outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .amb-mask-control { transition: none; } }
 .anomalous-medit-cover-actions { flex-wrap: wrap; }
 
 .amb-model-tags {
@@ -162,7 +169,6 @@ span.amb-mask-control { pointer-events: none; }
 .amb-gf-primary { font-weight: 650; }
 .amb-gf-error { color: var(--amb-text-main); max-width: 60%; font-size: 12px; }
 .amb-gf-btn:disabled { opacity: .5; cursor: default; }
-.amb-gf-select { font-size: 15px; padding: 4px 8px; }
 .amb-gf-chips { flex: 1 0 100%; min-width: 0; font-size: 12px; }
 .amb-gf-chips:empty, .is-cover-selecting .amb-gf-select { display: none; }
 .amb-gf-chip { max-width: min(185px, 48%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

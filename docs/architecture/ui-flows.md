@@ -285,8 +285,10 @@ AI 想用几块现成的出图方法一步步画一张图时，先在面板里�
 
 ## 内容可见度 / Content visibility
 
-模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认全部显示。仅 SFW 隐藏未分级图片。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
-The shield and Settings use one browser preference. Only the eye toggles a temporary reveal. Presentation mode has no reveal action. The switch affects AMB previews, not files, other apps or AI task permissions.
+模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认全部显示。仅 SFW 隐藏未分级图片。糊住的图中间是一只睁开的眼睛（毛玻璃圆钮），点了临时看；看着的时候顶上换成一只小的闭眼，点了重新遮住。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
+
+图库搜索框右边一排按钮长得一样（小图标加短字），分两组，中间一条细线：挑图的「已收藏」「筛选」（有条件时右边一个数字），干活的「对比最新」（画布和最新出图对比）「多选」。
+The shield and Settings use one browser preference. Only the eye toggles a temporary reveal (an open eye on the blurred picture, a small closed eye at the top while revealed). The Gallery bar's buttons share one look, in two groups split by a thin line: picking (Kept, Filter with a count) and acting (compare with newest, Select). Presentation mode has no reveal action. The switch affects AMB previews, not files, other apps or AI task permissions.
 
 ## 内容分级与标签 / Content ratings and tags
 

@@ -14,6 +14,7 @@ import { newestCompareButton } from './ui_param_compare.js';
 import { createGalleryKeptSwitch, createGalleryMediaSwitch } from './ui_gallery_filter.js';
 import { galleryKeptOnly } from './gallery_filter.js';
 import { galleryTools } from './ui_gallery_tools.js';
+import { barSeparator, dress, relabel } from './ui_gallery_bar.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -32,7 +33,7 @@ export async function refreshGalleryImages() {
 
 
 /** Search blocks above the output gallery (the terms live on the browser as `gallerySearchTerms`),
- * with All / Pictures / Videos beside them. */
+ * with All / Pictures / Videos beside them, then the bar's two groups (ui_gallery_bar.js). */
 export function createGallerySearchBar(owner) {
     const header = document.createElement('div');
     header.className = 'anomalous-gallery-header';
@@ -50,17 +51,19 @@ export function createGallerySearchBar(owner) {
 
     owner.galleryMediaSwitch = createGalleryMediaSwitch(() => owner.loadGalleryImages(1, true, { refresh: false }));
     const keptSwitch = createGalleryKeptSwitch(() => owner.loadGalleryImages(1, true, { refresh: false }));
-    const newestBtn = newestCompareButton('anomalous-gallery-newest');
+    // The same button as the activity page's, with the bar's look and a shorter word.
+    const newestBtn = dress(newestCompareButton('anomalous-gallery-newest'), 'compare', t('compareNewestShort'));
     owner.refreshGalleryBarLanguage = () => {
         owner.refreshShield?.();
         owner.galleryTools.render();
         search.refresh({ placeholder: t('gallerySearchPlaceholder'), help: t('gallerySearchHelp') });
         owner.galleryMediaSwitch.refreshLanguage();
         keptSwitch.refreshLanguage();
-        newestBtn.refreshLanguage();
+        relabel(newestBtn, t('compareNewestShort'));
+        newestBtn.title = t('compareNewestHint');
     };
-    header.append(search.element, owner.galleryMediaSwitch, keptSwitch, newestBtn);
-    owner.galleryTools = galleryTools(owner, header);
+    header.append(search.element, owner.galleryMediaSwitch, keptSwitch);
+    owner.galleryTools = galleryTools(owner, header, [barSeparator(), newestBtn]);
     return header;
 }
 
