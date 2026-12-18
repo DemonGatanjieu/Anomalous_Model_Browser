@@ -25,17 +25,17 @@ function statusLine(item) {
     return { text: t('markNowUnrated'), level: 'unknown' };
 }
 
-function explainRating(value, single) {
-    if (!value) return t('markSay_keep');
-    if (value !== 'unknown') return t('markSay_' + value);
-    if (!single) return t('markSay_autoMany');
+function explainRating(value, single, count) {
+    if (!value) return t('markSay_keep', { n: count });
+    if (value !== 'unknown') return t(single ? 'markSay_' + value : 'markSayMany_' + value, { n: count });
+    if (!single) return t('markSay_autoMany', { n: count });
     if (single.why?.by === 'prompt' && single.why.word && single.rating && single.rating !== 'unknown') {
         return t('markSay_autoPrompt', { word: single.why.word, level: t('rate_' + single.rating) });
     }
     if (single.automatic && single.rating && single.rating !== 'unknown') {
         return t('markSay_autoLevel', { level: t('rate_' + single.rating) });
     }
-    if (single.manual && single.manual !== 'unknown') return t('markSay_autoMany');
+    if (single.manual && single.manual !== 'unknown') return t('markSay_autoClear');
     return t('markSay_autoNone');
 }
 
@@ -87,7 +87,7 @@ export function editMarks(items, saved = () => {}) {
     const pickRating = (value) => {
         rating = value;
         for (const node of buttons) node.setAttribute('aria-checked', String(node.dataset.value === rating));
-        explain.textContent = explainRating(rating, single);
+        explain.textContent = explainRating(rating, single, items.length);
         explain.dataset.level = rating || 'keep';
     };
     for (const value of options) {
