@@ -74,14 +74,19 @@ export async function exerciseModelVeils(page, check) {
     await inkWash.click();
     await page.locator('.amb-float').getByText('模糊带「Ink wash」的', { exact: true }).click();
     await veils.locator('.amb-veil-term[data-veil="blur"]', { hasText: 'ink wash' }).waitFor();
-    // A typed tag is set with a button; × brings each back.
+    // Target a pool and add a typed tag, then drag it into another pool; × brings each back.
+    await veils.locator('.amb-veil-pool[data-veil="hide"] .amb-veil-pool-head').click();
     await entry.fill('Style 01');
-    await veils.getByRole('button', { name: '不显示', exact: true }).click();
-    await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'style 01' }).waitFor();
+    await veils.locator('.amb-veil-add-btn').click();
+    const moved = veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'style 01' });
+    await moved.waitFor();
+    await moved.dragTo(veils.locator('.amb-veil-pool[data-veil="blur"]'));
+    await veils.locator('.amb-veil-term[data-veil="blur"]', { hasText: 'style 01' }).waitFor();
     for (const tag of ['painting', 'ink wash', 'style 01']) {
         await veils.getByRole('button', { name: `恢复「${tag}」`, exact: true }).click();
     }
-    await veils.getByText('还没有。也可以在标签上右键。', { exact: true }).waitFor();
+    await veils.locator('.amb-veil-term').first().waitFor({ state: 'detached' });
+    assert.equal(await veils.locator('.amb-veil-pool-empty').count(), 3, 'all three pools show their drop hint');
     await dialog.locator('.amb-gf-primary').click();
     await dialog.waitFor({ state: 'detached' });
     await img.waitFor();

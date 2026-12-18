@@ -1,8 +1,7 @@
 /**
- * The 「隐藏和模糊」 page of Content ratings: the tags and the single models and pictures you set to
- * 「模糊」「隐藏」 or 「不显示」 yourself (media_veils.js), each with a menu to change it or bring it back,
- * and a box to add tags. Names only, never a picture. A demo shows a note instead: nothing hidden may
- * be brought back there.
+ * The 「隐藏和模糊」 page of Content ratings: three tag pools (模糊, 隐藏, 不显示) that accept
+ * drag-and-drop (from candidates or between pools) as well as click menus and typed entry, plus
+ * the list of single models and pictures. Names only, never a picture. A demo shows a note instead.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
@@ -13,7 +12,8 @@ import { modelIndex, nameForValue } from './model_names.js';
 import { floatRow, openFloat } from './ui_float_pop.js';
 import { veilItems } from './ui_veil_menu.js';
 
-const ADDS = ['blur', 'cover', 'hide'];
+const POOLS = ['blur', 'cover', 'hide'];
+const DRAG_MIME = 'text/x-amb-veil-tag';
 
 /** A click on `node` opens its choices (ui_veil_menu.js) on the dialog's own top layer (ui_float_pop.js). */
 function changer(node, group, key, name) {
@@ -41,6 +41,28 @@ function describe(id) {
     return { name, model: kind !== 'output', rel: [...path, name].join('/'), where: path.length ? `${where} · ${path.join('/')}` : where };
 }
 
+function makeTagDraggable(node, tag, fromVeil = '') {
+    node.draggable = true;
+    node.addEventListener('dragstart', e => {
+        if (!e.dataTransfer) return;
+        e.stopPropagation();
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ tag, from: fromVeil }));
+        e.dataTransfer.setData('text/plain', tag);
+        node.classList.add('is-dragging');
+    });
+    node.addEventListener('dragend', () => node.classList.remove('is-dragging'));
+}
+
+function readDraggedTag(e) {
+    const raw = e.dataTransfer?.getData(DRAG_MIME);
+    if (!raw) return null;
+    try {
+        const parsed = JSON.parse(raw);
+        return typeof parsed?.tag === 'string' && parsed.tag ? parsed : null;
+    } catch { return null; }
+}
+
 /** Keep the count live. Wait for the shared page to open before tallying tags across both libraries. */
 export function veilPage(parent, signal, onCount) {
     if (visibility() === 'sfw') {
@@ -58,25 +80,95 @@ export function veilPage(parent, signal, onCount) {
     };
 
     const tagBox = part(parent, t('veilTags'), t('veilTagsHint'));
-    const tagList = text(tagBox, 'div', '', 'amb-rule-terms');
+    const poolsWrap = text(tagBox, 'div', '', 'amb-veil-pools');
+    let targetVeil = 'cover';
+    const poolUi = new Map();
+
     const adder = text(tagBox, 'div', '', 'amb-rule-add amb-veil-add');
     const entry = text(adder, 'input', '', 'amb-tag-search amb-rule-entry');
     entry.type = 'text';
     entry.autocomplete = 'off';
     entry.placeholder = t('veilTagInput');
     entry.setAttribute('aria-label', entry.placeholder);
-    const adds = ADDS.map(veil => button(adder, t('veilAdd_' + veil), async () => {
+    const addBtn = button(adder, '', async () => {
         const tags = [...new Set(entry.value.split(/[,，、\n\r]/).map(word => word.trim()).filter(Boolean))];
         if (!tags.length) return void entry.focus();
-        if (await save({ tags: Object.fromEntries(tags.map(tag => [tag, veil])) })) entry.value = '';
-    }, 'amb-rule-add-btn amb-veil-add-' + veil));
+        if (await save({ tags: Object.fromEntries(tags.map(tag => [tag, targetVeil])) })) {
+            entry.value = '';
+            syncAdd();
+            drawPicks();
+        }
+    }, 'amb-rule-add-btn amb-veil-add-btn');
+
+    function syncAdd() {
+        const hasText = Boolean(entry.value.trim());
+        addBtn.disabled = !hasText;
+        addBtn.dataset.veil = targetVeil;
+        addBtn.textContent = t('veilAddInto', { name: t('veilAdd_' + targetVeil) });
+        for (const [veil, ui] of poolUi) {
+            ui.box.dataset.target = String(veil === targetVeil);
+            ui.headBtn.setAttribute('aria-pressed', String(veil === targetVeil));
+        }
+    }
+
+    const selectTarget = veil => {
+        targetVeil = veil;
+        syncAdd();
+    };
+
+    for (const veil of POOLS) {
+        const box = text(poolsWrap, 'div', '', 'amb-veil-pool');
+        box.dataset.veil = veil;
+        const headBtn = button(box, '', () => selectTarget(veil), 'amb-veil-pool-head');
+        headBtn.title = t('veilPoolPick');
+        const headTop = text(headBtn, 'span', '', 'amb-veil-pool-top');
+        text(headTop, 'b', t('veilAdd_' + veil));
+        const count = text(headTop, 'small', '0', 'amb-veil-pool-count');
+        text(headBtn, 'small', t('veilPoolDesc_' + veil), 'amb-veil-pool-desc');
+        const list = text(box, 'div', '', 'amb-rule-terms amb-veil-pool-terms');
+        box.addEventListener('click', e => {
+            if (!e.target.closest('button')) selectTarget(veil);
+        });
+        let depth = 0;
+        const accepts = e => Boolean(e.dataTransfer?.types?.includes(DRAG_MIME));
+        box.addEventListener('dragenter', e => {
+            if (!accepts(e)) return;
+            e.preventDefault();
+            depth += 1;
+            box.classList.add('is-drag-over');
+        });
+        box.addEventListener('dragover', e => {
+            if (!accepts(e)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
+        box.addEventListener('dragleave', () => {
+            depth = Math.max(0, depth - 1);
+            if (!depth) box.classList.remove('is-drag-over');
+        });
+        box.addEventListener('drop', e => {
+            depth = 0;
+            box.classList.remove('is-drag-over');
+            const dragged = readDraggedTag(e);
+            if (!dragged) return;
+            e.preventDefault();
+            e.stopPropagation();
+            selectTarget(veil);
+            if (dragged.from === veil) return;
+            void save({ tags: { [dragged.tag]: veil } });
+        });
+        poolUi.set(veil, { box, headBtn, count, list });
+    }
+    syncAdd();
+
     entry.onkeydown = e => {
         if (e.key !== 'Enter' || e.isComposing) return;
         e.preventDefault();
-        adds[ADDS.indexOf('cover')].click();
+        if (!addBtn.disabled) addBtn.click();
     };
+
     // Tags to pick (api/veil_tags.py): those on what you hid or blurred one by one, then the most
-    // common. Typing narrows them; a click asks hide or blur.
+    // common. Typing narrows them; drag directly into a pool above or click to pick a pool.
     const picks = text(tagBox, 'div', '', 'amb-veil-picks');
     let offered = null;
     let all = false;
@@ -101,10 +193,11 @@ export function veilPage(parent, signal, onCount) {
                 // On the dialog's own top layer (ui_float_pop.js): a menu on the page would sit behind it.
                 const chip = button(list, '', () => openFloat(chip, (pop, close) => {
                     for (const item of veilItems('tags', tag)) floatRow(pop, { label: item.label, run: item.run, close });
-                }, { role: 'menu', label: tag }), 'amb-tag-chip');
+                }, { role: 'menu', label: tag }), 'amb-tag-chip amb-veil-pick-chip');
                 chip.setAttribute('aria-haspopup', 'menu');
                 chip.setAttribute('aria-label', tag);
                 chip.title = t('veilPickTip', { tag });
+                makeTagDraggable(chip, tag);
                 text(chip, 'span', tag);
                 text(chip, 'small', String(count));
             }
@@ -113,7 +206,7 @@ export function veilPage(parent, signal, onCount) {
         }
         if (!shown) text(picks, 'small', t(query ? 'tagsNone' : 'veilPicksNone'), 'amb-rule-empty');
     }
-    entry.oninput = drawPicks;
+    entry.oninput = () => { syncAdd(); drawPicks(); };
 
     const itemBox = part(parent, t('veilItems'), t('veilItemsHint'));
     const itemList = text(itemBox, 'ul', '', 'amb-veil-items');
@@ -121,19 +214,30 @@ export function veilPage(parent, signal, onCount) {
 
     function draw(veils) {
         onCount(Object.keys(veils.items).length + Object.keys(veils.tags).length);
-        tagList.replaceChildren();
-        const tags = Object.entries(veils.tags);
-        if (!tags.length) text(tagList, 'small', t('veilTagsEmpty'), 'amb-rule-empty');
-        for (const [tag, veil] of tags) {
-            const chip = text(tagList, 'span', '', 'amb-rule-term amb-veil-term');
-            chip.dataset.veil = veil;
-            const flip = button(chip, '', null, 'amb-rule-word');
-            text(flip, 'small', t('veil_' + veil), 'amb-veil-state');
-            text(flip, 'span', tag);
-            changer(flip, 'tags', tag, tag);
-            const drop = button(chip, '×', () => save({ tags: { [tag]: null } }), 'amb-rule-x');
-            drop.setAttribute('aria-label', t('veilDrop', { name: tag }));
-            drop.title = drop.getAttribute('aria-label');
+        const grouped = Object.fromEntries(POOLS.map(veil => [veil, []]));
+        for (const [tag, veil] of Object.entries(veils.tags)) {
+            if (grouped[veil]) grouped[veil].push(tag);
+        }
+        for (const veil of POOLS) {
+            const { list, count } = poolUi.get(veil);
+            const tags = grouped[veil];
+            count.textContent = String(tags.length);
+            list.replaceChildren();
+            if (!tags.length) {
+                text(list, 'small', t('veilPoolDrop'), 'amb-veil-pool-empty');
+                continue;
+            }
+            for (const tag of tags) {
+                const chip = text(list, 'span', '', 'amb-rule-term amb-veil-term');
+                chip.dataset.veil = veil;
+                makeTagDraggable(chip, tag, veil);
+                const flip = button(chip, '', null, 'amb-rule-word');
+                text(flip, 'span', tag);
+                changer(flip, 'tags', tag, tag);
+                const drop = button(chip, '×', () => save({ tags: { [tag]: null } }), 'amb-rule-x');
+                drop.setAttribute('aria-label', t('veilDrop', { name: tag }));
+                drop.title = drop.getAttribute('aria-label');
+            }
         }
         itemList.replaceChildren();
         const items = Object.entries(veils.items);

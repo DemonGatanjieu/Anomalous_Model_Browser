@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 「内容分级 → 隐藏和模糊」的「按标签」改造成「模糊 / 隐藏 / 不显示」三个并排池子（窄屏自动堆叠），每个池子直接写清效果；下面的候选标签既可拖进任意池子也能点击选池子，池子之间支持互拖迁移；输入框同步筛选候选并用单一联动按钮放进当前高亮池。
+- Redesigned the Content ratings → Hidden & blurred tag section into three pools (Blur, Hide, Never show) with clear per-pool descriptions: drag candidate tags straight into a pool or between pools (or click to pick), while the input filters candidates and submits new tags to the highlighted pool with a single dynamic button.
+
 - 左侧导航栏的数字快捷键 `1`–`9` 改为按当前实际置顶顺序统一绑定（同时覆盖上半截主页面与下半截置顶工具如模型检查、姿势骨架库、当前节点、存档、扫描），增删置顶后序号与悬停提示自动同步重排。
 - 图库卡片右键菜单重整：统一为单色线性图标、用分组线分隔「看图用图」与「整理遮挡」、精简「放入画布（加载图像）」文案，并将「模糊 / 隐藏 / 不显示」收成一行紧凑三格切换（支持方向键导航，已选时右上角可一键「恢复正常」）；模型卡片右键保持简洁竖排列表。
 - 「分级和标签」弹窗重做：顶部展示正在编辑的图片缩略图与当前状态（被遮挡时不露原图，多选时写清批量规则）；中文界面统一用「安全」替代「SFW」；每档下方随选择显示带色条的动作说明（如“将这张图手动标为「安全」（绿标）…”，选「自动判断」直接标出当前命中的提示词或未分级状态）；「我的标签」区写清与提示词无关，补充「+ 添加」按钮并列出已有常用个人标签一键贴上。
