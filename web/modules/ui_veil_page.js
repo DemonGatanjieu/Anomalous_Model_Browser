@@ -1,13 +1,14 @@
 /**
- * The 「隐藏和模糊」 page of Content ratings: three tag pools (模糊, 隐藏, 不显示) that accept
- * drag-and-drop (from candidates or between pools) as well as click menus and typed entry, plus
- * the list of single models and pictures. Names only, never a picture. A demo shows a note instead.
+ * The 「隐藏和模糊」 page of Content ratings, scoped independently to Models or Gallery:
+ * three tag pools (模糊, 隐藏, 不显示) that accept drag-and-drop (from candidates or between pools)
+ * as well as click menus and typed entry, plus the list of single models or pictures for that scope.
+ * Names only, never a picture. A demo shows a note instead.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button } from './ui_filter_sheet.js';
 import { visibility } from './ui_visibility.js';
-import { loadVeils, onVeils, setVeils } from './media_veils.js';
+import { loadVeils, onVeils, setVeils, tagGroup } from './media_veils.js';
 import { modelIndex, nameForValue } from './model_names.js';
 import { floatRow, openFloat } from './ui_float_pop.js';
 import { veilItems } from './ui_veil_menu.js';
@@ -27,9 +28,9 @@ function changer(node, group, key, name) {
 function part(parent, title, hint) {
     const box = text(parent, 'div', '', 'amb-rule-part');
     const head = text(box, 'div', '', 'amb-rule-part-head');
-    text(head, 'b', title);
-    text(head, 'small', hint);
-    return box;
+    const b = text(head, 'b', title);
+    const small = text(head, 'small', hint);
+    return { box, title: b, hint: small };
 }
 
 /** A model `type:path_idx:folder/file` or a picture `output:folder/file`: its name and where it is. */
@@ -63,13 +64,22 @@ function readDraggedTag(e) {
     } catch { return null; }
 }
 
-/** Keep the count live. Wait for the shared page to open before tallying tags across both libraries. */
+const belongsToScope = (id, scope) => (scope === 'gallery' ? id.startsWith('output:') : !id.startsWith('output:'));
+
+/** Scoped to Models or Gallery via `setScope(scope, visible)`. Keeps the tab count live per scope. */
 export function veilPage(parent, signal, onCount) {
     if (visibility() === 'sfw') {
         text(parent, 'p', t('veilDemo'), 'amb-rule-note amb-rule-say');
-        return () => {};
+        return { setScope() {} };
     }
-    text(parent, 'p', t('veilSay'), 'amb-rule-note amb-rule-say');
+    let scope = 'gallery';
+    let lastVeils = { items: {}, modelTags: {}, galleryTags: {} };
+    const drafts = { models: '', gallery: '' };
+    const offered = { models: null, gallery: null };
+    const requested = { models: false, gallery: false };
+    const expanded = { models: false, gallery: false };
+
+    const say = text(parent, 'p', '', 'amb-rule-note amb-rule-say');
     const status = text(parent, 'small', '', 'amb-veil-status');
     status.setAttribute('role', 'status');
     const save = async patch => {
@@ -79,12 +89,12 @@ export function veilPage(parent, signal, onCount) {
         return !failed;
     };
 
-    const tagBox = part(parent, t('veilTags'), t('veilTagsHint'));
-    const poolsWrap = text(tagBox, 'div', '', 'amb-veil-pools');
+    const tagSection = part(parent, t('veilTags'), '');
+    const poolsWrap = text(tagSection.box, 'div', '', 'amb-veil-pools');
     let targetVeil = 'cover';
     const poolUi = new Map();
 
-    const adder = text(tagBox, 'div', '', 'amb-rule-add amb-veil-add');
+    const adder = text(tagSection.box, 'div', '', 'amb-rule-add amb-veil-add');
     const entry = text(adder, 'input', '', 'amb-tag-search amb-rule-entry');
     entry.type = 'text';
     entry.autocomplete = 'off';
@@ -93,8 +103,10 @@ export function veilPage(parent, signal, onCount) {
     const addBtn = button(adder, '', async () => {
         const tags = [...new Set(entry.value.split(/[,，、\n\r]/).map(word => word.trim()).filter(Boolean))];
         if (!tags.length) return void entry.focus();
-        if (await save({ tags: Object.fromEntries(tags.map(tag => [tag, targetVeil])) })) {
+        const group = tagGroup(scope);
+        if (await save({ [group]: Object.fromEntries(tags.map(tag => [tag, targetVeil])) })) {
             entry.value = '';
+            drafts[scope] = '';
             syncAdd();
             drawPicks();
         }
@@ -155,7 +167,7 @@ export function veilPage(parent, signal, onCount) {
             e.stopPropagation();
             selectTarget(veil);
             if (dragged.from === veil) return;
-            void save({ tags: { [dragged.tag]: veil } });
+            void save({ [tagGroup(scope)]: { [dragged.tag]: veil } });
         });
         poolUi.set(veil, { box, headBtn, count, list });
     }
@@ -167,32 +179,31 @@ export function veilPage(parent, signal, onCount) {
         if (!addBtn.disabled) addBtn.click();
     };
 
-    // Tags to pick (api/veil_tags.py): those on what you hid or blurred one by one, then the most
-    // common. Typing narrows them; drag directly into a pool above or click to pick a pool.
-    const picks = text(tagBox, 'div', '', 'amb-veil-picks');
-    let offered = null;
-    let all = false;
-    const fetchPicks = () => fetch('/anomalous/media_veils/tags', { signal })
+    const picks = text(tagSection.box, 'div', '', 'amb-veil-picks');
+    const fetchPicks = forScope => fetch(`/anomalous/media_veils/tags?scope=${forScope}&mode=veil`, { signal })
         .then(response => (response.ok ? response.json() : Promise.reject(Error(String(response.status)))))
-        .then(data => { offered = data; }, () => { offered = { near: [], common: [] }; })
-        .then(() => { if (!signal.aborted) drawPicks(); });
+        .then(data => { offered[forScope] = data; }, () => { offered[forScope] = { near: [], common: [] }; })
+        .then(() => { if (!signal.aborted && scope === forScope) drawPicks(); });
+
     function drawPicks() {
         picks.replaceChildren();
-        if (!offered) return void text(picks, 'small', t('gfReading'), 'amb-rule-empty');
+        const data = offered[scope];
+        if (!data) return void text(picks, 'small', t('gfReading'), 'amb-rule-empty');
+        const groupKey = tagGroup(scope);
         const query = (entry.value.split(/[,，、]/).pop() || '').trim().toLowerCase();
+        const suffix = scope === 'models' ? 'Models' : 'Gallery';
         let shown = 0;
         for (const group of ['near', 'common']) {
-            const tags = offered[group].filter(([tag]) => !query || tag.toLowerCase().includes(query));
+            const tags = (data[group] || []).filter(([tag]) => !query || tag.toLowerCase().includes(query));
             if (!tags.length) continue;
             const row = text(picks, 'div', '', 'amb-tag-group');
             row.dataset.group = group;
-            text(row, 'small', t('veilPicks_' + group), 'amb-tag-heading');
+            text(row, 'small', t(`veilPicks_${group}_${suffix}`), 'amb-tag-heading');
             const list = text(row, 'div', '', 'amb-tag-list');
-            const cut = all || query ? tags : tags.slice(0, group === 'near' ? 12 : 16);
+            const cut = expanded[scope] || query ? tags : tags.slice(0, group === 'near' ? 12 : 16);
             for (const [tag, count] of cut) {
-                // On the dialog's own top layer (ui_float_pop.js): a menu on the page would sit behind it.
                 const chip = button(list, '', () => openFloat(chip, (pop, close) => {
-                    for (const item of veilItems('tags', tag)) floatRow(pop, { label: item.label, run: item.run, close });
+                    for (const item of veilItems(groupKey, tag)) floatRow(pop, { label: item.label, run: item.run, close });
                 }, { role: 'menu', label: tag }), 'amb-tag-chip amb-veil-pick-chip');
                 chip.setAttribute('aria-haspopup', 'menu');
                 chip.setAttribute('aria-label', tag);
@@ -201,21 +212,38 @@ export function veilPage(parent, signal, onCount) {
                 text(chip, 'span', tag);
                 text(chip, 'small', String(count));
             }
-            if (cut.length < tags.length) button(list, t('tagsMore', { n: tags.length }), () => { all = true; drawPicks(); }, 'amb-tag-more');
+            if (cut.length < tags.length) {
+                button(list, t('tagsMore', { n: tags.length }), () => { expanded[scope] = true; drawPicks(); }, 'amb-tag-more');
+            }
             shown += tags.length;
         }
-        if (!shown) text(picks, 'small', t(query ? 'tagsNone' : 'veilPicksNone'), 'amb-rule-empty');
+        if (!shown) text(picks, 'small', t(query ? 'tagsNone' : scope === 'models' ? 'veilPicksNone_Models' : 'veilPicksNone_Gallery'), 'amb-rule-empty');
     }
-    entry.oninput = () => { syncAdd(); drawPicks(); };
+    entry.oninput = () => { drafts[scope] = entry.value; syncAdd(); drawPicks(); };
 
-    const itemBox = part(parent, t('veilItems'), t('veilItemsHint'));
-    const itemList = text(itemBox, 'ul', '', 'amb-veil-items');
+    const itemSection = part(parent, '', '');
+    const itemList = text(itemSection.box, 'ul', '', 'amb-veil-items');
     let names = null; // models go by AMB's names (model_names.js), read once the page lists one
 
-    function draw(veils) {
-        onCount(Object.keys(veils.items).length + Object.keys(veils.tags).length);
+    function syncCopy() {
+        const models = scope === 'models';
+        say.textContent = t(models ? 'veilSay_models' : 'veilSay_gallery');
+        tagSection.title.textContent = t(models ? 'veilTags_models' : 'veilTags_gallery');
+        tagSection.hint.textContent = t('veilTagsHint');
+        itemSection.title.textContent = t(models ? 'veilItems_models' : 'veilItems_gallery');
+        itemSection.hint.textContent = t(models ? 'veilItemsHint_models' : 'veilItemsHint_gallery');
+    }
+
+    function draw(veils = lastVeils) {
+        lastVeils = veils;
+        const groupKey = tagGroup(scope);
+        const scopedTags = Object.entries(veils[groupKey] || {});
+        const scopedItems = Object.entries(veils.items || {}).filter(([id]) => belongsToScope(id, scope));
+        onCount(scopedItems.length + scopedTags.length);
+        syncCopy();
+
         const grouped = Object.fromEntries(POOLS.map(veil => [veil, []]));
-        for (const [tag, veil] of Object.entries(veils.tags)) {
+        for (const [tag, veil] of scopedTags) {
             if (grouped[veil]) grouped[veil].push(tag);
         }
         for (const veil of POOLS) {
@@ -233,16 +261,15 @@ export function veilPage(parent, signal, onCount) {
                 makeTagDraggable(chip, tag, veil);
                 const flip = button(chip, '', null, 'amb-rule-word');
                 text(flip, 'span', tag);
-                changer(flip, 'tags', tag, tag);
-                const drop = button(chip, '×', () => save({ tags: { [tag]: null } }), 'amb-rule-x');
+                changer(flip, groupKey, tag, tag);
+                const drop = button(chip, '×', () => save({ [groupKey]: { [tag]: null } }), 'amb-rule-x');
                 drop.setAttribute('aria-label', t('veilDrop', { name: tag }));
                 drop.title = drop.getAttribute('aria-label');
             }
         }
         itemList.replaceChildren();
-        const items = Object.entries(veils.items);
-        if (!items.length) text(itemList, 'li', t('veilItemsEmpty'), 'amb-rule-empty');
-        for (const [id, veil] of items) {
+        if (!scopedItems.length) text(itemList, 'li', t('veilItemsEmpty'), 'amb-rule-empty');
+        for (const [id, veil] of scopedItems) {
             const { name, model, rel, where } = describe(id);
             const row = text(itemList, 'li', '', 'amb-veil-item');
             row.dataset.veil = veil;
@@ -259,12 +286,31 @@ export function veilPage(parent, signal, onCount) {
             back.setAttribute('aria-label', t('veilDrop', { name }));
         }
     }
-    let requested = false;
-    onVeils(() => { void loadVeils().then(draw); if (requested) void fetchPicks(); }, signal);
+
+    onVeils(() => {
+        void loadVeils().then(draw);
+        for (const s of ['models', 'gallery']) {
+            if (requested[s]) void fetchPicks(s);
+        }
+    }, signal);
     void loadVeils(true).then(draw);
-    drawPicks();
-    return () => {
-        if (!requested) void fetchPicks();
-        requested = true;
+
+    return {
+        setScope(next, visible) {
+            if (next !== scope) {
+                drafts[scope] = entry.value;
+                scope = next;
+                entry.value = drafts[scope] || '';
+                syncAdd();
+            }
+            draw();
+            if (visible) {
+                if (!requested[scope]) {
+                    requested[scope] = true;
+                    void fetchPicks(scope);
+                }
+                drawPicks();
+            }
+        },
     };
 }

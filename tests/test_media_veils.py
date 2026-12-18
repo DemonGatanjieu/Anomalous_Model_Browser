@@ -40,17 +40,24 @@ class VeilTests(unittest.TestCase):
 
     def test_store_validates_and_patches(self):
         self.assertEqual(media_veils.state(), media_veils.EMPTY)
-        result = media_veils.change({"items": {"output:a.png": "hide"}, "tags": {" Private  Set ": "blur"}})
-        self.assertEqual(result, {"items": {"output:a.png": "hide"}, "tags": {"private set": "blur"}})
+        result = media_veils.change({"items": {"output:a.png": "hide"}, "modelTags": {" Private  Set ": "blur"}, "galleryTags": {" Beach ": "cover"}})
+        self.assertEqual(result, {"items": {"output:a.png": "hide"}, "modelTags": {"private set": "blur"}, "galleryTags": {"beach": "cover"}})
         self.assertEqual(json.loads((self.root / "anomalous" / "content-rules" / "veils.json").read_text("utf-8")), result)
+        # Models and Gallery tag pools stay strictly isolated.
+        self.assertEqual(media_veils.veil_of("loras:0:x.safetensors", ["PRIVATE set"]), "blur")
+        self.assertIsNone(media_veils.veil_of("output:b.png", ["PRIVATE set"]))
+        self.assertEqual(media_veils.veil_of("output:b.png", ["beach"]), "cover")
+        self.assertIsNone(media_veils.veil_of("loras:0:x.safetensors", ["beach"]))
+        # Legacy single-`tags` files still validate and migrate cleanly into both scopes.
+        self.assertEqual(media_veils.validate({"items": {}, "tags": {" Legacy ": "blur"}}),
+                         {"items": {}, "modelTags": {"legacy": "blur"}, "galleryTags": {"legacy": "blur"}})
         media_veils.change({"items": {"output:a.png": None}})
         self.assertEqual(media_veils.state()["items"], {})
         for bad in ({"items": {"output:a.png": "show"}}, {"items": {"../x": "hide"}}, {"items": {"output:../a.png": "hide"}},
-                    {"tags": {"": "hide"}}, {"other": {}}, {"items": {"loras": "hide"}}):
+                    {"modelTags": {"": "hide"}}, {"galleryTags": {"": "hide"}}, {"other": {}}, {"items": {"loras": "hide"}}):
             with self.assertRaises(ValueError):
                 media_veils.change(bad)
-        self.assertEqual(media_veils.veil_of("x", ["PRIVATE set"]), "blur")
-        media_veils.change({"items": {"x": None, "loras:0:x.safetensors": "hide"}, "tags": {"private set": "hide"}})
+        media_veils.change({"items": {"x": None, "loras:0:x.safetensors": "hide"}, "modelTags": {"private set": "hide"}})
         self.assertEqual(media_veils.veil_of("loras:0:x.safetensors"), "hide")
 
     def test_gallery_leaves_out_hidden_and_marks_blurred(self):
@@ -125,8 +132,16 @@ class VeilTests(unittest.TestCase):
                 patch.object(veil_tags, "_model_tags", return_value=["Style", "City"]), \
                 patch.object(veil_tags, "get_metadata", side_effect=lambda path: {"civitai_tags": tags[Path(path).name]}):
             found = veil_tags.suggestions()
+            models_only_veil = veil_tags.suggestions(scope="models")
+            gallery_only_veil = veil_tags.suggestions(scope="gallery")
             with patch.object(media_ratings, "marks", side_effect=AssertionError("read picture tags")):
                 self.assertEqual(dict(veil_tags.suggestions(models_only=True)["common"]), {"style": 1, "city": 1})
+                self.assertEqual(sorted(veil_tags.suggestions(scope="models")["near"]), [["City", 1], ["Style", 1]])
+        # Scoped suggestions keep model Civitai tags and Gallery personal tags separate.
+        self.assertEqual(sorted(models_only_veil["near"]), [["City", 1], ["Style", 1]])
+        self.assertEqual(models_only_veil["common"], [])
+        self.assertEqual(gallery_only_veil["near"], [["Beach", 1]])
+        self.assertEqual(gallery_only_veil["common"], [["City", 2]])
         # What the hidden picture and the blurred model carry comes first; a veiled tag never shows.
         self.assertEqual(sorted(found["near"]), [["Beach", 1], ["City", 1], ["Style", 1]])
         self.assertEqual(found["common"], [])  # every common tag is already offered above

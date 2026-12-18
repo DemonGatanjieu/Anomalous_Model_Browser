@@ -7,33 +7,41 @@ import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { visibility } from './ui_visibility.js';
-import { currentVeils, setVeils, tagKey, VEILS } from './media_veils.js';
+import { currentVeils, setVeils, tagGroup, tagKey, VEILS } from './media_veils.js';
 
 const ICONS = { hide: '⊘', cover: '◐', blur: '◌', off: '↺' };
+const isTagGroup = group => group === 'modelTags' || group === 'galleryTags' || group === 'tags';
 
-export function manageVeils() {
-    return import('./ui_content_rules.js').then(module => module.openRules({ start: 'veil' }));
+function scopeOf(group, keys = []) {
+    if (group === 'modelTags') return 'models';
+    if (group === 'galleryTags') return 'gallery';
+    return keys.some(key => String(key).startsWith('output:')) ? 'gallery' : 'models';
+}
+
+export function manageVeils(scope = 'gallery') {
+    return import('./ui_content_rules.js').then(module => module.openRules({ scope, start: 'veil' }));
 }
 
 /** Veils `keys` of `group` with `value` (null takes it off), then says so, with an undo. */
 export async function changeVeils(group, keys, value, name) {
-    const before = Object.fromEntries(keys.map(key => [key, currentVeils()[group][key] || null]));
+    const store = currentVeils()[group] || {};
+    const before = Object.fromEntries(keys.map(key => [key, store[key] || null]));
     const failed = await setVeils({ [group]: Object.fromEntries(keys.map(key => [key, value])) });
     if (failed) return void showWorkbenchToast(t(failed));
     const undo = { label: t('veilUndo'), run: () => void setVeils({ [group]: before }) };
     showWorkbenchToast(t('veilDone_' + (value || 'off'), { name }),
-        value === 'hide' ? [undo, { label: t('veilFind'), run: manageVeils }] : undo);
+        value === 'hide' ? [undo, { label: t('veilFind'), run: () => manageVeils(scopeOf(group, keys)) }] : undo);
 }
 
 /**
- * Menu entries for one model or picture (`group` "items", `key` its id) or one tag ("tags"), named
- * `name` in the messages: the two other choices and 「恢复正常」, or all three; none in a demo.
+ * Menu entries for one model or picture (`group` "items", `key` its id) or one tag (`modelTags` /
+ * `galleryTags`), named `name` in the messages: the two other choices and 「恢复正常」, or all three; none in a demo.
  */
 export function veilItems(group, key, name = key) {
     if (visibility() === 'sfw') return [];
-    if (group === 'tags') key = tagKey(key);
-    const now = currentVeils()[group][key] || '';
-    const tag = group === 'tags' ? 'Tag' : '';
+    const tag = isTagGroup(group) ? 'Tag' : '';
+    if (tag) key = tagKey(key);
+    const now = (currentVeils()[group] || {})[key] || '';
     const item = veil => ({ icon: ICONS[veil || 'off'], label: t(`veil${tag}Menu_${veil || 'off'}`, { tag: name }),
         run: () => changeVeils(group, [key], veil, name) });
     const order = ['blur', 'cover', 'hide'].filter(veil => veil !== now && VEILS.includes(veil));
@@ -46,8 +54,8 @@ export function veilItems(group, key, name = key) {
  */
 export function veilSegment(group, key, name = key) {
     if (visibility() === 'sfw') return [];
-    if (group === 'tags') key = tagKey(key);
-    const now = currentVeils()[group][key] || '';
+    if (isTagGroup(group)) key = tagKey(key);
+    const now = (currentVeils()[group] || {})[key] || '';
     const choices = ['blur', 'cover', 'hide'].filter(veil => VEILS.includes(veil)).map(veil => ({
         key: veil,
         label: t('veilMenu_' + veil),
@@ -59,10 +67,10 @@ export function veilSegment(group, key, name = key) {
     return [{ type: 'segment', label: t('veilSection'), choices, reset }];
 }
 
-/** Right-click on a tag chip: hide or blur everything carrying the tag. */
-export function tagVeilMenu(chip, tag) {
+/** Right-click on a tag chip: hide or blur everything carrying the tag in `scope` ("models" | "gallery"). */
+export function tagVeilMenu(chip, tag, scope = 'gallery') {
     chip.addEventListener('contextmenu', event => {
-        const items = veilItems('tags', tag);
+        const items = veilItems(tagGroup(scope), tag);
         if (!items.length) return;
         event.preventDefault();
         openActionMenu(event, items);

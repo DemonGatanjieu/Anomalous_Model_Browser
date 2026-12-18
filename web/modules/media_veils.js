@@ -7,17 +7,27 @@
  * change here or in another tab.
  */
 const news = new EventTarget();
-let veils = { items: {}, tags: {} };
+let veils = { items: {}, modelTags: {}, galleryTags: {} };
 let reading = null;
 
 export const tagKey = value => String(value).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+export const tagGroup = scope => (scope === 'models' ? 'modelTags' : 'galleryTags');
 export const VEILS = ['hide', 'cover', 'blur']; // strongest first
 export const modelId = model => `${model.type}:${model.path_idx ?? 0}:${[model.subfolder, model.filename]
     .filter(Boolean).join('/').replace(/\\/g, '/').replace(/^\/+/, '')}`;
 export const outputId = (subfolder, filename) => 'output:' + [subfolder, filename].filter(Boolean).join('/').replace(/\\/g, '/');
 export const currentVeils = () => veils;
 /** Anything set by hand: even 「关闭」 must look at pictures then (blurred, hidden, or shown covered). */
-export const anyVeil = () => [veils.items, veils.tags].some(group => Object.keys(group).length > 0);
+export const anyVeil = () => [veils.items, veils.modelTags, veils.galleryTags].some(group => Object.keys(group).length > 0);
+
+function normalize(next) {
+    const legacy = next?.tags && typeof next.tags === 'object' ? next.tags : {};
+    return {
+        items: next?.items && typeof next.items === 'object' ? next.items : {},
+        modelTags: next?.modelTags && typeof next.modelTags === 'object' ? next.modelTags : { ...legacy },
+        galleryTags: next?.galleryTags && typeof next.galleryTags === 'object' ? next.galleryTags : { ...legacy },
+    };
+}
 
 async function call(route, body) {
     const response = await fetch('/anomalous/' + route, {
@@ -28,7 +38,7 @@ async function call(route, body) {
 }
 
 function take(next) {
-    veils = next;
+    veils = normalize(next);
     news.dispatchEvent(new Event('change'));
 }
 
@@ -41,13 +51,14 @@ export function loadVeils(fresh = false) {
 }
 
 /** "hide", "cover", "blur" or "": the strongest, as on the server. */
-export function veilOf(id, tags = []) {
+export function veilOf(id, tags = [], scope = '') {
     const found = new Set([veils.items[id]]);
-    for (const tag of tags || []) found.add(veils.tags[tagKey(tag)]);
+    const bucket = veils[tagGroup(scope || (String(id).startsWith('output:') ? 'gallery' : 'models'))] || {};
+    for (const tag of tags || []) found.add(bucket[tagKey(tag)]);
     return VEILS.find(veil => found.has(veil)) || '';
 }
 
-/** `patch`: {items: {id: "hide" | "cover" | "blur" | null}, tags: {...}}. "" once saved, else the message key. */
+/** `patch`: {items, modelTags, galleryTags}. "" once saved, else the message key. */
 export async function setVeils(patch) {
     try {
         take(await call('media_veils', { change: patch }));
@@ -60,7 +71,7 @@ export async function setVeils(patch) {
 
 /** A model's own veil, or one from its Civitai tags; a list that gives `veil` (the server read the tags) counts too. */
 export function modelVeil(model) {
-    const found = new Set([veilOf(modelId(model), model?.metadata?.civitai_tags || []), model?.veil]);
+    const found = new Set([veilOf(modelId(model), model?.metadata?.civitai_tags || [], 'models'), model?.veil]);
     return VEILS.find(veil => found.has(veil)) || '';
 }
 

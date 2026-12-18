@@ -61,26 +61,41 @@ def _common_models(*, rules=False):
     return common
 
 
-def suggestions(models_only=False):
-    if models_only:
+def suggestions(models_only=False, *, scope=None):
+    if models_only and scope is None:
         return {"common": _common_models(rules=True).ranked(set())}
     current = media_veils.state()
-    marks = media_ratings.marks()
-    near, common = _Tally(), _common_models()
+    want_models = scope in (None, "models")
+    want_gallery = scope in (None, "gallery")
+    marks = media_ratings.marks() if want_gallery else {}
+    near = _Tally()
+    common = _common_models() if want_models else _Tally()
     for item_id in current["items"]:
+        is_output = item_id.startswith("output:")
+        if is_output and not want_gallery or not is_output and not want_models:
+            continue
         try:
-            near.add(_picture_tags(item_id, marks) if item_id.startswith("output:") else _model_tags(item_id))
+            near.add(_picture_tags(item_id, marks) if is_output else _model_tags(item_id))
         except (OSError, ValueError, KeyError, TypeError):
             continue  # moved or gone: nothing to offer from it
-    for _stamp, _rating, tags in marks.values():
-        common.add(tags)
-    veiled = set(current["tags"])
+    if want_gallery:
+        for _stamp, _rating, tags in marks.values():
+            common.add(tags)
+    veiled = set()
+    if want_models:
+        veiled |= set(current["modelTags"])
+    if want_gallery:
+        veiled |= set(current["galleryTags"])
     first = near.ranked(veiled)
     return {"near": first, "common": common.ranked(veiled | {media_veils.tag_key(tag) for tag, _n in first})}
 
 
 async def api_veil_tags(request):
-    models_only = request.query.get("scope") == "models"
+    scope = request.query.get("scope")
+    mode = request.query.get("mode")
+    if mode == "veil" and scope in ("models", "gallery"):
+        return web.json_response(await asyncio.to_thread(suggestions, False, scope=scope), headers={"Cache-Control": "no-store"})
+    models_only = scope == "models"
     if models_only and not local_guard.is_local(request):
         return local_guard.refusal()
     return web.json_response(await asyncio.to_thread(suggestions, models_only), headers={"Cache-Control": "no-store"})

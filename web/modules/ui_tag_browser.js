@@ -93,7 +93,7 @@ export function tagBrowser(view, picks, { parent = view.body, manage, editor, qu
             } else chip.setAttribute('aria-pressed', String(selected.has(word)));
             text(chip, 'span', word);
             if (options.has(word)) text(chip, 'small', options.get(word));
-            if (!prompt) tagVeilMenu(chip, word); // your own tags: right-click hides or blurs every picture with it
+            if (!prompt) tagVeilMenu(chip, word, 'gallery'); // your own tags: right-click hides or blurs every picture with it
         }
         if (shown.length < words.length) {
             button(chips, t('tagsMore', { n: words.length }), () => { all = true; draw(); }, 'amb-tag-more');

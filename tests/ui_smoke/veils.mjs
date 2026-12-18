@@ -52,12 +52,15 @@ export async function exerciseModelVeils(page, check) {
     await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).click();
     const dialog = page.locator('.amb-rules');
     const veils = dialog.locator('.amb-veil-page');
+    await dialog.locator('[data-scope=models][aria-pressed=true]').waitFor();
     await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
-    for (const scope of ['models', 'gallery']) {
-        await dialog.locator('[data-scope=' + scope + ']').click();
-        assert.equal(await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).count(), 1);
-        assert.equal(await veils.isVisible(), true, 'the shared veils page stays open');
-    }
+    // Gallery has its own independent tag pools and items: model tags never bleed into Gallery.
+    await dialog.locator('[data-scope=gallery]').click();
+    assert.equal(await veils.isVisible(), true, 'the veils page stays open when switching scopes');
+    assert.equal(await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).count(), 0, 'model tags stay out of Gallery');
+    assert.equal(await veils.locator('.amb-veil-picks').getByRole('button', { name: 'Ink wash', exact: true }).count(), 0, 'model Civitai tags stay out of Gallery candidates');
+    await dialog.locator('[data-scope=models]').click();
+    await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
     assert.equal(await dialog.locator('.amb-rule-tab[data-level=veil]').getAttribute('aria-selected'), 'true');
     assert.equal(await dialog.locator('.amb-rule-tools').isVisible(), false, 'word tools belong to the level pages');
     // Candidates under the box: the most common tags (not the hidden one), narrowed by typing.
@@ -151,8 +154,14 @@ export async function exerciseGalleryVeils(page, check) {
     await pick(page, card, '不显示');
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).last().click();
+    await page.locator('.amb-rules [data-scope=gallery][aria-pressed=true]').waitFor();
     const veils = page.locator('.amb-rules .amb-veil-page');
     const row = veils.locator('.amb-veil-item[data-veil="hide"]', { hasText: 'amb-smoke.png' });
+    await row.waitFor();
+    // Switching to Models hides Gallery items so the two scopes never mix.
+    await page.locator('.amb-rules [data-scope=models]').click();
+    assert.equal(await veils.locator('.amb-veil-item[data-veil="hide"]', { hasText: 'amb-smoke.png' }).count(), 0, 'gallery pictures stay out of Models');
+    await page.locator('.amb-rules [data-scope=gallery]').click();
     await row.waitFor();
     await check('.amb-rules');
     await row.getByRole('button', { name: '恢复「amb-smoke.png」', exact: true }).click();

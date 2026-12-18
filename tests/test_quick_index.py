@@ -28,9 +28,9 @@ class CompactModelsTest(unittest.TestCase):
         self.addCleanup(veils.stop)
 
     def test_veil_marks_what_you_hid(self):
-        self.veils.return_value = {"items": {"loras:0:chars/a.safetensors": "hide"}, "tags": {"style": "cover"}}
+        self.veils.return_value = {"items": {"loras:0:chars/a.safetensors": "hide"}, "modelTags": {"style": "cover"}, "galleryTags": {"other": "hide"}}
         found = quick_index.compact_models([model(), model(filename="b.safetensors", metadata={"civitai_tags": ["Style"]}),
-                                            model(filename="c.safetensors")])
+                                            model(filename="c.safetensors", metadata={"civitai_tags": ["Other"]})])
         self.assertEqual([entry["veil"] for entry in found], ["hide", "cover", ""])
 
     def test_names_base_and_words(self):

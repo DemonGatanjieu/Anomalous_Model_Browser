@@ -23,15 +23,24 @@ from . import local_guard, rating_rules, sandbox
 from .path_utils import atomic_write_json, resolve_within
 
 VEILS = ("hide", "cover", "blur")  # strongest first
+TAG_GROUPS = ("modelTags", "galleryTags")
 MAX_ITEMS = 10000
 MAX_TAGS = 512
 MAX_BYTES = 2 * 1024 * 1024
-EMPTY = {"items": {}, "tags": {}}
+EMPTY = {"items": {}, "modelTags": {}, "galleryTags": {}}
 _cache = {"stamp": None, "state": EMPTY}
 
 
 def tag_key(value):
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
+
+
+def _tag_group(scope):
+    return "galleryTags" if scope == "gallery" else "modelTags"
+
+
+def _scope_of(item_id):
+    return "gallery" if isinstance(item_id, str) and item_id.startswith("output:") else "models"
 
 
 def _id_ok(value):
@@ -44,22 +53,39 @@ def _id_ok(value):
     return bool(kind and rest) and not any(part in ("", ".", "..") for part in parts)
 
 
+def _clean_tags(raw_tags):
+    if not isinstance(raw_tags, dict) or len(raw_tags) > MAX_TAGS:
+        raise ValueError("veils")
+    cleaned = {}
+    for raw, value in raw_tags.items():
+        word = tag_key(raw) if isinstance(raw, str) else ""
+        if not word or len(word) > 96 or not word.isprintable() or value not in VEILS:
+            raise ValueError("tag")
+        cleaned[word] = value
+    return cleaned
+
+
 def validate(data):
-    if not isinstance(data, dict) or set(data) != set(EMPTY):
+    allowed = {"items", "tags", *TAG_GROUPS}
+    if not isinstance(data, dict) or "items" not in data or not set(data) <= allowed:
         raise ValueError("veils")
-    items, tags = data["items"], data["tags"]
-    if not isinstance(items, dict) or not isinstance(tags, dict) or len(items) > MAX_ITEMS or len(tags) > MAX_TAGS:
+    has_scoped = any(group in data for group in TAG_GROUPS)
+    if not has_scoped and "tags" not in data:
         raise ValueError("veils")
-    clean = {"items": {}, "tags": {}}
+    items = data["items"]
+    if not isinstance(items, dict) or len(items) > MAX_ITEMS:
+        raise ValueError("veils")
+    clean = {"items": {}, "modelTags": {}, "galleryTags": {}}
     for key, value in items.items():
         if not _id_ok(key) or value not in VEILS:
             raise ValueError("item")
         clean["items"][key] = value
-    for raw, value in tags.items():
-        word = tag_key(raw) if isinstance(raw, str) else ""
-        if not word or len(word) > 96 or not word.isprintable() or value not in VEILS:
-            raise ValueError("tag")
-        clean["tags"][word] = value
+    legacy = _clean_tags(data["tags"]) if "tags" in data else None
+    for group in TAG_GROUPS:
+        if group in data:
+            clean[group] = _clean_tags(data[group])
+        elif legacy is not None:
+            clean[group] = dict(legacy)
     return clean
 
 
@@ -90,24 +116,29 @@ def revision(current=None):
 
 
 def change(patch):
-    """`patch`: {items: {id: "hide" | "blur" | None}, tags: {tag: ...}}; None takes the veil off."""
-    if not isinstance(patch, dict) or not set(patch) <= set(EMPTY):
+    """`patch`: {items, modelTags, galleryTags} (or legacy `tags`); None takes the veil off."""
+    allowed = {"items", "tags", *TAG_GROUPS}
+    if not isinstance(patch, dict) or not set(patch) <= allowed:
         raise ValueError("patch")
     with sandbox.store_switch_lock:
         current = state()
-        result = {"items": dict(current["items"]), "tags": dict(current["tags"])}
-        for group in ("items", "tags"):
-            entries = patch.get(group, {})
+        result = {group: dict(current[group]) for group in EMPTY}
+        groups = [("items", "items")]
+        if "tags" in patch:
+            groups.extend(("tags", group) for group in TAG_GROUPS)
+        groups.extend((group, group) for group in TAG_GROUPS if group in patch)
+        for src, dst in groups:
+            entries = patch.get(src, {})
             if not isinstance(entries, dict) or len(entries) > MAX_ITEMS:
-                raise ValueError(group)
+                raise ValueError(src)
             for key, value in entries.items():
                 if not isinstance(key, str):
-                    raise ValueError(group)
-                key = tag_key(key) if group == "tags" else key
+                    raise ValueError(src)
+                key = tag_key(key) if dst != "items" else key
                 if value is None:
-                    result[group].pop(key, None)
+                    result[dst].pop(key, None)
                 else:
-                    result[group][key] = value
+                    result[dst][key] = value
         result = validate(result)
         os.makedirs(rating_rules.directory(), exist_ok=True)
         atomic_write_json(_path(), result, MAX_BYTES)
@@ -115,22 +146,28 @@ def change(patch):
         return result
 
 
-def veil_of(item_id, tags=(), current=None):
-    """"hide", "cover", "blur" or None for one model or picture: the strongest of its own and its tags'."""
+def _tags_of(current, scope):
+    group = _tag_group(scope)
+    return current[group] if group in current else current.get("tags") or {}
+
+
+def veil_of(item_id, tags=(), current=None, scope=None):
+    """"hide", "cover", "blur" or None for one model or picture: the strongest of its own and its scope's tags."""
     current = current or state()
     found = {current["items"].get(item_id)}
-    if current["tags"]:
-        found.update(current["tags"].get(tag_key(tag)) for tag in tags if isinstance(tag, str))
+    bucket = _tags_of(current, scope or _scope_of(item_id))
+    if bucket:
+        found.update(bucket.get(tag_key(tag)) for tag in tags if isinstance(tag, str))
     return next((veil for veil in VEILS if veil in found), None)
 
 
 def model_veil(folder_type, path_idx, rel_path, tags=(), current=None):
     """The veil of one model file, `rel_path` under its folder; "" when none. For lists that offer models."""
     current = current or state()
-    if not current["items"] and not current["tags"]:
+    if not current.get("items") and not _tags_of(current, "models"):
         return ""
     model_id = f"{folder_type}:{path_idx}:{rel_path.replace(os.sep, '/').strip('/')}"
-    return veil_of(model_id, tags if isinstance(tags, (list, tuple)) else (), current) or ""
+    return veil_of(model_id, tags if isinstance(tags, (list, tuple)) else (), current, scope="models") or ""
 
 
 def output_id(subfolder, filename):
@@ -138,14 +175,15 @@ def output_id(subfolder, filename):
 
 
 def visible_outputs(root, images, gone=False):
-    """The output listing without the pictures set to 「不显示」 (by themselves or by one of your tags);
+    """The output listing without the pictures set to 「不显示」 (by themselves or by one of your gallery tags);
     covered and blurred ones carry `veil`. With `gone`, only those, marked "gone" for the 「不显示」 view."""
     current = state()
-    if not current["items"] and not current["tags"]:
+    gallery_tags = _tags_of(current, "gallery")
+    if not current.get("items") and not gallery_tags:
         return [] if gone else images
     marks = {}
     real_root = ""
-    if current["tags"]:
+    if gallery_tags:
         from . import media_ratings
         marks = media_ratings.marks()
         real_root = os.path.realpath(root)
@@ -156,7 +194,7 @@ def visible_outputs(root, images, gone=False):
             from .media_ratings import key
             mark = marks.get(key(os.path.join(real_root, image.get("subfolder") or "", image["filename"])))
             tags = mark[2] if mark and mark[0] == image.get("stamp") else ()
-        veil = veil_of(output_id(image.get("subfolder"), image["filename"]), tags, current)
+        veil = veil_of(output_id(image.get("subfolder"), image["filename"]), tags, current, scope="gallery")
         if gone:
             if veil == "hide":
                 result.append(dict(image, veil="gone"))
@@ -168,28 +206,30 @@ def visible_outputs(root, images, gone=False):
 def hidden_model(folder_type, path_idx, base_dir, file_path):
     """Whether the AI tools leave this model file out."""
     current = state()
-    if not current["items"] and not current["tags"]:
+    model_tags = _tags_of(current, "models")
+    if not current.get("items") and not model_tags:
         return False
     model_id = f"{folder_type}:{path_idx}:{os.path.relpath(file_path, base_dir).replace(os.sep, '/')}"
     tags = ()
-    if current["tags"]:
+    if model_tags:
         from .metadata import get_metadata
         tags = get_metadata(file_path).get("civitai_tags") or ()
-    return veil_of(model_id, tags, current) == "hide"
+    return veil_of(model_id, tags, current, scope="models") == "hide"
 
 
 def hidden_output(rel, path):
     """Whether the AI tools leave out this output picture (`rel` under the output folder, at `path`)."""
     current = state()
-    if not current["items"] and not current["tags"]:
+    gallery_tags = _tags_of(current, "gallery")
+    if not current.get("items") and not gallery_tags:
         return False
     tags = ()
-    if current["tags"]:
+    if gallery_tags:
         from . import media_ratings
         uid = media_ratings.key(os.path.realpath(path))
         mark = media_ratings.marks([uid]).get(uid)
         tags = mark[2] if mark and mark[0] == media_ratings.stamp(os.stat(path)) else ()
-    return veil_of(output_id(*os.path.split(rel.replace("\\", "/"))), tags, current) == "hide"
+    return veil_of(output_id(*os.path.split(rel.replace("\\", "/"))), tags, current, scope="gallery") == "hide"
 
 
 def _answer(data):

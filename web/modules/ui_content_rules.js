@@ -106,7 +106,7 @@ export function openRules({ scope: asked = 'gallery', start } = {}) {
             drafts.set(scope, entry.value);
             scope = key;
             entry.value = drafts.get(scope) || '';
-            if (page !== 'veil') body.scrollTop = 0;
+            body.scrollTop = 0;
             draw();
         });
         choice.dataset.scope = key;
@@ -178,7 +178,7 @@ export function openRules({ scope: asked = 'gallery', start } = {}) {
     const redrawPicks = suggestions(view, panel, commit, () => page);
     const veils = text(levelsBox, 'div', '', 'amb-rule-page amb-veil-page');
     veils.setAttribute('role', 'tabpanel');
-    const showVeils = veilPage(veils, view.signal, n => { tabButtons.veil.querySelector('small').textContent = n ? String(n) : ''; });
+    const veilsCtrl = veilPage(veils, view.signal, n => { tabButtons.veil.querySelector('small').textContent = n ? String(n) : ''; });
 
     const tools = text(body, 'div', '', 'amb-rule-tools');
     const builtinRow = text(tools, 'label', '', 'amb-rule-builtin');
@@ -228,10 +228,11 @@ export function openRules({ scope: asked = 'gallery', start } = {}) {
             tabButtons[level].setAttribute('aria-selected', String(level === page));
             tabButtons[level].tabIndex = level === page ? 0 : -1;
         }
-        // The words' page and its tools, or the hidden-and-blurred page.
+        // The words' page and its tools, or the hidden-and-blurred page (scoped to models or gallery).
         auto.box.hidden = panel.hidden = tools.hidden = page === 'veil';
         veils.hidden = page !== 'veil';
-        if (page === 'veil') return showVeils();
+        veilsCtrl.setScope(scope, page === 'veil');
+        if (page === 'veil') return;
         const name = t('rate_' + page);
         say.textContent = t(models ? 'ruleModelSay' : 'ruleSay', { level: name });
         add.textContent = t('addLevel', { level: name });

@@ -2,7 +2,7 @@
 
 - `ui_filter_sheet.js` owns nested dialogs and their focus and cleanup. 图库与模型筛选共用窗口框架。
 - `ui_float_pop.js` floats a small panel or menu beside the button that opened it (on the open dialog's top layer, so nothing shifts). 点词设分级、盾牌的显示方式、筛选小面板、模型库全部标签都用这个浮层。
-- `ui_content_rules.js` opens the Models or Gallery editor with separate switches, drafts and words per source. `ui_veil_page.js` owns the shared manual list and loads its tag suggestions on first visit. 模型与图库分开编辑规则，手动隐藏和模糊页共用。
+- `ui_content_rules.js` opens the Models or Gallery editor with separate switches, drafts, words and Hidden & blurred lists per source. `ui_veil_page.js` owns the scoped manual three-pool tag editor and single-item list, loading each scope's tag suggestions on first visit. 模型与图库分开编辑规则，手动隐藏和模糊页也按模型与图库各自独立。
 - `ui_rule_state.js` queues edits by scope against one revision and owns the rating menu. 写入成功才通知其他界面。
 - `ui_tag_browser.js` renders Gallery prompt and personal tags for filtering, and offers source-specific terms in the rules window. 模型侧按本地 C 站标签挑词，图库侧按图片统计正向词。
 - `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. `ui_model_tags_fill.js` is the row's 「补标签」 for models scanned before tags were kept: pressed, it fetches this category's tags a few model pages at a time and shows what is left. 模型库按当前分类多选 C 站标签。

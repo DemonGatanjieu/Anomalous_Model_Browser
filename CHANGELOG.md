@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- 「内容分级 → 隐藏和模糊」的「按标签」改造成「模糊 / 隐藏 / 不显示」三个并排池子（窄屏自动堆叠），每个池子直接写清效果；下面的候选标签既可拖进任意池子也能点击选池子，池子之间支持互拖迁移；输入框同步筛选候选并用单一联动按钮放进当前高亮池。
-- Redesigned the Content ratings → Hidden & blurred tag section into three pools (Blur, Hide, Never show) with clear per-pool descriptions: drag candidate tags straight into a pool or between pools (or click to pick), while the input filters candidates and submits new tags to the highlighted pool with a single dynamic button.
+- 「内容分级 → 隐藏和模糊」拆分为「模型」和「图库」各自独立管理（互不串台，旧版 `veils.json` 自动兼容）：按标签改造成「模糊 / 隐藏 / 不显示」三个并排池子（窄屏自动堆叠），模型侧只显示 C 站标签与单个模型，图库侧只显示你的图片标签与单个图片；下面候选标签可拖进池子也可点击选池子，池子间支持互拖迁移，右键点击「去哪找回」直达对应那一侧。
+- Split Content ratings → Hidden & blurred into independent Models and Gallery views (legacy `veils.json` migrates cleanly) with three draggable tag pools (Blur, Hide, Never show): Models handles Civitai tags and single models only, Gallery handles personal picture tags and single pictures only, and "Where to restore" opens the matching side directly.
 
 - 左侧导航栏的数字快捷键 `1`–`9` 改为按当前实际置顶顺序统一绑定（同时覆盖上半截主页面与下半截置顶工具如模型检查、姿势骨架库、当前节点、存档、扫描），增删置顶后序号与悬停提示自动同步重排。
 - 图库卡片右键菜单重整：统一为单色线性图标、用分组线分隔「看图用图」与「整理遮挡」、精简「放入画布（加载图像）」文案，并将「模糊 / 隐藏 / 不显示」收成一行紧凑三格切换（支持方向键导航，已选时右上角可一键「恢复正常」）；模型卡片右键保持简洁竖排列表。

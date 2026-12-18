@@ -47,7 +47,7 @@ function chip(parent, { key, name, count }, selected, onToggle) {
     node.setAttribute('aria-pressed', String(selected.has(key)));
     text(node, 'span', name);
     text(node, 'span', count, 'anomalous-model-type-count');
-    tagVeilMenu(node, name);
+    tagVeilMenu(node, name, 'models');
     node.onclick = () => {
         if (selected.has(key)) selected.delete(key);
         else selected.add(key);

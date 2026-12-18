@@ -72,7 +72,7 @@ export function galleryTools(owner, header, between = []) {
     const countGone = async signal => {
         await loadVeils();
         const any = Object.entries(currentVeils().items).some(([id, veil]) => veil === 'hide' && id.startsWith('output:'))
-            || Object.values(currentVeils().tags).includes('hide');
+            || Object.values(currentVeils().galleryTags || {}).includes('hide');
         const result = any && visibility() !== 'sfw' ? await gallerySearch({ gone: true, mode: 'all', page: 1, limit: 1,
             media: galleryMedia(), hide: [...hiddenGalleryFormats()] }, signal).catch(() => null) : { total: 0 };
         if (!result || signal.aborted) return;
