@@ -80,7 +80,7 @@ In **Gallery → Filters**, choose base models and LoRAs by cover. Pick several 
 
 **Gallery → Filters → Tags** counts images with each positive term and lists your personal tags. Click terms to filter. Turn on **Rate words** and click a term to rate it Sensitive or R18+. Only local PNG metadata is indexed. The first count may take a while. **Models → # Tags** filters by the Civitai tags already stored for the current category. You can also type **#** or click a tag in model details.
 
-Open **Rating settings** from the shield, Settings → Look & Interaction → Gallery, or Gallery filters. **Models** uses whole Civitai tags to rate covers that have no known rating. Cover prompts are ignored. **Gallery** uses positive prompts and keeps your previous words. Each side has its own switches and lists, enabled by default. Pick common terms or paste several, separated by commas or newlines. Turning off a switch keeps your words. Both sides share the shield and **Hidden & blurred**. Manual ratings take priority. R18+ wins when both lists match. Rules can miss content and never assign SFW. Click a Gallery auto badge to correct a rating or right-click the image to restore automatic rating.
+Open **Rating settings** from the shield, Settings → Look & Interaction → Gallery, or Gallery filters. **Models** uses whole Civitai tags to rate covers that have no known rating. Cover prompts are ignored. **Gallery** uses positive prompts and keeps your previous words. Each side has its own switches and lists, enabled by default. Pick common terms or paste several, separated by commas or newlines. Turning off a switch keeps your words. Both sides share the shield, while **Manual rules** keeps Models and Gallery separate. Manual ratings take priority. R18+ wins when both lists match. Rules can miss content and never assign SFW. Click a Gallery auto badge to correct a rating or right-click the image to restore automatic rating.
 
 ### 🤖 Optional: let your own AI help (with built-in ways & privacy mode)
 
@@ -304,7 +304,7 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 **图库 → 筛选 → 标签** 按图片数量列出常用正向提示词和我的标签。点词多选，打开「设分级」后点词可设为敏感或 R18+。首次统计会在后台读取本地 PNG 元数据。**模型库 → # 标签** 按当前分类已有的 C 站标签多选，仍可输入 **#** 搜索或点击模型详情里的标签。
 
-点盾牌底部的 **分级设置…**，也可以从「设置 → 外观与交互 → 图库」或图库筛选进入。在 **模型** 页，只有缺少分级的封面才按完整的 C 站标签匹配。封面里的提示词不参与判断。**图库** 只用正向提示词，升级前的词表留在图库。两边的自动分级和内置词库分别开关，默认开启。可以点选常用词，或粘贴多行、逗号分隔的词。关闭开关会保留词表。盾牌和「隐藏和模糊」共用。人工标记优先，同时命中两档取 R18+。规则可能漏判，不会自动标为 SFW。点图库卡片的自动分级角标可以纠正，右键可恢复自动判断。
+点盾牌底部的 **分级设置…**，也可以从「设置 → 外观与交互 → 图库」或图库筛选进入。在 **模型** 页，只有缺少分级的封面才按完整的 C 站标签匹配。封面里的提示词不参与判断。**图库** 只用正向提示词，升级前的词表留在图库。两边的自动分级和内置词库分别开关，默认开启。可以点选常用词，或粘贴多行、逗号分隔的词。关闭开关会保留词表。两边仅共用顶部盾牌，「手动遮挡」按模型和图库各自独立。人工标记优先，同时命中两档取 R18+。规则可能漏判，不会自动标为 SFW。点图库卡片的自动分级角标可以纠正，右键可恢复自动判断。
 
 ### 🤖 可选：让你的 AI 帮你搭线和探索（内置实测做法，支持隐私模式）
 

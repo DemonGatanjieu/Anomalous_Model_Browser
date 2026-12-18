@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- 「内容分级 → 隐藏和模糊」拆分为「模型」和「图库」各自独立管理（互不串台，旧版 `veils.json` 自动兼容）：按标签改造成「模糊 / 隐藏 / 不显示」三个并排池子（窄屏自动堆叠），模型侧只显示 C 站标签与单个模型，图库侧只显示你的图片标签与单个图片；下面候选标签可拖进池子也可点击选池子，池子间支持互拖迁移，右键点击「去哪找回」直达对应那一侧。
-- Split Content ratings → Hidden & blurred into independent Models and Gallery views (legacy `veils.json` migrates cleanly) with three draggable tag pools (Blur, Hide, Never show): Models handles Civitai tags and single models only, Gallery handles personal picture tags and single pictures only, and "Where to restore" opens the matching side directly.
+- 「内容分级 → 手动遮挡」拆分为「模型」和「图库」各自独立管理（互不串台，旧版 `veils.json` 自动兼容）：按标签改造成「模糊 / 隐藏 / 不显示」三个并排池子（窄屏自动堆叠），模型侧只显示 C 站标签与单个模型，图库侧只显示你的图片标签与单个图片；下面候选标签可拖进池子也可点击选池子，池子间支持互拖迁移，右键点击「去哪找回」直达对应那一侧。
+- Split Content ratings → Manual rules into independent Models and Gallery views (legacy `veils.json` migrates cleanly) with three draggable tag pools (Blur, Hide, Never show): Models handles Civitai tags and single models only, Gallery handles personal picture tags and single pictures only, and "Where to restore" opens the matching side directly.
 
 - 左侧导航栏的数字快捷键 `1`–`9` 改为按当前实际置顶顺序统一绑定（同时覆盖上半截主页面与下半截置顶工具如模型检查、姿势骨架库、当前节点、存档、扫描），增删置顶后序号与悬停提示自动同步重排。
 - 图库卡片右键菜单重整：统一为单色线性图标、用分组线分隔「看图用图」与「整理遮挡」、精简「放入画布（加载图像）」文案，并将「模糊 / 隐藏 / 不显示」收成一行紧凑三格切换（支持方向键导航，已选时右上角可一键「恢复正常」）；模型卡片右键保持简洁竖排列表。
@@ -12,8 +12,8 @@
 - Streamlined Gallery right-click menus with uniform monochrome icons, a semantic group separator, concise “Put on canvas (Load Image)” wording, arrow-key navigation, and a compact one-row Blur / Hide / Never show toggle (model cards keep their compact vertical list).
 - Redesigned the Rating & tags dialog with a target preview and current rating badge (masked when hidden), color-accented action hints explaining what saving will set for each rating (including what Automatic currently resolves to), explicit "+ Add" button, and one-click reuse of existing personal tags; Chinese UI now uses 「安全」 instead of "SFW".
 
-- 「内容分级」分成「模型」和「图库」。模型封面只按已有分级和 C 站标签判断，图库仍按正向提示词判断。旧词表留在图库，盾牌和「隐藏和模糊」两边共用。
-- Content ratings now separates Models and Gallery. Model covers use existing ratings and Civitai tags. Gallery keeps your previous prompt rules. Both share the shield and the Hidden & blurred list.
+- 「内容分级」分成「模型」和「图库」。模型封面只按已有分级和 C 站标签判断，图库仍按正向提示词判断。旧词表留在图库，仅顶部安全等级盾牌两边共用。
+- Content ratings now separates Models and Gallery. Model covers use existing ratings and Civitai tags. Gallery keeps your previous prompt rules. Both share the visibility shield.
 
 - 顶部盾牌改成安全等级：关闭、轻度、标准、绿色、自定义五档，盾牌图标用杠数一眼看出档位。点开是一张小卡片，每档一句大白话；「自定义」里敏感、R18+、未分级各自选显示、模糊或隐藏，图库列表也照这个来。卡片右上「管理规则」直达内容分级。设置页是同一排按钮。
 - The shield now picks a safety level: Off, Light, Standard, Green or Custom, its icon showing the level as steps. Its card says what each level does; Custom chooses show, blur or hide for sensitive, R18+ and unrated media, and the Gallery list follows it. Manage rules opens Content ratings. Settings shows the same levels.
@@ -43,11 +43,11 @@
 
 - 图库按图片数统计本地 PNG 的常用正向词，可与个人标签组合筛选；打开「设分级」后点一个词，旁边浮出小菜单就能设它算敏感还是 R18+。模型库类型条下面多一行 C 站标签，可多选，点了立刻筛。
 - 图怎么显示在盾牌菜单里选，每一档下面一句话说清会怎样，选了后面的图马上变；设置页里是一排四个按钮。盾牌、设置和图库筛选共用一个「内容分级」窗口，可分别编辑「敏感」「R18+」的自定义词和内置词。改了就自动保存，人工标记优先，词表随 AMB 备份。图库卡片上自动猜出的分级只留一个半透明小角标，点它可以纠正。糊住的图现在是它自己颜色的一团雾，加一层细磨砂颗粒，看不出人形，四周也不再发黑；上面是毛玻璃圆钮里的一只眼睛，看着的时候顶上是一只小闭眼（模型卡片上在左上角，不再被按钮挡住），点了重新遮住。
-- 单个模型或图片可以隐藏或模糊：卡片上右键选「隐藏」「模糊」，图库多选后也能一起做；在 C 站标签或你自己的图片标签上右键，能隐藏或模糊带这个标签的全部。这不看分级和显示方式：隐藏的不再出现在模型库、图库和 AI 工作台，模糊的一直糊着。做完有撤销；「内容分级」窗口新的「隐藏和模糊」页列着全部，可以随时恢复，输入框下面还有候选标签（先是你藏过的作品上的，再是常见的，打字就缩小），名单随 AMB 备份。演示模式下不能改也不能找回。
+- 单个模型或图片可以隐藏或模糊：卡片上右键选「隐藏」「模糊」，图库多选后也能一起做；在 C 站标签或你自己的图片标签上右键，能隐藏或模糊带这个标签的全部。这不看分级和显示方式：隐藏的不再出现在模型库、图库和 AI 工作台，模糊的一直糊着。做完有撤销；「内容分级」窗口新的「手动遮挡」页列着全部，可以随时恢复，输入框下面还有候选标签（先是你藏过的作品上的，再是常见的，打字就缩小），名单随 AMB 备份。演示模式下不能改也不能找回。
 - 图库搜索框右边的按钮统一成一个样子（小图标加短字），分成两组：「已收藏」「筛选」管挑图，「对比最新」「多选」管干活，中间一条细线隔开；筛选有条件时右边显示个数。
 - Gallery counts positive terms across local PNGs and combines them with personal tags; with Rate words on, a word opens a small floating menu to rate it. Models shows a row of Civitai tags under the type chips: pick several, the grid follows at once.
 - Choose a display mode from the shield or Settings. Open Content ratings from either place or Gallery filters to edit Sensitive and R18+ words. Changes save at once, manual ratings win, rules are backed up. A guessed rating shows as a small translucent corner mark on the Gallery card that opens a correction menu. A blurred picture is now a fog of its own colours with a fine frosted grain: no shape shows through and the edges no longer go dark. It shows an eye on frosted glass; while revealed, a small closed eye at the top (top left on model cards, clear of their buttons) covers it again.
-- Hide or blur a single model or picture: right-click its card (or use Gallery multi-select), or right-click a Civitai tag or your own picture tag to hide or blur everything carrying it. This ignores ratings and the display mode: hidden things leave the model library, the Gallery and the AI workbench; blurred ones stay blurred. Each change has an undo, the Content ratings window's new Hidden & blurred page lists everything to restore and offers tags to pick (those on what you hid, then common ones, narrowed as you type), and the list is backed up with AMB. A demo can neither change nor restore it.
+- Hide or blur a single model or picture: right-click its card (or use Gallery multi-select), or right-click a Civitai tag or your own picture tag to hide or blur everything carrying it. This ignores ratings and the display mode: hidden things leave the model library, the Gallery and the AI workbench; blurred ones stay blurred. Each change has an undo, the Content ratings window's new Manual rules page lists everything to restore and offers tags to pick (those on what you hid, then common ones, narrowed as you type), and the list is backed up with AMB. A demo can neither change nor restore it.
 - The buttons beside the Gallery search share one look (a small icon and a short word) in two groups split by a thin line: Kept and Filter pick pictures, vs. newest and Select act on them; Filter shows how many conditions are on.
 
 - 以前扫描的模型没存 C 站标签，模型库标签那一行会多一个「补标签 · N」：点了只去 C 站取标签，不重新算指纹，别的资料不动，按钮上写还剩几个。

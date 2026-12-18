@@ -1,5 +1,5 @@
 /**
- * The 「隐藏和模糊」 page of Content ratings, scoped independently to Models or Gallery:
+ * The 「手动遮挡」 page of Content ratings, scoped independently to Models or Gallery:
  * three tag pools (模糊, 隐藏, 不显示) that accept drag-and-drop (from candidates or between pools)
  * as well as click menus and typed entry, plus the list of single models or pictures for that scope.
  * Names only, never a picture. A demo shows a note instead.

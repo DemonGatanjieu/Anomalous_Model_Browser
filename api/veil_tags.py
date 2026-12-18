@@ -1,4 +1,4 @@
-"""Model rules get only normalized Civitai tags. The 「隐藏和模糊」 page first offers those of what you already hid or blurred one by one (a
+"""Model rules get only normalized Civitai tags. The 「手动遮挡」 page first offers those of what you already hid or blurred one by one (a
 model's Civitai tags, your tags on a picture), then the most common across the model library and your
 pictures. Tags already hidden or blurred are left out. Read when the page asks; nothing is kept."""
 import asyncio

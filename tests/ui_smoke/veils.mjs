@@ -1,5 +1,5 @@
 // 「模糊」「隐藏」「不显示」 by hand (ui_veil_menu.js, ui_veil_page.js) in the smoke host: a model card, a
-// Civitai tag, a Gallery picture, the 「不显示 · N」 view (ui_gone_view.js), the 「隐藏和模糊」 page that
+// Civitai tag, a Gallery picture, the 「不显示 · N」 view (ui_gone_view.js), the 「手动遮挡」 page that
 // brings them back, and none of it in a demo.
 import assert from 'node:assert/strict';
 
@@ -150,7 +150,7 @@ export async function exerciseGalleryVeils(page, check) {
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
     await page.locator('.anomalous-gallery-grid .anomalous-gallery-card:not([data-amb-veil]) img').first().waitFor();
-    // Once more, to bring it back from the 「隐藏和模糊」 page.
+    // Once more, to bring it back from the 「手动遮挡」 page.
     await pick(page, card, '不显示');
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).last().click();

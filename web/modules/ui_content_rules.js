@@ -1,7 +1,8 @@
 /**
  * 「内容分级」: how pictures get their rating, opened from the shield, Settings and the Gallery filters.
- * Independent model-tag and Gallery prompt rules with one page per level. A shared third page lists
- * what you hid or blurred yourself, whatever its rating (ui_veil_page.js). The lists live on
+ * Independent model-tag and Gallery prompt rules with one page per level. A scoped third page
+ * (「手动遮挡」 / Manual rules) lists what you hid or blurred yourself per scope, whatever its
+ * rating (ui_veil_page.js). The lists live on
  * the server and save the moment they change (ui_rule_state.js). How rated pictures then show is not
  * here: the shield and Settings own that, where its effect can be seen.
  */

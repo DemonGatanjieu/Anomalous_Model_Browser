@@ -170,7 +170,7 @@
 .amb-rule-page .amb-tags.is-rating .amb-tag-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--amb-lv); background: color-mix(in srgb, var(--amb-lv) 16%, var(--amb-bg-card)); }
 .amb-rule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 2px 0; }
 
-/* 「隐藏和模糊」: three draggable tag pools (blur, cover, hide), plus single models and pictures. */
+/* 「手动遮挡」: three draggable tag pools (blur, cover, hide), plus single models and pictures. */
 .amb-veil-status { color: var(--amb-danger-text); font-size: 12px; }
 .amb-veil-picks { display: grid; gap: 10px; min-width: 0; }
 .amb-veil-status:empty { display: none; }
