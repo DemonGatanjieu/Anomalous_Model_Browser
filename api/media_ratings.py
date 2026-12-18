@@ -273,7 +273,7 @@ def lookup(items):
     for item in items:
         try:
             path, output = resolve(item)
-            uid = key(path)
+            uid = key(os.path.realpath(path))
             if output:
                 ids[len(entries)] = media_veils.output_id(item.get("subfolder"), item["filename"])
             entries.append((uid, stamp(os.stat(path)), None if output else path))

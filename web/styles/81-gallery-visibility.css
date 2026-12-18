@@ -233,8 +233,8 @@ button.amb-mask-control:focus-visible { opacity: 1; outline: 2px solid #fff; out
     overflow: hidden;
     font: 13px/1.45 system-ui, sans-serif;
 }
-.amb-gf-dialog[open] { display: flex; flex-direction: column; gap: 13px; }
-.amb-gf-dialog::backdrop { background: #080b1466; }
+.amb-gf-dialog[open] { display: flex; flex-direction: column; gap: 13px; overscroll-behavior: contain; }
+.amb-gf-dialog::backdrop { background: #080b1466; overflow: hidden; overscroll-behavior: contain; }
 .amb-gf-dialog strong { font-size: 16px; }
 .amb-gf-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .amb-gf-line b { font-weight: 550; margin-inline-end: 5px; }

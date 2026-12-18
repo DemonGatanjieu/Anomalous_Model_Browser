@@ -32,13 +32,17 @@ function moreEntry(id) {
     return { id, name: t(tool.nameKey), icon: tool.icon || SCAN_ICON, open: tool.open };
 }
 
-function railButton(id, name, word, current) {
+export function visibleRailTools(rail) {
+    return TOOLS.filter(tool => rail.isPinned(tool.page));
+}
+
+function railButton(id, name, word, current, tooltip = name) {
     const button = document.createElement('button');
     button.type = 'button';
     button.id = id;
     button.className = 'anomalous-tooltip-target';
     button.setAttribute('aria-label', name);
-    button.setAttribute('data-amb-tooltip', name);
+    button.setAttribute('data-amb-tooltip', tooltip);
     button.setAttribute('data-amb-tooltip-pos', 'right');
     if (current) {
         button.classList.add('active');
@@ -68,8 +72,12 @@ function moreButton(owner) {
 /** Fills `owner.railTools` (the tools shown, then More) and `owner.railFoot`. */
 export function renderRailTools(owner, { settingsButton }) {
     const { rail } = owner;
-    const tools = TOOLS.filter(tool => rail.isPinned(tool.page)).map((tool) => {
-        const button = railButton(tool.id, t(tool.nameKey), t(tool.railKey), rail.activePage() === tool.page);
+    const offset = rail.visiblePages().length;
+    const tools = visibleRailTools(rail).map((tool, index) => {
+        const name = t(tool.nameKey);
+        const key = offset + index + 1;
+        const tip = key <= 9 ? t('shellRailKey', { name, key }) : name;
+        const button = railButton(tool.id, name, t(tool.railKey), rail.activePage() === tool.page, tip);
         if (tool.icon) button.insertAdjacentHTML('afterbegin', tool.icon); // static markup only
         else setScanButtonState(button, owner.isScanning());
         button.onclick = (event) => {

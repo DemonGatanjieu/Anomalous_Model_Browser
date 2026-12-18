@@ -35,8 +35,8 @@ export function pageForNode(node, { takesPrompt, hasModel }) {
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]';
 
 /**
- * The rail page a key press goes to, or null: a plain 1-9 (top row or number pad) picks the
- * page at that place of `pages` (RAIL_PAGES), unless the key is typed into a field or a dialog.
+ * The rail entry a key press goes to, or null: a plain 1-9 (top row or number pad) picks the
+ * pinned page or tool at that place of `pages`, unless the key is typed into a field or a dialog.
  */
 export function railPageForKey(event, pages) {
     if (!event || event.isComposing || event.repeat) return null;

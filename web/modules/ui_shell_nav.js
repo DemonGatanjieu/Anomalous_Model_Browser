@@ -21,6 +21,7 @@ import { openPosePicker } from './ui_pose_picker.js';
 import { showPromptPage } from './ui_prompt_composer.js';
 import { dismissFirstRunDialog } from './ui_first_run.js';
 import { railPageForKey } from './shell_open_rules.js';
+import { visibleRailTools } from './ui_rail_tools.js';
 import { captureReturnState, restoreReturnState } from './ui_canvas_node_hint.js';
 
 const LAST_PAGE_KEY = 'anomalous_last_page';
@@ -166,16 +167,19 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         }
     });
 
-    // 1-9: the pages shown on the rail from the top (one under More has no key), while the browser is
-    // open and no dialog is over it. ComfyUI binds no plain digits; a number typed into a box stays in the box.
-    const dialogOpen = () => [...document.querySelectorAll('[aria-modal="true"], [role="dialog"]')]
+    // 1-9: the pinned pages and tools shown on the rail from the top (entries under More have no key),
+    // while the browser is open and no dialog is over it. ComfyUI binds no plain digits; a number typed into a box stays in the box.
+    const dialogOpen = () => [...document.querySelectorAll('dialog[open], [aria-modal="true"], [role="dialog"]')]
         .some(node => node.getClientRects().length > 0);
     window.addEventListener('keydown', (e) => {
         if (!owner.modal?.classList.contains('visible')) return;
-        const page = railPageForKey(e, rail.visiblePages());
+        const tools = visibleRailTools(rail);
+        const page = railPageForKey(e, [...rail.visiblePages(), ...tools]);
         if (!page || dialogOpen()) return;
         e.preventDefault();
-        owner.goTo(page === 'voices' ? lastVoiceView : page);
+        const tool = tools.find(item => item.page === page);
+        if (tool) tool.open(owner);
+        else owner.goTo(page === 'voices' ? lastVoiceView : page);
     });
 
     const toggleList = () => {

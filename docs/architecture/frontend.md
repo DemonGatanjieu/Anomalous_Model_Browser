@@ -235,10 +235,10 @@ with prompt boxes and no model drop-down opens Prompt Studio, which targets that
 other node opens Current node; nothing selected reopens the page used last. Other callers
 (Prompt Studio closing, the doctor banner, MCP actions) open the browser as it was.
 
-While the browser is visible, the plain keys 1–9 go to the rail's pages from the top
-(`ui_shell_nav.js`; ComfyUI binds no plain digits). They are ignored in text fields, while
+While the browser is visible, the plain keys 1–9 go to the rail's currently pinned pages and tools from the top
+(`ui_shell_nav.js`, `ui_rail_tools.js`; ComfyUI binds no plain digits, and entries under More get no key). They are ignored in text fields, while
 an input method is composing, and while a dialog is open; the rail's tooltips show each
-number. This is in-page navigation, not a second shortcut for opening anything.
+number and renumber automatically whenever pins change. This is in-page navigation, not a second shortcut for opening anything.
 
 Language changes replace the registered Interface setting descriptors with
 freshly translated copies. ComfyUI's reactive settings tree therefore updates

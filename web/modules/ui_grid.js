@@ -12,7 +12,7 @@ import { countBases, inFamily } from './model_bases.js';
 import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
 import { typeBarTools } from './ui_model_type_tools.js';
 import { loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
-import { veilItems } from './ui_veil_menu.js';
+import { veilSegment } from './ui_veil_menu.js';
 import { setGone } from './ui_gone_view.js';
 import { openActionMenu } from './action_menu.js';
 import { matchesModelQuery } from './ui_model_search.js';
@@ -209,7 +209,7 @@ function modelCard(owner, model, index, pin = null) {
     card.appendChild(singleScanBtn);
     // Right-click: blur, hide or never show this model (ui_veil_menu.js).
     card.addEventListener('contextmenu', e => {
-        const items = veilItems('items', modelId(model), modelName(model.metadata, model.filename));
+        const items = veilSegment('items', modelId(model), modelName(model.metadata, model.filename));
         if (!items.length) return;
         e.preventDefault();
         openActionMenu(e, items);

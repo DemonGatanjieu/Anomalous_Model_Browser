@@ -144,15 +144,17 @@ def visible_outputs(root, images, gone=False):
     if not current["items"] and not current["tags"]:
         return [] if gone else images
     marks = {}
+    real_root = ""
     if current["tags"]:
         from . import media_ratings
         marks = media_ratings.marks()
+        real_root = os.path.realpath(root)
     result = []
     for image in images:
         tags = ()
         if marks:
             from .media_ratings import key
-            mark = marks.get(key(os.path.join(root, image.get("subfolder") or "", image["filename"])))
+            mark = marks.get(key(os.path.join(real_root, image.get("subfolder") or "", image["filename"])))
             tags = mark[2] if mark and mark[0] == image.get("stamp") else ()
         veil = veil_of(output_id(image.get("subfolder"), image["filename"]), tags, current)
         if gone:
@@ -184,7 +186,8 @@ def hidden_output(rel, path):
     tags = ()
     if current["tags"]:
         from . import media_ratings
-        mark = media_ratings.marks([media_ratings.key(path)]).get(media_ratings.key(path))
+        uid = media_ratings.key(os.path.realpath(path))
+        mark = media_ratings.marks([uid]).get(uid)
         tags = mark[2] if mark and mark[0] == media_ratings.stamp(os.stat(path)) else ()
     return veil_of(output_id(*os.path.split(rel.replace("\\", "/"))), tags, current) == "hide"
 

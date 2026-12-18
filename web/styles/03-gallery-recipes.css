@@ -582,8 +582,116 @@
    (action_menu.js: a gallery card's right-click, a model's ⋯) wear the same look, as wide as their rows. */
 .anomalous-keep-menu.anomalous-action-menu {
     width: max-content;
-    min-width: 200px;
+    min-width: 216px;
     max-width: min(320px, calc(100vw - 16px));
+    padding: 6px;
+    gap: 2px;
+}
+
+.anomalous-action-menu .anomalous-keep-row {
+    padding: 6px 8px;
+    gap: 9px;
+    font-size: 13px;
+}
+
+.anomalous-action-menu .anomalous-keep-row-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+}
+
+.anomalous-action-menu .anomalous-keep-row strong {
+    font-weight: 500;
+}
+
+.anomalous-action-sep {
+    width: auto;
+    height: 1px;
+    margin: 4px 6px;
+    border: 0;
+    background: var(--amb-border);
+}
+
+.anomalous-action-seg-block {
+    display: grid;
+    gap: 6px;
+    padding: 4px 6px 2px;
+}
+
+.anomalous-action-seg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.anomalous-action-seg-title {
+    color: var(--amb-text-muted);
+    font-size: 11.5px;
+}
+
+.anomalous-action-seg-reset {
+    padding: 1px 4px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.anomalous-action-seg-reset:hover {
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent);
+}
+.anomalous-action-seg-reset:focus-visible {
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent);
+    outline: 2px solid var(--amb-link);
+    outline-offset: 1px;
+}
+
+.anomalous-action-seg-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(var(--amb-ink-rgb), 0.06);
+}
+
+.anomalous-action-seg-btn {
+    min-width: 0;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.anomalous-action-seg-btn:hover {
+    color: var(--amb-text-main);
+    background: rgba(var(--amb-ink-rgb), 0.08);
+}
+.anomalous-action-seg-btn:focus-visible {
+    color: var(--amb-text-main);
+    background: rgba(var(--amb-ink-rgb), 0.08);
+    outline: 2px solid var(--amb-link);
+    outline-offset: -1px;
+}
+
+.anomalous-action-seg-btn[aria-checked="true"] {
+    background: var(--amb-bg-panel);
+    color: var(--amb-link);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(var(--amb-shadow-rgb, 0, 0, 0), 0.22);
+}
+
+.anomalous-action-seg-btn[data-veil="hide"][aria-checked="true"] {
+    color: var(--amb-danger-text, var(--amb-danger));
 }
 
 .anomalous-keep-menu {

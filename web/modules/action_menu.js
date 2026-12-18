@@ -7,14 +7,16 @@
 let closeOpenMenu = null;
 let openedAt = null;
 
-function row({ icon, label, run, danger }, close) {
+function row({ icon, svg, label, run, danger }, close) {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = `anomalous-keep-row${danger ? ' is-danger' : ''}`;
     item.setAttribute('role', 'menuitem');
     const mark = document.createElement('span');
     mark.className = 'anomalous-keep-row-icon';
-    mark.textContent = icon;
+    mark.setAttribute('aria-hidden', 'true');
+    if (svg) mark.innerHTML = svg; // static markup only
+    else mark.textContent = icon || '';
     const text = document.createElement('strong');
     text.textContent = label;
     item.append(mark, text);
@@ -23,6 +25,60 @@ function row({ icon, label, run, danger }, close) {
         run(event);
     };
     return item;
+}
+
+function segmentBlock({ label, choices, reset }, close) {
+    const block = document.createElement('div');
+    block.className = 'anomalous-action-seg-block';
+    block.setAttribute('role', 'group');
+    block.setAttribute('aria-label', label);
+    const head = document.createElement('div');
+    head.className = 'anomalous-action-seg-head';
+    const title = document.createElement('span');
+    title.className = 'anomalous-action-seg-title';
+    title.textContent = label;
+    head.append(title);
+    if (reset) {
+        const undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'anomalous-action-seg-reset';
+        undo.setAttribute('role', 'menuitem');
+        undo.textContent = reset.label;
+        undo.onclick = (event) => {
+            close();
+            reset.run(event);
+        };
+        head.append(undo);
+    }
+    const bar = document.createElement('div');
+    bar.className = 'anomalous-action-seg-row';
+    for (const choice of choices) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'anomalous-action-seg-btn';
+        btn.setAttribute('role', 'menuitemradio');
+        btn.setAttribute('aria-checked', String(Boolean(choice.active)));
+        if (choice.key) btn.dataset.veil = choice.key;
+        if (choice.title) btn.title = choice.title;
+        btn.textContent = choice.label;
+        btn.onclick = (event) => {
+            close();
+            choice.run(event);
+        };
+        bar.append(btn);
+    }
+    block.append(head, bar);
+    return block;
+}
+
+function entryNode(item, close) {
+    if (item.type === 'separator') {
+        const hr = document.createElement('hr');
+        hr.className = 'anomalous-action-sep';
+        return hr;
+    }
+    if (item.type === 'segment') return segmentBlock(item, close);
+    return row(item, close);
 }
 
 /**
@@ -44,9 +100,22 @@ export function openActionMenu(at, items, { className = '', onClose } = {}) {
         if (!menu.contains(pointer.target) && !(at instanceof Element && at.contains(pointer.target))) close();
     };
     const onKey = (key) => {
-        if (key.key !== 'Escape') return;
+        if (key.key === 'Escape') {
+            key.stopPropagation();
+            close();
+            return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key.key)) return;
+        const buttons = [...menu.querySelectorAll('button:not(:disabled)')];
+        if (!buttons.length) return;
+        key.preventDefault();
         key.stopPropagation();
-        close();
+        const at = buttons.indexOf(document.activeElement);
+        const next = key.key === 'Home' ? 0
+            : key.key === 'End' ? buttons.length - 1
+                : at < 0 ? (key.key === 'ArrowUp' ? buttons.length - 1 : 0)
+                    : (at + (key.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
+        buttons[next].focus({ preventScroll: true });
     };
     const close = () => {
         menu.remove();
@@ -56,7 +125,7 @@ export function openActionMenu(at, items, { className = '', onClose } = {}) {
         if (closeOpenMenu === close) closeOpenMenu = openedAt = null;
         onClose?.();
     };
-    menu.append(...items.map(item => row(item, close)));
+    menu.append(...items.map(item => entryNode(item, close)));
     document.body.append(menu);
     const { width, height } = menu.getBoundingClientRect();
     let x = at.clientX;

@@ -118,7 +118,7 @@ export function createShellRail(owner) {
             const key = shown.indexOf(entry) + 1;
             button.querySelector('.anomalous-rail-label').textContent = t(entry.railKey || entry.labelKey);
             button.setAttribute('aria-label', text);
-            button.dataset.ambTooltip = key ? t('shellRailKey', { name: text, key }) : text;
+            button.dataset.ambTooltip = key > 0 && key <= 9 ? t('shellRailKey', { name: text, key }) : text;
             button.dataset.ambTooltipPos = 'right';
         }
         syncCompact();

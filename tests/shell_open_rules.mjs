@@ -34,4 +34,10 @@ assert.equal(railPageForKey(key('Digit3', { repeat: true }), pages), null);
 assert.equal(railPageForKey({ code: '', key: '5', target: canvas }, pages), 'gallery'); // no code: by the key
 assert.equal(railPageForKey(key('Digit9'), pages.slice(0, 3)), null); // fewer pages than keys
 
+// Pinned pages followed by pinned tools: keys bind in visual order down the rail (1-9 only).
+const pinnedWithTools = ['home', 'models', 'gallery', 'recipes', 'doctor', 'poses', 'assistant', 'scan', 'saves', 'voices'].map(page => ({ page }));
+assert.equal(railPageForKey(key('Digit5'), pinnedWithTools), 'doctor');
+assert.equal(railPageForKey(key('Digit6'), pinnedWithTools), 'poses');
+assert.equal(railPageForKey(key('Digit9'), pinnedWithTools), 'saves');
+
 console.log('shell_open_rules: ok');

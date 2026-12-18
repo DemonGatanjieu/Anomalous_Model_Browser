@@ -40,6 +40,25 @@ export function veilItems(group, key, name = key) {
     return [...order.map(item), ...(now ? [item(null)] : [])];
 }
 
+/**
+ * Compact one-row visibility toggle for a right-click menu (`blur`, `cover`, `hide`), with a quiet
+ * restore link when already veiled; clicking the active choice also restores it. Empty in a demo.
+ */
+export function veilSegment(group, key, name = key) {
+    if (visibility() === 'sfw') return [];
+    if (group === 'tags') key = tagKey(key);
+    const now = currentVeils()[group][key] || '';
+    const choices = ['blur', 'cover', 'hide'].filter(veil => VEILS.includes(veil)).map(veil => ({
+        key: veil,
+        label: t('veilMenu_' + veil),
+        active: now === veil,
+        title: now === veil ? t('veilMenu_off') : t('veilMenu_' + veil),
+        run: () => changeVeils(group, [key], now === veil ? null : veil, name),
+    }));
+    const reset = now ? { label: t('veilMenu_off'), run: () => changeVeils(group, [key], null, name) } : null;
+    return [{ type: 'segment', label: t('veilSection'), choices, reset }];
+}
+
 /** Right-click on a tag chip: hide or blur everything carrying the tag. */
 export function tagVeilMenu(chip, tag) {
     chip.addEventListener('contextmenu', event => {

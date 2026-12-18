@@ -19,9 +19,9 @@ import { showImageWorkbench } from './ui_gallery_detail.js';
 import { openKeepMenu } from './ui_keep_menu.js';
 import { keptKey } from './image_keep.js';
 import { isComparePicked, pressCompare } from './ui_param_compare.js';
-import { openGalleryCardMenu } from './gallery_card_menu.js';
+import { GALLERY_MENU_ICONS, openGalleryCardMenu } from './gallery_card_menu.js';
 import { openActionMenu } from './action_menu.js';
-import { veilItems } from './ui_veil_menu.js';
+import { veilSegment } from './ui_veil_menu.js';
 import { outputId } from './media_veils.js';
 import { isGalleryVideo } from './gallery_filter.js';
 import { editMarks } from './ui_gallery_marks.js';
@@ -279,8 +279,9 @@ export function createGalleryCard(owner, imgData, { showViewer, pictures = galle
         badge.innerHTML = PLAY_ICON; // static markup only
         badge.append(image.filename.split('.').pop().toUpperCase());
         card.oncontextmenu = e => {
-            const items = [...(imgData.stamp ? [{ icon: '◇', label: t('markEdit'), run: () => editMarks([imgData]) }] : []),
-                ...veilItems('items', outputId(image.subfolder, image.filename), image.filename)];
+            const markItem = imgData.stamp ? [{ svg: GALLERY_MENU_ICONS.tag, label: t('markEdit'), run: () => editMarks([imgData]) }] : [];
+            const veil = veilSegment('items', outputId(image.subfolder, image.filename), image.filename);
+            const items = markItem.length && veil.length ? [...markItem, { type: 'separator' }, ...veil] : [...markItem, ...veil];
             if (!items.length) return;
             e.preventDefault();
             openActionMenu(e, items);
