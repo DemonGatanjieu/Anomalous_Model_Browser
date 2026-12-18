@@ -25,14 +25,17 @@ export function modelNameSwitch(className) {
     return label;
 }
 
-/** The same switch as a small icon button (pressed while file names show), for the models page's bar. */
+/** The same switch as a compact labeled button (pressed while file names show), for the models page's bar. */
 export function modelNameChip(className) {
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = className;
+    chip.className = `${className} has-label`;
     chip.title = `${t('modelNamesShowFiles')} · ${t('modelNamesShowFilesHint')}`;
     chip.setAttribute('aria-label', t('modelNamesShowFiles'));
-    chip.append(scanIcon('fileName'));
+    const label = document.createElement('span');
+    label.className = 'anomalous-model-btn-label';
+    label.textContent = t('modelNamesShowFilesShort');
+    chip.append(scanIcon('fileName'), label);
     const paint = () => chip.setAttribute('aria-pressed', String(showsFileNames()));
     paint();
     chip.onclick = () => setShowsFileNames(!showsFileNames());

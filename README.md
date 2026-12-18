@@ -12,7 +12,7 @@
 
 [![ComfyUI Manager](https://img.shields.io/badge/ComfyUI-Manager-green?style=for-the-badge&logo=comfyui)](https://github.com/ltdrdata/ComfyUI-Manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
-[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.68.2-blue?style=for-the-badge)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.69.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![Bilibili Video](https://img.shields.io/badge/Bilibili-视频演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1boHx61Enc/)
 [![Bilibili Voices](https://img.shields.io/badge/Bilibili-配音演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1bkpZ6uEZQ/)
 [![Reddit](https://img.shields.io/badge/Reddit-r%2Fcomfyui-FF4500?style=for-the-badge&logo=reddit)](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/)
@@ -31,9 +31,9 @@
 
 ---
 
-**New in v1.68:** **Word packs** for LoRAs and base models (with live prompt sync, hover preview, canvas target highlight, picker selection, and a tabbed **Edit info** modal), **ModelScope & Civitai paste-link fetch** (#34) with MP4/WebM video covers, multi-source links & clear fetched info, **Current node** aspect-ratio swaps, humanized video duration & a non-intrusive **header canvas-node pill**, a **unified model grouping hub** across Models / Settings / AI Workbench, **AI workflow reading pages**, **Voice a script** with inline audio playback, **Anima ecosystem fit tips**, and **co-pilot full-screen Back + start-box `+` attachments**. [What's new](#whats-new-en)
+**New in v1.69:** **Pose Library** (drag to canvas or auto-wire ControlNet / Union / Anima LLLite, full-page BODY-18 joint editor with 800% zoom, JSON/PNG import & export, save as combo, and AI action-word edits), **5-step Safety Shield & Content Ratings (#38)** (Off / Light / Standard / Green / Custom, frosted blur with why-covered hints, separate Models & Gallery rules, and independent **Manual rules** drag-and-drop Blur / Hide / Never show pools), **Multi-filter Gallery & Model Civitai Tags** (quick panel + full filter sheet, batch rating & tags, and one-click Fetch tags for older scans), plus **pinned rail `1`–`9` shortcuts** and Windows directory-junction storage fixes. [What's new](#whats-new-en)
 
-**1.68 新版：** LoRA 与主模型 **专属词包**（支持多套切换、单点词块开关、画布目标框高亮定位、选模型直选词包与分页式 **编辑资料** 弹窗）、**魔搭 & C 站贴链接补全**（#34，支持 MP4/WebM 动态视频封面、多来源链接与清除已拉资料）、**当前节点** 一键画幅互换 / 常用比例 / 视频时长换算与常驻窗口 **画布节点轻提示胶囊**、**模型分类统一控制中枢**（模型库 / 设置 / AI 工作台全同步）、**AI 写工作流阅读页**、**发剧本配音** 与对话内试听、**Anima 生态适配提醒**，以及 **AI 副驾驶全屏一键返回与起手框「＋」加图/文档**。[看更新内容](#whats-new-zh)
+**1.69 新版：** 全新 **姿势骨架库**（拖入画布或一键自动接线 ControlNet / Union / Anima LLLite、专注 BODY-18 关节点编辑与 800% 局部缩放、导入导出 JSON/PNG、存为搭配与 AI 动作词调姿）、**五档安全等级盾牌与内容分级（#38）**（关闭 / 轻度 / 标准 / 绿色 / 自定义、磨砂模糊与遮挡原因提示、模型与图库独立规则及 **手动遮挡** 三池子拖拽）、**图库多维组合筛选与模型 C 站标签**（轻量浮层 + 完整筛选窗、批量分级打标签与老模型一键「补标签」），以及 **侧栏按置顶顺序绑定 `1`–`9` 快捷键** 与 Windows 目录联接修复。[看更新内容](#whats-new-zh)
 
 <h2 id="english">🇬🇧 English</h2>
 
@@ -244,14 +244,12 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <a id="whats-new-en"></a>
 <details>
-<summary><b>🆕 What's new in v1.68</b></summary>
+<summary><b>🆕 What's new in v1.69</b></summary>
 
-- **Word packs for LoRAs & base models + tabbed Model Editor.** Save multiple word packs (and recommended weights for LoRAs) on LoRAs, Checkpoints, UNets and GGUFs, apply/switch in one click from Current node or the model picker, toggle individual word chips in live sync with the canvas, hover packs to preview, highlight target prompt boxes on the canvas, clean up stale LoRA words in Prompt Studio, and manage everything cleanly in the upgraded tabbed **Edit info** modal (with read-only recognized site cards).
-- **ModelScope & Civitai paste-link fetch (#34), video covers & multi-source links.** Paste ModelScope (`/models/` and `/aigc/models/`) or Civitai links from Scan → Not found, model details, or Edit info to preview and fill metadata with hash verification and image/MP4/WebM covers; store multiple source links per model, clear fetched site metadata while preserving your own notes and covers, and enjoy flicker-free model grid reflow.
-- **Current node picture size, video length & non-intrusive canvas-node pill.** Size nodes get one-click aspect swap and common ratios aligned to node rules; video nodes and Workflow details show frame-rate-aware durations in seconds with valid `4n+1` steps and one-click invalid-frame fixes. While AMB stays open, selecting a canvas node surfaces a quiet header pill + rail dot to jump to Current node or Prompt Studio with a one-click Back strip instead of stealing focus.
-- **Unified model grouping hub.** Models (by model type or by disk folders), Settings → Model folders, AI Workbench materials picker, reusable model pickers, and AI Privacy now share one consistent source of truth for grouping, naming, and ordering.
-- **AI workflow reading pages, Voice a script & ecosystem fit tips.** Have AI write or polish plain-language workflow Read pages (never overwriting hand-written ones), launch multi-speaker **Voice a script** tasks from Home or the co-pilot start with lazy inline audio players, and give your AI targeted Anima ecosystem fit tips — with zero new MCP tools (52 unchanged).
-- **AI co-pilot full-screen Back & start-box `+` attachments.** Full-screen co-pilot now shows a clear top-left **Back** pill returning to your previous AMB page while Close explicitly returns to the canvas; the start box gains a bottom-left `+` menu for gallery pictures, local image/document uploads (`.json`, `.txt`, `.md`), drag-and-drop, and screenshot paste.
+- **Pose Library & Combos auto-categories.** Pin **Pose Library** from **More** (docked two-column view or wide grid): drag cards straight onto the canvas to create or swap a `LoadImage`, or click the smart main button to swap in place, auto-wire verified ControlNet / Union / Anima LLLite controls, or place a detached control group — all in one undo step. Double-click to enter the focused BODY-18 joint editor (2D IK drag, hide/restore joints, mirror, undo/redo, 800% cursor zoom + minimap, canvas-following output size, PNG & OpenPose/AMB JSON import/export, and **Save as combo**). Combos now group automatically into Skeleton, Control, Main model, LoRA, and Other. AI can also adjust poses with short action words without extra MCP tools.
+- **5-step Safety Shield, Content Ratings & independent Manual rules (#38).** Models and Gallery share a stepped safety shield (**Off / Light / Standard / Green / Custom**) where every level shows its three rows (Sensitive, R18+, Unrated) and clicking any cell switches to Custom. Covered images blur into frosted color fog with a hover explanation and inline **Change rating** (disabled in Green demo mode). Original Civitai covers follow their own picture rating (red-site models stay at least sensitive); replaced covers start unrated. Right-clicking cards or tags offers **Blur**, **Hide**, and **Never show** (with a shield-corner **Never shown** recovery view), managed separately for Models and Gallery via three draggable pools under **Content ratings → Manual rules**.
+- **Multi-filter Gallery & Civitai tags in Models (#38).** Gallery **Filter** opens a quick live panel first and expands to filter by base models, LoRAs (by cover), orientation, date, dimensions, format, sampler, positive/negative prompts, ratings, and personal tags, plus multi-select batch rating/tagging and a redesigned **Rating & tags** dialog with safe target preview and live action hints. Models adds a multi-select Civitai tag row under the type chips and one-click **Fetch tags** for older scans.
+- **Everyday UI polish & reliability.** Left-rail number keys `1`–`9` now bind dynamically in visual pinned order across pages and pinned tools; Gallery right-click menus are cleanly grouped with a one-row visibility toggle; Models bar switches clearly label **All versions** and **File names**; fixed Windows directory-junction temp-file handling and Windows short-path / junction rating lookups.
 
 </details>
 
@@ -468,14 +466,12 @@ Antigravity、Claude、Cursor、Cherry Studio、VS Code 等支持 MCP 的客户�
 
 <a id="whats-new-zh"></a>
 <details>
-<summary><b>🆕 v1.68 更新内容</b></summary>
+<summary><b>🆕 v1.69 更新内容</b></summary>
 
-- **LoRA 与主模型「专属词包」+ 分页式编辑资料**：支持给 LoRA、Checkpoint、UNet、GGUF 保存多套专属词与推荐权重；在「当前节点」或选模型窗口可一键套用/切换、单点词块开关、悬停预览、画布高亮定位目标正向框，一步 Ctrl+Z 撤销，停用 LoRA 后在提示词工坊一键清理残留词；模型详情升级为分页式「编辑资料」弹窗，清楚展示系统自动识别的站点来源并独立管理多套词包。
-- **魔搭 & C 站贴链接补全（#34）、动态视频封面与多来源链接**：在扫描页「没查到」、模型详情或编辑资料里贴入魔搭（`/models/` 与 `/aigc/models/`）或 C 站链接，先预览并核对指纹再保存，支持静态与 MP4/WebM 动态视频封面、多条来源链接、一键清除站点资料（保留自填内容与封面），模型库切换布局不再闪烁。
-- **「当前节点」画幅 / 视频时长与常驻窗口轻提示胶囊**：空图/视频节点支持一键横竖互换、5 档常用比例与顺着连线换算的视频秒数（含合规帧数档位与越界修复，工作流详情同步显示）；AMB 开着时点选画布节点不打断当前页面，顶栏安静浮出胶囊一键直达并带「← 回到上一页」。
-- **模型分类统一控制中枢**：模型库（按类型 / 按硬盘文件夹）、设置「模型文件夹」、AI 工作台素材选择器、选模型弹窗与隐私总览彻底共用同一套分组、命名与排序，修改即刻同步。
-- **AI 写工作流阅读页、发剧本配音与生态适配提醒**：工作流「阅读」页可交给 AI 整理或润色（绝不覆盖手写版）；主页与副驾驶新增「发剧本配音」并支持对话内直接播放音频；Anima 画布下为 AI 提供数据驱动的修脸避坑提醒（MCP 工具保持 52 个不变）。
-- **AI 副驾驶全屏一键返回与起手框「＋」加素材**：全屏顶栏左上角新增「← 返回」胶囊一键退回刚才的 AMB 页面，右上角关闭键明确回到画布；起手大框左下角新增「＋」菜单支持从图库选图、上传图片与 `.json`/`.txt`/`.md` 文档，以及拖拽和粘贴截图。
+- **全新「姿势骨架库」与搭配自动分类**：侧栏「更多」可打开或钉选姿势骨架库（宽屏卡片网格 / 停靠双栏列表），卡片可直接拖到画布新建或原地替换 `LoadImage`，底部智能主按钮根据画布自动执行原地换图、校验指纹后自动接入 ControlNet / Union / Anima LLLite 或放置独立控制节点组，全部支持一步撤销。双击进入专注 BODY-18 关节点编辑器（拖拽关节自动联动、局部隐藏恢复、镜像、撤销重做、800% 局部缩放与小地图、输出尺寸自动跟随画布、拖入/粘贴 PNG 与 OpenPose/AMB JSON 并支持「存为搭配」）；搭配页自动归类为骨架、控制、主模型、LoRA、其他；AI 也支持用简短动作词微调姿势（MCP 工具维持 52 个不变）。
+- **五档安全等级盾牌、内容分级与独立「手动遮挡」（#38）**：模型库与图库共用五档盾牌（关闭 / 轻度 / 标准 / 绿色 / 自定义），每档清晰展开敏感 / R18+ / 未分级三行选择，点任意格即切自定义。被遮挡的图呈现磨砂色雾，悬停小眼睛显示遮挡原因并可当场「改分级」（绿色演示模式不可偷看也不透原因）。未改动过的 C 站原封面仅按其自身分级判断（红站模型至少算敏感），自换封面默认未分级。卡片与标签右键支持「模糊」「隐藏」「不显示」（盾牌右下角可临时找回「不显示的」），并在「内容分级 → 手动遮挡」按模型与图库各自独立提供三池子拖拽管理。
+- **图库多维组合筛选与模型库 C 站标签（#38）**：图库「筛选」先浮轻量面板，再展开完整窗口按底模、LoRA（看封面多选）、画幅、日期、尺寸、格式、采样器、正负提示词、分级与个人标签即时组合筛选；支持多选批量改分级与打标签，重做的「分级和标签」弹窗自带护眼预览与清晰动作说明（中文统一用「安全」）。模型库类型条下方新增多选 C 站标签行，并为旧扫描模型提供一键「补标签」。
+- **日常交互与可靠性打磨**：左侧栏数字键 `1`–`9` 改为按当前实际置顶顺序绑定全部页面与置顶工具；图库右键菜单统一单色图标并收成一行遮挡三格切换；模型库底模行尾开关加上直观短字「全部版本」「文件名」；修复 Windows 目录联接写临时文件及短路径下手动分级键不匹配的问题。
 
 </details>
 

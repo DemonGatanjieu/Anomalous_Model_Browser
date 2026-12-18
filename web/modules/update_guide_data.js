@@ -1,13 +1,12 @@
 // Content only. Maintenance checklist: docs/architecture/update-guide.md.
 // Change the ID only when users should see a new guide, never for typo fixes.
 export const CURRENT_UPDATE_GUIDE = Object.freeze({
-    id: '2026-12-word-packs-links-copilot',
+    id: '2026-12-poses-safety-filters',
     steps: Object.freeze([
-        { id: 'word-packs', icon: '🏷️', titleKey: 'updateGuidePacksTitle', bodyKey: 'updateGuidePacksBody' },
-        { id: 'paste-link', icon: '🔗', titleKey: 'updateGuideLinksTitle', bodyKey: 'updateGuideLinksBody' },
-        { id: 'current-node', icon: '📐', titleKey: 'updateGuideNodeTitle', bodyKey: 'updateGuideNodeBody' },
-        { id: 'ai-reading-voice', icon: '🎙️', titleKey: 'updateGuideAiToolsTitle', bodyKey: 'updateGuideAiToolsBody' },
-        { id: 'copilot-plus', icon: '🤖', titleKey: 'updateGuideCopilotPlusTitle', bodyKey: 'updateGuideCopilotPlusBody' },
+        { id: 'pose-library', icon: '🦴', titleKey: 'updateGuidePoseTitle', bodyKey: 'updateGuidePoseBody' },
+        { id: 'content-safety', icon: '🛡️', titleKey: 'updateGuideSafetyTitle', bodyKey: 'updateGuideSafetyBody' },
+        { id: 'gallery-filters', icon: '🔍', titleKey: 'updateGuideFilterTitle', bodyKey: 'updateGuideFilterBody' },
+        { id: 'quick-polish', icon: '⌨️', titleKey: 'updateGuidePolishTitle', bodyKey: 'updateGuidePolishBody' },
     ]),
 });
 
