@@ -71,8 +71,8 @@ export function galleryTools(owner, header, between = []) {
     // How many pictures are set to 「不显示」: asked only while something is (by itself or by a tag).
     const countGone = async signal => {
         await loadVeils();
-        const any = Object.entries(currentVeils().items).some(([id, veil]) => veil === 'hide' && id.startsWith('output:'))
-            || Object.values(currentVeils().galleryTags || {}).includes('hide');
+        const any = Object.entries(currentVeils().items).some(([id, veil]) => (veil === 'hide' || veil === 'cover') && id.startsWith('output:'))
+            || Object.values(currentVeils().galleryTags || {}).some(veil => veil === 'hide' || veil === 'cover');
         const result = any && visibility() !== 'sfw' ? await gallerySearch({ gone: true, mode: 'all', page: 1, limit: 1,
             media: galleryMedia(), hide: [...hiddenGalleryFormats()] }, signal).catch(() => null) : { total: 0 };
         if (!result || signal.aborted) return;
@@ -116,8 +116,8 @@ export function galleryTools(owner, header, between = []) {
                 render();
             });
             button(actions, t('markEdit'), () => editMarks([...chosen.values()], () => selection(false)), 'amb-gf-primary').disabled = !chosen.size;
-            // Hide or blur the chosen pictures themselves (ui_veil_menu.js); never in a demo.
-            if (visibility() !== 'sfw') for (const veil of ['blur', 'cover', 'hide']) {
+            // Blur or stop showing the chosen pictures (ui_veil_menu.js); never in a demo.
+            if (visibility() !== 'sfw') for (const veil of ['blur', 'hide']) {
                 button(actions, t('veilAdd_' + veil), () => {
                     const ids = [...chosen.values()].map(item => outputId(item.subfolder, item.filename));
                     selection(false);

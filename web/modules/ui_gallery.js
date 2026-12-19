@@ -90,11 +90,73 @@ function appendGalleryPage(owner, images, reset) {
     }
 }
 
+function galleryCardKey(card) {
+    return card.querySelector('[data-amb-output-url]')?.dataset?.ambOutputUrl || card.dataset?.filename || '';
+}
+
+function captureGalleryScroll(owner) {
+    if (owner._galleryPendingScroll) return owner._galleryPendingScroll;
+    const scrollTop = owner.galleryGrid.scrollTop || 0;
+    const targetPages = Math.max(1, owner.galleryCurrentPage || 1);
+    const anchors = [];
+    if (scrollTop > 4) {
+        for (const card of owner.galleryGrid.querySelectorAll('.anomalous-gallery-card')) {
+            const top = card.offsetTop;
+            const height = card.offsetHeight || 0;
+            if (!Number.isFinite(top) || top + height <= scrollTop) continue;
+            const key = galleryCardKey(card);
+            if (!key) continue;
+            anchors.push({ key, offset: top - scrollTop });
+            if (anchors.length >= 5) break;
+        }
+    }
+    return { scrollTop, targetPages, anchors };
+}
+
+function restoreGalleryScroll(owner, saved) {
+    if (!saved) return;
+    if (saved.scrollTop > 4 && saved.anchors?.length) {
+        const cards = new Map();
+        for (const card of owner.galleryGrid.querySelectorAll('.anomalous-gallery-card')) {
+            const key = galleryCardKey(card);
+            if (key) cards.set(key, card);
+        }
+        for (const anchor of saved.anchors) {
+            const card = cards.get(anchor.key);
+            if (card && Number.isFinite(card.offsetTop)) {
+                owner.galleryGrid.scrollTop = Math.max(0, card.offsetTop - anchor.offset);
+                return;
+            }
+        }
+    }
+    owner.galleryGrid.scrollTop = saved.scrollTop;
+}
+
+async function fetchExtraPages(owner, id, startPage, targetPages, initialPages) {
+    const extra = [];
+    let maxPages = initialPages;
+    try {
+        for (let next = startPage; next <= targetPages && next <= maxPages; next++) {
+            const more = await owner.galleryTools.load(next, false, false);
+            if (id !== owner.galleryRequestId) return null;
+            if (!more.images || !more.images.length) break;
+            maxPages = more.pages;
+            extra.push({ page: next, images: more.images, hasMore: next < more.pages });
+        }
+    } catch (moreError) {
+        if (moreError.name === 'AbortError' || id !== owner.galleryRequestId) return null;
+        console.error('Failed to restore gallery pages', moreError);
+    }
+    return extra;
+}
+
 export async function loadGalleryImages(page = 1, reset = false, { refresh = reset, keepScroll = false } = {}) {
         if (this.galleryLoading && !reset) return;
         this.galleryLoading = true;
         const id = this.galleryRequestId = Symbol();
         const query = this.gallerySearchTerms?.length || this.galleryTools.active();
+        const savedScroll = reset && keepScroll ? captureGalleryScroll(this) : null;
+        if (reset) this._galleryPendingScroll = savedScroll;
         this.gallerySentinel.textContent = query && page === 1 ? t('gallerySearching') : t('galleryLoading');
 
         try {
@@ -105,15 +167,18 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                 this.gallerySearchCount.textContent = query && Number.isFinite(data.total) ? t('gallerySearchCount', { count: data.total }) : '';
             }
 
-            const targetPages = reset && keepScroll ? Math.max(1, this.galleryCurrentPage || 1) : 1;
-            const scroll = keepScroll ? this.galleryGrid.scrollTop : null;
+            let extraPages = [];
+            if (savedScroll && savedScroll.targetPages > 1 && data.images?.length && page < data.pages) {
+                const fetched = await fetchExtraPages(this, id, page + 1, savedScroll.targetPages, data.pages);
+                if (fetched === null) return;
+                extraPages = fetched;
+            }
+
             const focused = document.activeElement;
             const returnFocus = reset && this.galleryGrid.contains(focused) && focused.matches('[data-amb-output-url]')
                 ? galleryCardReturn(focused) : null;
             if (reset) {
-                // Clear existing cards
-                const cards = this.galleryGrid.querySelectorAll('.anomalous-gallery-card');
-                cards.forEach(c => c.remove());
+                this.galleryGrid.querySelectorAll('.anomalous-gallery-card').forEach(c => c.remove());
                 this.galleryLoaded = true;
                 this.galleryImagesList = [];
                 // The stars of this listing: what each image was kept as.
@@ -124,37 +189,24 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                 appendGalleryPage(this, data.images, reset);
                 this.galleryCurrentPage = page;
                 this.galleryHasMore = page < data.pages;
-
-                if (reset && keepScroll && targetPages > 1 && this.galleryHasMore) {
-                    try {
-                        for (let next = page + 1; next <= targetPages && this.galleryHasMore; next++) {
-                            const more = await this.galleryTools.load(next, false, false);
-                            if (id !== this.galleryRequestId) return;
-                            if (more.images && more.images.length > 0) {
-                                appendGalleryPage(this, more.images, false);
-                                this.galleryCurrentPage = next;
-                                this.galleryHasMore = next < more.pages;
-                            } else {
-                                this.galleryHasMore = false;
-                                break;
-                            }
-                        }
-                    } catch (moreError) {
-                        if (moreError.name === 'AbortError' || id !== this.galleryRequestId) return;
-                        console.error('Failed to restore gallery pages', moreError);
-                    }
+                for (const extra of extraPages) {
+                    appendGalleryPage(this, extra.images, false);
+                    this.galleryCurrentPage = extra.page;
+                    this.galleryHasMore = extra.hasMore;
                 }
-
-                if (scroll !== null) this.galleryGrid.scrollTop = scroll;
+                this._galleryPendingScroll = null;
+                restoreGalleryScroll(this, savedScroll);
                 returnFocus?.();
                 this.gallerySentinel.textContent = this.galleryHasMore ? t('galleryScrollMore') : t('galleryNoMore');
             } else {
+                this._galleryPendingScroll = null;
                 this.galleryHasMore = false;
                 const empty = query ? 'gallerySearchEmpty' : galleryKeptOnly() ? 'galleryKeptEmpty' : 'galleryEmpty';
                 this.gallerySentinel.textContent = reset ? t(empty) : t('galleryNoMore');
             }
         } catch (e) {
             if (e.name === 'AbortError' || id !== this.galleryRequestId) return;
+            this._galleryPendingScroll = null;
             if (this.gallerySearchCount) this.gallerySearchCount.textContent = '';
             console.error('Failed to load gallery images', e);
             this.gallerySentinel.textContent = t('galleryLoadFailed');

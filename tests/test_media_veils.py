@@ -43,10 +43,10 @@ class VeilTests(unittest.TestCase):
         result = media_veils.change({"items": {"output:a.png": "hide"}, "modelTags": {" Private  Set ": "blur"}, "galleryTags": {" Beach ": "cover"}})
         self.assertEqual(result, {"items": {"output:a.png": "hide"}, "modelTags": {"private set": "blur"}, "galleryTags": {"beach": "cover"}})
         self.assertEqual(json.loads((self.root / "anomalous" / "content-rules" / "veils.json").read_text("utf-8")), result)
-        # Models and Gallery tag pools stay strictly isolated.
+        # Models and Gallery tag pools stay strictly isolated; legacy gallery "cover" normalizes to "hide".
         self.assertEqual(media_veils.veil_of("loras:0:x.safetensors", ["PRIVATE set"]), "blur")
         self.assertIsNone(media_veils.veil_of("output:b.png", ["PRIVATE set"]))
-        self.assertEqual(media_veils.veil_of("output:b.png", ["beach"]), "cover")
+        self.assertEqual(media_veils.veil_of("output:b.png", ["beach"]), "hide")
         self.assertIsNone(media_veils.veil_of("loras:0:x.safetensors", ["beach"]))
         # Legacy single-`tags` files still validate and migrate cleanly into both scopes.
         self.assertEqual(media_veils.validate({"items": {}, "tags": {" Legacy ": "blur"}}),
@@ -75,21 +75,28 @@ class VeilTests(unittest.TestCase):
 
     def test_cover_keeps_it_out_of_the_grid_and_gone_lists_only_hide(self):
         media_veils.change({"items": {"output:a.png": "hide", "output:b.png": "cover", "output:set/c.png": "blur"}})
-        # 「隐藏」 hides the picture as the shield does: out of the grid, still handed to other lists.
+        # Legacy gallery "cover" normalizes to "hide": excluded from normal listings & AI, recoverable in `gone`.
         self.assertEqual(self.names(), {"set/c.png": "blur"})
         self.assertEqual({image["filename"]: image.get("veil") for image in gallery_routes._gallery_listing(str(self.out), True, "")},
-                         {"b.png": "cover", "c.png": "blur"})
+                         {"c.png": "blur"})
+        self.assertTrue(media_veils.hidden_output("b.png", str(self.out / "b.png")))
         # The 「不显示」 view: only those, whatever their rating or the shield, never in a demo.
-        self.assertEqual(self.names(gone=True), {"a.png": "gone"})
-        self.assertEqual(self.names(gone=True, mode="hide"), {"a.png": "gone"})
+        self.assertEqual(self.names(gone=True), {"a.png": "gone", "b.png": "gone"})
+        self.assertEqual(self.names(gone=True, mode="hide"), {"a.png": "gone", "b.png": "gone"})
         with self.assertRaises(ValueError):
             index.search(str(self.out), {"gone": True, "mode": "sfw"})
-        # The strongest wins: an item over its tags only when stronger.
+        # The strongest wins: gallery "cover" becomes "hide", while models keep distinct "cover" vs "hide".
         media_veils.change({"tags": {"beach": "cover"}})
-        self.assertEqual(media_veils.veil_of("output:set/c.png", ["Beach"]), "cover")
+        self.assertEqual(media_veils.veil_of("output:set/c.png", ["Beach"]), "hide")
         self.assertEqual(media_veils.veil_of("output:a.png", ["Beach"]), "hide")
         self.assertEqual(media_veils.model_veil("loras", 0, "/set/x.safetensors", ["beach"]), "cover")
         self.assertEqual(media_veils.model_veil("loras", 0, "set/y.safetensors", ()), "")
+        base = self.root / "loras"
+        base.mkdir(parents=True, exist_ok=True)
+        model = base / "covered.safetensors"
+        model.write_bytes(b"x")
+        media_veils.change({"items": {"loras:0:covered.safetensors": "cover"}})
+        self.assertFalse(media_veils.hidden_model("loras", 0, str(base), str(model)))
 
     def test_ai_tools_skip_hidden_pictures(self):
         c, b = self.out / "set" / "c.png", self.out / "b.png"

@@ -184,7 +184,8 @@ globalThis.fetch = async (url, init = {}) => {
         markRequests.push(bodyJson.items);
         const results = bodyJson.items.map(item => {
             const id = `output:${item.subfolder ? item.subfolder + '/' : ''}${item.filename}`;
-            return { stamp: '1', rating: 'safe', veil: serverVeils.items[id] || '' };
+            const rating = item.filename === 's.png' ? 'sensitive' : 'safe';
+            return { stamp: '1', rating, veil: serverVeils.items[id] || '' };
         });
         return { ok: true, json: async () => results };
     }
@@ -248,8 +249,9 @@ registerHooks({
     },
 });
 
-const { loadVeils, onVeils, setVeils } = await import('../web/modules/media_veils.js');
-const { createShield, reloadMarks } = await import('../web/modules/ui_visibility.js');
+const { loadVeils, onVeils, setVeils, veilOf } = await import('../web/modules/media_veils.js');
+const { createShield, reloadMarks, setCustom, setVisibility } = await import('../web/modules/ui_visibility.js');
+const { veilItems, veilSegment } = await import('../web/modules/ui_veil_menu.js');
 const { loadGalleryImages } = await import('../web/modules/ui_gallery.js');
 const { showWorkbenchToast } = await import('../web/modules/ui_prompt_toast.js');
 
@@ -355,8 +357,76 @@ const flush = () => new Promise(resolve => origSetTimeout(resolve, 10));
     assert.equal(galleryLoads.length, 0, 'first blur from empty veil set must NOT reload gallery');
     assert.equal(imgA.dataset.ambMask, 'blur', 'first blur actually activates observer and masks a.png');
 
+    // No-op loadVeils(true) (opening Manage Rules) must NOT emit change or reload gallery
+    const eventsBeforeNoop = veilEvents.length;
+    galleryLoads.length = 0;
+    await loadVeils(true);
+    await flush();
+    assert.equal(veilEvents.length, eventsBeforeNoop, 'unchanged loadVeils(true) emits zero change events');
+    assert.equal(galleryLoads.length, 0, 'unchanged loadVeils(true) must NOT reload gallery');
+
+    // Smooth shield switches: matching server list updates masks in place with 0 reloads & 0 mark refetches
+    const imgS = makeElement('img');
+    imgS.setAttribute('src', '/anomalous/output_thumbnail?filename=s.png&subfolder=sub');
+    body.append(imgS);
+    await flush();
+    setVisibility('blur', false);
+    await flush();
+    assert.equal(imgS.dataset.ambMask, 'blur', 'sensitive image blurred in Light mode');
+    galleryLoads.length = 0;
+    markRequests.length = 0;
+    setVisibility('all', false);
+    await flush();
+    assert.equal(galleryLoads.length, 0, 'blur -> all must NOT reload gallery');
+    assert.equal(markRequests.length, 0, 'blur -> all with active observer makes 0 extra mark requests');
+    assert.equal(imgS.dataset.ambMask, 'show', 'sensitive image revealed in Off mode');
+    assert.equal(imgA.dataset.ambMask, 'blur', 'manual veil remains blurred in Off mode');
+
+    setVisibility('blur', false);
+    await flush();
+    assert.equal(galleryLoads.length, 0, 'all -> blur must NOT reload gallery');
+    assert.equal(markRequests.length, 0, 'all -> blur with active observer makes 0 extra mark requests');
+    assert.equal(imgS.dataset.ambMask, 'blur', 'sensitive image re-blurred in Light mode');
+
+    // Different server-filtered set triggers keepScroll reload
+    galleryLoads.length = 0;
+    setVisibility('hide', false);
+    await flush();
+    assert.equal(galleryLoads.length, 1, 'blur -> hide reloads gallery');
+    assert.deepEqual(galleryLoads[0], [1, true, { refresh: false, keepScroll: true }]);
+
+    // Custom show <-> blur keeps the same server list (0 reloads, 0 mark refetches)
+    galleryLoads.length = 0;
+    setVisibility('custom', false); // default custom has adult: 'hide', same as 'hide'
+    await flush();
+    assert.equal(galleryLoads.length, 0, 'hide -> default custom shares adult:hide list');
+    markRequests.length = 0;
+    setCustom({ sensitive: 'show' }, false);
+    await flush();
+    assert.equal(galleryLoads.length, 0, 'custom sensitive blur -> show must NOT reload gallery');
+    assert.equal(markRequests.length, 0, 'custom sensitive blur -> show makes 0 extra mark requests');
+    assert.equal(imgS.dataset.ambMask, 'show', 'sensitive image updated in place in custom mode');
+    setCustom({ sensitive: 'blur' }, false);
+    setVisibility('all', false);
+
+    // Gallery 2-tier veils vs Models 3-tier veils + legacy gallery cover -> hide normalization
+    const gallerySeg = veilSegment('items', 'output:sub/x.png', 'x.png');
+    assert.deepEqual(gallerySeg[0].choices.map(c => c.key), ['blur', 'hide']);
+    assert.deepEqual(veilItems('galleryTags', 'beach').map(i => i.label), ['veilTagMenu_blur', 'veilTagMenu_hide']);
+    assert.deepEqual(veilItems('items', 'loras:0:m.safetensors').map(i => i.label), ['veilMenu_blur', 'veilMenu_cover', 'veilMenu_hide']);
+    serverVeils = { items: { 'output:sub/legacy.png': 'cover', 'loras:0:m.safetensors': 'cover' }, modelTags: {}, galleryTags: { retro: 'cover' } };
+    await loadVeils(true);
+    await flush();
+    assert.equal(veilOf('output:sub/legacy.png'), 'hide', 'legacy gallery item cover normalizes to hide');
+    assert.equal(veilOf('output:sub/other.png', ['Retro']), 'hide', 'legacy gallery tag cover normalizes to hide');
+    assert.equal(veilOf('loras:0:m.safetensors'), 'cover', 'model cover stays distinct');
+    const legacySeg = veilSegment('items', 'output:sub/legacy.png', 'legacy.png');
+    assert.equal(legacySeg[0].choices.find(c => c.key === 'hide')?.active, true, 'legacy gallery cover highlights hide');
+    assert.ok(legacySeg[0].reset, 'legacy gallery cover offers reset');
+
     imgA.remove();
     imgB.remove();
+    imgS.remove();
 }
 
 // 2. loadGalleryImages(1, true, { keepScroll: true }) preserves multi-page cards & scrollTop
@@ -414,6 +484,88 @@ const flush = () => new Promise(resolve => origSetTimeout(resolve, 10));
     assert.equal(owner.galleryHasMore, false);
     assert.equal(grid.querySelectorAll('.anomalous-gallery-card').length, 4);
     assert.equal(grid.scrollTop, 900);
+
+    // Atomic multi-page swap + rapid reload pending scroll preservation + anchor card restore
+    const p1Cards = [
+        { filename: 'gone.png', subfolder: '' },
+        { filename: 'keep.png', subfolder: '' },
+    ];
+    const p2Cards = [{ filename: 'p2.png', subfolder: '' }];
+    let releaseSecondPage;
+    let firstSawCardsWhileLoading = false;
+    const oldCard = makeElement('div');
+    oldCard.className = 'anomalous-gallery-card';
+    oldCard.dataset.filename = 'old.png';
+    grid.children.length = 0;
+    grid.appendChild(oldCard);
+    grid.appendChild(sentinel);
+    owner.galleryCurrentPage = 2;
+    owner.galleryHasMore = true;
+    owner.galleryGrid.scrollTop = 300;
+    owner.galleryTools.load = async page => {
+        if (page === 1) return { images: p1Cards, pages: 2 };
+        await new Promise(resolve => { releaseSecondPage = resolve; });
+        firstSawCardsWhileLoading = grid.querySelectorAll('.anomalous-gallery-card')[0]?.dataset.filename === 'old.png';
+        return { images: p2Cards, pages: 2 };
+    };
+    const swapPromise = owner.loadGalleryImages(1, true, { refresh: false, keepScroll: true });
+    await flush();
+    assert.equal(grid.querySelectorAll('.anomalous-gallery-card')[0]?.dataset.filename, 'old.png',
+        'old cards stay mounted until all restored pages finish loading');
+    releaseSecondPage();
+    await swapPromise;
+    assert.equal(firstSawCardsWhileLoading, true, 'atomic swap waits for page 2 before clearing DOM');
+    assert.equal(grid.querySelectorAll('.anomalous-gallery-card').length, 3);
+
+    // Anchor restore when earlier card disappears
+    const removedCard = makeElement('div');
+    removedCard.className = 'anomalous-gallery-card';
+    removedCard.dataset.filename = 'removed.png';
+    removedCard.offsetTop = 0;
+    removedCard.offsetHeight = 200;
+    const anchorCard = makeElement('div');
+    anchorCard.className = 'anomalous-gallery-card';
+    anchorCard.dataset.filename = 'keep.png';
+    anchorCard.offsetTop = 250;
+    anchorCard.offsetHeight = 200;
+    grid.children.length = 0;
+    grid.append(removedCard, anchorCard, sentinel);
+    grid.scrollTop = 220; // anchor offset = 250 - 220 = 30
+    owner.galleryCurrentPage = 1;
+    const origCreate = globalThis.document.createElement;
+    globalThis.document.createElement = tag => {
+        const node = origCreate(tag);
+        node.offsetTop = 50; // after removed.png disappears, keep.png moves up to y=50
+        node.offsetHeight = 200;
+        return node;
+    };
+    owner.galleryTools.load = async () => ({ images: [{ filename: 'keep.png', subfolder: '' }], pages: 1 });
+    await owner.loadGalleryImages(1, true, { refresh: false, keepScroll: true });
+    globalThis.document.createElement = origCreate;
+    assert.equal(grid.scrollTop, 20, 'scroll anchors to surviving card (50 - 30 = 20)');
+
+    // Superseded rapid keepScroll reload keeps original targetPages & scrollTop
+    let releaseSlow1;
+    let rapidPages = [];
+    owner.galleryCurrentPage = 3;
+    grid.scrollTop = 750;
+    owner.galleryTools.load = async page => {
+        rapidPages.push(page);
+        if (!releaseSlow1) {
+            await new Promise(resolve => { releaseSlow1 = resolve; });
+            return { images: [{ filename: 'stale.png', subfolder: '' }], pages: 3 };
+        }
+        return { images: [{ filename: `r${page}.png`, subfolder: '' }], pages: 3 };
+    };
+    const slowLoad = owner.loadGalleryImages(1, true, { refresh: false, keepScroll: true });
+    await flush();
+    rapidPages = [];
+    const fastLoad = owner.loadGalleryImages(1, true, { refresh: false, keepScroll: true });
+    releaseSlow1();
+    await Promise.all([slowLoad, fastLoad]);
+    assert.deepEqual(rapidPages, [1, 2, 3], 'rapid reload preserves pending targetPages');
+    assert.equal(grid.scrollTop, 750, 'rapid reload preserves pending scrollTop');
+    assert.equal(owner.galleryCurrentPage, 3);
 }
 
 // 3. showWorkbenchToast anti-stacking, shorter durations, pointerleave grace & dismiss button

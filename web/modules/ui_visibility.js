@@ -4,7 +4,7 @@
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { customChoices, customKey, customRatings, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
+import { customChoices, customKey, customRatings, galleryListKey, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
     screenRating, visibilityKey } from './media_visibility.js';
 import { anyVeil, loadVeils, modelId, onVeils, outputId } from './media_veils.js';
 import { attachReason, reasonText } from './ui_mask_reason.js';
@@ -99,14 +99,9 @@ export function lockReveals() {
     for (const media of revealed) toggle(media, false);
 }
 
-/** `veil`: from the rating lookup (pictures), or a data-amb-veil on the media or around it (a model's card). */
-function apply(media, info, rating, veil = '', why = null) {
-    if (!media.isConnected || records.get(media) !== info || info.rating) return;
-    if (!rating) return; // failed lookup stays covered
-    info.rating = rating;
-    info.why = why;
-    info.byHand = media.closest('[data-amb-veil]')?.dataset.ambVeil || veil || '';
-    const state = screen(rating, info.byHand);
+function present(media, info, carryWorkbench = true) {
+    if (!media.isConnected || records.get(media) !== info || !info.rating) return;
+    const state = screen(info.rating, info.byHand);
     paint(media, state);
     if (state === 'show' || media.matches('.anomalous-gallery-card-video')) return;
     const parent = info.host;
@@ -142,7 +137,7 @@ function apply(media, info, rating, veil = '', why = null) {
             if (e.key === ' ' || e.key === 'Enter') e.stopPropagation();
         };
         // Opening the same file in the workbench carries just that reveal until it closes.
-        const alreadyOpen = info.ref && media.classList.contains('anomalous-workbench-stage-img')
+        const alreadyOpen = carryWorkbench && info.ref && media.classList.contains('anomalous-workbench-stage-img')
             && Array.from(revealed).some(other => {
                 const ref = records.get(other)?.ref;
                 return ref?.type === 'output' && ref.filename === info.ref.filename && ref.subfolder === info.ref.subfolder;
@@ -157,7 +152,17 @@ function apply(media, info, rating, veil = '', why = null) {
     if (mode === 'sfw') return;
     control.classList.add('has-why');
     const edit = info.ref && !info.byHand ? button => rateCover(button, info.src) : null;
-    info.dropWhy = attachReason(control, parent, reasonText(rating, why, info.byHand), edit);
+    info.dropWhy = attachReason(control, parent, reasonText(info.rating, info.why, info.byHand), edit);
+}
+
+/** `veil`: from the rating lookup (pictures), or a data-amb-veil on the media or around it (a model's card). */
+function apply(media, info, rating, veil = '', why = null) {
+    if (!media.isConnected || records.get(media) !== info || info.rating) return;
+    if (!rating) return; // failed lookup stays covered
+    info.rating = rating;
+    info.why = why;
+    info.byHand = media.closest('[data-amb-veil]')?.dataset.ambVeil || veil || '';
+    present(media, info, true);
 }
 
 async function drain(signal) {
@@ -273,17 +278,44 @@ function reapplyChangedMedia(changedIds) {
     }
 }
 
+function reapplyPolicy() {
+    lockReveals();
+    for (const media of document.body.querySelectorAll(query)) {
+        const info = records.get(media);
+        if (!info) {
+            inspect(media);
+            continue;
+        }
+        if (!info.rating) continue;
+        revealed.delete(media);
+        info.control?.remove();
+        info.veil?.remove();
+        info.dropWhy?.();
+        info.control = null;
+        info.veil = null;
+        info.dropWhy = null;
+        present(media, info, false);
+    }
+}
+
 export function reloadMarks(event) {
-    const inPlace = Boolean(event?.detail?.inPlace) && mode !== 'sfw' && !shell?.goneView?.('gallery')?.on;
-    const changedIds = event?.detail?.changedIds;
-    if (inPlace && Array.isArray(changedIds) && changedIds.length && observer && viewport && requests && !requests.signal.aborted && !(mode === 'all' && !anyVeil())) {
+    const detail = event?.detail || {};
+    const goneOn = Boolean(shell?.goneView?.('gallery')?.on);
+    const inPlace = Boolean(detail.inPlace) && mode !== 'sfw' && !goneOn;
+    const active = Boolean(observer && viewport && requests && !requests.signal.aborted);
+    const changedIds = detail.changedIds;
+    if (inPlace && Array.isArray(changedIds) && changedIds.length && active && !(mode === 'all' && !anyVeil())) {
         reapplyChangedMedia(changedIds);
         document.dispatchEvent(new CustomEvent('amb-marks-reload'));
         return;
     }
-    watch();
+    if (detail.policyOnly && active && !(mode === 'all' && !anyVeil())) {
+        reapplyPolicy();
+    } else {
+        watch();
+    }
     document.dispatchEvent(new CustomEvent('amb-marks-reload'));
-    if (inPlace) return;
+    if (inPlace || detail.sameList) return;
     shell.galleryLoaded = false;
     if (shell.galleryPanel?.getClientRects().length) {
         void shell.loadGalleryImages(1, true, { refresh: false, keepScroll: true });
@@ -292,12 +324,16 @@ export function reloadMarks(event) {
 
 export function setVisibility(value, persist = true) {
     if (!modes.includes(value) || mode === value) return;
+    const prevMode = mode;
+    const prevKey = galleryListKey(prevMode, custom);
     mode = value;
     if (persist) {
         try { localStorage.setItem(visibilityKey, value); } catch { /* session only */ }
     }
+    const goneOn = Boolean(shell?.goneView?.('gallery')?.on);
+    const sameList = goneOn ? (prevMode !== 'sfw' && mode !== 'sfw') : prevKey === galleryListKey(mode, custom);
     sync();
-    reloadMarks();
+    reloadMarks({ detail: { policyOnly: true, sameList } });
 }
 
 /** 「自定义」: each of `choices` (sensitive, adult, unknown) gets show, blur or hide. */
@@ -307,12 +343,17 @@ export function setCustom(choices, persist = true) {
         if (customChoices.includes(choices[rating])) next[rating] = choices[rating];
     }
     if (customRatings.every(rating => next[rating] === custom[rating])) return;
+    const prevKey = galleryListKey(mode, custom);
     custom = next;
     if (persist) {
         try { localStorage.setItem(customKey, JSON.stringify(custom)); } catch { /* session only */ }
     }
     sync();
-    if (mode === 'custom') reloadMarks();
+    if (mode === 'custom') {
+        const goneOn = Boolean(shell?.goneView?.('gallery')?.on);
+        const sameList = goneOn || prevKey === galleryListKey(mode, custom);
+        reloadMarks({ detail: { policyOnly: true, sameList } });
+    }
 }
 
 // One shield, its steps drawn in: no bar is off, one is light, two standard, a full green one the

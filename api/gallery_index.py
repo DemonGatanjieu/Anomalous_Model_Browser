@@ -86,8 +86,7 @@ def _save(changed):
 
 def _basic(root, images, f, mode, custom=None, defer=False, gone=False):
     """`defer`: a later pass rates unmarked pictures by their prompts, then decides whether they show.
-    A picture you hid yourself (veil "cover") stays out of the grid like one the shield hides; the
-    `gone` view lists what you set to 「不显示」 whatever its rating."""
+    The `gone` view lists what you set to 「不显示」 (including legacy gallery "cover") whatever its rating."""
     saved = ratings.marks()
     wanted = set(f.get("tags", []))
     for image in images:

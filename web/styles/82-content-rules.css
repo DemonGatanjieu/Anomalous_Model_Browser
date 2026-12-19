@@ -173,8 +173,9 @@
 /* 「手动遮挡」: three draggable tag pools (blur, cover, hide), plus single models and pictures. */
 .amb-veil-status { color: var(--amb-danger-text); font-size: 12px; }
 .amb-veil-picks { display: grid; gap: 10px; min-width: 0; }
-.amb-veil-status:empty { display: none; }
+.amb-veil-status:empty, .amb-veil-pool[hidden] { display: none; }
 .amb-veil-pools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.amb-veil-pools[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .amb-veil-pool {
     --amb-pool-tone: var(--amb-link);
     display: flex;
@@ -591,7 +592,7 @@ html.amb-theme-light .amb-float { color-scheme: light; }
     .amb-rule-tab small:empty { display: none; }
     .amb-rule-card { padding: 11px; }
     .amb-rule-page { padding: 11px; }
-    .amb-veil-pools { grid-template-columns: minmax(0, 1fr); }
+    .amb-veil-pools, .amb-veil-pools[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
     .amb-veil-pool { min-height: 76px; }
     .amb-rule-status { display: none; }
     .amb-gf-dialog.amb-marks { padding: 13px; }

@@ -1,10 +1,12 @@
 """What you chose to keep out of sight yourself: single models and pictures, and every model or picture
-with a tag. Three choices: "hide" (「不显示」: left out of every list, picker and AI tool; only the
-「不显示」 view and the current node show it, covered), "cover" (「隐藏」: the picture is hidden as the
-shield hides one, the model stays usable) and "blur". Kept beside the rating rules
-(content-rules/veils.json, so the AMB backup carries it) and read on every listing; a covered or
-blurred one goes out marked so the page covers it whatever the display mode. Writing is local only; reading is open, so
-another device looking on (`--listen`) hides the same things.
+with a tag. Models have three choices: "hide" (「不显示」: left out of every list, picker and AI tool;
+only the 「不显示」 view and the current node show it, covered), "cover" (「隐藏」: the picture is
+hidden as the shield hides one, the model stays usable) and "blur". Gallery outputs use two choices:
+"hide" (「不显示」) and "blur"; legacy gallery "cover" entries are normalized to "hide" so they stay
+out of normal listings and AI tools and remain recoverable in the 「不显示」 view. Kept beside the
+rating rules (content-rules/veils.json, so the AMB backup carries it) and read on every listing; a
+covered or blurred one goes out marked so the page covers it whatever the display mode. Writing is
+local only; reading is open, so another device looking on (`--listen`) hides the same things.
 
 Ids: a model is `type:path_idx:folder/file.safetensors` (the AI tools' model_id), a picture in the
 output folder `output:folder/file.png`. Tags: a model's Civitai tags and your own picture tags, compared
@@ -152,13 +154,16 @@ def _tags_of(current, scope):
 
 
 def veil_of(item_id, tags=(), current=None, scope=None):
-    """"hide", "cover", "blur" or None for one model or picture: the strongest of its own and its scope's tags."""
+    """"hide", "cover", "blur" or None for one model or picture: the strongest of its own and its scope's tags.
+    Legacy gallery "cover" entries normalize to "hide" so Gallery has only blur/hide."""
     current = current or state()
+    target_scope = scope or _scope_of(item_id)
     found = {current["items"].get(item_id)}
-    bucket = _tags_of(current, scope or _scope_of(item_id))
+    bucket = _tags_of(current, target_scope)
     if bucket:
         found.update(bucket.get(tag_key(tag)) for tag in tags if isinstance(tag, str))
-    return next((veil for veil in VEILS if veil in found), None)
+    veil = next((veil for veil in VEILS if veil in found), None)
+    return "hide" if target_scope == "gallery" and veil == "cover" else veil
 
 
 def model_veil(folder_type, path_idx, rel_path, tags=(), current=None):
@@ -175,8 +180,9 @@ def output_id(subfolder, filename):
 
 
 def visible_outputs(root, images, gone=False):
-    """The output listing without the pictures set to 「不显示」 (by themselves or by one of your gallery tags);
-    covered and blurred ones carry `veil`. With `gone`, only those, marked "gone" for the 「不显示」 view."""
+    """The output listing without the pictures set to 「不显示」 (including legacy gallery "cover",
+    by themselves or by one of your gallery tags); blurred ones carry `veil`. With `gone`, only those,
+    marked "gone" for the 「不显示」 view."""
     current = state()
     gallery_tags = _tags_of(current, "gallery")
     if not current.get("items") and not gallery_tags:

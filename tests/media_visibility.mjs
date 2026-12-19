@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { choicesOf, initialCustom, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
+import { choicesOf, galleryListKey, initialCustom, initialMode, mediaRef, policy, screenRating } from '../web/modules/media_visibility.js';
 import { reasonText } from '../web/modules/ui_mask_reason.js';
 import { modelVeil, offered } from '../web/modules/media_veils.js';
 import { i18n } from '../web/modules/locales.js';
@@ -69,6 +69,14 @@ assert.deepEqual(initialCustom(), { sensitive: 'blur', adult: 'hide', unknown: '
 assert.deepEqual(choicesOf('hide'), { sensitive: 'blur', adult: 'hide', unknown: 'show' });
 assert.deepEqual(choicesOf('sfw'), { sensitive: 'hide', adult: 'hide', unknown: 'hide' });
 assert.deepEqual(choicesOf('custom', own), own);
+// Which shield switches change the Gallery's server-filtered list.
+assert.equal(galleryListKey('all'), '');
+assert.equal(galleryListKey('blur'), '');
+assert.equal(galleryListKey('hide'), 'adult');
+assert.equal(galleryListKey('hide'), galleryListKey('custom', { sensitive: 'show', adult: 'hide', unknown: 'show' }));
+assert.notEqual(galleryListKey('blur'), galleryListKey('hide'));
+assert.equal(galleryListKey('sfw'), 'sfw');
+assert.notEqual(galleryListKey('sfw'), galleryListKey('custom', { sensitive: 'hide', adult: 'hide', unknown: 'hide' }));
 // Why it is covered, in one plain line.
 assert.match(reasonText('sensitive', { by: 'prompt', word: 'bikini' }), /bikini/);
 assert.match(reasonText('adult', { by: 'own' }), /R18\+/);

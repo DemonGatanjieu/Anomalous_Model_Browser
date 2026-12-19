@@ -7,7 +7,7 @@ import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { visibility } from './ui_visibility.js';
-import { currentVeils, setVeils, tagGroup, tagKey, VEILS } from './media_veils.js';
+import { currentVeils, normalizeScopedVeil, scopeVeils, setVeils, tagGroup, tagKey } from './media_veils.js';
 
 const ICONS = { hide: '⊘', cover: '◐', blur: '◌', off: '↺' };
 const isTagGroup = group => group === 'modelTags' || group === 'galleryTags' || group === 'tags';
@@ -41,22 +41,24 @@ export function veilItems(group, key, name = key) {
     if (visibility() === 'sfw') return [];
     const tag = isTagGroup(group) ? 'Tag' : '';
     if (tag) key = tagKey(key);
-    const now = (currentVeils()[group] || {})[key] || '';
+    const scope = scopeOf(group, [key]);
+    const now = normalizeScopedVeil((currentVeils()[group] || {})[key], scope);
     const item = veil => ({ icon: ICONS[veil || 'off'], label: t(`veil${tag}Menu_${veil || 'off'}`, { tag: name }),
         run: () => changeVeils(group, [key], veil, name) });
-    const order = ['blur', 'cover', 'hide'].filter(veil => veil !== now && VEILS.includes(veil));
+    const order = scopeVeils(scope).filter(veil => veil !== now);
     return [...order.map(item), ...(now ? [item(null)] : [])];
 }
 
 /**
- * Compact one-row visibility toggle for a right-click menu (`blur`, `cover`, `hide`), with a quiet
- * restore link when already veiled; clicking the active choice also restores it. Empty in a demo.
+ * Compact one-row visibility toggle for a right-click menu (Gallery: `blur`/`hide`; Models: `blur`/`cover`/`hide`),
+ * with a quiet restore link when already veiled; clicking the active choice also restores it. Empty in a demo.
  */
 export function veilSegment(group, key, name = key) {
     if (visibility() === 'sfw') return [];
     if (isTagGroup(group)) key = tagKey(key);
-    const now = (currentVeils()[group] || {})[key] || '';
-    const choices = ['blur', 'cover', 'hide'].filter(veil => VEILS.includes(veil)).map(veil => ({
+    const scope = scopeOf(group, [key]);
+    const now = normalizeScopedVeil((currentVeils()[group] || {})[key], scope);
+    const choices = scopeVeils(scope).map(veil => ({
         key: veil,
         label: t('veilMenu_' + veil),
         active: now === veil,

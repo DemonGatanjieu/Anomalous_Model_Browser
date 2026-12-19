@@ -8,7 +8,7 @@ import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { button } from './ui_filter_sheet.js';
 import { visibility } from './ui_visibility.js';
-import { loadVeils, onVeils, setVeils, tagGroup } from './media_veils.js';
+import { loadVeils, normalizeScopedVeil, onVeils, scopeVeils, setVeils, tagGroup } from './media_veils.js';
 import { modelIndex, nameForValue } from './model_names.js';
 import { floatRow, openFloat } from './ui_float_pop.js';
 import { veilItems } from './ui_veil_menu.js';
@@ -91,7 +91,8 @@ export function veilPage(parent, signal, onCount) {
 
     const tagSection = part(parent, t('veilTags'), '');
     const poolsWrap = text(tagSection.box, 'div', '', 'amb-veil-pools');
-    let targetVeil = 'cover';
+    const targets = { models: 'cover', gallery: 'hide' };
+    let targetVeil = targets[scope];
     const poolUi = new Map();
 
     const adder = text(tagSection.box, 'div', '', 'amb-rule-add amb-veil-add');
@@ -113,17 +114,22 @@ export function veilPage(parent, signal, onCount) {
     }, 'amb-rule-add-btn amb-veil-add-btn');
 
     function syncAdd() {
+        const allowed = scopeVeils(scope);
+        if (!allowed.includes(targetVeil)) targetVeil = targets[scope];
+        poolsWrap.dataset.count = String(allowed.length);
         const hasText = Boolean(entry.value.trim());
         addBtn.disabled = !hasText;
         addBtn.dataset.veil = targetVeil;
         addBtn.textContent = t('veilAddInto', { name: t('veilAdd_' + targetVeil) });
         for (const [veil, ui] of poolUi) {
+            ui.box.hidden = !allowed.includes(veil);
             ui.box.dataset.target = String(veil === targetVeil);
             ui.headBtn.setAttribute('aria-pressed', String(veil === targetVeil));
         }
     }
 
     const selectTarget = veil => {
+        targets[scope] = veil;
         targetVeil = veil;
         syncAdd();
     };
@@ -241,10 +247,12 @@ export function veilPage(parent, signal, onCount) {
         const scopedItems = Object.entries(veils.items || {}).filter(([id]) => belongsToScope(id, scope));
         onCount(scopedItems.length + scopedTags.length);
         syncCopy();
+        syncAdd();
 
         const grouped = Object.fromEntries(POOLS.map(veil => [veil, []]));
         for (const [tag, veil] of scopedTags) {
-            if (grouped[veil]) grouped[veil].push(tag);
+            const effective = normalizeScopedVeil(veil, scope);
+            if (grouped[effective]) grouped[effective].push(tag);
         }
         for (const veil of POOLS) {
             const { list, count } = poolUi.get(veil);
@@ -270,9 +278,10 @@ export function veilPage(parent, signal, onCount) {
         itemList.replaceChildren();
         if (!scopedItems.length) text(itemList, 'li', t('veilItemsEmpty'), 'amb-rule-empty');
         for (const [id, veil] of scopedItems) {
+            const effective = normalizeScopedVeil(veil, scope);
             const { name, model, rel, where } = describe(id);
             const row = text(itemList, 'li', '', 'amb-veil-item');
-            row.dataset.veil = veil;
+            row.dataset.veil = effective;
             const label = text(row, 'span', '', 'amb-veil-name');
             const title = text(label, 'b', name);
             title.title = name;
@@ -281,7 +290,7 @@ export function veilPage(parent, signal, onCount) {
                 void names.then(found => { title.textContent = nameForValue(found, rel) || name; });
             }
             text(label, 'small', where);
-            changer(button(row, t('veil_' + veil), null, 'amb-veil-state-btn'), 'items', id, name);
+            changer(button(row, t('veil_' + effective), null, 'amb-veil-state-btn'), 'items', id, name);
             const back = button(row, t('veilRestore'), () => save({ items: { [id]: null } }), 'amb-text-btn');
             back.setAttribute('aria-label', t('veilDrop', { name }));
         }
@@ -300,6 +309,7 @@ export function veilPage(parent, signal, onCount) {
             if (next !== scope) {
                 drafts[scope] = entry.value;
                 scope = next;
+                targetVeil = targets[scope];
                 entry.value = drafts[scope] || '';
                 syncAdd();
             }

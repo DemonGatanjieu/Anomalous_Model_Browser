@@ -52,6 +52,13 @@ export function choicesOf(mode, custom = CUSTOM_START) {
     return Object.fromEntries(customRatings.map(rating => [rating, policy(mode, rating, '', custom)]));
 }
 
+/** Which images the Gallery server filters out for `(mode, custom)`. Matching keys list identical images. */
+export function galleryListKey(mode, custom = CUSTOM_START) {
+    if (mode === 'sfw') return 'sfw';
+    const now = choicesOf(mode, custom);
+    return customRatings.filter(rating => now[rating] === 'hide').join(',');
+}
+
 export function mediaRef(src) {
     if (!src) return null;
     const url = new URL(src, location.href);

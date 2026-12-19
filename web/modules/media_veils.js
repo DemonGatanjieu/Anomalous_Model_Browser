@@ -14,6 +14,8 @@ let loaded = false;
 export const tagKey = value => String(value).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
 export const tagGroup = scope => (scope === 'models' ? 'modelTags' : 'galleryTags');
 export const VEILS = ['hide', 'cover', 'blur']; // strongest first
+export const scopeVeils = scope => (scope === 'gallery' ? ['blur', 'hide'] : ['blur', 'cover', 'hide']);
+export const normalizeScopedVeil = (veil, scope) => (scope === 'gallery' && veil === 'cover' ? 'hide' : veil || '');
 export const modelId = model => `${model.type}:${model.path_idx ?? 0}:${[model.subfolder, model.filename]
     .filter(Boolean).join('/').replace(/\\/g, '/').replace(/^\/+/, '')}`;
 export const outputId = (subfolder, filename) => 'output:' + [subfolder, filename].filter(Boolean).join('/').replace(/\\/g, '/');
@@ -44,6 +46,8 @@ function sameMap(a, b) {
     return true;
 }
 
+const sameVeils = (a, b) => sameMap(a.items, b.items) && sameMap(a.modelTags, b.modelTags) && sameMap(a.galleryTags, b.galleryTags);
+
 function blurDiff(prev, next) {
     if (!sameMap(prev.modelTags, next.modelTags) || !sameMap(prev.galleryTags, next.galleryTags)) {
         return { inPlace: false, changedIds: [] };
@@ -62,9 +66,12 @@ function blurDiff(prev, next) {
 
 function take(next, { initial = false } = {}) {
     const prev = veils;
-    veils = normalize(next);
-    const { inPlace, changedIds } = initial ? { inPlace: false, changedIds: [] } : blurDiff(prev, veils);
+    const normalized = normalize(next);
+    const changed = !sameVeils(prev, normalized);
+    veils = normalized;
     loaded = true;
+    if (!changed) return;
+    const { inPlace, changedIds } = initial ? { inPlace: false, changedIds: [] } : blurDiff(prev, veils);
     news.dispatchEvent(new CustomEvent('change', { detail: { inPlace, changedIds } }));
 }
 
@@ -76,12 +83,13 @@ export function loadVeils(fresh = false) {
     return reading.then(() => veils);
 }
 
-/** "hide", "cover", "blur" or "": the strongest, as on the server. */
+/** "hide", "cover", "blur" or "": the strongest, as on the server (gallery "cover" normalizes to "hide"). */
 export function veilOf(id, tags = [], scope = '') {
     const found = new Set([veils.items[id]]);
-    const bucket = veils[tagGroup(scope || (String(id).startsWith('output:') ? 'gallery' : 'models'))] || {};
+    const resolvedScope = scope || (String(id).startsWith('output:') ? 'gallery' : 'models');
+    const bucket = veils[tagGroup(resolvedScope)] || {};
     for (const tag of tags || []) found.add(bucket[tagKey(tag)]);
-    return VEILS.find(veil => found.has(veil)) || '';
+    return normalizeScopedVeil(VEILS.find(veil => found.has(veil)) || '', resolvedScope);
 }
 
 /** `patch`: {items, modelTags, galleryTags}. "" once saved, else the message key. */

@@ -54,12 +54,15 @@ export async function exerciseModelVeils(page, check) {
     const veils = dialog.locator('.amb-veil-page');
     await dialog.locator('[data-scope=models][aria-pressed=true]').waitFor();
     await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
-    // Gallery has its own independent tag pools and items: model tags never bleed into Gallery.
+    // Gallery has its own independent 2-pool veils (blur/hide) and items: model tags never bleed into Gallery.
     await dialog.locator('[data-scope=gallery]').click();
     assert.equal(await veils.isVisible(), true, 'the veils page stays open when switching scopes');
+    assert.equal(await veils.locator('.amb-veil-pools').getAttribute('data-count'), '2', 'gallery has two tag pools');
+    assert.equal(await veils.locator('.amb-veil-pool[data-veil="cover"]').isVisible(), false, 'gallery hides the cover pool');
     assert.equal(await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).count(), 0, 'model tags stay out of Gallery');
     assert.equal(await veils.locator('.amb-veil-picks').getByRole('button', { name: 'Ink wash', exact: true }).count(), 0, 'model Civitai tags stay out of Gallery candidates');
     await dialog.locator('[data-scope=models]').click();
+    assert.equal(await veils.locator('.amb-veil-pools').getAttribute('data-count'), '3', 'models keep three tag pools');
     await veils.locator('.amb-veil-term[data-veil="hide"]', { hasText: 'painting' }).waitFor();
     assert.equal(await dialog.locator('.amb-rule-tab[data-level=veil]').getAttribute('aria-selected'), 'true');
     assert.equal(await dialog.locator('.amb-rule-tools').isVisible(), false, 'word tools belong to the level pages');
@@ -131,8 +134,12 @@ export async function exerciseGalleryVeils(page, check) {
     await card.locator('img').waitFor();
     await pick(page, card, '模糊');
     await card.locator('img[data-amb-mask="blur"]').waitFor();
-    // 「隐藏」 leaves the grid as the shield's hide does; 撤销 brings it back.
-    await pick(page, card, '隐藏');
+    // Gallery offers only 「模糊」 and 「不显示」 (no redundant 「隐藏」).
+    await card.click({ button: 'right' });
+    await menu(page).waitFor();
+    assert.equal(await menu(page).getByText('隐藏', { exact: true }).count(), 0, 'gallery menu omits hide/cover');
+    await menu(page).getByText('不显示', { exact: true }).click();
+    await menu(page).waitFor({ state: 'detached' });
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true }).last().click();
     await page.locator('.anomalous-gallery-grid .anomalous-gallery-card img').first().waitFor();
