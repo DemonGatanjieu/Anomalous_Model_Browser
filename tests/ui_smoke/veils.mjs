@@ -40,8 +40,8 @@ export async function exerciseModelVeils(page, check) {
     await check('#anomalous-grid');
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="blur"]'));
-    // 「隐藏」: only the picture goes, the card stays.
-    await pick(page, card, '隐藏');
+    // 「藏封面」: only the picture goes, the card stays.
+    await pick(page, card, '藏封面');
     await card.locator('img[data-amb-mask="hide"]').waitFor({ state: 'attached' });
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="hide"]'));
@@ -134,10 +134,11 @@ export async function exerciseGalleryVeils(page, check) {
     await card.locator('img').waitFor();
     await pick(page, card, '模糊');
     await card.locator('img[data-amb-mask="blur"]').waitFor();
-    // Gallery offers only 「模糊」 and 「不显示」 (no redundant 「隐藏」).
+    // Gallery offers only 「模糊」 and 「不显示」 (no redundant 「隐藏」 or 「藏封面」).
     await card.click({ button: 'right' });
     await menu(page).waitFor();
-    assert.equal(await menu(page).getByText('隐藏', { exact: true }).count(), 0, 'gallery menu omits hide/cover');
+    assert.equal(await menu(page).getByText('隐藏', { exact: true }).count(), 0, 'gallery menu omits hide');
+    assert.equal(await menu(page).getByText('藏封面', { exact: true }).count(), 0, 'gallery menu omits cover');
     await menu(page).getByText('不显示', { exact: true }).click();
     await menu(page).waitFor({ state: 'detached' });
     await card.waitFor({ state: 'detached' });
