@@ -37,6 +37,10 @@ import folder_paths
 
 from . import action_catalog, activity_log, sandbox
 from .ai_task_handoff import just_done, latest_replied, recovery_target
+from .ai_task_results import (  # noqa: F401 - re-exported for callers
+    ABOUT_TYPES, MAX_RESULTS, MAX_TEXT, MEDIA_EXTS, _about, _count_of, _download_result, _mend, _model_result,
+    _output_media, _short, _stop_running, results_of as _results_of, summary_of,
+)
 from .ai_task_summary import RUN_WATCH_SECONDS, client_name, recent, task_summary  # noqa: F401 (callers read them from here)
 from .path_utils import atomic_write_json
 
@@ -45,12 +49,9 @@ MAX_TASKS = 300
 MAX_STEPS = 400
 MAX_TASK_BYTES = 2 * 1024 * 1024
 IDLE_SECONDS = 20 * 60  # a longer pause between calls of one app starts a new task
-MAX_TEXT = 300
 MAX_NOTE = 2000
 MAX_TITLE = 80
 INHERITED = ("privacy", "privacy_models")  # a task begun from another keeps its privacy switches (ai_privacy.py)
-MAX_RESULTS = 40
-MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}
 
 # What each tool is (its kind, stage and gate) is action_catalog.py's.
 OWN_STEPS = {"report", "log_decision", "log_outside", "show_panel", "ask_user", "show_run_map", "propose_repaint_area"}  # make their step themselves (with its text or panel)
@@ -117,34 +118,6 @@ def _load():
     return _tasks
 
 
-def _mend(task):
-    """A record damaged by hand or by an older version, made readable in memory (one bad file must not stop the
-    others loading, nor every AI's get_answers): steps that are not objects dropped, a panel, its blocks, results
-    and answers of the wrong shape emptied. Saved like that only when the task changes."""
-    task["steps"] = [step for step in task.get("steps") or [] if isinstance(step, dict)] if isinstance(task.get("steps"), list) else []
-    for step in task["steps"]:
-        if "panel" in step:
-            panel = step["panel"] if isinstance(step["panel"], dict) else {}
-            panel["blocks"] = [block for block in panel.get("blocks") or [] if isinstance(block, dict)] if isinstance(panel.get("blocks"), list) else []
-            step["panel"] = panel
-        for key, shape in (("results", list), ("answers", dict)):
-            if key in step and not isinstance(step[key], shape):
-                step[key] = shape()
-
-
-def _stop_running(task):
-    """Steps a call or a run left "running" when ComfyUI stopped: nothing watches them any more."""
-    stopped = False
-    for step in task.get("steps") or []:
-        if step.get("state") == "asking" and step.get("gate") and not step["gate"].get("timed_out"):
-            step["gate"]["timed_out"] = True  # no old process is still waiting for this decision
-            stopped = True
-        if step.get("state") == "running":
-            step.update(state="stopped", ok=False, error="ComfyUI 重启时这一步还没结束 / ComfyUI restarted before this step ended")
-            stopped = True
-    return stopped
-
-
 def _save(task):
     try:
         atomic_write_json(_path(task["id"]), task, MAX_TASK_BYTES)
@@ -182,11 +155,6 @@ def _bind_owner(client, session, task_id):
 
 
 # ---------------------------------------------------------------- tasks and steps
-
-def _short(value, limit=MAX_TEXT):
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return text if len(text) <= limit else text[:limit] + "…"
-
 
 def _new_task(client, title="", now=None, session=""):
     now = time.time() if now is None else now
@@ -232,20 +200,6 @@ def _take_waiting(client, now, session=""):
     task["waiting"] = False
     _bind_owner(client, session, task["id"])
     return task
-
-
-ABOUT_TYPES = {"model": "model_id", "image": "image", "combo": "name", "workflow": "name", "reading_view": "name", "canvas": "tab"}  # what a user's task is about
-
-
-def _about(items):
-    """What the user handed to the AI with a task (a model, an output image, a combo), checked: plain strings only."""
-    out = []
-    for item in items if isinstance(items, list) else []:
-        key = ABOUT_TYPES.get(item.get("type")) if isinstance(item, dict) else None
-        if key and isinstance(item.get(key), str) and item[key].strip():
-            out.append({"type": item["type"], key: _short(item[key].strip(), 300),
-                        **({"label": _short(item["label"], 120)} if isinstance(item.get("label"), str) else {})})
-    return out[:5]
 
 
 def start_task(title="", now=None, about=None, from_task=None):
@@ -368,66 +322,8 @@ def _add_step(task, step):
         task["title"] = step["summary"][:MAX_TITLE]
 
 
-def summary_of(tool, arguments):
-    """A few words on what a call asked for: its main argument."""
-    for key in ("title", "query", "text", "name", "workflow", "character", "model_id", "url", "what", "names", "type", "types"):
-        if arguments.get(key) not in (None, "", []):
-            value = arguments[key]
-            if key == "model_id":  # "type:0:folder/file.safetensors": the file, and where it moves to
-                value = str(value).split(":", 2)[-1].rsplit("/", 1)[-1] + (f" → {arguments['to_type']}" if arguments.get("to_type") else "")
-            return _short(f"{tool}: {_short(value, 120)}", 160)
-    return tool
-
-
-def _model_result(model_id):
-    from .mcp_tools import _resolve_model
-    try:
-        folder_type, path_idx, base_dir, file_path = _resolve_model(model_id)
-    except Exception:  # noqa: BLE001 - a model that went away is still worth its id
-        return {"type": "model", "model_id": str(model_id)}
-    rel = os.path.relpath(file_path, base_dir).replace(os.sep, "/")
-    return {"type": "model", "model_id": str(model_id), "folder": folder_type, "path_idx": path_idx, "rel": rel,
-            "name": os.path.basename(file_path)}
-
-
 def results_of(tool, arguments, data):
-    """What came out of a call, for the page to show and lead to."""
-    data = data if isinstance(data, dict) else {}
-    out = []
-    if tool in ("set_model", "add_lora", "open_in_anomalous") and arguments.get("model_id"):
-        out.append(_model_result(arguments["model_id"]))
-    if tool in ("open_workflow", "run_workflow"):  # one of ComfyUI's templates: which, for the page to name
-        from .official_templates import used
-        out.extend(item for item in [used(arguments.get("workflow"))] if item)
-    if tool == "place_combo" and arguments.get("name"):
-        out.append({"type": "combo", "name": _short(arguments["name"], 120)})
-    if isinstance(data.get("_activity"), str):
-        out.append({"type": "canvas", "activity": data["_activity"]})
-    if tool == "speak":
-        out.extend({"type": "audio", "file": _short(f, 200)} for f in data.get("files") or [] if isinstance(f, str))
-    if tool == "scan_models" and data.get("started"):
-        out.append({"type": "scan"})
-    if tool == "download_model" and data.get("started"):
-        out.append({**_download_result(data), "name": _short(str(data.get("model") or ""), 160)})
-    if tool == "download_missing_models":
-        out.extend(_download_result(item) for item in data.get("started") or [] if isinstance(item, dict))
-    return out[:MAX_RESULTS]
-
-
-def _download_result(started):
-    """A download the AI started (mcp_actions' answer): the file it makes, and its size when the site said."""
-    size = started.get("size")
-    return {"type": "download", "file": _short(str(started.get("to") or "").rsplit("/", 1)[-1], 200),
-            "size": size if isinstance(size, int) and size > 0 else None}
-
-
-def _count_of(data):
-    """How many things a read found: the length of its first list."""
-    if isinstance(data, dict):
-        for value in data.values():
-            if isinstance(value, list):
-                return len(value)
-    return None
+    return _results_of(tool, arguments, data, model_result=_model_result)
 
 
 def begin_step(client, tool, arguments, started=None, read_only=False, session="", task_id=None):
@@ -512,20 +408,6 @@ def record(client, tool, arguments, result, started, read_only=False, session=""
 
 
 # ---------------------------------------------------------------- notes from the AI
-
-def _output_media(path, folder="output"):
-    """An output-folder file the AI names ("subfolder/name.png"), as an image result, or None; with
-    `folder` "temp", a run's preview there (gone when ComfyUI restarts)."""
-    root = os.path.realpath(folder_paths.get_temp_directory() if folder == "temp" else folder_paths.get_output_directory())
-    full = os.path.realpath(os.path.join(root, str(path).replace("\\", "/").lstrip("/")))
-    if os.path.commonpath((root, full)) != root or not os.path.isfile(full):
-        return None
-    if os.path.splitext(full)[1].lower() not in MEDIA_EXTS:
-        return None
-    rel = os.path.relpath(full, root).replace(os.sep, "/")
-    subfolder, _, filename = rel.rpartition("/")
-    return {"type": "image", "filename": filename, "subfolder": subfolder, "folder": "temp" if folder == "temp" else "output"}
-
 
 def report(client, text, images=None, done=False, now=None, session="", task_id=None, reply_to=None):
     """A note from the AI, with pictures it made (in ComfyUI's output folder); `reply_to`: the user's

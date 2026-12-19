@@ -1,3 +1,17 @@
+export function el(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined && text !== null) element.textContent = String(text);
+    return element;
+}
+
+export function button(className, label, onClick) {
+    const element = el('button', className, label);
+    element.type = 'button';
+    if (typeof onClick === 'function') element.onclick = onClick;
+    return element;
+}
+
 export function text(parent, tag, value, className = '') {
     const element = document.createElement(tag);
     if (className) element.className = className;

@@ -16,17 +16,14 @@ is merged field by field (empty fields are filled; "replace" takes the backup's 
 the backup's cover takes the place of a Civitai cover (whose copy stays as civitai_bak).
 """
 
-import asyncio
 import hashlib
 import json
 import os
 import shutil
 import time
-import uuid
 import zipfile
 
 import folder_paths
-from aiohttp import web
 
 from .activity_log import add_entry
 from .folder_types import config_path
@@ -38,7 +35,7 @@ from .model_download import settings_path as download_settings_path
 from .notebooks import get_notebooks_dir
 from .parameters import _invalidate_parameter_notebooks_cache, get_parameters_dir
 from .workflow_saves import saves_dir
-from .path_utils import file_creation, atomic_write_json, require_filename, resolve_within, walk_models
+from .path_utils import file_creation, atomic_write_json, resolve_within, walk_models
 from .recipe_store import get_recipes_dir
 from .trash import TrashUnavailable, move_to_trash, trash_failure
 from . import version_manager
@@ -510,90 +507,8 @@ def apply_backup(path, parts=PART_ORDER, models=True, settings=False, replace=Fa
     return result
 
 
-# ---------- routes ----------
-
-def _error(message, status=400):
-    return web.json_response({"status": "error", "error": str(message)}, status=status)
-
-
-async def api_export(request):
-    try:
-        body = await request.json()
-    except Exception:  # noqa: BLE001 - no body: the defaults
-        body = {}
-    path, manifest = await asyncio.to_thread(build_backup, body.get("models", True) is not False,
-                                             body.get("comfy_workflows", True) is not False, body.get("library", True) is not False,
-                                             body.get("scan", True) is not False, body.get("civitai_covers") is True)
-    counts = {**manifest["parts"], "models": len(manifest["models"]), "library": len(manifest.get("library") or [])}
-    await asyncio.to_thread(add_entry, "file", "backup_export", os.path.basename(path), {"backup": counts})
-    return web.json_response({"status": "success", "name": os.path.basename(path), "size": os.path.getsize(path), "counts": counts})
-
-
-async def api_file(request):
-    try:
-        name = require_filename(request.query.get("name", ""))
-        if not name.startswith("AMB-backup-") or not name.endswith(".zip"):
-            raise ValueError("not a backup")
-        path = resolve_within(work_dir(), name)
-    except ValueError as error:
-        return _error(error)
-    if not os.path.isfile(path):
-        return _error("This backup is gone; export it again.", 404)
-    return web.FileResponse(path, headers={"Content-Disposition": f'attachment; filename="{name}"'})
-
-
-async def api_inspect(request):
-    """Receives the chosen .zip, keeps it in the temp folder and says what putting it back would do."""
-    try:
-        reader = await request.multipart()
-        field = await reader.next()
-    except (AssertionError, ValueError):  # not a file upload at all
-        return _error("no file")
-    if field is None or field.name != "file":
-        return _error("no file")
-    token = uuid.uuid4().hex
-    path = os.path.join(work_dir(), f"incoming-{token}.zip")
-    size = 0
-    with open(path, "wb") as output:
-        while chunk := await field.read_chunk(CHUNK):
-            size += len(chunk)
-            if size > MAX_BACKUP_BYTES:
-                output.close()
-                os.remove(path)
-                return _error("the backup is too large")
-            output.write(chunk)
-    try:
-        summary = await asyncio.to_thread(inspect_backup, path)
-    except BackupError as error:
-        os.remove(path)
-        return _error(error)
-    return web.json_response({"status": "success", "token": token, **summary})
-
-
-async def api_apply(request):
-    try:
-        body = await request.json()
-        token = str(body.get("token") or "")
-        if not token.isalnum():
-            raise ValueError("bad token")
-        path = resolve_within(work_dir(), f"incoming-{token}.zip")
-    except Exception as error:  # noqa: BLE001
-        return _error(error)
-    if not os.path.isfile(path):
-        return _error("This backup is gone; choose the file again.", 404)
-    parts = [part for part in body.get("parts") or [] if part in PART_ORDER]
-    try:
-        result = await asyncio.to_thread(apply_backup, path, parts, body.get("models") is not False,
-                                         body.get("settings") is True, body.get("replace") is True)
-    except BackupError as error:
-        return _error(error)
-    os.remove(path)
-    await asyncio.to_thread(add_entry, "file", "backup_import", str(body.get("name") or ""), {"backup": {**result, "failed": result["failed"][:20]}})
-    return web.json_response({"status": "success", **result})
-
+# ---------- routes (api/backup_routes.py) ----------
 
 def register_routes(app):
-    app.router.add_post("/anomalous/backup/export", api_export)
-    app.router.add_get("/anomalous/backup/file", api_file)
-    app.router.add_post("/anomalous/backup/inspect", api_inspect)
-    app.router.add_post("/anomalous/backup/apply", api_apply)
+    from .backup_routes import register_routes as _register
+    _register(app)

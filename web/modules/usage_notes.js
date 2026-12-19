@@ -6,6 +6,7 @@
  */
 
 import { app } from "../../../scripts/app.js";
+import { onGraphLoad } from "./app_graph_hook.js";
 
 const MODEL_FILE = /\.(safetensors|ckpt|pt|pth|bin|sft|gguf)$/i;
 const posted = new Set();
@@ -47,15 +48,14 @@ async function note(workflow) {
     }
 }
 
+let offOpenedWorkflows = null;
+
 /** Notes every workflow ComfyUI opens (the one restored at startup too). */
 export function watchOpenedWorkflows() {
-    const load = app.loadGraphData;
-    if (typeof load !== 'function') return;
-    app.loadGraphData = async function (...args) {
-        const result = await load.apply(this, args);
+    if (offOpenedWorkflows || typeof app.loadGraphData !== 'function') return;
+    offOpenedWorkflows = onGraphLoad(() => {
         note(app.graph?.serialize?.());
-        return result;
-    };
+    });
 }
 
 /** Notes what the open tabs hold now (the canvas as it is, nodes put on it included). */

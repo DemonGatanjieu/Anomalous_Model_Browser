@@ -3,8 +3,8 @@
 // no longer imported from an entry, a new file starts over the size threshold, a
 // file already over it grew since the last commit (AGENTS.md section 2), or a web file
 // does not parse as the ES module the browser loads, a CSS :has() matches the style
-// attribute, a scroll box does not clip clicks, or the UI map's hand-written part (docs/architecture/ui-flows.md) names words,
-// files or routes the code no longer has (tools/ui_map.mjs).
+// attribute, a scroll box does not clip clicks, the UI map's hand-written part (docs/architecture/ui-flows.md) names words,
+// files or routes the code no longer has (tools/ui_map.mjs), or an architecture doc cites a missing file.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -23,10 +23,12 @@ const SIZE_LIMIT = 600;
 
 const pythonFiles = [...list('.', '.py'), ...list('api', '.py')].filter((f) => !f.endsWith('__init__.py'));
 const webFiles = [...list('web', '.js'), ...list('web/modules', '.js')];
+const cssFiles = [...list('web', '.css'), ...list('web/styles', '.css')];
 const failures = [];
 
 // 1. Every source file has a line in ARCHITECTURE.md or docs/architecture/.
-const docs = ['ARCHITECTURE.md', ...list('docs/architecture', '.md')].map(read).join('\n');
+const docFiles = ['ARCHITECTURE.md', ...list('docs/architecture', '.md')];
+const docs = docFiles.map(read).join('\n');
 for (const file of [...pythonFiles, ...webFiles]) {
     if (!docs.includes(path.posix.basename(file))) failures.push(`${file}: no line in the architecture map`);
 }
@@ -54,7 +56,7 @@ const committedLines = (file) => {
         return null; // not committed yet (a new file), or no git here
     }
 };
-const large = [...pythonFiles, ...webFiles]
+const large = [...pythonFiles, ...webFiles, ...cssFiles]
     .filter((f) => !SIZE_EXEMPT.has(f))
     .map((f) => [f, lineCount(read(f))])
     .filter(([, lines]) => lines > SIZE_LIMIT)
@@ -82,7 +84,7 @@ failures.push(...diagnostics.split(/\r?\n/).filter(Boolean));
 // write on the page as a possible change and recalculates styles for the whole page; with
 // extensions that move overlays every frame, canvas dragging fell to a few fps (v1.57.2,
 // issue #22). Mirror the state as a class on an ancestor instead.
-for (const file of [...list('web', '.css'), ...list('web/styles', '.css')]) {
+for (const file of cssFiles) {
     const css = read(file).replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
     for (let start = css.indexOf(':has('); start !== -1; start = css.indexOf(':has(', start + 1)) {
         let depth = 0;
@@ -106,7 +108,7 @@ for (const file of [...list('web', '.css'), ...list('web/styles', '.css')]) {
 // shadow or outline. A box with nothing inside to leak (a textarea) says `scroll-clip: none`.
 const SCROLLS = /overflow(?:-[xy])?\s*:\s*[^;}]*\b(?:auto|scroll)\b/i;
 const CLIPS = /clip-path\s*:\s*inset\(\s*0\s*\)|contain\s*:\s*[^;}]*\b(?:paint|strict|content)\b/i;
-for (const file of [...list('web', '.css'), ...list('web/styles', '.css')]) {
+for (const file of cssFiles) {
     const raw = read(file);
     const css = raw.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -126,6 +128,19 @@ for (const file of webFiles) {
 // 7. The UI map's hand-written part says what the screen and the code have now.
 const { check: uiFlowFailures } = await import('./ui_map.mjs');
 failures.push(...await uiFlowFailures());
+
+// 8. Architecture docs must not cite backtick-quoted repo paths that no longer exist.
+const ARCH_DOC_PATH = /`((?:api|web)\/[A-Za-z0-9_./-]+\.(?:py|js|css))`/g;
+for (const doc of docFiles) {
+    read(doc).split(/\r?\n/).forEach((line, at) => {
+        for (const [, target] of line.matchAll(ARCH_DOC_PATH)) {
+            if (target.includes('*') || /<[^>]*>/.test(target)) continue;
+            if (!fs.existsSync(path.join(ROOT, target))) {
+                failures.push(`${doc}:${at + 1}: cites ${target}, which does not exist`);
+            }
+        }
+    });
+}
 
 if (failures.length) {
     console.error(`\nStructure check failed:\n  ${failures.join('\n  ')}`);

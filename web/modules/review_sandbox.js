@@ -45,6 +45,7 @@ import { closeCopy, showTab } from './mcp_task_tab.js';
 import { tabName } from './mcp_canvas_edit.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { hasReviewFetch, jsonResponse, ownAnomalousUrl, registerReviewFetch, unregisterReviewFetch } from './review_fetch.js';
+import { onGraphLoad } from './app_graph_hook.js';
 
 const MODEL_FILE = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
 const KEEP_REAL = new Set(['anomalous_lang', 'anomalous_theme', 'anomalous_theme_abyssal_scarlet']);
@@ -60,7 +61,7 @@ const live = {
     leaving: false,
     getBrowser: () => null,
     onChange: null,
-    real: null,          // what the sandbox stood in for: { open, send, refresh, load }
+    real: null,          // what the sandbox stood in for: { open, send, refresh, offGraphLoad }
     overlay: new Map(),  // localStorage keys kept in memory (AMB keys + ComfyUI workflow tabs/drafts)
     sessionOverlay: new Map(), // sessionStorage keys for ComfyUI's per-tab workflow pointers
     uploads: new WeakSet(),
@@ -221,16 +222,14 @@ function afterSandboxLoad() {
 }
 
 function holdCanvas(real) {
-    Object.assign(real, { refresh: app.refreshComboInNodes, load: app.loadGraphData });
+    real.refresh = app.refreshComboInNodes;
     app.refreshComboInNodes = async () => {
         if (live.sandbox && sandboxTabInFront()) syncModelBoxes();
     };
-    const load = real.load;
-    app.loadGraphData = async function (...args) {
-        const result = await load.apply(this, args);
+    real.offGraphLoad?.();
+    real.offGraphLoad = onGraphLoad(() => {
         if (live.sandbox && sandboxTabInFront()) afterSandboxLoad();
-        return result;
-    };
+    });
 }
 
 function releaseRuntime() {
@@ -238,7 +237,9 @@ function releaseRuntime() {
     if (!real) return;
     unregisterReviewFetch('sandbox');
     Object.assign(XMLHttpRequest.prototype, { open: real.open, send: real.send });
-    Object.assign(app, { refreshComboInNodes: real.refresh, loadGraphData: real.load });
+    real.offGraphLoad?.();
+    real.offGraphLoad = null;
+    app.refreshComboInNodes = real.refresh;
 }
 
 function releaseStorage() {

@@ -4,48 +4,33 @@
  * (ui_copilot_shelf.js), Privacy (ui_copilot_lens.js), Desktop window, Canvas fold, Full screen / Dock, Close.
  * Body: beat (ui_copilot_beat.js), a newcomer's way to their first picture (ui_first_picture.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
  * and message box (ui_ai_message.js); with no task open, the start screen (ui_copilot_home.js).
+ * Polling, live event sync, start/handoff, message box and rail live in ui_copilot_sync.js.
  */
 
-import { api } from '../../../scripts/api.js';
 import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
-import { taskState } from './ai_task_view.js';
-import { fetchTasks, keptEntries, keptTask, missingEntries, postTask, readTask } from './ai_task_cache.js';
+import { keptTask, postTask } from './ai_task_cache.js';
 import { beatOf, pictureCount, pictureRounds, taskEvents, turnOf } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
-import { messageBox, updateMessageBox } from './ui_ai_message.js';
-import { sendAnswer } from './ui_ai_panel.js';
 import { openPictures } from './ui_ai_images.js';
 import { canHalt, haltTask } from './ui_ai_halt.js';
-import { openConnectGuide } from './ui_ai_connect.js';
 import { floatAiTask, popOutAiCard, setAiFloatCopilotOpen, startAiFloat } from './ui_ai_float.js';
 import { supportsDesktopPip } from './ui_ai_float_pip.js';
-import { frontTab, senseCanvas } from './ai_canvas_sense.js';
-import { clearStartDraft, startDraft } from './ai_start_draft.js';
-import { canvasCommands, openStartForm, rememberStart, startTaskOf } from './ai_start_scenes.js';
-import { openToolbox } from './ui_ai_toolbox.js';
-import { openMarker } from './ui_ai_marker.js';
-import { undoChanges } from './ui_ai_chain.js';
 import { openGates } from './ui_ai_gate.js';
 import { menuActions } from './ui_ai_task_menu.js';
 import { drawStream, givenLine } from './ui_copilot_stream.js';
-import { drawBeat } from './ui_copilot_beat.js';
 import { drawTurn } from './ui_copilot_turn.js';
-import { drawHome } from './ui_copilot_home.js';
-import { drawHandoff } from './ui_copilot_handoff.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { drawShelf } from './ui_copilot_shelf.js';
 import { drawPrivacyButton, lensBar, makeLens, openPrivacyMenu } from './ui_copilot_lens.js';
 import { glowFresh, showNodes } from './ui_copilot_glow.js';
 import { aiTourOnce } from './ui_ai_tour.js';
-import { firstPictureCalled } from './ai_first_picture.js';
 import { taskGuide } from './ui_first_picture.js';
-import { drawTaskRail, taskListRows, waitingBadge } from './ui_copilot_tasks.js';
+import { taskListRows, waitingBadge } from './ui_copilot_tasks.js';
 import { copilotView, rememberCopilotView } from './copilot_view.js';
+import { createCopilotSync } from './ui_copilot_sync.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
-const READ_MS = 300;
-const BEAT_MS = 1000;
 
 const state = {
     getBrowser: null, root: null, parts: null, taskId: null, task: null, tasks: [], entries: new Map(),
@@ -74,13 +59,17 @@ function tool(name, label, onClick, className = '', words = false) {
 const owner = () => state.getBrowser?.() || null;
 const isOpen = () => Boolean(state.root?.isConnected && !state.root.hidden);
 const tellMoved = () => window.dispatchEvent?.(new Event('anomalous-copilot-change')); // opened, moved or closed: the review console steps aside
-const connected = () => state.tasks.some(item => item.client) || firstPictureCalled(); // an AI app called AMB before
 const covered = () => (state.root && !state.root.classList.contains('is-full') ? state.root.getBoundingClientRect().width : 0);
 /** Nodes asked to be seen: full screen hides the canvas, so the co-pilot docks first (the person's ask, remembered). */
 const seeNodes = (ids) => {
     if (state.cover) setCover(false);
     showNodes(ids, covered());
 };
+
+const sync = createCopilotSync({
+    state, owner, isOpen, draw, openCopilot, openAmb, toDesktop,
+    drawTaskStream: () => drawStream(state.parts.stream, taskEvents(state.task, state.entries), streamCtx(state.task)),
+});
 
 function build() {
     const root = el('aside', 'anomalous-copilot');
@@ -110,7 +99,7 @@ function build() {
     shelf.onclick = () => (state.shelf ? closeShelf() : openShelf());
     const lock = el('button', 'anomalous-copilot-privacy');
     lock.type = 'button';
-    lock.onclick = () => state.task && openPrivacyMenu(lock, state.task, { lensOn: state.lens, setLens, changed: () => void refresh() });
+    lock.onclick = () => state.task && openPrivacyMenu(lock, state.task, { lensOn: state.lens, setLens, changed: () => void sync.refresh() });
     // The window's buttons, in the order the canvas card keeps too: desktop window, smaller, bigger, close.
     const canvas = tool('shrink', t('copilotSeeCanvas'), () => fold(), 'is-fold', true); // smaller: the canvas card
     const grow = tool('expand', t('copilotWiden'), () => setCover(!state.cover), 'is-grow', true); // bigger; full screen: smaller
@@ -237,24 +226,6 @@ function pick(step, block, id) {
 
 const viewPictures = (images, image) => openPictures(owner(), images, image);
 
-function messageFor(task) {
-    if (state.messages.has(task.id)) return state.messages.get(task.id);
-    const box = messageBox(async (text, refs) => {
-        const turn = turnOf(state.task);
-        const answersTurn = state.answering && turn?.type === 'ask' && text.trim() && !(refs || []).length;
-        if (answersTurn) await sendAnswer(task.id, { step: turn.step.id, block: turn.block.id, text });
-        else await postTask(task.id, { text, refs }, 'message');
-        await refresh(true);
-        state.parts.body.scrollTo({ top: state.parts.body.scrollHeight, behavior: 'smooth' });
-    }, {
-        task: () => state.task, commands: () => canvasCommands(senseCanvas(), Boolean(state.task?.private)), changed: () => void refresh(),
-        openMaterials: kind => openToolbox(state.task, () => void refresh(), { kind, messageBox: box, owner: owner(), messageBoxOf: () => box }),
-        mark: (image, sent) => openMarker(image, task.id, () => { sent(); void refresh(); }, { secret: Boolean(state.task?.private) }),
-    });
-    state.messages.set(task.id, box);
-    return box;
-}
-
 function drawHead() {
     const { back, switcher, shelf, lock, close } = state.parts;
     const task = state.task;
@@ -297,32 +268,22 @@ function drawHead() {
     desk.hidden = !supportsDesktopPip(); // with no task, the start goes there small
 }
 
-/** Under the conversation while no AI has taken the task: the sentence to give it (ui_copilot_handoff.js). */
-function drawTail() {
-    const box = state.parts.tail;
-    const task = state.task;
-    const waiting = task && beatOf(task).kind === 'waiting';
-    box.hidden = !waiting;
-    if (!waiting) return box.replaceChildren();
-    const key = `${task.id} ${connected()}`;
-    if (box.dataset.task === key) return;
-    box.dataset.task = key;
-    drawHandoff(box, task, { connected: connected(), toDesk: supportsDesktopPip() ? () => void toDesktop() : null });
-}
-
 function streamCtx(task) {
     return {
         taskId: task.id, task, entries: state.entries, owner: owner(), lens: state.lens ? makeLens(task) : null, picked, pick,
-        undo: async (steps) => { if (await undoChanges(steps, state.entries, t('copilotUndo'), 'copilotUndoConfirm')) void refresh(); },
-        openPictures: viewPictures, showNodes: seeNodes, changed: () => void refresh(),
-        panelCtx: { taskId: task.id, owner: owner(), openPicture: () => {}, openModel: () => {}, locateNode: id => seeNodes([id]), pictures: () => pictureRounds(task).flatMap(round => round.images),
-            stepOf: id => (task.steps || []).find(step => step.id === id) || null, changed: () => void refresh(), sealed: task.sealed || {} },
+        undo: steps => sync.undoSteps(steps),
+        openPictures: viewPictures, showNodes: seeNodes, changed: () => void sync.refresh(),
+        panelCtx: {
+            taskId: task.id, owner: owner(), openPicture: () => {}, openModel: () => {}, locateNode: id => seeNodes([id]),
+            pictures: () => pictureRounds(task).flatMap(round => round.images),
+            stepOf: id => (task.steps || []).find(step => step.id === id) || null, changed: () => void sync.refresh(), sealed: task.sealed || {},
+        },
     };
 }
 
 function drawTask() {
     const task = state.task;
-    const { body, lens, stream, turn, message } = state.parts;
+    const { body, lens, stream, turn } = state.parts;
     if (state.shelf) {
         lens.replaceChildren();
         stream.hidden = true;
@@ -337,14 +298,14 @@ function drawTask() {
     } else {
         body.querySelector('.anomalous-copilot-shelf-holder')?.remove();
         stream.hidden = false;
-        lens.replaceChildren(...(state.lens ? [lensBar(task, { changed: () => void refresh(), leave: () => setLens(false) })] : []));
+        lens.replaceChildren(...(state.lens ? [lensBar(task, { changed: () => void sync.refresh(), leave: () => setLens(false) })] : []));
         const events = taskEvents(task, state.entries);
         const ctx = streamCtx(task);
         const given = givenLine(task, ctx);
         if (state.parts.given.firstChild?.dataset.sign !== given?.dataset.sign) state.parts.given.replaceChildren(...(given ? [given] : []));
         drawStream(stream, events, ctx);
         state.seenWork.set(task.id, glowFresh(events, state.seenWork.get(task.id), state.openedAt));
-        drawTail();
+        sync.drawTail();
         if (state.stick || state.toFoot) {
             const down = state.toFoot ? footOf : () => Math.max(body.scrollTop, footOf()); // read on past the foot: not pulled back up
             body.scrollTop = down();
@@ -354,31 +315,16 @@ function drawTask() {
     }
     const current = turnOf(task);
     state.answering = drawTurn(turn, current, {
-        taskId: task.id, picked, changed: () => void refresh(true),
+        taskId: task.id, picked, changed: () => void sync.refresh(true),
         answered: (done) => {
             state.picked.delete(`${done.step.id}:${done.block?.id}`);
             state.toFoot = true; // the answer just given, in view
-            void refresh(true);
+            void sync.refresh(true);
         },
         scrollTo: key => stream.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     });
-    const box = messageFor(task);
-    if (box.parentElement !== message) message.replaceChildren(box);
-    const field = box.querySelector('textarea');
-    // The line under the box says when the AI reads it, or that an ended task's AI will not come back.
-    const status = taskState(state.tasks.find(item => item.id === task.id) || { steps: (task.steps || []).length, ended: task.ended });
-    updateMessageBox(box, Boolean(task.ended), status);
-    if (box.note) box.note.hidden = !(task.ended || status === 'waiting'); // while the AI works, the beat says it already
-    if (field) field.placeholder = state.answering && current?.block?.type === 'input' ? t('copilotAnswerHere') : t('copilotMessagePlaceholder');
-    // An ended task: one quiet line, the room left to read; the box comes on "Leave a message anyway" or with a draft in it.
-    const quiet = Boolean(task.ended) && state.writeTo !== task.id && !field?.value.trim();
-    const { ended } = state.parts;
-    message.hidden = quiet;
-    ended.hidden = !quiet;
-    ended.firstChild.textContent = t('copilotEndedSay');
-    ended.lastChild.textContent = t('copilotEndedWrite');
-    state.parts.foot.hidden = false;
-    const guided = taskGuide(state.parts.guide, task, { pictures: pictureCount(task), connected: connected(), changed: draw });
+    sync.renderMessage(task, current);
+    const guided = taskGuide(state.parts.guide, task, { pictures: pictureCount(task), connected: sync.connected(), changed: draw });
     // Someone without that guide: the tour once, with a picture there and nothing to answer or wait for.
     if (!guided && !current && pictureCount(task) && !beatOf(task).busy) aiTourOnce(state.root);
 }
@@ -387,32 +333,11 @@ function draw() {
     if (!state.root) return;
     drawHead();
     drawRail();
-    drawBeat(state.parts.beat, state.task, () => void refresh());
+    sync.drawBeatBar();
     state.parts.menu.hidden = true;
-    if (!state.task) return void drawStart();
-    dropStart();
+    if (!state.task) return void sync.drawStart();
+    sync.dropStart();
     drawTask();
-}
-
-/** The start: drawn once, then told what changed (a task's news never redraws the box being typed in). */
-function drawStart() {
-    const known = { tasks: state.tasks, read: state.tasksRead, connected: connected() };
-    if (state.home) return state.home.update(known);
-    const { lens, given, stream, tail, turn, foot, guide } = state.parts;
-    for (const part of [lens, given, stream]) part.replaceChildren();
-    stream.hidden = false;
-    for (const part of [tail, turn, foot, guide]) part.hidden = true;
-    if (state.taskId && state.reading) return; // a task on its way, not the start
-    const holder = el('div', 'anomalous-copilot-home-holder');
-    stream.append(holder);
-    state.home = drawHome(holder, { ...known, draft: startDraft,
-        start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openAmb('ai'), connect: () => openConnectGuide(),
-        voice: () => void openStartForm(owner(), 'voice'), form: (id, seed) => void openStartForm(owner(), id, seed) });
-}
-
-function dropStart() {
-    state.home?.dispose();
-    state.home = null;
 }
 
 // --- the switcher --------------------------------------------------------------------------------
@@ -434,9 +359,9 @@ function toggleSwitcher() {
         return node;
     };
     if (state.task) { // what can be done to the task open now
-        const actions = menuActions(state.task, { tasks: state.tasks, post: postTask, refresh: () => refresh(), removed: () => openCopilot(null), followUp: null });
+        const actions = menuActions(state.task, { tasks: state.tasks, post: postTask, refresh: () => sync.refresh(), removed: () => openCopilot(null), followUp: null });
         const here = el('div', 'anomalous-copilot-menu-here');
-        const halt = canHalt(state.task) ? [['aiHalt', () => haltTask(state.task, state.entries, () => void refresh())]] : [];
+        const halt = canHalt(state.task) ? [['aiHalt', () => haltTask(state.task, state.entries, () => void sync.refresh())]] : [];
         here.append(...[['aiRename', actions.rename], ...halt, ['aiRemove', actions.remove]].map(([key, run]) => row('anomalous-copilot-menu-act', key, run)));
         rows.push(here);
     }
@@ -448,62 +373,7 @@ function toggleSwitcher() {
 
 const inCover = () => Boolean(state.cover && state.root && !state.root.classList.contains('is-full'));
 const taskList = () => ({ tasks: state.tasks, currentId: state.taskId, open: id => openCopilot(id), newTask: () => openCopilot(null), all: () => openAmb('ai') });
-
-/** Full screen, the tasks at its left (drawn only then, with room for them). */
-function drawRail() {
-    if (inCover()) drawTaskRail(state.parts.rail, taskList());
-    else state.parts.rail.replaceChildren();
-}
-
-// --- reading -----------------------------------------------------------------------------------
-
-async function refresh(soon = false) {
-    const id = state.taskId;
-    try {
-        const listed = fetchTasks(100).then((tasks) => { state.tasksRead = true; return tasks; }, () => { state.tasksRead ||= 'failed'; return state.tasks; });
-        const [tasks, task] = await Promise.all([listed, id ? readTask(id) : null]);
-        state.tasks = tasks;
-        if (id !== state.taskId) return;
-        state.task = task;
-        if (task) {
-            state.entries = keptEntries(task, state.entries);
-            const more = await missingEntries(task, state.entries).catch(() => null);
-            if (more && id === state.taskId) state.entries = more;
-        }
-    } catch (error) {
-        console.warn('[AMB] The co-pilot could not read the task.', error);
-    }
-    if (id === state.taskId) state.reading = false;
-    if (isOpen()) draw();
-    if (soon) scheduleBeat();
-}
-
-function scheduleBeat() {
-    clearTimeout(state.beatTimer);
-    if (!isOpen() || !state.task) return;
-    const beat = beatOf(state.task);
-    if (!beat.busy && beat.kind !== 'waiting') return;
-    state.beatTimer = setTimeout(() => {
-        drawBeat(state.parts.beat, state.task, () => void refresh());
-        scheduleBeat();
-    }, BEAT_MS);
-}
-
-function heard(event) {
-    const detail = event?.detail || {};
-    if (!isOpen() || !detail.id) return;
-    if (detail.progress) {
-        const step = detail.id === state.taskId && (state.task?.steps || []).find(item => item.id === detail.progress.step);
-        if (step) {
-            step.progress = detail.progress;
-            drawBeat(state.parts.beat, state.task, () => void refresh());
-            if (!state.shelf) drawStream(state.parts.stream, taskEvents(state.task, state.entries), streamCtx(state.task));
-        }
-        return;
-    }
-    clearTimeout(state.readTimer);
-    state.readTimer = setTimeout(() => void refresh(true), READ_MS);
-}
+const drawRail = () => sync.drawRail(inCover(), taskList());
 
 // --- opening and closing --------------------------------------------------------------------------
 
@@ -521,7 +391,7 @@ export async function openCopilot(id = null) {
         state.shelf = false;
         state.writeTo = null; // an ended task's message box: behind its one line again
         state.seenWork.delete(id);
-        dropStart();
+        sync.dropStart();
         state.parts.stream.replaceChildren();
         state.parts.given.replaceChildren();
         delete state.parts.tail.dataset.task;
@@ -533,16 +403,7 @@ export async function openCopilot(id = null) {
     state.reading = true;
     draw();
     if (!id) state.home?.focus();
-    await refresh(true);
-}
-
-/** Starts a task from the start's words, the way to start picked for them (`start`) and what they bring (ai_start_scenes.js), and opens it here. */
-async function startHere(text, { start = '', notes = [], ...how } = {}) {
-    const { startTask } = await import('./ui_ai_handoff.js');
-    const { title, about, switches, note, refs } = startTaskOf(start, text, { ...how, tab: frontTab() });
-    if (!await startTask(owner(), title, about, null, switches, note, null, { refs, notes })) return;
-    rememberStart(start);
-    clearStartDraft();
+    await sync.refresh(true);
 }
 
 /** Closes the co-pilot and returns to AMB's window on `page` (default: the AI page). */
@@ -561,10 +422,10 @@ function fold() {
 }
 
 export function closeCopilot(cardBack = true) {
-    clearTimeout(state.beatTimer);
+    sync.stopBeat();
     clearDeskNudge();
     backBar(false);
-    dropStart();
+    sync.dropStart();
     state.returnPage = null;
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
@@ -580,15 +441,17 @@ export function forgetCopilot() {
 /** Once, from browser_entry.js: `getBrowser()` gives AMB's window. */
 export function watchCopilot(getBrowser) {
     state.getBrowser = getBrowser;
-    api.addEventListener('anomalous.ai_task', heard);
+    sync.watchEvents();
     // Back from another app with the co-pilot in sight: the desktop window's button, pointed at once (ui_ai_desk_nudge.js).
-    registerDeskSurface({ active: () => isOpen() && !state.parts.desk.hidden && !state.task?.ended,
-        show: () => deskNudge(() => void toDesktop(), { button: state.parts.desk, host: state.root }) });
+    registerDeskSurface({
+        active: () => isOpen() && !state.parts.desk.hidden && !state.task?.ended,
+        show: () => deskNudge(() => void toDesktop(), { button: state.parts.desk, host: state.root }),
+    });
     window.addEventListener('resize', () => { if (isOpen()) fit(); });
     window.addEventListener('anomalous-browser-open', () => { if (isOpen()) closeCopilot(); }); // AMB's window opened: as × does, its card kept
     window.addEventListener('anomalous-language-change', () => {
         state.parts?.tail && delete state.parts.tail.dataset.task;
-        dropStart();
+        sync.dropStart();
         if (isOpen()) draw();
     });
     document.addEventListener('pointerdown', (event) => {

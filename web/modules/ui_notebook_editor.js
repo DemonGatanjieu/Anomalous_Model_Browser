@@ -36,7 +36,7 @@ function createPromptSection(ctx, note) {
     const rawBtn = document.createElement('button');
     rawBtn.type = 'button';
     rawBtn.className = 'anomalous-btn-primary';
-    rawBtn.textContent = t('notebookDoneEditing') || (window.anomalous_browser_lang === 'zh' ? '📑 查看双语分词' : '📑 View Bilingual Tags');
+    rawBtn.textContent = t('notebookDoneEditing');
     header.append(title, copyPrompt(() => rawArea.value, title.textContent), rawBtn);
 
     const rawArea = document.createElement('textarea');
@@ -139,11 +139,11 @@ function createPromptSection(ctx, note) {
         if (rawArea.style.display === 'none') {
             rawArea.style.display = 'block';
             dualPane.style.display = 'none';
-            rawBtn.textContent = t('notebookDoneEditing') || (window.anomalous_browser_lang === 'zh' ? '📑 查看双语分词' : '📑 View Bilingual Tags');
+            rawBtn.textContent = t('notebookDoneEditing');
         } else {
             rawArea.style.display = 'none';
             dualPane.style.display = 'flex';
-            rawBtn.textContent = t('editRaw') || (window.anomalous_browser_lang === 'zh' ? '✏️ 编辑原始文本' : '✏️ Edit Raw Prompt');
+            rawBtn.textContent = t('editRaw');
             updateVisualTags();
         }
     };
@@ -194,18 +194,18 @@ function createPromptToolsBar(ctx, data, rawArea, onTagsUpdated) {
 
     const findInput = document.createElement('input');
     findInput.className = 'anomalous-nb-select';
-    findInput.placeholder = t('findPlaceholder') || (window.anomalous_browser_lang === 'zh' ? '查找词条...' : 'Find tag...');
+    findInput.placeholder = t('findPlaceholder');
     findInput.style.flex = '1';
 
     const replaceInput = document.createElement('input');
     replaceInput.className = 'anomalous-nb-select';
-    replaceInput.placeholder = t('replacePlaceholder') || (window.anomalous_browser_lang === 'zh' ? '替换为...' : 'Replace with...');
+    replaceInput.placeholder = t('replacePlaceholder');
     replaceInput.style.flex = '1';
 
     const replaceBtn = document.createElement('button');
     replaceBtn.type = 'button';
     replaceBtn.className = 'anomalous-btn-primary';
-    replaceBtn.innerHTML = t('replaceAll') || (window.anomalous_browser_lang === 'zh' ? '全部替换' : 'Replace All');
+    replaceBtn.textContent = t('replaceAll');
     replaceBtn.onclick = () => {
         const findStr = findInput.value;
         const repStr = replaceInput.value;

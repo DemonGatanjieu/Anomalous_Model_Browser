@@ -16,10 +16,8 @@ Gallery opens the shared AMB card picker above the filter dialog with a nested n
 
 ## Bootstrap and module ownership
 
-`web/modules/ai_task_status.js` derives confirmed task execution state;
-`web/modules/ui_ai_status.js` renders the task toolbar's compact execution-status button and popover from run steps,
-with a stop button beside it while a run goes. `web/modules/ui_ai_run_live.js` draws a running run for both the
-popover and the timeline: bar and percent, time left and per step, VRAM, the console's note and last lines in a
+`web/modules/ai_task_status.js` derives confirmed task execution state.
+`web/modules/ui_ai_run_live.js` draws a running run for the timeline and live status view: bar and percent, time left and per step, VRAM, the console's note and last lines in a
 `<details>`, the stop button (`POST /anomalous/ai_tasks/{id}/runs/{step}/stop`), and the step's size `estimate`
 with its warnings (also kept after the run). `web/modules/ui_ai_run_map.js` draws a run's `map` under its step
 (one line, the changes as chips, the boxes in a `<details>`, scaled to the column) and for a `run_map` stage block
@@ -59,6 +57,10 @@ padding) or base64url. Encoding rebuilds the workflow from the lean form and com
 workflow. AMB0/AMB1 codes still decode. The same dialog imports a pasted code or workflow JSON,
 a dropped or chosen workflow file or image (`app.handleFile`), or a backup .zip
 (`ui_backup.js`). It is independent of the paused Recipe package import/export.
+
+`web/modules/app_graph_hook.js` owns the single shared `app.loadGraphData` subscriber wrapper (`onGraphLoad`, returning an unsubscribe function) so `usage_notes.js` and `review_sandbox.js` react after graph loads without clobbering each other on enter or exit.
+`web/modules/ui_copilot_sync.js` owns the AI co-pilot's task polling, beat timer, `anomalous.ai_task` live event sync, start/handoff screens, message box and rail rendering for `ui_copilot.js`.
+`web/modules/ui_tts_import_flow.js` owns the draft/row state, placement, grouping, batching, inspection and commit flow for the GPT-SoVITS import window (`ui_tts_import.js`).
 
 ComfyUI loads JavaScript in the extension `WEB_DIRECTORY` as ES modules.
 `web/main.js` registers `Anomalous.ModelBrowser` and coordinates host hooks.

@@ -1092,3 +1092,9 @@ Private token allocation reserves each new mapping under the task storage lock. 
 ## Stylesheet bundle
 
 `api/style_bundle.py` registers `GET /anomalous/styles.css`, keeping `web/styles.css` as the single source-of-truth manifest and fallback. It validates every `@import` target strictly inside `web/styles/`, rewrites relative asset `url(...)` references to `/extensions/<plugin>/...` (including legacy `url('assets/...')` rules pointing at `web/assets/`), caches the UTF-8 bundle and strong SHA-256 ETag in memory under a lock keyed by `(rel_path, st_mtime_ns, st_size)` signatures, serves `304 Not Modified` on matching `If-None-Match` with `Cache-Control: no-cache`, and runs all disk work via `asyncio.to_thread()`.
+
+## Extracted backend modules (line-limit hardening)
+
+- `api/backup_routes.py`: HTTP route handlers (`export`, `file`, `inspect`, `apply`) and `register_routes` extracted from `api/backup.py`; delegates back through the `backup` module so existing monkeypatches remain effective.
+- `api/mcp_tool_registry.py`: shared MCP `ToolError`, `MAX_LIMIT`, schema helpers, `build_read_tools`, `tool_text`, `call_tool`, `retext`, and `_failure` extracted from and re-exported by `api/mcp_tools.py`.
+- `api/ai_task_results.py`: pure task record repair (`_mend`, `_stop_running`), formatting (`_short`, `_about`, `summary_of`), media resolution (`_output_media`), and step-result helpers (`_model_result`, `_download_result`, `results_of`, `_count_of`) extracted from and re-exported by `api/ai_tasks.py`.
