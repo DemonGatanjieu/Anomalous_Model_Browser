@@ -1,6 +1,8 @@
 mod candidates;
 mod combo_models;
 mod db;
+mod folder_trees;
+mod gallery_facts;
 mod history;
 mod png;
 mod proof_sheet;
@@ -63,6 +65,8 @@ enum Request {
     },
     ModelImages(history::Query),
     ProofSheet(proof_sheet::Query),
+    GalleryFacts(gallery_facts::Query),
+    FolderTrees(folder_trees::Query),
 }
 
 #[derive(Serialize)]
@@ -70,11 +74,11 @@ struct Health {
     protocol_version: u32,
     engine: &'static str,
     modes: [&'static str; 1],
-    ops: [&'static str; 3],
+    ops: [&'static str; 5],
 }
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-const MAX: usize = 65536;
+const MAX: usize = 4 * 1024 * 1024;
 
 fn dispatch(input: &[u8], output: impl Write) -> Result<()> {
     let request: Request = serde_json::from_slice(input)?;
@@ -146,13 +150,21 @@ fn dispatch(input: &[u8], output: impl Write) -> Result<()> {
         }
         Request::ModelImages(query) => serde_json::to_writer(output, &history::page(query)?)?,
         Request::ProofSheet(query) => serde_json::to_writer(output, &proof_sheet::render(query)?)?,
+        Request::GalleryFacts(query) => serde_json::to_writer(output, &gallery_facts::run(query))?,
+        Request::FolderTrees(query) => serde_json::to_writer(output, &folder_trees::run(query))?,
         Request::Health => serde_json::to_writer(
             output,
             &Health {
                 protocol_version: 2,
                 engine: "amb-engine",
                 modes: ["serve"],
-                ops: ["kept_all", "refresh_keeps", "model_relations"],
+                ops: [
+                    "kept_all",
+                    "refresh_keeps",
+                    "model_relations",
+                    "gallery_facts",
+                    "folder_trees",
+                ],
             },
         )?,
     }
@@ -179,7 +191,7 @@ fn serve(mut reader: impl BufRead, mut writer: impl Write) -> Result<()> {
             if !frame.ends_with(b"\n") {
                 reader.skip_until(b'\n')?;
             }
-            Err("request exceeds 64 KiB".into())
+            Err("request exceeds 4 MiB".into())
         } else {
             dispatch(input, &mut reply)
         };
@@ -206,7 +218,7 @@ fn run() -> Result<()> {
     let mut input = Vec::new();
     stdin.take(MAX as u64 + 1).read_to_end(&mut input)?;
     if input.len() > MAX {
-        return Err("request exceeds 64 KiB".into());
+        return Err("request exceeds 4 MiB".into());
     }
     dispatch(&input, stdout)
 }

@@ -7,9 +7,9 @@ import urllib.parse
 from aiohttp import web
 import folder_paths
 
-from . import media_veils
+from . import evolution_engine, media_veils
 from .metadata import get_metadata
-from .model_constants import MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
+from .model_constants import MEDIA_EXTENSIONS, MODEL_EXTENSIONS, PREVIEW_SUFFIXES, is_model_file
 from .model_media import _cache_token, _preview_url_for_model
 from .folder_types import (
     canonical_folder_type, get_active_model_groups, get_active_model_roots,
@@ -115,14 +115,35 @@ def _collect_folder_models(target_dir, folder_type, path_idx, rel_subfolder, pag
     return {"models": models, "total": total, "page": page, "limit": limit}
 
 
+def _batch_folder_trees(roots):
+    unique = list(dict.fromkeys(r for r in roots if os.path.isdir(r)))
+    if not unique:
+        return None
+    reply = evolution_engine.native_or(
+        lambda: evolution_engine.invoke(
+            {"op": "folder_trees", "roots": unique, "extensions": list(MODEL_EXTENSIONS)},
+            channel="bulk",
+        ),
+        lambda: None,
+        op="folder_trees",
+    )
+    trees = reply.get("trees") if isinstance(reply, dict) else None
+    if isinstance(trees, dict) and all(isinstance(trees.get(r), dict) for r in unique):
+        return trees
+    return None
+
+
 def _collect_folders():
     active = get_active_model_groups()
+    trees = _batch_folder_trees(r["base_dir"] for g in active["groups"] for r in g["roots"])
     result = []
     for group in active["groups"]:
         root_entries = []
         total_models = 0
         for root in group["roots"]:
-            tree = _folder_tree(root["base_dir"])
+            tree = trees.get(root["base_dir"]) if trees is not None else None
+            if tree is None:
+                tree = _folder_tree(root["base_dir"])
             count = sum(folder.get("model_count", 0) for folder in tree.values())
             total_models += count
             root_entries.append({

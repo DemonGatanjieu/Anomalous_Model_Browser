@@ -18,7 +18,18 @@ fn health_and_bad_input() {
     assert!(output.status.success());
     let health: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(health["protocol_version"], 2);
-    for input in [b"{}".as_slice(), br#"{"op":"unknown"}"#, &[b' '; 65537]] {
+    assert_eq!(
+        health["ops"],
+        serde_json::json!([
+            "kept_all",
+            "refresh_keeps",
+            "model_relations",
+            "gallery_facts",
+            "folder_trees"
+        ])
+    );
+    let oversized = vec![b' '; 4 * 1024 * 1024 + 1];
+    for input in [b"{}".as_slice(), br#"{"op":"unknown"}"#, oversized.as_slice()] {
         let output = request(input);
         assert!(!output.status.success());
         assert!(output.stdout.is_empty());
@@ -35,7 +46,8 @@ fn serve_recovers_frame_boundaries_after_errors() {
         .spawn()
         .unwrap();
     let mut pipe = child.stdin.take().unwrap();
-    pipe.write_all(&[b' '; 70_000]).unwrap();
+    pipe.write_all(&vec![b' '; 4 * 1024 * 1024 + 1024])
+        .unwrap();
     pipe.write_all(b"\n{}\n{\"op\":\"health\"}\n").unwrap();
     drop(pipe);
     let output = child.wait_with_output().unwrap();
@@ -46,7 +58,7 @@ fn serve_recovers_frame_boundaries_after_errors() {
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
     assert_eq!(rows.len(), 3);
-    assert_eq!(rows[0]["worker_error"], "request exceeds 64 KiB");
+    assert_eq!(rows[0]["worker_error"], "request exceeds 4 MiB");
     assert!(rows[1]["worker_error"].is_string());
     assert_eq!(rows[2]["modes"][0], "serve");
 }

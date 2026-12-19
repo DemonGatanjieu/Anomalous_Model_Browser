@@ -120,7 +120,7 @@ def _selection():
     return None, *selected
 
 
-def invoke(payload, timeout=120):
+def invoke(payload, timeout=120, channel="default"):
     path, reason, _, _ = _selection()
     if path is None:
         raise RuntimeError(f"Native engine unavailable ({reason})")
@@ -128,7 +128,7 @@ def invoke(payload, timeout=120):
     signature = (path, info.st_mtime_ns, info.st_size)
     if "serve" in _probe(*signature)[2]:
         try:
-            return engine_worker.call(path, signature, payload, timeout)
+            return engine_worker.call(path, signature, payload, timeout, channel=channel)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             _logger.warning("Native pipe failed (%s); retrying once in one-shot mode", error)
     with engine_worker.stopped():

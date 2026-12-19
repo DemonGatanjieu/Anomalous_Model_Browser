@@ -14,7 +14,7 @@ import zlib
 from aiohttp import web
 import folder_paths
 
-from . import gallery_fields as fields, image_search, local_guard, media_ratings as ratings, media_veils, rating_rules, sandbox
+from . import evolution_engine, gallery_fields as fields, image_search, local_guard, media_ratings as ratings, media_veils, rating_rules, sandbox
 from .gallery_routes import _format, _gallery_page_source, GALLERY_MEDIA
 from .path_utils import resolve_within
 
@@ -115,8 +115,8 @@ def _unpack(raw):
     return json.loads(raw)
 
 
-def _read(root, row, cache, changed, needs_text, needs_tags=False):
-    uid, path, image = row
+def _cached(row, cache, needs_text, needs_tags=False):
+    uid, _, image = row
     stamp = image["stamp"]
     saved = cache.get(uid)
     memory = _text.get(uid)
@@ -130,14 +130,92 @@ def _read(root, row, cache, changed, needs_text, needs_tags=False):
             if memory:
                 _text.move_to_end(uid)
             return facts, memory[1] if needs_text else {}
-    try:
-        if root is not None:
-            path = resolve_within(root, os.path.relpath(path, root))
-        if ratings.stamp(os.stat(path)) != stamp:
+    return None
+
+
+def _from_native(item, path, needs_text):
+    facts, text = {}, {}
+    width, height = item.get("width"), item.get("height")
+    if isinstance(width, int) and isinstance(height, int) and width > 0 and height > 0:
+        facts["width"], facts["height"] = width, height
+    if path.lower().endswith(".png"):
+        facts["modelHashes"] = list(item.get("model_hashes", ()))
+        facts["models"] = list(item.get("models", ()))
+        facts["loras"] = list(item.get("loras", ()))
+        facts["sampler"] = list(item.get("sampler", ()))
+        positive = list(item.get("positive", ()))
+        facts["promptTags"] = rating_rules.terms(positive)
+        if needs_text:
+            record = item.get("search_record")
+            if isinstance(record, dict):
+                text = {
+                    **record,
+                    "hashes": set(record.get("hashes", ())),
+                    "models": set(record.get("models", ())),
+                    "types": set(record.get("types", ())),
+                    "positive": positive,
+                    "negative": list(item.get("negative", ())),
+                }
+    return facts, text
+
+
+def _prefetch(root, misses, needs_text):
+    prefetched, todo, by_uid = {}, [], {}
+    for uid, path, stamp in misses:
+        try:
+            resolved = resolve_within(root, os.path.relpath(path, root)) if root is not None else path
+            if ratings.stamp(os.stat(resolved)) != stamp:
+                prefetched[uid] = ({}, {}, False)
+                continue
+        except (OSError, ValueError):
+            prefetched[uid] = ({}, {}, False)
+            continue
+        todo.append((uid, resolved))
+        by_uid[uid] = resolved
+    for start in range(0, len(todo), _BATCH):
+        chunk = todo[start:start + _BATCH]
+        payload = {"op": "gallery_facts", "items": [{"uid": uid, "path": p} for uid, p in chunk], "needs_text": needs_text}
+        reply = evolution_engine.native_or(
+            lambda p=payload: evolution_engine.invoke(p, channel="bulk"),
+            lambda: None,
+            op="gallery_facts",
+        )
+        results = reply.get("results") if isinstance(reply, dict) else None
+        if not isinstance(results, list):
+            break
+        for item in results:
+            if not isinstance(item, dict) or item.get("ok") is not True:
+                continue
+            uid = item.get("uid")
+            resolved = by_uid.get(uid)
+            if resolved is None:
+                continue
+            if needs_text and resolved.lower().endswith(".png") and not isinstance(item.get("search_record"), dict):
+                continue
+            facts, text = _from_native(item, resolved, needs_text)
+            prefetched[uid] = (facts, text, True)
+    return prefetched
+
+
+def _read(root, row, cache, changed, needs_text, needs_tags=False, prefetched=None):
+    cached = _cached(row, cache, needs_text, needs_tags)
+    if cached is not None:
+        return cached
+    uid, path, image = row
+    stamp = image["stamp"]
+    if prefetched is not None and uid in prefetched:
+        facts, text, store = prefetched[uid]
+        if not store:
             return {}, {}
-        facts, text = fields.read(path)
-    except (OSError, ValueError):
-        return {}, {}
+    else:
+        try:
+            if root is not None:
+                path = resolve_within(root, os.path.relpath(path, root))
+            if ratings.stamp(os.stat(path)) != stamp:
+                return {}, {}
+            facts, text = fields.read(path)
+        except (OSError, ValueError):
+            return {}, {}
     if "text" in text:
         _remember(uid, stamp, text)
     if path.lower().endswith(".png"):
@@ -152,9 +230,15 @@ def rate_batch(rows, policy, root=None):
         return
     with _gate:
         cache = _stored([row[0] for row in rows])
-        changed = []
+        changed, pending, misses = [], [], []
         for row in rows:
-            facts, _ = _read(root, row, cache, changed, False, True)
+            cached = _cached(row, cache, False, True)
+            if cached is None:
+                misses.append((row[0], row[1], row[2]["stamp"]))
+            pending.append((row, cached))
+        prefetched = _prefetch(root, misses, False) if misses else None
+        for row, cached in pending:
+            facts, _ = cached if cached is not None else _read(root, row, cache, changed, False, True, prefetched)
             policy.apply(row[2], facts.get("promptTags", ()))
         _save(changed)
 
@@ -203,16 +287,28 @@ def _scan(root, rows, f, terms, policy, mode, custom=None):
     for start in range(0, len(rows), _BATCH):
         group = rows[start:start + _BATCH]
         cache = _stored([uid for uid, _, _ in group])
-        changed, hits = [], []
+        changed, hits, pending, misses, need_text = [], [], [], [], False
         for row in group:
             image = row[2]
             name = image["filename"].lower()
-            search = terms and not all(term in name for term in terms)
+            search = bool(terms and not all(term in name for term in terms))
             if ((search or parameters) and not name.endswith(".png")) or (structured and image["media_type"] != "image"):
                 continue
-            auto = policy.trie and image["manual"] == "unknown" and name.endswith(".png")
-            if auto or structured or search:
-                facts, text = _read(root, row, cache, changed, search or prompts, auto or wanted or matched is not None)
+            auto = bool(policy.trie and image["manual"] == "unknown" and name.endswith(".png"))
+            deep = auto or structured or search
+            row_text = search or prompts
+            row_tags = auto or bool(wanted) or matched is not None
+            cached = _cached(row, cache, row_text, row_tags) if deep else None
+            if deep and cached is None:
+                misses.append((row[0], row[1], image["stamp"]))
+                if row_text:
+                    need_text = True
+            pending.append((row, search, auto, deep, row_text, row_tags, cached))
+        prefetched = _prefetch(root, misses, need_text) if misses else None
+        for row, search, auto, deep, row_text, row_tags, cached in pending:
+            image = row[2]
+            if deep:
+                facts, text = cached if cached is not None else _read(root, row, cache, changed, row_text, row_tags, prefetched)
                 if matched is not None and matched.isdisjoint(facts.get("modelHashes", ())):
                     continue
                 tags = facts.get("promptTags", ())
