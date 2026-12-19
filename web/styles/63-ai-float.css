@@ -8,6 +8,7 @@
     --amb-float-chip-hover: rgba(var(--amb-ink-rgb), 0.14);
     --amb-float-tonal-bg: color-mix(in srgb, var(--amb-link) 22%, transparent);
     --amb-float-tonal-text: color-mix(in srgb, var(--amb-link) 78%, var(--amb-text-main));
+    --amb-float-warn-text: var(--amb-warn-text, var(--amb-warn));
     position: absolute;
     top: 14px;
     left: 50%;
@@ -38,6 +39,7 @@ html.amb-theme-light .anomalous-ai-float {
     --amb-float-chip-hover: rgba(var(--amb-ink-rgb), 0.12);
     --amb-float-tonal-bg: color-mix(in srgb, var(--amb-link) 18%, transparent);
     --amb-float-tonal-text: color-mix(in srgb, var(--amb-link) 72%, var(--amb-text-main));
+    --amb-float-warn-text: color-mix(in srgb, var(--amb-warn) 55%, var(--amb-text-main));
     box-shadow: 0 12px 30px rgba(var(--amb-shadow-rgb), 0.14), 0 2px 8px rgba(var(--amb-shadow-rgb), 0.06);
 }
 
@@ -48,6 +50,7 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
     --amb-float-chip-hover: rgba(var(--amb-ink-rgb), 0.15);
     --amb-float-tonal-bg: color-mix(in srgb, var(--amb-link) 22%, transparent);
     --amb-float-tonal-text: color-mix(in srgb, var(--amb-link) 78%, var(--amb-text-main));
+    --amb-float-warn-text: var(--amb-warn-text, var(--amb-warn));
     border-color: color-mix(in srgb, var(--amb-link) 28%, var(--amb-border));
 }
 
@@ -106,8 +109,8 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 .anomalous-ai-float.is-folded .anomalous-ai-float-badge { width: 26px; height: 26px; }
 .anomalous-ai-float-badge.is-running,
 .anomalous-ai-float-badge.is-tool { background: var(--amb-float-tonal-bg); color: var(--amb-float-tonal-text); }
-.anomalous-ai-float-badge.is-asking { background: color-mix(in srgb, var(--amb-warn) 18%, transparent); color: var(--amb-warn-text, var(--amb-warn)); }
-.anomalous-ai-float-badge.is-paused { background: color-mix(in srgb, var(--amb-warn) 16%, transparent); color: var(--amb-warn-text, var(--amb-warn)); }
+.anomalous-ai-float-badge.is-asking { background: color-mix(in srgb, var(--amb-warn) 18%, transparent); color: var(--amb-float-warn-text); }
+.anomalous-ai-float-badge.is-paused { background: color-mix(in srgb, var(--amb-warn) 16%, transparent); color: var(--amb-float-warn-text); }
 .anomalous-ai-float-badge.is-error { background: color-mix(in srgb, var(--amb-danger) 18%, transparent); color: var(--amb-danger-text, var(--amb-danger)); }
 .anomalous-ai-float-badge.is-done { background: color-mix(in srgb, var(--amb-ok) 18%, transparent); color: var(--amb-ok-text, var(--amb-ok)); }
 
@@ -162,7 +165,7 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 .anomalous-ai-float.is-folded .anomalous-ai-float-brief.is-asking,
 .anomalous-ai-float.is-folded .anomalous-ai-float-brief.is-paused {
     background: color-mix(in srgb, var(--amb-warn) 18%, transparent);
-    color: var(--amb-warn-text, var(--amb-warn));
+    color: var(--amb-float-warn-text);
 }
 
 .anomalous-ai-float.is-folded .anomalous-ai-float-brief.is-done {
@@ -271,10 +274,10 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
     white-space: nowrap;
 }
 
-.anomalous-ai-float-line.is-gate .anomalous-ai-float-row > .anomalous-tb-icon { color: var(--amb-warn-text, var(--amb-warn)); }
+.anomalous-ai-float-line.is-gate .anomalous-ai-float-row > .anomalous-tb-icon { color: var(--amb-float-warn-text); }
 .anomalous-ai-float-line.is-halt .anomalous-ai-float-row > .anomalous-tb-icon,
 .anomalous-ai-float-line.is-error .anomalous-ai-float-row > .anomalous-tb-icon { color: var(--amb-danger-text, var(--amb-danger)); }
-.anomalous-ai-float-line.is-halt.is-pause .anomalous-ai-float-row > .anomalous-tb-icon { color: var(--amb-warn-text, var(--amb-warn)); }
+.anomalous-ai-float-line.is-halt.is-pause .anomalous-ai-float-row > .anomalous-tb-icon { color: var(--amb-float-warn-text); }
 .anomalous-ai-float-line.is-done .anomalous-ai-float-row > .anomalous-tb-icon { color: var(--amb-ok-text, var(--amb-ok)); }
 .anomalous-ai-float-line.is-idle,
 .anomalous-ai-float-line.is-waiting { color: var(--amb-text-soft); }
@@ -388,7 +391,7 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 
 /* ---------- a question, and seamless pill inputs ---------- */
 .anomalous-ai-float-ask-head { display: flex; align-items: flex-start; gap: 6px; }
-.anomalous-ai-float-ask-head > .anomalous-tb-icon { flex: none; margin-top: 2px; color: var(--amb-warn-text, var(--amb-warn)); }
+.anomalous-ai-float-ask-head > .anomalous-tb-icon { flex: none; margin-top: 2px; color: var(--amb-float-warn-text); }
 .anomalous-ai-float-question {
     display: -webkit-box;
     flex: 1 1 auto;

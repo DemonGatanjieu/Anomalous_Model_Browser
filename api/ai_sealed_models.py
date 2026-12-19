@@ -23,7 +23,7 @@ MODEL_ID = re.compile(r"[\w-]+:\d+:.+")
 LOOSE = re.compile(r"[^\s\"'<>|*?,;()\[\]{}]+\.(?:safetensors|gguf|ckpt|pth|pt|bin|sft|onnx)\b", re.IGNORECASE)
 ENTRY_DROPS = ("name", "file", "folder", "rel", "cover", "civitai_name", "version", "civitai_url", "download_link", "sha256",
                "description", "user_notes", "recent_outputs", "related_combos")
-WORD_KEYS = {"trigger_words", "words"}  # a hidden model's trigger words can name what it draws: tokens, as a prompt's
+WORD_KEYS = {"trigger_words", "words", "user_prompt_words", "user_word_packs"}  # a hidden model's trigger/prompt words can name what it draws: tokens, as a prompt's
 TOKEN = re.compile(r"\[(?:P|img|M)\d+\]")
 NAME_KEYS = {"name", "names", "more_names", "model", "models", "main_model", "loras", "label", "labels"}
 PLAIN_KEYS = {"type", "kind", "base", "base_model", "baseModel", "family", "source"}  # never a model's name
@@ -177,9 +177,21 @@ def hide(value, seals, only_ids=None, skip_ids=()):
         return LOOSE.sub(lambda match: loose_token(match.group(0)), swapped) if hide_loose else swapped
 
     def words(items):
+        if isinstance(items, str):
+            return seals.seal(items) if items.strip() and not TOKEN.fullmatch(items) else items
         if not isinstance(items, list):
             return items
-        return [seals.seal(word) if isinstance(word, str) and word.strip() and not TOKEN.fullmatch(word) else word for word in items]
+        out = []
+        for word in items:
+            if isinstance(word, str) and word.strip() and not TOKEN.fullmatch(word):
+                out.append(seals.seal(word))
+            elif isinstance(word, dict):
+                out.append({k: seals.seal(v) if k in ("name", "words") and isinstance(v, str) and v.strip() and not TOKEN.fullmatch(v)
+                            else walk(v, k) if isinstance(v, (dict, list)) or isinstance(v, str) and k not in ("name", "words") else v
+                            for k, v in word.items()})
+            else:
+                out.append(word)
+        return out
 
     def walk(item, key=""):
         if isinstance(item, dict):

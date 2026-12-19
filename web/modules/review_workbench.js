@@ -8,7 +8,7 @@ import { setAiTourSuppressed } from './ui_ai_tour.js';
 import { holdRehearsalDialogs } from './ui_dialog.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { holdWorkbenchStorage } from './review_sandbox.js';
-import { jsonResponse, ownAnomalousUrl, registerReviewFetch, unregisterReviewFetch } from './review_fetch.js';
+import { hasReviewFetch, jsonResponse, ownAnomalousUrl, registerReviewFetch, unregisterReviewFetch } from './review_fetch.js';
 import {
     answerWorkbenchRequest, createWorkbenchStore, handlesWorkbenchRequest, setWorkbenchLocale,
     setWorkbenchRunPercent, setWorkbenchScene, workbenchTaskIdForScene,
@@ -75,6 +75,10 @@ function reopen(browser) {
 }
 
 export function enterWorkbenchRehearsal(scene, { getBrowser, onChange, percent } = {}) {
+    if (hasReviewFetch('sandbox')) {
+        console.warn('[AMB] Exit newcomer sandbox before starting workbench rehearsal.');
+        return;
+    }
     if (session) {
         if (scene === 'welcome') dropPreviewPanelDrafts();
         setWorkbenchScene(session.store, scene);

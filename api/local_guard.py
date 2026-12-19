@@ -91,7 +91,10 @@ def is_local(request):
     computer's own address that it came from and reached."""
     if any(header in request.headers for header in PROXY_HEADERS):
         return False
-    host = urllib.parse.urlsplit("//" + request.headers.get("Host", "")).hostname
+    try:
+        host = urllib.parse.urlsplit("//" + request.headers.get("Host", "")).hostname
+    except ValueError:
+        return False
     if loopback_host(request.remote or ""):
         return loopback_host(host)
     own = _own_address(request)

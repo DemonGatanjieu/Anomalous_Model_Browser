@@ -102,7 +102,6 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-tool:is(.is-grow, .is-desktop):hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
 .anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .anomalous-copilot-tool[hidden] { display: none; }
-.anomalous-copilot-switch { min-width: 96px; }
 .anomalous-copilot-shelf-count { font-variant-numeric: tabular-nums; }
 .anomalous-copilot button { font: inherit; cursor: pointer; }
 
@@ -683,8 +682,12 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     flex-direction: column;
     gap: 6px;
     width: min(330px, 100%);
+    max-height: min(320px, 50vh);
     box-sizing: border-box;
     padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: paint;
     background: var(--amb-bg-card);
     border: 1px solid var(--amb-border);
     border-radius: 16px;
@@ -716,7 +719,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     border: 0;
     border-radius: 50%;
 }
-.anomalous-copilot-home-label { margin-bottom: 6px; color: var(--amb-text-dim); font-size: 13px; font-weight: 600; }
+.anomalous-copilot-home-label { margin-bottom: 6px; color: var(--amb-text-muted); font-size: 13px; font-weight: 600; }
 .anomalous-copilot-home-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .anomalous-copilot-chip.is-wish { color: var(--amb-text-main); background: var(--cp-tonal); font-weight: 500; }
 .anomalous-copilot-chip.is-wish:hover { background: var(--cp-tonal-strong); filter: none; }
@@ -728,7 +731,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .is-live > .anomalous-copilot-home-task-dot { background: var(--amb-ok); }
 .is-error > .anomalous-copilot-home-task-dot { background: var(--amb-danger); }
 .anomalous-copilot-home-task-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-copilot-home-task-state { flex: none; color: var(--amb-text-dim); font-size: 13px; }
+.anomalous-copilot-home-task-state { flex: none; color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-copilot-home-task.is-asks .anomalous-copilot-home-task-state { color: var(--cp-warm-text); }
 
 /* Every picture of the task. */
@@ -782,7 +785,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-ai-archive-words { display: flex; flex-direction: column; gap: 1px; padding: 0 4px; min-width: 0; }
 .anomalous-ai-archive-name { overflow: hidden; font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .anomalous-ai-archive-state { color: var(--amb-text-dim); font-size: 13px; }
-.anomalous-ai-archive-card.is-asks .anomalous-ai-archive-state { color: color-mix(in srgb, var(--amb-warn, #d97706) 75%, var(--amb-text-main)); }
+.anomalous-ai-archive-card.is-asks .anomalous-ai-archive-state { color: var(--amb-warn-text); }
 .anomalous-ai-archive-card.is-error .anomalous-ai-archive-state { color: var(--amb-danger-text, var(--amb-danger)); }
 .anomalous-ai-archive-cover > .anomalous-ai-state-icon { width: 48px; height: 48px; border-radius: 14px; }
 

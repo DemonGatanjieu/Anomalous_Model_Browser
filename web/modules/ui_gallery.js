@@ -140,7 +140,7 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
             }
         } catch (e) {
             if (e.name === 'AbortError' || id !== this.galleryRequestId) return;
-            this.gallerySearchCount.textContent = '';
+            if (this.gallerySearchCount) this.gallerySearchCount.textContent = '';
             console.error('Failed to load gallery images', e);
             this.gallerySentinel.textContent = t('galleryLoadFailed');
         } finally {

@@ -46,9 +46,11 @@ export function demoStep(id, kind, tool, at, extra = {}) {
 
 const userMessage = (id, at, text, extra) => demoStep(id, 'user', 'user_message', at, { text, delivered: true, ...extra });
 
-function makeTask(name, title, started, updated, extra) {
-    return { id: workbenchTaskIdForScene(name), _preview: true, format: 1, title, title_from: 'ai', client: 'Claude Desktop',
+function makeTask(name, title, started, updated, extra, { id = workbenchTaskIdForScene(name), preview = true } = {}) {
+    const task = { id, format: 1, title, title_from: 'ai', client: 'Claude Desktop',
         started, updated, ended: null, waiting: false, private: false, canvas_mode: 'new', steps: [], ...extra };
+    if (preview) task._preview = true;
+    return task;
 }
 
 function planBlocks(w) {
@@ -136,8 +138,8 @@ function demoTasks(locale, now) {
     return new Map([thinking, run, stage, gate, done, waiting, error].map(item => [item.id, item]));
 }
 
-export function createWorkbenchStore({ locale = 'zh', scene = 'thinking', percent = 60, now = seconds() } = {}) {
-    const store = { locale, scene: validScene(scene), createdAt: now, tasks: new Map(), sequence: 0, planAuto: false };
+export function createWorkbenchStore({ locale = 'zh', scene = 'thinking', percent = 60, now = seconds(), idPrefix = 'preview_wb_', preview = true } = {}) {
+    const store = { locale, scene: validScene(scene), createdAt: now, tasks: new Map(), sequence: 0, planAuto: false, idPrefix, preview: Boolean(preview) };
     if (store.scene !== 'welcome') store.tasks = demoTasks(locale, now);
     setWorkbenchRunPercent(store, percent, { now });
     return store;
@@ -354,8 +356,11 @@ function listOrStart(store, method, query, body, now) {
     }
     if (method !== 'POST') return unavailable();
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 80) : '';
-    const task = makeTask(`new_${++store.sequence}`, title, now, now, { client: '', waiting: true,
-        title_from: title ? 'user' : 'auto', about: body.about || [], from: store.tasks.has(body.from) ? body.from : null });
+    const seq = ++store.sequence;
+    const id = store.preview ? workbenchTaskIdForScene(`new_${seq}`) : `${store.idPrefix}new_${seq}`;
+    const task = makeTask(`new_${seq}`, title, now, now, { client: '', waiting: true,
+        title_from: title ? 'user' : 'auto', about: body.about || [], from: store.tasks.has(body.from) ? body.from : null },
+        { id, preview: store.preview });
     store.tasks.set(task.id, task);
     return reply({ task: summarizeTask(task, now) });
 }

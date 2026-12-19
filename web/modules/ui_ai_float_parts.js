@@ -276,7 +276,7 @@ export function askView(task, { step, block, inline, more }, ctx) {
         }, { iconOnly: true, size: 15 });
         field.addEventListener('keydown', (event) => {
             event.stopPropagation();
-            if (event.key === 'Enter' && !event.isComposing) go.click();
+            if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) go.click();
         });
         answers.append(row('anomalous-ai-float-pill-input', field, go));
     } else {
@@ -328,7 +328,7 @@ export function sayView(task, ctx) {
     });
     field.addEventListener('keydown', (event) => {
         event.stopPropagation(); // Space, R, Ctrl+Enter… typed here are not the canvas's
-        if (event.key === 'Enter' && !event.isComposing) {
+        if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
             event.preventDefault();
             void send();
         } else if (event.key === 'Escape') {

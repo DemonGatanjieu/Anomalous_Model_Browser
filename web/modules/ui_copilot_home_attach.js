@@ -221,6 +221,7 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
         });
         panel.append(list, el('div', 'anomalous-ai-plus-hint', t('copilotHomePlusHint')));
         askBox.append(panel);
+        panel.scrollIntoView?.({ block: 'nearest' });
         menuPanel = panel;
         plusBtn.classList.add('is-on');
         plusBtn.setAttribute('aria-expanded', 'true');

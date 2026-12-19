@@ -60,7 +60,14 @@ const chips = () => shown('.anomalous-copilot-home-wishes .anomalous-copilot-chi
 // --- who is there ----------------------------------------------------------------------------------
 emptyCanvas();
 let field = open();
+assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'voice']);
+const moreBtn = host.querySelector('.anomalous-copilot-home-more-btn');
+assert.ok(moreBtn && moreBtn.getAttribute('aria-expanded') === 'false');
+fire(moreBtn, 'click');
 assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'plan', 'private', 'voice']);
+assert.equal(host.querySelector('.anomalous-copilot-home-more-btn').getAttribute('aria-expanded'), 'true');
+fire(host.querySelector('.anomalous-copilot-home-more-btn'), 'click');
+assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'voice']);
 assert.equal(shown('.anomalous-first-picture').length, 1);
 assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'the guide begins with connecting: said once');
 assert.deepEqual(chips(), [], 'on an empty canvas the rows say it all');
@@ -71,6 +78,7 @@ fire(buttonNamed(host, t('firstPictureSkip')), 'click');
 assert.equal(shown('.anomalous-first-picture').length, 0);
 assert.equal(shown('.anomalous-copilot-home-connect').length, 1, 'skipped: one line still says how to connect');
 assert.equal(shown('.anomalous-copilot-home-start').length, 6);
+assert.equal(host.querySelector('.anomalous-copilot-home-more-btn'), null);
 
 open({ tasks: TASKS, connected: true });
 assert.equal(shown('.anomalous-copilot-home-start').length + shown('.anomalous-copilot-home-title').length + shown('.anomalous-copilot-home-connect').length + shown('.anomalous-first-picture').length, 0);
@@ -80,9 +88,9 @@ assert.equal(shown('.anomalous-copilot-home-task').length, 1);
 open({ read: false });
 assert.equal(shown('.anomalous-copilot-home-start').length, 0, 'before the tasks were read nobody is called new');
 home.update({ tasks: [], read: true });
-assert.equal(shown('.anomalous-copilot-home-start').length, 6);
+assert.equal(shown('.anomalous-copilot-home-start').length, 4, 'newcomer with guide visible starts folded (3 + voice)');
 home.update({ tasks: TASKS, connected: true });
-assert.equal(shown('.anomalous-copilot-home-start').length, 6, 'the page keeps its shape while it is open');
+assert.equal(shown('.anomalous-copilot-home-start').length, 4, 'the page keeps its shape while it is open');
 assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'an AI came: no need to say how to connect one');
 open({ read: 'failed' });
 assert.equal(shown('.anomalous-copilot-home-start').length, 0);
@@ -130,6 +138,8 @@ type(field, '/pei', { isComposing: true });
 assert.deepEqual(rows(), before, 'a word half composed does not narrow the list');
 press(field, 'Enter', { isComposing: true, keyCode: 229 });
 assert.deepEqual(calls, [['voice']], 'nor does its Enter take or send anything');
+press(field, 'Enter', { isComposing: false, keyCode: 229 });
+assert.deepEqual(calls, [['voice']], 'Windows IME keyCode 229 with isComposing false does not send either');
 field.value = '/配';
 fire(field, 'compositionend');
 assert.deepEqual(rows(), ['voice']);
@@ -239,6 +249,45 @@ fire(card.querySelectorAll('.anomalous-ai-float-start-wish')[0], 'click');
 assert.match(small.value, /Value not in list/);
 fire(card.querySelector('.anomalous-ai-float-start-privacy-switch'), 'click');
 assert.equal(small.value, t('aiCanvasWish_errorPlain'));
+
+// IME keyCode 229 guard on float card Enter
+made = null;
+const writesBefore = server.writes('/anomalous/ai_tasks').length;
+press(small, 'Enter', { isComposing: false, keyCode: 229 });
+await settle();
+assert.equal(server.writes('/anomalous/ai_tasks').length, writesBefore, 'IME Enter on float card does not submit');
+
+// Float card allows attachment-only send with empty text
+clearStartDraft();
+startDraft.pictures.push({ id: 'out/pic.png', title: 'pic.png', image: { filename: 'pic.png', subfolder: 'out', type: 'output' } });
+card.remove();
+second();
+assert.equal(ticks.size, 0, 'removing float start card stops watchCanvas timer on next tick');
+const card2 = startView({ started: (task) => { made = task; }, back: null });
+document.body.append(card2);
+const small2 = card2.querySelector('.anomalous-ai-float-start-input');
+small2.value = '';
+press(small2, 'Enter');
+for (let at = 0; at < 100 && !made; at += 1) await settle();
+assert.equal(made?.id, 't1', 'attachment-only send succeeds on float card');
+card2.remove();
+second();
+assert.equal(ticks.size, 0);
+
+// "/" menu flips upward when below space < 220px and above space is larger
+field = open({ tasks: TASKS, connected: true });
+const askBox = host.querySelector('.anomalous-copilot-home-ask');
+const bodyWrap = document.createElement('div');
+bodyWrap.className = 'anomalous-copilot-body';
+bodyWrap.getBoundingClientRect = () => ({ top: 0, bottom: 500, left: 0, right: 400, width: 400, height: 500 });
+askBox.getBoundingClientRect = () => ({ top: 360, bottom: 440, left: 0, right: 400, width: 400, height: 80 });
+document.body.append(bodyWrap);
+bodyWrap.append(host);
+type(field, '/');
+assert.ok(host.querySelector('.anomalous-ai-slash').classList.contains('is-up'), 'slash menu flips up near bottom');
+type(field, '');
+assert.ok(!host.querySelector('.anomalous-ai-slash').classList.contains('is-up'), 'is-up cleared on close');
+bodyWrap.remove();
 
 assert.deepEqual(nativeCalls, []);
 console.log('copilot_start_page: ok');

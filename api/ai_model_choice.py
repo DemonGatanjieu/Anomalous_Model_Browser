@@ -18,7 +18,7 @@ from aiohttp import web
 from . import ai_tasks, ai_toolbox_catalog, mcp_tools, model_guide, sandbox
 from .activity_log import ACTIVITY_DETAIL
 from .description_parts import MAX_PARTS, paragraphs
-from .metadata import get_metadata
+from .metadata import get_metadata, model_edit_lock
 from .mcp_tools import ToolError
 from .utils import atomic_write_json
 
@@ -90,7 +90,14 @@ def words_of(model_ids):
         except ToolError:
             continue
         selected = model_guide.trigger_guide(path, meta)[1] if model_id.startswith("loras:") else []
-        words = list(dict.fromkeys([*selected, *(meta.get("trainedWords") or []), *(meta.get("headerWords") or [])]))
+        pack_words = [
+            piece.strip()
+            for raw in (meta.get("prompt_words"), *(p.get("words") for p in meta.get("prompt_packs") or () if isinstance(p, dict)))
+            if isinstance(raw, str) and raw.strip()
+            for piece in raw.split(",")
+            if piece.strip()
+        ]
+        words = list(dict.fromkeys([*selected, *(meta.get("trainedWords") or []), *(meta.get("headerWords") or []), *pack_words]))
         if words:
             out[model_id] = words
     return out
@@ -113,19 +120,20 @@ def choose(model_id, name=None, about=None):
     sandbox.refuse_outside()  # its file is beside the model
     file_path = mcp_tools._resolve_model(model_id)[3]
     user_file = target(os.path.splitext(file_path)[0], USER_INFO_SUFFIX)
-    if os.path.exists(user_file) and read_json(user_file) is None:
-        raise ValueError(f"{os.path.basename(user_file)} is unreadable; nothing was changed.")
-    data = read_json(user_file) or {"format": 1}
-    before = {"ai_name": data.get("ai_name") or "", "ai_about": list(data.get("ai_about") or [])}
-    if name is not None:
-        data["ai_name"] = name
-    if about is not None:
-        wanted = set(about)
-        data["ai_about"] = [part for part in paragraphs(get_metadata(file_path).get("description")) if part in wanted][:MAX_PARTS]
-    for key in ("ai_name", "ai_about"):
-        if not data.get(key):
-            data.pop(key, None)
-    atomic_write_json(user_file, data)
+    with model_edit_lock:
+        if os.path.exists(user_file) and read_json(user_file) is None:
+            raise ValueError(f"{os.path.basename(user_file)} is unreadable; nothing was changed.")
+        data = read_json(user_file) or {"format": 1}
+        before = {"ai_name": data.get("ai_name") or "", "ai_about": list(data.get("ai_about") or [])}
+        if name is not None:
+            data["ai_name"] = name
+        if about is not None:
+            wanted = set(about)
+            data["ai_about"] = [part for part in paragraphs(get_metadata(file_path).get("description")) if part in wanted][:MAX_PARTS]
+        for key in ("ai_name", "ai_about"):
+            if not data.get(key):
+                data.pop(key, None)
+        atomic_write_json(user_file, data)
     if data.get("ai_name"):
         _note_chosen()
     ai_toolbox_catalog.forget()

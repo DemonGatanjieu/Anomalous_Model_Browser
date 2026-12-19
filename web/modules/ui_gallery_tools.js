@@ -188,7 +188,7 @@ export function galleryTools(owner, header, between = []) {
                 cursor = data.cursor = result.cursor;
                 if (page === 1) report(result.progress ? { progress: result.progress } : { total: result.total });
                 if (!result.progress) return result;
-                owner.gallerySearchCount.textContent = t('gfLoading', result.progress);
+                if (owner.gallerySearchCount) owner.gallerySearchCount.textContent = t('gfLoading', result.progress);
                 data.refresh = false;
             }
         },

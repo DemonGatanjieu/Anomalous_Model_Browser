@@ -113,7 +113,12 @@ HEADER_MISMATCH, UNSUPPORTED_VERSION = -32020, -32022
 
 def _origin_ok(request):
     origin = request.headers.get("Origin")
-    return origin is None or _loopback_host(urllib.parse.urlsplit(origin).hostname)
+    if origin is None:
+        return True
+    try:
+        return _loopback_host(urllib.parse.urlsplit(origin).hostname)
+    except ValueError:
+        return False
 
 
 def _decode_header(value):

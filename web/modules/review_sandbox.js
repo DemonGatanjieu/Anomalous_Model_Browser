@@ -386,6 +386,9 @@ export async function enterSandbox(getBrowser, onChange) {
     live.getBrowser = getBrowser;
     live.onChange = onChange;
     if (busy()) return false;
+    // Loaded on demand: review_workbench.js imports holdWorkbenchStorage from this module.
+    if (hasReviewFetch('workbench')) (await import('./review_workbench.js')).exitWorkbenchRehearsal();
+    if (live.sandbox || live.leaving) return true;
     live.sandbox = createSandbox();
     live.unknown.clear();
     const real = {};

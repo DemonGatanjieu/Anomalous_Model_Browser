@@ -36,7 +36,7 @@ PICTURE = re.compile(r"[^\s\"'<>|*?,;()\[\]{}]*\.(?:png|jpe?g|webp|gif|bmp|mp4|w
 # Fields whose text is a prompt, or holds one (a workflow's settings, a change's before and after).
 PROMPT_KEYS = {"prompt", "prompts", "positive", "negative", "positive_prompt", "negative_prompt", "notes",
                "settings", "before", "after", "filename_prefix", "trigger_words", "trainedWords", "header_words",
-               "tags", "in_cards", "recipe", "combo", "said_as", "opened", "workflow"}  # the last seven: names the user gave, where they stand alone
+               "user_prompt_words", "tags", "in_cards", "recipe", "combo", "said_as", "opened", "workflow"}  # the last seven: names the user gave, where they stand alone
 # ("opened": the tab a workflow opened on, named after the card and preset it came from; "workflow": the canvas
 # a task works on, a tab named after the user's own workflow, as is the tab Anomalous makes for the task: canvas_tab)
 NAMED = ("combos", "workflows", "prompts")  # lists of what the user named: each one's name and tags are theirs

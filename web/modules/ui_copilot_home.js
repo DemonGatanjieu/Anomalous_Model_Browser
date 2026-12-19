@@ -191,7 +191,11 @@ export function drawHome(box, ctx) {
     const seed = () => ({ text: field.value.trim(), picture: draft.pictures[0] || null });
 
     function markRow() {
-        for (const row of holders.starts.querySelectorAll('.anomalous-copilot-home-start')) row.classList.toggle('is-on', row.dataset.start === draft.start);
+        for (const row of holders.starts.querySelectorAll('.anomalous-copilot-home-start')) {
+            const on = row.dataset.start === draft.start;
+            row.classList.toggle('is-on', on);
+            if (on) row.hidden = false;
+        }
     }
 
     /** A way to start was pressed; `typed`: from "/…" in the box, which is the list's and not the user's words. */
@@ -241,7 +245,7 @@ export function drawHome(box, ctx) {
     field.addEventListener('keydown', (event) => {
         event.stopPropagation(); // typing here is not the canvas's shortcuts
         if (list.keydown(event)) return;
-        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
             event.preventDefault();
             go.click();
         }
@@ -257,6 +261,7 @@ export function drawHome(box, ctx) {
     const newcomer = () => known === 'new';
 
     function drawConnect() { // not between the box and what it is about to do: the task just made says how to connect too
+        const guideWasHidden = holders.guide.hidden;
         const came = Boolean(now.connected || starters?.app || starters?.came);
         const before = holders.guide.firstChild;
         const guide = newcomer() ? startGuide({ tasks: now.tasks, connected: came, writing: Boolean(field.value.trim()) },
@@ -264,6 +269,7 @@ export function drawHome(box, ctx) {
         if (!guide || guide !== before) place('guide', guide);
         page.dataset.next = guide?.dataset.next || ''; // what the guide's step means is lit
         place('connect', newcomer() && !guide && !came && holders.strip.hidden ? connectLine(ctx.connect) : null);
+        if (holders.guide.hidden !== guideWasHidden) drawStarts(canvas.now());
     }
 
     function drawCanvas(sense) {
@@ -280,12 +286,31 @@ export function drawHome(box, ctx) {
         place('tasks', tasks.length ? taskRows(tasks, ctx) : null);
     }
 
+    let startsExpanded = false;
     function drawStarts(sense) {
         if (!newcomer()) return place('starts', null);
-        const sign = String(sense.state === 'empty');
+        const guideShown = !holders.guide.hidden;
+        const fold = guideShown && !startsExpanded;
+        const sign = JSON.stringify([sense.state === 'empty', guideShown, fold, draft.start]);
         if (holders.starts.dataset.sign === sign) return;
         holders.starts.dataset.sign = sign;
-        place('starts', startRows(sense, draft.start, start => pick(start)));
+        const node = startRows(sense, draft.start, start => pick(start));
+        if (guideShown && node) {
+            const items = [...node.querySelectorAll('.anomalous-copilot-home-start')];
+            const keep = new Set(items.slice(0, 3).map(row => row.dataset.start));
+            if (typeof ctx.voice === 'function') keep.add('voice');
+            if (draft.start) keep.add(draft.start);
+            if (items.some(row => !keep.has(row.dataset.start))) {
+                if (fold) items.forEach((row) => { if (!keep.has(row.dataset.start)) row.hidden = true; });
+                const more = button('anomalous-copilot-home-more-btn', t(fold ? 'copilotHomeMoreStarters' : 'copilotHomeLessStarters'), () => {
+                    startsExpanded = !startsExpanded;
+                    drawStarts(canvas.now());
+                });
+                more.setAttribute('aria-expanded', String(!fold));
+                node.append(more);
+            }
+        }
+        place('starts', node);
     }
 
     function drawUnder() {

@@ -256,7 +256,7 @@ export function mentions(field, box, source, tray) {
 
     return {
         keydown(event) {
-            if (!open || event.isComposing) return false;
+            if (!open || event.isComposing || event.keyCode === 229) return false;
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
                 if (open.items.length) open.at = (open.at + (event.key === 'ArrowDown' ? 1 : -1) + open.items.length) % open.items.length;

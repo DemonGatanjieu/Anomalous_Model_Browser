@@ -209,8 +209,12 @@ function workbenchSection() {
     const { active, scene, percent } = workbenchRehearsalState();
     const box = el('section', 'anomalous-review-section');
     const presets = el('div', 'anomalous-review-row');
-    presets.append(...WORKBENCH_SCENES.map(({ id, labelKey }) => pill(t(labelKey), scene === id, () => {
+    presets.append(...WORKBENCH_SCENES.map(({ id, labelKey }) => pill(t(labelKey), scene === id, async () => {
         endRehearsal();
+        if (sandboxState().on) {
+            if (state.persona === 'fresh') showRail('real');
+            await exitSandbox();
+        }
         enterWorkbenchRehearsal(id, { getBrowser: state.getBrowser, onChange: render });
     })));
     box.append(el('div', 'anomalous-review-heading', t('reviewWbTitle')), presets);
@@ -339,6 +343,7 @@ async function toggleSandbox() {
         if (state.persona === 'fresh') showRail('real');
         return exitSandbox();
     }
+    exitWorkbenchRehearsal();
     if (await enterSandbox(state.getBrowser, render)) showRail('fresh');
     render();
 }

@@ -16,20 +16,36 @@ import { createDetailHead } from './model_detail_head.js';
 import { nameAndVersion } from './model_names.js';
 import { civitaiVersionsBox } from './ui_civitai_versions.js';
 import { createModelGuide } from './ui_model_guide.js';
-import { markModelVeil } from './media_veils.js';
+import { markModelVeil, modelVeil } from './media_veils.js';
 
 const t = (key, params) => translate(key, params);
 const ENGINES = { deepl: 'DeepL', google: 'Google', mymemory: 'MyMemory' };
 const engineNames = list => String(list).split(/,\s*/).map(name => ENGINES[name] || name).join(', ');
+const isCompVideoUrl = url => typeof url === 'string' && /\.mp4(?:&|$)|\.webm(?:&|$)/i.test(url);
+
+export function cleanupDetailListeners(owner) {
+    if (!owner) return;
+    if (owner.currentDetailObserver) {
+        owner.currentDetailObserver.disconnect();
+        owner.currentDetailObserver = null;
+    }
+    if (owner.detailMouseMoveHandler) {
+        window.removeEventListener('mousemove', owner.detailMouseMoveHandler);
+        owner.detailMouseMoveHandler = null;
+    }
+    if (owner.detailMouseUpHandler) {
+        window.removeEventListener('mouseup', owner.detailMouseUpHandler);
+        owner.detailMouseUpHandler = null;
+    }
+    if (owner.compatibleModelsAbort) {
+        owner.compatibleModelsAbort.abort();
+        owner.compatibleModelsAbort = null;
+    }
+}
 
 export function showDetail(model) {
         this.currentDetailModel = model;
-        if (this.currentDetailObserver) {
-            this.currentDetailObserver.disconnect();
-            this.currentDetailObserver = null;
-        }
-        if (this.detailMouseMoveHandler) window.removeEventListener('mousemove', this.detailMouseMoveHandler);
-        if (this.detailMouseUpHandler) window.removeEventListener('mouseup', this.detailMouseUpHandler);
+        cleanupDetailListeners(this);
         if (!this.recipeModelReturn && this.grid && this.grid.style.display !== 'none') {
             this.gridReturnState = {
                 type: this.currentType,
@@ -43,12 +59,14 @@ export function showDetail(model) {
         this.detailPanel.style.display = 'flex';
         this.stopMediaInContainer(this.detailPanel); this.detailPanel.innerHTML = '';
 
+        let isResizing = false;
         const goBack = () => {
             lockReveals();
-            if (this.currentDetailObserver) {
-                this.currentDetailObserver.disconnect();
-                this.currentDetailObserver = null;
+            if (isResizing) {
+                isResizing = false;
+                document.body.style.cursor = '';
             }
+            cleanupDetailListeners(this);
             if (typeof this.recipeModelReturn === 'function') {
                 const returnToRecipe = this.recipeModelReturn;
                 this.recipeModelReturn = null;
@@ -136,7 +154,6 @@ export function showDetail(model) {
         const resizer = document.createElement('div');
         resizer.className = 'anomalous-resizer';
 
-        let isResizing = false;
         resizer.addEventListener('mousedown', (e) => {
             isResizing = true;
             document.body.style.cursor = 'col-resize';
@@ -412,39 +429,76 @@ export function showDetail(model) {
             rightPanel.appendChild(compSec);
 
             const targetType = this.currentType === 'loras' ? 'checkpoints,unet,diffusion_models' : 'loras';
-            fetch(`/anomalous/compatible_models?base_model=${encodeURIComponent(m.baseModel)}&target_type=${encodeURIComponent(targetType)}`)
+            const controller = new AbortController();
+            const requestId = this.compatibleModelsRequestId = Symbol();
+            this.compatibleModelsAbort = controller;
+            const isStale = () => controller.signal.aborted
+                || this.compatibleModelsRequestId !== requestId
+                || this.currentDetailModel !== model
+                || !compList.isConnected;
+            fetch(`/anomalous/compatible_models?base_model=${encodeURIComponent(m.baseModel)}&target_type=${encodeURIComponent(targetType)}`, {
+                signal: controller.signal,
+            })
                 .then(r => r.json())
                 .then(d => {
-                    compList.innerHTML = '';
-                    if (window.anomalous_update_hash_cache && d.models) {
-                        window.anomalous_update_hash_cache(d.models);
+                    if (isStale()) return;
+                    compList.replaceChildren();
+                    const visibleModels = Array.isArray(d?.models)
+                        ? d.models.filter(m_comp => modelVeil(m_comp) !== 'hide')
+                        : [];
+                    if (window.anomalous_update_hash_cache && visibleModels.length > 0) {
+                        window.anomalous_update_hash_cache(visibleModels);
                     }
-                    if (!d.models || d.models.length === 0) {
+                    if (visibleModels.length === 0) {
                         const noCompatible = document.createElement('span');
                         noCompatible.style.color = 'var(--amb-text-muted)';
                         noCompatible.textContent = t('detailNoCompatibleModels');
                         compList.replaceChildren(noCompatible);
                         return;
                     }
-                    d.models.forEach(m_comp => {
+                    visibleModels.forEach(m_comp => {
                         const mItem = document.createElement('div');
                         mItem.className = 'anomalous-compatible-item';
-                        mItem.title = m_comp.filename;
+                        mItem.title = m_comp.filename || '';
+                        markModelVeil(mItem, m_comp);
 
-                        let thumb = '';
-                        if (m_comp.preview_url) {
-                            const isVid = m_comp.preview_url.match(/\.mp4(?:&|$)/i) || m_comp.preview_url.match(/\.webm(?:&|$)/i);
-                            if (isVid) thumb = `<video src="${m_comp.preview_url}" muted loop playsinline></video>`;
-                            else thumb = `<img src="${m_comp.preview_url}" />`;
+                        const previewUrl = m_comp.preview_url;
+                        const isVid = isCompVideoUrl(previewUrl);
+                        if (previewUrl) {
+                            if (isVid) {
+                                const video = document.createElement('video');
+                                video.muted = true;
+                                video.loop = true;
+                                video.playsInline = true;
+                                setProtectedSource(video, previewUrl);
+                                mItem.appendChild(video);
+                            } else {
+                                const img = document.createElement('img');
+                                setProtectedSource(img, previewUrl);
+                                mItem.appendChild(img);
+                            }
                         } else {
-                            thumb = `<div style="width:30px; height:30px; background:var(--amb-bg-card); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--amb-text-dim);">?</div>`;
+                            const placeholder = document.createElement('div');
+                            placeholder.style.cssText = 'width:30px; height:30px; background:var(--amb-bg-card); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--amb-text-dim);';
+                            placeholder.textContent = '?';
+                            mItem.appendChild(placeholder);
                         }
 
-                        mItem.innerHTML = `${thumb}<div class="anomalous-compatible-item-name">${escapeHtml(m_comp.filename)}</div>`;
+                        const nameEl = document.createElement('div');
+                        nameEl.className = 'anomalous-compatible-item-name';
+                        nameEl.textContent = m_comp.filename || '';
+                        mItem.appendChild(nameEl);
 
-                        if (m_comp.preview_url && (m_comp.preview_url.match(/\.mp4(?:&|$)/i) || m_comp.preview_url.match(/\.webm(?:&|$)/i))) {
-                            mItem.onmouseenter = () => { const v = mItem.querySelector('video'); if (v) v.play().catch(e => { }); };
-                            mItem.onmouseleave = () => { const v = mItem.querySelector('video'); if (v) { v.pause(); v.currentTime = 0; } };
+                        if (isVid) {
+                            mItem.onmouseenter = () => {
+                                const v = mItem.querySelector('video');
+                                if (!v || v.dataset.ambDeferred || (v.dataset.ambMask ? v.dataset.ambMask !== 'show' : Boolean(mItem.dataset.ambVeil))) return;
+                                v.play().catch(() => {});
+                            };
+                            mItem.onmouseleave = () => {
+                                const v = mItem.querySelector('video');
+                                if (v) { v.pause(); v.currentTime = 0; }
+                            };
                         }
 
                         mItem.onclick = () => {
@@ -468,10 +522,14 @@ export function showDetail(model) {
                     });
                 })
                 .catch(e => {
+                    if (e?.name === 'AbortError' || isStale()) return;
                     const compatibleError = document.createElement('span');
                     compatibleError.style.color = '#ff4444';
                     compatibleError.textContent = t('detailCompatibleLoadFailed');
                     compList.replaceChildren(compatibleError);
+                })
+                .finally(() => {
+                    if (this.compatibleModelsAbort === controller) this.compatibleModelsAbort = null;
                 });
         }
         // ---------------------------------

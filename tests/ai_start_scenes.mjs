@@ -55,6 +55,8 @@ assert.ok(!sense.errorHere(error, nodes, 'b', now), 'another tab');
 assert.ok(!sense.errorHere(error, nodes, 'a', now + 31 * 60 * 1000), 'half an hour on it is no news');
 assert.ok(!sense.errorHere(error, [node(1, 'VAEDecode')], 'a', now), 'that number is another node now');
 assert.ok(sense.errorHere({ ...error, node: '2:7' }, nodes, 'a', now), 'a node inside a subgraph counts as the subgraph');
+assert.ok(!sense.errorHere({ ...error, path: '' }, nodes, 'workflows/other.json', now), 'unattributed failure does not blame a named tab');
+assert.ok(sense.errorHere({ ...error, path: '' }, nodes, '', now), 'unattributed failure still matches an unsaved canvas');
 assert.ok(!sense.errorHere(null, nodes, 'a', now));
 
 // What ComfyUI refuses to run never becomes a run error: the page's own list says so.

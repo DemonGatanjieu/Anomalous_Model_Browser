@@ -11,7 +11,7 @@ import { DEMO_PICTURES, answerWorkbenchRequest, createWorkbenchStore, demoStep }
 const TASKS = '/anomalous/ai_tasks';
 const APP = 'Claude Desktop';
 
-export const createSandboxAi = () => ({ store: createWorkbenchStore({ scene: 'welcome' }), calledAt: 0, made: 0 });
+export const createSandboxAi = () => ({ store: createWorkbenchStore({ scene: 'welcome', idPrefix: 'sandbox_', preview: false }), calledAt: 0, made: 0 });
 
 const newest = ai => [...ai.store.tasks.values()].filter(task => !task.ended).sort((a, b) => b.updated - a.updated);
 const running = task => task.steps.find(step => step.kind === 'run' && step.state === 'running');

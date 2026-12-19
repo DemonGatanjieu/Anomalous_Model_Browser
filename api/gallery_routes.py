@@ -219,7 +219,7 @@ async def api_output_preview(request):
         return web.json_response({"status": "error", "message": "Invalid parameters"}, status=400)
     if not os.path.isfile(file_path) or os.path.splitext(file_path)[1].lower() not in GALLERY_IMAGE_EXTENSIONS:
         return web.json_response({"status": "error", "message": "File not found"}, status=404)
-    size, file_bytes = picture_size(file_path), os.path.getsize(file_path)
+    size, file_bytes = await asyncio.to_thread(lambda: (picture_size(file_path), os.path.getsize(file_path)))
     large = file_bytes > PREVIEW_BYTES or bool(size) and size[0] * size[1] > PREVIEW_PIXELS
     if request.query.get('info') == '1':
         return web.json_response({"width": size and size[0], "height": size and size[1], "bytes": file_bytes, "preview": large})

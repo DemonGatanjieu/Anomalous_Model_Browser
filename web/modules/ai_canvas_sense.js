@@ -41,7 +41,7 @@ const nodeAt = (nodes, id) => nodes.find(node => String(node.id) === topId(id)) 
 export function errorHere(error, nodes, path, now = Date.now()) {
     if (!error || now - error.at > FRESH_MS) return false;
     const node = nodeAt(nodes, error.node);
-    if (!node || (error.path && error.path !== path)) return false;
+    if (!node || (error.path ? error.path !== path : Boolean(path))) return false;
     return String(error.node).includes(':') || !error.type || node.type === error.type;
 }
 
@@ -112,7 +112,8 @@ export function followRuns() {
             why: errorWords(detail.node_type, detail.exception_message) };
     });
     api.addEventListener('execution_success', () => {
-        if (failed && (!failed.path || failed.path === frontTab().path)) failed = null;
+        const path = frontTab().path;
+        if (failed && (failed.path ? failed.path === path : !path)) failed = null;
     });
     api.addEventListener('executed', ({ detail }) => {
         const id = detail?.display_node ?? detail?.node;

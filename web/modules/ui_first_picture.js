@@ -137,8 +137,8 @@ export function taskGuide(box, task, { pictures, connected, changed }) {
 }
 
 /** The canvas card's (ui_ai_float.js): {key, make()}, the steps alone while the card's own line says what to do. */
-export function cardGuide(task, pictures, changed) {
-    const guide = firstPictureTask(task, pictures);
+export function cardGuide(task, pictures, changed, connected = false) {
+    const guide = firstPictureTask(task, pictures, connected);
     if (!guide) return { key: '', make: () => null };
     return { key: JSON.stringify([task.id, guide.at, guide.steps.map(step => step.done), t('firstPictureTitle')]),
         make: () => (guide.at === 'done' ? doneCard(changed, true) : card(guide, { small: true })) };

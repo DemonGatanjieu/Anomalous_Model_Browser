@@ -7,7 +7,9 @@
  */
 
 import { translate as t } from './locales.js';
-import { lockReveals } from './ui_visibility.js';
+import { lockReveals, setProtectedSource, visibility } from './ui_visibility.js';
+import { mediaRef } from './media_visibility.js';
+import { anyVeil } from './media_veils.js';
 import { formatSize } from './file_size.js';
 
 /** Where a picture address is shown from: an output picture's (`/view?…&type=output`) through output_preview, others as they are. */
@@ -52,7 +54,7 @@ export function showGalleryViewer(src, isVideo = false) {
         const video = document.createElement('video');
         video.id = 'anomalous-gallery-viewer-video';
         video.controls = true;
-        video.autoplay = true;
+        video.autoplay = false;
         video.loop = true;
         video.style.display = 'none';
         // Double-click: full screen and back. Some Chrome builds already do this for a video
@@ -88,6 +90,10 @@ export function showGalleryViewer(src, isVideo = false) {
         };
         viewer.stopVideo = () => {
             video.pause();
+            video.autoplay = false;
+            delete video.dataset.anomalousAutoplay;
+            delete video.dataset.ambDeferred;
+            delete video.dataset.ambMask;
             video.style.display = 'none';
             video.removeAttribute('src');
             video.load(); // drops the file, so its sound cannot go on
@@ -152,16 +158,29 @@ export function showGalleryViewer(src, isVideo = false) {
     note.hidden = true;
 
     if (isVideo) {
+        delete img.dataset.ambDeferred;
+        delete img.dataset.ambMask;
         img.removeAttribute('src');
         img.style.display = 'none';
         video.style.display = 'block';
-        video.src = src;
-        video.play().catch(() => {});
+        video.dataset.anomalousAutoplay = 'true';
+        setProtectedSource(video, src);
+        let protectedRef = false;
+        try { protectedRef = Boolean(mediaRef(src)); } catch { protectedRef = true; }
+        if (!video.dataset.ambDeferred && (!protectedRef || (visibility() === 'all' && !anyVeil()))) {
+            delete video.dataset.ambMask;
+        }
+        const canPlayNow = !video.dataset.ambDeferred
+            && (!video.dataset.ambMask || video.dataset.ambMask === 'show')
+            && (!protectedRef || (visibility() === 'all' && !anyVeil()));
+        video.autoplay = canPlayNow;
+        if (canPlayNow) video.play().catch(() => {});
     } else {
         viewer.stopVideo();
         img.style.display = 'block';
-        img.src = shownUrl(src);
-        void noteLarge(note, src, img.getAttribute('src'));
+        const shown = shownUrl(src);
+        setProtectedSource(img, shown);
+        if (!img.dataset.ambDeferred) void noteLarge(note, src, shown);
         img.style.transform = `translate(0px, 0px) scale(1)`;
         img.style.cursor = 'grab';
     }

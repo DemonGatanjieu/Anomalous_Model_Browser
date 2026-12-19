@@ -37,6 +37,25 @@ CARD_WARM_QUEUE_LIMIT = 512
 ORIGINAL_CARD_BYTES = 8 * 1024 * 1024  # an unreadable picture this small is shown as it is
 HUGE_PICTURE_PIXELS = 400_000_000  # the most a child process decodes (about 1.2 GB as RGB)
 HUGE_DECODE_SECONDS = 180
+VIDEO_POSTER_SECONDS = 30
+_VIDEO_POSTER_SCRIPT = (
+    "import sys, av\n"
+    "from PIL import Image\n"
+    "src, dst, edge = sys.argv[1], sys.argv[2], int(sys.argv[3])\n"
+    "with av.open(src) as c:\n"
+    "    s = next((s for s in c.streams if s.type == 'video'), None)\n"
+    "    if s is None:\n"
+    "        sys.exit(2)\n"
+    "    s.thread_type = 'AUTO'\n"
+    "    f = next(c.decode(s), None)\n"
+    "    if f is None:\n"
+    "        sys.exit(3)\n"
+    "    img = f.to_image()\n"
+    "img.thumbnail((edge, edge), Image.Resampling.LANCZOS)\n"
+    "if img.mode not in ('RGB', 'RGBA'):\n"
+    "    img = img.convert('RGBA' if 'transparency' in img.info else 'RGB')\n"
+    "img.save(dst, format='WEBP', quality=84, method=4)\n"
+)
 _HUGE_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'huge_picture.py')
 _TOO_LARGE = object()  # _build_card_thumbnail_impl: past Pillow's limit, for the child process
 _huge_lock = threading.Lock()  # one child decode at a time
@@ -189,14 +208,14 @@ def _save_card_image(image, cache_dir, cached_path):
 
 def picture_size(path):
     """(width, height) of a picture from its header without decoding it (past Pillow's pixel
-    limit too, for PNG); None when unknown."""
+    limit too); None when unknown."""
     from PIL import Image
+    from .gallery_fields import dimensions
 
+    size = dimensions(path)
+    if size:
+        return size
     try:
-        with open(path, 'rb') as file:
-            head = file.read(24)
-        if head[:8] == b'\x89PNG\r\n\x1a\n' and head[12:16] == b'IHDR':
-            return struct.unpack('>II', head[16:24])
         with Image.open(path) as image:
             return image.size
     except (OSError, ValueError, Image.DecompressionBombError):
@@ -324,26 +343,33 @@ def picture_placeholder(source_path):
 
 
 def _build_video_poster_impl(source_path):
-    """A cached 512 px WebP of a video cover's first frame, or None (no decoder, bad file)."""
+    """A cached 512 px WebP of a video cover's first frame, made in an isolated child process with a
+    timeout so a broken container cannot stall the thumbnail worker slots, or None."""
+    temp_path = ""
     try:
         cache_dir, cached_path = _cached_card_path(source_path, 'poster')
         if _reuse_cached(cache_dir, cached_path):
             return cached_path
-        import av  # PyAV ships with ComfyUI for its video nodes
-
-        with av.open(source_path) as container:
-            stream = next((s for s in container.streams if s.type == 'video'), None)
-            if stream is None:
-                return None
-            stream.thread_type = 'AUTO'
-            frame = next(container.decode(stream), None)
-            if frame is None:
-                return None
-            image = frame.to_image()
-        _save_card_image(image, cache_dir, cached_path)
+        temp_path = f"{cached_path}.{os.getpid()}.{threading.get_ident()}.poster.tmp"
+        flags = getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0) | getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        subprocess.run(
+            [sys.executable, '-I', '-c', _VIDEO_POSTER_SCRIPT, source_path, temp_path, str(CARD_THUMBNAIL_EDGE)],
+            check=True, capture_output=True, timeout=VIDEO_POSTER_SECONDS, creationflags=flags,
+        )
+        os.replace(temp_path, cached_path)
+        _prune_thumbnail_cache(cache_dir, created=True)
         return cached_path
+    except subprocess.TimeoutExpired:
+        log.warning("Anomalous: timed out making poster for %s after %ss", os.path.basename(source_path), VIDEO_POSTER_SECONDS)
+        return None
     except Exception:
         return None
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
 
 
 def _build_video_poster(source_path):

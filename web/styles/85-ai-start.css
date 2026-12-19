@@ -53,7 +53,8 @@
     box-shadow: 0 14px 36px rgba(var(--amb-shadow-rgb), 0.34);
 }
 .anomalous-ai-slash[hidden] { display: none; }
-.anomalous-ai-slash-head { padding: 7px 10px 3px; color: var(--amb-text-dim); font-size: 12.5px; font-weight: 600; }
+.anomalous-ai-slash.is-up { top: auto; bottom: calc(100% + 8px); }
+.anomalous-ai-slash-head { padding: 7px 10px 3px; color: var(--amb-text-muted); font-size: 12.5px; font-weight: 600; }
 .anomalous-ai-slash-row {
     display: flex;
     align-items: center;
@@ -67,8 +68,8 @@
 .anomalous-ai-slash-row > .anomalous-tb-icon { flex: none; color: var(--amb-text-soft); }
 .anomalous-ai-slash-row.is-on { background: color-mix(in srgb, var(--amb-link) 18%, transparent); }
 .anomalous-ai-slash-name { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-ai-slash-key { flex: none; color: var(--amb-text-dim); font-size: 12.5px; visibility: hidden; }
-.anomalous-ai-slash-row.is-on > .anomalous-ai-slash-key { visibility: visible; }
+.anomalous-ai-slash-key { flex: none; color: var(--amb-text-muted); font-size: 12.5px; visibility: hidden; }
+.anomalous-ai-slash-row.is-on > .anomalous-ai-slash-key { color: var(--amb-text-soft); visibility: visible; }
 .anomalous-ai-slash-none { padding: 12px 10px; color: var(--amb-text-soft); font-size: 13px; }
 
 /* No AI connected yet: one line. */
@@ -119,11 +120,12 @@
 .anomalous-first-picture.is-small { gap: 7px; padding: 8px 10px; border-radius: 12px; }
 .anomalous-first-picture.is-small .anomalous-first-picture-step { gap: 4px; font-size: 12.5px; }
 .anomalous-first-picture.is-small .anomalous-first-picture-mark { width: 18px; height: 18px; }
-/* Too narrow for the names beside their numbers: under them. */
+/* Too narrow for the names beside their numbers: under them (compact canvas card included). */
 @container amb-first-picture (max-width: 320px) {
-    .anomalous-first-picture:not(.is-small) .anomalous-first-picture-steps { gap: 0; }
-    .anomalous-first-picture:not(.is-small) .anomalous-first-picture-step { position: relative; flex: 1 1 0; flex-direction: column; gap: 3px; }
-    .anomalous-first-picture:not(.is-small) .anomalous-first-picture-step:not(:last-child)::after { position: absolute; top: 10px; left: calc(50% + 15px); flex: none; width: calc(100% - 30px); }
+    .anomalous-first-picture-steps { gap: 0; }
+    .anomalous-first-picture-step { position: relative; flex: 1 1 0; flex-direction: column; gap: 3px; }
+    .anomalous-first-picture-step:not(:last-child)::after { position: absolute; top: 10px; left: calc(50% + 15px); flex: none; width: calc(100% - 30px); }
+    .anomalous-first-picture.is-small .anomalous-first-picture-step:not(:last-child)::after { top: 9px; left: calc(50% + 13px); width: calc(100% - 26px); }
 }
 /* What the step means, lit: the practice run's row, or the send button once something is written. */
 .anomalous-copilot-home[data-next="try"] .anomalous-copilot-home-start[data-start="try"] { background: var(--cp-link-soft); }
@@ -143,7 +145,7 @@
 /* The canvas's chips: a failure in its colour, ComfyUI's words for it under them. */
 .anomalous-copilot-chip.is-wish.is-alert { color: var(--amb-danger-text, var(--amb-danger)); background: color-mix(in srgb, var(--amb-danger) 16%, transparent); font-weight: 600; }
 .anomalous-copilot-chip.is-wish.is-alert:hover { background: color-mix(in srgb, var(--amb-danger) 24%, transparent); }
-.anomalous-copilot-home-why { margin-top: 7px; overflow: hidden; display: -webkit-box; color: var(--amb-text-dim); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-copilot-home-why { margin-top: 7px; overflow: hidden; display: -webkit-box; color: var(--amb-text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .anomalous-ai-float-start-wish.is-alert { color: var(--amb-danger-text, var(--amb-danger)); background: color-mix(in srgb, var(--amb-danger) 16%, transparent); }
 .anomalous-ai-float-start-wish.is-on { color: var(--amb-text-main); background: color-mix(in srgb, var(--amb-link) 30%, transparent); }
 
@@ -161,8 +163,22 @@
 .anomalous-copilot-home-start-open:focus-visible { outline: none; }
 .anomalous-copilot-home-start-open:focus-visible::after { outline: 2px solid var(--amb-link); outline-offset: -2px; }
 .anomalous-copilot-home-start-first { flex: none; padding: 1px 8px; color: var(--cp-link-text); background: var(--cp-link-soft); border-radius: 999px; font-size: 12px; font-weight: 600; }
-.anomalous-copilot-home-start-say { overflow: hidden; color: var(--amb-text-dim); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-copilot-home-start > .anomalous-tb-icon { flex: none; color: var(--amb-text-dim); }
+.anomalous-copilot-home-start-say { overflow: hidden; color: var(--amb-text-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-home-start > .anomalous-tb-icon { flex: none; color: var(--amb-text-muted); }
+.anomalous-copilot-home-more-btn {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 4px 10px;
+    color: var(--cp-link-text);
+    background: none;
+    border: 0;
+    border-radius: 999px;
+    font-size: 13px !important;
+    font-weight: 600;
+    cursor: pointer;
+}
+.anomalous-copilot-home-more-btn:hover { color: var(--amb-text-main); background: var(--cp-tonal); }
+.anomalous-copilot-home-more-btn:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 
 /* The AI page: the starter cards while there is no task; after that, the little menu joined to the new-task button. */
 .anomalous-ai-archive-cards { container-type: inline-size; width: 100%; max-width: 860px; margin: 6px auto 0; font-size: 15px; }

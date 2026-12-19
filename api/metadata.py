@@ -270,11 +270,13 @@ def _file_signature(file_path):
 
 def _metadata_signature(file_path):
     base_path = os.path.splitext(file_path)[0]
+    info_base = _info_base(file_path, base_path)
     return (
         _file_signature(file_path),
-        _file_signature(find(base_path, ".info") or f"{base_path}.info"),
-        _file_signature(f"{base_path}.civitai.info"),
+        _file_signature(find(info_base, ".info") or f"{info_base}.info"),
+        _file_signature(f"{info_base}.civitai.info"),
         _file_signature(find(base_path, USER_INFO_SUFFIX) or base_path + USER_INFO_SUFFIX),
+        os.path.normcase(info_base),
     )
 
 

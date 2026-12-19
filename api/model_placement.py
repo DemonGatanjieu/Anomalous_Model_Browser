@@ -42,6 +42,7 @@ except ImportError:  # loaded outside the package (tests)
     from model_identity import file_sha256, lists_file, normalise_sha256, sidecar_info
     from model_kind import inspect_file
     from model_sidecars import drop_empty_hidden_dir, existing, follow
+from . import sandbox
 from .activity_log import add_entry
 from .local_guard import may_change
 from .metadata import get_metadata
@@ -316,11 +317,14 @@ def look(folder_type, root, rel):
 
 
 def move(data):
+    sandbox.refuse_outside()
     folder_type = data.get("type")
     index, rel, source = _source(folder_type, data.get("root", 0), data.get("rel"))
     to_type, to_root, root_path, dest = destination(
         {"type": data.get("to_type"), "root": data.get("to_root", 0), "rel": data.get("to_rel")}, os.path.getsize(source))
     sidecars = _sidecars(source)
+    with sandbox.store_switch_lock:
+        sandbox.refuse_outside()
     move_into(source, dest, keep=False)
     moved, left = [os.path.basename(dest)], []
     dest_stem = os.path.splitext(dest)[0]

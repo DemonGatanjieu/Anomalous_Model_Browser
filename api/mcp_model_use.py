@@ -14,12 +14,13 @@ import threading
 
 import folder_paths
 
-from . import model_history, notebooks, mcp_canvas_edit, mcp_fit, mcp_tools, model_advice, model_guide, model_placement
+from . import media_veils, model_history, notebooks, mcp_canvas_edit, mcp_fit, mcp_tools, model_advice, model_guide, model_placement
 from .evolution_engine import invoke, native_or
 from .mcp_actions import _action
 from .mcp_tools import _LIMIT, _QUERY, ToolError
 from .model_constants import MODEL_EXTENSIONS
 from .model_import import Refused, import_types
+from .path_utils import resolve_within
 
 MAX_LOADERS = 6
 SEARCH_WORDS = 4  # trigger words a found model shows; get_model has them all
@@ -149,6 +150,33 @@ def search_models(ctx, query="", type="", base_model="", source="", limit=20):
     return _compact(found)
 
 
+def _filter_hidden_outputs(recent):
+    """Drop output pictures the user hid in media_veils from get_model(recent_outputs=true)."""
+    if not isinstance(recent, dict) or not isinstance(recent.get("images"), list):
+        return recent
+    veils = media_veils.state()
+    if not veils.get("items") and not veils.get("galleryTags"):
+        return recent
+    output_dir = folder_paths.get_output_directory()
+    kept, removed = [], 0
+    for rel in recent["images"]:
+        if not isinstance(rel, str):
+            continue
+        try:
+            full = resolve_within(output_dir, rel.replace("\\", "/").strip("/"))
+        except ValueError:
+            removed += 1
+            continue
+        if os.path.isfile(full) and media_veils.hidden_output(rel, full):
+            removed += 1
+            continue
+        kept.append(rel)
+    out = {**recent, "images": kept}
+    if removed and isinstance(out.get("total"), int):
+        out["total"] = max(len(kept), out["total"] - removed)
+    return out
+
+
 def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_combos=False):
     if not isinstance(recent_outputs, bool) or not isinstance(related_combos, bool):
         raise ToolError("recent_outputs and related_combos take JSON true or false.")
@@ -183,6 +211,8 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
         relations = native_or(combined, lambda: None, op="model_relations")
         if relations is not None:
             detail.update(relations)
+            if "recent_outputs" in detail:
+                detail["recent_outputs"] = _filter_hidden_outputs(detail["recent_outputs"])
             return _about(ctx, detail, location), extra
     if recent_outputs:
         try:
@@ -191,9 +221,9 @@ def get_model(ctx, model_id, include_cover=False, recent_outputs=False, related_
             logging.getLogger(__name__).warning("Model output history unavailable: %s", error)
             detail["recent_outputs"] = {"error": "Index unavailable. Use search_images with the model filename."}
         else:
-            detail["recent_outputs"] = {"total": page["total"], "images": [
+            detail["recent_outputs"] = _filter_hidden_outputs({"total": page["total"], "images": [
                 "/".join(filter(None, (row["subfolder"], row["filename"]))) for row in page["images"]
-            ]}
+            ]})
             if page["skipped"]:
                 detail["recent_outputs"]["unreadable_pngs"] = page["skipped"]
     if related_combos:
@@ -233,6 +263,8 @@ def move_model(ctx, model_id, to_type):
                                       "to_type": to_type, "to_root": to["root"], "to_rel": to["rel"]})
     except Refused as error:
         raise ToolError(f"Not moved ({error.code}).")
+    except ValueError as error:
+        raise ToolError(str(error))
     mcp_canvas_edit.forget_object_info()
     answer = {"moved": {"from": f"{folder_type}/{rel}", "to": f"{moved['type']}/{moved['rel']}"},
               "model_id": f"{moved['type']}:{moved['root']}:{moved['rel']}",

@@ -42,27 +42,31 @@ export function startView(ctx) {
     field.setAttribute('aria-label', t('copilotHomeTitle'));
     field.value = draft.text;
     const note = el('div', 'anomalous-ai-float-error');
-    const privacy = privacySwitch(field, { base: 'anomalous-ai-float-start-privacy', changed: (on) => { // the failure's words go, or come back
+    const clearNote = () => { note.textContent = ''; };
+    const privacy = privacySwitch(field, { base: 'anomalous-ai-float-start-privacy', short: true, changed: (on) => { // the failure's words go, or come back
         if (draft.start === 'error' && holdsFilled(draft)) field.value = fillDraft(draft, startSentences('error', { why: senseCanvas().why, secret: on })[0]);
     } });
     const secret = el('div', 'anomalous-ai-float-start-privacy');
     secret.append(privacy.toggle, privacy.note);
     const tray = el('div', 'anomalous-copilot-home-tray');
-    drawBrought(tray, draft, () => {});
+    drawBrought(tray, draft, clearNote);
     const go = iconButton('anomalous-ai-float-go', 'arrowUp', t('copilotHomeGo'), () => void send(), { iconOnly: true, size: 15 });
     async function send() {
         const text = field.value.trim();
-        if (!text) return field.focus();
+        const hasItems = draft.pictures.length > 0 || draft.notes.length > 0;
+        if (!text && !hasItems) return field.focus();
         if (go.disabled) return;
         if (startOf(draft.start)?.scene === 'picture' && !draft.pictures.length) {
             note.textContent = t('aiStartNeedPicture');
             return;
         }
+        const firstName = draft.pictures[0]?.title || draft.notes[0]?.name || '';
+        const finalTitle = text || (firstName ? t('copilotHomeAttachTitle', { name: firstName }) : '');
         go.disabled = field.disabled = true;
         note.textContent = '';
         try {
             const { refs: brought, notes } = readBrought(draft);
-            const { title, about, switches, note: first, refs } = startTaskOf(draft.start, text, { secret: privacy.isOn(), refs: brought, tab: frontTab() });
+            const { title, about, switches, note: first, refs } = startTaskOf(draft.start, finalTitle, { secret: privacy.isOn(), refs: brought, tab: frontTab() });
             // Loaded when used, as the co-pilot's start loads it.
             const { createTask } = await import('./ui_ai_handoff.js');
             const made = await createTask(title, about, { switches, note: first, refs, notes });
@@ -106,7 +110,7 @@ export function startView(ctx) {
         if (start.ask && start.scene === 'picture' && sense.picture) {
             const item = pictureItem({ type: 'image', folder: 'output', ...sense.picture }, true);
             if (!draft.pictures.some(have => have.id === item.id)) draft.pictures.push(item);
-            drawBrought(tray, draft, () => {});
+            drawBrought(tray, draft, clearNote);
         }
         note.textContent = '';
         drawChips(sense);
@@ -119,7 +123,7 @@ export function startView(ctx) {
     });
     field.addEventListener('keydown', (event) => {
         event.stopPropagation(); // typing here is not the canvas's shortcuts
-        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
             event.preventDefault();
             void send();
         }
@@ -127,7 +131,14 @@ export function startView(ctx) {
     const ask = el('div', 'anomalous-ai-float-start-ask');
     ask.append(field, go);
     watching?.stop();
-    watching = watchCanvas(drawChips, () => !box.isConnected || chips.matches(':hover'));
+    watching = watchCanvas(drawChips, () => {
+        if (!box.isConnected) {
+            watching?.stop();
+            watching = null;
+            return true;
+        }
+        return chips.matches(':hover');
+    });
     drawChips(watching.now());
     box.append(ask, tray, note, secret, chips);
     if (ctx.back) {

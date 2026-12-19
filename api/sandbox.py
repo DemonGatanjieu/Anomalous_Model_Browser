@@ -225,12 +225,7 @@ def _settle():
     clear_metadata_cache()
     kept_images.forget_full_response()
     notebooks.forget_notebooks()
-    timer = usage_ledger._timer
-    if timer is not None:
-        timer.cancel()
-        usage_ledger._save()
-    with usage_ledger._lock:
-        usage_ledger._ledger = None
+    usage_ledger.flush_and_forget()
     with activity_log._lock:
         activity_log._entries = None
     with ai_tasks._lock:

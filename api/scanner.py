@@ -301,9 +301,13 @@ async def api_scan_status(request):
 
 def _scan_scope_flags(base_dir, target_dir):
     """A normal subfolder may still contain a mount. Carry its real registration context."""
-    if target_dir == base_dir:
+    if os.path.normcase(os.path.normpath(target_dir)) == os.path.normcase(os.path.normpath(base_dir)):
         return []
-    _, mounted = model_directory(base_dir, os.path.relpath(target_dir, base_dir))
+    try:
+        rel = os.path.relpath(target_dir, base_dir)
+    except ValueError:
+        return ["--model-root", base_dir, "--scoped"]
+    _, mounted = model_directory(base_dir, rel)
     return ["--model-root", base_dir] + (["--scoped"] if mounted else [])
 
 
@@ -385,7 +389,7 @@ async def api_scan_folder(request):
         })
     except Exception as e:
         if claimed:
-            _release_scan_marker(marker_file, (progress_file, targets_file))
+            _release_scan_marker(marker_file, artifacts)
         return web.json_response({"status": "error", "message": str(e)})
 
 

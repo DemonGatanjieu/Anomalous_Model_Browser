@@ -50,11 +50,25 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
         if (!open) return;
         open = null;
         list.hidden = true;
+        list.classList.remove('is-up');
         list.replaceChildren();
         field.removeAttribute('aria-activedescendant');
         button.classList.remove('is-on');
         button.setAttribute('aria-expanded', 'false');
         document.removeEventListener('pointerdown', outside, true);
+    }
+
+    function place() {
+        const boxRect = box.getBoundingClientRect();
+        const withinRect = within()?.getBoundingClientRect();
+        const topBound = withinRect?.top ?? 0;
+        const bottomBound = withinRect?.bottom || window.innerHeight || 0;
+        const below = Math.max(0, bottomBound - boxRect.bottom - 20);
+        const above = Math.max(0, boxRect.top - topBound - 20);
+        const up = below < LEAST_PX && above > below;
+        list.classList.toggle('is-up', up);
+        const room = up ? above : below;
+        list.style.maxHeight = room > 0 ? `${Math.min(460, Math.max(96, room))}px` : '';
     }
 
     function mark(at, scroll = true) {
@@ -111,9 +125,8 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
         list.hidden = false;
         list.scrollTop = 0;
         mark(likeliest(open.items, words));
+        place();
         if (wasOpen) return;
-        const foot = within()?.getBoundingClientRect().bottom || 0;
-        list.style.maxHeight = foot ? `${Math.max(LEAST_PX, foot - box.getBoundingClientRect().bottom - 20)}px` : '';
         button.classList.add('is-on');
         button.setAttribute('aria-expanded', 'true');
         document.addEventListener('pointerdown', outside, true);

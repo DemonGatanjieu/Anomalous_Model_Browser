@@ -31,8 +31,10 @@ MAX_POSTED = 5_000  # names one opened workflow may post, per kind
 MAX_NAME_CHARS = 512
 
 _lock = threading.Lock()
+_save_lock = threading.Lock()
 _ledger = None
 _timer = None
+_gen = 0  # bumped when switching stores so an already-fired timer cannot save into the new one
 
 
 def ledger_path():
@@ -75,20 +77,47 @@ def _copy(ledger):
             "opened": {kind: dict(ledger["opened"][kind]) for kind in ("types", "models")}}
 
 
-def _save():
+def _trim_and_snapshot(ledger):
+    for names in (ledger, ledger["opened"]):
+        for kind in ("types", "models"):
+            if len(names[kind]) > MAX_NAMES:
+                names[kind] = dict(sorted(names[kind].items(), key=lambda entry: entry[1][0], reverse=True)[:MAX_NAMES])
+    return _copy(ledger)
+
+
+def _save(expected_gen=None):
     global _timer
-    with _lock:
-        _timer = None
-        ledger = _load()
-        for names in (ledger, ledger["opened"]):
-            for kind in ("types", "models"):
-                if len(names[kind]) > MAX_NAMES:
-                    names[kind] = dict(sorted(names[kind].items(), key=lambda entry: entry[1][0], reverse=True)[:MAX_NAMES])
-        snapshot = _copy(ledger)
-    try:
-        atomic_write_json(ledger_path(), snapshot)
-    except (OSError, ValueError) as error:
-        logging.warning("[Anomalous Browser] Could not save the usage record: %s", error)
+    with _save_lock:
+        with _lock:
+            if expected_gen is not None and expected_gen != _gen:
+                return
+            _timer = None
+            ledger = _load()
+            snapshot = _trim_and_snapshot(ledger)
+            target = ledger_path()
+        try:
+            atomic_write_json(target, snapshot)
+        except (OSError, ValueError) as error:
+            logging.warning("[Anomalous Browser] Could not save the usage record: %s", error)
+
+
+def flush_and_forget():
+    """Flush any pending save to the current store and wait for in-flight writes before switching."""
+    global _timer, _ledger, _gen
+    with _save_lock:
+        with _lock:
+            timer, _timer = _timer, None
+            _gen += 1
+            ledger, _ledger = _ledger, None
+        if timer is not None:
+            timer.cancel()
+            if ledger is not None:
+                snapshot = _trim_and_snapshot(ledger)
+                target = ledger_path()
+                try:
+                    atomic_write_json(target, snapshot)
+                except (OSError, ValueError) as error:
+                    logging.warning("[Anomalous Browser] Could not save the usage record: %s", error)
 
 
 def prompt_uses(prompt):
@@ -120,7 +149,7 @@ def _note(types, models, when, opened):
                 count = names[kind].get(name, [0, 0])[1]
                 names[kind][name] = [when, count + 1]
         if _timer is None:
-            _timer = threading.Timer(SAVE_DELAY, _save)
+            _timer = threading.Timer(SAVE_DELAY, _save, args=(_gen,))
             _timer.daemon = True
             _timer.start()
 
