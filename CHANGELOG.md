@@ -1,11 +1,12 @@
 # 📈 Anomalous Model Browser Changelog
 
-## Unreleased
+## v1.69.1 (Models Filter, Smart Tags & Display Options) — 2026-12-19
 
-- **模型页标签智能去噪与自定义「显示」浮层**：顶部 C 站标签推荐行内置结构冗余词过滤（自动从前排移出 `base model`、`model`、`sdxl`、`lora` 等与分类/底模栏重复的元标签），并按区分度排序、自动剔除覆盖率 ≥ 80% 的泛词与大列表里的孤立词（所有原始标签仍完整保留在「全部 N」、`#标签` 搜索与详情页中）；底模行尾新增「显示」按钮（与「设置 → 外观与交互 → 模型页显示」实时双向同步），可自由设置顶部标签栏（自动 / 始终显示 / 隐藏）、底模筛选栏显隐、卡片物理文件名副标题显隐以及卡片角标（显示 / 悬停 / 隐藏）。
-- **Smart Civitai tag ranking & customizable Models display**: The Models tag strip now keeps structural meta-tags redundant with Type/Base bars (`base model`, `model`, `sdxl`, `lora`, etc.), overly universal tags (≥ 80% coverage), and large-pool singletons out of the front row while ranking useful tags by discriminating power (all raw tags remain searchable in **All**, `#tag` search, and details). Added a **Display** popover at the end of the base-model row (synced live with **Settings → Look & Interaction → Models page display**) to customize Top tag bar (**Auto / Always / Hide**), Base model bar visibility, Card filename subtitle, and Card badges (**Show / On hover / Hide**).
 - **模型页轻量「筛选与排序」浮层**：在模型页底模行尾新增「筛选」按钮（与「全部版本」「文件名」同排，不增加常驻行），点开浮出「筛选与排序」面板：支持按「名称」「最近新增」「最大优先」「最小优先」排序（记住偏好），并可即时多选筛选「资料状态」（未扫描、未匹配、缺封面、有备注 / 触发词、已跳过、文件损坏）、「文件格式」（多格式目录按需显示）与「内容分级」（安全、敏感、R18+、未分级，按需分批读取且遵守安全等级）；有筛选条件生效时下方展示可逐项移除的条件条与「清除全部」，筛空时提供一键清除。
+- **模型页标签智能去噪与自定义「显示」浮层**：顶部 C 站标签推荐行内置结构冗余词过滤（自动从前排移出 `base model`、`model`、`sdxl`、`lora` 等与分类/底模栏重复的元标签），并按区分度排序、自动剔除覆盖率 ≥ 80% 的泛词与大列表里的孤立词（所有原始标签仍完整保留在「全部 N」、`#标签` 搜索与详情页中）；底模行尾新增「显示」按钮（与「设置 → 外观与交互 → 模型页显示」实时双向同步），可自由设置顶部标签栏（自动 / 始终显示 / 隐藏）、底模筛选栏显隐、卡片物理文件名副标题显隐以及卡片角标（显示 / 悬停 / 隐藏）。
+
 - **Lightweight Models page Filter & Sort popover**: Added a compact **Filter** button at the right end of the Models base-model row (alongside **All versions** and **File names**, adding zero permanent bar rows). Opens a live floating **Filter & sort** popover supporting **Name / Newest / Largest / Smallest** sorting (persisted per browser) plus multi-select filters for **Metadata** (Not scanned, Unmatched, No cover, Notes / triggers, and Skipped / Damaged when present), **Format** (shown when multiple extensions exist), and lazy-loaded **Content rating** (SFW, Sensitive, R18+, Unrated, honoring safety-level masking), paired with a removable active-filter strip and one-click clear on empty results.
+- **Smart Civitai tag ranking & customizable Models display**: The Models tag strip now keeps structural meta-tags redundant with Type/Base bars (`base model`, `model`, `sdxl`, `lora`, etc.), overly universal tags (≥ 80% coverage), and large-pool singletons out of the front row while ranking useful tags by discriminating power (all raw tags remain searchable in **All**, `#tag` search, and details). Added a **Display** popover at the end of the base-model row (synced live with **Settings → Look & Interaction → Models page display**) to customize Top tag bar (**Auto / Always / Hide**), Base model bar visibility, Card filename subtitle, and Card badges (**Show / On hover / Hide**).
 
 ## v1.69.0 (Pose Library, Content Safety & Gallery Multi-Filter) — 2026-12-18
 
