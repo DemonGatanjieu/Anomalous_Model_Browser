@@ -58,7 +58,6 @@ const state = {
     heard: false,      // an AI task event came since the page loaded: AMB's closing looks again
     folded: false,
     starting: false,   // the card is the start (ui_ai_float_start.js): a new task begins on it
-    startDraft: '',    // the words typed into the start so far
     copied: new Set(), // tasks whose line for the AI was copied as they began: the card says so
     backFromDesk: false, // the desktop window came back to the canvas: a bar leads there again
     pos: null,         // where the user dragged it in the canvas, or null: the top middle
@@ -169,7 +168,7 @@ function renderStart() {
     card.querySelector(':scope > .anomalous-ai-float-tag')?.setAttribute('hidden', '');
     if (!card.querySelector(':scope > .anomalous-ai-float-start')) {
         card.querySelector(':scope > .anomalous-ai-float-head').after(startView({
-            draft: state.startDraft, setDraft: (text) => { state.startDraft = text; }, started,
+            started,
             back: back && { title: taskTitle(back), go: () => { state.starting = false; draw(); } },
         }));
     }
@@ -179,7 +178,7 @@ function renderStart() {
 
 /** The task just made on the start: the card follows it in the desktop window (taken there now from the canvas), its line copied. */
 async function started(task) {
-    Object.assign(state, { starting: false, startDraft: '', task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false });
+    Object.assign(state, { starting: false, task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false });
     if (isDesktopPipOpen()) await noteCopied(task, card.ownerDocument);
     else if (await deskFirst(task)) return;
     draw();
@@ -199,14 +198,13 @@ function toStart() {
     card?.querySelector('.anomalous-ai-float-start-input')?.focus();
 }
 
-/** The start's "bigger": the co-pilot's start beside the canvas, with the words typed so far, in ComfyUI's own window. */
+/** The start's "bigger": the co-pilot's start beside the canvas, what is written so far with it (ai_start_draft.js), in ComfyUI's own window. */
 async function openStartBeside() {
-    const draft = state.startDraft;
     toComfyWindow();
     state.starting = false;
     hide();
     const { openCopilot } = await import('./ui_copilot.js'); // it imports this card: loaded when used
-    void openCopilot(null, { draft });
+    void openCopilot(null);
 }
 
 /** The head's message button is lit while the line is open or holds words. */
@@ -471,11 +469,12 @@ export async function deskFirst(task) {
 }
 
 /**
- * The card as the start (ui_ai_float_start.js), holding `draft`: the co-pilot's start folded small (its
- * "smaller" and Desktop window). Shown once the co-pilot has stepped back (setAiFloatCopilotOpen(false)).
+ * The card as the start (ui_ai_float_start.js): the co-pilot's start folded small (its "smaller" and Desktop
+ * window), what is written so far with it. Shown once the co-pilot has stepped back (setAiFloatCopilotOpen(false)).
  */
-export function startAiFloat({ draft = '' } = {}) {
-    Object.assign(state, { starting: true, startDraft: draft, sayOpen: false, drawOnClose: true });
+export function startAiFloat() {
+    Object.assign(state, { starting: true, sayOpen: false, drawOnClose: true });
+    card?.querySelector('.anomalous-ai-float-start')?.remove(); // one left from before, with the words of then
     draw();
 }
 

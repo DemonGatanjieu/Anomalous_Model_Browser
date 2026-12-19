@@ -7,13 +7,14 @@
  * picked from the gallery (ui_ai_gallery_pick.js, the "Put ready" page) are attached without a
  * name in the text. The message carries exactly what each "@" points at and what is attached
  * (api/ai_message_refs.py), shown over the input until it is sent (ui_ai_tray.js). "/" at the
- * start lists the commands (ui_ai_commands.js): some act at once, some fill in words to send.
+ * start lists what to ask about the canvas in front (ai_start_scenes.js canvasCommands): each fills in words to send.
  * ↑↓ move, Enter or Tab take, Esc closes; the pointer works as well.
  */
 
 import { mountCover } from './ui_model_cover.js';
 import { resolveLocale, translate as t } from './locales.js';
 import { refNote, serializeRefs } from './ai_chat_plus.js';
+import { matchesStart } from './ai_start_scenes.js';
 import { fetchUsableWays, keptCatalog, prefetchToolbox, searchItems } from './ai_toolbox_data.js';
 import { mountItemCover } from './ui_ai_toolbox_cards.js';
 import { packItems, pageNodes } from './ui_ai_toolbox_sources.js';
@@ -225,14 +226,13 @@ export function mentions(field, box, source, tray) {
     function update() {
         const caret = field.selectionStart ?? field.value.length;
         const before = field.value.slice(0, caret);
-        const slash = before.match(/^\/(\S*)$/);
+        const slash = before.match(/^[/\uff0f\u3001](\S*)$/); // "/", and what a Chinese keyboard gives for that key
         const at = slash ? null : before.match(/(?:^|\s)@([^\s@]*)$/);
         if (!slash && !at) return close();
         const query = (slash || at)[1];
         let items;
         if (slash) {
-            const words = query.toLowerCase();
-            items = source.commands().filter(command => !words || command.name.toLowerCase().includes(words) || command.id.includes(words));
+            items = source.commands().filter(command => matchesStart(command, query));
         } else {
             const all = everything(source.task(), waysList());
             const { newest, searched } = gallery(query);

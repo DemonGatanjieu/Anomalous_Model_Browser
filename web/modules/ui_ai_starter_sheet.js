@@ -13,7 +13,8 @@ import { marked } from './ai_hide_mark.js';
 import { composeFirstNote, startFactSentence } from './ai_start_from.js';
 import { translate as t } from './locales.js';
 import { fadeIn } from './ui_ai_art.js';
-import { CANVAS_WISHES, frontTab } from './ui_ai_canvas_hand.js';
+import { frontTab } from './ai_canvas_sense.js';
+import { CANVAS_WISHES } from './ui_ai_canvas_hand.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { takePictures } from './ui_ai_drop.js';
 import { filePicker, PICTURE_ACCEPT, startAttach } from './ui_ai_start_attach.js';
@@ -34,7 +35,7 @@ const NEW_TAB = { canvas: 'new' };
 const MAX_SEALED = 1500;
 const DRAWS = ['try', 'say', 'private'];
 export const COMPOSER_STARTERS = ['private', 'picture', 'say', 'plan', 'canvas', 'try', 'voice'];
-const EXAMPLES = {
+export const EXAMPLES = {
     say: ['aiStartSayEx1', 'aiStartSayEx2', 'aiStartSayEx3'],
     private: ['aiStartGistEx1', 'aiStartGistEx2', 'aiStartGistEx3'],
     picture: ['aiStartHowEx1', 'aiStartHowEx2', 'aiStartHowEx3'],
@@ -87,7 +88,8 @@ function textInput(placeholder) {
     return input;
 }
 
-function readyLines(card, data) {
+/** What card `card` needs here and whether it is there: {ok, text} each, whether an AI ever came first; none before `data` is read. */
+export function readyLines(card, data) {
     if (!data) return [];
     const came = Boolean(data.app || data.came);
     const lines = [{ ok: came, text: came ? t(data.app ? 'aiStartReadyApp' : 'aiStartReadyCame', { client: data.app?.client }) : t('aiStartReadyNoApp') }];
@@ -154,6 +156,10 @@ function pictureFields() {
         if (chosen && !how.value.trim()) how.focus();
     };
     const grid = pictureGrid({ picked: id => chosen?.id === id, pick: item => choose(chosen?.id === item.id ? null : item) });
+    const seed = ({ text, picture }) => {
+        how.value = text;
+        if (picture) choose(picture);
+    };
     drawPreview();
     // A picture from the computer: chosen here, dropped on the top box or pasted; kept in ai_inbox (ui_ai_drop.js).
     const local = el('div', 'anomalous-ai-composer-pic-local');
@@ -170,7 +176,7 @@ function pictureFields() {
     const gallery = el('div', 'anomalous-ai-composer-section anomalous-ai-composer-pictures');
     gallery.append(el('h3', 'anomalous-ai-composer-h', t('aiStartStepPicture')), grid.search, grid.grid);
     return {
-        nodes: [top, gallery],
+        nodes: [top, gallery], seed,
         stop: () => grid.stop(),
         task: () => {
             if (!chosen) return 'aiStartNeedPicture';
@@ -206,6 +212,7 @@ function privateFields(data) {
 
     return {
         nodes: [promptSec, fromSec, moreSec],
+        seed: ({ text }) => { prompt.value = text; }, // the sealed field: the words never reach the AI as they are
         stop: () => from.stop(),
         task: () => {
             const picked = from.read();
@@ -237,6 +244,7 @@ function sayFields(data) {
     fromSec.append(el('h3', 'anomalous-ai-composer-h', t('aiStartStepFrom')), from.node);
     return {
         nodes: [writeSec, fromSec],
+        seed: ({ text }) => { words.value = text; },
         stop: () => from.stop(),
         task: () => {
             const picked = from.read();
@@ -267,6 +275,7 @@ function planFields() {
     const brought = bringAlong(sec, words);
     return {
         nodes: [sec],
+        seed: ({ text }) => { words.value = text; },
         task: () => (words.value.trim() ? { title: words.value.trim(), note: t('aiStartPlanNote'), brought: brought.read() } : 'aiStartNeedText'),
     };
 }
@@ -328,10 +337,11 @@ function cardLinesBlock(card) {
 }
 
 /**
- * Draws the in-workbench starter workspace inside `host` ('.anomalous-ai-task'). Returns a dispose
- * function cancelling any open media / async work.
+ * Draws the in-workbench starter workspace inside `host` ('.anomalous-ai-task'). `seed`: {text, picture} written
+ * beside the canvas before coming here (ai_start_scenes.js openStartForm). Returns a dispose function cancelling
+ * any open media / async work.
  */
-export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwitch, onDone, onCancel }) {
+export function renderStarterComposer(host, { owner, cardId, data, seed = null, onBack, onSwitch, onDone, onCancel }) {
     const scope = createViewScope();
     const card = COMPOSED.find(item => item.id === cardId) || STARTERS.find(item => item.id === 'private');
     let stopFields = null;
@@ -408,6 +418,7 @@ export function renderStarterComposer(host, { owner, cardId, data, onBack, onSwi
         currentFields = composerFields(card, safeData, owner);
         stopFields = currentFields.stop || null;
         fieldsHost.replaceChildren(...currentFields.nodes);
+        if (seed?.text || seed?.picture) currentFields.seed?.(seed);
         fieldsHost.querySelector('textarea, input:not([hidden]), button:not(:disabled):not([hidden])')?.focus();
     });
 

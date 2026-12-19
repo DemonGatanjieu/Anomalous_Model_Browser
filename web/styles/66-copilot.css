@@ -191,19 +191,23 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 }
 .anomalous-copilot-privacy.is-lens { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 45%, transparent); }
 
-/* Privacy mode on the start, under the box: before the first word is sent. */
-.anomalous-copilot-home-privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: -4px; }
+/* Privacy mode on the start, a switch in the box: before the first word is sent. What it does is under the box while it is on. */
+.anomalous-copilot-home-privacy-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: -8px; }
+.anomalous-copilot-home-privacy-note[hidden] { display: none; }
 .anomalous-copilot-home-privacy-switch {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px 6px 10px;
+    height: 34px;
+    padding: 0 12px 0 10px;
+    white-space: nowrap;
     color: var(--amb-text-soft);
     background: var(--cp-tonal);
     border: 1px solid var(--amb-border);
     border-radius: 999px;
-    font-size: 13.5px !important;
-    font-weight: 650;
+    font-size: 13px !important;
+    font-weight: 600;
 }
 .anomalous-copilot-home-privacy-switch:hover { color: var(--amb-text-main); border-color: var(--amb-border-strong); }
 .anomalous-copilot-home-privacy-switch.is-on {
@@ -212,7 +216,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     border-color: color-mix(in srgb, var(--amb-ok) 45%, transparent);
 }
 .anomalous-copilot-home-privacy-say { flex: 1 1 100%; color: var(--amb-text-muted); font-size: 13px; line-height: 1.5; }
-.anomalous-copilot-home-privacy .anomalous-ai-hide-mark[hidden] { display: none; }
+.anomalous-copilot-home-privacy-note .anomalous-ai-hide-mark[hidden] { display: none; }
 .anomalous-copilot-shelf-button {
     display: inline-flex;
     align-items: center;
@@ -577,7 +581,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-turn .anomalous-ai-gate-title { display: none; } /* the turn's own head asks it already */
 
 /* The start. */
-.anomalous-copilot-home { display: flex; flex-direction: column; gap: 18px; padding: 18px 4px 8px; }
+.anomalous-copilot-home { display: flex; flex-direction: column; gap: 14px; padding: 12px 4px 8px; }
 .anomalous-copilot-home-title { margin: 0; color: var(--amb-text-main); font-size: 22px; font-weight: 680; letter-spacing: -0.01em; }
 .anomalous-copilot-home-ask {
     position: relative;
@@ -643,7 +647,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-home-chip-remove:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
 .anomalous-copilot-home-input {
     width: 100%;
-    min-height: 62px;
+    min-height: 46px;
     padding: 0;
     color: var(--amb-text-main);
     background: none;
@@ -653,7 +657,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     font: inherit;
     font-size: 15px;
 }
-.anomalous-copilot-home-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.anomalous-copilot-home-bar { container: amb-home-bar / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-copilot-home-plus {
     display: inline-flex;
     align-items: center;
@@ -711,7 +715,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     border: 0;
     border-radius: 50%;
 }
-.anomalous-copilot-home-label { margin-bottom: 8px; color: var(--amb-text-dim); font-size: 13px; font-weight: 600; }
+.anomalous-copilot-home-label { margin-bottom: 6px; color: var(--amb-text-dim); font-size: 13px; font-weight: 600; }
 .anomalous-copilot-home-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .anomalous-copilot-chip.is-wish { color: var(--amb-text-main); background: var(--cp-tonal); font-weight: 500; }
 .anomalous-copilot-chip.is-wish:hover { background: var(--cp-tonal-strong); filter: none; }
@@ -810,16 +814,11 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-menu-act { height: 26px; padding: 0 10px; color: var(--amb-text-soft); background: rgba(var(--amb-ink-rgb), 0.055); border: 0; border-radius: 999px; font-size: 13px !important; }
 .anomalous-copilot-menu-act:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.1); }
 
-/* Other tasks waiting on the user, on the switcher; the switcher's headings; a first-timer's three steps; what privacy keeps back. */
+/* Other tasks waiting on the user, on the switcher; the switcher's headings; what privacy keeps back. */
 .anomalous-copilot-switch-badge { flex: none; margin-left: 4px; padding: 1px 8px; color: var(--cp-warm-text); background: var(--cp-warm); border-radius: 999px; font-size: 13px !important; font-weight: 700; }
 .anomalous-copilot.is-full .anomalous-copilot-switch-badge-word { display: none; }
 .anomalous-copilot-switch-badge-word { white-space: pre; }
 .anomalous-copilot-menu-label { padding: 8px 10px 2px; color: var(--amb-text-muted); font-size: 13px; font-weight: 600; }
-.anomalous-copilot-home-steps { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--cp-link-soft); border-radius: 14px; }
-.anomalous-copilot-home-steps-title { color: var(--amb-text-main); font-weight: 650; }
-.anomalous-copilot-home-steps-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; color: var(--amb-text-soft); }
-.anomalous-copilot-home-steps-list > li.is-first { color: var(--amb-text-main); font-weight: 600; } /* a list item still, so it keeps its number */
-.anomalous-copilot-home-steps-list > li.is-first > .anomalous-copilot-chip { margin-left: 8px; vertical-align: middle; }
 .anomalous-copilot-lens-count { color: var(--amb-text-main); font-size: 13px; font-weight: 600; }
 
 /* Long words never push the column sideways: table cells, node names, questions and options wrap anywhere. */

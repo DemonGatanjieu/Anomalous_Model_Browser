@@ -123,13 +123,22 @@
   pick). Each event keeps its node while its signature holds. At the foot "your turn" (`ui_copilot_turn.js`,
   `copilot_events.turnOf`: a gate's card, a pick among pictures pressed in the conversation and sent from here, a
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
-  box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box that starts a task on the
-  canvas open now, with a bottom-left `+` menu in `ui_copilot_home_attach.js` to pick gallery pictures, upload local
-  pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots while keeping attachments across redraws; the canvas
-  hand-off's wishes, "Voice a script", the tasks to go on with). In full screen or when opened from AMB's window, the
+  box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box, drawn once
+  and then only told what changed, with a bottom-left `+` menu in `ui_copilot_home_attach.js` to pick gallery pictures, upload
+  local pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots; under it `ui_copilot_home_scenes.js` draws the rows
+  for someone no AI ever worked for, the strip of the way to start picked and the chips for the canvas in front; then the
+  tasks to go on with). `ai_start_scenes.js` is the one table of the ways to start and of what to ask about a canvas: names,
+  ready sentences, the words that find them, which fit which canvas, who counts as new (`familiarity`), the last two used
+  (names only, in the browser) and what the task is made of (`startTaskOf`: a way to start works on a new tab, an ask about
+  the canvas on the one open now). `ai_canvas_sense.js` reads that canvas from the page alone, about once a second while a
+  start is open: empty, its last run failed or was refused, a saved picture on it, or none of these. `ai_start_draft.js` is
+  what is being written, one in memory for the start and the canvas card: a ready sentence gives way to the next, the user's
+  own words never do. `ui_ai_slash_list.js` is the list "/" opens in the box (a listbox the box keeps the focus of); in a
+  task's message box "/" finds the canvas's asks with the same words (`canvasCommands`). Tests:
+  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). In full screen or when opened from AMB's window, the
   head also shows a top-left back pill returning to the previous AMB page, while the close button explicitly closes to
   the canvas.
-  "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; `openVoiceStart` from the co-pilot)
+  "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; the co-pilot opens it through `openStartForm`)
   first reads whether Anomalous_TTS is installed with a usable character voice (`audio_engines.js` loadVoices) and,
   without, says so with the way to the Voices page and starts nothing; then the script, pasted or a .txt / .md (read
   as text, 9000 characters), and the voices, split and words wanted. `ai_voice_script.js` (no DOM) finds the speakers,
@@ -150,7 +159,8 @@
   `web/modules/ui_ai_workbench.js` is the AI page in AMB's window (rail entry `ai`): every task as a grid of cards
   (its newest picture, name and state; those waiting on the user first), opening one closes the window and
   opens it in the co-pilot (`openAiTask`); the ways the AI may use (`ui_ai_blocks.js`); a home page starter card
-  laid out here first (`openAiStarter`, `ui_ai_starter_sheet.js`). Also the home page's "What the AI did lately"
+  laid out here first (`openAiStarter`, `ui_ai_starter_sheet.js`; with no task yet the page is those cards, after that a
+  little menu beside the new-task button). Also the home page's "What the AI did lately"
   and the rail's dot (`owner.railNews`). Until 2026-11-30 this page was the workbench itself: a task list, a
   timeline and a side column of panels, results and materials (removed, with their modules).
   `ui_ai_message.js` is the message box, made
@@ -169,9 +179,9 @@
   answer, Pause and an embedded line to the AI; dragged, folded into a capsule pill, or closed by the user (kept in the browser). `ui_ai_float_parts.js`
   draws its body sections; `ai_float_state.js` is, without DOM, when it shows, what it says first and which task it
   follows, and that a `chat_only` task gets it only for a gate (`tests/ai_float_state.mjs`). `ui_ai_float_start.js` is
-  the card's start: the co-pilot's start made small (one box, the same privacy switch, the canvas's wishes, the way
-  back to the task it showed), shown when the co-pilot's start folds or after the card's "New task"; it makes the task
-  with `ui_ai_handoff.createTask` (`canvasTask`, shared with the co-pilot's start) and the card follows it where it is,
+  the card's start: the co-pilot's start made small (one box, the same privacy switch, at most three chips for the canvas in
+  front, the way back to the task it showed), shown when the co-pilot's start folds or after the card's "New task"; it makes the task
+  with `ui_ai_handoff.createTask` (`startTaskOf`, shared with the co-pilot's start) and the card follows it where it is,
   on the canvas or in the desktop window, without opening the co-pilot. A task no AI took yet shows the line to copy
   into the AI app there. A task started anywhere (the co-pilot's start, the card's start, the canvas hand-off's
   `startTask`) goes straight to the card in the desktop window where the browser has one (`ui_ai_float.deskFirst`:
@@ -287,7 +297,7 @@
   until one has ever come. `ui_ai_starters.js` is the home page's "Let the AI do it"
   (a bar under the tool cards, folded until opened, remembered in the browser: the app that came last, a warning when its
   list is a short one, shown folded too, six starter cards; drawn at once, what needs `GET /anomalous/ai_starters` fills in
-  when read; `starterGrid` gives the six cards and a slim bar under them for `voice`, "Voice a script"): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
+  when read; `starterGrid` of `ui_ai_starter_cards.js` gives the six cards and a slim bar under them for `voice`, "Voice a script"): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
   holds `STARTERS`, `VOICE`, `cardTags`, and the mode composers (fields, readiness lines, what Start ensures; live gallery preview beside "How should it change?" in `picture`, and `privateFields` in one uncluttered scroll with `sealFlow` / LoRAs), creating a
   prepared task with its switches set (a new tab; privacy for the private card) through `ui_ai_handoff.js` `startTask`;
   a card's tags name only what Anomalous makes sure of. The private card puts the prompt the AI gets as a token

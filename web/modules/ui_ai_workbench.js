@@ -4,7 +4,8 @@
  * one. Working with the AI happens beside the canvas, in the co-pilot (ui_copilot.js): opening a task
  * here, or starting one, closes the window and opens the co-pilot on it. A starter card of the home
  * page (ui_ai_starters.js) still lays out its starter here first (ui_ai_starter_sheet.js), as a desk to
- * prepare at; what it starts opens beside the canvas too.
+ * prepare at; what it starts opens beside the canvas too. With no task yet the page is those cards; after
+ * that they are one press away, in the little menu beside "Start a new task beside the canvas".
  * Also: the server's "anomalous.ai_task" event keeps this page, the home page's list and the rail's dot
  * current, and the home page's "What the AI did lately".
  */
@@ -17,17 +18,20 @@ import { picturePreview, taskCounts, taskState } from './ai_task_view.js';
 import { fetchTasks } from './ai_task_cache.js';
 import { icon } from './ui_ai_icons.js';
 import { hidePanelToast, panelToast } from './ui_ai_panel.js';
+import { readStarters, starterGrid } from './ui_ai_starter_cards.js';
+import { EVERY_START } from './ai_start_scenes.js';
 import { renderStarterComposer } from './ui_ai_starter_sheet.js';
 import { drawRecentAiTasks } from './ui_ai_recent.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { renderBlocksView } from './ui_ai_blocks.js';
 import { openCopilot } from './ui_copilot.js';
+import { openPopupMenu } from './ui_popup_menu.js';
 
 const RECENT_COUNT = 3;
 const PAGE_COUNT = 120;
 let composerSeq = 0;
 
-const state = { owner: null, panel: null, page: null, tasks: [], composer: null, composerDispose: null, refreshTimer: 0, ways: false };
+const state = { owner: null, panel: null, page: null, tasks: [], read: false, composer: null, composerDispose: null, refreshTimer: 0, ways: false };
 const NO_TASK = { id: '', ended: true, private: false, toolbox: {} }; // the ways as a whole: nothing to pick for one task
 
 function el(tag, className, text) {
@@ -87,15 +91,33 @@ function card(summary) {
     return node;
 }
 
-function drawGrid() {
-    const page = el('div', 'anomalous-ai-archive');
-    const head = el('div', 'anomalous-ai-archive-head');
-    const titles = el('div', 'anomalous-ai-archive-titles');
-    titles.append(el('h2', 'anomalous-ai-archive-title', t('copilotArchiveTitle')), el('p', 'anomalous-ai-archive-lead', t('copilotArchiveLead')));
+/** "Start a new task beside the canvas" and, beside it, the little menu of the ways to start, each laid out here. */
+function newTask(withMenu) {
+    const pair = el('div', 'anomalous-ai-archive-start');
     const start = el('button', 'anomalous-btn anomalous-btn-primary anomalous-ai-archive-new');
     start.type = 'button';
     start.append(icon('sparkle', 15), el('span', '', t('copilotArchiveNew')));
     start.onclick = () => openAiTask(state.owner, null);
+    pair.append(start);
+    if (!withMenu) return pair;
+    const more = el('button', 'anomalous-btn anomalous-btn-primary anomalous-ai-archive-more');
+    more.type = 'button';
+    more.title = t('copilotArchiveScenes');
+    more.setAttribute('aria-label', t('copilotArchiveScenes'));
+    more.setAttribute('aria-haspopup', 'menu');
+    more.append(icon('chevronDown', 14));
+    more.onclick = () => openPopupMenu(more, [{ heading: t('aiSlashScenes') },
+        ...EVERY_START.map(id => ({ label: t(`aiStart_${id}_title`), note: t(`aiStart_${id}_body`), run: () => openAiStarter(state.owner, id) }))]);
+    pair.append(more);
+    return pair;
+}
+
+function drawGrid() {
+    const page = el('div', 'anomalous-ai-archive');
+    const fresh = state.read === true && !state.tasks.length; // not read yet is not "none yet"
+    const head = el('div', 'anomalous-ai-archive-head');
+    const titles = el('div', 'anomalous-ai-archive-titles');
+    titles.append(el('h2', 'anomalous-ai-archive-title', t('copilotArchiveTitle')), el('p', 'anomalous-ai-archive-lead', t(fresh ? 'copilotArchiveLeadFresh' : 'copilotArchiveLead')));
     const connect = el('button', 'anomalous-btn anomalous-ai-archive-connect');
     connect.type = 'button';
     connect.append(icon('plug', 15), el('span', '', t('aiConnect')));
@@ -105,15 +127,20 @@ function drawGrid() {
     ways.append(icon('blocks', 15), el('span', '', t('copilotWays')));
     ways.onclick = () => { state.ways = true; draw(); };
     const actions = el('div', 'anomalous-ai-archive-actions');
-    actions.append(ways, connect, start);
+    actions.append(ways, connect, newTask(state.tasks.length > 0));
     head.append(titles, actions);
     page.append(head);
-    if (!state.tasks.length) {
-        page.append(el('div', 'anomalous-ai-archive-empty', t('copilotArchiveEmpty')));
-    } else {
+    if (fresh) {
+        const reading = readStarters();
+        const cards = el('div', 'anomalous-ai-archive-cards');
+        cards.append(starterGrid(reading, id => openAiStarter(state.owner, id, reading)));
+        page.append(cards);
+    } else if (state.tasks.length) {
         const grid = el('div', 'anomalous-ai-archive-grid');
         grid.append(...ordered(state.tasks).map(card));
         page.append(grid);
+    } else if (state.read === 'failed') {
+        page.append(el('div', 'anomalous-ai-archive-empty', t('copilotArchiveUnread')));
     }
     return page;
 }
@@ -145,7 +172,7 @@ function draw() {
         state.page = host;
         state.panel.replaceChildren(host);
         state.composerDispose = renderStarterComposer(host, {
-            owner: state.owner, cardId: state.composer.id, data: state.composer.data,
+            owner: state.owner, cardId: state.composer.id, data: state.composer.data, seed: state.composer.seed,
             onBack: () => { closeComposer(); draw(); },
             onSwitch: id => { state.composer = { ...state.composer, key: ++composerSeq, id }; draw(); },
             onCancel: () => { closeComposer(); draw(); },
@@ -155,6 +182,8 @@ function draw() {
     }
     state.composerDispose?.();
     state.composerDispose = null;
+    if (!state.ways && state.freshShown && state.page?.isConnected && state.read === true && !state.tasks.length) return; // the cards, as they are
+    state.freshShown = !state.ways && state.read === true && !state.tasks.length;
     state.page = state.ways ? drawWays() : drawGrid();
     state.panel.replaceChildren(state.page);
 }
@@ -162,7 +191,9 @@ function draw() {
 async function refresh() {
     try {
         state.tasks = await fetchTasks(PAGE_COUNT);
+        state.read = true;
     } catch (error) {
+        state.read ||= 'failed';
         console.warn('[AMB] The AI tasks could not be read.', error);
     }
     if (visible() && !state.composer) draw();
@@ -208,10 +239,10 @@ export function openAiTask(owner, id, _newest = null) {
     void openCopilot(id);
 }
 
-/** A home page starter card: its starter laid out on the AI page, where it is prepared. */
-export function openAiStarter(owner, starterId, data = null) {
+/** A starter card: its starter laid out on the AI page, where it is prepared; `seed`: {text, picture} written beside the canvas so far. */
+export function openAiStarter(owner, starterId, data = null, seed = null) {
     closeComposer();
-    state.composer = { key: ++composerSeq, id: starterId, data: data || fetch('/anomalous/ai_starters').then(r => (r.ok ? r.json() : null)).catch(() => null) };
+    state.composer = { key: ++composerSeq, id: starterId, data: data || readStarters(), seed };
     owner.goTo('ai');
 }
 

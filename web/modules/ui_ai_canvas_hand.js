@@ -8,8 +8,8 @@
  * offers 「让 AI 看看」 with ComfyUI's words for a moment (watchRunErrors).
  */
 
-import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
+import { errorWords, followRuns, frontTab } from './ai_canvas_sense.js';
 import { translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { handPicturesToAi, openTask, startTask } from './ui_ai_handoff.js';
@@ -33,12 +33,6 @@ function button(className, label, run) {
     node.type = 'button';
     node.onclick = run;
     return node;
-}
-
-/** The tab open now: {path, name}. */
-export function frontTab() {
-    const tab = app.extensionManager?.workflow?.activeWorkflow;
-    return { path: String(tab?.path || ''), name: String(tab?.filename || tab?.path || '').replace(/\.json$/i, '') };
 }
 
 const nodeName = node => `#${node.id} ${node.title || node.type}`;
@@ -107,13 +101,14 @@ export async function handCanvasToAi(getBrowser, node = null, given = '') {
     line.focus();
 }
 
-/** Offers 「让 AI 看看」 when a run fails on this page, with ComfyUI's words. */
+/** Offers 「让 AI 看看」 when a run fails on this page, with ComfyUI's words; the starts offer it too (ai_canvas_sense.js). */
 export function watchRunErrors(getBrowser) {
+    followRuns();
     let last = 0;
     api.addEventListener('execution_error', ({ detail }) => {
         if (Date.now() - last < ERROR_GAP_MS) return;
         last = Date.now();
-        const why = `${detail?.node_type ? `${detail.node_type}: ` : ''}${detail?.exception_message || ''}`.trim().slice(0, 300);
+        const why = errorWords(detail?.node_type, detail?.exception_message);
         showWorkbenchToast(t('aiRunFailed', { why: why.slice(0, 120) }), {
             label: t('aiRunFailedAsk'), run: () => void handCanvasToAi(getBrowser, null, t('aiCanvasWish_error', { why })),
         });

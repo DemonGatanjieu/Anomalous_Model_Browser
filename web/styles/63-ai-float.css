@@ -512,7 +512,8 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 }
 
 .anomalous-ai-float-start-input::placeholder { color: var(--amb-text-soft); }
-.anomalous-ai-float-start-privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.anomalous-ai-float-start-privacy, .anomalous-ai-float-start-privacy-note { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.anomalous-ai-float-start-privacy-note { flex: 1 1 100%; }
 .anomalous-ai-float-start-privacy-switch {
     display: inline-flex;
     align-items: center;

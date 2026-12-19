@@ -2,17 +2,24 @@
  * The canvas card's start (ui_ai_float.js): the co-pilot's start (ui_copilot_home.js) made small, so a
  * task can begin from the card on the canvas or in its desktop window over the AI app, never going
  * through the panel beside the canvas. One box ("What should the AI help with?"), the privacy switch
- * (the same one, remembered in this browser), the canvas's few wishes, and, when the card showed a
- * task before, the way back to it. The task is made on the canvas open now (as the co-pilot's start
- * makes it, canvasTask) and stays on the card: the card follows it from its first word.
+ * (the same one, remembered in this browser), at most three chips for the canvas in front
+ * (ai_start_scenes.js canvasStarts), and, when the card showed a task before, the way back to it. What is
+ * written, the way to start picked and what comes along are the co-pilot's start's too (ai_start_draft.js).
+ * The task made stays on the card: the card follows it from its first word.
  */
 
+import { frontTab, senseCanvas, watchCanvas } from './ai_canvas_sense.js';
+import { clearStartDraft, fillDraft, holdsFilled, startDraft } from './ai_start_draft.js';
+import { canvasStarts, isExample, rememberStart, startOf, startSentences, startTaskOf } from './ai_start_scenes.js';
 import { translate as t } from './locales.js';
-import { CANVAS_WISHES, frontTab } from './ui_ai_canvas_hand.js';
+import { pictureItem } from './ui_ai_gallery_pick.js';
 import { icon, iconButton } from './ui_ai_icons.js';
-import { privacyRow } from './ui_copilot_home.js';
+import { privacySwitch } from './ui_copilot_home.js';
+import { drawBrought, readBrought } from './ui_copilot_home_attach.js';
+import { canvasLabel } from './ui_copilot_home_scenes.js';
 
 const SAY_MAX = 1000;
+let watching = null; // the card has one start at a time
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -22,50 +29,94 @@ function el(tag, className, text) {
 }
 
 /**
- * What a task started from the user's words is made of, on the canvas open now: its name (the words, or a
- * plain "Private task" in privacy mode, the words then going as its first message, sealed parts and all).
- */
-export function canvasTask(text, { secret = false } = {}) {
-    const tab = frontTab();
-    const about = tab.path ? [{ type: 'canvas', tab: tab.path, label: tab.name }] : [];
-    if (secret) return { title: t('copilotPrivateTaskTitle'), about, switches: { privacy: true, canvas: 'current' }, note: text };
-    return { title: text, about, switches: { canvas: 'current' }, note: '' };
-}
-
-/**
- * The start, for the card's body. `ctx`: { draft (the words typed so far), setDraft(text), started(task)
- * (the new task, made), back: { title, go() } or null (the task the card showed before) }.
+ * The start, for the card's body. `ctx`: { started(task) (the new task, made), back: { title, go() } or null
+ * (the task the card showed before) }.
  */
 export function startView(ctx) {
+    const draft = startDraft;
     const box = el('div', 'anomalous-ai-float-start');
     const field = el('textarea', 'anomalous-ai-float-start-input');
     field.rows = 2;
     field.maxLength = SAY_MAX;
     field.placeholder = t('copilotHomePlaceholder');
     field.setAttribute('aria-label', t('copilotHomeTitle'));
-    field.value = ctx.draft || '';
+    field.value = draft.text;
     const note = el('div', 'anomalous-ai-float-error');
-    const privacy = privacyRow(field, 'anomalous-ai-float-start-privacy');
+    const privacy = privacySwitch(field, { base: 'anomalous-ai-float-start-privacy', changed: (on) => { // the failure's words go, or come back
+        if (draft.start === 'error' && holdsFilled(draft)) field.value = fillDraft(draft, startSentences('error', { why: senseCanvas().why, secret: on })[0]);
+    } });
+    const secret = el('div', 'anomalous-ai-float-start-privacy');
+    secret.append(privacy.toggle, privacy.note);
+    const tray = el('div', 'anomalous-copilot-home-tray');
+    drawBrought(tray, draft, () => {});
     const go = iconButton('anomalous-ai-float-go', 'arrowUp', t('copilotHomeGo'), () => void send(), { iconOnly: true, size: 15 });
     async function send() {
         const text = field.value.trim();
         if (!text) return field.focus();
         if (go.disabled) return;
+        if (startOf(draft.start)?.scene === 'picture' && !draft.pictures.length) {
+            note.textContent = t('aiStartNeedPicture');
+            return;
+        }
         go.disabled = field.disabled = true;
         note.textContent = '';
         try {
-            const { title, about, switches, note: first } = canvasTask(text, { secret: privacy.isOn() });
+            const { refs: brought, notes } = readBrought(draft);
+            const { title, about, switches, note: first, refs } = startTaskOf(draft.start, text, { secret: privacy.isOn(), refs: brought, tab: frontTab() });
             // Loaded when used, as the co-pilot's start loads it.
             const { createTask } = await import('./ui_ai_handoff.js');
-            const made = await createTask(title, about, { switches, note: first });
-            if (made) ctx.started(made);
+            const made = await createTask(title, about, { switches, note: first, refs, notes });
+            if (!made) return;
+            rememberStart(draft.start);
+            clearStartDraft();
+            ctx.started(made);
         } catch (error) {
             note.textContent = error.message;
         } finally {
             go.disabled = field.disabled = false;
         }
     }
-    field.addEventListener('input', () => ctx.setDraft(field.value));
+    const chips = el('div', 'anomalous-ai-float-start-wishes');
+    /** The canvas's chips; the way to start picked is the lit one (shown too when the co-pilot's start picked it), pressed again it goes. */
+    function drawChips(sense) {
+        chips.setAttribute('aria-label', canvasLabel(sense));
+        const ids = canvasStarts(sense);
+        const asked = startOf(draft.start);
+        if (asked && !asked.form && !ids.includes(asked.id) && asked.scene !== 'canvas') ids.push(asked.id);
+        chips.replaceChildren(...ids.map((id) => {
+            const start = startOf(id);
+            const on = id === draft.start && start.scene !== 'canvas';
+            const chip = el('button', `anomalous-ai-float-start-wish${id === 'error' ? ' is-alert' : ''}${on ? ' is-on' : ''}`, start.name);
+            chip.type = 'button';
+            chip.dataset.start = id;
+            chip.setAttribute('aria-pressed', String(on));
+            chip.onclick = () => (on ? drop() : pick(start));
+            return chip;
+        }));
+    }
+    function drop() {
+        draft.start = '';
+        drawChips(senseCanvas());
+        field.focus();
+    }
+    function pick(start) {
+        const sense = senseCanvas();
+        draft.start = start.id;
+        field.value = fillDraft(draft, startSentences(start.id, { why: sense.why, secret: privacy.isOn() })[0], isExample(start.id));
+        if (start.ask && start.scene === 'picture' && sense.picture) {
+            const item = pictureItem({ type: 'image', folder: 'output', ...sense.picture }, true);
+            if (!draft.pictures.some(have => have.id === item.id)) draft.pictures.push(item);
+            drawBrought(tray, draft, () => {});
+        }
+        note.textContent = '';
+        drawChips(sense);
+        field.focus();
+    }
+    field.addEventListener('input', () => {
+        draft.text = field.value;
+        const start = startOf(draft.start);
+        if (start?.ask && start.scene === 'canvas' && !draft.text.includes(draft.filled)) draft.start = ''; // written over: the user's own words
+    });
     field.addEventListener('keydown', (event) => {
         event.stopPropagation(); // typing here is not the canvas's shortcuts
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -75,19 +126,10 @@ export function startView(ctx) {
     });
     const ask = el('div', 'anomalous-ai-float-start-ask');
     ask.append(field, go);
-    const chips = el('div', 'anomalous-ai-float-start-wishes');
-    chips.setAttribute('aria-label', t('copilotFromCanvas'));
-    for (const key of CANVAS_WISHES) {
-        const chip = el('button', 'anomalous-ai-float-start-wish', t(`copilotWish_${key}`));
-        chip.type = 'button';
-        chip.onclick = () => {
-            field.value = t(`aiCanvasWish_${key}`);
-            ctx.setDraft(field.value);
-            field.focus();
-        };
-        chips.append(chip);
-    }
-    box.append(ask, note, privacy.row, chips);
+    watching?.stop();
+    watching = watchCanvas(drawChips, () => !box.isConnected || chips.matches(':hover'));
+    drawChips(watching.now());
+    box.append(ask, tray, note, secret, chips);
     if (ctx.back) {
         const back = el('button', 'anomalous-ai-float-link anomalous-ai-float-start-back');
         back.type = 'button';

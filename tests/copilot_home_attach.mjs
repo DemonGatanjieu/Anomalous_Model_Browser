@@ -100,12 +100,21 @@ const commonParts = {
     },
 };
 
+const real = name => import(`../web/modules/${name}`);
 const attachMod = await load('ui_copilot_home_attach.js', commonParts);
 const homeMod = await load('ui_copilot_home.js', {
     ...commonParts,
+    './ai_canvas_sense.js': {
+        senseCanvas: () => ({ state: 'empty', name: '', path: '', why: '', picture: null }),
+        watchCanvas: () => ({ now: () => ({ state: 'empty', name: '', path: '', why: '', picture: null }), stop() {} }),
+    },
+    './ai_start_draft.js': await real('ai_start_draft.js'),
+    './ai_start_scenes.js': await real('ai_start_scenes.js'),
+    './ui_ai_slash_list.js': await real('ui_ai_slash_list.js'),
+    './ui_ai_starter_cards.js': { readStarters: async () => null },
+    './ui_copilot_home_scenes.js': { canvasChips: () => null, startRows: () => null, startStrip: () => null },
     './ai_task_title.js': { taskTitle: task => task?.title || '' },
     './ai_task_view.js': { taskState: () => 'done' },
-    './ui_ai_canvas_hand.js': { CANVAS_WISHES: ['run', 'fix'] },
     './ai_hide_mark.js': { hideButton: () => Object.assign(document.createElement('button'), { hidden: true }) },
     './ui_copilot_home_attach.js': attachMod,
 });
@@ -114,10 +123,10 @@ const homeMod = await load('ui_copilot_home.js', {
 document.body.replaceChildren();
 const host = document.createElement('div');
 document.body.append(host);
-const attachments = { pictures: [], notes: [] };
+const attachments = { text: '', filled: '', start: '', pictures: [], notes: [] }; // what is being written, kept by the co-pilot
 const started = [];
 let mounted = homeMod.drawHome(host, {
-    tasks: [], connected: true, canvasName: 'demo', draft: '', attachments,
+    tasks: [], connected: true, draft: attachments,
     start: (text, options) => { started.push({ text, options }); },
     open() {}, allTasks() {}, connect() {},
 });
@@ -180,7 +189,7 @@ assert.equal(tray.querySelectorAll('.anomalous-copilot-home-chip').length, 2, 's
 
 mounted.dispose();
 mounted = homeMod.drawHome(host, {
-    tasks: [], connected: true, canvasName: 'demo', draft: '', attachments,
+    tasks: [], connected: true, draft: attachments,
     start: (text, options) => { started.push({ text, options }); },
     open() {}, allTasks() {}, connect() {},
 });

@@ -46,10 +46,35 @@ function makeChip(name, onRemove, thumb = '') {
 }
 
 /**
- * Wires "+" menu, gallery picker, file upload, drag-drop and paste onto `askBox` + `field`.
- * `store`: `{ pictures: [], notes: [] }` held by `ui_copilot.js` across redraws.
+ * What `store` ({pictures, notes}) brings along as chips in `tray`, each with its way out; `changed()` after one left.
+ * The canvas card's start (ui_ai_float_start.js) shows the same ones.
  */
-export function createHomeAttach(askBox, field, store = { pictures: [], notes: [] }) {
+export function drawBrought(tray, store, changed) {
+    const { pictures, notes } = store;
+    const leave = (list, at) => () => {
+        list.splice(at, 1);
+        drawBrought(tray, store, changed);
+        changed();
+    };
+    tray.replaceChildren(
+        ...pictures.map((item, at) => makeChip(item.title || item.id, leave(pictures, at), thumbUrl(item.image))),
+        ...notes.map((note, at) => makeChip(note.name, leave(notes, at))),
+    );
+    tray.hidden = !pictures.length && !notes.length;
+}
+
+/** What `store` brings along, as a task's first message takes it (ui_ai_handoff.js createTask). */
+export const readBrought = store => ({
+    refs: store.pictures.map(item => ({ kind: 'pictures', id: item.id, label: item.title || item.id, attached: true })),
+    notes: store.notes.map(note => note.text),
+});
+
+/**
+ * Wires "+" menu, gallery picker, file upload, drag-drop and paste onto `askBox` + `field`.
+ * `store`: `{ pictures: [], notes: [] }` kept by the caller across redraws (ai_start_draft.js); `changed()` after
+ * something came or left.
+ */
+export function createHomeAttach(askBox, field, store = { pictures: [], notes: [] }, changed = () => {}) {
     const pictures = Array.isArray(store.pictures) ? store.pictures : (store.pictures = []);
     const notes = Array.isArray(store.notes) ? store.notes : (store.notes = []);
     const tray = el('div', 'anomalous-copilot-home-tray');
@@ -71,28 +96,18 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
     const clearStatus = () => say('');
     const room = () => Math.max(0, MAX_PICTURES - pictures.length);
 
-    function drawTray() {
-        tray.replaceChildren(
-            ...pictures.map((item, at) => makeChip(item.title || item.id, () => {
-                pictures.splice(at, 1);
-                clearStatus();
-                drawTray();
-            }, thumbUrl(item.image))),
-            ...notes.map((note, at) => makeChip(note.name, () => {
-                notes.splice(at, 1);
-                clearStatus();
-                drawTray();
-            })),
-        );
-        tray.hidden = !pictures.length && !notes.length;
-    }
+    const left = () => {
+        clearStatus();
+        changed();
+    };
+    const drawTray = () => drawBrought(tray, { pictures, notes }, left);
 
     function addPicture(item) {
         if (!item?.id || pictures.some(have => have.id === item.id)) return;
         if (pictures.length >= MAX_PICTURES) return say(t('aiStartAttachFull'));
         pictures.push(item);
-        clearStatus();
         drawTray();
+        left();
     }
 
     async function takeNotes(files) {
@@ -100,8 +115,8 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
             if (notes.length >= MAX_NOTES) return say(t('aiStartAttachFull'));
             try {
                 notes.push(await readDoc(file, t));
-                clearStatus();
                 drawTray();
+                left();
             } catch (error) {
                 say(t(error.message, { name: file.name }));
             }
@@ -116,6 +131,10 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
         for (const item of items) addPicture(item);
         field.focus();
     }, plusBtn);
+    const openGallery = () => {
+        picker.toggle();
+        askBox.querySelector('.anomalous-ai-pics')?.scrollIntoView?.({ block: 'nearest' }); // its button in sight in a low window
+    };
     const closeGallery = () => {
         if (!isGalleryOpen()) return;
         picker.close();
@@ -166,7 +185,7 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
         const items = [
             itemBtn('image', t('copilotHomePlusGallery'), () => {
                 closeMenu(false);
-                picker.toggle();
+                openGallery();
             }),
             itemBtn('page', t('copilotHomePlusUpload'), () => {
                 closeMenu(false);
@@ -234,6 +253,11 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
         }
     });
 
+    function closePanels() {
+        closeMenu(false);
+        closeGallery();
+    }
+
     drawTray();
     return {
         tray,
@@ -245,13 +269,13 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
             const first = pictures[0]?.title || notes[0]?.name || '';
             return first ? t('copilotHomeAttachTitle', { name: first }) : '';
         },
-        read: () => ({
-            refs: pictures.map(item => ({ kind: 'pictures', id: item.id, label: item.title || item.id, attached: true })),
-            notes: notes.map(note => note.text),
-        }),
-        dispose() {
+        read: () => readBrought({ pictures, notes }),
+        add: addPicture,
+        pickPicture() {
             closeMenu(false);
-            closeGallery();
+            if (!isGalleryOpen()) openGallery();
         },
+        closePanels,
+        dispose: closePanels,
     };
 }

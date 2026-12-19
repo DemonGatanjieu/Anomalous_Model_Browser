@@ -178,11 +178,3 @@ export function voiceFields(owner) {
         },
     };
 }
-
-/** From the co-pilot's start: the voice card on the AI page, Anomalous's window opened for it. */
-export async function openVoiceStart(owner) {
-    if (!owner) return;
-    owner.show?.({ page: 'ai' });
-    // Loaded when used: the workbench imports the co-pilot's parts (tests/load_order.mjs).
-    (await import('./ui_ai_workbench.js')).openAiStarter(owner, 'voice');
-}

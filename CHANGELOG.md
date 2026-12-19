@@ -1,5 +1,19 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- **副驾驶起手页重排：先给输入框，再给提示**：打开就能写、拖图、粘贴截图、回车发出。还没有 AI 接过任务的人，框下面看到“先试一次”“照我说的出图”“改一张图”等起手方式，每行带一句现成的话；用过以后只剩输入框、照着眼前画布的几个小按钮和「接着做」。
+- **打 `/` 选起手方式**：框里打 `/`（中文键盘的 `、` 也行）或点「起手方式」，中文英文都能搜，上下键选、回车用、Esc 关，上次用过的排第一。选中的起手方式会跟着话一起发出去：“照我说的出图”“改一张图”这些在新标签页里做，开着的画布不动。
+- **看着画布给建议**：画布刚出错时第一个是「修刚出的错」，跑不起来被拒绝的（缺模型、没接线）也算；画布上有图时是「放大这张」「改这张」「再出 4 张」，自动带上最新那张图。只在页面里看，不改画布；隐私模式开着时不把报错原话写进去。画布上的小卡片用同一套建议。
+- **AI 页**：一个任务都没有时直接显示六张起手卡；有任务以后，从「在画布旁开个新任务」旁边的小箭头打开。每张卡直接写明它保证什么。
+- **修复**：起手页上任务有新消息时不再整页重画，打到一半的字和光标都留在原处。
+
+- **The co-pilot's start page puts the box first**: Type, drop a picture, paste a screenshot and press Enter right away. If no AI has ever taken a task, the starters (**Try it once**, **Draw what I describe**, **Change a picture**…) come under the box, each with a ready sentence. After that the page is only the box, a few suggestions for the canvas in front and **Go on with**.
+- **Type `/` for the starters**: Type `/` in the box (`、` on a Chinese keyboard works too) or press **Starters**; search in English or Chinese, arrows to move, Enter to take, Esc to close, the last one used on top. The starter travels with your words: **Draw what I describe** and the like work on a new tab and leave your open canvas alone.
+- **Suggestions that fit the canvas**: Right after a failure the first one is **Fix what just failed**, runs ComfyUI refused (a missing model, an input nothing feeds) included; with a picture on the canvas they are **Enlarge this picture**, **Change this picture** and **Make 4 more**, the newest picture attached for you. It only looks at the page and changes nothing on the canvas, and in privacy mode the error text is not quoted. The small card on the canvas offers the same.
+- **AI page**: With no task yet it shows the six starter cards; after that they open from the small arrow beside **New task beside the canvas**. Each card says what it makes sure of.
+- **Fixed**: News about a task no longer redraws the start page, so half-typed words and the caret stay put.
+
 ## v1.69.1 (Models Filter, Smart Tags & Display Options) — 2026-12-19
 
 - **模型页轻量「筛选与排序」浮层**：在模型页底模行尾新增「筛选」按钮（与「全部版本」「文件名」同排，不增加常驻行），点开浮出「筛选与排序」面板：支持按「名称」「最近新增」「最大优先」「最小优先」排序（记住偏好），并可即时多选筛选「资料状态」（未扫描、未匹配、缺封面、有备注 / 触发词、已跳过、文件损坏）、「文件格式」（多格式目录按需显示）与「内容分级」（安全、敏感、R18+、未分级，按需分批读取且遵守安全等级）；有筛选条件生效时下方展示可逐项移除的条件条与「清除全部」，筛空时提供一键清除。

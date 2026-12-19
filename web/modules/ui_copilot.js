@@ -3,7 +3,7 @@
  * Head: back-to-AMB pill (when full screen or opened from AMB), task switcher (ui_copilot_tasks.js), Results
  * (ui_copilot_shelf.js), Privacy (ui_copilot_lens.js), Desktop window, Canvas fold, Full screen / Dock, Close.
  * Body: beat (ui_copilot_beat.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
- * and message box (ui_ai_message.js); with no task open, the start screen (ui_copilot_home.js + ui_copilot_home_attach.js).
+ * and message box (ui_ai_message.js); with no task open, the start screen (ui_copilot_home.js).
  */
 
 import { api } from '../../../scripts/api.js';
@@ -19,9 +19,10 @@ import { openPictures } from './ui_ai_images.js';
 import { canHalt, haltTask } from './ui_ai_halt.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { floatAiTask, popOutAiCard, setAiFloatCopilotOpen, startAiFloat } from './ui_ai_float.js';
-import { canvasTask } from './ui_ai_float_start.js';
 import { supportsDesktopPip } from './ui_ai_float_pip.js';
-import { frontTab } from './ui_ai_canvas_hand.js';
+import { frontTab, senseCanvas } from './ai_canvas_sense.js';
+import { clearStartDraft, startDraft } from './ai_start_draft.js';
+import { canvasCommands, openStartForm, rememberStart, startTaskOf } from './ai_start_scenes.js';
 import { openToolbox } from './ui_ai_toolbox.js';
 import { openMarker } from './ui_ai_marker.js';
 import { undoChanges } from './ui_ai_chain.js';
@@ -39,7 +40,6 @@ import { glowNodes, showNodes } from './ui_copilot_glow.js';
 import { aiTourOnce } from './ui_ai_tour.js';
 import { drawTaskRail, taskListRows } from './ui_copilot_tasks.js';
 import { copilotView, rememberCopilotView } from './copilot_view.js';
-import { openVoiceStart } from './ui_ai_voice_sheet.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
 const READ_MS = 300;
@@ -47,7 +47,7 @@ const BEAT_MS = 1000;
 
 const state = {
     getBrowser: null, root: null, parts: null, taskId: null, task: null, tasks: [], entries: new Map(),
-    homeDraft: '', homeAttachments: { pictures: [], notes: [] }, homeDispose: null, returnPage: null,
+    tasksRead: false, reading: false, home: null, returnPage: null, // tasksRead: false until read, 'failed' when they could not be
     cover: false, lens: false, shelf: false, picked: new Map(), messages: new Map(), seenWork: new Map(), readTimer: 0, beatTimer: 0, answering: false,
 };
 
@@ -188,10 +188,9 @@ function setCover(on) {
  * else by then); with no window given, it stays. */
 async function toDesktop() {
     const id = state.task ? state.taskId : null;
-    const draft = state.homeDraft;
     fold();
     const opened = await popOutAiCard({ onBack: (now) => { if (!isOpen()) void openCopilot(now).then(() => backBar(true)); } });
-    if (!opened) void openCopilot(id, { draft });
+    if (!opened) void openCopilot(id);
 }
 
 /** Back from the desktop window: a bar under the head leads there again in one press (ui_ai_desk_nudge.js); gone on closing. */
@@ -235,7 +234,7 @@ function messageFor(task) {
         await refresh(true);
         state.parts.body.scrollTo({ top: state.parts.body.scrollHeight, behavior: 'smooth' });
     }, {
-        task: () => state.task, commands: () => [], changed: () => void refresh(),
+        task: () => state.task, commands: () => canvasCommands(senseCanvas(), Boolean(state.task?.private)), changed: () => void refresh(),
         openMaterials: kind => openToolbox(state.task, () => void refresh(), { kind, messageBox: box, owner: owner(), messageBoxOf: () => box }),
         mark: (image, sent) => openMarker(image, task.id, () => { sent(); void refresh(); }, { secret: Boolean(state.task?.private) }),
     });
@@ -393,27 +392,30 @@ function draw() {
     drawRail();
     drawBeat(state.parts.beat, state.task, () => void refresh());
     state.parts.menu.hidden = true;
-    state.homeDispose?.();
-    state.homeDispose = null;
-    if (!state.task) {
-        state.parts.lens.replaceChildren();
-        state.parts.given.replaceChildren();
-        state.parts.stream.replaceChildren();
-        state.parts.stream.hidden = false;
-        state.parts.tail.hidden = true;
-        state.parts.turn.hidden = true;
-        state.parts.foot.hidden = true;
-        const home = el('div', 'anomalous-copilot-home-holder');
-        state.parts.stream.append(home);
-        const mounted = drawHome(home, {
-            tasks: state.tasks, connected: state.tasks.some(item => item.client), canvasName: frontTab().name,
-            start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openAmb('ai'), connect: () => openConnectGuide(),
-            draft: state.homeDraft, setDraft: (text) => { state.homeDraft = text; }, attachments: state.homeAttachments, voice: () => void openVoiceStart(owner()),
-        });
-        state.homeDispose = typeof mounted?.dispose === 'function' ? mounted.dispose : null;
-        return;
-    }
+    if (!state.task) return void drawStart();
+    dropStart();
     drawTask();
+}
+
+/** The start: drawn once, then told what changed (a task's news never redraws the box being typed in). */
+function drawStart() {
+    const known = { tasks: state.tasks, read: state.tasksRead, connected: state.tasks.some(item => item.client) };
+    if (state.home) return state.home.update(known);
+    const { lens, given, stream, tail, turn, foot } = state.parts;
+    for (const part of [lens, given, stream]) part.replaceChildren();
+    stream.hidden = false;
+    for (const part of [tail, turn, foot]) part.hidden = true;
+    if (state.taskId && state.reading) return; // a task on its way, not the start
+    const holder = el('div', 'anomalous-copilot-home-holder');
+    stream.append(holder);
+    state.home = drawHome(holder, { ...known, draft: startDraft,
+        start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openAmb('ai'), connect: () => openConnectGuide(),
+        voice: () => void openStartForm(owner(), 'voice'), form: (id, seed) => void openStartForm(owner(), id, seed) });
+}
+
+function dropStart() {
+    state.home?.dispose();
+    state.home = null;
 }
 
 // --- the switcher --------------------------------------------------------------------------------
@@ -466,7 +468,8 @@ function drawRail() {
 async function refresh(soon = false) {
     const id = state.taskId;
     try {
-        const [tasks, task] = await Promise.all([fetchTasks(100).catch(() => state.tasks), id ? readTask(id) : null]);
+        const listed = fetchTasks(100).then((tasks) => { state.tasksRead = true; return tasks; }, () => { state.tasksRead ||= 'failed'; return state.tasks; });
+        const [tasks, task] = await Promise.all([listed, id ? readTask(id) : null]);
         state.tasks = tasks;
         if (id !== state.taskId) return;
         state.task = task;
@@ -478,6 +481,7 @@ async function refresh(soon = false) {
     } catch (error) {
         console.warn('[AMB] The co-pilot could not read the task.', error);
     }
+    if (id === state.taskId) state.reading = false;
     if (isOpen()) draw();
     if (soon) scheduleBeat();
 }
@@ -511,13 +515,12 @@ function heard(event) {
 
 // --- opening and closing --------------------------------------------------------------------------
 
-/** Opens the co-pilot on task `id` (null: the start, holding `draft` when given). AMB's window, if open, gives the canvas back (and the other way round: watchCopilot). */
-export async function openCopilot(id = null, { draft = null } = {}) {
+/** Opens the co-pilot on task `id` (null: the start). AMB's window, if open, gives the canvas back (and the other way round: watchCopilot). */
+export async function openCopilot(id = null) {
     const browser = owner();
     if (browser?.modal?.classList?.contains?.('visible')) state.returnPage = browser.currentShellPage?.() || 'ai';
     else if (!isOpen()) state.returnPage = null;
     browser?.close?.();
-    if (draft !== null) state.homeDraft = draft;
     state.cover = copilotView() === 'cover'; // as the person left it, whoever opens it
     mount();
     setAiFloatCopilotOpen(true);
@@ -526,6 +529,7 @@ export async function openCopilot(id = null, { draft = null } = {}) {
         state.shelf = false;
         state.writeTo = null; // an ended task's message box: behind its one line again
         state.seenWork.delete(id);
+        dropStart();
         state.parts.stream.replaceChildren();
         state.parts.given.replaceChildren();
         delete state.parts.tail.dataset.task;
@@ -534,22 +538,19 @@ export async function openCopilot(id = null, { draft = null } = {}) {
     state.openedAt = Date.now() / 1000;
     state.stick = true;
     state.task = id ? keptTask(id) : null;
+    state.reading = true;
     draw();
+    if (!id) state.home?.focus();
     await refresh(true);
 }
 
-/**
- * Starts a task from the start's words, on the canvas open now, and opens it here. `secret`: private from the
- * first word: privacy is on before anything is said, the words go as its first message (parts marked to hide
- * sealed there) and the task's name is a plain "Private task", not the words.
- */
-async function startHere(text, { secret = false, refs = [], notes = [] } = {}) {
+/** Starts a task from the start's words, the way to start picked for them (`start`) and what they bring (ai_start_scenes.js), and opens it here. */
+async function startHere(text, { start = '', notes = [], ...how } = {}) {
     const { startTask } = await import('./ui_ai_handoff.js');
-    const { title, about, switches, note } = canvasTask(text, { secret });
-    if (await startTask(owner(), title, about, null, switches, note, null, { refs, notes })) {
-        state.homeDraft = '';
-        state.homeAttachments = { pictures: [], notes: [] };
-    }
+    const { title, about, switches, note, refs } = startTaskOf(start, text, { ...how, tab: frontTab() });
+    if (!await startTask(owner(), title, about, null, switches, note, null, { refs, notes })) return;
+    rememberStart(start);
+    clearStartDraft();
 }
 
 /** Closes the co-pilot and returns to AMB's window on `page` (default: the AI page). */
@@ -563,7 +564,7 @@ function fold() {
     const task = state.task;
     closeCopilot(false);
     if (task) floatAiTask(task, null);
-    else startAiFloat({ draft: state.homeDraft });
+    else startAiFloat();
     setAiFloatCopilotOpen(false);
 }
 
@@ -571,8 +572,7 @@ export function closeCopilot(cardBack = true) {
     clearTimeout(state.beatTimer);
     clearDeskNudge();
     backBar(false);
-    state.homeDispose?.();
-    state.homeDispose = null;
+    dropStart();
     state.returnPage = null;
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
@@ -589,6 +589,7 @@ export function watchCopilot(getBrowser) {
     window.addEventListener('anomalous-browser-open', () => { if (isOpen()) closeCopilot(); }); // AMB's window opened: as × does, its card kept
     window.addEventListener('anomalous-language-change', () => {
         state.parts?.tail && delete state.parts.tail.dataset.task;
+        dropStart();
         if (isOpen()) draw();
     });
     document.addEventListener('pointerdown', (event) => {

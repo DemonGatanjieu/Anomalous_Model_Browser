@@ -49,7 +49,7 @@
     .anomalous-ai-start-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .anomalous-ai-start-cards[hidden] { display: none; }
-/* A picture, a name and one line: what the card makes sure of is its tooltip. */
+/* A picture, a name, one line, and quietly what the card makes sure of (more on each in its tooltip). */
 .anomalous-ai-start-card {
     display: flex;
     flex-direction: column;
@@ -81,6 +81,8 @@
 .anomalous-ai-start-card > .anomalous-tb-icon { margin: 28px 0; color: var(--amb-link); }
 .anomalous-ai-start-card-title { color: var(--amb-text-main); font-size: 0.95em; font-weight: 600; }
 .anomalous-ai-start-card-body { color: var(--amb-text-muted); font-size: 0.8em; line-height: 1.5; }
+.anomalous-ai-start-card-sure { margin-top: auto; padding-top: 3px; color: var(--amb-text-soft); font-size: 0.76em; }
+.anomalous-ai-start-card-sure > .anomalous-tb-icon { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 0; vertical-align: -2px; color: var(--amb-ok-text, var(--amb-ok)); }
 .anomalous-ai-start-sheet { display: flex; flex-direction: column; gap: 10px; min-width: min(440px, 100%); min-height: 0; }
 /* The private card's sheet in steps (ui_ai_start_steps.js): numbered dots joined by a line, then one step at a time. */
 .anomalous-ai-start-steps { display: flex; align-items: center; margin: 0 0 2px; padding: 0; list-style: none; }

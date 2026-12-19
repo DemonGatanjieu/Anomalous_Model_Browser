@@ -1,0 +1,119 @@
+/* Starting with an AI: what the co-pilot's start shows under its box (ui_copilot_home.js, ui_copilot_home_scenes.js),
+   the "/" list (ui_ai_slash_list.js), and the same chips on the canvas card's start. The box itself is in
+   66-copilot.css, the starter cards in 55-ai-starters.css. */
+
+.anomalous-copilot-home-part[hidden] { display: none; }
+
+/* The box: the sentence just put in is read whole; its tools in one row, the round send button at the end. */
+.anomalous-copilot-home-input { field-sizing: content; max-height: 220px; overflow-y: auto; clip-path: inset(0); }
+.anomalous-copilot-home-bar > .anomalous-copilot-home-go { flex: none; margin-left: auto; }
+.anomalous-copilot-home-plus { flex: none; }
+.anomalous-copilot-home-slash {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    color: var(--amb-text-soft);
+    background: var(--cp-tonal);
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    font-size: 13px !important;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.anomalous-copilot-home-slash > b { color: var(--amb-text-main); font-weight: 800; font-style: italic; }
+.anomalous-copilot-home-slash:hover { color: var(--amb-text-main); border-color: var(--amb-border-strong); }
+.anomalous-copilot-home-slash.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); }
+@container amb-home-bar (max-width: 300px) { /* the co-pilot at its narrowest, longer words than Chinese */
+    .anomalous-copilot-home-slash, .anomalous-copilot-home-privacy-switch { padding-inline: 9px; }
+    .anomalous-copilot-home-privacy-switch > .anomalous-tb-icon { display: none; }
+}
+
+/* "/": opens under the box, over what is there. */
+.anomalous-ai-slash {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 460px; /* and no further than the part that scrolls (ui_ai_slash_list.js) */
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: paint;
+    scrollbar-width: thin;
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(var(--amb-shadow-rgb), 0.34);
+}
+.anomalous-ai-slash[hidden] { display: none; }
+.anomalous-ai-slash-head { padding: 7px 10px 3px; color: var(--amb-text-dim); font-size: 12.5px; font-weight: 600; }
+.anomalous-ai-slash-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 4px 10px;
+    color: var(--amb-text-main);
+    border-radius: 10px;
+    cursor: pointer;
+}
+.anomalous-ai-slash-row > .anomalous-tb-icon { flex: none; color: var(--amb-text-soft); }
+.anomalous-ai-slash-row.is-on { background: color-mix(in srgb, var(--amb-link) 18%, transparent); }
+.anomalous-ai-slash-name { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-ai-slash-key { flex: none; color: var(--amb-text-dim); font-size: 12.5px; visibility: hidden; }
+.anomalous-ai-slash-row.is-on > .anomalous-ai-slash-key { visibility: visible; }
+.anomalous-ai-slash-none { padding: 12px 10px; color: var(--amb-text-soft); font-size: 13px; }
+
+/* No AI connected yet: one line. */
+.anomalous-copilot-home-connect { display: flex; align-items: center; gap: 10px; padding: 9px 14px; color: var(--amb-text-main); background: var(--cp-link-soft); border-radius: 12px; }
+.anomalous-copilot-home-connect > .anomalous-tb-icon { flex: none; color: var(--cp-link-text); }
+.anomalous-copilot-home-connect-say { flex: 1; min-width: 0; font-size: 14px; }
+.anomalous-copilot-home-connect > .anomalous-copilot-link { display: inline-flex; flex: none; align-items: center; align-self: center; gap: 2px; }
+
+/* The way to start in the box: what it will do, and leave alone. */
+.anomalous-copilot-home-strip { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px 9px 14px; background: var(--cp-link-soft); border: 1px solid color-mix(in srgb, var(--amb-link) 40%, transparent); border-radius: 14px; }
+.anomalous-copilot-home-strip-head { display: flex; align-items: center; gap: 8px; color: var(--amb-text-main); }
+.anomalous-copilot-home-strip-name { flex: 1; min-width: 0; font-weight: 650; }
+.anomalous-copilot-home-strip-close { display: grid; flex: none; place-items: center; width: 26px; height: 26px; margin: -4px -4px -4px 0; padding: 0; color: var(--amb-text-soft); background: none; border: 0; border-radius: 50%; }
+.anomalous-copilot-home-strip-close:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
+.anomalous-copilot-home-strip-line { display: flex; align-items: flex-start; gap: 8px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.5; }
+.anomalous-copilot-home-strip-line > .anomalous-tb-icon { flex: none; margin-top: 3px; color: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-copilot-home-strip-line.is-lacks > .anomalous-tb-icon { color: var(--cp-warm-text); }
+.anomalous-copilot-home-strip-acts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 1px; }
+
+/* The canvas's chips: a failure in its colour, ComfyUI's words for it under them. */
+.anomalous-copilot-chip.is-wish.is-alert { color: var(--amb-danger-text, var(--amb-danger)); background: color-mix(in srgb, var(--amb-danger) 16%, transparent); font-weight: 600; }
+.anomalous-copilot-chip.is-wish.is-alert:hover { background: color-mix(in srgb, var(--amb-danger) 24%, transparent); }
+.anomalous-copilot-home-why { margin-top: 7px; overflow: hidden; display: -webkit-box; color: var(--amb-text-dim); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-ai-float-start-wish.is-alert { color: var(--amb-danger-text, var(--amb-danger)); background: color-mix(in srgb, var(--amb-danger) 16%, transparent); }
+.anomalous-ai-float-start-wish.is-on { color: var(--amb-text-main); background: color-mix(in srgb, var(--amb-link) 30%, transparent); }
+
+/* The rows for someone new: the name's button covers the row. */
+.anomalous-copilot-home-starts { display: flex; flex-direction: column; gap: 2px; }
+.anomalous-copilot-home-start { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 4px 10px; border-radius: 12px; }
+.anomalous-copilot-home-start:hover { background: var(--cp-tonal); }
+.anomalous-copilot-home-start:is(.is-on, .is-on:hover) { background: var(--cp-link-soft); }
+.anomalous-copilot-home-start-art { display: grid; flex: none; place-items: center; width: 36px; height: 36px; color: var(--cp-link-text); }
+.anomalous-copilot-home-start-art > img { width: 36px; height: 36px; object-fit: contain; }
+.anomalous-copilot-home-start-words { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.anomalous-copilot-home-start-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.anomalous-copilot-home-start-open { min-width: 0; padding: 0; overflow: hidden; color: var(--amb-text-main); background: none; border: 0; font-size: 14px !important; font-weight: 650; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-home-start-open::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.anomalous-copilot-home-start-open:focus-visible { outline: none; }
+.anomalous-copilot-home-start-open:focus-visible::after { outline: 2px solid var(--amb-link); outline-offset: -2px; }
+.anomalous-copilot-home-start-first { flex: none; padding: 1px 8px; color: var(--cp-link-text); background: var(--cp-link-soft); border-radius: 999px; font-size: 12px; font-weight: 600; }
+.anomalous-copilot-home-start-say { overflow: hidden; color: var(--amb-text-dim); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-home-start > .anomalous-tb-icon { flex: none; color: var(--amb-text-dim); }
+
+/* The AI page: the starter cards while there is no task; after that, the little menu joined to the new-task button. */
+.anomalous-ai-archive-cards { container-type: inline-size; width: 100%; max-width: 860px; margin: 6px auto 0; font-size: 15px; }
+.anomalous-ai-archive-start { display: inline-flex; }
+.anomalous-ai-archive-actions .anomalous-ai-archive-start > .anomalous-ai-archive-new:not(:last-child) { padding-right: 12px; border-right: 0; border-radius: 999px 0 0 999px; }
+.anomalous-ai-archive-actions .anomalous-ai-archive-start > .anomalous-ai-archive-more { padding: 0 11px 0 9px; border-radius: 0 999px 999px 0; box-shadow: inset 1px 0 0 color-mix(in srgb, currentColor 22%, transparent); }
