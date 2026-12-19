@@ -7,19 +7,23 @@
  */
 let current = null;
 
-function place(pop, anchor) {
+function place(pop, anchor, align = 'start') {
     const a = anchor.getBoundingClientRect();
     const { width, height } = pop.getBoundingClientRect();
-    let x = a.left;
+    let x = align === 'end' ? a.right - width : a.left;
     let y = a.bottom + 6;
     if (y + height > innerHeight - 8 && a.top - 6 - height >= 8) y = a.top - 6 - height;
-    if (x + width > innerWidth - 8) x = a.right - width;
+    if (align === 'end') {
+        if (x < 8 && a.left + width <= innerWidth - 8) x = a.left;
+    } else if (x + width > innerWidth - 8) {
+        x = a.right - width;
+    }
     pop.style.left = Math.max(8, Math.min(x, innerWidth - width - 8)) + 'px';
     pop.style.top = Math.max(8, Math.min(y, innerHeight - height - 8)) + 'px';
 }
 
 /** `build(pop, close)` fills the panel. Returns close(), or null when this click closed it. */
-export function openFloat(anchor, build, { className = '', role = 'dialog', label = '', onClose } = {}) {
+export function openFloat(anchor, build, { className = '', role = 'dialog', label = '', align = 'start', onClose } = {}) {
     if (current?.anchor === anchor) {
         current.close();
         return null;
@@ -46,7 +50,7 @@ export function openFloat(anchor, build, { className = '', role = 'dialog', labe
     build(pop, close);
     host.append(pop);
     pop.showPopover();
-    place(pop, anchor);
+    place(pop, anchor, align);
     anchor.setAttribute('aria-expanded', 'true');
     window.addEventListener('pointerdown', e => {
         if (!pop.contains(e.target) && !anchor.contains(e.target)) close();
@@ -71,11 +75,11 @@ export function openFloat(anchor, build, { className = '', role = 'dialog', labe
         if (pop.contains(e.target)) return;
         const a = anchor.getBoundingClientRect();
         if (!anchor.isConnected || a.bottom < 0 || a.top > innerHeight || !a.width) close();
-        else place(pop, anchor);
+        else place(pop, anchor, align);
     }, { capture: true, signal });
     window.addEventListener('resize', () => close(), { signal });
     // Content that arrives later (a word list read from disk) may push it past the window's edge.
-    const grow = new ResizeObserver(() => place(pop, anchor));
+    const grow = new ResizeObserver(() => place(pop, anchor, align));
     grow.observe(pop);
     signal.addEventListener('abort', () => grow.disconnect(), { once: true });
     const first = pop.querySelector('input, [aria-checked="true"], button:not(:disabled)');

@@ -234,6 +234,7 @@ export async function exerciseModelCover(page, check) {
     await page.locator('#anomalous-dock-btn').click();
     await page.locator('#anomalous-container.anomalous-docked').waitFor();
     await page.locator('.amb-vis-shield').click();
+    assert.equal(await page.locator('.amb-vis-menu [data-rating=adult] [data-choice=hide]').innerText(), '藏封面', 'models shield labels third column Hide cover');
     await page.locator('.amb-vis-menu .amb-shield-manage').click();
     await page.locator('.amb-rules [data-scope=models][aria-pressed=true]').waitFor();
     await page.locator('.amb-rules [data-group=modelTags]').waitFor();
@@ -339,6 +340,13 @@ export async function exerciseGallery(page, check, theme) {
     // The shield's card: five levels in a row and one line on what the chosen one does. It stays open.
     await loc('.amb-vis-shield').click();
     await check('.amb-vis-menu');
+    assert.equal(await loc('.amb-vis-menu [data-rating=adult] [data-choice=hide]').innerText(), '不显示', 'gallery shield labels third column Never show');
+    const aligned = await page.evaluate(() => {
+        const a = document.querySelector('.amb-vis-shield').getBoundingClientRect();
+        const p = document.querySelector('.amb-vis-menu').getBoundingClientRect();
+        return Math.abs(p.right - a.right);
+    });
+    assert.ok(aligned <= 2, `shield popover right-aligns to trigger (diff ${aligned}px)`);
     await loc('.amb-vis-menu').getByText('全部正常显示。', { exact: true }).waitFor();
     await loc('.amb-vis-menu').getByText('轻度', { exact: true }).click();
     await loc('.amb-vis-menu').getByText(/点一下可临时查看/).waitFor();
@@ -550,6 +558,7 @@ export async function exerciseContentRules(page, check, theme) {
     try {
         // Settings shows the same five levels; the line under them follows the choice.
         const settings = page.locator('#anomalous-settings-panel');
+        assert.equal(await settings.locator('[data-rating=adult] [data-choice=hide]').innerText(), '屏蔽', 'settings shield labels third column Block');
         await settings.locator('.amb-shield-level[data-mode=blur]').click();
         await settings.getByText(/点一下可临时查看/).waitFor();
         await check('#anomalous-settings-panel');

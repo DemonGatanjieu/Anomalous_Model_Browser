@@ -30,7 +30,8 @@ function choice(parent, label, key, on, run) {
 }
 
 /** Draws the levels into `parent` and keeps them current; `onChange()` hears a pick. */
-export function levelChooser(parent, onChange = () => {}) {
+export function levelChooser(parent, onChange = () => {}, { scope = 'all' } = {}) {
+    const pageScope = scope === 'models' || scope === 'gallery' ? scope : 'all';
     parent.classList.add('amb-shield-chooser');
     function draw() {
         // Redrawing replaces the buttons: keep the keyboard on the one just used.
@@ -58,7 +59,8 @@ export function levelChooser(parent, onChange = () => {}) {
             options.setAttribute('role', 'group');
             options.setAttribute('aria-label', name.textContent);
             for (const value of customChoices) {
-                choice(options, t('visChoice_' + value), rating + '-' + value, now[rating] === value, () => {
+                const label = value === 'hide' && pageScope !== 'all' ? t(`visChoice_hide_${pageScope}`) : t('visChoice_' + value);
+                choice(options, label, rating + '-' + value, now[rating] === value, () => {
                     setCustom({ ...now, [rating]: value }); // a preset's rows, with this cell changed
                     setVisibility('custom');
                     draw();
@@ -69,8 +71,9 @@ export function levelChooser(parent, onChange = () => {}) {
             line.append(name, options);
             rows.append(line);
         }
+        const say = mode !== 'all' && pageScope !== 'all' ? t(`visSay_${mode}_${pageScope}`) : t('visSay_' + mode);
         const hint = mode === 'custom' ? [] : [el('small', 'amb-shield-hint', t('visRowsHint'))];
-        parent.replaceChildren(levels, el('p', 'amb-shield-say', t('visSay_' + mode)), rows, ...hint);
+        parent.replaceChildren(levels, el('p', 'amb-shield-say', say), rows, ...hint);
         if (focused) parent.querySelector(`[data-key="${focused}"]`)?.focus();
     }
     draw();
@@ -78,6 +81,7 @@ export function levelChooser(parent, onChange = () => {}) {
 }
 
 export function openShieldPanel(shield, owner) {
+    const scope = owner.currentShellPage?.() === 'models' ? 'models' : 'gallery';
     openFloat(shield, (pop, close) => {
         const head = el('div', 'amb-shield-head');
         head.append(el('b', '', t('visTitle')));
@@ -92,7 +96,7 @@ export function openShieldPanel(shield, owner) {
         const corner = el('div', 'amb-shield-corner');
         const drawCorner = () => corner.replaceChildren(...[goneEntry(owner, close)].filter(Boolean));
         pop.append(head, body, corner);
-        levelChooser(body, drawCorner); // 「绿色」 takes the entry away
+        levelChooser(body, drawCorner, { scope }); // 「绿色」 takes the entry away
         drawCorner();
-    }, { className: 'amb-vis-menu amb-shield-panel', label: t('visTitle') });
+    }, { className: 'amb-vis-menu amb-shield-panel', label: t('visTitle'), align: 'end' });
 }
