@@ -3,7 +3,7 @@ use same_file::Handle;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
 const MAX_DEPTH: usize = 128;
@@ -35,18 +35,34 @@ enum DirId {
     Path(String),
 }
 
+struct ExtMatcher {
+    lower: String,
+    is_ascii: bool,
+}
+
+struct ChildDir {
+    path: PathBuf,
+    rel: String,
+    name: String,
+    boundary: String,
+    mounted: bool,
+    key: Option<Rc<DirId>>,
+}
+
 pub fn run(query: Query) -> Response {
-    let exts: Vec<String> = query
+    let exts: Vec<ExtMatcher> = query
         .extensions
         .into_iter()
         .filter(|e| !e.is_empty())
         .map(|e| {
             let low = e.to_lowercase();
-            if low.starts_with('.') {
+            let lower = if low.starts_with('.') {
                 low
             } else {
                 format!(".{low}")
-            }
+            };
+            let is_ascii = lower.is_ascii();
+            ExtMatcher { lower, is_ascii }
         })
         .collect();
 
@@ -62,10 +78,13 @@ pub fn run(query: Query) -> Response {
     Response { trees }
 }
 
-fn dir_id(path: &Path, norm_fallback: &str) -> DirId {
+fn dir_id_lazy(path: &Path, norm_fallback: Option<&str>) -> DirId {
     match Handle::from_path(path) {
         Ok(h) => DirId::Handle(h),
-        Err(_) => DirId::Path(norm_fallback.to_string()),
+        Err(_) => match norm_fallback {
+            Some(s) => DirId::Path(s.to_string()),
+            None => DirId::Path(normalize_path(path)),
+        },
     }
 }
 
@@ -78,6 +97,24 @@ fn is_reparse_point(meta: &fs::Metadata) -> bool {
     #[cfg(not(windows))]
     {
         meta.file_type().is_symlink()
+    }
+}
+
+fn is_reparse_dir_entry(entry: &fs::DirEntry, ft: &fs::FileType) -> bool {
+    if ft.is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        entry
+            .metadata()
+            .is_ok_and(|m| m.file_attributes() & 0x400 != 0)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = entry;
+        false
     }
 }
 
@@ -181,9 +218,26 @@ fn is_forbidden_mount_target(real_norm: &str) -> bool {
     false
 }
 
-fn is_model_file(name: &str, exts: &[String]) -> bool {
-    let lower = name.to_lowercase();
-    exts.iter().any(|ext| lower.ends_with(ext))
+fn is_model_file(name: &str, exts: &[ExtMatcher]) -> bool {
+    let name_bytes = name.as_bytes();
+    let mut lower_buf: Option<String> = None;
+    for ext in exts {
+        if ext.is_ascii {
+            let ext_len = ext.lower.len();
+            if name_bytes.len() >= ext_len
+                && name_bytes[name_bytes.len() - ext_len..]
+                    .eq_ignore_ascii_case(ext.lower.as_bytes())
+            {
+                return true;
+            }
+        } else {
+            let low = lower_buf.get_or_insert_with(|| name.to_lowercase());
+            if low.ends_with(&ext.lower) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn parent_rel(rel: &str) -> &str {
@@ -194,14 +248,51 @@ fn parent_rel(rel: &str) -> &str {
 }
 
 struct WalkState<'a> {
-    exts: &'a [String],
+    exts: &'a [ExtMatcher],
     tree: BTreeMap<String, FolderEntry>,
     empty_mounted: HashSet<String>,
     ancestors: HashSet<Rc<DirId>>,
+    ancestor_stack: Vec<(PathBuf, Option<Rc<DirId>>)>,
+    hydrated_len: usize,
     seen_entries: usize,
 }
 
-fn walk_tree(base_dir: &Path, exts: &[String]) -> BTreeMap<String, FolderEntry> {
+impl WalkState<'_> {
+    fn hydrate_ancestors(&mut self) {
+        while self.hydrated_len < self.ancestor_stack.len() {
+            let path = &self.ancestor_stack[self.hydrated_len].0;
+            let key = Rc::new(dir_id_lazy(path, None));
+            self.ancestors.insert(Rc::clone(&key));
+            self.ancestor_stack[self.hydrated_len].1 = Some(key);
+            self.hydrated_len += 1;
+        }
+    }
+
+    fn push_unhydrated(&mut self, path: PathBuf) {
+        self.ancestor_stack.push((path, None));
+    }
+
+    fn push_hydrated(&mut self, path: PathBuf, key: Rc<DirId>) -> bool {
+        self.hydrate_ancestors();
+        if !self.ancestors.insert(Rc::clone(&key)) {
+            return false;
+        }
+        self.ancestor_stack.push((path, Some(key)));
+        self.hydrated_len += 1;
+        true
+    }
+
+    fn pop_ancestor(&mut self) {
+        if let Some((_, opt_key)) = self.ancestor_stack.pop()
+            && let Some(key) = opt_key
+        {
+            self.ancestors.remove(&key);
+            self.hydrated_len -= 1;
+        }
+    }
+}
+
+fn walk_tree(base_dir: &Path, exts: &[ExtMatcher]) -> BTreeMap<String, FolderEntry> {
     let Ok(root_meta) = fs::metadata(base_dir) else {
         return BTreeMap::new();
     };
@@ -218,9 +309,16 @@ fn walk_tree(base_dir: &Path, exts: &[String]) -> BTreeMap<String, FolderEntry> 
         tree: BTreeMap::new(),
         empty_mounted: HashSet::new(),
         ancestors: HashSet::new(),
+        ancestor_stack: Vec::new(),
+        hydrated_len: 0,
         seen_entries: 0,
     };
-    state.ancestors.insert(Rc::new(dir_id(base_dir, &root_norm)));
+    if cfg!(windows) {
+        state.push_unhydrated(base_dir.to_path_buf());
+    } else {
+        let root_key = Rc::new(dir_id_lazy(base_dir, Some(&root_norm)));
+        state.push_hydrated(base_dir.to_path_buf(), root_key);
+    }
 
     // Top-down DFS guarantees every ancestor is recorded before its descendants,
     // so empty-mounted-dir pruning matches Python's os.walk top-down traversal.
@@ -233,12 +331,153 @@ fn walk_tree(base_dir: &Path, exts: &[String]) -> BTreeMap<String, FolderEntry> 
         false,
         0,
     );
+    state.pop_ancestor();
 
     for path in state.empty_mounted {
         state.tree.remove(&path);
     }
 
     state.tree
+}
+
+#[allow(clippy::too_many_arguments)]
+fn prepare_child_dir(
+    state: &mut WalkState<'_>,
+    child_path: PathBuf,
+    entry_name: &str,
+    rel: &str,
+    boundary: &str,
+    mounted: bool,
+    depth: usize,
+    reparse: bool,
+) -> Option<ChildDir> {
+    if depth >= MAX_DEPTH || entry_name.eq_ignore_ascii_case(".amb") || !is_valid_name(entry_name) {
+        return None;
+    }
+    let (child_boundary, child_mounted, key) = if reparse {
+        state.hydrate_ancestors();
+        let real = fs::canonicalize(&child_path).ok()?;
+        if has_amb_component(&real) {
+            return None;
+        }
+        let real_norm = normalize_path(&real);
+        let (b, m) = if !is_under(boundary, &real_norm) {
+            if mounted
+                || is_under(&real_norm, boundary)
+                || real.parent().is_none()
+                || is_forbidden_mount_target(&real_norm)
+            {
+                return None;
+            }
+            (real_norm.clone(), true)
+        } else {
+            (boundary.to_string(), mounted)
+        };
+        let key = Rc::new(dir_id_lazy(&child_path, Some(&real_norm)));
+        if state.ancestors.contains(&key) {
+            return None;
+        }
+        (b, m, Some(key))
+    } else if cfg!(windows) {
+        // NTFS forbids directory hardlinks; non-reparse child dirs cannot form cycles.
+        (boundary.to_string(), mounted, None)
+    } else {
+        let key = Rc::new(dir_id_lazy(&child_path, None));
+        if state.ancestors.contains(&key) {
+            return None;
+        }
+        (boundary.to_string(), mounted, Some(key))
+    };
+
+    let child_rel = if rel == "/" {
+        format!("/{entry_name}")
+    } else {
+        format!("{rel}/{entry_name}")
+    };
+    Some(ChildDir {
+        path: child_path,
+        rel: child_rel,
+        name: entry_name.to_string(),
+        boundary: child_boundary,
+        mounted: child_mounted,
+        key,
+    })
+}
+
+fn classify_entry(
+    state: &mut WalkState<'_>,
+    entry: fs::DirEntry,
+    entry_name: &str,
+    rel: &str,
+    boundary: &str,
+    mounted: bool,
+    depth: usize,
+    children: &mut Vec<ChildDir>,
+) -> bool {
+    let Ok(ft) = entry.file_type() else {
+        return false;
+    };
+    if ft.is_file() {
+        return is_model_file(entry_name, state.exts);
+    }
+    if ft.is_dir() {
+        if depth >= MAX_DEPTH
+            || entry_name.eq_ignore_ascii_case(".amb")
+            || !is_valid_name(entry_name)
+        {
+            return false;
+        }
+        let reparse = is_reparse_dir_entry(&entry, &ft);
+        if let Some(child) = prepare_child_dir(
+            state,
+            entry.path(),
+            entry_name,
+            rel,
+            boundary,
+            mounted,
+            depth,
+            reparse,
+        ) {
+            children.push(child);
+        }
+        return false;
+    }
+
+    let child_path = entry.path();
+    let (reparse, is_dir) = if ft.is_symlink() {
+        (true, fs::metadata(&child_path).is_ok_and(|m| m.is_dir()))
+    } else {
+        let Ok(lmeta) = fs::symlink_metadata(&child_path) else {
+            return false;
+        };
+        let r = is_reparse_point(&lmeta);
+        let d = if r {
+            fs::metadata(&child_path).is_ok_and(|m| m.is_dir())
+        } else {
+            lmeta.is_dir()
+        };
+        (r, d)
+    };
+
+    if is_dir {
+        if let Some(child) = prepare_child_dir(
+            state,
+            child_path,
+            entry_name,
+            rel,
+            boundary,
+            mounted,
+            depth,
+            reparse,
+        ) {
+            children.push(child);
+        }
+        return false;
+    }
+    if is_model_file(entry_name, state.exts) {
+        return !mounted || fs::metadata(&child_path).is_ok_and(|m| m.is_file());
+    }
+    false
 }
 
 fn visit_dir(
@@ -269,77 +508,17 @@ fn visit_dir(
         let Some(entry_name) = os_name.to_str() else {
             continue;
         };
-        let child_path = entry.path();
-        let Ok(lmeta) = fs::symlink_metadata(&child_path) else {
-            continue;
-        };
-        let reparse = is_reparse_point(&lmeta);
-        let is_dir = if reparse {
-            fs::metadata(&child_path).is_ok_and(|m| m.is_dir())
-        } else {
-            lmeta.is_dir()
-        };
-
-        if is_dir {
-            if depth >= MAX_DEPTH
-                || entry_name.eq_ignore_ascii_case(".amb")
-                || !is_valid_name(entry_name)
-            {
-                continue;
-            }
-            let (child_boundary, child_mounted, key) = if reparse {
-                let Ok(real) = fs::canonicalize(&child_path) else {
-                    continue;
-                };
-                if has_amb_component(&real) {
-                    continue;
-                }
-                let real_norm = normalize_path(&real);
-                let (b, m) = if !is_under(boundary, &real_norm) {
-                    if mounted
-                        || is_under(&real_norm, boundary)
-                        || real.parent().is_none()
-                        || is_forbidden_mount_target(&real_norm)
-                    {
-                        continue;
-                    }
-                    (real_norm.clone(), true)
-                } else {
-                    (boundary.to_string(), mounted)
-                };
-                let key = dir_id(&child_path, &real_norm);
-                (b, m, key)
-            } else {
-                let fallback = normalize_path(&child_path);
-                let key = dir_id(&child_path, &fallback);
-                (boundary.to_string(), mounted, key)
-            };
-
-            if state.ancestors.contains(&key) {
-                continue;
-            }
-            let child_rel = if rel == "/" {
-                format!("/{entry_name}")
-            } else {
-                format!("{rel}/{entry_name}")
-            };
-            children.push((
-                child_path,
-                child_rel,
-                entry_name.to_string(),
-                child_boundary,
-                child_mounted,
-                key,
-            ));
-        } else if is_model_file(entry_name, state.exts) {
-            let count_it = if mounted {
-                fs::metadata(&child_path).is_ok_and(|m| m.is_file())
-            } else {
-                true
-            };
-            if count_it {
-                model_count += 1;
-            }
+        if classify_entry(
+            state,
+            entry,
+            entry_name,
+            rel,
+            boundary,
+            mounted,
+            depth,
+            &mut children,
+        ) {
+            model_count += 1;
         }
     }
 
@@ -364,20 +543,26 @@ fn visit_dir(
         },
     );
 
-    children.sort_by(|a, b| a.2.cmp(&b.2));
-    for (child_path, child_rel, entry_name, child_boundary, child_mounted, key) in children {
-        let rc_key = Rc::new(key);
-        if state.ancestors.insert(Rc::clone(&rc_key)) {
+    children.sort_by(|a, b| a.name.cmp(&b.name));
+    for child in children {
+        let pushed = match child.key {
+            Some(key) => state.push_hydrated(child.path.clone(), key),
+            None => {
+                state.push_unhydrated(child.path.clone());
+                true
+            }
+        };
+        if pushed {
             visit_dir(
                 state,
-                &child_path,
-                &child_rel,
-                &entry_name,
-                &child_boundary,
-                child_mounted,
+                &child.path,
+                &child.rel,
+                &child.name,
+                &child.boundary,
+                child.mounted,
                 depth + 1,
             );
-            state.ancestors.remove(&rc_key);
+            state.pop_ancestor();
         }
     }
 }
