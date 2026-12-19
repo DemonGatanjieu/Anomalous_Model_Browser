@@ -4,8 +4,10 @@
  * - every request the page makes under /anomalous/ goes to review_sandbox_data.js's server in memory: a read it
  *   knows nothing about is answered empty, a change it does not stand in for is refused with a toast and never
  *   sent, uploads too; Civitai's API is not asked about its fingerprints;
- * - AMB's own keys in this browser's storage are read and written in memory, the first-visit ones not there yet
- *   (theme and language stay the real switches the console puts back);
+ * - AMB's own keys in this browser's storage are read and written in memory, the first-visit ones and everything the AI
+ *   pages remember not there yet (theme and language stay the real switches the console puts back);
+ * - the AI's tasks are the sandbox's: the co-pilot and the canvas card start without any, and a pretend AI app takes one
+ *   step per press in the console (moveSandboxAi, review_sandbox_ai.js);
  * - the canvas in front is a tab of the sandbox's (a blank one, then the shared workflow), its model boxes list
  *   the sandbox's files, and ComfyUI's refresh of those lists is the sandbox's;
  * - the pages forget what they kept of the real library (downloads, the first-run card, the Civitai answer, Tidy's
@@ -15,7 +17,14 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate as t } from './locales.js';
+import { api } from '../../../scripts/api.js';
+import { resolveLocale, translate as t } from './locales.js';
+import { forgetFirstPicture } from './ai_first_picture.js';
+import { clearStartDraft, startDraft } from './ai_start_draft.js';
+import { clearTaskCache } from './ai_task_cache.js';
+import { moveOn, nextMove } from './review_sandbox_ai.js';
+import { setAsideAiFloat } from './ui_ai_float.js';
+import { forgetCopilot } from './ui_copilot.js';
 import {
     answerRequest, createSandbox, downloadsRunning, isWorkflowStorageKey, resetProgress, sandboxModelValues, scanRunning, setLibrary, setNetwork,
     shareDemoWorkflow,
@@ -40,7 +49,8 @@ import { hasReviewFetch, jsonResponse, ownAnomalousUrl, registerReviewFetch, unr
 const MODEL_FILE = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
 const KEEP_REAL = new Set(['anomalous_lang', 'anomalous_theme', 'anomalous_theme_abyssal_scarlet']);
 // What a new user's browser does not have yet (prefixes): not there in the sandbox until it writes them.
-const FRESH = ['anomalous_first_run_hidden', 'anomalous_page_tips_seen', 'anomalous_check_on_open', 'anomalous_model_scope', 'anomalous_download_root_'];
+const FRESH_AI = ['anomalous_ai_', 'anomalous_copilot_'];
+const FRESH = [...FRESH_AI, 'anomalous_first_run_hidden', 'anomalous_page_tips_seen', 'anomalous_check_on_open', 'anomalous_model_scope', 'anomalous_download_root_'];
 const EMPTY_GRAPH = { last_node_id: 0, last_link_id: 0, nodes: [], links: [], groups: [], config: {}, extra: {}, version: 0.4 };
 const BLOCK_TOAST_MS = 3000;
 const SETTLE_MS = 8000;
@@ -60,6 +70,7 @@ const live = {
     blockedAt: 0,
     chip: null,
     cover: null,
+    putBackAi: null,     // the user's own canvas card and half-written start, for when the sandbox ends
 };
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -155,7 +166,9 @@ async function sandboxFetch(input, init, realFetch) {
     }
     if (init?.signal?.aborted) throw new DOMException('The request was aborted.', 'AbortError');
     const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const moveBefore = nextMove(sandbox.ai);
     const answer = answerRequest(sandbox, { method, path: url.pathname, query: url.searchParams, body: await bodyOf(input, init), now: Date.now() });
+    if (nextMove(sandbox.ai) !== moveBefore) setTimeout(changed, 0); // a task sent, a message left: the console says what the pretend AI can do now
     if (answer.pass) return realFetch.call(window, input, init);
     if (answer.blocked) {
         refused();
@@ -276,6 +289,27 @@ function forgetPages() {
     forgetSources();
 }
 
+/** The AI's side from the start: no task open or kept, nothing half written, nothing this browser remembers of it. */
+function freshAi() {
+    forgetCopilot();
+    clearTaskCache();
+    clearStartDraft();
+    forgetFirstPicture();
+    for (const key of [...live.overlay.keys()]) if (FRESH_AI.some(prefix => key.startsWith(prefix))) live.overlay.delete(key);
+}
+
+/** The user's own AI side set aside; returns what puts it back. */
+function setAsideAi() {
+    const draft = { ...startDraft };
+    const card = setAsideAiFloat();
+    freshAi();
+    return () => {
+        freshAi();
+        Object.assign(startDraft, draft);
+        card();
+    };
+}
+
 /** AMB's window from the start: folders, models and the gallery read again when next shown. */
 function freshView(browser) {
     if (!browser) return;
@@ -342,7 +376,7 @@ export function sandboxState() {
     const sandbox = live.sandbox;
     return {
         on: Boolean(sandbox) && !live.leaving, leaving: live.leaving, library: sandbox?.library || '', network: sandbox?.network || '',
-        shared: Boolean(live.tab?.shared),
+        shared: Boolean(live.tab?.shared), aiMove: sandbox ? nextMove(sandbox.ai) : '',
     };
 }
 
@@ -361,6 +395,7 @@ export async function enterSandbox(getBrowser, onChange) {
     holdCanvas(real);
     holdOpenCheck(true);
     live.real = real;
+    live.putBackAi = setAsideAi();
     forgetPages();
     clearDoctorBanner();
     setPageTipSandbox(true);
@@ -389,6 +424,8 @@ export async function exitSandbox() {
             await closeTab();
         } finally {
             releaseStorage();
+            live.putBackAi?.();
+            live.putBackAi = null;
         }
         await app.refreshComboInNodes?.();
         await window.anomalous_reload_hashes?.();
@@ -430,10 +467,19 @@ async function libraryChanged() {
     changed();
 }
 
-/** Scans, downloads, the key and notes back to the start; the shared workflow, if open, opened anew. */
+/** The pretend AI app goes one step on; the pages hear it as they hear the server. */
+export function moveSandboxAi() {
+    if (!live.sandbox || live.leaving) return;
+    const id = moveOn(live.sandbox.ai, { locale: resolveLocale() });
+    if (id) api.dispatchEvent(new CustomEvent('anomalous.ai_task', { detail: { id } }));
+    changed();
+}
+
+/** Scans, downloads, the key, notes and the AI's tasks back to the start; the shared workflow, if open, opened anew. */
 export async function resetSandboxProgress() {
     if (!live.sandbox || busy()) return;
     resetProgress(live.sandbox);
+    freshAi();
     forgetPages();
     await window.anomalous_reload_hashes?.();
     if (live.tab?.shared) await openTab(demoWorkflow(), 'reviewSandboxWorkflowTab', true);

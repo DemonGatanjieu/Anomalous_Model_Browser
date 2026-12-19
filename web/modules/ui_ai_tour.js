@@ -3,8 +3,9 @@
  * - the co-pilot's tour (the spotlight tour of ui_spotlight_tour.js with its own steps, ui_copilot.js): it works
  *   beside the canvas, the beat, the conversation, your turn and the message box, every picture, the AI view, and
  *   the desktop window (the card over every app, for while the user is in their AI app; not where the browser has none).
- *   It runs by itself the first time the co-pilot shows a task, and again from the home page's "How it works"
- *   (startAiTour). A step whose part is not there (no pictures yet) is left out.
+ *   It never comes before the first picture: a newcomer's next press is under it then. Their first picture offers it
+ *   (ui_first_picture.js); someone without that guide gets it by itself once, with a picture there and nothing to
+ *   answer; and it runs from the home page's "How it works" (startAiTour). A step whose part is not there is left out.
  * - firstHint(): one line under a control that only shows up later (a run's verdict, undo for the AI's
  *   canvas changes, the Hide button of a private task), shown until the user says Got it.
  * What was seen is remembered in this browser only; without storage the notes simply come again.
@@ -58,6 +59,9 @@ const settled = page => !page.hidden && Boolean(page.querySelector('.anomalous-c
 export function startAiTour() {
     return Promise.resolve(startSpotlightTour(null, { steps: AI_TOUR }));
 }
+
+/** The tour was offered or turned down elsewhere (ui_first_picture.js): it does not start by itself any more. */
+export const settleAiTour = () => remember(TOUR_KEY, 'copilot');
 
 /** The tour as soon as the co-pilot shows a task (after going there from the home page); gives up after a few seconds. */
 export function tourWhenShown(tries = 20) {

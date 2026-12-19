@@ -214,6 +214,7 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 }
 
 .anomalous-ai-float-tag[hidden],
+.anomalous-ai-float-guide:empty,
 .anomalous-ai-float-now:empty,
 .anomalous-ai-float-asks:empty,
 .anomalous-ai-float-sayer:empty,

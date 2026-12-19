@@ -102,6 +102,7 @@ assert.equal(scenes.familiarity([], 'failed'), 'used', 'could not be read: nobod
 assert.equal(scenes.familiarity([], true), 'new');
 assert.equal(scenes.familiarity([{ id: 'a' }], true), 'new', 'a task no AI ever took: still new');
 assert.equal(scenes.familiarity([{ id: 'a' }, { id: 'b', client: 'app' }], true), 'used');
+assert.equal(scenes.familiarity([{ id: 'b', client: 'app', title: '', title_from: 'auto' }], true), 'new', 'an app that only looked around after connecting did nothing for them yet');
 
 // --- "/" -------------------------------------------------------------------------------------------
 const found = (typed, canvas = on('plain'), recent = []) => scenes.startGroups(canvas, typed, recent).flatMap(group => ids(group.starts));

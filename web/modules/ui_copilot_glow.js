@@ -118,3 +118,17 @@ export function showNodes(ids, covered = 0, { side = 'right', duration = GLOW_MS
     glowNodes(ids, { duration });
     return true;
 }
+
+/**
+ * Nodes of work done since the task was opened (`openedAt`) glow once, not the old work its details arrive for.
+ * `seen`: what was known at the last look (nothing at the first); returns what is known now.
+ */
+export function glowFresh(events, seen, openedAt) {
+    const now = new Map(events.filter(event => event.type === 'work').map(event => [event.key, event.nodes.length]));
+    if (seen) {
+        const ids = events.filter(event => event.type === 'work' && now.get(event.key) > (seen.get(event.key) || 0) && (event.steps.at(-1)?.at || 0) >= openedAt - 2)
+            .flatMap(event => event.nodes);
+        if (ids.length) glowNodes(ids);
+    }
+    return now;
+}

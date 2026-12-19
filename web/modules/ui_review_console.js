@@ -8,9 +8,10 @@
  * its own drawing (ui_ai_float.js setAiFloatPreview): a press on the card comes here and moves the task on
  * (applyPreviewAction), the server hears nothing. The rail shows another user's pins without keeping them
  * (ui_shell_rail.js previewPins); the Workflows page its drop veil by a class; Home the first-run card as a
- * new user meets it (ui_first_run.js previewFirstRun, never hidden for real). The blank sandbox
- * (review_sandbox.js) is AMB as a whole for a new user, with a pretend library and server in memory: the pages
- * work for real against it, and a shared workflow opens in a tab of its own. Theme and language are the
+ * new user meets it (ui_first_run.js previewFirstRun, never hidden for real). The newcomer mode, first in the
+ * panel (the blank sandbox, review_sandbox.js), is AMB as a whole for a new user, with a pretend library, server and AI
+ * app in memory: the pages work for real against it, and a shared workflow opens in a tab of its own. With the co-pilot
+ * beside the canvas the console stands at the other side, unless it was dragged somewhere. Theme and language are the
  * real switches: Reset and ×, and leaving or reloading the page while it is open, put them back as they were
  * when the console opened, and end all the rest.
  */
@@ -27,7 +28,7 @@ import { clearFirstRunPreview, firstRunPreviewMode, previewFirstRun } from './ui
 import { clearPageTipPreview, pageTipPreviewMode, previewPageTip } from './ui_page_tip.js';
 import { LIBRARIES, NETWORKS } from './review_sandbox_data.js';
 import {
-    enterSandbox, exitSandbox, markSandboxWindow, openSharedWorkflow, resetSandboxProgress, sandboxState, setSandboxLibrary, setSandboxNetwork,
+    enterSandbox, exitSandbox, markSandboxWindow, moveSandboxAi, openSharedWorkflow, resetSandboxProgress, sandboxState, setSandboxLibrary, setSandboxNetwork,
 } from './review_sandbox.js';
 import { WORKBENCH_SCENES } from './review_workbench_data.js';
 import {
@@ -62,6 +63,7 @@ const PAGE_TIP_NOTES = {
     gallery: 'reviewPageTipGallery',
 };
 const MARGIN = 8;
+const ASIDE_LEFT = 148; // clear of ComfyUI's own sidebar and AMB's round button
 
 const state = {
     root: null,
@@ -355,12 +357,16 @@ function sandboxSection() {
         box.append(el('div', 'anomalous-review-note', t('reviewSandboxNote')));
         return box;
     }
+    const move = button('anomalous-review-action is-next', t(`reviewSandboxAi_${sandbox.aiMove}`), moveSandboxAi);
+    move.disabled = sandbox.aiMove === 'wait';
     const actions = el('div', 'anomalous-review-controls');
     actions.append(
         button('anomalous-review-action', t(sandbox.shared ? 'reviewSandboxWorkflowAgain' : 'reviewSandboxWorkflow'), () => void openSharedWorkflow()),
         button('anomalous-review-action is-quiet', t('reviewSandboxReset'), () => void resetSandboxProgress()),
     );
     box.append(
+        row('reviewSandboxAi', button('anomalous-review-action', t('reviewSandboxStart'), () => state.getBrowser()?.openAiTask?.(null)), move),
+        el('div', 'anomalous-review-note', t('reviewSandboxAiNote')),
         row('reviewSandboxLibrary', ...LIBRARIES.map(mode => pill(t(`reviewSandboxLibrary_${mode}`), sandbox.library === mode, () => void setSandboxLibrary(mode)))),
         row('reviewSandboxNetwork', ...NETWORKS.map(mode => pill(t(`reviewSandboxNetwork_${mode}`), sandbox.network === mode, () => setSandboxNetwork(mode)))),
         actions,
@@ -384,11 +390,20 @@ function resetAll(unloading = false) {
     setLanguagePreview(null, !unloading);
 }
 
-/** Kept inside the window, a margin from its edges; none: the corner the CSS gives. */
+/** Where it stands before it was dragged: the corner the CSS gives, or while the co-pilot is open the left side,
+    in full screen over its list of tasks; what is being tried there (its send button above all) stays free. */
+function restAside(root) {
+    const copilot = document.querySelector('#anomalous-copilot:not([hidden])');
+    const left = copilot?.classList.contains('is-cover') ? MARGIN : ASIDE_LEFT;
+    Object.assign(root.style, copilot ? { left: `${left}px`, right: 'auto' } : { left: '', right: '' });
+}
+
+/** Kept inside the window, a margin from its edges; none: where it stands by itself. */
 function place(pos = state.pos) {
     state.pos = pos;
     const root = state.root;
-    if (!root || !pos) return;
+    if (!root) return;
+    if (!pos) return restAside(root);
     const left = Math.max(MARGIN, Math.min(pos.left, window.innerWidth - root.offsetWidth - MARGIN));
     const top = Math.max(MARGIN, Math.min(pos.top, window.innerHeight - root.offsetHeight - MARGIN));
     Object.assign(root.style, { left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, right: 'auto', bottom: 'auto' });
@@ -435,7 +450,7 @@ function render() {
         state.status = state.said = null;
     } else {
         const body = el('div', 'anomalous-review-body');
-        body.append(rehearsalSection(), workbenchSection(), lookSection(), shortcutSection(), sandboxSection());
+        body.append(sandboxSection(), rehearsalSection(), workbenchSection(), lookSection(), shortcutSection());
         parts.push(body);
     }
     root.replaceChildren(...parts);
@@ -454,6 +469,7 @@ function onLanguage() {
 }
 
 const onResize = () => place();
+const onCopilot = () => place();
 const onPageHide = () => resetAll(true);
 
 /** Opens the console (or brings it back unfolded); `getBrowser()` gives AMB's window when a section needs it. */
@@ -474,6 +490,7 @@ export function openReviewConsole(getBrowser) {
     state.root = root;
     window.addEventListener('anomalous-language-change', onLanguage);
     window.addEventListener('resize', onResize);
+    window.addEventListener('anomalous-copilot-change', onCopilot);
     window.addEventListener('pagehide', onPageHide); // a reload with a switched theme or language keeps neither
     render();
 }
@@ -487,6 +504,7 @@ export function closeReviewConsole() {
     Object.assign(state, { root: null, status: null, said: null, collapsed: false });
     window.removeEventListener('anomalous-language-change', onLanguage);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('anomalous-copilot-change', onCopilot);
     window.removeEventListener('pagehide', onPageHide);
 }
 

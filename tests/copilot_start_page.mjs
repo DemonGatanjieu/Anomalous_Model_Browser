@@ -1,5 +1,6 @@
 // node tests/copilot_start_page.mjs — the co-pilot's start (ui_copilot_home.js) and the canvas card's (ui_ai_float_start.js)
-// as a person uses them, with the real modules and texts: someone new gets the box, one line to connect an AI and the rows,
+// as a person uses them, with the real modules and texts: someone new gets the box, the way to their first picture
+// (tests/first_picture.mjs; skipped, one line to connect an AI) and the rows,
 // someone who worked with an AI only the box, the canvas's chips and their tasks; "/" narrows and is worked from the
 // keyboard, a Chinese word half composed neither narrows nor takes; a way to start sends its place of work along; news
 // about tasks or the canvas never touches the box being typed in; in privacy mode a failure is not quoted.
@@ -38,6 +39,7 @@ const calls = [];
 function open(ctx = {}) {
     home?.dispose();
     host?.remove();
+    localStorage.removeItem('anomalous_ai_first_picture'); // another browser
     clearStartDraft();
     calls.length = 0;
     host = document.createElement('div');
@@ -59,13 +61,19 @@ const chips = () => shown('.anomalous-copilot-home-wishes .anomalous-copilot-chi
 emptyCanvas();
 let field = open();
 assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'plan', 'private', 'voice']);
-assert.equal(shown('.anomalous-copilot-home-connect').length, 1);
+assert.equal(shown('.anomalous-first-picture').length, 1);
+assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'the guide begins with connecting: said once');
 assert.deepEqual(chips(), [], 'on an empty canvas the rows say it all');
 const order = host.querySelector('.anomalous-copilot-home').children.filter(part => !part.hidden);
 assert.ok(order.findIndex(part => part.matches('.anomalous-copilot-home-ask')) <= 1, 'the box comes before any choice');
 
+fire(buttonNamed(host, t('firstPictureSkip')), 'click');
+assert.equal(shown('.anomalous-first-picture').length, 0);
+assert.equal(shown('.anomalous-copilot-home-connect').length, 1, 'skipped: one line still says how to connect');
+assert.equal(shown('.anomalous-copilot-home-start').length, 6);
+
 open({ tasks: TASKS, connected: true });
-assert.equal(shown('.anomalous-copilot-home-start').length + shown('.anomalous-copilot-home-title').length + shown('.anomalous-copilot-home-connect').length, 0);
+assert.equal(shown('.anomalous-copilot-home-start').length + shown('.anomalous-copilot-home-title').length + shown('.anomalous-copilot-home-connect').length + shown('.anomalous-first-picture').length, 0);
 assert.deepEqual(chips(), ['say', 'picture', 'plan']);
 assert.equal(shown('.anomalous-copilot-home-task').length, 1);
 

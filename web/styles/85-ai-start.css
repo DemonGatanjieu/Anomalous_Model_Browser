@@ -77,6 +77,58 @@
 .anomalous-copilot-home-connect-say { flex: 1; min-width: 0; font-size: 14px; }
 .anomalous-copilot-home-connect > .anomalous-copilot-link { display: inline-flex; flex: none; align-items: center; align-self: center; gap: 2px; }
 
+/* "Your first picture, step by step" (ui_first_picture.js): under the box, over a task's conversation, small on the canvas card. */
+.anomalous-first-picture {
+    --fp-link: color-mix(in srgb, var(--amb-link) 80%, var(--amb-text-main));
+    container: amb-first-picture / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 11px 14px 12px;
+    color: var(--amb-text-main);
+    background: color-mix(in srgb, var(--amb-link) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amb-link) 40%, transparent);
+    border-radius: 14px;
+}
+.anomalous-first-picture-head { display: flex; align-items: center; gap: 8px; }
+.anomalous-first-picture-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; }
+.anomalous-first-picture-skip { flex: none; margin: -4px -6px -4px 0; padding: 4px 8px; color: var(--amb-text-soft); background: none; border: 0; border-radius: 8px; font-size: 13px !important; }
+.anomalous-first-picture-skip:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.09); }
+.anomalous-first-picture-steps { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.anomalous-first-picture-step { display: flex; flex: none; align-items: center; gap: 5px; color: var(--amb-text-soft); font-size: 13px; white-space: nowrap; }
+.anomalous-first-picture-step:not(:last-child) { flex: 1 1 auto; }
+.anomalous-first-picture-step:not(:last-child)::after { content: ""; flex: 1; min-width: 4px; height: 1px; background: color-mix(in srgb, var(--amb-link) 40%, transparent); }
+.anomalous-first-picture-step.is-now { color: var(--amb-text-main); font-weight: 700; }
+.anomalous-first-picture-mark { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border: 1px solid rgba(var(--amb-ink-rgb), 0.45); border-radius: 50%; font-size: 12px; font-weight: 700; line-height: 1; }
+.anomalous-first-picture-step.is-now > .anomalous-first-picture-mark { color: var(--amb-bg-panel); background: var(--fp-link); border-color: transparent; }
+.anomalous-first-picture-step.is-done > .anomalous-first-picture-mark { color: var(--amb-bg-panel); background: var(--amb-ok-text, var(--amb-ok)); border-color: transparent; }
+.anomalous-first-picture-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.anomalous-first-picture-say { flex: 1 1 190px; min-width: 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.5; }
+.anomalous-first-picture-acts { display: flex; flex: none; align-items: center; gap: 4px 12px; margin-left: auto; }
+.anomalous-first-picture-go { padding: 6px 14px; color: var(--amb-btn-primary-text, var(--amb-bg-panel)); background: var(--amb-btn-primary-bg, var(--amb-text-main)); border: 0; border-radius: 999px; font-size: 13px !important; font-weight: 650; }
+.anomalous-first-picture-go:hover { filter: brightness(1.08); }
+.anomalous-first-picture-link { padding: 6px 2px; color: var(--fp-link); background: none; border: 0; font-size: 13px !important; }
+.anomalous-first-picture-link:hover { text-decoration: underline; }
+.anomalous-first-picture button { cursor: pointer; }
+.anomalous-first-picture button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-copilot-guide { flex: none; padding: 2px 12px 8px; }
+.anomalous-copilot-guide[hidden] { display: none; }
+.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-guide > * { width: 100%; max-width: 980px; margin-inline: auto; }
+/* The guide over the conversation says what the hand-off card under it begins with: once is enough. */
+.anomalous-copilot-guide:not([hidden]) ~ .anomalous-copilot-body :is(.anomalous-copilot-handoff-title, .anomalous-copilot-handoff-say) { display: none; }
+.anomalous-first-picture.is-small { gap: 7px; padding: 8px 10px; border-radius: 12px; }
+.anomalous-first-picture.is-small .anomalous-first-picture-step { gap: 4px; font-size: 12.5px; }
+.anomalous-first-picture.is-small .anomalous-first-picture-mark { width: 18px; height: 18px; }
+/* Too narrow for the names beside their numbers: under them. */
+@container amb-first-picture (max-width: 320px) {
+    .anomalous-first-picture:not(.is-small) .anomalous-first-picture-steps { gap: 0; }
+    .anomalous-first-picture:not(.is-small) .anomalous-first-picture-step { position: relative; flex: 1 1 0; flex-direction: column; gap: 3px; }
+    .anomalous-first-picture:not(.is-small) .anomalous-first-picture-step:not(:last-child)::after { position: absolute; top: 10px; left: calc(50% + 15px); flex: none; width: calc(100% - 30px); }
+}
+/* What the step means, lit: the practice run's row, or the send button once something is written. */
+.anomalous-copilot-home[data-next="try"] .anomalous-copilot-home-start[data-start="try"] { background: var(--cp-link-soft); }
+.anomalous-copilot-home[data-next="send"] .anomalous-copilot-home-go { box-shadow: 0 0 0 4px color-mix(in srgb, var(--amb-link) 45%, transparent); }
+
 /* The way to start in the box: what it will do, and leave alone. */
 .anomalous-copilot-home-strip { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px 9px 14px; background: var(--cp-link-soft); border: 1px solid color-mix(in srgb, var(--amb-link) 40%, transparent); border-radius: 14px; }
 .anomalous-copilot-home-strip-head { display: flex; align-items: center; gap: 8px; color: var(--amb-text-main); }

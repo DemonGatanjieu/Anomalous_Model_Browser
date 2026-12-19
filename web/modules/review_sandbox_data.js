@@ -1,12 +1,14 @@
 /**
  * The review console's blank sandbox, as data: a pretend AMB server held in this page's memory, which
  * review_sandbox.js puts between the page and the real one. Its library is empty or holds one model; Civitai
- * answers or does not; a scan and a download move on by the clock; the workflow someone shared
+ * answers or does not; a scan and a download move on by the clock; its AI app takes a task and makes a picture
+ * when told to (review_sandbox_ai.js); the workflow someone shared
  * (review_sandbox_workflow.js) is on the Workflows page once added. `answerRequest` is the one way in: a route it
  * knows answers from memory, a read it leaves alone goes on to the server, and any other change is refused, never
  * sent. No DOM and no window: tests/review_sandbox.mjs drives it in Node.
  */
 
+import { answerAi, createSandboxAi } from './review_sandbox_ai.js';
 import { DOWNLOADED_LORA, LIBRARY_MODEL, RECIPE_FILE, SANDBOX_HASHES, sharedRecipe, sourceFor } from './review_sandbox_workflow.js';
 
 export const SANDBOX_TYPES = ['checkpoints', 'loras', 'vae'];
@@ -65,6 +67,7 @@ export function createSandbox({ library = 'one', network = 'online' } = {}) {
     const sandbox = {
         library: LIBRARIES.includes(library) ? library : 'one', network: NETWORKS.includes(network) ? network : 'online',
         hasKey: false, shared: null, runs: 0, downloadSettings: { place: 'workflow', folder: '{base}', hf_mirror: null },
+        ai: createSandboxAi(),
     };
     fill(sandbox);
     return sandbox;
@@ -86,6 +89,7 @@ export function setNetwork(sandbox, network) {
 export function resetProgress(sandbox) {
     fill(sandbox);
     sandbox.hasKey = false;
+    sandbox.ai = createSandboxAi();
     sandbox.downloadSettings = { place: 'workflow', folder: '{base}', hf_mirror: null };
 }
 
@@ -382,8 +386,6 @@ const EMPTY = {
     '/anomalous/materials': { status: 'success', materials: [], total: 0, page: 1, pages: 1, tags: [] },
     '/anomalous/materials/by_node_type': { status: 'success', materials: [] },
     '/anomalous/activity': { entries: [] },
-    '/anomalous/ai_tasks': { tasks: [] },
-    '/anomalous/ai_callers': { last: null },
     '/anomalous/rail_hints': { combos: false, prompts: false, ai: false, saves: false, assistant: false, scan: false },
     '/anomalous/lora_info': { text_encoder: true },
     '/anomalous/model_covers': { custom: false, civitai: '' },
@@ -395,7 +397,7 @@ const EMPTY = {
 // Reads the sandbox leaves to the server: nothing in them is the user's library, and none of them changes anything.
 const PASS = new Set([
     'version', 'version/releases', 'tts_version', 'tts_version/releases', 'base_models', 'all_folder_types', 'example_workflows',
-    'ai_routes', 'ai_starters', 'ai_gates', 'ai_blocks', 'ai_tool_sets', 'ai_toolbox', 'ai_toolbox/favorites', 'ai_darkroom',
+    'ai_routes', 'ai_gates', 'ai_blocks', 'ai_tool_sets', 'ai_toolbox', 'ai_toolbox/favorites', 'ai_darkroom',
     'access', 'card_cache',
 ].map(route => `/anomalous/${route}`));
 
@@ -493,7 +495,8 @@ const POST = {
         for (const key of ['place', 'folder', 'hf_mirror']) if (body && key in body) sandbox.downloadSettings[key] = body[key];
         return reply({ ...sandbox.downloadSettings });
     },
-    // Asked on their own by other pages; they only clear the server's file lists or note what was opened.
+    // Asked on their own by other pages; they only clear the server's file lists or note what was opened or changed.
+    '/anomalous/activity': () => reply({ status: 'ok' }),
     '/anomalous/clear_cache': () => reply({ status: 'ok' }),
     '/anomalous/usage/opened': () => reply({ status: 'ok' }),
 };
@@ -506,6 +509,8 @@ const POST = {
 export function answerRequest(sandbox, { method = 'GET', path, query = new URLSearchParams(), body = null, now = Date.now() }) {
     settle(sandbox, now);
     const verb = String(method).toUpperCase();
+    const fromAi = answerAi(sandbox.ai, { method: verb, path, query, body, now, models: ofType(sandbox, 'checkpoints', 0).length });
+    if (fromAi) return reply(fromAi.body, fromAi.status);
     if (verb === 'GET' || verb === 'HEAD') {
         if (Object.hasOwn(GET, path)) {
             const answer = GET[path](sandbox, query, now);

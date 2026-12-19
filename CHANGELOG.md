@@ -6,12 +6,16 @@
 - **打 `/` 选起手方式**：框里打 `/`（中文键盘的 `、` 也行）或点「起手方式」，中文英文都能搜，上下键选、回车用、Esc 关，上次用过的排第一。选中的起手方式会跟着话一起发出去：“照我说的出图”“改一张图”这些在新标签页里做，开着的画布不动。
 - **看着画布给建议**：画布刚出错时第一个是「修刚出的错」，跑不起来被拒绝的（缺模型、没接线）也算；画布上有图时是「放大这张」「改这张」「再出 4 张」，自动带上最新那张图。只在页面里看，不改画布；隐私模式开着时不把报错原话写进去。画布上的小卡片用同一套建议。
 - **AI 页**：一个任务都没有时直接显示六张起手卡；有任务以后，从「在画布旁开个新任务」旁边的小箭头打开。每张卡直接写明它保证什么。
+- **「第一张图，跟着做」**：第一次用 AI 的人，起手页上多一张四步小卡：连上 AI、说一句、贴给 AI、看图。一次只说眼前这一步，做完自己打勾，随时能跳过，第一张图出来后就不再出现。六步的介绍不再盖住第一个任务，改到出图以后。
+- **新手模式**：审查面板（Ctrl+Shift+Alt+G）最上面，整个 AMB 换成刚装好的样子，连 AI 也是假的：点一下走一步，不用真的开 AI 就能从连接一直走到第一张图。退出后你的设置、任务和画布原样恢复。面板会自己让开输入框。
 - **修复**：起手页上任务有新消息时不再整页重画，打到一半的字和光标都留在原处。
 
 - **The co-pilot's start page puts the box first**: Type, drop a picture, paste a screenshot and press Enter right away. If no AI has ever taken a task, the starters (**Try it once**, **Draw what I describe**, **Change a picture**…) come under the box, each with a ready sentence. After that the page is only the box, a few suggestions for the canvas in front and **Go on with**.
 - **Type `/` for the starters**: Type `/` in the box (`、` on a Chinese keyboard works too) or press **Starters**; search in English or Chinese, arrows to move, Enter to take, Esc to close, the last one used on top. The starter travels with your words: **Draw what I describe** and the like work on a new tab and leave your open canvas alone.
 - **Suggestions that fit the canvas**: Right after a failure the first one is **Fix what just failed**, runs ComfyUI refused (a missing model, an input nothing feeds) included; with a picture on the canvas they are **Enlarge this picture**, **Change this picture** and **Make 4 more**, the newest picture attached for you. It only looks at the page and changes nothing on the canvas, and in privacy mode the error text is not quoted. The small card on the canvas offers the same.
 - **AI page**: With no task yet it shows the six starter cards; after that they open from the small arrow beside **New task beside the canvas**. Each card says what it makes sure of.
+- **Your first picture, step by step**: Someone new to the AI gets a small four-step card on the start page: **Connect**, **Say it**, **Paste it**, **See it**. It only says the step you are on, ticks itself, can be skipped at any time and is gone after the first picture. The six-step introduction no longer covers the first task; it comes after the picture.
+- **Newcomer mode**: At the top of the review panel (Ctrl+Shift+Alt+G), it shows AMB as if just installed, now with a pretend AI: one press per step takes you from connecting to the first picture with no real AI running. Leaving puts your settings, tasks and canvas back. The panel steps aside from the box by itself.
 - **Fixed**: News about a task no longer redraws the start page, so half-typed words and the caret stay put.
 
 ## v1.69.1 (Models Filter, Smart Tags & Display Options) — 2026-12-19

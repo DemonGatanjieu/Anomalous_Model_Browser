@@ -18,6 +18,7 @@ import { resolveLocale, translate as t } from './locales.js';
 import { stepDetail, templateName, templateOf, toolKey } from './ai_task_view.js';
 import { fetchTasks, postTask } from './ai_task_cache.js';
 import { taskTitle } from './ai_task_title.js';
+import { firstPictureCalled } from './ai_first_picture.js';
 import { handSentence } from './ui_ai_connect.js';
 import { picksView } from './ui_ai_float_pics.js';
 import { floatOutcome } from './ai_float_state.js';
@@ -144,6 +145,7 @@ function rehearsedStop(ctx, stopping) {
 /** Copies `task`'s line for the AI through `doc`'s window (the one with the focus). Resolves { ok, sentence }. */
 export async function copyHandLine(task, doc = document, connected) {
     connected ??= await fetchTasks(20).then(tasks => tasks.some(item => item.client)).catch(() => false);
+    connected ||= firstPictureCalled(); // connected a moment ago, no task taken yet
     const sentence = handSentence(taskTitle(task), connected);
     try {
         await doc.defaultView.navigator.clipboard.writeText(sentence);

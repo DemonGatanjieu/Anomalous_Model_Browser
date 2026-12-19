@@ -126,7 +126,7 @@
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box, drawn once
   and then only told what changed, with a bottom-left `+` menu in `ui_copilot_home_attach.js` to pick gallery pictures, upload
   local pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots; under it `ui_copilot_home_scenes.js` draws the rows
-  for someone no AI ever worked for, the strip of the way to start picked and the chips for the canvas in front; then the
+  for someone no AI ever worked for (over them the first picture step by step, below), the strip of the way to start picked and the chips for the canvas in front; then the
   tasks to go on with). `ai_start_scenes.js` is the one table of the ways to start and of what to ask about a canvas: names,
   ready sentences, the words that find them, which fit which canvas, who counts as new (`familiarity`), the last two used
   (names only, in the browser) and what the task is made of (`startTaskOf`: a way to start works on a new tab, an ask about
@@ -135,7 +135,13 @@
   what is being written, one in memory for the start and the canvas card: a ready sentence gives way to the next, the user's
   own words never do. `ui_ai_slash_list.js` is the list "/" opens in the box (a listbox the box keeps the focus of); in a
   task's message box "/" finds the canvas's asks with the same words (`canvasCommands`). Tests:
-  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). In full screen or when opened from AMB's window, the
+  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). `ai_first_picture.js` (no DOM) holds
+  "Your first picture, step by step": who gets it (nobody an AI ever worked for, settled once, kept in the browser as
+  on / said / connected / over), which of its four steps (connect, say it, paste it, see it) is on at the start and in a
+  task, and `holdFirstPicture` for the workbench rehearsal. `ui_first_picture.js` draws it as a small card: under the box of
+  the start, over a task's conversation, and small in the canvas card and its desktop window; during the first step it
+  asks `/anomalous/ai_callers` every 2.5 s whether an app has come; skipping it also settles the tour
+  (`tests/first_picture.mjs`). In full screen or when opened from AMB's window, the
   head also shows a top-left back pill returning to the previous AMB page, while the close button explicitly closes to
   the canvas.
   "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; the co-pilot opens it through `openStartForm`)
@@ -215,7 +221,7 @@
   that store, and results carry inline SVG `preview_url`s for the rail, timeline, lightbox and Results view.
   `review_fetch.js` keeps a single wrapper for both rehearsals. Workbench task routes take priority over empty
   sandbox answers, and the last departing rehearsal restores the original fetch (`tests/review_workbench.mjs`,
-  AD-036). The blank sandbox, `review_sandbox.js`, is AMB as a new user meets
+  AD-036). Newcomer mode, the blank sandbox of `review_sandbox.js`, is AMB as a new user meets
   it, kept in memory: while it is on, every `/anomalous/` request goes to the pretend server of
   `review_sandbox_data.js` (a read it has no stand-in for is answered empty; a change it does not stand in for is
   refused with a toast and never sent, uploads by XHR too; Civitai's API is not asked about its fingerprints), AMB's
@@ -231,6 +237,10 @@
   the routes it answers, `isWorkflowStorageKey`, and the reads it lets through (`tests/review_sandbox.mjs`); `review_sandbox_workflow.js` its
   made-up files: the library's model, the workflow someone shared (four models, with the fingerprints and links a
   shared workflow carries), how the Workflows page lists it and where each can be downloaded from.
+  `review_sandbox_ai.js`, without DOM too, is the sandbox's pretend AI app on the workbench rehearsal's store: it answers the
+  AI routes (tasks, callers, starters), and goes one step on at each press in the console (`nextMove` / `moveOn`: connect,
+  take the task, finish the picture); nothing it makes is written. The sandbox also hides what the browser keeps about
+  the AI pages (`anomalous_ai_*`, `anomalous_copilot_*`), the half-written start and the card, and puts them back on leaving.
   `review_scenarios.js` is, without DOM, those tasks (shaped as `api/ai_tasks.py` keeps them), what a press
   does to them and the users' rail pins (`tests/review_scenarios.mjs`). The task head's "float over canvas" puts a task on it, `browser.js` tells it when
   the window opens and closes, and it opens the workbench through `owner.openAiTask` (set by `watchAiTasks`), so it never
@@ -318,8 +328,8 @@
   workflow on a new tab, each preset put on as its Apply button does
   (`recipe_actions.js`) and queued one after another, the tab closed once the run has ended and nobody changed, saved
   or is looking at it. The private card hands its prompt to the AI marked to hide (`ai_hide_mark.js` marked). `ui_ai_tour.js` holds a newcomer's notes: the workbench's
-  spotlight tour (new task, connecting, gates, the list, a task's ⋯, the timeline, the message box), by itself the
-  first time a task shows and from the home section's "How it works", and `firstHint`, one line with Got it under a
+  spotlight tour (new task, connecting, gates, the list, a task's ⋯, the timeline, the message box), by itself once a
+  task has its first picture and nothing waits (never over the first picture's steps) and from the home section's "How it works", and `firstHint`, one line with Got it under a
   control that only shows up later (a run's verdict, the undo of the AI's canvas changes, a private task's Hide).
   The workbench rehearsal suppresses automatic tours and their saved receipts. `ui_ai_panel.js` clears
   rehearsal-only answer drafts on reset and exit.

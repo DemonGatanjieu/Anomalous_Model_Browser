@@ -58,13 +58,14 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot.is-cover:not(.is-full):not([hidden]) {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "rail head" "rail beat" "rail body" "rail foot";
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "rail head" "rail beat" "rail guide" "rail body" "rail foot";
 }
 .anomalous-copilot.is-cover:not(.is-full) :is(.anomalous-copilot-lens-holder, .anomalous-copilot-given-holder, .anomalous-copilot-stream, .anomalous-copilot-tail, .anomalous-copilot-shelf-holder),
 .anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-foot > * { width: 100%; max-width: 980px; margin-inline: auto; }
 .anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
 .anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; }
+.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-guide { grid-area: guide; }
 .anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-body { grid-area: body; }
 .anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; }
 .anomalous-copilot-rail { display: none; }

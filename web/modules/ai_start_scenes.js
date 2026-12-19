@@ -135,12 +135,16 @@ export function rememberStart(id) {
 /**
  * What to show above the starts' choices: 'wait' until the tasks were read (nothing is known yet, so
  * nothing is guessed), 'new' while no AI ever took a task, 'used' after; `read`: false, true or 'failed'.
+ * An AI app that only looked around, as one does right after it was connected, has done nothing for them yet.
  */
 export function familiarity(tasks, read = true) {
     if (read === false) return 'wait';
     if (read === 'failed' && !tasks.length) return 'used';
-    return tasks.some(task => task.client) ? 'used' : 'new';
+    return tasks.some(task => task.client && !onlyLooked(task)) ? 'used' : 'new';
 }
+
+/** A task an AI app began by itself and only looked in: no words of the user, no name (api/ai_tasks.py names one at its first real step). */
+export const onlyLooked = task => Boolean(task.client) && task.title_from === 'auto' && !task.title;
 
 /**
  * What a task started from the user's words is made of: {title, about, switches, note, refs}. With no way to

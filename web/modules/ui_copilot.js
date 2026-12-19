@@ -2,7 +2,7 @@
  * The AI co-pilot: docked beside the canvas, or full screen over the window (remembered in copilot_view.js).
  * Head: back-to-AMB pill (when full screen or opened from AMB), task switcher (ui_copilot_tasks.js), Results
  * (ui_copilot_shelf.js), Privacy (ui_copilot_lens.js), Desktop window, Canvas fold, Full screen / Dock, Close.
- * Body: beat (ui_copilot_beat.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
+ * Body: beat (ui_copilot_beat.js), a newcomer's way to their first picture (ui_first_picture.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
  * and message box (ui_ai_message.js); with no task open, the start screen (ui_copilot_home.js).
  */
 
@@ -36,9 +36,11 @@ import { drawHandoff } from './ui_copilot_handoff.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { drawShelf } from './ui_copilot_shelf.js';
 import { drawPrivacyButton, lensBar, makeLens, openPrivacyMenu } from './ui_copilot_lens.js';
-import { glowNodes, showNodes } from './ui_copilot_glow.js';
+import { glowFresh, showNodes } from './ui_copilot_glow.js';
 import { aiTourOnce } from './ui_ai_tour.js';
-import { drawTaskRail, taskListRows } from './ui_copilot_tasks.js';
+import { firstPictureCalled } from './ai_first_picture.js';
+import { taskGuide } from './ui_first_picture.js';
+import { drawTaskRail, taskListRows, waitingBadge } from './ui_copilot_tasks.js';
 import { copilotView, rememberCopilotView } from './copilot_view.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
@@ -71,6 +73,8 @@ function tool(name, label, onClick, className = '', words = false) {
 
 const owner = () => state.getBrowser?.() || null;
 const isOpen = () => Boolean(state.root?.isConnected && !state.root.hidden);
+const tellMoved = () => window.dispatchEvent?.(new Event('anomalous-copilot-change')); // opened, moved or closed: the review console steps aside
+const connected = () => state.tasks.some(item => item.client) || firstPictureCalled(); // an AI app called AMB before
 const covered = () => (state.root && !state.root.classList.contains('is-full') ? state.root.getBoundingClientRect().width : 0);
 /** Nodes asked to be seen: full screen hides the canvas, so the co-pilot docks first (the person's ask, remembered). */
 const seeNodes = (ids) => {
@@ -119,9 +123,10 @@ function build() {
     const menu = el('div', 'anomalous-copilot-menu');
     menu.hidden = true;
     const beat = el('div', 'anomalous-copilot-beat');
+    const guide = el('div', 'anomalous-copilot-guide');
     const body = el('div', 'anomalous-copilot-body');
     // Read at the foot, the conversation stays at its foot as it grows; read higher up, it stays put.
-    body.addEventListener('scroll', () => { state.stick = body.scrollHeight - body.scrollTop - body.clientHeight < 80; }, { passive: true });
+    body.addEventListener('scroll', () => { state.stick = footOf() - body.scrollTop < 80; }, { passive: true });
     const lens = el('div', 'anomalous-copilot-lens-holder');
     const given = el('div', 'anomalous-copilot-given-holder');
     const stream = el('div', 'anomalous-copilot-stream');
@@ -142,8 +147,8 @@ function build() {
     };
     ended.append(el('span', 'anomalous-copilot-ended-say'), write);
     foot.append(turn, ended, message);
-    root.append(rail, head, menu, beat, body, foot);
-    state.parts = { rail, head, back, switcher, shelf, lock, split, canvas, grow, desk, close, menu, beat, body, lens, given, stream, tail, foot, turn, ended, message };
+    root.append(rail, head, menu, beat, guide, body, foot);
+    state.parts = { rail, head, back, switcher, shelf, lock, split, canvas, grow, desk, close, menu, beat, guide, body, lens, given, stream, tail, foot, turn, ended, message };
     return root;
 }
 
@@ -155,6 +160,7 @@ function mount() {
     if (state.root.parentElement !== home) home.append(state.root);
     state.root.hidden = false;
     fit();
+    tellMoved();
 }
 
 /** Docked at the canvas's right, or across it when the canvas is narrow; full screen, the rail only with room for it. */
@@ -180,7 +186,14 @@ function setCover(on) {
     state.parts.menu.hidden = true;
     drawHead();
     drawRail();
-    if (state.stick) requestAnimationFrame(() => state.parts.body.scrollTo({ top: state.parts.body.scrollHeight }));
+    if (state.stick) requestAnimationFrame(() => state.parts.body.scrollTo({ top: footOf() }));
+}
+
+/** How far down the conversation goes by itself: its end, or the sentence to give the AI from its first word on. */
+function footOf() {
+    const { body, tail } = state.parts;
+    const end = Math.max(0, body.scrollHeight - body.clientHeight);
+    return tail.hidden ? end : Math.min(end, Math.max(0, body.scrollTop + tail.getBoundingClientRect().top - body.getBoundingClientRect().top));
 }
 
 /** The task's card, or with no task the start made small, in a desktop window over every app (Chrome / Edge): the
@@ -242,13 +255,6 @@ function messageFor(task) {
     return box;
 }
 
-/** "2 waiting" on the switcher; in a narrow co-pilot only the number. */
-function badge(count) {
-    const node = el('span', 'anomalous-copilot-switch-badge', String(count));
-    node.append(el('span', 'anomalous-copilot-switch-badge-word', t('copilotOthersWaitWord')));
-    return node;
-}
-
 function drawHead() {
     const { back, switcher, shelf, lock, close } = state.parts;
     const task = state.task;
@@ -266,7 +272,7 @@ function drawHead() {
     // Other tasks waiting on the user show on the switcher itself: going over to them is one press away.
     const others = state.tasks.filter(item => item.asks > 0 && item.id !== state.taskId).length;
     switcher.replaceChildren(el('span', 'anomalous-copilot-switch-name', task ? taskTitle(task) : t('copilotNewTask')),
-        ...(others ? [badge(others)] : []), icon('chevronDown', 14));
+        ...(others ? [waitingBadge(others)] : []), icon('chevronDown', 14));
     switcher.title = others ? t('copilotOthersWaitTitle', { count: others }) : t('copilotSwitchTitle');
     const count = task ? pictureCount(task) : 0;
     shelf.hidden = !task;
@@ -298,9 +304,10 @@ function drawTail() {
     const waiting = task && beatOf(task).kind === 'waiting';
     box.hidden = !waiting;
     if (!waiting) return box.replaceChildren();
-    if (box.dataset.task === task.id) return;
-    box.dataset.task = task.id;
-    drawHandoff(box, task, { connected: state.tasks.some(item => item.client), toDesk: supportsDesktopPip() ? () => void toDesktop() : null });
+    const key = `${task.id} ${connected()}`;
+    if (box.dataset.task === key) return;
+    box.dataset.task = key;
+    drawHandoff(box, task, { connected: connected(), toDesk: supportsDesktopPip() ? () => void toDesktop() : null });
 }
 
 function streamCtx(task) {
@@ -336,11 +343,12 @@ function drawTask() {
         const given = givenLine(task, ctx);
         if (state.parts.given.firstChild?.dataset.sign !== given?.dataset.sign) state.parts.given.replaceChildren(...(given ? [given] : []));
         drawStream(stream, events, ctx);
-        glowNew(events);
+        state.seenWork.set(task.id, glowFresh(events, state.seenWork.get(task.id), state.openedAt));
         drawTail();
         if (state.stick || state.toFoot) {
-            body.scrollTop = body.scrollHeight;
-            requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); // once the foot under it has its height
+            const down = state.toFoot ? footOf : () => Math.max(body.scrollTop, footOf()); // read on past the foot: not pulled back up
+            body.scrollTop = down();
+            requestAnimationFrame(() => { body.scrollTop = down(); }); // once the foot under it has its height
         }
         state.toFoot = false;
     }
@@ -370,20 +378,9 @@ function drawTask() {
     ended.firstChild.textContent = t('copilotEndedSay');
     ended.lastChild.textContent = t('copilotEndedWrite');
     state.parts.foot.hidden = false;
-    aiTourOnce(state.root); // a newcomer's tour, once
-}
-
-/** Nodes of work done since the task was opened here glow on the canvas once (not the old work its details arrive for). */
-function glowNew(events) {
-    const seen = state.seenWork.get(state.taskId);
-    const now = new Map(events.filter(event => event.type === 'work').map(event => [event.key, event.nodes.length]));
-    if (seen) {
-        const fresh = [...now].filter(([key, count]) => count > (seen.get(key) || 0)).map(([key]) => events.find(event => event.key === key))
-            .filter(event => (event.steps.at(-1)?.at || 0) >= state.openedAt - 2);
-        const ids = fresh.flatMap(event => event.nodes);
-        if (ids.length) glowNodes(ids);
-    }
-    state.seenWork.set(state.taskId, now);
+    const guided = taskGuide(state.parts.guide, task, { pictures: pictureCount(task), connected: connected(), changed: draw });
+    // Someone without that guide: the tour once, with a picture there and nothing to answer or wait for.
+    if (!guided && !current && pictureCount(task) && !beatOf(task).busy) aiTourOnce(state.root);
 }
 
 function draw() {
@@ -399,12 +396,12 @@ function draw() {
 
 /** The start: drawn once, then told what changed (a task's news never redraws the box being typed in). */
 function drawStart() {
-    const known = { tasks: state.tasks, read: state.tasksRead, connected: state.tasks.some(item => item.client) };
+    const known = { tasks: state.tasks, read: state.tasksRead, connected: connected() };
     if (state.home) return state.home.update(known);
-    const { lens, given, stream, tail, turn, foot } = state.parts;
+    const { lens, given, stream, tail, turn, foot, guide } = state.parts;
     for (const part of [lens, given, stream]) part.replaceChildren();
     stream.hidden = false;
-    for (const part of [tail, turn, foot]) part.hidden = true;
+    for (const part of [tail, turn, foot, guide]) part.hidden = true;
     if (state.taskId && state.reading) return; // a task on its way, not the start
     const holder = el('div', 'anomalous-copilot-home-holder');
     stream.append(holder);
@@ -427,29 +424,24 @@ function toggleSwitcher() {
         return;
     }
     const rows = [];
+    const row = (className, key, run) => {
+        const node = el('button', className, t(key));
+        node.type = 'button';
+        node.onclick = () => {
+            menu.hidden = true;
+            return run();
+        };
+        return node;
+    };
     if (state.task) { // what can be done to the task open now
         const actions = menuActions(state.task, { tasks: state.tasks, post: postTask, refresh: () => refresh(), removed: () => openCopilot(null), followUp: null });
         const here = el('div', 'anomalous-copilot-menu-here');
         const halt = canHalt(state.task) ? [['aiHalt', () => haltTask(state.task, state.entries, () => void refresh())]] : [];
-        for (const [key, run] of [['aiRename', actions.rename], ...halt, ['aiRemove', actions.remove]]) {
-            const act = el('button', 'anomalous-copilot-menu-act', t(key));
-            act.type = 'button';
-            act.onclick = () => {
-                menu.hidden = true;
-                void run();
-            };
-            here.append(act);
-        }
+        here.append(...[['aiRename', actions.rename], ...halt, ['aiRemove', actions.remove]].map(([key, run]) => row('anomalous-copilot-menu-act', key, run)));
         rows.push(here);
     }
     if (!inCover()) rows.push(...taskListRows(taskList())); // full screen, the rail at the left lists them
-    const gates = el('button', 'anomalous-copilot-menu-row', t('aiGates'));
-    gates.type = 'button';
-    gates.onclick = () => {
-        menu.hidden = true;
-        return openGates();
-    };
-    rows.push(gates);
+    rows.push(row('anomalous-copilot-menu-row', 'aiGates', openGates));
     menu.replaceChildren(...rows);
     menu.hidden = false;
 }
@@ -576,6 +568,13 @@ export function closeCopilot(cardBack = true) {
     state.returnPage = null;
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
+    tellMoved();
+}
+
+/** Closed, and what was read of the tasks forgotten: another server answers from now on (review_sandbox.js). */
+export function forgetCopilot() {
+    closeCopilot();
+    Object.assign(state, { taskId: null, task: null, tasks: [], tasksRead: false, entries: new Map() });
 }
 
 /** Once, from browser_entry.js: `getBrowser()` gives AMB's window. */

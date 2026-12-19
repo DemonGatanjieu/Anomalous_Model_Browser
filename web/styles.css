@@ -61,10 +61,10 @@
 @import url("./styles/60-ai-prompt-take.css?v=20261120-prompttake2");
 @import url("./styles/61-ai-privacy-button.css?v=20261124-ai-wb-google");
 @import url("./styles/62-ai-sealed-veil.css?v=20261120-veil");
-@import url("./styles/63-ai-float.css?v=20261219-start");
-@import url("./styles/64-review-console.css?v=20261124-sandbox");
+@import url("./styles/63-ai-float.css?v=20261219-guide");
+@import url("./styles/64-review-console.css?v=20261219-guide");
 @import url("./styles/65-ai-clarity.css?v=20261130-walk");
-@import url("./styles/66-copilot.css?v=20261219-start");
+@import url("./styles/66-copilot.css?v=20261219-guide");
 @import url("./styles/67-sandbox.css?v=20261201-sandbox");
 @import url("./styles/68-translation-source.css?v=20261202-seal2");
 @import url("./styles/69-poses-templates.css?v=20261215-pose");
@@ -84,4 +84,4 @@
 @import url("./styles/81-gallery-visibility.css?v=20261217-gone2");
 @import url("./styles/82-content-rules.css?v=20261217-nowide");
 @import url("./styles/84-model-filter.css?v=20261219-filter");
-@import url("./styles/85-ai-start.css?v=20261219-start");
+@import url("./styles/85-ai-start.css?v=20261219-guide");

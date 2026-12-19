@@ -46,6 +46,13 @@ function taskRow(summary, currentId, open) {
     return row;
 }
 
+/** "2 waiting" on the switcher; in a narrow co-pilot only the number. */
+export function waitingBadge(count) {
+    const node = el('span', 'anomalous-copilot-switch-badge', String(count));
+    node.append(el('span', 'anomalous-copilot-switch-badge-word', t('copilotOthersWaitWord')));
+    return node;
+}
+
 /** The rows of the list: New task, the groups, All tasks. `{ tasks, currentId, open(id), newTask(), all() }`. */
 export function taskListRows({ tasks, currentId, open, newTask, all }, count = MENU_COUNT) {
     const rows = [button(`anomalous-copilot-menu-row is-new${currentId ? '' : ' is-current'}`, newTask, icon('plus', 15), el('span', '', t('copilotNewTask')))];

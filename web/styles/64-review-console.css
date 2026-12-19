@@ -80,6 +80,8 @@ html.amb-theme-light .anomalous-review-console { color-scheme: light; box-shadow
 }
 
 .anomalous-review-action { border-radius: 8px; }
+.anomalous-review-action.is-next { color: var(--amb-btn-primary-text); background: var(--amb-btn-primary-bg); border-color: transparent; font-weight: 650; }
+.anomalous-review-action:disabled { color: var(--amb-text-soft); background: none; border: 1px dashed var(--amb-border-strong); font-weight: 500; cursor: default; }
 .anomalous-review-action.is-quiet { color: var(--amb-text-soft); background: none; }
 .anomalous-review-pill:hover,
 .anomalous-review-action:hover { border-color: var(--amb-link); }

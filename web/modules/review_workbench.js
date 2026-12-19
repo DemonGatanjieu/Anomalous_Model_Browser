@@ -3,6 +3,7 @@ import { resolveLocale } from './locales.js';
 import { clearTaskCache } from './ai_task_cache.js';
 import { dropPreviewFloatTask } from './ui_ai_float.js';
 import { dropPreviewPanelDrafts } from './ui_ai_panel.js';
+import { holdFirstPicture } from './ai_first_picture.js';
 import { setAiTourSuppressed } from './ui_ai_tour.js';
 import { holdRehearsalDialogs } from './ui_dialog.js';
 import { createViewScope } from './ui_lifecycle.js';
@@ -82,6 +83,7 @@ export function enterWorkbenchRehearsal(scene, { getBrowser, onChange, percent }
         session = { store: createWorkbenchStore({ scene, locale: resolveLocale(), percent }), getBrowser, onChange };
         holdWorkbenchStorage(true);
         setAiTourSuppressed(true);
+        holdFirstPicture(true);
         registerReviewFetch('workbench', 10, handleFetch);
     }
     renewDialogScope();
@@ -132,6 +134,7 @@ export function exitWorkbenchRehearsal({ unloading = false } = {}) {
     stageFrame = progressFrame = null;
     unregisterReviewFetch('workbench');
     setAiTourSuppressed(false);
+    holdFirstPicture(false);
     clearTaskCache();
     dropPreviewPanelDrafts();
     try {

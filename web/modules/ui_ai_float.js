@@ -34,6 +34,7 @@ import { startView } from './ui_ai_float_start.js';
 import { badgeIcon, deskButtons, startHead, taskHead } from './ui_ai_float_head.js';
 import { closeViewer, newestPictures, openViewer, shotsKey, shotsView } from './ui_ai_float_pics.js';
 import { floatPlacement } from './ui_ai_float_drag.js';
+import { cardGuide } from './ui_first_picture.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { coversWindow } from './copilot_view.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
@@ -256,12 +257,12 @@ function render(task, view) {
     let tag = card.querySelector(':scope > .anomalous-ai-float-tag');
     if (!tag) {
         tag = el('div', 'anomalous-ai-float-tag');
-        tag.append(...['now', 'shots-holder', 'asks', 'sayer'].map(name => el('div', `anomalous-ai-float-${name}`)));
+        tag.append(...['guide', 'now', 'shots-holder', 'asks', 'sayer'].map(name => el('div', `anomalous-ai-float-${name}`)));
         card.append(tag);
     }
     tag.hidden = state.folded;
     if (!state.folded) {
-        const [now, shots, asks, sayer] = tag.children;
+        const [guide, now, shots, asks, sayer] = tag.children;
         const act = rehearsal();
         const copied = state.copied.has(task.id);
         const look = (images, image, options) => openViewer(card, images, image, options);
@@ -269,6 +270,8 @@ function render(task, view) {
         const ctx = { open: () => openWorkbench(task), refresh: act ? draw : () => readAgain(task.id), closeSay: () => toggleSay(false),
             says: state.says, saying: () => markSaying(task), previewAction: act, toDesk: !desktop && supportsDesktopPip() ? () => void popOut() : null,
             copied, view: look, viewAll: all.length ? () => look(all, all[0]) : null };
+        const first = act ? { key: '' } : cardGuide(task, all.length, draw); // a newcomer's way to their first picture
+        settle(guide, first.key, () => first.key && first.make());
         settle(now, lineKey(task, view) + desktop + copied, () => lineView(task, view, ctx))?.update?.(view.step);
         const ask = pickFloatAsk(task, (step, block) => hasDraft(task.id, step.id, block.id));
         const picking = ask?.inline === 'picks'; // the pick holds the pictures then
@@ -476,6 +479,21 @@ export function startAiFloat() {
     Object.assign(state, { starting: true, sayOpen: false, drawOnClose: true });
     card?.querySelector('.anomalous-ai-float-start')?.remove(); // one left from before, with the words of then
     draw();
+}
+
+/**
+ * The card without any task: another server answers from now on (review_sandbox.js). Returns what puts back the one
+ * it showed, for when that server goes again.
+ */
+export function setAsideAiFloat() {
+    const { task, pinned, dismissed, watching, keys, folded, pos, starting } = state;
+    const show = (kept) => {
+        Object.assign(state, kept, { sayOpen: false, drawOnClose: false });
+        hide();
+        if (!state.browserOpen && !state.copilotOpen) void lookAgain();
+    };
+    show({ task: null, pinned: null, dismissed: null, watching: null, keys: { id: null, list: [] }, starting: false });
+    return () => show({ task, pinned, dismissed, watching, keys, folded, pos, starting });
 }
 
 /** Drops a task floated during workbench rehearsal and puts the former canvas card back. */

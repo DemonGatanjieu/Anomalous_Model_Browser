@@ -34,16 +34,17 @@ function illustration(filename, sky, glow, snow) {
     return { type: 'image', folder: 'preview', subfolder: '', filename, preview_url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` };
 }
 
-const PICTURES = [
+export const DEMO_PICTURES = [
     illustration('fox_pass_01.png', '#28386e', '#8ddbd7', '#86b6c2'),
     illustration('fox_pass_02.png', '#51417c', '#f8ad9a', '#ae9dbd'),
 ];
 
-function step(id, kind, tool, at, extra = {}) {
+/** One step of a made-up task, as the server records it (the newcomer mode's pretend AI makes its own: review_sandbox_ai.js). */
+export function demoStep(id, kind, tool, at, extra = {}) {
     return { id, kind, tool, at, state: 'done', ok: true, ms: 0, summary: tool, results: [], ...extra };
 }
 
-const userMessage = (id, at, text, extra) => step(id, 'user', 'user_message', at, { text, delivered: true, ...extra });
+const userMessage = (id, at, text, extra) => demoStep(id, 'user', 'user_message', at, { text, delivered: true, ...extra });
 
 function makeTask(name, title, started, updated, extra) {
     return { id: workbenchTaskIdForScene(name), _preview: true, format: 1, title, title_from: 'ai', client: 'Claude Desktop',
@@ -72,7 +73,7 @@ function planBlocks(w) {
 function demoTasks(locale, now) {
     const w = localized(locale);
     const task = (name, zh, en, started, updated, extra) => makeTask(name, w(zh, en), now - started, now - updated, extra);
-    const at = (id, kind, tool, age, extra) => step(id, kind, tool, now - age, extra);
+    const at = (id, kind, tool, age, extra) => demoStep(id, kind, tool, now - age, extra);
     const thinking = task('thinking', '雪夜狐狸 · 主构图', 'Snow fox · Main composition', 420, 2, {
         private: true, privacy_models: true, reads_disk: true,
         steps: [
@@ -94,7 +95,7 @@ function demoTasks(locale, now) {
         ],
     });
     const run = task('run', '雪夜狐狸 · 第一遍', 'Snow fox · First pass', 150, 8, {
-        cover: PICTURES[0], steps: [
+        cover: DEMO_PICTURES[0], steps: [
             at('run-prompt', 'canvas', 'set_prompt', 135, { stage: 'prompt' }),
             at('run', 'run', 'run_workflow', 75, { state: 'running', stage: 'picture', prompt_ids: ['preview-wb-run-1'] }),
         ],
@@ -117,7 +118,7 @@ function demoTasks(locale, now) {
     });
     const done = task('done', '雪夜狐狸 · 成图对照', 'Snow fox · Finished variations', 4200, 3500, {
         from: thinking.id, ended: now - 3500,
-        steps: [at('finished', 'run', 'run_workflow', 3600, { state: 'done', stage: 'picture', verdict: null, results: PICTURES })],
+        steps: [at('finished', 'run', 'run_workflow', 3600, { state: 'done', stage: 'picture', verdict: null, results: DEMO_PICTURES })],
     });
     const waiting = task('waiting', '试一张雪夜插画', 'Try a snowy night illustration', 100, 90, {
         waiting: true, client: '',
@@ -128,7 +129,7 @@ function demoTasks(locale, now) {
     yesterday.setDate(yesterday.getDate() - 1);
     const failedAt = yesterday.setHours(12, 0, 0, 0) / 1000;
     const error = makeTask('error', w('练习 · 缺少模型', 'Practice · Missing model'), failedAt - 300, failedAt, {
-        ended: failedAt, steps: [step('failed', 'run', 'run_workflow', failedAt, {
+        ended: failedAt, steps: [demoStep('failed', 'run', 'run_workflow', failedAt, {
             ok: false, state: 'error', stage: 'picture', error: w('找不到练习用的模型。', 'The practice model could not be found.'),
         })],
     });
@@ -230,7 +231,7 @@ const invalid = () => reply({ error: 'invalid_rehearsal_action' }, 400);
 const missing = () => reply({ error: 'not_found' }, 404);
 
 function addUserStep(store, task, tool, now, extra) {
-    const item = step(`user-${++store.sequence}`, 'user', tool, now, { delivered: true, ...extra });
+    const item = demoStep(`user-${++store.sequence}`, 'user', tool, now, { delivered: true, ...extra });
     task.steps.push(item);
     return item;
 }

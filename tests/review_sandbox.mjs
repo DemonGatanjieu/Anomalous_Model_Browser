@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
     answerRequest, createSandbox, downloadsRunning, isWorkflowStorageKey, resetProgress, sandboxModelValues, scanRunning, setLibrary, setNetwork, shareDemoWorkflow,
 } from '../web/modules/review_sandbox_data.js';
+import { moveOn, nextMove } from '../web/modules/review_sandbox_ai.js';
 import { SANDBOX_HASHES, demoWorkflow } from '../web/modules/review_sandbox_workflow.js';
 import { i18n, translate } from '../web/modules/locales.js';
 import { findWorkflowHashRecord } from '../web/modules/recipe_provenance.js';
@@ -153,19 +154,48 @@ for (const [method, route] of [['POST', '/anomalous/delete_model'], ['POST', '/a
     ['DELETE', '/anomalous/saves/remove'], ['POST', '/anomalous/backup/apply'], ['POST', '/anomalous/translate_description']]) {
     assert.deepEqual(ask(sandbox, method, route, { body: {} }), { blocked: true }, `${method} ${route}`);
 }
-assert.equal(post(sandbox, '/anomalous/clear_cache', {}).body.status, 'ok', 'asked on its own by other pages: answered quietly');
+for (const route of ['/anomalous/clear_cache', '/anomalous/activity']) assert.equal(post(sandbox, route, {}).body.status, 'ok', 'asked on its own by other pages: answered quietly');
 assert.deepEqual(get(sandbox, '/anomalous/gallery_images?page=1&limit=8').images, []);
-for (const route of ['/anomalous/kept_images', '/anomalous/saves', '/anomalous/notebooks', '/anomalous/materials', '/anomalous/parameters',
+for (const route of ['/anomalous/ai_starters', '/anomalous/kept_images', '/anomalous/saves', '/anomalous/notebooks', '/anomalous/materials', '/anomalous/parameters',
     '/anomalous/activity', '/anomalous/ai_tasks', '/anomalous/ai_callers', '/anomalous/rail_hints', '/anomalous/placement/check', '/anomalous/quick_index']) {
     const body = get(sandbox, route);
     assert.ok(body && typeof body === 'object' && !Array.isArray(body), route);
 }
+
+// ---- the pretend AI app: one step per press, from "no AI yet" to a picture and on
+const last = () => get(sandbox, '/anomalous/ai_callers').last;
+const starters = () => get(sandbox, '/anomalous/ai_starters');
+assert.equal(last(), null);
+assert.deepEqual([starters().app, starters().came, starters().models], [null, false, 1], 'never what the real server knows');
+assert.equal(nextMove(sandbox.ai), 'connect');
+assert.equal(moveOn(sandbox.ai, { now: 20000 }), '');
+assert.equal(last().client, 'Claude Desktop');
+assert.equal(nextMove(sandbox.ai), 'wait');
+assert.equal(moveOn(sandbox.ai, { now: 21000 }), '', 'nothing to do without a task');
+const sent = post(sandbox, '/anomalous/ai_tasks', { title: 'A barn', about: [] }, 22000).body;
+assert.deepEqual([sent.task.waiting, sent.recent_client], [true, false]);
+assert.equal(post(sandbox, `/anomalous/ai_tasks/${sent.task.id}`, { canvas: 'new' }, 22100).status, 200);
+const one = () => get(sandbox, `/anomalous/ai_tasks/${sent.task.id}`, 30000).task;
+assert.equal(nextMove(sandbox.ai), 'take');
+assert.equal(moveOn(sandbox.ai, { now: 23000 }), sent.task.id);
+assert.deepEqual([one().client, one().waiting, one().steps.at(-1).state], ['Claude Desktop', false, 'running']);
+assert.equal(starters().came, true);
+assert.equal(nextMove(sandbox.ai), 'picture');
+moveOn(sandbox.ai, { now: 24000 });
+assert.deepEqual([get(sandbox, '/anomalous/ai_tasks').tasks[0].images, nextMove(sandbox.ai)], [1, 'wait']);
+assert.match(one().steps.find(step => step.kind === 'run').results[0].preview_url, /^data:image/, 'a picture of its own, not a file');
+post(sandbox, `/anomalous/ai_tasks/${sent.task.id}/message`, { text: 'bigger' }, 25000);
+assert.equal(nextMove(sandbox.ai), 'take', 'a message is something to do');
+moveOn(sandbox.ai, { now: 26000 });
+moveOn(sandbox.ai, { now: 27000 });
+assert.equal(get(sandbox, '/anomalous/ai_tasks').tasks[0].images, 2);
 
 // ---- starting over leaves nothing behind
 resetProgress(sandbox);
 assert.deepEqual(get(sandbox, '/anomalous/last_scan'), {});
 assert.deepEqual(get(sandbox, '/anomalous/download/status').jobs, []);
 assert.deepEqual(sandboxModelValues(sandbox, ['loras']), []);
+assert.deepEqual([last(), get(sandbox, '/anomalous/ai_tasks').tasks.length], [null, 0]);
 assert.equal(get(sandbox, '/anomalous/config').has_api_key, false);
 assert.equal(get(sandbox, '/anomalous/type_models?type=checkpoints&path_idx=0').models[0].metadata.custom_notes, '');
 assert.equal(get(sandbox, '/anomalous/recipes').recipes.length, 1, 'the shared workflow stays until the sandbox ends');
@@ -180,7 +210,8 @@ const KEYS = ['reviewSandboxTitle', 'reviewSandboxEnter', 'reviewSandboxExit', '
     'reviewSandboxBusy', 'reviewSandboxLibrary', 'reviewSandboxLibrary_empty', 'reviewSandboxLibrary_one', 'reviewSandboxNetwork',
     'reviewSandboxNetwork_online', 'reviewSandboxNetwork_offline', 'reviewSandboxWorkflow', 'reviewSandboxWorkflowAgain', 'reviewSandboxReset',
     'reviewSandboxBlocked', 'reviewSandboxTab', 'reviewSandboxWorkflowTab', 'reviewSandboxWorkflowName', 'reviewSandboxWorkflowNotes',
-    'reviewSandboxWorkflowPlaced'];
+    'reviewSandboxWorkflowPlaced', 'reviewSandboxStart', 'reviewSandboxAi', 'reviewSandboxAi_connect', 'reviewSandboxAi_take',
+    'reviewSandboxAi_picture', 'reviewSandboxAi_wait', 'reviewSandboxAiNote'];
 for (const lang of ['zh', 'en']) {
     for (const key of KEYS) assert.ok(i18n[lang][key], `${lang} has no '${key}'`);
 }

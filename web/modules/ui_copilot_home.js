@@ -1,7 +1,8 @@
 /**
  * The AI co-pilot with no task open (ui_copilot.js): a box to say what the AI should do, always first and ready to
- * type in. What comes under it fits who is there and what is in front. Someone no AI ever worked for sees, in one
- * line, how to connect one, then the ways to start with a sentence each (ui_copilot_home_scenes.js). After that the
+ * type in. What comes under it fits who is there and what is in front. Someone no AI ever worked for sees the way to
+ * their first picture step by step (ui_first_picture.js; skipped, one line on how to connect an AI), then the ways to
+ * start with a sentence each (ui_copilot_home_scenes.js), until that picture is there. After that the
  * page is only the box, a few chips for the canvas in front (ai_canvas_sense.js) and the tasks worth going on with.
  * "/" in the box, or its button, lists every way to start (ui_ai_slash_list.js). A way to start picked anywhere puts
  * its sentence in the box and travels with it (ai_start_scenes.js); a strip says what it will do and leave alone.
@@ -13,6 +14,7 @@
 import { translate as t } from './locales.js';
 import { senseCanvas, watchCanvas } from './ai_canvas_sense.js';
 import { fillDraft, holdsFilled, ownWords } from './ai_start_draft.js';
+import { beginFirstPicture, firstPictureOn } from './ai_first_picture.js';
 import { familiarity, isExample, startGroups, startOf, startSentences } from './ai_start_scenes.js';
 import { taskTitle } from './ai_task_title.js';
 import { taskState } from './ai_task_view.js';
@@ -23,6 +25,7 @@ import { slashList } from './ui_ai_slash_list.js';
 import { readStarters } from './ui_ai_starter_cards.js';
 import { createHomeAttach } from './ui_copilot_home_attach.js';
 import { canvasChips, startRows, startStrip } from './ui_copilot_home_scenes.js';
+import { startGuide } from './ui_first_picture.js';
 
 const GO_ON = 4;
 const PRIVATE_KEY = 'anomalous_copilot_start_private';
@@ -116,6 +119,13 @@ function taskRows(tasks, ctx) {
     return list;
 }
 
+/** Who is there (familiarity); on the way to their first picture they stay new, whatever an AI app did in its own chat. */
+function whoIsThere({ tasks, read }) {
+    const who = familiarity(tasks, read);
+    if (read === true) beginFirstPicture(who);
+    return who !== 'wait' && firstPictureOn() ? 'new' : who;
+}
+
 /**
  * Draws the start into `box`. `ctx`: {tasks (summaries, newest first), read (false until they were read, 'failed'),
  * connected, draft (ai_start_draft.js, kept by the caller), start(text, {start, secret, refs, notes}), open(id),
@@ -124,13 +134,13 @@ function taskRows(tasks, ctx) {
 export function drawHome(box, ctx) {
     const draft = ctx.draft || { text: '', filled: '', start: '', pictures: [], notes: [] };
     let now = { tasks: ctx.tasks, read: ctx.read ?? true, connected: ctx.connected };
-    let known = familiarity(now.tasks, now.read);
+    let known = whoIsThere(now);
     let settled = false; // after the first news (the list just read, not the one kept from before) the page keeps its shape: the box does not jump
     let starters = null; // the server's word on downloads, models and saved workflows; read for the first strip or row
     let asked = false;
 
     const page = el('div', 'anomalous-copilot-home');
-    const holders = Object.fromEntries(['title', 'strip', 'connect', 'canvas', 'tasks', 'starts'].map(name => [name, el('div', 'anomalous-copilot-home-part')]));
+    const holders = Object.fromEntries(['title', 'strip', 'guide', 'connect', 'canvas', 'tasks', 'starts'].map(name => [name, el('div', 'anomalous-copilot-home-part')]));
     const place = (name, node) => { // an empty part takes no room
         holders[name].replaceChildren(...(node ? [node] : []));
         holders[name].hidden = !node;
@@ -226,6 +236,7 @@ export function drawHome(box, ctx) {
         const start = startOf(draft.start);
         if (start?.ask && start.scene === 'canvas' && !draft.text.includes(draft.filled)) draft.start = ''; // the ask was written over: the words are the user's
         if (had !== holdsFilled(draft)) drawStrip();
+        else if (firstPictureOn()) drawConnect(); // "write one thing" is "send it" now
     });
     field.addEventListener('keydown', (event) => {
         event.stopPropagation(); // typing here is not the canvas's shortcuts
@@ -246,8 +257,13 @@ export function drawHome(box, ctx) {
     const newcomer = () => known === 'new';
 
     function drawConnect() { // not between the box and what it is about to do: the task just made says how to connect too
-        const came = now.connected || starters?.app || starters?.came;
-        place('connect', newcomer() && !came && holders.strip.hidden ? connectLine(ctx.connect) : null);
+        const came = Boolean(now.connected || starters?.app || starters?.came);
+        const before = holders.guide.firstChild;
+        const guide = newcomer() ? startGuide({ tasks: now.tasks, connected: came, writing: Boolean(field.value.trim()) },
+            { connect: ctx.connect, open: ctx.open, changed: drawConnect }, before) : null;
+        if (!guide || guide !== before) place('guide', guide);
+        page.dataset.next = guide?.dataset.next || ''; // what the guide's step means is lit
+        place('connect', newcomer() && !guide && !came && holders.strip.hidden ? connectLine(ctx.connect) : null);
     }
 
     function drawCanvas(sense) {
@@ -286,7 +302,7 @@ export function drawHome(box, ctx) {
         drawStarts(sense);
     }, () => ['canvas', 'starts'].some(name => holders[name].matches?.(':hover')));
 
-    page.append(holders.title, ask, attach.status, privacy.note, holders.strip, holders.connect, holders.canvas, holders.tasks, holders.starts);
+    page.append(holders.title, ask, attach.status, privacy.note, holders.strip, holders.guide, holders.connect, holders.canvas, holders.tasks, holders.starts);
     box.replaceChildren(page);
     drawStrip();
     drawUnder();
@@ -296,7 +312,7 @@ export function drawHome(box, ctx) {
         update(next) {
             now = { ...now, ...next };
             const was = known;
-            if (!settled) known = familiarity(now.tasks, now.read);
+            if (!settled) known = whoIsThere(now);
             settled ||= now.read !== false;
             if (known !== was) return drawUnder();
             drawConnect();
