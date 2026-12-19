@@ -44,6 +44,7 @@ import { SETTINGS_TABS, resolveSettingsTarget } from './settings_tabs.js';
 import { translationGroup } from './ui_settings_translation.js';
 import { engineGroup } from './ui_settings_engine.js';
 import { sandboxGroup } from './sandbox_mode.js';
+import { modelDisplaySettingsGroup } from './ui_model_display.js';
 
 const t = (key, params) => translate(key, params);
 // The full written guide: the README, at its Chinese half for Chinese.
@@ -466,7 +467,9 @@ function named(card, name) {
 
 // Tab -> its cards, in order.
 const CARDS = {
-    look: (owner, redraw) => [appearanceGroup(owner, redraw), cardsGroup(owner, redraw), galleryGroup(owner, redraw), openingGroup(owner, redraw),
+    look: (owner, redraw) => [appearanceGroup(owner, redraw), cardsGroup(owner, redraw),
+        named(modelDisplaySettingsGroup(owner, { group, row, segment, toggleSwitch, redraw }), 'model-display'),
+        galleryGroup(owner, redraw), openingGroup(owner, redraw),
         named(group('canvasMenuGroup', ...canvasMenuRows({ row, redraw })), 'canvas')],
     models: (owner, redraw) => [foldersGroup(owner), named(networkGroup(), 'network'), named(engineGroup({ group, row }), 'engine'),
         named(downloadGroup(owner, redraw), 'downloads'), sidecarGroup()],

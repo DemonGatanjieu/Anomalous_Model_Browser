@@ -4,10 +4,11 @@
     margin-left: auto;
     position: relative;
 }
-.anomalous-model-filter-btn ~ :is(.anomalous-versions-all, .anomalous-model-names-chip) {
+.anomalous-model-filter-btn ~ :is(.anomalous-versions-all, .anomalous-model-names-chip, .anomalous-model-display-btn) {
     margin-left: 0;
 }
-.anomalous-model-filter-btn[data-sorted="true"]::after {
+.anomalous-model-filter-btn[data-sorted="true"]::after,
+.anomalous-model-display-btn[data-custom="true"]::after {
     content: "";
     width: 6px;
     height: 6px;
@@ -318,5 +319,76 @@
 @media (max-width: 420px) {
     .amb-mfilter-seg {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Models page display popover (opened via ui_float_pop.js from .anomalous-model-display-btn). */
+.amb-float.amb-mdisplay-pop[popover] {
+    width: min(352px, calc(100vw - 16px));
+    max-width: none;
+    max-height: min(520px, calc(100vh - 16px));
+    padding: 12px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: paint;
+    scrollbar-width: thin;
+}
+.amb-mdisplay-pop:popover-open {
+    display: grid;
+    gap: 11px;
+}
+.amb-mdisplay-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--amb-text-main) 7%, transparent);
+}
+.amb-mdisplay-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--amb-border);
+    cursor: pointer;
+}
+.amb-mdisplay-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.amb-mdisplay-row-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--amb-text-main);
+}
+.amb-mdisplay-hint {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--amb-text-muted);
+}
+
+/* Card-level display toggles scoped to the Models grid. */
+#anomalous-grid[data-amb-card-filename="hide"] .anomalous-card-filename {
+    display: none;
+}
+#anomalous-grid[data-amb-card-badges="hide"] :is(.anomalous-card-badge, .anomalous-card-version) {
+    display: none;
+}
+#anomalous-grid[data-amb-card-badges="hide"] .anomalous-card-version-row:not(.has-pin) {
+    display: none;
+}
+#anomalous-grid[data-amb-card-badges="hover"] :is(.anomalous-card-badge, .anomalous-card-version) {
+    opacity: 0;
+    transition: opacity 0.16s ease;
+}
+#anomalous-grid[data-amb-card-badges="hover"] .anomalous-card:is(:hover, :focus-within) :is(.anomalous-card-badge, .anomalous-card-version) {
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    #anomalous-grid[data-amb-card-badges="hover"] :is(.anomalous-card-badge, .anomalous-card-version) {
+        transition: none;
     }
 }

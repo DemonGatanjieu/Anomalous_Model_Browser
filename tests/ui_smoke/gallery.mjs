@@ -178,6 +178,25 @@ export async function exerciseModelCover(page, check) {
     await page.locator('.amb-mfilter-active').waitFor({ state: 'detached' });
     await page.keyboard.press('Escape');
     await filterPop.waitFor({ state: 'detached' });
+    // Display popover: customizes tag bar, base bar, card filename & badges live, then restores defaults.
+    await page.locator('.anomalous-model-display-btn').click();
+    const displayPop = page.locator('.amb-mdisplay-pop');
+    await displayPop.waitFor();
+    await check('.amb-mdisplay-pop');
+    await displayPop.locator('[data-tag-mode="hide"]').click();
+    await tagRow.waitFor({ state: 'detached' });
+    await displayPop.locator('[data-display-pref="baseBar"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.anomalous-model-bases .anomalous-model-base-chip').length === 0);
+    await displayPop.locator('[data-display-pref="cardFilename"]').click();
+    await page.waitForFunction(() => document.querySelector('#anomalous-grid')?.dataset.ambCardFilename === 'hide');
+    await displayPop.locator('[data-badge-mode="hover"]').click();
+    await page.waitForFunction(() => document.querySelector('#anomalous-grid')?.dataset.ambCardBadges === 'hover');
+    await page.waitForFunction(() => document.querySelector('.anomalous-model-display-btn')?.dataset.custom === 'true');
+    await displayPop.locator('.amb-mfilter-reset').click();
+    await tagRow.waitFor();
+    await page.waitForFunction(() => !document.querySelector('#anomalous-grid')?.dataset.ambCardFilename && !document.querySelector('#anomalous-grid')?.dataset.ambCardBadges);
+    await page.keyboard.press('Escape');
+    await displayPop.waitFor({ state: 'detached' });
     await card.waitFor();
     // ⚙ at the type row's end opens Model folders; its Back comes straight back here.
     await check('.anomalous-model-types');

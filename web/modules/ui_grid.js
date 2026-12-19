@@ -29,6 +29,8 @@ import { modelName, nameAndVersion, onModelNamesChange, showsFileNames } from '.
 import { modelNameChip } from './ui_model_name_switch.js';
 import { activeFilterCount, clearModelFilters, filterModels, hasNonDefaultControls, sortModelEntries } from './model_filter.js';
 import { ensureModelFilterState, ensureModelRatings, modelFilterButton, renderModelFilterChips } from './ui_model_filter.js';
+import { hasCustomModelDisplay, modelDisplayPrefs, onModelDisplayChange } from './model_display_prefs.js';
+import { applyModelDisplayAttrs, modelDisplayButton, syncModelDisplayButton } from './ui_model_display.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -147,7 +149,10 @@ export function modelCardFace(owner, model, index, pin = null) {
         version.className = 'anomalous-card-version';
         version.textContent = versionLabel(model);
         row.appendChild(version);
-        if (pin) row.appendChild(pin);
+        if (pin) {
+            row.classList.add('has-pin');
+            row.appendChild(pin);
+        }
         labels.appendChild(row);
     }
     paintCardName(labels, model);
@@ -267,6 +272,7 @@ export async function loadModels() {
             this._modelRenderGeneration = (this._modelRenderGeneration || 0) + 1;
             if (this.modelView === 'tidy') { // the tabs, then what is in the wrong folder or twice
                 this._modelFilterPop?.close();
+                this._modelDisplayPop?.close();
                 stopMediaInContainer(this.grid);
                 this.grid.replaceChildren(renderModelTabs(this));
                 renderModelTidyView(this, this.grid);
@@ -274,6 +280,7 @@ export async function loadModels() {
             }
             if (this.modelView === 'sources') { // the tabs, then where each model is downloaded
                 this._modelFilterPop?.close();
+                this._modelDisplayPop?.close();
                 stopMediaInContainer(this.grid);
                 this.grid.replaceChildren(renderModelTabs(this));
                 renderModelSourcesView(this, this.grid);
@@ -300,6 +307,17 @@ export async function loadModels() {
                 this._hearsVeils = true;
                 onVeils(() => { if (this.grid?.getClientRects().length) void this.loadModels(); });
             }
+            this._stopModelDisplay ||= onModelDisplayChange((next, prev) => {
+                applyModelDisplayAttrs(this.grid, next);
+                syncModelDisplayButton(this.grid, next);
+                this._modelDisplayPop?.sync();
+                if (next.tagBar === 'hide') this.modelTagSelection?.clear();
+                if (!next.baseBar) this.modelBase = null;
+                const barsChanged = next.tagBar !== prev.tagBar || next.baseBar !== prev.baseBar;
+                if (barsChanged && this.grid && this.modelView !== 'tidy' && this.modelView !== 'sources') {
+                    void this.loadModels();
+                }
+            });
             if (this._modelLoadController !== loadController) return;
 
             if (window.anomalous_update_hash_cache && data.models) {
@@ -312,6 +330,8 @@ export async function loadModels() {
             this._modelMediaObserver = typeof IntersectionObserver === 'function'
                 ? new IntersectionObserver(updateCardVisibility, { rootMargin: '400px' }) : null;
             stopMediaInContainer(this.grid);
+            const displayPrefs = modelDisplayPrefs();
+            applyModelDisplayAttrs(this.grid, displayPrefs);
             const types = renderTypeBar(this, this.models.length, typeBarTools(this));
             this.grid.replaceChildren(renderModelTabs(this), types);
             const selected = modelTagFilter(this, types, modelListUrl(this));
@@ -319,7 +339,8 @@ export async function loadModels() {
 
             const query = this.modelQuery || '';
             if (data.models?.length && query) data.models = data.models.filter(model => matchesModelQuery(model, query));
-            const bases = renderBaseBar(this, countBases(data.models));
+            if (!displayPrefs.baseBar) this.modelBase = null;
+            const bases = displayPrefs.baseBar ? renderBaseBar(this, countBases(data.models)) : null;
             if (bases) {
                 this.grid.appendChild(bases);
                 data.models = data.models.filter(model => inFamily(model, this.modelBase));
@@ -339,15 +360,17 @@ export async function loadModels() {
             // One entry a model: the versions of one model page together (model_versions.js), sorted after grouping.
             const entries = sortModelEntries(groupByPage(data.models, chosenVersion), filterState.sort, { fileNames: showsFileNames() });
             const filterCtx = { pool: poolBeforeFilter, matched: data.models.length, ratingLoading: false, ratingError };
-            if (this.models.length || hasNonDefaultControls(filterState)) {
+            if (this.models.length || hasNonDefaultControls(filterState) || hasCustomModelDisplay(displayPrefs)) {
                 const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
                 bar.appendChild(modelFilterButton(this, filterCtx));
                 if (entries.some(entry => entry.versions.length > 1)) bar.appendChild(openAllSwitch(() => this.loadModels()));
                 bar.appendChild(modelNameChip('anomalous-model-icon-btn anomalous-model-names-chip'));
+                bar.appendChild(modelDisplayButton(this));
                 const activeStrip = renderModelFilterChips(this);
                 if (activeStrip) this.grid.appendChild(activeStrip);
             }
             this._modelFilterPop?.sync(filterCtx);
+            this._modelDisplayPop?.sync();
             this.grid.appendChild(createPageTip('models', 'grid'));
             if (!data.models || data.models.length === 0) {
                 const empty = document.createElement('div');

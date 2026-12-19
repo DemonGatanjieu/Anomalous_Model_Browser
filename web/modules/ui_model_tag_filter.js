@@ -1,9 +1,9 @@
 /**
- * A row under the models page's type chips: the Civitai tags of the models in this category, most
- * used first, any number picked at once (a model with any of them shows). The row holds as many of the
- * top few as fit on one line (picked ones first); 「全部」 floats a searchable list of every tag beside it. Picks
- * apply at once and are forgotten when the category changes. Nothing here reads the Gallery. Models
- * scanned before AMB kept tags have none: the row then ends with 「补标签」 (ui_model_tags_fill.js).
+ * A row under the models page's type chips: the Civitai tags of the models in this category.
+ * Smart ranking (`model_tag_rank.js`) keeps redundant structural tags (`base model`, `sdxl`…),
+ * overly universal words (>=80%) and long-tail singletons out of the top strip while keeping every
+ * raw tag searchable inside 「全部」. Visibility follows the user's `tagBar` preference (`auto` /
+ * `show` / `hide` in `model_display_prefs.js`). Models scanned before AMB kept tags show 「补标签」.
  */
 import { translate as t } from './locales_gallery.js';
 import { fitChips, text } from './ui_dom.js';
@@ -11,32 +11,17 @@ import { scanIcon } from './scan_icons.js';
 import { openFloat } from './ui_float_pop.js';
 import { tagVeilMenu } from './ui_veil_menu.js';
 import { fillButton, filling, unaskedCount } from './ui_model_tags_fill.js';
+import { modelDisplayPrefs } from './model_display_prefs.js';
+import {
+    countModelTags, modelTagsOf, orderAllModelTags, selectFeaturedModelTags, shouldShowTagRow,
+} from './model_tag_rank.js';
+
+export { countModelTags };
 
 const ROW = 12;
 
-function tags(model) {
-    const values = model.metadata?.civitai_tags;
-    return Array.isArray(values) ? values.filter(word => typeof word === 'string' && word.trim()) : [];
-}
-
-export function countModelTags(models) {
-    const counts = new Map();
-    for (const model of models) {
-        const seen = new Set();
-        for (const value of tags(model)) {
-            const name = value.trim();
-            const key = name.toLowerCase();
-            if (seen.has(key)) continue;
-            seen.add(key);
-            if (!counts.has(key)) counts.set(key, { name, key, count: 0 });
-            counts.get(key).count++;
-        }
-    }
-    return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-}
-
 export function matchesModelTags(model, selected) {
-    return !selected.size || tags(model).some(word => selected.has(word.trim().toLowerCase()));
+    return !selected.size || modelTagsOf(model).some(word => selected.has(word.toLowerCase()));
 }
 
 function chip(parent, { key, name, count }, selected, onToggle) {
@@ -59,6 +44,7 @@ function chip(parent, { key, name, count }, selected, onToggle) {
 
 /** Every tag, searchable, on a floating panel that stays open while the grid redraws under it. */
 function openAll(anchor, counts, selected, onToggle) {
+    const ordered = orderAllModelTags(counts, selected);
     openFloat(anchor, pop => {
         const input = text(pop, 'input', '', 'amb-tag-search');
         input.type = 'search';
@@ -68,7 +54,7 @@ function openAll(anchor, counts, selected, onToggle) {
         const list = text(pop, 'div', '', 'amb-mtag-all');
         const render = () => {
             const query = input.value.trim().toLowerCase();
-            const found = counts.filter(item => item.key.includes(query));
+            const found = ordered.filter(item => item.key.includes(query));
             list.replaceChildren();
             if (!found.length) text(list, 'small', t('tagsNone'), 'amb-tags-empty');
             for (const item of found.slice(0, 200)) chip(list, item, selected, onToggle);
@@ -84,10 +70,25 @@ export function modelTagFilter(owner, bar, scope) {
         owner.modelTagScope = scope;
     }
     const selected = owner.modelTagSelection;
+    const mode = modelDisplayPrefs().tagBar;
+    if (mode === 'hide') {
+        selected.clear();
+        return selected;
+    }
     const counts = countModelTags(owner.models);
+    const { featured, useful } = selectFeaturedModelTags(owner.models, { selected, counts, limit: ROW });
     const unasked = unaskedCount(owner.models);
     const busy = filling(owner.currentType);
-    if (!counts.length && !selected.size && !unasked && !busy) return selected;
+    const show = shouldShowTagRow({
+        mode,
+        totalModels: owner.models?.length || 0,
+        usefulCount: useful.length,
+        totalTags: counts.length,
+        selectedCount: selected.size,
+        unasked,
+        busy,
+    });
+    if (!show) return selected;
     let timer;
     // Several quick picks make one reload; the floating list stays put meanwhile.
     const reload = () => {
@@ -101,8 +102,8 @@ export function modelTagFilter(owner, bar, scope) {
     row.appendChild(scanIcon('name', 'anomalous-model-bar-lead')).title = t('gfModelTags');
     const strip = text(row, 'div', '', 'amb-mtag-strip');
     if (!counts.length) text(strip, 'small', t('modelTagsNone'), 'amb-mtag-none');
-    const first = [...counts.filter(item => selected.has(item.key)), ...counts.filter(item => !selected.has(item.key))].slice(0, ROW);
-    for (const item of first) chip(strip, item, selected, reload);
+    else if (!featured.length) text(strip, 'small', t('modelTagsFiltered'), 'amb-mtag-none');
+    for (const item of featured) chip(strip, item, selected, reload);
     if (counts.length) {
         // 「全部」 stays while any tag is off the row; when every one fits it goes.
         const all = text(row, 'button', t('modelTagsAll', { n: counts.length }), 'anomalous-model-base-chip amb-mtag-more');
@@ -111,7 +112,7 @@ export function modelTagFilter(owner, bar, scope) {
         all.onclick = () => openAll(all, counts, selected, reload);
         fitChips(strip, row, {
             before: () => { all.hidden = false; },
-            after: shown => { all.hidden = shown >= counts.length; },
+            after: shown => { all.hidden = shown >= counts.length && featured.length >= counts.length; },
         });
     }
     if (selected.size) {
