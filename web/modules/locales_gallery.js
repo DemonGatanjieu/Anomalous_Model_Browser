@@ -105,6 +105,16 @@ Object.assign(i18n.zh, {
     modelTagsFillTip: '{n} 个模型是以前扫描的，那时还不存 C 站标签。点一下去 C 站补上：只要标签，不重新算指纹，别的资料不动。',
     modelTagsFilled: '补好了 {n} 个模型的标签', modelTagsFillMissed: '补好了 {n} 个，{m} 个这次没取到，稍后再点一次',
     modelTagsFillOffline: '连不上 C 站，稍后再试', modelTagsFillLocal: '只能在运行 ComfyUI 的这台电脑上补标签', modelTagsFillError: '没补上，稍后再试',
+    modelFilterBtn: '筛选', modelFilterTitle: '筛选与排序',
+    modelFilterBtnTip: '筛选与排序：当前按「{sort}」排序', modelFilterBtnActive: '筛选（已选 {n} 项）',
+    modelSortLabel: '排序', modelSort_name: '名称', modelSort_newest: '最近新增', modelSort_largest: '最大优先', modelSort_smallest: '最小优先',
+    modelFilterStatusLabel: '资料状态',
+    modelStatus_unscanned: '未扫描', modelStatus_unmatched: '未匹配', modelStatus_no_cover: '缺封面',
+    modelStatus_has_notes: '有备注 / 触发词', modelStatus_skipped: '已跳过', modelStatus_damaged: '文件损坏',
+    modelFilterFormatLabel: '文件格式', modelFilterRatingLabel: '内容分级',
+    modelFilterRatingLoading: '正在读取封面分级…', modelFilterRatingError: '封面分级读取失败，稍后再试。',
+    modelFilterCount: '共 {n} 个模型', modelFilterCountOne: '共 1 个模型', modelFilterNone: '没有符合条件的模型',
+    modelFilterActiveLabel: '已启用的模型筛选', modelFilterClearAll: '清除全部',
 });
 
 Object.assign(i18n.en, {
@@ -210,4 +220,14 @@ Object.assign(i18n.en, {
     modelTagsFillTip: '{n} models were scanned before AMB kept Civitai tags. Click to fetch them: tags only, no new hash, nothing else changes.',
     modelTagsFilled: 'Tags added to {n} models', modelTagsFillMissed: 'Tags added to {n}; {m} not reached this time, try again later',
     modelTagsFillOffline: 'Civitai is unreachable. Try again later.', modelTagsFillLocal: 'Tags can only be fetched on the computer running ComfyUI', modelTagsFillError: 'Not fetched. Try again later.',
+    modelFilterBtn: 'Filter', modelFilterTitle: 'Filter & sort',
+    modelFilterBtnTip: 'Filter & sort: sorted by {sort}', modelFilterBtnActive: 'Filter ({n} active)',
+    modelSortLabel: 'Sort', modelSort_name: 'Name', modelSort_newest: 'Newest', modelSort_largest: 'Largest', modelSort_smallest: 'Smallest',
+    modelFilterStatusLabel: 'Metadata',
+    modelStatus_unscanned: 'Not scanned', modelStatus_unmatched: 'Unmatched', modelStatus_no_cover: 'No cover',
+    modelStatus_has_notes: 'Notes / triggers', modelStatus_skipped: 'Skipped', modelStatus_damaged: 'Damaged',
+    modelFilterFormatLabel: 'Format', modelFilterRatingLabel: 'Content rating',
+    modelFilterRatingLoading: 'Reading cover ratings…', modelFilterRatingError: 'Couldn’t read cover ratings. Try again shortly.',
+    modelFilterCount: '{n} models', modelFilterCountOne: '1 model', modelFilterNone: 'No models match these filters',
+    modelFilterActiveLabel: 'Active model filters', modelFilterClearAll: 'Clear all',
 });

@@ -1,5 +1,10 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- **模型页轻量「筛选与排序」浮层**：在模型页底模行尾新增「筛选」按钮（与「全部版本」「文件名」同排，不增加常驻行），点开浮出「筛选与排序」面板：支持按「名称」「最近新增」「最大优先」「最小优先」排序（记住偏好），并可即时多选筛选「资料状态」（未扫描、未匹配、缺封面、有备注 / 触发词、已跳过、文件损坏）、「文件格式」（多格式目录按需显示）与「内容分级」（安全、敏感、R18+、未分级，按需分批读取且遵守安全等级）；有筛选条件生效时下方展示可逐项移除的条件条与「清除全部」，筛空时提供一键清除。
+- **Lightweight Models page Filter & Sort popover**: Added a compact **Filter** button at the right end of the Models base-model row (alongside **All versions** and **File names**, adding zero permanent bar rows). Opens a live floating **Filter & sort** popover supporting **Name / Newest / Largest / Smallest** sorting (persisted per browser) plus multi-select filters for **Metadata** (Not scanned, Unmatched, No cover, Notes / triggers, and Skipped / Damaged when present), **Format** (shown when multiple extensions exist), and lazy-loaded **Content rating** (SFW, Sensitive, R18+, Unrated, honoring safety-level masking), paired with a removable active-filter strip and one-click clear on empty results.
+
 ## v1.69.0 (Pose Library, Content Safety & Gallery Multi-Filter) — 2026-12-18
 
 - **姿势骨架库与搭配自动分类**：侧栏「更多」可打开或钉选「姿势骨架库」（宽屏网格 / 停靠双栏列表，按中英文名、动作或 PNG / JSON 搜索与分类筛选）。卡片支持直接拖到画布新建或原地替换 `LoadImage`；底部操作栏按当前画布智能切换「换成这个」「用这个姿势」（核对底模、控制模型指纹并自动接入 ControlNet / Union / Anima LLLite）「放一组控制节点」或「放进画布」，输出尺寸默认跟随画布（支持两遍出图、转接点与自定义 16–4096 尺寸），控制面板简洁选择自动接线或只放骨架图，全部一步撤销。

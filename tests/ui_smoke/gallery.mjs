@@ -159,9 +159,25 @@ export async function exerciseModelCover(page, check) {
         return { over: grid.scrollWidth - grid.clientWidth, wide };
     });
     assert.ok(sideways.over <= 0, `the models grid scrolls sideways by ${sideways.over}px: ${sideways.wide.join(', ')}`);
-    // Two versions of one page: the bar ends with the two small icon switches, and the cards are drawn.
+    // Two versions of one page: the bar ends with Filter, All versions and File names.
+    await page.locator('.anomalous-model-filter-btn').waitFor();
     await page.locator('.anomalous-versions-all').waitFor();
     assert.equal(await page.locator('.anomalous-model-names-chip').getAttribute('aria-label'), '显示文件名');
+    await card.waitFor();
+    // Filter & sort popover: opens beside the button, sorts & filters live, shows active chips, and resets cleanly.
+    await page.locator('.anomalous-model-filter-btn').click();
+    const filterPop = page.locator('.amb-mfilter-pop');
+    await filterPop.waitFor();
+    await check('.amb-mfilter-pop');
+    await filterPop.getByRole('radio', { name: '最近新增' }).click();
+    await page.waitForFunction(() => document.querySelector('.anomalous-model-filter-btn')?.dataset.sorted === 'true');
+    await filterPop.locator('[data-status="no_cover"]').click();
+    await page.locator('.amb-mfilter-active .amb-mfilter-pill').waitFor();
+    await filterPop.locator('.amb-mfilter-rate[data-level="sensitive"]').click();
+    await filterPop.locator('.amb-mfilter-reset').click();
+    await page.locator('.amb-mfilter-active').waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await filterPop.waitFor({ state: 'detached' });
     await card.waitFor();
     // ⚙ at the type row's end opens Model folders; its Back comes straight back here.
     await check('.anomalous-model-types');

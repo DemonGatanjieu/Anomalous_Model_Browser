@@ -6,9 +6,9 @@ Models search includes local Civitai labels. A leading `#` selects an exact tag,
 Read this document for changes under `web/`, browser entry modes, panel state,
 localization, media, or explicit canvas mutations.
 
-Gallery combines personal tags with local positive terms counted once per PNG. Models filters the loaded category by Civitai tags before grouping versions. Each group matches any selected value. The rules editor captures the scope and rating level when a word is picked. Each side has its own draft and suggestions. One save queue publishes both sets with a common revision. Successful writes refresh masks and clear temporary reveals. The shield and manual veils remain shared.
+Gallery combines personal tags with local positive terms counted once per PNG. Models filters the loaded category by Civitai tags, search query, base model, and optional metadata status, file format and cover rating (`model_filter.js`, `ui_model_filter.js`) before grouping versions, then sorts grouped entries by display name, file `mtime`, or size. Cover ratings are fetched lazily in chunks of 128 via `/anomalous/media_marks/read` only when a rating filter is active and clear on `amb-marks-reload`. Each group matches any selected value. The rules editor captures the scope and rating level when a word is picked. Each side has its own draft and suggestions. One save queue publishes both sets with a common revision. Successful writes refresh masks and clear temporary reveals. The shield and manual veils remain shared.
 
-图库按正向词和人工标签筛选，模型库在版本分组前按当前分类的 C 站标签过滤。组内任选，组间同时满足。盾牌、设置、图库筛选打开同一管理面板。模型与图库各自保留草稿和候选，点词时确定所属页面与档位，按顺序提交。保存成功后同步两侧规则并重算遮罩、收起临时查看。盾牌和手动隐藏、模糊仍共用。
+图库按正向词和人工标签筛选，模型库在版本分组前按当前分类的 C 站标签、搜索词、底模及可选资料状态、文件格式与封面分级过滤，再按名称、修改时间或文件大小对分组结果排序。封面分级仅在勾选分级筛选时按 128 条分批向 `/anomalous/media_marks/read` 读取，规则或标记变更时自动失效。组内任选，组间同时满足。盾牌、设置、图库筛选打开同一管理面板。模型与图库各自保留草稿和候选，点词时确定所属页面与档位，按顺序提交。保存成功后同步两侧规则并重算遮罩、收起临时查看。盾牌和手动隐藏、模糊仍共用。
 
 Gallery opens the shared AMB card picker above the filter dialog with a nested native dialog. The local quick index loads on demand. Done updates the draft, Escape discards the current picker edits, and Apply sends only relative paths for the selected files. Dates, sizes, prompts, sampler and manual file names live under More filters. Both Gallery and Models use keyboard-accessible themed suggestions.
 

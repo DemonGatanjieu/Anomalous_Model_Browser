@@ -95,14 +95,17 @@ def _collect_folder_models(target_dir, folder_type, path_idx, rel_subfolder, pag
             model_stat = file_entries[filename].stat()
             size_bytes = model_stat.st_size
             size_mb = round(size_bytes / (1024 * 1024), 2)
+            mtime = model_stat.st_mtime
         except OSError:
             size_mb = 0
             size_bytes = 0
+            mtime = 0
         models.append({
             "filename": filename,
             "file_path": os.path.abspath(file_path),
             "size_mb": size_mb,
             "size_bytes": size_bytes,
+            "mtime": mtime,
             "metadata": metadata,
             "preview_url": preview_url,
             "type": folder_type,

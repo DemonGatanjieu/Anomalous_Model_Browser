@@ -251,6 +251,7 @@ function sync() {
 
 export function reloadMarks() {
     watch();
+    document.dispatchEvent(new CustomEvent('amb-marks-reload'));
     shell.galleryLoaded = false;
     if (shell.galleryPanel?.getClientRects().length) {
         void shell.loadGalleryImages(1, true, { refresh: false, keepScroll: true });

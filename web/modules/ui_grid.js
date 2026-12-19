@@ -27,6 +27,8 @@ import { createPageTip } from './ui_page_tip.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { modelName, nameAndVersion, onModelNamesChange, showsFileNames } from './model_names.js';
 import { modelNameChip } from './ui_model_name_switch.js';
+import { activeFilterCount, clearModelFilters, filterModels, hasNonDefaultControls, sortModelEntries } from './model_filter.js';
+import { ensureModelFilterState, ensureModelRatings, modelFilterButton, renderModelFilterChips } from './ui_model_filter.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -264,12 +266,14 @@ export async function loadModels() {
             // Cards of an earlier load still being drawn in chunks stop here.
             this._modelRenderGeneration = (this._modelRenderGeneration || 0) + 1;
             if (this.modelView === 'tidy') { // the tabs, then what is in the wrong folder or twice
+                this._modelFilterPop?.close();
                 stopMediaInContainer(this.grid);
                 this.grid.replaceChildren(renderModelTabs(this));
                 renderModelTidyView(this, this.grid);
                 return;
             }
             if (this.modelView === 'sources') { // the tabs, then where each model is downloaded
+                this._modelFilterPop?.close();
                 stopMediaInContainer(this.grid);
                 this.grid.replaceChildren(renderModelTabs(this));
                 renderModelSourcesView(this, this.grid);
@@ -320,20 +324,52 @@ export async function loadModels() {
                 this.grid.appendChild(bases);
                 data.models = data.models.filter(model => inFamily(model, this.modelBase));
             }
+            const filterState = ensureModelFilterState(this);
+            const poolBeforeFilter = data.models || [];
+            let ratingMap = null;
+            let ratingError = false;
+            if (filterState.ratings.size) {
+                const resolved = await ensureModelRatings(poolBeforeFilter, loadController.signal);
+                if (this._modelLoadController !== loadController) return;
+                ratingMap = resolved.map;
+                ratingError = resolved.error;
+            }
+            data.models = filterModels(poolBeforeFilter, filterState, ratingMap);
+
+            // One entry a model: the versions of one model page together (model_versions.js), sorted after grouping.
+            const entries = sortModelEntries(groupByPage(data.models, chosenVersion), filterState.sort, { fileNames: showsFileNames() });
+            const filterCtx = { pool: poolBeforeFilter, matched: data.models.length, ratingLoading: false, ratingError };
+            if (this.models.length || hasNonDefaultControls(filterState)) {
+                const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
+                bar.appendChild(modelFilterButton(this, filterCtx));
+                if (entries.some(entry => entry.versions.length > 1)) bar.appendChild(openAllSwitch(() => this.loadModels()));
+                bar.appendChild(modelNameChip('anomalous-model-icon-btn anomalous-model-names-chip'));
+                const activeStrip = renderModelFilterChips(this);
+                if (activeStrip) this.grid.appendChild(activeStrip);
+            }
+            this._modelFilterPop?.sync(filterCtx);
             this.grid.appendChild(createPageTip('models', 'grid'));
             if (!data.models || data.models.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'anomalous-grid-empty';
-                empty.textContent = query && this.models.length ? t('modelSearchNone', { query }) : t('noModels');
+                if (activeFilterCount(filterState) && poolBeforeFilter.length) {
+                    const msg = document.createElement('span');
+                    msg.textContent = t('modelFilterNone');
+                    const clear = document.createElement('button');
+                    clear.type = 'button';
+                    clear.className = 'amb-mfilter-empty-clear';
+                    clear.textContent = t('gfClear');
+                    clear.onclick = () => {
+                        clearModelFilters(filterState);
+                        void this.loadModels();
+                    };
+                    empty.append(msg, clear);
+                } else {
+                    empty.textContent = query && this.models.length ? t('modelSearchNone', { query }) : t('noModels');
+                }
                 this.grid.appendChild(empty);
                 return;
             }
-
-            // One entry a model: the versions of one model page together (model_versions.js).
-            const entries = groupByPage(data.models, chosenVersion);
-            const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
-            if (entries.some(entry => entry.versions.length > 1)) bar.appendChild(openAllSwitch(() => this.loadModels()));
-            bar.appendChild(modelNameChip('anomalous-model-icon-btn anomalous-model-names-chip'));
             // The names on the cards follow "Show file names", wherever it is switched.
             this._stopModelNames ||= onModelNamesChange(() => this.grid?.querySelectorAll('.anomalous-card').forEach(card => {
                 const labels = card.querySelector('.anomalous-card-labels');

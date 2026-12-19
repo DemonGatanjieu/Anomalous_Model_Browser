@@ -25,6 +25,7 @@ class TypeModelsTests(unittest.TestCase):
                          [('', 'base.safetensors'), ('Anime', 'girl.safetensors'), ('Anime/deep', 'far.ckpt')])
         self.assertIn('filename=base.png', models[0]['preview_url'])
         self.assertTrue(all(m['type'] == 'loras' and m['path_idx'] == 0 for m in models))
+        self.assertTrue(all(isinstance(m.get('mtime'), (int, float)) and m['mtime'] > 0 for m in models))
 
     def test_lists_gguf_pth_and_any_case(self):
         with tempfile.TemporaryDirectory() as directory:

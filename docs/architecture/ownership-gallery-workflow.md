@@ -6,6 +6,7 @@
 - `ui_rule_state.js` queues edits by scope against one revision and owns the rating menu. 写入成功才通知其他界面。
 - `ui_tag_browser.js` renders Gallery prompt and personal tags for filtering, and offers source-specific terms in the rules window. 模型侧按本地 C 站标签挑词，图库侧按图片统计正向词。
 - `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. `ui_model_tags_fill.js` is the row's 「补标签」 for models scanned before tags were kept: pressed, it fetches this category's tags a few model pages at a time and shows what is left. 模型库按当前分类多选 C 站标签。
+- `model_filter.js` owns pure Models page filtering (metadata status, file format, cover rating; OR within a group, AND across groups), counts and post-grouping entry sorting (`name`, `newest` via backend `mtime`, `largest`, `smallest`), persisting the sort choice in `localStorage`. `ui_model_filter.js` renders the 「筛选」 button at the end of the base-model bar, its floating 「筛选与排序」 panel (`ui_float_pop.js`), lazy chunked cover-rating lookup (`POST /anomalous/media_marks/read`, only when rating filters are selected, invalidated on `amb-marks-reload`), and the removable active-filter strip. 模型页轻量筛选与排序浮层。
 
 - `ui_gallery_models.js` adapts the local model index for the shared card picker and keeps draft selections in the Gallery dialog. 图库复用模型卡片、多选与搜索，选择结果在筛选窗口中暂存。
 - `ui_search_suggestions.js` owns the themed list and keyboard navigation for model tags and Gallery fields. 模型搜索和图库输入共用跟随主题的候选列表。

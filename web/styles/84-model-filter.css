@@ -1,0 +1,322 @@
+/* Models page: lightweight "Filter & sort" button, anchored floating popover, and active-filter strip. */
+
+.anomalous-model-filter-btn {
+    margin-left: auto;
+    position: relative;
+}
+.anomalous-model-filter-btn ~ :is(.anomalous-versions-all, .anomalous-model-names-chip) {
+    margin-left: 0;
+}
+.anomalous-model-filter-btn[data-sorted="true"]::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amb-link);
+    flex: none;
+}
+.anomalous-model-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--amb-link);
+    color: var(--amb-on-link, #fff);
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Floating filter & sort panel (opened via ui_float_pop.js). */
+.amb-float.amb-mfilter-pop[popover] {
+    width: min(352px, calc(100vw - 16px));
+    max-width: none;
+    max-height: min(520px, calc(100vh - 16px));
+    padding: 12px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: paint;
+    scrollbar-width: thin;
+}
+.amb-mfilter-pop:popover-open {
+    display: grid;
+    gap: 11px;
+}
+.amb-mfilter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.amb-mfilter-head b {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amb-text-main);
+}
+.amb-mfilter-sec {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.amb-mfilter-sec[hidden] {
+    display: none;
+}
+.amb-mfilter-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--amb-text-muted);
+}
+
+/* Sort segmented control (4 clear choices, matching the shield panel's tactile feel). */
+.amb-mfilter-seg {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--amb-text-main) 7%, transparent);
+}
+.amb-mfilter-seg-btn {
+    min-width: 0;
+    min-height: 28px;
+    padding: 4px 5px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+.amb-mfilter-seg-btn:hover {
+    color: var(--amb-text-main);
+}
+.amb-mfilter-seg-btn:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: -2px;
+}
+.amb-mfilter-seg-btn[aria-checked="true"] {
+    background: var(--amb-bg-panel);
+    color: var(--amb-link);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(var(--amb-shadow-rgb, 0, 0, 0), 0.22);
+}
+
+/* Multi-select filter chips inside the popover. */
+.amb-mfilter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.amb-mfilter-chip {
+    --amb-lv: var(--amb-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+.amb-mfilter-chip[hidden] {
+    display: none;
+}
+.amb-mfilter-chip.is-zero {
+    opacity: 0.56;
+}
+.amb-mfilter-chip:hover {
+    opacity: 1;
+    border-color: color-mix(in srgb, var(--amb-link) 42%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 10%, var(--amb-bg-card));
+}
+.amb-mfilter-chip:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+.amb-mfilter-chip[aria-pressed="true"] {
+    opacity: 1;
+    border-color: color-mix(in srgb, var(--amb-link) 50%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 15%, var(--amb-bg-card));
+    color: var(--amb-link);
+    font-weight: 600;
+}
+.amb-mfilter-chip-count {
+    color: var(--amb-text-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+.amb-mfilter-chip[aria-pressed="true"] .amb-mfilter-chip-count {
+    color: var(--amb-link);
+}
+
+/* Rating color dots matching Shield & Gallery. */
+.amb-mfilter-rate[data-level="safe"],
+.amb-mfilter-pill[data-level="safe"] { --amb-lv: var(--amb-ok); }
+.amb-mfilter-rate[data-level="sensitive"],
+.amb-mfilter-pill[data-level="sensitive"] { --amb-lv: var(--amb-warn); }
+.amb-mfilter-rate[data-level="adult"],
+.amb-mfilter-pill[data-level="adult"] { --amb-lv: var(--amb-danger); }
+.amb-mfilter-rate::before,
+.amb-mfilter-pill[data-level]::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amb-lv);
+}
+.amb-mfilter-rate[data-level="unknown"]::before,
+.amb-mfilter-pill[data-level="unknown"]::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--amb-text-muted);
+}
+
+.amb-mfilter-note {
+    font-size: 12px;
+    color: var(--amb-text-muted);
+    line-height: 1.4;
+}
+.amb-mfilter-note:empty {
+    display: none;
+}
+.amb-mfilter-note.is-error {
+    color: var(--amb-danger-text);
+}
+
+.amb-mfilter-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 9px;
+    border-top: 1px solid var(--amb-border);
+}
+.amb-mfilter-count {
+    font-size: 12px;
+    color: var(--amb-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.amb-mfilter-reset {
+    min-height: 26px;
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.amb-mfilter-reset:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent);
+}
+.amb-mfilter-reset:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+.amb-mfilter-reset:disabled {
+    opacity: 0.42;
+    color: var(--amb-text-muted);
+    cursor: default;
+}
+
+/* Slim removable active-filter strip below the base-model row (absent when no filters are active). */
+.amb-mfilter-active {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.amb-mfilter-pill {
+    --amb-lv: var(--amb-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 2px 9px;
+    border: 1px solid color-mix(in srgb, var(--amb-link) 42%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.amb-mfilter-pill:hover {
+    background: color-mix(in srgb, var(--amb-link) 22%, transparent);
+}
+.amb-mfilter-pill:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+.amb-mfilter-pill-x {
+    opacity: 0.72;
+    font-size: 13px;
+    line-height: 1;
+}
+.amb-mfilter-clear {
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.amb-mfilter-clear:hover {
+    color: var(--amb-link);
+    background: rgba(var(--amb-ink-rgb), 0.06);
+}
+.amb-mfilter-clear:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+
+/* Inline clear action when filters narrow the grid to zero results. */
+.amb-mfilter-empty-clear {
+    margin-inline-start: 10px;
+    min-height: 28px;
+    padding: 3px 11px;
+    border: 1px solid color-mix(in srgb, var(--amb-link) 45%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--amb-link) 12%, transparent);
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.amb-mfilter-empty-clear:hover {
+    background: color-mix(in srgb, var(--amb-link) 20%, transparent);
+}
+.amb-mfilter-empty-clear:focus-visible {
+    outline: 2px solid var(--amb-link);
+    outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+    .amb-mfilter-seg {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
