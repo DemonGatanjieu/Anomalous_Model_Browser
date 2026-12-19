@@ -16,11 +16,16 @@
    Prompt Mixer & Lego Assembler Deck (提示词乐高调音台)
    ========================================================================== */
 
-/* 5. Floating Toast Feedback */
+/* 5. Floating Toast Feedback (bottom-center so top-right controls stay clickable) */
 .anomalous-mixer-toast {
     position: fixed;
-    top: 20px;
-    right: 24px;
+    top: auto;
+    right: auto;
+    bottom: 24px;
+    left: 50%;
+    max-width: calc(100vw - 32px);
+    width: max-content;
+    box-sizing: border-box;
     padding: 8px 14px;
     border-radius: var(--amb-radius-control, 6px);
     background: var(--amb-bg-panel, var(--amb-bg-panel));
@@ -33,14 +38,14 @@
     z-index: calc(var(--amb-z-popup) + 2);
     backdrop-filter: blur(12px);
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translate(-50%, 8px);
     transition: opacity 0.2s ease, transform 0.2s ease;
     pointer-events: none;
 }
 
 .anomalous-mixer-toast.is-show {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate(-50%, 0);
 }
 
 /* A toast with an action (undo) can be clicked. */
@@ -65,6 +70,36 @@
 
 .anomalous-mixer-toast-action:hover {
     background: var(--amb-btn-primary-hover);
+}
+
+.anomalous-mixer-toast-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    margin-left: -4px;
+    border: none;
+    border-radius: var(--amb-radius-control, 6px);
+    background: transparent;
+    color: var(--amb-text-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.anomalous-mixer-toast-close:hover,
+.anomalous-mixer-toast-close:focus-visible {
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .anomalous-mixer-toast {
+        transition: none;
+    }
 }
 
 /* Responsive Unified Dual-Zone Stream (for small container and narrow viewports) */

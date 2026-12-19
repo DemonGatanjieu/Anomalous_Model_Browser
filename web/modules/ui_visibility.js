@@ -6,7 +6,7 @@ import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { customChoices, customKey, customRatings, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
     screenRating, visibilityKey } from './media_visibility.js';
-import { anyVeil, loadVeils, onVeils } from './media_veils.js';
+import { anyVeil, loadVeils, modelId, onVeils, outputId } from './media_veils.js';
 import { attachReason, reasonText } from './ui_mask_reason.js';
 
 let mode = initialMode();
@@ -207,8 +207,11 @@ function visit(node, fn) {
 
 function watch() {
     observer?.disconnect();
+    observer = null;
     viewport?.disconnect();
+    viewport = null;
     requests?.abort();
+    requests = null;
     waiting.clear();
     lockReveals();
     document.querySelectorAll('[data-amb-mask]').forEach(cleanup);
@@ -249,9 +252,38 @@ function sync() {
     shield.dataset.mode = mode;
 }
 
-export function reloadMarks() {
+function mediaVeilId(media) {
+    const info = records.get(media);
+    let ref = info?.ref;
+    if (!ref) {
+        const src = media.dataset.ambDeferred || media.dataset.anomalousSrc || media.parentElement?.raw
+            || media.getAttribute('src') || media.getAttribute('poster');
+        try { ref = mediaRef(src); } catch { return ''; }
+    }
+    if (!ref) return '';
+    return ref.type === 'output' ? outputId(ref.subfolder, ref.filename) : modelId(ref);
+}
+
+function reapplyChangedMedia(changedIds) {
+    const ids = new Set(changedIds);
+    for (const media of document.body.querySelectorAll(query)) {
+        if (!ids.has(mediaVeilId(media))) continue;
+        cleanup(media);
+        inspect(media);
+    }
+}
+
+export function reloadMarks(event) {
+    const inPlace = Boolean(event?.detail?.inPlace) && mode !== 'sfw' && !shell?.goneView?.('gallery')?.on;
+    const changedIds = event?.detail?.changedIds;
+    if (inPlace && Array.isArray(changedIds) && changedIds.length && observer && viewport && requests && !requests.signal.aborted && !(mode === 'all' && !anyVeil())) {
+        reapplyChangedMedia(changedIds);
+        document.dispatchEvent(new CustomEvent('amb-marks-reload'));
+        return;
+    }
     watch();
     document.dispatchEvent(new CustomEvent('amb-marks-reload'));
+    if (inPlace) return;
     shell.galleryLoaded = false;
     if (shell.galleryPanel?.getClientRects().length) {
         void shell.loadGalleryImages(1, true, { refresh: false, keepScroll: true });

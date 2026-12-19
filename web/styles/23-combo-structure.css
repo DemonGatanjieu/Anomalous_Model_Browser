@@ -238,7 +238,7 @@
 
 /* The toast after keeping an image as a combo: thumbnail, message + name box, Open. */
 .anomalous-mixer-toast.anomalous-kept-toast {
-    max-width: min(440px, calc(100vw - 48px));
+    max-width: min(440px, calc(100vw - 32px));
     padding: 8px 10px;
 }
 

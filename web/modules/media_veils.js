@@ -9,6 +9,7 @@
 const news = new EventTarget();
 let veils = { items: {}, modelTags: {}, galleryTags: {} };
 let reading = null;
+let loaded = false;
 
 export const tagKey = value => String(value).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
 export const tagGroup = scope => (scope === 'models' ? 'modelTags' : 'galleryTags');
@@ -37,15 +38,40 @@ async function call(route, body) {
     return (await response.json()).veils;
 }
 
-function take(next) {
+function sameMap(a, b) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const key of keys) if ((a[key] || '') !== (b[key] || '')) return false;
+    return true;
+}
+
+function blurDiff(prev, next) {
+    if (!sameMap(prev.modelTags, next.modelTags) || !sameMap(prev.galleryTags, next.galleryTags)) {
+        return { inPlace: false, changedIds: [] };
+    }
+    const changedIds = [];
+    let blurOnly = true;
+    for (const key of new Set([...Object.keys(prev.items), ...Object.keys(next.items)])) {
+        const before = prev.items[key] || '';
+        const after = next.items[key] || '';
+        if (before === after) continue;
+        changedIds.push(key);
+        if ((before !== '' && before !== 'blur') || (after !== '' && after !== 'blur')) blurOnly = false;
+    }
+    return { inPlace: blurOnly && changedIds.length > 0, changedIds };
+}
+
+function take(next, { initial = false } = {}) {
+    const prev = veils;
     veils = normalize(next);
-    news.dispatchEvent(new Event('change'));
+    const { inPlace, changedIds } = initial ? { inPlace: false, changedIds: [] } : blurDiff(prev, veils);
+    loaded = true;
+    news.dispatchEvent(new CustomEvent('change', { detail: { inPlace, changedIds } }));
 }
 
 /** The veils, read once per page (or again with `fresh`). A failed read keeps the last copy. */
 export function loadVeils(fresh = false) {
     if (!reading || fresh) {
-        reading = call('media_veils/read', {}).then(take, () => { reading = null; });
+        reading = call('media_veils/read', {}).then(next => take(next, { initial: !loaded }), () => { reading = null; });
     }
     return reading.then(() => veils);
 }

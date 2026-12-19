@@ -67,6 +67,29 @@ export function createGallerySearchBar(owner) {
     return header;
 }
 
+function appendGalleryPage(owner, images, reset) {
+    const incomingItems = images.map(imgData => {
+        const q_sub = encodeURIComponent(imgData.subfolder);
+        const q_file = encodeURIComponent(imgData.filename);
+        return {
+            filename: imgData.filename,
+            subfolder: imgData.subfolder || '',
+            media_type: imgData.media_type,
+            mtime: imgData.mtime,
+            url: `/view?filename=${q_file}&subfolder=${q_sub}&type=output`,
+            sourceImage: {
+                type: 'output',
+                filename: imgData.filename,
+                subfolder: imgData.subfolder || '',
+            }
+        };
+    });
+    owner.galleryImagesList = reset ? incomingItems : [...(owner.galleryImagesList || []), ...incomingItems];
+    for (const imgData of images) {
+        owner.galleryGrid.insertBefore(createGalleryCard(owner, imgData, { showViewer: showGalleryViewer }), owner.gallerySentinel);
+    }
+}
+
 export async function loadGalleryImages(page = 1, reset = false, { refresh = reset, keepScroll = false } = {}) {
         if (this.galleryLoading && !reset) return;
         this.galleryLoading = true;
@@ -82,6 +105,7 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                 this.gallerySearchCount.textContent = query && Number.isFinite(data.total) ? t('gallerySearchCount', { count: data.total }) : '';
             }
 
+            const targetPages = reset && keepScroll ? Math.max(1, this.galleryCurrentPage || 1) : 1;
             const scroll = keepScroll ? this.galleryGrid.scrollTop : null;
             const focused = document.activeElement;
             const returnFocus = reset && this.galleryGrid.contains(focused) && focused.matches('[data-amb-output-url]')
@@ -97,42 +121,33 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
             }
 
             if (data.images && data.images.length > 0) {
-                const incomingItems = data.images.map(imgData => {
-                    const q_sub = encodeURIComponent(imgData.subfolder);
-                    const q_file = encodeURIComponent(imgData.filename);
-                    return {
-                        filename: imgData.filename,
-                        subfolder: imgData.subfolder || '',
-                        media_type: imgData.media_type,
-                        mtime: imgData.mtime,
-                        url: `/view?filename=${q_file}&subfolder=${q_sub}&type=output`,
-                        sourceImage: {
-                            type: 'output',
-                            filename: imgData.filename,
-                            subfolder: imgData.subfolder || '',
-                        }
-                    };
-                });
-                if (reset) {
-                    this.galleryImagesList = incomingItems;
-                } else {
-                    this.galleryImagesList = [...(this.galleryImagesList || []), ...incomingItems];
-                }
+                appendGalleryPage(this, data.images, reset);
+                this.galleryCurrentPage = page;
+                this.galleryHasMore = page < data.pages;
 
-                for (const imgData of data.images) {
-                    this.galleryGrid.insertBefore(createGalleryCard(this, imgData, { showViewer: showGalleryViewer }), this.gallerySentinel);
+                if (reset && keepScroll && targetPages > 1 && this.galleryHasMore) {
+                    try {
+                        for (let next = page + 1; next <= targetPages && this.galleryHasMore; next++) {
+                            const more = await this.galleryTools.load(next, false, false);
+                            if (id !== this.galleryRequestId) return;
+                            if (more.images && more.images.length > 0) {
+                                appendGalleryPage(this, more.images, false);
+                                this.galleryCurrentPage = next;
+                                this.galleryHasMore = next < more.pages;
+                            } else {
+                                this.galleryHasMore = false;
+                                break;
+                            }
+                        }
+                    } catch (moreError) {
+                        if (moreError.name === 'AbortError' || id !== this.galleryRequestId) return;
+                        console.error('Failed to restore gallery pages', moreError);
+                    }
                 }
 
                 if (scroll !== null) this.galleryGrid.scrollTop = scroll;
                 returnFocus?.();
-                this.galleryCurrentPage = page;
-                this.galleryHasMore = page < data.pages;
-
-                if (!this.galleryHasMore) {
-                    this.gallerySentinel.textContent = t('galleryNoMore');
-                } else {
-                    this.gallerySentinel.textContent = t('galleryScrollMore');
-                }
+                this.gallerySentinel.textContent = this.galleryHasMore ? t('galleryScrollMore') : t('galleryNoMore');
             } else {
                 this.galleryHasMore = false;
                 const empty = query ? 'gallerySearchEmpty' : galleryKeptOnly() ? 'galleryKeptEmpty' : 'galleryEmpty';
