@@ -1,10 +1,38 @@
 /** Main browser panel visibility and recoverable detail cleanup. */
 
-import { stopAudioStudioPlayback } from './ui_audio_studio.js';
-import { stopGalleryAudio } from './ui_audio_gallery.js';
-import { leaveScanPage } from './ui_scan_page.js';
-import { leavePromptPage } from './ui_prompt_composer.js';
 import { comfyDialogOpen, guardComfyShortcuts } from './ui_key_guard.js';
+
+const panelCleanups = {
+    audioStudio: null,
+    audioGallery: null,
+    scanPage: null,
+    promptComposer: null,
+};
+
+/** Registers a cleanup hook once a lazily loaded panel module has arrived. */
+export function registerPanelCleanup(key, fn) {
+    if (Object.prototype.hasOwnProperty.call(panelCleanups, key)) {
+        panelCleanups[key] = typeof fn === 'function' ? fn : null;
+    }
+}
+
+/** Runs a registered panel cleanup synchronously; never imports unopened modules. */
+export function runPanelCleanup(owner, key) {
+    const cleanup = panelCleanups[key];
+    if (cleanup) {
+        cleanup();
+        return;
+    }
+    // Prompts can also be mounted directly via ui_shell_nav.js without browser.js's loader.
+    if (key === 'promptComposer' && owner?.promptPanel?.querySelector?.('.anomalous-prompt-page')) {
+        void import('./ui_prompt_composer.js').then((mod) => {
+            panelCleanups.promptComposer = mod.leavePromptPage;
+            if (!owner.modal?.classList?.contains('visible') || owner.promptPanel?.style?.display === 'none') {
+                mod.leavePromptPage();
+            }
+        }).catch(() => {});
+    }
+}
 
 function restoreWorkspaceReturnPanel(owner) {
     const state = owner.workspaceReturnState;
@@ -139,14 +167,14 @@ export function hideAllPanels() {
     if (this.activityPanel) this.activityPanel.style.display = 'none';
     if (this.aiPanel) this.aiPanel.style.display = 'none';
     if (this.promptPanel) this.promptPanel.style.display = 'none';
-    leavePromptPage();
+    runPanelCleanup(this, 'promptComposer');
     this.closePosePage?.();
     if (this.scanPanel) this.scanPanel.style.display = 'none';
     if (this.settingsPanel) this.settingsPanel.style.display = 'none';
     document.getElementById('anomalous-global-settings-btn')?.classList.remove('is-active');
-    leaveScanPage();
-    stopAudioStudioPlayback();
-    stopGalleryAudio();
+    runPanelCleanup(this, 'scanPage');
+    runPanelCleanup(this, 'audioStudio');
+    runPanelCleanup(this, 'audioGallery');
     if (this.currentDetailObserver) {
         this.currentDetailObserver.disconnect();
         this.currentDetailObserver = null;

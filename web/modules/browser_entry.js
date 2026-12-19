@@ -242,12 +242,17 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
         // Beside this file, not under a fixed name: the plugin folder may be called anything
         // (a ZIP from GitHub unpacks as Anomalous_Model_Browser-main), and ComfyUI serves it by that name.
         const cssPath = new URL('../styles.css', import.meta.url).pathname;
-        const cssUrl = cssPath + '?v=20261126-candidates';
-        if (!document.querySelector(`link[href^="${cssPath}"]`)) {
+        const bundleUrl = '/anomalous/styles.css';
+        const fallbackUrl = cssPath + '?v=20261126-candidates';
+        if (!document.querySelector(`link[href="${bundleUrl}"], link[href^="${cssPath}"]`)) {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
             link.type = 'text/css';
-            link.href = cssUrl;
+            link.href = bundleUrl;
+            // One-shot fallback to the static @import manifest if the bundle route is unavailable.
+            link.addEventListener('error', () => {
+                link.href = fallbackUrl;
+            }, { once: true });
             document.head.appendChild(link);
         }
 

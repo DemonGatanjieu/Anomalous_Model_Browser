@@ -1088,3 +1088,7 @@ Private token allocation reserves each new mapping under the task storage lock. 
 保存的方案按原文检索；MCP 预览保留字面标记及换行，超长字段通过 `truncated` 列出。私密任务封存文字，普通任务存在隐藏模型时，正面和负面文字中的尖括号标记单独封存。
 
 `material_schema.prompt_plan_text()` 依据 `web/modules/prompt_composition.js` 的版本、分轨、开关及已合成判断读取本地方案；已有正文直接采用时保留其字面空白。
+
+## Stylesheet bundle
+
+`api/style_bundle.py` registers `GET /anomalous/styles.css`, keeping `web/styles.css` as the single source-of-truth manifest and fallback. It validates every `@import` target strictly inside `web/styles/`, rewrites relative asset `url(...)` references to `/extensions/<plugin>/...` (including legacy `url('assets/...')` rules pointing at `web/assets/`), caches the UTF-8 bundle and strong SHA-256 ETag in memory under a lock keyed by `(rel_path, st_mtime_ns, st_size)` signatures, serves `304 Not Modified` on matching `If-None-Match` with `Cache-Control: no-cache`, and runs all disk work via `asyncio.to_thread()`.
