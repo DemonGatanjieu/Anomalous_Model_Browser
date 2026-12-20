@@ -24,6 +24,7 @@ import { tidyCount } from './model_placement.js';
 import {
     DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isCommonModelType, sameGroup, typeLabel, typeOrderRank,
 } from './model_type_labels.js';
+import { hiddenAdjustedCount, setModelGone } from './ui_model_gone.js';
 
 export { DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isCommonModelType, sameGroup, typeLabel, typeOrderRank };
 
@@ -127,7 +128,7 @@ export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
         const active = sameGroup(group, scope);
         const whole = active && !scope.subfolder && !scope.rootOnly;
         // The folder counts date from the last folder load; the listed type counts what it shows.
-        const count = whole ? listed : groupModelCount(group);
+        const count = whole ? listed : hiddenAdjustedCount(groupModelCount(group), group.hidden_count || 0);
         if (!count && !active) continue;
         const chip = document.createElement('button');
         chip.type = 'button';
@@ -175,7 +176,7 @@ export function renderModelTabs(owner) {
     list.setAttribute('role', 'tablist');
     const current = ['tidy', 'sources'].includes(owner.modelView) ? owner.modelView : '';
     const tabs = [
-        ['', 'modelTabAll', () => { owner.modelView = ''; owner.loadModels(); }],
+        ['', 'modelTabAll', () => { owner.modelView = ''; setModelGone(owner, false); owner.loadModels(); }],
         ['tidy', 'tidyChip', () => showModelTidy(owner)],
         ['sources', 'toolModelSourcesShort', () => owner.showModelSources('library')],
     ];
@@ -188,7 +189,7 @@ export function renderModelTabs(owner) {
         const name = document.createElement('span');
         name.textContent = t(labelKey);
         tab.append(name);
-        tab.onclick = () => { if (view !== current) open(); };
+        tab.onclick = () => { if (view !== current || (view === '' && owner.modelGone)) open(); };
         if (view === 'tidy') {
             tab.title = t('tidyChipTitle');
             tidyCount().then(count => {

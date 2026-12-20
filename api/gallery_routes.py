@@ -125,22 +125,22 @@ def _gallery_listing(output_dir, refresh, query, media="image", hidden=frozenset
     return _filter_listing(output_dir, _gallery_images(output_dir, refresh), query, media, hidden)
 
 
-def _filter_listing(output_dir, images, query, media, hidden, gone=False):
+def _filter_listing(output_dir, images, query, media, hidden, gone=False, include_hidden=False):
     """Filter a single newest-first snapshot by media, format and generation metadata; what you set to
-    「不显示」 never leaves (media_veils.py) but in the `gone` view, what you covered or blurred goes out marked."""
-    images = media_veils.visible_outputs(os.path.realpath(output_dir), images, gone)
+    「不显示」 never leaves (media_veils.py) unless `gone` or local UI-only `include_hidden` asks for it."""
+    images = media_veils.visible_outputs(os.path.realpath(output_dir), images, gone, include_hidden=include_hidden)
     if media != "all" or hidden:
         images = [item for item in images
                   if media in ("all", item["media_type"]) and _format(item["filename"]) not in hidden]
     return filter_images(os.path.realpath(output_dir), images, query) if query else images
 
 
-def _gallery_page_source(output_dir, refresh, query, media, hidden, kept_only=False, gone=False):
+def _gallery_page_source(output_dir, refresh, query, media, hidden, kept_only=False, gone=False, include_hidden=False):
     """The listing (only the images kept as a recipe, combo or prompt when `kept_only`; only those set
     to 「不显示」 when `gone`), and whether the output folder has any video (the gallery offers its
     Pictures / Videos switch only then)."""
     snapshot = _gallery_images(output_dir, refresh)
-    images = _filter_listing(output_dir, snapshot, query, media, hidden, gone)
+    images = _filter_listing(output_dir, snapshot, query, media, hidden, gone, include_hidden=include_hidden)
     if kept_only:
         from .kept_images import kept_keys  # here: kept_images reaches back to this module through the stores
         kept = kept_keys()

@@ -130,13 +130,17 @@ async function versionEyes(page, single) {
     await page.locator('.anomalous-action-menu').getByText('模糊', { exact: true }).click();
     await grid.locator('.anomalous-card[data-amb-veil="blur"]').waitFor();
     await verify(2);
+    // Row 4: switching to Off reveals manual blur in the UI too (strips data-amb-mask).
     await setVisibility(page, 'all');
+    await single.locator('img:not([data-amb-mask])').waitFor();
+    await folded.locator('img:not([data-amb-mask])').waitFor();
+    assert.equal(await grid.locator('.amb-mask-control').count(), 0);
+    await setVisibility(page, 'hide');
     await single.locator('img[data-amb-mask=blur]').waitFor();
-    await folded.locator('img[data-amb-mask=show]').waitFor();
-    assert.equal(await grid.locator('.amb-mask-control').count(), 1);
     const undo = page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true });
     await undo.click();
     await undo.waitFor({ state: 'detached' });
+    await setVisibility(page, 'all');
     await page.waitForFunction(() => !document.querySelector('#anomalous-grid .amb-mask-control'));
 }
 
@@ -347,7 +351,7 @@ export async function exerciseGallery(page, check, theme) {
         return Math.abs(p.right - a.right);
     });
     assert.ok(aligned <= 2, `shield popover right-aligns to trigger (diff ${aligned}px)`);
-    await loc('.amb-vis-menu').getByText('全部正常显示。', { exact: true }).waitFor();
+    await loc('.amb-vis-menu').getByText('全部正常显示（含手动遮挡，方便自己使用）。', { exact: true }).waitFor();
     await loc('.amb-vis-menu').getByText('轻度', { exact: true }).click();
     await loc('.amb-vis-menu').getByText(/点一下可临时查看/).waitFor();
     assert.equal(await loc('.amb-vis-shield').getAttribute('data-mode'), 'blur');
@@ -559,12 +563,13 @@ export async function exerciseContentRules(page, check, theme) {
         // Settings shows the same five levels; the line under them follows the choice.
         const settings = page.locator('#anomalous-settings-panel');
         assert.equal(await settings.locator('[data-rating=adult] [data-choice=hide]').innerText(), '屏蔽', 'settings shield labels third column Block');
+    assert.equal(await settings.locator('[data-rating=manual] [data-choice=hide]').innerText(), '按设定', 'settings shield shows Row 4 manual rules');
         await settings.locator('.amb-shield-level[data-mode=blur]').click();
         await settings.getByText(/点一下可临时查看/).waitFor();
         await check('#anomalous-settings-panel');
         assert.equal(await page.locator('.amb-vis-shield').getAttribute('data-mode'), 'blur');
         await settings.locator('.amb-shield-level[data-mode=all]').click();
-        await settings.getByText('全部正常显示。', { exact: true }).waitFor();
+        await settings.getByText('全部正常显示（含手动遮挡，方便自己使用）。', { exact: true }).waitFor();
         await exact(settings, '分级设置…').click();
         if (theme === 'light') await page.setViewportSize({ width: 390, height: 700 });
         await dialog.locator('input[name=enabled]:enabled').waitFor();

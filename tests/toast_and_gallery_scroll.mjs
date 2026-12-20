@@ -278,12 +278,13 @@ const flush = () => new Promise(resolve => origSetTimeout(resolve, 10));
     const veilEvents = [];
     onVeils(event => veilEvents.push(event.detail));
 
-    // Seed initial blur on b.png so observer stays active across single-item toggles
+    // Seed initial blur on b.png and enter Standard mode (Row 4 honors manual veils)
     serverVeils = { items: { 'output:sub/b.png': 'blur' }, modelTags: {}, galleryTags: {} };
     createShield(shell);
+    setVisibility('hide', false);
     await flush();
     assert.equal(veilEvents[0].inPlace, false, 'initial loadVeils must not claim inPlace');
-    assert.equal(imgB.dataset.ambMask, 'blur', 'b.png initially blurred');
+    assert.equal(imgB.dataset.ambMask, 'blur', 'b.png initially blurred under Standard');
     assert.equal(imgA.dataset.ambMask, 'show', 'a.png initially shown');
 
     galleryLoads.length = 0;
@@ -378,15 +379,14 @@ const flush = () => new Promise(resolve => origSetTimeout(resolve, 10));
     setVisibility('all', false);
     await flush();
     assert.equal(galleryLoads.length, 0, 'blur -> all must NOT reload gallery');
-    assert.equal(markRequests.length, 0, 'blur -> all with active observer makes 0 extra mark requests');
-    assert.equal(imgS.dataset.ambMask, 'show', 'sensitive image revealed in Off mode');
-    assert.equal(imgA.dataset.ambMask, 'blur', 'manual veil remains blurred in Off mode');
+    assert.equal(imgS.dataset.ambMask, undefined, 'sensitive image unmasked in Off mode');
+    assert.equal(imgA.dataset.ambMask, undefined, 'manual veil revealed in Off mode (Row 4)');
 
     setVisibility('blur', false);
     await flush();
     assert.equal(galleryLoads.length, 0, 'all -> blur must NOT reload gallery');
-    assert.equal(markRequests.length, 0, 'all -> blur with active observer makes 0 extra mark requests');
     assert.equal(imgS.dataset.ambMask, 'blur', 'sensitive image re-blurred in Light mode');
+    assert.equal(imgA.dataset.ambMask, 'blur', 'manual veil re-blurred in Light mode (Row 4)');
 
     // Different server-filtered set triggers keepScroll reload
     galleryLoads.length = 0;

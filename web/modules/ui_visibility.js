@@ -4,8 +4,8 @@
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { customChoices, customKey, customRatings, galleryListKey, initialCustom, initialMode, markRequest, mediaRef, modes, policy, ratings,
-    screenRating, visibilityKey } from './media_visibility.js';
+import { customChoices, customKey, customRatings, customRows, galleryListKey, initialCustom, initialMode, manualPolicy, markRequest, mediaRef, modes, policy, ratings,
+    screenRating, showsHiddenItems, visibilityKey } from './media_visibility.js';
 import { anyVeil, loadVeils, modelId, onVeils, outputId } from './media_veils.js';
 import { attachReason, reasonText } from './ui_mask_reason.js';
 
@@ -26,7 +26,9 @@ const eye = icon('<path d="M2.5 12C4.7 7.9 8 5.8 12 5.8s7.3 2.1 9.5 6.2c-2.2 4.1
 const eyeShut = icon('<path d="M3.5 9.5c2.2 3.4 5.1 5.1 8.5 5.1s6.3-1.7 8.5-5.1M12 14.6v3.2M7.1 13.4l-1.7 2.7M16.9 13.4l1.7 2.7"/>');
 export const visibility = () => mode;
 export const customChoice = () => ({ ...custom });
-const hides = () => mode === 'hide' || mode === 'sfw' || mode === 'custom' && Object.values(custom).includes('hide');
+const hides = () => mode === 'hide' || mode === 'sfw'
+    || mode === 'custom' && customRatings.some(rating => custom[rating] === 'hide')
+    || manualPolicy(mode, custom) === 'hide' && anyVeil();
 const screen = (rating, veil) => policy(mode, rating, veil, custom);
 
 // Model cards and large views can defer the file itself in any level that hides.
@@ -220,7 +222,7 @@ function watch() {
     waiting.clear();
     lockReveals();
     document.querySelectorAll('[data-amb-mask]').forEach(cleanup);
-    if (mode === 'all' && !anyVeil()) return; // "show everything" still covers what you set yourself
+    if (mode === 'all' && manualPolicy(mode, custom) === 'show') return; // Off reveals manual veils in UI too
     requests = new AbortController();
     const { signal } = requests;
     let loading = false;
@@ -304,12 +306,12 @@ export function reloadMarks(event) {
     const inPlace = Boolean(detail.inPlace) && mode !== 'sfw' && !goneOn;
     const active = Boolean(observer && viewport && requests && !requests.signal.aborted);
     const changedIds = detail.changedIds;
-    if (inPlace && Array.isArray(changedIds) && changedIds.length && active && !(mode === 'all' && !anyVeil())) {
+    if (inPlace && Array.isArray(changedIds) && changedIds.length && active && !(mode === 'all' && manualPolicy(mode, custom) === 'show')) {
         reapplyChangedMedia(changedIds);
         document.dispatchEvent(new CustomEvent('amb-marks-reload'));
         return;
     }
-    if (detail.policyOnly && active && !(mode === 'all' && !anyVeil())) {
+    if (detail.policyOnly && active && !(mode === 'all' && manualPolicy(mode, custom) === 'show')) {
         reapplyPolicy();
     } else {
         watch();
@@ -325,6 +327,7 @@ export function reloadMarks(event) {
 export function setVisibility(value, persist = true) {
     if (!modes.includes(value) || mode === value) return;
     const prevMode = mode;
+    const prevHidden = showsHiddenItems(prevMode, custom);
     const prevKey = galleryListKey(prevMode, custom);
     mode = value;
     if (persist) {
@@ -334,15 +337,20 @@ export function setVisibility(value, persist = true) {
     const sameList = goneOn ? (prevMode !== 'sfw' && mode !== 'sfw') : prevKey === galleryListKey(mode, custom);
     sync();
     reloadMarks({ detail: { policyOnly: true, sameList } });
+    const nextHidden = showsHiddenItems(mode, custom);
+    const mustReloadModels = prevHidden !== nextHidden || prevMode === 'sfw' || (mode === 'sfw' && Boolean(shell?.modelGone));
+    if (prevHidden !== nextHidden) shell?.renderSidebar?.();
+    if (mustReloadModels && shell?.grid?.getClientRects().length) void shell.loadModels();
 }
 
-/** 「自定义」: each of `choices` (sensitive, adult, unknown) gets show, blur or hide. */
+/** 「自定义」: each of `choices` (sensitive, adult, unknown, manual) gets show, blur or hide. */
 export function setCustom(choices, persist = true) {
     const next = { ...custom };
-    for (const rating of customRatings) {
-        if (customChoices.includes(choices[rating])) next[rating] = choices[rating];
+    for (const row of customRows) {
+        if (customChoices.includes(choices[row])) next[row] = choices[row];
     }
-    if (customRatings.every(rating => next[rating] === custom[rating])) return;
+    if (customRows.every(row => next[row] === custom[row])) return;
+    const prevHidden = showsHiddenItems(mode, custom);
     const prevKey = galleryListKey(mode, custom);
     custom = next;
     if (persist) {
@@ -353,6 +361,11 @@ export function setCustom(choices, persist = true) {
         const goneOn = Boolean(shell?.goneView?.('gallery')?.on);
         const sameList = goneOn || prevKey === galleryListKey(mode, custom);
         reloadMarks({ detail: { policyOnly: true, sameList } });
+        const nextHidden = showsHiddenItems(mode, custom);
+        if (prevHidden !== nextHidden) {
+            shell?.renderSidebar?.();
+            if (shell?.grid?.getClientRects().length) void shell.loadModels();
+        }
     }
 }
 

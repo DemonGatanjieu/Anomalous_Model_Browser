@@ -179,10 +179,19 @@ def output_id(subfolder, filename):
     return "output:" + "/".join(part for part in ((subfolder or "").replace("\\", "/"), filename) if part)
 
 
-def visible_outputs(root, images, gone=False):
+def has_hidden_models(current=None):
+    """True when any model item or model tag is set to 「不显示」."""
+    current = current or state()
+    if any(value == "hide" and not str(key).startswith("output:") for key, value in (current.get("items") or {}).items()):
+        return True
+    return any(value == "hide" for value in _tags_of(current, "models").values())
+
+
+def visible_outputs(root, images, gone=False, include_hidden=False):
     """The output listing without the pictures set to 「不显示」 (including legacy gallery "cover",
     by themselves or by one of your gallery tags); blurred ones carry `veil`. With `gone`, only those,
-    marked "gone" for the 「不显示」 view."""
+    marked "gone" for the 「不显示」 view. With `include_hidden` (local UI-only override for Shield Row 4),
+    hidden pictures stay in the list marked `veil="hide"`."""
     current = state()
     gallery_tags = _tags_of(current, "gallery")
     if not current.get("items") and not gallery_tags:
@@ -204,7 +213,7 @@ def visible_outputs(root, images, gone=False):
         if gone:
             if veil == "hide":
                 result.append(dict(image, veil="gone"))
-        elif veil != "hide":
+        elif include_hidden or veil != "hide":
             result.append(dict(image, veil=veil) if veil else image)
     return result
 

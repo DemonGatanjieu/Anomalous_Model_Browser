@@ -125,5 +125,10 @@ export async function loadModelItems(signal) {
     const response = await fetch('/anomalous/quick_index', { signal });
     if (!response.ok) throw new Error(`quick index ${response.status}`);
     const { models = [] } = await response.json();
-    return models.filter(model => MODEL_LOADERS[model.type] && offered(model)).map(modelItem);
+    const [{ visibility, customChoice }, { showsHiddenItems }] = await Promise.all([
+        import('./ui_visibility.js'),
+        import('./media_visibility.js'),
+    ]);
+    const includeHidden = showsHiddenItems(visibility(), customChoice());
+    return models.filter(model => MODEL_LOADERS[model.type] && offered(model, false, includeHidden)).map(modelItem);
 }

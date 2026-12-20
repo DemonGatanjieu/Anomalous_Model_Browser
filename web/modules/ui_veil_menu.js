@@ -6,7 +6,8 @@
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { visibility } from './ui_visibility.js';
+import { customChoice, setVisibility, visibility } from './ui_visibility.js';
+import { manualPolicy } from './media_visibility.js';
 import { currentVeils, normalizeScopedVeil, scopeVeils, setVeils, tagGroup, tagKey } from './media_veils.js';
 
 const ICONS = { hide: '⊘', cover: '◐', blur: '◌', off: '↺' };
@@ -29,8 +30,12 @@ export async function changeVeils(group, keys, value, name) {
     const failed = await setVeils({ [group]: Object.fromEntries(keys.map(key => [key, value])) });
     if (failed) return void showWorkbenchToast(t(failed));
     const undo = { label: t('veilUndo'), run: () => void setVeils({ [group]: before }) };
-    showWorkbenchToast(t('veilDone_' + (value || 'off'), { name }),
-        value === 'hide' ? [undo, { label: t('veilFind'), run: () => manageVeils(scopeOf(group, keys)) }] : undo);
+    const offNow = Boolean(value) && manualPolicy(visibility(), customChoice()) === 'show';
+    const message = offNow ? t('veilDoneOffHint', { name }) : t('veilDone_' + (value || 'off'), { name });
+    const actions = offNow
+        ? [undo, { label: t('veilSwitchStandard'), run: () => setVisibility('hide') }]
+        : value === 'hide' ? [undo, { label: t('veilFind'), run: () => manageVeils(scopeOf(group, keys)) }] : undo;
+    showWorkbenchToast(message, actions);
 }
 
 /**

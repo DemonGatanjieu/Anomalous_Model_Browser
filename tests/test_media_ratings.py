@@ -21,7 +21,7 @@ class RatingsTests(unittest.TestCase):
 
     def test_custom_choices(self):
         self.assertIsNone(ratings.custom_choices("hide", {"x": 1}))
-        self.assertEqual(ratings.custom_choices("custom", {"adult": "hide"}),
+        self.assertEqual(ratings.custom_choices("custom", {"adult": "hide", "manual": "show"}),
                          {"sensitive": "show", "adult": "hide", "unknown": "show"})
         for bad in (None, [], {"adult": "peek"}, {"safe": "show"}):
             with self.assertRaises(ValueError):

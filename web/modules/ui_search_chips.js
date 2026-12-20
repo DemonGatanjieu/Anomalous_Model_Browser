@@ -177,5 +177,18 @@ export function createSearchChips({ placeholder = '', help = '', onChange } = {}
         clearBtn.setAttribute('aria-label', t('searchChipsClear'));
         renderChips();
     };
-    return { element: root, countElement: count, getTerms: currentTerms, refresh };
+    const setTerms = (nextTerms = []) => {
+        clearTimeout(timer);
+        chips.length = 0;
+        for (const raw of nextTerms) {
+            const term = normaliseTerm(raw);
+            if (term && !chips.some(existing => existing.toLowerCase() === term.toLowerCase())) chips.push(term);
+        }
+        input.value = '';
+        renderChips();
+        const terms = currentTerms();
+        clearBtn.hidden = terms.length === 0;
+        lastEmitted = JSON.stringify(terms.map(term => term.toLowerCase()));
+    };
+    return { element: root, countElement: count, getTerms: currentTerms, setTerms, refresh };
 }

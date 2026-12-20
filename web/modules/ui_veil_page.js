@@ -90,6 +90,8 @@ export function veilPage(parent, signal, onCount) {
     };
 
     const tagSection = part(parent, t('veilTags'), '');
+    const galleryTagNote = text(tagSection.box, 'small', t('veilGalleryTagNote'), 'amb-veil-tag-note');
+    galleryTagNote.hidden = true;
     const poolsWrap = text(tagSection.box, 'div', '', 'amb-veil-pools');
     const targets = { models: 'cover', gallery: 'hide' };
     let targetVeil = targets[scope];
@@ -236,6 +238,7 @@ export function veilPage(parent, signal, onCount) {
         say.textContent = t(models ? 'veilSay_models' : 'veilSay_gallery');
         tagSection.title.textContent = t(models ? 'veilTags_models' : 'veilTags_gallery');
         tagSection.hint.textContent = t('veilTagsHint');
+        galleryTagNote.hidden = models;
         itemSection.title.textContent = t(models ? 'veilItems_models' : 'veilItems_gallery');
         itemSection.hint.textContent = t(models ? 'veilItemsHint_models' : 'veilItemsHint_gallery');
     }

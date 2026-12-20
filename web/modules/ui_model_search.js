@@ -23,7 +23,7 @@ export function matchesModelQuery(model, query) {
     }
     const words = input.split(/\s+/);
     const text = [
-        model?.filename, model?.root_label, model?.subfolder, meta.custom_name, meta.name, meta.baseModel, meta.custom_notes,
+        model?.filename, model?.root_label, model?.subfolder, meta.custom_name, meta.name, meta.version_name, meta.baseModel, meta.custom_notes, meta.ai_note,
         ...(Array.isArray(meta.trainedWords) ? meta.trainedWords : []),
         ...(Array.isArray(meta.headerWords) ? meta.headerWords : []), ...tags,
     ].filter(Boolean).join('\n').toLowerCase();

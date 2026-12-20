@@ -162,6 +162,7 @@ def setup_routes(app):
     app.router.add_post('/anomalous/media_veils/read', media_veils.api_veils)
     app.router.add_post('/anomalous/media_veils', media_veils.api_veils)
     app.router.add_get('/anomalous/media_veils/tags', veil_tags.api_veil_tags)
+    app.router.add_get('/anomalous/gone_models', model_type_listing.api_get_gone_models)
     app.router.add_post('/anomalous/model_tags/fill', model_tags_fill.api_fill_tags)
     app.router.add_get('/anomalous/gallery_images', gallery_routes.api_get_gallery_images)
     app.router.add_post('/anomalous/delete_gallery_image', gallery_routes.api_delete_gallery_image)

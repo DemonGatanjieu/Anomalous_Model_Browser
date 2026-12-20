@@ -134,42 +134,41 @@ def _batch_folder_trees(roots):
 
 
 def _collect_folders():
+    from .model_type_listing import _hidden_model_counts
     active = get_active_model_groups()
     trees = _batch_folder_trees(r["base_dir"] for g in active["groups"] for r in g["roots"])
+    hidden_by_root, hidden_total = _hidden_model_counts(active["groups"], trees)
     result = []
     for group in active["groups"]:
-        root_entries = []
-        total_models = 0
+        root_entries, total_models, group_hidden = [], 0, 0
         for root in group["roots"]:
             tree = trees.get(root["base_dir"]) if trees is not None else None
             if tree is None:
                 tree = _folder_tree(root["base_dir"])
+            hmap = hidden_by_root.get((root["type"], root["path_idx"])) or {}
+            root_hidden = 0
+            for fkey, hcnt in hmap.items():
+                if fkey in tree and hcnt > 0:
+                    tree[fkey]["hidden_count"] = hcnt
+                    root_hidden += hcnt
             count = sum(folder.get("model_count", 0) for folder in tree.values())
             total_models += count
+            group_hidden += root_hidden
             root_entries.append({
-                "type": root["type"],
-                "path_idx": root["path_idx"],
-                "label": root["basename"],
-                "parent": root["parent"],
-                "drive": root.get("drive", ""),
-                "model_count": count,
-                "folders": tree,
+                "type": root["type"], "path_idx": root["path_idx"], "label": root["basename"],
+                "parent": root["parent"], "drive": root.get("drive", ""),
+                "model_count": count, "hidden_count": root_hidden, "folders": tree,
             })
         if not root_entries:
             continue
         primary = next((item for item in root_entries if item["model_count"] > 0), root_entries[0])
         result.append({
-            "group_id": group["group_id"],
-            "mode": group["mode"],
-            "order": group["order"],
-            "type": primary["type"],
-            "path_idx": primary["path_idx"],
-            "label": group["label"],
-            "model_count": total_models,
-            "folders": primary["folders"],
-            "roots": root_entries,
+            "group_id": group["group_id"], "mode": group["mode"], "order": group["order"],
+            "type": primary["type"], "path_idx": primary["path_idx"], "label": group["label"],
+            "model_count": total_models, "hidden_count": group_hidden,
+            "folders": primary["folders"], "roots": root_entries,
         })
-    return {"mode": active["mode"], "folders": result}
+    return {"mode": active["mode"], "folders": result, "hidden_total": hidden_total}
 
 
 async def api_get_folders(request):

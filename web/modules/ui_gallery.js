@@ -15,6 +15,8 @@ import { createGalleryKeptSwitch, createGalleryMediaSwitch } from './ui_gallery_
 import { galleryKeptOnly } from './gallery_filter.js';
 import { galleryTools } from './ui_gallery_tools.js';
 import { barSeparator, dress, relabel } from './ui_gallery_bar.js';
+import { renderGoneBanner } from './ui_gone_view.js';
+import { visibility } from './ui_visibility.js';
 
 const t = (key, params) => translate(key, params);
 
@@ -47,7 +49,13 @@ export function createGallerySearchBar(owner) {
         },
     });
     search.element.classList.add('anomalous-gallery-search');
+    owner.gallerySearch = search;
     owner.gallerySearchCount = search.countElement;
+    owner.syncGalleryGoneBanner = (on, count, onBack) => {
+        owner.galleryPanel?.querySelector('.amb-gone-banner')?.remove();
+        if (!on || !owner.galleryPanel || !owner.galleryGrid) return;
+        owner.galleryPanel.insertBefore(renderGoneBanner({ scope: 'gallery', count, onBack }), owner.galleryGrid);
+    };
 
     owner.galleryMediaSwitch = createGalleryMediaSwitch(() => owner.loadGalleryImages(1, true, { refresh: false }));
     const keptSwitch = createGalleryKeptSwitch(() => owner.loadGalleryImages(1, true, { refresh: false }));
@@ -155,7 +163,10 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
         this.galleryLoading = true;
         const id = this.galleryRequestId = Symbol();
         const query = this.gallerySearchTerms?.length || this.galleryTools.active();
-        const savedScroll = reset && keepScroll ? captureGalleryScroll(this) : null;
+        const savedScroll = reset && keepScroll
+            ? (this._galleryReturnScroll && (this.galleryGrid.scrollTop || 0) <= 4 ? this._galleryReturnScroll : captureGalleryScroll(this))
+            : null;
+        if (reset && !keepScroll) this._galleryReturnScroll = null;
         if (reset) this._galleryPendingScroll = savedScroll;
         this.gallerySentinel.textContent = query && page === 1 ? t('gallerySearching') : t('galleryLoading');
 
@@ -195,10 +206,12 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
                     this.galleryHasMore = extra.hasMore;
                 }
                 this._galleryPendingScroll = null;
+                this._galleryReturnScroll = null;
                 restoreGalleryScroll(this, savedScroll);
                 returnFocus?.();
                 this.gallerySentinel.textContent = this.galleryHasMore ? t('galleryScrollMore') : t('galleryNoMore');
             } else {
+                this._galleryReturnScroll = reset && keepScroll && visibility() === 'sfw' && savedScroll?.scrollTop > 4 ? savedScroll : null;
                 this._galleryPendingScroll = null;
                 this.galleryHasMore = false;
                 const empty = query ? 'gallerySearchEmpty' : galleryKeptOnly() ? 'galleryKeptEmpty' : 'galleryEmpty';

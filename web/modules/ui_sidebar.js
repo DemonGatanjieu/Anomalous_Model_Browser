@@ -292,6 +292,7 @@ export async function loadFolders() {
             const res = await fetch('/anomalous/folders');
             const data = await res.json();
             this.foldersData = data.folders || [];
+            this._hiddenModelsTotal = Number(data.hidden_total) || 0;
             settleModelScope(this);
             this.renderSidebar();
             this.loadModels();

@@ -6,14 +6,16 @@
 import { cancelCoverRelease, coverVariant, isVideoCover, mountCover, updateCardVisibility } from './ui_model_cover.js';
 import { app } from "../../../scripts/app.js";
 import { translate } from './locales.js';
-import { setProtectedSource, visibility } from './ui_visibility.js';
+import { setProtectedSource, customChoice, visibility } from './ui_visibility.js';
+import { showsHiddenItems } from './media_visibility.js';
+import { hiddenAdjustedCount, refreshFolderHiddenCounts, renderGoneTypeChips, setModelGone } from './ui_model_gone.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
 import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
 import { typeBarTools } from './ui_model_type_tools.js';
-import { loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
+import { hasHiddenModels, loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
 import { veilItems } from './ui_veil_menu.js';
-import { setGone } from './ui_gone_view.js';
+import { renderGoneBanner, setGone } from './ui_gone_view.js';
 import { openActionMenu } from './action_menu.js';
 import { matchesModelQuery } from './ui_model_search.js';
 import { renderSourceBadge } from './model_source.js';
@@ -288,24 +290,46 @@ export async function loadModels() {
             }
             const loadController = new AbortController();
             this._modelLoadController = loadController;
+            if (visibility() === 'sfw' && this.modelGone) setModelGone(this, false);
             const veilsRead = loadVeils();
-            const res = await fetch(modelListUrl(this), { signal: loadController.signal });
+            const isGoneView = Boolean(this.modelGone);
+            const res = await fetch(isGoneView ? '/anomalous/gone_models' : modelListUrl(this), { signal: loadController.signal });
             const data = await res.json();
             await veilsRead;
-            // What you set to 「不显示」 is not listed (media_veils.js) but in its own view, opened from the
-            // shield's card (ui_gone_view.js); a change there draws the list again.
-            if (data.models) {
-                const gone = visibility() === 'sfw' ? [] : data.models.filter(model => modelVeil(model) === 'hide');
-                if (!gone.length) this.modelGone = false;
-                data.models = this.modelGone ? gone : data.models.filter(model => modelVeil(model) !== 'hide');
-                setGone(this, 'models', { count: gone.length, on: !!this.modelGone, toggle: () => {
-                    this.modelGone = !this.modelGone;
+            if (this._modelLoadController !== loadController) return;
+            const revealHidden = showsHiddenItems(visibility(), customChoice());
+            let goneByGroup = {};
+            let goneTotal = 0;
+            if (isGoneView) {
+                const allGone = visibility() === 'sfw' ? [] : (data.models || []);
+                goneTotal = allGone.length;
+                goneByGroup = data.by_group || {};
+                this._hiddenModelsTotal = goneTotal;
+                if (!goneTotal) {
+                    setModelGone(this, false);
+                    setGone(this, 'models', { count: 0, on: false, toggle: () => {} });
                     void this.loadModels();
-                } });
+                    return;
+                }
+                const activeGroup = this.modelGoneGroup && goneByGroup[this.modelGoneGroup] ? this.modelGoneGroup : null;
+                this.modelGoneGroup = activeGroup;
+                data.models = activeGroup ? allGone.filter(model => model.group_id === activeGroup) : allGone;
+            } else if (data.models) {
+                if (!hasHiddenModels()) this._hiddenModelsTotal = 0;
+                const localGone = data.models.filter(model => modelVeil(model) === 'hide');
+                goneTotal = typeof this._hiddenModelsTotal === 'number' ? Math.max(this._hiddenModelsTotal, localGone.length) : localGone.length;
+                if (!revealHidden) data.models = data.models.filter(model => modelVeil(model) !== 'hide');
             }
+            setGone(this, 'models', { count: goneTotal, on: Boolean(this.modelGone), toggle: () => {
+                setModelGone(this, !this.modelGone);
+                void this.loadModels();
+            } });
             if (!this._hearsVeils) {
                 this._hearsVeils = true;
-                onVeils(() => { if (this.grid?.getClientRects().length) void this.loadModels(); });
+                onVeils(event => {
+                    if (!event?.detail?.inPlace) void refreshFolderHiddenCounts(this);
+                    if (this.grid?.getClientRects().length) void this.loadModels();
+                });
             }
             this._stopModelDisplay ||= onModelDisplayChange((next, prev) => {
                 applyModelDisplayAttrs(this.grid, next);
@@ -318,7 +342,6 @@ export async function loadModels() {
                     void this.loadModels();
                 }
             });
-            if (this._modelLoadController !== loadController) return;
 
             if (window.anomalous_update_hash_cache && data.models) {
                 window.anomalous_update_hash_cache(data.models);
@@ -332,9 +355,16 @@ export async function loadModels() {
             stopMediaInContainer(this.grid);
             const displayPrefs = modelDisplayPrefs();
             applyModelDisplayAttrs(this.grid, displayPrefs);
-            const types = renderTypeBar(this, this.models.length, typeBarTools(this));
-            this.grid.replaceChildren(renderModelTabs(this), types);
-            const selected = modelTagFilter(this, types, modelListUrl(this));
+            let types = null;
+            if (this.modelGone) {
+                const banner = renderGoneBanner({ scope: 'models', count: goneTotal, onBack: () => { setModelGone(this, false); void this.loadModels(); } });
+                const goneChips = renderGoneTypeChips(this, goneTotal, goneByGroup);
+                this.grid.replaceChildren(renderModelTabs(this), banner, ...(goneChips ? [goneChips] : []));
+            } else {
+                types = renderTypeBar(this, this.models.length, typeBarTools(this));
+                this.grid.replaceChildren(renderModelTabs(this), types);
+            }
+            const selected = types ? modelTagFilter(this, types, modelListUrl(this)) : new Set();
             if (selected.size) data.models = this.models.filter(model => matchesModelTags(model, selected));
 
             const query = this.modelQuery || '';
@@ -375,14 +405,18 @@ export async function loadModels() {
             if (!data.models || data.models.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'anomalous-grid-empty';
-                if (activeFilterCount(filterState) && poolBeforeFilter.length) {
+                if ((activeFilterCount(filterState) || query || selected.size || this.modelBase) && this.models.length) {
                     const msg = document.createElement('span');
-                    msg.textContent = t('modelFilterNone');
+                    msg.textContent = query ? t('modelSearchNone', { query }) : t('modelFilterNone');
                     const clear = document.createElement('button');
                     clear.type = 'button';
                     clear.className = 'amb-mfilter-empty-clear';
-                    clear.textContent = t('gfClear');
+                    clear.textContent = t(query ? 'modelSearchClear' : 'gfClear');
                     clear.onclick = () => {
+                        this.modelQuery = '';
+                        if (this.modelSearchInput) this.modelSearchInput.value = '';
+                        this.modelBase = null;
+                        this.modelTagSelection?.clear();
                         clearModelFilters(filterState);
                         void this.loadModels();
                     };

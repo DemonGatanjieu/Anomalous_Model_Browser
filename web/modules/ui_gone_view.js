@@ -34,3 +34,20 @@ export function goneEntry(owner, close) {
     };
     return entry;
 }
+
+/** In-page banner showing that the user is inside the isolated 「不显示」 view. */
+export function renderGoneBanner({ scope, count, onBack }) {
+    const bar = document.createElement('div');
+    bar.className = 'amb-gone-banner';
+    bar.setAttribute('role', 'status');
+    const info = document.createElement('span');
+    info.className = 'amb-gone-banner-text';
+    info.textContent = t(scope === 'models' ? 'goneBannerModels' : 'goneBannerGallery', { n: count });
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'amb-gone-banner-back';
+    back.textContent = t('goneBannerReturn');
+    back.onclick = onBack;
+    bar.append(info, back);
+    return bar;
+}

@@ -22,6 +22,8 @@ export const outputId = (subfolder, filename) => 'output:' + [subfolder, filenam
 export const currentVeils = () => veils;
 /** Anything set by hand: even 「关闭」 must look at pictures then (blurred, hidden, or shown covered). */
 export const anyVeil = () => [veils.items, veils.modelTags, veils.galleryTags].some(group => Object.keys(group).length > 0);
+export const hasHiddenModels = () => Object.entries(veils.items).some(([id, value]) => value === 'hide' && !id.startsWith('output:'))
+    || Object.values(veils.modelTags || {}).some(value => value === 'hide');
 
 function normalize(next) {
     const legacy = next?.tags && typeof next.tags === 'object' ? next.tags : {};
@@ -109,8 +111,8 @@ export function modelVeil(model) {
     return VEILS.find(veil => found.has(veil)) || '';
 }
 
-/** Lists that offer models leave out 「不显示」 ones; `keep` (the one in use) stays, covered. */
-export const offered = (model, keep = false) => keep || modelVeil(model) !== 'hide';
+/** Lists that offer models leave out 「不显示」 ones; `keep` (the one in use) or `includeHidden` (Row 4 UI-only) keeps it. */
+export const offered = (model, keep = false, includeHidden = false) => keep || includeHidden || modelVeil(model) !== 'hide';
 
 /** Marks `holder` (a card, a cover) so whatever cover shows inside it gets the model's veil. */
 export function markModelVeil(holder, model) {

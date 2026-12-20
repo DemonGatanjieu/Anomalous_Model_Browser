@@ -84,7 +84,7 @@ def _save(changed):
                 db.execute("DELETE FROM facts WHERE rowid IN (SELECT rowid FROM facts ORDER BY rowid LIMIT 10000)")
 
 
-def _basic(root, images, f, mode, custom=None, defer=False, gone=False):
+def _basic(root, images, f, mode, custom=None, defer=False, gone=False, include_hidden=False):
     """`defer`: a later pass rates unmarked pictures by their prompts, then decides whether they show.
     The `gone` view lists what you set to 「不显示」 (including legacy gallery "cover") whatever its rating."""
     saved = ratings.marks()
@@ -99,7 +99,7 @@ def _basic(root, images, f, mode, custom=None, defer=False, gone=False):
         mark = saved.get(uid)
         version = image["stamp"]
         rating, tags = mark[1:] if mark and mark[0] == version else ("unknown", [])
-        if not gone and (image.get("veil") == "cover" or mode == "sfw" and image.get("veil")):  # never reveal in a demo
+        if not gone and (mode == "sfw" and image.get("veil") or not include_hidden and image.get("veil") in ("cover", "hide")):  # never reveal in a demo
             continue
         if not gone and not ratings.visible(mode, rating, custom) and not (defer and rating == "unknown"):
             continue
@@ -271,7 +271,7 @@ def _model_tags(wanted=None):
     return matches if wanted is not None else sorted(labels.values(), key=str.casefold)
 
 
-def _scan(root, rows, f, terms, policy, mode, custom=None):
+def _scan(root, rows, f, terms, policy, mode, custom=None, gone=False):
     hashes = {s: image_search._local_models_for_hash(s) for s in terms if image_search.HASH_TERM.match(s)}
     for key in fields.FILE_FILTERS.values():
         if key in f:
@@ -290,7 +290,8 @@ def _scan(root, rows, f, terms, policy, mode, custom=None):
         for row in group:
             image = row[2]
             name = image["filename"].lower()
-            search = bool(terms and not all(term in name for term in terms))
+            full_name = f"{image.get('subfolder') or ''}/{name}".lower()
+            search = bool(terms and not all(term in full_name for term in terms))
             if ((search or parameters) and not name.endswith(".png")) or (structured and image["media_type"] != "image"):
                 continue
             auto = bool(policy.trie and image["manual"] == "unknown" and name.endswith(".png"))
@@ -302,9 +303,9 @@ def _scan(root, rows, f, terms, policy, mode, custom=None):
                 misses.append((row[0], row[1], image["stamp"]))
                 if row_text:
                     need_text = True
-            pending.append((row, search, auto, deep, row_text, row_tags, cached))
+            pending.append((row, full_name, search, auto, deep, row_text, row_tags, cached))
         prefetched = _prefetch(root, misses, need_text) if misses else None
-        for row, search, auto, deep, row_text, row_tags, cached in pending:
+        for row, full_name, search, auto, deep, row_text, row_tags, cached in pending:
             image = row[2]
             if deep:
                 facts, text = cached if cached is not None else _read(root, row, cache, changed, row_text, row_tags, prefetched)
@@ -313,14 +314,14 @@ def _scan(root, rows, f, terms, policy, mode, custom=None):
                 tags = facts.get("promptTags", ())
                 if wanted and wanted.isdisjoint(tags):
                     continue
-                if search and ("text" not in text or not all(image_search._term_matches(s, text, hashes) for s in terms)):
+                if search and ("text" not in text or not all(s in full_name or image_search._term_matches(s, text, hashes) for s in terms)):
                     continue
                 if not fields.matches(f, facts, text):
                     continue
                 if auto:
                     policy.apply(image, tags)
                 image.update({k: facts[k] for k in ("width", "height") if k in facts})
-            if not ratings.visible(mode, image["rating"], custom) or "ratings" in f and image["rating"] not in f["ratings"]:
+            if (not gone and not ratings.visible(mode, image["rating"], custom)) or ("ratings" in f and image["rating"] not in f["ratings"]):
                 continue
             hits.append(image)
         _save(changed)
@@ -367,7 +368,8 @@ def search(root, data):
         raise ValueError("mode")
     custom = ratings.custom_choices(mode, data.get("custom"))
     gone = data.get("gone") is True
-    if gone and mode == "sfw":
+    include_hidden = data.get("include_hidden") is True
+    if (gone or include_hidden) and mode == "sfw":
         raise ValueError("gone")  # nothing hidden may come back in a demo
     f = validate(data.get("filters", {}))
     if not isinstance(data.get("terms", []), list) or not isinstance(data.get("hide", []), list):
@@ -378,7 +380,7 @@ def search(root, data):
     root = os.path.realpath(root)
     policy = rating_rules.Policy()
     # A short-lived result token pins the order while paging. Changing any input replaces the job.
-    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, custom, media, f, terms, data.get("hide"), data.get("kept"), gone])
+    identity = ratings.key(root), policy.revision, ratings.marks_revision, media_veils.revision(), json.dumps([mode, custom, media, f, terms, data.get("hide"), data.get("kept"), gone, include_hidden])
     token = data.get("cursor")
     now = time.monotonic()
     for k in list(_pending):
@@ -387,14 +389,14 @@ def search(root, data):
     job = _pending.pop(token, None)
     if not job or identity != job["identity"]:
         images, videos = _gallery_page_source(root, bool(data.get("refresh")), "", media,
-                                              set(data.get("hide", [])), data.get("kept") is True, gone)
+                                              set(data.get("hide", [])), data.get("kept") is True, gone, include_hidden=include_hidden)
         # Prompt rules can move an unmarked picture to a level that is hidden (or, in custom, shown).
         rated = not gone and bool(policy.trie) and (mode == "hide" or custom is not None and "hide" in custom.values())
-        rows = list(_basic(root, images, f, mode, custom, defer=rated and custom is not None, gone=gone))
+        rows = list(_basic(root, images, f, mode, custom, defer=rated and custom is not None, gone=gone, include_hidden=include_hidden))
         deep = bool(terms or "ratings" in f or rated or any(k in f for k in _STRUCTURED))
         token = secrets.token_urlsafe(16)
         job = {"matches": [] if deep else [row[2] for row in rows], "size": len(rows), "videos": videos,
-               "scan": _scan(root, rows, f, terms, policy, mode, custom) if deep else None, "identity": identity, "deep": deep}
+               "scan": _scan(root, rows, f, terms, policy, mode, custom, gone=gone) if deep else None, "identity": identity, "deep": deep}
     progress = _slice(job) if job["scan"] else None
     job["time"] = time.monotonic()
     _pending[token] = job
@@ -418,7 +420,7 @@ def search(root, data):
 def tag_stats(root, data):
     """One resumable aggregation over current files only. A query on the same cursor never rescans."""
     root = os.path.realpath(root)
-    identity = (root, sandbox.home(sandbox.real_user_directory()), ratings.marks_revision)
+    identity = (root, sandbox.home(sandbox.real_user_directory()), ratings.marks_revision, media_veils.revision())
     token = data.get("cursor")
     now = time.monotonic()
     for old in list(_tag_jobs):
@@ -479,8 +481,8 @@ async def gallery_search(request, operation=search):
         filters = data.get("filters") if isinstance(data, dict) else None
         if isinstance(filters, dict) and "promptTags" in filters and not local_guard.is_local(request):
             return local_guard.refusal()
-        if isinstance(data, dict) and data.get("gone") is True and not local_guard.may_change(request):
-            return local_guard.refusal()  # what you set to 「不显示」 is listed only on this computer
+        if isinstance(data, dict) and (data.get("gone") is True or data.get("include_hidden") is True) and not local_guard.may_change(request):
+            return local_guard.refusal()  # hidden items are revealed only on this computer
         result = await asyncio.to_thread(_serial, data, operation)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
     except (ValueError, TypeError, OverflowError, RecursionError):

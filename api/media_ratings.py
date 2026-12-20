@@ -65,10 +65,11 @@ def example_ratings(record, urls):
 
 
 def custom_choices(mode, value):
-    """The custom choices sent with a list (None for the other levels); ValueError when malformed."""
+    """The custom choices sent with a list (None for the other levels); ValueError when malformed.
+    Tolerates optional UI-only `manual` row choice while returning only rating keys."""
     if mode != "custom":
         return None
-    if not isinstance(value, dict) or set(value) - set(CUSTOM) or any(v not in ("show", "blur", "hide") for v in value.values()):
+    if not isinstance(value, dict) or set(value) - set(CUSTOM) - {"manual"} or any(v not in ("show", "blur", "hide") for v in value.values()):
         raise ValueError("custom")
     return {rating: value.get(rating, "show") for rating in CUSTOM}
 

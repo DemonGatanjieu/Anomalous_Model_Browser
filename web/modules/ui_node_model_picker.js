@@ -15,7 +15,9 @@ import { recordCanvasStep } from "./canvas_history.js";
 import { modelCardFace } from "./ui_grid.js";
 import { createLoraNodeChoice } from "./ui_lora_node_choice.js";
 import { anomalousAlert } from "./ui_dialog.js";
-import { offered } from "./media_veils.js";
+import { loadVeils, offered, onVeils } from "./media_veils.js";
+import { customChoice, visibility } from "./ui_visibility.js";
+import { showsHiddenItems } from "./media_visibility.js";
 
 const t = (key, params) => translate(key, params);
 const LORA_NODE_KEY = 'anomalous_insert_lora_node'; // the LoRA node last chosen here
@@ -130,8 +132,10 @@ export function _openGalleryReplacer(node, w, options = {}) {
             event.stopImmediatePropagation();
             closeModal();
         };
+        const veilScope = new AbortController();
         const closeModal = () => {
             renderGeneration += 1;
+            veilScope.abort();
             packBar.dispose();
             window.removeEventListener('keydown', onEscape, true);
             stopMedia(modal);
@@ -252,7 +256,8 @@ export function _openGalleryReplacer(node, w, options = {}) {
         // Until the server says which, only that one shows; if it can't say, the node's own list does.
         let veilsKnown = false;
         const pathMatchesBaseFilter = path => {
-            if (!veilsKnown ? path !== currentPath : !offered(modelInfo[path] || {}, path === currentPath)) return false;
+            const includeHidden = showsHiddenItems(visibility(), customChoice());
+            if (!veilsKnown ? path !== currentPath : !offered(modelInfo[path] || {}, path === currentPath, includeHidden)) return false;
             if (!selectedBaseFamily) return true;
             const baseModel = modelInfo[path]?.metadata?.baseModel;
             return getBaseModelFamily(baseModel) === selectedBaseFamily;
@@ -541,6 +546,13 @@ export function _openGalleryReplacer(node, w, options = {}) {
         };
         sortSelect.onchange = renderCards;
         window.addEventListener('keydown', onEscape, true);
+        onVeils(() => {
+            if (!modal.isConnected) return;
+            rebuildFolderCounts();
+            renderFolders();
+            updateSelection();
+            renderCards();
+        }, veilScope.signal);
         renderFolders();
         updateSelection();
         renderCards();
@@ -570,11 +582,14 @@ export function _openGalleryReplacer(node, w, options = {}) {
             renderFolders();
             updateSelection();
             renderCards();
-        }).catch(error => {
+        }).catch(async error => {
             if (!modal.isConnected) return;
             console.error('[Anomalous] Failed to load model previews:', error);
             loadingText.textContent = t('pickerCoversFailed');
-            veilsKnown = true;
+            const veilsState = await loadVeils().catch(() => null);
+            if (!modal.isConnected) return;
+            // Fail closed: keep only currentPath when veils could not be read.
+            veilsKnown = Boolean(veilsState);
             rebuildFolderCounts();
             renderCards();
             configureBaseFilter();

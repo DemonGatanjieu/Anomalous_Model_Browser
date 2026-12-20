@@ -9,6 +9,7 @@
 
 import { translate as t } from './locales.js';
 import { groupModelCount, openType, sameGroup, typeLabel } from './ui_model_types.js';
+import { hiddenAdjustedCount } from './ui_model_gone.js';
 import { openModelFolder } from './model_location.js';
 
 function el(tag, className, text) {
@@ -69,7 +70,7 @@ function treeCount(folders, path) {
     const paths = Object.keys(folders || {});
     return paths
         .filter(item => path === '/' || item === path || item.startsWith(`${path}/`))
-        .reduce((sum, item) => sum + (folders[item]?.model_count || 0), 0);
+        .reduce((sum, item) => sum + hiddenAdjustedCount(folders[item]?.model_count || 0, folders[item]?.hidden_count || 0), 0);
 }
 
 function rootDisplayNames(roots) {
@@ -133,7 +134,7 @@ export function renderFolderColumn(owner) {
     );
     box.append(head, row({
         label: t('folderAll'),
-        number: groupModelCount(group),
+        number: hiddenAdjustedCount(groupModelCount(group), group.hidden_count || 0),
         depth: 0,
         active: !scope?.subfolder && !scope?.rootOnly,
         onPick: () => openType(owner, group),
@@ -181,7 +182,7 @@ export function renderFolderColumn(owner) {
         if (subfolders.length && folders['/']?.model_count) {
             box.append(row({
                 label: t('folderTopOnly'),
-                number: folders['/'].model_count,
+                number: hiddenAdjustedCount(folders['/'].model_count, folders['/'].hidden_count || 0),
                 depth: baseDepth,
                 where: where('/'),
                 active: sameRoot(root) && scope?.subfolder === '/',

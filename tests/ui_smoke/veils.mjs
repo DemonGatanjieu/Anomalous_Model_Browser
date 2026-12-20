@@ -28,16 +28,21 @@ async function gone(page, label) {
     await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
 }
 
-/** On the models page, showing everything. */
+/** On the models page, starting in Standard mode so manual veils apply immediately. */
 export async function exerciseModelVeils(page, check) {
+    await shield(page, 'hide');
     const card = page.locator('#anomalous-grid .anomalous-card', { hasText: 'smoke' }).first();
     const img = card.locator('img').first();
     await img.waitFor();
-    // Blur one model: its cover blurs even while everything shows, until it is unblurred.
+    // Blur one model: its cover blurs under Standard; switching to Off reveals it in UI; Light blurs it.
     await pick(page, card, '模糊');
     await page.locator('.anomalous-mixer-toast').getByText('撤销', { exact: true }).waitFor();
     await card.locator('img[data-amb-mask="blur"]').waitFor();
     await check('#anomalous-grid');
+    await shield(page, 'all');
+    await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="blur"]'));
+    await shield(page, 'hide');
+    await card.locator('img[data-amb-mask="blur"]').waitFor();
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="blur"]'));
     // 「藏封面」: only the picture goes, the card stays.
@@ -104,6 +109,7 @@ export async function exerciseModelVeils(page, check) {
     await pick(page, card, '不显示');
     await card.waitFor({ state: 'detached' });
     await gone(page, '不显示的 · 1');
+    await page.locator('#anomalous-grid .amb-gone-banner').waitFor();
     await card.locator('img[data-amb-mask="blur"]').waitFor();
     assert.equal(await page.locator('#anomalous-grid .anomalous-card').count(), 1, 'only what is set to never show');
     assert.equal(await page.locator('.amb-vis-shield').getAttribute('data-gone'), 'true', 'the shield says so');
@@ -111,13 +117,23 @@ export async function exerciseModelVeils(page, check) {
     await check('.amb-vis-menu');
     await page.keyboard.press('Escape');
     await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
+    // Switching to Green exits the Models 「不显示」 view immediately.
+    await shield(page, 'sfw');
+    await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
+    await page.locator('#anomalous-grid .amb-gone-banner').waitFor({ state: 'detached' });
+    await shield(page, 'hide');
+    await gone(page, '不显示的 · 1');
     await card.locator('button.amb-mask-control').hover();
     await card.locator('.amb-mask-why').getByText('你设成了「不显示」，右键可放回来', { exact: true }).waitFor();
     await check('#anomalous-grid');
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
+    await page.locator('#anomalous-grid .amb-gone-banner').waitFor({ state: 'detached' });
     await img.waitFor();
-    assert.equal(await img.getAttribute('data-amb-mask'), null, 'back in the usual list, uncovered');
+    assert.equal(await img.getAttribute('data-amb-mask'), 'blur', 'restored sensitive cover blurs under Standard');
+    await shield(page, 'all');
+    await img.waitFor();
+    assert.equal(await img.getAttribute('data-amb-mask'), null, 'back in the usual list, uncovered in Off');
     // A demo offers none of it, and the page cannot bring anything back.
     await shield(page, 'sfw');
     await card.click({ button: 'right' });
@@ -127,13 +143,28 @@ export async function exerciseModelVeils(page, check) {
     await img.waitFor();
 }
 
-/** In the Gallery, showing everything. */
+/** In the Gallery, using Custom (adult: blur, manual: apply rules) so the adult fixture stays visible. */
 export async function exerciseGalleryVeils(page, check) {
-    await shield(page, 'all');
+    await page.locator('.amb-vis-shield').click();
+    await page.locator('.amb-vis-menu .amb-shield-level[data-mode=blur]').click();
+    await page.locator('.amb-vis-menu [data-rating=manual] [data-choice=hide]').click();
+    await page.keyboard.press('Escape');
+    await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });
     const card = page.locator('.anomalous-gallery-grid .anomalous-gallery-card').first();
     await card.locator('img').waitFor();
     await pick(page, card, '模糊');
     await card.locator('img[data-amb-mask="blur"]').waitFor();
+    // Row 4: switching to Off reveals manually blurred pictures in UI without removing the veil rule.
+    await shield(page, 'all');
+    await page.waitForFunction(() => !document.querySelector('.anomalous-gallery-card img[data-amb-mask="blur"]'));
+    await shield(page, 'custom');
+    await card.locator('img[data-amb-mask="blur"]').waitFor();
+    // Multi-select clicking the blurred card center selects it instead of peeking.
+    await page.locator('.amb-gf-select').click();
+    await card.locator('.amb-mask-control').click({ force: true });
+    await page.locator('.amb-gf-chips').getByText('已选 1', { exact: true }).waitFor();
+    assert.equal(await card.locator('img').getAttribute('data-amb-mask'), 'blur', 'multi-select does not peek');
+    await page.locator('.amb-gf-chips').getByText('完成', { exact: true }).click();
     // Gallery offers only 「模糊」 and 「不显示」 (no redundant 「隐藏」 or 「藏封面」).
     await card.click({ button: 'right' });
     await menu(page).waitFor();
@@ -150,10 +181,12 @@ export async function exerciseGalleryVeils(page, check) {
     await card.waitFor({ state: 'detached' });
     await page.waitForFunction(() => window.anomalousBrowserInstance.goneView?.('gallery')?.count === 1);
     await gone(page, '不显示的 · 1');
+    await page.locator('#anomalous-gallery-panel > .amb-gone-banner').waitFor();
     await page.locator('.anomalous-gallery-card[data-amb-veil=gone] img[data-amb-mask="blur"]').waitFor();
     await check('.anomalous-gallery-grid');
-    await gone(page, '回到平常');
+    await page.locator('#anomalous-gallery-panel > .amb-gone-banner .amb-gone-banner-back').click();
     await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
+    await page.locator('#anomalous-gallery-panel > .amb-gone-banner').waitFor({ state: 'detached' });
     await gone(page, '不显示的 · 1');
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => document.querySelector('.amb-vis-shield').dataset.gone === 'false');
@@ -176,5 +209,6 @@ export async function exerciseGalleryVeils(page, check) {
     await veils.getByText('还没有。', { exact: true }).waitFor();
     await page.locator('.amb-rules .amb-gf-primary').click();
     await page.locator('.amb-rules').waitFor({ state: 'detached' });
+    await shield(page, 'all');
     await page.locator('.anomalous-gallery-grid .anomalous-gallery-card img').first().waitFor();
 }

@@ -8,7 +8,7 @@
  */
 import { translate as t } from './locales_gallery.js';
 import { openFloat } from './ui_float_pop.js';
-import { choicesOf, customChoices, customRatings, modes } from './media_visibility.js';
+import { choicesOf, customChoices, customRows, modes } from './media_visibility.js';
 import { customChoice, manageRules, setCustom, setVisibility, visibility } from './ui_visibility.js';
 import { goneEntry } from './ui_gone_view.js';
 
@@ -52,14 +52,18 @@ export function levelChooser(parent, onChange = () => {}, { scope = 'all' } = {}
         const rows = el('div', 'amb-shield-rows');
         rows.dataset.mode = mode;
         const now = choicesOf(mode, customChoice());
-        for (const rating of customRatings) {
-            const line = el('div', 'amb-shield-row');
+        for (const rating of customRows) {
+            const isManual = rating === 'manual';
+            const line = el('div', isManual ? 'amb-shield-row amb-shield-row-manual' : 'amb-shield-row');
             const name = el('span', 'amb-shield-row-name', t('rate_' + rating));
             const options = el('div', 'amb-shield-seg');
             options.setAttribute('role', 'group');
             options.setAttribute('aria-label', name.textContent);
             for (const value of customChoices) {
-                const label = value === 'hide' && pageScope !== 'all' ? t(`visChoice_hide_${pageScope}`) : t('visChoice_' + value);
+                const label = value === 'hide'
+                    ? (isManual && mode !== 'sfw' ? t('visChoice_manual_hide')
+                        : pageScope !== 'all' ? t(`visChoice_hide_${pageScope}`) : t('visChoice_hide'))
+                    : t('visChoice_' + value);
                 choice(options, label, rating + '-' + value, now[rating] === value, () => {
                     setCustom({ ...now, [rating]: value }); // a preset's rows, with this cell changed
                     setVisibility('custom');

@@ -165,6 +165,58 @@ class VeilTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             media_veils.validate({"items": {"output:a.png": "peek"}, "tags": {}})
 
+    def test_include_hidden_ui_only_and_gone_rating_filter(self):
+        a = self.out / "a.png"
+        media_ratings.write([(str(a), media_ratings.stamp(a.stat()))], "adult", ["Private"])
+        media_veils.change({"items": {"output:a.png": "hide"}})
+        # Default / MCP listing still strictly drops hidden items (Option B).
+        self.assertNotIn("a.png", self.names())
+        self.assertTrue(media_veils.hidden_output("a.png", str(a)))
+        # UI-only include_hidden keeps hidden item marked "hide", never in demo mode.
+        self.assertEqual(self.names(include_hidden=True)["a.png"], "hide")
+        with self.assertRaises(ValueError):
+            index.search(str(self.out), {"include_hidden": True, "mode": "sfw"})
+        # Gone view ignores shield rating filter so adult hidden items stay visible under Standard mode.
+        self.assertEqual(self.names(gone=True, mode="hide", filters={"ratings": ["adult"]}), {"a.png": "gone"})
+        # Subfolder search finds pictures inside nested folders.
+        self.assertEqual(list(self.names(terms=["set"]).keys()), ["set/c.png"])
+
+    def test_collect_gone_models_computes_veils_across_groups(self):
+        from api import model_type_listing
+        base = self.root / "loras"
+        base.mkdir(parents=True, exist_ok=True)
+        for name in ("a.safetensors", "b.safetensors"):
+            (base / name).write_bytes(b"x")
+        groups = {"groups": [{"group_id": "loras", "roots": [{"type": "loras", "path_idx": 0, "base_dir": str(base), "root_label": "loras"}]}]}
+        fake_models = {
+            "models": [
+                {"type": "loras", "path_idx": 0, "subfolder": "", "filename": "a.safetensors", "file_path": str(base / "a.safetensors"), "metadata": {"civitai_tags": []}},
+                {"type": "loras", "path_idx": 0, "subfolder": "", "filename": "b.safetensors", "file_path": str(base / "b.safetensors"), "metadata": {"civitai_tags": ["Secret"]}},
+            ],
+            "total": 2,
+        }
+        media_veils.change({"items": {"loras:0:a.safetensors": "hide"}, "modelTags": {"secret": "hide"}})
+        with patch.object(model_type_listing, "get_active_model_groups", return_value=groups), \
+                patch.object(model_type_listing, "walk_models", return_value=[(str(base), [], ["a.safetensors", "b.safetensors"])]), \
+                patch.object(model_type_listing, "_collect_folder_models", return_value=fake_models):
+            found = model_type_listing._collect_gone_models()
+        self.assertEqual(found["total"], 2)
+        self.assertEqual(found["by_group"], {"loras": 2})
+        self.assertEqual([m["veil"] for m in found["models"]], ["hide", "hide"])
+
+    def test_tag_stats_invalidates_on_veil_change(self):
+        a = self.out / "a.png"
+        media_ratings.write([(str(a), media_ratings.stamp(a.stat()))], None, ["SecretTag"])
+        before = index.tag_stats(str(self.out), {})
+        while before["progress"]:
+            before = index.tag_stats(str(self.out), {"cursor": before["cursor"]})
+        self.assertIn("SecretTag", [tag for tag, _ in before["tags"]])
+        media_veils.change({"items": {"output:a.png": "hide"}})
+        after = index.tag_stats(str(self.out), {"cursor": before["cursor"]})
+        while after["progress"]:
+            after = index.tag_stats(str(self.out), {"cursor": after["cursor"]})
+        self.assertNotIn("SecretTag", [tag for tag, _ in after["tags"]])
+
 
 if __name__ == "__main__":
     unittest.main()

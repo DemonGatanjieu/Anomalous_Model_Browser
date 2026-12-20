@@ -10,6 +10,7 @@ import { quickFilters } from './ui_gallery_quick.js';
 import { editMarks } from './ui_gallery_marks.js';
 import { galleryMedia, galleryKeptOnly, hiddenGalleryFormats } from './gallery_filter.js';
 import { customChoice, lockReveals, visibility } from './ui_visibility.js';
+import { customRatingChoices, showsHiddenItems } from './media_visibility.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { dress, relabel } from './ui_gallery_bar.js';
 import { changeVeils } from './ui_veil_menu.js';
@@ -37,7 +38,32 @@ export function toQuery(filters) {
 export function galleryTools(owner, header, between = []) {
     const chosen = new Map();
     let filters = {}, cursor, selecting = false, requestScope, lastCard;
-    let gone = false, goneCount = 0; // the 「不显示」 view, opened from the shield's card (ui_gone_view.js)
+    let gone = false, goneCount = 0, savedNormal = null; // the isolated 「不显示」 view (ui_gone_view.js)
+    const setGoneView = (next) => {
+        const target = Boolean(next);
+        if (gone === target) {
+            owner.syncGalleryGoneBanner?.(gone, goneCount, () => setGoneView(false));
+            return;
+        }
+        if (target) {
+            savedNormal = { filters: { ...filters }, terms: [...(owner.gallerySearchTerms || [])] };
+            gone = true;
+            filters = {};
+            owner.gallerySearchTerms = [];
+            owner.gallerySearch?.setTerms?.([]);
+        } else {
+            gone = false;
+            const prev = savedNormal;
+            savedNormal = null;
+            filters = prev ? prev.filters : {};
+            const prevTerms = prev ? prev.terms : [];
+            owner.gallerySearchTerms = prevTerms;
+            owner.gallerySearch?.setTerms?.(prevTerms);
+        }
+        render();
+        owner.syncGalleryGoneBanner?.(gone, goneCount, () => setGoneView(false));
+        drawGone();
+    };
     const watchers = new Set();
     let latest = null;
     const report = news => {
@@ -64,8 +90,7 @@ export function galleryTools(owner, header, between = []) {
     header.append(...between);
     const select = dress(button(header, '', () => selection(!selecting), 'amb-gf-select'), 'select', t('markSelect'));
     const drawGone = () => setGone(owner, 'gallery', { count: goneCount, on: gone, toggle: () => {
-        gone = !gone;
-        drawGone();
+        setGoneView(!gone);
         void owner.loadGalleryImages(1, true, { refresh: false });
     } });
     // How many pictures are set to 「不显示」: asked only while something is (by itself or by a tag).
@@ -78,8 +103,14 @@ export function galleryTools(owner, header, between = []) {
         if (!result || signal.aborted) return;
         goneCount = result.total;
         const left = gone && !goneCount; // the last one was put back: back to the usual list
-        if (!goneCount) gone = false;
-        drawGone();
+        if (!goneCount && gone) setGoneView(false);
+        else {
+            owner.syncGalleryGoneBanner?.(gone, goneCount, () => {
+                setGoneView(false);
+                void owner.loadGalleryImages(1, true, { refresh: false });
+            });
+            drawGone();
+        }
         if (left) void owner.loadGalleryImages(1, true, { refresh: false });
     };
     const chips = text(header, 'div', '', 'amb-gf-line amb-gf-chips');
@@ -145,7 +176,7 @@ export function galleryTools(owner, header, between = []) {
     }
     owner.galleryGrid.addEventListener('click', e => {
         const card = e.target.closest('.anomalous-gallery-card');
-        if (!selecting || !card || e.target.closest('.amb-mask-control, .amb-rule-badge')) return;
+        if (!selecting || !card || e.target.closest('.amb-rule-badge')) return;
         e.stopImmediatePropagation();
         e.preventDefault();
         if (e.shiftKey && lastCard?.isConnected && lastCard !== card) {
@@ -174,11 +205,12 @@ export function galleryTools(owner, header, between = []) {
             requestScope?.dispose();
             requestScope = createViewScope();
             const { signal } = requestScope;
-            if (gone && visibility() === 'sfw') gone = false;
+            if (gone && visibility() === 'sfw') setGoneView(false);
             if (reset) void countGone(signal);
-            const data = { page, refresh, mode: visibility(), custom: visibility() === 'custom' ? customChoice() : undefined, filters: toQuery(filters), cursor,
+            const includeHidden = !gone && showsHiddenItems(visibility(), customChoice());
+            const data = { page, refresh, mode: visibility(), custom: visibility() === 'custom' ? customRatingChoices(customChoice()) : undefined, filters: toQuery(filters), cursor,
                 terms: owner.gallerySearchTerms || [], media: galleryMedia(), kept: galleryKeptOnly(), hide: [...hiddenGalleryFormats()],
-                gone: gone || undefined };
+                gone: gone || undefined, include_hidden: includeHidden || undefined };
             for (;;) {
                 const result = await gallerySearch(data, signal).catch(error => {
                     if (!signal.aborted) report({ failed: true });
