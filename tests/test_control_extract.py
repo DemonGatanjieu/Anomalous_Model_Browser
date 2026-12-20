@@ -206,7 +206,11 @@ class ControlExtractTests(unittest.TestCase):
                 self.assertEqual((refused.status, (await refused.json())["reason"]), (409, "gone"))
                 ok = await client.post("/anomalous/extract", json={"kind": "pose", "source": {"type": "output", "image": "day/a.png"}})
                 self.assertEqual((await ok.json())["state"], "queued")
-                self.assertTrue((await (await client.get("/anomalous/extract/ways")).json())["pose"]["builtin"]["usable"])
+                way = (await (await client.get("/anomalous/extract/ways")).json())["pose"]["builtin"]
+                self.assertTrue(way["usable"])
+                laid = {item["class_type"]: item["inputs"] for item in way["nodes"].values()}
+                self.assertIn("DWPreprocessor", laid)
+                self.assertFalse(laid["LoadImage"].get("image"))  # opened on a canvas, it waits for the user's picture
         with mock.patch.object(local_guard, "REMOTE_CHANGES", False):
             asyncio.run(exercise())
         self.assertLessEqual({"/anomalous/extract", "/anomalous/extract/cancel", "/anomalous/extract/ways"}, sandbox.ALLOWED)

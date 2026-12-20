@@ -37,13 +37,26 @@ def _recipe(filename):
     return str(data.get("name") or filename)
 
 
+def _laid_out(kind, info):
+    """The built-in way's nodes for a workflow tab of the user's own, its picture left to ComfyUI's first one."""
+    nodes = control_extract.builtin_prompt(kind, info)
+    for spec in nodes.values():
+        if spec["class_type"] == "LoadImage":
+            spec["inputs"] = {}
+    return nodes
+
+
 def ways(info=None):
-    """{pose, depth}: the built-in way here, and the user's own one ({filename, name}; `gone` when it was deleted)."""
+    """{pose, depth}: the built-in way here with its `nodes`, and the user's own one ({filename, name}; `gone` when it
+    was deleted)."""
     info = control_extract.installed() if info is None else info
     saved, out = _saved(), {}
     for kind in control_extract.BLOCK_OF:
         name = _recipe(saved[kind]) if kind in saved else None
-        out[kind] = {"builtin": control_extract.builtin(kind, info), "own": {"filename": saved[kind], "name": name} if name else None,
+        builtin = control_extract.builtin(kind, info)
+        if builtin["usable"] and builtin["on"]:
+            builtin["nodes"] = _laid_out(kind, info)
+        out[kind] = {"builtin": builtin, "own": {"filename": saved[kind], "name": name} if name else None,
                      "gone": kind in saved and not name}
     return out
 

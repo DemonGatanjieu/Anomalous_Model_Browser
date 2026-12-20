@@ -420,7 +420,7 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     await shell();
     await page.locator('#anomalous-poses-btn').click();
     const picker = page.locator('#anomalous-pose-panel');
-    const file = picker.locator('input[type=file]');
+    const file = picker.locator('input.anomalous-pose-file');
     const preview = page.locator('.is-pose-import');
     const title = picker.locator('.anomalous-pose-use-name');
     const list = async () => (await (await page.request.get(origin+'/anomalous/poses')).json()).items;

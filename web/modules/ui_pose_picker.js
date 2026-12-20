@@ -1,12 +1,16 @@
 /**
- * The pose library in the AMB shell, the dock or the AI block picker's window: a grid of poses to search, filter
+ * The control library in the AMB shell, the dock or the AI block picker's window, poses and depth maps each on a tab
+ * (ui_control_tabs.js; `state.kind`, whose words kindWords gives): a grid to search, filter
  * and drag from, an editor in its place while one pose is being changed, and one action bar under both
  * (ui_pose_bar.js) whose button puts the chosen pose on the canvas. Narrow (the dock), the poses are one list on
  * the left and the bar a column on the right with the chosen pose large (styles/81-pose-views.css). Drafts live as
  * long as this window.
  */
 import { openActionMenu } from './action_menu.js';
-import { resolveLocale, translate as t } from './locales.js';
+import { resolveLocale } from './locales.js';
+import { kindWords } from './locales_control.js';
+import { extractPicture } from './ui_control_extract.js';
+import { controlHead, coverOf } from './ui_control_tabs.js';
 import { exportPose, portablePose } from './pose_exchange.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
@@ -24,7 +28,7 @@ import { frameFigure } from './ui_pose_figure.js';
 import { readPoseModule } from './mcp_canvas_edit.js';
 import { saveSelectionAsCombo } from './ui_combo_structure.js';
 import {
-    POSE_CATEGORIES, canvasSize, deletePose, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
+    POSE_CATEGORIES, canvasSize, deletePose, kindOf, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
 
 const dimensions = pose => pose.width && pose.height ? previewSize(pose.width, pose.height) : thumbSize(pose.aspect);
@@ -37,26 +41,30 @@ function el(tag, className, text) {
     return node;
 }
 
-export function openPosePicker(owner, host = null) {
+/** The tab last on show, for the next opening on this page. */
+let lastKind = 'pose';
+
+/** `host`: AMB's page for it, else a window of its own. `kind`: the tab to open on. */
+export function openPosePicker(owner, host = null, kind = null) {
     const scope = createViewScope();
-    const state = { items: [], category: 'all', selected: null, mode: 'browse' };
+    const wish = owner?.controlWish || null; // an asset just made elsewhere, to show first (ui_control_extract.js)
+    if (wish) owner.controlWish = null;
+    const state = { items: [], category: 'all', selected: null, mode: 'browse', kind: wish ? kindOf(wish.id) : kind || lastKind };
+    const kindNow = () => state.kind, t = kindWords(kindNow);
     const drafts = new Map(), details = new Map(), framing = new Map();
     const body = el('div', 'anomalous-pose-picker');
     body.tabIndex = -1;
 
     const searchBox = el('label', 'anomalous-pose-search-box');
     const search = el('input', 'anomalous-pose-search');
-    Object.assign(search, { type: 'search', placeholder: t('poseSearch'), autocomplete: 'off' });
-    search.setAttribute('aria-label', t('poseSearch'));
-    searchBox.title = t('poseSearch');
+    Object.assign(search, { type: 'search', autocomplete: 'off' });
     searchBox.append(icon('search', 15), search);
     const chips = el('div', 'anomalous-pose-chips');
-    const models = poseModels(owner, scope);
+    const models = poseModels(owner, scope, kindNow, t);
     const importButton = el('button', 'anomalous-pose-bar-button anomalous-pose-import');
     importButton.type = 'button';
-    importButton.append(icon('plus', 15), el('span', 'anomalous-pose-bar-word', t('poseImport')));
-    importButton.title = t('poseImportHint');
-    importButton.setAttribute('aria-label', t('poseImport'));
+    const importWord = el('span', 'anomalous-pose-bar-word');
+    importButton.append(icon('plus', 15), importWord);
     const bar = el('div', 'anomalous-pose-bar');
     bar.append(searchBox, chips, importButton);
     const grid = el('div', 'anomalous-pose-grid');
@@ -81,16 +89,16 @@ export function openPosePicker(owner, host = null) {
     };
     const size = poseSizeChoice(scope, () => editor.refit());
     const actions = poseCanvasActions({
-        scope, root: body, finish,
+        scope, root: body, finish, kind: kindNow, t,
         params: () => state.mode === 'edit' ? editor.params() : state.selected ? cardParams(state.selected) : null,
         title: () => words(state.selected?.title),
         onState: next => useBar.update(next),
         say: (text, tone) => useBar.say(text, tone),
         showLack: family => models.show(family),
     });
-    const useBar = poseBar({ actions, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family) });
+    const useBar = poseBar({ t, actions, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family) });
     const editor = poseEditor(studio, {
-        scope, drafts, size, sizeOf, actions,
+        scope, drafts, size, sizeOf, actions, t,
         onSaved, onLeave: () => leaveEditor(), onDraft: id => {
             mark(cardOf(id));
             if (state.selected?.id === id) useBar.picture(thumbOf(id));
@@ -98,7 +106,8 @@ export function openPosePicker(owner, host = null) {
     });
     // The page is the container its narrow layouts ask about, so it lays nothing out itself: this does.
     const layout = el('div', 'anomalous-pose-layout');
-    layout.append(bar, main, useBar.root);
+    const head = controlHead({ owner, kind: kindNow, t, onKind: showKind, onPick: () => files.pick() });
+    layout.append(head.root, bar, main, useBar.root);
     body.append(layout);
 
     if (host) {
@@ -111,6 +120,8 @@ export function openPosePicker(owner, host = null) {
             host.style.display = 'none';
             owner.closePosePage = null;
         };
+        owner.showControlAsset = showAsset;
+        scope.onDispose(() => { owner.showControlAsset = null; });
     } else {
         closeWindow = aiWindow(t('posePickerTitle'), body, () => scope.dispose());
         body.closest('.anomalous-ai-connect-dialog')?.classList.add('is-pose-picker');
@@ -142,6 +153,7 @@ export function openPosePicker(owner, host = null) {
         const [w, h] = dimensions(item), k = 512 / Math.max(w, h);
         const sharp = [Math.round(w * k), Math.round(h * k)];
         const frame = el('span', 'anomalous-pose-frame');
+        frame.classList.toggle('is-veiled', coverOf(item) === 'blur');
         const img = el('img', 'anomalous-pose-thumb');
         Object.assign(img, { alt: '', loading: 'eager', decoding: 'async', width: sharp[0], height: sharp[1],
             src: previewUrl(id, ...sharp) + (item.revision ? '&rev=' + item.revision : '') });
@@ -203,11 +215,7 @@ export function openPosePicker(owner, host = null) {
     async function onSaved(saved, updated) {
         details.delete(saved.id);
         framing.delete(saved.id);
-        if (!updated) {
-            clearSearch();
-            state.category = 'custom';
-            return reload(saved.id, 'edit');
-        }
+        if (!updated) return showNew(saved.id, 'edit');
         const item = state.items.find(entry => entry.id === saved.id);
         if (!item) return reload(saved.id, 'edit');
         Object.assign(item, { width: saved.width, height: saved.height, revision: saved.revision });
@@ -267,7 +275,7 @@ export function openPosePicker(owner, host = null) {
         // The control group the button would place, kept as a combo (the Combos page files it under Skeleton).
         if (actions.canKeep()) list.push({ icon: '▦', label: t('poseSaveCombo'), run: () => void actions.keep((nodes, choice, name) =>
             readPoseModule(nodes, choice, made => saveSelectionAsCombo(owner, made, {
-                name, title: t('poseSaveCombo'), saved: saved => useBar.say(t('poseComboSaved', { name: saved }), 'ok') }))) });
+                name, title: t('poseSaveCombo'), saved: saved => useBar.say(t('poseComboSaved', { name: saved }), 'ok') }), state.kind)) });
         if (item.category === 'custom') list.push({ icon: '🗑', label: t('poseDelete'), danger: true, run: () => void remove(item) });
         return list;
     }
@@ -294,16 +302,17 @@ export function openPosePicker(owner, host = null) {
         pick.ondblclick = () => void edit(item);
         pick.oncontextmenu = event => cardMenu(event, item);
         const frame = el('span', 'anomalous-pose-frame');
+        frame.classList.toggle('is-veiled', coverOf(item) === 'blur');
         const [w, h] = dimensions(item);
         const img = el('img', 'anomalous-pose-thumb');
         Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h,
             src: previewUrl(item.id, w, h) + (item.revision ? '&rev=' + item.revision : '') });
         img.draggable = false;
-        frameFigure(img);
+        if (state.kind === 'pose') frameFigure(img);
         frame.append(img);
         const label = el('span', 'anomalous-pose-card-words');
         label.append(el('span', 'anomalous-pose-card-title', words(item.title)));
-        if (!item.editable) label.append(el('span', 'anomalous-pose-badge', 'PNG'));
+        if (!item.editable && state.kind === 'pose') label.append(el('span', 'anomalous-pose-badge', 'PNG'));
         const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
         badge.hidden = true;
         label.append(badge);
@@ -328,23 +337,25 @@ export function openPosePicker(owner, host = null) {
     function drawGrid() {
         const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const shown = state.items.filter(item => {
+            if (coverOf(item) === 'hide') return false;
             if (state.category !== 'all' && item.category !== state.category) return false;
             const text = [item.id, item.title?.zh, item.title?.en, item.desc?.zh, item.desc?.en,
                 item.editable ? 'JSON' : 'PNG', t('poseCategory_' + item.category)].join(' ').toLowerCase();
             return terms.every(term => text.includes(term));
         });
         // All of them, unsearched: in the families' order, each under its name (a title the dock's list shows).
-        const grouped = state.category === 'all' && !terms.length;
+        const grouped = state.kind === 'pose' && state.category === 'all' && !terms.length;
         const order = ['custom', ...POSE_CATEGORIES.filter(key => key !== 'custom')];
         if (grouped) shown.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
         grid.replaceChildren(...shown.flatMap((item, i) => grouped && item.category !== shown[i - 1]?.category
             ? [group(item.category, shown.filter(other => other.category === item.category).length), card(item)] : [card(item)]));
         if (!shown.length) grid.append(el('p', 'anomalous-pose-empty',
-            t(terms.length ? 'poseNoResults' : state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
+            t(terms.length ? 'poseNoResults' : state.kind === 'pose' && state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
         if (skipped) grid.append(el('p', 'anomalous-pose-skipped', t('poseSkipped', { count: skipped })));
         return shown;
     }
     function drawChips() {
+        chips.hidden = state.kind !== 'pose';
         const count = category => state.items.filter(item => category === 'all' || item.category === category).length;
         chips.replaceChildren(...['all', 'custom', ...POSE_CATEGORIES.filter(key => key !== 'custom')].map(category => {
             const pill = el('button', 'anomalous-pose-chip');
@@ -416,19 +427,59 @@ export function openPosePicker(owner, host = null) {
         deselect();
     }, true);
 
-    const importFile = poseImport(body, scope, saved => {
+    /** A new asset: shown among the user's own on its tab, chosen or (`then === 'edit'`) in the editor. */
+    function showNew(id, then) {
         clearSearch();
-        state.category = 'custom';
-        void reload(saved.id);
-    });
-    importButton.onclick = importFile;
+        if (kindOf(id) !== state.kind) setKind(kindOf(id));
+        state.category = state.kind === 'pose' ? 'custom' : 'all';
+        return reload(id, then);
+    }
+    function showAsset(id, then) {
+        if (actions.busy || scope.signal.aborted) return;
+        if (state.mode === 'edit') setMode('browse');
+        void showNew(id, then);
+    }
+    const extract = file => extractPicture(owner, { kind: state.kind, file, onSaved: saved => {
+        // Read while the user went on: the editor never opens over another edit or after the library closed.
+        if (scope.signal.aborted) return;
+        if (state.mode === 'edit' || actions.busy) return void reload();
+        void showNew(saved.id, saved.editable ? 'edit' : 'choose');
+    } });
+    const files = poseImport(body, scope, { kind: kindNow, t, extract, saved: saved => void showNew(saved.id) });
+    importButton.onclick = () => files.open();
+
+    /** The words and choices of one kind; showKind also reads its list. */
+    function setKind(next) {
+        state.kind = lastKind = next;
+        state.items = [];
+        state.category = 'all';
+        state.selected = null;
+        body.dataset.kind = next;
+        search.placeholder = searchBox.title = t('poseSearch');
+        search.setAttribute('aria-label', t('poseSearch'));
+        importWord.textContent = t('poseImport');
+        importButton.title = t('poseImportHint');
+        importButton.setAttribute('aria-label', t('poseImport'));
+        head.draw();
+        useBar.show(null);
+        size.setCanvas(canvasSize(next));
+        chips.hidden = next !== 'pose';
+        grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoading')));
+    }
+    function showKind(next) {
+        if (next === state.kind || actions.busy || state.mode === 'edit') return;
+        clearSearch();
+        setKind(next);
+        void actions.refresh();
+        void reload();
+    }
 
     let latest = 0;
     /** Read the list again; with `selectId`, choose that pose (and with `then === 'edit'`, edit it). */
     async function reload(selectId = null, then = 'choose') {
         const ticket = ++latest;
         try {
-            const data = await listPoses(scope.signal);
+            const data = await listPoses(scope.signal, state.kind);
             if (scope.signal.aborted || ticket !== latest) return;
             state.items = data.items || [];
             skipped = data.skipped || 0;
@@ -444,6 +495,7 @@ export function openPosePicker(owner, host = null) {
                 return;
             }
             select(item);
+            cardOf(item.id)?.scrollIntoView({ block: 'nearest' });
             if (then === 'edit' || (!selectId && state.mode === 'edit')) await edit(item);
         } catch (error) {
             if (scope.signal.aborted) return;
@@ -451,13 +503,14 @@ export function openPosePicker(owner, host = null) {
         }
     }
     watchPoseCanvas(scope, () => {
-        size.setCanvas(canvasSize());
+        size.setCanvas(canvasSize(state.kind));
         void actions.refresh();
     });
-    size.setCanvas(canvasSize());
-    useBar.show(null);
-    grid.append(el('p', 'anomalous-pose-empty', t('poseLoading')));
+    // The shield's level changed: what is covered or left out follows it.
+    scope.listen(document, 'amb-visibility', () => { if (state.items.some(item => item.veil)) drawGrid(); });
+    setKind(state.kind);
     body.focus({ preventScroll: true });
-    void reload();
+    if (wish) void showNew(wish.id, wish.then);
+    else void reload();
     return closeWindow;
 }

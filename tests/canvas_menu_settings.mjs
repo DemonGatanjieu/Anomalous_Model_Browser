@@ -18,10 +18,10 @@ assert.deepEqual(settings.canvas, CANVAS_ENTRIES.map(entry => ({ ...entry })));
 
 // Only the everyday entries are on at first; the entries and their order are those of before 1.65.
 const switchedOn = list => list.filter(entry => entry.on).map(entry => entry.id);
-assert.deepEqual(switchedOn(settings.node), ['open', 'replaceModel', 'loraBefore', 'loraAfter', 'savePose', 'saveCombo']);
+assert.deepEqual(switchedOn(settings.node), ['open', 'replaceModel', 'loraBefore', 'loraAfter', 'savePose', 'extractPose', 'extractDepth', 'keepControl', 'saveCombo']);
 assert.deepEqual(switchedOn(settings.canvas), ['quickSearch', 'openPage', 'snapshotMark', 'handToAi']);
 assert.deepEqual(NODE_ENTRIES.map(entry => entry.id), ['open', 'replaceModel', 'loraBefore', 'loraAfter', 'parameters', 'modelOutputs',
-    'modelDetails', 'saveParameters', 'savePose', 'saveCombo', 'snapshotMark', 'jobSheet', 'handToAi']);
+    'modelDetails', 'saveParameters', 'savePose', 'extractPose', 'extractDepth', 'keepControl', 'saveCombo', 'snapshotMark', 'jobSheet', 'handToAi']);
 assert.deepEqual(CANVAS_ENTRIES.map(entry => entry.id), ['quickSearch', 'openPage', 'snapshotMark', 'jobSheet', 'handToAi']);
 
 // Enable all: every entry on, in the same order, the placement kept; the settings given stay as they were.

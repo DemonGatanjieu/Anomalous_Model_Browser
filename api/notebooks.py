@@ -238,10 +238,11 @@ def _pose_picture(structure):
 
 def _combo_kind(structure, refs, main, lora_count):
     """What the Combos page files a combo under, from what it holds, the first that fits: a skeleton from the
-    pose library, other control nodes, a main model, LoRAs alone, else other (a prompt)."""
+    control library, a depth map of it or other control nodes, a main model, LoRAs alone, else other (a prompt)."""
     if structure is not None:
-        if _pose_picture(structure):
-            return "pose"
+        picture = _pose_picture(structure).replace("\\", "/").rsplit("/", 1)[-1]
+        if picture:
+            return "control" if picture.startswith("amb_depth_") else "pose"
         types = [node.get("type") for node in structure.get("nodes") or [] if isinstance(node, dict)]
         if any(isinstance(kind, str) and _CONTROL_TYPE.search(kind) for kind in types) \
                 or any(folder in ("controlnet", "model_patches") for folder, _ in refs):

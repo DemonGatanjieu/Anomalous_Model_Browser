@@ -50,6 +50,8 @@ class ComboNodesTests(unittest.TestCase):
         pose = kind([{"key": "n1", "type": "LoadImage", "widgets": [["image", "amb_pose_1a2b.png"]]},
                      {"key": "n2", "type": "ControlNetLoader", "widgets": [["control_net_name", "c.safetensors"]]}])
         self.assertEqual((pose["combo_kind"], pose["pose_image"]), ("pose", "amb_pose_1a2b.png"))
+        depth = kind([{"key": "n1", "type": "LoadImage", "widgets": [["image", "amb_depth_1a2b.png"]]}])
+        self.assertEqual((depth["combo_kind"], depth["pose_image"]), ("control", "amb_depth_1a2b.png"))
         picture = [{"key": "n1", "type": "LoadImage", "widgets": [["image", "photo.png"]]}]
         self.assertEqual(kind(picture + [{"key": "n2", "type": "ControlNetApplyAdvanced"}])["combo_kind"], "control")
         self.assertEqual(kind(picture)["combo_kind"], "other")

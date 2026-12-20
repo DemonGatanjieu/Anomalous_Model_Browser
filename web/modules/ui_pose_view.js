@@ -6,6 +6,7 @@
  */
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { stageCopy } from './ui_pose_stage.js';
 
 const STEPS = [1, 1.5, 2, 3, 4, 6, 8];
 const MAX = STEPS.at(-1);
@@ -84,12 +85,7 @@ export function poseView(viewport, stage, scope, { onChange = () => {} } = {}) {
         map.hidden = zoom === 1;
         if (map.hidden) return;
         if (stale) {
-            const copy = stage.cloneNode(true);
-            copy.className = 'anomalous-pose-map-pose';
-            copy.removeAttribute('tabindex');
-            copy.removeAttribute('title');
-            copy.style.removeProperty('transform');
-            copy.style.setProperty('--amb-pose-zoom', '1');
+            const copy = stageCopy(stage, 'anomalous-pose-map-pose');
             map.style.setProperty('--amb-pose-ratio', stage.style.getPropertyValue('--amb-pose-ratio'));
             map.replaceChildren(copy, seen);
             stale = false;

@@ -24,6 +24,7 @@ import { openManager } from './ui_pack_usage.js';
 import { downloadFrom } from './model_download.js';
 import { formatSize } from './file_size.js';
 import { openPosePicker } from './ui_pose_picker.js';
+import { kindWords } from './locales_control.js';
 
 let reading = null; // the list being read
 let shown = null; // { blocks, jobs } last read, or { error }
@@ -212,12 +213,14 @@ function row(item, key, { classes = '', headExtra = [], rest = [], always = [], 
     return node;
 }
 
-/** "Browse poses" on the Follow a skeleton way: the pose picker, usable whether or not its models are here yet. */
-function poseButton(owner) {
+/** "Browse poses" on the Follow a skeleton way, "Browse depth maps" on the depth one: the control library on that tab,
+ * usable whether or not its models are here yet. */
+function poseButton(owner, kind) {
+    const t = kindWords(() => kind);
     const node = el('button', 'anomalous-ai-block-use is-poses', t('poseBrowse'));
     node.type = 'button';
     node.title = t('poseBrowseHint');
-    node.onclick = () => openPosePicker(owner);
+    node.onclick = () => openPosePicker(owner, null, kind);
     return node;
 }
 
@@ -230,7 +233,8 @@ function blockRow(block, ctx, redraw, task) {
     if (words(block.source)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksSource', { source: words(block.source) })));
     rest.push(...[tested(block), recommendedModels(block, ctx.owner)].filter(Boolean));
     const extra = block.usable && block.on && !task.ended ? [useButton(block, task, ctx.changed)] : [];
-    if (block.name === 'control_pose_preset') extra.unshift(poseButton(ctx.owner));
+    const control = /^control_(pose|depth)_preset$/.exec(block.name)?.[1];
+    if (control) extra.unshift(poseButton(ctx.owner, control));
     return row(block, block.name, {
         classes: block.usable ? '' : ' is-missing',
         headExtra: extra,

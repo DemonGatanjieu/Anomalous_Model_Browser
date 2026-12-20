@@ -1,4 +1,4 @@
-/** Name a new editable pose or a PNG copy. The server enforces create-only saves. */
+/** Name a new editable pose, a PNG copy or a depth map. The server enforces create-only saves. */
 import { translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -17,7 +17,7 @@ function failure(error) {
     return t('poseSaveFailed', { error: error.message });
 }
 
-/** The form; `onSaved(pose)` with the new library entry, `onCancel()` when given up. */
+/** The form; `source()` gives what to save, `onSaved(pose)` hears the new library entry, `onCancel()` when given up. */
 export function poseSaveForm({ title, source, onSaved, onCancel }) {
     const form = el('form', 'anomalous-pose-save');
     const label = el('label', 'anomalous-pose-save-field');
@@ -43,7 +43,7 @@ export function poseSaveForm({ title, source, onSaved, onCancel }) {
         note.textContent = t('poseSaving');
         try {
             const picture = await source();
-            const saved = await savePose({ name: newPoseName(), ...picture, title: { zh: name, en: name } });
+            const saved = await savePose({ name: newPoseName(picture.kind), ...picture, title: { zh: name, en: name } });
             onSaved(saved);
         } catch (error) {
             note.className = 'anomalous-pose-note is-bad';
@@ -59,7 +59,7 @@ export async function collectPose(image, type = 'input') {
     const raw = image.replace(/ \[(input|output|temp)\]$/, (_, kind) => { type = kind; return ''; });
     const title = raw.split(/[\\/]/).pop().replace(/\.png$/i, '').slice(0,60);
     try {
-        await savePose({ name:newPoseName(), image:raw, type, title:{zh:title, en:title} });
+        await savePose({ name:newPoseName(), image:raw, type, from:{type, image:raw}, title:{zh:title, en:title} });
         showWorkbenchToast(t('poseCollected'));
     } catch (error) {
         showWorkbenchToast(failure(error));

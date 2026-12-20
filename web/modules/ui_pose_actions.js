@@ -4,7 +4,7 @@
  * the picture alone just right of the workflow. A card dropped on the canvas places its picture (pose_drop.js).
  */
 import { app } from '../../../scripts/app.js';
-import { translate as t } from './locales.js';
+import { translate } from './locales.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { beginPoseWiring, poseDestination, putPoseImage, putPoseModule } from './mcp_canvas_edit.js';
 import { placeImage } from './pose_drop.js';
@@ -21,7 +21,7 @@ export function escapeTakenAbove(root) {
 }
 
 /** Plain words for a refused or failed pose: the server's reason code, else its status. */
-export function problemText(error) {
+export function problemText(error, t = translate) {
     const family = familyLabel(error.family);
     if (['poseWrongTarget', 'poseStale', 'poseModuleInvalid'].some(key => t(key) === error.message)) return error.message;
     if (error.reason === 'module_missing') return t('poseModuleMissing');
@@ -54,10 +54,12 @@ function reveal(ids) {
 /**
  * `params()`: what to render for the chosen pose (null while none). `title()`: its name. `onState(state)` after
  * every check; `say(text, tone)` for a failure. `root` goes inert while an action runs; `finish()` after one.
+ * `kind()`: "pose" or "depth", what the library shows now; `t`: its words.
  */
-export function poseCanvasActions({ scope, root, finish, params, title, onState, say, showLack }) {
+export function poseCanvasActions({ scope, root, finish, params, title, onState, say, showLack, kind = () => 'pose', t = translate }) {
     let busy = false, plan = 'loading', swap = null, target = {}, wireProblem = '', checked = '', generation = 0;
-    const control = poseModuleControl({ scope, active: () => !scope.signal.aborted, showLack, problemText, onChange: () => void refresh() });
+    const problem = error => problemText(error, t);
+    const control = poseModuleControl({ scope, active: () => !scope.signal.aborted, showLack, problemText: problem, onChange: () => void refresh(), kind, t });
 
     const state = () => ({ plan, swap, target, wireProblem, busy, control: control.state() });
 
@@ -70,7 +72,7 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
         try { await action(); }
         catch (error) {
             if (scope.signal.aborted) return;
-            say(problemText(error), 'bad');
+            say(problem(error), 'bad');
             if (error.reason === 'module_missing') void control.refresh(true);
             if (error.reason === 'missing_model') showLack(familyLabel(error.family));
         } finally {
@@ -96,7 +98,7 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
     async function refresh() {
         if (scope.signal.aborted || busy) return;
         void control.refresh();
-        swap = poseToSwap(graph(), selectedIds());
+        swap = poseToSwap(graph(), selectedIds(), kind());
         control.swapping(Boolean(swap));
         target = canvasTarget();
         const now = control.state(), wanted = params();
@@ -110,10 +112,10 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
                 const answer = await poseBlock({ id: wanted.id, loader: target.loader, main_base: target.model, key: now.choice.key, check: true });
                 if (current !== generation || scope.signal.aborted) return;
                 const installed = !answer.reason && Object.values(answer.nodes).every(spec => globalThis.LiteGraph?.registered_node_types?.[spec.class_type]);
-                wireProblem = answer.reason ? problemText({ ...answer, message: answer.error }) : installed ? '' : t('poseNeedsPack');
+                wireProblem = answer.reason ? problem({ ...answer, message: answer.error }) : installed ? '' : t('poseNeedsPack');
             } catch (error) {
                 if (current !== generation || scope.signal.aborted) return;
-                wireProblem = problemText(error);
+                wireProblem = problem(error);
             }
             checked = key;
         } else if (!could) wireProblem = '';
@@ -143,18 +145,18 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
             const { model, loader, ticket } = beginPoseWiring(null, scope.signal);
             const block = await poseBlock({ ...wanted, main_base: model, loader, key: now.choice.key });
             if (scope.signal.aborted) return;
-            await placePoseBlock(block.nodes, block.roles, { ticket, model, family: block.family });
+            await placePoseBlock(block.nodes, block.roles, { ticket, model, family: block.family, kind: kind() });
             rememberPicture(block.image, name);
-            rememberModule(now.choice, now.family);
+            rememberModule(now.choice, now.family, undefined, kind());
             showWorkbenchToast(t('posePlaced', { name }));
             finish();
         });
         if (plan === 'module') return run(async () => {
             const destination = poseDestination(null, scope.signal);
             const group = await poseModule({ ...wanted, key: now.choice.key });
-            putPoseModule(group.nodes, now.choice, besideWorkflow(destination()), destination);
+            putPoseModule(group.nodes, now.choice, besideWorkflow(destination()), destination, kind());
             rememberPicture(group.image, name);
-            rememberModule(now.choice, now.family);
+            rememberModule(now.choice, now.family, undefined, kind());
             reveal([...selectedIds()]);
             showWorkbenchToast(t('poseUseModulePlaced', { n: moduleCount(now.choice.kind) }));
             finish();

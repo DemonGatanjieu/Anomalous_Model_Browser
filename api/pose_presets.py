@@ -53,6 +53,9 @@ def kind_of(pose_id):
     return KINDS[prefix][0] if prefix else "pose"
 
 
+EDGE = .01  # a joint a detector puts a hair past the picture's edge counts as on the edge
+
+
 def validate_people(value):
     if not isinstance(value, list) or not 1 <= len(value) <= 8:
         raise ValueError("Expected 1 to 8 people.")
@@ -65,9 +68,9 @@ def validate_people(value):
             if point is None:
                 continue
             if (not isinstance(point, list) or len(point) != 2 or
-                    not all(type(n) in (int, float) and 0 <= n <= 1 and math.isfinite(n) for n in point)):
+                    not all(type(n) in (int, float) and math.isfinite(n) and -EDGE <= n <= 1 + EDGE for n in point)):
                 raise ValueError("Each visible point needs normalized [x,y].")
-    return value
+    return [[point and [min(1, max(0, n)) for n in point] for point in person] for person in value]
 
 
 def skeleton(data):
@@ -242,10 +245,13 @@ def _source(data):
 
 def _veiled(data):
     """`data` with the veil of the output picture it was read from ("from": {type, image}), and then a plain title: the
-    file's name may say what the user covers."""
+    file's name may say what the user covers. A copy of an asset ("from": {id}) keeps that asset's veil."""
     source = data.get("from")
     if source is None:
         return data
+    if isinstance(source, dict) and "id" in source:
+        veil = read(source["id"]).get("veil")
+        return {**data, "veil": veil} if veil else data
     if not isinstance(source, dict) or not isinstance(source.get("image"), str):
         raise ValueError("Expected the picture it was read from.")
     if source.get("type") != "output":

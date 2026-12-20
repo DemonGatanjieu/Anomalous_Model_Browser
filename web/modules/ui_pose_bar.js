@@ -4,7 +4,7 @@
  * (ui_pose_actions.js decides), the output size and Control chips, and the one button, its words and icon naming
  * the result. With no pose chosen it says how to choose one.
  */
-import { translate as t } from './locales.js';
+import { translate } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { familyLabel } from './pose_library.js';
 import { pictureTitle } from './pose_use.js';
@@ -21,8 +21,8 @@ function el(tag, className, text) {
 const LABEL = { loading: 'poseUseGo', swap: 'poseUseSwapGo', wire: 'poseUseGo', module: 'poseUseModuleGo', image: 'poseUseImageGo' };
 const ICON = { loading: 'image', swap: 'swap', wire: 'plug', module: 'blocks', image: 'image', missing: 'blocks' };
 
-/** What the button will do, in one line, and its tone: ok, swap, warn or quiet. */
-export function planWords({ plan, swap, target, wireProblem, control }) {
+/** What the button will do, in one line, and its tone: ok, swap, warn or quiet. `t`: the words of the tab's kind. */
+export function planWords({ plan, swap, target, wireProblem, control }, t = translate) {
     if (plan === 'loading') return { text: t('poseUseChecking'), tone: 'quiet' };
     if (plan === 'swap') {
         const name = pictureTitle(swap.picture);
@@ -44,8 +44,9 @@ export function planWords({ plan, swap, target, wireProblem, control }) {
     return { text: t('poseUseImageOnly'), tone: 'quiet' };
 }
 
-/** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model). */
-export function poseBar({ actions, onEdit, onMore, onGet }) {
+/** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model). `t`: the
+ *  words of the tab's kind (locales_control.js kindWords). */
+export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
     let state = null, chosen = false, editing = false, drawn = '';
     const root = el('footer', 'anomalous-pose-use');
     // Nothing chosen, in the docked column: a quiet figure over the words (styles/83-pose-list.css).
@@ -105,7 +106,7 @@ export function poseBar({ actions, onEdit, onMore, onGet }) {
             return;
         }
         if (!state) return;
-        const said = planWords(state);
+        const said = planWords(state, t);
         words.textContent = said.text;
         words.title = said.text;
         dot.dataset.tone = said.tone;
