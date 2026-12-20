@@ -258,6 +258,7 @@ const stubs = new Map([
         export const setVeils = () => Promise.resolve('');
         export const outputId = (s, f) => 'output:' + [s, f].filter(Boolean).join('/');
         export const modelVeil = m => m?.veil || '';
+        export const hasHiddenModels = () => false;
         export const offered = (m, keep = false) => keep || modelVeil(m) !== 'hide';
         export function markModelVeil(holder, m) {
             globalThis.__veilCalls.push({ filename: m?.filename, veil: m?.veil || '' });
@@ -305,7 +306,7 @@ const stubs = new Map([
         export const veilSegment = () => document.createElement('div');
         export const tagVeilMenu = () => {};
     `],
-    ['virtual:ui_gone_view.js', 'export const setGone = () => {}; export const goneEntry = () => null;'],
+    ['virtual:ui_gone_view.js', 'export const setGone = () => {}; export const goneEntry = () => null; export const renderGoneBanner = () => document.createElement("div");'],
 ]);
 
 globalThis.__mode = currentMode;
