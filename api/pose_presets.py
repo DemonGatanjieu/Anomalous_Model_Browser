@@ -1,4 +1,4 @@
-"""Original BODY-18 figures and the user's single-file PNG/JSON pose library."""
+"""Original BODY-18 figures and the user's control library: poses (one JSON or PNG each) and depth maps (one PNG each)."""
 import hashlib
 import json
 import math
@@ -16,6 +16,11 @@ from .path_utils import file_creation, atomic_write_json, rename_new, resolve_wi
 ASPECTS = {"portrait": 2 / 3, "square": 1, "landscape": 1.5}
 BUILTINS = {p["id"]: p for p in json.loads((Path(__file__).parent / "data/pose_presets.json").read_bytes())}
 MAX_PIXELS = 4096 ** 2
+# What an id's prefix says: the kind of asset, its folder under user/anomalous and the files it may be kept in.
+KINDS = {"user": ("pose", "poses", (".json", ".png")), "depth": ("depth", "depths", (".png",))}
+PREFIXES = {kind: prefix for prefix, (kind, _folder, _files) in KINDS.items()}
+# An asset read from a picture the user hides or blurs keeps that veil (media_veils.py): the page covers it, no AI sees it.
+VEILS = ("hide", "blur")
 LOCK = RLock()
 
 
@@ -26,8 +31,26 @@ def slug(value):
     return value
 
 
-def library():
-    return Path(resolve_within(sandbox.home(sandbox.real_user_directory()), "anomalous", "poses"))
+def library(prefix="user"):
+    return Path(resolve_within(sandbox.home(sandbox.real_user_directory()), "anomalous", KINDS[prefix][1]))
+
+
+def split(pose_id):
+    """An id's prefix ("user" or "depth"; "" for a built-in pose) and its name."""
+    if not isinstance(pose_id, str):
+        raise ValueError("Expected a pose id.")
+    prefix, mark, name = pose_id.partition(":")
+    if not mark:
+        return "", slug(pose_id)
+    if prefix not in KINDS:
+        raise ValueError("Unknown control library.")
+    return prefix, slug(name)
+
+
+def kind_of(pose_id):
+    """"pose" or "depth": what a library id is, before any file is read."""
+    prefix, _name = split(pose_id)
+    return KINDS[prefix][0] if prefix else "pose"
 
 
 def validate_people(value):
@@ -73,11 +96,15 @@ def skeleton(data):
     return geometry
 
 
-def metadata(name, data):
+def metadata(name, data, prefix="user"):
     aspect = data.get("aspect", "portrait")
     if not isinstance(aspect, str) or aspect not in ASPECTS:
         raise ValueError("Unknown aspect.")
-    result = {"id": "user:" + name, "category": "custom", "aspect": aspect}
+    result = {"id": f"{prefix}:{name}", "category": "custom", "aspect": aspect}
+    if data.get("veil") is not None:
+        if data["veil"] not in VEILS:
+            raise ValueError("Unknown veil.")
+        result["veil"] = data["veil"]
     for key, default in (("title", name), ("desc", "")):
         words = data.get(key, {})
         if not isinstance(words, dict):
@@ -91,23 +118,21 @@ def metadata(name, data):
     return result
 
 
-def _file(name, ext):
-    path = library() / (slug(name) + ext)
+def _file(name, ext, prefix="user"):
+    path = library(prefix) / (slug(name) + ext)
     if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
         raise ValueError("Linked pose files are not supported.")
-    return Path(resolve_within(library(), path.name))
+    return Path(resolve_within(library(prefix), path.name))
 
 
 def locate(pose_id):
-    if not isinstance(pose_id, str):
-        raise ValueError("Expected a pose id.")
-    if pose_id.startswith("user:"):
-        name = slug(pose_id[5:])
-        for ext in (".json", ".png"):
-            path = _file(name, ext)
+    prefix, name = split(pose_id)
+    if prefix:
+        for ext in KINDS[prefix][2]:
+            path = _file(name, ext, prefix)
             if path.is_file():
                 return path
-    elif slug(pose_id) in BUILTINS:
+    elif name in BUILTINS:
         return None
     raise FileNotFoundError("Unknown pose.")
 
@@ -121,6 +146,16 @@ def check_png(pic):
         raise ValueError("Expected a PNG of at most 16 megapixels.")
 
 
+def rgb(pic):
+    """A PNG as 8-bit RGB. A 16-bit grey depth map is scaled down, not cut off at white."""
+    if pic.mode.startswith("I"):
+        wide = pic.convert("I")
+        return wide.point(lambda value: value * (1 / 257)).convert("L").convert("RGB")
+    if pic.mode == "F":
+        raise ValueError("Expected an 8 or 16 bit PNG.")
+    return pic.convert("RGB")
+
+
 def read(pose_id):
     path = locate(pose_id)
     if path is None:
@@ -130,11 +165,13 @@ def read(pose_id):
     if path.suffix == ".png":
         with Image.open(path) as pic:
             check_png(pic)
-            raw = json.loads(pic.info.get("amb_pose", "{}"))
+            raw = json.loads(pic.info.get("amb_pose", "{}"))  # both kinds keep their words in this PNG text
             if not isinstance(raw, dict):
                 raise ValueError("Invalid PNG pose metadata.")
             raw.setdefault("aspect", _closest_aspect(pic))
-            return {**metadata(path.stem, raw), "png": path, "ratio": pic.width / pic.height}
+            prefix, _name = split(pose_id)
+            return {**metadata(path.stem, raw, prefix), "png": path, "ratio": pic.width / pic.height,
+                    "pixels": [pic.width, pic.height]}
     content = path.read_bytes()
     raw = json.loads(content)
     if not isinstance(raw, dict):
@@ -150,26 +187,30 @@ def detail(pose_id):
 
 def _detail(pose):
     if "png" in pose:
-        return {**summary(pose), "ratio": pose["ratio"]}
+        return {**summary(pose), "ratio": pose["ratio"], "pixels": pose["pixels"]}
     return {**summary(pose), **skeleton(pose), "revision": pose.get("revision")}
 
 
 def summary(pose):
     return {**{key: pose[key] for key in ("id", "category", "aspect", "title", "desc")},
             **{k: v for k, v in pose.get("view", {}).items() if k in ("width", "height")},
-            "editable": "people" in pose, "count": len(pose.get("people", [])),
+            **({"veil": pose["veil"]} if pose.get("veil") else {}),
+            "kind": kind_of(pose["id"]), "editable": "people" in pose, "count": len(pose.get("people", [])),
             "preview": "/anomalous/poses/preview?id=" + pose["id"]}
 
 
-def listing():
-    rows = [summary(pose) for pose in BUILTINS.values()]
-    root = library()
+def listing(kind="pose"):
+    """The assets of one kind, the built-in poses first: {items, skipped}."""
+    prefix = PREFIXES[kind]
+    files = KINDS[prefix][2]
+    rows = [summary(pose) for pose in BUILTINS.values()] if kind == "pose" else []
+    root = library(prefix)
     skipped = 0
     if root.is_dir():
         # Most recently imported or edited first. Keep filesystem dates out of the response.
         names = {}
         for path in root.iterdir():
-            if path.suffix not in (".json", ".png"):
+            if path.suffix not in files:
                 continue
             try:
                 names[path.stem] = max(names.get(path.stem, 0), path.lstat().st_mtime_ns)
@@ -177,7 +218,7 @@ def listing():
                 skipped += 1
         for name in sorted(names, key=lambda key: (-names[key], key)):
             try:
-                rows.append(summary(read("user:" + slug(name))))
+                rows.append(summary(read(f"{prefix}:{slug(name)}")))
             except (ValueError, OSError, Image.DecompressionBombError):
                 skipped += 1
     return {"items": rows, "skipped": skipped}
@@ -203,11 +244,14 @@ def save(data, *, ai_copy=False):
     name = slug(data.get("name"))
     if ("image" in data) == ("people" in data):
         raise ValueError("Give exactly one of image or people.")
-    meta = metadata(name, data)
+    prefix = PREFIXES.get(data.get("kind", "pose"))
+    if not prefix or (prefix == "depth" and "people" in data):
+        raise ValueError("Expected a pose, or a depth picture.")
+    meta = metadata(name, data, prefix)
     with sandbox.store_switch_lock, LOCK:
         if ai_copy and (sandbox.is_on() or "revision" in data or "people" not in data):
             raise PermissionError("Only a new editable copy may be saved.")
-        root = library()
+        root = library(prefix)
         file_creation.ensure_directory(root)
         if "revision" in data:
             if "people" not in data or not isinstance(data["revision"], str):
@@ -218,7 +262,7 @@ def save(data, *, ai_copy=False):
             updated = {**metadata(name, current), **skeleton(data)}
             atomic_write_json(_file(name, ".json"), updated, max_bytes=64 << 10)
             return _detail(read(updated["id"]))
-        if any(_file(name, ext).exists() for ext in (".json", ".png")):
+        if any(_file(name, ext, prefix).exists() for ext in KINDS[prefix][2]):
             raise FileExistsError("Pose name already in use.")
         if "people" in data:
             atomic_write_json(_file(name, ".json"), {**meta, **skeleton(data)}, max_bytes=64 << 10, create_only=True)
@@ -233,8 +277,8 @@ def save(data, *, ai_copy=False):
                 fd, temp = file_creation.mkstemp(dir=root, suffix=".tmp")
                 try:
                     with os.fdopen(fd, "wb") as out:
-                        pic.convert("RGB").save(out, "PNG", pnginfo=info)
-                    rename_new(temp, _file(name, ".png"))
+                        rgb(pic).save(out, "PNG", pnginfo=info)
+                    rename_new(temp, _file(name, ".png", prefix))
                 finally:
                     Path(temp).unlink(missing_ok=True)
     return summary(meta)

@@ -1,4 +1,4 @@
-"""Pose HTTP endpoints. local_guard and sandbox protect mutations at route registration."""
+"""Control library endpoints (poses and depth maps). local_guard and sandbox protect mutations at route registration."""
 import asyncio
 
 from aiohttp import web
@@ -24,20 +24,22 @@ def control_info():
             for kind in ("ControlNetLoader", "AnimaLLLiteApply_sdscripts", "SetUnionControlNetType") if kind in classes}
 
 
-def availability():
+def availability(kind="pose"):
     info = control_info()
     result = {}
     for label in ("SDXL", "SD 1.5", "Anima"):
         try:
-            model, _ = pose_wiring.verified_control(info, label)
+            model, _ = pose_wiring.verified_control(info, label, kind)
             result[label] = {"available": True, "model": model}
         except reference_blocks.BlockError as exc:
             result[label] = {"available": False, "reason": str(exc)}
     return result
 
 
-def listing():
-    return {**pose_presets.listing(), "control": availability()}
+def listing(kind="pose"):
+    if kind not in pose_presets.PREFIXES:
+        raise ValueError("Expected kind pose or depth.")
+    return {**pose_presets.listing(kind), "control": availability(kind)}
 
 
 async def handle(fn, *args, **kwargs):
@@ -61,7 +63,7 @@ async def handle(fn, *args, **kwargs):
 
 
 async def api_list(request):
-    return await handle(listing)
+    return await handle(listing, request.query.get("kind", "pose"))
 
 
 async def api_detail(request):
@@ -107,6 +109,7 @@ def block(data):
     fields = render_fields(data)
     pose_render.options(**{"width": 832, "height": 1216, **{k: v for k, v in fields.items() if k != "draft"}})
     pose_presets.locate(data.get("id"))
+    kind = pose_presets.kind_of(data["id"])
     main = data.get("main_base")
     if not isinstance(main, str) or len(main) > 1024:
         raise ValueError("main_base takes the canvas model's loader value or a base model name.")
@@ -120,18 +123,18 @@ def block(data):
         base = model_advice._main_base(main) if is_file else main.strip()
     family = pose_wiring.family(base)
     if not family:
-        return Refused("unknown_base", "Pose control needs a confirmed base model family. Select a known checkpoint first.")
+        return Refused("unknown_base", f"{kind.capitalize()} control needs a confirmed base model family. Select a known checkpoint first.")
     control = None
     if "key" in data:  # the library's chosen model, by its catalogue key; never a file name
-        row = next((row for row in pose_modules.catalogue(control_info()) if row["key"] == data["key"]), None)
+        row = next((row for row in pose_modules.catalogue(control_info(), kind) if row["key"] == data["key"]), None)
         if not row:
-            return Refused("module_missing", "Select an installed pose control model again.", family)
+            return Refused("module_missing", f"Select an installed {kind} control model again.", family)
         if row["family"] != family:
             return Refused("module_family", f"That control model is for {row['family'] or 'another base'}, the canvas model is {family}.", family)
         control = (row["model"], row["kind"] == "union")
 
     def build():
-        return reference_blocks.build("control_pose_preset", control_info(), "$preset", lambda: base, control=control)
+        return reference_blocks.build(pose_wiring.BLOCK_OF[kind], control_info(), "$preset", lambda: base, control=control)
     try:
         try:
             built = build()
@@ -162,17 +165,20 @@ async def api_block(request):
 
 def module(data):
     """Catalogue and insertion are local human actions. Recheck the exact choice before any render."""
-    if pose_modules.PRESET in reference_blocks.turned_off():
-        return Refused("blocked", "The user turned block control_pose_preset off.")
-    rows = pose_modules.catalogue(control_info())
+    kind = data.get("kind", "pose") if data.get("list") is True or data.get("id") is None else pose_presets.kind_of(data["id"])
+    if kind not in pose_wiring.BLOCK_OF:
+        raise ValueError("Expected kind pose or depth.")
+    if pose_wiring.BLOCK_OF[kind] in reference_blocks.turned_off():
+        return Refused("blocked", f"The user turned block {pose_wiring.BLOCK_OF[kind]} off.")
+    rows = pose_modules.catalogue(control_info(), kind)
     if data.get("list") is True:
         base = pose_wiring.loader_base(data.get("model"), data.get("loader"))
         return {"choices": rows, "family": pose_wiring.family(base)}
     choice = next((row for row in rows if row["key"] == data.get("key")), None)
     if not choice:
-        return Refused("module_missing", "Select an installed pose control model again.")
+        return Refused("module_missing", f"Select an installed {kind} control model again.")
     picture = pose_render.render(data.get("id"), **render_fields(data))
-    return {**picture, "nodes": pose_modules.detached(choice, pose_render.load_image_value(picture["image"]))}
+    return {**picture, "nodes": pose_modules.detached(choice, pose_render.load_image_value(picture["image"]), kind)}
 
 
 async def api_module(request):

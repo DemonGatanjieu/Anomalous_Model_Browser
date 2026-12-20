@@ -1,0 +1,122 @@
+{
+  "job": "follow",
+  "want": "depth_map",
+  "rank": 10,
+  "short": "a ready depth map",
+  "title": {
+    "zh": "按深度图画",
+    "en": "Follow a depth map"
+  },
+  "about": {
+    "zh": "直接用已有的深度图控制远近和构图。",
+    "en": "Use a ready depth map for the layout."
+  },
+  "guide": {
+    "zh": {
+      "what": "使用已经做好的深度图。",
+      "fits": "想要同样的远近和构图，深度图已经存好。",
+      "canvas": "加载深度图并连接深度控制模型。",
+      "needs": "需要与底模匹配的深度 ControlNet 或 Anima 深度 LLLite。"
+    },
+    "en": {
+      "what": "Draw from a depth map that is already made.",
+      "fits": "Reuse a layout you kept as a depth map.",
+      "canvas": "Loads the depth map and connects the model's depth controls.",
+      "needs": "A matching depth ControlNet or an Anima depth LLLite."
+    }
+  },
+  "source": {
+    "zh": "AMB 控制素材库",
+    "en": "AMB control library"
+  },
+  "packs": {},
+  "takes": "reference",
+  "control": "depth",
+  "nodes": {
+    "reference": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "$image"
+      }
+    },
+    "controlnet": {
+      "class_type": "ControlNetLoader",
+      "inputs": {
+        "control_net_name": "$controlnet"
+      }
+    },
+    "steer": {
+      "class_type": "ControlNetApplyAdvanced",
+      "inputs": {
+        "positive": [
+          "$sampler.positive",
+          "*"
+        ],
+        "negative": [
+          "$sampler.negative",
+          "*"
+        ],
+        "control_net": [
+          "controlnet",
+          0
+        ],
+        "image": [
+          "reference",
+          0
+        ],
+        "vae": [
+          "$decode.vae",
+          "*"
+        ],
+        "strength": 0.7,
+        "start_percent": 0,
+        "end_percent": 0.7
+      },
+      "wire_to": "$sampler"
+    }
+  },
+  "after": "The depth map now steers the sampler. The prompt still says what is drawn. Run it only if the user asked for a picture; else report what changed.",
+  "gives": {},
+  "variants": {
+    "anima": {
+      "packs": {
+        "AnimaLLLiteApply_sdscripts": "ComfyUI-Anima-LLLite"
+      },
+      "control": null,
+      "lllite": "depth",
+      "nodes": {
+        "reference": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "$image"
+          }
+        },
+        "steer": {
+          "class_type": "AnimaLLLiteApply_sdscripts",
+          "inputs": {
+            "model": [
+              "$sampler.model",
+              "*"
+            ],
+            "lllite_name": "$lllite",
+            "image": [
+              "reference",
+              0
+            ],
+            "strength": 1,
+            "start_percent": 0,
+            "end_percent": 1,
+            "preserve_wrapper": true
+          },
+          "wire_to": "$sampler"
+        }
+      },
+      "after": "The Anima depth LLLite now steers the model."
+    }
+  },
+  "models": [
+    "xinsir_depth_sdxl",
+    "union_promax_sdxl",
+    "anima_lllite_depth"
+  ]
+}

@@ -221,11 +221,11 @@ def _note_filename(value):
 
 
 _CONTROL_TYPE = re.compile(r"controlnet|t2iadapter|lllite", re.IGNORECASE)
-_POSE_PICTURE = "amb_pose_"  # a skeleton the pose library rendered into the input folder (pose_render.py)
+_POSE_PICTURE = ("amb_pose_", "amb_depth_")  # what the control library rendered into the input folder (pose_render.py)
 
 
 def _pose_picture(structure):
-    """The pose library's skeleton a structure loads, or ""."""
+    """The control library's skeleton or depth map a structure loads, or ""."""
     for node in structure.get("nodes") or []:
         if not isinstance(node, dict):
             continue

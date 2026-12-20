@@ -1,4 +1,4 @@
-"""Conditioning images in the RGB BODY-18 convention used by OpenPose ControlNet."""
+"""Conditioning images from the control library: skeletons in the RGB BODY-18 convention of OpenPose ControlNets, and depth maps."""
 import hashlib
 import io
 import json
@@ -20,7 +20,8 @@ COLORS = ((255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0)
           (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255),
           (255, 0, 255), (255, 0, 170), (255, 0, 85))
 SIZES = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 832)}
-PREFIX = "amb_pose_"  # a rendered skeleton in ComfyUI's input folder: amb_pose_<hash>.png
+# A rendered picture in ComfyUI's input folder: amb_pose_<hash>.png for a skeleton, amb_depth_<hash>.png for a depth map.
+PREFIXES = {"pose": "amb_pose_", "depth": "amb_depth_"}
 SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
 STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
 
@@ -90,13 +91,17 @@ def draw(pose, width, height, flip=False, scale=1., offset_y=0., offset_x=0.):
     if "png" in pose:
         with Image.open(pose["png"]) as original:
             presets.check_png(original)
-            pic = original.convert("RGB")
+            pic = presets.rgb(original)
+        depth = presets.kind_of(pose["id"]) == "depth"
         w, h, dx, dy = frame(pic.width / pic.height, width, height, scale, offset_y, offset_x)
-        if flip:
-            pic = _mirror_rgb(pic)
+        if flip:  # a skeleton's colors say left and right; a depth map is only turned round
+            pic = pic.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if depth else _mirror_rgb(pic)
+        less = int(min(pic.width / w, pic.height / h))
+        if depth and less > 1:  # smooth shades made much smaller: averaged, not sampled
+            pic = pic.reduce(less)
         # Inverse mapping clips at the output edges; a tall/thin input never allocates an oversized intermediate.
         return pic.transform(result.size, Image.Transform.AFFINE, (pic.width/w, 0, -dx*pic.width/w,
-                             0, pic.height/h, -dy*pic.height/h), Image.Resampling.NEAREST)
+                             0, pic.height/h, -dy*pic.height/h), Image.Resampling.BILINEAR if depth else Image.Resampling.NEAREST)
     box = frame(pose.get("ratio", presets.ASPECTS[pose["aspect"]]), width, height, scale, offset_y, offset_x)
     pen = ImageDraw.Draw(result)
     for i, person in enumerate(pose["people"]):
@@ -149,7 +154,7 @@ def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=
     key = json.dumps(["body18-v2", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden"), pose.get("ratio")])
     # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
     # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
-    filename = PREFIX + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
+    filename = PREFIXES[presets.kind_of(pose_id)] + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
     root = Path(folder_paths.get_input_directory())
     file_creation.ensure_directory(root)
     target = Path(resolve_within(root, filename))

@@ -32,8 +32,10 @@ async function json(url, options = {}) {
 const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export const poseDetail = (id, signal) => json('/anomalous/poses/detail?' + new URLSearchParams({ id }), { signal });
-/** {items, skipped, control}: the poses, built-in first, and which pose models each base family has here. */
-export const listPoses = signal => json('/anomalous/poses', { signal });
+/** {items, skipped, control}: the assets of one kind, built-in poses first, and which control models each base family has here. */
+export const listPoses = (signal, kind = 'pose') => json('/anomalous/poses' + (kind === 'pose' ? '' : '?kind=' + kind), { signal });
+/** "pose" or "depth": what a library id is (api/pose_presets.py kind_of). */
+export const kindOf = id => String(id).startsWith('depth:') ? 'depth' : 'pose';
 /** A pose rendered into ComfyUI's input folder: {id, image, width, height}. */
 export const renderPose = body => post('/anomalous/poses/render', body);
 /** The checked block for the canvas model: {image, nodes, roles, after}; a 409 carries `reason` and `family`. */
@@ -96,8 +98,8 @@ const graph = () => app.canvas?.graph || app.graph;
 export const canvasTarget = () => poseTarget(graph());
 /** The ids of what is selected on the canvas. */
 export const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
-/** The size a pose follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
-export const canvasSize = () => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds())?.node);
+/** The size an asset follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
+export const canvasSize = (kind = 'pose') => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds(), kind)?.node);
 
 /** Recheck the open page after edits, workflow switches, undo and changes made in the dock. */
 export function watchPoseCanvas(scope, update) {

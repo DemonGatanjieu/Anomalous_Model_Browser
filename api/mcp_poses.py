@@ -15,6 +15,14 @@ def private(ctx):
     return ai_privacy.applies(ctx.get("task") or ai_tasks.active_task_id(ctx.get("client") or "AI", ctx.get("session") or ""))
 
 
+def _hidden(pose_id):
+    """Whether the user hides the picture this asset was read from: it stays out of what an AI hears or places."""
+    try:
+        return pose_presets.read(pose_id).get("veil") == "hide"
+    except (OSError, ValueError):
+        return False  # unreadable: the steps after this say so
+
+
 def _matching(rows, query):
     if len(query) > 128:
         raise ToolError("Use a short pose name or ID.")
@@ -34,7 +42,7 @@ def _matching(rows, query):
 
 
 def guide(hidden, query=""):
-    source = list(pose_presets.BUILTINS.values()) if hidden else pose_presets.listing()["items"]
+    source = list(pose_presets.BUILTINS.values()) if hidden else [row for row in pose_presets.listing()["items"] if row.get("veil") != "hide"]
     matches = _matching(source, query)
     rows = matches[:100]
     counts = {p["id"]: p.get("count", len(p.get("people", []))) for p in rows}
@@ -85,6 +93,8 @@ def prepare(ctx, pose_id, options):
         raise ToolError("title is for save; node_id is for image.")
     if (to == "save" or pose_id not in pose_presets.BUILTINS) and private(ctx):
         raise ToolError("Private tasks can only place built-in poses.")
+    if pose_id not in pose_presets.BUILTINS and _hidden(pose_id):
+        raise ToolError("Unknown pose.")
     view = {k: v for k, v in options.items() if k in VIEW}
     try:
         pose_render.options(**{"width": 832, "height": 1216, **view})
