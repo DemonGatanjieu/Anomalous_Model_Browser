@@ -128,6 +128,56 @@ async function editorTools(page, check, item, origin) {
     assert.equal(await joints(), 36);
 }
 
+/** The built-in way opened on a canvas of its own, saved as a workflow, chosen, used, and put back. */
+async function ownWay(page, { open, tab, ways, list, readFile }, origin) {
+    const names = () => page.evaluate(() => window.app.graph._nodes.map(node => node.type).sort());
+    // A list read before the workflow was saved must not hide it.
+    await ways.getByRole('button', { name: '选工作流', exact: true }).first().click();
+    await page.waitForTimeout(300);
+    if (await page.locator('.is-workflow-pick').count()) await page.keyboard.press('Escape');
+    const tabs = () => page.evaluate(() => window.app.extensionManager.workflow.openWorkflows.length);
+    const before = await tabs();
+    const here = await page.evaluate(() => JSON.stringify(window.app.graph.serialize().nodes.map(node => [node.id, node.type])));
+    await ways.getByRole('button', { name: '放到新画布上改', exact: true }).first().click();
+    await ways.waitFor({ state: 'detached' });
+    assert.equal(await tabs(), before + 1);
+    assert.deepEqual(await names(), ['DepthAnythingV2Preprocessor', 'LoadImage', 'PreviewImage']);
+    const workflow = await page.evaluate(() => window.app.graph.serialize());
+    const kept = await (await page.request.post(origin + '/anomalous/save_recipe', { data: { name: '我的深度', workflow } })).json();
+    assert.equal(kept.status, 'success', JSON.stringify(kept));
+    // Closed for good: a tab left open would be the canvas of the routes after this one.
+    await page.evaluate(async () => {
+        const { workflow, command } = window.app.extensionManager;
+        workflow.activeWorkflow.changeTracker.reset();
+        workflow.activeWorkflow.isModified = false;
+        await command.execute('Workspace.CloseWorkflow');
+    });
+    assert.equal(await tabs(), before);
+    const stored = () => page.evaluate(() => JSON.stringify(window.app.graph.serialize().nodes.map(node => [node.id, node.type])));
+    assert.equal(await stored(), here, 'back on the canvas it was opened from');
+    await open();
+    await tab('depth').click();
+    await page.locator('.anomalous-control-ways').click();
+    await ways.getByRole('button', { name: '选工作流', exact: true }).first().click();
+    const picker = page.locator('.is-workflow-pick');
+    await picker.getByText('我的深度').first().click();
+    await picker.locator('.anomalous-ai-start-go').click();
+    await ways.locator('.anomalous-extract-way-card.is-on').filter({ hasText: '我的深度' }).waitFor();
+    await page.keyboard.press('Escape');
+    await ways.waitFor({ state: 'detached' });
+    const count = (await list('depth')).length;
+    const asked = page.waitForRequest(request => request.url().endsWith('/anomalous/extract'));
+    await readFile.setInputFiles({ name: 'own.png', mimeType: 'image/png', buffer: await photo(page) });
+    assert.ok((await asked).postDataJSON().prompt, 'the saved workflow is what runs');
+    await page.locator('.anomalous-pose-pick').filter({ hasText: 'own' }).waitFor({ timeout: 20000 });
+    assert.equal((await list('depth')).length, count + 1);
+    await page.locator('.anomalous-control-ways').click();
+    await ways.getByRole('radio', { name: /自带方式/ }).first().click();
+    await ways.locator('.anomalous-extract-way-card.is-on').filter({ hasText: '我的深度' }).waitFor({ state: 'detached' });
+    await page.keyboard.press('Escape');
+    await ways.waitFor({ state: 'detached' });
+}
+
 export async function exerciseControl(page, { shell, check }, origin) {
     const loc = s => page.locator(s);
     const list = async kind => (await (await page.request.get(origin + '/anomalous/poses?kind=' + kind)).json()).items;
@@ -205,8 +255,7 @@ export async function exerciseControl(page, { shell, check }, origin) {
     assert.equal(await ways.locator('.anomalous-extract-way-card.is-on').count(), 2);
     assert.match(await ways.innerText(), /提取深度图[\s\S]*自带方式[\s\S]*我的工作流[\s\S]*提取姿势/);
     await check('.is-extract-ways');
-    await page.keyboard.press('Escape');
-    await ways.waitFor({ state: 'detached' });
+    await ownWay(page, { open, tab, ways, list, readFile }, origin);
 
     // Docked: the tabs and both buttons stay on one row above the list.
     await loc('#anomalous-dock-btn').click();
@@ -264,7 +313,8 @@ export async function exerciseControl(page, { shell, check }, origin) {
     await toast.filter({ hasText: '深度图已存进控制素材库' }).waitFor();
     assert.deepEqual(asked, [], 'nothing ran again');
     page.off('request', watch);
-    assert.equal((await list('depth')).length, depths + 3);
+    assert.equal((await list('depth')).length, depths + 4);
+    assert.equal((await list('depth'))[0].title.zh, '深度', 'no fingerprint for a name');
     await pick('source', '提取为可编辑姿势');
     await toast.filter({ hasText: '姿势已存进控制素材库' }).waitFor({ timeout: 20000 });
     assert.equal(await mine(), poses + 2);
@@ -274,6 +324,36 @@ export async function exerciseControl(page, { shell, check }, origin) {
     assert.equal(await tab('pose').getAttribute('aria-selected'), 'true');
     await loc('.is-pose-picker').getByRole('button', { name: '返回', exact: true }).click();
     await page.evaluate(() => { delete window.anomalousMenuFixture; window.app.graph.clear(); });
+    await loc('#anomalous-home-btn').click();
+    // English and light, where the words are longer: the docked library, the ways and the editor's rows.
+    const look = (lang, light) => page.evaluate(([lang, light]) => {
+        window.anomalous_browser_lang = lang;
+        localStorage.setItem('anomalous_theme', light ? 'light' : 'dark');
+        document.documentElement.classList.toggle('amb-theme-light', light);
+    }, [lang, light]);
+    const wasLight = await page.evaluate(() => document.documentElement.classList.contains('amb-theme-light'));
+    await look('en', true);
+    await open();
+    await loc('#anomalous-dock-btn').click();
+    await loc('#anomalous-container.anomalous-docked').waitFor();
+    await tab('depth').click();
+    await card.first().click();
+    await check('#anomalous-pose-panel');
+    await loc('.anomalous-control-ways').click();
+    await ways.locator('.anomalous-extract-way-card').first().waitFor();
+    await check('.is-extract-ways');
+    await page.keyboard.press('Escape');
+    await tab('pose').click();
+    await loc('.anomalous-pose-pick[data-id="embrace"]').dblclick();
+    await stage.locator('svg circle').first().waitFor();
+    for (const name of ['People', 'Trace']) {
+        await loc('.anomalous-pose-editor').getByRole('button', { name, exact: true }).click();
+        await check('#anomalous-pose-panel');
+    }
+    await loc('.is-pose-picker').getByRole('button', { name: 'Back', exact: true }).first().click();
+    await loc('#anomalous-dock-btn').click();
+    await loc('#anomalous-container.anomalous-docked').waitFor({ state: 'detached' });
+    await look('zh', wasLight);
     await loc('#anomalous-home-btn').click();
     await loc('#anomalous-close').click();
 }

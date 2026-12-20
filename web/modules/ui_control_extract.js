@@ -27,7 +27,8 @@ function el(tag, className, text) {
     return node;
 }
 
-const nameOf = image => image.split('/').pop().replace(/\.[^.]+$/, '').slice(0, 60);
+/** What an asset is called: its picture's name, or a plain one where that is only AMB's own fingerprint. */
+const nameOf = (image, kind) => /(?:^|\/)amb_(?:pose|depth)_[0-9a-f]+\./.test(image) ? t('controlTab_' + kind) : image.split('/').pop().replace(/\.[^.]+$/, '').slice(0, 60);
 
 function words(error) {
     if (REASONS.includes(error.reason)) return t('extractFail_' + error.reason, { detail: error.detail || '' }).replace(/[：:]\s*$/, '');
@@ -101,7 +102,7 @@ export async function extractPicture(owner, { kind, file = null, source = null, 
         if (!way.own && !way.builtin.usable) throw Object.assign(new Error('pack'), { reason: 'pack', detail: way.builtin.pack });
         const size = firstDownload(way);
         if (size && !await anomalousConfirm(t('extractFirstBody', { size }), t('extractFirstTitle'), { okLabel: t('extractFirstGo') })) return;
-        const title = nameOf(file ? file.name : source.image);
+        const title = nameOf(file ? file.name : source.image, kind);
         line = progressLine(kind, title, () => stop.abort());
         const from = source || await stagePicture(file);
         const answer = await runExtract({ kind, source: from, way, signal: stop.signal, onState: line.say });
@@ -123,7 +124,7 @@ export async function keepNodeResult(owner, node) {
     const ready = readyResult(node, app.nodeOutputs);
     if (!ready) return showWorkbenchToast(t('extractKeepNone'));
     try {
-        const kept = await keepResult(ready, { title: ready.source ? nameOf(ready.source.image) : t('controlTab_' + ready.kind), source: ready.source });
+        const kept = await keepResult(ready, { title: ready.source ? nameOf(ready.source.image, ready.kind) : t('controlTab_' + ready.kind), source: ready.source });
         finish(owner, ready.kind, kept, ready.source && pictureUrl(ready.source));
     } catch (error) {
         sayFailure(owner, ready.kind, error);

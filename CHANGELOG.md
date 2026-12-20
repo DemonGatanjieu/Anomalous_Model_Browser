@@ -1,5 +1,27 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- **「姿势骨架库」变成「控制素材库」，多了深度图**：顶上两个标签「姿势」「深度」，用法一样：搜索、拖进画布、原地换图、一键接好控制、存为搭配、删除进回收站。深度图会自动接上核验过的 Depth ControlNet、Union 或 Anima LLLite，底模对不上就不接。
+- **从图片里提取姿势和深度图**：选一张、拖进来或粘贴都行；图库右键和画布「加载图像」右键也有「提取为可编辑姿势」「提取深度图入库」。在后台单独跑，不动你的画布，能取消。第一次要下载模型会先问你，写明大小；缺节点包会告诉你装哪个。
+- **跑过的结果直接收**：姿势或深度节点跑完后，右键「结果收进控制素材库」，不用再跑一遍。
+- **提取方式能换成自己的**：点「提取方式」，把自带的放到新画布上改好、存成工作流，再选它就行。
+- **姿势编辑器能垫原图、能改多个人**：提取来的姿势下面垫着半透明原图，也能自己选一张图照着摆；原图只在编辑时看得到，不会存进姿势。「人物」里能加人、删人（1–8 人），也能把其中一个人整个移动、缩放。新增四个双人姿势：背靠背、拥抱、一坐一站、面对面。
+- **导入更宽容**：关节稍微出画（1% 以内）会贴回边上，不再整份读不进来；人太多时留最大的 8 个并告诉你。
+- **遮挡跟着走**：从你设了「模糊」或「不显示」的图里提取的素材一样遮着，「不显示」的 AI 也看不到。
+- **AI 也能用你的深度图**：和姿势一样按名字找、放上画布并接好；隐私任务看不到个人素材。工具数量不变。
+- **修复**：在姿势编辑里按 Ctrl+Z，画布不再跟着悄悄退一步。
+
+- **Pose Library is now Control Library, with depth maps**: Two tabs, **Pose** and **Depth**, that work the same way: search, drag onto the canvas, swap in place, wire the control in one press, save as a combo, delete to the recycle bin. Depth maps wire themselves to a verified depth ControlNet, Union or Anima LLLite, and only for the matching base model.
+- **Read a pose or a depth map out of a picture**: Choose, drop or paste one, or right-click a Gallery picture or a Load Image node. It runs by itself in the background, never touches your canvas and can be cancelled. Before a first-time model download it asks and gives the size; a missing node pack is named.
+- **Keep a result you already have**: Right-click a pose or depth node that has run to keep its result in the library, with no new run.
+- **Read pictures your own way**: Under **How it reads**, open the built-in one on a new canvas, change it, save it as a workflow and choose it.
+- **The pose editor traces and handles several people**: The picture a pose was read from lies see-through under the figure, or choose one of your own to pose after; it is only seen while editing and never saved in the pose. **People** adds and deletes people (1 to 8) and moves or scales one of them as a whole. Four more two-person poses: back to back, embrace, one seated and one standing, face to face.
+- **More forgiving imports**: Joints up to 1% outside the picture go back to its edge instead of failing the whole file; of too many people, the 8 largest are kept and you are told.
+- **Covers carry over**: What you read from a picture set to **Blur** or **Never show** stays covered, and the AI never sees the latter.
+- **The AI can use your depth maps**: Found by name, placed and wired like poses; private tasks do not see personal ones. The number of tools stays the same.
+- **Fixed**: Ctrl+Z in the pose editor no longer takes back a step of the canvas behind it.
+
 ## v1.69.2 (AI Start Page, Speed & Safety Shield Polish) — 2026-12-20
 
 - **副驾驶起手页重排：先给输入框，再给提示**：打开就能写、拖图、粘贴截图、回车发出。还没有 AI 接过任务的人，框下面看到“先试一次”“照我说的出图”“改一张图”等起手方式，每行带一句现成的话；用过以后只剩输入框、照着眼前画布的几个小按钮和「接着做」。

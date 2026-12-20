@@ -63,7 +63,7 @@ export function openExtractWays(owner, first = 'pose') {
         }
     }
     async function pick(kind, way, from) {
-        const recipes = await readRecipes(stop.signal).catch(() => new Map());
+        const recipes = await readRecipes(stop.signal, { fresh: true }).catch(() => new Map());
         if (stop.signal.aborted) return;
         const workflows = [...recipes].map(([file, recipe]) => ({ file, name: recipe.data?.name || file }));
         if (!workflows.length) return showWorkbenchToast(t('extractWayNoneSaved'));

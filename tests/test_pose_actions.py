@@ -88,8 +88,10 @@ class PoseActionTests(unittest.TestCase):
     def test_large_library_keeps_short_guide(self):
         personal = [{"id":"user:" + str(n) + "x"*52, "title":{"zh":"骨架"*30}, "editable":False} for n in range(95)]
         rows = [presets.summary(p) for p in presets.BUILTINS.values()] + personal
-        with mock.patch.object(presets, "listing", return_value={"items":rows}):
+        depths = [{"id":"depth:" + str(n) + "x"*52, "title":{"zh":"深度"*30}} for n in range(40)]
+        with mock.patch.object(presets, "listing", side_effect=lambda kind="pose": {"items": rows if kind == "pose" else depths}):
             guide = mcp_poses.guide(False)
+            self.assertEqual(len(guide["depth_maps"]), 3)
             last = personal[-1]["id"]
             match = mcp_poses.guide(False, last)
             self.assertNotIn(last, guide["poses"])

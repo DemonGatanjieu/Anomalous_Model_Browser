@@ -127,9 +127,15 @@ class DepthLibraryTests(unittest.TestCase):
                 pose_routes.listing("normal")
 
     def test_an_ai_places_a_depth_map_unless_it_is_hidden_or_the_task_private(self):
+        self.patch(mock.patch.object(ai_privacy, "applies", return_value=False))  # whatever task another test left active
         self.keep()
         self.keep("secret", veil="hide")
         self.assertEqual(next(row for row in poses.listing("depth")["items"] if row["id"] == "depth:secret")["veil"], "hide")
+        found = mcp_poses.guide(False)
+        self.assertEqual(list(found["depth_maps"]), ["depth:room"])
+        self.assertIn("depth control", found["pose_options"]["frame"])
+        self.assertEqual((mcp_poses.guide(False, "room")["poses"], list(mcp_poses.guide(False, "room")["depth_maps"])), ([], ["depth:room"]))
+        self.assertNotIn("depth_maps", mcp_poses.guide(True))
         line = {"model": "a", "loader": "CheckpointLoaderSimple", "ticket": "ok", "width": 128, "height": 128}
         with mock.patch.object(mcp_canvas_edit, "object_info", return_value=self.info("xl-depth.safetensors")), \
                 mock.patch.object(pose_wiring, "loader_base", return_value="SDXL"), \
