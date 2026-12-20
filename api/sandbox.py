@@ -45,6 +45,8 @@ LEFT_OUT = {("anomalous",): {"cache", "amb-next"}}  # remade when needed
 ALLOWED = frozenset({
     "/anomalous/media_marks", "/anomalous/media_veils", "/anomalous/rating_rules", "/anomalous/gallery_tags",
     "/anomalous/sandbox", "/anomalous/poses/save",
+    # reading a skeleton or a depth map from a picture: previews in temp, the asset in the copy (control_extract.py, extract_ways.py)
+    "/anomalous/extract", "/anomalous/extract/cancel", "/anomalous/extract/ways",
     # the prompt library (material_store.py, materials.py, node_material.py)
     "/anomalous/save_prompt_plan", "/anomalous/save_image_material", "/anomalous/save_node_material",
     "/anomalous/update_material", "/anomalous/delete_material", "/anomalous/mark_material_moved",

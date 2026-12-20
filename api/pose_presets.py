@@ -10,7 +10,7 @@ from threading import RLock
 import folder_paths
 from PIL import Image, PngImagePlugin
 
-from . import sandbox, trash
+from . import media_veils, sandbox, trash
 from .path_utils import file_creation, atomic_write_json, rename_new, resolve_within
 
 ASPECTS = {"portrait": 2 / 3, "square": 1, "landscape": 1.5}
@@ -240,7 +240,26 @@ def _source(data):
     return path
 
 
+def _veiled(data):
+    """`data` with the veil of the output picture it was read from ("from": {type, image}), and then a plain title: the
+    file's name may say what the user covers."""
+    source = data.get("from")
+    if source is None:
+        return data
+    if not isinstance(source, dict) or not isinstance(source.get("image"), str):
+        raise ValueError("Expected the picture it was read from.")
+    if source.get("type") != "output":
+        return data
+    rel = source["image"].replace("\\", "/")
+    veil = media_veils.output_veil(rel, resolve_within(folder_paths.get_output_directory(), rel))
+    if not veil:
+        return data
+    title = {"zh": "深度图", "en": "Depth map"} if data.get("kind") == "depth" else {"zh": "姿势", "en": "Pose"}
+    return {**data, "veil": "hide" if veil == "hide" else "blur", "title": title}
+
+
 def save(data, *, ai_copy=False):
+    data = _veiled(data)
     name = slug(data.get("name"))
     if ("image" in data) == ("people" in data):
         raise ValueError("Give exactly one of image or people.")

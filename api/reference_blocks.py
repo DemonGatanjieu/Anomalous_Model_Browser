@@ -54,7 +54,7 @@ NAMED_BASES = (("noob", "NoobAI"), ("illustrious", "Illustrious"), ("pony", "Pon
                ("sdxl", "SDXL 1.0"), ("xl", "SDXL 1.0"))
 # The uses an AI asks for (a block's "job"): add_nodes(use=…, want=…) and Anomalous picks the block,
 # the best of that use this ComfyUI can run; a block's "want" is the word that asks for it instead.
-POSE_NOTE = ("no reference picture: add_nodes(pose_id=...) wires a standard skeleton and picks its pose ControlNet itself "
+POSE_NOTE = ("no reference picture: add_nodes(pose_id=...) wires a standard skeleton and picks its ControlNet itself "
              "(get_toolbox(skill='poses') lists them)")
 JOBS = {"picture": "Text to picture", "repaint": "Repaint an area", "new_background": "New background, the character kept", "upscale": "Upscale",
         "refine": "Redraw with another model", "follow": "Follow a given picture", "detail": "Fix faces and hands",
@@ -193,12 +193,23 @@ def _lacks(block, info):
     return missing
 
 
+def stand_in(block, info):
+    """`block`, or, when this ComfyUI (node list `info`) lacks the node it reads with, the block with the first of
+    its "stand_ins" that is here in that node's place (OpenPose for DWPose)."""
+    if info is None or all(kind in info for kind in block["packs"]):
+        return block
+    other = next((item for item in block.get("stand_ins") or () if item["class_type"] in info), None)
+    return block if other is None else {**block, "packs": {other["class_type"]: other["pack"]}, "nodes": {
+        **block["nodes"], other["node"]: {"class_type": other["class_type"], "inputs": other["inputs"]}}}
+
+
 def status(info):
     """Every block as the user's panel shows it: its words, the packs it needs (installed or not), the
     models it lacks, whether it can run here and whether the user has it on."""
     off = turned_off()
     out = []
     for name, block in BLOCKS.items():
+        block = stand_in(block, info)
         packs = sorted(set(block["packs"].values()))
         lacking = {pack for kind, pack in block["packs"].items() if kind not in info}
         models = [] if lacking else _missing_models(block, info)
@@ -228,6 +239,7 @@ def directory(info=None):
     for name, block in BLOCKS.items():
         if name in off:
             continue
+        block = stand_in(block, info)
         lacking = sorted({pack for kind, pack in block["packs"].items() if kind not in info}) if info is not None else []
         models = _missing_models(block, info) if info is not None and not lacking else []
         label = f"{block['job']} {block['want']}" if block.get("want") else block["job"]
@@ -249,6 +261,7 @@ def directory(info=None):
 
 def _runs_here(block, info):
     """Whether this ComfyUI (its node list `info`; None: not known, so yes) has the packs and models `block` needs."""
+    block = stand_in(block, info)
     return info is None or (all(kind in info for kind in block["packs"]) and not _missing_models(block, info))
 
 
@@ -276,6 +289,7 @@ def node_types(names=None):
     blocks = [BLOCKS[name] for name in (BLOCKS if names is None else names) if name in BLOCKS]
     groups = [block["nodes"] for block in blocks] + [variant["nodes"] for block in blocks
                                                      for variant in (block.get("variants") or {}).values() if variant.get("nodes")]
+    groups += [{item["node"]: item} for block in blocks for item in block.get("stand_ins") or ()]
     return {spec["class_type"] for group in groups for spec in group.values()} | {"SetUnionControlNetType"}
 
 
@@ -484,6 +498,7 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
     block = BLOCKS.get(name)
     if not block:
         raise BlockError(f"No block {name!r}; there are: {', '.join(BLOCKS)}.")
+    block = stand_in(block, info)
     asked = []
     def main():
         if not asked:
