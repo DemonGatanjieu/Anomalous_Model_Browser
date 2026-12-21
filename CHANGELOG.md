@@ -1,5 +1,13 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- **自己的卡片和资料包**：把想让 AI 记住的经验写成一个文本文件，放进卡片文件夹，AI 就能用；删掉文件就没了。在「AI 能用的出图方法 → 给 AI 的建议」里，每张都有自己的开关。还能一键添加两张 AMB 实测卡（Anima 的补光和 3D 配合、MOSS 的海报文字）和推荐的 prompt-craft 资料库（作者 Luxvanyu，MIT）：你点了确认才下载，只留文字，能更新，也能彻底移除。卡片只给对应的模型用，不会串；隐私任务不读。用法见 `docs/guides/cards.md`。
+- **AI 认识 MOSS-Image**：知道它要哪两个配套文件，6 GB 显卡怎么省显存；Anima 用深度图加骨架、给每个人加遮罩时怎么接，也会提醒。
+
+- **Your own cards and packs**: Write what the AI should remember in a text file, put it in the card folder and the AI can use it; delete the file and it is gone. Each has its own switch under **Ways the AI may use → Advice for the AI**. Two cards from AMB's own tests (light and 3D scenes for Anima, posters with text for MOSS) and the recommended prompt-craft library (by Luxvanyu, MIT) can be added with a press: it downloads only after you confirm, keeps only the text, and can be updated or removed completely. A card for one model is not given on another; private tasks read none. See `docs/guides/cards.md`.
+- **The AI knows MOSS-Image**: which two files go with it and how to spare a 6 GB card; for Anima, how to connect a depth map with a skeleton and a mask per person.
+
 ## v1.69.2 (AI Start Page, Speed & Safety Shield Polish) — 2026-12-20
 
 - **副驾驶起手页重排：先给输入框，再给提示**：打开就能写、拖图、粘贴截图、回车发出。还没有 AI 接过任务的人，框下面看到“先试一次”“照我说的出图”“改一张图”等起手方式，每行带一句现成的话；用过以后只剩输入框、照着眼前画布的几个小按钮和「接着做」。

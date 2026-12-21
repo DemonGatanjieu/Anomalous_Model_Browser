@@ -19,6 +19,8 @@ offered it and get_toolbox refuses it. A skill marked private_only is for privat
 the others, and get refuses each kind in the other kind of task. A by_model skill's
 for_user words say the same to the user, on the prompt box of a private task. Each skill fetched is a step of the AI's task (note_use), with
 the form its advice came in, so the user sees what the AI went by; the run after it says so too.
+The user's own cards and reference packs (skill_packs.py: files outside the plugin, "card:…" and "pack:…") are
+listed, switched, fetched and recorded here beside the built-in skills; a private task gets none of them.
 """
 
 import json
@@ -26,6 +28,8 @@ import os
 import threading
 import time
 import uuid
+
+from . import skill_packs
 
 FOLDER = os.path.join(os.path.dirname(__file__), "skills")
 NOTE = "Advice: get_toolbox(skill=name) when its job comes up: "
@@ -58,7 +62,7 @@ def turned_off():
     """The skills the user turned off in the panel."""
     try:
         with open(_off_path(), encoding="utf-8") as file:
-            return {name for name in json.load(file).get("off", []) if name in SKILLS}
+            return {name for name in json.load(file).get("off", []) if name in SKILLS or isinstance(name, str) and skill_packs.is_ours(name)}
     except (OSError, ValueError, AttributeError):
         return set()
 
@@ -67,25 +71,43 @@ def set_on(name, on):
     """Turns skill `name` on or off for the AI; the skills now off."""
     from .path_utils import atomic_write_json
 
-    if name not in SKILLS:
+    there = {**skill_packs.cards(), **skill_packs.packs()}
+    if name not in SKILLS and name not in there:
         raise SkillError(f"No skill {name!r}.")
     with _lock:
-        off = turned_off() - {name} if on else turned_off() | {name}
+        off = {item for item in turned_off() if item in SKILLS or item in there}  # one whose file is gone is forgotten
+        off = off - {name} if on else off | {name}
         atomic_write_json(_off_path(), {"off": sorted(off)})
     return off
 
 
+def forget_missing():
+    """Forgets the switches of cards and packs whose files are gone, so one put there again later starts anew."""
+    from .path_utils import atomic_write_json
+
+    with _lock:
+        off = turned_off()
+        if not any(name not in SKILLS for name in off):
+            return
+        there = {**skill_packs.cards(), **skill_packs.packs()}
+        kept = {name for name in off if name in SKILLS or name in there}
+        if kept != off:
+            atomic_write_json(_off_path(), {"off": sorted(kept)})
+
+
 def status():
-    """Every skill as the user's panel shows it."""
+    """Every skill as the user's panel shows it, the user's own cards and packs after AMB's."""
+    forget_missing()
     off = turned_off()
     return [{"name": name, "title": skill["title"], "about": skill["about"], "on": name not in off,
-             "private_only": skill.get("private_only") is True} for name, skill in SKILLS.items()]
+             "private_only": skill.get("private_only") is True} for name, skill in SKILLS.items()] + skill_packs.status(off)
 
 
 def directory():
     """The skills on, "name (short)" each after a note on fetching them, a line for begin_task; "" when none is on."""
     off = turned_off()
     listed = [f"{name} ({skill['short']})" for name, skill in SKILLS.items() if name not in off and not skill.get("private_only")]
+    listed += skill_packs.directory(off)
     return NOTE + "; ".join(listed) if listed else ""
 
 
@@ -108,6 +130,15 @@ def get(name, model=None, private=False, info=None):
     """The advice of skill `name`, for get_toolbox; `model`: the canvas's main model {name, params},
     for a skill whose advice depends on it; `private`: the task is private (only its skills); `info`:
     ComfyUI's node list, for a skill that lists the ways that can run here (None: all of them)."""
+    if skill_packs.is_ours(name):
+        if private:
+            raise SkillError("This task is private: the user's cards and packs are not read in it. Its skill is get_toolbox(skill=\"privacy\").")
+        from .fit_tips import page_base
+
+        try:
+            return skill_packs.get(name, turned_off(), page_base)
+        except skill_packs.PackError as error:
+            raise SkillError(str(error))
     if name not in SKILLS:
         raise SkillError(f"No skill {name!r}; begin_task lists them: {', '.join(SKILLS)}.")
     if name in turned_off():
@@ -148,10 +179,11 @@ def note_use(client, answer, session="", task_id=None, now=None):
     by the model, the form it came in. The same skill in the same form again before a run adds nothing."""
     from . import ai_tasks
 
-    skill = SKILLS[answer["skill"]]
+    name = answer["skill"].partition("#")[0]  # the pages of one chapter are one step
+    title = SKILLS[name]["title"] if name in SKILLS else skill_packs.title_of(answer)
     now = time.time() if now is None else now
     step = {"id": uuid.uuid4().hex[:10], "at": now, "ms": 0, "tool": "use_skill", "kind": "skill", "ok": True, "state": "done",
-            "summary": "use_skill", "skill": answer["skill"], "title": skill["title"], "for_model": answer.get("for_model"), "results": []}
+            "summary": "use_skill", "skill": name, "title": title, "for_model": answer.get("for_model"), "results": []}
     with ai_tasks._lock:
         task = ai_tasks.current_task(client, now, session=session, task_id=task_id)
         for earlier in reversed(task.get("steps") or []):

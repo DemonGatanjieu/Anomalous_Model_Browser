@@ -15,6 +15,7 @@ import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
+import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exerciseGalleryVeils, exerciseModelVeils } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -230,7 +231,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_wiring)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:poses|pose_wiring|cards)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -309,6 +310,7 @@ async function exercise(page, origin, plugin, state) {
         if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
     }
 
+    await step('ai/cards', () => exerciseCards(page, { rail, check }));
     await step('copilot/ask-first', async () => {
         await loc('.anomalous-ai-archive-new').click();
         await loc('.anomalous-copilot-switch').click();

@@ -119,6 +119,15 @@
 .anomalous-ai-blocks-missing[open] > summary { margin-bottom: 6px; }
 .anomalous-ai-blocks-missing > .anomalous-ai-block + .anomalous-ai-block { margin-top: 6px; }
 
+/* The user's own cards and packs (ui_ai_cards.js): their switch shows without "Manage", what removes them once opened. */
+.anomalous-ai-cards-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.anomalous-ai-blocks-job.is-offers { margin-top: 8px; }
+.anomalous-ai-blocks:not(.is-managing) .anomalous-ai-block.is-card .anomalous-ai-block-switch-wrap { display: inline-flex; }
+.anomalous-ai-block.is-card .anomalous-ai-block-offtag:not(.is-model) { display: none; }
+.anomalous-ai-blocks.is-managing .anomalous-ai-block-offtag.is-model { display: inline; }
+.anomalous-ai-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.anomalous-ai-block-use:disabled { opacity: 0.6; cursor: default; }
+
 /* Picks a way for the task shown (ui_ai_blocks.js useButton). */
 .anomalous-ai-block-use { padding: 1px 8px; border: 1px solid var(--amb-border-strong); border-radius: 6px; background: none; color: var(--amb-text-soft); font: inherit; font-size: 11.5px; cursor: pointer; }
 .anomalous-ai-block-use:hover { border-color: var(--amb-link); color: var(--amb-text-main); }

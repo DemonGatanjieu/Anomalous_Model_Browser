@@ -284,7 +284,9 @@
   (a line of its words from its data file, the rest once opened) with a switch that keeps it from the AI
   (POST, `user/anomalous/ai_blocks.json`); then the skills (`ai_skills.status`), each with the same
   switch (`user/anomalous/ai_skills.json`), those of the task's kind only (a private task's, else the
-  others), as the AI gets; last, folded, the blocks lacking a pack (a way into ComfyUI-Manager) or a
+  others), as the AI gets, then `ui_ai_cards.js` (words in `locales_cards.js`): the user's own cards and packs with
+  switch, update and remove, and those that can be added, a pack downloaded only after a yes
+  (`tests/ui_smoke/cards.mjs`); last, folded, the blocks lacking a pack (a way into ComfyUI-Manager) or a
   model, each saying what. For a run the AI did not wait
   for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
   and the lines over the message box are about it meanwhile.

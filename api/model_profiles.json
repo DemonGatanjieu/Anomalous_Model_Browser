@@ -23,7 +23,37 @@
         }
       ],
       "notes": [
-        "For several pictures run several times: Anima's VAE takes a batch above 1 for video frames, and a second pass is left with one picture."
+        "For several pictures run several times: Anima's VAE takes a batch above 1 for video frames, and a second pass is left with one picture.",
+        "VACE depth with an LLLite pose: connect VACE first (tested at strength 0.55 to 0.80, end 0.80), then the LLLite through 'Load Anima LLLite Model' (ComfyUI-Advanced-ControlNet) into the same kind of apply node; 'Apply Anima LLLite' fails after VACE.",
+        "The public VACE depth ControlNet has 28 blocks, made for the 2B model. On Anima 2.9B (40 blocks) it does not line up without ComfyUI-Anima-Remap (from its author's notes, not tested here).",
+        "A mask per person (ConditioningSetMask): mask the whole scene's prompt with the background too; left unmasked it wipes people out or shrinks them."
+      ]
+    },
+    {
+      "family": "MOSS-Image",
+      "marks": [
+        "moss"
+      ],
+      "parts": [
+        {
+          "folder": "text_encoders",
+          "file": "qwen3.5_9b",
+          "names": [
+            "qwen359b"
+          ]
+        },
+        {
+          "folder": "vae",
+          "file": "flux2-vae",
+          "names": [
+            "flux2vae"
+          ]
+        }
+      ],
+      "notes": [
+        "CLIPLoader type moss_image; EmptyFlux2LatentImage for the size.",
+        "On a 6 GB card: flux2-vae_small and VAEDecodeTiled for decoding, and free the graphics memory before switching to it from another model.",
+        "Takes a plain caption, or a one-line JSON layout with a box in pixels for each thing and each piece of text; the picture's size is set in the latent node, not in the prompt."
       ]
     },
     {

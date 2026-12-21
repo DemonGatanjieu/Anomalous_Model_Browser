@@ -435,15 +435,16 @@ async def api_toolbox(request):
 
 async def api_blocks(request):
     """GET /anomalous/ai_blocks: every ready-made block and skill as the 做法 panel shows them
-    (reference_blocks.status, ai_skills.status); POST {name, on} or {skill, on}: the user turns one on or off for the AI."""
-    from . import ai_skills, mcp_canvas_edit, reference_blocks
+    (reference_blocks.status, ai_skills.status, the user's cards and packs with them) and the cards and packs
+    that can be added (skill_pack_install.offers); POST {name, on} or {skill, on}: the user turns one on or off for the AI."""
+    from . import ai_skills, mcp_canvas_edit, reference_blocks, skill_pack_install
     from .mcp_tools import ToolError
 
     if request.method == "POST":
         body = await _body(request) or {}
         try:
             if "skill" in body:
-                ai_skills.set_on(str(body.get("skill") or ""), bool(body.get("on")))
+                await asyncio.to_thread(ai_skills.set_on, str(body.get("skill") or ""), bool(body.get("on")))
             else:
                 reference_blocks.set_on(str(body.get("name") or ""), bool(body.get("on")))
         except (reference_blocks.BlockError, ai_skills.SkillError) as error:
@@ -452,9 +453,9 @@ async def api_blocks(request):
         info = await asyncio.to_thread(mcp_canvas_edit.object_info, {"base_url": f"{request.scheme}://{request.host}"})
     except ToolError as error:
         return web.json_response({"error": str(error)}, status=502)
-    blocks, skills = await asyncio.to_thread(lambda: (reference_blocks.status(info), ai_skills.status()))
+    blocks, skills, offers = await asyncio.to_thread(lambda: (reference_blocks.status(info), ai_skills.status(), skill_pack_install.offers()))
     return web.json_response({"blocks": blocks, "jobs": list(reference_blocks.JOBS),
-                              "skills": skills})
+                              "skills": skills, "offers": offers})
 
 
 async def api_routes(request):

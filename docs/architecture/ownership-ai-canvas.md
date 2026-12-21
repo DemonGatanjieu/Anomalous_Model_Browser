@@ -363,6 +363,13 @@
   the blocks of those uses that can run here, each with when to take it, from the blocks' own "when"
   (`reference_blocks.whens`), so its words hold only the judgment and no block is written into them;
   every answer must fit `mcp_fit.BUDGET` (`tests/test_ai_skills.py`).
+  `api/skill_packs.py` reads the user's own cards and reference packs beside them, from
+  `user/anomalous/skill_packs` (its folder moves with the sandbox): `card:<file>`, `pack:<folder>`,
+  `pack:<folder>/<chapter>#<page>`, through the same `get_toolbox(skill=…)`, switches and task steps. Text only, no
+  links, nothing outside the folder, a chapter looked up among those found and never as a path; pages within
+  `mcp_fit.BUDGET`; one marked for a model family is refused on another's canvas; none in a private task.
+  `api/skill_pack_install.py` (`POST /anomalous/skill_packs`) adds, updates and removes them: what it offers is
+  data (`api/skill_cards/*.md`, `api/data/recommended_packs.json`), the one place a pack is named. `tests/test_skill_packs.py`.
   `web/modules/mcp_canvas_brief.js` is the canvas in brief for an AI (pure): bounded path chains and node lines,
   the inputs a run needs that nothing feeds yet with the outputs that fit them, ComfyUI's
   errors; every canvas change answers with what is still unwired. `api/mcp_situation.py` is

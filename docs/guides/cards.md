@@ -1,0 +1,46 @@
+# 自己的卡片和资料包 / Your own cards and packs
+
+**在哪里**：AI 工作台 → **AI 能用的出图方法** → 展开最下面的 **给 AI 的建议**。
+
+## 写一张卡
+
+1. 点 **打开卡片文件夹**（就是 ComfyUI 的 `user/anomalous/skill_packs`）。
+2. 新建一个文本文件，存成 `.md`，比如 `夜景打光.md`，写上你想让 AI 记住的经验。
+3. 回到面板，它就在 **我的卡片** 里，自带一个开关。
+
+什么格式都不用管也能用：文件名当标题，第一行当说明。想写得更清楚，在最上面加几行：
+
+```
+---
+title: 夜景打光
+about: 画夜景时怎么安排灯
+models: anima
+---
+暖灯只放一盏，在画面右边……
+```
+
+- `about` 是 AI 开工时看到的一句话，写清楚“什么时候该看这张卡”。
+- `models` 可以不写。写了 `anima` 或 `moss`，画布上是别的模型时，AI 就拿不到这张卡。
+- 一张卡别太长：一页大约 1200 个汉字，超出的 AI 要再翻一页。
+
+不想要了，点 **移除**（进回收站），或者直接删掉文件。
+
+## 资料包
+
+一整个文件夹的文章，AI 只看目录，再挑一两篇读。
+
+- **可以添加** 里列着推荐的。点 **补齐完整版**，确认后才会下载；只留下文字和协议，程序一个都不保留。
+- 自己下载的压缩包，解压后整个文件夹放进卡片文件夹也行。
+- **更新** 要你点了才去查。你改过或加过东西时，旧的那份进回收站。
+- **彻底移除**：没动过的下载包直接删干净；你改过的、自己放的进回收站。开关记录一起清掉。
+
+## 要知道的
+
+- 卡片和资料包是给 AI 的参考，你在任务里说的话优先。
+- 隐私任务不读它们。
+- 沙盒里能看、能开关，不能下载、更新、移除。
+- AMB 不替别人的资料打包票；作者和协议写在每个包下面。
+
+---
+
+**English**: AI Workbench → **Ways the AI may use** → unfold **Advice for the AI**. **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.

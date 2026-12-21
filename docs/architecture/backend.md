@@ -507,6 +507,19 @@ a skill (the `prompt` of `set_prompt` and `run_workflow` at `prompt_pose`: a pos
 draws well, nonessential hands optionally hidden, the user's own text and poses kept), so the
 tool list stays within its budget; AMB passes prompt text through unchanged.
 
+The user's own cards and packs (`api/skill_packs.py`) are files in `skill_packs` beside the task records, so the
+sandbox has its own copy: a Markdown or JSON file is a card, a folder of Markdown a pack. They are read anew each
+time (no index, no cache), so a file taken away leaves nothing but its switch, forgotten at the next look
+(`ai_skills.forget_missing`). begin_task names at most 700 bytes of them. A pack is answered with its chapters, a long
+chapter with what is on each page, a page within `mcp_fit.BUDGET`. Which model a chapter is for comes from its own
+first lines, else the list's `chapter_models`, else a family's mark in its name (`model_profiles.json`).
+`api/skill_pack_install.py` downloads only what `api/data/recommended_packs.json` lists, only from
+`codeload.github.com`, only on the user's press: at most 20 MB in two minutes, every entry's name and size checked
+before anything is written, Markdown and the licence kept, scripts never unpacked. It is written to a `.new-…` folder and
+renamed into place; `.amb-pack.json` records the source, the commit and each file's SHA-256, by which an untouched
+pack (deleted on removal) is told from one the user changed (Recycle Bin). `POST /anomalous/skill_packs
+{do: add|update|remove|open, name}` is local only and refused in the sandbox.
+
 Tool sets (`api/mcp_tool_sets.py`): an AI app keeps the whole tool list in the AI's context, so the
 address may name a shorter one. `?tools=core` is a fixed set for drawing in the AI app's own chat (no
 workbench, no tools that move, scan or download files, no voice; the ways, skills, zoom_image and

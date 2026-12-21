@@ -8,7 +8,8 @@
  * it (its "about"), where it came from, how it was tried (the card, a run's time)
  * and the models it recommends (api/block_models.json), each here or a button downloading it, link and
  * SHA256 from the list. Then the skills (api/ai_skills.py): advice the AI fetches for a kind of job, each
- * with its switch too; for a private task only the private task's skill, as that is all its AI gets. Last,
+ * with its switch too, then the user's own cards and packs and those to add (ui_ai_cards.js); for a private task
+ * only the private task's skill, as that is all its AI gets. Last,
  * folded, the blocks that lack a node pack or a model, each saying what (a pack opens ComfyUI-Manager's
  * list searched for it). GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
  * Browsing is the default: rows without their switches (one turned off says "AI won't use it"), the skills
@@ -24,6 +25,7 @@ import { openManager } from './ui_pack_usage.js';
 import { downloadFrom } from './model_download.js';
 import { formatSize } from './file_size.js';
 import { openPosePicker } from './ui_pose_picker.js';
+import { cardParts } from './ui_ai_cards.js';
 
 let reading = null; // the list being read
 let shown = null; // { blocks, jobs } last read, or { error }
@@ -241,7 +243,7 @@ function blockRow(block, ctx, redraw, task) {
     });
 }
 
-/** The skills of the task's kind (`private`), folded: a title, what it advises, its switch. */
+/** The skills of the task's kind (`private`), folded: a title, what it advises, its switch; the user's own cards after AMB's. */
 function skillsGroup(skills, redraw, isPrivate) {
     const mine = skills.filter(item => Boolean(item.private_only) === isPrivate);
     const group = el('details', 'anomalous-ai-blocks-missing anomalous-ai-blocks-skills');
@@ -249,9 +251,11 @@ function skillsGroup(skills, redraw, isPrivate) {
     group.ontoggle = () => { if (!managing) skillsOpen = group.open; };
     group.append(el('summary', '', t('aiSkillsFold', { count: mine.length })),
         el('div', 'anomalous-ai-blocks-note', t(isPrivate ? 'aiSkillsNotePrivate' : 'aiSkillsNote')));
-    for (const skill of mine) {
-        group.append(row(skill, `skill:${skill.name}`, { toggle: onSwitch(skill, { skill: skill.name }, redraw) }));
-    }
+    const toggle = skill => onSwitch(skill, { skill: skill.name }, redraw);
+    const rows = mine.filter(skill => !skill.kind).map(skill => row(skill, `skill:${skill.name}`, { toggle: toggle(skill) }));
+    group.append(...(isPrivate ? rows : cardParts(rows, mine.filter(skill => skill.kind), shown.offers || [], {
+        row, toggle, redraw, apply: (lists) => { shown = { ...shown, ...lists }; },
+    })));
     return group;
 }
 

@@ -1,0 +1,26 @@
+{
+  "about": "Reference packs by others that the Ways page offers (api/skill_pack_install.py), downloaded only when the user presses the button. Taking an entry out stops offering it; nothing else in AMB names it. Per entry: id (its folder in user/anomalous/skill_packs), repo and branch on GitHub, size in bytes, and chapter_models: the chapters written for one model family though neither their file name nor their title says so (a chapter whose name says it is marked by itself).",
+  "packs": [
+    {
+      "id": "prompt-craft",
+      "repo": "Luxvanyu/prompt-craft",
+      "branch": "main",
+      "author": "Luxvanyu",
+      "license": "MIT",
+      "size": 425000,
+      "title": {
+        "zh": "prompt-craft 提示词资料库",
+        "en": "prompt-craft prompt library"
+      },
+      "about": {
+        "zh": "一套讲怎么把画面写成提示词的中文资料：光影、构图、配色、材质、氛围、海报、多人。AI 按需要翻其中一两篇。",
+        "en": "Chinese notes on turning a picture into a prompt: light, composition, colour, material, mood, posters, several people. The AI reads the one or two chapters it needs."
+      },
+      "chapter_models": {
+        "casebook": "moss",
+        "handbook": "moss",
+        "word-budget": "moss"
+      }
+    }
+  ]
+}
