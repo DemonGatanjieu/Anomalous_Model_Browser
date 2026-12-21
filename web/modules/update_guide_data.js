@@ -1,12 +1,13 @@
 // Content only. Maintenance checklist: docs/architecture/update-guide.md.
 // Change the ID only when users should see a new guide, never for typo fixes.
 export const CURRENT_UPDATE_GUIDE = Object.freeze({
-    id: '2026-12-poses-safety-filters',
+    id: '2026-12-control-library-ai-notes',
     steps: Object.freeze([
-        { id: 'pose-library', icon: '🦴', titleKey: 'updateGuidePoseTitle', bodyKey: 'updateGuidePoseBody' },
-        { id: 'content-safety', icon: '🛡️', titleKey: 'updateGuideSafetyTitle', bodyKey: 'updateGuideSafetyBody' },
-        { id: 'gallery-filters', icon: '🔍', titleKey: 'updateGuideFilterTitle', bodyKey: 'updateGuideFilterBody' },
-        { id: 'quick-polish', icon: '⌨️', titleKey: 'updateGuidePolishTitle', bodyKey: 'updateGuidePolishBody' },
+        { id: 'control-library', icon: '🦴', titleKey: 'updateGuideControlTitle', bodyKey: 'updateGuideControlBody' },
+        { id: 'from-picture', icon: '📷', titleKey: 'updateGuideExtractTitle', bodyKey: 'updateGuideExtractBody' },
+        { id: 'pose-people', icon: '👥', titleKey: 'updateGuidePeopleTitle', bodyKey: 'updateGuidePeopleBody' },
+        { id: 'ai-notes', icon: '✨', titleKey: 'updateGuideNotesTitle', bodyKey: 'updateGuideNotesBody' },
+        { id: 'moss-shield', icon: '🛡️', titleKey: 'updateGuideMossTitle', bodyKey: 'updateGuideMossBody' },
     ]),
 });
 

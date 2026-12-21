@@ -12,7 +12,7 @@
 
 [![ComfyUI Manager](https://img.shields.io/badge/ComfyUI-Manager-green?style=for-the-badge&logo=comfyui)](https://github.com/ltdrdata/ComfyUI-Manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
-[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.69.2-blue?style=for-the-badge)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/📖_Changelog-v1.70.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![Bilibili Video](https://img.shields.io/badge/Bilibili-视频演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1boHx61Enc/)
 [![Bilibili Voices](https://img.shields.io/badge/Bilibili-配音演示-00A1D6?style=for-the-badge&logo=bilibili)](https://www.bilibili.com/video/BV1bkpZ6uEZQ/)
 [![Reddit](https://img.shields.io/badge/Reddit-r%2Fcomfyui-FF4500?style=for-the-badge&logo=reddit)](https://www.reddit.com/r/comfyui/comments/1y21nko/i_built_a_free_100_local_workspace_for_comfyui/)
@@ -31,9 +31,9 @@
 
 ---
 
-**New in v1.69:** **Pose Library** (drag to canvas or auto-wire ControlNet / Union / Anima LLLite, full-page BODY-18 joint editor with 800% zoom, JSON/PNG import & export, save as combo, and AI action-word edits), **5-step Safety Shield & Content Ratings (#38)** (Off / Light / Standard / Green / Custom, frosted blur with why-covered hints, separate Models & Gallery rules, and independent **Manual rules** drag-and-drop Blur / Hide / Never show pools), **Multi-filter Gallery & Model Civitai Tags** (quick panel + full filter sheet, batch rating & tags, and one-click Fetch tags for older scans), plus **pinned rail `1`–`9` shortcuts** and Windows directory-junction storage fixes. [What's new](#whats-new-en)
+**New in v1.70:** **Control Library** (the Pose Library now keeps depth maps too, wired to a verified depth ControlNet, Union or Anima LLLite), **From a picture** (read an editable pose or a depth map out of a photo in the background, off your canvas), a **pose editor for several people** with your picture see-through underneath, **AI ways & notes** (what the AI may use on one calm page, plus your own cards and add-on packs), and **MOSS-Image know-how** for your AI. [What's new](#whats-new-en)
 
-**1.69 新版：** 全新 **姿势骨架库**（拖入画布或一键自动接线 ControlNet / Union / Anima LLLite、专注 BODY-18 关节点编辑与 800% 局部缩放、导入导出 JSON/PNG、存为搭配与 AI 动作词调姿）、**五档安全等级盾牌与内容分级（#38）**（关闭 / 轻度 / 标准 / 绿色 / 自定义、磨砂模糊与遮挡原因提示、模型与图库独立规则及 **手动遮挡** 三池子拖拽）、**图库多维组合筛选与模型 C 站标签**（轻量浮层 + 完整筛选窗、批量分级打标签与老模型一键「补标签」），以及 **侧栏按置顶顺序绑定 `1`–`9` 快捷键** 与 Windows 目录联接修复。[看更新内容](#whats-new-zh)
+**1.70 新版：** **控制素材库**（原来的姿势骨架库，现在也收深度图，自动接好核验过的 Depth ControlNet、Union 或 Anima LLLite）、**从图片提取**（后台读出可编辑的姿势或深度图，不动你的画布）、**能改多个人的姿势编辑器**（下面可以垫着半透明原图）、**AI 能力与经验**（AI 会用什么一页看清，还能放自己写的卡片和资料包），以及 **AI 认识 MOSS-Image**。[看更新内容](#whats-new-zh)
 
 <h2 id="english">🇬🇧 English</h2>
 
@@ -244,14 +244,14 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 
 <a id="whats-new-en"></a>
 <details>
-<summary><b>🆕 What's new in v1.69</b></summary>
+<summary><b>🆕 What's new in v1.70</b></summary>
 
-- **AI Start Page, Speed & Safety Shield Polish (v1.69.2).** Reordered the co-pilot and AI start page around the input box first with `/` starter commands, canvas-aware suggestions, a 4-step first-picture guide, and a dry-run **Newcomer mode** in the review console; sped up cold starts and big libraries via on-the-fly CSS bundling (`GET /anomalous/styles.css`), lazy module loading, and multi-core Rust `gallery_facts` / `folder_trees` on an isolated bulk channel; simplified Gallery manual veils to **Blur / Never show**, added Safety Shield Row 4 **Manual rules** (local UI only — AI stays strictly blind), isolated Models & Gallery **Never shown** views, made single-item blur and shield switches smooth in place without scroll jumps, moved toasts to a non-blocking bottom-center strip, and hardened privacy, sandbox, and filter edge cases.
-- **Models Filter & Sort, Smart Tags & Display Options (v1.69.1).** Added a lightweight **Filter** popover (sort by Name / Newest / Largest / Smallest; filter by metadata status, file format, and cover rating), smart Civitai tag ranking that keeps redundant meta-tags like `base model` and `sdxl` out of the front row (while preserving every tag in **All**), and a **Display** popover synced with Settings to toggle the tag bar (**Auto / Always / Hide**), base bar, card filename subtitle, and card badges (**Show / On hover / Hide**).
-- **Pose Library & Combos auto-categories.** Pin **Pose Library** from **More** (docked two-column view or wide grid): drag cards straight onto the canvas to create or swap a `LoadImage`, or click the smart main button to swap in place, auto-wire verified ControlNet / Union / Anima LLLite controls, or place a detached control group — all in one undo step. Double-click to enter the focused BODY-18 joint editor (2D IK drag, hide/restore joints, mirror, undo/redo, 800% cursor zoom + minimap, canvas-following output size, PNG & OpenPose/AMB JSON import/export, and **Save as combo**). Combos now group automatically into Skeleton, Control, Main model, LoRA, and Other. AI can also adjust poses with short action words without extra MCP tools.
-- **5-step Safety Shield, Content Ratings & independent Manual rules (#38).** Models and Gallery share a stepped safety shield (**Off / Light / Standard / Green / Custom**) where every level shows its three rows (Sensitive, R18+, Unrated) and clicking any cell switches to Custom. Covered images blur into frosted color fog with a hover explanation and inline **Change rating** (disabled in Green demo mode). Original Civitai covers follow their own picture rating (red-site models stay at least sensitive); replaced covers start unrated. Right-clicking cards or tags offers **Blur**, **Hide**, and **Never show** (with a shield-corner **Never shown** recovery view), managed separately for Models and Gallery via three draggable pools under **Content ratings → Manual rules**.
-- **Multi-filter Gallery & Civitai tags in Models (#38).** Gallery **Filter** opens a quick live panel first and expands to filter by base models, LoRAs (by cover), orientation, date, dimensions, format, sampler, positive/negative prompts, ratings, and personal tags, plus multi-select batch rating/tagging and a redesigned **Rating & tags** dialog with safe target preview and live action hints. Models adds a multi-select Civitai tag row under the type chips and one-click **Fetch tags** for older scans.
-- **Everyday UI polish & reliability.** Left-rail number keys `1`–`9` now bind dynamically in visual pinned order across pages and pinned tools; Gallery right-click menus are cleanly grouped with a one-row visibility toggle; Models bar switches clearly label **All versions** and **File names**; fixed Windows directory-junction temp-file handling and Windows short-path / junction rating lookups.
+- **Control Library: poses and depth maps together.** The Pose Library has a new name and a second tab. **Pose** and **Depth** work the same way: search, drag onto the canvas, swap in place, wire the control in one press, save as a combo. Depth maps wire themselves to a verified depth ControlNet, Union or Anima LLLite, and only when the base model matches. The AI can find and use them too; private tasks do not see personal ones.
+- **From a picture.** Choose, drop or paste a photo, or right-click a Gallery picture or a `LoadImage` node, to get an editable pose or a depth map. It runs in the background, never touches your canvas and can be cancelled. A first-time model download asks first and gives the size. Pose or depth nodes that already ran can hand their result to the library, and **How it reads** lets you use a workflow of your own.
+- **A pose editor for several people.** The picture a pose was read from lies see-through under the figure (only while editing, never saved in the pose). Add, delete, move or scale one of up to 8 people, start from four new two-person poses, and import files whose joints sit slightly outside the picture.
+- **AI ways & notes, with your own cards.** What the AI may use is now one page with two tabs, **Ways** and **Prompt notes**; nothing there needs doing. Write what the AI should remember in a text file and it becomes a card with its own switch, or add AMB's tested cards for Anima and MOSS and the prompt-craft library (by Luxvanyu, MIT), downloaded only after you confirm. See the [cards guide](docs/guides/cards.md).
+- **MOSS-Image know-how.** Your AI knows the two files that go with it, how to spare a 6 GB card, and when to use its depth or pose Control LoRA.
+- **Clearer Safety Shield.** Row 4, **Manual rules**, now reads **Show all**, **Blur all** and **Apply rules**, each with a hint. Pictures you covered stay covered in the Control Library.
 
 </details>
 
@@ -468,14 +468,14 @@ Antigravity、Claude、Cursor、Cherry Studio、VS Code 等支持 MCP 的客户�
 
 <a id="whats-new-zh"></a>
 <details>
-<summary><b>🆕 v1.69 更新内容</b></summary>
+<summary><b>🆕 v1.70 更新内容</b></summary>
 
-- **AI 起手页、提速与安全盾打磨（v1.69.2）**：副驾驶与 AI 起手页改为先给输入框，新增 `/` 起手方式菜单、看画布自动给建议、四步首图引导与可演练的「新手模式」；通过后端内存合并 CSS（`GET /anomalous/styles.css`）、非首屏模块按需加载与 Rust 原生引擎隔离多核通道（`gallery_facts` / `folder_trees`）提速冷启动和大库扫描；图库手动遮挡精简为「模糊 / 不显示」两档，安全盾新增第 4 行「手动遮挡」（仅影响自己界面，AI 仍严格看不到）并彻底隔离模型与图库的「不显示」视图，单图模糊与盾牌切换改为原地平滑更新不跳顶，提示条移至底部居中不挡按钮，并补齐多项隐私、沙盒与筛选细节修复。
-- **模型页轻量筛选、标签智能去噪与自定义「显示」（v1.69.1）**：模型页底模行尾新增「筛选」浮层（支持按名称、最近新增、大小排序，以及资料状态、文件格式与封面分级多选筛选）；顶部 C 站标签行自动过滤 `base model`、`sdxl` 等冗余结构词与高占比泛词并按区分度排序（「全部 N」仍完整保留全部标签）；新增「显示」浮层（与设置页双向同步）可自定义顶部标签栏（自动 / 始终显示 / 隐藏）、底模筛选栏、卡片文件名副标题与卡片角标（显示 / 悬停 / 隐藏）。
-- **全新「姿势骨架库」与搭配自动分类**：侧栏「更多」可打开或钉选姿势骨架库（宽屏卡片网格 / 停靠双栏列表），卡片可直接拖到画布新建或原地替换 `LoadImage`，底部智能主按钮根据画布自动执行原地换图、校验指纹后自动接入 ControlNet / Union / Anima LLLite 或放置独立控制节点组，全部支持一步撤销。双击进入专注 BODY-18 关节点编辑器（拖拽关节自动联动、局部隐藏恢复、镜像、撤销重做、800% 局部缩放与小地图、输出尺寸自动跟随画布、拖入/粘贴 PNG 与 OpenPose/AMB JSON 并支持「存为搭配」）；搭配页自动归类为骨架、控制、主模型、LoRA、其他；AI 也支持用简短动作词微调姿势（MCP 工具维持 52 个不变）。
-- **五档安全等级盾牌、内容分级与独立「手动遮挡」（#38）**：模型库与图库共用五档盾牌（关闭 / 轻度 / 标准 / 绿色 / 自定义），每档清晰展开敏感 / R18+ / 未分级三行选择，点任意格即切自定义。被遮挡的图呈现磨砂色雾，悬停小眼睛显示遮挡原因并可当场「改分级」（绿色演示模式不可偷看也不透原因）。未改动过的 C 站原封面仅按其自身分级判断（红站模型至少算敏感），自换封面默认未分级。卡片与标签右键支持「模糊」「隐藏」「不显示」（盾牌右下角可临时找回「不显示的」），并在「内容分级 → 手动遮挡」按模型与图库各自独立提供三池子拖拽管理。
-- **图库多维组合筛选与模型库 C 站标签（#38）**：图库「筛选」先浮轻量面板，再展开完整窗口按底模、LoRA（看封面多选）、画幅、日期、尺寸、格式、采样器、正负提示词、分级与个人标签即时组合筛选；支持多选批量改分级与打标签，重做的「分级和标签」弹窗自带护眼预览与清晰动作说明（中文统一用「安全」）。模型库类型条下方新增多选 C 站标签行，并为旧扫描模型提供一键「补标签」。
-- **日常交互与可靠性打磨**：左侧栏数字键 `1`–`9` 改为按当前实际置顶顺序绑定全部页面与置顶工具；图库右键菜单统一单色图标并收成一行遮挡三格切换；模型库底模行尾开关加上直观短字「全部版本」「文件名」；修复 Windows 目录联接写临时文件及短路径下手动分级键不匹配的问题。
+- **控制素材库：姿势和深度图放在一起**：「姿势骨架库」改了名，多了一个标签。「姿势」「深度」用法一样：搜索、拖进画布、原地换图、一键接好控制、存为搭配。深度图会自动接上核验过的 Depth ControlNet、Union 或 Anima LLLite，底模对不上就不接。AI 也能找到并使用；隐私任务看不到个人素材。
+- **从图片提取**：选一张照片、拖进来或粘贴，也可以在图库图片或画布 `LoadImage` 上右键，就能得到可编辑的姿势或深度图。在后台跑，不动你的画布，能取消；第一次要下载模型会先问你，写明大小。跑过的姿势或深度节点可以直接把结果收进库；「提取方式」能换成你自己的工作流。
+- **能改多个人的姿势编辑器**：提取来的姿势下面垫着半透明原图（只在编辑时看得到，不会存进姿势）。最多 8 人，可以加人、删人，也能单独移动、缩放其中一个；新增四个双人姿势；关节稍微出画的文件也能导入。
+- **AI 能力与经验，能放自己的卡片**：AI 会用什么收成一页，分「出图方法」「写词与经验」两个标签，平时不用管。把想让 AI 记住的经验写成一个文本文件就是一张卡，有自己的开关；还能一键添加 AMB 实测的 Anima、MOSS 卡和 prompt-craft 资料库（作者 Luxvanyu，MIT），你点了确认才下载。用法见 [卡片说明](docs/guides/cards.md)。
+- **AI 认识 MOSS-Image**：知道它要哪两个配套文件、6 GB 显卡怎么省显存、什么时候用深度或骨架控制 LoRA。
+- **安全盾更好懂**：第 4 行「手动遮挡」改成「全显示」「全模糊」「按设定」，鼠标停上去各有一句说明。你遮过的图，从里面提取的素材也一样遮着。
 
 </details>
 
