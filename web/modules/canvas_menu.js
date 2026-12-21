@@ -3,7 +3,8 @@
  * getCanvasMenuItems hooks, browser_entry.js), as Settings -> Look & Interaction sets them
  * (canvas_menu_settings.js). A node's menu offers what Current node does for it — open it in
  * AMB, change its model by picture, insert a LoRA before / after, its saved values, the
- * model's pictures and details, save its values or the picked nodes as a combo — each only
+ * model's pictures and details, a pose or depth map read from its picture (or kept, when it is the node that read one:
+ * ui_control_extract.js), save its values or the picked nodes as a combo — each only
  * where it applies; the empty canvas's menu opens the quick search and AMB's pages (one "Open AMB"
  * submenu, so the menu stays short wherever AMB's entries sit). Both keep a save of the
  * workflow (ui_snapshot_bar.js), open the job sheet (ui_job_sheet.js) and hand the canvas or the node to an AI
@@ -11,8 +12,10 @@
  * made on first use.
  */
 
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_control.js';
 import { collectPose } from './ui_pose_save.js';
+import { loadedPicture, readerKind } from './control_outputs.js';
+import { extractFromNode, keepNodeResult } from './ui_control_extract.js';
 import { menuSettings } from './canvas_menu_settings.js';
 import { loraInsertionCapabilities } from './graph_splice.js';
 import { inferPickerModelType } from './model_picker.js';
@@ -79,6 +82,9 @@ const NODE_ITEMS = {
         return typeof image === 'string' && /\.png( \[(input|output|temp)\])?$/i.test(image)
             ? [item(t('canvasMenuEntry_savePose'), () => collectPose(image))] : [];
     },
+    extractPose: (node, browser) => loadedPicture(node) ? [item(t('canvasMenuEntry_extractPose'), () => extractFromNode(browser(), node, 'pose'))] : [],
+    extractDepth: (node, browser) => loadedPicture(node) ? [item(t('canvasMenuEntry_extractDepth'), () => extractFromNode(browser(), node, 'depth'))] : [],
+    keepControl: (node, browser) => readerKind(node) ? [item(t('canvasMenuEntry_keepControl'), () => keepNodeResult(browser(), node))] : [],
     saveParameters: node => node.widgets?.length ? [item(t('canvasMenuSaveParams'), async () => {
         const name = await anomalousPrompt(t('currentNodeSaveName'), node.title || node.type, t('currentNodeSave'));
         if (name === null) return;

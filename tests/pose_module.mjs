@@ -56,3 +56,22 @@ for (const alter of [n=>n.steer.inputs.image=['#1',0], n=>n.steer.wire_to='$samp
     assert.deepEqual(moduleLines(['xl', ''], ['xl', 'xl']), ['xl', ''], 'no version: the name, even twice');
 }
 console.log('Pose module preferences, fallback, stale selection, names and internal edges passed.');
+{
+    // A depth map's own models and group: remembered apart from the pose ones, its union told "depth".
+    const kept = {};
+    const store = { getItem: key => kept[key] ?? null, setItem: (key, next) => { kept[key] = next; } };
+    rememberModule(other, 'SDXL', store, 'depth');
+    assert.equal(preferredModule(rows, 'SDXL', store, 'depth').choice, other);
+    assert.equal(preferredModule(rows, 'SDXL', store).choice, xl, 'the pose library still has its own pick');
+    const depth = {
+        reference: { class_type: 'LoadImage', inputs: { image: 'amb_depth_' + 'a'.repeat(32) + '.png' } },
+        controlnet: { class_type: 'ControlNetLoader', inputs: { control_net_name: other.model } },
+        union_type: { class_type: 'SetUnionControlNetType', inputs: { control_net: ['controlnet', 0], type: 'depth' } },
+        steer: { class_type: 'ControlNetApplyAdvanced', inputs: { image: ['reference', 0], control_net: ['union_type', 0] } },
+    };
+    assert.ok(validPoseModule(depth, other, 'depth'));
+    assert.ok(!validPoseModule(depth, other), 'a depth group is no pose group');
+    depth.union_type.inputs.type = 'openpose';
+    assert.ok(!validPoseModule(depth, other, 'depth'));
+}
+console.log('Depth modules passed.');

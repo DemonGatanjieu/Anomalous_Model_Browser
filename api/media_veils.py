@@ -232,19 +232,24 @@ def hidden_model(folder_type, path_idx, base_dir, file_path):
     return veil_of(model_id, tags, current, scope="models") == "hide"
 
 
-def hidden_output(rel, path):
-    """Whether the AI tools leave out this output picture (`rel` under the output folder, at `path`)."""
+def output_veil(rel, path):
+    """The veil of this output picture (`rel` under the output folder, at `path`): its own or its gallery tags', or None."""
     current = state()
     gallery_tags = _tags_of(current, "gallery")
     if not current.get("items") and not gallery_tags:
-        return False
+        return None
     tags = ()
     if gallery_tags:
         from . import media_ratings
         uid = media_ratings.key(os.path.realpath(path))
         mark = media_ratings.marks([uid]).get(uid)
         tags = mark[2] if mark and mark[0] == media_ratings.stamp(os.stat(path)) else ()
-    return veil_of(output_id(*os.path.split(rel.replace("\\", "/"))), tags, current, scope="gallery") == "hide"
+    return veil_of(output_id(*os.path.split(rel.replace("\\", "/"))), tags, current, scope="gallery")
+
+
+def hidden_output(rel, path):
+    """Whether the AI tools leave out this output picture."""
+    return output_veil(rel, path) == "hide"
 
 
 def _answer(data):

@@ -1,6 +1,7 @@
-/** The two tested BODY-18 graph shapes. No traversal past unknown nodes, even when types happen to fit. */
+/** The two tested control graph shapes, for a skeleton and for a depth map. No traversal past unknown nodes, even when types happen to fit. */
 import { linkOf } from './mcp_canvas_brief.js';
 import { latentSize, latentSource } from './canvas_roles.js';
+import { UNION_TYPE } from './pose_module.js';
 
 const enabled = n => n && (n.mode == null || n.mode === 0);
 const control = /controlnet|lllite|ipadapter|t2iadapter/i;
@@ -162,7 +163,7 @@ const matches = (g, p) => {
 };
 
 /** Independently derive every allowed edge, then audit the actual graph inside applyWires' rollback boundary. */
-export function poseAudit(g, target, family, built, wires) {
+export function poseAudit(g, target, family, built, wires, kind = 'pose') {
     const {sampler, modelPin, prompts, vae, loader} = target;
     const {reference, steer, controlnet, union_type:union} = built.made;
     const anima = family === 'Anima';
@@ -184,7 +185,7 @@ export function poseAudit(g, target, family, built, wires) {
         expect(steer.type === 'ControlNetApplyAdvanced' && controlnet?.type === 'ControlNetLoader');
         if (union) {
             expect(family === 'SDXL' && union.type === 'SetUnionControlNetType');
-            expect(built.plans.union_type.some(([w,v]) => w.name === 'type' && v === 'openpose'));
+            expect(built.plans.union_type.some(([w,v]) => w.name === 'type' && v === UNION_TYPE[kind]));
             add(controlnet, 0, union, 'control_net', 'CONTROL_NET');
         }
         add(union || controlnet, 0, steer, 'control_net', 'CONTROL_NET');

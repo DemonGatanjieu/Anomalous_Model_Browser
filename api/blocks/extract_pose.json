@@ -1,0 +1,90 @@
+{
+  "job": "process",
+  "want": "skeleton",
+  "rank": 4,
+  "short": "its people's skeletons",
+  "title": {
+    "zh": "提骨骼",
+    "en": "Extract the skeleton"
+  },
+  "about": {
+    "zh": "从一张图里读出人物骨架，可以存进控制素材库再修改。",
+    "en": "Reads the people's skeletons from a picture, to keep in the control library and edit."
+  },
+  "guide": {
+    "zh": {
+      "what": "从一张图里读出人物的骨架。",
+      "fits": "看到一个喜欢的动作，想拿来反复用。",
+      "canvas": "读图、提骨骼、预览三个节点，不出新图。",
+      "needs": "要装 controlnet_aux 插件，第一次运行会自动下载模型。"
+    },
+    "en": {
+      "what": "Finds the people in a picture and draws their skeletons.",
+      "fits": "A pose you like and want to use again.",
+      "canvas": "Three nodes: load, skeleton, preview. No new picture.",
+      "needs": "The controlnet_aux pack; its model downloads by itself on the first run."
+    }
+  },
+  "source": {
+    "zh": "AMB 控制素材库",
+    "en": "AMB control library"
+  },
+  "packs": {
+    "DWPreprocessor": "comfyui_controlnet_aux"
+  },
+  "takes": "picture",
+  "nodes": {
+    "picture": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "$image"
+      }
+    },
+    "skeleton": {
+      "class_type": "DWPreprocessor",
+      "inputs": {
+        "image": [
+          "picture",
+          0
+        ],
+        "detect_hand": "enable",
+        "detect_body": "enable",
+        "detect_face": "enable",
+        "resolution": 1024,
+        "bbox_detector": "yolox_l.torchscript.pt",
+        "pose_estimator": "dw-ll_ucoco_384_bs5.torchscript.pt",
+        "scale_stick_for_xinsr_cn": "disable"
+      }
+    },
+    "look": {
+      "class_type": "PreviewImage",
+      "inputs": {
+        "images": [
+          "skeleton",
+          0
+        ]
+      }
+    }
+  },
+  "stand_ins": [
+    {
+      "node": "skeleton",
+      "class_type": "OpenposePreprocessor",
+      "pack": "comfyui_controlnet_aux",
+      "inputs": {
+        "image": [
+          "picture",
+          0
+        ],
+        "detect_hand": "enable",
+        "detect_body": "enable",
+        "detect_face": "enable",
+        "resolution": 1024,
+        "scale_stick_for_xinsr_cn": "disable"
+      }
+    }
+  ],
+  "after": "run_workflow (what the canvas makes is made too): the preview shows the skeleton. The user can right-click the skeleton node to keep it in the control library as an editable pose.",
+  "gives": {},
+  "models": []
+}

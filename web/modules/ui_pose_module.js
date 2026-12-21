@@ -5,7 +5,7 @@
  * are. A choice is remembered per base family as soon as it is made (pose_module.js). ui_pose_actions.js decides what
  * that means here; while the button swaps a pose picture already on the canvas, the chip says the image alone changes.
  */
-import { translate as t } from './locales.js';
+import { translate } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { icon } from './ui_ai_icons.js';
 import { poseModule, poseModuleLoader } from './pose_library.js';
@@ -21,12 +21,13 @@ function el(tag, name, text) {
     return node;
 }
 const short = file => file.split(/[\\/]/).pop().replace(/\.(safetensors|ckpt|pt|pth|bin|sft)$/i, '');
-const types = {control:'ControlNet', union:'Union · OpenPose', anima:'Anima LLLite'};
+const types = {control:'ControlNet', union:'Union', anima:'Anima LLLite'};
 /** What a model's kind adds to its second line: a plain ControlNet says nothing. */
 const tags = {union:'Union', anima:'LLLite'};
 
-/** `active()`: is a pose window showing. `onChange()` after a pick or a new list. */
-export function poseModuleControl({scope, active, showLack, problemText, onChange}) {
+/** `active()`: is a pose window showing. `onChange()` after a pick or a new list. `kind()`: "pose" or "depth", the tab on
+ *  show, each with its own models and its own choice; `t`: its words. */
+export function poseModuleControl({scope, active, showLack, problemText, onChange, kind:kindNow = () => 'pose', t = translate}) {
     const chips = new Set();
     let family = '', choices = [], choice = null, missing = false, problem = '', loading = true, swapping = false;
     let context, generation = 0, popup, found = null;
@@ -63,7 +64,7 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
 
     async function refresh(force = false) {
         if (scope.signal.aborted || !active()) return;
-        const loader = poseModuleLoader();
+        const loader = {...poseModuleLoader(), kind:kindNow()};
         const key = JSON.stringify(loader);
         if (!force && key === context) return;
         context = key;
@@ -78,7 +79,7 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
             if (request !== generation || scope.signal.aborted) return;
             family = info.family;
             choices = info.choices;
-            ({choice = null, missing} = preferredModule(choices, family));
+            ({choice = null, missing} = preferredModule(choices, family, undefined, loader.kind));
         } catch (error) {
             if (request !== generation || scope.signal.aborted) return;
             choices = [];
@@ -94,7 +95,7 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
     function select(row) {
         choice = row;
         missing = false;
-        rememberModule(row, family);
+        rememberModule(row, family, undefined, kindNow());
         paint();
         onChange();
     }
@@ -103,7 +104,7 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
      *  any of its own; on an unknown base the last pick or a verified one. None: the card says where to get one. */
     function fallback() {
         const fits = row => !family || row.family === family;
-        return recentModules(choices).find(fits) || choices.find(row => fits(row) && row.verified) || choices.find(fits) || null;
+        return recentModules(choices, undefined, kindNow()).find(fits) || choices.find(row => fits(row) && row.verified) || choices.find(fits) || null;
     }
 
     function menu(entry) {

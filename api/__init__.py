@@ -5,7 +5,7 @@ from . import (
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
     model_guide, job_sheets, prompt_language, lllite_fit, description_translation, voice_covers, rail_hints, workflow_import, reading_view_ai, recipe_model_fix,
-    official_template_routes, pose_routes, sandbox, link_fetch, skill_pack_install, style_bundle,
+    control_extract, official_template_routes, pose_routes, sandbox, link_fetch, skill_pack_install, style_bundle,
 )
 from .scanner import *
 from .config import *
@@ -213,5 +213,6 @@ def setup_routes(app):
     sandbox.register_routes(app)
     pose_routes.register_routes(app)
     skill_pack_install.register_routes(app)
+    control_extract.register_routes(app)
     official_template_routes.register_routes(app)
     style_bundle.register_routes(app)

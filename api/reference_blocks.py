@@ -54,7 +54,7 @@ NAMED_BASES = (("noob", "NoobAI"), ("illustrious", "Illustrious"), ("pony", "Pon
                ("sdxl", "SDXL 1.0"), ("xl", "SDXL 1.0"))
 # The uses an AI asks for (a block's "job"): add_nodes(use=…, want=…) and Anomalous picks the block,
 # the best of that use this ComfyUI can run; a block's "want" is the word that asks for it instead.
-POSE_NOTE = ("no reference picture: add_nodes(pose_id=...) wires a standard skeleton and picks its pose ControlNet itself "
+POSE_NOTE = ("no reference picture: add_nodes(pose_id=...) wires a standard skeleton and picks its ControlNet itself "
              "(get_toolbox(skill='poses') lists them)")
 JOBS = {"picture": "Text to picture", "repaint": "Repaint an area", "new_background": "New background, the character kept", "upscale": "Upscale",
         "refine": "Redraw with another model", "follow": "Follow a given picture", "detail": "Fix faces and hands",
@@ -152,14 +152,15 @@ def set_on(name, on):
 def _missing_models(block, info):
     """What models block needs that this ComfyUI lacks, none when one of its family variants has all it needs
     (Anima's Tile LLLite without an SDXL tile ControlNet)."""
-    if block is BLOCKS.get("control_pose_preset"):
-        for base in pose_wiring.MODELS:
+    follows = next((kind for name, kind in pose_wiring.PRESETS.items() if block is BLOCKS.get(name)), None)
+    if follows:
+        for base in pose_wiring.CONTROL_MODELS[follows]:
             try:
-                pose_wiring.verified_control(info, base)
+                pose_wiring.verified_control(info, base, follows)
                 return []
             except BlockError:
                 continue
-        return [{"kind": "controlnet", "what": "pose"}]
+        return [{"kind": "controlnet", "what": follows}]
     missing = _lacks(block, info)
     for variant in (block.get("variants") or {}).values():
         merged = {**block, **variant}
@@ -192,12 +193,23 @@ def _lacks(block, info):
     return missing
 
 
+def stand_in(block, info):
+    """`block`, or, when this ComfyUI (node list `info`) lacks the node it reads with, the block with the first of
+    its "stand_ins" that is here in that node's place (OpenPose for DWPose)."""
+    if info is None or all(kind in info for kind in block["packs"]):
+        return block
+    other = next((item for item in block.get("stand_ins") or () if item["class_type"] in info), None)
+    return block if other is None else {**block, "packs": {other["class_type"]: other["pack"]}, "nodes": {
+        **block["nodes"], other["node"]: {"class_type": other["class_type"], "inputs": other["inputs"]}}}
+
+
 def status(info):
     """Every block as the user's panel shows it: its words, the packs it needs (installed or not), the
     models it lacks, whether it can run here and whether the user has it on."""
     off = turned_off()
     out = []
     for name, block in BLOCKS.items():
+        block = stand_in(block, info)
         packs = sorted(set(block["packs"].values()))
         lacking = {pack for kind, pack in block["packs"].items() if kind not in info}
         models = [] if lacking else _missing_models(block, info)
@@ -227,6 +239,7 @@ def directory(info=None):
     for name, block in BLOCKS.items():
         if name in off:
             continue
+        block = stand_in(block, info)
         lacking = sorted({pack for kind, pack in block["packs"].items() if kind not in info}) if info is not None else []
         models = _missing_models(block, info) if info is not None and not lacking else []
         label = f"{block['job']} {block['want']}" if block.get("want") else block["job"]
@@ -248,6 +261,7 @@ def directory(info=None):
 
 def _runs_here(block, info):
     """Whether this ComfyUI (its node list `info`; None: not known, so yes) has the packs and models `block` needs."""
+    block = stand_in(block, info)
     return info is None or (all(kind in info for kind in block["packs"]) and not _missing_models(block, info))
 
 
@@ -275,6 +289,7 @@ def node_types(names=None):
     blocks = [BLOCKS[name] for name in (BLOCKS if names is None else names) if name in BLOCKS]
     groups = [block["nodes"] for block in blocks] + [variant["nodes"] for block in blocks
                                                      for variant in (block.get("variants") or {}).values() if variant.get("nodes")]
+    groups += [{item["node"]: item} for block in blocks for item in block.get("stand_ins") or ()]
     return {spec["class_type"] for group in groups for spec in group.values()} | {"SetUnionControlNetType"}
 
 
@@ -483,6 +498,7 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
     block = BLOCKS.get(name)
     if not block:
         raise BlockError(f"No block {name!r}; there are: {', '.join(BLOCKS)}.")
+    block = stand_in(block, info)
     asked = []
     def main():
         if not asked:
@@ -496,8 +512,9 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
             instead = f" Use block {block['instead']} instead, or ask the user to install it with ComfyUI-Manager." if block.get("instead") else \
                 " Ask the user to install it with ComfyUI-Manager."
             raise BlockError(f"Block {name} needs {', '.join(missing)}, not installed here.{instead}")
-    if name == "control_pose_preset" and not pose_wiring.family(main()):
-        raise BlockError("Pose control needs a confirmed base model family. Select a known checkpoint first.")
+    follows = pose_wiring.PRESETS.get(name)  # a ready control picture from the library: "pose" or "depth"
+    if follows and not pose_wiring.family(main()):
+        raise BlockError(f"{follows.capitalize()} control needs a confirmed base model family. Select a known checkpoint first.")
     packs_here(block)  # before the page is asked which model the canvas has
     block = _variant(name, block, main, info)
     packs_here(block)
@@ -533,18 +550,18 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
         fills["$upscaler"], times = _upscaler(info, block.get("upscale_by", 2.0))
         fills["$fit"] = round(block.get("upscale_by", 1) / times, 4)  # the model's 4× brought back to the block's size
     nodes = dict(block["nodes"])
-    if name == "control_pose_preset":
-        # The person's own pick from the pose library (model, is it a Union), checked by the caller; else a verified one.
-        choice, union = control or pose_wiring.verified_control(info, main())
+    if follows:
+        # The person's own pick from the control library (model, is it a Union), checked by the caller; else a verified one.
+        choice, union = control or pose_wiring.verified_control(info, main(), follows)
         fills["$lllite" if block.get("lllite") else "$controlnet"] = choice
         if union:
-            nodes = _told_its_type(nodes, UNION_TYPES["pose"])
+            nodes = _told_its_type(nodes, UNION_TYPES[follows])
     elif block.get("control"):
         fills["$controlnet"] = _controlnet(info, block["control"], main(), base_of)
         if _is_union_controlnet(fills["$controlnet"]):
             if "SetUnionControlNetType" in info:
                 nodes = _told_its_type(nodes, UNION_TYPES[block["control"]])
-    if block.get("lllite") and name != "control_pose_preset":
+    if block.get("lllite") and not follows:
         fills["$lllite"] = _lllite(info, block["lllite"])
     # A node that only makes the block better (ColorMatch after an upscale, SAM3 finding hands before the
     # detector) goes when its pack or its model is missing, or a node it takes from went, or nothing

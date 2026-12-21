@@ -9,23 +9,24 @@
  * - image:  "pose image only" chosen, or no control model here: the picture alone goes beside the workflow.
  */
 
-/** The file name AMB gives every pose picture it renders. */
+/** The file name AMB gives every pose picture it renders, and every depth map. */
 export const POSE_PICTURE = /^amb_pose_[a-f0-9]{32}\.png$/;
+const PICTURES = { pose: POSE_PICTURE, depth: /^amb_depth_[a-f0-9]{32}\.png$/ };
 
 const pictureOf = node => String(node.widgets?.find(w => w.name === 'image')?.value || '').replace(/ \[input\]$/, '');
 
-/** Pose pictures in use, newest first: typed into a Load Image (no link feeds it) that feeds another node. */
-export function posesInUse(g) {
+/** Pictures of `kind` ("pose" or "depth") in use, newest first: typed into a Load Image (no link feeds it) that feeds another node. */
+export function posesInUse(g, kind = 'pose') {
     return (g?._nodes || []).filter(node => node.type === 'LoadImage' && ![2, 4].includes(node.mode)
         && !node.inputs?.some(input => input.name === 'image' && input.link != null)
-        && POSE_PICTURE.test(pictureOf(node))
+        && PICTURES[kind].test(pictureOf(node))
         && node.outputs?.some(output => output.links?.length))
         .sort((a, b) => Number(b.id) - Number(a.id));
 }
 
 /** Of several in use, the one picked on the canvas (`picked`: the ids of what is selected), else the newest. */
-export function poseToSwap(g, picked = new Set()) {
-    const all = posesInUse(g);
+export function poseToSwap(g, picked = new Set(), kind = 'pose') {
+    const all = posesInUse(g, kind);
     const node = all.find(item => picked.has(String(item.id))) || all[0] || null;
     return node && { node, count: all.length, picked: picked.has(String(node.id)), picture: pictureOf(node) };
 }

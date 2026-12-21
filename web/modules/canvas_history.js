@@ -47,3 +47,11 @@ export function absorbFingerprintChange(app) {
         console.warn('[AMB] Ctrl+Z history: could not take the new fingerprints in.', error);
     }
 }
+
+/**
+ * An undo key an AMB editor has taken is not the canvas's too. ComfyUI's own listener has the event before any of AMB's and
+ * reads the keys a frame later, whatever was stopped meanwhile; with Alt held it takes them for no shortcut of its own.
+ */
+export function keepFromCanvasUndo(event) {
+    Object.defineProperty(event, 'altKey', { value: true });
+}

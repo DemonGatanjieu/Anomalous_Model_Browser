@@ -37,10 +37,14 @@ release history. Neither is the source of truth for internal architecture.
 - `api/template_dependencies.py` traverses active nodes and instantiated subgraphs, checks API nodes and compares typed model references against ComfyUI's current inventory.
 - `api/official_template_routes.py` serves the catalog, diagnostics, thumbnails and the existing canvas reader's workflow envelope.
 
-## Pose conditioning
+## Control library: poses and depth maps
 
 - `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library. Optional `ratio` stores the original coordinate aspect of imports independently of output framing. Rendering and semantic adjustments both use it.
 - Pose reads for rendering and pose mutations hold the sandbox switch lock across the file operation. The pose picker and MCP bridge share `latentSize` in `canvas_roles.js`. The bridge returns dimensions alongside the chosen sampler’s model. `add_nodes` resolves explicit pose options against that pair or the preset’s aspect.
+- The same library keeps depth maps, ids `depth:<name>`, one PNG each in `user/anomalous/depths` beside `poses` (`KINDS` in `pose_presets.py`). They use the pose routes, sandbox, trash and rendering; a flipped depth map is only mirrored, and a 16-bit one is scaled to 8 bits. An asset read from a picture the user hides or blurs keeps that `veil`; a hidden one never reaches an AI.
+- `api/pose_wiring.py` names the verified control models of each kind (`CONTROL_MODELS`) and the block that takes each ready picture (`PRESETS`: `control_pose_preset`, `control_depth_preset`). SD 1.5 has no verified depth model yet.
+- `api/control_extract.py` reads a skeleton or a depth map out of a picture: one small prompt in ComfyUI's own queue under its own client id (never the page's, so nothing lands on the canvas), followed through `/queue` and `/history/{id}`, its own history entry removed once read. It cuts a workflow of the user's down to one `LoadImage` and one result, with a preview in temp in place of any save. The built-in ways are the blocks `extract_pose` and `extract_depth`; a block's `stand_ins` name the nodes that may take the place of a missing one.
+- `api/extract_ways.py` keeps the user's own way for each kind: the file name of a saved workflow in `user/anomalous/extract_ways.json`. One that is gone falls back to the built-in way.
 - `api/pose_actions.py` applies semantic edits to one BODY-18 person in an aspect-correct plane.
 - `api/mcp_poses.py` validates destinations, guards personal poses, prepares drafts, offers on-demand guidance and asks the user before creating a copy.
 - `api/pose_render.py` renders color skeletons, bounded previews and content-addressed ComfyUI input images.

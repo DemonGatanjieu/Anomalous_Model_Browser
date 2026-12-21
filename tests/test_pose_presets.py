@@ -93,8 +93,18 @@ class PoseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 render.render("wave", draft={**args, **bad})
 
+    def test_a_joint_at_the_edge_is_kept_and_one_far_outside_is_refused(self):
+        people = [list(map(list, person)) for person in poses.detail("wave")["people"]]
+        people[0][10] = [1.008, .5]
+        people[0][13] = [.5, -.01]
+        kept = poses.validate_people(people)
+        self.assertEqual((list(kept[0][10]), list(kept[0][13])), ([1, .5], [.5, 0]))
+        people[0][10] = [1.02, .5]
+        with self.assertRaises(ValueError):
+            poses.validate_people(people)
+
     def test_original_figures_and_isotropic_fit(self):
-        self.assertEqual(len(poses.BUILTINS), 24)
+        self.assertEqual(len(poses.BUILTINS), 28)
         for p in poses.BUILTINS.values():
             poses.validate_people(p["people"])
             self.assertTrue(all(p["title"].values()) and all(p["desc"].values()))
@@ -138,7 +148,7 @@ class PoseTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             poses.save({"name":"sample","people":poses.read("wave")["people"]})
         poses.save({"name":"custom","people":poses.read("wave")["people"]})
-        self.assertEqual(len(poses.listing()["items"]),26)
+        self.assertEqual(len(poses.listing()["items"]),30)
         with mock.patch.object(poses.trash, "move_to_trash", side_effect=lambda path: Path(path).unlink()):
             self.assertTrue(poses.delete("user:sample")["deleted"])
         self.assertTrue(poses.locate("user:custom").exists())
@@ -334,7 +344,7 @@ class PoseTests(unittest.TestCase):
                 self.assertEqual((await client.delete("/anomalous/poses/wave")).status,403)
                 with mock.patch.object(pose_routes, "availability", return_value={}):
                     listing = await client.get("/anomalous/poses")
-                    self.assertEqual(len((await listing.json())["items"]), 24)
+                    self.assertEqual(len((await listing.json())["items"]), 28)
                 save = {"name": "my-wave", "people": poses.read("wave")["people"]}
                 created = await client.post("/anomalous/poses/save", json=save)
                 self.assertEqual((await created.json())["id"], "user:my-wave")

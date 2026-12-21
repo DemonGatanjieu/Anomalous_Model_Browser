@@ -1,33 +1,37 @@
-/** Local model preferences and the only node shapes allowed in a detached pose module. */
-const STORE = 'anomalous_pose_controls_v1';
+/** Local model preferences and the only node shapes allowed in a detached pose or depth module. */
+const STORES = { pose: 'anomalous_pose_controls_v1', depth: 'anomalous_depth_controls_v1' };
+/** What a union ControlNet is told to follow, for each kind of control picture. */
+export const UNION_TYPE = Object.freeze({ pose: 'openpose', depth: 'depth' });
+/** The file name AMB gives every control picture it renders, by kind. */
+const PICTURE = { pose: /^amb_pose_[a-f0-9]{32}\.png$/, depth: /^amb_depth_[a-f0-9]{32}\.png$/ };
 const FAMILIES = ['SDXL', 'SD 1.5', 'Anima'];
 /** The saved key of "the pose image only", a choice like any model. */
 const IMAGE = 'image-only';
 /** How many recent models recentModules gives. */
 export const RECENT = 3;
 
-function read(storage) {
+function read(storage, kind) {
     try {
-        const saved = JSON.parse((storage || globalThis.localStorage).getItem(STORE));
+        const saved = JSON.parse((storage || globalThis.localStorage).getItem(STORES[kind]));
         if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
     } catch { /* storage disabled or invalid */ }
     return {};
 }
 
 /** Saved as soon as it is chosen: a model's key, or the image only for `null`. Never guess a replacement for a missing key. */
-export function rememberModule(choice, family, storage) {
-    const next = read(storage);
+export function rememberModule(choice, family, storage, kind = 'pose') {
+    const next = read(storage, kind);
     const key = choice ? choice.key : IMAGE;
     next.last = key;
     const group = choice?.family || family;
     if (FAMILIES.includes(group)) next[group] = key;
     if (choice) next.recent = [key, ...(Array.isArray(next.recent) ? next.recent : []).filter(item => item !== key)].slice(0, 8);
-    try { (storage || globalThis.localStorage).setItem(STORE, JSON.stringify(next)); }
+    try { (storage || globalThis.localStorage).setItem(STORES[kind], JSON.stringify(next)); }
     catch { /* placement still works without persistent storage */ }
 }
 
-export function preferredModule(choices, family, storage) {
-    const saved = read(storage);
+export function preferredModule(choices, family, storage, kind = 'pose') {
+    const saved = read(storage, kind);
     const key = saved[family || 'last'];
     if (key === IMAGE) return { choice: undefined, missing: false };
     if (typeof key === 'string') {
@@ -40,8 +44,8 @@ export function preferredModule(choices, family, storage) {
 }
 
 /** Models picked or placed lately, newest first, that are still here; at most `RECENT`. */
-export function recentModules(choices, storage) {
-    const saved = read(storage).recent;
+export function recentModules(choices, storage, kind = 'pose') {
+    const saved = read(storage, kind).recent;
     const keys = Array.isArray(saved) ? saved : [];
     return keys.map(key => choices.find(row => row.key === key)).filter(Boolean).slice(0, RECENT);
 }
@@ -72,8 +76,8 @@ export function moduleCount(kind) {
     return kind === 'anima' ? 2 : kind === 'union' ? 4 : 3;
 }
 
-/** No roles, external links, substitutions or arbitrary node types. */
-export function validPoseModule(nodes, choice) {
+/** No roles, external links, substitutions or arbitrary node types. `wanted`: the kind of control picture. */
+export function validPoseModule(nodes, choice, wanted = 'pose') {
     const anima = choice.kind === 'anima', union = choice.kind === 'union';
     const types = {reference:'LoadImage', steer:anima ? 'AnimaLLLiteApply_sdscripts' : 'ControlNetApplyAdvanced'};
     if (!anima) types.controlnet = 'ControlNetLoader';
@@ -94,6 +98,6 @@ export function validPoseModule(nodes, choice) {
     }
     const model = anima ? nodes.steer.inputs.lllite_name : nodes.controlnet.inputs.control_net_name;
     return !Object.keys(links).length && model === choice.model &&
-        (!union || nodes.union_type.inputs.type === 'openpose') &&
-        /^amb_pose_[a-f0-9]{32}\.png$/.test(nodes.reference.inputs.image);
+        (!union || nodes.union_type.inputs.type === UNION_TYPE[wanted]) &&
+        PICTURE[wanted].test(nodes.reference.inputs.image);
 }

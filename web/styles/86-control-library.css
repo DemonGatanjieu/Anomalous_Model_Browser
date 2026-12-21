@@ -1,0 +1,219 @@
+/* The control library beyond its poses (69, 81 to 83): the tabs and "From a picture" row (ui_control_tabs.js), covered
+   thumbnails, the lines of runs at the foot of the page (ui_control_extract.js), and the "How it reads" window
+   (ui_extract_way.js). */
+
+.anomalous-control-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; }
+.anomalous-pose-picker.is-editing .anomalous-control-head { display: none; }
+.anomalous-control-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--amb-border);
+    border-radius: 11px;
+    background: rgba(var(--amb-ink-rgb), 0.035);
+}
+.anomalous-control-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-control-tab:hover { color: var(--amb-text-main); }
+.anomalous-control-tab[aria-selected="true"] {
+    background: var(--amb-bg-card);
+    box-shadow: 0 0 0 1px var(--amb-border-strong), 0 4px 10px -8px rgba(var(--amb-shadow-rgb), 0.7);
+    color: var(--amb-text-main);
+    font-weight: 650;
+}
+.anomalous-control-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.anomalous-control-read,
+.anomalous-control-ways {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-control-read { border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); background: color-mix(in srgb, var(--amb-link) 9%, transparent); font-weight: 600; }
+.anomalous-control-read:hover { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 15%, transparent); }
+.anomalous-control-ways { border-color: transparent; color: var(--amb-text-soft); }
+.anomalous-control-ways:hover { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
+/* On the depth tab no families stand between the search and Import. */
+.anomalous-pose-picker[data-kind="depth"] .anomalous-pose-import { margin-left: auto; }
+
+/* An asset read from a picture the user covers stays covered while the shield says so. */
+.anomalous-pose-frame.is-veiled > * { filter: blur(12px); }
+.anomalous-pose-frame.is-veiled::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--amb-bg-card) 22%, transparent);
+}
+
+.anomalous-pose-import-other {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--amb-link);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+.anomalous-pose-import-other:hover { text-decoration: underline; }
+
+/* Runs in progress: above where the short messages show, so neither hides the other. */
+.anomalous-extract-jobs {
+    position: fixed;
+    bottom: 78px;
+    left: 50%;
+    z-index: calc(var(--amb-z-popup) + 2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.anomalous-extract-job {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-width: min(520px, 100%);
+    box-sizing: border-box;
+    padding: 7px 8px 7px 13px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 999px;
+    background: var(--amb-bg-card);
+    box-shadow: 0 12px 30px -12px rgba(var(--amb-shadow-rgb), 0.6);
+    color: var(--amb-text-main);
+    font-size: 13px;
+    pointer-events: auto;
+}
+.anomalous-extract-job > .anomalous-tb-icon { flex: none; color: var(--amb-link); }
+.anomalous-extract-job-what { flex: none; font-weight: 600; }
+.anomalous-extract-job-how { min-width: 0; overflow: hidden; color: var(--amb-text-soft); text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-extract-job-cancel {
+    flex: none;
+    height: 26px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(var(--amb-ink-rgb), 0.07);
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+.anomalous-extract-job-cancel:hover { color: var(--amb-text-main); }
+.anomalous-extract-job-cancel:disabled { opacity: 0.5; cursor: default; }
+
+/* "How it reads": a card for the built-in way and one for the user's own, for each kind. */
+.anomalous-ai-connect-dialog.is-extract-ways { width: min(560px, 94vw); min-width: 0; }
+.anomalous-extract-way-window { display: grid; gap: 16px; min-width: 0; color: var(--amb-text-main); font-size: 13px; }
+.anomalous-extract-way { display: grid; gap: 8px; min-width: 0; }
+.anomalous-extract-way-head { margin: 0; font-size: 13.5px; font-weight: 650; }
+.anomalous-extract-way-note { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
+.anomalous-extract-way-cards { display: grid; gap: 8px; }
+.anomalous-extract-way-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 11px 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 12px;
+}
+.anomalous-extract-way-card:not(.is-on):hover { border-color: var(--amb-border-hover); }
+.anomalous-extract-way-card.is-on { border-color: color-mix(in srgb, var(--amb-link) 70%, transparent); background: color-mix(in srgb, var(--amb-link) 8%, transparent); }
+.anomalous-extract-way-choice {
+    display: flex;
+    flex: 1 1 220px;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.anomalous-extract-way-dot {
+    flex: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border: 1.5px solid var(--amb-text-muted);
+    border-radius: 50%;
+}
+.anomalous-extract-way-card.is-on .anomalous-extract-way-dot { border: 5px solid var(--amb-link); }
+.anomalous-extract-way-words { display: grid; gap: 3px; min-width: 0; }
+.anomalous-extract-way-title { font-size: 13.5px; font-weight: 600; }
+.anomalous-extract-way-about { color: var(--amb-text-soft); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.anomalous-extract-way-about[data-tone="warn"] { color: var(--amb-warn-text); }
+.anomalous-extract-way-button {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-extract-way-button:hover { border-color: var(--amb-border-hover); background: rgba(var(--amb-ink-rgb), 0.05); }
+.anomalous-extract-way-window button:focus-visible,
+.anomalous-extract-job-cancel:focus-visible,
+.anomalous-pose-import-other:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
+/* The dock beside the canvas: the tabs and the two buttons stay one row, the buttons down to their icons when tight. */
+@container pose-page (max-width: 720px) {
+    .anomalous-control-head { flex-wrap: nowrap; }
+    .anomalous-control-tab { height: 28px; padding: 0 12px; }
+    .anomalous-control-read { height: 32px; }
+    .anomalous-control-ways { width: 34px; height: 32px; padding: 0; justify-content: center; }
+    .anomalous-control-ways > .anomalous-control-word { display: none; }
+}
+@container pose-page (max-width: 660px) {
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "kinds kinds" "top top" "list side"; }
+    .anomalous-control-head { grid-area: kinds; }
+}
+@container pose-page (max-width: 400px) {
+    .anomalous-control-tab { padding: 0 9px; }
+    .anomalous-control-read { width: 34px; padding: 0; justify-content: center; }
+    .anomalous-control-read > .anomalous-control-word { display: none; }
+}
+
+/* The pose editor's People box and the picture under the figure (ui_pose_stage.js, ui_pose_trace.js). */
+.anomalous-pose-trace { position: absolute; max-width: none; max-height: none; pointer-events: none; }
+.anomalous-pose-trace ~ svg { position: relative; }
+.anomalous-pose-people { display: flex; flex-wrap: wrap; gap: 4px; }
+.anomalous-pose-person-box polygon { fill: rgba(255, 255, 255, 0.05); stroke: #fff; stroke-width: 1.5; stroke-dasharray: 6 5; }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-person-box circle { fill: #fff; stroke: #1b1b22; cursor: nwse-resize; }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-person-box circle:nth-of-type(even) { cursor: nesw-resize; }
+.anomalous-pose-stage.is-people circle { cursor: move; }
+.anomalous-pose-editor-hide .anomalous-pose-slider > input { width: 120px; }

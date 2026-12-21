@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke/pose_wiring.mjs';
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
+import { controlFixtures, exerciseControl } from '../tests/ui_smoke/control.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
@@ -139,6 +140,7 @@ async function fixture(base, id) {
     await fsp.writeFile(path.join(user, 'comfy.settings.json'), JSON.stringify({'Comfy.TutorialCompleted': true}));
     await fsp.writeFile(path.join(user, 'anomalous_model_browser/model_check_memory.json'), '{"version":1,"workflows":{}}');
     await poseFixtures(base, plugin);
+    await controlFixtures(plugin);
     await fsp.writeFile(path.join(plugin, 'web', 'smoke-instance.txt'), id);
     return plugin;
 }
@@ -226,12 +228,15 @@ async function exercise(page, origin, plugin, state) {
     const button = (node, name) => node.getByRole('button', { name, exact:true });
     const tab = name => page.getByRole('tab', { name,exact:true }).click();
     let shotCount = 0;
+    // AMB_SMOKE_ONLY=<pattern>: while writing one route, only it and the startup; the report names what ran.
+    const only = process.env.AMB_SMOKE_ONLY && new RegExp(process.env.AMB_SMOKE_ONLY);
     async function step(name, run) {
+        if (only && !name.startsWith('startup/') && !only.test(name)) return;
         state.route = name;
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_wiring|cards)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:poses|pose_wiring|cards|control)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -391,6 +396,7 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));
     await step('poses/import-export', () => exerciseExchange(page, {shell,check}, origin));
     await step('poses/mcp-confirm-image', () => exercisePoseMcp(page, origin));
+    await step('control/extract-depth-menus', () => exerciseControl(page, { shell, check }, origin));
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
 }

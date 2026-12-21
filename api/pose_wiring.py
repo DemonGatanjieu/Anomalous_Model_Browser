@@ -1,4 +1,4 @@
-"""Evidence required for automatic BODY-18 wiring, shared by the picker and MCP."""
+"""Evidence required for automatic pose and depth control wiring, shared by the control library and MCP."""
 from . import model_advice, model_heads, model_match
 
 FOLDERS = {"CheckpointLoaderSimple": "checkpoints", "UNETLoader": "diffusion_models"}
@@ -7,6 +7,15 @@ MODELS = {
     "SD 1.5": ("openpose_sd15_fp16",),
     "Anima": ("anima_lllite_pose",),
 }
+DEPTH_MODELS = {
+    "SDXL": ("xinsir_depth_sdxl", "union_promax_sdxl"),
+    "SD 1.5": (),  # none whose file AMB can verify yet
+    "Anima": ("anima_lllite_depth",),
+}
+CONTROL_MODELS = {"pose": MODELS, "depth": DEPTH_MODELS}
+# The blocks that take a ready control picture from the library, and what each follows.
+PRESETS = {"control_pose_preset": "pose", "control_depth_preset": "depth"}
+BLOCK_OF = {kind: name for name, kind in PRESETS.items()}
 
 
 def family(base):
@@ -42,21 +51,22 @@ def loader_base(model, loader):
     return scanned or base
 
 
-def verified_control(info, base):
-    """Return the exact dropdown choice and whether a verified Union model needs an OpenPose selector."""
+def verified_control(info, base, kind="pose"):
+    """The exact dropdown choice for a `kind` control picture, and whether it is a verified Union model that must be told its type."""
     from . import reference_blocks as blocks
 
     name = family(base)
     if not name:
-        raise blocks.BlockError("Pose auto-wiring requires a verified SDXL, SD 1.5 or Anima base.")
+        raise blocks.BlockError(f"{kind.capitalize()} auto-wiring requires a verified SDXL, SD 1.5 or Anima base.")
     anima = name == "Anima"
     node, field = ("AnimaLLLiteApply_sdscripts", "lllite_name") if anima else ("ControlNetLoader", "control_net_name")
     choices = blocks._choices(info, node, field)
-    keys = sorted(MODELS[name], key=lambda k: blocks.MODELS[k]["base"].lower() != base.lower())
+    keys = sorted(CONTROL_MODELS[kind][name], key=lambda k: blocks.MODELS[k]["base"].lower() != base.lower())
     choice, spec = model_match.match_spec_in_choices(choices, "controlnet", blocks._known_specs(keys))
     if not choice:
-        raise blocks.MissingModel(f"No verified {name} OpenPose control model. Use image placement for manual wiring.")
+        words = "OpenPose" if kind == "pose" else kind
+        raise blocks.MissingModel(f"No verified {name} {words} control model. Use image placement for manual wiring.")
     union = any(spec == blocks.MODELS[key] for key in blocks.UNION_MODELS)
     if union and "SetUnionControlNetType" not in info:
-        raise blocks.BlockError("Union pose control requires SetUnionControlNetType. Update ComfyUI.")
+        raise blocks.BlockError(f"Union {kind} control requires SetUnionControlNetType. Update ComfyUI.")
     return choice, union

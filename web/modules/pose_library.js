@@ -18,22 +18,24 @@ export const POSE_FAMILIES = Object.freeze(['SDXL', 'SD 1.5', 'Anima']);
 const THUMBS = { portrait: [256, 384], landscape: [384, 256], square: [288, 288] };
 const ASPECT_SIZE = { portrait: POSE_SIZES[0], square: POSE_SIZES[1], landscape: POSE_SIZES[2] };
 
-async function json(url, options = {}) {
+export async function json(url, options = {}) {
     const response = await fetch(url, options);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
         const error = new Error(data.error || data.message || `HTTP ${response.status}`);
-        Object.assign(error, { status: response.status, reason: data.reason || data.code || '', family: data.family || '' });
+        Object.assign(error, { status: response.status, reason: data.reason || data.code || '', detail: data.detail || '', family: data.family || '' });
         throw error;
     }
     return data;
 }
 
-const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export const poseDetail = (id, signal) => json('/anomalous/poses/detail?' + new URLSearchParams({ id }), { signal });
-/** {items, skipped, control}: the poses, built-in first, and which pose models each base family has here. */
-export const listPoses = signal => json('/anomalous/poses', { signal });
+/** {items, skipped, control}: the assets of one kind, built-in poses first, and which control models each base family has here. */
+export const listPoses = (signal, kind = 'pose') => json('/anomalous/poses' + (kind === 'pose' ? '' : '?kind=' + kind), { signal });
+/** "pose" or "depth": what a library id is (api/pose_presets.py kind_of). */
+export const kindOf = id => String(id).startsWith('depth:') ? 'depth' : 'pose';
 /** A pose rendered into ComfyUI's input folder: {id, image, width, height}. */
 export const renderPose = body => post('/anomalous/poses/render', body);
 /** The checked block for the canvas model: {image, nodes, roles, after}; a 409 carries `reason` and `family`. */
@@ -76,8 +78,8 @@ export function familyOfBase(base) {
     return 'SDXL';
 }
 
-/** Stage confirmed imports in ComfyUI's temp folder without adding to LoadImage's input list. */
-export async function uploadPosePng(file) {
+/** Stage a picture in ComfyUI's temp folder without adding to LoadImage's input list. */
+export async function uploadPosePicture(file) {
     const body = new FormData();
     body.append('image', file);
     body.append('subfolder', 'amb_poses');
@@ -88,16 +90,16 @@ export async function uploadPosePng(file) {
     return [data.subfolder, data.name].filter(Boolean).join('/');
 }
 
-/** A safe name for a new custom pose (the title is what people read). */
-export const newPoseName = () => `my-pose-${Date.now().toString(36)}`;
+/** A safe name for a new asset (the title is what people read); two in one moment still differ. */
+export const newPoseName = (kind = 'pose') => `my-${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 const graph = () => app.canvas?.graph || app.graph;
 
 export const canvasTarget = () => poseTarget(graph());
 /** The ids of what is selected on the canvas. */
 export const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
-/** The size a pose follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
-export const canvasSize = () => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds())?.node);
+/** The size an asset follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
+export const canvasSize = (kind = 'pose') => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds(), kind)?.node);
 
 /** Recheck the open page after edits, workflow switches, undo and changes made in the dock. */
 export function watchPoseCanvas(scope, update) {
@@ -118,6 +120,12 @@ function nodeById(id) {
     const node = graph()?.getNodeById?.(Number(id)) ?? graph()?.getNodeById?.(id);
     if (!node) throw new Error(`There is no node ${id} on the canvas.`);
     return node;
+}
+
+/** `nodes` (an API prompt) laid out in a new workflow tab named `name`, the user's own to change and save. */
+export function openAsWorkflow(name, nodes) {
+    const userStep = (_owner, _toast, change) => change(graph());
+    return canvasEditActions({ recorded: userStep, nodeById }).new_workflow({ name, nodes }, () => null);
 }
 
 /** The block's nodes onto the canvas, wired to its sampler, as one Ctrl+Z step: {nodes, wired, …}. */

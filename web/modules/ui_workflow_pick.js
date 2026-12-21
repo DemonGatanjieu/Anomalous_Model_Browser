@@ -34,9 +34,9 @@ function button(className, children, onClick) {
     return node;
 }
 
-/** The saved workflows as the Workflows page reads them: Map(file → recipe), kept a minute. */
-export async function readRecipes(signal) {
-    if (kept && Date.now() - kept.at < KEEP_MS) return kept.recipes;
+/** The saved workflows as the Workflows page reads them: Map(file → recipe), kept a minute. `fresh`: read them now, for one just saved. */
+export async function readRecipes(signal, { fresh = false } = {}) {
+    if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept.recipes;
     const payload = await fetch('/anomalous/recipes', { cache: 'no-store', signal }).then(res => (res.ok ? res.json() : null));
     const recipes = new Map((payload?.recipes || []).filter(item => item?.filename).map(item => [item.filename, item]));
     kept = { at: Date.now(), recipes };

@@ -195,10 +195,10 @@ export function poseDestination(node = null, signal, { wiring = false } = {}) {
 }
 
 /** Local placement only. Never pass through sampler role resolution or the MCP dispatch table. */
-export function putPoseModule(nodes, choice, position, destination) {
+export function putPoseModule(nodes, choice, position, destination, kind = 'pose') {
     const g = destination();
     if (!position || g.getNodeOnPos?.(...position)) throw new Error(t('poseModuleBlank'));
-    if (!validPoseModule(nodes, choice)) throw new Error(t('poseModuleInvalid'));
+    if (!validPoseModule(nodes, choice, kind)) throw new Error(t('poseModuleInvalid'));
     let built;
     try { built = prepare(nodes, true); }
     catch { throw new Error(t('poseModuleInvalid')); }
@@ -230,8 +230,8 @@ export function putPoseModule(nodes, choice, position, destination) {
 }
 
 /** The same group made on a graph of its own, off the canvas, for `read(nodes)` (kept as a combo); cleared after. */
-export async function readPoseModule(nodes, choice, read) {
-    if (!validPoseModule(nodes, choice)) throw new Error(t('poseModuleInvalid'));
+export async function readPoseModule(nodes, choice, read, kind = 'pose') {
+    if (!validPoseModule(nodes, choice, kind)) throw new Error(t('poseModuleInvalid'));
     const g = detachedGraph({ version: 0.4, last_node_id: 0, last_link_id: 0, nodes: [], links: [], groups: [], config: {}, extra: {} });
     const { made, plans, links } = prepare(nodes, true);
     const added = Object.values(made);
@@ -347,7 +347,7 @@ export function canvasEditActions({ recorded, nodeById }) {
                 throw new Error('The canvas changed while preparing the nodes. Nothing added; read get_situation again.');
             }
             const wires = validateWires(g, groupWires(g, built.made, nodes), replace);
-            const audit = guard ? poseAudit(g, guard.target, pose.family, built, wires) : null;
+            const audit = guard ? poseAudit(g, guard.target, pose.family, built, wires, pose.kind) : null;
             const keyOf = new Map(Object.entries(built.made).map(([name, node]) => [node, name]));
             const inside = wires.filter(p => keyOf.has(p.from) && keyOf.has(p.to)).map(p => ({ from: keyOf.get(p.from), to: keyOf.get(p.to) }));
             const spots = placedBlock(built.made, inside, g._nodes || [], nearId != null ? nodeById(nearId) : null);

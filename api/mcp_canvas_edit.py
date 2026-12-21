@@ -336,7 +336,7 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
     if pose_options is not ... and pose_id is None:
         raise ToolError("pose_options requires pose_id.")
     if pose_id is not None:
-        from . import mcp_poses, pose_render
+        from . import mcp_poses, pose_presets, pose_render
         options = {} if pose_options is ... else pose_options
         to, pose_options, limited = mcp_poses.prepare(ctx, pose_id, options)
         if to != "block":
@@ -356,12 +356,14 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
             if limited:
                 answer["limited"] = limited
             return answer
-        if (block not in (None, "control_pose_preset") or use not in (None, "follow") or want not in (None, "preset")
+        ready = pose_wiring.BLOCK_OF[pose_presets.kind_of(pose_id)]  # the block for a skeleton or for a depth map
+        ready_want = reference_blocks.BLOCKS[ready]["want"]
+        if (block not in (None, ready) or use not in (None, "follow") or want not in (None, ready_want)
                 or any(v is not None for v in (nodes, image, route, plan))):
             raise ToolError("Use pose_id alone or with the follow/preset block.")
         if block is None:
             use = "follow"
-        want = "preset"
+        want = ready_want
     if plan is not None:
         return mcp_plans.propose(ctx, plan)
     if route is not None:
@@ -379,13 +381,14 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
                                           (ai_toolbox.effective(task) or {}).get("ways") or ())
         except reference_blocks.BlockError as error:
             raise ToolError(str(error))
+    follows = pose_wiring.PRESETS.get(block)  # "pose" or "depth": a ready control picture, wired only where AMB can verify it
     if block is not None:
         loader, base = None, None
         if reference_blocks.BLOCKS.get(str(block), {}).get("standalone"):  # a picture from words: the model it draws with, an empty canvas
             loader, base = _picture_model(ctx, model, object_info(ctx))
             _empty_canvas()
         if pose_id is not None:
-            if block != "control_pose_preset":
+            if block != ready:
                 raise ToolError("The selected follow block cannot use a pose preset.")
             image = "$preset"  # render only after family, models and node permissions pass
         elif reference_blocks.BLOCKS.get(str(block), {}).get("takes") in ("reference", "picture") and image:
@@ -396,8 +399,8 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         def canvas_base():
             nonlocal line, verified_base
             if line is None:
-                line = _model_line(near_node_id, pose=block == "control_pose_preset") or {}
-            if block == "control_pose_preset":
+                line = _model_line(near_node_id, pose=bool(follows)) or {}
+            if follows:
                 if not line.get("ticket"):
                     raise ToolError("Pose auto-wiring needs a fresh canvas check. Reload AMB or use pose_options.to=image.")
                 if verified_base is None:
@@ -425,9 +428,10 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
         main_base = lambda: _line_base(near_node_id)  # noqa: E731
     _allowed(ctx, [spec["class_type"] for spec in nodes.values()])
     guard = {}
-    if block == "control_pose_preset":
+    if follows:
         from . import pose_render
-        guard = {"pose_wire": {"ticket": line["ticket"], "model": line["model"], "family": pose_wiring.family(verified_base)}}
+        guard = {"pose_wire": {"ticket": line["ticket"], "model": line["model"], "family": pose_wiring.family(verified_base),
+                               **({"kind": follows} if follows != "pose" else {})}}
         if pose_id is not None:
             try:
                 image = pose_render.render_for_canvas(pose_id, line or {}, pose_options)["image"]

@@ -1,5 +1,5 @@
 /** Which base families can follow a pose here: a small window with each family's state and downloads, opened from the pose library's action bar. */
-import { translate as t } from './locales.js';
+import { translate } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { recommendedModels } from './ui_ai_blocks.js';
 import { POSE_FAMILIES, familyOfBase } from './pose_library.js';
@@ -18,23 +18,24 @@ function button(className, label, onClick) {
     return node;
 }
 
-export function poseModels(owner, scope) {
-    let control = {}, block = null, closeWindow = null;
+/** `kind()`: whose models, "pose" or "depth"; `t`: its words. */
+export function poseModels(owner, scope, kind = () => 'pose', t = translate) {
+    let control = {}, blocks = null, closeWindow = null;
     scope.onDispose(() => closeWindow?.());
 
     async function lack(box, family) {
         box.hidden = false;
         box.replaceChildren(el('div', 'anomalous-pose-lack-head', t('poseLackHead', { family })));
         try {
-            if (!block) {
+            if (!blocks) {
                 const response = await fetch('/anomalous/ai_blocks', { signal: scope.signal });
-                const data = await response.json();
-                block = (data.blocks || []).find(item => item.name === 'control_pose_preset') || { recommended: [] };
+                blocks = (await response.json()).blocks || [];
             }
         } catch {
             if (scope.signal.aborted) return;
-            block = { recommended: [] };
+            blocks = [];
         }
+        const block = blocks.find(item => item.name === `control_${kind()}_preset`) || { recommended: [] };
         const models = recommendedModels(block, owner, model => familyOfBase(model.base) === family);
         box.append(models || el('div', 'anomalous-pose-lack-none', t('poseLackNone')),
             el('div', 'anomalous-pose-lack-none', t('poseLackAfter')));

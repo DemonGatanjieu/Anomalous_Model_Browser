@@ -1,0 +1,131 @@
+/** The control library's depth side and reading a control out of a picture, added to the shared catalog like
+ * locales_gallery. A key ending in _depth is what the pose library's words say on the depth tab (kindWords). */
+import { i18n, resolveLocale, translate } from './locales.js';
+export { translate } from './locales.js';
+
+Object.assign(i18n.zh, {
+    controlTabs: '素材种类', controlTab_pose: '姿势', controlTab_depth: '深度',
+    extractButton: '从图片提取', extractButtonHint_pose: '选一张照片或图片，读出里面的人是什么姿势。也可以把图直接拖进来或粘贴',
+    extractButtonHint_depth: '选一张照片或图片，读出它的远近层次。也可以把图直接拖进来或粘贴',
+    extractWays: '提取方式', extractWaysHint: '用自带的方式，或换成你自己的工作流',
+
+    posePeople: '人物', posePeopleTip: '加人、删人，或者把其中一个人整个移动、缩放', poseAddPerson: '添加人物', poseDeletePerson: '删除人物',
+    posePeopleHint: '拖方框里面移动这个人，拖角缩放，点另一个人换着改', posePeopleFull: '最多 8 个人',
+    poseTrace: '垫图', poseTraceTip: '在骨架下面垫一张半透明的图，照着摆', poseTraceShow: '显示原图', poseTraceStrength: '原图浓淡',
+    poseTracePick: '选一张图', poseTraceChange: '换一张图', poseTraceHint: '只在编辑时看得到，不会存进姿势，也不会画进骨架图',
+    poseBrowse_depth: '挑选深度图', poseBrowseHint_depth: '挑一张深度图接到当前画布，也可以从图片里提取', poseSearch_depth: '搜索深度图', poseImport_depth: '导入深度图', poseImportHint_depth: '选择现成的深度图（PNG）直接收进来',
+    poseImportHead_depth: '导入深度图', poseEmpty_depth: '还没有深度图。点「从图片提取」选一张图，或者把图拖进来。',
+    poseNoResults_depth: '没找到深度图，换个词试试。', poseLoading_depth: '正在读取深度图…', poseLoadFailed_depth: '深度图没读出来：{error}',
+    poseSkipped_depth: '有 {count} 个深度图文件读不了，已跳过。', poseCardHint_depth: '单击选中 · 双击调整 · 拖到画布上直接放',
+    poseUseGo_depth: '用这张深度图', poseUseSwapAny_depth: '画布上已经接了一张深度图，会原地换掉',
+    poseUseImagePlaced_depth: '已在工作流右边放好深度图，Ctrl+Z 可撤销', poseUseNoModel_depth: '{family} 底模还没有深度控制模型，只会放深度图',
+    poseUseImageOnly_depth: '只放深度图，控制节点由你接', poseUseNone_depth: '还没选深度图', poseUseNoneHint_depth: '点一张深度图选中它，或者直接把它拖到画布上',
+    posePlaced_depth: '深度图「{name}」已接到画布，按 Ctrl+Z 可以撤销', poseChecking_depth: '正在核对深度控制…',
+    poseModuleAuto_depth: '自动接好深度控制', poseModuleImage_depth: '只放深度图', poseModuleNoneFor_depth: '{family} 还没装深度控制模型',
+    poseModuleGetMore_depth: '获取更多深度模型', poseModuleNone_depth: '还没有可用的深度控制模型', poseModuleBrowseTitle_depth: '选择深度控制模型',
+    poseModuleBrowseNote_depth: '只列出本机能放进深度控制节点的模型。“未核验”的只按文件名认出，放之前请确认是深度模型。',
+    poseModuleSwapNote_depth: '画布上已经在用一张深度图：「换成这个」只换图片，连线不动。这里的选择留给下次新放入。',
+    poseNoModel_depth: '未找到已核验的 {family} 深度控制模型，可单独放图。', poseUpdateComfy_depth: '这个 Union 深度模型要新一点的 ComfyUI，先更新 ComfyUI。',
+    poseTurnedOff_depth: '「按深度图画」在出图方法里被关掉了，先把它打开。', poseBlocked_depth: '现在接不上。换个底模，或者看看深度控制模型。',
+    poseGone_depth: '这张深度图已经不在了，关掉窗口重新打开看看。', poseStatusLabel_depth: '深度控制模型',
+    poseLackHead_depth: '{family} 底模用的深度控制模型',
+    poseLackNone_depth: '暂时没有推荐的现成下载。可以在 C 站或 Hugging Face 找一个 Depth ControlNet，放进 models/controlnet 文件夹。',
+    poseDeleteTitle_depth: '删除深度图', poseRaster_depth: '深度图 · 可整体移动、缩放和镜像', poseScale_depth: '画面大小',
+    poseScaleTip_depth: '深度图在出图里的大小。只想凑近看细节，用画面右下角的放大缩小，那个不改出图',
+    poseSaveMine_depth: '存为新深度图', poseSaveMineHead_depth: '存为新深度图', poseComboSaved_depth: '已存为搭配「{name}」，在搭配页的「控制」里',
+
+    extractRun_pose: '正在提取姿势', extractRun_depth: '正在提取深度图', extractQueued: '排队中，前面还有 {n} 个任务',
+    extractSlow: '还在算。第一次用会先下载模型，请多等一会儿', extractCancelled: '已取消提取',
+    extractDone_pose: '姿势已存进控制素材库', extractDone_depth: '深度图已存进控制素材库', extractDropped: '图里人太多，只留了最大的 8 个',
+    extractSee: '去看看', extractEdit: '改姿势', extractRetryLoad: '看提取方式',
+    extractFirstTitle: '第一次要下载模型', extractFirstBody: '提取要用的模型还没下载，约 {size}，由节点包自己下载，只下一次。现在开始吗？', extractFirstGo: '下载并提取',
+    extractInstead_pose: '这是普通图片，改为提取姿势', extractInstead_depth: '这是普通图片，改为提取深度图',
+    extractDropHint_pose: '松开就从图片提取姿势 · 骨架 PNG 或 JSON 会直接导入', extractDropHint_depth: '松开就从图片提取深度图 · 现成的深度图会直接导入',
+    poseNobody: '图里没认出人。', extractOneFile: '一次放入一个文件。', extractBadFile: '请用 PNG、JPG、WebP 或 BMP 图片，不超过 32 MB。',
+    extractKeepNone: '这个节点还没跑过，或者后面没接预览。先跑一次再收',
+
+    extractFail_pack: '没装提取用的节点包 {detail}', extractFail_off: '自带的提取方式在「出图方法」里被关掉了，先把它打开',
+    extractFail_source: '这种图片读不了，请用 PNG、JPG、WebP 或 BMP', extractFail_gone: '这张图已经不在了',
+    extractFail_workflow: '你的提取工作流读不出来，换一个或用回自带方式', extractFail_no_input: '你的提取工作流里没有「加载图像」',
+    extractFail_inputs: '你的提取工作流有好几个「加载图像」，把要用的那个改名为「AMB 输入」', extractFail_no_output: '你的提取工作流里没找到从图片算出来的结果',
+    extractFail_outputs: '你的提取工作流有好几个结果，把要用的那个改名为「AMB 输出」', extractFail_nodes: '缺少节点：{detail}',
+    extractFail_refused: 'ComfyUI 没接这次提取：{detail}', extractFail_unreachable: '连不上 ComfyUI，稍后再试', extractFail_memory: '显存不够，等别的任务跑完再试',
+    extractFail_failed: '提取时出错了：{detail}', extractFail_empty: '跑完了，但没有得到结果', extractFail_nobody: '图里没认出人',
+
+    extractWaysIntro: '提取在后台单独跑，不会动你画布上的工作流。', extractWay_pose: '提取姿势', extractWay_depth: '提取深度图',
+    extractWayBuiltin: '自带方式', extractWayReady: '可以用，节点：{node}', extractWayFirst: '可以用，第一次要先下载模型（约 {size}）',
+    extractWayLacks: '还缺节点包 {pack}', extractWayGetPack: '去 Manager 找', extractWayOff: '在「出图方法」里被关掉了',
+    extractWayCopy: '放到新画布上改', extractWayCopied: '已在新标签页打开。改好后到「工作流」页存下来，再回来选它',
+    extractWayOwn: '我的工作流', extractWayOwnNone: '选一个存好的工作流来提取', extractWayPick: '选工作流', extractWayChange: '换一个',
+    extractWayGone: '之前选的工作流不见了，已用回自带方式', extractWayRules: '工作流里要有一个「加载图像」和一个结果。有好几个时，把要用的改名为「AMB 输入」和「AMB 输出」。',
+    extractWayNoneSaved: '还没有存下的工作流。先点「放到新画布上改」，改好后在「工作流」页存下来。', extractWaySet: '以后就用「{name}」提取', extractWayReset: '已用回自带方式',
+    extractWayPickTitle: '选一个提取用的工作流',
+
+    canvasMenuEntry_extractPose: '提取为可编辑姿势', canvasMenuEntry_extractDepth: '提取深度图入库', canvasMenuEntry_keepControl: '结果收进控制素材库',
+});
+Object.assign(i18n.en, {
+    controlTabs: 'Kind of control', controlTab_pose: 'Poses', controlTab_depth: 'Depth',
+    extractButton: 'From a picture', extractButtonHint_pose: 'Choose a photo or picture and read the pose of the people in it. You can also drop or paste one',
+    extractButtonHint_depth: 'Choose a photo or picture and read its near and far. You can also drop or paste one',
+    extractWays: 'How it reads', extractWaysHint: 'The built-in way, or a workflow of your own',
+
+    posePeople: 'People', posePeopleTip: 'Add or delete people, or move and scale one of them as a whole', poseAddPerson: 'Add person', poseDeletePerson: 'Delete person',
+    posePeopleHint: 'Drag inside the box to move this person, a corner to scale; press another person to switch', posePeopleFull: 'Up to 8 people',
+    poseTrace: 'Trace', poseTraceTip: 'Lay a see-through picture under the figure to pose after', poseTraceShow: 'Show picture', poseTraceStrength: 'Picture strength',
+    poseTracePick: 'Choose a picture', poseTraceChange: 'Change picture', poseTraceHint: 'Only seen while editing: never saved in the pose or drawn into the skeleton',
+    poseBrowse_depth: 'Browse depth maps', poseBrowseHint_depth: 'Pick a depth map and wire it to the open canvas, or read one from a picture', poseSearch_depth: 'Search depth maps', poseImport_depth: 'Import depth map', poseImportHint_depth: 'Choose a ready-made depth map (PNG) to keep as it is',
+    poseImportHead_depth: 'Import a depth map', poseEmpty_depth: 'No depth maps yet. Press "From a picture" and choose one, or drop a picture here.',
+    poseNoResults_depth: 'No depth maps found. Try another term.', poseLoading_depth: 'Loading depth maps…', poseLoadFailed_depth: 'Could not load the depth maps: {error}',
+    poseSkipped_depth: '{count} depth {count|file|files} could not be read and {count|was|were} skipped.', poseCardHint_depth: 'Click to choose · double-click to adjust · drag onto the canvas to place it',
+    poseUseGo_depth: 'Use this depth map', poseUseSwapAny_depth: 'A depth map is already wired on the canvas; it is swapped in place',
+    poseUseImagePlaced_depth: 'Depth map placed right of the workflow. Ctrl+Z undoes it', poseUseNoModel_depth: 'No depth control model for {family} yet: only the depth map goes in',
+    poseUseImageOnly_depth: 'Only the depth map; you wire the control yourself', poseUseNone_depth: 'No depth map chosen', poseUseNoneHint_depth: 'Click a depth map to choose it, or drag it onto the canvas',
+    posePlaced_depth: 'Depth map "{name}" is on the canvas; Ctrl+Z undoes it', poseChecking_depth: 'Checking depth control…',
+    poseModuleAuto_depth: 'Wire up depth control', poseModuleImage_depth: 'Depth map only', poseModuleNoneFor_depth: 'No depth control model for {family} yet',
+    poseModuleGetMore_depth: 'Get more depth models', poseModuleNone_depth: 'No depth control model yet', poseModuleBrowseTitle_depth: 'Choose a depth control model',
+    poseModuleBrowseNote_depth: 'Only models here that fit a depth control group. Unverified ones were recognised by file name only; make sure they are depth models.',
+    poseModuleSwapNote_depth: 'A depth map is already in use: Swap to this only replaces the picture, wires kept. This choice is for the next new placement.',
+    poseNoModel_depth: 'No verified {family} depth control model. You can still place an image.', poseUpdateComfy_depth: 'This Union depth model needs a newer ComfyUI; update ComfyUI first.',
+    poseTurnedOff_depth: '"Follow a depth map" is turned off in Ways; turn it on first.', poseBlocked_depth: "It can't be wired right now. Try another model, or check the depth models.",
+    poseGone_depth: 'This depth map is gone; close and reopen the window.', poseStatusLabel_depth: 'Depth models',
+    poseLackHead_depth: 'Depth models for {family} base models',
+    poseLackNone_depth: 'No recommended download yet. Find a Depth ControlNet on Civitai or Hugging Face and put it in models/controlnet.',
+    poseDeleteTitle_depth: 'Delete depth map', poseRaster_depth: 'Depth map · Move, scale and mirror the picture', poseScale_depth: 'Picture size',
+    poseScaleTip_depth: "The depth map's size in the image. To look closer, zoom the view at the bottom right instead: that leaves the image alone",
+    poseSaveMine_depth: 'Save as a new depth map', poseSaveMineHead_depth: 'Save as a new depth map', poseComboSaved_depth: 'Saved as the combo “{name}”, under Control on the Combos page',
+
+    extractRun_pose: 'Reading the pose', extractRun_depth: 'Reading the depth', extractQueued: 'Waiting, {n} {n|run|runs} ahead',
+    extractSlow: 'Still working. The first use downloads its models, so give it a while', extractCancelled: 'Cancelled',
+    extractDone_pose: 'Pose saved to the Control Library', extractDone_depth: 'Depth map saved to the Control Library', extractDropped: 'A crowd: only the 8 largest people were kept',
+    extractSee: 'Show it', extractEdit: 'Edit pose', extractRetryLoad: 'See how it reads',
+    extractFirstTitle: 'The first use downloads models', extractFirstBody: 'The models this needs are not here yet (about {size}). The node pack downloads them itself, once. Start now?', extractFirstGo: 'Download and read',
+    extractInstead_pose: 'This is an ordinary picture: read its pose', extractInstead_depth: 'This is an ordinary picture: read its depth',
+    extractDropHint_pose: 'Drop to read the pose · a skeleton PNG or JSON is imported as it is', extractDropHint_depth: 'Drop to read the depth · a ready-made depth map is imported as it is',
+    poseNobody: 'There are no people in it.', extractOneFile: 'One file at a time.', extractBadFile: 'Use a PNG, JPG, WebP or BMP picture up to 32 MB.',
+    extractKeepNone: 'This node has not run yet, or no preview follows it. Run it once first',
+
+    extractFail_pack: 'The node pack for this is missing: {detail}', extractFail_off: 'The built-in way is turned off in Ways; turn it on first',
+    extractFail_source: "This kind of picture can't be read; use PNG, JPG, WebP or BMP", extractFail_gone: 'This picture is gone',
+    extractFail_workflow: 'Your workflow could not be read; choose another or use the built-in way', extractFail_no_input: 'Your workflow has no Load Image',
+    extractFail_inputs: 'Your workflow has several Load Image nodes: rename the one to use "AMB input"', extractFail_no_output: 'Your workflow gives no result made from the picture',
+    extractFail_outputs: 'Your workflow has several results: rename the one to use "AMB output"', extractFail_nodes: 'Missing nodes: {detail}',
+    extractFail_refused: 'ComfyUI refused it: {detail}', extractFail_unreachable: "Can't reach ComfyUI; try again later", extractFail_memory: 'Not enough video memory; try again once other runs are done',
+    extractFail_failed: 'It failed: {detail}', extractFail_empty: 'It ran but gave no result', extractFail_nobody: 'No people were found in the picture',
+
+    extractWaysIntro: 'This runs by itself in the background and never touches the workflow on your canvas.', extractWay_pose: 'Reading a pose', extractWay_depth: 'Reading a depth map',
+    extractWayBuiltin: 'Built-in', extractWayReady: 'Ready, with {node}', extractWayFirst: 'Ready; the first use downloads models (about {size})',
+    extractWayLacks: 'Needs the node pack {pack}', extractWayGetPack: 'Find in Manager', extractWayOff: 'Turned off in Ways',
+    extractWayCopy: 'Change it on a new canvas', extractWayCopied: 'Opened in a new tab. Save it on the Workflows page when done, then choose it here',
+    extractWayOwn: 'My workflow', extractWayOwnNone: 'Use one of your saved workflows', extractWayPick: 'Choose a workflow', extractWayChange: 'Change',
+    extractWayGone: 'The workflow chosen before is gone, so the built-in way is used', extractWayRules: 'It needs one Load Image and one result. Of several, rename the ones to use "AMB input" and "AMB output".',
+    extractWayNoneSaved: 'No saved workflows yet. Press "Change it on a new canvas", then save it on the Workflows page.', extractWaySet: '"{name}" is used from now on', extractWayReset: 'Back to the built-in way',
+    extractWayPickTitle: 'Choose a workflow to read pictures with',
+
+    canvasMenuEntry_extractPose: 'Extract as an editable pose', canvasMenuEntry_extractDepth: 'Extract depth to the library', canvasMenuEntry_keepControl: 'Keep the result in the Control Library',
+});
+
+/** `translate` for the kind `kind()` gives now: "poseUseGo" says its "poseUseGo_depth" on the depth tab, where there is one. */
+export const kindWords = kind => (key, params, locale = resolveLocale()) => {
+    const own = `${key}_${kind()}`;
+    return translate(Object.hasOwn(i18n.en, own) ? own : key, params, locale);
+};

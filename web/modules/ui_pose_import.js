@@ -1,15 +1,30 @@
-/** File picker and external drops share a local preview. Save is always an explicit, create-only action. */
-import { resolveLocale, translate as t } from './locales.js';
+/**
+ * Files into the control library: picked, dropped or pasted. A pose file (JSON) or a picture that already is a skeleton or
+ * a depth map is previewed here and saved only when the user says so; an ordinary picture goes to be read for its pose or
+ * depth (ui_control_extract.js). A PNG is told apart by its pixels; the preview offers the other way when that is wrong.
+ */
+import { resolveLocale } from './locales.js';
+import { controlLook, isPicture } from './control_outputs.js';
 import { parsePose } from './pose_exchange.js';
 import { poseStage } from './ui_pose_stage.js';
-import { sizeForAspect, uploadPosePng } from './pose_library.js';
+import { sizeForAspect, uploadPosePicture } from './pose_library.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { aiWindow } from './ui_ai_connect.js';
 
 function fail(reason) { throw new Error(reason); }
 
-async function pngPreview(file) {
+async function lookOf(file) {
+    const bitmap = await createImageBitmap(file, { resizeWidth: 96, resizeHeight: 96, resizeQuality: 'medium' });
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 96;
+    const paint = canvas.getContext('2d', { willReadFrequently: true });
+    paint.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return controlLook(paint.getImageData(0, 0, 96, 96).data);
+}
+
+async function pngPreview(file, kind, t) {
     if (file.size > 32 * 1024 * 1024 || file.size < 24) fail('poseSaveBadPicture');
     const head = new DataView(await file.slice(0,24).arrayBuffer());
     const width = head.getUint32(16), height = head.getUint32(20);
@@ -29,14 +44,14 @@ async function pngPreview(file) {
         const blob = await new Promise(resolve => preview.toBlob(resolve,'image/png'));
         if (!blob || blob.size > 32 * 1024 * 1024) fail('poseSaveBadPicture');
         const png = new File([blob], 'pose-' + Date.now().toString(36) + '.png', {type:'image/png'});
-        return {type:'temp', image:await uploadPosePng(png)};
+        return {type:'temp', image:await uploadPosePicture(png), kind};
     };
     return {preview, source, note:t('poseRaster')};
 }
 
-async function jsonPreview(file) {
+async function jsonPreview(file, t) {
     if (file.size > 1024*1024) fail('poseJsonLarge');
-    const {draft, title, fitted} = parsePose(await file.text());
+    const {draft, title, fitted, dropped} = parsePose(await file.text());
     const [width,height] = sizeForAspect(draft.aspect);
     const preview = document.createElement('div');
     preview.className = 'anomalous-pose-stage';
@@ -44,29 +59,50 @@ async function jsonPreview(file) {
     figure.draw({...draft, view:{width,height,scale:1,flip:false,offset_x:0,offset_y:0,...draft.view}});
     preview.inert = true;
     const name = title?.[resolveLocale()] || title?.en || title?.zh;
-    const note = t('poseImportedJoints',{n:draft.people.length}) + (fitted ? ' · ' + t('poseAutoFrame') : '');
+    const note = t('poseImportedJoints',{n:draft.people.length}) + (fitted ? ' · ' + t('poseAutoFrame') : '')
+        + (dropped ? ' · ' + t('extractDropped') : '');
     return {preview, title:typeof name === 'string' && name.trim(), source:() => draft, note};
 }
 
-export function poseImport(body, scope, saved) {
-    const input = document.createElement('input');
-    Object.assign(input,{type:'file',accept:'.png,.json,image/png,application/json',hidden:true});
+/**
+ * `kind()`: the tab on show, "pose" or "depth"; `t`: its words. `saved(asset)` after an import; `extract(file)` for an
+ * ordinary picture. Gives {open, pick}: choose a ready-made file, or a picture to read.
+ */
+export function poseImport(body, scope, { kind, t, saved, extract }) {
+    const picker = (className, accept, onFiles) => {
+        const input = document.createElement('input');
+        Object.assign(input, {type:'file', className, accept, hidden:true});
+        input.onchange = () => {
+            const files = [...input.files];
+            input.value = '';
+            void onFiles(files);
+        };
+        body.append(input);
+        return input;
+    };
+    const ready = picker('anomalous-pose-file', '', files => receive(files, true));
+    const photo = picker('anomalous-control-photo', '.png,.jpg,.jpeg,.webp,.bmp,image/*', files => { if (files[0]) extract(files[0]); });
     const hint = document.createElement('div');
     hint.className = 'anomalous-pose-drop-zone';
-    hint.textContent = t('poseDropFile');
     hint.hidden = true;
-    body.append(input, hint);
+    body.append(hint);
 
     let open = false, closeDialog;
     scope.onDispose(() => closeDialog?.());
-    async function receive(files) {
+    /** `asIs`: chosen as a ready-made file, so a PNG is taken for one whatever it looks like. */
+    async function receive(files, asIs = false) {
         if (open || scope.signal.aborted || !files.length) return;
-        if (files.length !== 1) return showWorkbenchToast(t('poseSingleFile'));
-        const [file] = files;
+        if (files.length !== 1) return showWorkbenchToast(t('extractOneFile'));
+        const [file] = files, now = kind();
+        const pose = /\.json$/i.test(file.name);
         open = true;
         try {
-            const data = /\.json$/i.test(file.name) ? await jsonPreview(file)
-                : /\.png$/i.test(file.name) ? await pngPreview(file) : fail('poseFileType');
+            if (pose ? now !== 'pose' : !isPicture(file.name)) fail(now === 'pose' ? 'poseFileType' : 'extractBadFile');
+            if (!pose && !(asIs && /\.png$/i.test(file.name)) && await lookOf(file).catch(() => null) !== now) {
+                open = false;
+                return extract(file);
+            }
+            const data = pose ? await jsonPreview(file, t) : /\.png$/i.test(file.name) ? await pngPreview(file, now, t) : fail('poseFileType');
             if (scope.signal.aborted) return;
             const content = document.createElement('div');
             content.className = 'anomalous-pose-import-preview';
@@ -83,6 +119,14 @@ export function poseImport(body, scope, saved) {
                 onCancel:() => closeDialog?.(),
             });
             content.append(data.preview,note,form);
+            if (!pose) {
+                const other = document.createElement('button');
+                other.type = 'button';
+                other.className = 'anomalous-pose-import-other';
+                other.textContent = t('extractInstead_' + now);
+                other.onclick = () => { closeDialog?.(); extract(file); };
+                content.append(other);
+            }
             closeDialog = aiWindow(t('poseImportHead'),content,() => {
                 open = false;
                 closeDialog = null;
@@ -94,15 +138,10 @@ export function poseImport(body, scope, saved) {
             name.select();
         } catch (error) {
             open = false;
-            const keys = ['poseInvalidJson','poseSingleFrame','poseJsonLarge','poseFileType','poseSaveBadPicture'];
+            const keys = ['poseInvalidJson','poseSingleFrame','poseJsonLarge','poseFileType','poseSaveBadPicture','poseNobody','extractBadFile'];
             if (!scope.signal.aborted) showWorkbenchToast(t(keys.includes(error.message) ? error.message : 'poseFileType'));
         }
     }
-    input.onchange = () => {
-        const files = [...input.files];
-        input.value = '';
-        void receive(files);
-    };
     // Handle only an explicit paste inside this view. Never read the system clipboard on our own.
     scope.listen(window, 'paste', event => {
         const data = event.clipboardData;
@@ -110,7 +149,7 @@ export function poseImport(body, scope, saved) {
             event.target.closest('textarea, [contenteditable], .anomalous-pose-save')) return;
         const files = [...data.files];
         if (files.length) {
-            if (!files.some(f => /\.(png|json)$/i.test(f.name))) return;
+            if (!files.some(f => /\.json$/i.test(f.name) || isPicture(f.name))) return;
         } else {
             const text = data.getData('text/plain');
             if (text.length > 1024*1024 || !/^\s*[[{]/.test(text) || !/"people"\s*:\s*\[/.test(text)) return;
@@ -130,6 +169,7 @@ export function poseImport(body, scope, saved) {
             void receive(event.dataTransfer.files);
         } else {
             event.dataTransfer.dropEffect = 'copy';
+            hint.textContent = t('extractDropHint_' + kind());
             hint.hidden = false;
         }
     };
@@ -137,5 +177,11 @@ export function poseImport(body, scope, saved) {
     scope.listen(body,'dragleave',event => { if (!body.contains(event.relatedTarget)) end(); });
     scope.listen(window,'dragend',end,true);
     scope.listen(window,'blur',end);
-    return () => input.click();
+    return {
+        open() {
+            ready.accept = kind() === 'pose' ? '.png,.json,image/png,application/json' : '.png,image/png';
+            ready.click();
+        },
+        pick: () => photo.click(),
+    };
 }

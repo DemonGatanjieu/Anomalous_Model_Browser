@@ -1,4 +1,4 @@
-"""Detached, human-selected pose controls. No sampler, graph roles or automatic wiring."""
+"""Detached, human-selected pose and depth controls. No sampler, graph roles or automatic wiring."""
 import hashlib
 import os
 import re
@@ -6,24 +6,25 @@ import re
 from . import model_advice, model_match, pose_wiring, reference_blocks as blocks
 
 ANIMA = "AnimaLLLiteApply_sdscripts"
-PRESET = "control_pose_preset"
+# A file name that may be a control model of this kind; only a hint, the person picks it.
+HINTS = {"pose": r"open[_. -]?pose|(?:^|[/_. -])pose(?:[/_. -]|$)", "depth": r"(?:^|[/_. -])(?:depth|zoe|midas)"}
 
 
-def _candidate(file, path):
+def _candidate(file, path, wanted="pose"):
     """Only a catalog match can be preselected. Filename hints merely offer a manual choice."""
-    for family, keys in pose_wiring.MODELS.items():
+    for family, keys in pose_wiring.CONTROL_MODELS[wanted].items():
         for key in keys:
             if model_match.matches_spec(path, blocks.MODELS.get(key)):
                 kind = "anima" if family == "Anima" else "union" if key in blocks.UNION_MODELS else "control"
                 return family, kind, key
     name = file.lower().replace("\\", "/")
-    pose = re.search(r"open[_. -]?pose|(?:^|[/_. -])pose(?:[/_. -]|$)", name)
+    named = re.search(HINTS[wanted], name)
     union = any(word in name for word in blocks.ANY_CONTROL)
-    if not pose and not union:
+    if not named and not union:
         return None
     base = model_advice.base_of(path)
     if "lllite" in name or "ll_lite" in name:
-        if pose and ("anima" in name or pose_wiring.family(base) == "Anima") and not model_match.is_non_lllite("controlnet", file):
+        if named and ("anima" in name or pose_wiring.family(base) == "Anima") and not model_match.is_non_lllite("controlnet", file):
             return "Anima", "anima", ""
         return None
     family = pose_wiring.family(base or next((b for mark, b in blocks.NAMED_BASES if mark in name), ""))
@@ -32,7 +33,8 @@ def _candidate(file, path):
     return family, "union" if union else "control", ""
 
 
-def catalogue(info):
+def catalogue(info, wanted="pose"):
+    """Every installed control model that may follow a `wanted` picture, verified ones marked."""
     normal = blocks._choices(info, "ControlNetLoader", "control_net_name")
     anima = blocks._choices(info, ANIMA, "lllite_name")
     rows = []
@@ -43,7 +45,7 @@ def catalogue(info):
         if not path:
             continue
         try:
-            candidate = _candidate(file, path)
+            candidate = _candidate(file, path, wanted)
             if not candidate:
                 continue
             family, kind, spec = candidate
@@ -61,14 +63,14 @@ def catalogue(info):
     return rows
 
 
-def detached(choice, image):
+def detached(choice, image, wanted="pose"):
     """Use the same node defaults as the verified preset. Keep only links inside the new group."""
-    block = blocks.BLOCKS[PRESET]
+    block = blocks.BLOCKS[pose_wiring.BLOCK_OF[wanted]]
     if choice["kind"] == "anima":
         block = block["variants"]["anima"]
     nodes = block["nodes"]
     if choice["kind"] == "union":
-        nodes = blocks._told_its_type(nodes, blocks.UNION_TYPES["pose"])
+        nodes = blocks._told_its_type(nodes, blocks.UNION_TYPES[wanted])
     fill = {"$image": image, "$controlnet": choice["model"], "$lllite": choice["model"]}
     result = {}
     for name, spec in nodes.items():
