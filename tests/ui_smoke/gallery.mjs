@@ -247,7 +247,10 @@ export async function exerciseModelCover(page, check) {
     await page.locator('.amb-rules').waitFor({ state: 'detached' });
     await page.locator('#anomalous-dock-btn').click();
     await page.locator('#anomalous-container.anomalous-docked').waitFor({ state: 'detached' });
+    // Leaving Off draws the grid again; a new cover is fully hidden until its rating is known.
+    const before = await card.elementHandle();
     await setVisibility(page, 'hide');
+    await before.waitForElementState('hidden');
     // PG-13 may be revealed here. It must not be treated as an adult rating.
     const eye = card.locator('button.amb-mask-control');
     await eye.waitFor();
@@ -563,7 +566,9 @@ export async function exerciseContentRules(page, check, theme) {
         // Settings shows the same five levels; the line under them follows the choice.
         const settings = page.locator('#anomalous-settings-panel');
         assert.equal(await settings.locator('[data-rating=adult] [data-choice=hide]').innerText(), '屏蔽', 'settings shield labels third column Block');
-    assert.equal(await settings.locator('[data-rating=manual] [data-choice=hide]').innerText(), '按设定', 'settings shield shows Row 4 manual rules');
+        const manual = settings.locator('[data-rating=manual] [data-choice]');
+        assert.deepEqual(await manual.allInnerTexts(), ['全显示', '全模糊', '按设定'], 'the manual row has its own words');
+        assert.ok((await manual.evaluateAll(cells => cells.map(cell => cell.title || cell.getAttribute('aria-description') || ''))).every(Boolean), 'each says what it does');
         await settings.locator('.amb-shield-level[data-mode=blur]').click();
         await settings.getByText(/点一下可临时查看/).waitFor();
         await check('#anomalous-settings-panel');

@@ -1,9 +1,10 @@
 /**
  * The shield's card and the same choice in Settings: five safety levels side by side (off, light,
  * standard, green and custom), one plain line on what the chosen level does, and always the same
- * three rows: what sensitive, R18+ and unrated media get (show, blur or hide). A preset fills them
- * in; changing a cell turns it into 「自定义」 from there. The card's head leads to the rating rules;
- * its corner, while the page in front has any, to what you set to 「不显示」 (ui_gone_view.js).
+ * four rows: what sensitive, R18+ and unrated media get (show, blur or hide), and what you covered by
+ * hand (all shown, all blurred, or each by its own rule). A preset fills them in; changing a cell
+ * turns it into 「自定义」 from there. The card's head leads to the rating rules; its corner, while
+ * the page in front has any, to what you set to 「不显示」 (ui_gone_view.js).
  * Picking redraws in place, so the line and rows always match the level.
  */
 import { translate as t } from './locales_gallery.js';
@@ -60,16 +61,18 @@ export function levelChooser(parent, onChange = () => {}, { scope = 'all' } = {}
             options.setAttribute('role', 'group');
             options.setAttribute('aria-label', name.textContent);
             for (const value of customChoices) {
-                const label = value === 'hide'
-                    ? (isManual && mode !== 'sfw' ? t('visChoice_manual_hide')
-                        : pageScope !== 'all' ? t(`visChoice_hide_${pageScope}`) : t('visChoice_hide'))
-                    : t('visChoice_' + value);
-                choice(options, label, rating + '-' + value, now[rating] === value, () => {
+                // The manual row has its own words: its last cell is each item's own rule, except in 「绿色」, which hides.
+                const own = isManual && !(value === 'hide' && mode === 'sfw');
+                const label = own ? t('visChoice_manual_' + value)
+                    : value === 'hide' && pageScope !== 'all' ? t(`visChoice_hide_${pageScope}`) : t('visChoice_' + value);
+                const pick = choice(options, label, rating + '-' + value, now[rating] === value, () => {
                     setCustom({ ...now, [rating]: value }); // a preset's rows, with this cell changed
                     setVisibility('custom');
                     draw();
                     onChange();
-                }).dataset.choice = value;
+                });
+                pick.dataset.choice = value;
+                if (own) pick.title = t('visTip_manual_' + value);
             }
             line.dataset.rating = rating;
             line.append(name, options);
