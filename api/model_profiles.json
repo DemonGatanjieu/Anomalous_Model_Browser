@@ -54,7 +54,7 @@
         "CLIPLoader type moss_image; EmptyFlux2LatentImage for the size.",
         "On a 6 GB card: flux2-vae_small and VAEDecodeTiled for decoding, and free the graphics memory before switching to it from another model.",
         "Takes a plain caption, or a one-line JSON layout with a box in pixels for each thing and each piece of text; the picture's size is set in the latent node, not in the prompt.",
-        "Control LoRAs (thedeoxen ai-toolkit SFT LoRAs): load with LoraLoaderModelOnly and wire the control image + VAE through TextEncodeMOSSImageEdit (edit_format='ai-toolkit') on both positive and negative prompts. For bare 3D mannequin poses, prefer the pose LoRA (with 21-point hand skeleton) over the depth LoRA: the depth LoRA locks contours in the first few steps even when weakened or dropped early, so reserve it for depth maps from real photos or fully clothed models."
+        "Control LoRAs (thedeoxen moss_image_sft_pose_control_lora / moss_image_sft_depth_control_lora): load via LoraLoaderModelOnly and wire the control image + VAE through TextEncodeMOSSImageEdit (edit_format='ai-toolkit') on both positive and negative prompts. The depth LoRA follows contours very strictly — great for real photos or detailed clothed 3D models; for bare 3D mannequins, use the pose LoRA (with 21-point hand skeleton) instead."
       ]
     },
     {

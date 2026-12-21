@@ -31,5 +31,5 @@ models: moss
 
 ## 接 3D 导演
 layout.json 里的框是 0 到 1 的比例，顺序 [左, 上, 右, 下]。先乘画面宽高得到像素，再按第 3 条换算。人物用 visible_bbox，不用另接 ControlNet。
-- 要控人物姿势时，优先用 MOSS 骨架控制 LoRA（喂含手指的 `pose_hands.png`，正负都过 `TextEncodeMOSSImageEdit` `ai-toolkit` + VAE），衣服自然、约 4 分钟出图；出图后放大数重叠手的手指。
-- 别把简模 3D 深度图喂给 MOSS 深度 LoRA：开头几步就把瘦管子焊死了（降力度或提前松手也一样）。深度 LoRA 只适合真实照片或穿好宽松衣服的精模深度图。
+- **MOSS 深度控制 LoRA（`moss_image_sft_depth_control_lora`）**控制力极强：深度图来自**真实照片或自带宽松衣物的精细 3D 模型**时可以直接用，还原度很高；但不适合光秃秃的简模人偶（会把瘦管子轮廓焊死）。
+- 用 3D 导演的光秃秃简模控人物动作时，改用 **MOSS 骨架控制 LoRA（`moss_image_sft_pose_control_lora` + 含手指 `pose_hands.png`）**，衣服褶皱和光影更自然（正负都过 `TextEncodeMOSSImageEdit` `ai-toolkit` + VAE；出图后放大核对重叠手的手指）。
