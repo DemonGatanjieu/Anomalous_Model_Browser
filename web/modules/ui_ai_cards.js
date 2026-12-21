@@ -1,9 +1,9 @@
 /**
- * The user's own cards and reference packs in the AI's advice (ui_ai_blocks.js, the fold "Advice for the AI"):
- * those in the user's folder (api/skill_packs.py), each with its switch and, opened, what removes or updates it;
- * then those that can be added (api/skill_pack_install.py offers): AMB's tried cards, and packs by others, which
- * are downloaded only after the user confirms. A button opens the folder. POST /anomalous/skill_packs {do, name}
- * answers with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
+ * The user's own cards and reference packs beside AMB's advice, as the groups of a list (ui_ai_split.js, shown by
+ * ui_ai_blocks.js): those in the user's folder (api/skill_packs.py), how to write one, those that can be added
+ * (api/skill_pack_install.py offers: AMB's tried cards, and packs by others, downloaded only after the user confirms),
+ * and AMB's own. One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs
+ * {do, name} answers with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
  */
 
 import { translate as t } from './locales_cards.js';
@@ -12,9 +12,11 @@ import { anomalousConfirm } from './ui_dialog.js';
 import { formatSize } from './file_size.js';
 import { button, el } from './ui_dom.js';
 import { failureWords } from './net_failure.js';
+import { detailHead, facts, namedSwitch } from './ui_ai_split.js';
+import { icon } from './ui_ai_icons.js';
 
 let working = null; // { name, words } while a change is under way
-let outcome = null; // { text, bad } of the last change
+let outcome = null; // { name, text, bad } of the last change; `name`: the card it was about
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 
@@ -41,91 +43,105 @@ async function change(what, item, busy, tools) {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, name: item.name }),
         });
         const data = await answer.json().catch(() => ({ error: answer.statusText || String(answer.status) }));
-        outcome = what === 'open' && !data.error ? null : outcomeWords(data, name);
+        outcome = what === 'open' && !data.error ? null : { ...outcomeWords(data, name), name: item.name };
         if (data.skills) tools.apply({ skills: data.skills, offers: data.offers });
     } catch (error) {
-        outcome = outcomeWords({ error: 'other', detail: error.message }, name);
+        outcome = { ...outcomeWords({ error: 'other', detail: error.message }, name), name: item.name };
     }
     working = null;
     tools.redraw();
 }
 
-function act(label, item, run) {
-    const busy = working?.name === item.name;
-    const node = button('anomalous-ai-block-use', busy ? working.words : label, run);
+/** A button for `item`: what is under way in its place, still while anything is. */
+function act(label, item, run, main = false) {
+    const node = button(main ? 'anomalous-btn anomalous-btn-primary' : 'anomalous-ai-block-use', working?.name === item.name ? working.words : label, run);
     node.disabled = Boolean(working);
     return node;
 }
 
-/** Who a pack is by and how much is in it, a line. */
-function source(item) {
-    const parts = [
-        item.chapters && t('cardsPack', { count: item.chapters }),
-        item.author ? t('cardsBy', { author: item.author, license: item.license }) : item.kind === 'pack' && t('cardsOwnPack'),
-        item.version && t('cardsVersion', { version: item.version }),
-    ].filter(Boolean);
-    return parts.length ? el('div', 'anomalous-ai-block-source', parts.join(' · ')) : null;
-}
+const primary = label => ({ okLabel: label, okClass: 'anomalous-btn-primary' });
 
-const tags = item => (item.models?.length ? [el('span', 'anomalous-ai-block-offtag is-model', t('cardsOnlyFor', { models: item.models.join(' / ') }))] : []);
+/** What can be done with `item`: put in one that is offered, or update and remove one that is there. */
+function actions(item, tools) {
+    const pack = item.kind === 'pack';
+    const name = words(item.title);
+    const box = el('div', 'anomalous-ai-card-actions');
+    if (item.offered) {
+        const size = pack ? formatSize(item.size) : '';
+        box.append(act(pack ? t('cardsGet', { size }) : t('cardsAdd'), item, async () => {
+            const ask = pack && t('cardsAskGet', { name, author: item.author, license: item.license, size });
+            if (!pack || await anomalousConfirm(ask, undefined, primary(t('cardsYesGet')))) await change('add', item, t(pack ? 'cardsDownloading' : 'cardsWorking'), tools);
+        }, true));
+    } else {
+        if (item.can_update) box.append(act(t('cardsUpdate'), item, async () => {
+            if (await anomalousConfirm(t('cardsAskUpdate', { name }), undefined, primary(t('cardsUpdate')))) await change('update', item, t('cardsDownloading'), tools);
+        }));
+        box.append(act(t(pack ? 'cardsRemovePack' : 'cardsRemove'), item, async () => {
+            if (await anomalousConfirm(t(pack ? 'cardsAskRemovePack' : 'cardsAskRemove', { name }), undefined, { okLabel: t('cardsRemove') })) await change('remove', item, t('cardsWorking'), tools);
+        }));
+    }
+    return box;
+}
 
 /** A card's switch; the words of the last change go with the next one. */
 function switchOf(item, tools) {
-    const wrap = tools.toggle(item);
-    wrap.addEventListener('change', () => { outcome = null; });
-    return wrap;
+    const toggle = tools.toggle(item);
+    toggle.addEventListener('change', () => { outcome = null; });
+    return toggle;
 }
 
-function mineRow(item, tools) {
-    const pack = item.kind === 'pack';
-    const name = words(item.title);
-    const remove = act(t(pack ? 'cardsRemovePack' : 'cardsRemove'), item, async () => {
-        if (await anomalousConfirm(t(pack ? 'cardsAskRemovePack' : 'cardsAskRemove', { name }), undefined, { okLabel: t('cardsRemove') })) await change('remove', item, t('cardsWorking'), tools);
-    });
-    const update = pack && item.can_update && act(t('cardsUpdate'), item, async () => {
-        if (await anomalousConfirm(t('cardsAskUpdate', { name }), undefined, { okLabel: t('cardsUpdate'), okClass: 'anomalous-btn-primary' })) await change('update', item, t('cardsDownloading'), tools);
-    });
-    const actions = el('div', 'anomalous-ai-card-actions');
-    actions.append(...[update, remove].filter(Boolean));
-    return tools.row(item, `skill:${item.name}`, {
-        classes: ' is-card', headExtra: tags(item),
-        rest: [source(item), item.file && el('div', 'anomalous-ai-block-source', item.file), actions].filter(Boolean),
-        toggle: item.problem ? '' : switchOf(item, tools),
-        lead: item.problem ? t(`cardsUnread_${item.problem}`) : '',
-    });
+/** The last outcome, on its own card's side; on any when that card is gone. */
+function said(name, tools) {
+    if (!outcome || outcome.name !== name && tools.names.has(outcome.name)) return null;
+    const line = el('p', `anomalous-ai-card-said${outcome.bad ? ' is-error' : ''}`, outcome.text);
+    line.setAttribute('role', 'status');
+    return line;
 }
 
-function offerRow(item, tools) {
-    const pack = item.kind === 'pack';
-    const name = words(item.title);
-    const size = pack ? formatSize(item.size) : '';
-    const add = act(pack ? t('cardsGet', { size }) : t('cardsAdd'), item, async () => {
-        const ask = pack && t('cardsAskGet', { name, author: item.author, license: item.license, size });
-        if (!pack || await anomalousConfirm(ask, undefined, { okLabel: t('cardsYesGet'), okClass: 'anomalous-btn-primary' })) await change('add', item, t(pack ? 'cardsDownloading' : 'cardsWorking'), tools);
-    });
-    const page = pack && el('a', 'anomalous-ai-block-source', t('cardsPage'));
-    if (page) Object.assign(page, { href: item.page, target: '_blank', rel: 'noopener noreferrer' });
-    return tools.row({ ...item, on: true }, `offer:${item.name}`, {
-        classes: ' is-card', headExtra: [...tags(item), add], rest: page ? [page] : [], toggle: '',
-        always: [pack ? source(item) : el('div', 'anomalous-ai-block-source', t('cardsOwnTest'))],
-    });
-}
-
-/**
- * The advice's rows in their parts: AMB's own (`builtin`, rows drawn by the caller), the user's cards and packs of
- * `skills`, and `offers`. `tools`: {row, toggle(item), redraw, apply({skills, offers})} of ui_ai_blocks.js.
- */
-export function cardParts(builtin, skills, offers, tools) {
-    const open = button('anomalous-ai-blocks-manage', t('cardsOpen'), () => change('open', { name: '', title: {} }, t('cardsWorking'), tools));
-    const head = el('div', 'anomalous-ai-cards-head');
-    head.append(el('div', 'anomalous-ai-blocks-job', t('cardsMine')), open);
-    const parts = [el('div', 'anomalous-ai-blocks-job', t('cardsBuiltin')), ...builtin, head,
-        el('div', 'anomalous-ai-blocks-note', t('cardsMineHint')), ...skills.map(item => mineRow(item, tools))];
-    if (outcome) {
-        const line = el('div', `anomalous-ai-blocks-note${outcome.bad ? ' is-error' : ''}`, outcome.text);
-        line.setAttribute('role', 'status');
-        parts.push(line);
+function detail(item, tools) {
+    const own = item.kind && !item.offered;
+    const by = item.author ? t('cardsBy', { author: item.author, license: item.license }) : '';
+    const from = item.kind === 'pack' ? by || t('cardsOwnPack') : item.offered ? t('cardsOwnTest') : item.file || '';
+    const source = el('span', '', from);
+    if (item.page) {
+        const page = el('a', 'anomalous-ai-card-page', t('cardsPage'));
+        Object.assign(page, { href: item.page, target: '_blank', rel: 'noopener noreferrer' });
+        source.append(' ', page);
     }
-    if (offers.length) parts.push(el('div', 'anomalous-ai-blocks-job is-offers', t('cardsOffers')), ...offers.map(item => offerRow(item, tools)));
-    return parts;
+    return [
+        detailHead({ iconNode: icon(item.kind === 'pack' ? 'box' : item.kind ? 'page' : 'sparkle', 20), name: words(item.title),
+            over: t(item.offered ? 'cardsOffers' : own ? 'cardsMine' : 'cardsBuiltin'),
+            actions: item.offered || item.problem ? [] : [namedSwitch(switchOf(item, tools))] }),
+        el('p', 'anomalous-ai-split-lead', item.problem ? t(`cardsUnread_${item.problem}`) : words(item.about)),
+        facts([[t('cardsModels'), (item.models || []).join(' / ')], [t('cardsInside'), item.chapters && t('cardsPack', { count: item.chapters })],
+            [t('cardsFrom'), from && source], [t('cardsVersion'), item.version]]),
+        item.kind && actions(item, tools), said(item.name, tools),
+    ].filter(Boolean);
+}
+
+/** How to write one, and the way to the folder. */
+function newCard(tools) {
+    const steps = el('ol', 'anomalous-ai-card-steps');
+    steps.append(...['cardsStep1', 'cardsStep2', 'cardsStep3'].map(key => el('li', '', t(key))));
+    const box = el('div', 'anomalous-ai-card-actions');
+    box.append(act(t('cardsOpen'), { name: '' }, () => change('open', { name: '', title: {} }, t('cardsWorking'), tools), true));
+    return [detailHead({ iconNode: icon('plus', 20), over: t('cardsMine'), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
+}
+
+/** The models a card is for, unless its name says so already. */
+const otherModels = item => (item.models || []).filter(model => !words(item.title).toLowerCase().includes(model.split(/[-\s]/)[0].toLowerCase())).join(' / ');
+
+/** The list's groups. `tools`: {managing, redraw, toggle(item), apply({skills, offers})} of ui_ai_blocks.js. */
+export function cardGroups(skills, offers, given) {
+    const tools = { ...given, names: new Set([...skills, ...offers].map(item => item.name)) };
+    const row = item => ({
+        key: item.name, name: words(item.title), off: !item.offered && !item.on, faint: Boolean(item.problem),
+        note: !item.offered && !item.on && !tools.managing ? t('cardsOff') : otherModels(item),
+        toggle: tools.managing && !item.offered && !item.problem && switchOf(item, tools), detail: () => detail(item, tools),
+    });
+    return [
+        { title: t('cardsMine'), rows: [...skills.filter(item => item.kind).map(row), { key: 'new', name: t('cardsNew'), detail: () => newCard(tools) }] },
+        { title: t('cardsOffers'), rows: offers.map(item => row({ ...item, offered: true })) },
+        { title: t('cardsBuiltin'), rows: skills.filter(item => !item.kind).map(row) },
+    ].filter(group => group.rows.length);
 }

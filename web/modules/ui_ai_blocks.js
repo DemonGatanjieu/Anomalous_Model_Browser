@@ -1,47 +1,37 @@
 /**
- * The ways part of "Materials & ways" (出图方法, ui_ai_side_views.js), under what the task hands its AI: the ready-made blocks Anomalous builds for
- * the AI (api/reference_blocks.py, a data file a block). First the ones that can run here, by use, a short
- * row each: its name (pressed, the row opens), a plain line of what it is for (the block's "guide", words
- * for people only), a "For the AI" switch the user turns it off with, so the AI is not offered it, and a
- * button that picks it for this task alone (the AI is told, and add_nodes builds it for that use). Open, a
- * row says what pictures it suits, what lands on the canvas and what it needs first, then how AMB builds
- * it (its "about"), where it came from, how it was tried (the card, a run's time)
- * and the models it recommends (api/block_models.json), each here or a button downloading it, link and
- * SHA256 from the list. Then the skills (api/ai_skills.py): advice the AI fetches for a kind of job, each
- * with its switch too, then the user's own cards and packs and those to add (ui_ai_cards.js); for a private task
- * only the private task's skill, as that is all its AI gets. Last,
- * folded, the blocks that lack a node pack or a model, each saying what (a pack opens ComfyUI-Manager's
- * list searched for it). GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
- * Browsing is the default: rows without their switches (one turned off says "AI won't use it"), the skills
- * folded; "Manage" beside the part's heading shows every switch and the count the AI is offered, "Done" goes back.
- * Read ahead when the page shows a task, so the part opens with it; read again quietly each time the page
- * comes up, and drawn anew only when something changed, so it stays as it was left; the rows and the fold left
- * open are kept across a redraw.
+ * The AI page's "What the AI may use": two tabs, the ready-made ways AMB builds for the AI (api/reference_blocks.py,
+ * a data file a block) and the advice and cards it reads (api/ai_skills.py, ui_ai_cards.js). Either is a list of
+ * names beside the one chosen (ui_ai_split.js), so a page shows one thing at a time. A way's side says in a line what
+ * it does (the block's "guide", words for people only), what it suits, what lands on the canvas, what it still lacks (a
+ * pack opens ComfyUI-Manager's list searched for it) and the models it recommends (api/block_models.json), each here or
+ * a button downloading it, link and SHA256 from the list; folded under "More", how AMB builds it, where it came from
+ * and how it was tried. Its switch keeps it from the AI: GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
+ * "Manage" shows every switch in the list, to go through many. The ways that lack something are folded at the end.
+ * Read quietly each time the page comes up and drawn anew only when something changed; the tab, the one chosen and the
+ * folds are kept across a redraw.
  */
 
 import { resolveLocale, translate as t } from './locales.js';
-import { anomalousAlert } from './ui_dialog.js';
 import { openManager } from './ui_pack_usage.js';
 import { downloadFrom } from './model_download.js';
 import { formatSize } from './file_size.js';
 import { openPosePicker } from './ui_pose_picker.js';
-import { cardParts } from './ui_ai_cards.js';
+import { cardGroups } from './ui_ai_cards.js';
+import { detailHead, facts, namedSwitch, splitView } from './ui_ai_split.js';
+import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 import { kindWords } from './locales_control.js';
 
 let reading = null; // the list being read
 let shown = null; // { blocks, jobs } last read, or { error }
 let redrawView = null; // draws the view again, once it was shown
-const opened = new Set(); // the rows left open: a block's name, a skill's as "skill:<name>"
+const chosen = { ways: '', advice: '' }; // the one shown in each tab
+let tab = 'ways';
 let missingOpen = false; // whether the fold of blocks lacking something was left open
-let skillsOpen = false; // whether the fold of skills was left open
-let managing = false; // the switches shown ("Manage"), else browsing
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+let moreOpen = false; // whether a way's "More" was left open
+let managing = false; // the switches shown in the list ("Manage")
+let split = null; // the list on show, let go before the next
+const JOB_ICONS = { picture: 'image', repaint: 'pencil', new_background: 'combos', refine: 'sparkle', upscale: 'expand', follow: 'figure', detail: 'target', process: 'filter' };
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 // A block's words for people ({what, fits, canvas, needs}) in the page's language; {} when it has none.
@@ -89,22 +79,22 @@ function lacks(block, owner) {
     return box;
 }
 
-/** How the block was tried: the card, and a whole run's time for each model and size. */
+/** How the block was tried: the card, and a whole run's time for each model and size; "" when it was not. */
 function tested(block) {
     const record = block.tested || {};
     const runs = (record.runs || []).filter(run => run.seconds).map(run => t('aiBlocksRun', run));
-    return runs.length ? el('div', 'anomalous-ai-block-source', t('aiBlocksTested', { gpu: record.gpu, vram: record.vram_gb, runs: runs.join(' · ') })) : null;
+    return runs.length ? t('aiBlocksTestedOn', { gpu: record.gpu, vram: record.vram_gb, runs: runs.join(' · ') }) : '';
 }
 
 /**
  * The models the block recommends (those `wanted` keeps): each one here, or a button that downloads it (its link and
- * SHA256 from the list); null when none. The pose picker shows a family's pose models with it (ui_pose_picker.js).
+ * SHA256 from the list); null when none; `named`: with "Recommended models" before them. The pose picker shows a family's pose models with it (ui_pose_picker.js).
  */
-export function recommendedModels(block, owner, wanted = () => true) {
+export function recommendedModels(block, owner, wanted = () => true, named = true) {
     const models = (block.recommended || []).filter(wanted);
     if (!models.length) return null;
     const box = el('div', 'anomalous-ai-block-models');
-    box.append(el('span', 'anomalous-ai-block-source', t('aiBlocksModels')));
+    if (named) box.append(el('span', 'anomalous-ai-block-source', t('aiBlocksModels')));
     for (const model of models) {
         const about = t('aiBlocksModelAbout', { license: model.license, folder: [model.folder, model.subfolder].filter(Boolean).join('/'), base: model.base || '—' });
         if (model.installed) {
@@ -131,18 +121,9 @@ export function recommendedModels(block, owner, wanted = () => true) {
     return box;
 }
 
-/** What the block suits, what lands on the canvas, what it needs first: a short list, each with its label. */
-function guideList(guide) {
-    const rows = [['fits', 'aiBlocksGuideFits'], ['canvas', 'aiBlocksGuideCanvas'], ['needs', 'aiBlocksGuideNeeds']].filter(([key]) => guide[key]);
-    if (!rows.length) return null;
-    const list = el('dl', 'anomalous-ai-block-guide');
-    for (const [key, label] of rows) list.append(el('dt', '', t(label)), el('dd', '', guide[key]));
-    return list;
-}
-
 /** The switch that turns `item` on or off for the AI; `key`: {name} for a block, {skill} for a skill. */
 function onSwitch(item, key, redraw) {
-    const toggle = el('input', 'anomalous-ai-block-switch');
+    const toggle = el('input', 'anomalous-scan-switch anomalous-ai-block-switch');
     toggle.type = 'checkbox';
     toggle.setAttribute('role', 'switch');
     toggle.checked = item.on;
@@ -158,170 +139,119 @@ function onSwitch(item, key, redraw) {
         }
         redraw();
     };
-    // Its words beside it, so a person knows whose switch it is: the AI's, not this task's. Shown while managing.
-    const wrap = el('label', 'anomalous-ai-block-switch-wrap');
-    wrap.title = toggle.title;
-    wrap.append(toggle, el('span', 'anomalous-ai-block-switch-words', t('aiBlocksSwitchShort')));
-    return wrap;
-}
-
-/** The button that picks `block` for task `task` or takes it back; `changed()` after (the task is read again, and the view with it). */
-function useButton(block, task, changed) {
-    const using = (task.toolbox?.ways || []).includes(block.name);
-    const node = el('button', `anomalous-ai-block-use${using ? ' is-on' : ''}`, t(using ? 'aiBlocksUsing' : 'aiBlocksUse'));
-    node.type = 'button';
-    node.title = t(using ? 'aiBlocksUsingHint' : 'aiBlocksUseHint');
-    node.setAttribute('aria-pressed', String(using));
-    node.onclick = async () => {
-        node.disabled = true;
-        const answer = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(task.id)}/way`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: block.name, on: !using }),
-        }).catch(error => ({ statusText: error.message }));
-        if (!answer.ok) await anomalousAlert(answer.statusText);
-        node.disabled = false;
-        changed();
-    };
-    return node;
-}
-
-/**
- * A row: the title, itself the button that opens it, a line of `lead` (else its `about`; all of it once open),
- * then `rest` (nodes shown only while it is open) and `always` (shown either way); `key` keeps it open across a redraw.
- */
-function row(item, key, { classes = '', headExtra = [], rest = [], always = [], toggle, lead = '' }) {
-    const node = el('div', `anomalous-ai-block${item.on ? '' : ' is-off'}${classes}${opened.has(key) ? ' is-open' : ''}`);
-    const body = el('div', 'anomalous-ai-block-body');
-    const head = el('div', 'anomalous-ai-block-head');
-    const open = el('button', 'anomalous-ai-block-open');
-    open.append(el('span', 'anomalous-ai-block-chevron', '▸'), el('span', 'anomalous-ai-block-title', words(item.title)));
-    open.type = 'button';
-    open.title = t('aiBlocksDetails');
-    open.setAttribute('aria-label', `${t('aiBlocksDetails')}: ${words(item.title)}`);
-    open.setAttribute('aria-expanded', String(opened.has(key)));
-    open.onclick = () => {
-        const now = !opened.has(key);
-        if (now) opened.add(key);
-        else opened.delete(key);
-        node.classList.toggle('is-open', now);
-        open.setAttribute('aria-expanded', String(now));
-    };
-    const actions = el('div', 'anomalous-ai-block-actions'); // "Use it this time" and the AI's switch, on the name's line
-    actions.append(...headExtra, ...(item.on ? [] : [el('span', 'anomalous-ai-block-offtag', t('aiBlocksOffTag'))]), toggle);
-    head.append(open, actions);
-    const more = el('div', 'anomalous-ai-block-more');
-    more.append(...rest);
-    body.append(head, el('div', 'anomalous-ai-block-about', lead || words(item.about)), ...always, more);
-    node.append(body);
-    return node;
+    return toggle;
 }
 
 /** "Browse poses" on the Follow a skeleton way, "Browse depth maps" on the depth one: the control library on that tab,
  * usable whether or not its models are here yet. */
 function poseButton(owner, kind) {
     const t = kindWords(() => kind);
-    const node = el('button', 'anomalous-ai-block-use is-poses', t('poseBrowse'));
+    const node = el('button', 'anomalous-ai-block-use', t('poseBrowse'));
     node.type = 'button';
     node.title = t('poseBrowseHint');
     node.onclick = () => openPosePicker(owner, null, kind);
     return node;
 }
 
-function blockRow(block, ctx, redraw, task) {
-    // What it suits, the canvas, its needs, then how AMB builds it, where it came from, how it was tried, its models: once opened.
+/** Everything known about a way, its technical part folded. */
+function wayDetail(block, ctx, redraw) {
     const guide = guideOf(block);
-    const rest = [guideList(guide)].filter(Boolean);
-    if (guide.what && words(block.about)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksHow', { how: words(block.about) })));
-    if (block.better_with?.length) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksBetterWith', { names: block.better_with.join(', ') })));
-    if (words(block.source)) rest.push(el('div', 'anomalous-ai-block-source', t('aiBlocksSource', { source: words(block.source) })));
-    rest.push(...[tested(block), recommendedModels(block, ctx.owner)].filter(Boolean));
-    const extra = block.usable && block.on && !task.ended ? [useButton(block, task, ctx.changed)] : [];
+    const about = words(block.about);
     const control = /^control_(pose|depth)_preset$/.exec(block.name)?.[1];
-    if (control) extra.unshift(poseButton(ctx.owner, control));
-    return row(block, block.name, {
-        classes: block.usable ? '' : ' is-missing',
-        headExtra: extra,
-        rest,
-        always: block.usable ? [] : [lacks(block, ctx.owner)],
-        toggle: onSwitch(block, { name: block.name }, redraw),
-        lead: guide.what,
+    const more = el('details', 'anomalous-ai-split-more');
+    more.open = moreOpen;
+    more.ontoggle = () => { moreOpen = more.open; };
+    const said = facts([
+        [t('aiBlocksGuideNeeds'), guide.needs], guide.what && [t('aiBlocksHow'), about],
+        [t('aiBlocksBetterWith'), (block.better_with || []).join(', ')], [t('aiBlocksSource'), words(block.source)], [t('aiBlocksTested'), tested(block)],
+    ].filter(Boolean));
+    more.append(el('summary', '', t('aiBlocksMore')), ...(said ? [said] : []));
+    const models = recommendedModels(block, ctx.owner, undefined, false);
+    return [
+        detailHead({ iconNode: icon(JOB_ICONS[block.job] || 'sparkle', 20), over: t(`aiBlocksJob_${block.job}`), name: words(block.title),
+            actions: [namedSwitch(onSwitch(block, { name: block.name }, redraw))] }),
+        el('p', 'anomalous-ai-split-lead', guide.what || about),
+        facts([!block.usable && [t('aiBlocksLacks'), lacks(block, ctx.owner)], [t('aiBlocksGuideFits'), guide.fits], [t('aiBlocksGuideCanvas'), guide.canvas],
+            [t('aiBlocksModelsLabel'), models]].filter(Boolean)),
+        control && poseButton(ctx.owner, control),
+        said && more,
+    ].filter(Boolean);
+}
+
+/** The ways by job, those that can run here first; the others folded, faint. */
+function wayGroups(ctx, redraw) {
+    const jobs = [...new Set([...shown.jobs, ...shown.blocks.map(block => block.job)])];
+    const short = block => words(block.title).replace(`${t(`aiBlocksJob_${block.job}`)}·`, ''); // its group says the rest
+    const row = block => ({
+        key: block.name, name: block.usable ? short(block) : words(block.title), off: !block.on, faint: !block.usable,
+        note: block.on || managing ? '' : t('aiBlocksOffTag'),
+        toggle: managing && onSwitch(block, { name: block.name }, redraw), detail: () => wayDetail(block, ctx, redraw),
+    });
+    const groups = jobs.map(job => ({ title: t(`aiBlocksJob_${job}`), rows: shown.blocks.filter(block => block.job === job && block.usable).map(row) }));
+    const missing = jobs.flatMap(job => shown.blocks.filter(block => block.job === job && !block.usable));
+    groups.push({ title: t('aiBlocksMissingFold', { count: missing.length }), rows: missing.map(row),
+        fold: { open: missingOpen, toggled: (open) => { missingOpen = open; } } });
+    return groups.filter(group => group.rows.length);
+}
+
+/** The advice AMB comes with, and the user's own cards around it. */
+function adviceGroups(ctx, redraw) {
+    const skills = (shown.skills || []).filter(skill => !skill.private_only);
+    return cardGroups(skills, shown.offers || [], {
+        managing, redraw, toggle: skill => onSwitch(skill, { skill: skill.name }, redraw),
+        apply: (lists) => { shown = { ...shown, ...lists }; },
     });
 }
 
-/** The skills of the task's kind (`private`), folded: a title, what it advises, its switch; the user's own cards after AMB's. */
-function skillsGroup(skills, redraw, isPrivate) {
-    const mine = skills.filter(item => Boolean(item.private_only) === isPrivate);
-    const group = el('details', 'anomalous-ai-blocks-missing anomalous-ai-blocks-skills');
-    group.open = skillsOpen || managing;
-    group.ontoggle = () => { if (!managing) skillsOpen = group.open; };
-    group.append(el('summary', '', t('aiSkillsFold', { count: mine.length })),
-        el('div', 'anomalous-ai-blocks-note', t(isPrivate ? 'aiSkillsNotePrivate' : 'aiSkillsNote')));
-    const toggle = skill => onSwitch(skill, { skill: skill.name }, redraw);
-    const rows = mine.filter(skill => !skill.kind).map(skill => row(skill, `skill:${skill.name}`, { toggle: toggle(skill) }));
-    group.append(...(isPrivate ? rows : cardParts(rows, mine.filter(skill => skill.kind), shown.offers || [], {
-        row, toggle, redraw, apply: (lists) => { shown = { ...shown, ...lists }; },
-    })));
-    return group;
+/** The way back, the tabs and "Manage", a line. */
+function head(back, redraw) {
+    const bar = el('div', 'anomalous-ai-blocks-bar');
+    const tabs = el('div', 'anomalous-control-tabs');
+    tabs.setAttribute('role', 'tablist');
+    for (const name of ['ways', 'advice']) {
+        const node = el('button', 'anomalous-control-tab', t(`aiBlocksTab_${name}`));
+        node.type = 'button';
+        node.setAttribute('role', 'tab');
+        node.setAttribute('aria-selected', String(tab === name));
+        node.onclick = () => { tab = name; redraw(true); };
+        tabs.append(node);
+    }
+    const manage = el('button', `anomalous-ai-blocks-manage${managing ? ' is-on' : ''}`, t(managing ? 'aiBlocksManageDone' : 'aiBlocksManage'));
+    manage.type = 'button';
+    manage.title = t('aiBlocksManageHint');
+    manage.setAttribute('aria-pressed', String(managing));
+    manage.onclick = () => { managing = !managing; redraw(); };
+    bar.append(back, tabs, manage);
+    return bar;
 }
 
-/** The blocks that lack a pack or a model, folded: each says what it lacks. */
-function missingFold(blocks, ctx, redraw, task) {
-    const fold = el('details', 'anomalous-ai-blocks-missing');
-    fold.open = missingOpen;
-    fold.ontoggle = () => { missingOpen = fold.open; };
-    fold.append(el('summary', '', t('aiBlocksMissingFold', { count: blocks.length })), ...blocks.map(block => blockRow(block, ctx, redraw, task)));
-    return fold;
-}
-
-function listBox(ctx, redraw, task) {
-    const body = el('div', `anomalous-ai-blocks${managing ? ' is-managing' : ''}`);
-    if (!shown) {
-        body.append(el('div', 'anomalous-ai-stage-empty', t('aiBlocksReading')));
-        return body;
-    }
-    if (shown.error) {
-        body.append(el('div', 'anomalous-ai-stage-empty', t('aiBlocksUnread', { error: shown.error })));
-        return body;
-    }
-    const offered = shown.blocks.filter(block => block.usable && block.on).length;
-    body.append(el('div', 'anomalous-ai-blocks-note', managing ? t('aiBlocksNote', { count: offered, total: shown.blocks.length }) : t('aiBlocksBrowse')));
-    if (shown.note) body.append(el('div', 'anomalous-ai-blocks-note is-error', shown.note));
-    const jobs = [...new Set([...shown.jobs, ...shown.blocks.map(block => block.job)])];
-    const inOrder = jobs.flatMap(job => shown.blocks.filter(block => block.job === job));
-    for (const job of jobs) {
-        const blocks = inOrder.filter(block => block.job === job && block.usable);
-        if (!blocks.length) continue;
-        const group = el('div', 'anomalous-ai-blocks-group');
-        group.append(el('div', 'anomalous-ai-blocks-job', t(`aiBlocksJob_${job}`)), ...blocks.map(block => blockRow(block, ctx, redraw, task)));
-        body.append(group);
-    }
-    if (shown.skills?.length) body.append(skillsGroup(shown.skills, redraw, task.private === true));
-    const missing = inOrder.filter(block => !block.usable);
-    if (missing.length) body.append(missingFold(missing, ctx, redraw, task));
-    return body;
+function content(ctx, redraw) {
+    if (!shown || shown.error) return [el('div', 'anomalous-ai-stage-empty', shown ? t('aiBlocksUnread', { error: shown.error }) : t('aiBlocksReading'))];
+    split = splitView({
+        groups: tab === 'ways' ? wayGroups(ctx, redraw) : adviceGroups(ctx, redraw), label: t(`aiBlocksTab_${tab}`),
+        chosen: chosen[tab], choose: (key) => { chosen[tab] = key; },
+    });
+    return [shown.note && el('div', 'anomalous-ai-blocks-note is-error', shown.note), split.node].filter(Boolean);
 }
 
 /**
- * The part into `holder`: its heading ("Ways", "Manage" beside it), then the list. `ctx`: {owner, changed}.
- * `fresh`: the page was just opened, so the list is read again; `draw`: what is in `holder` is not this task's yet;
- * `task`: the task shown (a private one has its own skills). The page keeps where it was scrolled to.
+ * The part into `holder`. `ctx`: {owner, back: the button that leaves the page}. It is read again each time and shown at once as last read; the page keeps
+ * where it was scrolled to and the keyboard where it was.
  */
-export function renderBlocksView(holder, ctx, { fresh, draw, task }) {
-    redrawView = () => {
-        const scroller = holder.closest('.anomalous-ai-stage-body');
-        const top = scroller?.scrollTop || 0;
-        const manage = el('button', `anomalous-ai-blocks-manage${managing ? ' is-on' : ''}`, t(managing ? 'aiBlocksManageDone' : 'aiBlocksManage'));
-        manage.type = 'button';
-        manage.title = t('aiBlocksManageHint');
-        manage.setAttribute('aria-pressed', String(managing));
-        manage.onclick = () => {
-            managing = !managing;
-            redrawView();
-        };
-        const head = el('div', 'anomalous-ai-board-head');
-        head.append(el('span', '', t('aiSideBlocks')), manage);
-        holder.replaceChildren(head, listBox(ctx, redrawView, task));
+export function renderBlocksView(holder, ctx) {
+    redrawView = (fromTop = false) => {
+        const scroller = holder.closest('.anomalous-ai-archive');
+        const top = fromTop ? 0 : scroller?.scrollTop || 0;
+        const focused = holder.contains(document.activeElement) ? document.activeElement : null;
+        const again = focused && (focused.dataset.key ? `[data-key="${CSS.escape(focused.dataset.key)}"]` : focused.getAttribute('aria-label')
+            ? `[aria-label="${CSS.escape(focused.getAttribute('aria-label'))}"]` : focused.className && `.${CSS.escape(focused.classList[0])}`);
+        split?.dispose();
+        split = null;
+        holder.replaceChildren(el('div', 'anomalous-ai-blocks'));
+        holder.firstChild.append(head(ctx.back, redrawView), ...content(ctx, redrawView));
+        if (again) holder.querySelector(again)?.focus({ preventScroll: true });
         if (scroller) scroller.scrollTop = top;
     };
-    if (fresh || !shown) read();
-    if (draw) redrawView();
+    read();
+    redrawView();
 }

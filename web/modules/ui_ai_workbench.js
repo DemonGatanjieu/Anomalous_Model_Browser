@@ -32,7 +32,6 @@ const PAGE_COUNT = 120;
 let composerSeq = 0;
 
 const state = { owner: null, panel: null, page: null, tasks: [], read: false, composer: null, composerDispose: null, refreshTimer: 0, ways: false };
-const NO_TASK = { id: '', ended: true, private: false, toolbox: {} }; // the ways as a whole: nothing to pick for one task
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -152,13 +151,9 @@ function drawWays() {
     back.type = 'button';
     back.append(icon('chevronLeft', 15), el('span', '', t('copilotArchiveBack')));
     back.onclick = () => { state.ways = false; draw(); };
-    const head = el('div', 'anomalous-ai-archive-head');
-    const titles = el('div', 'anomalous-ai-archive-titles');
-    titles.append(el('h2', 'anomalous-ai-archive-title', t('copilotWays')), el('p', 'anomalous-ai-archive-lead', t('copilotWaysLead')));
-    head.append(titles);
-    const holder = el('div', 'anomalous-ai-archive-ways');
-    page.append(back, head, holder);
-    renderBlocksView(holder, { owner: state.owner, changed: () => {} }, { fresh: true, draw: true, task: NO_TASK });
+    page.setAttribute('role', 'region');
+    page.setAttribute('aria-label', t('copilotWays'));
+    renderBlocksView(page, { owner: state.owner, back });
     return page;
 }
 

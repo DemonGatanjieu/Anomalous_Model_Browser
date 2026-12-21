@@ -279,15 +279,14 @@
   the old page's `ui_ai_task_links.js` went with it on 2026-11-30); `ui_ai_task_menu.js` is what renaming and removing a task do (the co-pilot's switcher); `ui_ai_halt.js` is Pause and
   Stop and take back (asks, has the server halt the task, then closes the copy made for it, `mcp_task_tab.js` closeCopy,
   or undoes what of the AI's changes on another tab still can be); removing a task
-  (`ai_task_links.remove`) joins those after it to the one before. `tests/test_ai_task_links.py`. `ui_ai_recent.js` the home page's list, `ui_ai_shared.js` what the page's parts share. `ai_run_recipe.js` extracts what a run was made with (models, LoRAs, sampler settings, prompts, aligned with privacy tokens) for the co-pilot's "Made with" line. `ui_ai_blocks.js` is the ways the AI may use (出图方法, on the AI page of AMB's window, "Manage" beside its heading): the ready-made
-  blocks that can run here by job (GET /anomalous/ai_blocks, `reference_blocks.status`), a short row each
-  (a line of its words from its data file, the rest once opened) with a switch that keeps it from the AI
-  (POST, `user/anomalous/ai_blocks.json`); then the skills (`ai_skills.status`), each with the same
-  switch (`user/anomalous/ai_skills.json`), those of the task's kind only (a private task's, else the
-  others), as the AI gets, then `ui_ai_cards.js` (words in `locales_cards.js`): the user's own cards and packs with
-  switch, update and remove, and those that can be added, a pack downloaded only after a yes
-  (`tests/ui_smoke/cards.mjs`); last, folded, the blocks lacking a pack (a way into ComfyUI-Manager) or a
-  model, each saying what. For a run the AI did not wait
+  (`ai_task_links.remove`) joins those after it to the one before. `tests/test_ai_task_links.py`. `ui_ai_recent.js` the home page's list, `ui_ai_shared.js` what the page's parts share. `ai_run_recipe.js` extracts what a run was made with (models, LoRAs, sampler settings, prompts, aligned with privacy tokens) for the co-pilot's "Made with" line. `ui_ai_blocks.js` is
+  what the AI may use (on the AI page of AMB's window), in two tabs: the ready-made ways
+  (GET /anomalous/ai_blocks, `reference_blocks.status`), and the advice (`ai_skills.status`) with the user's own cards and
+  packs and those that can be added (`ui_ai_cards.js`, words in `locales_cards.js`; a pack is downloaded only after a yes).
+  Each tab is `ui_ai_split.js`: a list of names beside the one chosen, which alone shows its words, its switch
+  (POST, `user/anomalous/ai_blocks.json` and `ai_skills.json`) and, folded, its technical part; narrow, it opens under its
+  name. "Manage" puts every switch in the list; the ways lacking a pack or a model are folded at its end and say what they
+  lack. A private task's own skill is not listed (`tests/ui_smoke/cards.mjs`). For a run the AI did not wait
   for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
   and the lines over the message box are about it meanwhile.
   `web/modules/ai_task_cache.js` fetches/posts tasks (`fetchTasks`, `postTask`, `readTask`) and caches/fetches activity entries (`keptEntries`, `missingEntries`): a task picked shows at

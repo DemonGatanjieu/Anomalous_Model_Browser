@@ -13,8 +13,8 @@
         "en": "prompt-craft prompt library"
       },
       "about": {
-        "zh": "一套讲怎么把画面写成提示词的中文资料：光影、构图、配色、材质、氛围、海报、多人。AI 按需要翻其中一两篇。",
-        "en": "Chinese notes on turning a picture into a prompt: light, composition, colour, material, mood, posters, several people. The AI reads the one or two chapters it needs."
+        "zh": "教 AI 把画面写成提示词：光影、构图、配色、材质、海报。用到时只翻一两篇。",
+        "en": "Chinese notes on turning a picture into a prompt: light, composition, colour, material, posters. The AI reads only the chapters it needs."
       },
       "chapter_models": {
         "casebook": "moss",

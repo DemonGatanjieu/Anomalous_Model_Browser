@@ -11,7 +11,8 @@
 - **遮挡跟着走**：从你设了「模糊」或「不显示」的图里提取的素材一样遮着，「不显示」的 AI 也看不到。
 - **AI 也能用你的深度图**：和姿势一样按名字找、放上画布并接好；隐私任务看不到个人素材。工具数量不变。
 - **修复**：在姿势编辑里按 Ctrl+Z，画布不再跟着悄悄退一步。
-- **自己的卡片和资料包**：把想让 AI 记住的经验写成一个文本文件，放进卡片文件夹，AI 就能用；删掉文件就没了。在「AI 能用的出图方法 → 给 AI 的建议」里，每张都有自己的开关。还能一键添加两张 AMB 实测卡（Anima 的补光和 3D 配合、MOSS 的海报文字）和推荐的 prompt-craft 资料库（作者 Luxvanyu，MIT）：你点了确认才下载，只留文字，能更新，也能彻底移除。卡片只给对应的模型用，不会串；隐私任务不读。用法见 `docs/guides/cards.md`。
+- **自己的卡片和资料包**：把想让 AI 记住的经验写成一个文本文件，放进卡片文件夹，AI 就能用；删掉文件就没了。在「AI 能用的出图方法 → 建议和卡片」里，每张都有自己的开关。还能一键添加两张 AMB 实测卡（Anima 的补光和 3D 配合、MOSS 的海报文字）和推荐的 prompt-craft 资料库（作者 Luxvanyu，MIT）：你点了确认才下载，只留文字，能更新，也能彻底移除。卡片只给对应的模型用，不会串；隐私任务不读。用法见 `docs/guides/cards.md`。
+- **「AI 能用的出图方法」这一页清爽了**：分成「出图方法」「建议和卡片」两个标签，左边只有名字，点哪个右边才说哪个；怎么搭的、实测数据收在「更多」里。功能一样不少，窄窗口里在名字下面展开。
 - **AI 认识 MOSS-Image**：知道它要哪两个配套文件，6 GB 显卡怎么省显存；Anima 用深度图加骨架、给每个人加遮罩时怎么接，也会提醒。
 
 - **Pose Library is now Control Library, with depth maps**: Two tabs, **Pose** and **Depth**, that work the same way: search, drag onto the canvas, swap in place, wire the control in one press, save as a combo, delete to the recycle bin. Depth maps wire themselves to a verified depth ControlNet, Union or Anima LLLite, and only for the matching base model.
@@ -23,7 +24,8 @@
 - **Covers carry over**: What you read from a picture set to **Blur** or **Never show** stays covered, and the AI never sees the latter.
 - **The AI can use your depth maps**: Found by name, placed and wired like poses; private tasks do not see personal ones. The number of tools stays the same.
 - **Fixed**: Ctrl+Z in the pose editor no longer takes back a step of the canvas behind it.
-- **Your own cards and packs**: Write what the AI should remember in a text file, put it in the card folder and the AI can use it; delete the file and it is gone. Each has its own switch under **Ways the AI may use → Advice for the AI**. Two cards from AMB's own tests (light and 3D scenes for Anima, posters with text for MOSS) and the recommended prompt-craft library (by Luxvanyu, MIT) can be added with a press: it downloads only after you confirm, keeps only the text, and can be updated or removed completely. A card for one model is not given on another; private tasks read none. See `docs/guides/cards.md`.
+- **Your own cards and packs**: Write what the AI should remember in a text file, put it in the card folder and the AI can use it; delete the file and it is gone. Each has its own switch under **Ways the AI may use → Advice and cards**. Two cards from AMB's own tests (light and 3D scenes for Anima, posters with text for MOSS) and the recommended prompt-craft library (by Luxvanyu, MIT) can be added with a press: it downloads only after you confirm, keeps only the text, and can be updated or removed completely. A card for one model is not given on another; private tasks read none. See `docs/guides/cards.md`.
+- **Ways the AI may use is a calmer page**: Two tabs, **Ways** and **Advice and cards**, each a list of names; only the one you press tells about itself, with how it is built and how it was tried under **More**. Nothing was taken out; in a narrow window it opens under its name.
 - **The AI knows MOSS-Image**: which two files go with it and how to spare a 6 GB card; for Anima, how to connect a depth map with a skeleton and a mask per person.
 
 ## v1.69.2 (AI Start Page, Speed & Safety Shield Polish) — 2026-12-20

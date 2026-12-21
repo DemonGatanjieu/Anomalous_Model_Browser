@@ -1,7 +1,7 @@
 ---
 title: Anima 补光润色与 3D 联动
 title_en: "Anima: a line of light, and 3D scenes"
-about: 给 Anima 写提示词时，在结尾补一句光影，避开几个会画坏的说法；用 3D 场景控图时怎么写左右和手。来自 2026 年 12 月的真机对比。
+about: 写 Anima 提示词时怎么补一句光影、避开会画坏的说法，和 3D 场景怎么配合。
 about_en: writing a prompt for Anima (a closing line of light, words to avoid, left/right with a 3D scene)
 models: anima
 ---

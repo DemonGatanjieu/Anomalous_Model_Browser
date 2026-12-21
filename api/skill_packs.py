@@ -475,6 +475,6 @@ def status(off):
         kept = item["record"]
         found.append({"name": key, "kind": "pack", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,
                       "models": [], "chapters": len(item["files"]), "author": _cut(kept.get("author"), 60), "license": _cut(kept.get("license"), 40),
-                      "version": str(kept.get("commit", ""))[:7], "can_update": bool(kept)})
+                      "page": f"https://github.com/{kept['repo']}" if re.fullmatch(r"[\w.-]+/[\w.-]+", str(kept.get("repo"))) else "", "version": str(kept.get("commit", ""))[:7], "can_update": bool(kept)})
     return found
 

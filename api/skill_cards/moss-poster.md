@@ -1,7 +1,7 @@
 ---
 title: MOSS 氛围与精确文字海报
 title_en: "MOSS-Image: mood and posters with exact text"
-about: 给 MOSS-Image 写画面和海报：用明暗占比和光比控光，文字用方框精确排版。只适合 MOSS，别的模型不要用。来自 2026 年 12 月的真机测试。
+about: 写 MOSS-Image 时怎么控光，海报上的文字怎么排得准。
 about_en: writing for MOSS-Image (light by amounts, posters with text in boxes)
 models: moss
 ---

@@ -1,12 +1,12 @@
 # 自己的卡片和资料包 / Your own cards and packs
 
-**在哪里**：AI 工作台 → **AI 能用的出图方法** → 展开最下面的 **给 AI 的建议**。
+**在哪里**：AI 工作台 → **AI 能用的出图方法** → **建议和卡片**。
 
 ## 写一张卡
 
-1. 点 **打开卡片文件夹**（就是 ComfyUI 的 `user/anomalous/skill_packs`）。
+1. 点 **写一张新的** → **打开卡片文件夹**（就是 ComfyUI 的 `user/anomalous/skill_packs`）。
 2. 新建一个文本文件，存成 `.md`，比如 `夜景打光.md`，写上你想让 AI 记住的经验。
-3. 回到面板，它就在 **我的卡片** 里，自带一个开关。
+3. 回到这一页，它就在 **我的卡片** 里，自带一个开关。
 
 什么格式都不用管也能用：文件名当标题，第一行当说明。想写得更清楚，在最上面加几行：
 
@@ -43,4 +43,4 @@ models: anima
 
 ---
 
-**English**: AI Workbench → **Ways the AI may use** → unfold **Advice for the AI**. **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.
+**English**: AI Workbench → **Ways the AI may use** → **Advice and cards** → **Write a new one**. **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.
