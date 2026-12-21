@@ -131,6 +131,8 @@
 .anomalous-extract-way-window { display: grid; gap: 16px; min-width: 0; color: var(--amb-text-main); font-size: 13px; }
 .anomalous-extract-way { display: grid; gap: 8px; min-width: 0; }
 .anomalous-extract-way-head { margin: 0; font-size: 13.5px; font-weight: 650; }
+.anomalous-extract-way-intro { display: flex; align-items: center; gap: 14px; }
+.anomalous-extract-way-art { display: block; flex: none; width: 56px; height: 56px; object-fit: contain; }
 .anomalous-extract-way-note { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
 .anomalous-extract-way-cards { display: grid; gap: 8px; }
 .anomalous-extract-way-card {

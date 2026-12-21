@@ -51,7 +51,8 @@ export function splitView({ groups, chosen, choose, label }) {
         open.type = 'button';
         open.dataset.key = row.key;
         open.setAttribute('aria-controls', side.id);
-        open.append(el('span', '', row.name));
+        if (row.icon) open.append(row.icon);
+        open.append(el('span', 'anomalous-ai-split-label', row.name));
         if (row.note) open.append(el('small', '', row.note));
         open.onclick = () => press(row.key);
         holder.append(open);
@@ -91,11 +92,11 @@ export function splitView({ groups, chosen, choose, label }) {
     return { node, dispose: () => watch.disconnect() };
 }
 
-/** The top of the right side: a soft icon, the name with a word over it, and what acts on it at the end. */
-export function detailHead({ iconNode, over, name, actions = [] }) {
+/** The top of the right side: a soft icon or illustration, the name with a word over it, and what acts on it at the end. */
+export function detailHead({ iconNode, artNode, over, name, actions = [] }) {
     const head = el('header', 'anomalous-ai-split-head');
-    const badge = el('span', 'anomalous-ai-split-icon');
-    badge.append(iconNode);
+    const badge = el('span', artNode ? 'anomalous-ai-split-art' : 'anomalous-ai-split-icon');
+    badge.append(artNode || iconNode);
     const titles = el('div', 'anomalous-ai-split-titles');
     if (over && over !== name) titles.append(el('small', '', over));
     titles.append(el('h3', '', name));

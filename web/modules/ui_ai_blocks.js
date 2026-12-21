@@ -18,6 +18,7 @@ import { formatSize } from './file_size.js';
 import { openPosePicker } from './ui_pose_picker.js';
 import { cardGroups } from './ui_ai_cards.js';
 import { detailHead, facts, namedSwitch, splitView } from './ui_ai_split.js';
+import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
 import { el } from './ui_dom.js';
 import { kindWords } from './locales_control.js';
@@ -32,6 +33,7 @@ let moreOpen = false; // whether a way's "More" was left open
 let managing = false; // the switches shown in the list ("Manage")
 let split = null; // the list on show, let go before the next
 const JOB_ICONS = { picture: 'image', repaint: 'pencil', new_background: 'combos', refine: 'sparkle', upscale: 'expand', follow: 'figure', detail: 'target', process: 'filter' };
+const WAY_ART = { picture: 'way_picture', repaint: 'way_repaint', new_background: 'way_new_background', refine: 'way_refine', upscale: 'way_upscale', follow: 'way_follow', detail: 'way_detail', process: 'way_process' };
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 // A block's words for people ({what, fits, canvas, needs}) in the page's language; {} when it has none.
@@ -168,7 +170,7 @@ function wayDetail(block, ctx, redraw) {
     more.append(el('summary', '', t('aiBlocksMore')), ...(said ? [said] : []));
     const models = recommendedModels(block, ctx.owner, undefined, false);
     return [
-        detailHead({ iconNode: icon(JOB_ICONS[block.job] || 'sparkle', 20), over: t(`aiBlocksJob_${block.job}`), name: words(block.title),
+        detailHead({ artNode: art(WAY_ART[block.job] || 'way_refine', 'anomalous-ai-split-art-img', 56), over: t(`aiBlocksJob_${block.job}`), name: words(block.title),
             actions: [namedSwitch(onSwitch(block, { name: block.name }, redraw))] }),
         el('p', 'anomalous-ai-split-lead', guide.what || about),
         facts([!block.usable && [t('aiBlocksLacks'), lacks(block, ctx.owner)], [t('aiBlocksGuideFits'), guide.fits], [t('aiBlocksGuideCanvas'), guide.canvas],
@@ -184,6 +186,7 @@ function wayGroups(ctx, redraw) {
     const short = block => words(block.title).replace(`${t(`aiBlocksJob_${block.job}`)}·`, ''); // its group says the rest
     const row = block => ({
         key: block.name, name: block.usable ? short(block) : words(block.title), off: !block.on, faint: !block.usable,
+        icon: icon(JOB_ICONS[block.job] || 'sparkle', 15, 'anomalous-ai-split-row-icon'),
         note: block.on || managing ? '' : t('aiBlocksOffTag'),
         toggle: managing && onSwitch(block, { name: block.name }, redraw), detail: () => wayDetail(block, ctx, redraw),
     });

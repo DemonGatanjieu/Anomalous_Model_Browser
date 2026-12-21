@@ -5,6 +5,7 @@
 import { translate as t } from './locales_control.js';
 import { chooseWay, extractWays, firstDownload } from './control_extract.js';
 import { openAsWorkflow } from './pose_library.js';
+import { art } from './ui_ai_art.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { openManager } from './ui_pack_usage.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -105,7 +106,9 @@ export function openExtractWays(owner, first = 'pose') {
     function draw(ways) {
         if (stop.signal.aborted) return;
         const kinds = [first, ...KINDS.filter(kind => kind !== first)];
-        body.replaceChildren(el('p', 'note', t('extractWaysIntro')), ...kinds.map(kind => section(kind, ways[kind])), el('p', 'note', t('extractWayRules')));
+        const intro = el('div', 'intro');
+        intro.append(art('control_extract', 'anomalous-extract-way-art', 56), el('p', 'note', t('extractWaysIntro')));
+        body.replaceChildren(intro, ...kinds.map(kind => section(kind, ways[kind])), el('p', 'note', t('extractWayRules')));
     }
     body.append(el('p', 'note', t('tplLoading')));
     extractWays(stop.signal).then(draw).catch(error => {

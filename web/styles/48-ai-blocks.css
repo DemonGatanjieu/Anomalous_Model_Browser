@@ -21,7 +21,7 @@ summary.anomalous-ai-split-title:hover { color: var(--amb-text-main); }
     flex: 1;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
     min-height: 32px;
     padding: 4px 2px 5px 10px;
@@ -35,6 +35,9 @@ summary.anomalous-ai-split-title:hover { color: var(--amb-text-main); }
     text-align: left;
     cursor: pointer;
 }
+.anomalous-ai-split-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.anomalous-ai-split-row-icon { flex: none; color: var(--amb-text-dim); opacity: 0.82; }
+.anomalous-ai-split-row.is-on .anomalous-ai-split-row-icon { color: var(--amb-link); opacity: 1; }
 .anomalous-ai-split-name:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
 .anomalous-ai-split-name > small { flex: none; color: var(--amb-text-dim); font-size: 11.5px; }
 .anomalous-ai-split-row.is-on .anomalous-ai-split-name { color: var(--amb-text-main); font-weight: 600; }
@@ -57,6 +60,8 @@ summary.anomalous-ai-split-title:hover { color: var(--amb-text-main); }
 .anomalous-ai-split-detail[hidden] { display: none; }
 .anomalous-ai-split-head { display: flex; align-items: center; gap: 14px; width: 100%; }
 .anomalous-ai-split-icon { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: color-mix(in srgb, var(--amb-link) 13%, transparent); color: var(--amb-link); }
+.anomalous-ai-split-art { display: grid; flex: none; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: color-mix(in srgb, var(--amb-link) 9%, transparent); }
+.anomalous-ai-split-art-img { display: block; width: 56px; height: 56px; object-fit: contain; }
 .anomalous-ai-split-titles { flex: 1; min-width: 0; }
 .anomalous-ai-split-titles > small { color: var(--amb-text-dim); font-size: 12px; }
 .anomalous-ai-split-titles > h3 { margin: 1px 0 0; color: var(--amb-text-main); font-size: 17px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
@@ -74,6 +79,8 @@ summary.anomalous-ai-split-title:hover { color: var(--amb-text-main); }
 /* Narrow: the chosen one opens under its name. */
 .anomalous-ai-split.is-narrow { grid-template-columns: minmax(0, 1fr); }
 .anomalous-ai-split.is-narrow .anomalous-ai-split-detail { position: static; gap: 14px; margin: 4px 0 10px; padding: 16px; }
+.anomalous-ai-split.is-narrow .anomalous-ai-split-art { width: 52px; height: 52px; border-radius: 13px; }
+.anomalous-ai-split.is-narrow .anomalous-ai-split-art-img { width: 46px; height: 46px; }
 .anomalous-ai-split.is-narrow .anomalous-ai-split-facts { grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .anomalous-ai-split.is-narrow .anomalous-ai-split-facts > dd + dt { margin-top: 8px; }
 

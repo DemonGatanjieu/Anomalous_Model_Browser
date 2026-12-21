@@ -13,6 +13,7 @@ import { extractPicture } from './ui_control_extract.js';
 import { controlHead, coverOf } from './ui_control_tabs.js';
 import { exportPose, portablePose } from './pose_exchange.js';
 import { aiWindow } from './ui_ai_connect.js';
+import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { createViewScope } from './ui_lifecycle.js';
@@ -349,8 +350,16 @@ export function openPosePicker(owner, host = null, kind = null) {
         if (grouped) shown.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
         grid.replaceChildren(...shown.flatMap((item, i) => grouped && item.category !== shown[i - 1]?.category
             ? [group(item.category, shown.filter(other => other.category === item.category).length), card(item)] : [card(item)]));
-        if (!shown.length) grid.append(el('p', 'anomalous-pose-empty',
-            t(terms.length ? 'poseNoResults' : state.kind === 'pose' && state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
+        if (!shown.length) {
+            if (!terms.length && state.kind === 'depth') {
+                const empty = el('div', 'anomalous-pose-empty has-art');
+                empty.append(art('control_depth', 'anomalous-pose-empty-art', 96), el('span', '', t('poseEmpty')));
+                grid.append(empty);
+            } else {
+                grid.append(el('p', 'anomalous-pose-empty',
+                    t(terms.length ? 'poseNoResults' : state.kind === 'pose' && state.category === 'custom' ? 'poseEmptyCustom' : 'poseEmpty')));
+            }
+        }
         if (skipped) grid.append(el('p', 'anomalous-pose-skipped', t('poseSkipped', { count: skipped })));
         return shown;
     }

@@ -13,6 +13,7 @@ import { formatSize } from './file_size.js';
 import { button, el } from './ui_dom.js';
 import { failureWords } from './net_failure.js';
 import { detailHead, facts, namedSwitch } from './ui_ai_split.js';
+import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
 
 let working = null; // { name, words } while a change is under way
@@ -98,6 +99,9 @@ function said(name, tools) {
     return line;
 }
 
+const cardArt = item => (item.kind === 'pack' ? 'card_pack' : item.kind ? 'card_note' : 'card_advice');
+const cardIcon = item => (item.kind === 'pack' ? 'box' : item.kind ? 'page' : 'sparkle');
+
 function detail(item, tools) {
     const own = item.kind && !item.offered;
     const by = item.author ? t('cardsBy', { author: item.author, license: item.license }) : '';
@@ -109,7 +113,7 @@ function detail(item, tools) {
         source.append(' ', page);
     }
     return [
-        detailHead({ iconNode: icon(item.kind === 'pack' ? 'box' : item.kind ? 'page' : 'sparkle', 20), name: words(item.title),
+        detailHead({ artNode: art(cardArt(item), 'anomalous-ai-split-art-img', 56), name: words(item.title),
             over: t(item.offered ? 'cardsOffers' : own ? 'cardsMine' : 'cardsBuiltin'),
             actions: item.offered || item.problem ? [] : [namedSwitch(switchOf(item, tools))] }),
         el('p', 'anomalous-ai-split-lead', item.problem ? t(`cardsUnread_${item.problem}`) : words(item.about)),
@@ -125,7 +129,7 @@ function newCard(tools) {
     steps.append(...['cardsStep1', 'cardsStep2', 'cardsStep3'].map(key => el('li', '', t(key))));
     const box = el('div', 'anomalous-ai-card-actions');
     box.append(act(t('cardsOpen'), { name: '' }, () => change('open', { name: '', title: {} }, t('cardsWorking'), tools), true));
-    return [detailHead({ iconNode: icon('plus', 20), over: t('cardsMine'), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
+    return [detailHead({ artNode: art('card_new', 'anomalous-ai-split-art-img', 56), over: t('cardsMine'), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
 }
 
 /** The models a card is for, unless its name says so already. */
@@ -136,11 +140,12 @@ export function cardGroups(skills, offers, given) {
     const tools = { ...given, names: new Set([...skills, ...offers].map(item => item.name)) };
     const row = item => ({
         key: item.name, name: words(item.title), off: !item.offered && !item.on, faint: Boolean(item.problem),
+        icon: icon(cardIcon(item), 15, 'anomalous-ai-split-row-icon'),
         note: !item.offered && !item.on && !tools.managing ? t('cardsOff') : otherModels(item),
         toggle: tools.managing && !item.offered && !item.problem && switchOf(item, tools), detail: () => detail(item, tools),
     });
     return [
-        { title: t('cardsMine'), rows: [...skills.filter(item => item.kind).map(row), { key: 'new', name: t('cardsNew'), detail: () => newCard(tools) }] },
+        { title: t('cardsMine'), rows: [...skills.filter(item => item.kind).map(row), { key: 'new', name: t('cardsNew'), icon: icon('plus', 15, 'anomalous-ai-split-row-icon'), detail: () => newCard(tools) }] },
         { title: t('cardsOffers'), rows: offers.map(item => row({ ...item, offered: true })) },
         { title: t('cardsBuiltin'), rows: skills.filter(item => !item.kind).map(row) },
     ].filter(group => group.rows.length);

@@ -11,6 +11,11 @@
 const ART = {
     connect: 'ai_connect', notes: 'ai_tasks_empty', codes: 'ai_privacy_codes', askFirst: 'ask_first',
     write: 'step_write', copy: 'step_copy', paste: 'step_paste', board: 'empty_board', frame: 'empty_frame',
+    way_picture: 'way_picture', way_repaint: 'way_repaint', way_new_background: 'way_new_background',
+    way_refine: 'way_refine', way_upscale: 'way_upscale', way_follow: 'way_follow',
+    way_detail: 'way_detail', way_process: 'way_process',
+    card_advice: 'card_advice', card_note: 'card_note', card_pack: 'card_pack', card_new: 'card_new',
+    control_depth: 'control_depth', control_extract: 'control_extract',
 };
 
 const FIRST_SCREENS = ['write', 'copy', 'paste', 'notes']; // a new task's three steps, the empty task list
@@ -38,11 +43,15 @@ export function fadeIn(img) {
     return img;
 }
 
-/** Picture `name` (a key of ART) as an image with `className`. */
-export function art(name, className) {
+/** Picture `name` (a key of ART) as an image with `className`; optional `size` sets intrinsic width/height. */
+export function art(name, className, size = 0) {
     const img = document.createElement('img');
     img.className = className;
     img.alt = '';
+    if (size > 0) {
+        img.width = size;
+        img.height = size;
+    }
     img.decoding = 'async';
     img.setAttribute('aria-hidden', 'true');
     img.src = new URL(`../assets/${ART[name]}.webp`, import.meta.url).href;
