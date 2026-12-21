@@ -11,9 +11,10 @@
 - **遮挡跟着走**：从你设了「模糊」或「不显示」的图里提取的素材一样遮着，「不显示」的 AI 也看不到。
 - **AI 也能用你的深度图**：和姿势一样按名字找、放上画布并接好；隐私任务看不到个人素材。工具数量不变。
 - **修复**：在姿势编辑里按 Ctrl+Z，画布不再跟着悄悄退一步。
-- **自己的卡片和资料包**：把想让 AI 记住的经验写成一个文本文件，放进卡片文件夹，AI 就能用；删掉文件就没了。在「AI 能用的出图方法 → 建议和卡片」里，每张都有自己的开关。还能一键添加两张 AMB 实测卡（Anima 的补光和 3D 配合、MOSS 的海报文字）和推荐的 prompt-craft 资料库（作者 Luxvanyu，MIT）：你点了确认才下载，只留文字，能更新，也能彻底移除。卡片只给对应的模型用，不会串；隐私任务不读。用法见 `docs/guides/cards.md`。
-- **「AI 能用的出图方法」这一页清爽了**：分成「出图方法」「建议和卡片」两个标签，左边只有名字，点哪个右边才说哪个；怎么搭的、实测数据收在「更多」里。功能一样不少，窄窗口里在名字下面展开。
-- **配齐同风格小插画和列表小图标**：新增 14 张透明底柔和蓝绿黄圆角贴纸，装进「出图方法」「建议和卡片」「深度库空页」和「提取方式」；左边列表每行加上了对应的类别小图标，深浅色都清楚、扫一眼就能分清。
+- **自己的卡片和资料包**：把想让 AI 记住的经验写成一个文本文件，放进卡片文件夹，AI 就能用；删掉文件就没了。在「AI 能力与经验 → 写词与经验」里，每张都有自己的开关。还能一键添加两张 AMB 实测卡（Anima 的补光和 3D 配合、MOSS 的海报文字）和推荐的 prompt-craft 资料库（作者 Luxvanyu，MIT）：你点了确认才下载，只留文字，能更新，也能彻底移除。卡片只给对应的模型用，不会串；隐私任务不读。用法见 `docs/guides/cards.md`。
+- **「AI 能用的出图方法」改叫「AI 能力与经验」，一眼就懂**：分成「出图方法」「写词与经验」两个标签，各有一行话告诉你平时不用管。左边只有名字，点哪个右边才说哪个；怎么搭的、实测数据收在「更多」里。出图方法收成四类，「控姿势与构图」旁边能直接打开控制素材库；「写词与经验」先给你看能一键放进来的实测卡，自己写卡放到最下面。「管理」改叫「批量开关」。
+- **四个容易搞混的出图方法改了名**：「从照片提姿势来画」「用现成骨架画」「从照片提深度来画」「用现成深度图画」，一看就知道要准备什么。用法没变。
+- **配齐同风格小插画和列表小图标**：新增 14 张透明底柔和蓝绿黄圆角贴纸，装进「出图方法」「写词与经验」「深度库空页」和「提取方式」；左边列表每行加上了对应的类别小图标，深浅色都清楚、扫一眼就能分清。
 - **AI 认识 MOSS-Image**：知道它要哪两个配套文件，6 GB 显卡怎么省显存，以及 MOSS 控制 LoRA 选法（深度控制力极强，适合照片或穿衣精模；简模人物优先用骨架控制 LoRA）；Anima 用深度图加骨架、给每个人加遮罩时怎么接，也会提醒。
 
 - **Pose Library is now Control Library, with depth maps**: Two tabs, **Pose** and **Depth**, that work the same way: search, drag onto the canvas, swap in place, wire the control in one press, save as a combo, delete to the recycle bin. Depth maps wire themselves to a verified depth ControlNet, Union or Anima LLLite, and only for the matching base model.
@@ -25,9 +26,10 @@
 - **Covers carry over**: What you read from a picture set to **Blur** or **Never show** stays covered, and the AI never sees the latter.
 - **The AI can use your depth maps**: Found by name, placed and wired like poses; private tasks do not see personal ones. The number of tools stays the same.
 - **Fixed**: Ctrl+Z in the pose editor no longer takes back a step of the canvas behind it.
-- **Your own cards and packs**: Write what the AI should remember in a text file, put it in the card folder and the AI can use it; delete the file and it is gone. Each has its own switch under **Ways the AI may use → Advice and cards**. Two cards from AMB's own tests (light and 3D scenes for Anima, posters with text for MOSS) and the recommended prompt-craft library (by Luxvanyu, MIT) can be added with a press: it downloads only after you confirm, keeps only the text, and can be updated or removed completely. A card for one model is not given on another; private tasks read none. See `docs/guides/cards.md`.
-- **Ways the AI may use is a calmer page**: Two tabs, **Ways** and **Advice and cards**, each a list of names; only the one you press tells about itself, with how it is built and how it was tried under **More**. Nothing was taken out; in a narrow window it opens under its name.
-- **Matching flat illustrations and list icons**: Added 14 transparent soft blue, teal and yellow rounded stickers across **Ways**, **Advice and cards**, the empty **Depth** library and **How it reads**, plus quiet category icons on the list rows so everything reads clearly in dark and light themes.
+- **Your own cards and packs**: Write what the AI should remember in a text file, put it in the card folder and the AI can use it; delete the file and it is gone. Each has its own switch under **AI ways & notes → Prompt notes**. Two cards from AMB's own tests (light and 3D scenes for Anima, posters with text for MOSS) and the recommended prompt-craft library (by Luxvanyu, MIT) can be added with a press: it downloads only after you confirm, keeps only the text, and can be updated or removed completely. A card for one model is not given on another; private tasks read none. See `docs/guides/cards.md`.
+- **Ways the AI may use is now AI ways & notes, and easier to take in**: Two tabs, **Ways** and **Prompt notes**, each with a line saying nothing here needs doing. Only the name you press tells about itself, with how it is built and how it was tried under **More**. The ways stand in four groups, with the Control Library one press away beside **Pose & layout**; **Prompt notes** starts with tested cards you can add in one press, and writing your own is at the bottom. **Manage** is now **Switches**.
+- **Four ways that were easy to mix up have new names**: **Pose from a photo**, **Use a saved skeleton**, **Depth from a photo** and **Use a saved depth map** say what you need to have ready. They work as before.
+- **Matching flat illustrations and list icons**: Added 14 transparent soft blue, teal and yellow rounded stickers across **Ways**, **Prompt notes**, the empty **Depth** library and **How it reads**, plus quiet category icons on the list rows so everything reads clearly in dark and light themes.
 - **The AI knows MOSS-Image**: which two files go with it, how to spare a 6 GB card, and MOSS Control LoRA selection (depth LoRA follows contours strictly — great for real photos or detailed clothed 3D models; prefer the pose LoRA for bare 3D mannequins); for Anima, how to connect a depth map with a skeleton and a mask per person.
 
 ## v1.69.2 (AI Start Page, Speed & Safety Shield Polish) — 2026-12-20

@@ -322,7 +322,7 @@
   plain `recorded` (one Ctrl+Z step, attributed to the user). Rail and Home route to the `poses` shell
   page. `ui_pose_picker.js` owns the window: the grid (search, filters, card drags and right-click menu), the
   editor in the grid's place while one pose is changed, the chosen pose and the drafts. Docked panels stay open on
-  placement. The Follow a skeleton way opens the same content in a nested dialog. `ui_pose_bar.js` is the action
+  placement. The "Use a saved skeleton" way opens the same content in a nested dialog. `ui_pose_bar.js` is the action
   bar under both: the chosen pose, one line on what its button does on this canvas, the output size and Control
   chips, Edit, ⋯ (`action_menu.js`: export, picture only, delete) and the one button. `ui_pose_editor.js` owns the
   focused editor: draft history, tools, JSON update and copy. `pose_use.js` decides what the button does (no page,

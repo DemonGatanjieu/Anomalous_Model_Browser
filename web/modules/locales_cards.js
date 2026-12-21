@@ -3,9 +3,10 @@ import { i18n } from './locales.js';
 export { translate } from './locales.js';
 
 Object.assign(i18n.zh, {
-    cardsNew: '写一张新的', cardsOff: '关', cardsModels: '只给', cardsFrom: '来自', cardsInside: '内容',
+    cardsNew: '自己写一张（进阶）', cardsOff: '关', cardsModels: '只给', cardsFrom: '来自', cardsInside: '内容',
     cardsStep1: '打开卡片文件夹', cardsStep2: '把想让 AI 记住的写成文本文件，存成 .md', cardsStep3: '回到这里，它就在了；删掉文件就没了',
-    cardsBuiltin: 'AMB 自带', cardsMine: '我的卡片', cardsOffers: '可以添加',
+    cardsBuiltin: 'AMB 默认护栏', cardsBuiltinNote: '已自动生效，平时不用改。', cardsMine: '已启用', cardsOffers: '推荐添加', cardsAdvanced: '进阶',
+    cardsKind_card: '单页精华卡', cardsKind_pack: '完整资料包', cardsKindFor: '{models} · 精华卡',
     cardsOpen: '打开卡片文件夹', cardsUnread_too_big: '文件太大，读不了', cardsUnread_unreadable: '读不懂这个文件', cardsUnread_empty: '里面还没有字',
     cardsAdd: '放进来', cardsGet: '补齐完整版 · {size}', cardsUpdate: '更新', cardsRemove: '移除', cardsRemovePack: '彻底移除', cardsWorking: '正在处理…', cardsDownloading: '正在下载…',
     cardsBy: '{author} · {license} 协议', cardsPack: '{count} 篇', cardsVersion: '版本', cardsOwnPack: '你自己放进来的', cardsOwnTest: 'AMB 实测，不用联网',
@@ -22,9 +23,10 @@ Object.assign(i18n.zh, {
     cardsError_trash: '没能移除，什么都没删：{detail}', cardsError_write: '没写进去：{detail}', cardsError_other: '没做成：{detail}',
 });
 Object.assign(i18n.en, {
-    cardsNew: 'Write a new one', cardsOff: 'Off', cardsModels: 'Only for', cardsFrom: 'From', cardsInside: 'Holds',
+    cardsNew: 'Write your own (advanced)', cardsOff: 'Off', cardsModels: 'Only for', cardsFrom: 'From', cardsInside: 'Holds',
     cardsStep1: 'Open the card folder', cardsStep2: 'Write what the AI should remember in a text file and save it as .md', cardsStep3: 'Come back: it is here. Delete the file and it is gone',
-    cardsBuiltin: 'Comes with AMB', cardsMine: 'My cards', cardsOffers: 'You can add',
+    cardsBuiltin: 'AMB defaults', cardsBuiltinNote: 'Already at work; normally nothing to change.', cardsMine: 'Added', cardsOffers: 'Recommended', cardsAdvanced: 'Advanced',
+    cardsKind_card: 'Card', cardsKind_pack: 'Pack', cardsKindFor: '{models} · Card',
     cardsOpen: 'Open the card folder', cardsUnread_too_big: 'The file is too big to read', cardsUnread_unreadable: 'This file cannot be read', cardsUnread_empty: 'Nothing written in it yet',
     cardsAdd: 'Add', cardsGet: 'Get the full pack · {size}', cardsUpdate: 'Update', cardsRemove: 'Remove', cardsRemovePack: 'Remove completely', cardsWorking: 'Working…', cardsDownloading: 'Downloading…',
     cardsBy: '{author} · {license} licence', cardsPack: '{count} chapters', cardsVersion: 'Version', cardsOwnPack: 'Put here by you', cardsOwnTest: 'AMB tests, no download',

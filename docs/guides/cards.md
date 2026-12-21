@@ -1,12 +1,14 @@
 # 自己的卡片和资料包 / Your own cards and packs
 
-**在哪里**：AI 工作台 → **AI 能用的出图方法** → **建议和卡片**。
+**在哪里**：AI 工作台 → **AI 能力与经验** → **写词与经验**。
 
-## 写一张卡
+都是可选的，不装也能正常画图。想试试，点 **推荐添加** 里的 AMB 实测卡，再点 **放进来** 就行，不用自己写。
 
-1. 点 **写一张新的** → **打开卡片文件夹**（就是 ComfyUI 的 `user/anomalous/skill_packs`）。
+## 自己写一张卡（进阶）
+
+1. 点最下面的 **自己写一张（进阶）** → **打开卡片文件夹**（就是 ComfyUI 的 `user/anomalous/skill_packs`）。
 2. 新建一个文本文件，存成 `.md`，比如 `夜景打光.md`，写上你想让 AI 记住的经验。
-3. 回到这一页，它就在 **我的卡片** 里，自带一个开关。
+3. 回到这一页，它就在 **已启用** 里，自带一个开关。
 
 什么格式都不用管也能用：文件名当标题，第一行当说明。想写得更清楚，在最上面加几行：
 
@@ -29,7 +31,7 @@ models: anima
 
 一整个文件夹的文章，AI 只看目录，再挑一两篇读。
 
-- **可以添加** 里列着推荐的。点 **补齐完整版**，确认后才会下载；只留下文字和协议，程序一个都不保留。
+- **推荐添加** 里标着 **完整资料包** 的就是。点 **补齐完整版**，确认后才会下载；只留下文字和协议，程序一个都不保留。
 - 自己下载的压缩包，解压后整个文件夹放进卡片文件夹也行。
 - **更新** 要你点了才去查。你改过或加过东西时，旧的那份进回收站。
 - **彻底移除**：没动过的下载包直接删干净；你改过的、自己放的进回收站。开关记录一起清掉。
@@ -43,4 +45,4 @@ models: anima
 
 ---
 
-**English**: AI Workbench → **Ways the AI may use** → **Advice and cards** → **Write a new one**. **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.
+**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add**. To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.

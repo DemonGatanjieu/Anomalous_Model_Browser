@@ -4,8 +4,8 @@
   "rank": 2,
   "short": "its layout",
   "title": {
-    "zh": "照着构图画",
-    "en": "Follow a layout"
+    "zh": "从照片提深度来画",
+    "en": "Depth from a photo"
   },
   "about": {
     "zh": "读出参考图的深度，照着它的构图画。",

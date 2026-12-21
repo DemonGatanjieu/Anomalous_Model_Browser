@@ -1,12 +1,14 @@
 /**
- * The AI page's "What the AI may use": two tabs, the ready-made ways AMB builds for the AI (api/reference_blocks.py,
- * a data file a block) and the advice and cards it reads (api/ai_skills.py, ui_ai_cards.js). Either is a list of
- * names beside the one chosen (ui_ai_split.js), so a page shows one thing at a time. A way's side says in a line what
+ * The AI page's "AI ways & notes": two tabs, the ready-made ways AMB builds for the AI (api/reference_blocks.py,
+ * a data file a block) and the advice and cards it reads (api/ai_skills.py, ui_ai_cards.js). Either is a line saying
+ * nothing here needs doing, over a list of names beside the one chosen (ui_ai_split.js), so a page shows one thing at a
+ * time. The ways stand in four groups of jobs (WAY_GROUPS, for this list only). A way's side says in a line what
  * it does (the block's "guide", words for people only), what it suits, what lands on the canvas, what it still lacks (a
  * pack opens ComfyUI-Manager's list searched for it) and the models it recommends (api/block_models.json), each here or
  * a button downloading it, link and SHA256 from the list; folded under "More", how AMB builds it, where it came from
  * and how it was tried. Its switch keeps it from the AI: GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
- * "Manage" shows every switch in the list, to go through many. The ways that lack something are folded at the end.
+ * "Switches" shows every switch in the list, to go through many. The helpers are folded, and at the end the ways that
+ * lack something.
  * Read quietly each time the page comes up and drawn anew only when something changed; the tab, the one chosen and the
  * folds are kept across a redraw.
  */
@@ -28,12 +30,19 @@ let shown = null; // { blocks, jobs } last read, or { error }
 let redrawView = null; // draws the view again, once it was shown
 const chosen = { ways: '', advice: '' }; // the one shown in each tab
 let tab = 'ways';
-let missingOpen = false; // whether the fold of blocks lacking something was left open
+const folds = { process: false, missing: false }; // whether each fold of the ways was left open
 let moreOpen = false; // whether a way's "More" was left open
-let managing = false; // the switches shown in the list ("Manage")
+let managing = false; // the switches shown in the list ("Switches")
 let split = null; // the list on show, let go before the next
 const JOB_ICONS = { picture: 'image', repaint: 'pencil', new_background: 'combos', refine: 'sparkle', upscale: 'expand', follow: 'figure', detail: 'target', process: 'filter' };
 const WAY_ART = { picture: 'way_picture', repaint: 'way_repaint', new_background: 'way_new_background', refine: 'way_refine', upscale: 'way_upscale', follow: 'way_follow', detail: 'way_detail', process: 'way_process' };
+// The list's groups, each some of the blocks' jobs; a job named in none goes with the last.
+const WAY_GROUPS = [
+    { name: 'make', jobs: ['picture', 'repaint', 'new_background'] },
+    { name: 'control', jobs: ['follow'] },
+    { name: 'finish', jobs: ['refine', 'upscale', 'detail'] },
+    { name: 'process', jobs: ['process'] },
+];
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 // A block's words for people ({what, fits, canvas, needs}) in the page's language; {} when it has none.
@@ -144,7 +153,7 @@ function onSwitch(item, key, redraw) {
     return toggle;
 }
 
-/** "Browse poses" on the Follow a skeleton way, "Browse depth maps" on the depth one: the control library on that tab,
+/** "Browse poses" on the saved skeleton way, "Browse depth maps" on the depth one: the control library on that tab,
  * usable whether or not its models are here yet. */
 function poseButton(owner, kind) {
     const t = kindWords(() => kind);
@@ -180,21 +189,34 @@ function wayDetail(block, ctx, redraw) {
     ].filter(Boolean);
 }
 
-/** The ways by job, those that can run here first; the others folded, faint. */
+/** The control library, straight from the title of the ways it feeds. */
+function libraryButton(owner) {
+    const node = el('button', 'anomalous-ai-split-action', t('aiBlocksLibrary'));
+    node.type = 'button';
+    node.onclick = () => openPosePicker(owner, null, 'pose');
+    return node;
+}
+
+/** The ways in their groups, those that can run here first; the others folded, faint. */
 function wayGroups(ctx, redraw) {
-    const jobs = [...new Set([...shown.jobs, ...shown.blocks.map(block => block.job)])];
-    const short = block => words(block.title).replace(`${t(`aiBlocksJob_${block.job}`)}·`, ''); // its group says the rest
+    const named = WAY_GROUPS.flatMap(group => group.jobs);
+    const jobs = [...new Set([...named, ...shown.blocks.map(block => block.job)])];
     const row = block => ({
-        key: block.name, name: block.usable ? short(block) : words(block.title), off: !block.on, faint: !block.usable,
+        key: block.name, name: words(block.title), off: !block.on, faint: !block.usable,
         icon: icon(JOB_ICONS[block.job] || 'sparkle', 15, 'anomalous-ai-split-row-icon'),
         note: block.on || managing ? '' : t('aiBlocksOffTag'),
         toggle: managing && onSwitch(block, { name: block.name }, redraw), detail: () => wayDetail(block, ctx, redraw),
     });
-    const groups = jobs.map(job => ({ title: t(`aiBlocksJob_${job}`), rows: shown.blocks.filter(block => block.job === job && block.usable).map(row) }));
-    const missing = jobs.flatMap(job => shown.blocks.filter(block => block.job === job && !block.usable));
-    groups.push({ title: t('aiBlocksMissingFold', { count: missing.length }), rows: missing.map(row),
-        fold: { open: missingOpen, toggled: (open) => { missingOpen = open; } } });
-    return groups.filter(group => group.rows.length);
+    const blocks = jobs.flatMap(job => shown.blocks.filter(block => block.job === job)); // in the groups' order
+    const fold = name => ({ name, open: folds[name], toggled: (open) => { folds[name] = open; } });
+    const groups = WAY_GROUPS.map(({ name, jobs: own }) => ({
+        title: t(`aiBlocksGroup_${name}`),
+        rows: blocks.filter(block => block.usable && (own.includes(block.job) || (name === 'process' && !named.includes(block.job)))).map(row),
+        action: name === 'control' && libraryButton(ctx.owner), fold: name === 'process' && fold(name),
+    }));
+    const missing = blocks.filter(block => !block.usable);
+    groups.push({ title: t('aiBlocksMissingFold', { count: missing.length }), rows: missing.map(row), fold: fold('missing') });
+    return groups.filter(group => group.rows.length || group.action); // the library is worth opening before any of its ways can run
 }
 
 /** The advice AMB comes with, and the user's own cards around it. */
@@ -206,7 +228,7 @@ function adviceGroups(ctx, redraw) {
     });
 }
 
-/** The way back, the tabs and "Manage", a line. */
+/** The way back, the tabs and "Switches", a line. */
 function head(back, redraw) {
     const bar = el('div', 'anomalous-ai-blocks-bar');
     const tabs = el('div', 'anomalous-control-tabs');
@@ -223,7 +245,7 @@ function head(back, redraw) {
     manage.type = 'button';
     manage.title = t('aiBlocksManageHint');
     manage.setAttribute('aria-pressed', String(managing));
-    manage.onclick = () => { managing = !managing; redraw(); };
+    manage.onclick = () => { managing = folds.process = !managing; redraw(); }; // the helpers' switches are among them
     bar.append(back, tabs, manage);
     return bar;
 }
@@ -234,7 +256,7 @@ function content(ctx, redraw) {
         groups: tab === 'ways' ? wayGroups(ctx, redraw) : adviceGroups(ctx, redraw), label: t(`aiBlocksTab_${tab}`),
         chosen: chosen[tab], choose: (key) => { chosen[tab] = key; },
     });
-    return [shown.note && el('div', 'anomalous-ai-blocks-note is-error', shown.note), split.node].filter(Boolean);
+    return [el('p', 'anomalous-ai-blocks-note', t(`aiBlocksLead_${tab}`)), shown.note && el('div', 'anomalous-ai-blocks-note is-error', shown.note), split.node].filter(Boolean);
 }
 
 /**

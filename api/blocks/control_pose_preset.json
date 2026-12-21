@@ -4,8 +4,8 @@
   "rank": 9,
   "short": "a BODY-18 skeleton",
   "title": {
-    "zh": "按骨架画",
-    "en": "Follow a skeleton"
+    "zh": "用现成骨架画",
+    "en": "Use a saved skeleton"
   },
   "about": {
     "zh": "直接用标准姿势或已有骨架图控制姿势。",

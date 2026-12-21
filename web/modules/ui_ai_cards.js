@@ -1,9 +1,10 @@
 /**
  * The user's own cards and reference packs beside AMB's advice, as the groups of a list (ui_ai_split.js, shown by
- * ui_ai_blocks.js): those in the user's folder (api/skill_packs.py), how to write one, those that can be added
- * (api/skill_pack_install.py offers: AMB's tried cards, and packs by others, downloaded only after the user confirms),
- * and AMB's own. One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs
- * {do, name} answers with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
+ * ui_ai_blocks.js): those in the user's folder (api/skill_packs.py; no group while there are none), those that can be
+ * added (api/skill_pack_install.py offers: AMB's tried cards, and packs by others, downloaded only after the user
+ * confirms), AMB's own, and last how to write one, so a newcomer meets a card to add first and not a file to write.
+ * One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs {do, name} answers
+ * with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
  */
 
 import { translate as t } from './locales_cards.js';
@@ -114,11 +115,12 @@ function detail(item, tools) {
     }
     return [
         detailHead({ artNode: art(cardArt(item), 'anomalous-ai-split-art-img', 56), name: words(item.title),
-            over: t(item.offered ? 'cardsOffers' : own ? 'cardsMine' : 'cardsBuiltin'),
+            over: item.offered ? t('cardsOffers') : !own ? t('cardsBuiltin') : item.on && !item.problem ? t('cardsMine') : '',
             actions: item.offered || item.problem ? [] : [namedSwitch(switchOf(item, tools))] }),
         el('p', 'anomalous-ai-split-lead', item.problem ? t(`cardsUnread_${item.problem}`) : words(item.about)),
         facts([[t('cardsModels'), (item.models || []).join(' / ')], [t('cardsInside'), item.chapters && t('cardsPack', { count: item.chapters })],
             [t('cardsFrom'), from && source], [t('cardsVersion'), item.version]]),
+        !item.kind && item.on && el('p', 'anomalous-ai-card-said', t('cardsBuiltinNote')),
         item.kind && actions(item, tools), said(item.name, tools),
     ].filter(Boolean);
 }
@@ -129,11 +131,14 @@ function newCard(tools) {
     steps.append(...['cardsStep1', 'cardsStep2', 'cardsStep3'].map(key => el('li', '', t(key))));
     const box = el('div', 'anomalous-ai-card-actions');
     box.append(act(t('cardsOpen'), { name: '' }, () => change('open', { name: '', title: {} }, t('cardsWorking'), tools), true));
-    return [detailHead({ artNode: art('card_new', 'anomalous-ai-split-art-img', 56), over: t('cardsMine'), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
+    return [detailHead({ artNode: art('card_new', 'anomalous-ai-split-art-img', 56), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
 }
 
 /** The models a card is for, unless its name says so already. */
 const otherModels = item => (item.models || []).filter(model => !words(item.title).toLowerCase().includes(model.split(/[-\s]/)[0].toLowerCase())).join(' / ');
+
+/** What an offered one is: a card of one page (with the models it is for) or a whole pack. */
+const kindNote = item => (item.kind === 'card' && item.models?.length ? t('cardsKindFor', { models: item.models.join(' / ') }) : t(`cardsKind_${item.kind}`));
 
 /** The list's groups. `tools`: {managing, redraw, toggle(item), apply({skills, offers})} of ui_ai_blocks.js. */
 export function cardGroups(skills, offers, given) {
@@ -141,12 +146,13 @@ export function cardGroups(skills, offers, given) {
     const row = item => ({
         key: item.name, name: words(item.title), off: !item.offered && !item.on, faint: Boolean(item.problem),
         icon: icon(cardIcon(item), 15, 'anomalous-ai-split-row-icon'),
-        note: !item.offered && !item.on && !tools.managing ? t('cardsOff') : otherModels(item),
+        note: item.offered ? kindNote(item) : !item.on && !tools.managing ? t('cardsOff') : otherModels(item),
         toggle: tools.managing && !item.offered && !item.problem && switchOf(item, tools), detail: () => detail(item, tools),
     });
     return [
-        { title: t('cardsMine'), rows: [...skills.filter(item => item.kind).map(row), { key: 'new', name: t('cardsNew'), icon: icon('plus', 15, 'anomalous-ai-split-row-icon'), detail: () => newCard(tools) }] },
+        { title: t('cardsMine'), rows: skills.filter(item => item.kind).map(row) },
         { title: t('cardsOffers'), rows: offers.map(item => row({ ...item, offered: true })) },
         { title: t('cardsBuiltin'), rows: skills.filter(item => !item.kind).map(row) },
+        { title: t('cardsAdvanced'), rows: [{ key: 'new', name: t('cardsNew'), icon: icon('plus', 15, 'anomalous-ai-split-row-icon'), detail: () => newCard(tools) }] },
     ].filter(group => group.rows.length);
 }

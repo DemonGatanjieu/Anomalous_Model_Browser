@@ -4,8 +4,8 @@
   "rank": 1,
   "short": "its pose",
   "title": {
-    "zh": "照着姿势画",
-    "en": "Follow a pose"
+    "zh": "从照片提姿势来画",
+    "en": "Pose from a photo"
   },
   "about": {
     "zh": "读出参考图的姿势，照着这个姿势画。",

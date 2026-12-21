@@ -4,8 +4,8 @@
   "rank": 10,
   "short": "a ready depth map",
   "title": {
-    "zh": "按深度图画",
-    "en": "Follow a depth map"
+    "zh": "用现成深度图画",
+    "en": "Use a saved depth map"
   },
   "about": {
     "zh": "直接用已有的深度图控制远近和构图。",

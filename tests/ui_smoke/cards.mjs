@@ -1,7 +1,8 @@
 /** Runs only inside tools/ui_smoke.mjs's disposable ComfyUI: what the AI may use, on the AI page (ui_ai_blocks.js, ui_ai_cards.js). */
 import assert from 'node:assert/strict';
 
-/** One thing shown at a time, switches, a tried card put in and off and on, a pack downloaded only after a yes, narrow.
+/** One thing shown at a time, the groups and their folds, the control library from its group, switches, a tried card met
+ *  first, put in and off, how to write one, a pack downloaded only after a yes, narrow.
  *  Nothing is removed (that is the real Recycle Bin). */
 export async function exerciseCards(page, { rail, check }) {
     const loc = selector => page.locator(selector);
@@ -11,29 +12,47 @@ export async function exerciseCards(page, { rail, check }) {
     const tab = name => page.getByRole('tab', { name, exact: true }).click();
     const saved = () => page.waitForResponse(answer => answer.url().endsWith('/anomalous/ai_blocks') && answer.request().method() === 'POST');
     await rail('#anomalous-ai-btn', 'ai');
-    await page.getByRole('button', { name: 'AI 能用的出图方法', exact: true }).first().click();
+    await page.getByRole('button', { name: 'AI 能力与经验', exact: true }).first().click();
     await row('picture').waitFor();
     assert.equal(await title(), '出图', 'the first way shows by itself');
     await check('.anomalous-ai-blocks');
-    await loc('summary.anomalous-ai-split-title').click();
+    const helpers = loc('[data-fold="process"]'), open = fold => fold.evaluate(node => node.open);
+    assert.deepEqual(await loc('.anomalous-ai-split-list h3').allTextContents(), ['出图与重绘', '控姿势与构图', '精修与放大']);
+    if (await helpers.count()) assert.equal(await open(helpers), false, 'the helpers start folded');
+    await page.getByRole('button', { name: '打开控制素材库', exact: true }).click();
+    const library = loc('.anomalous-pose-picker');
+    await library.waitFor();
+    assert.equal(await page.getByRole('tab', { name: '姿势', exact: true }).getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('Escape');
+    await library.waitFor({ state: 'detached' });
+    assert.equal(await title(), '出图', 'the page is as it was under the library');
+    await loc('[data-fold="missing"] > summary').click();
     await loc('.anomalous-ai-split-row.is-faint .anomalous-ai-split-name').first().click();
     assert.ok(await side.locator('.anomalous-ai-block-lacks').isVisible(), 'what is missing is said');
 
-    await tab('建议和卡片');
-    assert.equal(await title(), '写一张新的');
-    await row('card:anima-light-3d').click();
+    await tab('写词与经验');
+    assert.deepEqual(await loc('.anomalous-ai-split-list h3').allTextContents(), ['推荐添加', 'AMB 默认护栏', '进阶'], 'nothing of the user\'s own yet');
+    assert.equal(await title(), 'Anima 补光润色与 3D 联动', 'a tried card first, not a file to write');
+    assert.equal(await row('card:anima-light-3d').locator('small').textContent(), 'Anima · 精华卡');
     await check('.anomalous-ai-blocks');
+    await row('new').click();
+    assert.equal(await title(), '自己写一张（进阶）');
+    assert.equal(await side.locator('.anomalous-ai-card-steps li').count(), 3);
+    assert.ok(await side.getByRole('button', { name: '打开卡片文件夹', exact: true }).isVisible());
+    await row('card:anima-light-3d').click();
     await side.getByRole('button', { name: '放进来', exact: true }).click();
     await side.getByText('加好了，下个任务起 AI 就能用。').waitFor();
     const toggle = side.getByRole('switch');
     assert.equal(await toggle.isChecked(), true, 'the same card stays on show, now with its switch');
+    assert.equal(await title(), 'Anima 补光润色与 3D 联动');
+    assert.equal(await loc('.anomalous-ai-split-list h3').first().textContent(), '已启用');
     const answer = saved();
     await toggle.click();
     await answer;
     await page.waitForFunction(() => document.querySelector('.anomalous-ai-split-detail [role="switch"]')?.checked === false);
     const listed = await page.evaluate(async () => (await (await fetch('/anomalous/ai_blocks')).json()).skills.find(item => item.kind === 'card'));
     assert.deepEqual([listed.name, listed.on, listed.models], ['card:anima-light-3d', false, ['Anima']]);
-    await page.getByRole('button', { name: '管理', exact: true }).click();
+    await page.getByRole('button', { name: '批量开关', exact: true }).click();
     assert.ok(await loc('.anomalous-ai-split-list [role="switch"]').count() >= 3, 'every switch in the list');
     await check('.anomalous-ai-blocks');
     await page.getByRole('button', { name: '完成', exact: true }).click();
@@ -50,6 +69,7 @@ export async function exerciseCards(page, { rail, check }) {
     try {
         await page.setViewportSize({ width: 560, height: 820 });
         await loc('.anomalous-ai-split.is-narrow').waitFor();
+        await check('.anomalous-ai-blocks');
         await tab('出图方法');
         await row('picture').click();
         assert.ok(await row('picture').evaluate(node => node.parentElement.nextElementSibling?.classList.contains('anomalous-ai-split-detail')), 'it opens under its name');

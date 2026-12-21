@@ -103,6 +103,7 @@ export async function exerciseModelVeils(page, check) {
     await img.waitFor();
     // The shield card's corner lists only what is set to 「不显示」, blurred; a right-click puts one back.
     await page.locator('.amb-vis-shield').click();
+    await page.locator('.amb-vis-menu').waitFor(); // its module loads first: an Esc before that closes AMB's window
     assert.equal(await page.locator('.amb-vis-menu .amb-shield-gone').count(), 0, 'no entry while nothing is set');
     await page.keyboard.press('Escape');
     await page.locator('.amb-vis-menu').waitFor({ state: 'detached' });

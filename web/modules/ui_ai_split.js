@@ -10,9 +10,10 @@ import { el } from './ui_dom.js';
 const NARROW = 620; // px of the part's own width, whatever the window's
 
 /**
- * `groups`: [{title, extra, fold: {open, toggled}, rows: [{key, name, note, off, faint, toggle, detail()}]}]: `note` a word
- * at the end of the row, `faint` one that cannot be used yet, `toggle` its switch when switches show, `detail()` the nodes
- * of the right side. `chosen`: the key shown ("" none yet); `choose(key)`: another was pressed. Returns {node, dispose}.
+ * `groups`: [{title, action, fold: {name, open, toggled}, rows: [{key, name, note, off, faint, toggle, detail()}]}]:
+ * `action` a button beside the title, `fold` a group that closes (`name`: its data-fold), `note` a word at the end of the
+ * row, `faint` one that cannot be used yet, `toggle` its switch when switches show, `detail()` the nodes of the right
+ * side. `chosen`: the key shown ("" none yet); `choose(key)`: another was pressed. Returns {node, dispose}.
  */
 export function splitView({ groups, chosen, choose, label }) {
     const node = el('div', 'anomalous-ai-split');
@@ -62,12 +63,17 @@ export function splitView({ groups, chosen, choose, label }) {
     };
     for (const group of groups) {
         const box = el(group.fold ? 'details' : 'div', 'anomalous-ai-split-group');
-        const lone = !group.fold && group.rows.length === 1 && group.rows[0].name === group.title; // its name says it already
         if (group.fold) {
+            box.dataset.fold = group.fold.name;
             box.open = group.fold.open || group.rows.some(row => row.key === shown);
             box.ontoggle = () => group.fold.toggled(box.open);
         }
-        if (!lone) box.append(el(group.fold ? 'summary' : 'h3', 'anomalous-ai-split-title', group.title));
+        const title = el(group.fold ? 'summary' : 'h3', 'anomalous-ai-split-title', group.title);
+        if (group.action) {
+            const bar = el('div', 'anomalous-ai-split-titlebar');
+            bar.append(title, group.action);
+            box.append(bar);
+        } else box.append(title);
         box.append(...group.rows.map(line));
         list.append(box);
     }

@@ -283,9 +283,10 @@
   what the AI may use (on the AI page of AMB's window), in two tabs: the ready-made ways
   (GET /anomalous/ai_blocks, `reference_blocks.status`), and the advice (`ai_skills.status`) with the user's own cards and
   packs and those that can be added (`ui_ai_cards.js`, words in `locales_cards.js`; a pack is downloaded only after a yes).
+  The ways' four groups (`WAY_GROUPS`) are this list's own; a block's `job` stays what the AI and the materials window go by.
   Each tab is `ui_ai_split.js`: a list of names beside the one chosen, which alone shows its words, its switch
   (POST, `user/anomalous/ai_blocks.json` and `ai_skills.json`) and, folded, its technical part; narrow, it opens under its
-  name. "Manage" puts every switch in the list; the ways lacking a pack or a model are folded at its end and say what they
+  name. "Switches" puts every switch in the list; the ways lacking a pack or a model are folded at its end and say what they
   lack. A private task's own skill is not listed (`tests/ui_smoke/cards.mjs`). For a run the AI did not wait
   for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
   and the lines over the message box are about it meanwhile.

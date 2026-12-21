@@ -4,13 +4,17 @@
 .anomalous-ai-blocks { display: flex; flex-direction: column; gap: 18px; }
 .anomalous-ai-blocks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .anomalous-ai-blocks-bar > .anomalous-ai-blocks-manage { margin-left: auto; }
-.anomalous-ai-blocks-note { color: var(--amb-text-soft); font-size: 13px; }
+.anomalous-ai-blocks-note { max-width: 80ch; margin: 0; color: var(--amb-text-dim); font-size: 13px; font-weight: 400; line-height: 1.6; }
 .anomalous-ai-blocks-note.is-error { color: var(--amb-warn-text); }
 
 .anomalous-ai-split { display: grid; grid-template-columns: minmax(200px, 268px) minmax(0, 1fr); align-items: start; gap: 28px; }
 .anomalous-ai-split-list { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .anomalous-ai-split-group { display: flex; flex-direction: column; min-width: 0; }
 .anomalous-ai-split-title { margin: 0; padding: 0 10px 5px; color: var(--amb-text-dim); font-size: 12px; font-weight: 500; }
+.anomalous-ai-split-titlebar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 8px; }
+.anomalous-ai-split-action { padding: 0 10px 5px; border: 0; border-radius: 6px; background: none; color: var(--amb-link); font: inherit; font-size: 12px; font-weight: 400; cursor: pointer; }
+.anomalous-ai-split-action:hover { text-decoration: underline; }
+.anomalous-ai-split-action:focus-visible { outline: 2px solid var(--amb-link); outline-offset: -2px; }
 summary.anomalous-ai-split-title { cursor: pointer; }
 summary.anomalous-ai-split-title:hover { color: var(--amb-text-main); }
 .anomalous-ai-split-row { display: flex; align-items: center; gap: 8px; padding-right: 8px; border-radius: 9px; transition: background-color var(--amb-motion-enter) ease; }
