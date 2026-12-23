@@ -1,5 +1,11 @@
 # 📈 Anomalous Model Browser Changelog
 
+## Unreleased
+
+- **AI 更会控 MOSS 的构图**：多了一种不用下载控制 LoRA 的做法，拿干净的灰模 3D 图或草图当参考就行。还记住了几个常见的坑：手脚先靠构图避险，热茶的烟要写在杯口。
+
+- **The AI is better at composing with MOSS**: It now knows a way that needs no Control LoRA, with a clean grey 3D render or a sketch as the reference, and a few common traps: keep risky hands and feet out of the composition, and tie steam to the rim of the cup.
+
 ## v1.70.0 (Control Library, Prompt Notes & MOSS Support) — 2026-12-21
 
 - **「姿势骨架库」变成「控制素材库」，多了深度图**：顶上两个标签「姿势」「深度」，用法一样：搜索、拖进画布、原地换图、一键接好控制、存为搭配、删除进回收站。深度图会自动接上核验过的 Depth ControlNet、Union 或 Anima LLLite，底模对不上就不接。

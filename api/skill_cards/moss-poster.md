@@ -17,6 +17,8 @@ models: moss
   - 光比：均衡 key to fill five to one；低暗调 eight to one。
   - 光只落在三个具体的地方，再写往哪边暗下去。
 - 最亮的地方留给天光、窗、灯。别把它给不发光的小道具，会像自带灯泡；写 a tiny glint, not glowing。
+- 热茶烟、水汽写明从杯口或壶口升起，别写在下巴或嘴边，容易画成人在吐烟。
+- 手脚先靠构图避险：插兜、长袖、东西挡住、合理裁切，多抽几张。后期只能小修：`VAEEncode` 加羽化的 `SetLatentNoiseMask`，denoise 0.45 到 0.65。官方编辑 LoRA 不加遮罩、denoise 1.0，在社区底模上锁不住原图的形状。
 
 ## 要清楚的文字、多格，或东西必须严格错开时：用方框
 1. 整个提示词是一行 JSON：
@@ -31,5 +33,5 @@ models: moss
 
 ## 接 3D 导演
 layout.json 里的框是 0 到 1 的比例，顺序 [左, 上, 右, 下]。先乘画面宽高得到像素，再按第 3 条换算。人物用 visible_bbox，不用另接 ControlNet。
-- **MOSS 深度控制 LoRA（`moss_image_sft_depth_control_lora`）**控制力极强：深度图来自**真实照片或自带宽松衣物的精细 3D 模型**时可以直接用，还原度很高；但不适合光秃秃的简模人偶（会把瘦管子轮廓焊死）。
-- 用 3D 导演的光秃秃简模控人物动作时，改用 **MOSS 骨架控制 LoRA（`moss_image_sft_pose_control_lora` + 含手指 `pose_hands.png`）**，衣服褶皱和光影更自然（正负都过 `TextEncodeMOSSImageEdit` `ai-toolkit` + VAE；出图后放大核对重叠手的手指）。
+- **首选，不用控制 LoRA**：干净的灰模 3D 图（`shaded.png`）或构图草图接进 `TextEncodeMOSSImageEdit`（`ai-toolkit`、`image_strength` 1.0、不接 `vae`），提示词用 `moss.json`。只连正向，负向留空：放了参考图容易多出身体。`image_strength` 别到 2.0，会把灰人偶画进图里。参考图的颜色会染进成图，所以用灰的，肤色、发色、衣服和物件的颜色都写进提示词。
+- 不够准再用控制 LoRA（正负都过 `TextEncodeMOSSImageEdit` + VAE）：真实照片或穿好衣服的精细 3D 用深度（`moss_image_sft_depth_control_lora`），光秃秃的简模会被焊成瘦管子，改用骨架（`moss_image_sft_pose_control_lora` + 含手指的 `pose_hands.png`），出图后放大数重叠手的手指。
