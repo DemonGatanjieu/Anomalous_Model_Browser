@@ -67,6 +67,9 @@ class EstimateTests(unittest.TestCase):
         kinds = [warning["kind"] for warning in found["warnings"]]
         self.assertEqual(kinds, ["upscale_resample", "big_decode"])
         self.assertIn("upscale model alone", ai_run_watch.warning_words(found["warnings"][0]))
+        decode_words = ai_run_watch.warning_words(found["warnings"][1])
+        self.assertIn("keep full VAEDecode", decode_words)
+        self.assertIn("1024-1536", decode_words)
 
     def test_a_usual_picture_has_no_warning_and_sizes_follow_scale_nodes(self):
         prompt = {

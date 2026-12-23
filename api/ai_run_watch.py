@@ -236,4 +236,4 @@ def warning_words(warning):
     if warning["kind"] == "big_sample":
         return (f"{where}: {warning['megapixels']} megapixels, more than this card is comfortable with; expect it to be "
                 "very slow or run out of memory. Consider a smaller size and upscaling afterwards.")
-    return f"{where} when decoded: VAEDecodeTiled saves memory there."
+    return f"{where} when decoded: keep full VAEDecode if memory allows (tiled decoding can cause seams and color/contrast shifts, especially on FLUX.2/MOSS VAEs); if you switch to VAEDecodeTiled for low VRAM, raise tile_size (1024-1536) and overlap (128-256) instead of 512/64."
