@@ -29,7 +29,14 @@ models: anima
 
 ## 资料包
 
-一整个文件夹的文章，AI 只看目录，再挑一两篇读。
+一整个文件夹的文章，AI 只看目录，再挑一两篇读。你也能读：点 **翻开看**。
+
+- **实验记录**：别人一张张试出来的，一条一条列好，能搜。出图不对，先点最上面的 **出图不对？按症状找**，再点表里的编号。
+- **自己试**：带底色的英文句子点一下就复制，贴进你的提示词里改。
+- **让 AI 试**：点 **让 AI 试这条**，写一句想画什么，AI 先读这条记录再动手。
+- 记录里只有文字，没有附图。最上面一行会写明是给哪个模型写的，换别的模型不一定管用。
+
+装和卸：
 
 - **推荐添加** 里标着 **完整资料包** 的就是。点 **补齐完整版**，确认后才会下载；只留下文字和协议，程序一个都不保留。
 - 自己下载的压缩包，解压后整个文件夹放进卡片文件夹也行。
@@ -45,4 +52,4 @@ models: anima
 
 ---
 
-**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add** (**Read it** shows its whole text first). To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.
+**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add** (**Read it** shows its whole text first). To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs, and you can read it too: press **Read it**. Its records of try-outs are listed one by one, with a search and a table of what went wrong; press a tinted English sentence to copy it, or **Let the AI try it** and say what to draw. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.

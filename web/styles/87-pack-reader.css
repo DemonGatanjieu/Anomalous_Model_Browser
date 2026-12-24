@@ -1,0 +1,64 @@
+/* A reference pack opened to read (ui_pack_reader.js): the list on the left, one record or chapter on the right, each
+   with its own scroll; narrow, one of the two at a time. The texts themselves: markdown_view.js. */
+.anomalous-ai-connect-dialog.is-pack-reader { width: min(1180px, 96vw); height: 90vh; max-height: 90vh; overflow: hidden; background: var(--amb-bg-panel); container: pack-reader / inline-size; }
+.anomalous-pack { display: grid; flex: 1; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 20px; min-height: 0; }
+.anomalous-pack :focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-pack-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.anomalous-pack-side > .anomalous-control-tabs[hidden] { display: none; }
+.anomalous-pack-side .anomalous-control-tab { flex: 1; justify-content: center; padding: 0 8px; }
+.anomalous-pack-search { box-sizing: border-box; width: 100%; height: 34px; padding: 0 12px; border: 1px solid var(--amb-border-strong); border-radius: 10px; background: var(--amb-bg-input); color: var(--amb-text-main); font: inherit; font-size: 13px; }
+.anomalous-pack-list { display: flex; flex: 1; flex-direction: column; gap: 1px; min-height: 0; padding: 2px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
+.anomalous-pack-row { display: flex; flex: none; align-items: baseline; gap: 9px; padding: 7px 9px; border: 0; border-radius: 9px; background: none; color: var(--amb-text-soft); font: inherit; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 53px; }
+.anomalous-pack-row > small { flex: none; min-width: 2.4em; color: var(--amb-link); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.anomalous-pack-row > .anomalous-tb-icon { align-self: center; color: var(--amb-link); }
+.anomalous-pack-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.anomalous-pack-row:hover { background: rgba(var(--amb-ink-rgb), 0.045); color: var(--amb-text-main); }
+.anomalous-pack-row[aria-current] { background: rgba(var(--amb-ink-rgb), 0.085); color: var(--amb-text-main); font-weight: 600; }
+.anomalous-pack-none { margin: 8px 9px; color: var(--amb-text-dim); font-size: 13px; }
+
+.anomalous-pack-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 16px; background: var(--amb-bg-card); }
+.anomalous-pack-page { flex: 1; min-height: 0; padding: 22px 28px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
+.anomalous-pack-head { margin-bottom: 14px; }
+.anomalous-pack-head > small { color: var(--amb-text-dim); font-size: 12px; }
+.anomalous-pack :is(.anomalous-pack-head, .anomalous-pack-welcome) > h3 { max-width: 34em; margin: 3px 0 0; color: var(--amb-text-main); font-size: 18px; font-weight: 650; line-height: 1.45; }
+.anomalous-pack-back { display: none; margin-bottom: 6px; padding: 0; border: 0; background: none; color: var(--amb-link); font: inherit; font-size: 13px; cursor: pointer; }
+.anomalous-pack-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 28px; border-top: 1px solid var(--amb-border); }
+.anomalous-pack-foot > .anomalous-btn-primary { margin-left: auto; }
+.anomalous-pack-foot > .anomalous-btn-primary:disabled { opacity: 0.5; cursor: default; }
+.anomalous-pack-welcome { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 60ch; color: var(--amb-text-soft); font-size: 14px; line-height: 1.75; }
+.anomalous-pack-welcome :is(p, ol) { margin: 0; }
+.anomalous-pack-welcome > ol { padding-left: 1.4em; }
+
+/* What can be pressed in a text: a sentence to copy, the way to another record or chapter. */
+.anomalous-pack .anomalous-pack-copy { background: color-mix(in srgb, var(--amb-link) 12%, transparent); color: var(--amb-text-main); cursor: pointer; }
+.anomalous-pack .anomalous-pack-copy:hover { background: color-mix(in srgb, var(--amb-link) 22%, transparent); }
+.anomalous-pack-copy > .anomalous-tb-icon { margin-left: 5px; color: var(--amb-link); vertical-align: -1px; }
+.anomalous-pack-link { color: var(--amb-link); cursor: pointer; }
+.anomalous-pack-link:hover { text-decoration: underline; }
+
+.anomalous-md { max-width: 76ch; color: var(--amb-text-soft); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.anomalous-md > :first-child { margin-top: 0; }
+.anomalous-md > :last-child { margin-bottom: 0; }
+.anomalous-md :is(h3, h4, h5, h6) { margin: 1.5em 0 0.5em; color: var(--amb-text-main); font-size: 15px; font-weight: 650; line-height: 1.5; }
+.anomalous-md h3 { font-size: 16.5px; }
+.anomalous-md :is(p, ul, ol, blockquote, pre) { margin: 0 0 0.85em; }
+.anomalous-md li > :last-child { margin-bottom: 0.3em; }
+.anomalous-md :is(ul, ol) { padding-left: 1.5em; }
+.anomalous-md strong { color: var(--amb-text-main); font-weight: 650; }
+.anomalous-md a { color: var(--amb-link); }
+.anomalous-md hr { height: 0; margin: 1.4em 0; border: 0; border-top: 1px solid var(--amb-border); }
+.anomalous-md blockquote { padding: 2px 0 2px 14px; border-left: 3px solid var(--amb-border-strong); }
+.anomalous-md code { padding: 1px 5px; border-radius: 5px; background: rgba(var(--amb-ink-rgb), 0.07); font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.anomalous-md pre { padding: 11px 13px; border-radius: 10px; background: rgba(var(--amb-ink-rgb), 0.06); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; }
+.anomalous-md-table { margin: 0 0 1em; }
+.anomalous-md table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.6; }
+.anomalous-md :is(th, td) { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--amb-border); text-align: left; vertical-align: top; }
+.anomalous-md th { color: var(--amb-text-dim); font-weight: 500; }
+
+@container pack-reader (max-width: 720px) {
+    .anomalous-pack { grid-template-columns: minmax(0, 1fr); }
+    .anomalous-pack:not(.is-reading) > .anomalous-pack-main, .anomalous-pack.is-reading > .anomalous-pack-side { display: none; }
+    .anomalous-pack-back { display: block; }
+    .anomalous-pack-page { padding: 16px; }
+    .anomalous-pack-foot { padding: 10px 16px; }
+}

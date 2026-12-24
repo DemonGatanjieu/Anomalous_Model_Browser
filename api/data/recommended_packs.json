@@ -1,5 +1,5 @@
 {
-  "about": "Reference packs by others that the Ways page offers (api/skill_pack_install.py), downloaded only when the user presses the button. Taking an entry out stops offering it; nothing else in AMB names it. Per entry: id (its folder in user/anomalous/skill_packs), repo and branch on GitHub, size in bytes, and chapter_models: the chapters written for one model family though neither their file name nor their title says so (a chapter whose name says it is marked by itself).",
+  "about": "Reference packs by others that the Ways page offers (api/skill_pack_install.py), downloaded only when the user presses the button. Taking an entry out stops offering it; nothing else in AMB names it. Per entry: id (its folder in user/anomalous/skill_packs), repo and branch on GitHub, size in bytes, and chapter_models: the chapters written for one model family though neither their file name nor their title says so (a chapter whose name says it is marked by itself). read, for the user's own look into it (api/skill_pack_reading.py): records, the chapters that hold try-outs, one under each heading, and symptoms, the chapter that says what to look up for what went wrong.",
   "packs": [
     {
       "id": "prompt-craft",
@@ -20,6 +20,10 @@
         "casebook": "moss",
         "handbook": "moss",
         "word-budget": "moss"
+      },
+      "read": {
+        "records": ["casebook", "moss-rules"],
+        "symptoms": "symptoms"
       }
     }
   ]

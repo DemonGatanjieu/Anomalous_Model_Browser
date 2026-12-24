@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **「AI 能力与经验」一看就懂**：点开一个出图方法，先看一条小图：给它什么、中间怎么弄、出来什么，28 个方法每个都有。下面写着什么时候用、画布上会多出什么，还有一句「跟 AI 这样说」，复制过去就能用。小图是示意图，不是真出的图。
+- **资料库里的实验记录，你也能看了**：在「AI 能力与经验 → 写词与经验」里点开 prompt-craft，按「翻开看」。上百条实验记录一条条列好，能搜；出图不对，先看「按症状找」那张表，点编号就到该改的那句。英文句子点一下就复制，也能按「让 AI 试这条」，说一句想画什么就行。
 - **经验卡能先看再放**：每张卡都能点开「看原文」，AI 读到的就是那些字。
 - **控制素材库多了「草稿」：先定构图，再出图**：不会画画也行，让 AI 画一张草稿，你看着说“伞再大一点”“她站左边”，它重画一张，满意了再拿去出图。旧的一张都不会丢。会画的人可以把 PS 等软件导出的图或 SVG 拖进来用。还没有草稿时，这一页会用两张小图讲清草稿是干什么的，再给三张卡：让 AI 画一张、用自己的图、用 3D 搭镜头，点一下就开始。
 - **一键放上画布**：一般的底模拿草稿当底稿，在上面画；MOSS 还能选「给 MOSS 参考」，它看着草稿从头画，每样东西的位置自动写进提示词。接好的都是普通节点，Ctrl+Z 一步退回。
@@ -12,6 +13,7 @@
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 
 - **AI ways & notes, clear at a glance**: Open a way and a row of small drawings shows what you give it, what happens and what comes out; all 28 ways have one. Under them: when to use it, what lands on the canvas, and a sentence to say to the AI, ready to copy. They are sketches, not real results.
+- **Read the library's try-outs yourself**: In "AI ways & notes → Prompt notes", open prompt-craft and press "Read it". Its records, over a hundred, are listed one by one and can be searched. When a picture went wrong, start from the table of what went wrong and press a number to reach the sentence to change. Press an English sentence to copy it, or press "Let the AI try it" and say what to draw.
 - **Read a card before you add it**: Every card unfolds to its whole text, which is exactly what the AI gets.
 - **Drafts in the Control Library: settle the composition first**: No drawing skills needed. The AI draws a draft, you look and say "a bigger umbrella" or "put her on the left", and it draws another until you like it; no earlier one is lost. If you do draw, drop in an SVG or a picture exported from Photoshop or any other program. Before your first draft, the page shows in two small drawings what a draft is for, with three cards to start from: let the AI draw one, use your own picture, or build the shot in 3D.
 - **One press onto the canvas**: Most models paint over the draft. MOSS can also be shown it as a reference: it paints afresh with the draft in view, and the place of each thing is written into the prompt for you. It is all ordinary nodes, and one Ctrl+Z takes it back.

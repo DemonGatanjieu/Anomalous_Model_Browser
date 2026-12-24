@@ -519,6 +519,9 @@ before anything is written, Markdown and the licence kept, scripts never unpacke
 renamed into place; `.amb-pack.json` records the source, the commit and each file's SHA-256, by which an untouched
 pack (deleted on removal) is told from one the user changed (Recycle Bin). `POST /anomalous/skill_packs
 {do: add|update|remove|open, name}` is local only and refused in the sandbox.
+`GET /anomalous/skill_packs/read?pack=pack:<folder>` (`api/skill_pack_reading.py`) gives a pack's chapters, and with
+`&chapter=<name>` one chapter's text: a name among those found, never a path. Which chapters hold try-outs (`records`) and
+which one starts from what went wrong (`symptoms`) is the list's `read`; a pack without it shows its chapters alone.
 
 Tool sets (`api/mcp_tool_sets.py`): an AI app keeps the whole tool list in the AI's context, so the
 address may name a shorter one. `?tools=core` is a fixed set for drawing in the AI app's own chat (no

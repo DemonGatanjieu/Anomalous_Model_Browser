@@ -284,6 +284,9 @@
   what the AI may use (on the AI page of AMB's window), in two tabs: the ready-made ways
   (GET /anomalous/ai_blocks, `reference_blocks.status`), and the advice (`ai_skills.status`) with the user's own cards and
   packs and those that can be added (`ui_ai_cards.js`, words in `locales_cards.js`; a pack is downloaded only after a yes).
+  `ui_pack_reader.js` is a pack opened for a person: its records of try-outs one at a time, search, every chapter, a sentence
+  copied, a record handed to the AI. `pack_records.js` cuts a chapter into its records (pure); `markdown_view.js` shows
+  Markdown by others as page elements, always as text, and leaves to its caller what a word of code stands for. `tests/pack_reader.mjs`.
   The ways' four groups (`WAY_GROUPS`) are this list's own; a block's `job` stays what the AI and the materials window go by.
   A way's side shows what it does in small drawings, `ui_way_pictures.js` (`WAYS`, by the block's file name; one figure and one
   landscape in several sets of colours, static SVG): a new block needs its drawings there and, in its `guide`, their words (`steps`)

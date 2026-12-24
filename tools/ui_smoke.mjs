@@ -18,6 +18,7 @@ import { exerciseDrafts } from '../tests/ui_smoke/drafts.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
+import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
 import { exerciseGalleryVeils, exerciseModelVeils } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -237,7 +238,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_wiring|cards|control|drafts)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:poses|pose_wiring|cards|pack_reader|control|drafts)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -401,6 +402,7 @@ async function exercise(page, origin, plugin, state) {
     await step('control/drafts', () => exerciseDrafts(page, { shell, check }, origin));
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
+    await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
 }
 
 export async function runSmoke() {

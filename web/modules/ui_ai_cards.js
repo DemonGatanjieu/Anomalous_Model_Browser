@@ -3,7 +3,7 @@
  * ui_ai_blocks.js): those in the user's folder (api/skill_packs.py; no group while there are none), those that can be
  * added (api/skill_pack_install.py offers: AMB's tried cards, and packs by others, downloaded only after the user
  * confirms), AMB's own, and last how to write one, so a newcomer meets a card to add first and not a file to write.
- * A card's own words can be unfolded, as the AI gets them. One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs {do, name} answers
+ * A card's own words can be unfolded, as the AI gets them; a pack opens in a window to read (ui_pack_reader.js). One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs {do, name} answers
  * with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
  */
 
@@ -16,6 +16,7 @@ import { failureWords } from './net_failure.js';
 import { detailHead, facts, namedSwitch } from './ui_ai_split.js';
 import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
+import { openPackReader } from './ui_pack_reader.js';
 
 let working = null; // { name, words } while a change is under way
 let outcome = null; // { name, text, bad } of the last change; `name`: the card it was about
@@ -75,6 +76,11 @@ function actions(item, tools) {
             if (!pack || await anomalousConfirm(ask, undefined, primary(t('cardsYesGet')))) await change('add', item, t(pack ? 'cardsDownloading' : 'cardsWorking'), tools);
         }, true));
     } else {
+        if (pack) {
+            const open = button('anomalous-btn anomalous-btn-primary', t('packOpen'), () => openPackReader({ owner: tools.owner, pack: item.name, title: name, on: item.on }));
+            open.disabled = Boolean(working);
+            box.append(open);
+        }
         if (item.can_update) box.append(act(t('cardsUpdate'), item, async () => {
             if (await anomalousConfirm(t('cardsAskUpdate', { name }), undefined, primary(t('cardsUpdate')))) await change('update', item, t('cardsDownloading'), tools);
         }));
@@ -148,7 +154,7 @@ const otherModels = item => (item.models || []).filter(model => !words(item.titl
 /** What an offered one is: a card of one page (with the models it is for) or a whole pack. */
 const kindNote = item => (item.kind === 'card' && item.models?.length ? t('cardsKindFor', { models: item.models.join(' / ') }) : t(`cardsKind_${item.kind}`));
 
-/** The list's groups. `tools`: {managing, redraw, toggle(item), apply({skills, offers})} of ui_ai_blocks.js. */
+/** The list's groups. `tools`: {owner, managing, redraw, toggle(item), apply({skills, offers})} of ui_ai_blocks.js. */
 export function cardGroups(skills, offers, given) {
     const tools = { ...given, names: new Set([...skills, ...offers].map(item => item.name)) };
     const row = item => ({

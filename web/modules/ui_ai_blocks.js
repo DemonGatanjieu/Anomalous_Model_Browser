@@ -228,7 +228,7 @@ function wayGroups(ctx, redraw) {
 function adviceGroups(ctx, redraw) {
     const skills = (shown.skills || []).filter(skill => !skill.private_only);
     return cardGroups(skills, shown.offers || [], {
-        managing, redraw, toggle: skill => onSwitch(skill, { skill: skill.name }, redraw),
+        owner: ctx.owner, managing, redraw, toggle: skill => onSwitch(skill, { skill: skill.name }, redraw),
         apply: (lists) => { shown = { ...shown, ...lists }; },
     });
 }
