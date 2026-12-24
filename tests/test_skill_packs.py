@@ -354,7 +354,7 @@ class ShippedTests(Base):
 
     def test_the_shipped_cards_fit_a_page_and_keep_to_their_model(self):
         cards = {path.stem: packs._card(str(path), path.stem) for path in sorted(Path(install.CARDS).glob("*.md"))}
-        self.assertEqual({name: card["models"] for name, card in cards.items()}, {"anima-light-3d": ["anima"], "moss-poster": ["moss"]})
+        self.assertEqual({name: card["models"] for name, card in cards.items()}, {"anima-light-3d": ["anima"], "moss-composition": ["moss"], "moss-poster": ["moss"]})
         for name, card in cards.items():
             install.add(f"card:{name}")
             answer = ai_skills.get(f"card:{name}")

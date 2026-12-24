@@ -32,6 +32,4 @@ models: moss
 6. 宽和高都用 16 的倍数，在画布的尺寸节点里设好，并告诉用户是多大：提示词里不带尺寸。
 
 ## 接 3D 导演
-layout.json 里的框是 0 到 1 的比例，顺序 [左, 上, 右, 下]。先乘画面宽高得到像素，再按第 3 条换算。人物用 visible_bbox，不用另接 ControlNet。
-- **首选，不用控制 LoRA**：干净的灰模 3D 图（`shaded.png`）或构图草图接进 `TextEncodeMOSSImageEdit`（`ai-toolkit`、`image_strength` 1.0、不接 `vae`），提示词用 `moss.json`。只连正向，负向留空：放了参考图容易多出身体。`image_strength` 别到 2.0，会把灰人偶画进图里。参考图的颜色会染进成图，所以用灰的，肤色、发色、衣服和物件的颜色都写进提示词。
-- 不够准再用控制 LoRA（正负都过 `TextEncodeMOSSImageEdit` + VAE）：真实照片或穿好衣服的精细 3D 用深度（`moss_image_sft_depth_control_lora`），光秃秃的简模会被焊成瘦管子，改用骨架（`moss_image_sft_pose_control_lora` + 含手指的 `pose_hands.png`），出图后放大数重叠手的手指。
+layout.json 里的框是 0 到 1 的比例，顺序 [左, 上, 右, 下]。先乘画面宽高得到像素，再按第 3 条换算。人物用 visible_bbox，不用另接 ControlNet。参考图、草稿和控制 LoRA 怎么用，见 `card:moss-composition`；没有这张卡就请用户在推荐添加里放进来。

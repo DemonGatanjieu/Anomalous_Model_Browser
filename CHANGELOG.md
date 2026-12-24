@@ -3,8 +3,10 @@
 ## Unreleased
 
 - **AI 更会控 MOSS 的构图**：多了一种不用下载控制 LoRA 的做法，拿干净的灰模 3D 图或草图当参考就行。还记住了几个常见的坑：手脚先靠构图避险，热茶的烟要写在杯口。
+- **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 
 - **The AI is better at composing with MOSS**: It now knows a way that needs no Control LoRA, with a clean grey 3D render or a sketch as the reference, and a few common traps: keep risky hands and feet out of the composition, and tie steam to the rim of the cup.
+- **A new tried card, composing with MOSS**: Boxes, a grey 3D reference, props drawn in their real colours and a colour draft as the base: what each one controls, how to wire it and how to combine them. The Anima card now also says how to compose from a draft. Add it under **AI ways & notes → Prompt notes**; if you added the Anima or MOSS poster card before, remove it and add it again for the new text.
 
 ## v1.70.0 (Control Library, Prompt Notes & MOSS Support) — 2026-12-21
 

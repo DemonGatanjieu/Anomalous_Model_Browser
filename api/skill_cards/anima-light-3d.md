@@ -1,8 +1,8 @@
 ---
 title: Anima 补光润色与 3D 联动
 title_en: "Anima: a line of light, and 3D scenes"
-about: 写 Anima 提示词时怎么补一句光影、避开会画坏的说法，和 3D 场景怎么配合。
-about_en: writing a prompt for Anima (a closing line of light, words to avoid, left/right with a 3D scene)
+about: 写 Anima 提示词时怎么补一句光影、避开会画坏的说法，怎么用草稿定构图，和 3D 场景怎么配合。
+about_en: writing a prompt for Anima (a closing line of light, words to avoid, a draft as base, left/right with a 3D scene)
 models: anima
 ---
 # Anima 补光润色与 3D 联动
@@ -31,3 +31,10 @@ models: anima
 - 两人长相差别大：先只靠写词，不开遮罩，快一倍，光影也统一。
 - 三人以上、撞脸、同款衣服或抱在一起真的串色时，才给每人一张遮罩；这时全局提示词必须接背景遮罩，不然人会被擦掉或画小。
 - 杯子、手机这类小东西，靠写词就够；剑、花束这类有大轮廓的，放进深度图更准。
+
+## 用草稿定构图（谁拿什么、朝哪边、有几个）
+在 MiaoMiao Harem Anima 1.5 上试过两个题目，各 3 个种子。
+- 彩色草稿接 `VAEEncode` 打底，denoise 0.60。双人递灯里“谁拿着灯笼”，只写词 3 张全错，打底 3 张全对。0.75 开始出错，0.85 基本不听草稿。
+- 草稿不用精美，SVG 就能画：比例、位置、主光对了就行。人要画大，光要给足，这两样会照搬进成图。
+- 提示词照样写全。小动作（手搭在猫上）容易丢，出图后看一眼。
+- 线稿 LLLite 在这里没跟住，别指望它定构图。
