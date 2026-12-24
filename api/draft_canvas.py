@@ -25,7 +25,7 @@ def default_use(ways, notes):
 
 def build(draft_id, info, line, use=None, caption="", width=None, height=None):
     """The group for the canvas ({nodes, roles, after, use, image, width, height}): `line` is what the page says of the
-    sampler's model and size. BlockError or ValueError when it cannot be."""
+    sampler's model, size and prompt. BlockError or ValueError when it cannot be."""
     draft = pose_presets.read(draft_id)
     notes, model = draft["draft"], line.get("model") or ""
     ways = uses(info, model)
@@ -42,7 +42,8 @@ def build(draft_id, info, line, use=None, caption="", width=None, height=None):
     pose_render.options(*size)
     nodes, roles = built["nodes"], {role: dict(values) for role, values in built["roles"].items()}
     if use == "reference":
-        prompt = draft_notes.box_prompt(notes, draft["ratio"], *size, caption=caption) or caption
+        whole = caption or notes["summary"] or draft_notes.whole_view(line.get("words") or "")
+        prompt = draft_notes.box_prompt(notes, draft["ratio"], *size, whole) or caption
         if prompt:  # else the page carries over the words that were there
             nodes["words"]["inputs"]["prompt"] = draft_notes.on_canvas(prompt) if notes["items"] else prompt
         if not all(now):  # nothing on the canvas says a size: give the sampler one of its own

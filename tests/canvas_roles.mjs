@@ -1,7 +1,7 @@
 // A ready-made block's roles found on the canvas (web/modules/canvas_roles.js): the sampler, its
 // decode and save by their sockets, what feeds an input upstream, and nothing guessed.
 import assert from 'node:assert/strict';
-import { findRoles, latentSize, placeRoles, sizeNode } from '../web/modules/canvas_roles.js';
+import { findRoles, latentSize, placeRoles, positiveWords, sizeNode } from '../web/modules/canvas_roles.js';
 
 class Graph {
     constructor() { this._nodes = []; this.links = {}; this.serial = 0; }
@@ -207,3 +207,16 @@ function txt2img() {
 }
 
 console.log('canvas_roles ok');
+
+{ // The words behind the positive prompt: typed ones only.
+    const g = new Graph();
+    const text = g.node('CLIPTextEncode', [['clip', 'CLIP'], ['text', 'STRING']], [['CONDITIONING', 'CONDITIONING']]);
+    const source = g.node('PrimitiveString', [], [['STRING', 'STRING']]);
+    const sampler = g.node('KSampler', [['positive', 'CONDITIONING']]);
+    text.widgets = [{ name: 'text', value: 'a girl and a cat' }];
+    assert.equal(positiveWords(g, sampler), '', 'nothing wired');
+    g.wire(text, 0, sampler, 'positive');
+    assert.equal(positiveWords(g, sampler), 'a girl and a cat');
+    g.wire(source, 0, text, 'text');
+    assert.equal(positiveWords(g, sampler), '', 'a wire brings them');
+}

@@ -28,7 +28,7 @@ GUIDE = {
     "ask": "A question in the user's language: they see the draft in the workbench and accept it or write what to change. Before a long run, ask.",
     "use": 'add_nodes(pose_id="draft:<id>", pose_options={"use":"base"}): the sampler paints over it (any model). "reference": MOSS-Image looks at it, '
            "boxes written into the prompt for you; \"caption\" then says the whole picture (place, light, style, how many people, skin, hair, "
-           "clothes). Left out: whichever suits the canvas. to=\"image\" only loads the picture.",
+           "clothes); without it the canvas's prompt does. Left out: whichever suits the canvas. to=\"image\" only loads the picture.",
     "size": "width/height optional; else the canvas's number of pixels in the draft's shape.",
 }
 
@@ -99,8 +99,9 @@ def _draw(ctx, options):
 
 def _place(ctx, draft_id, options, near_node_id):
     from .mcp_actions import _page
-    from .mcp_canvas_edit import _allowed, _id, _model_line, _next, object_info
+    from .mcp_canvas_edit import _allowed, _id, _next, object_info
 
+    near = None if near_node_id is None else _id(near_node_id, "near_node_id")
     try:
         draft = pose_presets.read(draft_id)
         if options.get("to", "canvas") == "image":
@@ -109,14 +110,13 @@ def _place(ctx, draft_id, options, near_node_id):
             picture = pose_render.render(draft_id, *size)
             target = _id(options["node_id"], "node_id") if "node_id" in options else None
             return _page("add_nodes", {"pose_image": picture["image"], "node_id": target}, timeout=60)
-        built = draft_canvas.build(draft_id, object_info(ctx), _model_line(near_node_id) or {}, options.get("use"), options.get("caption", ""),
-                                   options.get("width"), options.get("height"))
+        line = _page("block_model", {"near_node_id": near, "words": True}) or {}
+        built = draft_canvas.build(draft_id, object_info(ctx), line, options.get("use"), options.get("caption", ""), options.get("width"), options.get("height"))
     except (OSError, ValueError) as exc:
         raise ToolError(pose_render.file_error(exc) if isinstance(exc, OSError) else str(exc)) from exc
     _allowed(ctx, [spec["class_type"] for spec in built["nodes"].values()])
     answer = _next(_page("add_nodes", {"nodes": built["nodes"], "replace": True, "roles": built["roles"],
-                                       "near_node_id": None if near_node_id is None else _id(near_node_id, "near_node_id"),
-                                       "save_node_id": None}, timeout=60))
+                                       "near_node_id": near, "save_node_id": None}, timeout=60))
     if isinstance(answer, dict):
         answer.update(use=built["use"], block=built["block"], size=[built["width"], built["height"]])
         if not answer.get("unwired"):

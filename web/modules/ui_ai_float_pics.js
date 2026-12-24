@@ -71,6 +71,19 @@ export function shotsView(task, ctx) {
     return box;
 }
 
+/** The pictures a question is about (the image blocks of its panel), whole, each opening `ctx.view(images, image)`; null without any. */
+export function askedView(step, ctx) {
+    const images = (step.panel?.blocks || []).filter(block => block.type === 'images').flatMap(block => block.items || []).filter(item => item?.filename);
+    if (!images.length) return null;
+    const box = el('div', 'anomalous-ai-float-asked');
+    for (const image of images.slice(0, ROW)) {
+        const open = button('anomalous-ai-float-asked-open', '', () => ctx.view(images, image), t('aiFloatSeeBig'));
+        open.append(thumb(image, 'anomalous-ai-float-asked-pic'));
+        box.append(open);
+    }
+    return box;
+}
+
 /**
  * The AI's pick among pictures on the card: press one to pick it (one, or several when the question allows), the
  * corner to see it big (`ctx.view(items, item, { pick })`, where it can be picked too), then "That one" sends

@@ -195,9 +195,10 @@ class DraftTests(unittest.TestCase):
 
     def ask(self, draft_id, policy="free", near=None, **options):
         self.patch(mock.patch.object(ai_gates, "policies", return_value={"files": policy}))
-        pages = lambda action, args, **_: self.page(args) if action == "draw_svg" else {"nodes": {}, "reaches_output": True, "asked": args}
+        line = {"model": "moss.safetensors", "width": 832, "height": 1216, "words": "a rainy evening"}
+        pages = lambda action, args, **_: self.page(args) if action == "draw_svg" else line if action == "block_model" else {
+            "nodes": {}, "reaches_output": True, "asked": args}
         with mock.patch("api.mcp_actions._page", side_effect=pages), mock.patch.object(mcp_canvas_edit, "object_info", return_value=MOSS), \
-                mock.patch.object(mcp_canvas_edit, "_model_line", return_value={"model": "moss.safetensors", "width": 832, "height": 1216}), \
                 mock.patch.object(mcp_canvas_edit, "_allowed"):
             return mcp_canvas_edit.add_nodes({}, pose_id=draft_id, pose_options=options, near_node_id=near)
 
@@ -207,6 +208,9 @@ class DraftTests(unittest.TestCase):
         placed = self.ask(answer["draft"], use="reference", caption="A rainy street, two girls")
         self.assertEqual((placed["use"], placed["size"]), ("reference", [832, 1216]))
         self.assertIn(answer["draft"], json.dumps(mcp_drafts.guide(False)))
+        kept = self.ask(answer["draft"], use="reference")["asked"]["nodes"]["words"]["inputs"]["prompt"]
+        self.assertIn('"caption":"a rainy evening"', kept, "nothing said of the whole: the canvas's own words say it")
+        self.assertEqual(draft_notes.whole_view(kept), "a rainy evening", "one draft after another keeps them")
 
     def test_an_ai_is_refused_where_it_should_be(self):
         draft = drafts.draw(UMBRELLA, self.page)[0]["id"]

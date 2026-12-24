@@ -161,6 +161,22 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     assert.equal(await page.evaluate(() => window.app.graph._nodes.find(node => node.type === 'TextEncodeMOSSImageEdit').widgets.find(w => w.name === 'prompt').value), 'positive');
     void draft;
 
+    // One with boxes and nothing said of the whole picture: the canvas's words become that.
+    await build(page, 'moss');
+    await call('add_nodes', { pose_id: (await call('add_nodes', { pose_id: 'draft:new', pose_options: { svg: SVG } })).structuredContent.draft, pose_options: {} });
+    assert.match(await page.evaluate(() => window.app.graph._nodes.find(node => node.type === 'TextEncodeMOSSImageEdit').widgets.find(w => w.name === 'prompt').value),
+        /"caption":"positive"\\\}.*a red umbrella/);
+
+    // Asked about a draft with the co-pilot folded: the picture is on the card, and what to change is written there.
+    const asked = call('add_nodes', { pose_id: 'draft:new', pose_options: { svg: SVG, title: 'ask', ask: '这张草稿行吗？' } });
+    const question = loc('.anomalous-ai-float-ask');
+    await question.locator('.anomalous-ai-float-asked-pic img').waitFor();
+    assert.ok(await question.locator('.anomalous-ai-float-asked-pic img').evaluate(async (img) => { await img.decode(); return img.getBoundingClientRect().height > 150; }));
+    await check('.anomalous-ai-float');
+    await question.locator('.anomalous-ai-float-field').fill('伞再大一点');
+    await question.locator('.anomalous-ai-float-field').press('Enter');
+    assert.equal((await asked).structuredContent.user.text, '伞再大一点');
+
     // English, light and docked, where the words are longest.
     const look = (lang, light) => page.evaluate(([lang, light]) => {
         window.anomalous_browser_lang = lang;

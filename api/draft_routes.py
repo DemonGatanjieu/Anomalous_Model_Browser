@@ -9,10 +9,12 @@ def handover(data):
 
 def block(data):
     """{uses, use} for the canvas model when `check`; else the group with its picture: {nodes, roles, use, image, width, height}."""
-    line = {"model": data.get("model") or "", **{side: data.get("canvas_" + side) for side in ("width", "height")}}
+    line = {"model": data.get("model") or "", "words": data.get("words") or "", **{side: data.get("canvas_" + side) for side in ("width", "height")}}
     if not isinstance(line["model"], str) or len(line["model"]) > 1024 or any(
             n is not None and (type(n) is not int or not 16 <= n <= 4096) for n in (line["width"], line["height"])):
         raise ValueError("Expected the canvas's model name and size.")
+    if not isinstance(line["words"], str):
+        raise ValueError("Expected the canvas's prompt as text.")
     info = node_types()
     if data.get("check") is True:
         ways = draft_canvas.uses(info, line["model"])

@@ -116,8 +116,20 @@ def frame(ratio, width, height):
     return w, h, (width - w) / 2, (height - h) / 2
 
 
-def box_prompt(notes, ratio, width, height, caption=""):
-    """The one-line box prompt for a `width`×`height` picture of this draft, or "" when it has no boxes."""
+def whole_view(words):
+    """What a canvas's prompt says of the whole picture: a box prompt's summary, else all of it."""
+    plain = words
+    for mark in "{}|":
+        plain = plain.replace("\\" + mark, mark)
+    try:
+        words = json.loads(plain)["summary"]["caption"]
+    except (ValueError, KeyError, TypeError):
+        pass
+    return " ".join(str(words).split())[:MAX_SUMMARY]
+
+
+def box_prompt(notes, ratio, width, height, caption):
+    """The one-line box prompt for a `width`×`height` picture of this draft, `caption` saying the whole of it; "" when it has no boxes."""
     if not notes["items"]:
         return ""
     w, h, dx, dy = frame(ratio, width, height)
@@ -133,7 +145,7 @@ def box_prompt(notes, ratio, width, height, caption=""):
     rows.append({"label": "object", "caption": f"{FULL_VIEW}: the entire {width} x {height} scene from edge to edge, with all the space around "
                  "the subjects. Every subject stays at the place and size its box gives it. No zooming in, no recentering, no border.",
                  "bbox": [-(height // 2), -(width // 2), height - height // 2, width - width // 2]})
-    return json.dumps({"summary": {"canvas": "single", "caption": _spoken(caption or notes["summary"])}, "items": rows,
+    return json.dumps({"summary": {"canvas": "single", "caption": _spoken(caption)}, "items": rows,
                        "bbox_coord_space": "abs_centralized", "bbox_format": "yxyx"}, ensure_ascii=False, separators=(",", ":"))
 
 

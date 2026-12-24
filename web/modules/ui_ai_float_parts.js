@@ -20,7 +20,7 @@ import { fetchTasks, postTask } from './ai_task_cache.js';
 import { taskTitle } from './ai_task_title.js';
 import { firstPictureCalled } from './ai_first_picture.js';
 import { handSentence } from './ui_ai_connect.js';
-import { picksView } from './ui_ai_float_pics.js';
+import { askedView, picksView } from './ui_ai_float_pics.js';
 import { floatOutcome } from './ai_float_state.js';
 import { decideGate } from './ui_ai_gate.js';
 import { icon, iconButton } from './ui_ai_icons.js';
@@ -236,6 +236,7 @@ export function askView(task, { step, block, inline, more }, ctx) {
     const head = row('anomalous-ai-float-ask-head', icon('question', 14), words(questionText(step, block), 'anomalous-ai-float-question'));
     const answers = el('div', 'anomalous-ai-float-answers');
     const note = el('div', 'anomalous-ai-float-error');
+    const asked = inline === 'picks' ? null : askedView(step, ctx); // a pick holds its own pictures
     const send = async (body) => {
         const nodes = [...box.querySelectorAll('button, input')];
         nodes.forEach((node) => { node.disabled = true; }); // one answer
@@ -254,6 +255,20 @@ export function askView(task, { step, block, inline, more }, ctx) {
         skip.append(icon('sparkle', 12), el('span', '', t('aiPanelSkip')));
         head.append(skip);
     }
+    const typed = (placeholder) => {
+        const field = el('input', 'anomalous-ai-float-field');
+        field.type = 'text';
+        field.placeholder = placeholder;
+        if (!ctx.previewAction) draftField(field, task.id, step.id, block.id, 'float'); // the same half-typed words as the workbench's
+        const go = iconButton('anomalous-ai-float-go', 'arrowUp', t('aiPanelSend'), () => {
+            if (field.value.trim()) void send({ text: field.value.trim() });
+        }, { iconOnly: true, size: 15 });
+        field.addEventListener('keydown', (event) => {
+            event.stopPropagation();
+            if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) go.click();
+        });
+        return row('anomalous-ai-float-pill-input', field, go);
+    };
     if (inline === 'choices') {
         for (const option of block.options) {
             const chip = button(`anomalous-ai-float-option${option.recommended ? ' is-recommended' : ''}`, '', () => {
@@ -264,26 +279,16 @@ export function askView(task, { step, block, inline, more }, ctx) {
             chip.append(el('span', 'anomalous-ai-float-option-label', optionLabel(option)));
             answers.append(chip);
         }
+        if (asked && block.other) answers.append(typed(t('aiPanelOther'))); // what to change in the picture, in the user's words
     } else if (inline === 'picks') {
         answers.append(...picksView(block, { view: ctx.view, send }));
     } else if (inline === 'input') {
-        const field = el('input', 'anomalous-ai-float-field');
-        field.type = 'text';
-        field.placeholder = block.placeholder || t('aiNowAnswerHere');
-        if (!ctx.previewAction) draftField(field, task.id, step.id, block.id, 'float'); // the same half-typed words as the workbench's
-        const go = iconButton('anomalous-ai-float-go', 'arrowUp', t('aiPanelSend'), () => {
-            if (field.value.trim()) void send({ text: field.value.trim() });
-        }, { iconOnly: true, size: 15 });
-        field.addEventListener('keydown', (event) => {
-            event.stopPropagation();
-            if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) go.click();
-        });
-        answers.append(row('anomalous-ai-float-pill-input', field, go));
+        answers.append(typed(block.placeholder || t('aiNowAnswerHere')));
     } else {
         answers.append(button('anomalous-ai-float-option is-main', t('aiFloatToWorkbench'), ctx.open));
     }
     if (more) answers.append(button('anomalous-ai-float-link', t('aiNowMore', { count: more }), ctx.open));
-    box.append(head, answers, note);
+    box.append(head, ...(asked ? [asked] : []), answers, note);
     return box;
 }
 

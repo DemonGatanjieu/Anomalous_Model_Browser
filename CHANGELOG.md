@@ -5,12 +5,14 @@
 - **控制素材库多了「草稿」：先定构图，再出图**：不会画画也行，让 AI 画一张草稿，你看着说“伞再大一点”“她站左边”，它重画一张，满意了再拿去出图。旧的一张都不会丢。会画的人可以把 PS 等软件导出的图或 SVG 拖进来用。
 - **一键放上画布**：一般的底模拿草稿当底稿，在上面画；MOSS 还能选「给 MOSS 参考」，它看着草稿从头画，每样东西的位置自动写进提示词。接好的都是普通节点，Ctrl+Z 一步退回。
 - **接上 3D 导演（选装）**：摆好的 3D 场景一条命令送进 AMB，灰色人物图、位置框、遮罩、深度图、骨架一次收齐。AI 可以在上面直接画道具，还能让道具躲到人身后。没装 3D 导演，其他功能照常用。
+- **AI 拿图来问你，画布上的小挂牌直接显示图**：以前收成小挂牌时只看得到问题，要展开才看得到图。现在图就在问题下面，点一下看大图，还能直接写哪里要改。
 - **AI 更会控 MOSS 的构图**：多了一种不用下载控制 LoRA 的做法，拿干净的灰模 3D 图或草图当参考就行。还记住了几个常见的坑：手脚先靠构图避险，热茶的烟要写在杯口。
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 
 - **Drafts in the Control Library: settle the composition first**: No drawing skills needed. The AI draws a draft, you look and say "a bigger umbrella" or "put her on the left", and it draws another until you like it; no earlier one is lost. If you do draw, drop in an SVG or a picture exported from Photoshop or any other program.
 - **One press onto the canvas**: Most models paint over the draft. MOSS can also be shown it as a reference: it paints afresh with the draft in view, and the place of each thing is written into the prompt for you. It is all ordinary nodes, and one Ctrl+Z takes it back.
 - **Works with the 3D director (optional)**: One command sends a 3D scene to AMB: the grey view, its boxes and masks, the depth map and the skeleton together. The AI can draw props right on it, even behind a person. Without the 3D director everything else works as before.
+- **When the AI asks about a picture, the small card on the canvas shows it**: Folded, it used to show only the question. Now the picture is under it, opens large on a press, and you can write right there what to change.
 - **The AI is better at composing with MOSS**: It now knows a way that needs no Control LoRA, with a clean grey 3D render or a sketch as the reference, and a few common traps: keep risky hands and feet out of the composition, and tie steam to the rim of the cup.
 - **A new tried card, composing with MOSS**: Boxes, a grey 3D reference, props drawn in their real colours and a colour draft as the base: what each one controls, how to wire it and how to combine them. The Anima card now also says how to compose from a draft. Add it under **AI ways & notes → Prompt notes**; if you added the Anima or MOSS poster card before, remove it and add it again for the new text.
 

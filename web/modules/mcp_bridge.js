@@ -19,7 +19,7 @@ import { canvasBrief, line as briefLine, unwired } from './mcp_canvas_brief.js';
 import { confirmPoseCopy } from './ui_pose_save.js';
 import { drawSvg } from './draft_svg.js';
 import { beginPoseWiring, canvasEditActions } from './mcp_canvas_edit.js';
-import { findRoles, latentSize } from './canvas_roles.js';
+import { findRoles, latentSize, positiveWords } from './canvas_roles.js';
 import { onTaskTab } from './mcp_task_tab.js';
 import { recordCanvasStep } from './canvas_history.js';
 import { chainEnd, loraChain, mainModelLoaders, modelLineStart, planLoraInsertion, spliceLora } from './graph_splice.js';
@@ -423,11 +423,11 @@ async function openModel({ type, path_idx: pathIdx, rel }, getOwner) {
 }
 
 /** The model line of the sampler a block goes with (canvas_roles.js): the server picks a ControlNet that fits it. */
-function blockModel({ near_node_id: nearId, pose }) {
+function blockModel({ near_node_id: nearId, pose, words }) {
     if (pose) return beginPoseWiring(nearId);
     const g = currentGraph();
     const { sampler } = findRoles(g, nearId);
-    return { ...modelLine(g, sampler), ...latentSize(g, sampler) };
+    return { ...modelLine(g, sampler), ...latentSize(g, sampler), ...(words ? { words: positiveWords(g, sampler) } : {}) };
 }
 
 const ACTIONS = {

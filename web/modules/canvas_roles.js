@@ -106,6 +106,15 @@ export function latentSize(g, sampler) {
     return width ? { width, height } : {};
 }
 
+/** The words typed into the node feeding `sampler`'s positive prompt; '' when there are none or a wire brings them. */
+export function positiveWords(g, sampler) {
+    const link = linkOf(g, inputNamed(sampler, 'positive')?.link);
+    const node = link && g.getNodeById(link.origin_id);
+    const box = (node?.widgets || []).find(widget => /^(text|prompt)$/.test(widget.name) && typeof widget.value === 'string');
+    const wired = box && (node.inputs || []).some(item => (item.widget?.name ?? item.name) === box.name && item.link != null);
+    return box && !wired ? box.value : '';
+}
+
 function takers(g, node, slot) {
     return ((node.outputs || [])[slot]?.links || []).map(id => linkOf(g, id)).filter(Boolean)
         .map(link => g.getNodeById(link.target_id)).filter(item => item && !OFF.has(item.mode));

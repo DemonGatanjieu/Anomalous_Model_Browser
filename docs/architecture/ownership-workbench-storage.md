@@ -195,7 +195,8 @@
   that window the co-pilot opens as before. `ui_ai_float_head.js` draws the card's head (badge, name, the window's
   buttons) and the start's. `ui_ai_float_pics.js` puts pictures on the card: the newest results as a row of four
   with "See all", the AI's pick among up to 12 pictures answered right there (press to pick, a corner button to see
-  it big, `ai_float_state.pickFloatAsk` inline 'picks'), and a viewer inside the card (arrows, Esc, "Pick this one";
+  it big, `ai_float_state.pickFloatAsk` inline 'picks'), the pictures a question is about under its words (`askedView`),
+  and a viewer inside the card (arrows, Esc, "Pick this one";
   the desktop window grows for it). Back on the canvas from the desktop window ("Back on the canvas"), the card and
   the co-pilot show a bar under the head with "Back to the desktop window" (`ui_ai_desk_nudge.deskBackBar`) until
   it is used, hidden or the card closes. The create-task response includes `recent_client`, computed from the newest 20 records without summarizing their steps. The desktop handoff can copy its sentence while the opener is still focused. The picture viewer is released when its task or surface closes. `ui_ai_float_drag.js` owns canvas mounting and resize observation and drags the card by its head (`placeFloat` puts

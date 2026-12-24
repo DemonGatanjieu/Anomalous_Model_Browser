@@ -5,7 +5,7 @@
  * sampler gets the picture alone.
  */
 import { app } from '../../../scripts/app.js';
-import { findRoles, latentSize } from './canvas_roles.js';
+import { findRoles, latentSize, positiveWords } from './canvas_roles.js';
 import { modelLineStart } from './graph_splice.js';
 import { draftBlock, placePoseBlock, selectedIds } from './pose_library.js';
 import { poseToSwap } from './pose_use.js';
@@ -13,13 +13,14 @@ import { findModelComboWidget } from './ui_node_model_picker.js';
 
 const graph = () => app.canvas?.graph || app.graph;
 
-/** The sampler a draft goes to with its model and size, or why there is none: {near, model, width, height} or {problem}. */
+/** The sampler a draft goes to with its model, prompt and size, or why there is none: {near, model, words, width, height} or {problem}. */
 export function draftTarget(g = graph()) {
     try {
         const picked = [...selectedIds()].map(id => g.getNodeById(Number(id))).find(node => node?.inputs?.some(input => input.name === 'latent_image'));
         const { sampler, decode } = findRoles(g, picked?.id ?? null);
         if (!decode) return { problem: 'structure' };
-        return { near: sampler.id, model: findModelComboWidget(modelLineStart(g, sampler))?.value || '', ...latentSize(g, sampler) };
+        return { near: sampler.id, model: findModelComboWidget(modelLineStart(g, sampler))?.value || '',
+            words: positiveWords(g, sampler), ...latentSize(g, sampler) };
     } catch {
         return { problem: (g?._nodes || []).some(node => /sampler/i.test(node.type)) ? 'several' : 'no_sampler' };
     }
@@ -91,7 +92,7 @@ export function draftUse({ scope, t, onChange }) {
 
     async function place(id) {
         const target = draftTarget();
-        const block = await draftBlock({ id, use, model: target.model, canvas_width: target.width, canvas_height: target.height });
+        const block = await draftBlock({ id, use, model: target.model, words: target.words, canvas_width: target.width, canvas_height: target.height });
         if (scope.signal.aborted) return null;
         await placePoseBlock(block.nodes, block.roles, undefined, target.near);
         return block;
