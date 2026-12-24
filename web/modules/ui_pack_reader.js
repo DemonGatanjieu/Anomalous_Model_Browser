@@ -161,7 +161,7 @@ export function openPackReader({ owner, pack, title, on }) {
         const wish = (await anomalousPrompt(t('packTryAsk'), '', t('packTry'), { multiline: true, rows: 3, maxLength: 1000 }))?.trim();
         if (!wish || life.signal.aborted) return;
         const where = t('packTryWhere', { chapter: `${pack}/${record.chapter}`, heading: record.heading });
-        await startTask(owner, t('packTryTask', { name }), [], close, {}, [t('packTryWish', { wish }), where, only(record.chapter)].filter(Boolean).join('\n'));
+        await startTask(owner, { title: t('packTryTask', { name }), note: [t('packTryWish', { wish }), where, only(record.chapter)].filter(Boolean).join('\n') }, close);
     }
 
     /** Opens record or chapter `id`. */

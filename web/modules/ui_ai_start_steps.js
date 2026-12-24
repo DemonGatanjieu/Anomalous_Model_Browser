@@ -1,18 +1,12 @@
 /**
- * A starter sheet in steps (the private card's, ui_ai_starter_sheet.js): numbered dots on top, one step's
+ * A sheet in steps ("Run my preset", ui_ai_preset_sheet.js): numbered dots on top, one step's
  * question and fields at a time, and at the foot Back (Cancel on the first step) and Next, Start on the last.
  * A step's `check()` returns what is missing, to stay on that step; `shown()` runs each time it opens.
  */
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /** `steps`: [{title, nodes, check?, shown?}]; `go` is the sheet's Start button, `say(missing)` shows what is
  * missing ('' clears it). Returns the sheet's {nodes, actions}. */
@@ -31,16 +25,12 @@ export function startSteps(steps, { go, cancel, say }) {
         page.append(el('h3', 'anomalous-ai-start-step-title', step.title), ...step.nodes);
         return page;
     });
-    const back = el('button', 'anomalous-ai-link');
-    back.type = 'button';
-    back.onclick = () => (at ? show(at - 1) : cancel());
-    const next = el('button', 'anomalous-ai-start-go', t('aiStartNext'));
-    next.type = 'button';
-    next.onclick = () => {
+    const back = button('anomalous-ai-link', '', () => (at ? show(at - 1) : cancel()));
+    const next = button('anomalous-ai-start-go', t('aiStartNext'), () => {
         const missing = steps[at].check?.();
         if (missing) say(missing);
         else show(at + 1);
-    };
+    });
 
     function show(index) {
         at = index;

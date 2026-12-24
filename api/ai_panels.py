@@ -428,9 +428,6 @@ def _collect(client, panel_id, task_id=None):
                 elif step.get("tool") == "user_standin":  # a stand-in picture the user released (ai_release.py)
                     message.update(kind="standin", text=step.get("text") or "",
                                    _released=[path for path in (ai_marks.path_of(task["id"], item["file"]) for item in step.get("released") or []) if path])
-                elif step.get("tool") == "user_pictures":
-                    from . import ai_pictures
-                    message.update(ai_pictures.message_of(step))  # the pictures themselves go with it
                 elif step.get("refs"):
                     from . import ai_message_refs
                     message.update(ai_message_refs.message_of(step))  # what its "@" point at, pictures attached

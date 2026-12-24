@@ -49,6 +49,14 @@ const commonParts = {
         readDoc: async file => ({ name: file.name, text: `DOC:${file.name}` }),
     },
     './ui_ai_drop.js': {
+        PICTURE_ACCEPT: 'image/png,image/jpeg,image/webp,image/gif',
+        filePicker: (_accept, take) => {
+            fileTake = take;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.hidden = true;
+            return { input, choose: () => { fileChooseCount++; } };
+        },
         takePictures: (_box, _field, opts) => {
             dropHandlers = opts;
             return async files => {
@@ -88,16 +96,6 @@ const commonParts = {
             };
         },
     },
-    './ui_ai_start_attach.js': {
-        PICTURE_ACCEPT: 'image/png,image/jpeg,image/webp,image/gif',
-        filePicker: (_accept, take) => {
-            fileTake = take;
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.hidden = true;
-            return { input, choose: () => { fileChooseCount++; } };
-        },
-    },
 };
 
 const real = name => import(`../web/modules/${name}`);
@@ -111,7 +109,6 @@ const homeMod = await load('ui_copilot_home.js', {
     './ai_start_draft.js': await real('ai_start_draft.js'),
     './ai_start_scenes.js': await real('ai_start_scenes.js'),
     './ui_ai_slash_list.js': await real('ui_ai_slash_list.js'),
-    './ui_ai_starter_cards.js': { readStarters: async () => null },
     './ui_copilot_home_scenes.js': { canvasChips: () => null, startStrip: () => null },
     './first_steps.js': { aiCame: () => true, watchFirstSteps() {} },
     './ui_first_steps.js': { firstSteps: () => document.createElement('section') },

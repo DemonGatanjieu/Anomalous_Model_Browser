@@ -46,8 +46,8 @@ function open(ctx = {}) {
     host = document.createElement('div');
     document.body.append(host);
     home = drawHome(host, { tasks: [], read: true, connected: false, draft: startDraft, start: (text, how) => { calls.push(['start', text, how]); },
-        open: id => calls.push(['open', id]), allTasks() {}, connect: () => calls.push(['connect']), voice: () => calls.push(['voice']),
-        form: (id, seed) => calls.push(['form', id, seed]), ...ctx });
+        open: id => calls.push(['open', id]), allTasks() {}, connect: () => calls.push(['connect']),
+        form: id => calls.push(['form', id]), toTask: (task, text, brought) => calls.push(['toTask', task.id, text, brought]), ...ctx });
     return host.querySelector('.anomalous-copilot-home-input');
 }
 const all = selector => host.querySelectorAll(selector);
@@ -98,7 +98,7 @@ assert.equal(lit(), rows()[1]);
 type(field, '/配音');
 assert.deepEqual(rows(), ['voice']);
 assert.equal(press(field, 'Enter').defaultPrevented, true);
-assert.deepEqual(calls, [['voice']]);
+assert.deepEqual(calls, [['form', 'voice']]);
 assert.equal(field.value, '', '"/" and its words are the list\'s, not the user\'s');
 type(field, '、draw');
 assert.equal(lit(), 'say', 'the key on a Chinese keyboard, an English word');
@@ -124,9 +124,9 @@ fire(field, 'compositionstart');
 type(field, '/pei', { isComposing: true });
 assert.deepEqual(rows(), before, 'a word half composed does not narrow the list');
 press(field, 'Enter', { isComposing: true, keyCode: 229 });
-assert.deepEqual(calls, [['voice']], 'nor does its Enter take or send anything');
+assert.deepEqual(calls, [['form', 'voice']], 'nor does its Enter take or send anything');
 press(field, 'Enter', { isComposing: false, keyCode: 229 });
-assert.deepEqual(calls, [['voice']], 'Windows IME keyCode 229 with isComposing false does not send either');
+assert.deepEqual(calls, [['form', 'voice']], 'Windows IME keyCode 229 with isComposing false does not send either');
 field.value = '/配';
 fire(field, 'compositionend');
 assert.deepEqual(rows(), ['voice']);
@@ -165,7 +165,7 @@ assert.ok(shown('.anomalous-copilot-home-strip-line.is-sure').length >= 2);
 fire(buttonNamed(host, t('copilotStartAnother')), 'click');
 assert.equal(field.value, startSentences('say')[1]);
 fire(buttonNamed(host, t('copilotStartForm')), 'click');
-assert.deepEqual(calls.at(-1), ['form', 'say', { text: startSentences('say')[1], picture: null }], 'the full form starts from what is written');
+assert.deepEqual([calls.at(-1), startDraft.text], [['form', 'say'], startSentences('say')[1]], 'the full form starts from what is written');
 fire(host.querySelector('.anomalous-copilot-home-strip-close'), 'click');
 assert.equal(startDraft.start, '');
 type(field, 'mine');

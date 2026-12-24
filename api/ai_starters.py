@@ -1,9 +1,8 @@
-"""What the home page's "Let the AI do it" section needs in one read (web/modules/ui_ai_starters.js):
-the user's saved workflows with their presets (方案, mcp_tools.plans) for the "Run my preset" card,
-whether the gates ask before a download (the card's tag shows only then), whether any AI app has come and
-how many base models ComfyUI lists (a card's sheet says what is in place before Start), and the AI app that came
-last with the tool list it holds: a short one (mcp_tool_sets.py) cannot take a task handed over in
-Anomalous, which the section says. GET /anomalous/ai_starters, a read. GET /anomalous/ai_callers tells the
+"""What a start with an AI needs in one read (web/modules/ai_start_scenes.js readStarters): the user's saved
+workflows with their presets (方案, mcp_tools.plans), also for the Workflows page's "Run my preset", whether the
+gates ask before a download (the promise shows only then), whether any AI app has come and how many base models
+ComfyUI lists (what is in place before Start), and the AI app that came last with the tool list it holds: a short
+one (mcp_tool_sets.py) cannot take a task handed over in Anomalous, which Home says. GET /anomalous/ai_starters, a read. GET /anomalous/ai_callers tells the
 Connect guide which app called last since ComfyUI started (ai_callers.latest), so it can say one has come.
 """
 

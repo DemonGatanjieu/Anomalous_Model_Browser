@@ -283,7 +283,7 @@ async function loadWorkbenchImage(index) {
             index,
             total,
             (newIdx) => loadWorkbenchImage(newIdx),
-            { workbench: wb, onDismiss: dismissWorkbench, onCompare: compareWithCanvas, onHandToAi: item => handImageToAi(wb.owner, item, dismissWorkbench) },
+            { workbench: wb, onDismiss: dismissWorkbench, onCompare: compareWithCanvas, onHandToAi: item => handImageToAi(item, dismissWorkbench) },
         );
         wb.headerEl.replaceWith(newHeader);
         wb.headerEl = newHeader;
@@ -474,7 +474,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
         currentIndex,
         items.length,
         (idx) => loadWorkbenchImage(idx),
-        { workbench: wb, onDismiss: dismissWorkbench, onCompare: compareWithCanvas, onHandToAi: item => handImageToAi(wb.owner, item, dismissWorkbench) },
+        { workbench: wb, onDismiss: dismissWorkbench, onCompare: compareWithCanvas, onHandToAi: item => handImageToAi(item, dismissWorkbench) },
     );
     wb.headerEl = headerEl;
     dialog.appendChild(headerEl);

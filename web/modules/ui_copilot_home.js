@@ -2,7 +2,8 @@
  * The AI co-pilot with no task open (ui_copilot.js): a box to say what the AI should do, always first and ready to
  * type in. Under it, while it is not done, the getting-started list (ui_first_steps.js); for someone no AI ever came to,
  * one line on how to connect one; a few chips for the canvas in front (ai_canvas_sense.js); the tasks worth going on
- * with. "/" in the box, or its button, lists every way to start (ui_ai_slash_list.js). A way to start picked anywhere
+ * with. What is handed to an AI elsewhere in Anomalous (ui_ai_handoff.js handOver) lands in the box too, and can go to the
+ * task an AI is on now instead of a new one. "/" in the box, or its button, lists every way to start (ui_ai_slash_list.js). A way to start picked anywhere
  * puts its sentence in the box and travels with it (ai_start_scenes.js); a strip says what it will do and leave alone.
  * Privacy is a switch in the box, so a task can be private from its first word (remembered in this browser).
  * The page is drawn once and then kept: news about tasks or the canvas changes only the part it is about, never
@@ -12,14 +13,13 @@
 import { translate as t } from './locales.js';
 import { senseCanvas, watchCanvas } from './ai_canvas_sense.js';
 import { fillDraft, holdsFilled, ownWords } from './ai_start_draft.js';
-import { isExample, startGroups, startOf, startSentences } from './ai_start_scenes.js';
+import { isExample, readStarters, startGroups, startOf, startSentences } from './ai_start_scenes.js';
 import { taskTitle } from './ai_task_title.js';
 import { taskState } from './ai_task_view.js';
 import { hideButton } from './ai_hide_mark.js';
 import { pictureItem } from './ui_ai_gallery_pick.js';
 import { icon } from './ui_ai_icons.js';
 import { slashList } from './ui_ai_slash_list.js';
-import { readStarters } from './ui_ai_starter_cards.js';
 import { createHomeAttach } from './ui_copilot_home_attach.js';
 import { canvasChips, startStrip } from './ui_copilot_home_scenes.js';
 import { watchFirstSteps } from './first_steps.js';
@@ -94,6 +94,13 @@ export function privacySwitch(field, { base = 'anomalous-copilot-home-privacy', 
     return { toggle, note, isOn: () => on };
 }
 
+/** What was handed over can go to `task`, the one an AI is on now: its name and `give`. */
+function liveLine(task, give) {
+    const line = el('div', 'anomalous-copilot-home-connect');
+    line.append(icon('sparkle', 16), el('span', 'anomalous-copilot-home-connect-say', t('copilotLive', { task: taskTitle(task) })), button('anomalous-copilot-link', t('copilotLiveGive'), give));
+    return line;
+}
+
 /** For someone no AI ever worked for: one line, and the way to connect one. */
 function connectLine(connect) {
     const line = el('div', 'anomalous-copilot-home-connect');
@@ -120,17 +127,17 @@ function taskRows(tasks, ctx) {
 /**
  * Draws the start into `box`. `ctx`: {tasks (summaries, newest first), read (false until they were read, 'failed'),
  * connected, owner, draft (ai_start_draft.js, kept by the caller), start(text, {start, secret, refs, notes}), open(id),
- * allTasks(), connect(), voice(), form(id, seed)}. Returns {update({tasks, read, connected}), focus(), dispose()}.
+ * allTasks(), connect(), form(id), toTask(id, text, brought)}. Returns {update({tasks, read, connected}), focus(), dispose()}.
  */
 export function drawHome(box, ctx) {
-    const draft = ctx.draft || { text: '', filled: '', start: '', pictures: [], notes: [] };
+    const draft = ctx.draft || { text: '', filled: '', start: '' };
     let now = { tasks: ctx.tasks, read: ctx.read ?? true, connected: ctx.connected };
     let list = null; // the getting-started list, once read: it knows whether an AI ever came
     let starters = null; // the server's word on downloads, models and saved workflows; read for the first strip or row
     let asked = false;
 
     const page = el('div', 'anomalous-copilot-home');
-    const holders = Object.fromEntries(['strip', 'steps', 'connect', 'canvas', 'tasks'].map(name => [name, el('div', 'anomalous-copilot-home-part')]));
+    const holders = Object.fromEntries(['strip', 'live', 'steps', 'connect', 'canvas', 'tasks'].map(name => [name, el('div', 'anomalous-copilot-home-part')]));
     const place = (name, node) => { // an empty part takes no room
         holders[name].replaceChildren(...(node ? [node] : []));
         holders[name].hidden = !node;
@@ -143,7 +150,7 @@ export function drawHome(box, ctx) {
     field.setAttribute('aria-label', t('copilotHomeTitle'));
     field.value = draft.text || '';
     const ask = el('div', 'anomalous-copilot-home-ask');
-    const attach = createHomeAttach(ask, field, draft, () => drawStrip());
+    const attach = createHomeAttach(ask, field, draft, () => { drawStrip(); drawLive(); });
     const secret = () => privacy.isOn();
     const privacy = privacySwitch(field, { short: true, changed: () => {
         if (draft.start !== 'error' || !holdsFilled(draft)) return;
@@ -156,6 +163,7 @@ export function drawHome(box, ctx) {
 
     function drawStrip() {
         const start = startOf(draft.start);
+        drawLive();
         if (!start || (start.ask && start.scene === 'canvas')) {
             place('strip', null);
             return drawConnect();
@@ -173,19 +181,22 @@ export function drawHome(box, ctx) {
             drop: () => { draft.start = ''; drawStrip(); field.focus(); },
             picture: start.scene === 'picture' && !draft.pictures.length ? () => attach.pickPicture() : null,
             another: sentences.length > 1 && holdsFilled(draft) ? () => { write(next); drawStrip(); field.focus(); } : null,
-            form: () => ctx.form?.(start.scene, seed()),
+            form: () => ctx.form?.(start.scene),
         }));
         drawConnect();
     }
 
-    const seed = () => ({ text: field.value.trim(), picture: draft.pictures[0] || null });
+    /** Something was handed over while an AI is on a task: that one can take it. */
+    function drawLive() {
+        const live = draft.handed && attach.hasItems() && now.tasks.find(task => !task.ended && !task.removed);
+        place('live', live ? liveLine(live, () => void ctx.toTask(live, field.value.trim(), attach.read())) : null);
+    }
 
     /** A way to start was pressed; `typed`: from "/…" in the box, which is the list's and not the user's words. */
     function pick(start, typed = false) {
         if (typed) Object.assign(draft, { text: '', filled: '' });
         if (typed) field.value = '';
-        if (start.id === 'voice') return ctx.voice?.();
-        if (start.form) return ctx.form?.(start.id, seed());
+        if (start.form) return ctx.form?.(start.id);
         const sense = senseCanvas();
         draft.start = start.id;
         write(startSentences(start.id, { why: sense.why, secret: secret() })[0], isExample(start.id));
@@ -264,18 +275,28 @@ export function drawHome(box, ctx) {
 
     const canvas = watchCanvas(drawCanvas, () => holders.canvas.matches?.(':hover'));
 
-    page.append(ask, attach.status, privacy.note, holders.strip, holders.steps, holders.connect, holders.canvas, holders.tasks);
+    page.append(ask, attach.status, privacy.note, holders.strip, holders.live, holders.steps, holders.connect, holders.canvas, holders.tasks);
     place('steps', firstSteps(ctx.owner));
     watchFirstSteps(holders.connect, (read) => { list = read; drawConnect(); });
     box.replaceChildren(page);
     drawStrip();
     drawUnder();
-    const focus = () => field.focus({ preventScroll: true });
+    /** In sight again: with what was handed over meanwhile. */
+    const focus = () => {
+        field.value = draft.text || '';
+        attach.draw();
+        drawStrip();
+        const asked = startOf(draft.ask);
+        draft.ask = '';
+        if (asked) pick(asked);
+        field.focus({ preventScroll: true });
+    };
     requestAnimationFrame(focus);
     return {
         update(next) {
             now = { ...now, ...next };
             drawConnect();
+            drawLive();
             calmly('tasks', drawTasks);
         },
         focus,

@@ -112,7 +112,7 @@ export function createDetailHead(owner, model, onBack, onOpen) {
             type: where.type, root: where.path_idx, name: name.textContent,
             rel: [String(where.subfolder || '').replace(/^\/+|\/+$/g, ''), model.filename].filter(Boolean).join('/'),
         }, onBack), t('retypeHint')),
-        button('anomalous-detail-action', `✦ ${t('aiHand')}`, () => handModelToAi(owner, model, where), t('aiHandHint')),
+        button('anomalous-detail-action', `✦ ${t('aiHand')}`, () => handModelToAi(model, where), t('aiHandHint')),
     );
 
     // What it made: one row of its newest outputs, View all for the rest (ui_model_history.js); none, nothing.

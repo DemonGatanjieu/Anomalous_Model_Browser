@@ -1,5 +1,5 @@
 /**
- * Parts of the home page's private starter sheet (ui_ai_starter_sheet.js). The LoRAs to use besides the
+ * Parts of the private start's form (ui_ai_start_form.js). The LoRAs to use besides the
  * main model: picked in the model window (ui_ai_model_pick.js), several at once, from the materials catalog
  * (ai_toolbox_data.js), each a chip with ×; the first message names them by file name, which the task's privacy hands the AI as
  * tokens (api/ai_sealed_models.py), so a LoRA the user lets the AI see by name is not offered. And what

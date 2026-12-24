@@ -2,47 +2,6 @@
    computer can voice it, the script, the wishes), the co-pilot start's chip, and the audio a speak step made in
    the conversation (ui_ai_audio_results.js). */
 
-.anomalous-ai-start-voice {
-    display: flex;
-    grid-column: 1 / -1;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 10px 16px;
-    border: 1px dashed color-mix(in srgb, var(--amb-link) 40%, var(--amb-border));
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--amb-link) 5%, var(--amb-bg-card));
-    color: var(--amb-text-main);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.anomalous-ai-start-voice:hover {
-    border-style: solid;
-    background: var(--amb-bg-card-hover);
-}
-
-.anomalous-ai-start-voice > .anomalous-tb-icon:first-child {
-    color: var(--amb-link);
-}
-
-.anomalous-ai-start-voice-title {
-    flex: none;
-    font-size: 0.95em;
-    font-weight: 600;
-}
-
-.anomalous-ai-start-voice-body {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--amb-text-muted);
-    font-size: 0.82em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .anomalous-ai-start-sheet-icon {
     display: inline-flex;
     flex: none;

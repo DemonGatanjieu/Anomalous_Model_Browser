@@ -1,5 +1,5 @@
-"""The home page's AI cards (api/ai_starters.py, web/modules/ui_ai_starter_sheet.js): the saved workflows with
-their presets, which tool list the AI app that came last holds, and every card's words in both languages."""
+"""What a start with an AI needs to know (api/ai_starters.py): the saved workflows with their presets and which tool
+list the AI app that came last holds; and the words of the starts' forms (ui_ai_start_form.js) in both languages."""
 import json
 import os
 import re
@@ -69,21 +69,21 @@ class StarterTests(unittest.TestCase):
         self.assertEqual(len(ai_callers._seen), ai_callers.MAX_SEEN, "the oldest go")
         self.assertEqual(ai_callers.latest()["client"], f"app {ai_callers.MAX_SEEN + 4}")
 
-    def test_every_card_has_its_words_in_both_languages(self):
-        sheet = (PLUGIN / "web" / "modules" / "ui_ai_starter_sheet.js").read_text(encoding="utf-8")
-        words = (PLUGIN / "web" / "modules" / "locales.js").read_text(encoding="utf-8")
-        cards = re.findall(r"\{ id: '(\w+)', icon: '\w+', tags: \[([^\]]*)\](?:, lines: \[(.*?)\])? \}", sheet)
-        self.assertEqual([card[0] for card in cards], ["plan", "say", "picture", "private", "canvas"])
-        keys = set()
-        for card, tags, lines in cards:
-            keys |= {f"aiStart_{card}_title", f"aiStart_{card}_body"}
-            keys |= {f"aiStart_{card}_{kind}" for kind in re.findall(r"\['(\w+)'\]", lines)}
-            keys |= {f"aiStartTag_{tag}" for tag in re.findall(r"'(\w+)'", tags)} | {f"aiStartTagHint_{tag}" for tag in re.findall(r"'(\w+)'", tags)}
-            keys |= {f"aiStartSheet_{kind}" for kind in re.findall(r"\['(\w+)'\]", lines)}
-        voice = re.search(r"export const VOICE = \{ id: '(\w+)', icon: '\w+', art: false, lines: \[(.*?)\] \}", sheet)
-        self.assertEqual(voice.group(1), "voice", "Voice a script: the bar under the six cards")
-        keys |= {f"aiStart_voice_{kind}" for kind in ["title", "body", *re.findall(r"\['(\w+)'\]", voice.group(2))]}
-        keys |= set(re.findall(r"t\('(aiStart\w+)'", sheet)) | {"aiStart_preset_title", "aiStart_preset_kept"}  # "Run my preset", a home card
+    def test_every_start_has_its_words_in_both_languages(self):
+        modules = PLUGIN / "web" / "modules"
+        words = (modules / "locales.js").read_text(encoding="utf-8")
+        table = (modules / "ai_start_scenes.js").read_text(encoding="utf-8")
+        form = (modules / "ui_ai_start_form.js").read_text(encoding="utf-8")
+        scenes = re.findall(r"^    (\w+): \{ icon: '\w+', (?:sure: \[([^\]]*)\])?", table.split("const ASKS")[0], re.M)
+        self.assertEqual([name for name, _ in scenes], ["say", "picture", "plan", "private", "voice"])
+        keys = {f"aiStart_{name}_title" for name, _ in scenes}
+        keys |= {f"copilotStartSure_{tag}" for _, sure in scenes for tag in re.findall(r"'(\w+)'", sure)}
+        promises = re.findall(r"(\w+): \[('[^\]]*)\]", re.search(r"const PROMISES = \{(.*?)\};", form).group(1))
+        self.assertEqual([name for name, _ in promises], ["say", "private", "voice"], "the starts with a form")
+        for name, kinds in promises:
+            keys |= {f"aiStart_{name}_body"} | {f"aiStart_{name}_{kind}" for kind in re.findall(r"'(\w+)'", kinds)}
+            keys |= {f"aiStartSheet_{kind}" for kind in re.findall(r"'(\w+)'", kinds)}
+        keys |= set(re.findall(r"'(aiStart\w+)'", table + form))
         for key in sorted(keys):
             self.assertEqual(words.count(f"        {key}: "), 2, key)
 

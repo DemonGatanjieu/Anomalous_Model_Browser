@@ -42,7 +42,11 @@ class RefsTests(unittest.TestCase):
         import os
         from api import ai_pictures, ai_task_changes
         name = picture("bye.png")
-        ai_pictures.hand(self.task, [name, picture("stay.png")])
+        with ai_tasks._lock:
+            task = ai_tasks._load()[self.task]
+            task["steps"].append({"id": "made", "at": 1.0, "tool": "run_workflow", "ok": True, "state": "done",
+                                  "results": [{"type": "image", "folder": "output", "filename": each, "subfolder": ""} for each in (name, picture("stay.png"))]})
+            ai_tasks._save(task)
         os.remove(os.path.join(OUTPUT, name))
         marked = ai_pictures.mark_gone(ai_tasks.get_task(self.task))
         results = marked["steps"][-1]["results"]

@@ -50,7 +50,7 @@ try {
             Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
                 writeText: async text => copied.push({ text, focused: document.hasFocus() }),
             } });
-            await startTask({}, 'handoff', []);
+            await startTask({}, { title: 'handoff' });
             check(!requests.includes('/anomalous/ai_tasks?limit=20'), 'desktop handoff fetched a second task list');
             const win = window.documentPictureInPicture?.window;
             check(win?.document.querySelector('#anomalous-ai-float'), 'card did not reach Document PiP');

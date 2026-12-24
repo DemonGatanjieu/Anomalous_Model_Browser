@@ -3,7 +3,7 @@
 // voice, a pasted or dropped script starts a task whose first message says how (list_voices, speak, ask when
 // unsure) and what the user chose, the script following in messages that fit; without Anomalous_TTS, without a
 // usable voice or when the list does not come, the page says so, offers the way on, and Start makes no task.
-// The starter bar, the co-pilot's chip and the composer's switch reach it. No native dialog may open.
+// "/" in the co-pilot's box reaches it, and its form starts the task. No native dialog may open.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle } from './fake_page/dom.mjs';
 
@@ -30,9 +30,9 @@ const { scriptParts, speakersOf, voiceNote, voiceReadiness, MAX_SCRIPT_CHARS, PA
 const { voiceFields } = await import('../web/modules/ui_ai_voice_sheet.js');
 const { createTask } = await import('../web/modules/ui_ai_handoff.js');
 const { audioResults, audioUrl } = await import('../web/modules/ui_ai_audio_results.js');
-const { starterGrid } = await import('../web/modules/ui_ai_starter_cards.js');
 const { drawHome } = await import('../web/modules/ui_copilot_home.js');
-const { COMPOSER_STARTERS, STARTERS, VOICE } = await import('../web/modules/ui_ai_starter_sheet.js');
+const { renderStartForm } = await import('../web/modules/ui_ai_start_form.js');
+const { startDraft } = await import('../web/modules/ai_start_draft.js');
 
 // The pure rules.
 assert.deepEqual(speakersOf('小狐：今天下雪了。\n旁白: 她推开窗。\n【小狐】：好冷！\nhttps://x.y\n（风声）\n小狐：走吧'), ['小狐', '旁白']);
@@ -63,7 +63,7 @@ const status = host => host.querySelector('.anomalous-ai-voice-status');
 {
     const { host, fields } = await sheet('ready');
     assert.equal(status(host).textContent, t('aiVoiceReady', { count: 2 }), 'a voice with an error is not counted');
-    assert.equal(fields.task(), 'aiVoiceNeedScript', 'nothing pasted: said, no task');
+    assert.deepEqual(fields.task(), { errorKey: 'aiVoiceNeedScript' }, 'nothing pasted: said, no task');
     const box = host.querySelector('textarea');
     box.value = '小狐：今天下雪了。\n旁白：她推开了窗。';
     fire(box, 'input');
@@ -72,14 +72,14 @@ const status = host => host.querySelector('.anomalous-ai-voice-status');
     fire(buttonNamed(host, t('aiVoiceSplit_turn')), 'click');
     const task = fields.task();
     assert.equal(task.title, t('aiVoiceTask', { first: '小狐：今天下雪了。' }));
-    assert.deepEqual(task.switches, {}, 'no new canvas tab for a voice task');
+    assert.equal(task.switches, undefined, 'no new canvas tab for a voice task');
     assert.ok(task.note.includes(t('aiVoiceNoteVoices', { names: '旁白' })) && task.note.includes(t('aiVoiceNoteTurn')));
     assert.ok(task.note.length < 2000, 'the first message fits');
-    assert.deepEqual(task.brought.notes, [`${t('aiVoiceScriptPart', { number: 1, count: 1 })}\n小狐：今天下雪了。\n旁白：她推开了窗。`]);
+    assert.deepEqual(task.notes, [`${t('aiVoiceScriptPart', { number: 1, count: 1 })}\n小狐：今天下雪了。\n旁白：她推开了窗。`]);
     // Handed over the way Start does: the task, the first message, then the script.
-    await createTask(task.title, [], { note: task.note, notes: task.brought.notes });
+    await createTask(task);
     const sent = server.writes('/anomalous/ai_tasks/t1/message').map(call => JSON.parse(call.body).text);
-    assert.deepEqual(sent, [task.note, ...task.brought.notes]);
+    assert.deepEqual(sent, [task.note, ...task.notes]);
     fields.stop();
     host.remove();
 }
@@ -114,7 +114,7 @@ for (const [state, words, action, need] of [
     assert.ok(status(host).textContent.includes(words), state);
     assert.ok(host.querySelector('.anomalous-ai-voice-field').hidden, `${state}: no voices to pick`);
     host.querySelector('textarea').value = '小狐：你好';
-    assert.equal(fields.task(), need, `${state}: Start says what first`);
+    assert.deepEqual(fields.task(), { errorKey: need }, `${state}: Start says what first`);
     if (state === 'error') {
         tts = 'ready';
         fire(buttonNamed(host, action), 'click');
@@ -143,22 +143,35 @@ assert.equal(server.writes('/anomalous/ai_tasks').filter(call => call.url === '/
     assert.deepEqual(shown, [{ page: 'audio-gallery' }]);
     assert.equal(audioResults({ results: [{ type: 'image' }] }, {}), null, 'a step without audio draws nothing');
 }
-// The ways in: the bar under the cards, "/" in the co-pilot's box, the composer's switch.
+// The way in: "/" in the co-pilot's box.
 {
-    const picked = [];
-    const grid = starterGrid(Promise.resolve(null), id => picked.push(id));
-    assert.equal(grid.querySelectorAll('.anomalous-ai-start-card').length, STARTERS.length, 'no card of its own');
-    fire(grid.querySelector('.anomalous-ai-start-voice'), 'click');
-    assert.deepEqual(picked, ['voice']);
-    assert.ok(COMPOSER_STARTERS.includes(VOICE.id));
     const home = document.createElement('div');
     document.body.append(home);
-    let voiced = 0;
-    drawHome(home, { tasks: [], connected: true, canvasName: '', start() {}, open() {}, allTasks() {}, connect() {}, voice: () => { voiced += 1; } });
+    const forms = [];
+    drawHome(home, { tasks: [], connected: true, start() {}, open() {}, allTasks() {}, connect() {}, form: id => forms.push(id) });
     home.querySelector('.anomalous-copilot-home-slash').click();
     fire(home.querySelectorAll('.anomalous-ai-slash-row').find(row => row.dataset.start === 'voice'), 'click');
-    assert.equal(voiced, 1);
+    assert.deepEqual(forms, ['voice']);
     home.remove();
+}
+// The three forms open with what the box holds, and "back" leaves it there.
+for (const [id, selector] of [['say', 'textarea'], ['private', '.is-sealed textarea'], ['voice', '.anomalous-ai-voice-script']]) {
+    startDraft.text = 'a barn at night';
+    let backs = 0;
+    const host = document.createElement('div');
+    document.body.append(host);
+    const put = renderStartForm(host, { owner: null, id, back: () => { backs += 1; }, done() {} });
+    await settle();
+    assert.equal(host.querySelector(selector).value, id === 'voice' ? '' : 'a barn at night', id);
+    if (id === 'say') {
+        host.querySelector('textarea').value = 'a barn at dawn';
+        fire(host.querySelector('textarea'), 'input');
+        assert.equal(startDraft.text, 'a barn at dawn', 'the same words, in the box too');
+    }
+    fire(host.querySelector('.anomalous-copilot-back'), 'click');
+    assert.equal(backs, 1);
+    put();
+    host.remove();
 }
 await settle();
 assert.deepEqual(nativeCalls, []);

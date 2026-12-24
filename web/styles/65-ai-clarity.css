@@ -85,6 +85,3 @@
 /* The right column's pages (ui_ai_side.js, ui_ai_side_views.js): pictures to pick two to a row, so a question is
    not taller than the screen; no materials yet is one quiet line over the two buttons that add them. */
 .anomalous-ai-stage .anomalous-ai-picks-grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 8px; }
-
-/* A narrow window's "‹ All tasks" never breaks beside a long title (the title gives way). */
-.anomalous-ai-back { flex: none; white-space: nowrap; }

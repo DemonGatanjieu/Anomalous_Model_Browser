@@ -1,6 +1,6 @@
 /**
  * "Take a saved prompt" beside a prompt the user writes for a private task (the private card's sealed prompt,
- * ui_ai_starter_sheet.js; the prompt box an AI asks with, ui_ai_prompt_box.js). Its press opens a window of a fixed
+ * ui_ai_start_form.js; the prompt box an AI asks with, ui_ai_prompt_box.js). Its press opens a window of a fixed
  * height, picked on the left and seen on the right: tabs by where prompts are kept ("Prompts", "Combos",
  * "Workflows", each with how many hold one; empty ones left out, the last one opened again) and one search over the
  * cards, small and alike (a cover and a name; a saved prompt, having none, its tags and first words), the only part

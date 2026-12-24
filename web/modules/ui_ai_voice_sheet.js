@@ -1,6 +1,5 @@
 /**
- * "Voice a script" (发剧本配音) on the AI workbench's start page (ui_ai_starter_sheet.js renderStarterComposer,
- * card `voice`): first whether this computer can voice it (Anomalous_TTS and a usable character voice, read
+ * "Voice a script" (发剧本配音), a start with a form of its own (ui_ai_start_form.js): first whether this computer can voice it (Anomalous_TTS and a usable character voice, read
  * with audio_engines.js loadVoices; without them a gentle line and the way to the Voices page, and Start says
  * so instead of starting), then the script (pasted, or a .txt / .md chosen or dropped, read as text only) with
  * the speakers found in it, then what the user would like (the voices to use, one file per line or per turn,
@@ -13,7 +12,7 @@ import { MAX_SCRIPT_CHARS, scriptMessages, speakersOf, usableVoices, voiceNote, 
 import { invalidateEngineCache, loadVoices } from './audio_engines.js';
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-import { filePicker } from './ui_ai_start_attach.js';
+import { filePicker } from './ui_ai_drop.js';
 
 const SPLITS = ['line', 'turn'];
 const TITLE_CHARS = 24;
@@ -44,7 +43,7 @@ function taskTitle(text) {
     return t('aiVoiceTask', { first: first.length > TITLE_CHARS ? `${first.slice(0, TITLE_CHARS)}…` : first });
 }
 
-/** The fields of the voice card: { nodes, task(), stop() } as renderStarterComposer takes them. */
+/** The fields of the form: { nodes, task(), stop() } as ui_ai_start_form.js takes them. */
 export function voiceFields(owner) {
     let state = { readiness: 'loading', voices: [], error: '' };
     let alive = true;
@@ -164,16 +163,15 @@ export function voiceFields(owner) {
         nodes: [status, scriptSec, wishSec],
         stop: () => { alive = false; },
         task: () => {
-            if (state.readiness === 'loading') return 'aiVoiceNeedCheck';
-            if (state.readiness !== 'ready') return state.readiness === 'error' ? 'aiVoiceNeedRead' : `aiVoiceNeed_${state.readiness}`;
+            if (state.readiness === 'loading') return { errorKey: 'aiVoiceNeedCheck' };
+            if (state.readiness !== 'ready') return { errorKey: state.readiness === 'error' ? 'aiVoiceNeedRead' : `aiVoiceNeed_${state.readiness}` };
             const text = script.value.trim();
-            if (!text) return 'aiVoiceNeedScript';
+            if (!text) return { errorKey: 'aiVoiceNeedScript' };
             const messages = scriptMessages(text, t);
             return {
                 title: taskTitle(text),
                 note: voiceNote({ parts: messages.length, speakers: speakersOf(text), voices: [...chosen], split, words: words.value.trim() }, t),
-                switches: {},
-                brought: { notes: messages },
+                notes: messages,
             };
         },
     };

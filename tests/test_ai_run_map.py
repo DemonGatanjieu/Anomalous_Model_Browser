@@ -117,27 +117,18 @@ class PictureTests(unittest.TestCase):
         self.addCleanup(self.patch.stop)
 
     def test_pictures_reach_the_ai_themselves_with_what_made_them(self):
-        ai_pictures.hand(self.task, [picture("one.png", lora_workflow())])
-        ai_pictures.hand(self.task, [picture("two.png")])
-        steps = ai_tasks.get_task(self.task)["steps"]
-        self.assertEqual(len(steps), 1, "pictures handed before the AI looked join one step")
-        self.assertEqual([item["filename"] for item in steps[0]["results"]], ["one.png", "two.png"])
+        names = [picture("one.png", lora_workflow()), picture("two.png"), "../secret.png"]
+        ai_panels.leave_message(self.task, "", [{"kind": "pictures", "id": name, "label": name} for name in names])
         result = ai_panels.attach_pending(ok({}), "A", task_id=self.task)
         message = result["structuredContent"]["user_messages"][0]
-        self.assertEqual((message["kind"], message["images"]), ("pictures", ["one.png", "two.png"]))
-        made = message["made_with"][0]
+        one, two, outside = message["refs"]
+        made = one["made_with"]
         self.assertEqual((made["models"], made["loras"], made["positive"], made["size"]),
                          (["Kirazuri_v4"], ["agefx (0.65)"], "irena, grey hair, witch hat", "1024x1536"))
-        self.assertEqual(message["made_with"][1], {"image": "two.png"})
+        self.assertEqual((two["image"], two["made_with"]), ("two.png", {}))
+        self.assertTrue(outside["missing"], "only output pictures")
         self.assertEqual(sum(1 for item in result["content"] if item.get("type") == "image"), 2)
         self.assertNotIn("_pictures", message)
-
-    def test_only_output_pictures_and_open_tasks(self):
-        for images in ([], ["../secret.png"], ["missing.png"], [picture("x.png")] * 9):
-            with self.assertRaises(ai_pictures.PicturesError):
-                ai_pictures.hand(self.task, images)
-        with self.assertRaises(ai_pictures.PicturesError):
-            ai_pictures.hand("nope", [picture("y.png")])
 
     def test_a_dropped_picture_is_kept_in_the_inbox_never_over_a_file(self):
         data = io.BytesIO()
@@ -147,7 +138,7 @@ class PictureTests(unittest.TestCase):
         self.addCleanup(lambda: [os.remove(os.path.join(OUTPUT, rel)) for rel in (first, second)])
         self.assertTrue(first.startswith("ai_inbox/草稿 参考_") and first.endswith(".jpg"), first)  # its stem, its real type
         self.assertNotEqual(first, second)
-        ai_pictures.hand(self.task, [first])  # an output picture like any other
+        self.assertTrue(os.path.isfile(os.path.join(OUTPUT, first)), "an output picture like any other")
         for bad in (b"", b"not a picture", b"x" * (ai_pictures.MAX_UPLOAD + 1)):
             with self.assertRaises(ai_pictures.PicturesError):
                 ai_pictures.save_upload(bad, "x.png")

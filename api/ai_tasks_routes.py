@@ -2,7 +2,7 @@
 messages): the list and one task (reads, open like the other pages), and the writes the page
 makes - start a task, rename or remove one, answer a panel, write to the AI, answer a gate and
 set the gates' policies (ai_gates.py), stop a run, say how it turned out or call a halt on the task (ai_run_control.py),
-hand the AI pictures (ai_pictures.py) - (local_guard.py keeps the writes to this computer)."""
+keep a picture dropped into a message (ai_pictures.py) - (local_guard.py keeps the writes to this computer)."""
 
 import asyncio
 import json
@@ -344,19 +344,6 @@ async def api_toolbox_pick(request):
     return web.json_response({"step": step})
 
 
-async def api_pictures(request):
-    """POST /anomalous/ai_tasks/{id}/pictures: {images: ["subfolder/name.png"], text?} - the user hands the AI pictures."""
-    from . import ai_panels, ai_pictures
-
-    body = await _body(request)
-    try:
-        step = await asyncio.to_thread(ai_pictures.hand, request.match_info["task_id"], (body or {}).get("images"), (body or {}).get("text") or "")
-    except ai_pictures.PicturesError as error:
-        return web.json_response({"error": str(error)}, status=400)
-    ai_panels.wake()
-    return web.json_response({"step": step})
-
-
 async def api_upload(request):
     """POST /anomalous/ai_pictures/upload?name= with a picture's bytes - one the user dropped or pasted
     into a message, kept in the output folder (ai_pictures.save_upload): {image, filename, subfolder}."""
@@ -568,7 +555,6 @@ def register_routes(app):
     app.router.add_post("/anomalous/ai_tasks/{task_id}/runs/{step_id}/stop", api_stop)
     app.router.add_post("/anomalous/ai_tasks/{task_id}/runs/{step_id}/verdict", api_verdict)
     app.router.add_post("/anomalous/ai_tasks/{task_id}/halt", api_halt)
-    app.router.add_post("/anomalous/ai_tasks/{task_id}/pictures", api_pictures)
     app.router.add_post("/anomalous/ai_pictures/upload", api_upload)
     app.router.add_get("/anomalous/ai_toolbox", api_toolbox)
     app.router.add_get("/anomalous/ai_toolbox/favorites", api_toolbox)

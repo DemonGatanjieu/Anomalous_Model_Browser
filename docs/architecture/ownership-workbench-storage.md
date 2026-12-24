@@ -78,14 +78,15 @@
   Options Anomalous makes name a page word (`label_key`). `tests/test_ai_repaint.py`.
   `web/modules/ui_ai_gate.js` draws the card under a step that asks and the Gates window (the safety level first, the
   single settings folded under it, "restore every default": POST {reset: true});
-  `ui_ai_handoff.js` is "Hand to AI" on a model's
-  page, an output image's inspector and a combo card: a task the user starts with `about`
-  (the model's `model_id`, the image, the combo's name; checked in `ai_tasks.start_task`, with an optional `beforeNote` hook before leaving the first note),
-  which `begin_task` hands to the AI; after creating the task it opens it in the co-pilot beside the canvas (`openAiTask`). `ui_ai_canvas_hand.js` is "Hand to
-  AI…" in a node's and the empty canvas's right-click menu: ready wishes for the canvas or the node, sent to the task
-  an AI is on now as a message or as a new task about the canvas (`about` {type: canvas, tab}: `ai_task_canvas.spec`
-  gives the page that tab as `from`, so the task's reads, runs and copy start from it, `mcp_task_tab.js`); a run that
-  fails on the page offers "Ask the AI" with ComfyUI's words. It tells the page through the
+  `ui_ai_handoff.js` is "Hand to AI" everywhere (a model's page, a gallery picture, a combo, a saved workflow, the
+  canvas's and a node's right-click menu, a run that failed on the page): `handOver` puts the thing in the start's draft
+  as a chip with a ready sentence and opens the co-pilot's start, nothing sent yet. Sent, each thing is what the task is
+  `about` (the model's `model_id`, the image, the combo's name; checked in `ai_tasks.start_task`), which `begin_task`
+  hands to the AI; while an AI is on a task the start offers to send it there instead, as a message with those refs
+  (`ui_copilot_sync.js` `giveTo`; `tests/hand_to_ai.mjs`). A task about the canvas (`about` {type: canvas, tab}:
+  `ai_task_canvas.spec` gives the page that tab as `from`) reads, runs and copies from it (`mcp_task_tab.js`).
+  `createTask` makes the task (switches, an optional `beforeNote` hook, the first note, notes one by one) and
+  `startTask` opens it in the co-pilot. It tells the page through the
   `anomalous.ai_task` event; `api/ai_tasks_routes.py` serves `/anomalous/ai_tasks` (list, one
   task, start, rename or remove, a panel's answer, a message, `/anomalous/ai_routes` for `main_models`/`ways_for`, and `POST /anomalous/ai_tasks/{id}/route` for `mcp_routes.apply`). The user can start a task first
   (New task): it waits, and the next app that calls takes it over, so its work starts there
@@ -138,7 +139,7 @@
   `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). In full screen or when opened from AMB's window, the
   head also shows a top-left back pill returning to the previous AMB page, while the close button explicitly closes to
   the canvas.
-  "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; the co-pilot opens it through `openStartForm`)
+  "Voice a script" (`ui_ai_voice_sheet.js`, one of the forms of `ui_ai_start_form.js`)
   first reads whether Anomalous_TTS is installed with a usable character voice (`audio_engines.js` loadVoices) and,
   without, says so with the way to the Voices page and starts nothing; then the script, pasted or a .txt / .md (read
   as text, 9000 characters), and the voices, split and words wanted. `ai_voice_script.js` (no DOM) finds the speakers,
@@ -158,9 +159,8 @@
   rules without DOM (`tests/copilot_events.mjs`). The page's "anomalous.ai_task" event keeps it current.
   `web/modules/ui_ai_workbench.js` is the AI page in AMB's window (rail entry `ai`): every task as a grid of cards
   (its newest picture, name and state; those waiting on the user first), opening one closes the window and
-  opens it in the co-pilot (`openAiTask`); the ways the AI may use (`ui_ai_blocks.js`); a home page starter card
-  laid out here first (`openAiStarter`, `ui_ai_starter_sheet.js`; with no task yet the page is those cards, after that a
-  little menu beside the new-task button). Also the home page's "What the AI did lately"
+  opens it in the co-pilot (`openAiTask`); the ways the AI may use (`ui_ai_blocks.js`); and the forms of
+  the starts that ask for more than a box holds (`openAiForm`, `ui_ai_start_form.js`). Also the home page's "What the AI did lately"
   and the rail's dot (`owner.railNews`). Until 2026-11-30 this page was the workbench itself: a task list, a
   timeline and a side column of panels, results and materials (removed, with their modules).
   `ui_ai_message.js` is the message box, made
@@ -237,10 +237,10 @@
   does to them and the users' rail pins (`tests/review_scenarios.mjs`). The task head's "float over canvas" puts a task on it, `browser.js` tells it when
   the window opens and closes, and it opens the workbench through `owner.openAiTask` (set by `watchAiTasks`), so it never
   imports the page; while the window is shut, the page's toast for a panel or a gate gives way to it. `ui_ai_drop.js` takes pictures dropped on the box or pasted, kept in the
-  output folder's ai_inbox (`POST /anomalous/ai_pictures/upload`, `ai_pictures.save_upload`); a new task's start page takes
-  them too (`ui_ai_start_attach.js`: pictures chosen, dropped or pasted, attached to the task's first message, and notes, a
+  output folder's ai_inbox (`POST /anomalous/ai_pictures/upload`, `ai_pictures.save_upload`); the co-pilot's start takes
+  them too (`ui_copilot_home_attach.js`: pictures chosen, dropped or pasted, attached to the task's first message, and notes, a
   workflow .json or .txt / .md words that `ai_start_docs.js` reads in the page as data only, size-checked first, a workflow
-  described by its nodes and models, each sent as a message of its own; `ui_ai_handoff.js` `createTask` sends them). `web/modules/ai_chat_plus.js` holds the DOM-free logic (per-ref note sanitization and `attached: true` serialization; `tests/ai_chat_plus.mjs`). `web/modules/ui_ai_plus.js` is the 4-row "+" menu (`models`, `ways`, `other` -> `combos|workflows|prompts|nodes` else `combos`, opening or switching the single picker in the side column; plus shared `ui_ai_start_from.openBuildRouteWindow` dialog, and `@` hint). `ui_ai_mention.js` holds those refs
+  described by its nodes and models, each sent as a message of its own). `web/modules/ai_chat_plus.js` holds the DOM-free logic (per-ref note sanitization and `attached: true` serialization; `tests/ai_chat_plus.mjs`). `web/modules/ui_ai_plus.js` is the 4-row "+" menu (`models`, `ways`, `other` -> `combos|workflows|prompts|nodes` else `combos`, opening or switching the single picker in the side column; plus shared `ui_ai_start_from.openBuildRouteWindow` dialog, and `@` hint). `ui_ai_mention.js` holds those refs
   and gives it "@" (the task's pictures, the gallery's newest and those its search finds,
   combos, models, active usable ways, workflows, prompts, node packs and node types from the materials picker's
   data) `ui_ai_gallery_pick.js` is the gallery grid pictures are attached from.
@@ -296,7 +296,7 @@
   code) with textContent only. A note may answer the user's message or marks (`report`'s
   `reply_to`): the two steps point at each other, and the timeline links them both ways.
   `ui_ai_art.js` holds the AI pages' pictures (`web/assets`, drawn with ChatGPT in one style) and `emptyState`, an empty
-  view made of a picture and one line; `warmArt` asks for the first screens' pictures (the starter cards, a new task's steps)
+  view made of a picture and one line; `warmArt` asks for the first screens' pictures (a new task's steps)
   at high priority when the window opens (`browser.js` `show`), once per page, so they arrive with the words, and `fadeIn`
   lets a picture still on its way fade in. `ui_ai_connect.js` says how to connect an AI app: first, without a waiting
   task, the way the AI works (`ui_ai_tool_set.js`: every tool with the workbench and the canvas card, the short set for
@@ -304,10 +304,11 @@
   sets itself up and starts on a waiting task, a line that turns green once an app has called (`connectionLine`), and
   folded under them the address, each common app's way and the rules, and a last line to `ui_stage_connect.js`; in a window from the list's "Connect an AI",
   and as a card (`connectHint`) that opens the guide in place on the empty page and over a task waiting for an AI
-  until one has ever come. `ui_ai_starter_cards.js` draws the AI page's cards while it has no task (`starterGrid`: five cards and a slim bar under them for `voice`, "Voice a script"): the AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
-  holds `STARTERS`, `VOICE`, `cardTags`, and the mode composers (fields, readiness lines, what Start ensures; live gallery preview beside "How should it change?" in `picture`, and `privateFields` in one uncluttered scroll with `sealFlow` / LoRAs), creating a
-  prepared task with its switches set (a new tab; privacy for the private card) through `ui_ai_handoff.js` `startTask`;
-  a card's tags name only what Anomalous makes sure of. The private card puts the prompt the AI gets as a token
+  until one has ever come. `ui_ai_start_form.js` holds the three starts that need a page to fill in (`say`, `private`,
+  `voice`), opened on the AI page with what the co-pilot's box holds (`ai_start_draft.js`), a way back to it, what is
+  ready on this computer (`readyLines`) and what Start ensures; Start makes a prepared task with its switches set (a new
+  tab; privacy for the private one) through `ui_ai_handoff.js` `startTask`. Every other start is only the box.
+  A promise names only what Anomalous makes sure of. The private form puts the prompt the AI gets as a token
   first (`web/modules/ai_name_guard.js` finds, before any message goes, a hidden model named in words the way to the
   AI leaves as written, for `ui_ai_model_lock.js` guardNames to ask about; `tests/ai_name_guard.mjs`);
   Picked models, LoRAs and the chosen saved workflow show as cards outside their picker windows
@@ -319,7 +320,7 @@
   `web/modules/ui_ai_start_steps.js` (numbered dots, one step's question and fields at a time, Back / Next with a
   step's own check, Start on the last).
   For "say" and "private", `web/modules/ui_ai_start_from.js` draws
-  the leading "Start from" row and also exports `openBuildRouteWindow` + shared `newRoutePart` so both the starter sheets and the message box's "+" / `/build` command share the exact same "Build a new one (text to image)" fields (the models picked as numbered cards showing type, Base Model and version via `modelMetaSummary`, with a swap, picked in `web/modules/ui_ai_model_pick.js` backed by pure `web/modules/ai_model_pick.js` / `tests/ai_model_pick.mjs`: **AMB's reusable general model-picker dialog module** for starter sheets, route builder, private LoRAs and future model-selection features; reuses `ui_grid.js` `modelCardFace`, `ui_model_types.js` type chips, `model_bases.js` fine-grained Base Model chips + favourites, `model_versions.js` `groupByPage` keeping all sibling versions expanded side by side, plus a top selected strip and incremental "Show more" paging) and `localStorage` key (choices sharing `.anomalous-ai-start-pills`/`.anomalous-ai-start-choices` in `web/styles/55-ai-starters.css` with `ui_ai_preset_sheet.js`: new text-to-image route via `GET /anomalous/ai_routes` & `POST /anomalous/ai_tasks/{id}/route`, open canvas checking `preset_runs.js` `openTabs` & active `LoadImage` nodes, saved workflow card marked in private mode, shown as a card whose press opens the reusable workflow picker window of `web/modules/ui_workflow_pick.js`, or AI picks) backed by `web/modules/ai_start_from.js` (`filterModels`, `modelFamilies`, selection, validation, and first-message rules; `tests/ai_start_from.mjs`). `ui_ai_preset_sheet.js` is the fields of "Run my preset": the reusable visual workflow card grid (`ui_workflow_pick.js`, in a wide `.is-preset-sheet` dialog) under a strip to the Saves page (`savesFromHome`; what is on the canvas runs in versions there), the presets as chips a press lines up to run, each so many times, and whether its tab
+  their "Start from" cards and also exports `openBuildRouteWindow` + shared `newRoutePart` so both those forms and the message box's "+" / `/build` command share the exact same "Build a new one (text to image)" fields (the models picked as numbered cards showing type, Base Model and version via `modelMetaSummary`, with a swap, picked in `web/modules/ui_ai_model_pick.js` backed by pure `web/modules/ai_model_pick.js` / `tests/ai_model_pick.mjs`: **AMB's reusable general model-picker dialog module** for the start forms, route builder, private LoRAs and future model-selection features; reuses `ui_grid.js` `modelCardFace`, `ui_model_types.js` type chips, `model_bases.js` fine-grained Base Model chips + favourites, `model_versions.js` `groupByPage` keeping all sibling versions expanded side by side, plus a top selected strip and incremental "Show more" paging) and `localStorage` key (new text-to-image route via `GET /anomalous/ai_routes` & `POST /anomalous/ai_tasks/{id}/route`, open canvas checking `preset_runs.js` `openTabs` & active `LoadImage` nodes, saved workflow card marked in private mode, shown as a card whose press opens the reusable workflow picker window of `web/modules/ui_workflow_pick.js`, or AI picks) backed by `web/modules/ai_start_from.js` (`filterModels`, `modelFamilies`, selection, validation, and first-message rules; `tests/ai_start_from.mjs`). `ui_ai_preset_sheet.js` is the fields of "Run my preset": the reusable visual workflow card grid (`ui_workflow_pick.js`, in a wide `.is-preset-sheet` dialog) under a strip to the Saves page (`savesFromHome`; what is on the canvas runs in versions there), the presets as chips a press lines up to run, each so many times, and whether its tab
   closes after (`preset_run_list.js`: that list, what of it is kept in the browser for "the same again", what a canvas
   runs with; `tests/preset_run_list.mjs`). `preset_runs.js` runs the list with no AI: the saved
   workflow on a new tab, each preset put on as its Apply button does

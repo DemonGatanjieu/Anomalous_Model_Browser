@@ -461,3 +461,12 @@ user's decision (which model to download, how much) says so, and the AI asks the
 The list never blocks a page, never opens by itself for someone who already used AMB, and is gone once done; it can be
 called back. Page tips and tours are not replaced: what a page needs explained belongs in the page's own words.
 Home shows the list, the four everyday jobs and one line to the AI. The other tools have one place, "More" on the rail.
+
+## AD-042 — Handing something to the AI is always the one box beside the canvas
+
+There were six ways to hand something over, each with its own window: a prompt on a model, one on a picture, a canvas
+window, a "to which task" chooser, six starter cards with a form each, and the co-pilot's own box. The same sentence
+could be typed in three places, and what had been handed over was out of sight once the window shut. Now the thing
+becomes a chip on the co-pilot's box with a ready sentence, and Enter sends it. While an AI works, the same box offers to
+send it there. A form of its own is kept only where a box cannot hold what is asked: what to build from, a sealed prompt,
+a script with voices. A new thing to hand over is one more small function beside the others in `ui_ai_handoff.js`, not a window.

@@ -2,10 +2,8 @@
  * The AI page in AMB's window: every task you and an AI did, as a grid of cards (each its newest
  * picture, its name and where it stands, the tasks waiting on you first), and the way to start a new
  * one. Working with the AI happens beside the canvas, in the co-pilot (ui_copilot.js): opening a task
- * here, or starting one, closes the window and opens the co-pilot on it. A starter card of the home
- * page (ui_ai_starters.js) still lays out its starter here first (ui_ai_starter_sheet.js), as a desk to
- * prepare at; what it starts opens beside the canvas too. With no task yet the page is those cards; after
- * that they are one press away, in the little menu beside "Start a new task beside the canvas".
+ * here, or starting one, closes the window and opens the co-pilot on it. The few starts that need more than its
+ * box are filled in here (ui_ai_start_form.js), and what they start opens beside the canvas too.
  * Also: the server's "anomalous.ai_task" event keeps this page, the home page's list and the rail's dot
  * current, and the home page's "What the AI did lately".
  */
@@ -18,27 +16,19 @@ import { picturePreview, taskCounts, taskState } from './ai_task_view.js';
 import { fetchTasks } from './ai_task_cache.js';
 import { icon } from './ui_ai_icons.js';
 import { hidePanelToast, panelToast } from './ui_ai_panel.js';
-import { readStarters, starterGrid } from './ui_ai_starter_cards.js';
-import { EVERY_START } from './ai_start_scenes.js';
-import { renderStarterComposer } from './ui_ai_starter_sheet.js';
+import { emptyState } from './ui_ai_art.js';
+import { renderStartForm } from './ui_ai_start_form.js';
 import { drawRecentAiTasks } from './ui_ai_recent.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { renderBlocksView } from './ui_ai_blocks.js';
 import { openCopilot } from './ui_copilot.js';
-import { openPopupMenu } from './ui_popup_menu.js';
+import { button, el } from './ui_dom.js';
 
 const RECENT_COUNT = 3;
 const PAGE_COUNT = 120;
-let composerSeq = 0;
 
-const state = { owner: null, panel: null, page: null, tasks: [], read: false, composer: null, composerDispose: null, refreshTimer: 0, ways: false };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
+// `form`: the start being filled in ({id}), `formDispose` puts it away once drawn.
+const state = { owner: null, panel: null, page: null, tasks: [], read: false, form: null, formDispose: null, refreshTimer: 0, ways: false };
 
 const STATE_ICONS = { waiting: 'sparkle', idle: 'clock', live: 'thinking', asks: 'question', error: 'alert', done: 'check', halted: 'stop', paused: 'pause' };
 
@@ -51,10 +41,10 @@ function stateIcon(status, size) {
 
 const visible = () => Boolean(state.panel?.isConnected && state.panel.style.display !== 'none' && state.owner?.modal?.classList.contains('visible'));
 
-function closeComposer() {
-    state.composerDispose?.();
-    state.composerDispose = null;
-    state.composer = null;
+function closeForm() {
+    state.formDispose?.();
+    state.formDispose = null;
+    state.form = null;
 }
 
 /** Waiting on the user first (questions, approvals), then the newest. */
@@ -65,9 +55,7 @@ function ordered(tasks) {
 
 function card(summary) {
     const status = taskState(summary);
-    const node = el('button', `anomalous-ai-archive-card is-${summary.asks > 0 ? 'asks' : status}`);
-    node.type = 'button';
-    node.onclick = () => openAiTask(state.owner, summary.id);
+    const node = button(`anomalous-ai-archive-card is-${summary.asks > 0 ? 'asks' : status}`, undefined, () => openAiTask(state.owner, summary.id));
     const cover = el('span', 'anomalous-ai-archive-cover');
     if (summary.cover) {
         const image = el('img');
@@ -90,25 +78,11 @@ function card(summary) {
     return node;
 }
 
-/** "Start a new task beside the canvas" and, beside it, the little menu of the ways to start, each laid out here. */
-function newTask(withMenu) {
-    const pair = el('div', 'anomalous-ai-archive-start');
-    const start = el('button', 'anomalous-btn anomalous-btn-primary anomalous-ai-archive-new');
-    start.type = 'button';
-    start.append(icon('sparkle', 15), el('span', '', t('copilotArchiveNew')));
-    start.onclick = () => openAiTask(state.owner, null);
-    pair.append(start);
-    if (!withMenu) return pair;
-    const more = el('button', 'anomalous-btn anomalous-btn-primary anomalous-ai-archive-more');
-    more.type = 'button';
-    more.title = t('copilotArchiveScenes');
-    more.setAttribute('aria-label', t('copilotArchiveScenes'));
-    more.setAttribute('aria-haspopup', 'menu');
-    more.append(icon('chevronDown', 14));
-    more.onclick = () => openPopupMenu(more, [{ heading: t('aiSlashScenes') },
-        ...EVERY_START.map(id => ({ label: t(`aiStart_${id}_title`), note: t(`aiStart_${id}_body`), run: () => openAiStarter(state.owner, id) }))]);
-    pair.append(more);
-    return pair;
+/** A button of the page's head: an icon and a word. */
+function headButton(className, iconName, label, run) {
+    const node = button(`anomalous-btn ${className}`, undefined, run);
+    node.append(icon(iconName, 15), el('span', '', label));
+    return node;
 }
 
 function drawGrid() {
@@ -116,24 +90,15 @@ function drawGrid() {
     const fresh = state.read === true && !state.tasks.length; // not read yet is not "none yet"
     const head = el('div', 'anomalous-ai-archive-head');
     const titles = el('div', 'anomalous-ai-archive-titles');
-    titles.append(el('h2', 'anomalous-ai-archive-title', t('copilotArchiveTitle')), el('p', 'anomalous-ai-archive-lead', t(fresh ? 'copilotArchiveLeadFresh' : 'copilotArchiveLead')));
-    const connect = el('button', 'anomalous-btn anomalous-ai-archive-connect');
-    connect.type = 'button';
-    connect.append(icon('plug', 15), el('span', '', t('aiConnect')));
-    connect.onclick = () => openConnectGuide();
-    const ways = el('button', 'anomalous-btn anomalous-ai-archive-connect');
-    ways.type = 'button';
-    ways.append(icon('blocks', 15), el('span', '', t('copilotWays')));
-    ways.onclick = () => { state.ways = true; draw(); };
+    titles.append(el('h2', 'anomalous-ai-archive-title', t('copilotArchiveTitle')), ...(fresh ? [] : [el('p', 'anomalous-ai-archive-lead', t('copilotArchiveLead'))]));
     const actions = el('div', 'anomalous-ai-archive-actions');
-    actions.append(ways, connect, newTask(state.tasks.length > 0));
+    actions.append(headButton('anomalous-ai-archive-connect', 'blocks', t('copilotWays'), () => { state.ways = true; draw(); }),
+        headButton('anomalous-ai-archive-connect', 'plug', t('aiConnect'), () => openConnectGuide()),
+        headButton('anomalous-btn-primary anomalous-ai-archive-new', 'sparkle', t('copilotArchiveNew'), () => openAiTask(state.owner, null)));
     head.append(titles, actions);
     page.append(head);
     if (fresh) {
-        const reading = readStarters();
-        const cards = el('div', 'anomalous-ai-archive-cards');
-        cards.append(starterGrid(reading, id => openAiStarter(state.owner, id, reading)));
-        page.append(cards);
+        page.append(emptyState('notes', t('copilotArchiveLeadFresh')));
     } else if (state.tasks.length) {
         const grid = el('div', 'anomalous-ai-archive-grid');
         grid.append(...ordered(state.tasks).map(card));
@@ -147,10 +112,8 @@ function drawGrid() {
 /** The ready-made ways the AI may use, in plain words, with their switches (ui_ai_blocks.js), and the way back. */
 function drawWays() {
     const page = el('div', 'anomalous-ai-archive is-ways');
-    const back = el('button', 'anomalous-copilot-back');
-    back.type = 'button';
+    const back = button('anomalous-copilot-back', undefined, () => { state.ways = false; draw(); });
     back.append(icon('chevronLeft', 15), el('span', '', t('copilotArchiveBack')));
-    back.onclick = () => { state.ways = false; draw(); };
     page.setAttribute('role', 'region');
     page.setAttribute('aria-label', t('copilotWays'));
     renderBlocksView(page, { owner: state.owner, back });
@@ -159,26 +122,13 @@ function drawWays() {
 
 function draw() {
     if (!state.panel) return;
-    if (state.composer) {
-        if (state.page?.isConnected && state.page.dataset.composer === String(state.composer.key)) return;
-        state.composerDispose?.();
-        const host = el('div', 'anomalous-ai-archive-desk');
-        host.dataset.composer = String(state.composer.key);
-        state.page = host;
-        state.panel.replaceChildren(host);
-        state.composerDispose = renderStarterComposer(host, {
-            owner: state.owner, cardId: state.composer.id, data: state.composer.data, seed: state.composer.seed,
-            onBack: () => { closeComposer(); draw(); },
-            onSwitch: id => { state.composer = { ...state.composer, key: ++composerSeq, id }; draw(); },
-            onCancel: () => { closeComposer(); draw(); },
-            onDone: closeComposer,
-        });
+    if (state.form) {
+        if (state.formDispose && state.page?.isConnected) return; // as it is being filled in
+        state.page = el('div', 'anomalous-ai-archive');
+        state.panel.replaceChildren(state.page);
+        state.formDispose = renderStartForm(state.page, { owner: state.owner, id: state.form.id, back: () => openAiTask(state.owner, null), done: closeForm });
         return;
     }
-    state.composerDispose?.();
-    state.composerDispose = null;
-    if (!state.ways && state.freshShown && state.page?.isConnected && state.read === true && !state.tasks.length) return; // the cards, as they are
-    state.freshShown = !state.ways && state.read === true && !state.tasks.length;
     state.page = state.ways ? drawWays() : drawGrid();
     state.panel.replaceChildren(state.page);
 }
@@ -191,7 +141,7 @@ async function refresh() {
         state.read ||= 'failed';
         console.warn('[AMB] The AI tasks could not be read.', error);
     }
-    if (visible() && !state.composer) draw();
+    if (visible() && !state.form) draw();
 }
 
 /** Draws the AI page into `panel` (ui_shell_nav.js). */
@@ -229,15 +179,15 @@ export function watchAiTasks(owner) {
 }
 
 /** Opens task `id` (null: a new one) in the co-pilot beside the canvas; AMB's window gives the canvas back. */
-export function openAiTask(owner, id, _newest = null) {
-    closeComposer();
+export function openAiTask(owner, id) {
+    closeForm();
     void openCopilot(id);
 }
 
-/** A starter card: its starter laid out on the AI page, where it is prepared; `seed`: {text, picture} written beside the canvas so far. */
-export function openAiStarter(owner, starterId, data = null, seed = null) {
-    closeComposer();
-    state.composer = { key: ++composerSeq, id: starterId, data: data || readStarters(), seed };
+/** A start's form (ui_ai_start_form.js) on the AI page. */
+export function openAiForm(owner, id) {
+    closeForm();
+    state.form = { id };
     owner.goTo('ai');
 }
 

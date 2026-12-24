@@ -14,7 +14,7 @@ import { wayPictures } from './ui_way_pictures.js';
 async function askAi(owner, leave) {
     const what = await anomalousPrompt(t('draftAiAsk'), '', t('draftStart_ai'), { maxLength: 300 });
     // The task's name may be cut short; its first message has the whole wish.
-    if (what) await startTask(owner, t('draftAiTask', { what }), [], leave, {}, t('draftAiWords', { what }));
+    if (what) await startTask(owner, { title: t('draftAiTask', { what }), note: t('draftAiWords', { what }) }, leave);
 }
 
 /** `leave()`: closes a window that would stand over the AI's task; `onImport()`: choose a file; `onScene()`: a 3D scene came. */

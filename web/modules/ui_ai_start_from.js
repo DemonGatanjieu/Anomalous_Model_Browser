@@ -1,7 +1,6 @@
 /**
- * The "从哪开始 / Start from" first row in the `say` and `private` starter sheets
- * (plugged into web/modules/ui_ai_starter_sheet.js; pills, or for the private card's steps cards with an icon
- * and a line each) and the standalone "Build a new one (text to image)" dialog for the message box
+ * "从哪开始 / Start from" in the `say` and `private` forms (ui_ai_start_form.js), each choice a card with an icon
+ * and a line, and the standalone "Build a new one (text to image)" dialog for the message box
  * (`openBuildRouteWindow`). Pure rules live in ./ai_start_from.js.
  */
 
@@ -67,7 +66,7 @@ function openFactLine(loadInfo) {
     return files ? t('aiStartOpenWithImages', { count: loadInfo.count, files }) : t('aiStartOpenWithImagesAnon', { count: loadInfo.count });
 }
 
-/** Posts `{route, models}` to `/anomalous/ai_tasks/{id}/route` (shared by starter sheets and the message box build window). */
+/** Posts `{route, models}` to `/anomalous/ai_tasks/{id}/route` (shared by the forms and the message box build window). */
 export async function applyTaskRoute(taskId, picked) {
     const response = await fetch(`/anomalous/ai_tasks/${encodeURIComponent(taskId)}/route`, {
         method: 'POST',
@@ -363,11 +362,10 @@ export function openBuildRouteWindow({ task, built }) {
     return close;
 }
 
-/** Builds `{ node, read, save, stop }` for the sheet's "从哪开始 / Start from" section. */
 const CHOICE_ICONS = { new: 'plus', open: 'nodes', card: 'workflows', ai: 'sparkle' };
 
-/** The row in a starter sheet; `cards`: each choice a card with an icon and a line, the sheet asking the question. */
-export function startFromSection({ data, cards = false }) {
+/** Builds `{ node, read, save, stop }` for a form's "从哪开始 / Start from" section. */
+export function startFromSection({ data }) {
     const scope = createViewScope();
     const remembered = readRemembered();
     const workflows = data.workflows || [];
@@ -379,10 +377,8 @@ export function startFromSection({ data, cards = false }) {
     const state = resolveStartFrom(remembered, { hasNew, models: null, ways: null, canOpen, workflows });
 
     const root = el('div', 'anomalous-ai-start-field anomalous-ai-start-from');
-    if (!cards) root.append(el('span', 'anomalous-ai-start-label', t('aiStartFromLabel')));
-    const pillsRow = el('div', cards ? 'anomalous-ai-start-choices' : 'anomalous-ai-start-pills');
+    const pillsRow = el('div', 'anomalous-ai-start-choices');
     const choice = (mode) => {
-        if (!cards) return button('anomalous-ai-start-pill', t(`aiStartFrom_${mode}`), () => pickMode(mode));
         const node = button('anomalous-ai-start-choice', '', () => pickMode(mode));
         const words = el('span', 'anomalous-ai-start-choice-words');
         words.append(el('span', 'anomalous-ai-start-choice-title', t(`aiStartFrom_${mode}`)), el('span', 'anomalous-ai-start-choice-hint', t(`aiStartFromHint_${mode}`)));

@@ -6,10 +6,9 @@
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-import { canvasStarts, startOf } from './ai_start_scenes.js';
-import { STARTERS, VOICE, cardTags, readyLines } from './ui_ai_starter_sheet.js';
+import { canvasStarts, readyLines, startOf, sureOf } from './ai_start_scenes.js';
 
-const FORMED = ['say', 'picture', 'plan']; // their full form asks for more than the box does
+const FORMED = ['say']; // its form also asks what to build from
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -25,15 +24,12 @@ function button(className, text, onClick) {
     return node;
 }
 
-const cardOf = id => [...STARTERS, VOICE].find(card => card.id === id);
-
 /**
  * The strip for picked way to start `start`: its name, what it makes sure of, what is missing for it here
  * (`data`: GET /anomalous/ai_starters, null until read), and `acts` {picture, another, form} (each shown when
  * given) with `drop()` to go without it.
  */
 export function startStrip(start, data, acts) {
-    const card = cardOf(start.scene);
     const box = el('div', 'anomalous-copilot-home-strip');
     const head = el('div', 'anomalous-copilot-home-strip-head');
     const close = button('anomalous-copilot-home-strip-close', '', acts.drop);
@@ -47,8 +43,8 @@ export function startStrip(start, data, acts) {
         node.append(icon(name, 14), el('span', '', words));
         box.append(node);
     };
-    for (const tag of cardTags(card, data || {})) line('check', t(`copilotStartSure_${tag}`), 'sure');
-    for (const { text } of readyLines(card, data).slice(1).filter(item => !item.ok)) line('alert', text, 'lacks'); // the first is whether an AI ever came: said over the list
+    for (const tag of sureOf(start.scene, data)) line('check', t(`copilotStartSure_${tag}`), 'sure');
+    for (const { text } of readyLines(start.scene, data).filter(item => !item.ok)) line('alert', text, 'lacks');
     const row = el('div', 'anomalous-copilot-home-strip-acts');
     if (acts.picture) row.append(button('anomalous-copilot-link', t('copilotStartPicture'), acts.picture));
     if (acts.another) row.append(button('anomalous-copilot-link', t('copilotStartAnother'), acts.another));

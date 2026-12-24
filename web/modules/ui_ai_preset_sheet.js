@@ -1,37 +1,26 @@
 /**
- * The steps of the "Run my preset" sheet (ui_ai_starter_sheet.js opens it, ui_ai_start_steps.js steps it):
+ * The "Run my preset" sheet (openPresetSheet, from a card of the Workflows page; ui_ai_start_steps.js steps it):
  * which saved workflow (a card grid; running what is on the canvas, a few versions together, is the Saves
  * page's job, and a strip over the grid goes there), then the presets as chips that a press lines up to run,
  * each so many times. Anomalous runs the list itself (preset_runs.js), no AI app needed, and keeps the list in
- * this browser: the sheet opens on it the next time. Letting an AI plan the run is
- * the home page's "Say what you want" card (ui_ai_starter_sheet.js `plan`).
+ * this browser: the sheet opens on it the next time. Letting an AI plan the run is a way to start in the co-pilot's
+ * box (ai_start_scenes.js `plan`).
  */
 
 import { translate as t } from './locales.js';
 import { MAX_EACH, MAX_TOTAL, OWN, still, toggled, total, withTimes } from './preset_run_list.js';
 import { runPresets } from './preset_runs.js';
+import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
+import { startSteps } from './ui_ai_start_steps.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { button, el, jsonResponse } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { PAGE_ICONS } from './ui_shell_rail.js';
 import { savesFromHome } from './ui_snapshot_bar.js';
 import { workflowCardGrid } from './ui_workflow_pick.js';
 
 const KEY = 'anomalous_ai_preset_last';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function check(label, on = false) {
     const box = el('label', 'anomalous-ai-preset-check');
@@ -71,7 +60,7 @@ async function runNow(owner, run) {
 }
 
 /** The strip over the cards (and in the sheet with no saved workflow): what is on the canvas runs in versions on the Saves page, not here. */
-export function savesStrip(owner, close) {
+function savesStrip(owner, close) {
     const node = button('anomalous-ai-preset-to-saves', '', () => {
         close();
         void savesFromHome(owner);
@@ -89,7 +78,7 @@ export function savesStrip(owner, close) {
  * {steps, start()} of the sheet. `go` is its Start button, worded here with the count; `close()`
  * shuts the sheet; start() returns what is missing, in words, or '' once it took over.
  */
-export function presetFields({ data, owner, close, go }) {
+function presetFields({ data, owner, close, go }) {
     const last = kept(data.workflows);
     const state = { workflow: last?.workflow || data.workflows[0], picks: last?.picks || [{ file: OWN, times: 1 }] };
     const wfPicker = workflowCardGrid({
@@ -165,4 +154,42 @@ export function presetFields({ data, owner, close, go }) {
         { title: t('aiPresetStepPick'), nodes: [hint('aiPresetStepPickHint'), chips, row, sum, closing.box, who] },
     ];
     return { steps, start, stop: () => wfPicker.stop() };
+}
+
+/** The sheet over the saved workflows `data` lists; with none saved, the ways to get one. */
+function openSheet(owner, data) {
+    const body = el('div', 'anomalous-ai-start-sheet');
+    const scroll = el('div', 'anomalous-ai-start-scroll');
+    const error = el('div', 'anomalous-ai-start-error');
+    const actions = el('div', 'anomalous-ai-start-actions');
+    let close = () => {};
+    let fields = null;
+    if (data.workflows.length) {
+        const go = button('anomalous-ai-start-go', t('aiStartGo'), async () => {
+            go.disabled = true;
+            error.textContent = await fields.start();
+            go.disabled = false;
+        });
+        fields = presetFields({ data, owner, close: () => close(), go });
+        const stepped = startSteps(fields.steps, { go, cancel: () => close(), say: (missing) => { error.textContent = missing ? t(missing) : ''; } });
+        scroll.append(...stepped.nodes);
+        actions.append(...stepped.actions);
+    } else {
+        scroll.append(el('p', 'anomalous-ai-start-empty', t('aiStartNoWorkflows')),
+            button('anomalous-ai-link', t('aiStartToWorkflows'), () => { close(); owner.goTo?.('recipes'); }), savesStrip(owner, () => close()));
+        actions.append(button('anomalous-ai-link', t('dialogCancel'), () => close()));
+    }
+    body.append(scroll, error, actions);
+    close = aiWindow(t('aiStart_preset_title'), body, () => fields?.stop());
+    body.closest('.anomalous-ai-connect-dialog')?.classList.toggle('is-preset-sheet', Boolean(fields));
+    body.querySelector('textarea, input:not([hidden]), select, button')?.focus();
+}
+
+/** The Workflows page's "Run my preset" card (ui_recipe_examples.js): reads the saved workflows, then opens the sheet. */
+export async function openPresetSheet(owner) {
+    try {
+        openSheet(owner, await jsonResponse(await fetch('/anomalous/ai_starters'), ''));
+    } catch (error) {
+        await anomalousAlert(error.message);
+    }
 }

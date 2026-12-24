@@ -53,23 +53,23 @@ export function startView(ctx) {
     const go = iconButton('anomalous-ai-float-go', 'arrowUp', t('copilotHomeGo'), () => void send(), { iconOnly: true, size: 15 });
     async function send() {
         const text = field.value.trim();
-        const hasItems = draft.pictures.length > 0 || draft.notes.length > 0;
+        const hasItems = draft.pictures.length > 0 || draft.notes.length > 0 || draft.things.length > 0;
         if (!text && !hasItems) return field.focus();
         if (go.disabled) return;
         if (startOf(draft.start)?.scene === 'picture' && !draft.pictures.length) {
             note.textContent = t('aiStartNeedPicture');
             return;
         }
-        const firstName = draft.pictures[0]?.title || draft.notes[0]?.name || '';
+        const firstName = draft.pictures[0]?.title || draft.notes[0]?.name || draft.things[0]?.name || '';
         const finalTitle = text || (firstName ? t('copilotHomeAttachTitle', { name: firstName }) : '');
         go.disabled = field.disabled = true;
         note.textContent = '';
         try {
-            const { refs: brought, notes } = readBrought(draft);
-            const { title, about, switches, note: first, refs } = startTaskOf(draft.start, finalTitle, { secret: privacy.isOn(), refs: brought, tab: frontTab() });
+            const { notes, ...brought } = readBrought(draft);
+            const task = { ...startTaskOf(draft.start, finalTitle, { secret: privacy.isOn(), ...brought, tab: frontTab() }), notes };
             // Loaded when used, as the co-pilot's start loads it.
             const { createTask } = await import('./ui_ai_handoff.js');
-            const made = await createTask(title, about, { switches, note: first, refs, notes });
+            const made = await createTask(task);
             if (!made) return;
             rememberStart(draft.start);
             clearStartDraft();

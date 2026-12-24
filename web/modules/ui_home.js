@@ -15,7 +15,7 @@ import { renderRecentActivity } from './ui_activity.js';
 import { fadeIn } from './ui_ai_art.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
-import { readStarters } from './ui_ai_starter_cards.js';
+import { readStarters } from './ai_start_scenes.js';
 import { openAiTask, renderRecentAiTasks } from './ui_ai_workbench.js';
 import { button, el } from './ui_dom.js';
 import { firstSteps, showFirstSteps } from './ui_first_steps.js';

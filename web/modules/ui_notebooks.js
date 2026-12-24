@@ -40,7 +40,7 @@ function buildComboWorkspace(owner) {
         const note = owner.currentNotebook;
         if (!note) return;
         openPopupMenu(more, [
-            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(owner, note) },
+            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(note) },
             { label: t('deleteNotebook'), danger: true, run: async () => {
                 if (owner.currentNotebook === note && await anomalousConfirm(t('comboDeleteConfirm', { name: note.name }))) await owner.deleteCurrentNotebook();
             } },

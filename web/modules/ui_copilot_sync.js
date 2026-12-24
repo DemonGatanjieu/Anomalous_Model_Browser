@@ -9,12 +9,13 @@ import { taskState } from './ai_task_view.js';
 import { fetchTasks, keptEntries, missingEntries, postTask, readTask } from './ai_task_cache.js';
 import { beatOf, turnOf } from './copilot_events.js';
 import { messageBox, updateMessageBox } from './ui_ai_message.js';
+import { guardNames } from './ui_ai_model_lock.js';
 import { sendAnswer } from './ui_ai_panel.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { supportsDesktopPip } from './ui_ai_float_pip.js';
 import { frontTab, senseCanvas } from './ai_canvas_sense.js';
 import { clearStartDraft, startDraft } from './ai_start_draft.js';
-import { canvasCommands, openStartForm, rememberStart, startTaskOf } from './ai_start_scenes.js';
+import { canvasCommands, openStartForm, rememberStart, startTaskOf, thingRefs } from './ai_start_scenes.js';
 import { openToolbox } from './ui_ai_toolbox.js';
 import { openMarker } from './ui_ai_marker.js';
 import { undoChanges } from './ui_ai_chain.js';
@@ -23,6 +24,7 @@ import { drawHome } from './ui_copilot_home.js';
 import { drawHandoff } from './ui_copilot_handoff.js';
 import { aiCame } from './first_steps.js';
 import { drawTaskRail } from './ui_copilot_tasks.js';
+import { anomalousAlert } from './ui_dialog.js';
 
 const READ_MS = 300;
 const BEAT_MS = 1000;
@@ -151,10 +153,24 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
     /** Starts a task from the start's words, the way to start picked for them (`start`) and what they bring (ai_start_scenes.js), and opens it here. */
     async function startHere(text, { start = '', notes = [], ...how } = {}) {
         const { startTask } = await import('./ui_ai_handoff.js');
-        const { title, about, switches, note, refs } = startTaskOf(start, text, { ...how, tab: frontTab() });
-        if (!await startTask(owner(), title, about, null, switches, note, null, { refs, notes })) return;
+        if (!await startTask(owner(), { ...startTaskOf(start, text, { ...how, tab: frontTab() }), notes })) return;
         rememberStart(start);
         clearStartDraft();
+    }
+
+    /** Sends what the box holds to `task`, the one an AI is on now, instead of starting another, and opens it here. */
+    async function giveTo(task, text, { refs, notes, things }) {
+        try {
+            const words = await guardNames(`${text}${things.map(thing => thing.say || '').join('')}`, task);
+            if (words === null) return; // back to the box to change the words
+            await postTask(task.id, { text: words, refs: [...thingRefs(things), ...refs] }, 'message');
+            for (const note of notes) await postTask(task.id, { text: note }, 'message');
+        } catch (error) {
+            await anomalousAlert(error.message);
+            return;
+        }
+        clearStartDraft();
+        void openCopilot(task.id);
     }
 
     /** The start: drawn once, then told what changed (a task's news never redraws the box being typed in). */
@@ -171,7 +187,7 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         state.home = drawHome(holder, {
             ...known, owner: owner(), draft: startDraft,
             start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openAmb('ai'), connect: () => openConnectGuide(),
-            voice: () => void openStartForm(owner(), 'voice'), form: (id, seed) => void openStartForm(owner(), id, seed),
+            form: id => void openStartForm(owner(), id), toTask: giveTo,
         });
     }
 

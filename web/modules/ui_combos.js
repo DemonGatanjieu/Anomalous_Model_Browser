@@ -90,7 +90,7 @@ function comboCard(owner, note, load, index) {
         title: t('comboUseHint'),
         onUse: () => place(null, app.graph),
         menu: () => [
-            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(owner, note) },
+            { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(note) },
             { label: t('deleteNotebook'), danger: true, run: () => void deleteCombo(owner, note) },
         ],
     }));

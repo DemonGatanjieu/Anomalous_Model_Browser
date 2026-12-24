@@ -12,7 +12,7 @@ import { app } from "../../../scripts/app.js";
 import { resolveLocale, translate as t } from './locales.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { aiWindow } from './ui_ai_connect.js';
-import { openPresetSheet } from './ui_ai_starter_sheet.js';
+import { openPresetSheet } from './ui_ai_preset_sheet.js';
 import { icon } from './ui_ai_icons.js';
 import { openManager } from './ui_pack_usage.js';
 import { appendText } from './ui_recipe_detail_dom.js';

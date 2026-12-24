@@ -61,8 +61,7 @@ export function renderAiHand(row, ctx) {
     hand.onclick = async () => {
         hand.disabled = true;
         const name = recipeName(ctx);
-        await startTask(ctx.owner, t(saved ? 'readingAiTaskPolish' : 'readingAiTaskWrite', { name }),
-            [{ type: 'reading_view', name, label: name }]);
+        await startTask(ctx.owner, { title: t(saved ? 'readingAiTaskPolish' : 'readingAiTaskWrite', { name }), about: [{ type: 'reading_view', name, label: name }] });
         hand.disabled = false;
     };
 }

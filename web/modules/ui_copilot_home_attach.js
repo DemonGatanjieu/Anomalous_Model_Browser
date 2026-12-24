@@ -8,10 +8,9 @@
 
 import { readDoc } from './ai_start_docs.js';
 import { translate as t } from './locales.js';
-import { takePictures } from './ui_ai_drop.js';
+import { filePicker, PICTURE_ACCEPT, takePictures } from './ui_ai_drop.js';
 import { galleryPicker, thumbUrl } from './ui_ai_gallery_pick.js';
 import { icon } from './ui_ai_icons.js';
-import { filePicker, PICTURE_ACCEPT } from './ui_ai_start_attach.js';
 
 const MAX_PICTURES = 4;
 const MAX_NOTES = 3;
@@ -46,37 +45,38 @@ function makeChip(name, onRemove, thumb = '') {
 }
 
 /**
- * What `store` ({pictures, notes}) brings along as chips in `tray`, each with its way out; `changed()` after one left.
+ * What `store` ({things, pictures, notes}) brings along as chips in `tray`, each with its way out; `changed()` after one left.
  * The canvas card's start (ui_ai_float_start.js) shows the same ones.
  */
 export function drawBrought(tray, store, changed) {
-    const { pictures, notes } = store;
+    const { things, pictures, notes } = store;
     const leave = (list, at) => () => {
         list.splice(at, 1);
         drawBrought(tray, store, changed);
         changed();
     };
     tray.replaceChildren(
+        ...things.map((thing, at) => makeChip(thing.name, leave(things, at))),
         ...pictures.map((item, at) => makeChip(item.title || item.id, leave(pictures, at), thumbUrl(item.image))),
         ...notes.map((note, at) => makeChip(note.name, leave(notes, at))),
     );
-    tray.hidden = !pictures.length && !notes.length;
+    tray.hidden = !things.length && !pictures.length && !notes.length;
 }
 
-/** What `store` brings along, as a task's first message takes it (ui_ai_handoff.js createTask). */
+/** What `store` brings along, for a task made of it (ai_start_scenes.js startTaskOf, ui_ai_handoff.js createTask). */
 export const readBrought = store => ({
+    things: [...store.things],
     refs: store.pictures.map(item => ({ kind: 'pictures', id: item.id, label: item.title || item.id, attached: true })),
     notes: store.notes.map(note => note.text),
 });
 
 /**
  * Wires "+" menu, gallery picker, file upload, drag-drop and paste onto `askBox` + `field`.
- * `store`: `{ pictures: [], notes: [] }` kept by the caller across redraws (ai_start_draft.js); `changed()` after
+ * `store`: `{ pictures: [], notes: [], things: [] }` kept by the caller across redraws (ai_start_draft.js); `changed()` after
  * something came or left.
  */
-export function createHomeAttach(askBox, field, store = { pictures: [], notes: [] }, changed = () => {}) {
-    const pictures = Array.isArray(store.pictures) ? store.pictures : (store.pictures = []);
-    const notes = Array.isArray(store.notes) ? store.notes : (store.notes = []);
+export function createHomeAttach(askBox, field, store = {}, changed = () => {}) {
+    const { pictures, notes, things } = Object.assign(store, { pictures: store.pictures || [], notes: store.notes || [], things: store.things || [] });
     const tray = el('div', 'anomalous-copilot-home-tray');
     const status = el('div', 'anomalous-copilot-home-attach-note');
     status.hidden = true;
@@ -100,7 +100,7 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
         clearStatus();
         changed();
     };
-    const drawTray = () => drawBrought(tray, { pictures, notes }, left);
+    const drawTray = () => drawBrought(tray, store, left);
 
     function addPicture(item) {
         if (!item?.id || pictures.some(have => have.id === item.id)) return;
@@ -265,12 +265,13 @@ export function createHomeAttach(askBox, field, store = { pictures: [], notes: [
         plusBtn,
         status,
         fileInput: uploader.input,
-        hasItems: () => pictures.length > 0 || notes.length > 0,
+        draw: drawTray,
+        hasItems: () => things.length > 0 || pictures.length > 0 || notes.length > 0,
         defaultTitle: () => {
-            const first = pictures[0]?.title || notes[0]?.name || '';
+            const first = pictures[0]?.title || notes[0]?.name || things[0]?.name || '';
             return first ? t('copilotHomeAttachTitle', { name: first }) : '';
         },
-        read: () => readBrought({ pictures, notes }),
+        read: () => readBrought(store),
         add: addPicture,
         pickPicture() {
             closeMenu(false);

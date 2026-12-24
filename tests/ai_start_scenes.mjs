@@ -22,7 +22,6 @@ const sense = await import('../web/modules/ai_canvas_sense.js');
 const scenes = await import('../web/modules/ai_start_scenes.js');
 const { fillDraft, holdsFilled, ownWords } = await import('../web/modules/ai_start_draft.js');
 const { translate: t } = await import('../web/modules/locales.js');
-const { STARTERS, VOICE } = await import('../web/modules/ui_ai_starter_sheet.js');
 const ids = list => list.map(item => item.id);
 
 // --- the canvas in front ---------------------------------------------------------------------------
@@ -92,8 +91,12 @@ assert.deepEqual(scenes.canvasStarts(on('empty')), ['say', 'picture', 'plan']);
 assert.equal(scenes.canvasStarts(on('failed'))[0], 'error');
 assert.deepEqual(scenes.canvasStarts(on('picture')), ['upscale', 'change', 'again']);
 assert.deepEqual(scenes.canvasAsks(on('empty')), []);
-assert.deepEqual([...scenes.EVERY_START].sort(), [...STARTERS.map(card => card.id), VOICE.id].sort(), 'one set of starts everywhere');
+assert.deepEqual(scenes.EVERY_START, ['say', 'picture', 'plan', 'private', 'voice']);
 assert.equal(scenes.startOf('constructor'), null);
+assert.ok(!scenes.sureOf('say', { download_asks: false }).includes('download') && scenes.sureOf('say', { download_asks: true }).includes('download'), 'asks before downloads only while the gates do');
+assert.deepEqual(scenes.readyLines('say', null), [], 'nothing said before it is known');
+assert.deepEqual(scenes.readyLines('plan', { workflows: [] }).map(line => line.ok), [false]);
+assert.deepEqual(scenes.readyLines('private', { models: 2 }).map(line => line.ok), [true]);
 
 // --- "/" -------------------------------------------------------------------------------------------
 const found = (typed, canvas = on('plain'), recent = []) => scenes.startGroups(canvas, typed, recent).flatMap(group => ids(group.starts));
@@ -153,7 +156,7 @@ for (const id of ['say', 'plan', 'picture', 'change', 'upscale']) {
     assert.equal(made.switches.canvas, 'new', `${id}: on a new tab`);
     assert.ok(!made.about.some(item => item.type === 'canvas'), `${id}: not about the open canvas`);
 }
-for (const id of ['', 'run', 'error', 'again', 'canvas']) {
+for (const id of ['', 'run', 'error', 'again']) {
     const made = scenes.startTaskOf(id, 'words', { tab: front });
     assert.equal(made.switches.canvas, 'current', id);
     assert.deepEqual(made.about, [{ type: 'canvas', tab: front.path, label: 'barn' }]);
@@ -168,6 +171,13 @@ assert.equal(sealed.switches.privacy, true);
 assert.ok(!JSON.stringify([sealed.title, sealed.about]).match(/secret|a\.png/), 'a private task is named after neither the words nor the picture');
 assert.match(sealed.note, /my secret/);
 assert.deepEqual(sealed.refs, [picture]);
+const model = { name: 'Barn', about: { type: 'model', model_id: 'loras:0:barn.safetensors', label: 'Barn' }, ref: { kind: 'models', id: 'loras:0:barn.safetensors', label: 'Barn' } };
+const node12 = { name: '#12 KSampler', say: ' (node #12 KSampler)' };
+const handed = scenes.startTaskOf('say', 'draw with it', { things: [model], tab: front });
+assert.deepEqual([handed.about, handed.refs, handed.switches.canvas], [[model.about], [], 'new'], 'what was handed over is what the task is about');
+assert.equal(scenes.startTaskOf('', 'explain', { things: [node12], tab: front }).title, 'explain (node #12 KSampler)', 'a node is named in the words');
+const quiet = scenes.startTaskOf('say', 'draw with it', { things: [model], secret: true });
+assert.deepEqual([quiet.about, quiet.refs], [[], [model.ref]], 'in privacy mode it goes with the first message, which hides names');
 
 // --- both languages ---------------------------------------------------------------------------------
 for (const lang of ['zh', 'en']) {

@@ -84,7 +84,7 @@ export function openGalleryCardMenu(event, image, { owner, openDetails, mark }) 
     const primary = [
         { svg: GALLERY_MENU_ICONS.params, label: t('materialViewParameters'), run: openDetails },
         { svg: GALLERY_MENU_ICONS.canvas, label: t('galleryInsertAsNode'), run: (click) => insertLoadImageNode(owner, image, click) },
-        ...(isOutput ? [{ svg: GALLERY_MENU_ICONS.ai, label: t('aiPicturesMenu'), run: () => handPicturesToAi(owner, [[image.subfolder, image.filename].filter(Boolean).join('/')]) }] : []),
+        ...(isOutput ? [{ svg: GALLERY_MENU_ICONS.ai, label: t('aiPicturesMenu'), run: () => handPicturesToAi([[image.subfolder, image.filename].filter(Boolean).join('/')]) }] : []),
         ...(/\.png$/i.test(image.filename) ? [{ svg: GALLERY_MENU_ICONS.pose, label: t('canvasMenuEntry_savePose'),
             run: () => collectPose(source.image, source.type) }] : []),
         ...(isPicture(image.filename) ? [read('pose', GALLERY_MENU_ICONS.pose, 'canvasMenuEntry_extractPose'),

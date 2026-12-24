@@ -4,6 +4,7 @@
 
 - **新手只看一张「起步清单」**：以前新手引导有六套，各说各的，现在只剩主页最上面这一张：看看电脑、认一遍模型、打开一个能跑的工作流、给 AI 配上经验卡、出第一张图。每一步看实际发生了什么自动打勾，可以一项项点，也可以点「让 AI 帮我做完」，AI 照着走，要你拿主意才停下来问一句。办完就没有了，想再看，主页最下面一行和设置「备份与帮助」里能打开。用过 AMB 的人不会突然看到它。
 - **主页清爽了**：四张大卡，加一行「让 AI 帮你做」（直接打开副驾驶）。别的工具都在左边图标栏的「更多」里，不再重复列一遍；「跑我存的预设」搬到了工作流页。
+- **「交给 AI」只有一个框**：不管交的是模型、图、工作流、搭配、画布还是报错，都进画布旁同一个输入框：东西是一枚小标签，话先替你写好一句，改完按回车才发。AI 正在做别的任务时，点「发给它」就能接着交给它。AI 页原来的六张起手卡和整页表单，只留下确实要多填几样的三张：选从哪开始、隐私出图、发剧本配音，别的说一句就行。
 - **「AI 能力与经验」一看就懂**：点开一个出图方法，先看一条小图：给它什么、中间怎么弄、出来什么，28 个方法每个都有。下面写着什么时候用、画布上会多出什么，还有一句「跟 AI 这样说」，复制过去就能用。小图是示意图，不是真出的图。
 - **资料库里的实验记录，你也能看了**：在「AI 能力与经验 → 写词与经验」里点开 prompt-craft，按「翻开看」。上百条实验记录一条条列好，能搜；出图不对，先看「按症状找」那张表，点编号就到该改的那句。英文句子点一下就复制，也能按「让 AI 试这条」，说一句想画什么就行。
 - **经验卡能先看再放**：每张卡都能点开「看原文」，AI 读到的就是那些字。
@@ -16,6 +17,7 @@
 
 - **One list for someone new: Getting started**: There were six different guides, each with its own story. Now one list on Home does it: look at this computer, get to know your models, open a workflow that runs, give the AI its experience cards, draw the first picture. Each step is ticked by what really happened. Press them one by one, or press "Let an AI finish it" and the AI goes through them, stopping only for a decision that is yours. Done, it is gone; Home's last line and Settings → Backup & Help bring it back. If you already used AMB, it does not pop up.
 - **A calmer Home**: Four large cards and one line, "Let the AI do it", which opens the co-pilot. The other tools are under "More" on the rail and no longer listed twice; "Run my preset" moved to the Workflows page.
+- **Hand to AI, one box for everything**: Hand over a model, a picture, a workflow, a combo, the canvas or an error and it always lands in the same box beside the canvas: the thing as a small chip, a sentence ready to change, nothing sent until you press Enter. If the AI is busy with a task, **Hand it over** adds it to that one. The six starter cards on the AI page and their forms are down to the three that need more than a box: what to build from, private pictures and voicing a script. Everything else starts with one sentence.
 - **AI ways & notes, clear at a glance**: Open a way and a row of small drawings shows what you give it, what happens and what comes out; all 28 ways have one. Under them: when to use it, what lands on the canvas, and a sentence to say to the AI, ready to copy. They are sketches, not real results.
 - **Read the library's try-outs yourself**: In "AI ways & notes → Prompt notes", open prompt-craft and press "Read it". Its records, over a hundred, are listed one by one and can be searched. When a picture went wrong, start from the table of what went wrong and press a number to reach the sentence to change. Press an English sentence to copy it, or press "Let the AI try it" and say what to draw.
 - **Read a card before you add it**: Every card unfolds to its whole text, which is exactly what the AI gets.

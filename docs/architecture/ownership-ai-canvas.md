@@ -265,7 +265,7 @@
   canvas_roles.js takes a "…model" path past size-bound patches (LLLite, ControlNet, T2I-Adapter) on that line.
   `api/mcp_routes.py` (data: `api/routes.json`, `tests/test_mcp_routes.py`) turns picked main models into choices the user makes: `ask_user(routes=true)`
   shows the routes this ComfyUI can build for them (only for models use picture draws with, `mcp_canvas_edit.draws_picture`, and two of the same loader kind), a saved card using both first, its answer says what to call, and
-  `add_nodes(route=…)` builds one from the ways on a new tab (a two-step chain); `get_toolbox` lists each picked model's cards as its examples. It also serves the starter sheets' `Start from` row (`main_models`: those use picture draws with, favourites first, with `cover`, `type`, `file`, `folder`, `base` and `metadata`; `ways_for` without `card`; `apply` sets `[first, second?]` via `ai_toolbox.pick` keeping non-LoRA picks without LoRAs, marks the task's canvas in a context of its own (`ai_task_canvas.begin_call`), builds on the task's tab, and adds a `user_route` step with `routes: true`). `begin_task` and `get_toolbox` tell the AI to ask for a route only while the task's picks still wait for one (`mcp_task_tools._routes_note`, `mcp_routes.waiting`), so a route chosen in the sheet is not asked for again.
+  `add_nodes(route=…)` builds one from the ways on a new tab (a two-step chain); `get_toolbox` lists each picked model's cards as its examples. It also serves the start forms' `Start from` cards (`main_models`: those use picture draws with, favourites first, with `cover`, `type`, `file`, `folder`, `base` and `metadata`; `ways_for` without `card`; `apply` sets `[first, second?]` via `ai_toolbox.pick` keeping non-LoRA picks without LoRAs, marks the task's canvas in a context of its own (`ai_task_canvas.begin_call`), builds on the task's tab, and adds a `user_route` step with `routes: true`). `begin_task` and `get_toolbox` tell the AI to ask for a route only while the task's picks still wait for one (`mcp_task_tools._routes_note`, `mcp_routes.waiting`), so a route chosen in the sheet is not asked for again.
   An AI placing nodes itself is a new route (`ai_gates.route_rule`): one reminder a task, or the user's OK.
 - The job sheet (任务单): many runs of one canvas one after another, each row a prompt, settings by name or the canvas
   as it is, with its runs, and a rest between pictures if wanted (the viewers' prompt rotation and run interval).
@@ -392,10 +392,10 @@
   (the user's pick, `anomalous/ai_tool_sets.json`), with the instructions cut to the listed tools; only the list
   shrinks, tools/call takes every tool (`tests/test_mcp_tool_sets.py`). A task an app calls through a set without the
   workbench is marked `chat_only` (`note_mode`, right after the call's step begins; cleared when the app comes back with
-  every tool), and the task list's rows carry it, so the canvas card keeps away from it but for a gate. `api/ai_starters.py` gives the home page's AI
-  cards what they need (GET /anomalous/ai_starters: saved workflows with their presets by file; whether downloads ask, the app
+  every tool), and the task list's rows carry it, so the canvas card keeps away from it but for a gate. `api/ai_starters.py` gives the ways to
+  start with an AI what they need (GET /anomalous/ai_starters: saved workflows with their presets by file; whether downloads ask, the app
   that came last and which of those lists it holds, whether any app has come and how many base models ComfyUI lists,
-  for the line a card's sheet opens with; `tests/test_ai_starters.py`), and the Connect guide the app that
+  for the lines they open with; `tests/test_ai_starters.py`), and the Connect guide the app that
   called last since ComfyUI started (GET /anomalous/ai_callers, from `ai_callers.note` on every request). mcp_directory.py also keeps which
   list each app fetched last (`anomalous/ai_tool_lists.json`), so a call from an app still holding
   the list of an older Anomalous is told so and the task header says how to reconnect it.

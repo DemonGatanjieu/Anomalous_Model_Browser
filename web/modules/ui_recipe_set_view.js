@@ -125,7 +125,7 @@ function setHead(main, ctx, notebook, source) {
     const hand = button(actions, `✦ ${t('aiHand')}`, 'anomalous-wf-filter');
     hand.title = t('workflowHandHint');
     // the AI runs it by name: run_workflow(workflow="workflow / preset") applies the preset (api/mcp_fill.py)
-    hand.onclick = () => void handWorkflowToAi(ctx.owner, notebook ? `${recipe.name} / ${notebook.name}` : recipe.name);
+    hand.onclick = () => void handWorkflowToAi(notebook ? `${recipe.name} / ${notebook.name}` : recipe.name);
     const compare = button(actions, `⇄ ${t('workflowCompare')}`, 'anomalous-wf-filter');
     compare.onclick = () => {
         openPopupMenu(compare, [

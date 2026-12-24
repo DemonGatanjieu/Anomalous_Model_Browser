@@ -107,7 +107,7 @@ function row(step, now, owner, steps) {
 }
 
 /** Makes the list a task and hands it to an AI, on a tab of its own. */
-const handOver = owner => startTask(owner, t('firstStepsTitle'), [], null, { canvas: 'new' }, '', id => changeFirstSteps('task', id));
+const handOver = owner => startTask(owner, { title: t('firstStepsTitle'), switches: { canvas: 'new' }, beforeNote: id => changeFirstSteps('task', id) });
 
 /** "Let an AI finish it", or where the AI on it stands. */
 function aiPart(list, owner) {

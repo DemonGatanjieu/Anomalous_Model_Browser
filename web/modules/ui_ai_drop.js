@@ -3,12 +3,14 @@
  * from the computer, or a screenshot, is kept in the output folder's ai_inbox (POST
  * /anomalous/ai_pictures/upload, api/ai_pictures.py save_upload) and attached to the message; a
  * ComfyUI output picture dragged from the page (its /view address) is attached as it is. While
- * something is dragged over the box it says it takes it.
+ * something is dragged over the box it says it takes it. `filePicker` is the way to choose them with a button.
  */
 
 import { translate as t } from './locales.js';
 import { pictureItem } from './ui_ai_gallery_pick.js';
+import { el } from './ui_dom.js';
 
+export const PICTURE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 const TYPES = /^image\/(png|jpeg|webp|gif)$/;
 
 async function upload(file) {
@@ -18,6 +20,18 @@ async function upload(file) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return data;
+}
+
+/** A hidden file picker: `choose()` opens it, the files go to `take(files)`. */
+export function filePicker(accept, take) {
+    const input = el('input');
+    Object.assign(input, { type: 'file', accept, multiple: true, hidden: true });
+    input.onchange = () => {
+        const files = [...(input.files || [])];
+        input.value = ''; // the same file again is a new choice
+        if (files.length) take(files);
+    };
+    return { input, choose: () => input.click() };
 }
 
 /** An output picture of this ComfyUI named by a dropped address ("/view?filename=…&type=output"), or null. */
@@ -35,7 +49,7 @@ function outputOf(text) {
 /**
  * Lets `box` take pictures: `add(item)` attaches one, `room()` says how many more fit, `say(text)`
  * tells the user what went wrong; `others(files)`, when given, takes the files that are no pictures
- * (a new task's notes, ui_ai_start_attach.js), `dropText` the words over the box while something is
+ * (a new task's notes, ui_copilot_home_attach.js), `dropText` the words over the box while something is
  * dragged over it. Returns `take(files)`, for files chosen with a button.
  */
 export function takePictures(box, field, { add, room, say, others = null, dropText = t('aiDropHere') }) {
