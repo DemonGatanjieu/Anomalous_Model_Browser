@@ -65,7 +65,7 @@ Object.assign(i18n.zh, {
 
     controlTab_draft: '草稿', poseBrowse_draft: '挑选草稿', poseBrowseHint_draft: '挑一张草稿放到当前画布，也可以导入 SVG 或图片', poseSearch_draft: '搜索草稿',
     poseImport_draft: '导入草稿', poseImportHint_draft: '选择、拖入或粘贴 SVG、PNG、JPG。PS 里先导出成 PNG 或 JPG', poseImportHead_draft: '导入草稿',
-    poseEmpty_draft: '还没有草稿。让 AI 画一张，或者把 SVG、图片拖进来。', poseNoResults_draft: '没找到草稿，换个词试试。', poseLoading_draft: '正在读取草稿…',
+    poseEmpty_draft: '还没有草稿。让 AI 画一张，把 SVG、图片拖进来，或者用「异常片场」搭 3D 镜头。', poseNoResults_draft: '没找到草稿，换个词试试。', poseLoading_draft: '正在读取草稿…',
     poseLoadFailed_draft: '草稿没读出来：{error}', poseSkipped_draft: '有 {count} 张草稿读不了，已跳过。', poseCardHint_draft: '单击选中 · 拖到画布上直接放',
     poseUseGo_draft: '用这张草稿', poseUseSwapAny_draft: '画布上已经有一张草稿，会原地换掉', poseUseImagePlaced_draft: '已在工作流右边放好草稿，Ctrl+Z 可撤销',
     poseUseNone_draft: '还没选草稿', poseUseNoneHint_draft: '点一张草稿选中它，或者直接把它拖到画布上', posePlaced_draft: '草稿「{name}」已接到画布，按 Ctrl+Z 可以撤销',
@@ -78,6 +78,15 @@ Object.assign(i18n.zh, {
     draftFrom_svg: 'AI 画的', draftFrom_3d: '3D', draftImportNote: '草稿 · {width}×{height}，透明的地方填成白色',
     draftBadSvg: '这个 SVG 打不开', draftBadFile: '草稿只收 SVG、PNG、JPG、WebP、BMP。PSD 请先在 PS 里导出', draftTooLarge: '文件太大了，草稿最多 64 MB',
     draftCopyId: '复制编号，发给 AI 改', draftForAi: '草稿「{name}」（{id}）', draftIdCopied: '已复制，粘贴给 AI，再说要改哪里',
+    stageButton: '异常片场', stageButtonHint: '让 AI 用 3D 搭镜头，拍好直接送进这里', stageTitle: '异常片场：给 AI 用的 3D 片场',
+    stageShot: '同一个镜头的灰模图、深度图和骨架',
+    stageWhat: '你说想要什么镜头，AI 用灰色人偶和方块搭出来，拍成灰模图、深度图和骨架，一次送进控制素材库。人站哪、镜头多高、谁挡住谁，都能定准。',
+    stageSetup: '把这段话发给你的 AI，它会自己装好、接上',
+    stageSentence: '请帮我装上异常片场（Anomalous Stage）：{repo} ，装在这台电脑上，放哪个文件夹先问我。照它的 README 装，再把它的 run_mcp.py 加进你的 MCP 配置，名字 anomalous-stage。没有 Blender 时先告诉我要下载多大，我同意了再下。在它文件夹的 config.local.json 里加上 {"amb": "{url}"}。最后渲染 examples/rooftop_dusk.json，用 export --amb 送进 AMB，再告诉我要不要重启。',
+    stageWaiting: '等第一个 3D 场景：AI 送来以后，这里会变绿', stageCame: '收到了：{name}', stageKnown: '已经接上，最近送来的是：{name}',
+    stageSay: '接好以后，这样跟 AI 说', stageSayExample: '用异常片场搭一个镜头：两个人靠在天台栏杆上看远处，低机位。先给我看预览图，我满意了再送进 AMB。',
+    stageNote: '免费，选装，要和 ComfyUI 装在同一台电脑上。需要 Python 3.10 和 Blender 5.1 以上，没有 Blender 时约下载 400 MB。目前只在 Windows 上测试过。',
+    stagePage: '在 GitHub 上看说明',
 });Object.assign(i18n.en, {
     controlTabs: 'Kind of control', controlTab_pose: 'Poses', controlTab_depth: 'Depth',
     extractButton: 'From a picture', extractButtonHint_pose: 'Choose a photo or picture and read the pose of the people in it. You can also drop or paste one',
@@ -140,7 +149,7 @@ Object.assign(i18n.zh, {
 
     controlTab_draft: 'Drafts', poseBrowse_draft: 'Browse drafts', poseBrowseHint_draft: 'Pick a draft for the open canvas, or import an SVG or picture', poseSearch_draft: 'Search drafts',
     poseImport_draft: 'Import draft', poseImportHint_draft: 'Choose, drop or paste an SVG, PNG or JPG. From Photoshop, export a PNG or JPG first', poseImportHead_draft: 'Import a draft',
-    poseEmpty_draft: 'No drafts yet. Ask the AI to draw one, or drop an SVG or picture here.', poseNoResults_draft: 'No drafts found. Try another term.', poseLoading_draft: 'Loading drafts…',
+    poseEmpty_draft: 'No drafts yet. Ask the AI to draw one, drop an SVG or picture here, or build a 3D shot with Anomalous Stage.', poseNoResults_draft: 'No drafts found. Try another term.', poseLoading_draft: 'Loading drafts…',
     poseLoadFailed_draft: 'Could not load the drafts: {error}', poseSkipped_draft: '{count} {count|draft|drafts} could not be read and {count|was|were} skipped.', poseCardHint_draft: 'Click to choose · drag onto the canvas to place it',
     poseUseGo_draft: 'Use this draft', poseUseSwapAny_draft: 'A draft is already wired on the canvas; it is swapped in place', poseUseImagePlaced_draft: 'Draft placed right of the workflow. Ctrl+Z undoes it',
     poseUseNone_draft: 'No draft chosen', poseUseNoneHint_draft: 'Click a draft to choose it, or drag it onto the canvas', posePlaced_draft: 'Draft "{name}" is on the canvas; Ctrl+Z undoes it',
@@ -153,6 +162,15 @@ Object.assign(i18n.zh, {
     draftFrom_svg: 'By AI', draftFrom_3d: '3D', draftImportNote: 'Draft · {width}×{height}, clear areas filled with white',
     draftBadSvg: 'This SVG cannot be opened', draftBadFile: 'A draft is an SVG, PNG, JPG, WebP or BMP. Export a PSD from Photoshop first', draftTooLarge: 'The file is too large: a draft may have 64 MB',
     draftCopyId: 'Copy its number for the AI', draftForAi: 'draft "{name}" ({id})', draftIdCopied: 'Copied. Paste it to the AI and say what to change',
+    stageButton: 'Anomalous Stage', stageButtonHint: 'Let the AI build a shot in 3D; it lands here', stageTitle: 'Anomalous Stage: a 3D film set for AI',
+    stageShot: 'The grey view, depth map and skeleton of one shot',
+    stageWhat: 'Say what shot you want: the AI builds it from grey figures and blocks, and its grey view, depth map and skeleton arrive in the Control Library together. Who stands where, how high the camera is and who covers whom are all settled.',
+    stageSetup: 'Send this to your AI: it installs and connects it',
+    stageSentence: 'Please set up Anomalous Stage for me on this computer: {repo} . Ask me first which folder to use. Follow its README and add its run_mcp.py to your MCP settings under the name anomalous-stage. If there is no Blender, tell me the size first and download it once I agree. Add {"amb": "{url}"} to config.local.json in its folder. Then render examples/rooftop_dusk.json, send it to AMB with export --amb, and tell me whether you need a restart.',
+    stageWaiting: 'Waiting for the first 3D scene: this turns green once the AI has sent it', stageCame: 'Arrived: {name}', stageKnown: 'Connected. The latest scene: {name}',
+    stageSay: 'Once it is set up, talk to the AI like this', stageSayExample: 'Build a shot in Anomalous Stage: two people leaning on a rooftop railing, looking into the distance, low camera. Show me the preview first; send it to AMB once I like it.',
+    stageNote: 'Free and optional, on the same computer as ComfyUI. Needs Python 3.10 and Blender 5.1, or newer; without Blender, about 400 MB to download. Tested on Windows only so far.',
+    stagePage: 'Read about it on GitHub',
 });
 
 /** `translate` for the kind `kind()` gives now: "poseUseGo" says its "poseUseGo_depth" on the depth tab, where there is one. */

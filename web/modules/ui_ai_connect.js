@@ -7,7 +7,7 @@
  * green once an app has called (connectionLine, GET /anomalous/ai_callers, asked only while the line
  * shows). The rest is folded: the address and the way for each common app, to add it by hand; and
  * rules for the AI app to keep (use Anomalous's tools, never edit pictures with code, say what it
- * did outside). Only this computer can connect; the
+ * did outside). A last line, without a task waiting, leads to Anomalous Stage (ui_stage_connect.js). Only this computer can connect; the
  * address is this page's own. Connecting (connectHint) is a card that opens the guide in place,
  * under a task waiting for an AI (ui_ai_ready.js) and on the empty page.
  */
@@ -119,8 +119,10 @@ export function connectGuide(title = '') {
     more.append(el('summary', '', t('aiConnectMore')), el('div', 'anomalous-ai-connect-app', t('aiConnectRulesWhy')), rules);
     const say = el('div', 'anomalous-ai-connect-step has-art');
     say.append(art('connect', 'anomalous-ai-connect-art'), el('span', '', t(title ? 'aiConnectSayTask' : 'aiConnectSay')));
-    box.append(say, sentence, connectionLine(),
-        byHand, more, el('div', 'anomalous-ai-connect-note', t('aiConnectLocal')));
+    box.append(say, sentence, connectionLine(), byHand, more);
+    // Loaded on the press: that window is made of this module's own parts.
+    if (!title) box.append(button('anomalous-ai-connect-stage', t('aiConnectStage'), async () => (await import('./ui_stage_connect.js')).openStageConnect()));
+    box.append(el('div', 'anomalous-ai-connect-note', t('aiConnectLocal')));
     return box;
 }
 

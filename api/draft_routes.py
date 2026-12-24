@@ -1,4 +1,4 @@
-"""Endpoints of drafts beyond the control library's own (pose_routes.py): the 3D director's handover and the library button's
+"""Endpoints of drafts beyond the control library's own (pose_routes.py): Anomalous Stage's handover and the library button's
 two ways onto the canvas. Both change things here, so local_guard keeps them to this computer."""
 from . import draft_canvas, drafts, pose_presets, pose_routes, reference_blocks
 

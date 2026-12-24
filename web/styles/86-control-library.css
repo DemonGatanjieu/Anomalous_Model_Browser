@@ -1,6 +1,6 @@
 /* The control library beyond its poses (69, 81 to 83): the tabs and "From a picture" row (ui_control_tabs.js), covered
    thumbnails, the lines of runs at the foot of the page (ui_control_extract.js), and the "How it reads" window
-   (ui_extract_way.js). */
+   (ui_extract_way.js) and the one about Anomalous Stage (ui_stage_connect.js). */
 
 .anomalous-control-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; }
 .anomalous-pose-picker.is-editing .anomalous-control-head { display: none; }
@@ -36,6 +36,7 @@
 }
 .anomalous-control-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .anomalous-control-read,
+.anomalous-control-stage,
 .anomalous-control-ways {
     display: inline-flex;
     align-items: center;
@@ -51,8 +52,9 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.anomalous-control-read { border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); background: color-mix(in srgb, var(--amb-link) 9%, transparent); font-weight: 600; }
-.anomalous-control-read:hover { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 15%, transparent); }
+:is(.anomalous-control-read, .anomalous-control-stage)[hidden], .anomalous-control-ways[hidden] { display: none; }
+:is(.anomalous-control-read, .anomalous-control-stage) { border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); background: color-mix(in srgb, var(--amb-link) 9%, transparent); font-weight: 600; }
+:is(.anomalous-control-read, .anomalous-control-stage):hover { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 15%, transparent); }
 .anomalous-control-ways { border-color: transparent; color: var(--amb-text-soft); }
 .anomalous-control-ways:hover { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
 /* On the depth and draft tabs no families stand between the search and Import. */
@@ -211,11 +213,16 @@
 .anomalous-extract-job-cancel:focus-visible,
 .anomalous-pose-import-other:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 
+/* About Anomalous Stage. */
+.anomalous-stage-shot { display: block; width: 100%; height: auto; border-radius: 10px; }
+.anomalous-stage-what { color: var(--amb-text-main); font-size: 13px; line-height: 1.65; }
+.anomalous-stage-page { align-self: flex-start; color: var(--amb-link); font-size: 12.5px; }
+
 /* The dock beside the canvas: the tabs and the two buttons stay one row, the buttons down to their icons when tight. */
 @container pose-page (max-width: 720px) {
     .anomalous-control-head { flex-wrap: nowrap; }
     .anomalous-control-tab { height: 28px; padding: 0 12px; }
-    .anomalous-control-read { height: 32px; }
+    :is(.anomalous-control-read, .anomalous-control-stage) { height: 32px; }
     .anomalous-control-ways { width: 34px; height: 32px; padding: 0; justify-content: center; }
     .anomalous-control-ways > .anomalous-control-word { display: none; }
 }
@@ -225,8 +232,8 @@
 }
 @container pose-page (max-width: 400px) {
     .anomalous-control-tab { padding: 0 9px; }
-    .anomalous-control-read { width: 34px; padding: 0; justify-content: center; }
-    .anomalous-control-read > .anomalous-control-word { display: none; }
+    :is(.anomalous-control-read, .anomalous-control-stage) { width: 34px; padding: 0; justify-content: center; }
+    :is(.anomalous-control-read, .anomalous-control-stage) > .anomalous-control-word { display: none; }
 }
 
 /* The pose editor's People box and the picture under the figure (ui_pose_stage.js, ui_pose_trace.js). */

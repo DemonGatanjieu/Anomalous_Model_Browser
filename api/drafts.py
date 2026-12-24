@@ -1,5 +1,5 @@
 """Drafts made for the control library: an AI's SVG drawn by the open page and laid on white or on an earlier draft, and
-the whole result of a 3D scene handed over by the 3D director. Each is a new asset; nothing is ever written over."""
+the whole result of a 3D scene handed over by Anomalous Stage. Each is a new asset; nothing is ever written over."""
 import base64
 import binascii
 import io
@@ -68,7 +68,7 @@ def draw(svg, page, title=None, over=None):
     unknown = sorted({part["behind"] for part in drawing["parts"] if part.get("behind")} - set(notes["masks"]))
     if unknown:
         raise svg_check.SvgError(f"data-behind={unknown[0]}: " + (f"this draft has masks of {', '.join(notes['masks'])}." if notes["masks"]
-                                                                   else "only a draft from the 3D director, given as over, has masks of its people."))
+                                                                   else "only a draft from Anomalous Stage, given as over, has masks of its people."))
     width, height = _pixels(drawing["frame"], under)
     drawn = page({"svg": svg_check.for_page(drawing["svg"], width, height, draft_notes.hides(notes["masks"])),
                   "width": width, "height": height, "parts": [part["id"] for part in drawing["parts"]]})
@@ -95,7 +95,7 @@ def draw(svg, page, title=None, over=None):
 
 
 def take_scene(data):
-    """What the 3D director hands over ({title, shaded, moss, size, masks?, depth?, pose?}: PNGs in base64) as library
+    """What Anomalous Stage hands over ({title, shaded, moss, size, masks?, depth?, pose?}: PNGs in base64) as library
     assets: the grey picture with its boxes and masks as a draft, the depth map and the skeleton beside it. All is checked
     before anything is kept."""
     title = title_of(data.get("title"), "3D")

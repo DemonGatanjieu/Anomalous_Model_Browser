@@ -23,7 +23,7 @@ GUIDE = {
             "fix what is off, then ask. The user need not draw: they say what to change and you draw a new draft.",
     "parts": 'Each thing that matters: <g id="umbrella" data-caption="a red umbrella held up by the girl on the left">, a person with '
              'data-label="character". Anomalous measures the boxes; never work out coordinates for a prompt.',
-    "over": 'over="draft:<id>" draws on an earlier draft, same viewBox size as it. On a 3D scene of the 3D director leave the grey people and '
+    "over": 'over="draft:<id>" draws on an earlier draft, same viewBox size as it. On a 3D scene of Anomalous Stage leave the grey people and '
             'draw only the props in real colours; data-behind="<mask>" hides a part behind that person. To change props, draw again over the 3D draft itself.',
     "ask": "A question in the user's language: they see the draft in the workbench and accept it or write what to change. Before a long run, ask.",
     "use": 'add_nodes(pose_id="draft:<id>", pose_options={"use":"base"}): the sampler paints over it (any model). "reference": MOSS-Image looks at it, '

@@ -108,7 +108,7 @@ export function openPosePicker(owner, host = null, kind = null) {
     });
     // The page is the container its narrow layouts ask about, so it lays nothing out itself: this does.
     const layout = el('div', 'anomalous-pose-layout');
-    const head = controlHead({ owner, kind: kindNow, t, onKind: showKind, onPick: () => files.pick() });
+    const head = controlHead({ owner, kind: kindNow, t, onKind: showKind, onPick: () => files.pick(), onScene: () => void reload() });
     layout.append(head.root, bar, main, useBar.root);
     body.append(layout);
 

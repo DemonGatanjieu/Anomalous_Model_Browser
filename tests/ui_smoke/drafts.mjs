@@ -76,10 +76,27 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
         paint.fillRect(w / 2, 0, w / 2, h);
         return canvas.toDataURL('image/png').split(',')[1];
     }), SCENE);
+    // Anomalous Stage: the sentence for the AI names this ComfyUI's port, and its line turns green with the first scene.
+    const stage = loc('.anomalous-stage-connect'), live = stage.locator('.anomalous-ai-connect-live');
+    const openStage = () => loc('.anomalous-control-stage').click();
+    await openStage();
+    await live.filter({ hasText: '等第一个 3D 场景' }).waitFor();
+    assert.ok((await stage.locator('.is-rules .anomalous-ai-copy-text').innerText()).includes('{"amb": "' + origin + '"}'), 'its own port');
+    assert.equal(await stage.locator('.anomalous-stage-shot').evaluate(img => img.decode().then(() => img.naturalWidth)), 1000);
+    await check('.anomalous-ai-connect-dialog');
     const scene = await post('/anomalous/drafts/import', { title: '公园', shaded, size: SCENE, masks: { girl: mask }, moss: {
         summary: { canvas: 'single', caption: 'One girl.' }, bbox_format: 'yxyx', bbox_coord_space: 'abs_centralized',
         items: [{ label: 'character', caption: 'a girl', bbox: [-608, 0, 608, 416] }] } });
     assert.deepEqual([scene.boxes, scene.masks], [1, ['girl']], JSON.stringify(scene));
+    await live.filter({ hasText: '收到了：公园' }).waitFor();
+    await page.keyboard.press('Escape');
+    await stage.waitFor({ state: 'detached' });
+    await card('公园').waitFor(); // the page behind the window has read its list again
+    await openStage();
+    await live.filter({ hasText: '已经接上，最近送来的是：公园' }).waitFor();
+    assert.equal(await stage.locator('details').evaluate(node => node.open), false, 'set up already');
+    await page.keyboard.press('Escape');
+    await stage.waitFor({ state: 'detached' });
     const propped = (await call('add_nodes', { pose_id: 'draft:new', pose_options: { svg: PROP, over: scene.draft, title: '公园和杯子' } })).structuredContent;
     assert.deepEqual(propped.boxes, { cup: [.25, .5, .5, .75] }, 'the box is what is left to see of it');
     const seen = await page.evaluate(async id => {
@@ -191,6 +208,16 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     await card('红伞').click();
     await way('Show it to MOSS').waitFor();
     await check('#anomalous-pose-panel');
+    // The window about Anomalous Stage opens from "Connect an AI" too, and closes back to it.
+    await page.evaluate(async () => (await import('/extensions/Anomalous_Model_Browser/modules/ui_ai_connect.js')).openConnectGuide());
+    await loc('.anomalous-ai-connect-stage').click();
+    await live.filter({ hasText: 'Connected. The latest scene:' }).waitFor();
+    await check('.anomalous-ai-connect-dialog:has(.anomalous-stage-connect)');
+    await page.keyboard.press('Escape');
+    await stage.waitFor({ state: 'detached' });
+    await loc('.anomalous-ai-connect-stage').waitFor();
+    await page.keyboard.press('Escape');
+    await loc('.anomalous-ai-connect-stage').waitFor({ state: 'detached' });
     await loc('#anomalous-dock-btn').click();
     await loc('#anomalous-container.anomalous-docked').waitFor({ state: 'detached' });
     await tab('pose').click();

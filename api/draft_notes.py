@@ -83,7 +83,7 @@ def hides(masks):
 
 
 def from_moss(prompt, width, height):
-    """The box prompt of a 3D scene (the 3D director's moss.json, pixels round the middle of `width`×`height`) as
+    """The box prompt of a 3D scene (Anomalous Stage's moss.json, pixels round the middle of `width`×`height`) as
     {summary, items}; its last box, the whole view, is written anew for the size a picture is made at."""
     try:
         summary, rows = prompt["summary"]["caption"], prompt["items"]

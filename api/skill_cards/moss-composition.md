@@ -18,7 +18,7 @@ models: moss
 
 ## 参考图
 - 接进 `TextEncodeMOSSImageEdit`：`ai-toolkit`、`image_strength` 1.0、不接 `vae`，只连正向，负向留空。接到负向容易多出身体；2.0 会把灰人偶画进图里。
-- 人物留灰（3D 导演的 `shaded.png`），天空用浅色。没有 3D，平涂草稿也行。
+- 人物留灰（异常片场 Anomalous Stage 的 `shaded.png`），天空用浅色。没有 3D，平涂草稿也行。
 - 参考图的颜色会染进成图。肤色、发色、眼睛、每件衣服都写进词；漏写肤色，人会变深。
 - 道具直接画成想要的颜色。大件画成灰的，词里写了红也压不住；要么上真颜色，要么别画。
 
@@ -27,7 +27,7 @@ models: moss
 
 ## 坐标框
 - 一行 JSON：`{"summary":{"canvas":"single","caption":"…"},"items":[{"label":"character","caption":"…","bbox":[上,左,下,右]}],"bbox_coord_space":"abs_centralized","bbox_format":"yxyx"}`。单位像素，画面正中为 0：上下减高的一半，左右减宽的一半。
-- 3D 导演的 `moss.json` 已有人、脸、手、脚的框。按这幅画改写每个框的词，再给每件道具加框，放在最后那个全画面框前面。
+- 异常片场的 `moss.json` 已有人、脸、手、脚的框。按这幅画改写每个框的词，再给每件道具加框，放在最后那个全画面框前面。
 - 写进画布上的提示词框时，花括号要写成 `\{` `\}`，竖线写成 `\|`：ComfyUI 页面会把不加斜杠的当成随机词吃掉。直接交接口的任务不用。
 - 框和参考图要对得上。总述里写清数量：Exactly 2 people, 1 cat。
 

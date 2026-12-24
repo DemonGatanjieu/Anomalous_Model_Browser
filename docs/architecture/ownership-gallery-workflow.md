@@ -358,7 +358,8 @@
   `styles/86-control-library.css`. Drafts: `draft_svg.js` draws an SVG always through an `<img>` (for the server, which
   asks over the bridge as `draw_svg`, with a box for each named part; and for an imported file, laid on white);
   `ui_draft_use.js` is the button on the drafts tab: which ways the canvas's model has, the small choice between them, and
-  placing the group. A draft is neither edited nor sized in the library. A long list goes without
+  placing the group. A draft is neither edited nor sized in the library. `ui_stage_connect.js` is the window about Anomalous
+  Stage, the separate 3D film set: the sentence with which the user's AI sets it up, and whether a scene has come. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.
   `ui_recipe_catalog.js` is the Workflows page: one bar (search, the filter menu with kind and tag,
   the count, grid or list, share and import, save the canvas), the list, the empty page's three-step

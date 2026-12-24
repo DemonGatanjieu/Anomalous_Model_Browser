@@ -433,6 +433,8 @@ do draw use their own program and import the result. No brushes, layers or handl
 worse than the program the user already has, and useless to the one who cannot draw. A changed draft is always a new
 file, so an earlier version is never lost.
 
-The 3D director stays a separate program. It hands its result to one local address, and AMB works the same without it.
+The 3D film set stays a separate program with its own repository and licence, Anomalous Stage. It hands its result to one
+local address, and AMB works the same without it. AMB does not download, start or look for it: the drafts tab explains it and
+gives the sentence with which the user's own AI sets it up, and learns that it works when the first scene arrives.
 An SVG comes from an AI, so it is treated as hostile: rebuilt from known shapes and only ever drawn as an image. No
 tool was added: drawing and placing go through `add_nodes`, the guide through `get_toolbox`.

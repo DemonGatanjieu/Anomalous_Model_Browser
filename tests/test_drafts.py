@@ -1,4 +1,4 @@
-"""Drafts in the control library: an AI's SVG checked and drawn, boxes and the words MOSS gets, the 3D director's handover,
+"""Drafts in the control library: an AI's SVG checked and drawn, boxes and the words MOSS gets, Anomalous Stage's handover,
 and a draft put on the canvas."""
 import base64
 import io

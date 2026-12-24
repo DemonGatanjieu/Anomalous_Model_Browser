@@ -54,10 +54,10 @@ release history. Neither is the source of truth for internal architecture.
 Drafts are the library's third kind, ids `draft:<name>`, one PNG each in `user/anomalous/drafts`. What AMB knows of one lives in that PNG's own text under `draft`: its origin (`picture`, `svg`, `3d`), a summary, parts with a label, words and a box (0 to 1), small masks of people, and the drawing it came from. A draft always covers the size it is drawn at. Changing one makes a new one.
 
 - `api/svg_check.py` rebuilds an AI's SVG from a fixed list of shapes and attributes: nothing that runs, loads or points outside the drawing goes through. It finds the named parts, and writes the masks of `data-behind` into the copy the page draws.
-- `api/draft_notes.py` checks those notes, reads the 3D director's box prompt, joins the parts of a drawing laid on another draft, and writes the box prompt for a size, escaped for ComfyUI's page (which reads `{ | }` as random words).
+- `api/draft_notes.py` checks those notes, reads Anomalous Stage's box prompt, joins the parts of a drawing laid on another draft, and writes the box prompt for a size, escaped for ComfyUI's page (which reads `{ | }` as random words).
 - `api/drafts.py` makes drafts: a drawing the open page rasterizes, on white or on an earlier draft, and the whole result of a 3D scene (`take_scene`: the grey picture with boxes and masks, the depth map, the skeleton).
 - `api/draft_canvas.py` puts one to use through the blocks `draft_finish` (the base the sampler paints over) and `draft_reference` (the picture MOSS-Image looks at, its boxes in the words).
-- `api/draft_routes.py` serves `POST /anomalous/drafts/import` (the 3D director's handover) and `/anomalous/drafts/block` (the library's button). Everything else of a draft goes through the pose routes.
+- `api/draft_routes.py` serves `POST /anomalous/drafts/import` (the handover of Anomalous Stage, a program of its own) and `/anomalous/drafts/block` (the library's button). Everything else of a draft goes through the pose routes.
 - `api/mcp_drafts.py` is the AI's side of it inside `add_nodes` (`pose_id="draft:…"`) and `get_toolbox(skill="drafts")`: draw, show the user with a question, place. A draft over a picture of the user's own is never sent to the AI.
 
 ## System shape

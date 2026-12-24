@@ -321,7 +321,7 @@ def _write_png(pic, meta, target):
 
 
 def keep(kind, name, title, pic, notes=None, veil=None):
-    """A picture AMB itself was handed (drawn by an AI, sent by the 3D director) as a new asset: its summary. Never over another."""
+    """A picture AMB itself was handed (drawn by an AI, sent by Anomalous Stage) as a new asset: its summary. Never over another."""
     prefix = PREFIXES[kind]
     data = {"title": {"zh": title, "en": title}, "aspect": _closest_aspect(pic), **({"veil": veil} if veil else {})}
     meta = {**metadata(slug(name), data, prefix), **({"draft": draft_notes.check(notes or {})} if kind == "draft" else {})}

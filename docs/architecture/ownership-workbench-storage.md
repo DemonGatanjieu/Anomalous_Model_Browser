@@ -305,7 +305,7 @@
   task, the way the AI works (`ui_ai_tool_set.js`: every tool with the workbench and the canvas card, the short set for
   the AI app's own chat, or the user's checklist by stage; the address follows), then a sentence to send the AI so it
   sets itself up and starts on a waiting task, a line that turns green once an app has called (`connectionLine`), and
-  folded under them the address, each common app's way and the rules; in a window from the list's "Connect an AI",
+  folded under them the address, each common app's way and the rules, and a last line to `ui_stage_connect.js`; in a window from the list's "Connect an AI",
   and as a card (`connectHint`) that opens the guide in place on the empty page and over a task waiting for an AI
   until one has ever come. `ui_ai_starters.js` is the home page's "Let the AI do it"
   (a bar under the tool cards, folded until opened, remembered in the browser: the app that came last, a warning when its
