@@ -32,10 +32,35 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     await post('/anomalous/ai_gates', { gate: 'canvas', policy: 'auto' });
 
     await open();
-    await loc('.anomalous-pose-empty').filter({ hasText: '还没有草稿' }).waitFor();
+    const first = loc('.anomalous-draft-empty');
+    await first.filter({ hasText: '还没有草稿' }).waitFor();
     assert.equal(await loc('.anomalous-control-read').isVisible(), false, 'a draft is taken as it is');
     assert.equal(await loc('.anomalous-pose-chips').isVisible(), false);
     await check('#anomalous-pose-panel');
+
+    // No draft yet: what one is for and three ways to it, all in sight; nothing to search or use.
+    assert.equal(await first.locator('.anomalous-way-step').count(), 2);
+    assert.deepEqual([await loc('.anomalous-pose-bar').isVisible(), await bar.isVisible()], [false, false]);
+    await page.setViewportSize({ width: 1366, height: 600 });
+    assert.ok(await loc('.anomalous-pose-grid').evaluate(grid => grid.scrollHeight <= grid.clientHeight), 'no scrolling in a low window');
+    await page.setViewportSize({ width: 1366, height: 790 });
+    const start = name => first.locator('[data-start="' + name + '"]');
+    await Promise.all([page.waitForEvent('filechooser'), start('file').click()]);
+    await start('stage').click();
+    await loc('.anomalous-stage-connect').waitFor();
+    await page.keyboard.press('Escape');
+    await loc('.anomalous-stage-connect').waitFor({ state: 'detached' });
+    await start('ai').click();
+    const wish = loc('.anomalous-dialog-overlay input');
+    await wish.fill('女孩站左边，右手举红伞');
+    await wish.press('Enter');
+    await page.waitForFunction(() => window.documentPictureInPicture.window?.document.body.innerText.includes('画草稿：女孩站左边'));
+    const [task] = (await (await page.request.get(origin + '/anomalous/ai_tasks?limit=1')).json()).tasks;
+    const told = JSON.stringify(await (await page.request.get(origin + '/anomalous/ai_tasks/' + task.id)).json());
+    assert.ok(told.includes('帮我画一张草稿：女孩站左边，右手举红伞') && told.includes('我说行了再出图'), told);
+    await page.evaluate(() => window.documentPictureInPicture.window.close()); // the draft drawn below answers it
+    await open();
+    await first.waitFor();
 
     // An SVG and a picture with clear parts, dropped on the tab: a preview on white, then a card.
     const drop = (name, type, text) => loc('.anomalous-pose-grid').evaluate(async (grid, [name, type, text]) => {
@@ -53,6 +78,7 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     await check('.is-pose-import');
     await preview.locator('button[type=submit]').click();
     await card('park').waitFor();
+    assert.deepEqual([await first.count(), await loc('.anomalous-pose-bar').isVisible(), await bar.isVisible()], [0, true, true], 'the library as ever');
     await drop('from ps.png', 'image/png');
     await preview.locator('canvas').waitFor();
     assert.deepEqual(await preview.locator('canvas').evaluate(canvas => [...canvas.getContext('2d').getImageData(250, 100, 1, 1).data]), [255, 255, 255, 255]);
@@ -197,10 +223,12 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     // English, light and docked, where the words are longest.
     const look = (lang, light) => page.evaluate(([lang, light]) => {
         window.anomalous_browser_lang = lang;
+        localStorage.setItem('anomalous_theme', light ? 'light' : 'dark'); // kept by interface_settings.js, which paints the class
         document.documentElement.classList.toggle('amb-theme-light', light);
     }, [lang, light]);
     const wasLight = await page.evaluate(() => document.documentElement.classList.contains('amb-theme-light'));
     await look('en', true);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('amb-theme-light')), true);
     await build(page, 'moss');
     await open();
     await loc('#anomalous-dock-btn').click();

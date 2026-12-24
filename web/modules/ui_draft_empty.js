@@ -1,0 +1,38 @@
+/**
+ * The drafts tab of the control library with nothing in it yet: what a draft is for, in two small drawings and a line, and
+ * the three ways to a first one, a card each: the AI draws it from what the user says (a task, ui_ai_handoff.js), a file of
+ * the user's own, or a 3D shot (ui_stage_connect.js).
+ */
+import { translate as t } from './locales_control.js';
+import { startTask } from './ui_ai_handoff.js';
+import { icon } from './ui_ai_icons.js';
+import { anomalousPrompt } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
+import { openStageConnect } from './ui_stage_connect.js';
+import { wayPictures } from './ui_way_pictures.js';
+
+async function askAi(owner, leave) {
+    const what = await anomalousPrompt(t('draftAiAsk'), '', t('draftStart_ai'), { maxLength: 300 });
+    // The task's name may be cut short; its first message has the whole wish.
+    if (what) await startTask(owner, t('draftAiTask', { what }), [], leave, {}, t('draftAiWords', { what }));
+}
+
+/** `leave()`: closes a window that would stand over the AI's task; `onImport()`: choose a file; `onScene()`: a 3D scene came. */
+export function draftEmpty({ owner, leave, onImport, onScene }) {
+    const starts = el('div', 'anomalous-draft-starts');
+    for (const [name, iconName, run] of [['ai', 'sparkle', () => askAi(owner, leave)], ['file', 'image', onImport], ['stage', 'clapper', () => openStageConnect(onScene)]]) {
+        const card = button('anomalous-draft-start', undefined, run);
+        card.dataset.start = name;
+        const words = el('span', 'anomalous-draft-start-words');
+        words.append(el('strong', '', t('draftStart_' + name)), el('span', '', t('draftStartWhat_' + name)));
+        card.append(icon(iconName, 20), words);
+        starts.append(card);
+    }
+    const what = el('div', 'anomalous-draft-empty-words');
+    what.append(el('h3', '', t('draftEmptyTitle')), el('p', '', t('draftEmptyWhat')));
+    const intro = el('div', 'anomalous-draft-empty-intro');
+    intro.append(wayPictures('draft_finish', [t('draftEmptyStep_draft'), t('draftEmptyStep_picture')], t('aiBlocksSketch')), what);
+    const root = el('div', 'anomalous-draft-empty');
+    root.append(intro, starts, el('p', 'anomalous-draft-empty-then', t('draftEmptyThen', { go: t('poseUseGo_draft') })));
+    return root;
+}
