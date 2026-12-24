@@ -3,8 +3,9 @@
  * a data file a block) and the advice and cards it reads (api/ai_skills.py, ui_ai_cards.js). Either is a line saying
  * nothing here needs doing, over a list of names beside the one chosen (ui_ai_split.js), so a page shows one thing at a
  * time. The ways stand in four groups of jobs (WAY_GROUPS, for this list only). A way's side says in a line what
- * it does (the block's "guide", words for people only), what it suits, what lands on the canvas, what it still lacks (a
- * pack opens ComfyUI-Manager's list searched for it) and the models it recommends (api/block_models.json), each here or
+ * it does (the block's "guide", words for people only) and shows it in small drawings (ui_way_pictures.js); then when to
+ * use it, a sentence to say to the AI, to copy, what lands on the canvas, what it still lacks (a pack opens
+ * ComfyUI-Manager's list searched for it) and the models it recommends (api/block_models.json), each here or
  * a button downloading it, link and SHA256 from the list; folded under "More", how AMB builds it, where it came from
  * and how it was tried. Its switch keeps it from the AI: GET /anomalous/ai_blocks, POST {name, on} or {skill, on}.
  * "Switches" shows every switch in the list, to go through many. The helpers are folded, and at the end the ways that
@@ -19,6 +20,8 @@ import { downloadFrom } from './model_download.js';
 import { formatSize } from './file_size.js';
 import { openPosePicker } from './ui_pose_picker.js';
 import { cardGroups } from './ui_ai_cards.js';
+import { copyLine } from './ui_ai_connect.js';
+import { wayPictures } from './ui_way_pictures.js';
 import { detailHead, facts, namedSwitch, splitView } from './ui_ai_split.js';
 import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
@@ -45,7 +48,7 @@ const WAY_GROUPS = [
 ];
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
-// A block's words for people ({what, fits, canvas, needs}) in the page's language; {} when it has none.
+// A block's words for people ({what, fits, canvas, needs, steps, say}) in the page's language; {} when it has none.
 const guideOf = block => (resolveLocale() === 'zh' ? block.guide?.zh : block.guide?.en) || block.guide?.en || block.guide?.zh || {};
 
 async function ask(body) {
@@ -179,11 +182,13 @@ function wayDetail(block, ctx, redraw) {
     more.append(el('summary', '', t('aiBlocksMore')), ...(said ? [said] : []));
     const models = recommendedModels(block, ctx.owner, undefined, false);
     return [
-        detailHead({ artNode: art(WAY_ART[block.job] || 'way_refine', 'anomalous-ai-split-art-img', 56), over: t(`aiBlocksJob_${block.job}`), name: words(block.title),
+        detailHead({ artNode: art(WAY_ART[block.job] || 'way_refine', 'anomalous-ai-split-art-img', 46), over: t(`aiBlocksJob_${block.job}`), name: words(block.title),
             actions: [namedSwitch(onSwitch(block, { name: block.name }, redraw))] }),
         el('p', 'anomalous-ai-split-lead', guide.what || about),
-        facts([!block.usable && [t('aiBlocksLacks'), lacks(block, ctx.owner)], [t('aiBlocksGuideFits'), guide.fits], [t('aiBlocksGuideCanvas'), guide.canvas],
-            [t('aiBlocksModelsLabel'), models]].filter(Boolean)),
+        wayPictures(block.name, guide.steps, t('aiBlocksSketch')),
+        facts([block.usable ? [t('aiBlocksState'), el('span', 'anomalous-ai-block-ready', t('aiBlocksReady'))] : [t('aiBlocksLacks'), lacks(block, ctx.owner)],
+            [t('aiBlocksGuideFits'), guide.fits], [t('aiBlocksSay'), guide.say && copyLine(guide.say, { code: false })],
+            [t('aiBlocksGuideCanvas'), guide.canvas], [t('aiBlocksModelsLabel'), models]]),
         control && poseButton(ctx.owner, control),
         said && more,
     ].filter(Boolean);

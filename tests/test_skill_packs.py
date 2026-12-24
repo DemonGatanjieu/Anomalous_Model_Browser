@@ -311,8 +311,11 @@ class InstallTests(Base):
     def test_looking_never_uses_the_network_and_only_what_is_offered_is_added(self):
         with mock.patch.object(install, "urlopen", side_effect=AssertionError("network")):
             install.offers(), ai_skills.status(), ai_skills.directory()
+            words = {item["name"]: item["text"] for item in install.offers() if item["kind"] == "card"}
+            self.assertTrue(words and all(words.values()), "a card can be read before it is added")
             for item in [item["name"] for item in install.offers() if item["kind"] == "card"]:
                 self.assertEqual(install.add(item), "installed")
+            self.assertEqual({item["name"]: item["text"] for item in ai_skills.status() if item.get("kind") == "card"}, words, "and after")
             for name in ("pack:other", "card:other", "pack:../x", "card:../../model_profiles"):
                 with self.subTest(name=name), self.assertRaises(install.InstallError):
                     install.add(name)

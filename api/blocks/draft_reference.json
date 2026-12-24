@@ -16,13 +16,17 @@
       "what": "让 MOSS 参考草稿的构图，自己重新画。",
       "fits": "异常片场的灰色人物、上了颜色的道具，想要更自然的成图。",
       "canvas": "把正向提示词换成能看图的节点，接上草稿；出图尺寸跟着草稿的比例走。",
-      "needs": "MOSS-Image 模型，和带 MOSS 节点的新版 ComfyUI。"
+      "needs": "MOSS-Image 模型，和带 MOSS 节点的新版 ComfyUI。",
+      "steps": ["灰色人偶、彩色道具", "照着摆法重新画"],
+      "say": "用 MOSS 参考这张草稿的摆法，画一个蓝头发的女孩拿着红气球站在草地上。"
     },
     "en": {
       "what": "Lets MOSS follow the draft's layout and paint it anew.",
       "fits": "Grey figures from Anomalous Stage, props in their colours, a more natural picture.",
       "canvas": "The positive prompt becomes a node that sees the draft; the size takes the draft's shape.",
-      "needs": "A MOSS-Image model and a ComfyUI new enough to have its nodes."
+      "needs": "A MOSS-Image model and a ComfyUI new enough to have its nodes.",
+      "steps": ["Grey figure, coloured prop", "Painted anew, same layout"],
+      "say": "Use MOSS with this draft's layout: a girl with blue hair on a meadow, holding a red balloon."
     }
   },
   "source": {

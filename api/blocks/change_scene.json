@@ -15,13 +15,17 @@
       "what": "人物原样留着，只把背景换成你写的新场景。",
       "fits": "人物满意、想换个地方的图。",
       "canvas": "加上自动抠人物、重画背景、再合起来的节点。",
-      "needs": "要装抠图插件 inspyrenet-rembg。"
+      "needs": "要装抠图插件 inspyrenet-rembg。",
+      "steps": ["原来的图", "只留下人物", "换成新场景"],
+      "say": "人物别动，把背景换成夜晚的城市。"
     },
     "en": {
       "what": "Keeps the character and redraws only the background as the new scene you describe.",
       "fits": "A character you like in a place you want to change.",
       "canvas": "Nodes that cut out the character, redraw the background and put them together.",
-      "needs": "The inspyrenet-rembg cut-out pack."
+      "needs": "The inspyrenet-rembg cut-out pack.",
+      "steps": ["The picture", "Only the character stays", "A new scene"],
+      "say": "Keep the character as is and change the background to a city at night."
     }
   },
   "source": {

@@ -21,13 +21,17 @@
       "what": "先把整张图放大让手变大，再一只只修手。",
       "fits": "手画坏了、普通细化修不好的时候（备选）。",
       "canvas": "加一段放大重画，再接手部检测和修手的节点。",
-      "needs": "要装 Impact-Pack 和 Impact-Subpack 插件和手部检测模型；有 SAM3 模型时修得更准。"
+      "needs": "要装 Impact-Pack 和 Impact-Subpack 插件和手部检测模型；有 SAM3 模型时修得更准。",
+      "steps": ["手画坏了", "整张先放大", "再一只只修手"],
+      "say": "先把这张图放大，再把画坏的手一只只修好。"
     },
     "en": {
       "what": "Enlarges the whole picture so hands get bigger, then fixes each hand.",
       "fits": "Broken hands the usual detailing cannot fix (fallback).",
       "canvas": "An enlarging redraw, then hand detection and hand-fixing nodes.",
-      "needs": "The Impact-Pack and Impact-Subpack packs and a hand detection model; a SAM3 model makes it more precise."
+      "needs": "The Impact-Pack and Impact-Subpack packs and a hand detection model; a SAM3 model makes it more precise.",
+      "steps": ["A hand gone wrong", "First, all of it made larger", "Then hand by hand"],
+      "say": "Enlarge this picture first, then repair the bad hands one by one."
     }
   },
   "source": {

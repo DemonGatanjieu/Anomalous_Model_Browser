@@ -17,13 +17,17 @@
       "what": "换一个模型只重画人物，场景原样不动。",
       "fits": "背景满意，人物想画得更好。",
       "canvas": "加上抠人物、只重画人物的一段；边缘慢慢过渡。",
-      "needs": "要装抠图插件 inspyrenet-rembg，和另一个主模型。"
+      "needs": "要装抠图插件 inspyrenet-rembg，和另一个主模型。",
+      "steps": ["原来的图", "只挑出人物", "人物重画了，背景没动"],
+      "say": "背景我满意，换个模型只把人物重画得更好。"
     },
     "en": {
       "what": "Redraws only the character with another model; the scene stays.",
       "fits": "The background is right, the character could be better.",
       "canvas": "Cut-out and a redraw of the character only, with a soft edge.",
-      "needs": "The inspyrenet-rembg pack and a second main model."
+      "needs": "The inspyrenet-rembg pack and a second main model.",
+      "steps": ["The picture", "Only the character is picked", "Character redrawn, scene untouched"],
+      "say": "I like the background. Redraw only the character with another model."
     }
   },
   "source": {

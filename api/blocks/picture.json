@@ -16,13 +16,17 @@
       "what": "从一句话出一张新图。",
       "fits": "什么都还没有、想从零开始画的时候。",
       "canvas": "在空白画布上搭好一整套出图节点：读模型、写提示词、定尺寸、出图、保存。",
-      "needs": "一个主模型。SDXL 一类一个文件就够；Anima 要模型、文本编码器、VAE 三个文件。"
+      "needs": "一个主模型。SDXL 一类一个文件就够；Anima 要模型、文本编码器、VAE 三个文件。",
+      "steps": ["你说一句话", "一张新图"],
+      "say": "帮我画一张：蓝头发的女孩在草地上放气球。"
     },
     "en": {
       "what": "Makes a new picture from words.",
       "fits": "Starting from nothing.",
       "canvas": "A whole picture graph on an empty canvas: the model, the prompt boxes, the size, the sampler and Save.",
-      "needs": "A main model. One file for SDXL and its kin; Anima needs its model, text encoder and VAE files."
+      "needs": "A main model. One file for SDXL and its kin; Anima needs its model, text encoder and VAE files.",
+      "steps": ["You say it in words", "A new picture"],
+      "say": "Draw me a picture: a girl with blue hair holding a balloon on a meadow."
     }
   },
   "source": {

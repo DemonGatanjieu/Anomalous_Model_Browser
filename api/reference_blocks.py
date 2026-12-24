@@ -4,7 +4,8 @@ detailing): a light model names one (add_nodes block=…) and Anomalous builds i
 spliced into the workflow there. Each block is a data file in api/blocks/ (<name>.json), so a
 new way of working is a new file: what the AI is told (job, short, after), what the user's
 panel shows (title, about, source, in both languages, web/modules/ui_ai_blocks.js; "guide": what it
-is for, what pictures it suits, what lands on the canvas, what it needs, in plain words for people
+is for, what pictures it suits, what lands on the canvas, what it needs, "steps", the words under its
+drawings in web/modules/ui_way_pictures.js, "say", a sentence to say to the AI, in plain words for people
 only: status() hands it to the panel, nothing an AI gets carries it), the packs
 and models it needs, and its nodes, a group in ComfyUI's API form (mcp_canvas_edit.add_nodes)
 whose links may name roles the page finds on the canvas by their sockets

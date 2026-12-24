@@ -16,13 +16,17 @@
       "what": "使用已绘好的彩色骨架。",
       "fits": "想指定姿势，手头没有人物参考图。",
       "canvas": "加载骨架并连接姿势控制模型。",
-      "needs": "需要与底模匹配的姿势 ControlNet 或 Anima 姿势 LLLite。"
+      "needs": "需要与底模匹配的姿势 ControlNet 或 Anima 姿势 LLLite。",
+      "steps": ["现成的骨架", "照着它画的人"],
+      "say": "从控制素材库里挑一个抬手的骨架，照着画一个女孩。"
     },
     "en": {
       "what": "Draw from an already prepared color skeleton.",
       "fits": "Choose the pose before drawing the subject.",
       "canvas": "Loads the skeleton and connects the model's pose controls.",
-      "needs": "A matching pose ControlNet or an Anima pose LLLite."
+      "needs": "A matching pose ControlNet or an Anima pose LLLite.",
+      "steps": ["A ready skeleton", "Drawn in that pose"],
+      "say": "Pick a skeleton with a raised hand from the control library and draw a girl in that pose."
     }
   },
   "source": {

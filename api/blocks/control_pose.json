@@ -16,13 +16,17 @@
       "what": "读出参考图里人的姿势，照着这个姿势画新图。",
       "fits": "有一张姿势想照抄的图。",
       "canvas": "加上读姿势、姿势控制的节点；会多一个读参考图的节点。",
-      "needs": "要装 controlnet_aux 插件，和一个姿势控制模型（OpenPose 一类）。"
+      "needs": "要装 controlnet_aux 插件，和一个姿势控制模型（OpenPose 一类）。",
+      "steps": ["有这个姿势的图", "读出骨架", "换个人，姿势一样"],
+      "say": "照着这张图里的姿势，画一个蓝头发的女孩。"
     },
     "en": {
       "what": "Reads the pose in a reference picture and draws a new picture in that pose.",
       "fits": "You have a picture whose pose you want.",
       "canvas": "Pose reading and pose control nodes, plus a node that reads the reference.",
-      "needs": "The controlnet_aux pack and a pose control model (OpenPose and the like)."
+      "needs": "The controlnet_aux pack and a pose control model (OpenPose and the like).",
+      "steps": ["A picture with the pose", "Its skeleton", "Someone new, same pose"],
+      "say": "Draw a girl with blue hair in the pose of this picture."
     }
   },
   "source": {

@@ -17,13 +17,17 @@
       "what": "放大 2 倍，切成小块一块块重画，再大的图显存也够用。",
       "fits": "要大图，显卡显存不多。",
       "canvas": "加一个分块放大节点（Ultimate SD Upscale）。",
-      "needs": "要装 UltimateSDUpscale 插件，和一个放大模型。"
+      "needs": "要装 UltimateSDUpscale 插件，和一个放大模型。",
+      "steps": ["原来的大小", "一块一块重画", "2 倍大图"],
+      "say": "把这张图放大 2 倍，显存不够就分块来。"
     },
     "en": {
       "what": "Enlarges 2x and redraws in small tiles, so even big pictures fit in memory.",
       "fits": "A large picture on a small graphics card.",
       "canvas": "A tiled upscale node (Ultimate SD Upscale).",
-      "needs": "The UltimateSDUpscale pack and an upscale model."
+      "needs": "The UltimateSDUpscale pack and an upscale model.",
+      "steps": ["As it was", "Redrawn tile by tile", "Twice the size"],
+      "say": "Make this picture twice as large, in tiles if the memory is short."
     }
   },
   "source": {

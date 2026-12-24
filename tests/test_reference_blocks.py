@@ -98,7 +98,8 @@ class BlockTests(unittest.TestCase):
                 self.assertTrue(block["short"] and block["after"])
 
     def test_the_plain_guide_is_for_people_only(self):
-        # Every block says in plain words what it is for, what it suits, the canvas and its needs, in both languages;
+        # Every block says in plain words what it is for, what it suits, the canvas, its needs, the words under its
+        # drawings and a sentence to say to the AI, in both languages;
         # the panel gets it, and nothing an AI is handed carries it (the tool budget stays as it was).
         from api import ai_message_refs, mcp_server
         status = {item["name"]: item for item in reference_blocks.status(EVERYTHING)}
@@ -107,9 +108,10 @@ class BlockTests(unittest.TestCase):
         for name, block in reference_blocks.BLOCKS.items():
             with self.subTest(block=name):
                 for lang in ("zh", "en"):
-                    self.assertEqual(set(block["guide"][lang]), {"what", "fits", "canvas", "needs"})
+                    self.assertEqual(set(block["guide"][lang]), {"what", "fits", "canvas", "needs", "steps", "say"})
                     self.assertTrue(all(block["guide"][lang].values()))
-                    for words in block["guide"][lang].values():
+                    self.assertTrue(all(block["guide"][lang]["steps"]))
+                    for words in [*block["guide"][lang]["steps"], *(said for key, said in block["guide"][lang].items() if key != "steps")]:
                         self.assertNotIn(words, handed)
                 self.assertEqual(status[name]["guide"], block["guide"])
 

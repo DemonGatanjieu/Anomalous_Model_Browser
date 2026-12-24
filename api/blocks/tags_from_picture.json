@@ -16,13 +16,17 @@
       "what": "读出一张图里有什么，变成一串标签给 AI 写提示词用。",
       "fits": "想照着一张图的内容写提示词。",
       "canvas": "加一个读标签的节点，不出新图。",
-      "needs": "要装 WD14-Tagger 插件。"
+      "needs": "要装 WD14-Tagger 插件。",
+      "steps": ["一张图", "一串标签"],
+      "say": "读一下这张图，告诉我它的标签。"
     },
     "en": {
       "what": "Reads what is in a picture as a list of tags the AI can use for a prompt.",
       "fits": "Writing a prompt after a picture's content.",
       "canvas": "A tagger node; no new picture.",
-      "needs": "The WD14-Tagger pack."
+      "needs": "The WD14-Tagger pack.",
+      "steps": ["A picture", "A row of tags"],
+      "say": "Read this picture and tell me its tags."
     }
   },
   "source": {

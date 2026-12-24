@@ -15,13 +15,17 @@
       "what": "把圈出的地方连同周围一圈裁出来放大重画，再贴回原图。",
       "fits": "手指、眼睛、一张脸这种小地方，比直接重画更清楚。几个人要分别改表情时，一次圈一张脸、各写各的描述；Anima 上修脸先用它。",
       "canvas": "加一组「裁切 → 重画 → 缝回去」的节点。",
-      "needs": "要装 Inpaint-CropAndStitch 插件；Anima 模型还要一个局部重绘的 LLLite。"
+      "needs": "要装 Inpaint-CropAndStitch 插件；Anima 模型还要一个局部重绘的 LLLite。",
+      "steps": ["圈出一小块", "裁出来放大重画", "贴回原处"],
+      "say": "把这张图里糊掉的脸裁出来放大重画，再贴回去。"
     },
     "en": {
       "what": "Cuts out the circled area with a margin, enlarges and redraws it, then stitches it back.",
       "fits": "Small spots like fingers, eyes or one face: sharper than a plain repaint. To change several people's expressions, circle one face at a time, each with its own words; on Anima, the first choice for faces.",
       "canvas": "A crop, redraw and stitch group of nodes.",
-      "needs": "The Inpaint-CropAndStitch pack; on Anima, an inpainting LLLite too."
+      "needs": "The Inpaint-CropAndStitch pack; on Anima, an inpainting LLLite too.",
+      "steps": ["Mark a small part", "Cut out and redrawn large", "Put back in its place"],
+      "say": "Cut out the blurred face in this picture, redraw it large and put it back."
     }
   },
   "source": {

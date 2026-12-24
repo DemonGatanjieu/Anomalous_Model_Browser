@@ -16,13 +16,17 @@
       "what": "从一张图里读出远近关系，得到一张深度图。",
       "fits": "喜欢一张图的构图和空间，想留着反复用。",
       "canvas": "读图、提深度、预览三个节点，不出新图。",
-      "needs": "要装 controlnet_aux 插件，第一次运行会自动下载模型（约 1.3 GB）。"
+      "needs": "要装 controlnet_aux 插件，第一次运行会自动下载模型（约 1.3 GB）。",
+      "steps": ["一张图", "它的远近，越亮越近"],
+      "say": "把这张图提成深度图，我以后还要用。"
     },
     "en": {
       "what": "Turns a picture into a depth map: near is bright, far is dark.",
       "fits": "A layout you like and want to use again.",
       "canvas": "Three nodes: load, depth, preview. No new picture.",
-      "needs": "The controlnet_aux pack; its model (about 1.3 GB) downloads by itself on the first run."
+      "needs": "The controlnet_aux pack; its model (about 1.3 GB) downloads by itself on the first run.",
+      "steps": ["A picture", "Its depth, brighter is nearer"],
+      "say": "Turn this picture into a depth map I can use again."
     }
   },
   "source": {

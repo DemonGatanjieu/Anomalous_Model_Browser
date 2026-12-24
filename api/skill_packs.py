@@ -470,7 +470,7 @@ def status(off):
     found = []
     for key, item in cards().items():
         found.append({"name": key, "kind": "card", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,
-                      "models": model_labels(item["models"]), "file": item["file"], "problem": item.get("problem", "")})
+                      "models": model_labels(item["models"]), "file": item["file"], "problem": item.get("problem", ""), "text": item.get("text", "")})
     for key, item in packs().items():
         kept = item["record"]
         found.append({"name": key, "kind": "pack", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,

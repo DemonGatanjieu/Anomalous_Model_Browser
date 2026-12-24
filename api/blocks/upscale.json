@@ -16,13 +16,17 @@
       "what": "把图放大一点（1.25 倍），再轻轻重画补细节。",
       "fits": "想稍微大一点、清楚一点，又不想改画面。",
       "canvas": "在出图后面接「放大模型 → 轻重画 → 保存」，原图也留着。",
-      "needs": "一个放大模型（没有会提示下载）。"
+      "needs": "一个放大模型（没有会提示下载）。",
+      "steps": ["原来的大小", "大一点、更清楚"],
+      "say": "把这张图放大一点，画面别变。"
     },
     "en": {
       "what": "Enlarges the picture a little (1.25x), then redraws lightly for detail.",
       "fits": "A bit bigger and sharper without changing the picture.",
       "canvas": "Upscale model, light redraw and Save after your graph; the first picture is kept.",
-      "needs": "An upscale model (you are offered a download if there is none)."
+      "needs": "An upscale model (you are offered a download if there is none).",
+      "steps": ["As it was", "A little larger, clearer"],
+      "say": "Make this picture a little larger without changing it."
     }
   },
   "source": {

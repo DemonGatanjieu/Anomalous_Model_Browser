@@ -16,13 +16,17 @@
       "what": "使用已经做好的深度图。",
       "fits": "想要同样的远近和构图，深度图已经存好。",
       "canvas": "加载深度图并连接深度控制模型。",
-      "needs": "需要与底模匹配的深度 ControlNet 或 Anima 深度 LLLite。"
+      "needs": "需要与底模匹配的深度 ControlNet 或 Anima 深度 LLLite。",
+      "steps": ["现成的深度图", "构图一样，内容全新"],
+      "say": "用控制素材库里的深度图定构图，画一张秋天的山野。"
     },
     "en": {
       "what": "Draw from a depth map that is already made.",
       "fits": "Reuse a layout you kept as a depth map.",
       "canvas": "Loads the depth map and connects the model's depth controls.",
-      "needs": "A matching depth ControlNet or an Anima depth LLLite."
+      "needs": "A matching depth ControlNet or an Anima depth LLLite.",
+      "steps": ["A ready depth map", "Same layout, new content"],
+      "say": "Take the layout from a depth map in the control library and draw autumn hills."
     }
   },
   "source": {

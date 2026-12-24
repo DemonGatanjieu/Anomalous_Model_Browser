@@ -16,13 +16,17 @@
       "what": "用轮廓线钉住构图，按新画风整张重画。",
       "fits": "构图要留、画风全换。",
       "canvas": "加上读轮廓、轮廓控制、整张重画的节点。",
-      "needs": "一个 Union ControlNet 控制模型。"
+      "needs": "一个 Union ControlNet 控制模型。",
+      "steps": ["原来的图", "留住轮廓", "换成新画风"],
+      "say": "构图别变，把这张图整张换成复古版画的画风。"
     },
     "en": {
       "what": "Holds the layout by its outlines and redraws the whole picture in a new style.",
       "fits": "Keep the layout, change the style completely.",
       "canvas": "Outline reading, outline control and a full redraw.",
-      "needs": "A Union ControlNet control model."
+      "needs": "A Union ControlNet control model.",
+      "steps": ["The picture", "Its outlines are kept", "A new style"],
+      "say": "Keep the layout and turn the whole picture into a vintage print."
     }
   },
   "source": {

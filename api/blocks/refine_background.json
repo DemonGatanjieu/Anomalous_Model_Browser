@@ -17,13 +17,17 @@
       "what": "换一个模型只重画背景，人物和它边上一圈原样不动。",
       "fits": "人物满意，背景想画得更好。",
       "canvas": "加上抠人物、只重画背景的一段。",
-      "needs": "要装抠图插件 inspyrenet-rembg，和另一个主模型。"
+      "needs": "要装抠图插件 inspyrenet-rembg，和另一个主模型。",
+      "steps": ["原来的图", "先护住人物", "背景重画了，人物没动"],
+      "say": "人物我满意，换个模型只把背景重画得更好。"
     },
     "en": {
       "what": "Redraws only the background with another model; the character and a margin round it stay.",
       "fits": "The character is right, the background could be better.",
       "canvas": "Cut-out and a redraw of the background only.",
-      "needs": "The inspyrenet-rembg pack and a second main model."
+      "needs": "The inspyrenet-rembg pack and a second main model.",
+      "steps": ["The picture", "The character is protected", "Scene redrawn, character untouched"],
+      "say": "I like the character. Redraw only the background with another model."
     }
   },
   "source": {

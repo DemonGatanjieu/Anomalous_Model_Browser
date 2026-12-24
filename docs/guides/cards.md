@@ -2,7 +2,7 @@
 
 **在哪里**：AI 工作台 → **AI 能力与经验** → **写词与经验**。
 
-都是可选的，不装也能正常画图。想试试，点 **推荐添加** 里的 AMB 实测卡，再点 **放进来** 就行，不用自己写。
+都是可选的，不装也能正常画图。想试试，点 **推荐添加** 里的 AMB 实测卡，再点 **放进来** 就行，不用自己写。想先知道里面写了什么，点开 **看原文**，AI 读到的就是那些字。
 
 ## 自己写一张卡（进阶）
 
@@ -45,4 +45,4 @@ models: anima
 
 ---
 
-**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add**. To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.
+**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add** (**Read it** shows its whole text first). To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.

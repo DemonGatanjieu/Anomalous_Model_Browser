@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **「AI 能力与经验」一看就懂**：点开一个出图方法，先看一条小图：给它什么、中间怎么弄、出来什么，28 个方法每个都有。下面写着什么时候用、画布上会多出什么，还有一句「跟 AI 这样说」，复制过去就能用。小图是示意图，不是真出的图。
+- **经验卡能先看再放**：每张卡都能点开「看原文」，AI 读到的就是那些字。
 - **控制素材库多了「草稿」：先定构图，再出图**：不会画画也行，让 AI 画一张草稿，你看着说“伞再大一点”“她站左边”，它重画一张，满意了再拿去出图。旧的一张都不会丢。会画的人可以把 PS 等软件导出的图或 SVG 拖进来用。
 - **一键放上画布**：一般的底模拿草稿当底稿，在上面画；MOSS 还能选「给 MOSS 参考」，它看着草稿从头画，每样东西的位置自动写进提示词。接好的都是普通节点，Ctrl+Z 一步退回。
 - **接上异常片场，让 AI 用 3D 搭镜头（选装）**：[异常片场（Anomalous Stage）](https://github.com/DemonGatanjieu/Anomalous_Stage) 是另一个免费的开源项目，AI 用灰色人偶和方块搭好镜头，灰色人物图、位置框、遮罩、深度图、骨架一次送进 AMB。AI 可以在上面直接画道具，还能让道具躲到人身后。草稿页右上角点「异常片场」，把里面那段话发给你的 AI，它会自己装好、接上；第一个场景送到，窗口里就变绿。不装，其他功能照常用。
@@ -9,6 +11,8 @@
 - **AI 更会控 MOSS 的构图**：多了一种不用下载控制 LoRA 的做法，拿干净的灰模 3D 图或草图当参考就行。还记住了几个常见的坑：手脚先靠构图避险，热茶的烟要写在杯口。
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 
+- **AI ways & notes, clear at a glance**: Open a way and a row of small drawings shows what you give it, what happens and what comes out; all 28 ways have one. Under them: when to use it, what lands on the canvas, and a sentence to say to the AI, ready to copy. They are sketches, not real results.
+- **Read a card before you add it**: Every card unfolds to its whole text, which is exactly what the AI gets.
 - **Drafts in the Control Library: settle the composition first**: No drawing skills needed. The AI draws a draft, you look and say "a bigger umbrella" or "put her on the left", and it draws another until you like it; no earlier one is lost. If you do draw, drop in an SVG or a picture exported from Photoshop or any other program.
 - **One press onto the canvas**: Most models paint over the draft. MOSS can also be shown it as a reference: it paints afresh with the draft in view, and the place of each thing is written into the prompt for you. It is all ordinary nodes, and one Ctrl+Z takes it back.
 - **Anomalous Stage: the AI builds the shot in 3D (optional)**: [Anomalous Stage](https://github.com/DemonGatanjieu/Anomalous_Stage) is a free, open-source program of its own. The AI builds a shot from grey figures and blocks, and the grey view, its boxes and masks, the depth map and the skeleton arrive in AMB together. The AI can draw props right on it, even behind a person. Press **Anomalous Stage** at the top right of the Drafts tab and send your AI the sentence there: it installs and connects it, and the window turns green with the first scene. Without it everything else works as before.

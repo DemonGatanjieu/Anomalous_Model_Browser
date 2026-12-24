@@ -16,13 +16,17 @@
       "what": "把人物抠出来，放进你给的另一张背景图，再轻轻重画让它融进去。",
       "fits": "已经有一张想用的背景图。",
       "canvas": "加上抠人物、贴进背景、轻重画的节点；会多一个读背景图的节点。",
-      "needs": "要装抠图插件 inspyrenet-rembg，还要一张背景图。"
+      "needs": "要装抠图插件 inspyrenet-rembg，还要一张背景图。",
+      "steps": ["你的人物", "你的背景", "合成一张"],
+      "say": "把这张图里的人物，放进我给你的那张海边背景图。"
     },
     "en": {
       "what": "Cuts the character out, puts it into a background picture you give, then redraws lightly so it blends.",
       "fits": "You already have the background you want.",
       "canvas": "Cut-out, paste and light redraw nodes, plus a node that reads the background picture.",
-      "needs": "The inspyrenet-rembg pack and a background picture."
+      "needs": "The inspyrenet-rembg pack and a background picture.",
+      "steps": ["Your character", "Your background", "One picture"],
+      "say": "Put the character of this picture into the seaside background I gave you."
     }
   },
   "source": {

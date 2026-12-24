@@ -84,7 +84,7 @@ def offers():
         if suffix == ".md" and skill_packs.CARD + stem not in there:
             card = skill_packs._card(os.path.join(CARDS, name), stem)
             found.append({"name": skill_packs.CARD + stem, "kind": "card", "title": card["title"], "about": card["about"],
-                          "models": skill_packs.model_labels(card["models"])})
+                          "models": skill_packs.model_labels(card["models"]), "text": card["text"]})
     for entry in _listed():
         if not any(skill_packs.PACK + folder in there for folder in (entry["id"], f"{entry['id']}-{entry['branch']}")):
             found.append({"name": skill_packs.PACK + entry["id"], "kind": "pack", "title": entry["title"], "about": entry["about"], "models": [],

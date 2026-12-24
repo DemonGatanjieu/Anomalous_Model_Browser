@@ -16,13 +16,17 @@
       "what": "从一张图里读出人物的骨架。",
       "fits": "看到一个喜欢的动作，想拿来反复用。",
       "canvas": "读图、提骨骼、预览三个节点，不出新图。",
-      "needs": "要装 controlnet_aux 插件，第一次运行会自动下载模型。"
+      "needs": "要装 controlnet_aux 插件，第一次运行会自动下载模型。",
+      "steps": ["一张图", "它的骨架"],
+      "say": "把这张图里的姿势提成骨架，我以后还要用。"
     },
     "en": {
       "what": "Finds the people in a picture and draws their skeletons.",
       "fits": "A pose you like and want to use again.",
       "canvas": "Three nodes: load, skeleton, preview. No new picture.",
-      "needs": "The controlnet_aux pack; its model downloads by itself on the first run."
+      "needs": "The controlnet_aux pack; its model downloads by itself on the first run.",
+      "steps": ["A picture", "Its skeleton"],
+      "say": "Turn the pose in this picture into a skeleton I can use again."
     }
   },
   "source": {

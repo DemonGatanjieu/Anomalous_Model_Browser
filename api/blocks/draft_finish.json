@@ -15,13 +15,17 @@
       "what": "把一张草稿画成成品。",
       "fits": "构图已经定好：AI 画的草稿、PS 导出的图、异常片场的 3D 画面。",
       "canvas": "加上读草稿和编码的节点，接进采样器，重绘幅度一起调好。",
-      "needs": "不用装别的插件，ComfyUI 自带的节点就行。"
+      "needs": "不用装别的插件，ComfyUI 自带的节点就行。",
+      "steps": ["粗略的草稿", "画完的成品"],
+      "say": "把这张草稿画完，构图照着草稿来。"
     },
     "en": {
       "what": "Turns a draft into a finished picture.",
       "fits": "The layout is settled: an AI's drawing, a picture from Photoshop, a 3D scene.",
       "canvas": "Load and encode nodes for the draft, wired to the sampler, its denoise set.",
-      "needs": "Nothing to install, ComfyUI's own nodes."
+      "needs": "Nothing to install, ComfyUI's own nodes.",
+      "steps": ["A rough draft", "The finished picture"],
+      "say": "Finish this draft and keep its layout."
     }
   },
   "source": {

@@ -16,13 +16,17 @@
       "what": "读出参考图的远近关系，照着它的构图画新图。",
       "fits": "想要同样的构图和空间感，内容换掉。",
       "canvas": "加上读深度、深度控制的节点；会多一个读参考图的节点。",
-      "needs": "要装 controlnet_aux 插件，和一个深度控制模型。"
+      "needs": "要装 controlnet_aux 插件，和一个深度控制模型。",
+      "steps": ["参考图", "读出远近", "构图一样，内容全新"],
+      "say": "照着这张图的构图和远近，画一张秋天的。"
     },
     "en": {
       "what": "Reads how near and far things are in a reference picture and follows that layout.",
       "fits": "The same layout and depth with new content.",
       "canvas": "Depth reading and depth control nodes, plus a node that reads the reference.",
-      "needs": "The controlnet_aux pack and a depth control model."
+      "needs": "The controlnet_aux pack and a depth control model.",
+      "steps": ["The reference", "What is near and far", "Same layout, new content"],
+      "say": "Follow the layout and depth of this picture and draw it in autumn."
     }
   },
   "source": {

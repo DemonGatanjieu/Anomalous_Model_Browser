@@ -16,6 +16,13 @@ export async function exerciseCards(page, { rail, check }) {
     await row('picture').waitFor();
     assert.equal(await title(), '出图', 'the first way shows by itself');
     await check('.anomalous-ai-blocks');
+    assert.deepEqual(await side.locator('.anomalous-way-step figcaption').allTextContents(), ['你说一句话', '一张新图'], 'what it does, drawn');
+    assert.ok(await side.getByText('帮我画一张：', { exact: false }).isVisible(), 'and what to say to the AI');
+    assert.equal(await side.getByRole('button', { name: '复制', exact: true }).count(), 1);
+    await row('control_pose').click();
+    await check('.anomalous-ai-blocks');
+    assert.equal(await side.locator('.anomalous-way-step').count(), 3, 'from the picture over its skeleton to the new one');
+    await row('picture').click();
     const helpers = loc('[data-fold="process"]'), open = fold => fold.evaluate(node => node.open);
     assert.deepEqual(await loc('.anomalous-ai-split-list h3').allTextContents(), ['出图与重绘', '控姿势与构图', '精修与放大']);
     if (await helpers.count()) assert.equal(await open(helpers), false, 'the helpers start folded');
@@ -34,6 +41,9 @@ export async function exerciseCards(page, { rail, check }) {
     assert.deepEqual(await loc('.anomalous-ai-split-list h3').allTextContents(), ['推荐添加', 'AMB 默认护栏', '进阶'], 'nothing of the user\'s own yet');
     assert.equal(await title(), 'Anima 补光润色与 3D 联动', 'a tried card first, not a file to write');
     assert.equal(await row('card:anima-light-3d').locator('small').textContent(), 'Anima · 精华卡');
+    await side.getByText('看原文（AI 读到的就是这些）', { exact: true }).click();
+    assert.match(await side.locator('.anomalous-ai-card-text').textContent(), /## 怎么写/, 'the card can be read before it is put in');
+    await check('.anomalous-ai-blocks');
     await check('.anomalous-ai-blocks');
     await row('new').click();
     assert.equal(await title(), '自己写一张（进阶）');

@@ -3,7 +3,7 @@
  * ui_ai_blocks.js): those in the user's folder (api/skill_packs.py; no group while there are none), those that can be
  * added (api/skill_pack_install.py offers: AMB's tried cards, and packs by others, downloaded only after the user
  * confirms), AMB's own, and last how to write one, so a newcomer meets a card to add first and not a file to write.
- * One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs {do, name} answers
+ * A card's own words can be unfolded, as the AI gets them. One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs {do, name} answers
  * with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
  */
 
@@ -114,15 +114,23 @@ function detail(item, tools) {
         source.append(' ', page);
     }
     return [
-        detailHead({ artNode: art(cardArt(item), 'anomalous-ai-split-art-img', 56), name: words(item.title),
+        detailHead({ artNode: art(cardArt(item), 'anomalous-ai-split-art-img', 46), name: words(item.title),
             over: item.offered ? t('cardsOffers') : !own ? t('cardsBuiltin') : item.on && !item.problem ? t('cardsMine') : '',
             actions: item.offered || item.problem ? [] : [namedSwitch(switchOf(item, tools))] }),
         el('p', 'anomalous-ai-split-lead', item.problem ? t(`cardsUnread_${item.problem}`) : words(item.about)),
         facts([[t('cardsModels'), (item.models || []).join(' / ')], [t('cardsInside'), item.chapters && t('cardsPack', { count: item.chapters })],
             [t('cardsFrom'), from && source], [t('cardsVersion'), item.version]]),
         !item.kind && item.on && el('p', 'anomalous-ai-card-said', t('cardsBuiltinNote')),
-        item.kind && actions(item, tools), said(item.name, tools),
+        item.kind && actions(item, tools), said(item.name, tools), wording(item),
     ].filter(Boolean);
+}
+
+/** A card's whole text, folded: plain text, as it stands in the file. */
+function wording(item) {
+    if (!item.text) return null;
+    const more = el('details', 'anomalous-ai-split-more');
+    more.append(el('summary', '', t('cardsText')), el('div', 'anomalous-ai-card-text', item.text));
+    return more;
 }
 
 /** How to write one, and the way to the folder. */
@@ -131,7 +139,7 @@ function newCard(tools) {
     steps.append(...['cardsStep1', 'cardsStep2', 'cardsStep3'].map(key => el('li', '', t(key))));
     const box = el('div', 'anomalous-ai-card-actions');
     box.append(act(t('cardsOpen'), { name: '' }, () => change('open', { name: '', title: {} }, t('cardsWorking'), tools), true));
-    return [detailHead({ artNode: art('card_new', 'anomalous-ai-split-art-img', 56), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
+    return [detailHead({ artNode: art('card_new', 'anomalous-ai-split-art-img', 46), name: t('cardsNew') }), steps, box, said('', tools)].filter(Boolean);
 }
 
 /** The models a card is for, unless its name says so already. */
