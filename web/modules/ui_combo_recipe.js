@@ -6,20 +6,7 @@ import { paintModelName } from './ui_model_name_switch.js';
 import { modelIndex, modelInFolder, valueLabel } from './model_names.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { nodeLabel } from './node_labels.js';
-
-export function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-export function button(className, label, action) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = action;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 export const modelPath = model => [String(model?.subfolder || '').replace(/^[/\\]+|[/\\]+$/g, ''), model?.filename].filter(Boolean).join('/');
 export function ingredientName(value, folder, meta, className) {

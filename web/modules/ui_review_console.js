@@ -31,6 +31,7 @@ import {
     enterWorkbenchRehearsal, exitWorkbenchRehearsal, refreshWorkbenchLocale, resetWorkbenchDemo,
     setWorkbenchProgress, workbenchRehearsalState,
 } from './review_workbench.js';
+import { button, el } from './ui_dom.js';
 
 const THEMES = ['auto', 'dark', 'light', 'abyssal'];
 const LANGUAGES = [['zh', 'mainLanguageChinese'], ['en', 'mainLanguageEnglish']];
@@ -55,21 +56,6 @@ const state = {
     status: null,
     said: null,
 };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = run;
-    if (title) node.title = title;
-    return node;
-}
 
 function pill(label, on, run) {
     const node = button(`anomalous-review-pill${on ? ' is-on' : ''}`, label, run);

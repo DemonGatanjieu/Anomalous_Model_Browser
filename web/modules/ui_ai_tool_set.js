@@ -8,25 +8,12 @@
  */
 
 import { translate as t } from './locales.js';
+import { button, el } from './ui_dom.js';
 
 const KEY = 'anomalous-ai-tool-set';
 const SETS = ['all', 'core', 'mine'];
 const STAGES = [['run', 'Run'], ['canvas', 'Canvas'], ['model', 'Model'], ['prompt', 'Prompt'], ['combo', 'Combo'],
     ['picture', 'Picture'], ['library', 'Library'], ['voice', 'Voice'], [null, 'Task']];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function remembered() {
     try {

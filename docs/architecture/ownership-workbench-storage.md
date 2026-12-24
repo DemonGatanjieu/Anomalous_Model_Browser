@@ -93,7 +93,7 @@
   instead of joining its last task (one waiting at a time, found again after a restart).
   `begin_task` resumes a waiting or active task, including preliminary reads, and keeps a user's title;
   `new_task=true` explicitly separates a new request. Ended or idle tasks are not resumed, but for one named by
-  its id (`task`, which a new chat's line gives, `ui_ai_call.js`): that one is taken, opened again if it ended (`mcp_task_tools._open_again`).
+  its id (`task`, which a new chat's line gives): that one is taken, opened again if it ended (`mcp_task_tools._open_again`).
   `mcp_server.py` starts an in-flight `"running"` step before each call and updates the same step in place when it finishes or fails (the app's name from its client
   info or User-Agent); `api/mcp_task_tools.py` holds the AI's own tools for it, `begin_task`
   and `report` (a note, with pictures from the output folder it made another way).
@@ -166,12 +166,7 @@
   `ui_ai_message.js` is the message box, made
   once per task and docked at the co-pilot's foot: a growing input, `+` (`ui_ai_plus.js`), the gallery button beside it (no separate materials button), exposes `box.refs` (`ui_ai_mention.js` with `MAX_REFS = 12` and `swap` keeping per-ref note), records sent picker items via `recordRecent`, and
   over it what the message carries (`ui_ai_tray.js`: pictures to mark up with
-  `ui_ai_marker.js` or leave out, and chips of attached or `@`-named items each with an optional one-line note box whose placeholder switches in privacy mode), and over that what the task needs or
-  does now (`ui_ai_now.js`: a gate to allow, a run's progress with stop, the AI's open question
-  to answer there; with none of that, `ui_ai_call.js`'s lines to paste into the AI's chat once it
-  has stopped, which `ai_call_lines.js` picks by what waits for the AI: a run it was not told has
-  ended (with what to do next: again, another composition, this one larger), a reply it has not got, else go on, and a
-  line for a new chat; `tests/ai_call_lines.mjs`). `ui_ai_notify.js` is the desktop notification for a user who is in
+  `ui_ai_marker.js` or leave out, and chips of attached or `@`-named items each with an optional one-line note box whose placeholder switches in privacy mode). `ui_ai_notify.js` is the desktop notification for a user who is in
   another window when the AI asks, a step waits for their OK or a run ended that the AI was not told of (`ai_notice.js`
   reads that from the "anomalous.ai_task" event, `tests/ai_notice.mjs`); off until turned on in a task's ⋯ or on the
   page of a waiting task, kept in the browser. `ui_ai_float.js` is the AI's unified rounded card over the canvas (in `.graph-canvas-panel`,
@@ -286,12 +281,11 @@
   (POST, `user/anomalous/ai_blocks.json` and `ai_skills.json`) and, folded, its technical part; narrow, it opens under its
   name. "Switches" puts every switch in the list; the ways lacking a pack or a model are folded at its end and say what they
   lack. A private task's own skill is not listed (`tests/ui_smoke/cards.mjs`). For a run the AI did not wait
-  for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told,
-  and the lines over the message box are about it meanwhile.
+  for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told.
   `web/modules/ai_task_cache.js` fetches/posts tasks (`fetchTasks`, `postTask`, `readTask`) and caches/fetches activity entries (`keptEntries`, `missingEntries`): a task picked shows at
   once from there (read ahead while the pointer rests on its row) and again, what changed, when the
   server answers. Rehearsal boundaries clear this cache, and a late read cannot refill it. The stage's pictures, like the
-  timeline's, load the 512 px thumbnail first and the file itself only when shown larger. `ui_ai_icons.js` is the AI pages' one set of line icons (including the shared animated `thinking` halo-star used across the AI workbench and canvas card) and the icon button, while `ui_ai_now.js` also shows a between-steps thinking bar while the AI was active within `ACTIVE_SECONDS`.
+  timeline's, load the 512 px thumbnail first and the file itself only when shown larger. `ui_ai_icons.js` is the AI pages' one set of line icons (including the shared animated `thinking` halo-star used across the AI workbench and canvas card) and the icon button.
   `ai_text_format.js` lays out what the AI writes (its notes and replies: headings, lists, bold,
   code) with textContent only. A note may answer the user's message or marks (`report`'s
   `reply_to`): the two steps point at each other, and the timeline links them both ways.

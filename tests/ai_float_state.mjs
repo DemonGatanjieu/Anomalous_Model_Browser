@@ -2,7 +2,7 @@
 // which task it follows, the user's × and what brings the card back, and where it may stand.
 import assert from 'node:assert/strict';
 import {
-    ACTIVE_SECONDS, QUIET_SECONDS, attentionKey, attentionKeys, clampFloatPosition, dismissFloat, floatEligible, floatOutcome, floatState,
+    ACTIVE_SECONDS, QUIET_SECONDS, attentionKeys, clampFloatPosition, dismissFloat, floatEligible, floatOutcome, floatState,
     floatTone, floatWakeIn, hasNewAttention, isTaskActive, lastSettledStep, liftDismissal, parseFloatPosition, pickFloatAsk,
     pickTracked, shouldAutoShowOnBoot, shouldShowFloat, unresolvedFailures,
 } from '../web/modules/ai_float_state.js';
@@ -102,6 +102,7 @@ assert.ok(!hasNewAttention(['gate:g1'], asking));
 assert.deepEqual(dismissFloat(null), null);
 
 // What waits first, and which question shows on the card.
+const attentionKey = task_ => attentionKeys(task_)[0] || '';
 assert.equal(attentionKey(task('a', [gate('g1'), gate('g2')])), 'gate:g2', 'the newest gate first');
 assert.equal(attentionKey(task('a', [panel('p1', [choices('b1', 2)]), panel('p2', [choices('b2', 2)])])), 'ask:p2:b2', 'the newest panel first');
 assert.equal(attentionKey(task('a', [panel('p1', [choices('b1', 2)], { answers: { b1: { choice: ['o0'] } } })])), '', 'answered');

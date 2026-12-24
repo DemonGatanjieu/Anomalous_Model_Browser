@@ -6,7 +6,7 @@
  * so the user's own tab is never changed. Reads and runs follow the task's tab when it is open
  * and use the canvas as it is before it has one; new_workflow and open_workflow make the tab
  * they open the task's. An existing task tab that cannot be opened stops the action. A canvas the user handed to the
- * task (`spec.from`, ui_ai_canvas_hand.js) comes to the front first while the task has no tab: it is the one read,
+ * task (`spec.from`, ui_ai_handoff.js) comes to the front first while the task has no tab: it is the one read,
  * run and copied; closed since, the canvas open now is. A halt on the task (ui_ai_halt.js) closes the copy made
  * for it while nobody saved it (closeCopy); the task then has no tab, and a later change copies anew.
  */

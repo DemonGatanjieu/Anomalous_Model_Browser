@@ -16,7 +16,7 @@ import { icon } from './ui_ai_icons.js';
 import { loraPicker, sealFlow } from './ui_ai_private_sheet.js';
 import { promptFetch } from './ui_ai_prompt_fetch.js';
 import { applyTaskRoute, startFromSection } from './ui_ai_start_from.js';
-import { voiceFields } from './ui_ai_voice_sheet.js';
+import { section, voiceFields } from './ui_ai_voice_sheet.js';
 import { drawBrought, readBrought } from './ui_copilot_home_attach.js';
 import { button, el } from './ui_dom.js';
 import { createViewScope } from './ui_lifecycle.js';
@@ -28,12 +28,6 @@ const PROMISES = { say: ['start', 'kept', 'mind'], private: ['out'], voice: ['st
 function field(label, control) {
     const box = el('label', 'anomalous-ai-start-field');
     box.append(el('span', 'anomalous-ai-start-label', label), control);
-    return box;
-}
-
-function section(title, ...nodes) {
-    const box = el('section', 'anomalous-ai-composer-section');
-    box.append(el('h3', 'anomalous-ai-composer-h', title), ...nodes);
     return box;
 }
 

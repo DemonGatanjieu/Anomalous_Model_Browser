@@ -5,15 +5,9 @@
 
 import { translate as t } from './locales.js';
 import { promptBoxes } from './prompt_boxes.js';
+import { el } from './ui_dom.js';
 
 const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function boxRow(box) {
     const row = el('div', 'anomalous-node-prompt');

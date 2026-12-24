@@ -5,7 +5,7 @@
  * (model_check.js), so nothing here matches or replaces. Also the recipe cover.
  */
 
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { formatIdentitySize, normaliseIdentity, recipeReferenceKey, referenceFolderTypes } from "./recipe_identity.js";
 import { usableSourceUrl } from "./model_source_data.js";
 import { anomalousAlert, anomalousPrompt } from "./ui_dialog.js";
@@ -13,17 +13,13 @@ import { appendText, button } from "./ui_recipe_detail_dom.js";
 import { outputImageUrl } from "./ui_recipe_gallery.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintModelName } from "./ui_model_name_switch.js";
+import { previewIsVideo } from "./ui_recipe_media.js";
 
-const t = (key, params) => translate(key, params);
 
 export function modelDisplayName(value) {
     const path = String(value || '').replace(/\\/g, '/');
     const filename = path.split('/').pop() || t('recipeDetailUnavailable');
     return filename.replace(/\.(?:safetensors|ckpt|pt|pth|bin|sft|gguf)$/i, '');
-}
-
-function previewIsVideo(url) {
-    return /\.(?:mp4|webm)(?:$|\?|&|#)/i.test(url || '');
 }
 
 export function appendRecipeCover(parent, owner, recipe) {

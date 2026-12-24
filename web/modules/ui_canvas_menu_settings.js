@@ -8,20 +8,7 @@
 
 import { translate as t } from './locales.js';
 import { enableAllMenuEntries, menuSettings, moveEntry, resetMenuSettings, saveMenuSettings } from './canvas_menu_settings.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 const entryName = entry => t(`canvasMenuEntry_${entry.id}`);
 

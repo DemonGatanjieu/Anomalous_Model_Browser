@@ -6,21 +6,9 @@
 
 import { app } from '../../../scripts/app.js';
 import { fetchDownloadSettings, hfMirrorOn } from './model_download.js';
+import { json } from './http_json.js';
 
 export const TEMPLATE_PAGE = 30;
-export const TEMPLATE_STATUSES = Object.freeze(['ready', 'missing_models', 'missing_nodes', 'paid_api']);
-
-async function json(url, options = {}) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const error = new Error(data.error || `HTTP ${response.status}`);
-        error.status = response.status;
-        throw error;
-    }
-    return data;
-}
-
 /**
  * One page of templates: {available, total, categories, items, skipped}. `ask`: {q, category, lang,
  * onlyRunnable, hidePaid, offset}.

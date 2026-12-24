@@ -18,23 +18,10 @@ import { HIDE_BUTTON, hideButton, renderHiddenText } from './ai_hide_mark.js';
 import { icon } from './ui_ai_icons.js';
 import { promptFetch } from './ui_ai_prompt_fetch.js';
 import { veil } from './ui_ai_sealed_veil.js';
+import { button, el } from './ui_dom.js';
 
 const MAX_PROMPTS = 8;
 const MAX_PICTURES = 4;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 

@@ -11,16 +11,10 @@ import { translate as t } from './locales.js';
 import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
 import { modelMetaSummary, modelThumb, openModelPicker } from './ui_ai_model_pick.js';
+import { el } from './ui_dom.js';
 import { addCard, pickedCard } from './ui_picked_card.js';
 
 const MAX_LORAS = 6;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** The catalog's LoRAs as the reusable model picker lists them; none the user lets the AI see by name. */
 function loraChoices(items, favIds = new Set()) {

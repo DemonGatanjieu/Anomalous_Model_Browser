@@ -1,7 +1,7 @@
 import { t } from './interface_settings.js';
-import { button, el } from './usage_view.js';
 import { isBuiltin, presetLabel } from './tts_presets_api.js';
 import { AUTO_MODE, hasOwnTune, lineNumbers, ownTune, sharedValue } from './script_tune.js';
+import { button, el } from './ui_dom.js';
 import { speakerColor } from './ui_script_cast.js';
 import { openSpeakerMenu } from './ui_script_cards.js';
 import { renderPresetSwitch } from './ui_tts_preset_switch.js';

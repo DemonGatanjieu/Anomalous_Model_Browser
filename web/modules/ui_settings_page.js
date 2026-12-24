@@ -15,7 +15,7 @@
  */
 
 import { app } from "../../../scripts/app.js";
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { LANGUAGE_SETTING_ID, applyLanguagePreference, setThemePreference, themePreference } from './interface_settings.js';
 import { ENTRY_MODE_SETTING_ID } from './browser_entry.js';
 import { showUpdateGuide } from './ui_update_guide.js';
@@ -43,26 +43,12 @@ import { SETTINGS_TABS, resolveSettingsTarget } from './settings_tabs.js';
 import { translationGroup } from './ui_settings_translation.js';
 import { engineGroup } from './ui_settings_engine.js';
 import { sandboxGroup } from './sandbox_mode.js';
+import { button, el } from './ui_dom.js';
 import { modelDisplaySettingsGroup } from './ui_model_display.js';
 
-const t = (key, params) => translate(key, params);
 // The full written guide: the README, at its Chinese half for Chinese.
 const README_URL = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser#readme';
 const README_ZH_URL = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser#-视频演示与教程';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function comfySetting(id) {
     try { return app.extensionManager?.setting?.get(id); } catch (_) { return undefined; }

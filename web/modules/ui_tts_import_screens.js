@@ -1,4 +1,5 @@
 import { t } from './interface_settings.js';
+import { el, namedButton as button } from './ui_dom.js';
 
 /**
  * The fixed screens of the GPT-SoVITS import window (ui_tts_import.js): its frame
@@ -16,21 +17,6 @@ const MODE_SVG = {
 
 // What "?" explains: the three choices of the first question, or an open card's parts.
 const HELP = { choose: ['Single', 'Batch', 'Add'], card: ['Checklist', 'Next', 'Head', 'Import'] };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) { btn.title = title; btn.setAttribute('aria-label', title); }
-    btn.onclick = onClick;
-    return btn;
-}
 
 /**
  * The toolbar over the cards: what is found, the drop hint, Choose again, Next batch,

@@ -13,6 +13,7 @@ import {
     IMPORT_KINDS, afterImport, fetchImportFolders, identifyFile, importDestination, inspectFile, modelFiles, placeFile, uploadFile,
 } from './model_import.js';
 import { formatSize } from './file_size.js';
+import { button, el } from './ui_dom.js';
 import { joinPath } from './ui_model_download.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -23,20 +24,6 @@ const LEVELS = { sure: ['●●●', 'doctorLevelSure'], likely: ['●●○', '
 const ACCEPT = '.safetensors,.sft,.gguf,.ckpt,.pt,.pth,.bin';
 // Types whose files serve several base models: no base model folder.
 const SHARED = ['vae', 'text_encoders', 'clip_vision', 'upscale_models', 'ipadapter', 'model_patches'];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** Why an import failed: its own sentence, else the download one for the same code. */
 function errorText(code) {
@@ -283,7 +270,7 @@ function makeCard(file, view) {
 /** The import window for `files` (model files only). */
 export function openImportDialog(owner, files) {
     const scope = createViewScope();
-    const overlay = el('div', 'anomalous-dialog-overlay anomalous-download-overlay');
+    const overlay = el('div', 'anomalous-dialog-overlay');
     const dialog = el('div', 'anomalous-download-dialog anomalous-import-dialog');
     dialog.setAttribute('role', 'dialog');
     const title = el('h3', 'anomalous-download-title');

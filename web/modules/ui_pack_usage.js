@@ -8,8 +8,9 @@
 import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
 import { keepPack } from './model_placement.js';
-import { button, daysSince, el, lastUsed, notUsedSince, usageSection } from './usage_view.js';
+import { daysSince, lastUsed, notUsedSince, usageSection } from './usage_view.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
 
 // ComfyUI lists the Manager's commands even without the Manager; its own routes tell it is there,
 // and which one: the Manager 4 (ComfyUI's own command) or 3 (the command its script adds, whose

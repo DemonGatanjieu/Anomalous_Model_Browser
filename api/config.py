@@ -1,13 +1,6 @@
 import os
-import sys
 import json
-import urllib.parse
-import subprocess
-import threading
-import asyncio
 from aiohttp import web
-import folder_paths
-import struct
 
 try:
     from ..net_proxy import CONFIG_KEY as PROXY_KEY, configured as configured_proxy, normalize as normalize_proxy

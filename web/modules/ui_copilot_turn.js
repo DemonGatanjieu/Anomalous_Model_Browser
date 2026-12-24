@@ -11,21 +11,7 @@ import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { sendAnswer } from './ui_ai_panel.js';
 import { gateCard } from './ui_ai_gate.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /** Sends `body` as the answer to the turn's question; the error, if any, in `note`. */
 async function answer(turn, body, note, ctx, buttons) {

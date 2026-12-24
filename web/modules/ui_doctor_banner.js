@@ -15,6 +15,7 @@ import { currentOpening } from './model_check_open.js';
 import { translate as t } from './locales.js';
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
 import { pendingFixes } from './model_check_sync.js';
+import { button, el } from './ui_dom.js';
 import { openSyncDialog } from './ui_model_sync.js';
 
 const HIDE_AFTER_FIX_MS = 6000;
@@ -27,20 +28,6 @@ let lastBanner = null;
 let watchingLanguage = false;
 
 const graphKey = () => String(app.graph?.id || '');
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 const ownerOf = (getOwner) => (typeof getOwner === 'function' ? getOwner() : getOwner);
 

@@ -12,6 +12,7 @@
 import { resolveLocale, translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { isDesktopPipOpen, supportsDesktopPip } from './ui_ai_float_pip.js';
+import { el } from './ui_dom.js';
 
 const KEY = 'anomalous_ai_desk_nudge';
 const MAX_SHOWN = 3;
@@ -32,13 +33,6 @@ function read() {
 
 function write(kept) {
     try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* the bubble may come once more */ }
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
 }
 
 /** Whether leading there still makes sense: the browser has the window, it is not open, the user did not go or say no. */

@@ -5,14 +5,13 @@
  * Name, notes and tags are edited in place (Enter or leaving the box saves, Esc keeps them).
  */
 
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { appendCopyButton, appendText, button, dateText } from "./ui_recipe_detail_dom.js";
 import { appendRecipeCover } from "./ui_recipe_models.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintFlowSummary } from "./ui_recipe_flow.js";
 import { missingCounts } from "./workflow_model_fix.js";
 
-const t = (key, params) => translate(key, params);
 
 export function recipeCanvasActionLabel(recipe) {
     return t(recipe?.workflow_scope === 'partial' ? 'recipeAppendCanvas' : 'recipeOpenCanvas');
@@ -84,7 +83,6 @@ function missingNodeTypes(recipe) {
         .map((node) => node?.type || node?.class_type)
         .filter((type) => type && !registry[type]))];
 }
-
 
 export function renderInlineTitle(parent, owner, recipe) {
     parent.replaceChildren();

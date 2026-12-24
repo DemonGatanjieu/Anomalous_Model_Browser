@@ -144,15 +144,6 @@ function seedRow(node, { index }) {
 }
 
 /**
- * What putting `values` into `node` would change: [{ index, label, from, to, keep }], keep
- * being '' for a change that is made, or why the value stays: 'seed' | 'model' | 'missing'.
- */
-export function parameterChanges(node, values) {
-    return parameterRows(node, values).filter(row => row.status !== 'same')
-        .map(({ index, label, from, to, status }) => ({ index, label, from, to, keep: status === 'change' ? '' : status }));
-}
-
-/**
  * The recent pictures made with the recipe sets' values among `entries` (one pass over the
  * outputs): { signature: { count, newest: { filename, subfolder } } }; {} when none or unreadable.
  */

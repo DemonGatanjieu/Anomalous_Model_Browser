@@ -1,7 +1,6 @@
 import os
 import sys
 import json
-import urllib.parse
 import subprocess
 import threading
 import asyncio
@@ -11,7 +10,6 @@ import time
 import uuid
 from aiohttp import web
 import folder_paths
-import struct
 from .folder_types import get_active_scan_paths
 from .path_utils import file_creation, model_directory, resolve_folder_subdir
 from .scan_report import ScanJob, locate_root

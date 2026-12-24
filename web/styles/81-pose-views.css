@@ -154,7 +154,7 @@
 .anomalous-pose-use > .anomalous-pose-note { grid-area: note; }
 .anomalous-pose-use-go { min-width: 168px; }
 .anomalous-pose-use-go[aria-busy="true"] { opacity: 0.7; cursor: progress; }
-.anomalous-pose-editor-title { margin: 0; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-pose-editor-title { margin: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The Control chip: which control model a pose brings, or the pose image only. It looks like the output
    size chip; its menu floats on the page and never changes the layout. */
@@ -323,7 +323,7 @@
     min-width: 0;
     min-height: 0;
 }
-.anomalous-pose-editor-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.anomalous-pose-editor-top { display: flex; flex-wrap: wrap; align-items: center; }
 .anomalous-pose-editor-back { margin-left: -8px; }
 .anomalous-pose-editor-heading { display: flex; flex: 1 1 120px; align-items: center; gap: 8px; min-width: 0; }
 .anomalous-pose-editor-tools {
@@ -331,9 +331,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    padding: 3px;
     border: 1px solid var(--amb-border);
-    border-radius: 11px;
     background: var(--amb-bg-card);
 }
 .anomalous-pose-tool-gap { width: 1px; height: 18px; margin: 0 4px; background: var(--amb-border-strong); }
@@ -343,8 +341,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    padding: 5px;
-    border-radius: 11px;
     background: color-mix(in srgb, var(--amb-link) 8%, transparent);
 }
 .anomalous-pose-editor-hide-hint { margin-left: auto; padding: 0 8px; color: var(--amb-text-muted); font-size: 12px; }
@@ -455,7 +451,6 @@
         display: grid;
         grid-template-columns: clamp(114px, 27%, 134px) minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
-        grid-template-areas: "top top" "list side";
         gap: 8px 6px;
     }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-bar { grid-area: top; }
@@ -464,25 +459,21 @@
         --amb-pose-scroll-thumb: color-mix(in srgb, var(--amb-text-soft) 52%, transparent);
         --amb-pose-scroll-track: transparent;
         grid-template-columns: minmax(0, 1fr);
-        gap: 2px;
         padding: 0 3px 12px 0;
         scrollbar-color: var(--amb-pose-scroll-thumb) var(--amb-pose-scroll-track);
     }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick {
         flex-direction: row;
         align-items: center;
-        gap: 7px;
-        padding: 3px 5px 3px 3px;
         border-color: transparent;
         border-radius: 9px;
-        background: transparent;
     }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover { transform: none; border-color: transparent; box-shadow: none; background: var(--amb-bg-card-hover); }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amb-link) 60%, transparent); background: color-mix(in srgb, var(--amb-link) 14%, transparent); }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover .anomalous-pose-thumb { transform: none; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { flex: none; width: 34px; border-radius: 6px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { flex: none; border-radius: 6px; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-words { flex: 1; flex-wrap: wrap; gap: 2px 5px; padding: 0; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { flex-basis: 100%; font-size: 12px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { flex-basis: 100%; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use {
         --amb-pose-scroll-thumb: color-mix(in srgb, var(--amb-text-soft) 52%, transparent);
         --amb-pose-scroll-track: transparent;

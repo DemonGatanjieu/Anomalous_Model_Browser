@@ -13,23 +13,10 @@ import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
 import { IMPORT_KINDS, fetchImportFolders } from './model_import.js';
 import { lookModel, moveErrorText, moveModel } from './model_placement.js';
+import { button, el } from './ui_dom.js';
 import { joinPath } from './ui_model_download.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 const kindName = kind => (t(`importKind_${kind}`) === `importKind_${kind}` ? kind : t(`importKind_${kind}`));
 
@@ -43,7 +30,7 @@ function guessLine(item, found) {
 /** The window for model `item` ({type, root, rel, name}). */
 export async function openRetype(owner, item, done = () => {}) {
     const scope = createViewScope();
-    const overlay = el('div', 'anomalous-dialog-overlay anomalous-download-overlay');
+    const overlay = el('div', 'anomalous-dialog-overlay');
     const dialog = el('div', 'anomalous-download-dialog anomalous-retype-dialog');
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');

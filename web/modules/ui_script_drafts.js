@@ -5,6 +5,7 @@ import {
     cleanBox, cleanScript, copyDraft, deleteDraft, deletedDrafts, draftSpeakers, draftTitle, dropOldDeleted, emptyBox,
     findDraft, hasLines, keepScript, liveDrafts, makeDraft, mergeBoxes, putDraft, renameDraft, restoreDraft, whenKey,
 } from './script_drafts.js';
+import { button, el } from './ui_dom.js';
 
 /**
  * The voice-over drafts box (草稿箱): every script is kept as a draft, saved on its own half a
@@ -24,21 +25,6 @@ import {
 const BOX_FILE = 'anomalous_model_browser/voice_over_drafts.json';
 const OLD_DRAFT_KEY = 'anomalous_sd_draft';
 const SAVE_AFTER = 500;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) btn.title = title;
-    btn.onclick = onClick;
-    return btn;
-}
 
 const when = (time) => {
     const { key, values } = whenKey(time);

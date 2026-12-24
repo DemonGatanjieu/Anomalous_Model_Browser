@@ -20,16 +20,10 @@ import { outputThumbnail } from './ui_kept_toast.js';
 import { structuredComboMeta } from './ui_combo_structure.js';
 import { STRUCTURED } from './combo_slots.js';
 import { addPromptNode } from './prompt_card_drag.js';
+import { el } from './ui_dom.js';
 
 const FILTERS = ['', ...KINDS];
 let closeOpen = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 const modelName = model => String(model?.metadata?.custom_name || model?.filename || '').replace(/\.[^.]+$/, '');
 
@@ -97,11 +91,6 @@ function thumbOf(item) {
         box.textContent = item.kind === 'prompt' ? (item.role === 'negative' ? '−' : '+') : '';
     }
     return box;
-}
-
-/** Closes the bar when it is open. */
-export function closeQuickSearch() {
-    closeOpen?.();
 }
 
 /** Opens the bar (or closes it when it is open); `browser()` gives the browser, made on first use. */

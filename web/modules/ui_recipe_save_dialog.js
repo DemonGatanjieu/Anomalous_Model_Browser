@@ -5,13 +5,12 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { outputImageUrl, safeThumbnail } from './ui_recipe_media.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { formatRecipeText } from './ui_recipe_dialogs.js';
 
-const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 9;
 
 /** The canvas's workflow name when ComfyUI has saved it under one. */

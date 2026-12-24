@@ -3,6 +3,7 @@ import { createViewScope } from './ui_lifecycle.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { loadGptSovitsStatus, loadVoices } from './audio_engines.js';
 import { groupKey } from './tts_import_groups.js';
+import { el } from './ui_dom.js';
 import { renderDraftCard, renderTrayCard, updateRow } from './ui_tts_import_draft.js';
 import { bindWindowDrop } from './ui_tts_file_drop.js';
 import { createFileSources } from './ui_tts_import_sources.js';
@@ -26,13 +27,6 @@ import { renderBatchHero, renderChooseScreen, renderHelp, renderImportFrame, ren
  */
 
 let activeScope = null;
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
 /**
  * Open the import window. `files`: `{ file, dir }` items (or plain Files); `target`:
  * add them to this character. `onDone(character)` runs once after imports finished.

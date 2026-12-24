@@ -2,9 +2,6 @@
 /* ========================================================================== */
 
 .anomalous-material-prompt-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     margin-bottom: 6px;
 }
 
@@ -1510,17 +1507,9 @@
 .anomalous-material-dragging { opacity: 0 !important; }
 .anomalous-material-dragging, .anomalous-material-dragging * { pointer-events: none !important; }
 .anomalous-material-drag-hint {
-    position: fixed;
     left: 24px;
     top: 24px;
     max-width: 240px;
-    z-index: calc(var(--amb-z-popup) + 2);
-    pointer-events: none;
-    padding: 10px 14px;
-    border: 1px solid #68cdb9;
-    border-radius: 8px;
-    background: var(--amb-bg-card-hover);
-    color: var(--amb-text-main);
 }
 
 /* ==========================================================================

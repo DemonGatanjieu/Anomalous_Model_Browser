@@ -21,25 +21,11 @@ import { mainWords, nextFrame } from './job_sheet_frames.js';
 import { linkFrame, linkedBox, linkedFrame, onFrameLink, studioOnFrame, studioOpen, unlinkFrame } from './job_sheet_link.js';
 import { createFrameStrip } from './ui_job_sheet_frame_strip.js';
 import { translate as t } from './locales.js';
+import { button, el } from './ui_dom.js';
 
 const VIEWS = ['tabs', 'list'];
 const VIEW_KEY = 'anomalous_job_sheet_frames_view';
 const positive = box => box.role === 'positive' || box.role === 'both';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = run;
-    return node;
-}
 
 function readView() {
     try {

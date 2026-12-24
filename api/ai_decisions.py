@@ -13,7 +13,6 @@ BY = ("user", "ai", "together")
 MAX_TEXT = 600
 MAX_REJECTED = 6
 MAX_RELATED = 8
-QUESTIONS = ("choices", "input", "picks")
 
 
 def log(client, title, decision, reason="", rejected=None, by="user", related=None, now=None, session="", task_id=None):

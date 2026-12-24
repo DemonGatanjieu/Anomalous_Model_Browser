@@ -16,6 +16,7 @@ import {
     watchDownloads,
 } from './model_download.js';
 import { requiresHashForModelRecovery } from './model_policies.js';
+import { button, el } from './ui_dom.js';
 import { saveApiKey } from './ui_scan_settings.js';
 import { openSettingsPage } from './ui_settings_page.js';
 
@@ -23,22 +24,7 @@ const ACTIVE = ['queued', 'running', 'verifying'];
 const SOURCES = { civitai: 'Civitai', huggingface: 'Hugging Face', link: 'GitHub' };
 const NOT_FOUND = { network: 'downloadNoNetwork', different_file: 'downloadDifferentFile', gated: 'downloadGated' };
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
 const fileName = (value) => String(value).split(/[\\/]/).pop();
-
 
 export const joinPath = (root, rel) => `${String(root).replace(/[\\/]+$/, '')}${String(root).includes('\\') ? '\\' : '/'}${
     String(root).includes('\\') ? rel.replace(/\//g, '\\') : rel}`;
@@ -130,7 +116,7 @@ export function errorText(code) {
 /** The dialog for `items` ([{ entry, info }]); resolves once downloads started or it was closed. */
 export function openDownloadDialog(owner, items, settings) {
     return new Promise((resolve) => {
-        const overlay = el('div', 'anomalous-dialog-overlay anomalous-download-overlay');
+        const overlay = el('div', 'anomalous-dialog-overlay');
         const dialog = el('div', 'anomalous-download-dialog');
         dialog.setAttribute('role', 'dialog');
         dialog.append(el('h3', 'anomalous-download-title', t(items.length > 1 ? 'downloadTitleMany' : 'downloadTitle', { count: items.length })));

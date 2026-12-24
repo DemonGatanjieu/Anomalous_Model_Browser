@@ -8,7 +8,7 @@
  */
 
 import { app } from "../../../scripts/app.js";
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { anomalousAlert, anomalousConfirm } from "./ui_dialog.js";
 import { bindMaterialDrag } from "./material_drag.js";
 import { applyRecipeToCanvas, showRecipeDetail } from "./ui_recipe_detail.js";
@@ -20,7 +20,6 @@ import { handWorkflowToAi } from "./ui_ai_handoff.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { modelFileStem } from "./model_picker.js";
 
-const t = (key, params) => translate(key, params);
 
 async function runRecipeCardAction(actionButton, action, errorKey) {
     if (!actionButton || actionButton.disabled) return;

@@ -1,4 +1,4 @@
-"""The first-run setup's question: does this computer reach Civitai, and is a set key refused?"""
+"""The question before an online scan: does this computer reach Civitai, and is a set key refused?"""
 import io
 import sys
 import unittest

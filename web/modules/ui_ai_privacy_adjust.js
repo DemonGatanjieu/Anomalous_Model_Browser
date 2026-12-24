@@ -11,13 +11,7 @@ import { fetchGlosses, glossOf, pageGlossLang } from './prompt_gloss.js';
 import { tagWeight } from './prompt_tags.js';
 import { icon } from './ui_ai_icons.js';
 import { anomalousAlert } from './ui_dialog.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** Call `POST /anomalous/ai_tasks/{id}/privacy_rules` and sync `task` fields in place. */
 export async function postPrivacyRule(task, payload) {

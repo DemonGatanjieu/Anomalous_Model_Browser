@@ -17,13 +17,7 @@ import { icon } from './ui_ai_icons.js';
 import { postPrivacyRule } from './ui_ai_privacy_adjust.js';
 import { eyeBadge, lockBadge, trow } from './ui_ai_privacy_rows.js';
 import { anomalousAlert } from './ui_dialog.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 function slotButton(slot, side) {
     const node = el('button', `anomalous-ai-priv-slot is-${slot.shown ? 'shown' : 'hidden'}`);

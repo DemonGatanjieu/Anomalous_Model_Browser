@@ -7,7 +7,7 @@
  * new preset is ui_preset_editor.js.
  */
 
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { anomalousAlert } from "./ui_dialog.js";
 import { isSupportedPromptNodeType } from "./recipe_parser.js";
 import { PROMPT_ROLES, appendCopyButton, appendText, appendValueViewer, button, displayValue } from "./ui_recipe_detail_dom.js";
@@ -20,7 +20,6 @@ import { nodeLabel } from "./node_labels.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { FRAME_WIDGETS, framesIn } from "./video_length.js";
 
-const t = (key, params) => translate(key, params);
 const PROMPT_WIDGET_NAME = /^(?:text|prompt|positive|negative|conditioning|clip_text)$/i;
 
 function promptTextForNode(source, node) {
@@ -147,7 +146,7 @@ function renderParameterField(parent, label, value, options = {}) {
 const POWER_LORA = /^Power Lora Loader/;
 /** A Power Lora Loader row as read ("file · strength", "· off" when it is off); null for anything else it saves (dividers, its header, the add button). */
 const loraRow = value => (value && typeof value === 'object' && typeof value.lora === 'string'
-    ? [value.lora, value.strength, value.on === false ? translate('workflowFlowRowOff') : ''].filter(part => part !== '' && part != null).join(' · ')
+    ? [value.lora, value.strength, value.on === false ? t('workflowFlowRowOff') : ''].filter(part => part !== '' && part != null).join(' · ')
     : null);
 
 /** A model value by AMB's name; `link(element, file)` may make the name open the model (ui_preset_models.js linkModel). */

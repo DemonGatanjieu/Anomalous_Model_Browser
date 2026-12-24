@@ -6,8 +6,8 @@
  * or never (changing the canvas, using the GPU, downloading, going online, moving model files), safety levels
  * (careful, balanced, free) that set them together with node/route rules, blueprint auto-build and timeout behavior,
  * whether a new task works in a canvas tab of its own (api/ai_task_canvas.py), how long the AI waits for the
- * user's answer and what happens when nobody answers, and whether the AI waits for a run or the user tells it when the run is done
- * (ui_ai_call.js). The window shows the level first; the single settings are folded under it (open while the level is
+ * user's answer and what happens when nobody answers, and whether the AI waits for a run or the user tells it when the run is done.
+ * The window shows the level first; the single settings are folded under it (open while the level is
  * custom, or as the user left the fold in this browser), each with two lines of its words until pressed. "Restore every
  * default" sets the window back to a new install's.
  */
@@ -18,27 +18,13 @@ import { aiWindow } from './ui_ai_connect.js';
 import { darkroomPart } from './ui_ai_darkroom.js';
 import { icon } from './ui_ai_icons.js';
 import { art } from './ui_ai_art.js';
+import { button, el } from './ui_dom.js';
 
 export const GATES = ['canvas', 'gpu', 'download', 'network', 'files'];
 const POLICIES = ['auto', 'ask', 'never'];
 const LEVELS = ['careful', 'balanced', 'free'];
 const LEVEL_VALUES = new Set([...LEVELS, 'custom']);
 const EACH_KEY = 'anomalous_ai_gates_each'; // the single settings left unfolded, in this browser
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) node.title = title;
-    return node;
-}
 
 async function post(url, body) {
     const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

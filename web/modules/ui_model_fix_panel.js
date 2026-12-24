@@ -19,7 +19,8 @@ import { candidateFolders, fileName, fixCard, localModels, recordOf, sameName } 
 
 const SHOWN = 60; // list rows drawn at once; the search narrows the rest
 
-function el(parent, tag, className = '', text = '') {
+/** The window's own small builders: made inside `parent` (null: loose). */
+export function el(parent, tag, className = '', text = '') {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text) node.textContent = text;
@@ -27,7 +28,7 @@ function el(parent, tag, className = '', text = '') {
     return node;
 }
 
-function action(parent, label, className, run) {
+export function action(parent, label, className, run) {
     const node = el(parent, 'button', className, label);
     node.type = 'button';
     node.onclick = run;

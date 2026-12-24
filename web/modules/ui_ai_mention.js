@@ -22,19 +22,13 @@ import { sourceBadge } from './ui_ai_toolbox_icons.js';
 import { icon } from './ui_ai_icons.js';
 import { galleryPictures, pictureItem, thumbUrl } from './ui_ai_gallery_pick.js';
 import { drawTray, syncTrayPrivacy } from './ui_ai_tray.js';
+import { el } from './ui_dom.js';
 
 export const MAX_REFS = 12; // api/ai_message_refs.py
 const SHOWN = 8;
 const RECENT = 30; // the gallery's newest pictures "@" offers
 const SEARCH_MS = 250;
 const ORDER = ['pictures', 'combos', 'models', 'ways', 'workflows', 'prompts', 'packs', 'nodes'];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** The task's output pictures, newest first, as things to point at. */
 function pictures(task) {

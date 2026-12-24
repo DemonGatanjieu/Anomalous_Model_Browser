@@ -27,11 +27,12 @@ import { icon } from './ui_ai_icons.js';
 import { postPrivacyRule } from './ui_ai_privacy_adjust.js';
 import { renderMessageOriginal, renderMessagePreview, tokenBadge } from './ui_ai_privacy_messages.js';
 import { promptMirrors } from './ui_ai_privacy_mirror.js';
-import { attachNoteInput, el, eyeBadge, linkButton, lockBadge, modelRow, modelSeesRow, pictureRow, promptRow, trow } from './ui_ai_privacy_rows.js';
+import { attachNoteInput, eyeBadge, linkButton, lockBadge, modelRow, modelSeesRow, pictureRow, promptRow, trow } from './ui_ai_privacy_rows.js';
 import { openToolbox } from './ui_ai_toolbox.js';
 import { releasedOf, releasedThumbs, requestStandin } from './ui_ai_released.js';
 import { openSent } from './ui_ai_sent.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 
 const INITIAL_MESSAGES = 4;
 const LAYOUT_KEY = 'anomalous_privacy_layout'; // 'single' (one column) or side by side

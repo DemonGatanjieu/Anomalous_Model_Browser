@@ -9,18 +9,12 @@
 
 import { translate as t } from './locales.js';
 import { OPTIONAL_RAIL_ENTRIES } from './rail_pins.js';
+import { el } from './ui_dom.js';
 
 const PIN_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5h7"/><path d="M10 3.5v5.2L7 12v1.5h10V12l-3-3.3V3.5z"/><path d="M12 13.5v7"/></svg>';
 
 // The open menu: { owner, entries, menu, onPointer, onKey }; one at a time.
 let open = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 const moreButton = () => document.getElementById('anomalous-more-btn');
 const descKey = id => `railMoreDesc${id[0].toUpperCase()}${id.slice(1)}`;

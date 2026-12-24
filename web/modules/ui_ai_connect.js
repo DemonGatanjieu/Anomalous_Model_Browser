@@ -17,24 +17,10 @@ import { copyText, trackRehearsalDialog } from './ui_dialog.js';
 import { iconButton } from './ui_ai_icons.js';
 import { toolSetPicker } from './ui_ai_tool_set.js';
 import { art } from './ui_ai_art.js';
+import { button, el } from './ui_dom.js';
 
 const LOOK_MS = 2500; // how often the guide asks whether an app has come
 const LOOKS_UNSHOWN = 40; // a line never put on the page stops asking
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) node.title = title;
-    return node;
-}
 
 /** The address; `set` 'core' or 'mine' offers a shorter tool list (api/mcp_tool_sets.py). */
 export const mcpAddress = (set = 'all') => `${location.origin}/anomalous/mcp${set === 'all' ? '' : `?tools=${set}`}`;

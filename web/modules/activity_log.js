@@ -7,6 +7,7 @@
 import { translate as t } from './locales.js';
 import { countsLine, fileOutcome, scanScope, STATUS_MARKS } from './scan_results.js';
 import { civitaiDownWhy } from './net_failure.js';
+import { json as request } from './http_json.js';
 
 // Server action id → locale key.
 const ACTION_KEYS = {
@@ -44,13 +45,6 @@ const ACTION_KEYS = {
     backup_export: 'activityBackupExport',
     backup_import: 'activityBackupImport',
 };
-
-async function request(url, options) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return data;
-}
 
 /** Newest first. `source`: 'canvas' | 'file' | undefined (both). */
 export async function fetchActivity({ limit = 100, source = '', signal } = {}) {

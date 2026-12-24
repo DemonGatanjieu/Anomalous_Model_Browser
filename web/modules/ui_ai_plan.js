@@ -7,15 +7,9 @@
  * through) or the user's words; built without asking, a link asks again next time.
  */
 import { resolveLocale, translate as t } from './locales.js';
+import { el } from './ui_dom.js';
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-}
 
 function knob(className, label, onClick) {
     const node = el('button', className, label);

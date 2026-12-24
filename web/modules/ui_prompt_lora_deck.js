@@ -17,18 +17,12 @@ import { loraPacks } from './lora_words_data.js';
 import { applyLoraChange, wordsStillUsed } from './lora_sync.js';
 import { modelName } from './model_names.js';
 import { activePositiveBoxes } from './prompt_boxes.js';
+import { el } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const POLL_MS = 1000;
 const STATE_KEYS = { muted: 'loraDeckMuted', bypassed: 'loraDeckBypassed', off: 'loraDeckOff' };
 const seenByGraph = new WeakMap(); // graph → Set of LoRA names seen on it while the studio was open
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function action(className, label, onClick) {
     const node = el('button', `anomalous-ps-loras-btn ${className}`, label);

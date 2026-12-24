@@ -4,7 +4,7 @@
  */
 
 import { app } from "../../../scripts/app.js";
-import { resolveLocale, translate } from './locales.js';
+import { resolveLocale, translate as t } from './locales.js';
 import { lockReveals, setProtectedSource } from './ui_visibility.js';
 import { introFolded, introLanguage, keepIntroFolded, paragraphsOf } from './detail_intro.js';
 import { applyDetailVideoPrefs } from './detail_video_prefs.js';
@@ -18,7 +18,6 @@ import { civitaiVersionsBox } from './ui_civitai_versions.js';
 import { createModelGuide } from './ui_model_guide.js';
 import { markModelVeil, modelVeil } from './media_veils.js';
 
-const t = (key, params) => translate(key, params);
 const ENGINES = { deepl: 'DeepL', google: 'Google', mymemory: 'MyMemory' };
 const engineNames = list => String(list).split(/,\s*/).map(name => ENGINES[name] || name).join(', ');
 const isCompVideoUrl = url => typeof url === 'string' && /\.mp4(?:&|$)|\.webm(?:&|$)/i.test(url);

@@ -28,7 +28,7 @@ import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { inSandbox } from './sandbox_mode.js';
-import { settle } from './ui_dom.js';
+import { button, el, settle } from './ui_dom.js';
 import { openStudioBeside, restoreSheetDock, setSheetEditing, studioBar } from './ui_sheet_beside.js';
 
 const SHOWN_PICTURES = 4;
@@ -49,21 +49,6 @@ let browser = () => null;
 let wide = (() => {
     try { return globalThis.localStorage?.getItem(WIDE_KEY) === '1'; } catch { return false; }
 })();
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.title = title;
-    node.onclick = run;
-    return node;
-}
 
 const going = sheet => sheet && !['done', 'stopped'].includes(sheet.state);
 const home = () => document.querySelector('.graph-canvas-panel') || document.body;

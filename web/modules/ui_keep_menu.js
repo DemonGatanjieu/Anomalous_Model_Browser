@@ -9,7 +9,7 @@
 
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
-import { jsonResponse } from './ui_dom.js';
+import { el, jsonResponse } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { showKeptComboToast } from './ui_kept_toast.js';
 import { keepImageAsRecipe } from './recipe_save.js';
@@ -27,13 +27,6 @@ const KINDS = Object.freeze([
 ]);
 
 let closeOpenMenu = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** Under the anchor, or above it when there is no room below; inside the window. */
 function place(menu, anchor) {

@@ -1,5 +1,6 @@
 import { openOutputModel } from './ui_output_models.js';
 import { lockReveals, setProtectedSource } from './ui_visibility.js';
+
 /**
  * ui_gallery_detail.js
  * Professional Image Detail Studio Workbench for ComfyUI.
@@ -13,7 +14,7 @@ import { lockReveals, setProtectedSource } from './ui_visibility.js';
  *   as a workflow, a combo or its prompts (ui_keep_menu.js), or keep selected nodes' values
  */
 import { app } from '../../../scripts/app.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { comboSelections } from './sampler_inputs.js';
 import { openKeepMenu } from './ui_keep_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -37,8 +38,6 @@ import {
 } from './material_inspector.js';
 import { parsePngMetadataFromUrl } from './png_metadata.js';
 import { shownUrl } from './ui_gallery_viewer.js';
-
-const t = (key, params) => translate(key, params);
 
 // Inputs that keep the focus after a click but take no typing: the arrows and A / D still
 // switch pictures after a node's checkbox in All parameters was ticked.

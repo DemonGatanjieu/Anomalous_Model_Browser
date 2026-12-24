@@ -2,8 +2,6 @@ import assert from 'node:assert/strict';
 import {
     extractRecipeMetadata,
     applyRecipeWidgetChanges,
-    extractRecipeParameterChoices,
-    extractRecipeParameterChoicesFromMetadata,
 } from '../web/modules/recipe_parser.js';
 import {
     deriveNodeModelSpecs,
@@ -348,49 +346,7 @@ globalThis.LiteGraph = { registered_node_types: {
     console.log('✔ syncCommonRecipeMetadata & applyRecipeWidgetChanges on all-in-one nodes OK');
 }
 
-// --- Test 6: Parameter Choices Extraction from All-in-One Nodes ---
-{
-    const node = {
-        id: 1,
-        type: 'easy a1111Loader',
-        title: 'AllInOne',
-        widgets: [
-            { name: 'ckpt_name', value: 'model.safetensors' },
-            { name: 'positive', value: 'prompt' },
-            { name: 'steps', value: 25 },
-        ],
-    };
-
-    const graph = {
-        _nodes: [node],
-    };
-
-    const choices = extractRecipeParameterChoices(graph);
-    assert.equal(choices.length, 3);
-    assert.equal(choices[0].widgetName, 'ckpt_name');
-    assert.equal(choices[1].widgetName, 'positive');
-    assert.equal(choices[2].widgetName, 'steps');
-
-    const metadataChoices = extractRecipeParameterChoicesFromMetadata({
-        nodes: [
-            {
-                id: 1,
-                type: 'easy a1111Loader',
-                widgets: [
-                    { name: 'ckpt_name', value: 'model.safetensors', index: 0 },
-                    { name: 'positive', value: 'prompt', index: 1 },
-                ],
-            },
-        ],
-    });
-    assert.equal(metadataChoices.length, 2);
-    assert.equal(metadataChoices[0].widgetName, 'ckpt_name');
-    assert.equal(metadataChoices[1].widgetName, 'positive');
-
-    console.log('✔ parameter choices extraction OK');
-}
-
-// --- Test 7: Regressions - unrelated widgets must not rewrite the recipe summary ---
+// --- Test 6: Regressions - unrelated widgets must not rewrite the recipe summary ---
 {
     // Extraction: an upscaler's model_name is not a base model; duplicate LoRAs keep one entry per loader.
     const graph = {

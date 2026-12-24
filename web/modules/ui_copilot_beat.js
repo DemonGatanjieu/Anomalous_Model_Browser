@@ -10,13 +10,7 @@ import { taskTitle } from './ai_task_title.js';
 import { beatOf, pictureCount } from './copilot_events.js';
 import { canHalt, pauseTask } from './ui_ai_halt.js';
 import { clock, progressWords, stopButton } from './ui_ai_run_live.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** Draws the beat of `task` into `box`; `refresh()` reads the task again after Stop or Pause. */
 export function drawBeat(box, task, refresh) {

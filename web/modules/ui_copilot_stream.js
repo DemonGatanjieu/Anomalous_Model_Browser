@@ -21,15 +21,9 @@ import { recipeOfRun } from './ai_run_recipe.js';
 import { undoableCount } from './ui_ai_chain.js';
 import { firstHint } from './ui_ai_hint.js';
 import { audioResults } from './ui_ai_audio_results.js';
+import { el } from './ui_dom.js';
 
 const ASKING = new Set(['choices', 'input', 'picks', 'prompts', 'plan']); // the rest of a panel is drawn by the panel's own card
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
 
 function button(className, label, onClick, title = '') {
     const node = el('button', className);

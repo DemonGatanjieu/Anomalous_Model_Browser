@@ -8,25 +8,12 @@
 
 import { translate as t } from './locales.js';
 import { checkUsage } from './model_placement.js';
+import { button, el } from './ui_dom.js';
 import { noteOpenWorkflows } from './usage_notes.js';
 
 const DAY = 24 * 3600;
 const NEVER_DAYS = 30; // "never used" only for what has been here this long
 const FILTERS = [['30', 'tidyUsage30'], ['90', 'tidyUsage90'], ['never', 'tidyUsageNever']];
-
-export function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-export function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 export function usageState(owner) {
     owner.modelUsage ||= { data: null, filter: '90', picked: new Set(), running: false, error: false };

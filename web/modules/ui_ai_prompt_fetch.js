@@ -18,6 +18,7 @@ import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
 import { mountItemCover } from './ui_ai_toolbox_cards.js';
 import { standInCover } from './ui_ai_toolbox_icons.js';
+import { el } from './ui_dom.js';
 import { recipeMetaLine } from './ui_recipe_cards.js';
 import { readRecipes } from './ui_workflow_pick.js';
 
@@ -26,13 +27,6 @@ const SHOWN = 200;
 const ROOM = { positive: 260, negative: 110 }; // letters of chips shown before "+n" (at least one chip)
 const LONG = 36; // a part longer than this wraps: a box, not a pill
 let lastSource = ''; // the tab picked last, opened on again while the page stays
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 function joinedPrompt(field, text) {
     const now = field.value.trim();

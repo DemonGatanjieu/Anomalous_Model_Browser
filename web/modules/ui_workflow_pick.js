@@ -11,6 +11,7 @@
 import { translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 import { createRecipeCardFace, recipeCoverUrl, recipeMetaLine } from './ui_recipe_cards.js';
 import { recipeMatchesFilter } from './ui_recipe_catalog.js';
 import { appendRecipeCover } from './ui_recipe_media.js';
@@ -18,13 +19,6 @@ import { pickedCard } from './ui_picked_card.js';
 
 const KEEP_MS = 60 * 1000;
 let kept = null; // {at, recipes: Map(file → recipe)}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 function button(className, children, onClick) {
     const node = el('button', className);

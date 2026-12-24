@@ -6,19 +6,13 @@
  */
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 import { stageCopy } from './ui_pose_stage.js';
 
 const STEPS = [1, 1.5, 2, 3, 4, 6, 8];
 const MAX = STEPS.at(-1);
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const typing = target => Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"]'));
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 function button(className, label, content, onClick) {
     const node = el('button', className);
     node.type = 'button';

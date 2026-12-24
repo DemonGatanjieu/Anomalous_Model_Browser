@@ -7,15 +7,13 @@
  * code still calls notebooks: combos were Prompt Notes before).
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
 import { renderComboList } from './ui_combos.js';
 import { getCombo } from './image_keep.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { handComboToAi } from './ui_ai_handoff.js';
-
-const t = (key, params) => translate(key, params);
 
 function buildComboWorkspace(owner) {
     const container = document.createElement('div');

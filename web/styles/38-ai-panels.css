@@ -528,14 +528,6 @@ html.amb-theme-light .anomalous-ai-panel {
     display: none;
 }
 
-.anomalous-ai-state.is-asks {
-    color: var(--amb-warn-text);
-}
-
-.anomalous-ai-state.is-asks {
-    background: color-mix(in srgb, var(--amb-warn) 18%, transparent);
-}
-
 /* The toast while the browser is elsewhere. */
 .anomalous-ai-toast {
     position: fixed;

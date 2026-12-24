@@ -1,7 +1,6 @@
 import { composePromptPlan } from './prompt_composition.js';
 import { jsonResponse } from './ui_dom.js';
 
-
 export function materialPromptText(payload) {
     const data = payload.data || {};
     if (data.kind === 'prompt_plan') return composePromptPlan(data.plan || {});

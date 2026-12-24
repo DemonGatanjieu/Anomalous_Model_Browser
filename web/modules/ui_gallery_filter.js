@@ -16,14 +16,8 @@ import {
     setGalleryFormatHidden,
     setGalleryMedia,
 } from './gallery_filter.js';
+import { el } from './ui_dom.js';
 import { dress, relabel } from './ui_gallery_bar.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** The switch; `onChange()` after a click, `switch.refresh(hasVideos)` after each listing. */
 export function createGalleryMediaSwitch(onChange) {

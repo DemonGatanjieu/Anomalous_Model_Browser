@@ -1,5 +1,5 @@
 /**
- * Notes brought to a new AI task from the computer (ui_ai_start_attach.js): a ComfyUI workflow
+ * Notes brought to a new AI task from the computer (ui_copilot_home_attach.js): a ComfyUI workflow
  * (.json) or plain words (.txt, .md), read in the page as data only and handed to the AI as a
  * message of text. Nothing in them runs: a workflow is parsed with JSON.parse and only described
  * (its node types, how many, the model files it names); words are cut to fit a message. Sizes are

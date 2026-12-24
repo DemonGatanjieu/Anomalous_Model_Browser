@@ -12,15 +12,9 @@ import { loadCatalog } from './ai_toolbox_data.js';
 import { icon } from './ui_ai_icons.js';
 import { postPrivacyRule, renderHiddenPrompt } from './ui_ai_privacy_adjust.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { typeLabel } from './ui_model_types.js';
-
-export function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** A small grey button, an icon before its words when `iconName` is given. */
 export function linkButton(text, onClick, iconName = '') {

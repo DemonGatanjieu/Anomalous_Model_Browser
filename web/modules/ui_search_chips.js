@@ -1,4 +1,4 @@
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 
 /**
  * Search box whose terms are visible blocks. Enter (or a comma) turns the typed
@@ -6,7 +6,6 @@ import { translate } from './locales.js';
  * The text still being typed also takes part in the search.
  */
 
-const t = (key, params) => translate(key, params);
 const COMMIT_KEYS = new Set(['Enter', ',', '，', '、']);
 const DRAFT_DELAY_MS = 350;
 

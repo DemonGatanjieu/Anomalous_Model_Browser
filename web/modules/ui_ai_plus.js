@@ -7,15 +7,9 @@
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 
 const INTERACTIVE = '.anomalous-ai-message-tool, button, input, textarea, select, a';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /**
  * The "+" menu over `box`: second press on `button`, Esc and a press outside close it and return

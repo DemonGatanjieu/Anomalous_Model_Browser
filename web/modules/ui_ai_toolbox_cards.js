@@ -23,6 +23,7 @@ import { recipeAssetUrl } from './ui_recipe_media.js';
 import { icon } from './ui_ai_icons.js';
 import { aboutSection, nameBadge, nameSwitch } from './ui_ai_model_lock.js';
 import { socketColor, sourceBadge, standInCover } from './ui_ai_toolbox_icons.js';
+import { el } from './ui_dom.js';
 import { versionLabel } from './ui_model_versions.js';
 import { typeLabel } from './ui_model_types.js';
 import { openPopupMenu } from './ui_popup_menu.js';
@@ -32,13 +33,6 @@ const SOCKETS_SHOWN = 4;
 export const kindIcon = kind => ({ packs: 'nodes', ways: 'blocks' }[kind] || kind);
 
 /** An element with its class and text; the picker's other parts build with it too. */
-export function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
-
 /** A button of the picker: `children` are nodes, or words that become spans. */
 export function tbButton(className, children, onClick, title) {
     const node = el('button', className);

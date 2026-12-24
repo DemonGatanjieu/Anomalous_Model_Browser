@@ -9,18 +9,12 @@
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 import { outputThumbnail as thumbUrl } from './ui_kept_toast.js';
 
 const PAGE = 40;
 const SEARCH_MS = 250;
 const MORE_PX = 120;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** An output picture's 512 px thumbnail ({filename, subfolder, mtime?}). */
 export { thumbUrl };

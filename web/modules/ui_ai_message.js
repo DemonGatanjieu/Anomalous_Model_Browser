@@ -25,16 +25,10 @@ import { icon, iconButton } from './ui_ai_icons.js';
 import { noteTyping } from './ui_ai_panel.js';
 import { HIDE_BUTTON, hideButton } from './ai_hide_mark.js';
 import { guardNames } from './ui_ai_model_lock.js';
+import { el } from './ui_dom.js';
 
 const MAX_PICTURES = 8; // a message's pictures, as ai_pictures.py hands them
 const MAX_HEIGHT = 168; // the input grows up to about seven lines, then scrolls
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** A button beside the input, with the number of what it gave on its corner. */
 function sideTool(className, name, label, run) {

@@ -33,16 +33,10 @@ import { saveSelectionAsCombo } from './ui_combo_structure.js';
 import {
     POSE_CATEGORIES, canvasSize, deletePose, kindOf, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
+import { el } from './ui_dom.js';
 
 const dimensions = pose => pose.width && pose.height ? previewSize(pose.width, pose.height) : thumbSize(pose.aspect);
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** The tab last on show, for the next opening on this page. */
 let lastKind = 'pose';

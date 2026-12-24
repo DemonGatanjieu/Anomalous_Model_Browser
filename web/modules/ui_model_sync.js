@@ -15,21 +15,7 @@ import { forgetFixes, pendingFixes, sourceCard } from './model_check_sync.js';
 import { cardsUsing, fileName, fixCard } from './workflow_model_fix.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { createViewScope } from './ui_lifecycle.js';
-
-function el(parent, tag, className = '', text = '') {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text) node.textContent = text;
-    parent?.appendChild(node);
-    return node;
-}
-
-function action(parent, label, className, run) {
-    const node = el(parent, 'button', className, label);
-    node.type = 'button';
-    node.onclick = run;
-    return node;
-}
+import { action, el } from './ui_model_fix_panel.js';
 
 /** The hash of the file a fix put in, when this computer knows it. */
 const hashOf = value => String(localModelRecord(value)?.hash || '').toLowerCase();

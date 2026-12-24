@@ -4,7 +4,7 @@
  * images and choosing a cover. Its large view is ui_gallery_viewer.js.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { modelPlace, modelPlaceLabel } from './model_location.js';
 import { createGalleryCard, galleryCardReturn } from './ui_gallery_card.js';
 import { showGalleryViewer } from './ui_gallery_viewer.js';
@@ -18,8 +18,6 @@ import { barSeparator, dress, relabel } from './ui_gallery_bar.js';
 import { renderGoneBanner } from './ui_gone_view.js';
 import { visibility } from './ui_visibility.js';
 
-const t = (key, params) => translate(key, params);
-
 export async function refreshGalleryImages() {
     if (this.galleryLoading || this.galleryRefreshLoading) return;
     this.galleryRefreshLoading = true;
@@ -31,8 +29,6 @@ export async function refreshGalleryImages() {
         this.galleryRefreshLoading = false;
     }
 }
-
-
 
 /** Search blocks above the output gallery (the terms live on the browser as `gallerySearchTerms`),
  * with All / Pictures / Videos beside them, then the bar's two groups (ui_gallery_bar.js). */
@@ -227,9 +223,6 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
             if (id === this.galleryRequestId) this.galleryLoading = false;
         }
     }
-
-
-
 
 export function showGallerySelectMode(model) {
         this.gallerySelectModel = { ...model, ...modelPlace(this, model) };

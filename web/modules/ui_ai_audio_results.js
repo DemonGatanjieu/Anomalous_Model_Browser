@@ -7,15 +7,9 @@
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 
 const SHOWN = 12;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** ComfyUI's address for an output file given as "subfolder/name". */
 export function audioUrl(file) {

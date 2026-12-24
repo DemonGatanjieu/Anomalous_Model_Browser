@@ -1,10 +1,11 @@
-import { button, el } from './usage_view.js';
 
 /**
  * A row of tabs over one part shown at a time: GPT-SoVITS Settings (ui_tts_setup.js) and
  * Voice-over's side panel (ui_script_tune.js). The caller keeps which one is open (`remembered`
  * / `remember` keep it across openings in this browser) and draws the part again on a pick.
  */
+
+import { button, el } from './ui_dom.js';
 
 /** `tabs`: `[{ id, label, dot? }]` (`dot`: a reason it needs you, as its tooltip); `onPick(id)`. */
 export function tabStrip(tabs, current, onPick) {

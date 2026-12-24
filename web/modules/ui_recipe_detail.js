@@ -11,7 +11,7 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { deriveRecipeModelReferences } from './recipe_identity.js';
 import { flattenWorkflow } from './workflow_graph.js';
 import { findCandidates } from './workflow_model_fix.js';
@@ -33,7 +33,6 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { createReading, renderReading, renderReadingSwitch } from './ui_reading_view.js';
 import { checkStalePresets, renderStaleBar } from './ui_preset_stale.js';
 
-const t = (key, params) => translate(key, params);
 
 /** Hides the browser over the canvas; the Workflows page stays, so opening it again shows the list. */
 function closeRecipeWorkspace(owner) {
@@ -226,7 +225,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     const fixModel = (reference) => openModelFix({
         filename, reference,
         onFixed: (fixed) => {
-            showWorkbenchToast(translate(fixed?.presets ? 'mfixDonePresets' : 'mfixDone', { count: fixed?.presets || 0 }));
+            showWorkbenchToast(t(fixed?.presets ? 'mfixDonePresets' : 'mfixDone', { count: fixed?.presets || 0 }));
             reopenDetail(owner, filename, {
                 activeTab: viewState.kind, filename: viewState.filename, readingMode: ctx.reading.mode,
                 scrollTop: main.scrollTop,
@@ -236,7 +235,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     // a version restored (its presets with it), or repeated versions merged: the details again from the saved card, on its versions
     const onRestored = (restored) => {
         const said = restored?.tidied !== undefined ? 'versionTidied' : restored?.presets ? 'versionRestoredPresets' : 'versionRestored';
-        showWorkbenchToast(translate(said, { count: restored?.tidied ?? restored?.presets ?? 0 }));
+        showWorkbenchToast(t(said, { count: restored?.tidied ?? restored?.presets ?? 0 }));
         reopenDetail(owner, filename, { activeTab: 'versions', filename: null, readingMode: 'params' })
             .catch(error => console.error('Could not reload the workflow after a restore:', error));
     };

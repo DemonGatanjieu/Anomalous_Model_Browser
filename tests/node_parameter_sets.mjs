@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import {
-    appliedState, applyParameterChanges, bySlot, closestSet, describeSet, groupBySet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterChanges, parameterRows,
+    appliedState, applyParameterChanges, bySlot, closestSet, describeSet, groupBySet, isAppliedEntry, loadParameterSets, loadSetPictures, parameterRows,
     realDifferences, rememberApplied, restoreApplied, slotRank, swappable,
 } from '../web/modules/node_parameter_sets.js';
+
+// what changes and why the rest stays, as "Apply" takes it
+const parameterChanges = (node, values) => parameterRows(node, values).filter(row => row.status !== 'same')
+    .map(({ status, ...row }) => ({ ...row, keep: status === 'change' ? '' : status }));
 
 // Both sources, with the same values saved in a material and in a recipe parameter set.
 const shared = [123, 'fixed', 30, 5.5, 'euler', 'karras', 1];

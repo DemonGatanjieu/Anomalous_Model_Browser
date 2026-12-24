@@ -1,6 +1,7 @@
 import { t } from './interface_settings.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { splitSegmentAt, usableEmotions } from './audio_script.js';
+import { el, namedButton as button } from './ui_dom.js';
 import { speakerColor } from './ui_script_cast.js';
 
 /**
@@ -15,24 +16,6 @@ import { speakerColor } from './ui_script_cast.js';
 const SEARCH_FROM = 9; // characters from which the menu has a search box
 const SPEAKER_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
 let openMenu = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) {
-        btn.title = title;
-        btn.setAttribute('aria-label', title);
-    }
-    btn.onclick = onClick;
-    return btn;
-}
 
 export const emotionLabel = emotion => (emotion === 'main' ? t('scriptDirectorMainEmotion') : emotion);
 

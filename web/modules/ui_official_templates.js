@@ -11,25 +11,12 @@
 import { resolveLocale, translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { TEMPLATE_PAGE, listTemplates } from './official_templates.js';
+import { button, el } from './ui_dom.js';
 import { showTemplateDetail } from './ui_official_template_detail.js';
 
 const SEARCH_MS = 250;
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
 const lang = () => (resolveLocale() === 'zh' ? 'zh' : 'en');
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** The status mark of a template: a coloured dot and its word. */
 export function statusBadge(status) {

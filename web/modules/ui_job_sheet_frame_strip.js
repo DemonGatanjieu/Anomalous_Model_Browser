@@ -7,26 +7,9 @@
  */
 
 import { translate as t } from './locales.js';
+import { el, namedButton as button } from './ui_dom.js';
 
 const WORDS = 80;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) {
-        node.title = title;
-        node.setAttribute('aria-label', title);
-    }
-    node.onclick = run;
-    return node;
-}
 
 /** `pick(index)` shows a frame, `add()` adds one. Returns {node, draw({frames, at, linked, full, wordsOf})}. */
 export function createFrameStrip({ pick, add }) {

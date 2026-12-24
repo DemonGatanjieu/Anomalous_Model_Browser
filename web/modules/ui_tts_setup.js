@@ -5,6 +5,7 @@ import { loadGptSovitsStatus } from './audio_engines.js';
 import { renderTtsVersion } from './ui_tts_version.js';
 import { renderTtsPresets } from './ui_tts_presets.js';
 import { formatSize, pretrainedReminder, setupSummary, shownPretrained, startPretrainedDownload } from './tts_setup_api.js';
+import { button, el } from './ui_dom.js';
 import { remember, remembered, tabStrip } from './ui_tab_strip.js';
 
 /**
@@ -22,21 +23,6 @@ import { remember, remembered, tabStrip } from './ui_tab_strip.js';
 
 const DISMISSED_KEY = 'anomalous_tts_pretrained_dismissed';
 const POLL_MS = 1000;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) btn.title = title;
-    btn.onclick = onClick;
-    return btn;
-}
 
 function storedDismissed() {
     try {

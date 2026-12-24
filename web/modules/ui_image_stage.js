@@ -2,14 +2,13 @@
  * Image workbench header, stage zoom, and filmstrip rendering.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { text } from './ui_dom.js';
 import { fileBaseName } from './material_inspector.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { shownUrl } from './ui_gallery_viewer.js';
 import { visibility } from './ui_visibility.js';
 
-const t = (key, params) => translate(key, params);
 // The thumbnail rail's switch: a frame with a column of thumbnails on its left.
 // Picture only: a frame with the side panels drawn in, the picture filling it.
 const PURE_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 5.5V3a1 1 0 0 1 1-1h2.5M10.5 2H13a1 1 0 0 1 1 1v2.5M14 10.5V13a1 1 0 0 1-1 1h-2.5M5.5 14H3a1 1 0 0 1-1-1v-2.5"/></svg>';
@@ -27,7 +26,7 @@ export function togglePureView(workbench) {
 }
 
 function drawPureButton(button, pure) {
-    const label = translate(pure ? 'workbenchPureOff' : 'workbenchPure');
+    const label = t(pure ? 'workbenchPureOff' : 'workbenchPure');
     button.innerHTML = PURE_ICON; // static markup only
     button.append(Object.assign(document.createElement('span'), { textContent: label }));
     button.title = `${label} (F)`;

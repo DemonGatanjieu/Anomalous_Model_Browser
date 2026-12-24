@@ -121,8 +121,8 @@ html.amb-theme-light .anomalous-review-console { color-scheme: light; box-shadow
 
 .anomalous-review-pill:disabled { opacity: 0.6; cursor: progress; }
 
-/* In AMB's window while the sandbox is on: says what is shown is made up. Over the pages, under the
-   first-run card's dock (1150), never in the way of a click. */
+/* In AMB's window while the sandbox is on: says what is shown is made up. Over the pages,
+   never in the way of a click. */
 .anomalous-sandbox-chip {
     position: absolute;
     left: 50%;

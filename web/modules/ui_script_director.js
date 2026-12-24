@@ -1,6 +1,7 @@
 import { t } from './interface_settings.js';
 import { buildScriptPackage, joinSegments, splitScriptLines, usableEmotions } from './audio_script.js';
 import { TTS_ENGINE, voiceGroupKey } from './audio_engines.js';
+import { el, namedButton as button } from './ui_dom.js';
 import { pickLines } from './ui_script_cast.js';
 import { emotionLabel, renderLineCard } from './ui_script_cards.js';
 import { createDrafts } from './ui_script_drafts.js';
@@ -210,24 +211,6 @@ function currentPackage() {
 }
 
 // ---------- DOM ----------
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) {
-        btn.title = title;
-        btn.setAttribute('aria-label', title);
-    }
-    btn.onclick = onClick;
-    return btn;
-}
 
 function createPanel() {
     panel = el('div', 'anomalous-script-director-panel');

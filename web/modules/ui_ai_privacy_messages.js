@@ -12,13 +12,7 @@ import { formatModelRef, parsePictureRef } from './ai_privacy_view.js';
 import { showStepRow } from './ui_ai_shared.js';
 import { icon } from './ui_ai_icons.js';
 import { renderMessageSealer } from './ui_ai_privacy_adjust.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** A token as the AI reads it; `late` when the AI read the words before they were hidden. */
 export function tokenBadge(token, late = false) {

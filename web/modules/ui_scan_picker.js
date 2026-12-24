@@ -13,6 +13,7 @@ import { translate as t } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { typeLabel } from './ui_model_types.js';
 import { formatSize } from './file_size.js';
+import { button, el } from './ui_dom.js';
 
 const STATES = ['new', 'unmatched', 'damaged', 'matched', 'skip'];
 const STATE_KEYS = {
@@ -21,20 +22,6 @@ const STATE_KEYS = {
 };
 const STEP = 60; // rows drawn at a time
 const VIEW_KEY = 'anomalous_scan_picker_view';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function stored() {
     try {

@@ -79,13 +79,6 @@ def _api_request(url: str) -> urllib.request.Request:
     return request
 
 
-def _headers():
-    headers = {"User-Agent": USER_AGENT}
-    if CIVITAI_API_KEY:
-        headers["Authorization"] = f"Bearer {CIVITAI_API_KEY}"
-    return headers
-
-
 def fetch_civitai_info(file_hash: str, max_retries: int = 3) -> Optional[Dict]:
     """Civitai's record of the model version with this file hash; None when Civitai does not
     know the file (404). Raises CivitaiUnreachable when it could not be asked. Each try asks

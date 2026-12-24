@@ -14,6 +14,7 @@ import { canUndo, undoEntry } from './canvas_undo.js';
 import { newestCompareButton } from './ui_param_compare.js';
 import { canvasChanges } from './ui_canvas_changes.js';
 import { openAiTask } from './ui_ai_workbench.js';
+import { button, el } from './ui_dom.js';
 
 const FILTERS = [['', 'activityAll'], ['canvas', 'activityCanvas'], ['file', 'activityFiles']];
 const PAGE_SIZE = 300;
@@ -21,20 +22,6 @@ const RECENT_COUNT = 5;
 let pageController = null;
 let recentController = null;
 let filter = '';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** Selects and centers the node a change names, if it is on the canvas now. */
 function locateNode(change, note) {

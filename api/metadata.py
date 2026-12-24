@@ -1,16 +1,9 @@
 import math
 import os
-import sys
 import json
-import urllib.parse
-import subprocess
 import threading
-import asyncio
 import copy
 from functools import lru_cache
-from aiohttp import web
-import folder_paths
-import struct
 try:
     from ..model_identity import USER_INFO_SUFFIX, is_unmatched, read_json, sidecar_file_hash, sidecar_info, unmatched_reason
     from ..model_identity import civitai_tags, civitai_tags_unasked
@@ -78,14 +71,6 @@ def _select_info_file(data, file_path):
     if len(entries) == 1:
         return entries[0][0]
     return None
-
-
-def _select_info_hash(data, file_path):
-    selected = _select_info_file(data, file_path)
-    if not selected:
-        return ""
-    hashes = selected.get("hashes", {})
-    return str(hashes.get("SHA256", "")) if isinstance(hashes, dict) else ""
 
 
 def _positive_civitai_id(value):
@@ -301,9 +286,3 @@ def clear_metadata_cache():
     from . import resolution_index
     _get_metadata_cached.cache_clear()
     resolution_index.clear()
-
-
-def get_metadata_cache_info():
-    return _get_metadata_cached.cache_info()
-
-

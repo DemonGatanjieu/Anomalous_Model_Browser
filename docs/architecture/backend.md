@@ -153,7 +153,7 @@ middleware (`api/local_guard.py`, registered first in `setup_routes`) decides it
 a request other than GET must be local unless its path is in `OPEN_POSTS` (reads sent as POST:
 `resolve_paths_to_previews`, `resolve_hash_batch`, `inspect_image_material`, `output_models/candidates`, `output_models/open`); a GET is open
 unless its path is in `LOCAL_GETS` (`backup/file`, `version/releases`, `import/folders`,
-`civitai_check`: the first-run setup's one request to Civitai, `api/network_check.py`).
+`civitai_check`: the one request before an online scan and behind Settings' "Test" to Civitai, `api/network_check.py`).
 `GET /anomalous/quick_index` (`api/quick_index.py`) is an open read like `/anomalous/models`:
 every model file in a few words for the canvas's quick search (`?scan=1` adds the card badge's `scan` fields for model pickers).
 `/anomalous/mcp` answers other devices itself. Local means: a loopback peer, no proxy headers

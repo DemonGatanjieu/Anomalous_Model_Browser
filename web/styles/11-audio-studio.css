@@ -332,32 +332,12 @@
 }
 
 /* GPT-SoVITS model version (v2, v4, v5dev…) after the name */
-.anomalous-character-voice-model {
-    margin-left: 6px;
-    padding: 1px 6px;
-    border: 1px solid var(--amb-border);
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--amb-text-muted);
-    vertical-align: 1px;
-}
 
 .anomalous-character-voice-hint {
     margin-top: 4px;
     font-size: 12px;
     color: var(--amb-link);
     line-height: 1.5;
-}
-
-.anomalous-character-voice-count {
-    font-size: 12px;
-    padding: 3px 8px;
-    border-radius: 12px;
-    background: rgba(var(--amb-ink-rgb), 0.05);
-    border: 1px solid var(--amb-border);
-    color: var(--amb-text-muted);
-    white-space: nowrap;
 }
 
 .anomalous-character-voice-warning {

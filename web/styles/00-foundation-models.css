@@ -524,7 +524,6 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
     border: 1px solid var(--amb-border);
     border-radius: 8px;
     display: flex;
-    flex-direction: row;
     overflow: hidden;
     pointer-events: auto;
     position: absolute;
@@ -540,7 +539,7 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
     content: '';
     position: absolute;
     inset: 0;
-    background-image: 
+    background-image:
         radial-gradient(ellipse 95% 85% at 50% 35%, rgba(19, 19, 21, 0.2) 0%, rgba(19, 19, 21, 0.75) 100%),
         url('assets/archive_library_bg.webp');
     background-size: cover;
@@ -591,17 +590,6 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
 
 #anomalous-container.anomalous-maximized #anomalous-header {
     cursor: default;
-}
-
-#anomalous-header {
-    height: 48px;
-    background: var(--comfy-menu-bg, var(--amb-bg-card-hover));
-    display: flex;
-    align-items: center;
-    padding: 0 50px 0 20px;
-    border-bottom: 1px solid var(--border-color, var(--amb-border-strong));
-    cursor: move;
-    position: relative;
 }
 
 .anomalous-resize-handle {
@@ -655,48 +643,6 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
 
 .anomalous-dock-edge:hover,
 .is-dock-resizing .anomalous-dock-edge { background: var(--amb-link); }
-
-.anomalous-header-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-#anomalous-header button {
-    margin-right: 0;
-    padding: 0 10px;
-    height: 28px;
-    box-sizing: border-box;
-    background: rgba(var(--amb-ink-rgb), 0.04);
-    color: var(--amb-lt-muted, #c0c4cc);
-    border: 1px solid var(--amb-border);
-    border-radius: 6px;
-    cursor: pointer;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    font-size: 11.5px;
-    font-weight: 500;
-    letter-spacing: 0.2px;
-    transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-#anomalous-header button:hover {
-    background: rgba(var(--amb-ink-rgb), 0.09);
-    border-color: var(--amb-border-strong);
-    color: var(--amb-text-main);
-    transform: translateY(-1px);
-    box-shadow: none;
-}
-
-#anomalous-header button.active {
-    background: rgba(var(--amb-ink-rgb), 0.14) !important;
-    border-color: var(--amb-border-strong) !important;
-    color: var(--amb-text-main) !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
-}
 
 #anomalous-close {
     width: 28px;
@@ -768,7 +714,6 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(var(--amb-ink-rgb), 0.04);
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
     will-change: transform, box-shadow;
-    cursor: pointer;
 }
 
 .anomalous-card:hover {
@@ -778,14 +723,7 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
 }
 
 .theme-abyssal-scarlet .anomalous-card {
-    border-color: rgba(220, 20, 60, 0.22);
-    background: linear-gradient(180deg, rgba(25, 12, 20, 0.9) 0%, rgba(14, 6, 14, 0.98) 100%);
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
-}
-
-.theme-abyssal-scarlet .anomalous-card:hover {
-    border-color: #dc143c;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.9), inset 0 0 12px rgba(0, 0, 0, 0.7);
 }
 
 .anomalous-cover-clip, .anomalous-cover-clip > video {
@@ -991,22 +929,9 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
     background: linear-gradient(to top, rgba(16, 16, 18, 0.98) 0%, rgba(16, 16, 18, 0.82) 75%, transparent 100%);
 }
 
-.theme-abyssal-scarlet .anomalous-card-labels {
-    background: linear-gradient(to top, rgba(18, 5, 14, 0.97) 0%, rgba(18, 5, 14, 0.72) 65%, transparent 100%);
-}
-
-.theme-abyssal-scarlet .anomalous-card:hover .anomalous-card-labels {
-    background: linear-gradient(to top, rgba(20, 6, 16, 0.99) 0%, rgba(20, 6, 16, 0.85) 75%, transparent 100%);
-}
-
 .anomalous-card-title {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--amb-text-main);
-    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.3;
 }
 
 .anomalous-card-version {
@@ -1027,11 +952,6 @@ html:not(.anomalous-floating-entry-enabled) [data-setting-id="Anomalous.ModelBro
 }
 
 .anomalous-card-filename {
-    font-size: 0.72rem;
-    color: var(--amb-text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     opacity: 0.8;
 }
 

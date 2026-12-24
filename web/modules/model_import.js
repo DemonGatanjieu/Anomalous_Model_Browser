@@ -13,6 +13,7 @@ import { app } from "../../../scripts/app.js";
 import { expandFolder } from './download_places.js';
 import { startScan, targetsForItems } from './scan_runner.js';
 import { forgetTidyCount } from './model_placement.js';
+import { json, post } from './http_json.js';
 
 export const MODEL_FILE = /\.(safetensors|sft|gguf|ckpt|pt|pth|bin)$/i;
 /** The model types a file can be put in, in the order they are offered (api/model_import.py KINDS). */
@@ -20,19 +21,6 @@ export const IMPORT_KINDS = ['checkpoints', 'loras', 'vae', 'text_encoders', 'di
     'clip_vision', 'upscale_models', 'ipadapter', 'model_patches'];
 const MAX_HEADER = 100 * 1024 * 1024;
 const GGUF_READ = 16 * 1024 * 1024;
-
-async function json(url, options) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const error = new Error(data.error || `HTTP ${response.status}`);
-        error.code = data.error || 'http';
-        throw error;
-    }
-    return data;
-}
-
-const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** The model files among dropped or picked files. */
 export const modelFiles = (files) => [...(files || [])].filter(file => MODEL_FILE.test(file.name));

@@ -1,12 +1,10 @@
 import { translate } from './locales.js';
 
-
 const PANEL_ID = 'anomalous-scan-progress';
 let closeTimer = null;
 let host = null; // the scan page's slot while it is shown; otherwise the panel floats on the page
 // Held here, not looked up by id: the scan page re-renders and briefly detaches it.
 let current = null;
-
 
 function ensurePanel() {
     if (current) return current;
@@ -53,7 +51,6 @@ function removePanel() {
     current = null;
 }
 
-
 /** The scan page shows the progress inside itself (`element`), or lets it float again (null). */
 export function setScanProgressHost(element) {
     host = element;
@@ -68,7 +65,6 @@ export function setScanProgressHost(element) {
     (host || document.body).appendChild(panel);
 }
 
-
 function progressRatio(status) {
     const total = Number(status.total) || 0;
     const current = Math.min(Number(status.current) || 0, total);
@@ -81,7 +77,6 @@ function progressRatio(status) {
     }
     return total > 0 ? fileRatio : null;
 }
-
 
 export function updateScanProgress(status, titleText = '') {
     if (!status || (!status.scanning && !status.interrupted)) return;
@@ -137,7 +132,6 @@ export function updateScanProgress(status, titleText = '') {
     if (status.error) item.textContent = translate('scanProgressLastError', { error: status.error });
 }
 
-
 function closeLater(panel, ms = 4000) {
     if (closeTimer) clearTimeout(closeTimer);
     if (host) return; // on the scan page the result stays until the page is left
@@ -146,7 +140,6 @@ function closeLater(panel, ms = 4000) {
         closeTimer = null;
     }, ms);
 }
-
 
 /** The scan has ended. `action` ({label, onClick}): a button while the box floats, e.g. to the result. */
 export function finishScanProgress(detailText = '', action = null) {
@@ -182,7 +175,6 @@ export function finishScanProgress(detailText = '', action = null) {
     }
     closeLater(panel, action && !host ? 12000 : 4000);
 }
-
 
 export function failScanProgress(message) {
     const panel = ensurePanel();

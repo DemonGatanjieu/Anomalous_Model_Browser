@@ -8,8 +8,9 @@ import { translate as t } from './locales.js';
 import { recycleModel } from './model_placement.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { formatSize } from './file_size.js';
+import { button, el } from './ui_dom.js';
 import { openSettingsPage } from './ui_settings_page.js';
-import { button, el, lastUsed, notUsedSince, usageSection } from './usage_view.js';
+import { lastUsed, notUsedSince, usageSection } from './usage_view.js';
 
 const SHOWN = 100; // rows drawn at most; the rest is counted
 

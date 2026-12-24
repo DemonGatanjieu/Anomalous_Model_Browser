@@ -4,25 +4,10 @@
  * box; the environment is attached only when ticked, and can be looked at first.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { collectDiagnostics, openIssue } from './feedback.js';
-
-const t = (key, params) => translate(key, params);
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /** `kind`: 'bug' | 'idea'. */
 export function openFeedbackDialog(owner, kind = 'bug') {

@@ -15,6 +15,7 @@ import { bindPromptCardDrag } from './prompt_card_drag.js';
 import { fetchGlosses, glossOf } from './prompt_gloss.js';
 import { insertTags, moveTag, promptTagsOf, removeTag, replaceTag, splitPrompt, tagWeight, withWeight } from './prompt_tags.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
+import { button as domButton, el } from './ui_dom.js';
 import { translationFailedText } from './ui_translation_source.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
@@ -24,20 +25,7 @@ const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromp
 const WEIGHT_STEP = 0.1;
 let nextEditorId = 1;
 
-function el(tag, className, content) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (content !== undefined) node.textContent = content;
-    return node;
-}
-
-function button(className, label, title, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
 
 // Translators capitalise the first word; prompt tags are lower case.
 const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);

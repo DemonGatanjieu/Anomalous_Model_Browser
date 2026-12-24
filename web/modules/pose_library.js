@@ -11,25 +11,13 @@ import { canvasEditActions } from './mcp_canvas_edit.js';
 import { moduleLoader } from './pose_module.js';
 import { poseCanvasSize, poseTarget } from './pose_wiring.js';
 import { poseToSwap } from './pose_use.js';
+import { json, post } from './http_json.js';
 
 export const POSE_CATEGORIES = Object.freeze(['standing', 'sitting', 'action', 'portrait', 'couple', 'custom']);
 export const POSE_SIZES = Object.freeze([[832, 1216], [1024, 1024], [1216, 832]]);
 export const POSE_FAMILIES = Object.freeze(['SDXL', 'SD 1.5', 'Anima']);
 const THUMBS = { portrait: [256, 384], landscape: [384, 256], square: [288, 288] };
 const ASPECT_SIZE = { portrait: POSE_SIZES[0], square: POSE_SIZES[1], landscape: POSE_SIZES[2] };
-
-export async function json(url, options = {}) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const error = new Error(data.error || data.message || `HTTP ${response.status}`);
-        Object.assign(error, { status: response.status, reason: data.reason || data.code || '', detail: data.detail || '', family: data.family || '' });
-        throw error;
-    }
-    return data;
-}
-
-export const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export const poseDetail = (id, signal) => json('/anomalous/poses/detail?' + new URLSearchParams({ id }), { signal });
 /** {items, skipped, control}: the assets of one kind, built-in poses first, and which control models each base family has here. */

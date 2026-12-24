@@ -1,16 +1,3 @@
-/* The home page's "Let the AI do it" (ui_ai_starters.js), the start forms (ui_ai_start_form.js) and "Run my preset".
-   Folded, one quiet bar; the toggle's ::after covers the bar (to its padding), the app line's buttons sit above. */
-.anomalous-ai-start {
-    container: amb-ai-start / inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 10px 14px;
-    border: 1px solid var(--amb-border);
-    border-radius: 18px;
-    background: rgba(var(--amb-ink-rgb), 0.03);
-}
-.anomalous-ai-start.is-open { padding: 14px 16px; border-color: color-mix(in srgb, var(--amb-link) 28%, var(--amb-border)); background: color-mix(in srgb, var(--amb-link) 5%, transparent); }
 /* A picture, a name, one line, and quietly what the card makes sure of (more on each in its tooltip). */
 .anomalous-ai-start-sheet { display: flex; flex-direction: column; gap: 10px; min-width: min(440px, 100%); min-height: 0; }
 /* The private card's sheet in steps (ui_ai_start_steps.js): numbered dots joined by a line, then one step at a time. */
@@ -102,16 +89,10 @@
     font: inherit;
     font-size: 13px;
 }
-/* What is in place before Start: a line each, green when it is, amber when something is missing. */
-.anomalous-ai-start-ready { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 /* The sheet opens on its card's picture, the readiness line beside it. */
-.anomalous-ai-start-sheet-head { display: flex; align-items: center; gap: 12px; }
-.anomalous-ai-start-sheet-art { flex: none; width: 52px; height: 52px; object-fit: contain; }
 .anomalous-ai-start-ready-line { display: inline-flex; align-items: center; gap: 5px; color: var(--amb-warn-text); font-size: 12px; line-height: 1.5; }
 .anomalous-ai-start-ready-line.is-ok { color: var(--amb-ok-text); }
 .anomalous-ai-start-ready-line svg { flex: none; }
-/* At the end of the steps, what they chose, one under another. */
-.anomalous-ai-start-ready.is-summary { flex-direction: column; padding-top: 10px; border-top: 1px solid var(--amb-border); }
 /* Ready-made words under a field. */
 .anomalous-ai-start-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
 .anomalous-ai-start-example {
@@ -360,7 +341,6 @@ textarea.anomalous-ai-start-input { min-height: 58px; resize: vertical; }
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 11px;
     border: 1px solid var(--amb-border);
     border-radius: 999px;
     background: rgba(var(--amb-ink-rgb), 0.05);

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { i18n } from '../web/modules/locales.js';
 import { clearTaskCache, keptTask, readTask } from '../web/modules/ai_task_cache.js';
-import { unseenReply } from '../web/modules/ai_call_lines.js';
 import { floatState } from '../web/modules/ai_float_state.js';
 import { taskStatus } from '../web/modules/ai_task_status.js';
 import {
-    groupSteps, openAsks, outputPicture, outputUrl, picturePreview, pictureShown, planFlow, QUESTIONS, taskFamilies, taskOutputs,
+    openAsks, outputPicture, outputUrl, picturePreview, pictureShown, QUESTIONS, taskOutputs,
 } from '../web/modules/ai_task_view.js';
 import { answerRequest, createSandbox } from '../web/modules/review_sandbox_data.js';
 import { hasReviewFetch, jsonResponse, ownAnomalousUrl, registerReviewFetch, unregisterReviewFetch } from '../web/modules/review_fetch.js';
@@ -51,11 +50,9 @@ const store = fresh();
 const thinking = read(store, 'thinking', NOW + 600);
 assert.equal(thinking.steps[0].tool, 'user_message');
 assert.equal(thinking.steps[0].delivered, true);
-assert.equal(unseenReply(thinking), false);
 assert.ok(taskStatus(thinking, NOW + 600).age < 120);
 assert.equal(floatState(thinking, NOW + 600).kind, 'thinking');
-assert.equal(groupSteps(thinking.steps).find(item => item.type === 'chain').steps.length, 4);
-assert.ok(groupSteps(thinking.steps).some(item => item.step?.kind === 'decision'));
+assert.ok(thinking.steps.some(step => step.kind === 'decision'));
 assert.equal(thinking.decisions[0].step, 'decision');
 assert.equal(thinking.links.next[0].id, idFor('done'));
 const { calls } = ok(store, `${api}/${thinking.id}/sent`);
@@ -83,29 +80,21 @@ assert.equal(choices.type, 'choices');
 assert.equal(choices.options.filter(option => option.recommended).length, 1);
 assert.equal(openAsks(stage, [...QUESTIONS, 'plan']).length, 2);
 assert.equal(ok(store, api).tasks.find(task => task.id === stage.id).asks, 2);
-assert.equal(planFlow(stage).state, 'waiting');
 assert.equal(act(store, 'stage', 'answer', { step: 'ask', block: 'palette', choice: ['teal'] }).answers.palette.delivered, true);
-assert.equal(unseenReply(read(store, 'stage')), false);
 assert.equal(openAsks(read(store, 'stage')).length, 0, 'only panel questions drive the inline asking strip');
 assert.equal(act(store, 'stage', 'answer', { step: 'plan', block: 'blueprint', choice: ['build'],
     plan: { drop: [1], models: { 0: 'preview_mica' } }, auto: true }).answers.blueprint.delivered, true);
-const built = planFlow(read(store, 'stage'));
-assert.equal(built.state, 'built');
-assert.equal(built.items[0].model, 'Mica Anime XL v4');
-assert.equal(built.items.length, 3, 'two kept steps and the base pick');
 assert.equal(ok(store, '/anomalous/ai_plans/auto').auto, true);
 assert.equal(post(store, '/anomalous/ai_plans/auto', { auto: false }).auto, false);
 const change = fresh();
 act(change, 'stage', 'answer', { step: 'plan', block: 'blueprint', text: 'Keep the contour softer.' });
-assert.equal(planFlow(read(change, 'stage')).state, 'change');
+assert.equal(openAsks(read(change, 'stage'), ['plan']).length, 0, 'words are an answer too');
 
 const done = read(store, 'done');
 const yesterday = new Date(NOW * 1000);
 yesterday.setDate(yesterday.getDate() - 1);
 assert.equal(new Date(read(store, 'error').updated * 1000).toDateString(), yesterday.toDateString());
-const family = taskFamilies(ok(store, api).tasks);
-assert.ok(family.some(item => item.task.id === thinking.id && item.size === 2));
-assert.ok(family.some(item => item.task.id === done.id && item.child && item.task.from === thinking.id));
+assert.ok(ok(store, api).tasks.some(task => task.id === done.id && task.from === thinking.id));
 const pictures = taskOutputs(done).runs[0].pictures;
 assert.equal(pictures.length, 2);
 for (const picture of pictures) {

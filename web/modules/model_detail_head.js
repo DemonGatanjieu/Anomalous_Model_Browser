@@ -20,21 +20,7 @@ import { openRetype } from './ui_model_retype.js';
 import { modelComboSection } from './ui_model_combos.js';
 import { detailVersionRow } from './ui_model_versions.js';
 import { nameAndVersion } from './model_names.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /** Where back leads, as the crumb says it; true second when it leads off the models page. */
 function backLabel(owner) {

@@ -8,7 +8,8 @@
 import { translate as t } from './locales.js';
 import { isUnetModel, UNLABELED_BASE_MODEL } from './notebook_canvas.js';
 import { createLoraNodeChoice } from './ui_lora_node_choice.js';
-import { el, button, fillCover, localState, ingredientName, modelPath } from './ui_combo_recipe.js';
+import { fillCover, localState, ingredientName, modelPath } from './ui_combo_recipe.js';
+import { button, el } from './ui_dom.js';
 
 const FALLBACK_BASES = ['SD 1.5', 'SDXL', 'Pony', 'Illustrious', 'Flux.1'];
 const MAIN_TYPES = 'checkpoints,unet,diffusion_models';

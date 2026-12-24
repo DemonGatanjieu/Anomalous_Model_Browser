@@ -6,7 +6,7 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
 import { assertRecipeSkeleton } from './recipe_actions.js';
 import { captureRecipeDraft } from './recipe_parser.js';
@@ -14,8 +14,6 @@ import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { cloneJson } from './ui_recipe_parameter_utils.js';
 import { nextSetName, setDifferences } from './ui_param_set_keys.js';
 import { openPopupMenu } from './ui_popup_menu.js';
-
-const t = (key, params) => translate(key, params);
 
 const post = (url, body) => fetch(url, {
     method: 'POST',

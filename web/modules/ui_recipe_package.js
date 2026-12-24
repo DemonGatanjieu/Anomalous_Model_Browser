@@ -9,21 +9,8 @@ import { translate as t } from './locales.js';
 import { openDialog } from './ui_backup.js';
 import { applyRecipeToCanvas } from './ui_recipe_detail.js';
 import { formatSize } from './file_size.js';
+import { button, el } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 async function errorOf(response) {
     const data = await response.json().catch(() => ({}));

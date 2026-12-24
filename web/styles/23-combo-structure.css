@@ -1,18 +1,5 @@
 /* Combos with a node structure: the save dialog, the slot editor, the model picker (ui_combo_structure.js). */
 
-.anomalous-structure-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--amb-z-popup) + 1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    box-sizing: border-box;
-    background: var(--amb-lt-scrim, rgba(0, 0, 0, 0.6));
-    backdrop-filter: blur(4px);
-}
-
 .anomalous-structure-dialog {
     display: flex;
     flex-direction: column;

@@ -5,7 +5,6 @@ import {
     normalizeFloatingTriggerStyle,
     normalizeEntryMode,
     isValidSavedTriggerPosition,
-    normalizeSavedTriggerPosition,
     clampFloatingTriggerPosition,
     loadSavedTriggerPosition,
     saveTriggerPosition,
@@ -58,22 +57,6 @@ test('isValidSavedTriggerPosition validates finite numeric coordinates and rejec
     assert.equal(isValidSavedTriggerPosition('100px', '200px'), true);
     assert.equal(isValidSavedTriggerPosition('500', '300'), true);
     assert.equal(isValidSavedTriggerPosition('1800px', '900px'), true);
-});
-
-test('normalizeSavedTriggerPosition preserves precise user drag coordinates without distortion', () => {
-    const pos1 = normalizeSavedTriggerPosition('75px', '48px');
-    assert.deepEqual(pos1, { x: 75, y: 48 });
-
-    const pos2 = normalizeSavedTriggerPosition('120px', '80px');
-    assert.deepEqual(pos2, { x: 120, y: 80 });
-
-    const pos3 = normalizeSavedTriggerPosition('500px', '400px');
-    assert.deepEqual(pos3, { x: 500, y: 400 });
-
-    // Invalid / null coordinates return null
-    assert.equal(normalizeSavedTriggerPosition(null, null), null);
-    assert.equal(normalizeSavedTriggerPosition('invalid', 'invalid'), null);
-    assert.equal(normalizeSavedTriggerPosition('30px', '100px'), null);
 });
 
 test('clampFloatingTriggerPosition calculates safe top-left fallback positions when coordinates are absent', () => {

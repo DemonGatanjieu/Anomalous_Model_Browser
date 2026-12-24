@@ -1,6 +1,8 @@
 import { t } from './interface_settings.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
-import { button, el } from './usage_view.js';
+import { button, el } from './ui_dom.js';
+import { ask } from './http_json.js';
+import { errorText } from './ui_version_manager.js';
 
 /**
  * "Anomalous_TTS version" in GPT-SoVITS Settings: the installed version (local), its
@@ -9,26 +11,6 @@ import { button, el } from './usage_view.js';
  * question (ComfyUI Manager's reboot when there is one). The backend only acts on a git
  * clone of the official repository (api/tts_version.py).
  */
-
-async function request(url, options = {}) {
-    try {
-        const resp = await fetch(url, options);
-        return await resp.json().catch(() => ({ success: false, error: `HTTP ${resp.status}` }));
-    } catch (e) {
-        return { success: false, code: 'offline', error: e.message };
-    }
-}
-
-const post = (url, body = {}) => request(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-});
-
-function errorText(result) {
-    const key = `versionError_${result.code}`;
-    const text = t(key, { error: result.error || '' });
-    const message = text === key ? t('versionErrorGeneric', { error: result.error || result.code || '' }) : text;
-    return result.files?.length ? `${message}\n\n${result.files.join('\n')}` : message;
-}
 
 function versionOf(state) {
     return state.tag || state.base_tag || state.label;
@@ -40,7 +22,7 @@ async function askRestart(message) {
     });
     if (!restart) return '';
     // Manager's reboot exits the server, so a dropped connection means it is restarting.
-    const reboot = await post('/api/manager/reboot');
+    const reboot = await ask('/api/manager/reboot', {});
     if (reboot.code === 'offline' || reboot.success !== false) return t('versionRestarting');
     await anomalousAlert(t('versionRestartManual'));
     return '';
@@ -95,7 +77,7 @@ export function renderTtsVersion(local) {
     };
 
     const check = async () => {
-        const listing = await request('/anomalous/tts_version/releases?refresh=1');
+        const listing = await ask('/anomalous/tts_version/releases?refresh=1');
         if (!listing.success) {
             await anomalousAlert(errorText(listing));
             return load();
@@ -114,17 +96,17 @@ export function renderTtsVersion(local) {
 
     const update = async (state, release) => {
         if (!await anomalousConfirm(t('ttsVersionConfirm', { tag: release.tag, from: versionOf(state) }), t('ttsVersionTitle'))) return show(state);
-        await finish(await post('/anomalous/tts_version/update', { tag: release.tag }), release.tag);
+        await finish(await ask('/anomalous/tts_version/update', { tag: release.tag }), release.tag);
     };
 
     const undo = async (state) => {
         const tag = state.previous.label;
         if (!await anomalousConfirm(t('versionConfirmUndo', { label: tag }), t('ttsVersionTitle'))) return show(state);
-        await finish(await post('/anomalous/tts_version/undo'), tag);
+        await finish(await ask('/anomalous/tts_version/undo', {}), tag);
     };
 
     const load = async () => {
-        const data = await request('/anomalous/tts_version');
+        const data = await ask('/anomalous/tts_version');
         if (!data.success || !data.found) {
             value.textContent = t('ttsVersionUnknown');
             note.textContent = '';

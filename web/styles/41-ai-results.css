@@ -1,44 +1,9 @@
-/* Real gallery actions and shared canvas receipts inside the AI task and its panels. A step's
-   pictures are cards of about their own size from the left, never one stretched across the row. */
-.anomalous-ai-image-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 300px));
-    gap: 12px;
-}
-
-.anomalous-ai-action {
-    min-height: 30px;
-    padding: 5px 10px;
-    border: 1px solid var(--amb-border);
-    border-radius: 7px;
-    background: rgba(var(--amb-ink-rgb), 0.035);
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.anomalous-ai-action:hover { border-color: var(--amb-link); }
-.anomalous-ai-action[hidden] { display: none; }
-.anomalous-ai-image-results > .anomalous-ai-action { margin-top: 10px; }
-
-/* Pictures the user's message carries: a row of small cards, with the same tools. */
-.anomalous-ai-image-results.is-said { margin-top: 6px; }
-.anomalous-ai-image-results.is-said .anomalous-ai-image-grid { grid-template-columns: repeat(auto-fill, 168px); gap: 8px; }
-
-/* The Results view's pictures: small, in rows that wrap. */
-.anomalous-ai-image-results.is-compact .anomalous-ai-image-grid {
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 8px;
-}
-
 /* A picture's tick (to compare two) and tools (inspector, compare with the canvas, keep): over its
    corners, the tools only while the pointer is on the picture (always on touch screens). */
 .anomalous-ai-pic { position: relative; }
 .anomalous-ai-panel-frame,
 .anomalous-ai-pick-frame { display: block; min-width: 0; }
 
-.anomalous-ai-tick,
 .anomalous-ai-pic-tool {
     display: inline-flex;
     align-items: center;
@@ -56,23 +21,6 @@
     cursor: pointer;
 }
 
-.anomalous-ai-tick {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    z-index: 2;
-    color: transparent;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-}
-
-.anomalous-ai-tick.is-on {
-    border-color: var(--amb-link);
-    background: var(--amb-link);
-    color: var(--amb-on-link);
-    opacity: 1;
-}
-
 .anomalous-ai-pic-tools {
     position: absolute;
     top: 6px;
@@ -84,65 +32,17 @@
     transition: opacity 0.12s ease;
 }
 
-.anomalous-ai-pic:hover > .anomalous-ai-tick,
-.anomalous-ai-pic:focus-within > .anomalous-ai-tick,
 .anomalous-ai-pic:hover > .anomalous-ai-pic-tools,
 .anomalous-ai-pic:focus-within > .anomalous-ai-pic-tools { opacity: 1; }
 
-.anomalous-ai-tick:hover,
 .anomalous-ai-pic-tool:hover:not(:disabled) { border-color: var(--amb-link); background: rgba(0, 0, 0, 0.75); }
-.anomalous-ai-tick.is-on:hover { background: var(--amb-link); }
 .anomalous-ai-pic-tool:disabled { opacity: 0.4; cursor: default; }
 
 @media (hover: none) {
-    .anomalous-ai-tick,
     .anomalous-ai-pic-tools { opacity: 1; }
 }
 
 /* Two ticked pictures: their saved settings compared (ui_param_compare.js). */
-.anomalous-ai-compare-bar {
-    position: absolute;
-    left: 50%;
-    bottom: 18px;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 8px 8px 16px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 999px;
-    background: var(--amb-bg-float, var(--amb-bg-dialog));
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    color: var(--amb-text-main);
-    font-size: 12.5px;
-    transform: translateX(-50%);
-    white-space: nowrap;
-}
-.anomalous-ai-compare-bar[hidden],
-.anomalous-ai-compare-go[hidden] { display: none; }
-
-.anomalous-ai-compare-go {
-    padding: 6px 14px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--amb-link);
-    color: var(--amb-on-link);
-    font: inherit;
-    cursor: pointer;
-}
-
-.anomalous-ai-compare-clear {
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--amb-text-soft);
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
-}
-.anomalous-ai-compare-clear:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
 
 .anomalous-ai-slider-compare { margin-top: 8px; }
 
@@ -201,7 +101,6 @@
 .anomalous-canvas-mark.is-out { background: color-mix(in srgb, var(--amb-danger) 22%, transparent); color: var(--amb-text-main); text-decoration: line-through; }
 .anomalous-canvas-mark.is-in { background: color-mix(in srgb, var(--amb-ok) 24%, transparent); color: var(--amb-text-main); }
 @container (max-width: 310px) { .anomalous-canvas-change-values { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .anomalous-ai-live-dot, .anomalous-ai-working { animation: none; } }
 
 /* A picture no longer in the output folder (ui_ai_images.js gonePicture): said so, where it was. */
 .anomalous-ai-gone {

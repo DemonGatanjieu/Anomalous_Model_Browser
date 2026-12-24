@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describeCurrentNode, describeEntryContext, evaluateContextFit, factualParamNote, readCanvasNodeContext } from '../web/modules/node_context.js';
-import { loadParameterSets, parameterRows, parameterChanges, describeSet, applyParameterChanges } from '../web/modules/node_parameter_sets.js';
+import { loadParameterSets, parameterRows, describeSet, applyParameterChanges } from '../web/modules/node_parameter_sets.js';
 import { historyChangeText } from '../web/modules/ui_node_param_rows.js';
 import { setShowsFileNames } from '../web/modules/model_names.js';
+
+// what changes and why the rest stays, as "Apply" takes it
+const parameterChanges = (node, values) => parameterRows(node, values).filter(row => row.status !== 'same')
+    .map(({ status, ...row }) => ({ ...row, keep: status === 'change' ? '' : status }));
 
 const workflow = JSON.parse(readFileSync(new URL('./fixtures/node_context.json', import.meta.url)));
 const graph = { serialize: () => workflow };

@@ -7,13 +7,7 @@
  */
 
 import { translate as t } from './locales.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 const fileUrl = (taskId, file) => `/anomalous/ai_tasks/${encodeURIComponent(taskId)}/marks/${encodeURIComponent(file)}`;
 

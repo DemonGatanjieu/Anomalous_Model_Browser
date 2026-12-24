@@ -278,8 +278,3 @@ export function formatIdentitySize(value) {
     if (size < 1024 * 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
     return `${(size / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
-
-export function isModelReference(reference) {
-    const val = String(reference?.saved_value || '').trim();
-    return Boolean(val && !isPlaceholderModelValue(val) && MODEL_FILE_PATTERN.test(val));
-}

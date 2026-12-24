@@ -8,24 +8,14 @@
  */
 
 import { isTtsInstalled } from './audio_engines.js';
-import { translate } from './locales.js';
-
-const t = (key, params) => translate(key, params);
+import { translate as t } from './locales.js';
+import { jsonOrNull as fetchJson } from './http_json.js';
 
 const REPO = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser';
 
 /** The project page, where a Star helps others find the browser. Opened only on a press; nothing is fetched. */
 export function openRepoPage() {
     window.open(REPO, '_blank', 'noopener');
-}
-
-async function fetchJson(url) {
-    try {
-        const res = await fetch(url);
-        return res.ok ? await res.json() : null;
-    } catch {
-        return null;
-    }
 }
 
 /** "Chrome 141" / "Edge 140" / "Firefox 133" from the user agent, or the agent's last word. */

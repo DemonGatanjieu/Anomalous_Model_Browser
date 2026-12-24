@@ -20,7 +20,7 @@ import { translate as t } from './locales.js';
 import { outputsAt, runCount, runTotal, withoutEmptyValues } from './snapshot_plan.js';
 import { runSaves, seedMode, setSeedMode, watchRuns, watchSeedMode } from './snapshot_run.js';
 import { addSave, findGroup, onSavesChange, readWorkflow, setCount } from './snapshot_store.js';
-import { settle } from './ui_dom.js';
+import { button, el, settle } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const EXTRA_KEY = 'anomalous_saves'; // in a workflow's extra: the group of saves it belongs to
@@ -66,21 +66,6 @@ function fold(value) {
         globalThis.localStorage?.setItem(FOLDED_KEY, value ? '1' : '0');
     } catch { /* it folds for this page anyway */ }
     draw();
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.title = title;
-    node.onclick = run;
-    return node;
 }
 
 /**

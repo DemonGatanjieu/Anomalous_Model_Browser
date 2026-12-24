@@ -170,27 +170,31 @@ def _recent_output_pngs(output_dir, limit=MAX_RECIPE_GALLERY_SCAN):
     return sorted(newest, reverse=True)
 
 
-def _recipe_gallery_images(node_signature):
+def _output_place(image_path, output_dir):
+    """An output picture as the page asks for it: {filename, subfolder}."""
+    relative_dir = os.path.relpath(os.path.dirname(image_path), output_dir)
+    return {"filename": os.path.basename(image_path), "subfolder": "" if relative_dir == "." else relative_dir.replace("\\", "/")}
+
+
+def _matching_gallery_images(matches):
+    """(the recent output pictures `matches(path, mtime_ns)` says yes to, newest first, pictures read)."""
     output_dir = folder_paths.get_output_directory()
     if not os.path.isdir(output_dir):
         return [], 0
-    matches = []
+    found = []
     scanned = 0
     for mtime_ns, image_path in _recent_output_pngs(output_dir):
         scanned += 1
-        if _embedded_workflow_node_signature(image_path) != node_signature:
+        if not matches(image_path, mtime_ns):
             continue
-        relative_dir = os.path.relpath(os.path.dirname(image_path), output_dir)
-        subfolder = "" if relative_dir == "." else relative_dir.replace("\\", "/")
-        matches.append({
-            "filename": os.path.basename(image_path),
-            "subfolder": subfolder,
-            "type": "output",
-            "mtime": mtime_ns // 1_000_000,
-        })
-        if len(matches) >= MAX_RECIPE_GALLERY_RESULTS:
+        found.append({**_output_place(image_path, output_dir), "type": "output", "mtime": mtime_ns // 1_000_000})
+        if len(found) >= MAX_RECIPE_GALLERY_RESULTS:
             break
-    return matches, scanned
+    return found, scanned
+
+
+def _recipe_gallery_images(node_signature):
+    return _matching_gallery_images(lambda path, _mtime: _embedded_workflow_node_signature(path) == node_signature)
 
 
 @lru_cache(maxsize=4096)
@@ -214,34 +218,12 @@ def _pictures_by_signature(signatures):
             continue
         entry = found.setdefault(signature, {"count": 0, "newest": None})
         entry["count"] += 1
-        if entry["newest"] is None:
-            relative_dir = os.path.relpath(os.path.dirname(image_path), output_dir)
-            entry["newest"] = {"filename": os.path.basename(image_path),
-                               "subfolder": "" if relative_dir == "." else relative_dir.replace("\\", "/")}
+        entry["newest"] = entry["newest"] or _output_place(image_path, output_dir)
     return found, scanned
 
 
 def _parameter_gallery_images(parameter_signature):
-    output_dir = folder_paths.get_output_directory()
-    if not os.path.isdir(output_dir):
-        return [], 0
-    matches = []
-    scanned = 0
-    for mtime_ns, image_path in _recent_output_pngs(output_dir):
-        scanned += 1
-        if _picture_parameter_signature(image_path, mtime_ns) != parameter_signature:
-            continue
-        relative_dir = os.path.relpath(os.path.dirname(image_path), output_dir)
-        subfolder = "" if relative_dir == "." else relative_dir.replace("\\", "/")
-        matches.append({
-            "filename": os.path.basename(image_path),
-            "subfolder": subfolder,
-            "type": "output",
-            "mtime": mtime_ns // 1_000_000,
-        })
-        if len(matches) >= MAX_RECIPE_GALLERY_RESULTS:
-            break
-    return matches, scanned
+    return _matching_gallery_images(lambda path, mtime: _picture_parameter_signature(path, mtime) == parameter_signature)
 
 
 def _bounded_gallery_value(value, depth=0):

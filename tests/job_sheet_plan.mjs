@@ -1,6 +1,6 @@
 // The job sheet's rules (web/modules/job_sheet_plan.js): prompts from pasted text, rows, runs, seeds, outcomes.
 import assert from 'node:assert/strict';
-import { bounded, jobAt, jobOf, outcomeOf, promptsOf, restLeft, room, rowsOf, seedOf, slotsOf, totalOf } from '../web/modules/job_sheet_plan.js';
+import { bounded, jobAt, jobOf, outcomeOf, promptsOf, restLeft, room, seedOf, slotsOf, totalOf } from '../web/modules/job_sheet_plan.js';
 
 // A line each; empty lines and spaces around go.
 assert.deepEqual(promptsOf('a cat\r\n\r\n  a dog  \nbird\n'), ['a cat', 'a dog', 'bird']);
@@ -13,10 +13,7 @@ assert.equal(bounded('99', 1, 50, 1), 50);
 assert.equal(bounded('x', 1, 50, 1), 1);
 assert.equal(bounded('2.6', 0, 10, 0), 3);
 
-// No prompt: the canvas as it is, that many times.
-assert.deepEqual(rowsOf([], 5), [{ count: 5 }]);
-const rows = rowsOf(['a', 'b'], 3);
-assert.deepEqual(rows, [{ prompt: 'a', count: 3 }, { prompt: 'b', count: 3 }]);
+const rows = [{ prompt: 'a', count: 3 }, { prompt: 'b', count: 3 }];
 assert.equal(totalOf(rows), 6);
 
 // Runs go row by row, each row's runs together.

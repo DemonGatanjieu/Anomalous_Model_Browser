@@ -9,16 +9,10 @@
 import { translate as t } from './locales_model_sources.js';
 import { splitWords } from './lora_words.js';
 import { anomalousConfirm } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 
 let dialogSeq = 0;
 let activeClose = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 const normWords = text => splitWords(text).join(', ');
 

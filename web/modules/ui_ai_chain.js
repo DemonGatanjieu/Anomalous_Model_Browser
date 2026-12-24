@@ -1,19 +1,12 @@
 /**
- * The folded rows of the AI workbench's timeline (ai_task_view.js groupSteps says which): reads
- * that follow each other as one line ("looked things up 5 times: …") opening to a line each, and a
- * chain of the AI's work (reads, canvas changes, decisions) as one row: how many steps, what they
- * did as chips, the last one while the AI is at it, and undo for its canvas changes; when its changes added
- * nodes that are not everyday ones (node_guide.js), a line says so and opens it to their words. A chain opens
- * to its steps as the timeline draws them; which chains are open is kept while the page lives, so
- * the AI's next steps, which draw the row again, do not shut one.
+ * Undo for the canvas changes of several steps of a task at once: how many can be undone now, and undoing them,
+ * newest first, for the co-pilot's "Undo" on a stretch of the AI's work and for a halt (ui_ai_halt.js).
  */
 
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { canUndo, undoEntry } from './canvas_undo.js';
 import { anomalousConfirm } from './ui_dialog.js';
-
-const opened = new Set(); // the first step of each chain the user opened
 
 /** The activity entries of the canvas changes `steps` made, newest first (`entries`: id -> entry). */
 function changesOf(steps, entries) {

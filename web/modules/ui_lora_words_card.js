@@ -13,6 +13,7 @@ import { activePack, officialWords, wordIn, wordPack, wordPacks } from './lora_w
 import { forgetLoraPacks, loraPacks, WORD_PACK_FOLDERS } from './lora_words_data.js';
 import { applyLoraChange, weightEntries, wordsStillUsed } from './lora_sync.js';
 import { clearGlow, glowNodes, showNodes } from './ui_copilot_glow.js';
+import { el } from './ui_dom.js';
 import { loraSyncPrefs, tellLoraSync } from './ui_lora_auto_sync.js';
 import { closeLoraCardPopovers, createAutoSyncButton, createTargetPicker } from './ui_lora_card_menus.js';
 import { openLoraPackDialog } from './ui_lora_pack_form.js';
@@ -27,13 +28,6 @@ function leftCovered() {
     if (!box || box.style.display === 'none' || typeof box.getBoundingClientRect !== 'function') return 0;
     const rect = box.getBoundingClientRect();
     return rect.width > 0 && rect.left < 80 ? Math.max(0, Math.round(rect.right)) : 0;
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
 }
 
 function action(label, onClick, extra = '') {

@@ -7,13 +7,7 @@
 
 import { translate as t } from './locales.js';
 import { renameCombo } from './image_keep.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** The thumbnail URL of an output image ({ filename, subfolder }). */
 // With the picture's `mtime` (the gallery's listing has it) the link carries it, and the browser keeps the thumbnail for good.

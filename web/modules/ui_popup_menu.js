@@ -5,15 +5,9 @@
  */
 
 import { trackRehearsalDialog } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 
 let openMenu = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** Closes the open menu, if any. */
 export function closePopupMenu() {

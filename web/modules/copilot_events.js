@@ -209,6 +209,3 @@ export function pictureRounds(task) {
 
 /** How many pictures `task` made (pictureRounds, counted once each). */
 export const pictureCount = task => uniquePictures(pictureRounds(task).flatMap(round => round.images)).length;
-
-/** The newest picture `task` made, for its card in the list of every task; null before its first. */
-export const newestTaskPicture = task => pictureRounds(task)[0]?.images.at(-1) || null;

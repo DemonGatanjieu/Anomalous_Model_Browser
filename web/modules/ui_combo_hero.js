@@ -1,11 +1,12 @@
 /** Combo recipe heading with the source image, in-place rename and a summary of the saved ingredients. */
 
 import { translate as t } from './locales.js';
-import { el, button, fillCover, structureFacts, ingredientName, modelPath } from './ui_combo_recipe.js';
+import { fillCover, structureFacts, ingredientName, modelPath } from './ui_combo_recipe.js';
 import { outputImageUrl } from './ui_recipe_media.js';
 import { STRUCTURED } from './combo_slots.js';
 import { structuredComboMeta } from './ui_combo_structure.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
+import { button, el } from './ui_dom.js';
 
 /** The head for `notebook` ({ filename, name, data }); `ctx` is the browser. */
 export function createComboHero(ctx, notebook) {

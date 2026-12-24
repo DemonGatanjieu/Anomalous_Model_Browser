@@ -12,7 +12,7 @@
 
 import { translate as t } from './locales.js';
 import { senseCanvas, watchCanvas } from './ai_canvas_sense.js';
-import { fillDraft, holdsFilled, ownWords } from './ai_start_draft.js';
+import { fillDraft, holdsFilled } from './ai_start_draft.js';
 import { isExample, readStarters, startGroups, startOf, startSentences } from './ai_start_scenes.js';
 import { taskTitle } from './ai_task_title.js';
 import { taskState } from './ai_task_view.js';
@@ -23,6 +23,7 @@ import { slashList } from './ui_ai_slash_list.js';
 import { createHomeAttach } from './ui_copilot_home_attach.js';
 import { canvasChips, startStrip } from './ui_copilot_home_scenes.js';
 import { watchFirstSteps } from './first_steps.js';
+import { el } from './ui_dom.js';
 import { firstSteps } from './ui_first_steps.js';
 
 const GO_ON = 4;
@@ -34,13 +35,6 @@ function readPrivate() {
 
 function writePrivate(on) {
     try { localStorage.setItem(PRIVATE_KEY, on ? '1' : '0'); } catch { /* this visit only */ }
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
 }
 
 function button(className, label, onClick) {

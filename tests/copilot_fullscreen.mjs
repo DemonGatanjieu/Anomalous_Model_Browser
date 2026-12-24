@@ -97,6 +97,7 @@ function anything() {
 const calls = { shown: [], copied: 0, folded: 0, stream: null };
 const tasks = { a: { id: 'a', title: 'A', steps: [] }, b: { id: 'b', title: 'B', steps: [] } };
 const parts = {
+    './ui_dom.js': await import('../web/modules/ui_dom.js'),
     './locales.js': { translate: key => key, resolveLocale: () => 'en' },
     './copilot_view.js': view,
     './ai_task_title.js': { taskTitle: task => task?.title || '' },
@@ -108,7 +109,6 @@ const parts = {
     './ui_ai_message.js': { messageBox: () => new Element('div'), updateMessageBox() {} },
     './ui_ai_float.js': { floatAiTask: () => { calls.folded++; }, popOutAiCard: async () => false, setAiFloatCopilotOpen() {}, startAiFloat() {} },
     './ui_ai_float_pip.js': { supportsDesktopPip: () => true, isDesktopPipOpen: () => false },
-    './ui_ai_canvas_hand.js': { frontTab: () => ({ name: 'canvas' }) },
     './ui_copilot_glow.js': { showNodes: (ids, covered) => calls.shown.push({ ids, covered }), glowNodes() {} },
     './ui_copilot_stream.js': { drawStream: (stream, events, ctx) => { calls.stream = ctx; }, givenLine: () => null },
     './ui_copilot_tasks.js': { drawTaskRail() {}, taskListRows: () => [] },

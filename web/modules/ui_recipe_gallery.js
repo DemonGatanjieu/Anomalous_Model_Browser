@@ -4,13 +4,11 @@
  * and for one parameter set's, and the "all pictures" view of a workflow's details.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { showImageWorkbench } from './ui_gallery_detail.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { isComparePicked, pressCompare } from './ui_param_compare.js';
 import { focusTest } from './recipe_focus.js';
-
-const t = (key, params) => translate(key, params);
 
 export function outputImageUrl(image) {
     if (!image || image.type !== 'output' || typeof image.filename !== 'string') return '';

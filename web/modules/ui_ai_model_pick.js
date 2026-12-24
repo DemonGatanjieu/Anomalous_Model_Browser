@@ -18,16 +18,10 @@ import { modelCardFace, stopMediaInContainer } from './ui_grid.js';
 import { typeLabel } from './ui_model_types.js';
 import { versionLabel } from './ui_model_versions.js';
 import { offered } from './media_veils.js';
+import { el } from './ui_dom.js';
 
 const PAGE_STEP = 120;
 const CARD_OWNER = { cardThumbnailMode: 'card', energySaving: true };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-}
 
 /** Concise `Type · Base · Version` label for picked chips and summaries. */
 export function modelMetaSummary(model) {

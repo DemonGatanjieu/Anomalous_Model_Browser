@@ -23,20 +23,7 @@ import {
     secondModelChoices,
     stillValidStartFrom,
 } from './ai_start_from.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 function readRemembered() {
     try {

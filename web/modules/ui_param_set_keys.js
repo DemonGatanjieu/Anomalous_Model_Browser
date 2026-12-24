@@ -8,6 +8,7 @@
 import { translate as t } from './locales.js';
 import { readDetached } from './detached_graph.js';
 import { compareParams, readParams } from './param_compare.js';
+import { el } from './ui_dom.js';
 
 const read = new WeakMap(); // workflow object → readParams
 
@@ -15,13 +16,6 @@ const read = new WeakMap(); // workflow object → readParams
 export function workflowParams(workflow) {
     if (!read.has(workflow)) read.set(workflow, readDetached(workflow, readParams));
     return read.get(workflow);
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
 }
 
 /** { recipe filename → its sets' value signatures }, read once per list drawn; {} when it cannot be read. */

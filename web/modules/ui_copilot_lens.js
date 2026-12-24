@@ -13,21 +13,8 @@ import { translate as t } from './locales.js';
 import { buildPrivacyOverview, matchingTokenFor, maskTextForView } from './ai_privacy_view.js';
 import { icon } from './ui_ai_icons.js';
 import { openTaskPrivacy, setPrivacy } from './ui_ai_privacy.js';
+import { button, el } from './ui_dom.js';
 import { openPopupMenu } from './ui_popup_menu.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 let versions = 0;
 

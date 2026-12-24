@@ -6,32 +6,14 @@
  * is the same switch for one group, used by the Models page's type chips (右键「收起这个分类」).
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { forgetModelIndex } from './model_names.js';
 import { forgetSources } from './quick_search_data.js';
 import { invalidateCatalog } from './ai_toolbox_data.js';
+import { el, namedButton as button } from './ui_dom.js';
 import { typeLabel, isCommonModelType } from './ui_model_types.js';
 
-const t = (key, params) => translate(key, params);
 const RELOAD_DELAY_MS = 500;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) {
-        node.title = title;
-        node.setAttribute('aria-label', title);
-    }
-    return node;
-}
 
 async function postConfig(body) {
     const res = await fetch('/anomalous/save_config', {

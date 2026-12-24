@@ -6,13 +6,7 @@
  */
 
 import { translate as t } from './locales.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 function button(label, run) {
     const node = el('button', 'anomalous-ai-gates-option', label);

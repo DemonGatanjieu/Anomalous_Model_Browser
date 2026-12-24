@@ -1,6 +1,8 @@
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
+import { ask } from './http_json.js';
 
 /**
  * Version line in the update guide ("!" in the header) and the "Version & updates" panel:
@@ -8,41 +10,9 @@ import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
  * and switches, rolls back, returns to latest or undoes the last switch.
  */
 
-const t = (key, params) => translate(key, params);
 let activeScope = null;
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    btn.onclick = onClick;
-    return btn;
-}
-
-async function request(url, options = {}) {
-    let resp;
-    try {
-        resp = await fetch(url, options);
-    } catch (e) {
-        return { success: false, code: 'offline', error: e.message };
-    }
-    const data = await resp.json().catch(() => ({ success: false, error: `HTTP ${resp.status}` }));
-    return data;
-}
-
-const post = (url, body = {}) => request(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-});
-
-function errorText(result) {
+export function errorText(result) {
     const key = `versionError_${result.code}`;
     const text = t(key, { error: result.error || '' });
     const message = text === key ? t('versionErrorGeneric', { error: result.error || result.code || '' }) : text;
@@ -97,7 +67,7 @@ export function createVersionLine(owner, { beforeOpen } = {}) {
     });
     value.onclick = reviewEgg(owner, beforeOpen);
     line.append(label, value, open);
-    request('/anomalous/version').then(data => {
+    ask('/anomalous/version').then(data => {
         value.textContent = data.success && data.state?.is_git ? (data.state.tag || data.state.base_tag || data.state.label) : t('versionChipUnknown');
     });
     return line;
@@ -249,14 +219,14 @@ export function openVersionPanel(owner, chip = null) {
     };
 
     const refreshState = async () => {
-        const data = await request('/anomalous/version');
+        const data = await ask('/anomalous/version');
         if (data.success) view.state = data.state;
         if (chip && view.state) chip.textContent = view.state.tag || view.state.base_tag || view.state.label || chip.textContent;
     };
 
     const loadReleases = async (force) => {
         setBusy(true, t('versionChecking'));
-        const data = await request(`/anomalous/version/releases${force ? '?refresh=1' : ''}`);
+        const data = await ask(`/anomalous/version/releases${force ? '?refresh=1' : ''}`);
         if (scope.signal.aborted) return;
         setBusy(false);
         if (!data.success) {
@@ -289,7 +259,7 @@ export function openVersionPanel(owner, chip = null) {
         if (!restart) return;
         // ComfyUI Manager's reboot exits the server, so a dropped connection means it is restarting.
         // 404 (no Manager) or 403 (Manager security level) means the user restarts by hand.
-        const reboot = await post('/api/manager/reboot');
+        const reboot = await ask('/api/manager/reboot', {});
         if (reboot.code === 'offline' || reboot.success !== false) {
             status.textContent = t('versionRestarting');
         } else {
@@ -300,7 +270,7 @@ export function openVersionPanel(owner, chip = null) {
     const switchTo = async (release) => {
         if (view.busy) return;
         setBusy(true, t('versionPreparing', { tag: release.tag }));
-        const preview = await post('/anomalous/version/preview', { tag: release.tag });
+        const preview = await ask('/anomalous/version/preview', { tag: release.tag });
         setBusy(false);
         if (scope.signal.aborted) return;
         if (!preview.success) {
@@ -313,7 +283,7 @@ export function openVersionPanel(owner, chip = null) {
         lines.push(t('versionRestartNote'));
         if (!await anomalousConfirm(lines.join('\n\n'), t('versionPanelTitle'))) return;
         setBusy(true, t('versionSwitching', { tag: release.tag }));
-        const result = await post('/anomalous/version/switch', { tag: release.tag });
+        const result = await ask('/anomalous/version/switch', { tag: release.tag });
         setBusy(false);
         await afterSwitch(result, 'versionSwitched', { tag: release.tag });
     };
@@ -322,7 +292,7 @@ export function openVersionPanel(owner, chip = null) {
         if (view.busy) return;
         if (!await anomalousConfirm(`${t('versionConfirmLatest')}\n\n${t('versionRestartNote')}`, t('versionPanelTitle'))) return;
         setBusy(true, t('versionSwitching', { tag: 'main' }));
-        const result = await post('/anomalous/version/latest');
+        const result = await ask('/anomalous/version/latest', {});
         setBusy(false);
         await afterSwitch(result, 'versionReturnedLatest', {});
     };
@@ -332,7 +302,7 @@ export function openVersionPanel(owner, chip = null) {
         const label = view.state?.previous?.label || '';
         if (!await anomalousConfirm(`${t('versionConfirmUndo', { label })}\n\n${t('versionRestartNote')}`, t('versionPanelTitle'))) return;
         setBusy(true, t('versionSwitching', { tag: label }));
-        const result = await post('/anomalous/version/undo');
+        const result = await ask('/anomalous/version/undo', {});
         setBusy(false);
         await afterSwitch(result, 'versionSwitched', { tag: label });
     };

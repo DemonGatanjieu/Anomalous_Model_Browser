@@ -14,16 +14,10 @@ import { canvasLoras, canvasMainModels } from './lora_canvas.js';
 import { loraPacks, WORD_PACK_FOLDERS } from './lora_words_data.js';
 import { applyLoraChange, previewWords, weightEntries, wordsStillUsed } from './lora_sync.js';
 import { glowNodes } from './ui_copilot_glow.js';
+import { el } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const PREFS_KEY = 'anomalous_lora_auto_sync';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** { words, weight }: whether a LoRA change brings its words (and takes the old ones out) and its strength. */
 export function loraSyncPrefs() {

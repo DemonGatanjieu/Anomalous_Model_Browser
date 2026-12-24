@@ -17,16 +17,10 @@ import { icon, iconButton } from './ui_ai_icons.js';
 import { privacySwitch } from './ui_copilot_home.js';
 import { drawBrought, readBrought } from './ui_copilot_home_attach.js';
 import { canvasLabel } from './ui_copilot_home_scenes.js';
+import { el } from './ui_dom.js';
 
 const SAY_MAX = 1000;
 let watching = null; // the card has one start at a time
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /**
  * The start, for the card's body. `ctx`: { started(task) (the new task, made), back: { title, go() } or null

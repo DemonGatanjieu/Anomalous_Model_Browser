@@ -13,25 +13,13 @@ import { invalidateEngineCache, loadVoices } from './audio_engines.js';
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { filePicker } from './ui_ai_drop.js';
+import { button, el } from './ui_dom.js';
 
 const SPLITS = ['line', 'turn'];
 const TITLE_CHARS = 24;
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
-function section(title, ...nodes) {
+/** A part of a form: its name, then what is in it. */
+export function section(title, ...nodes) {
     const box = el('section', 'anomalous-ai-composer-section');
     box.append(el('h3', 'anomalous-ai-composer-h', title), ...nodes);
     return box;

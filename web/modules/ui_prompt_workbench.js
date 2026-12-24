@@ -18,6 +18,7 @@ import { GLOSS_LANGUAGES } from './prompt_gloss.js';
 import { promptTitle } from './prompt_composition.js';
 import { savePromptFrame, savePromptPair } from './prompt_material_source.js';
 import { anomalousPrompt } from './ui_dialog.js';
+import { button as domButton, el } from './ui_dom.js';
 import { createPromptLoraDeck } from './ui_prompt_lora_deck.js';
 import { createPromptReference } from './ui_prompt_reference.js';
 import { createPromptSourceDeck } from './ui_prompt_source_deck.js';
@@ -29,20 +30,7 @@ const PREFS_KEY = 'anomalous_prompt_studio_prefs';
 const ARROW_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
 const ARROW_LEFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 
-function el(tag, className, content) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (content !== undefined) node.textContent = content;
-    return node;
-}
-
-function button(className, label, title, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
 
 function loadPrefs() {
     try {

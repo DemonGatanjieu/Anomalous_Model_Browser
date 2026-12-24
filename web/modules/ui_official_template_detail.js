@@ -14,23 +14,10 @@ import { openDownloadDialog } from './ui_model_download.js';
 import { watchDownloads } from './model_download.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { lookupTemplateModels, openTemplate, templateDetail } from './official_templates.js';
+import { button, el } from './ui_dom.js';
 import { statusBadge, templateThumb } from './ui_official_templates.js';
 
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function section(title, ...children) {
     const box = el('section', 'anomalous-tpl-section');

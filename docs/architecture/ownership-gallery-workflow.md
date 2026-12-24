@@ -413,7 +413,8 @@
 - The Combos grid requests `notebooks?summary=1`. Editing and placement read the selected filename before using any saved values.
 - `ui_dialog.js` owns the plugin's own alert / confirm / prompt dialogs
   (`anomalousAlert`, `anomalousConfirm`, `anomalousPrompt`), used instead of the
-  browser's native ones; an alert can carry a line to copy (`copy`), and `copyText`
+  browser's native ones, all three the same window (`ask`; `.anomalous-dialog-overlay` in
+  04-dialogs-materials.css is the dim layer other dialogs use too); an alert can carry a line to copy (`copy`), and `copyText`
   also works on a page served over plain http. `ui_prompt_toast.js` is the short toast (optionally with an
   action, such as Undo after a drop) shared across the plugin.
 - `canvas_history.js` asks ComfyUI's Ctrl+Z history for a step after each canvas write
@@ -422,7 +423,8 @@
 - `model_policies.js` mirrors `model_policies.py` for the frontend: which folder
   types a loader widget holds, which are never physically renamed, and which
   need a workflow-carried hash before Model Check recovers them.
-- `ui_dom.js` provides small DOM/JSON helpers; `material_inspector.js` owns the image
+- `ui_dom.js` provides the shared DOM builders and `http_json.js` the requests to AMB's server (a refusal throws with
+  its `code` and `reason`; `ask` gives it back instead); `material_inspector.js` owns the image
   workbench's metadata and node-parameter rendering; `png_metadata.js` reads the workflow a
   PNG's text chunks carry, in the browser (the gallery detail's fallback).
 - `api/first_steps.py` keeps the getting-started list (「起步清单」), AMB's one guide for someone new (AD-041): the steps as

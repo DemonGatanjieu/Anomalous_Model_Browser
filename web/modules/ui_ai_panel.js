@@ -25,21 +25,7 @@ import { optionCard, pickAnother } from './ui_ai_option_cards.js';
 import { promptBox } from './ui_ai_prompt_box.js';
 import { planCard } from './ui_ai_plan.js';
 import { readingViewCard } from './ui_ai_panel_reading.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) node.title = title;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 const list = value => (Array.isArray(value) ? value : []);
 

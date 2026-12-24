@@ -11,13 +11,7 @@ import { translate as t } from './locales.js';
 import { groupModelCount, openType, sameGroup, typeLabel } from './ui_model_types.js';
 import { hiddenAdjustedCount } from './ui_model_gone.js';
 import { openModelFolder } from './model_location.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 function openButton(where, label = '') {
     const button = el('button', 'anomalous-folder-open', `📂${label ? ` ${label}` : ''}`);

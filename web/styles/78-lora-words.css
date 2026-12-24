@@ -764,7 +764,6 @@
 
 /* The model editor */
 .anomalous-medit-lora-words { field-sizing: content; min-height: 0; }
-.anomalous-medit-lora-weight { width: 9em; }
 
 /* Hover / focus preview popover for word packs (mounted on document.body) */
 .anomalous-pack-popover {

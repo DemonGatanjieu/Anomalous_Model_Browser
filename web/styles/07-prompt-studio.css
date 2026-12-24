@@ -1,16 +1,6 @@
 /* 4. Prompt Composer Layout (Warm Paper Studio) */
 
-@keyframes anmMoreMenuIn {
-    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
 /* 7. Slide-out Material Import Drawer */
-
-@keyframes drawerSlideIn {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
-}
 
 /* ==========================================================================
    Prompt Mixer & Lego Assembler Deck (提示词乐高调音台)
@@ -103,27 +93,8 @@
 }
 
 /* Responsive Unified Dual-Zone Stream (for small container and narrow viewports) */
-@keyframes anomalous-just-added {
-    0% {
-        transform: scale(0.96);
-        box-shadow: 0 0 0 2px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.4);
-    }
-    50% {
-        transform: scale(1.02);
-        box-shadow: 0 0 0 2px #4ade80, 0 0 20px rgba(74, 222, 128, 0.5);
-    }
-    100% {
-        transform: scale(1);
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    }
-}
 
 /* Inline New Card Creation Form */
-
-@keyframes fadeInSlideDown {
-    from { opacity: 0; transform: translateY(-6px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 
 /* Empty list */
 .anomalous-recipe-empty {

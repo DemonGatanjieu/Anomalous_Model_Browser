@@ -1,6 +1,6 @@
 /**
  * A question's options that are models or saved workflows (api/ai_panel_parts.py card_option) as cards in the
- * AI workbench's panels (ui_ai_panel.js choices; a small cover on the question bar's buttons, ui_ai_now.js): a
+ * AI workbench's panels (ui_ai_panel.js choices): a
  * model's cover, name and type (its base model once the
  * picker's catalogue is read, ai_toolbox_data.js), a workflow as the Workflows page's card face; the AI's line
  * under each. And the way out when none fits: the models' or the workflows' picker window (ui_ai_model_pick.js,
@@ -13,17 +13,10 @@ import { keptCatalog, loadCatalog } from './ai_toolbox_data.js';
 import { icon } from './ui_ai_icons.js';
 import { openModelPicker } from './ui_ai_model_pick.js';
 import { standInCover } from './ui_ai_toolbox_icons.js';
+import { el } from './ui_dom.js';
 import { typeLabel } from './ui_model_types.js';
-import { createRecipeCardFace, recipeCoverUrl } from './ui_recipe_cards.js';
-import { appendRecipeCover } from './ui_recipe_media.js';
+import { createRecipeCardFace } from './ui_recipe_cards.js';
 import { openWorkflowPicker, readRecipes } from './ui_workflow_pick.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 function modelFace(model, label) {
     const box = el('span', 'anomalous-ai-option-face is-model');
@@ -46,23 +39,6 @@ function workflowFace(flow) {
     const draw = recipe => box.replaceChildren(createRecipeCardFace(recipe || { filename: flow.file, data: { name: flow.name, params: {} } }).card);
     draw(null);
     readRecipes().then(recipes => draw(recipes.get(flow.file)), () => {});
-    return box;
-}
-
-/** A small cover of an option that is a model or a saved workflow, for the question bar's buttons. */
-export function optionThumb(option) {
-    const box = el('span', 'anomalous-ai-option-thumb');
-    if (option.model) {
-        mountCover(box, option.model.cover, { hoverTarget: null, fallback: () => box.replaceChildren(standInCover('models', option.model.folder)) });
-        return box;
-    }
-    box.append(icon('workflows', 14));
-    readRecipes().then((recipes) => {
-        const recipe = recipes.get(option.workflow.file);
-        if (!recipe) return;
-        box.replaceChildren();
-        appendRecipeCover(box, recipeCoverUrl(recipe), option.workflow.name, option.workflow.file);
-    }, () => {});
     return box;
 }
 

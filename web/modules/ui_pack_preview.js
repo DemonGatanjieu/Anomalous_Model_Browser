@@ -6,6 +6,7 @@
 
 import { translate as t } from './locales_model_sources.js';
 import { wordIn, wordPacks } from './lora_words.js';
+import { el } from './ui_dom.js';
 
 const SHOW_DELAY_MS = 180;
 const HIDE_DELAY_MS = 120;
@@ -18,13 +19,6 @@ let prevDescribedBy = null;
 let showTimer = 0;
 let hideTimer = 0;
 let globalBound = false;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 const packLabel = (pack, index) => pack.name || (index === 0 ? t('loraPackDefault') : t('loraPackNth', { n: index + 1 }));
 

@@ -12,7 +12,6 @@
 import { translate as t } from './locales.js';
 import { haltOf } from './ai_task_status.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
-import { iconButton } from './ui_ai_icons.js';
 import { undoableCount, undoNow } from './ui_ai_chain.js';
 import { closeCopy, copyOpen } from './mcp_task_tab.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -70,11 +69,4 @@ export async function pauseTask(task, changed) {
     }
     showWorkbenchToast(t('aiPausedDone'));
     changed();
-}
-
-/** The head's "Pause" for `task`, as a list: none when there is nothing to stop. */
-export function pauseTool(task, changed) {
-    if (!canHalt(task)) return [];
-    return [iconButton('anomalous-ai-tool is-icon anomalous-ai-pause', 'pause', t('aiPause'), () => void pauseTask(task, changed),
-        { iconOnly: true, title: `${t('aiPause')} · ${t('aiPauseHint')}` })];
 }

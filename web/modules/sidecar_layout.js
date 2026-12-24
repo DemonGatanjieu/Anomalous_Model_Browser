@@ -4,12 +4,7 @@
  * them there would move, and doing it (Civitai pictures kept twice go too). No DOM.
  */
 
-async function json(url, options) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return data;
-}
+import { json } from './http_json.js';
 
 /** { layout, moves, duplicates, models }: what putting the side files in `layout` would do. */
 export const planSidecars = (layout) => json(`/anomalous/sidecars/plan?layout=${encodeURIComponent(layout)}`);

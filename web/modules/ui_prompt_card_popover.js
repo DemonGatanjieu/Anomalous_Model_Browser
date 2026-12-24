@@ -6,18 +6,12 @@
  */
 
 import { translate as t } from './locales.js';
+import { el } from './ui_dom.js';
 
 const OPEN_DELAY = 100;
 const HIDE_DELAY = 200;
 const HIDE_FAST = 90;
 const WIDTH = 320; // keep in step with .anomalous-card-preview-popover
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function button(className, label, title, onClick) {
     const node = el('button', className, label);

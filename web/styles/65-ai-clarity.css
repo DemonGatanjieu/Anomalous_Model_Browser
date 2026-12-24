@@ -1,13 +1,6 @@
 /* The AI workbench, quieter (UI_CRAFT_NOTES.md §9): what fits the task's stage stands out, the rest steps back
    without going away. The head says its stage in data-stage (ui_ai_task_head.js headStage). */
 
-/* The strip over the message box steps back while the timeline's own gate card is on screen (ui_ai_now.js). */
-.anomalous-ai-now-status.is-shadowed { display: none; }
-
-/* A narrow window: the gate's words keep their own line, the buttons go under them. */
-.anomalous-ai.is-narrow .anomalous-ai-now-line.is-gate { flex-wrap: wrap; row-gap: 6px; }
-.anomalous-ai.is-narrow .anomalous-ai-now-line.is-gate .anomalous-ai-now-words { flex: 1 1 calc(100% - 30px); white-space: normal; }
-
 /* The approval card's settings with no name in words, folded. */
 .anomalous-ai-gate-more { margin: 2px 0 8px; color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-ai-gate-more > summary { width: max-content; cursor: pointer; }

@@ -3,7 +3,7 @@
  * its prompt boxes with translation (ui_node_prompts.js) and its parameters (ui_node_parameters.js). */
 
 import { app } from "../../../scripts/app.js";
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { loraInsertionCapabilities, planLoraInsertion } from "./graph_splice.js";
 import { MODEL_FILE_PATTERN, formatModelTypeLabel, inferPickerModelType } from "./model_picker.js";
 import { findModelComboWidget, getNativeWidgetValues } from "./ui_node_model_picker.js";
@@ -17,7 +17,6 @@ import { renderLoraWordsCard } from "./ui_lora_words_card.js";
 import { createCanvasHintReturnBar } from "./ui_canvas_node_hint.js";
 import { markModelVeil } from "./media_veils.js";
 
-const t = (key, params) => translate(key, params);
 const WORD_PACK_TYPES = new Set(['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf']);
 
 export function initAssistantPanel() {

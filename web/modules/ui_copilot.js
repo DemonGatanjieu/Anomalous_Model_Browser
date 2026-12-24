@@ -28,6 +28,7 @@ import { firstStepsLine } from './ui_first_steps.js';
 import { taskListRows, waitingBadge } from './ui_copilot_tasks.js';
 import { copilotView, rememberCopilotView } from './copilot_view.js';
 import { createCopilotSync } from './ui_copilot_sync.js';
+import { el } from './ui_dom.js';
 
 const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
 
@@ -36,13 +37,6 @@ const state = {
     tasksRead: false, reading: false, home: null, returnPage: null, // tasksRead: false until read, 'failed' when they could not be
     cover: false, lens: false, shelf: false, picked: new Map(), messages: new Map(), seenWork: new Map(), readTimer: 0, beatTimer: 0, answering: false,
 };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
 
 function tool(name, label, onClick, className = '', words = false) {
     const node = el('button', `anomalous-copilot-tool ${className}`.trim());

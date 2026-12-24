@@ -8,13 +8,7 @@
 import { translate as t } from './locales.js';
 import { timeLabel } from './activity_log.js';
 import { aiWindow } from './ui_ai_connect.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 function callRow(call, open) {
     const row = el('details', `anomalous-ai-sent-call${call.error ? ' is-error' : ''}`);

@@ -19,26 +19,13 @@ import { PROMPT_PRESETS, promptTitle } from './prompt_composition.js';
 import { promptTagsOf, tagWeight } from './prompt_tags.js';
 import { loadPromptSourceCards, savePromptCard } from './prompt_material_source.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
-import { jsonResponse } from './ui_dom.js';
+import { button as domButton, el, jsonResponse } from './ui_dom.js';
 import { createCardPopover } from './ui_prompt_card_popover.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const SYNC_MS = 30000;
 
-function el(tag, className, content) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (content !== undefined) node.textContent = content;
-    return node;
-}
-
-function button(className, label, title, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
 
 const SHOWN_TAGS = 8; // first tags on a card; two ruled lines show what fits, the head counts them all
 

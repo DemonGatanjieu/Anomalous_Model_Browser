@@ -1,8 +1,6 @@
 /** Pure ordering and value helpers for the Workflow Recipe parameter view. */
 
-import { translate } from './locales.js';
-
-const t = (key, params) => translate(key, params);
+import { translate as t } from './locales.js';
 
 export function topologicalSortNodes(workflowNodes, workflowLinks) {
     const inDegree = new Map();

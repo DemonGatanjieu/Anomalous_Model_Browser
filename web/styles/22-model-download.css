@@ -44,19 +44,6 @@
     transition: width 0.4s ease;
 }
 
-.anomalous-download-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--amb-z-popup) + 1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    box-sizing: border-box;
-    background: var(--amb-lt-scrim, rgba(0, 0, 0, 0.6));
-    backdrop-filter: blur(4px);
-}
-
 .anomalous-download-dialog {
     display: flex;
     flex-direction: column;

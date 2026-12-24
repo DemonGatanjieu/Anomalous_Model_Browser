@@ -2,9 +2,7 @@
  * DOM and copy helpers shared by Workflow Recipe detail subviews.
  */
 
-import { translate } from './locales.js';
-
-const t = (key, params) => translate(key, params);
+import { translate as t } from './locales.js';
 
 export function appendText(parent, tagName, text, className = '') {
     const element = document.createElement(tagName);
@@ -100,4 +98,3 @@ export function appendValueViewer(parent, value, className = '', options = {}) {
 }
 
 export const PROMPT_ROLES = new Set(['positive', 'negative', 'both', 'ignored', 'unknown']);
-const PROMPT_WIDGET_NAME = /^(?:text|prompt|text_[gl]|positive|negative)$/i;

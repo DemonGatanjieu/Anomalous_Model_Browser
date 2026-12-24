@@ -25,16 +25,10 @@ import { drawHandoff } from './ui_copilot_handoff.js';
 import { aiCame } from './first_steps.js';
 import { drawTaskRail } from './ui_copilot_tasks.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 
 const READ_MS = 300;
 const BEAT_MS = 1000;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
 
 /** Creates the sync, start-screen, handoff, message-box and rail controller for one co-pilot instance. */
 export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, openAmb, toDesktop, drawTaskStream }) {

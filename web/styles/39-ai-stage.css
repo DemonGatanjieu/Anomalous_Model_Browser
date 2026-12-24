@@ -226,9 +226,6 @@
 }
 
 .anomalous-ai-pick {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
     padding: 8px;
     border: 1px solid var(--amb-border);
     border-radius: 12px;

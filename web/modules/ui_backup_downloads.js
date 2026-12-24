@@ -11,24 +11,11 @@ import { defaultRoot, downloadFor, fetchDownloadSettings, hfMirrorOn, startDownl
 import { formatSize } from './file_size.js';
 import { errorText, jobView } from './ui_model_download.js';
 import { openDialog } from './ui_backup.js';
+import { button, el } from './ui_dom.js';
 
 const LOOKUP_BATCH = 100; // the lookup route takes this many at once
 const NOT_FOUND = { network: 'downloadNoNetwork', different_file: 'downloadDifferentFile', gated: 'downloadGated' };
 const SOURCES = { civitai: 'Civitai', huggingface: 'Hugging Face', github: 'GitHub' };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 const fileName = (rel) => String(rel || '').split('/').pop();
 const jobKey = (entry) => `backup:${entry.type}/${entry.rel}`; // a download's `value`: one per missing model

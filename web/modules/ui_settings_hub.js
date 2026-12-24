@@ -6,10 +6,9 @@
  */
 
 import { app } from "../../../scripts/app.js";
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { openSettingsPage, isSettingsPageOpen, leaveSettingsPage } from './ui_settings_page.js';
 
-const t = (key, params) => translate(key, params);
 const VIEW_MODES = ['compact', 'standard', 'aesthetic'];
 
 export function createSettingsHub(owner, {

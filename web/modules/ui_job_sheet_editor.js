@@ -22,25 +22,11 @@ import { startSheet } from './job_sheet_run.js';
 import { firstTime, languageProblem } from './prompt_language.js';
 import { createFrameCards } from './ui_job_sheet_frame_cards.js';
 import { translate as t } from './locales.js';
+import { button, el } from './ui_dom.js';
 
 const canvasGraph = () => app.rootGraph || app.graph;
 const history = () => app.extensionManager?.workflow?.activeWorkflow?.changeTracker;
 const sheetName = () => String(app.extensionManager?.workflow?.activeWorkflow?.filename || '').trim();
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = run;
-    return node;
-}
 
 /** What a box is called: its role and its node's number, and its name when it is not plain "text". */
 export function boxName(box) {

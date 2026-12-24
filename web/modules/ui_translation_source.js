@@ -11,19 +11,13 @@
 
 import { translate as t } from './locales.js';
 import { TRANSLATION_PROVIDERS, onTranslationSource, setTranslationProvider, sourceState, translationProvider } from './translation_provider.js';
+import { el } from './ui_dom.js';
 
 const NAMES = { auto: 'translateSourceAuto', deepl: 'translateSourceDeepl', google: 'translateSourceGoogle', mymemory: 'translateSourceMymemory' };
 const REASONS = { no_key: 'translateWhyNoKey', bad_key: 'settingsDeeplBadKey', quota: 'settingsDeeplQuota', busy: 'settingsDeeplBusy',
     unsupported_language: 'translateWhyLanguage' };
 const MENU_WIDTH = 340; // keep in step with .anomalous-ts-menu
 let menus = 0;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** A provider's name as the pill and the menu say it. */
 export function providerName(provider) {

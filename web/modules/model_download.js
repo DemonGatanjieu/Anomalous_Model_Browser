@@ -15,6 +15,7 @@ import { DEFAULT_FOLDER, destinationFor, expandFolder } from './download_places.
 import { inferModelFolderTypes } from './model_policies.js';
 import { startScan, targetsForItems } from './scan_runner.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { json, post } from './http_json.js';
 
 const POLL_MS = 1000;
 const ROOT_KEY = 'anomalous_download_root_';
@@ -30,19 +31,6 @@ let pollTimer = 0;
 let batch = [];
 let scanOwner = null;
 let era = 0; // resetDownloadMemory: a poll asked before it is dropped
-
-async function json(url, options) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const error = new Error(data.error || `HTTP ${response.status}`);
-        error.code = data.error || 'http';
-        throw error;
-    }
-    return data;
-}
-
-const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Where downloads go: { place: 'workflow' | 'folder', folder }. */
 export const fetchDownloadSettings = () => json('/anomalous/download/settings');

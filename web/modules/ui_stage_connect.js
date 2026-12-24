@@ -7,16 +7,10 @@
 import { translate as t } from './locales_control.js';
 import { listPoses } from './pose_library.js';
 import { aiWindow, copyLine } from './ui_ai_connect.js';
+import { el } from './ui_dom.js';
 
 const REPO = 'https://github.com/DemonGatanjieu/Anomalous_Stage';
 const LOOK_MS = 3000;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** This ComfyUI as a program beside it reaches it: the stage sends to its own computer only, whatever address the page has. */
 const address = () => `http://127.0.0.1:${location.protocol === 'http:' && location.port || 8188}`;

@@ -5,7 +5,7 @@ the answer to a question still open says whether to wait on with get_answers: un
 user set in the Gates window (ai_gates.answer_wait, from when it asked), and while the user is
 typing an answer (the page posts POST /anomalous/ai_tasks/{id}/typing as they type) until a while
 after their last key. Then the AI ends its turn and the user brings it back with a line to paste
-(web/modules/ai_call_lines.js); or, when the user set so (ai_gates.no_answer "recommended"), each
+(the co-pilot's "Copy a nudge"); or, when the user set so (ai_gates.no_answer "recommended"), each
 open choice or picks block the AI marked a recommended option for takes it, marked as such for the user and the
 AI (recommended_on_timeout), and the AI goes on; not once the user began writing (typed since the
 question came): they stepped away mid-answer, and it waits for them. Typing is kept in memory only.

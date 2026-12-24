@@ -41,6 +41,7 @@ const iconStub = name => {
 };
 
 const commonParts = {
+    './ui_dom.js': await import('../web/modules/ui_dom.js'),
     './locales.js': {
         translate: (key, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), key),
     },

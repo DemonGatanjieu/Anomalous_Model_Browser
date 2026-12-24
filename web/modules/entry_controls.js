@@ -73,11 +73,6 @@ export function clearSavedTriggerPosition(storage = (typeof localStorage !== 'un
     } catch (_) {}
 }
 
-export function normalizeSavedTriggerPosition(x, y) {
-    if (!isValidSavedTriggerPosition(x, y)) return null;
-    return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
-}
-
 /** Pre-v3 keys could hold coordinates inside the sidebar dock; they are never read, only removed. */
 export function removeLegacyTriggerPosition(storage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
     try {

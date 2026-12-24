@@ -19,9 +19,10 @@ import {
     describeSet, groupBySet, parameterLabel, parameterRows, rememberApplied, restoreApplied, saveNodeParameters,
 } from './node_parameter_sets.js';
 import { modelIndex, onModelNamesChange, versionChange } from './model_names.js';
-import { button, el, icon, parameterRow, historyChangeText, shown } from './ui_node_param_rows.js';
+import { icon, parameterRow, historyChangeText, shown } from './ui_node_param_rows.js';
 import { wiredRole } from './prompt_boxes.js';
 import { workflowKey } from './canvas_undo.js';
+import { button, el } from './ui_dom.js';
 
 const SEARCH_FROM = 6; // entries before a search box is worth showing
 const VIEW_KEY = 'anomalous_node_params_view'; // 'cards' | 'table', this browser's choice

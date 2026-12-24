@@ -4,7 +4,6 @@ import {
     captureRecipeDraft,
     analyseRecipeScope,
     extractRecipeMetadata,
-    extractRecipeParameterChoicesFromMetadata,
 } from '../web/modules/recipe_parser.js';
 
 const longNegative = 'negative prompt '.repeat(40).trim();
@@ -112,12 +111,11 @@ assert.equal(metadata.nodes.find((node) => node.id === 2).role, 'negative', 'neg
 const negativeSummary = metadata.nodes.find((node) => node.id === 2).widgets[0].value;
 assert.equal(negativeSummary.length, 320, 'generic metadata remains a bounded browsing summary');
 
-const editable = extractRecipeParameterChoicesFromMetadata(metadata, workflow);
-const negativeChoice = editable.find((choice) => choice.nodeId === 2 && choice.widgetName === 'text');
-assert.equal(negativeChoice.value, longNegative, 'editing choices resolve the full workflow value');
-
 applyRecipeWidgetChanges(metadata, workflow, [{
-    ...negativeChoice,
+    nodeId: 2,
+    nodeType: 'CLIPTextEncode',
+    widgetIndex: 0,
+    widgetName: 'text',
     previousValue: longNegative,
     value: 'replacement negative prompt',
 }]);

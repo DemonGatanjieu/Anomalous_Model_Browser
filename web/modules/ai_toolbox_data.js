@@ -184,12 +184,6 @@ export function invalidateCatalog() {
     loading = null;
 }
 
-/** What way `name` (a pick from the ways) is called in `locale`, once the catalogue was read; else its name. */
-export function wayTitle(name, locale) {
-    const title = kept?.ways?.[name];
-    return title?.[locale] || title?.en || title?.zh || name;
-}
-
 /**
  * The ways of GET /anomalous/ai_blocks that can run on this ComfyUI (`usable`) and are turned on (`on`),
  * as things to point at ("@", the message box's "+") in `locale`: nothing that fails when chosen.

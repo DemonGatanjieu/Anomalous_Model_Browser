@@ -12,16 +12,10 @@ import { translate as t } from './locales.js';
 import { formatSize } from './file_size.js';
 import { pageId, versionId, versionsOf } from './model_versions.js';
 import { scanIcon } from './scan_icons.js';
+import { el } from './ui_dom.js';
 
 const SHOWN_KEY = 'anomalous.modelVersions'; // { pageId: versionId } shown when folded
 const OPEN_KEY = 'anomalous.modelVersionsOpen'; // { all: true|false, pageId: true|false } models left open
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 function stored(key) {
     try {

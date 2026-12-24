@@ -1,6 +1,6 @@
 /** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view), the list, loading. Cards: ui_recipe_cards.js. */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { exampleCard, presetCard } from './ui_recipe_examples.js';
 import { createRecipeCard } from './ui_recipe_cards.js';
@@ -11,7 +11,6 @@ import { fetchParameterSetSignatures, showParameterSetCount } from './ui_param_s
 import { refreshSaves, savesToggle, setSavesView } from './ui_saves_list.js';
 import { attachRecipeDrop } from './ui_recipe_drop.js';
 
-const t = (key, params) => translate(key, params);
 // Share and import: a tray with an arrow out and an arrow in.
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V3M5 6l3-3 3 3M16 3v8M13 8l3 3 3-3"/><path d="M4 14v6h16v-6"/></svg>';
 
@@ -244,7 +243,6 @@ export function renderRecipeList(recipes, services) {
         }
     }
 }
-
 
 export async function showRecipes({ saves = false } = {}) {
     if (this.notebookContainer) this.notebookContainer.style.display = 'none';

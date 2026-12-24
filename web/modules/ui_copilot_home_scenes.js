@@ -7,22 +7,9 @@
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { canvasStarts, readyLines, startOf, sureOf } from './ai_start_scenes.js';
+import { button, el } from './ui_dom.js';
 
 const FORMED = ['say']; // its form also asks what to build from
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, text, onClick) {
-    const node = el('button', className, text);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /**
  * The strip for picked way to start `start`: its name, what it makes sure of, what is missing for it here

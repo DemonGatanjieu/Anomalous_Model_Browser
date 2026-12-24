@@ -1,8 +1,8 @@
 import { t } from './interface_settings.js';
 import { anomalousAlert } from './ui_dialog.js';
-import { button, el } from './usage_view.js';
 import { buildTtsPrompt } from './audio_script.js';
 import { startPromptJob } from './audio_tts_run.js';
+import { button, el } from './ui_dom.js';
 
 /**
  * Listening to the generation modes: one sentence read by one character with the same seed,

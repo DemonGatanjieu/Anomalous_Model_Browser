@@ -16,6 +16,7 @@ import { fillDownloads } from './ui_model_download.js';
 import { noteFix } from './model_check_sync.js';
 import { syncBar } from './ui_model_sync.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 
 const MODEL_EXT = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
 const CANDIDATE_WHY = { size: 'doctorWhyCandidate', name: 'doctorWhySameName', 'name-size': 'doctorWhyLikely' };
@@ -26,13 +27,6 @@ const LEVELS = {
 };
 const ORDER = ['fixable', 'candidate', 'conflict', 'ambiguous', 'missing', 'changed'];
 const MARKS = { fixable: '↻', candidate: '?', conflict: '✕', ambiguous: '?', missing: '✕', changed: '!', ready: '✓' };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function button(className, label, onClick) {
     const node = el('button', className, label);

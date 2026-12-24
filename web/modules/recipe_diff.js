@@ -19,17 +19,6 @@ function stable(value) {
     try { return JSON.stringify(cloned); } catch (error) { return String(cloned); }
 }
 
-export function formatDiffValue(value) {
-    if (value === null || value === undefined || value === '') return '—';
-    let text;
-    if (typeof value === 'string') text = value;
-    else {
-        try { text = JSON.stringify(value); } catch (error) { text = String(value); }
-    }
-    text = String(text).replace(/\s+/g, ' ').trim();
-    return text.length > MAX_VALUE_LENGTH ? `${text.slice(0, MAX_VALUE_LENGTH - 1)}…` : text;
-}
-
 function itemKey(item, fallback) {
     if (item?.key) return String(item.key);
     const node = item?.nodeId ?? item?.node_id ?? '';
@@ -58,16 +47,6 @@ function addMapChanges(changes, category, before, after, getKey, getValue, getLa
             after: cloneSafe(rightValue),
         });
     }
-}
-
-function valueAt(recipe, path, fallback = null) {
-    const parts = path.split('.');
-    let value = recipe;
-    for (const part of parts) {
-        if (!value || typeof value !== 'object') return fallback;
-        value = value[part];
-    }
-    return value === undefined ? fallback : value;
 }
 
 function summaryValue(recipe, key) {

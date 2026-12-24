@@ -20,10 +20,11 @@ import { freeComboName, getCombo, listCombos, readCombos } from './image_keep.js
 import { bindMaterialDrag } from './material_drag.js';
 import { STRUCTURED } from './combo_slots.js';
 import { chooseNewCombo, saveSelectionAsCombo, structuredComboMeta } from './ui_combo_structure.js';
-import { el, button, fillCover, ingredientName } from './ui_combo_recipe.js';
+import { fillCover, ingredientName } from './ui_combo_recipe.js';
 import { modelIndex, modelInFolder } from './model_names.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
 import { handComboToAi } from './ui_ai_handoff.js';
+import { button, el } from './ui_dom.js';
 
 function cover(url, image, fallback) {
     const box = el('div', 'anomalous-combo-cover');

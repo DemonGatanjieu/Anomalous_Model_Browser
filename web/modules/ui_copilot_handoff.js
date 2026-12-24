@@ -10,13 +10,7 @@ import { taskTitle } from './ai_task_title.js';
 import { icon } from './ui_ai_icons.js';
 import { notifyLine } from './ui_ai_notify.js';
 import { handSentence, openConnectGuide } from './ui_ai_connect.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** Copies `sentence`; says on `button` whether it went. Resolves whether it did. */
 async function copy(sentence, button, words) {

@@ -11,20 +11,7 @@ import { translate as t } from './locales_model_sources.js';
 import { applyLink, choicesToSend, defaultChoices, errorWords, keepSourceOnly, previewLink, versionOf } from './link_fetch_data.js';
 import { previewMedia, renderLinkPreview } from './ui_link_preview.js';
 import { anomalousAlert } from './ui_dialog.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /**
  * Opens the dialog for the model at `place` ({type, path_idx, subfolder, filename}). With `url`

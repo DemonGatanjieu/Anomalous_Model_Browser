@@ -1,6 +1,7 @@
 import { t } from './interface_settings.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { parseTaggedSpeech } from './audio_script.js';
+import { el } from './ui_dom.js';
 import { renderVoiceTabs } from './ui_voice_tabs.js';
 
 /**
@@ -54,13 +55,6 @@ export function stopGalleryAudio() {
 }
 
 // ---------- formatting ----------
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function iconButton(className, svg, title, onClick) {
     const btn = el('button', `anomalous-audio-play-btn ${className}`.trim());

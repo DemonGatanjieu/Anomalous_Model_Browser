@@ -8,21 +8,9 @@
 
 import { translate as t } from './locales.js';
 import { baseHome } from './download_places.js';
+import { json, post } from './http_json.js';
 
 let counted = null;
-
-async function json(url, options) {
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const error = new Error(data.error || `HTTP ${response.status}`);
-        error.code = data.error || 'http';
-        throw error;
-    }
-    return data;
-}
-
-const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** { misplaced, duplicates, shared, unchecked }; `deep` also reads same-size files never scanned. */
 export const checkPlacement = (deep = false, signal) => json(`/anomalous/placement/check${deep ? '?deep=1' : ''}`, { signal });

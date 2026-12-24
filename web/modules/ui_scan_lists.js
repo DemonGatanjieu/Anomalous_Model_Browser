@@ -20,22 +20,9 @@ import { typeLabel } from './ui_model_types.js';
 import { scanIcon } from './scan_icons.js';
 import { civitaiDownWhy } from './net_failure.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
 
 const SHOWN_ROWS = 100; // more behind "show all"
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** Opens a listed model's detail; its back button returns to `onBack` (the list it came from). */
 export async function openListedModel(owner, item, onBack) {

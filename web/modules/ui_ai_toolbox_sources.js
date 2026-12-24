@@ -9,11 +9,12 @@
 
 import { translate as t } from './locales.js';
 import { nodeItems, nodeSources } from './ai_toolbox_data.js';
-import { el, kindIcon, tbButton } from './ui_ai_toolbox_cards.js';
+import { kindIcon, tbButton } from './ui_ai_toolbox_cards.js';
 import { icon } from './ui_ai_icons.js';
 import { sourceBadge } from './ui_ai_toolbox_icons.js';
 import { modelGroupKey, modelGroupOrder, typeLabel } from './model_type_labels.js';
 import { countBases } from './model_bases.js';
+import { el } from './ui_dom.js';
 
 let nodesKept = null; // the page's node types do not change while it is open
 

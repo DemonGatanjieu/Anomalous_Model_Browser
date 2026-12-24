@@ -14,6 +14,7 @@ import { api } from '../../../scripts/api.js';
 import { chooseFinal, drawAgain, sheetResults } from './job_sheet_run.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { translate as t } from './locales.js';
+import { button, el } from './ui_dom.js';
 
 const VIEW_KEY = 'anomalous_job_sheet_view';
 const VIEWS = ['frames', 'finals', 'flat'];
@@ -28,21 +29,6 @@ function readView() {
     } catch {
         return 'frames';
     }
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = run;
-    return node;
 }
 
 const same = (a, b) => Boolean(a && b) && a.filename === b.filename && (a.subfolder || '') === (b.subfolder || '');

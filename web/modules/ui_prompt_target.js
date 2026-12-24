@@ -18,6 +18,7 @@ import { materialNodeHeading } from './material_inspector.js';
 import { applyNodeMaterialValues, selectedMaterialNode } from './node_material_actions.js';
 import { attachStudio, linkFrame, linkedBox, linkedFrame, onFrameLink, studioAway, studioOnFrame } from './job_sheet_link.js';
 import { promptBoxes } from './prompt_boxes.js';
+import { button as domButton, el } from './ui_dom.js';
 import { createPromptBoxEditor } from './ui_prompt_box_editor.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
@@ -25,20 +26,7 @@ const POLL_MS = 400;
 const MAX_UNDO = 50;
 const ROLE_NAMES = { positive: 'promptStudioPositive', negative: 'promptStudioNegative' };
 
-function el(tag, className, content) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (content !== undefined) node.textContent = content;
-    return node;
-}
-
-function button(className, label, title, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
 
 const inOpenGraph = node => Boolean(node?.graph && node.graph.getNodeById(node.id) === node
     && (node.graph === app.graph || node.graph === app.canvas?.graph));

@@ -3,10 +3,7 @@ import test from 'node:test';
 import {
     composeFirstNote,
     filterModels,
-    filterWorkflows,
     loadImageInfo,
-    modelFamilies,
-    modelStem,
     pickWay,
     resolveStartFrom,
     routeModels,
@@ -38,7 +35,7 @@ test('loadImageInfo counts active LoadImage nodes with an image widget, ignoring
     assert.deepEqual(loadImageInfo({ _nodes: [] }), { count: 0, names: [] });
 });
 
-test('secondModelChoices, filterModels and modelFamilies support family, query and favourite ordering', () => {
+test('secondModelChoices and filterModels support family, query and favourite ordering', () => {
     const models = [
         { model_id: 'a1', name: 'Alpha', family: 'Anima', favourite: false },
         { model_id: 'a2', name: 'Beta', family: 'Anima', favourite: true },
@@ -54,8 +51,6 @@ test('secondModelChoices, filterModels and modelFamilies support family, query a
     assert.deepEqual(filterModels(models, { family: '' }).map(m => m.model_id), ['u1', 'u2']);
     assert.deepEqual(filterModels(models, { query: 'xl' }).map(m => m.model_id), ['x2', 'x1']);
     assert.deepEqual(filterModels(models, { query: 'a', family: 'SDXL' }).map(m => m.model_id), ['x2', 'x1']);
-    assert.deepEqual(modelFamilies(models), [['', 2], ['Anima', 2], ['SDXL', 2]]);
-    assert.equal(filterWorkflows([{ file: 'f1.json', name: 'Anime' }, { file: 'f2.json', name: 'Photo' }], 'pho', 'f1.json').length, 2);
 });
 
 test('remembered choice holds only when its models, way or card still exist, and falls back otherwise', () => {
@@ -102,6 +97,4 @@ test('routeModels and first-message sentences match public and private mode', ()
     assert.equal(startFactSentence({ mode: 'card', cardName: 'My Card', secret: false }, t, mark), '先从我存的工作流卡「My Card」开始。');
     assert.equal(startFactSentence({ mode: 'card', cardName: 'My Card', secret: true }, t, mark), '先从我存的工作流卡「\u27e6My Card\u27e7」开始。');
     assert.equal(composeFirstNote('先从我开着的画布开始。', '正面提示词原样用这个：[P1]。'), '先从我开着的画布开始。 正面提示词原样用这个：[P1]。');
-    assert.equal(modelStem('checkpoints:0:harem.safetensors'), 'harem');
-    assert.equal(modelStem('diffusion_models:0:Anima/realskin_v13.safetensors'), 'realskin_v13');
 });

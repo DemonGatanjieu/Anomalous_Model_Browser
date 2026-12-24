@@ -9,17 +9,11 @@
 import { translate as t } from './locales.js';
 import { START_TRIGGER, likeliest } from './ai_start_scenes.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 
 const LEAST_PX = 220;
 const EDGE_PX = 8;
 let serial = 0;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /**
  * Wires the list to `field` inside `box`, with its `button`. `groups(typed)`: what to show

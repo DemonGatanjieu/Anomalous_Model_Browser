@@ -1,10 +1,9 @@
 /** The edit dialog for Workflow Recipes (name, tags, notes, versions); saving is ui_recipe_save_dialog.js. */
 
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { anomalousAlert, anomalousConfirm } from "./ui_dialog.js";
 import { appendText } from "./ui_recipe_detail_dom.js";
 
-const t = (key, params) => translate(key, params);
 
 export function formatRecipeText(key, values = {}) {
     return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key));

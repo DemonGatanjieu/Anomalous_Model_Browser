@@ -1,6 +1,7 @@
 import { t } from './interface_settings.js';
 import { TTS_ENGINE, invalidateEngineCache, loadGptSovitsStatus, loadVoices } from './audio_engines.js';
 import { bindVoiceDrag } from './audio_voice_drag.js';
+import { el } from './ui_dom.js';
 import { bindTtsFileDrop } from './ui_tts_file_drop.js';
 import { openTtsImport } from './ui_tts_import.js';
 import { openTtsSetup, setupAttention } from './ui_tts_setup.js';
@@ -45,13 +46,6 @@ const SIDEBAR_SVG = {
 
 function filterKey(filter) {
     return `${filter?.type || 'all'}:${filter?.value || ''}`;
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
 }
 
 function icon(svg, className) {

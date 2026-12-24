@@ -11,17 +11,11 @@ import { translate as t } from './locales.js';
 import { filePicker, PICTURE_ACCEPT, takePictures } from './ui_ai_drop.js';
 import { galleryPicker, thumbUrl } from './ui_ai_gallery_pick.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 
 const MAX_PICTURES = 4;
 const MAX_NOTES = 3;
 const PLUS_ID = 'anomalous-copilot-home-plus';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-}
 
 function makeChip(name, onRemove, thumb = '') {
     const chip = el('span', 'anomalous-copilot-home-chip');

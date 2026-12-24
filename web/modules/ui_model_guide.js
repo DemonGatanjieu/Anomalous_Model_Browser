@@ -8,18 +8,11 @@
  * /anomalous/model_guide (api/model_guide.py), asked once per details page and put in before the page's rows;
  * a newer page cancels the request, and a page left before it answers is not filled.
  */
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { wordPacks } from './lora_words.js';
+import { el } from './ui_dom.js';
 
-const t = (key, params) => translate(key, params);
 let asking = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function copyButton(words) {
     const button = el('button', 'anomalous-guide-copy', t('detailCopy'));

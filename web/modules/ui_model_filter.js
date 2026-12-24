@@ -73,10 +73,6 @@ export async function ensureModelRatings(models, signal) {
     }
 }
 
-export function clearModelRatingCache() {
-    ratingCache.clear();
-}
-
 function formatCountText(count) {
     if (!count) return t('modelFilterNone');
     return count === 1 ? t('modelFilterCountOne') : t('modelFilterCount', { n: count });

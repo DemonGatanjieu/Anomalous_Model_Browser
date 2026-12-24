@@ -1,7 +1,7 @@
 /** Node model replacement and insertion picker. */
 
 import { app } from "../../../scripts/app.js";
-import { translate } from "./locales.js";
+import { translate as t } from "./locales.js";
 import { placeNodes } from "./graph_splice.js";
 import { insertLoras } from "./lora_insert.js";
 import { POWER_LORA, isInstalled, loraNodeKind } from "./lora_nodes.js";
@@ -19,7 +19,6 @@ import { loadVeils, offered, onVeils } from "./media_veils.js";
 import { customChoice, visibility } from "./ui_visibility.js";
 import { showsHiddenItems } from "./media_visibility.js";
 
-const t = (key, params) => translate(key, params);
 const LORA_NODE_KEY = 'anomalous_insert_lora_node'; // the LoRA node last chosen here
 // A third-party LoRA node settles just after it appears: Easy-Use hides its spare rows on a timer, rgthree fills in on being drawn.
 const nodesSettled = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))));

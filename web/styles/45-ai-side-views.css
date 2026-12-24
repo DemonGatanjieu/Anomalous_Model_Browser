@@ -1,9 +1,6 @@
 /* What is left of the old workbench's frame (its pages went to the co-pilot, 66-copilot.css): the gallery
    picker's window size and the AI page's title-bar tools. */
 
-/* "Add pictures": the gallery grid in a window, the count and Send at the foot. */
-.anomalous-ai-connect-dialog.is-given-pick { width: min(760px, 92vw); }
-
 /* In the window's title bar, on the AI page only: its generic button look does not apply. The
    list button takes the place of the page list's own (the AI page has none). */
 .anomalous-header-page-tools { display: none; }

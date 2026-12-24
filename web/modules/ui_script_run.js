@@ -9,6 +9,7 @@ import {
 import {
     AUTO_MODE, LINE_TAGS_FORMAT, TUNE_FIELDS, characterLayer, clearLineTune, lineLayer, lineValues, scriptLayer, setLineTune, setOwn, tuneTags,
 } from './script_tune.js';
+import { button, el } from './ui_dom.js';
 import { keepParamFocus } from './ui_tts_preset_switch.js';
 import { createModePreview } from './ui_tts_mode_preview.js';
 import { openTtsSetup } from './ui_tts_setup.js';
@@ -39,21 +40,6 @@ import { LANGUAGES, renderTunePanel } from './ui_script_tune.js';
 
 const MIN_FORMAT = 11; // Anomalous_TTS interface with [take:N] and `defaults`
 const NUMBERS = ['speed'];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) btn.title = title;
-    btn.onclick = onClick;
-    return btn;
-}
 
 function newSeed() {
     return Math.floor(Math.random() * 2 ** 31);

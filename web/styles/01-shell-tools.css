@@ -62,11 +62,6 @@
     transition: opacity 0.2s;
 }
 
-#anomalous-settings {
-    border-top: 1px solid var(--border-color, var(--amb-border-strong));
-    background: var(--bg-color, var(--amb-bg-page));
-}
-
 /* The models page's folder column (ui_folder_list.js): the type's heading with 📂 Open, then its
    folders; a folder's 📂 shows on hover, empty folders are dimmed, the listed one is marked. */
 .anomalous-folder-head {
@@ -196,9 +191,7 @@
 }
 
 .theme-abyssal-scarlet #anomalous-doctor-btn:hover {
-    color: #ff4d6d !important;
     filter: none !important;
-    background: rgba(220, 20, 60, 0.12) !important;
 }
 
 .theme-abyssal-scarlet #anomalous-assistant-btn {
@@ -206,9 +199,7 @@
 }
 
 .theme-abyssal-scarlet #anomalous-assistant-btn:hover {
-    color: #c4b5fd !important;
     filter: none !important;
-    background: rgba(139, 92, 246, 0.14) !important;
 }
 
 .theme-abyssal-scarlet #anomalous-global-settings-btn {
@@ -216,9 +207,7 @@
 }
 
 .theme-abyssal-scarlet #anomalous-global-settings-btn:hover {
-    color: #f8fafc !important;
     filter: none !important;
-    background: rgba(var(--amb-ink-rgb), 0.08) !important;
 }
 
 #anomalous-detail {
@@ -271,20 +260,6 @@
     cursor: pointer;
 }
 
-#anomalous-api-key {
-    background: var(--amb-bg-card-hover);
-    border: 1px solid var(--amb-border-strong);
-    color: var(--amb-text-main);
-    padding: 8px;
-    border-radius: 4px;
-    width: 150px;
-    margin-right: 15px;
-}
-
-#anomalous-api-key::placeholder {
-    color: var(--amb-text-muted);
-}
-
 @container (max-width: 750px) {
     .anomalous-split-left,
     .anomalous-resizer {
@@ -303,10 +278,6 @@
 
 .anomalous-lang-en .anomalous-card-title {
     font-size: 0.85em;
-}
-
-.anomalous-lang-en #anomalous-title {
-    font-size: 1.1em;
 }
 
 /* Compatible Models Section */
@@ -370,4 +341,3 @@
     text-overflow: ellipsis;
     flex: 1;
 }
-

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { imagePrompts } from '../web/modules/image_keep.js';
+import { keepImagePrompts } from '../web/modules/image_keep.js';
 import { applyPromptRolesToBlocks, detailedBlocksFromWorkflow, extractWorkflowDetails } from '../web/modules/material_inspector.js';
 import { resolveGraphPromptText, resolveWorkflowPromptText } from '../web/modules/prompt_link_resolve.js';
 import { extractRecipeMetadata } from '../web/modules/recipe_parser.js';
@@ -150,12 +150,13 @@ for (const [length, expected] of [[7, 'linked text'], [8, '']]) {
         configure(copy) { Object.assign(this, graphFromWorkflow(copy)); }
         clear() { this._nodes.length = 0; }
     } };
-    globalThis.fetch = async () => new Response(JSON.stringify({
-        status: 'success', workflow, resolved_prompt_texts: { 100: 'embedded PNG text' },
-    }));
-    assert.deepEqual(await imagePrompts({ filename: 'fixture.png' }), {
-        positive: 'embedded PNG text', negative: 'avoid noise',
-    });
+    let saved = null;
+    globalThis.fetch = async (url, options) => {
+        if (String(url).includes('save_prompt_plan')) saved = JSON.parse(options.body).plan;
+        return new Response(JSON.stringify({ status: 'success', workflow, resolved_prompt_texts: { 100: 'embedded PNG text' } }));
+    };
+    await keepImagePrompts({ filename: 'fixture.png' });
+    assert.deepEqual([saved.positive, saved.negative], ['embedded PNG text', 'avoid noise']);
     assert.deepEqual(workflow, original);
 }
 

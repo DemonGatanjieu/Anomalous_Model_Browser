@@ -16,23 +16,9 @@ import { decoratePicture, gonePicture, openPictures, showPicture } from './ui_ai
 import { openParamCompare } from './ui_param_compare.js';
 import { openCompareBoard } from './ui_ai_compare_board.js';
 import { canCompare } from './compare_board_view.js';
+import { button, el } from './ui_dom.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) node.title = title;
-    return node;
-}
 
 const list = value => (Array.isArray(value) ? value : []);
 

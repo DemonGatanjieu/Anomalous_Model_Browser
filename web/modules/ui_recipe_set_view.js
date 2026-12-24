@@ -1,6 +1,6 @@
 /** Preset actions, summary and main values; the stage list and the remaining workflow details. */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { formatRecipeResolution } from './ui_recipe_parameter_utils.js';
@@ -21,7 +21,6 @@ import { linkModel, lookUpPreset } from './ui_preset_models.js';
 import { paintFlowSummary, pickedIn, shownFlow } from './ui_recipe_flow.js';
 import { renderStageParameters } from './ui_recipe_flow_pick.js';
 
-const t = (key, params) => translate(key, params);
 const FOLDS_KEY = 'anomalous_wfd_folds';
 
 /** This browser's memory of the details (folds left open, tips seen); without storage it just forgets. */

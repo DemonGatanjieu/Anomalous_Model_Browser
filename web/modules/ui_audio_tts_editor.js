@@ -6,6 +6,7 @@ import {
     AUX_FORMAT, AUX_VERSIONS, LINE_LIMIT, MAIN, clearMain, fitsMain, listClips, nameProblem, readVoices, roleOf,
     setMain, toggleAux, usesOf, voiceCount, voicesProblem, writeSettings,
 } from './tts_voice_refs.js';
+import { el, namedButton as button } from './ui_dom.js';
 
 /**
  * GPT-SoVITS (Anomalous_TTS) reference audio editor, opened from a character card: the voices
@@ -29,21 +30,6 @@ const SHOW_MORE = 120;
 const FILTERS = ['all', 'here', 'used', 'noline'];
 
 let activeScope = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) { btn.title = title; btn.setAttribute('aria-label', title); }
-    btn.onclick = onClick;
-    return btn;
-}
 
 const say = ({ key, values }) => t(key, values);
 const voiceLabel = voice => (voice.name === MAIN ? t('ttsRefsMainVoice') : voice.name);

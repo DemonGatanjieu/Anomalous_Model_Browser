@@ -8,7 +8,8 @@ import { api } from '../../../scripts/api.js';
 import { readDetached } from './detached_graph.js';
 import { compiled } from './snapshot_plan.js';
 import { parsePose } from './pose_exchange.js';
-import { json, newPoseName, post, savePose, uploadPosePicture } from './pose_library.js';
+import { json, post } from './http_json.js';
+import { newPoseName, savePose, uploadPosePicture } from './pose_library.js';
 
 const FIRST_POLL = 350, LAST_POLL = 1500;
 /** What each reader fetches the first time, in words (the pack's own files on Hugging Face). */

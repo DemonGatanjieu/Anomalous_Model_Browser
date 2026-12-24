@@ -12,24 +12,10 @@ import { outputUrl, pictureKey, uniquePictures } from './ai_task_view.js';
 import { pictureRounds } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
 import { growDesktopPip, isDesktopPipOpen } from './ui_ai_float_pip.js';
+import { button, el } from './ui_dom.js';
 
 const ROW = 4;
 const VIEW_HEIGHT = 600; // the desktop window grows to this while the viewer shows
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = run;
-    if (title) node.title = title;
-    return node;
-}
 
 const src = image => new URL(outputUrl(image), window.location.href).href;
 

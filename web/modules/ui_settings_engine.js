@@ -10,6 +10,7 @@
 import { translate as t } from './locales.js';
 import { inSandbox } from './sandbox_mode.js';
 import { anomalousConfirm } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 
 // Why the worker is not used (evolution_engine.py `reason`).
 const REASONS = { protocol_mismatch: 'engineOld', probe_failed: 'engineBroken', not_executable: 'engineBroken' };
@@ -20,13 +21,6 @@ export const INSTALL_ERRORS = Object.freeze({
     incompatible_engine: 'engineErrIncompatible', download_in_progress: 'engineErrBusy', unsupported_platform: 'enginePlatform',
     unsafe_cache_path: 'engineErrUnsafe', sandbox: 'engineErrSandbox', local_only: 'engineErrLocal',
 });
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** What the health answer (evolution_engine.py `_health`) means, in the user's words. */
 export function engineSays(health) {

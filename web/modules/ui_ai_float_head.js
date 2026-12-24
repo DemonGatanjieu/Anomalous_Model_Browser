@@ -9,13 +9,7 @@ import { taskTitle } from './ai_task_title.js';
 import { icon } from './ui_ai_icons.js';
 import { floatTool } from './ui_ai_float_parts.js';
 import { supportsDesktopPip } from './ui_ai_float_pip.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** The badge's icon for `view` (ai_float_state.js floatState). */
 export function badgeIcon(view) {

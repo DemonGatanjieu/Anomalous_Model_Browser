@@ -11,7 +11,6 @@
 
 import { anomalousAlert } from './ui_dialog.js';
 import { openPrivacyOverview } from './ui_ai_privacy_overview.js';
-import { firstHint } from './ui_ai_hint.js';
 
 /** Turns `task`'s privacy mode to `on`; `changed()` after it was turned. */
 export async function setPrivacy(task, on, changed) {

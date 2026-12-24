@@ -9,16 +9,10 @@ import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
 import { taskState } from './ai_task_view.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 
 const MENU_COUNT = 10; // the menu: a short list
 const RAIL_COUNT = 40; // the rail scrolls
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
 
 function button(className, onClick, ...children) {
     const node = el('button', className);

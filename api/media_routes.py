@@ -15,7 +15,6 @@ import hashlib
 import io
 import logging
 import os
-import struct
 import subprocess
 import sys
 import tempfile

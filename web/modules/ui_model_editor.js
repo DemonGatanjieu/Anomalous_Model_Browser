@@ -9,35 +9,21 @@
  * safe answer), as leaving for the gallery does. Closing never writes anything.
  */
 
-import { translate } from './locales_model_sources.js';
+import { translate as t } from './locales_model_sources.js';
 import { lockReveals, rateCover } from './ui_visibility.js';
 import { isPhysicalRenameProtectedType } from './model_policies.js';
 import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
 import { openLinkFetch } from './ui_link_fetch.js';
 import { loraWordsFields } from './ui_lora_words_field.js';
 import { buildSourcesSection } from './ui_model_editor_sources.js';
 
-const t = (key, params) => translate(key, params);
 const RECENT_PICTURES = 6;
-const VIDEO = /\.(mp4|webm|mov|avi)(?:[?&#]|$)/i;
 const PICTURE = /\.(png|jpe?g|webp|gif|avif)$/i;
+const VIDEO = /\.(mp4|webm|mov|avi)(?:[?&#]|$)/i;
 let fieldCount = 0;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** A field: its label (for `input`, the control itself unless it is a row holding one), the control, the lines under it. */
 function field(parent, label, control, under = [], input = control) {

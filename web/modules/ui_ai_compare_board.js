@@ -12,27 +12,10 @@ import { isVideo, outputUrl } from './ai_task_view.js';
 import {
     MAX_SCALE, boardChoices, clampView, cutPercent, fitBox, fitted, keepLine, panBy, shownBox, zoomAt,
 } from './compare_board_view.js';
+import { el, namedButton as button } from './ui_dom.js';
 
 const STEP = 1.4; // one press of + or -
 let closeOpen = null; // the board on screen: its close()
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) {
-        node.title = title;
-        node.setAttribute('aria-label', title);
-    }
-    return node;
-}
 
 const fileWords = item => String(item.filename || '').replace(/\.[^.]+$/, '');
 

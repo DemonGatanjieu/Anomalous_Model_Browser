@@ -423,8 +423,8 @@
   toolbar beside the filters all / given / favourites / recent, with a compact 3-column body
   (facets, card grid with base model chips and folded model versions, and detail pane with live
   message-remark input and Hide button in private tasks) plus a picked-chips bar in the tray;
-  the picker keeps no copy of message refs or task picks and redraws via `anomalous-refs`,
-  `anomalous-ref-note`, and `syncToolboxTask`). Sent, such a ref is handed over: `ai_toolbox.hand_over`, called by
+  the picker keeps no copy of message refs or task picks and redraws via `anomalous-refs`
+  and `anomalous-ref-note`). Sent, such a ref is handed over: `ai_toolbox.hand_over`, called by
   `ai_panels.leave_message` under the lock that stores the step, puts the refs `ai_toolbox.handed`
   accepts on the task's picks (its own, else the favourites standing in; their mode kept; no step
   of its own). Taking a thing back and changing the mode post the picks at once (a `user_toolbox`

@@ -13,6 +13,7 @@ import { packOf } from './combo_slots.js';
 import { isModelFilename } from './model_source_links.js';
 import { importBackupFile } from './ui_backup.js';
 import { copyText } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 import { importRecipePackageFile } from './ui_recipe_package.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
@@ -36,13 +37,6 @@ function templateOf(type) {
 }
 
 const HELPERS = { templateOf, isCore: type => Boolean(templateOf(type)) && !packOf(type) };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function button(label, variant, onClick) {
     const node = el('button', `anomalous-share-btn${variant ? ` ${variant}` : ''}`, label);

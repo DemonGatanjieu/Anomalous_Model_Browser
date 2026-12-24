@@ -10,6 +10,7 @@ import { isPicture, loadedPicture, readyResult } from './control_outputs.js';
 import { rememberPhoto } from './control_photos.js';
 import { icon } from './ui_ai_icons.js';
 import { anomalousConfirm } from './ui_dialog.js';
+import { el } from './ui_dom.js';
 import { openExtractWays } from './ui_extract_way.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
@@ -19,13 +20,6 @@ const REASONS = ['pack', 'off', 'source', 'gone', 'workflow', 'no_input', 'input
     'unreachable', 'memory', 'failed', 'empty', 'nobody'];
 /** Reasons the way itself is at fault for: the message offers its window. */
 const WAY_REASONS = new Set(['pack', 'off', 'workflow', 'no_input', 'inputs', 'no_output', 'outputs', 'nodes']);
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** What an asset is called: its picture's name, or a plain one where that is only AMB's own fingerprint. */
 const nameOf = (image, kind) => /(?:^|\/)amb_(?:pose|depth|draft)_[0-9a-f]+\./.test(image) ? t('controlTab_' + kind) : image.split('/').pop().replace(/\.[^.]+$/, '').slice(0, 60);

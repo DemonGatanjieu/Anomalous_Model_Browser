@@ -10,15 +10,9 @@
 import { translate as t } from './locales_model_sources.js';
 import { lockReveals } from './ui_visibility.js';
 import { checkWords, notesText, versionOf } from './link_fetch_data.js';
+import { el } from './ui_dom.js';
 
 const SITE_KEYS = { modelscope: 'linkSiteModelscope', civitai: 'linkSiteCivitai' };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function tick(label, checked, onChange, className = '') {
     const row = el('label', `anomalous-medit-check ${className}`.trim());

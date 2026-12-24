@@ -11,22 +11,9 @@
 import { translate as t } from './locales.js';
 import { formatSize } from './file_size.js';
 import { openRestoreDownloads } from './ui_backup_downloads.js';
+import { button, el } from './ui_dom.js';
 
 const PARTS = ['recipes', 'combos', 'materials', 'parameters', 'comfy_workflows', 'content_rules'];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 function checkbox(label, checked, hint = '') {
     const line = el('label', 'anomalous-backup-choice');
@@ -42,7 +29,7 @@ function checkbox(label, checked, hint = '') {
 
 /** A dialog over the page; Esc or a click beside it closes it (then `onClose`). Returns { dialog, footer, close }. */
 export function openDialog(title, onClose = null) {
-    const overlay = el('div', 'anomalous-dialog-overlay anomalous-backup-overlay');
+    const overlay = el('div', 'anomalous-dialog-overlay');
     const dialog = el('div', 'anomalous-backup-dialog');
     dialog.setAttribute('role', 'dialog');
     const body = el('div', 'anomalous-backup-body');

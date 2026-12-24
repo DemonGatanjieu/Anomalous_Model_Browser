@@ -1,6 +1,6 @@
 import { t } from './interface_settings.js';
-import { button, el } from './usage_view.js';
 import { PARAM_RANGES, SAMPLING, compareFeel, liveliness } from './tts_presets_api.js';
+import { button, el } from './ui_dom.js';
 
 /**
  * The tones (generation presets) as a row of choices with the caller's listen row; with `detail`

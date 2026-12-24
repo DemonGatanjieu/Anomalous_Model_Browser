@@ -1,9 +1,9 @@
 import { t } from './interface_settings.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { anomalousAlert } from './ui_dialog.js';
-import { button, el } from './usage_view.js';
 import { fetchGptSovitsCharacter, saveGptSovitsSettings } from './audio_engines.js';
 import { LANGS, PARAM_RANGES, SAMPLING, generalPreset, lineTuning, loadPresets, mergeTuning, presetLabel, tuningRows } from './tts_presets_api.js';
+import { button, el } from './ui_dom.js';
 
 /**
  * A character's generation settings (Anomalous_TTS interface 16): a preset and speed for

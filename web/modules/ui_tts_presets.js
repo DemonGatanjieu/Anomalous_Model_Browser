@@ -1,10 +1,10 @@
 import { t } from './interface_settings.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
-import { button, el } from './usage_view.js';
 import {
     BUILTIN, CROSS, LABEL_LENGTH, MAX_CUSTOM, PRESETS_FORMAT, SAMPLE_LINES, SAMPLING, isBuiltin, languagePairs, loadPresets,
     newPresetId, presetLabel, presetUses, presetsFile, removePreset, savePresets, stateFromView,
 } from './tts_presets_api.js';
+import { button, el } from './ui_dom.js';
 import { keepParamFocus, renderPresetSwitch } from './ui_tts_preset_switch.js';
 import { createModePreview } from './ui_tts_mode_preview.js';
 import { remember, remembered } from './ui_tab_strip.js';

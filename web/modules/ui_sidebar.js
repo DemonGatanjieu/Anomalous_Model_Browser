@@ -5,7 +5,7 @@
 
 import { markRemoteView } from './remote_view.js';
 import { createShield } from './ui_visibility.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { showUpdateGuide } from './ui_update_guide.js';
 import { AUDIO_USAGE_GUIDE, CURRENT_UPDATE_GUIDE } from './update_guide_data.js';
 import { createSettingsHub } from './ui_settings_hub.js';
@@ -26,8 +26,6 @@ import { renderFolderColumn } from './ui_folder_list.js';
 import { createModelSearch } from './ui_model_search.js';
 import { attachModelDrop } from './ui_model_import.js';
 import { installCanvasNodeHint } from './ui_canvas_node_hint.js';
-
-const t = (key, params) => translate(key, params);
 
 const SIDEBAR_ICONS = {
     DOCK: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`,
@@ -284,7 +282,6 @@ export function renderSidebar() {
         }
         this.sidebar.replaceChildren(renderFolderColumn(this));
     }
-
 
 export async function loadFolders() {
         try {

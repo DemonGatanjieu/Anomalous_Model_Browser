@@ -5,6 +5,7 @@ import { isModelFilePath } from './node_material_actions.js';
 import { valueLabel, versionChange } from './model_names.js';
 
 import { parameterLabel } from './node_parameter_sets.js';
+import { el } from './ui_dom.js';
 
 const ICONS = {
     model: '<path d="m12 3 9 5v9l-9 5-9-5V8zm-9 5 9 5 9-5m-9 5v9"/>',
@@ -14,20 +15,6 @@ const ICONS = {
     same: '<path d="m4 12 5 5L20 6"/>',
     history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 8v4.5l3 2"/>',
 };
-
-export function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-export function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 export function icon(name) {
     const span = el('span', 'anomalous-node-param-icon');

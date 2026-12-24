@@ -5,20 +5,7 @@
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { RATIOS, clampSide, fitRatio, lockedPair, ratioName, resolveSize } from './pose_size.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /** `onChange()` runs after the size a pose resolves to may have changed (a pick, or a new canvas size). */
 export function poseSizeChoice(scope, onChange) {

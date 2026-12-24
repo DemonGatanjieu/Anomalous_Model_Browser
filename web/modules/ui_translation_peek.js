@@ -6,21 +6,8 @@
 
 import { translate as t } from './locales.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
+import { button, el } from './ui_dom.js';
 import { translationFailedText } from './ui_translation_source.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** The language a prompt is shown in: not English → English; English → Chinese on a Chinese page; else none. */
 export function translationTarget(text) {

@@ -20,15 +20,9 @@ import { poseView } from './ui_pose_view.js';
 import { poseSaveForm } from './ui_pose_save.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { kindOf, renderPose, savePose } from './pose_library.js';
+import { el } from './ui_dom.js';
 
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** A toolbar button; `keys` (a shortcut) goes into its tooltip only. Icon-only ones are named by `label`. */
 function tool(className, iconName, label, onClick, { iconOnly = false, keys = '' } = {}) {

@@ -3,13 +3,7 @@ import { translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { newPoseName, savePose } from './pose_library.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 function failure(error) {
     if (error.status === 400 || error.message === 'poseSaveBadPicture') return t('poseSaveBadPicture');

@@ -22,9 +22,6 @@ export function bounded(value, low, high, fallback) {
     return Number.isFinite(number) ? Math.min(high, Math.max(low, Math.round(number))) : fallback;
 }
 
-/** The rows of `prompts`, each run `count` times; none: the workflow as it is, `count` times. */
-export const rowsOf = (prompts, count) => (prompts.length ? prompts.map(prompt => ({ prompt, count })) : [{ count }]);
-
 export const totalOf = rows => rows.reduce((sum, row) => sum + row.count, 0);
 
 /** Run `index` of the sheet (0 based, rows in order, each row's runs together): its row and its round in the row. */

@@ -5,10 +5,10 @@
 
 import { cancelCoverRelease, coverVariant, isVideoCover, mountCover, updateCardVisibility } from './ui_model_cover.js';
 import { app } from "../../../scripts/app.js";
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { setProtectedSource, customChoice, visibility } from './ui_visibility.js';
 import { showsHiddenItems } from './media_visibility.js';
-import { hiddenAdjustedCount, refreshFolderHiddenCounts, renderGoneTypeChips, setModelGone } from './ui_model_gone.js';
+import { refreshFolderHiddenCounts, renderGoneTypeChips, setModelGone } from './ui_model_gone.js';
 import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
 import { countBases, inFamily } from './model_bases.js';
 import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
@@ -32,8 +32,6 @@ import { activeFilterCount, clearModelFilters, filterModels, hasNonDefaultContro
 import { ensureModelFilterState, ensureModelRatings, modelFilterButton, renderModelFilterChips } from './ui_model_filter.js';
 import { hasCustomModelDisplay, modelDisplayPrefs, onModelDisplayChange } from './model_display_prefs.js';
 import { applyModelDisplayAttrs, modelDisplayButton, syncModelDisplayButton } from './ui_model_display.js';
-
-const t = (key, params) => translate(key, params);
 
 export function cardPreviewUrl(previewUrl, thumbnailMode) {
     if (!previewUrl || thumbnailMode === 'original') return previewUrl;
@@ -66,8 +64,6 @@ function paintCardName(labels, model) {
     physicalName.textContent = filename;
     labels.appendChild(physicalName);
 }
-
-
 
 // The model each card shows, so that moving cards can tell one across a redraw.
 const cardModels = new WeakMap();
@@ -450,9 +446,6 @@ export async function loadModels() {
         }
     }
 
-
-
-
 export function applyModelToCanvas(type, subfolder, model) {
         const nodeType = MODEL_LOADERS[type];
         if (!nodeType) {
@@ -528,9 +521,6 @@ export function applyModelToCanvas(type, subfolder, model) {
             window.addEventListener('click', dropHandler, true);
         }, 100);
     }
-
-
-
 
 export function stopMediaInContainer(container) {
         if (!container) return;

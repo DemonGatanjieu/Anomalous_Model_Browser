@@ -6,7 +6,7 @@
  * A node-structure combo gets the same head over its own editor (ui_combo_structure.js).
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { translatePromptText } from './translation_service.js';
 import { escapeHtml } from './safe_dom.js';
 import { STRUCTURED } from './combo_slots.js';
@@ -15,8 +15,6 @@ import { scheduleComboSave } from './ui_notebooks.js';
 import { createComboHero } from './ui_combo_hero.js';
 import { copyPrompt } from './ui_combo_recipe.js';
 import { createComboModels } from './ui_combo_models.js';
-
-const t = (key, params) => translate(key, params);
 
 /**
  * Prompt composer section with bilingual dual pane and compact inline tools.

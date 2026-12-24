@@ -10,6 +10,7 @@
 import { translate as t } from './locales.js';
 import { fetchGlosses, glossOf } from './prompt_gloss.js';
 import { promptTagsOf, tagKey, tagWeight } from './prompt_tags.js';
+import { button as domButton, el } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const POLL_MS = 400;
@@ -17,20 +18,7 @@ const EXTRA_WIDTH = 280; // the drawer grows by this while the column is open
 const HINT_KEY = 'anomalous_prompt_reference_hint';
 const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative' };
 
-function el(tag, className, content) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (content !== undefined) node.textContent = content;
-    return node;
-}
-
-function button(className, label, title, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) node.title = title;
-    node.onclick = onClick;
-    return node;
-}
+const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
 
 /** Says once, the first time a card opens here, that a click no longer adds the whole card. */
 function hintOnce() {

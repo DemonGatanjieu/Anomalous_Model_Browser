@@ -1,23 +1,13 @@
 /**
- * A run the AI started, while it goes (api/ai_task_runs.py, api/ai_run_watch.py): runProgress
- * draws where it stands (queued, the node and its steps, the percent), the time left and per
- * step, the graphics card's memory, the console's own note and last lines (what the console
- * window shows), and a stop button (api/ai_run_control.py); estimateBox the size each sampler
- * works at and the warnings for a run too big for the card. Used on the run's step in the
- * timeline (ui_ai_results.js) and in the run-status card (ui_ai_status.js); progressWords is the
- * line the message box's strip shows too (ui_ai_now.js).
+ * A run the AI started, while it goes (api/ai_task_runs.py, api/ai_run_watch.py): where it stands in one line
+ * (progressWords: queued, the node and its steps, the percent), the time left as a clock, the graphics card's
+ * memory, and the stop button (api/ai_run_control.py).
  */
 
 import { translate as t } from './locales.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { icon } from './ui_ai_icons.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /** "1:05" / "12 s" for `seconds`. */
 export function clock(seconds) {
@@ -76,46 +66,5 @@ export function progressWords(progress) {
     else if (progress.max > 1) share = progress.value / progress.max;
     else if (progress.nodes) share = progress.nodes_done / progress.nodes;
     return { words: parts.join(' · ') || t('aiRunRunning'), share: share === null ? null : Math.min(1, Math.max(0, share)) };
-}
-
-/** Where a run stands; with `stop` ({task, step, stopped}) a stop button beside the bar. */
-export function runProgress(progress, stop = null) {
-    const box = el('div', 'anomalous-ai-run-progress');
-    const { words, share } = progressWords(progress);
-    const line = el('div', 'anomalous-ai-run-line');
-    line.append(el('span', 'anomalous-ai-run-words', words));
-    if (share !== null) line.append(el('b', 'anomalous-ai-run-percent', `${Math.round(share * 100)}%`));
-    const bar = el('div', `anomalous-ai-run-bar${share === null ? ' is-waiting' : ''}`);
-    const fill = el('span', 'anomalous-ai-run-fill');
-    if (share !== null) fill.style.width = `${Math.round(share * 100)}%`;
-    bar.append(fill);
-    const row = el('div', 'anomalous-ai-run-row');
-    row.append(bar);
-    if (stop?.task && stop?.step) row.append(stopButton(stop.task, stop.step, stop.stopped, false, Boolean(progress.stopping)));
-    box.append(line, row);
-
-    const facts = el('div', 'anomalous-ai-run-facts');
-    const fact = (name, text, title) => {
-        const item = el('span', 'anomalous-ai-run-fact');
-        item.append(icon(name, 13), el('span', '', text));
-        if (title) item.title = title;
-        facts.append(item);
-    };
-    if (Number.isFinite(progress.left)) fact('clock', t('aiRunLeft', { time: clock(progress.left) }), t('aiRunLeftHint'));
-    if (Number.isFinite(progress.rate)) fact('pulse', t('aiRunRate', { seconds: progress.rate }));
-    if (progress.vram?.total_mb) fact('chip', memory(progress.vram), t('aiRunVramHint'));
-    if (facts.childNodes.length) box.append(facts);
-
-    const lines = progress.console || [];
-    if (progress.note || lines.length) {
-        const say = el('details', 'anomalous-ai-run-console');
-        const head = el('summary', 'anomalous-ai-run-console-head');
-        head.append(icon('terminal', 13), el('span', 'anomalous-ai-run-console-last', progress.note || lines.at(-1)));
-        head.title = t('aiRunConsoleHint');
-        say.append(head);
-        if (lines.length) say.append(el('pre', 'anomalous-ai-run-console-lines', lines.join('\n')));
-        box.append(say);
-    }
-    return box;
 }
 

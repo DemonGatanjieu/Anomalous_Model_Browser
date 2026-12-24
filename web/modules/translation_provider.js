@@ -31,11 +31,6 @@ export function setTranslationProvider(provider) {
     tell();
 }
 
-/** The last translation the server answered: { provider, engine, ok, code, deeplError }, or null before one. */
-export function lastTranslation() {
-    return last;
-}
-
 /** Called by translation_service.js with each answer from the server (not a cached or cancelled one). */
 export function noteTranslation({ provider, engine = null, ok, code = null, deeplError = null }) {
     last = Object.freeze({ provider, engine, ok: Boolean(ok), code, deeplError });

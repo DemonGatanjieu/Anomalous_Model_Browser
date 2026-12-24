@@ -42,6 +42,7 @@ import {
     attentionKeys, dismissFloat, floatState, floatTone, floatWakeIn, hasNewAttention, isTaskActive,
     liftDismissal, parseFloatPosition, pickFloatAsk, pickTracked, shouldAutoShowOnBoot, shouldShowFloat,
 } from './ai_float_state.js';
+import { el } from './ui_dom.js';
 
 const POS_KEY = 'anomalous_ai_float_pos';
 const FOLD_KEY = 'anomalous_ai_float_folded';
@@ -86,13 +87,6 @@ function store(key, value) {
         if (value === null) localStorage.removeItem(key);
         else localStorage.setItem(key, value);
     } catch { /* this viewer's convenience */ }
-}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
 }
 
 // ---------------------------------------------------------------- the card in the canvas

@@ -987,8 +987,6 @@ dialog.anomalous-gallery-viewer[open] {
 
 .anomalous-recipe-empty {
     grid-column: 1 / -1;
-    color: var(--amb-text-muted);
-    text-align: center;
 }
 
 .anomalous-recipe-dialog-overlay {
@@ -1068,22 +1066,6 @@ dialog.anomalous-gallery-viewer[open] {
     font-family: Inter, Roboto, "Segoe UI", sans-serif;
 }
 
-.anomalous-recipe-detail-section-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.anomalous-recipe-detail-section h4 {
-    margin: 0;
-}
-
-.anomalous-recipe-detail-section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
 .anomalous-recipe-inline-title {
     max-width: 100%;
     overflow: hidden;
@@ -1155,28 +1137,6 @@ dialog.anomalous-gallery-viewer[open] {
     font-size: 0.8rem;
     word-break: break-all;
     overflow-wrap: anywhere;
-}
-
-.anomalous-recipe-detail-section {
-    margin-bottom: 12px;
-    padding: 12px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 10px;
-    background: var(--amb-bg-card-hover);
-}
-
-.anomalous-recipe-detail-section-heading {
-    flex-wrap: wrap;
-    justify-content: space-between;
-}
-
-.anomalous-recipe-detail-section-heading small {
-    margin-left: auto;
-}
-
-@keyframes anomalous-recipe-spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
 }
 
 /* Moving the whole workflows kept as materials to the recipes. */
@@ -1272,19 +1232,6 @@ dialog.anomalous-gallery-viewer[open] {
 .anomalous-model-file-btn.is-danger:hover {
     border-color: color-mix(in srgb, var(--amb-lt-danger, #ff6b6b) 50%, transparent);
     background: color-mix(in srgb, var(--amb-lt-danger, #ff6b6b) 12%, transparent);
-}
-
-@keyframes anomalous-recipe-parameter-panel-switch {
-    0% {
-        opacity: 0.58;
-        transform: translateX(12px);
-        filter: saturate(1.35);
-    }
-    100% {
-        opacity: 1;
-        transform: translateX(0);
-        filter: saturate(1);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1608,12 +1555,6 @@ dialog.anomalous-gallery-viewer[open] {
     font-size: 0.8rem;
 }
 
-/* Recipe library discovery and semantic version diff. */
-.anomalous-recipe-badge-tag {
-    border: 0;
-    cursor: pointer;
-}
-
 .anomalous-recipe-version-diff {
     flex: 1 1 100%;
     margin-top: 8px;
@@ -1691,17 +1632,6 @@ dialog.anomalous-gallery-viewer[open] {
 
 /* Secondary Actions Group */
 
-@keyframes anomalous-recipe-dropdown-fadein {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 /* Ghost Button (secondary text button) */
 .anomalous-btn-ghost {
     position: relative;
@@ -1733,17 +1663,6 @@ dialog.anomalous-gallery-viewer[open] {
 .anomalous-btn-ghost:active {
     transform: translateY(1px);
     filter: brightness(0.95);
-}
-
-@keyframes anomalous-parameter-switch {
-    0% {
-        opacity: 0;
-        transform: translateY(12px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 /* Node Parameter Card Styling */

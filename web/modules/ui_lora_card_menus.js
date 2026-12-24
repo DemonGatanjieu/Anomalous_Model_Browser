@@ -9,19 +9,13 @@
 
 import { translate as t } from './locales_model_sources.js';
 import { materialNodeHeading } from './material_inspector.js';
+import { el } from './ui_dom.js';
 import { loraSyncPrefs, loraSyncTicks } from './ui_lora_auto_sync.js';
 
 const GEAR_SVG = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.3"/><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1"/></svg>';
 const MARGIN = 10;
 
 let openState = null;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function nodeLabel(item, targets) {
     const base = `${materialNodeHeading(item.node) || item.node.type} #${item.node.id}`;

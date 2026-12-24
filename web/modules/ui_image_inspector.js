@@ -2,7 +2,7 @@
  * Image workbench metadata inspector and its tab content.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { text } from './ui_dom.js';
 import { outputModelList } from './ui_output_models.js';
 import { buildPromptsStation } from './ui_prompt_candidates.js';
@@ -14,8 +14,6 @@ import {
     applyPromptRolesToBlocks,
     mergePromptRoleOverrides,
 } from './material_inspector.js';
-
-const t = (key, params) => translate(key, params);
 
 /**
  * Build Specs Bento Grid
@@ -153,7 +151,6 @@ function buildSpecsGrid(params, blocks, item, suggestedName, context) {
 
     return grid;
 }
-
 
 /**
  * Build Workflow Nodes Section

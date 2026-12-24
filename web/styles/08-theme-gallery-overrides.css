@@ -38,7 +38,7 @@ html.theme-abyssal-scarlet :is(#anomalous-modal, .anomalous-prompt-studio-drawer
 
 .theme-abyssal-scarlet #anomalous-content {
     background-color: #0c0510 !important;
-    background-image: 
+    background-image:
         radial-gradient(ellipse 75% 55% at 50% -5%, rgba(220, 20, 60, 0.14) 0%, rgba(38, 12, 30, 0.06) 55%, transparent 100%),
         radial-gradient(ellipse 55% 45% at 85% 95%, rgba(139, 92, 246, 0.08) 0%, transparent 100%) !important;
 }
@@ -65,16 +65,8 @@ html.theme-abyssal-scarlet :is(#anomalous-modal, .anomalous-prompt-studio-drawer
     right: 0 !important;
     width: 1px !important;
     height: 100% !important;
-    background: linear-gradient(180deg, 
-        rgba(220, 20, 60, 0) 0%, 
-        rgba(220, 20, 60, 0.45) 20%, 
-        rgba(255, 51, 102, 0.7) 50%, 
-        rgba(147, 51, 234, 0.45) 80%, 
-        rgba(220, 20, 60, 0) 100%
-    ) !important;
     pointer-events: none !important;
     z-index: 5 !important;
-    box-shadow: none !important;
 }
 
 .theme-abyssal-scarlet #anomalous-grid {
@@ -368,11 +360,11 @@ html.theme-abyssal-scarlet dialog.anomalous-gallery-viewer {
 /* 11. Task 9: Master Container Geometric Details, Watermarks & Floating Tooltips */
 /* Abyssal Scarlet Mode override for energy divider */
 .theme-abyssal-scarlet #anomalous-sidebar-wrapper::after {
-    background: linear-gradient(180deg, 
-        rgba(220, 20, 60, 0) 0%, 
-        rgba(220, 20, 60, 0.45) 20%, 
-        rgba(255, 51, 102, 0.7) 50%, 
-        rgba(147, 51, 234, 0.45) 80%, 
+    background: linear-gradient(180deg,
+        rgba(220, 20, 60, 0) 0%,
+        rgba(220, 20, 60, 0.45) 20%,
+        rgba(255, 51, 102, 0.7) 50%,
+        rgba(147, 51, 234, 0.45) 80%,
         rgba(220, 20, 60, 0) 100%
     ) !important;
     box-shadow: none !important;
@@ -421,7 +413,6 @@ html.theme-abyssal-scarlet dialog.anomalous-gallery-viewer {
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 0 0 auto;
 }
 
 .anomalous-header-center {
@@ -439,7 +430,6 @@ html.theme-abyssal-scarlet dialog.anomalous-gallery-viewer {
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    flex: 0 0 auto;
 }
 
 #anomalous-header button {

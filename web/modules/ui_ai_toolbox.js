@@ -22,7 +22,7 @@ import {
     readPickerState, readRecent, rememberBase, rememberFacet, rememberKind,
     resolveOpenKind, standingInWithFavorites, taskEffectivePicks, totalPicks,
 } from './ai_toolbox_state.js';
-import { card, detail, el, refreshCard, renderPickedBar, syncNoteInputs, tbButton as button } from './ui_ai_toolbox_cards.js';
+import { card, detail, refreshCard, renderPickedBar, syncNoteInputs, tbButton as button } from './ui_ai_toolbox_cards.js';
 import { facetOf, facets, packItems, pageNodes, renderBases, renderFacets, renderFilterTabs, renderKindRail, renderModes, renderPackBar, renderSubhead } from './ui_ai_toolbox_sources.js';
 import { icon } from './ui_ai_icons.js';
 import { emptyPicture } from './ui_ai_toolbox_icons.js';
@@ -33,6 +33,7 @@ import { taskTitle } from './ai_task_title.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { openListedModel } from './ui_scan_lists.js';
 import { remindUnpicked } from './ui_ai_model_lock.js';
+import { el } from './ui_dom.js';
 
 const CHUNK = 60;
 const SEARCH_DELAY_MS = 120;
@@ -530,9 +531,4 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
             if (options.focus && !state.focus && byKey.has(keyOf('models', options.focus))) ctx.focus(byKey.get(keyOf('models', options.focus)));
         },
     });
-}
-
-/** The task as the page has it now, for the picker open on it: its picks changed when a message handed things over. */
-export function syncToolboxTask(task) {
-    if (openNow?.body.isConnected && openNow.task === task.id) openNow.updateTask(task);
 }

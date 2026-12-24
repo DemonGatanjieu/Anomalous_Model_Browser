@@ -11,15 +11,9 @@ import { translate as t } from './locales.js';
 import { formatSize } from './file_size.js';
 import { downloadFrom } from './model_download.js';
 import { freeName, pageId, versionId } from './model_versions.js';
+import { el } from './ui_dom.js';
 
 const ERRORS = ['unreachable', 'not_found', 'bad_request']; // the route's answers that have words
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 function versionRow(owner, model, version, here, onOpen) {
     const row = el('div', `anomalous-civitai-version${here ? ' is-here' : ''}`);

@@ -20,8 +20,6 @@ import folder_paths
 
 from .path_utils import atomic_write_json
 
-DEFAULT_TYPES = ['checkpoints', 'loras', 'diffusion_models', 'unet', 'controlnet', 'vae',
-                 'text_encoders', 'clip', 'clip_vision', 'upscale_models']
 LEGACY_TYPE_ALIASES = {'unet': 'diffusion_models', 'clip': 'text_encoders'}
 CANONICAL_DEFAULT_TYPES = ['checkpoints', 'loras', 'diffusion_models', 'controlnet', 'vae',
                            'text_encoders', 'clip_vision', 'upscale_models']
@@ -282,10 +280,6 @@ def upgrade_folder_defaults(path=None):
 def get_folder_view_mode():
     mode = _read_config().get("folder_view_mode", "abstract")
     return "physical" if mode == "physical" else "abstract"
-
-
-def get_all_physical_basenames():
-    return list(_folder_topology()["all_bns"])
 
 
 def get_active_physical_basenames():

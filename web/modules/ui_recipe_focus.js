@@ -6,7 +6,7 @@
  * back); then the section and the other stars are drawn again, the value just marked fading in.
  */
 
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 
@@ -16,7 +16,6 @@ import { workflowParams } from './ui_param_set_keys.js';
 import { shownValue } from './param_compare.js';
 import { MAX_FOCUS, focusEntries, notedFocus, toggledFocus } from './recipe_focus.js';
 
-const t = (key, params) => translate(key, params);
 const starKey = (node, widget) => `${node}\n${widget}`;
 let queue = Promise.resolve(); // changes save one after another, each from what the last one saved
 

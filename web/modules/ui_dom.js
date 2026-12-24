@@ -5,10 +5,18 @@ export function el(tag, className, text) {
     return element;
 }
 
-export function button(className, label, onClick) {
+export function button(className, label, onClick, title = '') {
     const element = el('button', className, label);
     element.type = 'button';
+    if (title) element.title = title;
     if (typeof onClick === 'function') element.onclick = onClick;
+    return element;
+}
+
+/** A button a screen reader calls by its `title`: an icon, or a word too short to say what it does. */
+export function namedButton(className, label, onClick, title = '') {
+    const element = button(className, label, onClick, title);
+    if (title) element.setAttribute('aria-label', title);
     return element;
 }
 

@@ -1,5 +1,6 @@
 import { t } from './interface_settings.js';
 import { formatSize, importKind, missingForLanguage, rowState, textFromFile, usableAsReference } from './tts_setup_api.js';
+import { el, namedButton as button } from './ui_dom.js';
 
 /**
  * One character card of the import window (and the card of files nobody claims).
@@ -27,21 +28,6 @@ const SHORT = {
 const LIST_LIMIT = 60; // clips shown before "show all": a character can bring hundreds
 const IN_CHECKLIST = ['ttsImportWeightsMissing', 'ttsImportNameTaken', 'ttsImportNameTakenVariant', 'ttsBatchNoAudio', 'ttsBatchNoMain',
     'ttsImportNameMissing', 'ttsImportNoFiles', 'ttsBatchDuplicateName', 'ttsImportUnsupportedBlock'];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const btn = el('button', className, label);
-    btn.type = 'button';
-    if (title) { btn.title = title; btn.setAttribute('aria-label', title); }
-    btn.onclick = onClick;
-    return btn;
-}
 
 function input(className, placeholder) {
     const node = el('input', className);

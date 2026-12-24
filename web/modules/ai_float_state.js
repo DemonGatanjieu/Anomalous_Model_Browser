@@ -39,9 +39,6 @@ export function attentionKeys(task) {
     return [...gates, ...openAsks(task, ASKS).map(({ step, block }) => `ask:${step.id}:${block.id}`)];
 }
 
-/** What waits on the user first ('' for nothing). */
-export const attentionKey = task => attentionKeys(task)[0] || '';
-
 /** Whether `task` waits on the user for something not among `keys` (what was known before). */
 export const hasNewAttention = (keys, task) => attentionKeys(task).some(key => !(keys || []).includes(key));
 

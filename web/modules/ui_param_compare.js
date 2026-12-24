@@ -15,6 +15,7 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keyParamTest, onKeyParamsChange, toggleKeyParam } from './key_params.js';
 import { compareParams, isLongText, readParams, shownValue, textDifference } from './param_compare.js';
 import { modelIndex, nameForValue, onModelNamesChange, versionChange } from './model_names.js';
+import { button, el } from './ui_dom.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
 
 const MODE_KEYS = { 0: 'compareModeOn', 2: 'compareModeMuted', 4: 'compareModeBypassed' };
@@ -22,20 +23,6 @@ const SHOWN_TAGS = 10; // per side: a prompt swapped whole lists every tag, the 
 const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
 let openWindow = null;
 let models = null; // the open window's model index (model_names.js): a model value shows by its name and version
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 const canvasGraph = () => app.rootGraph || app.graph;
 const imageQuery = image => `filename=${encodeURIComponent(image.filename)}&subfolder=${encodeURIComponent(image.subfolder || '')}`;
@@ -249,7 +236,7 @@ export function openParamCompare(left, right, { focus = null, nodeId = null } = 
     let read = null;
     let showSame = false; // equal values listed too, so they can be starred
 
-    const overlay = el('div', 'anomalous-dialog-overlay anomalous-compare-overlay');
+    const overlay = el('div', 'anomalous-dialog-overlay');
     const dialog = el('div', 'anomalous-compare-dialog');
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');

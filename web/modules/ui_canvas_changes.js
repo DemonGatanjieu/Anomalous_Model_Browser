@@ -17,22 +17,9 @@ import { textDifference } from './param_compare.js';
 import { promptTagsOf } from './prompt_tags.js';
 import { fetchGlosses, glossOf, pageGlossLang } from './prompt_gloss.js';
 import { bothNumbers, nodeGuide, sizeNotes } from './node_guide.js';
+import { button, el } from './ui_dom.js';
 
 const CUT = '…';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
 
 /** A logged value without the tag its cut ends broke in half. */
 function whole(text) {

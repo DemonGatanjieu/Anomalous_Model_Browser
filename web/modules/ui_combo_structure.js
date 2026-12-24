@@ -19,9 +19,11 @@ import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { typeLabel } from './ui_model_types.js';
 import { showTranslation, translationTarget } from './ui_translation_peek.js';
 
-import { el, button, copyPrompt, ingredientName, fillCover, localState, modelPath as modelRel, inputRole } from './ui_combo_recipe.js';
+import { copyPrompt, ingredientName, fillCover, localState, modelPath as modelRel, inputRole } from './ui_combo_recipe.js';
 import { modelIndex, modelInFolder, valueLabel } from './model_names.js';
+import { button, el } from './ui_dom.js';
 import { scheduleComboSave } from './ui_notebooks.js';
+
 const FIXED_MAX_CHARS = 40; // longer saved values are not listed beside a model
 // Slot names by models folder; other folders use the models page's name.
 const SLOT_NAMES = { diffusion_models: 'comboSlotMainModel', checkpoints: 'comboSlotMainModel', unet: 'comboSlotMainModel',
@@ -117,7 +119,7 @@ function openInputs(structure) {
 
 /** An overlay with `dialog` in it; Esc or a click beside it calls `onClose`. */
 function overlay(dialog, onClose) {
-    const back = el('div', 'anomalous-dialog-overlay anomalous-structure-overlay');
+    const back = el('div', 'anomalous-dialog-overlay');
     back.append(dialog);
     const close = () => {
         back.remove();
@@ -312,7 +314,6 @@ export function renderStructuredCombo(owner, host, note, toolbar) {
     const swaps = new Map();
     host.placementValues = () => swaps.size ? { ...data.values,
         ...Object.fromEntries([...swaps].map(([id, choice]) => [id, choice.rel])) } : null;
-
 
     // Slots in flow order: by node along the links, then by their place on the node.
     const order = chainOrder(structure.nodes.map(item => item.key), structure.links.map(link => [link.from, link.to]));

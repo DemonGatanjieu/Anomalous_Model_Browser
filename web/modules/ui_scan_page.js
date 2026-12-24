@@ -28,6 +28,8 @@ import { placeOfItem } from './link_fetch_data.js';
 import { openScanPicker, pickKey, picksLine } from './ui_scan_picker.js';
 import { renderScanSettings, scanOptions as options } from './ui_scan_settings.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
+import { jsonOrNull as fetchJson } from './http_json.js';
 
 const SHOWN_PICKS = 12; // picked models named on the page; the rest are counted
 const BAND_TILES = 48; // pictures put in the scan card's band (as many as fit show)
@@ -37,29 +39,6 @@ const COUNTING_AFTER_MS = 400; // the counts not there by then: "counting your m
 // | 'notdrawing' | 'excluded' | 'components'. `scroll`: where to put a list shown again after a
 // model's Back. `factsOpen`, `moreOpen`: the scan's full counts, the rarer settings unfolded.
 const pageState = { view: '', scroll: 0, factsOpen: false, moreOpen: false };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
-
-async function fetchJson(url) {
-    try {
-        const res = await fetch(url);
-        return res.ok ? await res.json() : null;
-    } catch {
-        return null;
-    }
-}
 
 /** The counts without the components (they have their own chip). */
 function mainCounts(summary) {

@@ -1,7 +1,6 @@
 /**
  * What the AI's card over the canvas says (ui_ai_float.js places and shows it): the tag's first line by
- * what goes on (ai_float_state.js floatState), as the strip over the workbench's message box says it
- * (ui_ai_now.js): a pause, a step waiting for an OK (Allow, No, a fact or two of what it would do), a
+ * what goes on (ai_float_state.js floatState), in the page's words: a pause, a step waiting for an OK (Allow, No, a fact or two of what it would do), a
  * run (its bar and stop, ui_ai_run_live.js; its progress moves them alone), a call and what it is about,
  * the AI thinking between two calls with its last step, a quiet AI, a task waiting for one, the end with
  * what it made (a task no AI took yet: the line to copy into the AI app). Then the first open question: a pick of one among few or a line answered here (the
@@ -24,34 +23,23 @@ import { askedView, picksView } from './ui_ai_float_pics.js';
 import { floatOutcome } from './ai_float_state.js';
 import { decideGate } from './ui_ai_gate.js';
 import { icon, iconButton } from './ui_ai_icons.js';
-import { questionText } from './ui_ai_now.js';
 import { progressWords, stopButton } from './ui_ai_run_live.js';
 import { draftField, noteTyping, optionDetail, optionLabel, sendAnswer } from './ui_ai_panel.js';
+import { button, el } from './ui_dom.js';
 
 const GATE_LINES = 2;
 const SAID_MS = 2500;
 const SAY_MAX = 1000;
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, run, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = run;
-    if (title) node.title = title;
-    return node;
-}
 
 function row(className, ...parts) {
     const line = el('div', className);
     line.append(...parts);
     return line;
 }
+
+/** What question `block` of panel step `step` asks. */
+const questionText = (step, block) => (block.question_key && t(block.question_key)) || block.question
+    || (step.panel.title_key && t(step.panel.title_key)) || step.panel.title || t('aiNowAsk');
 
 const words = (text, className = 'anomalous-ai-float-words') => Object.assign(el('span', className, text), { title: text });
 

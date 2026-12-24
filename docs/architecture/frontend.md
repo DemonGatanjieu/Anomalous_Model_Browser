@@ -208,7 +208,9 @@ The main surfaces are:
   `node_parameter_sets.js` own the panel's one list of saved values for the node type;
   `ui_apply_receipt.js` is the receipt with Undo after a panel writes to a node.
 
-`ui_dom.js` owns generic `text`, `jsonResponse` and `settle` helpers.
+`ui_dom.js` owns the one `el`, `button`, `namedButton` (read out by its title), `text`, `jsonResponse` and
+`settle` every module uses, `http_json.js` the one way to ask AMB's server (`json`, `post`, `jsonOrNull`, `ask`);
+`const t = translate` wrappers are not needed: import `translate as t`.
 `material_inspector.js` holds the image workbench's metadata helpers and
 node-parameter rendering. `web/modules/prompt_link_resolve.js` reads linked
 encoder text from serialized workflows and live LiteGraph graphs, and consumes

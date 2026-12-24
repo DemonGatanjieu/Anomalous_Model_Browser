@@ -3,20 +3,7 @@ import { translate } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { recommendedModels } from './ui_ai_blocks.js';
 import { POSE_FAMILIES, familyOfBase } from './pose_library.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 /** `kind()`: whose models, "pose" or "depth"; `t`: its words. */
 export function poseModels(owner, scope, kind = () => 'pose', t = translate) {

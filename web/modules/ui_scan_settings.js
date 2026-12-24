@@ -10,6 +10,7 @@
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { scanIcon } from './scan_icons.js';
+import { el } from './ui_dom.js';
 
 export const scanOptions = {
     picked: [], // the picker's items; none: every model
@@ -19,13 +20,6 @@ export const scanOptions = {
     forceOverwrite: false,
     autoFix: true,
 };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function switchFor(key, onChange) {
     const input = el('input', 'anomalous-scan-switch');

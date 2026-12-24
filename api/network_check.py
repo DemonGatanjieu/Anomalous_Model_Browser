@@ -1,6 +1,6 @@
 """GET /anomalous/civitai_check: whether this computer reaches Civitai now, through the proxy in
-Settings -> Network when one is set (net_proxy.py); for Settings' "Test" button and the first-run
-setup. One small request with the key, if one is set, so a key Civitai refuses is told apart;
+Settings -> Network when one is set (net_proxy.py); for Settings' "Test" button and the check
+before an online scan. One small request with the key, if one is set, so a key Civitai refuses is told apart;
 when civitai.com does not answer, Civitai's other address (civitai.red) is asked too, and the
 answer says which one answered (`host`). It goes online, so it answers this computer only
 (local_guard LOCAL_GETS)."""

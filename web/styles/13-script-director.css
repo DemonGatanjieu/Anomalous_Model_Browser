@@ -252,10 +252,7 @@
     background: rgba(var(--amb-ink-rgb), 0.03);
     border: 1px solid var(--amb-border);
     border-radius: 8px;
-    padding: 8px 10px 10px;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
 }
 
 .anomalous-sd-line-card:focus-within {

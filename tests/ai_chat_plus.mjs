@@ -12,7 +12,7 @@ import {
     serializeRefs,
 } from '../web/modules/ai_chat_plus.js';
 import { wayItems } from '../web/modules/ai_toolbox_data.js';
-import { sealedParts, withHidden } from '../web/modules/ai_hide_mark.js';
+import { sealedParts } from '../web/modules/ai_hide_mark.js';
 
 test('wayItems offers only usable and enabled blocks with localized title, about and bilingual search', () => {
     const blocks = [
@@ -61,5 +61,4 @@ test('sealedParts splits [P*] tokens and unsealed marks cleanly while leaving pl
         { type: 'text', value: ' and ' },
         { type: 'text', value: '[P9]' },
     ]);
-    assert.equal(withHidden('use [P1].', sealed), 'use \u27e61girl, swimsuit\u27e7.');
 });

@@ -108,19 +108,6 @@
     color: var(--amb-text-muted);
 }
 
-.anomalous-compare-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--amb-z-popup) + 1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    box-sizing: border-box;
-    background: var(--amb-scrim);
-    backdrop-filter: blur(4px);
-}
-
 .anomalous-compare-dialog {
     --amb-compare-a: var(--amb-link);
     --amb-compare-b: var(--amb-warn);

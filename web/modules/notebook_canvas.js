@@ -10,15 +10,13 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { recordCanvasStep } from './canvas_history.js';
 import { PROMPT_PRESETS } from './prompt_composition.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { STRUCTURED } from './combo_slots.js';
 import { buildStructure } from './combo_structure.js';
 import { chainLoras, isInstalled, loraNodeKind } from './lora_nodes.js';
-
-const t = (key, params) => translate(key, params);
 
 const NEGATIVE_PROMPT = PROMPT_PRESETS.find(card => card.id === 'preset_negative').content;
 const STEP_X = 350;

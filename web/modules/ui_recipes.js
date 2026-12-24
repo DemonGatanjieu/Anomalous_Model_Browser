@@ -8,7 +8,7 @@ import {
 } from './ui_recipe_catalog.js';
 import { formatRecipeText, showRecipeEditDialog } from './ui_recipe_dialogs.js';
 import { showRecipeSaveDialog } from './ui_recipe_save_dialog.js';
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import {
     captureCanvasThumbnail,
@@ -23,7 +23,6 @@ import {
     normaliseIdentity,
 } from './recipe_identity.js';
 
-const t = (key, params) => translate(key, params);
 export async function showRecipes(options = {}) {
     return showRecipeCatalog.call(this, options);
 }

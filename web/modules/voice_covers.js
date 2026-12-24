@@ -9,24 +9,11 @@ import { translate as t } from './locales.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { pictureGrid, thumbUrl } from './ui_ai_gallery_pick.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { button, el } from './ui_dom.js';
 
 const SIZE = 256;
 const TOP_SHARE = 0.12; // of what a tall picture loses, taken from its top
 let known = null; // {name: stamp}
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, run) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = run;
-    return node;
-}
 
 /** The character's name without its version ("角色/日配" -> "角色"). */
 export function baseName(character) {

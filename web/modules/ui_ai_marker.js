@@ -17,6 +17,7 @@
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { pictureShown } from './ai_task_view.js';
+import { el, namedButton as button } from './ui_dom.js';
 
 const TOOLS = [['box', '□'], ['circle', '○'], ['arrow', '↗'], ['pen', '✎'], ['mask', '▧']];
 const MASK_COLOR = 'rgba(255, 64, 160, 0.45)';
@@ -28,24 +29,6 @@ const COLORS = ['#ff4d4f', '#fadb14', '#36cfc9'];
 const MAX_EDGE = 2048;
 const MAX_MARKS = 20;
 const BIG_RELEASE = 0.5; // released boxes past this share of the picture ask first
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    if (title) {
-        node.title = title;
-        node.setAttribute('aria-label', title);
-    }
-    return node;
-}
 
 /** The box around a mark's points (fractions), the form the server keeps. */
 function bounds(mark) {

@@ -21,20 +21,7 @@ import { formatSize } from './file_size.js';
 import { joinPath } from './ui_model_download.js';
 import { renderUsageSection } from './ui_model_usage.js';
 import { anomalousConfirm } from './ui_dialog.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick) {
-    const node = el('button', className, label);
-    node.type = 'button';
-    node.onclick = onClick;
-    return node;
-}
+import { button, el } from './ui_dom.js';
 
 const fileName = (rel) => String(rel).split('/').pop();
 const folderOf = (rel) => String(rel).split('/').slice(0, -1).join('/');

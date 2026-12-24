@@ -3,8 +3,6 @@
 import { nodeModelValues } from './recipe_identity.js';
 import { MODEL_FILE_PATTERN } from './model_picker.js';
 
-const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
-
 function cloneJson(value) {
     if (value === undefined) return undefined;
     return JSON.parse(JSON.stringify(value));

@@ -551,7 +551,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-turn-head { display: -webkit-box; overflow: hidden; color: var(--amb-text-main); font-weight: 650; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .anomalous-copilot-turn-head > .anomalous-tb-icon { display: inline-block; margin: 0 4px; color: var(--cp-warm-text); vertical-align: -2px; }
 .anomalous-copilot-turn-tag { display: inline-block; padding: 1px 8px; color: var(--amb-bg-card); background: var(--cp-warm-text); border-radius: 999px; font-size: 13px; font-weight: 700; }
-.anomalous-copilot-turn-question { min-width: 0; overflow-wrap: anywhere; }
+.anomalous-copilot-turn-question { min-width: 0; }
 .anomalous-copilot-turn-actions,
 .anomalous-copilot-turn-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .anomalous-copilot-turn-status { flex: 1; min-width: 120px; color: var(--amb-text-soft); font-size: 13px; }
@@ -789,7 +789,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 /* Small parts: the work line's tools, what a run used, what was handed, the switcher's own actions. */
 .anomalous-copilot-work-tools { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 4px; padding-left: 24px; }
 .anomalous-copilot-chip.is-quiet { color: var(--amb-text-soft); background: var(--amb-bg-card); }
-.anomalous-copilot-used { color: var(--amb-text-dim); font-size: 13px; overflow-wrap: anywhere; }
+.anomalous-copilot-used { color: var(--amb-text-dim); font-size: 13px; }
 /* One of ComfyUI's templates the AI took, in its stretch of canvas work (ui_copilot_stream.js templateRow). */
 .anomalous-copilot-template { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 6px 6px 0; border-top: 1px solid var(--amb-border); }
 .anomalous-copilot-template-thumb {

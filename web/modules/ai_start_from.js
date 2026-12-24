@@ -40,22 +40,6 @@ export function filterModels(models, { query = '', family = null } = {}) {
     return [...matched.filter(item => item.favourite), ...matched.filter(item => !item.favourite)];
 }
 
-/** Distinct `[family, count]` entries in `models`, ordered by count descending. */
-export function modelFamilies(models) {
-    const counts = new Map();
-    for (const item of models || []) {
-        const family = item.family || '';
-        counts.set(family, (counts.get(family) || 0) + 1);
-    }
-    return [...counts.entries()].sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]));
-}
-
-/** Filters saved workflows by `query` on name, always keeping `keepFile` visible. */
-export function filterWorkflows(workflows, query, keepFile = '') {
-    const words = String(query || '').trim().toLowerCase();
-    return (workflows || []).filter(item => item.file === keepFile || !words || String(item.name || '').toLowerCase().includes(words));
-}
-
 /** Whether `remembered` ({mode, first, second, route, card}) still holds under `ctx`. */
 export function stillValidStartFrom(remembered, { hasNew = false, models = null, ways = null, canOpen = false, workflows = [] } = {}) {
     if (!remembered || typeof remembered !== 'object') return false;
@@ -145,9 +129,4 @@ export function startFactSentence(choice, translate, mark = text => text) {
 /** Puts `factSentence` ahead of `cardNote`. */
 export function composeFirstNote(factSentence, cardNote) {
     return [factSentence, cardNote].map(item => String(item || '').trim()).filter(Boolean).join(' ');
-}
-
-/** Human short name from a `model_id` (`type:idx:sub/file.safetensors` -> `file`). */
-export function modelStem(id) {
-    return String(id || '').split(':').pop().split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
 }

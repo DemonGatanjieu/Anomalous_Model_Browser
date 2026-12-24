@@ -7,13 +7,7 @@
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 /**
  * Builds `{ node, fill({ cover, name, meta, badge }) }`: with `onOpen()` the card is a button that opens the

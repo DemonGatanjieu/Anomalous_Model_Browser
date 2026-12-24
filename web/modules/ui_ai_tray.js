@@ -9,13 +9,7 @@ import { MAX_REF_NOTE, refNote } from './ai_chat_plus.js';
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { thumbUrl } from './ui_ai_gallery_pick.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
+import { el } from './ui_dom.js';
 
 function tool(className, name, label, run) {
     const node = el('button', className);

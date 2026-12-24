@@ -9,13 +9,7 @@ import { translate as t } from './locales.js';
 import { outputUrl } from './ai_task_view.js';
 import { pictureRounds } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-}
+import { el } from './ui_dom.js';
 
 const when = seconds => new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 

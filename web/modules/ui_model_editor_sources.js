@@ -9,24 +9,7 @@
 import { translate as t } from './locales_model_sources.js';
 import { detectPlatform, normalizeUrl, openExternalUrl } from './model_source_links.js';
 import { usableSourceUrl } from './model_source_data.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function button(className, label, onClick, title = '') {
-    const node = el('button', className, label);
-    node.type = 'button';
-    if (title) {
-        node.title = title;
-        node.setAttribute('aria-label', title);
-    }
-    node.onclick = onClick;
-    return node;
-}
+import { el, namedButton as button } from './ui_dom.js';
 
 /** A valid http(s) URL that can safely be opened or displayed as an active link. */
 export function openableUrl(value) {

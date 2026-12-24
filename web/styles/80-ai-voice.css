@@ -131,18 +131,6 @@
     font-weight: 600;
 }
 
-.anomalous-copilot-home-also {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-.anomalous-copilot-home-also > .anomalous-copilot-home-label {
-    margin-bottom: 0;
-}
-
 .anomalous-ai-audio-results {
     display: flex;
     flex-direction: column;

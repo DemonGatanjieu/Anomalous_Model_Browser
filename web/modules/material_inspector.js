@@ -1,15 +1,13 @@
 import { text } from './ui_dom.js';
+
 /** Shared image metadata and node-parameter inspection for the library and workbench. */
-import { translate } from './locales.js';
+import { translate as t } from './locales.js';
 import { hasLinkedPromptText, promptNodeIndex, resolveWorkflowPromptText } from './prompt_link_resolve.js';
-const t = (key, params) => translate(key, params);
+import { previewIsVideo } from './ui_recipe_media.js';
+import { promptRoleLabel } from './ui_recipe_parameter_utils.js';
 
 export function fileBaseName(value) {
     return String(value || '').replace(/\\/g, '/').split('/').pop();
-}
-
-function previewIsVideo(url) {
-    return /\.(?:mp4|webm)(?:$|\?|&|#)/i.test(url || '');
 }
 
 function bindHoverPreviewVideo(video) {
@@ -279,16 +277,6 @@ function isPromptBlock(block) {
         Array.isArray(block.widgets_values) &&
         block.widgets_values.length > 0 &&
         typeof block.widgets_values[0] === 'string';
-}
-
-function promptRoleLabel(role) {
-    return t({
-        positive: 'recipePromptRolePositive',
-        negative: 'recipePromptRoleNegative',
-        both: 'recipePromptRoleBoth',
-        ignored: 'recipePromptRoleIgnored',
-        unknown: 'recipePromptRoleUnknown',
-    }[role] || 'recipePromptRoleUnknown');
 }
 
 export function applyPromptRolesToBlocks(blocks, promptRoles) {

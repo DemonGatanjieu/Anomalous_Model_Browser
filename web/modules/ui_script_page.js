@@ -15,16 +15,10 @@ import { loadScriptLines, mountScriptDirector, scriptCharacter, setScriptDirecto
 import { renderInstallCard, stopAudioStudioPlayback } from './ui_audio_studio.js';
 import { stopGalleryAudio } from './ui_audio_gallery.js';
 import { setActiveAudioFilter, syncAudioSidebarSelection } from './ui_audio_sidebar.js';
+import { el } from './ui_dom.js';
 import { renderVoiceTabs } from './ui_voice_tabs.js';
 
 const renderTokens = new WeakMap();
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 /** A centred message instead of the director, with an optional button. */
 function note(text, action = null) {

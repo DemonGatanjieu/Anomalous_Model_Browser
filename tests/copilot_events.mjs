@@ -1,7 +1,7 @@
 // The AI co-pilot's conversation (web/modules/copilot_events.js): a task's steps told as what a person
 // follows, what the user owes now, what the AI is doing now, and every picture round by round.
 import assert from 'node:assert/strict';
-import { beatOf, newestTaskPicture, pictureCount, pictureRounds, taskEvents, turnOf, unresolvedIds } from '../web/modules/copilot_events.js';
+import { beatOf, pictureCount, pictureRounds, taskEvents, turnOf, unresolvedIds } from '../web/modules/copilot_events.js';
 
 const NOW = 10_000;
 const step = (id, extra = {}) => ({ id, tool: 'describe_canvas', kind: 'look', stage: 'canvas', ok: true, state: 'done', at: NOW - 50, results: [], ...extra });
@@ -115,8 +115,6 @@ const rounds = pictureRounds(task([
 ]));
 assert.deepEqual(rounds.map(round => round.key), ['r1', 'run2', 'run1']);
 assert.equal(pictureCount(task(rounds.map(round => round.step))), 3, 'a picture shown again counts once');
-assert.equal(newestTaskPicture(task([step('run1', { kind: 'run', tool: 'run_workflow', results: [image('a.png'), image('b.png')] })])).filename, 'b.png');
-assert.equal(newestTaskPicture(task([])), null);
 
 // Words kept in both languages are said in the page's one.
 import('../web/modules/copilot_events.js').then(({ oneLanguage }) => {

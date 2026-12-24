@@ -2,8 +2,7 @@
  * Words the user hides from the AI inside a text it otherwise reads (the gist of the prompt box,
  * a message of a private task). The button marks what is selected \u27e6like this\u27e7; Anomalous seals
  * the marked words when the text is handed in (api/ai_sealed.py seal_marked), so the AI gets a
- * token in their place. withHidden() shows such a text to the user again, each token as the
- * words it stands for. marked() marks words Anomalous hands on for the user (a sheet's hidden prompt).
+ * token in their place, and the page shows them again (sealedParts). marked() marks words Anomalous hands on for the user (a sheet's hidden prompt).
  * In the conversation the shown words are veiled until looked at (ui_ai_sealed_veil.js).
  */
 
@@ -43,11 +42,6 @@ export function hideButton(target, say) {
 /** `text` marked to hide, all of it. */
 export function marked(text) {
     return `${OPEN}${String(text).replaceAll(OPEN, '').replaceAll(CLOSE, '')}${CLOSE}`;
-}
-
-/** `text` as the user wrote it: the tokens of `sealed` (the task's) as their words, marked. */
-export function withHidden(text, sealed) {
-    return String(text ?? '').replace(/\[P\d+\]/g, token => (typeof sealed?.[token] === 'string' ? `${OPEN}${sealed[token]}${CLOSE}` : token));
 }
 
 /** Splits `text` into `{type: 'text', value}` and `{type: 'sealed', token, value}` segments for display. */

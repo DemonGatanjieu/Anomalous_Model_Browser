@@ -9,15 +9,9 @@
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { el } from './ui_dom.js';
 
 const HOPS = 8; // how far back a chain is followed
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-}
 
 /** The map as lookups: boxes by id, the links into each box. */
 function graph(map) {

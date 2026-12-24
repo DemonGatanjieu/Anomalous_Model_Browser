@@ -14,7 +14,7 @@ TASK_NEXT = "Continue the requested work. When finished, report(text=…, done=t
 
 
 def _open_again(task_id):
-    """The task a new chat's line names by its id (ui_ai_call.js): opened again if it ended, so begin_task takes it."""
+    """The task a new chat's line names by its id: opened again if it ended, so begin_task takes it."""
     with ai_tasks._lock:
         named = ai_tasks._load().get(task_id)
         if named and named.get("ended"):
@@ -28,7 +28,7 @@ def begin_task(ctx, title, new_task=False, task=None):
         raise ToolError("title is empty: a few words on what the user asked for.")
     if (ctx.get("task") or task) and not new_task:
         _open_again(ctx.get("task") or task)
-    task = ai_tasks.begin_task(  # `task`: the id a new chat's line gives (ui_ai_call.js), read with the call (ai_callers.task_of)
+    task = ai_tasks.begin_task(  # `task`: the id a new chat's line gives, read with the call (ai_callers.task_of)
         ctx.get("client") or "AI", title, new_task=bool(new_task),
         session=ctx.get("session") or "", task_id=ctx.get("task") or task,
     )
