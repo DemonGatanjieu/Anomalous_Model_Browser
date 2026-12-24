@@ -1,29 +1,25 @@
 /**
- * How to connect an AI app to Anomalous (the AI workbench's "Connect an AI", its empty page and a
- * task waiting for an AI). First the way the AI will work, which is which tools the app is offered
- * (ui_ai_tool_set.js: with the workbench, or in the app's own chat; not with a task waiting, which
- * needs every tool); the address follows the choice. Then one thing to do: a sentence to paste to the
- * AI so it sets itself up (and starts on the task, when one waits), and under it a line that turns
- * green once an app has called (connectionLine, GET /anomalous/ai_callers, asked only while the line
- * shows). The rest is folded: the address and the way for each common app, to add it by hand; and
- * rules for the AI app to keep (use Anomalous's tools, never edit pictures with code, say what it
- * did outside). A last line, without a task waiting, leads to Anomalous Stage (ui_stage_connect.js). Only this computer can connect; the
- * address is this page's own. Connecting (connectHint) is a card that opens the guide in place,
- * under a task waiting for an AI (ui_ai_ready.js) and on the empty page.
+ * How to connect an AI app to Anomalous (the AI workbench's "Connect an AI", the co-pilot's hand-off
+ * card). First the way the AI will work, which is which tools the app is offered (ui_ai_tool_set.js:
+ * with the workbench, or in the app's own chat); the address follows the choice. Then one thing to do:
+ * a sentence to give the AI so it sets itself up, pasted, or in an app opened from here (ui_ai_app.js);
+ * and under it a line that turns green once an app has called (connectionLine, GET /anomalous/ai_callers,
+ * asked only while the line shows). The rest is folded: the address and the way for each common app, to
+ * add it by hand; and rules for the AI app to keep (use Anomalous's tools, never edit pictures with code,
+ * say what it did outside). A last line leads to Anomalous Stage (ui_stage_connect.js). Only this computer
+ * can connect; the address is this page's own.
  */
 
 import { translate as t } from './locales.js';
 import { copyText, trackRehearsalDialog } from './ui_dialog.js';
 import { iconButton } from './ui_ai_icons.js';
 import { toolSetPicker } from './ui_ai_tool_set.js';
+import { appButtons, autoLine, connectSentence, copySentence, mcpAddress } from './ui_ai_app.js';
 import { art } from './ui_ai_art.js';
 import { button, el } from './ui_dom.js';
 
 const LOOK_MS = 2500; // how often the guide asks whether an app has come
 const LOOKS_UNSHOWN = 40; // a line never put on the page stops asking
-
-/** The address; `set` 'core' or 'mine' offers a shorter tool list (api/mcp_tool_sets.py). */
-export const mcpAddress = (set = 'all') => `${location.origin}/anomalous/mcp${set === 'all' ? '' : `?tools=${set}`}`;
 
 /** A line to copy: the text and a Copy button that says when it is done. */
 export function copyLine(text, { code = true, label = t('aiCopyAddress'), onCopied = null } = {}) {
@@ -45,15 +41,6 @@ export function copyLine(text, { code = true, label = t('aiCopyAddress'), onCopi
     });
     line.append(body, copy);
     return line;
-}
-
-/** The sentence for the AI: add the server, then (with `title`) start on that task. */
-/** The line to paste into the AI app for task `title`: the short one once an AI app has called AMB, else the one that also connects it. */
-export const handSentence = (title, connected) => (connected ? t('aiHandSentence', { task: title }) : sentenceForAi(title));
-
-export function sentenceForAi(title = '', set = 'all') {
-    const add = t('aiConnectSentence', { url: mcpAddress(set) });
-    return title ? `${add}${t('aiConnectSentenceTask', { task: title })}` : add;
 }
 
 /**
@@ -88,26 +75,38 @@ export function connectionLine() {
     return line;
 }
 
-/** Everything about connecting, as one block. `title`: the task waiting for an AI, if any. */
-export function connectGuide(title = '') {
+/** An AI app opened with the sentence for tool set `set` in it. */
+function openWays(set) {
+    const box = el('div', 'anomalous-ai-connect');
+    const draw = (opened = '') => {
+        const auto = autoLine();
+        box.replaceChildren(el('div', 'anomalous-ai-connect-note', t(opened ? 'aiAppOpenedHint' : 'aiAppHint')),
+            appButtons({ take: doc => copySentence(connectSentence(set), doc), opened: draw }), ...(auto ? [auto] : []));
+    };
+    draw();
+    return box;
+}
+
+/** Everything about connecting, as one block. */
+function connectGuide() {
     const box = el('div', 'anomalous-ai-connect');
     const sentence = el('div', 'anomalous-ai-connect');
     const byHand = el('details', 'anomalous-ai-connect-apps');
     const more = el('details', 'anomalous-ai-connect-apps');
     const fill = (set) => {
-        sentence.replaceChildren(copyLine(sentenceForAi(title, set), { code: false, label: t('aiConnectCopySentence') }));
+        sentence.replaceChildren(copyLine(connectSentence(set), { code: false, label: t('aiConnectCopySentence') }), openWays(set));
         appWays(byHand, mcpAddress(set));
     };
     fill('all');
-    if (!title) box.append(toolSetPicker(fill)); // a task waiting in Anomalous needs every tool
+    box.append(toolSetPicker(fill));
     const rules = copyLine(t('aiConnectRules'), { code: false, label: t('aiConnectCopyRules') });
     rules.classList.add('is-rules');
     more.append(el('summary', '', t('aiConnectMore')), el('div', 'anomalous-ai-connect-app', t('aiConnectRulesWhy')), rules);
     const say = el('div', 'anomalous-ai-connect-step has-art');
-    say.append(art('connect', 'anomalous-ai-connect-art'), el('span', '', t(title ? 'aiConnectSayTask' : 'aiConnectSay')));
+    say.append(art('connect', 'anomalous-ai-connect-art'), el('span', '', t('aiConnectSay')));
     box.append(say, sentence, connectionLine(), byHand, more);
     // Loaded on the press: that window is made of this module's own parts.
-    if (!title) box.append(button('anomalous-ai-connect-stage', t('aiConnectStage'), async () => (await import('./ui_stage_connect.js')).openStageConnect()));
+    box.append(button('anomalous-ai-connect-stage', t('aiConnectStage'), async () => (await import('./ui_stage_connect.js')).openStageConnect()));
     box.append(el('div', 'anomalous-ai-connect-note', t('aiConnectLocal')));
     return box;
 }

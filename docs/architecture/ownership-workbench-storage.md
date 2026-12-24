@@ -147,8 +147,13 @@
   speak, asking with show_panel when a speaker has no voice. No MCP tool or tool description changes. A speak step's
   audio plays under it in the conversation (`ui_ai_audio_results.js`, ComfyUI's /api/view, loaded only when played)
   with the way to the audio gallery. While no AI has taken the task,
-  `ui_copilot_handoff.js` gives the sentence to paste into the AI app, with "Copy, then to the desktop window" as the
-  main button where the browser has that window. `ui_ai_desk_nudge.js` leads to the desktop window when the user
+  `ui_copilot_handoff.js` hands a task no AI took yet to an AI app: opened from here, or its sentence copied.
+  `ui_ai_app.js` holds those words (`connectSentence`, `handSentence`), AMB's address for AI apps, and the buttons that
+  open Claude or Codex on a new conversation with them in it (the apps' own documented links, through a hidden frame;
+  the user presses Send there): on that card, on the canvas card and in the connect guide. Every press copies the
+  sentence too, since the page is not told whether an app came up. The app opened last is kept in the browser
+  (`anomalous_ai_app`) and a task just made opens it by itself until unticked (`openKept`, `tests/open_ai_app.mjs`).
+  `ui_ai_desk_nudge.js` leads to the desktop window when the user
   comes back from another app (blur, then focus at least 4 s later) with the co-pilot or the canvas card in sight: a
   bubble under the button (in the card, a line under its head), once per visit, three times at most, never again
   after Got it or once the window opened by any button (`ui_ai_float_pip.js` sends "anomalous-ai-desk-opened"); kept
@@ -292,13 +297,11 @@
   `ui_ai_art.js` holds the AI pages' pictures (`web/assets`, drawn with ChatGPT in one style) and `emptyState`, an empty
   view made of a picture and one line; `warmArt` asks for the first screens' pictures (a new task's steps)
   at high priority when the window opens (`browser.js` `show`), once per page, so they arrive with the words, and `fadeIn`
-  lets a picture still on its way fade in. `ui_ai_connect.js` says how to connect an AI app: first, without a waiting
-  task, the way the AI works (`ui_ai_tool_set.js`: every tool with the workbench and the canvas card, the short set for
+  lets a picture still on its way fade in. `ui_ai_connect.js` says how to connect an AI app: first the way the AI works (`ui_ai_tool_set.js`: every tool with the workbench and the canvas card, the short set for
   the AI app's own chat, or the user's checklist by stage; the address follows), then a sentence to send the AI so it
-  sets itself up and starts on a waiting task, a line that turns green once an app has called (`connectionLine`), and
-  folded under them the address, each common app's way and the rules, and a last line to `ui_stage_connect.js`; in a window from the list's "Connect an AI",
-  and as a card (`connectHint`) that opens the guide in place on the empty page and over a task waiting for an AI
-  until one has ever come. `ui_ai_start_form.js` holds the three starts that need a page to fill in (`say`, `private`,
+  sets itself up (copied, or an app opened with it), a line that turns green once an app has called (`connectionLine`), and
+  folded under them the address, each common app's way and the rules, and a last line to `ui_stage_connect.js`; in a
+  window from the list's "Connect an AI" and the co-pilot's hand-off card. `ui_ai_start_form.js` holds the three starts that need a page to fill in (`say`, `private`,
   `voice`), opened on the AI page with what the co-pilot's box holds (`ai_start_draft.js`), a way back to it, what is
   ready on this computer (`readyLines`) and what Start ensures; Start makes a prepared task with its switches set (a new
   tab; privacy for the private one) through `ui_ai_handoff.js` `startTask`. Every other start is only the box.

@@ -22,6 +22,7 @@ import { undoChanges } from './ui_ai_chain.js';
 import { drawBeat } from './ui_copilot_beat.js';
 import { drawHome } from './ui_copilot_home.js';
 import { drawHandoff } from './ui_copilot_handoff.js';
+import { handedOf } from './ui_ai_app.js';
 import { aiCame } from './first_steps.js';
 import { drawTaskRail } from './ui_copilot_tasks.js';
 import { anomalousAlert } from './ui_dialog.js';
@@ -101,7 +102,7 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         const waiting = task && beatOf(task).kind === 'waiting';
         box.hidden = !waiting;
         if (!waiting) return box.replaceChildren();
-        const key = `${task.id} ${connected()}`;
+        const key = `${task.id} ${connected()} ${handedOf(task.id).app}`;
         if (box.dataset.task === key) return;
         box.dataset.task = key;
         drawHandoff(box, task, { connected: connected(), toDesk: supportsDesktopPip() ? () => void toDesktop() : null });

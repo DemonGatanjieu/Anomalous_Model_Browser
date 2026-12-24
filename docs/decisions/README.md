@@ -470,3 +470,12 @@ could be typed in three places, and what had been handed over was out of sight o
 becomes a chip on the co-pilot's box with a ready sentence, and Enter sends it. While an AI works, the same box offers to
 send it there. A form of its own is kept only where a box cannot hold what is asked: what to build from, a sealed prompt,
 a script with voices. A new thing to hand over is one more small function beside the others in `ui_ai_handoff.js`, not a window.
+
+## AD-043 — AMB opens the AI app with the words in it, and never sends them
+
+A task reached the AI by hand: copy, find the app's window, open a conversation, paste. AMB now opens the app through the
+link its maker documents (Claude, Codex), on a new conversation with the line already written. The user presses Send: what
+an AI is told, and what it may cost, stays their act. Only apps with a documented link get a button; a guessed one would
+fail without a word. A page is never told whether an app came up, so the line is always copied on the same press and
+the page says what to do if nothing did. Starting an AI in the background, or waking one whose turn has ended, is not done:
+it would spend the user's allowance without a press.

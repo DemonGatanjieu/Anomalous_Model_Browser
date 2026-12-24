@@ -136,6 +136,30 @@
 
 .anomalous-ai-notify { align-self: center; }
 
+/* An AI app opened with the line for it (ui_ai_app.js): in the connect guide, on the co-pilot's hand-off card, on the canvas card. */
+.anomalous-ai-app-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-ai-app-open {
+    display: inline-flex;
+    flex: 1 1 120px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 14px;
+    color: var(--amb-btn-primary-text, #fff);
+    background: var(--amb-btn-primary-bg, var(--amb-link));
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.anomalous-ai-app-open.is-quiet { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.09); }
+.anomalous-ai-app-open:hover { filter: brightness(1.08); }
+.anomalous-ai-app-auto { display: flex; align-items: center; gap: 8px; color: var(--amb-text-soft); font-size: 12.5px; cursor: pointer; }
+.anomalous-ai-app-auto > input { flex: none; margin: 0; accent-color: var(--amb-link); cursor: pointer; }
+
 .anomalous-ai-connect {
     display: flex;
     flex-direction: column;

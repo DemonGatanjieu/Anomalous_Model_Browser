@@ -11,8 +11,8 @@
  * With no task to show yet, or after its head's "New task", the card is the start made small
  * (ui_ai_float_start.js): a task begins right there, on the canvas or in the desktop window over the AI
  * app, and the card follows it from its first word (startAiFloat; the co-pilot's start folds into it).
- * A task just made goes to the desktop window from the press that made it, its line for the AI copied
- * (deskFirst, ui_ai_handoff.js startTask): the first step needs no trip between windows. The card's
+ * A task just made goes to the desktop window from the press that made it (deskFirst), once its line went to the AI
+ * app (handOff, ui_ai_handoff.js startTask): the first step needs no trip between windows. The card's
  * pictures (the results row, a pick among pictures, a viewer) stay on it (ui_ai_float_pics.js); back on
  * the canvas from the desktop window, a bar under the head leads there again in one press.
  * Dragged by its head (kept in this browser), put back at the top by a double-click on it. When it
@@ -27,6 +27,7 @@ import { api } from '../../../scripts/api.js';
 import { resolveLocale, translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
 import { fetchTasks, readTask } from './ai_task_cache.js';
+import { handedOf, openKept } from './ui_ai_app.js';
 import { canHalt, pauseTask } from './ui_ai_halt.js';
 import { hasDraft, hidePanelToast } from './ui_ai_panel.js';
 import { askView, brief, copyHandLine, floatTool, headBrief, lineKey, lineView, sayView } from './ui_ai_float_parts.js';
@@ -60,7 +61,6 @@ const state = {
     heard: false,      // an AI task event came since the page loaded: AMB's closing looks again
     folded: false,
     starting: false,   // the card is the start (ui_ai_float_start.js): a new task begins on it
-    copied: new Set(), // tasks whose line for the AI was copied as they began: the card says so
     backFromDesk: false, // the desktop window came back to the canvas: a bar leads there again
     pos: null,         // where the user dragged it in the canvas, or null: the top middle
     sayOpen: false,
@@ -171,18 +171,21 @@ function renderStart() {
     placement.place();
 }
 
-/** The task just made on the start: the card follows it in the desktop window (taken there now from the canvas), its line copied. */
+/** The task just made on the start: its line goes to the AI app, and the card follows it in the desktop window (taken there now from the canvas). */
 async function started(task) {
     Object.assign(state, { starting: false, task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false });
-    if (isDesktopPipOpen()) await noteCopied(task, card.ownerDocument);
-    else if (await deskFirst(task)) return;
+    if (!state.preview) await handOff(task, card.ownerDocument);
+    if (!isDesktopPipOpen() && await deskFirst(task)) return;
     draw();
     readAgain(task.id);
 }
 
-/** Copies `task`'s line for the AI through `doc`'s window (the one with the focus) and remembers that it did. */
-async function noteCopied(task, doc) {
-    if ((await copyHandLine(task, doc, task.recent_client)).ok) state.copied.add(task.id);
+/**
+ * The line of a task just made goes to the AI app: copied through `doc`'s window, and the app opened last comes up with
+ * it (ui_ai_app.js openKept). Copied first: once the app has the focus this page may no longer copy.
+ */
+export async function handOff(task, doc = document) {
+    openKept(task.id, await copyHandLine(task, doc, task.recent_client));
 }
 
 /** The head's "New task": the card becomes the start, where it is. */
@@ -258,14 +261,14 @@ function render(task, view) {
     if (!state.folded) {
         const [guide, now, shots, asks, sayer] = tag.children;
         const act = rehearsal();
-        const copied = state.copied.has(task.id);
+        const { app = '', copied } = handedOf(task.id);
         const look = (images, image, options) => openViewer(card, images, image, options);
         const all = newestPictures(task);
         const ctx = { open: () => openWorkbench(task), refresh: act ? draw : () => readAgain(task.id), closeSay: () => toggleSay(false),
             says: state.says, saying: () => markSaying(task), previewAction: act, toDesk: !desktop && supportsDesktopPip() ? () => void popOut() : null,
-            copied, view: look, viewAll: all.length ? () => look(all, all[0]) : null };
+            view: look, viewAll: all.length ? () => look(all, all[0]) : null };
         settle(guide, act ? '' : task.id, () => !act && firstStepsLine(task.id));
-        settle(now, lineKey(task, view) + desktop + copied, () => lineView(task, view, ctx))?.update?.(view.step);
+        settle(now, lineKey(task, view) + desktop + copied + app, () => lineView(task, view, ctx))?.update?.(view.step);
         const ask = pickFloatAsk(task, (step, block) => hasDraft(task.id, step.id, block.id));
         const picking = ask?.inline === 'picks'; // the pick holds the pictures then
         settle(shots, picking ? '' : shotsKey(task), () => !picking && shotsView(task, ctx));
@@ -447,13 +450,12 @@ export function floatAiTask(task, closeBrowser) {
 export const popOutAiCard = options => popOut(options);
 
 /**
- * The first step of a task just made (ui_ai_handoff.js startTask, the card's start): its line for the AI copied and
+ * The first step of a task just made (ui_ai_handoff.js startTask, the card's start), its line for the AI copied by then:
  * its card in the desktop window, from the press that made it, so the user goes straight to the AI app. Resolves
  * whether it is there; false where the browser has no such window or gave none (the co-pilot shows the task then).
  */
 export async function deskFirst(task) {
     if (!supportsDesktopPip() || state.preview || coversWindow()) return false; // working full screen: the task opens there
-    await noteCopied(task, document); // from ComfyUI's own window, before the desktop window takes the focus
     Object.assign(state, { starting: false, task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false, drawOnClose: false });
     if (state.copilotOpen) (await import('./ui_copilot.js')).closeCopilot(); // it imports this card: loaded when used
     if (state.browserOpen) state.browser?.()?.close?.();

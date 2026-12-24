@@ -1,56 +1,38 @@
 /**
- * Under the co-pilot's conversation while no AI has taken the task (ui_copilot.js): the sentence to paste into the
- * AI app, Copy, and how to connect one for someone who never did. Copying is the moment the user leaves for the AI
- * app, so where the browser has the desktop window the main button does both: copies, then puts the task's card
- * on the desktop over every app (ui_ai_float_pip.js), where the user still sees it while they paste.
+ * Under the co-pilot's conversation while no AI has taken the task (ui_copilot_sync.js): an AI app opened with the
+ * sentence for it already in the box (ui_ai_app.js), the sentence to copy into any other, and how to connect one for
+ * someone who never did. Opening the app is the moment the user leaves for it, so where the browser has the desktop
+ * window the task's card goes there on the same press (ui_ai_float_pip.js), over every app.
  */
 
 import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
-import { icon } from './ui_ai_icons.js';
+import { appButtons, autoLine, copySentence, handSentence, handedOf } from './ui_ai_app.js';
+import { openConnectGuide } from './ui_ai_connect.js';
 import { notifyLine } from './ui_ai_notify.js';
-import { handSentence, openConnectGuide } from './ui_ai_connect.js';
 import { button, el } from './ui_dom.js';
 
-/** Copies `sentence`; says on `pressed` whether it went. Resolves whether it did. */
-async function copy(sentence, pressed, words) {
-    try {
-        await navigator.clipboard.writeText(sentence);
-        words.textContent = t('copilotCopied');
-        return true;
-    } catch (_) {
-        words.textContent = t('copilotCopyFailed');
-        pressed.classList.add('is-failed');
-        return false;
-    }
-}
-
 /**
- * Draws the hand-off card for `task` into `box`. `connected`: an AI app has called AMB before (the short line then);
- * `toDesk()`: the desktop window, or null where the browser has none.
+ * Draws the hand-off card for `task` into `box`. `ways`: { connected: an AI app has called AMB before (the short
+ * sentence then), toDesk(): the desktop window, or null where the browser has none }.
  */
-export function drawHandoff(box, task, { connected, toDesk }) {
-    const sentence = handSentence(taskTitle(task), connected);
+export function drawHandoff(box, task, ways) {
+    const { app } = handedOf(task.id);
+    const sentence = handSentence(taskTitle(task), ways.connected);
+    const take = doc => copySentence(sentence, doc);
     const card = el('div', 'anomalous-copilot-handoff');
-    card.append(el('div', 'anomalous-copilot-handoff-title', t('copilotNobodyYet')));
-    if (!connected) card.append(button('anomalous-copilot-link', t('copilotConnectSteps'), () => openConnectGuide())); // first, in view on a short window too
-    card.append(el('div', 'anomalous-copilot-handoff-say', t('copilotPasteThis')));
+    card.append(el('div', 'anomalous-copilot-handoff-title', app ? t('aiAppOpened', { app }) : t('copilotNobodyYet')));
+    if (!ways.connected) card.append(button('anomalous-copilot-link', t('copilotConnectSteps'), () => openConnectGuide())); // first, in view on a short window too
+    card.append(el('div', 'anomalous-copilot-handoff-say', t(app ? 'aiAppOpenedHint' : 'aiAppHint')),
+        appButtons({ take, taskId: task.id, opened: () => { drawHandoff(box, task, ways); ways.toDesk?.(); } }));
+    const auto = autoLine();
+    if (auto) card.append(auto);
+    const copy = button('anomalous-copilot-chip is-quiet', t('copilotCopy'), async () => {
+        copy.textContent = t((await take(document)).ok ? 'copilotCopied' : 'copilotCopyFailed');
+    });
     const line = el('div', 'anomalous-copilot-handoff-line');
-    const only = el('button', `anomalous-copilot-chip ${toDesk ? 'is-quiet' : 'is-strong'}`, t(toDesk ? 'copilotCopyOnly' : 'copilotCopy'));
-    only.type = 'button';
-    only.onclick = () => void copy(sentence, only, only);
-    line.append(el('span', 'anomalous-copilot-handoff-sentence', sentence), only);
-    card.append(line);
-    if (toDesk) {
-        const both = el('button', 'anomalous-copilot-handoff-desk');
-        both.type = 'button';
-        const words = el('span', '', t('copilotCopyAndDesk'));
-        both.append(icon('popout', 16), words);
-        both.title = t('copilotCopyAndDeskTip');
-        // Copied first, from ComfyUI's own window: once the desktop window has the focus, this one may no longer copy.
-        both.onclick = async () => { if (await copy(sentence, both, words)) toDesk(); };
-        card.append(both, el('div', 'anomalous-copilot-handoff-why', t('copilotCopyAndDeskWhy')));
-    }
+    line.append(el('span', 'anomalous-copilot-handoff-sentence', sentence), copy);
+    card.append(el('div', 'anomalous-copilot-handoff-say', t('copilotPasteThis')), line);
     const notify = notifyLine(); // a desktop notice when the AI wants the user, while they are elsewhere
     if (notify) card.append(notify);
     box.replaceChildren(card);

@@ -3,13 +3,13 @@
  * what goes on (ai_float_state.js floatState), in the page's words: a pause, a step waiting for an OK (Allow, No, a fact or two of what it would do), a
  * run (its bar and stop, ui_ai_run_live.js; its progress moves them alone), a call and what it is about,
  * the AI thinking between two calls with its last step, a quiet AI, a task waiting for one, the end with
- * what it made (a task no AI took yet: the line to copy into the AI app). Then the first open question: a pick of one among few or a line answered here (the
+ * what it made (a task no AI took yet: an AI app opened with the line for it, or the line copied; ui_ai_app.js). Then the first open question: a pick of one among few or a line answered here (the
  * half-typed words shared with the workbench, ui_ai_panel.js draftField, surface 'float'), else a way to
  * the workbench; and the one line to the AI (POST .../message, as the workbench's message box).
  * `ctx`: { open() (the workbench on this task), refresh() (read the task again), closeSay(), says (task
  * id -> the line half typed), saying() (the head's button follows), previewAction(action) (in the review
  * console's rehearsal: what a press does goes there, and nothing reaches the server), toDesk() (the desktop
- * window, from the canvas), copied (the line for the AI was copied as the task began), view(images, image,
+ * window, from the canvas), view(images, image,
  * options) and viewAll() (the card's viewer, ui_ai_float_pics.js; viewAll null before the first picture) }.
  */
 
@@ -18,7 +18,7 @@ import { stepDetail, templateName, templateOf, toolKey } from './ai_task_view.js
 import { fetchTasks, postTask } from './ai_task_cache.js';
 import { taskTitle } from './ai_task_title.js';
 import { aiCame } from './first_steps.js';
-import { handSentence } from './ui_ai_connect.js';
+import { appButtons, copySentence, handSentence, handedOf } from './ui_ai_app.js';
 import { askedView, picksView } from './ui_ai_float_pics.js';
 import { floatOutcome } from './ai_float_state.js';
 import { decideGate } from './ui_ai_gate.js';
@@ -130,47 +130,35 @@ function rehearsedStop(ctx, stopping) {
     return node;
 }
 
-/** Copies `task`'s line for the AI through `doc`'s window (the one with the focus). Resolves { ok, sentence }. */
+/** Copies `task`'s line for the AI through `doc`'s window; `connected`: an AI app has called AMB before (looked up when not said). Resolves { ok, sentence }. */
 export async function copyHandLine(task, doc = document, connected) {
     connected ??= await fetchTasks(20).then(tasks => tasks.some(item => item.client)).catch(() => false);
-    connected ||= aiCame(); // connected a moment ago, no task taken yet
-    const sentence = handSentence(taskTitle(task), connected);
-    try {
-        await doc.defaultView.navigator.clipboard.writeText(sentence);
-        return { ok: true, sentence };
-    } catch {
-        return { ok: false, sentence };
-    }
+    return copySentence(handSentence(taskTitle(task), connected || aiCame()), doc); // connected a moment ago, no task taken yet
 }
 
 /**
- * A task no AI took yet: the line to copy into the AI app, so it takes the task without the user going back to
- * ComfyUI (the card may be in its desktop window over that app). The short line once an AI app has called AMB
- * before, else the one that also says how to connect. The copy goes through the window the card is in. On the
- * canvas, where the browser has the desktop window (`ctx.toDesk`), the main button copies and then puts the card
- * there: copying is when the user leaves for the AI app.
+ * A task no AI took yet: an AI app opened with the line for it already in the box, or the line copied into another
+ * (short once an AI app has called AMB before, else it also says how to connect). From the canvas, opening the app
+ * puts the card in the desktop window (`ctx.toDesk`): that is when the user leaves for the AI app. The copy goes
+ * through the window the card is in.
  */
 function waitLine(task, ctx) {
-    const said = words(t(ctx.copied ? 'aiFloatCopiedHint' : 'aiFloatWaitingHint'), 'anomalous-ai-float-sub');
-    const copier = (node, then = null) => async () => {
-        if (ctx.previewAction) return void ctx.previewAction({ type: then ? 'copy_line_desk' : 'copy_line' });
-        const { ok, sentence } = await copyHandLine(task, node.ownerDocument);
-        node.lastChild.textContent = t(ok ? 'copilotCopied' : 'copilotCopyFailed');
-        if (ok) return void then?.();
-        said.textContent = sentence; // to select by hand
-        said.classList.add('is-wrap');
-    };
-    const quiet = ctx.toDesk || ctx.copied; // the main button is elsewhere, or it was copied already
-    const copy = button(`anomalous-ai-float-${quiet ? 'link' : 'results'}`, '', null, t('aiFloatCopyLineTip'));
-    copy.onclick = copier(copy);
-    copy.append(icon('copy', 13), el('span', '', t(ctx.copied ? 'aiFloatCopyAgain' : ctx.toDesk ? 'copilotCopyOnly' : 'aiFloatCopyLine')));
-    const lead = ctx.copied ? [icon('check', 14), words(t('aiFloatCopied'))] : [icon('clock', 14), words(t('aiState_waiting'))];
-    const head = row('anomalous-ai-float-row', ...lead, copy);
-    if (!ctx.toDesk) return row('anomalous-ai-float-line is-waiting', head, said);
-    const both = button('anomalous-ai-float-results is-desk', '', null, t('copilotCopyAndDeskTip'));
-    both.onclick = copier(both, ctx.toDesk);
-    both.append(icon('popout', 13), el('span', '', t('copilotCopyAndDesk')));
-    return row('anomalous-ai-float-line is-waiting', head, said, both);
+    const { app, copied } = handedOf(task.id); // as the task began, or by a press here
+    const said = words(t(app ? 'aiAppOpenedHint' : copied ? 'aiFloatCopiedHint' : 'aiFloatWaitingHint'), 'anomalous-ai-float-sub is-wrap');
+    const copy = button('anomalous-ai-float-link', '', async () => {
+        if (ctx.previewAction) return void ctx.previewAction({ type: 'copy_line' });
+        const { ok, sentence } = await copyHandLine(task, copy.ownerDocument);
+        copy.lastChild.textContent = t(ok ? 'copilotCopied' : 'copilotCopyFailed');
+        if (!ok) said.textContent = sentence; // to select by hand
+    }, t('aiFloatCopyLineTip'));
+    copy.append(icon('copy', 13), el('span', '', t(copied ? 'aiFloatCopyAgain' : 'aiFloatCopyLine')));
+    const state = app ? t('aiAppOpened', { app }) : t(copied ? 'aiFloatCopied' : 'aiState_waiting');
+    const apps = appButtons({
+        taskId: task.id, take: doc => copyHandLine(task, doc),
+        opened: () => { ctx.refresh(); ctx.toDesk?.(); },
+        rehearse: ctx.previewAction && (() => ctx.previewAction({ type: 'open_app' })),
+    });
+    return row('anomalous-ai-float-line is-waiting', row('anomalous-ai-float-row', icon(app || copied ? 'check' : 'clock', 14), words(state), copy), said, apps);
 }
 
 function endLine(task, view, ctx) {

@@ -499,24 +499,8 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-handoff-line { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: var(--amb-bg-card); border-radius: 10px; }
 .anomalous-copilot-handoff-sentence { flex: 1; min-width: 0; color: var(--amb-text-soft); font-size: 13px; overflow-wrap: anywhere; }
 .anomalous-copilot-handoff-line .anomalous-copilot-chip.is-quiet { flex: none; background: var(--cp-tonal-strong); }
-/* Copy, then the desktop window: copying is when the user leaves for the AI app (ui_copilot_handoff.js). */
-.anomalous-copilot-handoff-desk {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 38px;
-    padding: 8px 16px;
-    color: var(--amb-btn-primary-text, #fff);
-    background: var(--amb-btn-primary-bg, var(--amb-link));
-    border: 0;
-    border-radius: 999px;
-    font-size: 14px !important;
-    font-weight: 650;
-    cursor: pointer;
-}
-.anomalous-copilot-handoff-desk:hover { filter: brightness(1.08); }
-.anomalous-copilot-handoff-why { margin-top: -2px; color: var(--amb-text-soft); font-size: 13px; text-align: center; }
+.anomalous-copilot-handoff .anomalous-ai-app-open { min-height: 38px; font-size: 14px !important; }
+.anomalous-copilot-handoff .anomalous-ai-app-auto { font-size: 13px; }
 
 /* The AI view's bar. */
 .anomalous-copilot-lens-holder:empty { display: none; }

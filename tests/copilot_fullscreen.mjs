@@ -94,7 +94,7 @@ function anything() {
         set: () => true,
     });
 }
-const calls = { shown: [], copied: 0, folded: 0, stream: null };
+const calls = { shown: [], folded: 0, stream: null };
 const tasks = { a: { id: 'a', title: 'A', steps: [] }, b: { id: 'b', title: 'B', steps: [] } };
 const parts = {
     './ui_dom.js': await import('../web/modules/ui_dom.js'),
@@ -113,7 +113,6 @@ const parts = {
     './ui_copilot_stream.js': { drawStream: (stream, events, ctx) => { calls.stream = ctx; }, givenLine: () => null },
     './ui_copilot_tasks.js': { drawTaskRail() {}, taskListRows: () => [] },
     './ui_copilot_lens.js': { drawPrivacyButton() {}, lensBar: () => null, makeLens: () => null, openPrivacyMenu() {} },
-    './ui_ai_float_parts.js': { copyHandLine: async () => { calls.copied++; return { ok: true }; } },
 };
 globalThis.__copilotHost = from => new Proxy(parts[from] || {}, { get: (own, key) => (key in own ? own[key] : anything()) });
 
@@ -242,9 +241,8 @@ assert.equal(root().hidden, true, 'closed already: nothing more');
 const card = await load('ui_ai_float.js');
 local.setItem('anomalous_copilot_view', 'cover');
 assert.equal(await card.deskFirst({ id: 'new', title: 'New' }).catch(error => `went on: ${error.message}`), false, 'full screen: the co-pilot shows the new task');
-assert.equal(calls.copied, 0, 'nothing copied, no window asked for');
 local.setItem('anomalous_copilot_view', 'dock');
-await card.deskFirst({ id: 'new2', title: 'New 2' }).catch(() => {}); // goes on to the card, past what this page stands in for
-assert.equal(calls.copied, 1, 'docked: the first step goes to the desktop window as before (its line copied first)');
+const docked = await card.deskFirst({ id: 'new2', title: 'New 2' }).catch(error => `went on: ${error.message}`); // to the card, past what this page stands in for
+assert.match(String(docked), /^went on/, 'docked: the first step goes to the desktop window');
 
 console.log('copilot_fullscreen ok');

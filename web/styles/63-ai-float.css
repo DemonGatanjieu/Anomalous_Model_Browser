@@ -251,7 +251,8 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 .anomalous-ai-float-row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 22px; }
 .anomalous-ai-float-row > .anomalous-tb-icon { flex: none; color: var(--amb-text-soft); }
 .anomalous-ai-float-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-ai-float-words.is-wrap { white-space: normal; }
+.anomalous-ai-float-words.is-wrap,
+.anomalous-ai-float-sub.is-wrap { white-space: normal; }
 .anomalous-ai-float-sub {
     overflow: hidden;
     padding-left: 22px;
@@ -564,10 +565,8 @@ html.theme-abyssal-scarlet .anomalous-ai-float {
 }
 
 .anomalous-ai-float-start-back > span { overflow: hidden; text-overflow: ellipsis; }
-.anomalous-ai-float-line.is-waiting .anomalous-ai-float-results > .anomalous-tb-icon { flex: none; }
 
-/* A task no AI took yet, on the canvas: Copy, then the desktop window, as the line's main button. */
-.anomalous-ai-float-results.is-desk { justify-content: center; margin-left: 0; }
+/* A task no AI took yet: the AI apps to open (40-ai-side.css), the line to copy. */
 .anomalous-ai-float-line.is-waiting .anomalous-ai-float-link { display: inline-flex; flex: none; align-items: center; gap: 4px; }
 
 /* Back from another app: the bubble that leads to the desktop window, as a line under the card's head (66-copilot.css). */
