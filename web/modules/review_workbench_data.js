@@ -372,12 +372,13 @@ function sentCalls(task, w) {
     ] : [];
 }
 
-export const handlesWorkbenchRequest = path => path.startsWith('/anomalous/ai_');
+export const handlesWorkbenchRequest = path => path.startsWith('/anomalous/ai_') || path === '/anomalous/first_steps';
 
 export function answerWorkbenchRequest(store, { method = 'GET', path, query = new URLSearchParams(), body, now = seconds() }) {
     method = method.toUpperCase();
     if (!handlesWorkbenchRequest(path)) return { matched: false };
     body = body && typeof body === 'object' && !Array.isArray(body) ? structuredClone(body) : {};
+    if (path === '/anomalous/first_steps') return reply({ shown: false, ended: 1, came: true, task: null, steps: [] });
     if (path === '/anomalous/ai_callers') return method === 'GET'
         ? reply({ last: store.tasks.size ? { client: 'Claude Desktop', at: now - 3 } : null }) : unavailable();
     if (path === '/anomalous/ai_starters' && method === 'GET') return reply({

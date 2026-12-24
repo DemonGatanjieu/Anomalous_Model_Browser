@@ -1,0 +1,60 @@
+/* The getting-started list (ui_first_steps.js): on Home and under the co-pilot's box, the steps and beside them
+   (under them when narrow) the way to hand it to an AI; one line of it over its task and on the canvas card. */
+.anomalous-first-steps {
+    container: amb-first-steps / inline-size;
+    padding: 14px 16px 16px;
+    color: var(--amb-text-main);
+    background: color-mix(in srgb, var(--amb-link) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amb-link) 36%, transparent);
+    border-radius: 16px;
+    font-size: 14px;
+    text-align: start;
+}
+.anomalous-first-steps[hidden], .anomalous-first-steps-line[hidden] { display: none; }
+.anomalous-first-steps-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.anomalous-first-steps-title { margin: 0; font-size: 16px; font-weight: 700; }
+.anomalous-first-steps-count { padding: 1px 9px; color: var(--amb-current-text); background: var(--amb-current-bg); border-radius: 999px; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.anomalous-first-steps-lead { flex: 1; min-width: 0; color: var(--amb-text-muted); font-size: 13px; }
+.anomalous-first-steps-hide { display: grid; flex: none; place-items: center; width: 28px; height: 28px; margin: -4px -6px -4px auto; padding: 0; color: var(--amb-text-muted); background: none; border: 0; border-radius: 50%; }
+.anomalous-first-steps-hide:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.09); }
+.anomalous-first-steps-body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 8px 20px; align-items: center; }
+.anomalous-first-steps-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.anomalous-first-steps-row { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 4px 8px; border-radius: 10px; }
+.anomalous-first-steps-row.is-now { background: rgba(var(--amb-ink-rgb), 0.06); }
+.anomalous-first-steps-mark { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border: 1.5px solid rgba(var(--amb-ink-rgb), 0.38); border-radius: 50%; box-sizing: border-box; }
+.anomalous-first-steps-row.is-now > .anomalous-first-steps-mark { border-color: var(--amb-link); }
+.anomalous-first-steps-row.is-done > .anomalous-first-steps-mark { color: var(--amb-bg-panel); background: var(--amb-ok-text, var(--amb-ok)); border-color: transparent; }
+.anomalous-first-steps-words { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.anomalous-first-steps-name { font-weight: 600; }
+.anomalous-first-steps-say { color: var(--amb-text-muted); font-size: 13px; line-height: 1.5; }
+.anomalous-first-steps-row.is-done .anomalous-first-steps-name { color: var(--amb-text-soft); font-weight: 500; }
+.anomalous-first-steps-link { padding: 0; color: var(--amb-link); background: none; border: 0; font: inherit; font-size: 13px; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
+.anomalous-first-steps-do { flex: none; min-width: 72px; padding: 6px 14px; color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.08); border: 1px solid var(--amb-border); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; }
+.anomalous-first-steps-do:hover:not(:disabled) { border-color: var(--amb-link); }
+.anomalous-first-steps-do.is-now { color: var(--amb-btn-primary-text); background: var(--amb-btn-primary-bg); border-color: transparent; }
+.anomalous-first-steps-do.is-now:hover:not(:disabled) { background: var(--amb-btn-primary-hover); }
+.anomalous-first-steps-do:disabled { opacity: 0.5; cursor: default; }
+.anomalous-first-steps-ai { display: flex; flex-direction: column; gap: 9px; padding: 14px; background: rgba(var(--amb-ink-rgb), 0.05); border-radius: 14px; }
+.anomalous-first-steps-hand { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 12px; color: var(--amb-on-link); background: var(--amb-link); border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 650; }
+.anomalous-first-steps-hand:hover { filter: brightness(1.08); }
+.anomalous-first-steps-ai-say { margin: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.6; }
+.anomalous-first-steps button:not(:disabled) { cursor: pointer; }
+.anomalous-first-steps button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-first-steps-over { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.anomalous-first-steps-over > .anomalous-tb-icon { color: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-first-steps-over > span { flex: 1; min-width: 140px; color: var(--amb-text-muted); font-size: 13px; }
+.anomalous-first-steps.is-over { padding-block: 10px; }
+@container amb-first-steps (width < 560px) {
+    .anomalous-first-steps-body { grid-template-columns: minmax(0, 1fr); }
+    .anomalous-first-steps-ai { order: -1; padding: 0; background: none; }
+    .anomalous-first-steps-lead { display: none; }
+    .anomalous-first-steps-words { flex-direction: column; gap: 0; }
+}
+.anomalous-first-steps-line { display: flex; align-items: center; gap: 10px; padding: 7px 12px; color: var(--amb-text-soft); background: color-mix(in srgb, var(--amb-link) 14%, transparent); border-radius: 10px; font-size: 13px; }
+.anomalous-first-steps-dots { display: inline-flex; flex: none; gap: 4px; }
+.anomalous-first-steps-dots > i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--amb-ink-rgb), 0.24); }
+.anomalous-first-steps-dots > i.is-done { background: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-first-steps-dots > i.is-now { background: var(--amb-link); }
+.anomalous-copilot-guide { flex: none; }
+.anomalous-copilot-guide[hidden] { display: none; }
+.anomalous-copilot-guide > .anomalous-first-steps-line { max-width: 956px; margin: 2px 12px 8px; }

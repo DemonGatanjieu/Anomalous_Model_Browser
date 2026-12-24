@@ -21,7 +21,7 @@ import { undoChanges } from './ui_ai_chain.js';
 import { drawBeat } from './ui_copilot_beat.js';
 import { drawHome } from './ui_copilot_home.js';
 import { drawHandoff } from './ui_copilot_handoff.js';
-import { firstPictureCalled } from './ai_first_picture.js';
+import { aiCame } from './first_steps.js';
 import { drawTaskRail } from './ui_copilot_tasks.js';
 
 const READ_MS = 300;
@@ -36,7 +36,7 @@ function el(tag, className, text) {
 
 /** Creates the sync, start-screen, handoff, message-box and rail controller for one co-pilot instance. */
 export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, openAmb, toDesktop, drawTaskStream }) {
-    const connected = () => state.tasks.some(item => item.client) || firstPictureCalled(); // an AI app called AMB before
+    const connected = () => state.tasks.some(item => item.client) || aiCame(); // an AI app called AMB before
 
     function drawBeatBar() {
         drawBeat(state.parts.beat, state.task, () => void refresh());
@@ -169,7 +169,7 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         const holder = el('div', 'anomalous-copilot-home-holder');
         stream.append(holder);
         state.home = drawHome(holder, {
-            ...known, draft: startDraft,
+            ...known, owner: owner(), draft: startDraft,
             start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openAmb('ai'), connect: () => openConnectGuide(),
             voice: () => void openStartForm(owner(), 'voice'), form: (id, seed) => void openStartForm(owner(), id, seed),
         });

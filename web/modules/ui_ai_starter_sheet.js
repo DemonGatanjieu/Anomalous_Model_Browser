@@ -1,7 +1,7 @@
 /**
  * The home page's AI starter cards (ui_ai_starters.js draws them) and the spacious in-workbench
  * starter composer opened directly inside the AI workbench (`renderStarterComposer`: `private`,
- * `picture`, `say`, `plan`, `canvas`, `try`; `plan`: the AI picks saved workflows' presets and how many
+ * `picture`, `say`, `plan`, `canvas`; `plan`: the AI picks saved workflows' presets and how many
  * of each, the run goes on a new tab). A picture to change can come from the computer too (chosen, dropped
  * or pasted); `say`, `plan` and `canvas` take pictures and notes brought along (ui_ai_start_attach.js). "Run my preset" is one of the home page's smaller tool cards
  * (ui_home.js) in its own dialog (`openPresetSheet` -> ui_ai_preset_sheet.js + ui_ai_start_steps.js),
@@ -33,8 +33,8 @@ import { openPopupMenu } from './ui_popup_menu.js';
 
 const NEW_TAB = { canvas: 'new' };
 const MAX_SEALED = 1500;
-const DRAWS = ['try', 'say', 'private'];
-export const COMPOSER_STARTERS = ['private', 'picture', 'say', 'plan', 'canvas', 'try', 'voice'];
+const DRAWS = ['say', 'private'];
+export const COMPOSER_STARTERS = ['private', 'picture', 'say', 'plan', 'canvas', 'voice'];
 export const EXAMPLES = {
     say: ['aiStartSayEx1', 'aiStartSayEx2', 'aiStartSayEx3'],
     private: ['aiStartGistEx1', 'aiStartGistEx2', 'aiStartGistEx3'],
@@ -44,7 +44,6 @@ export const EXAMPLES = {
 
 // lines: [kind] shown under "What happens on Start?" (`aiStartSheet_<kind>`).
 export const STARTERS = [
-    { id: 'try', icon: 'sparkle', tags: ['newTab', 'small'], lines: [['start'], ['kept'], ['mind']] },
     { id: 'plan', icon: 'workflows', tags: ['newTab', 'saved'], lines: [['start'], ['kept'], ['mind']] },
     { id: 'say', icon: 'pencil', tags: ['newTab', 'download'], lines: [['start'], ['kept'], ['mind']] },
     { id: 'picture', icon: 'image', tags: ['original', 'newTab'], lines: [['start'], ['kept'], ['mind']] },
@@ -316,7 +315,6 @@ function canvasFields() {
 
 function composerFields(card, data, owner) {
     if (card.id === 'voice') return voiceFields(owner);
-    if (card.id === 'try') return { nodes: [el('p', 'anomalous-ai-start-empty', t('aiStart_try_body'))], task: () => ({ title: t('aiStartTryTask') }) };
     if (card.id === 'picture') return pictureFields();
     if (card.id === 'private') return privateFields(data);
     if (card.id === 'canvas') return canvasFields();
@@ -464,7 +462,7 @@ function openStarter(owner, data) {
     body.querySelector('textarea, input:not([hidden]), select, button')?.focus();
 }
 
-/** The home page's "Run my preset" card: reads the saved workflows, then opens the sheet. */
+/** The Workflows page's "Run my preset" card (ui_recipe_examples.js): reads the saved workflows, then opens the sheet. */
 export async function openPresetSheet(owner) {
     try {
         const response = await fetch('/anomalous/ai_starters');

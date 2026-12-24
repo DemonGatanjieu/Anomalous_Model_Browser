@@ -9,7 +9,7 @@ and the task's history. Unread messages of the user's come with it as with every
 (ai_panels.attach_pending).
 """
 
-from . import ai_decisions, ai_run_watch, ai_sealed_adjust, ai_sealed_notes, ai_task_runs, ai_tasks, mcp_routes
+from . import first_steps, ai_decisions, ai_run_watch, ai_sealed_adjust, ai_sealed_notes, ai_task_runs, ai_tasks, mcp_routes
 from .mcp_bridge import PageRefused, PageUnavailable, ask_page
 from .mcp_tools import _schema, tool_text
 
@@ -18,6 +18,7 @@ EMPTY_CANVAS = ("The canvas is empty: run_workflow(workflow=<name>) opens a save
                 "opens one to change first, or a gallery picture's own by its file name; list_workflows names them and the examples. "
                 "A picture in several steps (the picture, a redraw on another model, details, an enlargement): add_nodes(plan=[…]).")
 MAX_TEXT = 200
+GOING = ("queued", "running", "asking", "allowed")  # a run's states until it ended
 
 
 def _last_asked(task):
@@ -40,7 +41,7 @@ def _canvas():
 def _next(summary, run, canvas, record=None):
     if summary["asks"]:
         return f"{summary['asks']} question(s) or gate(s) wait for the user: get_answers waits for their answer."
-    if run.get("state") in ("queued", "running", "asking", "allowed"):
+    if run.get("state") in GOING:
         return "A run is going: run_status(wait_seconds=55) waits for it; do not run again."
     if any("not in list" in str(item.get("error")) for item in canvas.get("errors") or ()):
         return ("Use check_workflow_models(brief=true) for missing models and open inputs. Use fix_workflow_models "
@@ -79,6 +80,9 @@ def get_situation(ctx, task=None):
             answer["task"]["privacy_updates"] = privacy_updates
         status = ai_task_runs.status(client, session, task_id)
         run = {key: status[key] for key in ("state", "summary", "pictures") if status.get(key)}
+        listed = first_steps.for_ai(record["id"])  # its own task: the step that is next
+        if listed:
+            answer["first_steps"] = listed
     else:
         summary = {"asks": 0}
         answer["task"] = None
@@ -89,6 +93,8 @@ def get_situation(ctx, task=None):
     if memory and memory.get("total_mb"):
         answer["vram"] = {"total_gb": round(memory["total_mb"] / 1024, 1), "free_gb": round(memory["free_mb"] / 1024, 1)}
     answer["next"] = _next(summary, run, canvas, record)
+    if "first_steps" in answer and not summary["asks"] and run.get("state") not in GOING and not canvas.get("errors"):
+        answer["next"] = "Do first_steps.now."
     # Trim detail before chains and decisions; preserve actionable missing inputs and errors.
     while len(tool_text(answer)) > BUDGET and canvas.get("lines"):
         canvas["lines"].pop()

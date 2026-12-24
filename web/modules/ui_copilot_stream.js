@@ -19,7 +19,7 @@ import { renderPanel } from './ui_ai_panel.js';
 import { progressWords, stopButton, clock } from './ui_ai_run_live.js';
 import { recipeOfRun } from './ai_run_recipe.js';
 import { undoableCount } from './ui_ai_chain.js';
-import { firstHint } from './ui_ai_tour.js';
+import { firstHint } from './ui_ai_hint.js';
 import { audioResults } from './ui_ai_audio_results.js';
 
 const ASKING = new Set(['choices', 'input', 'picks', 'prompts', 'plan']); // the rest of a panel is drawn by the panel's own card

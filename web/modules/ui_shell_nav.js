@@ -19,7 +19,6 @@ import { renderAiWorkbench, watchAiTasks } from './ui_ai_workbench.js';
 import { watchForUser } from './ui_ai_notify.js';
 import { openPosePicker } from './ui_pose_picker.js';
 import { showPromptPage } from './ui_prompt_composer.js';
-import { dismissFirstRunDialog } from './ui_first_run.js';
 import { railPageForKey } from './shell_open_rules.js';
 import { visibleRailTools } from './ui_rail_tools.js';
 import { captureReturnState, restoreReturnState } from './ui_canvas_node_hint.js';
@@ -296,7 +295,6 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
             return;
         }
         if (fromRail && page === 'voices') page = lastVoiceView;
-        if (page !== 'home') dismissFirstRunDialog();
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
             lockReveals();
             owner.stopGalleryQuery?.();
@@ -350,7 +348,6 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     /** Scan, doctor and assistant: image-side pages without a rail entry, opened from the tools. */
     owner.enterToolPage = (page) => {
         owner.clearCanvasHintReturn?.();
-        dismissFirstRunDialog();
         if (owner.nbPanel?.style.display === 'flex') owner.closeWorkspace();
         useDomain('visual');
         current = page;

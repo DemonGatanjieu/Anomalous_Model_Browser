@@ -45,6 +45,8 @@ LEFT_OUT = {("anomalous",): {"cache", "amb-next"}}  # remade when needed
 ALLOWED = frozenset({
     "/anomalous/media_marks", "/anomalous/media_veils", "/anomalous/rating_rules", "/anomalous/gallery_tags",
     "/anomalous/sandbox", "/anomalous/poses/save", "/anomalous/drafts/import",
+    # the getting-started list's ticks (first_steps.py; the cards it would add are refused by skill_pack_install.py)
+    "/anomalous/first_steps",
     # reading a skeleton or a depth map from a picture: previews in temp, the asset in the copy (control_extract.py, extract_ways.py)
     "/anomalous/extract", "/anomalous/extract/cancel", "/anomalous/extract/ways",
     # the prompt library (material_store.py, materials.py, node_material.py)

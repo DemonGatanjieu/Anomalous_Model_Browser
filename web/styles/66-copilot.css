@@ -518,7 +518,6 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-handoff-desk:hover { filter: brightness(1.08); }
 .anomalous-copilot-handoff-why { margin-top: -2px; color: var(--amb-text-soft); font-size: 13px; text-align: center; }
 
-
 /* The AI view's bar. */
 .anomalous-copilot-lens-holder:empty { display: none; }
 .anomalous-copilot-lens { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed var(--amb-border-strong); border-radius: 12px; }
@@ -582,7 +581,6 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 
 /* The start. */
 .anomalous-copilot-home { display: flex; flex-direction: column; gap: 14px; padding: 12px 4px 8px; }
-.anomalous-copilot-home-title { margin: 0; color: var(--amb-text-main); font-size: 22px; font-weight: 680; letter-spacing: -0.01em; }
 .anomalous-copilot-home-ask {
     position: relative;
     display: flex;

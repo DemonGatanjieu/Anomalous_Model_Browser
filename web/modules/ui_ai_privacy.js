@@ -3,7 +3,7 @@
  * of models nobody chose for. The head (ui_ai_task_head.js) has one button for every task, in two parts: which
  * settings are in use (the recommended ones, changed, or off), and "What the AI got ›" so it reads as a button (the
  * words go while the side column is open); the first private task shows a bubble under it until the user says Got
- * it or presses it (ui_ai_tour.js firstHint). It opens Privacy Overview (ui_ai_privacy_overview.js),
+ * it or presses it (ui_ai_hint.js firstHint). It opens Privacy Overview (ui_ai_privacy_overview.js),
  * where they are set (POST /anomalous/ai_tasks/{id} {privacy}). What the AI saw before stays seen. Beside it,
  * when the task's AI app reads the disk by itself, a ⓘ says what the settings cannot keep from it.
  * While model names are kept, the AI speaks of "[M1]": the conversation shows the model instead (ui_ai_sealed_veil.js).
@@ -11,7 +11,7 @@
 
 import { anomalousAlert } from './ui_dialog.js';
 import { openPrivacyOverview } from './ui_ai_privacy_overview.js';
-import { firstHint } from './ui_ai_tour.js';
+import { firstHint } from './ui_ai_hint.js';
 
 /** Turns `task`'s privacy mode to `on`; `changed()` after it was turned. */
 export async function setPrivacy(task, on, changed) {

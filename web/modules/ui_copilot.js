@@ -2,7 +2,7 @@
  * The AI co-pilot: docked beside the canvas, or full screen over the window (remembered in copilot_view.js).
  * Head: back-to-AMB pill (when full screen or opened from AMB), task switcher (ui_copilot_tasks.js), Results
  * (ui_copilot_shelf.js), Privacy (ui_copilot_lens.js), Desktop window, Canvas fold, Full screen / Dock, Close.
- * Body: beat (ui_copilot_beat.js), a newcomer's way to their first picture (ui_first_picture.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
+ * Body: beat (ui_copilot_beat.js), the getting-started list's line on its own task (ui_first_steps.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
  * and message box (ui_ai_message.js); with no task open, the start screen (ui_copilot_home.js).
  * Polling, live event sync, start/handoff, message box and rail live in ui_copilot_sync.js.
  */
@@ -10,7 +10,7 @@
 import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
 import { keptTask, postTask } from './ai_task_cache.js';
-import { beatOf, pictureCount, pictureRounds, taskEvents, turnOf } from './copilot_events.js';
+import { pictureCount, pictureRounds, taskEvents, turnOf } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
 import { openPictures } from './ui_ai_images.js';
 import { canHalt, haltTask } from './ui_ai_halt.js';
@@ -24,8 +24,7 @@ import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './u
 import { drawShelf } from './ui_copilot_shelf.js';
 import { drawPrivacyButton, lensBar, makeLens, openPrivacyMenu } from './ui_copilot_lens.js';
 import { glowFresh, showNodes } from './ui_copilot_glow.js';
-import { aiTourOnce } from './ui_ai_tour.js';
-import { taskGuide } from './ui_first_picture.js';
+import { firstStepsLine } from './ui_first_steps.js';
 import { taskListRows, waitingBadge } from './ui_copilot_tasks.js';
 import { copilotView, rememberCopilotView } from './copilot_view.js';
 import { createCopilotSync } from './ui_copilot_sync.js';
@@ -324,9 +323,11 @@ function drawTask() {
         scrollTo: key => stream.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     });
     sync.renderMessage(task, current);
-    const guided = taskGuide(state.parts.guide, task, { pictures: pictureCount(task), connected: sync.connected(), changed: draw });
-    // Someone without that guide: the tour once, with a picture there and nothing to answer or wait for.
-    if (!guided && !current && pictureCount(task) && !beatOf(task).busy) aiTourOnce(state.root);
+    const { guide } = state.parts;
+    if (guide.dataset.task !== task.id) {
+        guide.dataset.task = task.id;
+        guide.replaceChildren(firstStepsLine(task.id));
+    }
 }
 
 function draw() {

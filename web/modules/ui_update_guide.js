@@ -2,7 +2,6 @@ import { CURRENT_UPDATE_GUIDE, validateUpdateGuide } from './update_guide_data.j
 import { i18n, translate as t } from './locales.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { text } from './ui_dom.js';
-import { startSpotlightTour, ensureTourStyles } from './ui_spotlight_tour.js';
 import { createVersionLine } from './ui_version_manager.js';
 
 const acknowledgedThisSession = new Set();
@@ -38,8 +37,6 @@ export function showUpdateGuide(owner, { force = false, guide = CURRENT_UPDATE_G
     if (!force && hasAcknowledged(guide.id)) return false;
     if (activeGuide) closeUpdateGuide(activeGuide.owner);
 
-    ensureTourStyles();
-
     const scope = createViewScope();
     const previousFocus = document.activeElement;
     const dialog = document.createElement('dialog');
@@ -66,14 +63,6 @@ export function showUpdateGuide(owner, { force = false, guide = CURRENT_UPDATE_G
     title.id = 'anomalous-update-guide-title';
     const body = text(dialog, 'p', '');
     body.id = 'anomalous-update-guide-body';
-    const tourBanner = text(dialog, 'button', t('updateGuideTourBanner') || '💡 想在主界面实地体验？点击开启按键遮罩导览 ›', 'anomalous-update-guide-tour-banner');
-    tourBanner.type = 'button';
-    tourBanner.id = 'anomalous-update-guide-tour-btn';
-    tourBanner.hidden = guide.tour === false;
-    tourBanner.onclick = () => {
-        closeUpdateGuide(owner, true);
-        startSpotlightTour(owner, Array.isArray(guide.tour) ? { steps: guide.tour } : {});
-    };
     const progress = text(dialog, 'p', '', 'anomalous-update-guide-progress');
     progress.setAttribute('aria-live', 'polite');
     const footer = text(dialog, 'div', '', 'anomalous-update-guide-footer');
@@ -84,14 +73,13 @@ export function showUpdateGuide(owner, { force = false, guide = CURRENT_UPDATE_G
     navGroup.style.alignItems = 'center';
     const back = text(navGroup, 'button', t('updateGuideBack'), 'anomalous-btn-ghost');
     const next = text(navGroup, 'button', '', 'anomalous-btn-primary');
-    for (const button of [skip, back, next, tourBanner]) button.type = 'button';
+    for (const button of [skip, back, next]) button.type = 'button';
     let index = 0;
     const render = () => {
         const step = guide.steps[index];
         icon.textContent = step.icon;
         title.textContent = t(step.titleKey);
         body.textContent = t(step.bodyKey);
-        tourBanner.textContent = t('updateGuideTourBanner') || '💡 想在主界面实地体验？点击开启按键遮罩导览 ›';
         progress.textContent = t('updateGuideProgress', { current: index + 1, total: guide.steps.length });
         back.disabled = index === 0;
         next.textContent = t(index === guide.steps.length - 1 ? 'updateGuideDone' : 'updateGuideNext');

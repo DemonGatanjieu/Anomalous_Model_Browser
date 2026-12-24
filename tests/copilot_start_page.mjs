@@ -1,13 +1,15 @@
 // node tests/copilot_start_page.mjs — the co-pilot's start (ui_copilot_home.js) and the canvas card's (ui_ai_float_start.js)
-// as a person uses them, with the real modules and texts: someone new gets the box, the way to their first picture
-// (tests/first_picture.mjs; skipped, one line to connect an AI) and the rows,
+// as a person uses them, with the real modules and texts: someone new gets the box, the getting-started list
+// (tests/first_steps.mjs) and one line on connecting an AI,
 // someone who worked with an AI only the box, the canvas's chips and their tasks; "/" narrows and is worked from the
 // keyboard, a Chinese word half composed neither narrows nor takes; a way to start sends its place of work along; news
 // about tasks or the canvas never touches the box being typed in; in privacy mode a failure is not quoted.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle } from './fake_page/dom.mjs';
 
+let list = { shown: true, ended: null, came: false, task: null, steps: [{ id: 'machine', done: true, gpu: '', vram_gb: 0 }, { id: 'picture', done: false }] }; // api/first_steps.py
 const server = recordingFetch((call) => {
+    if (call.url === '/anomalous/first_steps') return list;
     if (call.url.startsWith('/anomalous/ai_starters')) return { app: null, came: false, models: 1, workflows: [], download_asks: true };
     if (call.url === '/anomalous/ai_tasks') return { task: { id: 't1', title: JSON.parse(call.body).title } };
     return {};
@@ -39,7 +41,6 @@ const calls = [];
 function open(ctx = {}) {
     home?.dispose();
     host?.remove();
-    localStorage.removeItem('anomalous_ai_first_picture'); // another browser
     clearStartDraft();
     calls.length = 0;
     host = document.createElement('div');
@@ -60,40 +61,26 @@ const chips = () => shown('.anomalous-copilot-home-wishes .anomalous-copilot-chi
 // --- who is there ----------------------------------------------------------------------------------
 emptyCanvas();
 let field = open();
-assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'voice']);
-const moreBtn = host.querySelector('.anomalous-copilot-home-more-btn');
-assert.ok(moreBtn && moreBtn.getAttribute('aria-expanded') === 'false');
-fire(moreBtn, 'click');
-assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'plan', 'private', 'voice']);
-assert.equal(host.querySelector('.anomalous-copilot-home-more-btn').getAttribute('aria-expanded'), 'true');
-fire(host.querySelector('.anomalous-copilot-home-more-btn'), 'click');
-assert.deepEqual(shown('.anomalous-copilot-home-start').map(row => row.dataset.start), ['try', 'say', 'picture', 'voice']);
-assert.equal(shown('.anomalous-first-picture').length, 1);
-assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'the guide begins with connecting: said once');
-assert.deepEqual(chips(), [], 'on an empty canvas the rows say it all');
+await settle();
+assert.equal(shown('.anomalous-first-steps').length, 1, 'someone new gets the getting-started list');
+assert.equal(shown('.anomalous-copilot-home-connect').length, 1, 'and one line on how to connect an AI');
+assert.deepEqual(chips(), ['say', 'picture', 'plan']);
 const order = host.querySelector('.anomalous-copilot-home').children.filter(part => !part.hidden);
-assert.ok(order.findIndex(part => part.matches('.anomalous-copilot-home-ask')) <= 1, 'the box comes before any choice');
+assert.ok(order[0].matches('.anomalous-copilot-home-ask'), 'the box comes before all else');
 
-fire(buttonNamed(host, t('firstPictureSkip')), 'click');
-assert.equal(shown('.anomalous-first-picture').length, 0);
-assert.equal(shown('.anomalous-copilot-home-connect').length, 1, 'skipped: one line still says how to connect');
-assert.equal(shown('.anomalous-copilot-home-start').length, 6);
-assert.equal(host.querySelector('.anomalous-copilot-home-more-btn'), null);
-
-open({ tasks: TASKS, connected: true });
-assert.equal(shown('.anomalous-copilot-home-start').length + shown('.anomalous-copilot-home-title').length + shown('.anomalous-copilot-home-connect').length + shown('.anomalous-first-picture').length, 0);
+list = { ...list, came: true, shown: false, ended: 1, steps: [] };
+open({ tasks: TASKS });
+await settle();
+assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'an AI came');
+fire(buttonNamed(host, t('firstStepsOk')), 'click');
+assert.equal(shown('.anomalous-first-steps').length, 0, 'the list, done, says so once and is gone');
 assert.deepEqual(chips(), ['say', 'picture', 'plan']);
 assert.equal(shown('.anomalous-copilot-home-task').length, 1);
 
 open({ read: false });
-assert.equal(shown('.anomalous-copilot-home-start').length, 0, 'before the tasks were read nobody is called new');
-home.update({ tasks: [], read: true });
-assert.equal(shown('.anomalous-copilot-home-start').length, 4, 'newcomer with guide visible starts folded (3 + voice)');
-home.update({ tasks: TASKS, connected: true });
-assert.equal(shown('.anomalous-copilot-home-start').length, 4, 'the page keeps its shape while it is open');
-assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'an AI came: no need to say how to connect one');
-open({ read: 'failed' });
-assert.equal(shown('.anomalous-copilot-home-start').length, 0);
+assert.equal(shown('.anomalous-copilot-home-task').length, 0);
+home.update({ tasks: TASKS, read: true, connected: true });
+assert.equal(shown('.anomalous-copilot-home-task').length, 1);
 
 // --- "/" from the keyboard -------------------------------------------------------------------------
 withNodes();
@@ -167,7 +154,10 @@ assert.equal(rows().length, 0, 'a press elsewhere closes it');
 calls.length = 0;
 press(field, 'Enter');
 assert.deepEqual(calls.map(call => [call[0], call[1], call[2].start]), [['start', '画一只猫', 'plan']]);
+list.came = false;
+emptyCanvas();
 field = open();
+await settle();
 fire(buttonNamed(host, startOf('say').name), 'click');
 assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'the strip takes the place of the line on connecting');
 await settle();
@@ -184,8 +174,6 @@ assert.equal(field.value, 'mine', 'an example never replaces own words');
 calls.length = 0;
 press(field, 'Enter');
 assert.deepEqual(calls, [], 'changing a picture needs one: asked for, nothing sent');
-fire(buttonNamed(host, startOf('private').name), 'click');
-assert.deepEqual(calls, [['form', 'private', { text: 'mine', picture: null }]]);
 
 // --- news does not disturb the typing --------------------------------------------------------------
 withNodes();

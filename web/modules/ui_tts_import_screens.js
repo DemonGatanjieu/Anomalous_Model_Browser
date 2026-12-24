@@ -3,7 +3,7 @@ import { t } from './interface_settings.js';
 /**
  * The fixed screens of the GPT-SoVITS import window (ui_tts_import.js): its frame
  * (header, steps, footer), the toolbar over the cards, the first question (what do you have?), the drop area of
- * batch mode, the "add more" menu, and the spotlight tour steps that explain them.
+ * batch mode, the "add more" menu, and what "?" explains of them.
  * Only markup and callbacks; the window owns all state.
  */
 
@@ -14,35 +14,8 @@ const MODE_SVG = {
     add: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 21v-1a7 7 0 0 1 11-5.7"/><path d="M18 14v6M15 17h6"/></svg>',
 };
 
-/** Steps of the two tours: which element each explains, and its text. */
-export const TOURS = {
-    choose: [
-        { targetSelector: '.anomalous-tts-mode[data-mode="single"]', icon: '👤', titleKey: 'ttsTourSingleTitle', bodyKey: 'ttsTourSingleBody', position: 'bottom' },
-        { targetSelector: '.anomalous-tts-mode[data-mode="batch"]', icon: '📦', titleKey: 'ttsTourBatchTitle', bodyKey: 'ttsTourBatchBody', position: 'bottom' },
-        { targetSelector: '.anomalous-tts-mode[data-mode="add"]', icon: '➕', titleKey: 'ttsTourAddTitle', bodyKey: 'ttsTourAddBody', position: 'bottom' },
-        { targetSelector: '.anomalous-tts-help', icon: '❔', titleKey: 'ttsTourHelpTitle', bodyKey: 'ttsTourHelpBody', position: 'bottom' },
-    ],
-    card: [
-        { targetSelector: '.anomalous-tts-card.is-open .anomalous-tts-check', icon: '📋', titleKey: 'ttsTourChecklistTitle', bodyKey: 'ttsTourChecklistBody', position: 'bottom' },
-        { targetSelector: '.anomalous-tts-card.is-open .anomalous-tts-check-item.is-next', icon: '👉', titleKey: 'ttsTourNextTitle', bodyKey: 'ttsTourNextBody', position: 'bottom' },
-        { targetSelector: '.anomalous-tts-card.is-open .anomalous-tts-card-head', icon: '🏷️', titleKey: 'ttsTourHeadTitle', bodyKey: 'ttsTourHeadBody', position: 'bottom' },
-        { targetSelector: '.anomalous-tts-import .anomalous-tts-footer .anomalous-voice-modal-submit', icon: '✅', titleKey: 'ttsTourImportTitle', bodyKey: 'ttsTourImportBody', position: 'top' },
-    ],
-};
-
-const TOURS_KEY = 'anomalous_tts_import_tours';
-
-/** Tours already shown on this browser (each runs once by itself; "?" replays it). */
-export function seenTours() {
-    try {
-        const ids = JSON.parse(localStorage.getItem(TOURS_KEY) || '[]');
-        return new Set(Array.isArray(ids) ? ids : []);
-    } catch (_) { return new Set(); }
-}
-
-export function markTourSeen(id) {
-    try { localStorage.setItem(TOURS_KEY, JSON.stringify([...seenTours().add(id)])); } catch (_) { /* convenience only */ }
-}
+// What "?" explains: the three choices of the first question, or an open card's parts.
+const HELP = { choose: ['Single', 'Batch', 'Add'], card: ['Checklist', 'Next', 'Head', 'Import'] };
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -80,7 +53,7 @@ export function renderImportToolbar(on) {
 }
 
 /**
- * The window's frame: the header (title, ? replays the tour, × closes), the three
+ * The window's frame: the header (title, ? explains the screen, × closes), the three
  * steps and the footer (summary, where it saves, Cancel, the import button).
  * `on`: `{ help(), close(), submit() }`. `frame.setStep(at)` marks the current step.
  */
@@ -90,7 +63,7 @@ export function renderImportFrame(title, on) {
     heading.append(el('div', 'anomalous-voice-modal-title', title));
     const closeBtn = button('anomalous-voice-modal-close', '×', on.close, t('close'));
     const headerButtons = el('div', 'anomalous-tts-header-buttons');
-    headerButtons.append(button('anomalous-tts-help', '?', on.help, t('ttsTourReplay')), closeBtn);
+    headerButtons.append(button('anomalous-tts-help', '?', on.help, t('ttsHelpOpen')), closeBtn);
     header.append(heading, headerButtons);
 
     const steps = el('ol', 'anomalous-tts-steps');
@@ -113,6 +86,13 @@ export function renderImportFrame(title, on) {
     const footer = el('div', 'anomalous-voice-modal-footer anomalous-tts-footer');
     footer.append(footerInfo, button('anomalous-voice-modal-cancel', t('dialogCancel'), on.close), submit);
     return { header, steps, footer, setStep, summary, saveTo, submit, closeBtn };
+}
+
+/** The words "?" shows over screen `id` ('choose' | 'card'). */
+export function renderHelp(id) {
+    const list = el('dl', 'anomalous-tts-help-words');
+    for (const part of HELP[id]) list.append(el('dt', '', t(`ttsHelp${part}Title`)), el('dd', '', t(`ttsHelp${part}Body`)));
+    return list;
 }
 
 /**

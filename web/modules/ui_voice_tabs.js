@@ -19,7 +19,6 @@ export function renderVoiceTabs(owner, active) {
         tab.type = 'button';
         tab.className = 'anomalous-voice-tab';
         tab.textContent = t(key);
-        tab.dataset.tour = `voice-tab-${page}`;
         tab.setAttribute('role', 'tab');
         tab.setAttribute('aria-selected', String(page === active));
         tab.onclick = () => {

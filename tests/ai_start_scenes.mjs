@@ -84,27 +84,16 @@ assert.equal(server.calls.length, 0, 'looking at the canvas asks no server');
 // --- what fits it -----------------------------------------------------------------------------------
 const on = (name, more = {}) => ({ state: name, name: '', path: '', why: '', picture: null, ...more });
 for (const name of ['empty', 'failed', 'picture', 'plain']) {
-    for (const fresh of [true, false]) {
-        const offered = scenes.canvasStarts(on(name), fresh);
-        assert.ok(offered.length >= 1 && offered.length <= 3, `${name}: at most three`);
-        offered.forEach(id => assert.ok(scenes.startOf(id).name && !scenes.startOf(id).name.startsWith('copilotWish'), id));
-    }
+    const offered = scenes.canvasStarts(on(name));
+    assert.ok(offered.length >= 1 && offered.length <= 3, `${name}: at most three`);
+    offered.forEach(id => assert.ok(scenes.startOf(id).name && !scenes.startOf(id).name.startsWith('copilotWish'), id));
 }
 assert.deepEqual(scenes.canvasStarts(on('empty')), ['say', 'picture', 'plan']);
 assert.equal(scenes.canvasStarts(on('failed'))[0], 'error');
 assert.deepEqual(scenes.canvasStarts(on('picture')), ['upscale', 'change', 'again']);
 assert.deepEqual(scenes.canvasAsks(on('empty')), []);
-assert.ok(!scenes.newcomerStarts(on('empty')).includes('canvas') && scenes.newcomerStarts(on('plain')).includes('canvas'), '"Explain my canvas" needs something on it');
 assert.deepEqual([...scenes.EVERY_START].sort(), [...STARTERS.map(card => card.id), VOICE.id].sort(), 'one set of starts everywhere');
 assert.equal(scenes.startOf('constructor'), null);
-
-// --- who is there ----------------------------------------------------------------------------------
-assert.equal(scenes.familiarity([], false), 'wait', 'not read yet is not "none yet"');
-assert.equal(scenes.familiarity([], 'failed'), 'used', 'could not be read: nobody is called new');
-assert.equal(scenes.familiarity([], true), 'new');
-assert.equal(scenes.familiarity([{ id: 'a' }], true), 'new', 'a task no AI ever took: still new');
-assert.equal(scenes.familiarity([{ id: 'a' }, { id: 'b', client: 'app' }], true), 'used');
-assert.equal(scenes.familiarity([{ id: 'b', client: 'app', title: '', title_from: 'auto' }], true), 'new', 'an app that only looked around after connecting did nothing for them yet');
 
 // --- "/" -------------------------------------------------------------------------------------------
 const found = (typed, canvas = on('plain'), recent = []) => scenes.startGroups(canvas, typed, recent).flatMap(group => ids(group.starts));
@@ -159,7 +148,7 @@ assert.equal(fillDraft(draft, 'Fix it', false), 'my own words\nRun it, but at ni
 const front = { path: 'workflows/barn.json', name: 'barn' };
 const picture = { kind: 'pictures', id: 'output/a.png', label: 'a.png', attached: true };
 const other = { kind: 'pictures', id: 'output/b.png', label: 'b.png', attached: true };
-for (const id of ['try', 'say', 'plan', 'picture', 'change', 'upscale']) {
+for (const id of ['say', 'plan', 'picture', 'change', 'upscale']) {
     const made = scenes.startTaskOf(id, 'words', { tab: front, refs: [picture] });
     assert.equal(made.switches.canvas, 'new', `${id}: on a new tab`);
     assert.ok(!made.about.some(item => item.type === 'canvas'), `${id}: not about the open canvas`);

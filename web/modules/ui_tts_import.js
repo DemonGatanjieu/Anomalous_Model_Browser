@@ -9,10 +9,7 @@ import { createFileSources } from './ui_tts_import_sources.js';
 import { createImportPlayer } from './ui_tts_import_player.js';
 import { createUploadQueue } from './ui_tts_import_uploads.js';
 import { createImportFlow } from './ui_tts_import_flow.js';
-import { closeSpotlightTour, isSpotlightTourActive, startSpotlightTour } from './ui_spotlight_tour.js';
-import {
-    TOURS, markTourSeen, renderBatchHero, renderChooseScreen, renderImportFrame, renderImportToolbar, seenTours,
-} from './ui_tts_import_screens.js';
+import { renderBatchHero, renderChooseScreen, renderHelp, renderImportFrame, renderImportToolbar } from './ui_tts_import_screens.js';
 
 /**
  * The GPT-SoVITS import window, through the Anomalous_TTS node. It first asks what
@@ -20,7 +17,7 @@ import {
  * step), many characters or a package (`batch`: a drop area, then files sorted
  * into one card per character, plus a card for files that match no character),
  * or files for an existing character (`add`, also opened straight from a
- * character's "Add files"). A spotlight tour explains each screen the first time.
+ * character's "Add files"). "?" explains the screen in front.
  *
  * Files come from a drop (folders too) or the browser's file or folder dialog, and
  * are uploaded in chunks, a few files at a time, once they are in a character (see
@@ -81,6 +78,7 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
     modal.setAttribute('aria-modal', 'true');
     const noteLine = el('div', 'anomalous-tts-note');
     const cardsBox = el('div', 'anomalous-tts-cards');
+    const help = el('div', 'anomalous-tts-help-box'); // what "?" shows, until pressed again or another screen comes
     const content = el('div', 'anomalous-tts-content');
 
     const uploads = createUploadQueue({
@@ -107,7 +105,6 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
 
     const close = () => { if (!flow.isImporting()) scope.dispose(); };
     scope.onDispose(() => {
-        closeSpotlightTour();
         clearTimeout(refreshTimer);
         uploads.clear();
         player.stop();
@@ -118,7 +115,7 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
 
     // ---- layout: header, steps, content, footer (ui_tts_import_screens.js) ----
     const frame = renderImportFrame(target ? t('ttsImportAddTitle', { name: target }) : t('ttsImportTitle'), {
-        help: () => runTour(currentTour(), true), close, submit: () => flow.importReady(),
+        help: () => (help.firstChild ? help.replaceChildren() : help.replaceChildren(renderHelp(mode === null ? 'choose' : 'card'))), close, submit: () => flow.importReady(),
     });
     const { summary, saveTo, submit, closeBtn } = frame;
 
@@ -141,7 +138,7 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
     });
     // No close on a backdrop click: a stray click would throw away the files and uploads.
     scope.listen(window, 'keydown', (e) => {
-        if (e.key !== 'Escape' || isSpotlightTourActive() || document.querySelector('.anomalous-dialog-overlay')) return;
+        if (e.key !== 'Escape' || document.querySelector('.anomalous-dialog-overlay')) return;
         e.stopPropagation();
         if (menu.classList.contains('is-open')) { menu.classList.remove('is-open'); return; }
         close();
@@ -152,13 +149,6 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
     const hero = renderBatchHero({
         folder: sources.chooseFolder, files: () => sources.chooseFiles(), back: () => { mode = null; draw(); },
     });
-
-    // ---- tours ----
-    const currentTour = () => (mode === null ? 'choose' : cardsBox.querySelector('.anomalous-tts-card.is-open .anomalous-tts-check') && content.contains(cardsBox) ? 'card' : null);
-    function runTour(id, force = false) {
-        if (!id || scope.signal.aborted || isSpotlightTourActive() || (!force && seenTours().has(id))) return;
-        if (startSpotlightTour(null, { steps: TOURS[id] })) markTourSeen(id);
-    }
 
     // ---- drawing ----
     /** Status only: the cards' pills, checklists and problems, the steps and the footer. */
@@ -220,8 +210,8 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
             if (content.firstChild !== toolbar) content.replaceChildren(toolbar, noteLine, cardsBox);
             content.scrollTop = top;
         }
+        help.replaceChildren();
         refresh();
-        setTimeout(() => runTour(currentTour()), 60); // after layout, so the spotlight finds its targets
     }
 
     // Files can be dropped anywhere on the window: on the question screen they are
@@ -235,7 +225,7 @@ export async function openTtsImport({ files = [], target = null, onDone } = {}) 
         },
     });
 
-    modal.append(frame.header, frame.steps, content, frame.footer, dropCover, ...sources.inputs);
+    modal.append(frame.header, frame.steps, help, content, frame.footer, dropCover, ...sources.inputs);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
     if (target) flow.newDraft({ key: groupKey(target), name: target, target });

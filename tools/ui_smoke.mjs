@@ -358,11 +358,13 @@ async function exercise(page, origin, plugin, state) {
             }
         });
     }
-    await step('settings/first-run', async () => {
+    await step('settings/first-steps', async () => {
         await settings('备份与帮助');
-        await button(row('首次设置'),'打开').click();
-        await check('.anomalous-first-run-dialog');
-        await loc('.anomalous-first-run-later').click();
+        await button(row('起步清单'),'打开').click();
+        await check('#anomalous-home-panel .anomalous-first-steps');
+        assert.equal(await loc('#anomalous-home-panel .anomalous-first-steps-row').count() >= 4, true);
+        await loc('#anomalous-home-panel .anomalous-first-steps-hide').click();
+        await loc('#anomalous-home-panel .anomalous-first-steps').waitFor({ state: 'hidden' });
     });
 
     // The UI only discloses presence. Check exact length/content in this private host's config.
@@ -468,7 +470,6 @@ export async function runSmoke() {
             if (location.origin !== expected) return;
             localStorage.setItem('anomalous_lang','zh');
             localStorage.setItem('anomalous_first_run_hidden','1');
-            localStorage.setItem('anomalous_ai_tour_seen','["workbench"]');
         }, origin);
         const page = await context.newPage();
         page.setDefaultTimeout(5000);

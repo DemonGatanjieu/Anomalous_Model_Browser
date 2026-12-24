@@ -1,14 +1,12 @@
 /**
- * Parts of the co-pilot's start (ui_copilot_home.js) under its box: the rows for someone new (a picture, a
- * name and a sentence ready to use, read without opening anything), the strip that says what the way to start
- * just picked will do and leave alone, and the chips for the canvas in front. They only draw; what a press
- * does is the start's (`pick`).
+ * Parts of the co-pilot's start (ui_copilot_home.js) under its box: the strip that says what the way to start just
+ * picked will do and leave alone, and the chips for the canvas in front. They only draw; what a press does is the
+ * start's (`pick`).
  */
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-import { canvasStarts, newcomerStarts, startOf, startSentences } from './ai_start_scenes.js';
-import { starterArt } from './ui_ai_starter_cards.js';
+import { canvasStarts, startOf } from './ai_start_scenes.js';
 import { STARTERS, VOICE, cardTags, readyLines } from './ui_ai_starter_sheet.js';
 
 const FORMED = ['say', 'picture', 'plan']; // their full form asks for more than the box does
@@ -28,33 +26,6 @@ function button(className, text, onClick) {
 }
 
 const cardOf = id => [...STARTERS, VOICE].find(card => card.id === id);
-
-/**
- * The rows for someone new. A row's button is its name and covers the row; the sentence under it is what the
- * press writes (a way to start with a form of its own says what it is instead, with an arrow). `picked`: the
- * one in the box now.
- */
-export function startRows(sense, picked, pick) {
-    const box = el('div', 'anomalous-copilot-home-starts');
-    box.append(el('div', 'anomalous-copilot-home-label', t('copilotStartsLabel')));
-    for (const id of newcomerStarts(sense)) {
-        const start = startOf(id);
-        const row = el('div', `anomalous-copilot-home-start${id === picked ? ' is-on' : ''}`);
-        row.dataset.start = id;
-        const holder = el('span', 'anomalous-copilot-home-start-art');
-        holder.append(starterArt(cardOf(id), '', 20));
-        const words = el('div', 'anomalous-copilot-home-start-words');
-        const head = el('div', 'anomalous-copilot-home-start-head');
-        const open = button('anomalous-copilot-home-start-open', start.name, () => pick(start));
-        head.append(open);
-        if (id === 'try') head.append(el('span', 'anomalous-copilot-home-start-first', t('copilotStartFirst')));
-        const said = start.form || id === 'try' ? t(`aiStart_${id}_body`) : t('copilotStartSays', { words: startSentences(id)[0] });
-        words.append(head, el('span', 'anomalous-copilot-home-start-say', said));
-        row.append(holder, words, ...(start.form ? [icon('chevronRight', 15)] : []));
-        box.append(row);
-    }
-    return box;
-}
 
 /**
  * The strip for picked way to start `start`: its name, what it makes sure of, what is missing for it here
@@ -94,10 +65,10 @@ export function canvasLabel(sense) {
 }
 
 /** At most three chips for the canvas in front, its state as their label; a failure's words under them. */
-export function canvasChips(sense, newcomer, pick) {
+export function canvasChips(sense, pick) {
     const box = el('div', 'anomalous-copilot-home-wishes');
     const chips = el('div', 'anomalous-copilot-home-chips');
-    for (const id of canvasStarts(sense, newcomer)) {
+    for (const id of canvasStarts(sense)) {
         const start = startOf(id);
         const chip = button(`anomalous-copilot-chip is-wish${id === 'error' ? ' is-alert' : ''}`, start.name, () => pick(start));
         chip.dataset.start = id;

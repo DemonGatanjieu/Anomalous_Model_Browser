@@ -321,6 +321,8 @@ back as they were when it opened, on Reset and on close.
 
 ## AD-032 — A first visit meets one button; the rest waits where it is looked for
 
+(The first-run card and the tour are gone since AD-041; the rest stands.)
+
 Four places made a first visit heavy. The first-run card listed four numbered steps (the network, a Civitai
 key, the scan, the tour) before anything was pressed; it is one line and one button now, "Scan my models",
 which checks Civitai on the way. The offline scan, retry and proxy show only when Civitai does not answer,
@@ -337,6 +339,8 @@ taken for one another.
 
 ## AD-033 — A calm three-tier Home, a floating welcome card that docks, and a folded Key option
 
+(Replaced by AD-041.)
+
 Putting the first-run banner, five secondary tool cards, the AI starter bar, a four-button help row and a
 boxed feedback banner on Home stacked four competing visual weights below the four main cards and pushed
 them down on startup. Moving the first-run flow into a centered welcome overlay inside the AMB window lets
@@ -350,6 +354,8 @@ an online scan without a key actually missed covers or left models unmatched. Be
 links share one quiet footer line.
 
 ## AD-034 — First-visit guidance lives inside Models and Gallery, not Home click popups
+
+(Replaced by AD-041.)
 
 New users clicking Home's four main cards still need to discover non-obvious interactions once inside
 (dragging model cards onto the canvas/nodes; dragging output pictures back to restore workflows or
@@ -438,3 +444,20 @@ local address, and AMB works the same without it. AMB does not download, start o
 gives the sentence with which the user's own AI sets it up, and learns that it works when the first scene arrives.
 An SVG comes from an AI, so it is treated as hostile: rebuilt from known shapes and only ever drawn as an image. No
 tool was added: drawing and placing go through `add_nodes`, the guide through `get_toolbox`.
+
+## AD-041 — One getting-started list, ticked by facts, that a person or an AI can work through
+
+Someone new met six guides: a scan card, a four-step first-picture card, a co-pilot tour, a spotlight tour of the window, tip
+strips on two pages and a "try it first" starter. Each kept its own idea of how far the user was, in the browser, and
+none knew what the others had done. There is one list now (`api/first_steps.py`): this computer, the models, a workflow that
+runs here, the experience cards, the first picture. It ends with a picture, since that is what someone installs ComfyUI for.
+
+A step is ticked by what happened (a scan ran, a workflow is open, a picture was made), kept by the server. So it does
+not matter whether the user pressed the button, did it their own way or left it to an AI, and in which order. The AI's
+way is an ordinary task the user makes with one press; `begin_task` and `get_situation` carry the step that is next while
+that task is on, and nothing otherwise. No tool was added, and the tool list costs the AI not a word more. A step that is the
+user's decision (which model to download, how much) says so, and the AI asks there and only there.
+
+The list never blocks a page, never opens by itself for someone who already used AMB, and is gone once done; it can be
+called back. Page tips and tours are not replaced: what a page needs explained belongs in the page's own words.
+Home shows the list, the four everyday jobs and one line to the AI. The other tools have one place, "More" on the rail.

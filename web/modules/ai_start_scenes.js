@@ -17,7 +17,6 @@ export const START_TRIGGER = /^[/\uff0f\u3001](.*)$/; // "/", and what a Chinese
 
 // The ways to start, easiest first; `words`: what else finds them, in either language whatever the window speaks.
 const SCENES = {
-    try: { words: '练习 试试 新手 示例 例子 practice example first test' },
     say: { words: '出图 画图 画 生成 文生图 新图 draw create generate picture text to image' },
     picture: { words: '改图 修图 图生图 换背景 编辑 放大 edit change image photo retouch upscale' },
     plan: { words: '批量 预设 对比 排队 跑图 安排 batch preset compare queue plan' },
@@ -38,8 +37,8 @@ const ASKS = {
     explain: { icon: 'question', words: '讲解 解释 看懂 参数 explain how why' },
 };
 
-/** The ways to start for someone who knows them, the most used first; the practice run comes last. */
-export const EVERY_START = ['say', 'picture', 'plan', 'canvas', 'private', 'voice', 'try'];
+/** The ways to start, the most used first. */
+export const EVERY_START = ['say', 'picture', 'plan', 'canvas', 'private', 'voice'];
 
 const cardOf = id => [...STARTERS, VOICE].find(card => card.id === id) || null;
 const has = (table, id) => Object.prototype.hasOwnProperty.call(table, id);
@@ -55,7 +54,6 @@ export function startOf(id) {
 export function startSentences(id, { why = '', secret = false } = {}) {
     if (id === 'error') return [why && !secret ? t('aiCanvasWish_error', { why }) : t('aiCanvasWish_errorPlain')];
     if (has(ASKS, id)) return [t(`aiCanvasWish_${id}`)];
-    if (id === 'try') return [t('aiStartTryTask')];
     if (id === 'canvas') return [t('aiCanvasWish_explain')];
     return (EXAMPLES[id] || []).map(key => t(key));
 }
@@ -64,8 +62,8 @@ export function startSentences(id, { why = '', secret = false } = {}) {
 export const isExample = id => ['say', 'picture', 'plan'].includes(id);
 
 /** At most three things worth asking first on a canvas like `sense` (ai_canvas_sense.js). */
-export function canvasStarts(sense, newcomer = false) {
-    if (sense.state === 'empty') return newcomer ? ['try', 'say', 'picture'] : ['say', 'picture', 'plan'];
+export function canvasStarts(sense) {
+    if (sense.state === 'empty') return ['say', 'picture', 'plan'];
     if (sense.state === 'failed') return ['error', 'run'];
     if (sense.state === 'picture') return ['upscale', 'change', 'again'];
     return ['run', 'fix', 'more'];
@@ -77,9 +75,6 @@ export function canvasAsks(sense) {
     return [...(sense.state === 'failed' ? ['error'] : []), ...(sense.picture ? ['upscale', 'change', 'again'] : []), 'run', 'more', 'fix', 'explain']
         .filter((id, at, all) => !(id === 'run' && all.includes('again')));
 }
-
-/** The ways to start as rows for someone new; "Explain my canvas" only with something on it. */
-export const newcomerStarts = sense => ['try', 'say', 'picture', 'plan', ...(sense.state === 'empty' ? [] : ['canvas']), 'private', 'voice'];
 
 const plain = text => String(text || '').normalize('NFKC').toLowerCase().trim();
 
@@ -131,20 +126,6 @@ export function rememberStart(id) {
     if (!startOf(id)) return;
     try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentStarts().filter(other => other !== id)].slice(0, RECENT))); } catch { /* this visit only */ }
 }
-
-/**
- * What to show above the starts' choices: 'wait' until the tasks were read (nothing is known yet, so
- * nothing is guessed), 'new' while no AI ever took a task, 'used' after; `read`: false, true or 'failed'.
- * An AI app that only looked around, as one does right after it was connected, has done nothing for them yet.
- */
-export function familiarity(tasks, read = true) {
-    if (read === false) return 'wait';
-    if (read === 'failed' && !tasks.length) return 'used';
-    return tasks.some(task => task.client && !onlyLooked(task)) ? 'used' : 'new';
-}
-
-/** A task an AI app began by itself and only looked in: no words of the user, no name (api/ai_tasks.py names one at its first real step). */
-export const onlyLooked = task => Boolean(task.client) && task.title_from === 'auto' && !task.title;
 
 /**
  * What a task started from the user's words is made of: {title, about, switches, note, refs}. With no way to

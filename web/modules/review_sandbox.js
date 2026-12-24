@@ -10,7 +10,7 @@
  *   step per press in the console (moveSandboxAi, review_sandbox_ai.js);
  * - the canvas in front is a tab of the sandbox's (a blank one, then the shared workflow), its model boxes list
  *   the sandbox's files, and ComfyUI's refresh of those lists is the sandbox's;
- * - the pages forget what they kept of the real library (downloads, the first-run card, the Civitai answer, Tidy's
+ * - the pages forget what they kept of the real library (downloads, the Civitai answer, Tidy's
  *   count, quick search, the canvas bar) and AMB's window starts again from Home.
  * Leaving (here, Reset, ×, the page going away) waits for a scan the sandbox started, closes its tab, puts each
  * of these back and lets the pages read the real library again.
@@ -19,7 +19,6 @@
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { resolveLocale, translate as t } from './locales.js';
-import { forgetFirstPicture } from './ai_first_picture.js';
 import { clearStartDraft, startDraft } from './ai_start_draft.js';
 import { clearTaskCache } from './ai_task_cache.js';
 import { moveOn, nextMove } from './review_sandbox_ai.js';
@@ -37,8 +36,6 @@ import { forgetTidyCount } from './model_placement.js';
 import { forgetSources } from './quick_search_data.js';
 import { forgetCivitaiAnswer } from './scan_connection.js';
 import { isScanRunning } from './scan_runner.js';
-import { resetFirstRun } from './ui_first_run.js';
-import { setPageTipSandbox } from './ui_page_tip.js';
 import { clearDoctorBanner } from './ui_doctor_banner.js';
 import { checkOpenWorkflow, holdOpenCheck } from './model_check_open.js';
 import { closeCopy, showTab } from './mcp_task_tab.js';
@@ -51,7 +48,7 @@ const MODEL_FILE = /\.(safetensors|ckpt|pt|bin|pth|sft|gguf)$/i;
 const KEEP_REAL = new Set(['anomalous_lang', 'anomalous_theme', 'anomalous_theme_abyssal_scarlet']);
 // What a new user's browser does not have yet (prefixes): not there in the sandbox until it writes them.
 const FRESH_AI = ['anomalous_ai_', 'anomalous_copilot_'];
-const FRESH = [...FRESH_AI, 'anomalous_first_run_hidden', 'anomalous_page_tips_seen', 'anomalous_check_on_open', 'anomalous_model_scope', 'anomalous_download_root_'];
+const FRESH = [...FRESH_AI, 'anomalous_check_on_open', 'anomalous_model_scope', 'anomalous_download_root_'];
 const EMPTY_GRAPH = { last_node_id: 0, last_link_id: 0, nodes: [], links: [], groups: [], config: {}, extra: {}, version: 0.4 };
 const BLOCK_TOAST_MS = 3000;
 const SETTLE_MS = 8000;
@@ -284,7 +281,6 @@ async function closeTab() {
 /** What the pages kept of one library, forgotten before the other is read. */
 function forgetPages() {
     resetDownloadMemory();
-    resetFirstRun();
     forgetCivitaiAnswer();
     forgetTidyCount();
     forgetSources();
@@ -295,7 +291,6 @@ function freshAi() {
     forgetCopilot();
     clearTaskCache();
     clearStartDraft();
-    forgetFirstPicture();
     for (const key of [...live.overlay.keys()]) if (FRESH_AI.some(prefix => key.startsWith(prefix))) live.overlay.delete(key);
 }
 
@@ -402,7 +397,6 @@ export async function enterSandbox(getBrowser, onChange) {
     live.putBackAi = setAsideAi();
     forgetPages();
     clearDoctorBanner();
-    setPageTipSandbox(true);
     await window.anomalous_reload_hashes?.();
     await openTab(structuredClone(EMPTY_GRAPH), 'reviewSandboxTab', false);
     home();
@@ -437,7 +431,6 @@ export async function exitSandbox() {
         console.warn('[AMB] Sandbox: putting the canvas back failed.', error);
     }
     forgetPages();
-    setPageTipSandbox(false);
     live.leaving = false;
     markSandboxWindow();
     const browser = owner();

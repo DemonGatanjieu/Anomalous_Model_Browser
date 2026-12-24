@@ -73,7 +73,7 @@ class StarterTests(unittest.TestCase):
         sheet = (PLUGIN / "web" / "modules" / "ui_ai_starter_sheet.js").read_text(encoding="utf-8")
         words = (PLUGIN / "web" / "modules" / "locales.js").read_text(encoding="utf-8")
         cards = re.findall(r"\{ id: '(\w+)', icon: '\w+', tags: \[([^\]]*)\](?:, lines: \[(.*?)\])? \}", sheet)
-        self.assertEqual([card[0] for card in cards], ["try", "plan", "say", "picture", "private", "canvas"])
+        self.assertEqual([card[0] for card in cards], ["plan", "say", "picture", "private", "canvas"])
         keys = set()
         for card, tags, lines in cards:
             keys |= {f"aiStart_{card}_title", f"aiStart_{card}_body"}

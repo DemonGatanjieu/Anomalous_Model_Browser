@@ -125,23 +125,17 @@
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box, drawn once
   and then only told what changed, with a bottom-left `+` menu in `ui_copilot_home_attach.js` to pick gallery pictures, upload
-  local pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots; under it `ui_copilot_home_scenes.js` draws the rows
-  for someone no AI ever worked for (over them the first picture step by step, below), the strip of the way to start picked and the chips for the canvas in front; then the
+  local pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots; under it `ui_copilot_home_scenes.js` draws
+  the strip of the way to start picked and the chips for the canvas in front; the getting-started list (`ui_first_steps.js`) while it lasts; then the
   tasks to go on with). `ai_start_scenes.js` is the one table of the ways to start and of what to ask about a canvas: names,
-  ready sentences, the words that find them, which fit which canvas, who counts as new (`familiarity`), the last two used
+  ready sentences, the words that find them, which fit which canvas, the last two used
   (names only, in the browser) and what the task is made of (`startTaskOf`: a way to start works on a new tab, an ask about
   the canvas on the one open now). `ai_canvas_sense.js` reads that canvas from the page alone, about once a second while a
   start is open: empty, its last run failed or was refused, a saved picture on it, or none of these. `ai_start_draft.js` is
   what is being written, one in memory for the start and the canvas card: a ready sentence gives way to the next, the user's
   own words never do. `ui_ai_slash_list.js` is the list "/" opens in the box (a listbox the box keeps the focus of); in a
   task's message box "/" finds the canvas's asks with the same words (`canvasCommands`). Tests:
-  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). `ai_first_picture.js` (no DOM) holds
-  "Your first picture, step by step": who gets it (nobody an AI ever worked for, settled once, kept in the browser as
-  on / said / connected / over), which of its four steps (connect, say it, paste it, see it) is on at the start and in a
-  task, and `holdFirstPicture` for the workbench rehearsal. `ui_first_picture.js` draws it as a small card: under the box of
-  the start, over a task's conversation, and small in the canvas card and its desktop window; during the first step it
-  asks `/anomalous/ai_callers` every 2.5 s whether an app has come; skipping it also settles the tour
-  (`tests/first_picture.mjs`). In full screen or when opened from AMB's window, the
+  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). In full screen or when opened from AMB's window, the
   head also shows a top-left back pill returning to the previous AMB page, while the close button explicitly closes to
   the canvas.
   "Voice a script" (`ui_ai_voice_sheet.js`, a starter composer on the AI page; the co-pilot opens it through `openStartForm`)
@@ -209,10 +203,7 @@
   number, or `#amb-review` / `?amb_review=1`; loaded only then, styles `styles/64-review-console.css`): it rehearses
   the card on made-up tasks through the card's own drawing (`setAiFloatPreview`: a press on the card goes to the
   console, nothing to the server, nothing kept in the browser), shows the rail of another kind of user
-  (`previewPins`, never kept), opens Home's first-run welcome dialog / scan dock in memory (`previewFirstRun`
-  cycles `idle`, `offline_choice`, `running`, `done_missing_covers`: its buttons scan nothing, Key save stays
-  in memory, and nothing is written to disk or hides the real card), cycles first-visit page tips on Models and
-  Gallery in memory (`previewPageTip`), previews theme and language in `interface_settings.js`, and opens a few
+  (`previewPins`, never kept), previews theme and language in `interface_settings.js`, and opens a few
   windows. `review_workbench.js` runs the six AI workbench scenes through
   the normal task, timeline, composer and Stage views. It owns scene selection, live progress, locale refresh and
   teardown. The preset's view scope closes its pending AI windows, menus and confirmations through
@@ -313,10 +304,7 @@
   sets itself up and starts on a waiting task, a line that turns green once an app has called (`connectionLine`), and
   folded under them the address, each common app's way and the rules, and a last line to `ui_stage_connect.js`; in a window from the list's "Connect an AI",
   and as a card (`connectHint`) that opens the guide in place on the empty page and over a task waiting for an AI
-  until one has ever come. `ui_ai_starters.js` is the home page's "Let the AI do it"
-  (a bar under the tool cards, folded until opened, remembered in the browser: the app that came last, a warning when its
-  list is a short one, shown folded too, six starter cards; drawn at once, what needs `GET /anomalous/ai_starters` fills in
-  when read; `starterGrid` of `ui_ai_starter_cards.js` gives the six cards and a slim bar under them for `voice`, "Voice a script"): the six AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`, `try`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
+  until one has ever come. `ui_ai_starter_cards.js` draws the AI page's cards while it has no task (`starterGrid`: five cards and a slim bar under them for `voice`, "Voice a script"): the AI-task starters (`private`, `picture`, `say`, `plan`, `canvas`) open on the AI page of AMB's window (`openAiStarter` in `ui_ai_workbench.js`) rendering `renderStarterComposer` with a mode-switcher bar; what it starts opens in the co-pilot. `ui_ai_starter_sheet.js`
   holds `STARTERS`, `VOICE`, `cardTags`, and the mode composers (fields, readiness lines, what Start ensures; live gallery preview beside "How should it change?" in `picture`, and `privateFields` in one uncluttered scroll with `sealFlow` / LoRAs), creating a
   prepared task with its switches set (a new tab; privacy for the private card) through `ui_ai_handoff.js` `startTask`;
   a card's tags name only what Anomalous makes sure of. The private card puts the prompt the AI gets as a token
@@ -326,8 +314,8 @@
   (`web/modules/ui_picked_card.js`: cover, name, one line; a press opens the picker, an × drops a LoRA, a dashed card adds one).
   `web/modules/ui_ai_private_sheet.js` adds its optional LoRAs (from the materials catalog with user favourites, named in the first
   message by file name so the task's privacy turns them into tokens, picked in the reusable model picker) and the four-box drawing of what happens to the prompt.
-  "Run my preset", one of the home page's smaller tool cards (`openPresetSheet` reads the saved workflows first;
-  without changes it runs locally via `ui_ai_preset_sheet.js`, whose "same again" line comes under those cards), steps via
+  "Run my preset", a card of the Workflows page after the examples (`ui_recipe_examples.js`) (`openPresetSheet` reads the saved workflows first;
+  without changes it runs locally via `ui_ai_preset_sheet.js`, which opens on what ran last), steps via
   `web/modules/ui_ai_start_steps.js` (numbered dots, one step's question and fields at a time, Back / Next with a
   step's own check, Start on the last).
   For "say" and "private", `web/modules/ui_ai_start_from.js` draws
@@ -336,11 +324,8 @@
   runs with; `tests/preset_run_list.mjs`). `preset_runs.js` runs the list with no AI: the saved
   workflow on a new tab, each preset put on as its Apply button does
   (`recipe_actions.js`) and queued one after another, the tab closed once the run has ended and nobody changed, saved
-  or is looking at it. The private card hands its prompt to the AI marked to hide (`ai_hide_mark.js` marked). `ui_ai_tour.js` holds a newcomer's notes: the workbench's
-  spotlight tour (new task, connecting, gates, the list, a task's ⋯, the timeline, the message box), by itself once a
-  task has its first picture and nothing waits (never over the first picture's steps) and from the home section's "How it works", and `firstHint`, one line with Got it under a
-  control that only shows up later (a run's verdict, the undo of the AI's canvas changes, a private task's Hide).
-  The workbench rehearsal suppresses automatic tours and their saved receipts. `ui_ai_panel.js` clears
+  or is looking at it. The private card hands its prompt to the AI marked to hide (`ai_hide_mark.js` marked). `ui_ai_hint.js` is `firstHint`, one line with Got it under a
+  control that only shows up later (a run's verdict, the undo of the AI's canvas changes, a private task's Hide). `ui_ai_panel.js` clears
   rehearsal-only answer drafts on reset and exit.
   The AI pages' pictures (`web/assets/ai_*.webp`) were made with ChatGPT. `ai_task_view.js` holds
   its rules without DOM (folding reads and chains of the AI's work, tool words, counts, result addresses,

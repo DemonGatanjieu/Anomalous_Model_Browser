@@ -608,6 +608,11 @@
     color: var(--amb-text-main);
 }
 
+/* What "?" explains, over the screen it is about. */
+.anomalous-tts-help-words { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0 20px 12px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--amb-link) 10%, transparent); font-size: 13px; line-height: 1.55; }
+.anomalous-tts-help-words > dt { color: var(--amb-text-main); font-weight: 600; }
+.anomalous-tts-help-words > dd { margin: 0; color: var(--amb-text-soft); }
+
 .anomalous-tts-choose {
     display: flex;
     flex-direction: column;
@@ -1340,17 +1345,6 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-}
-
-.anomalous-tts-file.is-audio {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    padding: 8px 10px;
-    border: 1px solid var(--amb-border);
-    border-left: 3px solid rgba(52, 211, 153, 0.7);
-    border-radius: 9px;
-    background: var(--amb-lt-sunken, rgba(0, 0, 0, 0.18));
 }
 
 .anomalous-tts-card-files > .anomalous-tts-file:not(.is-audio) {

@@ -34,8 +34,7 @@ import { startView } from './ui_ai_float_start.js';
 import { badgeIcon, deskButtons, startHead, taskHead } from './ui_ai_float_head.js';
 import { closeViewer, newestPictures, openViewer, shotsKey, shotsView } from './ui_ai_float_pics.js';
 import { floatPlacement } from './ui_ai_float_drag.js';
-import { firstPictureCalled } from './ai_first_picture.js';
-import { cardGuide } from './ui_first_picture.js';
+import { firstStepsLine } from './ui_first_steps.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
 import { coversWindow } from './copilot_view.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
@@ -271,8 +270,7 @@ function render(task, view) {
         const ctx = { open: () => openWorkbench(task), refresh: act ? draw : () => readAgain(task.id), closeSay: () => toggleSay(false),
             says: state.says, saying: () => markSaying(task), previewAction: act, toDesk: !desktop && supportsDesktopPip() ? () => void popOut() : null,
             copied, view: look, viewAll: all.length ? () => look(all, all[0]) : null };
-        const first = act ? { key: '' } : cardGuide(task, all.length, draw, firstPictureCalled()); // a newcomer's way to their first picture
-        settle(guide, first.key, () => first.key && first.make());
+        settle(guide, act ? '' : task.id, () => !act && firstStepsLine(task.id));
         settle(now, lineKey(task, view) + desktop + copied, () => lineView(task, view, ctx))?.update?.(view.step);
         const ask = pickFloatAsk(task, (step, block) => hasDraft(task.id, step.id, block.id));
         const picking = ask?.inline === 'picks'; // the pick holds the pictures then

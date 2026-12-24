@@ -14,7 +14,7 @@
  */
 
 import { resolveLocale, translate as t } from './locales.js';
-import { firstHint } from './ui_ai_tour.js';
+import { firstHint } from './ui_ai_hint.js';
 import { MAX_REFS, mentions } from './ui_ai_mention.js';
 import { recordRecent } from './ai_toolbox_state.js';
 import { plusMenu } from './ui_ai_plus.js';

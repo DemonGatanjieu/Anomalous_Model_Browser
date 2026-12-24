@@ -3,7 +3,7 @@
  * which saved workflow (a card grid; running what is on the canvas, a few versions together, is the Saves
  * page's job, and a strip over the grid goes there), then the presets as chips that a press lines up to run,
  * each so many times. Anomalous runs the list itself (preset_runs.js), no AI app needed, and keeps the list in
- * this browser: the home page's line runs it again with one press (againLine). Letting an AI plan the run is
+ * this browser: the sheet opens on it the next time. Letting an AI plan the run is
  * the home page's "Say what you want" card (ui_ai_starter_sheet.js `plan`).
  */
 
@@ -68,19 +68,6 @@ async function runNow(owner, run) {
     } catch (error) {
         await anomalousAlert(error.message);
     }
-}
-
-/** The home page's line under the AI cards: the list run last, again with one press; null when none stands. */
-export function againLine(owner, data) {
-    const last = kept(data.workflows);
-    if (!last) return null;
-    const words = t('aiPresetAgain', { name: last.workflow.name, presets: last.picks.length, count: total(last.picks) });
-    const node = button('anomalous-ai-preset-again', words, async () => {
-        node.disabled = true; // a second press while the tab opens would queue it all twice
-        await runNow(owner, { card: last.workflow, picks: named(last.workflow, last.picks), close: last.close });
-        node.disabled = false;
-    });
-    return node;
 }
 
 /** The strip over the cards (and in the sheet with no saved workflow): what is on the canvas runs in versions on the Saves page, not here. */

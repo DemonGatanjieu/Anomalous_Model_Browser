@@ -4,7 +4,7 @@ show_panel / update_panel draw a panel from Anomalous's blocks (ai_panels.py), g
 reads what the user picked or typed on it, log_outside keeps what the AI did with other tools
 (ai_outside.py)."""
 
-from . import ai_answer_wait, ai_darkroom, ai_decisions, ai_marks, ai_message_refs, ai_outside, ai_panels, ai_repaint, ai_run_control, ai_run_tracking, ai_sealed_adjust, ai_sealed_notes, ai_task_links, ai_task_runs, ai_tasks, ai_toolbox, ai_privacy, ai_skills, fit_tips, mcp_routes, reading_view_ai, reference_blocks
+from . import ai_answer_wait, ai_darkroom, ai_decisions, ai_marks, ai_message_refs, ai_outside, ai_panels, ai_repaint, ai_run_control, ai_run_tracking, ai_sealed_adjust, ai_sealed_notes, ai_task_links, ai_task_runs, ai_tasks, ai_toolbox, ai_privacy, ai_skills, first_steps, fit_tips, mcp_routes, reading_view_ai, reference_blocks
 from .mcp_actions import downloads as model_downloads
 from .mcp_tools import MAX_LIMIT, ToolError, _schema
 
@@ -61,6 +61,9 @@ def begin_task(ctx, title, new_task=False, task=None):
         answer["toolbox"] = ai_toolbox.words(box)
         if _routes_note(ctx, task["id"]):
             answer["next"] = mcp_routes.TOOLBOX_NOTE
+    listed = first_steps.for_ai(task["id"])
+    if listed:
+        answer.update(first_steps=listed, next="Do first_steps.now, then get_situation gives the next step.")
     goes_on = ai_task_links.carried(task)
     if goes_on:
         answer["continues"] = goes_on  # the task this one goes on from, and what was decided there

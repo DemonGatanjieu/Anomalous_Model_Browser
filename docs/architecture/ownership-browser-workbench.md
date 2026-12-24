@@ -67,8 +67,8 @@
   `ui_tts_import.js` is the import window. It first asks
   what the user has (`mode`: `single` = one card led by its checklist, `batch` = a
   drop area then one card per draft, one unfolded at a time, `add` = files for an
-  existing character, also opened straight from a card's "Add files"), and runs a
-  spotlight tour once per screen ("?" replays it). It owns the drafts (characters being built; `target` = files added to an
+  existing character, also opened straight from a card's "Add files"), and explains
+  the screen in front when "?" is pressed. It owns the drafts (characters being built; `target` = files added to an
   existing one), the unassigned tray, the characters waiting for the next batch
   (a large add opens one batch; the next opens on request or once the batch is
   imported), every file row (in exactly one draft's `rows`; a row keeps its own
@@ -217,10 +217,9 @@
   classification, ignoring multi-selection) and `ui_canvas_node_hint.js` (header discovery
   pill, calm accent dot on the matching rail icon, and one-click return strip inside Current
   node / Prompt Studio) let users notice and jump to a selected canvas node while AMB stays
-  open on another page without stealing focus. `ui_home.js` owns the converged three-tier home page (four large cards for
+  open on another page without stealing focus. `ui_home.js` owns the home page (the getting-started list while it lasts, four large cards for
   the rail's four working pages — models with "+ Import models", Model check, gallery, workflows with square art `home_recipes.webp` —,
-  the "Let the AI do it" slot, an always-open "More tools" row of the small cards the rail does not show already (Run my preset always),
-  and one quiet footer line: tour, help and feedback (the settings page's Help tab), star; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_shell_frame.js` owns dragging, resizing and keeping the
+  one line that opens the co-pilot's start, and one quiet footer line: the list again, help and feedback (the settings page's Help tab), star; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_shell_frame.js` owns dragging, resizing and keeping the
   floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too), a page borrowing the full window for a while (`holdFullWindow`, the pose editor: put back as it was, remembered nowhere) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the rail's scan
   button, the progress panel and the model reload afterwards: one GET /anomalous/scan_status every 3 s (the folder at hand's
   scan with the whole-library one under "global"; without a folder, the whole-library scan alone), none while the

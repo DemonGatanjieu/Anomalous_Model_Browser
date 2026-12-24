@@ -30,7 +30,7 @@ const { scriptParts, speakersOf, voiceNote, voiceReadiness, MAX_SCRIPT_CHARS, PA
 const { voiceFields } = await import('../web/modules/ui_ai_voice_sheet.js');
 const { createTask } = await import('../web/modules/ui_ai_handoff.js');
 const { audioResults, audioUrl } = await import('../web/modules/ui_ai_audio_results.js');
-const { starterGrid } = await import('../web/modules/ui_ai_starters.js');
+const { starterGrid } = await import('../web/modules/ui_ai_starter_cards.js');
 const { drawHome } = await import('../web/modules/ui_copilot_home.js');
 const { COMPOSER_STARTERS, STARTERS, VOICE } = await import('../web/modules/ui_ai_starter_sheet.js');
 
@@ -143,11 +143,11 @@ assert.equal(server.writes('/anomalous/ai_tasks').filter(call => call.url === '/
     assert.deepEqual(shown, [{ page: 'audio-gallery' }]);
     assert.equal(audioResults({ results: [{ type: 'image' }] }, {}), null, 'a step without audio draws nothing');
 }
-// The ways in: the bar under the six cards, the co-pilot's chip, the composer's switch.
+// The ways in: the bar under the cards, "/" in the co-pilot's box, the composer's switch.
 {
     const picked = [];
     const grid = starterGrid(Promise.resolve(null), id => picked.push(id));
-    assert.equal(grid.querySelectorAll('.anomalous-ai-start-card').length, STARTERS.length, 'still six cards');
+    assert.equal(grid.querySelectorAll('.anomalous-ai-start-card').length, STARTERS.length, 'no card of its own');
     fire(grid.querySelector('.anomalous-ai-start-voice'), 'click');
     assert.deepEqual(picked, ['voice']);
     assert.ok(COMPOSER_STARTERS.includes(VOICE.id));
@@ -155,7 +155,8 @@ assert.equal(server.writes('/anomalous/ai_tasks').filter(call => call.url === '/
     document.body.append(home);
     let voiced = 0;
     drawHome(home, { tasks: [], connected: true, canvasName: '', start() {}, open() {}, allTasks() {}, connect() {}, voice: () => { voiced += 1; } });
-    fire(buttonNamed(home, t('aiStart_voice_title')), 'click');
+    home.querySelector('.anomalous-copilot-home-slash').click();
+    fire(home.querySelectorAll('.anomalous-ai-slash-row').find(row => row.dataset.start === 'voice'), 'click');
     assert.equal(voiced, 1);
     home.remove();
 }

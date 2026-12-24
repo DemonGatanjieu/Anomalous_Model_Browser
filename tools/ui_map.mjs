@@ -20,8 +20,8 @@ const AREAS = [
     ['模型', /model|scan|folder|civitai|download|import|sidecar|doctor|hash/],
     ['工作流与搭配', /recipe|combo|notebook|param|workflow|share|backup|sampler|lora/],
     ['提示词', /prompt|translation|tag/],
-    ['画布', /canvas|node|placement|quick|spotlight|shortcut/],
-    ['外壳与设置', /shell|rail|home|setting|dialog|tour|first_run|update|version|activity|popup|tab|split|sidebar|lifecycle|remote|safe|search|usage|pack|main/],
+    ['画布', /canvas|node|placement|quick|shortcut/],
+    ['外壳与设置', /shell|rail|home|setting|dialog|first_steps|update|version|activity|popup|tab|split|sidebar|lifecycle|remote|safe|search|usage|pack|main/],
     ['其他', /./],
 ];
 

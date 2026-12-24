@@ -7,8 +7,7 @@
  * What it shows lives in this page's memory. The AI's canvas card rehearses review_scenarios.js tasks through
  * its own drawing (ui_ai_float.js setAiFloatPreview): a press on the card comes here and moves the task on
  * (applyPreviewAction), the server hears nothing. The rail shows another user's pins without keeping them
- * (ui_shell_rail.js previewPins); the Workflows page its drop veil by a class; Home the first-run card as a
- * new user meets it (ui_first_run.js previewFirstRun, never hidden for real). The newcomer mode, first in the
+ * (ui_shell_rail.js previewPins); the Workflows page its drop veil by a class. The newcomer mode, first in the
  * panel (the blank sandbox, review_sandbox.js), is AMB as a whole for a new user, with a pretend library, server and AI
  * app in memory: the pages work for real against it, and a shared workflow opens in a tab of its own. With the co-pilot
  * beside the canvas the console stands at the other side, unless it was dragged somewhere. Theme and language are the
@@ -22,10 +21,7 @@ import { clearAiFloatPreview, isAiFloatPreviewing, setAiFloatPreview } from './u
 import { REVIEW_SCENARIOS, applyPreviewAction, buildPreviewTask, railPreset } from './review_scenarios.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { openShareDialog } from './ui_share.js';
-import { startSpotlightTour } from './ui_spotlight_tour.js';
 import { openVersionPanel } from './ui_version_manager.js';
-import { clearFirstRunPreview, firstRunPreviewMode, previewFirstRun } from './ui_first_run.js';
-import { clearPageTipPreview, pageTipPreviewMode, previewPageTip } from './ui_page_tip.js';
 import { LIBRARIES, NETWORKS } from './review_sandbox_data.js';
 import {
     enterSandbox, exitSandbox, markSandboxWindow, moveSandboxAi, openSharedWorkflow, resetSandboxProgress, sandboxState, setSandboxLibrary, setSandboxNetwork,
@@ -40,28 +36,6 @@ const THEMES = ['auto', 'dark', 'light', 'abyssal'];
 const LANGUAGES = [['zh', 'mainLanguageChinese'], ['en', 'mainLanguageEnglish']];
 const PERSONAS = ['real', 'fresh', 'upgraded', 'full'];
 const GROUPS = ['live', 'action', 'other'];
-// The first-run card's preview: cycles centered welcome -> offline fallback -> scanning dock -> done missing-cover nudge -> off.
-const FIRST_RUN_NEXT = {
-    idle: 'offline_choice',
-    offline_choice: 'running',
-    running: 'done_missing_covers',
-    done_missing_covers: null,
-};
-const FIRST_RUN_NOTES = {
-    idle: 'reviewFirstRunIdle',
-    offline_choice: 'reviewFirstRunOffline',
-    running: 'reviewFirstRunRunning',
-    done_missing_covers: 'reviewFirstRunDoneMissing',
-};
-// Page first-visit tips preview: cycles Models -> Gallery -> off in memory only.
-const PAGE_TIP_NEXT = {
-    models: 'gallery',
-    gallery: null,
-};
-const PAGE_TIP_NOTES = {
-    models: 'reviewPageTipModels',
-    gallery: 'reviewPageTipGallery',
-};
 const MARGIN = 8;
 const ASIDE_LEFT = 148; // clear of ComfyUI's own sidebar and AMB's round button
 
@@ -274,26 +248,6 @@ async function toggleDrop() {
     render();
 }
 
-/** Home's first-run card: as a new user meets it, as Civitai not answering leaves it, then gone; nothing kept. */
-function cycleFirstRun() {
-    const mode = firstRunPreviewMode();
-    const next = mode ? FIRST_RUN_NEXT[mode] : 'idle';
-    const browser = state.getBrowser();
-    if (next && browser) previewFirstRun(browser, next, render);
-    else clearFirstRunPreview();
-    render();
-}
-
-/** First-visit page tips on Models and Gallery: cycles Models -> Gallery -> off; nothing kept. */
-function cyclePageTips() {
-    const mode = pageTipPreviewMode();
-    const next = mode ? PAGE_TIP_NEXT[mode] : 'models';
-    const browser = state.getBrowser();
-    if (next && browser) previewPageTip(browser, next, render);
-    else clearPageTipPreview();
-    render();
-}
-
 function lookSection() {
     const box = el('section', 'anomalous-review-section');
     box.append(el('div', 'anomalous-review-heading', t('reviewLookTitle')),
@@ -313,25 +267,13 @@ function shortcutSection() {
         connect: () => openConnectGuide(),
         workflows: () => owner()?.show({ page: 'recipes' }),
         drop: () => void toggleDrop(),
-        firstRun: cycleFirstRun,
-        pageTips: cyclePageTips,
         share: () => openShareDialog(owner()),
-        tour: () => {
-            const browser = owner();
-            browser?.show();
-            setTimeout(() => startSpotlightTour(browser), 300); // once the window is laid out
-        },
         version: () => openVersionPanel(owner()),
     };
-    const firstRun = firstRunPreviewMode();
-    const pageTips = pageTipPreviewMode();
-    const on = { drop: state.dropping, firstRun: Boolean(firstRun), pageTips: Boolean(pageTips) };
     const line = el('div', 'anomalous-review-row');
-    line.append(...Object.entries(go).map(([id, run]) => pill(t(`reviewGo_${id}`), Boolean(on[id]), run)));
+    line.append(...Object.entries(go).map(([id, run]) => pill(t(`reviewGo_${id}`), id === 'drop' && state.dropping, run)));
     const box = el('section', 'anomalous-review-section');
     box.append(el('div', 'anomalous-review-heading', t('reviewGoTitle')), line);
-    if (firstRun) box.append(el('div', 'anomalous-review-note', t(FIRST_RUN_NOTES[firstRun])));
-    if (pageTips) box.append(el('div', 'anomalous-review-note', t(PAGE_TIP_NOTES[pageTips])));
     return box;
 }
 
@@ -381,14 +323,12 @@ function sandboxSection() {
 
 // ---------------------------------------------------------------- the panel
 
-/** Everything back as it was when the console opened: no rehearsal, no sandbox, the real rail, no veil, the real
- * first-run card, the theme and language. */
+/** Everything back as it was when the console opened: no rehearsal, no sandbox, the real rail, no veil, the theme
+ * and language. */
 function resetAll(unloading = false) {
     endRehearsal();
     void exitSandbox();
     exitWorkbenchRehearsal({ unloading });
-    clearFirstRunPreview();
-    clearPageTipPreview();
     if (state.persona !== 'real') showRail('real');
     if (state.dropping) setDrop(false);
     setThemePreview(null);

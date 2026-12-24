@@ -67,7 +67,7 @@ export function createSandbox({ library = 'one', network = 'online' } = {}) {
     const sandbox = {
         library: LIBRARIES.includes(library) ? library : 'one', network: NETWORKS.includes(network) ? network : 'online',
         hasKey: false, shared: null, runs: 0, downloadSettings: { place: 'workflow', folder: '{base}', hf_mirror: null },
-        ai: createSandboxAi(),
+        ai: createSandboxAi(), firstSteps: {},
     };
     fill(sandbox);
     return sandbox;
@@ -90,6 +90,7 @@ export function resetProgress(sandbox) {
     fill(sandbox);
     sandbox.hasKey = false;
     sandbox.ai = createSandboxAi();
+    sandbox.firstSteps = {};
     sandbox.downloadSettings = { place: 'workflow', folder: '{base}', hf_mirror: null };
 }
 
@@ -159,6 +160,22 @@ function inFolder(sandbox, query) {
     const folder = slashes(query.get('subfolder') || '/').replace(/^\/+|\/+$/g, '');
     const models = ofType(sandbox, query.get('type'), Number(query.get('path_idx') || 0)).filter(item => folderOf(item.rel) === folder);
     return { models: models.map(entry), total: models.length, page: 1, limit: 0 };
+}
+
+/** The getting-started list (api/first_steps.py) as this pretend library and AI stand; no card is ever lacking here. */
+function firstSteps(sandbox) {
+    const { opened = false, hidden = false, task = '', seen = false } = sandbox.firstSteps;
+    const { total, matched, new: fresh } = summary(sandbox);
+    const doing = sandbox.ai.store.tasks.get(task);
+    const drawn = sandbox.ai.made > 0;
+    const steps = [{ id: 'machine', done: true, gpu: 'NVIDIA GeForce RTX 3060', vram_gb: 12 },
+        { id: 'models', done: total > 0 && !fresh, total, known: matched, covers: matched, covers_missed: 0 },
+        { id: 'workflow', done: opened || drawn, bases: total, ready: total ? { id: 'text_to_picture', title: { zh: '文生图', en: 'Text to picture' }, version: {} } : null },
+        { id: 'picture', done: drawn }];
+    const over = steps.every(step => step.done);
+    if (over) sandbox.firstSteps.seen = true;
+    return { shown: !hidden && !(over && seen), ended: over ? 1 : null, came: Boolean(sandbox.ai.calledAt),
+        task: doing ? { id: task, taken: Boolean(doing.client) } : null, steps: over && seen ? [] : steps };
 }
 
 function summary(sandbox) {
@@ -440,6 +457,7 @@ const GET = {
             .map(item => ({ ...place(item), state: 'matched', name: named(item), base: item.meta.baseModel }));
         return { models, total: models.length };
     },
+    '/anomalous/first_steps': firstSteps,
     '/anomalous/last_scan': sandbox => sandbox.lastScan,
     '/anomalous/scan_status': (sandbox, query, now) => (query.get('type')
         ? { ...scanStatus(sandbox, now), global: scanStatus(sandbox, now) } : scanStatus(sandbox, now)),
@@ -478,6 +496,11 @@ const POST = {
         kind: 'one', offline: body?.offline_only, now,
         targets: [{ type: query.get('type'), path_idx: query.get('path_idx'), subfolder: query.get('subfolder'), files: body?.target_files || [] }],
     }),
+    '/anomalous/first_steps': (sandbox, body) => {
+        const change = { opened: { opened: true }, task: { task: String(body?.value || '') }, hide: { hidden: true }, show: { hidden: false, seen: false } };
+        Object.assign(sandbox.firstSteps, change[body?.do]);
+        return reply(firstSteps(sandbox));
+    },
     '/anomalous/save_config': (sandbox, body) => {
         if (typeof body?.api_key === 'string') sandbox.hasKey = Boolean(body.api_key.trim());
         return reply({ status: 'ok' });

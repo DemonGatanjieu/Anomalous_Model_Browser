@@ -91,7 +91,7 @@
   `workflow_file_import.js` is, without DOM, what kind a file is, the workflow a .json holds (ComfyUI's, or a recipe
   AMB keeps), the recipe's name and the drop's toast (`tests/workflow_file_import.mjs`).
 - `ui_apply_receipt.js` is the receipt of values written to a node from a panel (Current node's parameters) with its Undo. `node_material_actions.js` owns prompt envelope extraction (`extractMaterialPromptEnvelope`) and the node writes shared by those panels and prompt drops.
-- `ui_update_guide.js` and `update_guide_data.js` own the non-intrusive update guide modal (accessible via header button `#anomalous-update-notice-btn`, the Help modal and Home's "What's new"; the current guide's ID and steps live in `update_guide_data.js`) with full bilingual localization. `ui_spotlight_tour.js` provides the interactive spotlight mask tour (`startSpotlightTour`), gliding smooth focal box highlights across the rail's pages and tools with directional tooltip cards and keyboard navigation; steps whose target is not on screen are skipped. The browser tour goes in the order the pages are used (rail, Gallery and what its ☆ keeps, Workflows, Combos, Prompts, then the tools), with its text in `locales.js`. Other views pass their own `steps` (text from locale keys) and an optional `onClose`; the GPT-SoVITS import window does.
+- `ui_update_guide.js` and `update_guide_data.js` own the non-intrusive update guide modal (accessible via header button `#anomalous-update-notice-btn` and the Help modal; the current guide's ID and steps live in `update_guide_data.js`) with full bilingual localization.
 - `tool_registry.js` holds the tool icons shared by the rail and Home.
 - The rail's tool slots (`ui_rail_tools.js`) hold doctor, the pinned ones of saves, current node and scan, and More; settings sits at the rail's bottom. The rail's Prompts entry is Prompt Studio's page (`ui_prompt_composer.js`); its "Beside the canvas" moves the studio into a drawer by the canvas with the browser folded away, and "Back to the window" returns it. There is no toolbox: the other tools open from their pages (share and import on Workflows, Model Sources as a view of Models, opened from the doctor too, translation in Current node).
 - `ui_share.js` is share and import (the Workflows page's ⇅): the canvas workflow as a share
@@ -425,20 +425,15 @@
 - `ui_dom.js` provides small DOM/JSON helpers; `material_inspector.js` owns the image
   workbench's metadata and node-parameter rendering; `png_metadata.js` reads the workflow a
   PNG's text chunks carry, in the browser (the gallery detail's fallback).
-- `ui_first_run.js` is the first-run welcome card & scan dock: while nothing is scanned yet, it opens a centered
-  welcome overlay inside `#anomalous-container` ("Scan my models", optional collapsible inline Civitai API Key
-  input, and an offline / retry / proxy strip only when `api/network_check.py` says Civitai does not answer), and
-  docks to a compact bottom-right progress pill once scanning starts; when an online scan without a key misses
-  covers or leaves models inferred, the done dock offers "Add key & rescan". Never blocks outside clicks or Esc
-  (`ui_browser_navigation.js` leaves closing it cleanly): the scrim and Esc only tuck it away for now (the
-  key draft kept in memory), "Browse first" / × hides it per browser, and Settings → Backup & Help's "First-time
-  setup" (`ui_settings_page.js`) opens it again with `showFirstRun`; the review console previews all
-  four states in memory only. `first_run_state.js` is, without DOM, what the dialog and dock show in each phase
-  (`describeFirstRun`; `tests/first_run_state.mjs`).
-- `ui_page_tip.js` renders the dismissible first-visit tip strips on Models (`ui_grid.js`) and Gallery
-  (`ui_sidebar.js`) and exposes `previewPageTip` / `clearPageTipPreview` for the review console;
-  `page_tips_state.js` holds the DOM-free visibility and per-browser persistence rules (suppressed on
-  upgraded browsers and after dismissal, bypassed by memory-only preview; `tests/page_tips_state.mjs`).
+- `api/first_steps.py` keeps the getting-started list (「起步清单」), AMB's one guide for someone new (AD-041): the steps as
+  data, each ticked by what really happened (the card read, a scan, a workflow opened, the experience cards for the models
+  here, a picture), whoever did it; which task an AI does it in, and what `begin_task` and `get_situation` tell that AI
+  about the step that is next (`for_ai`; nothing for other tasks, no tool of its own). Kept in
+  `user/anomalous/first_steps.json`; someone who had scanned with AMB before it existed never sees it unasked
+  (`tests/test_first_steps.py`). `first_steps.js` reads and changes it for the page and asks again only after its own
+  change, a finished run or a step of the AI on it, and only while a drawing of it is on the page; `ui_first_steps.js`
+  draws it: the list with a button per step on Home (`ui_home.js`) and the co-pilot's start (`ui_copilot_home.js`), and one
+  line of it over its own task and on the canvas card (`tests/first_steps.mjs`, styles `88-first-steps.css`).
 - `model_check.js` checks the open workflow's models (drop-downs naming model files, and
   switched-on Power Lora Loader rows through `lora_nodes.js`) against this computer (Model
   Check's verdicts, no DOM; the feature was called Model Doctor, and code and CSS still

@@ -12,6 +12,7 @@ import { app } from "../../../scripts/app.js";
 import { resolveLocale, translate as t } from './locales.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { aiWindow } from './ui_ai_connect.js';
+import { openPresetSheet } from './ui_ai_starter_sheet.js';
 import { icon } from './ui_ai_icons.js';
 import { openManager } from './ui_pack_usage.js';
 import { appendText } from './ui_recipe_detail_dom.js';
@@ -22,14 +23,13 @@ const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
 const FAMILY_NOTES = { anima: 'recipeExampleNote_anima' };
 const TAB_KEY = 'anomalous_examples_tab';
 
-async function openExample(owner, example, closeWindow) {
+/** Puts `example` ({id, title, version}) on a tab of its own. */
+export async function putExample(example) {
     const response = await fetch(`/anomalous/example_workflows?id=${encodeURIComponent(example.id)}`);
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.data?.workflow) throw new Error(payload.error || response.statusText);
     const tab = `${words(example.title)} ${words(example.version)}`.replace(/\s*\/\s*/g, ' '); // a tab's name is a path to ComfyUI
     await app.loadGraphData(payload.data.workflow, true, true, tab);
-    closeWindow();
-    owner?.close?.();
 }
 
 /** What `example` lacks: a pack is a button into the Manager, a model a word. */
@@ -66,7 +66,9 @@ function exampleRow(owner, example, closeWindow) {
     open.onclick = async () => {
         open.disabled = true;
         try {
-            await openExample(owner, example, closeWindow);
+            await putExample(example);
+            closeWindow();
+            owner?.close?.();
         } catch (error) {
             open.disabled = false;
             await anomalousAlert(t('recipeOpenError'));
@@ -166,18 +168,25 @@ export function showOfficialTemplate(owner, template) {
     showExamples(owner, template).catch(() => anomalousAlert(t('recipeLoadError')));
 }
 
-/** The card; `owner`: the browser window. */
-export function exampleCard(owner) {
+/** A card of the list that is no workflow: `mark` (a node), its name and line, what a press opens. */
+function toolCard(mark, titleKey, bodyKey, open) {
     const card = document.createElement('article');
     card.className = 'anomalous-wf-card is-examples';
     const cover = document.createElement('div');
     cover.className = 'anomalous-wf-cover';
-    cover.append(icon('blocks', 34));
+    cover.append(mark);
     const info = document.createElement('div');
     info.className = 'anomalous-wf-info';
-    appendText(info, 'h3', t('recipeExamplesTitle'), 'anomalous-wf-title');
-    appendText(info, 'div', t('recipeExamplesCard'), 'anomalous-wf-meta');
+    appendText(info, 'h3', t(titleKey), 'anomalous-wf-title');
+    appendText(info, 'div', t(bodyKey), 'anomalous-wf-meta');
     card.append(cover, info);
-    card.onclick = () => showExamples(owner).catch(() => anomalousAlert(t('recipeLoadError')));
+    card.onclick = open;
     return card;
 }
+
+/** The examples' card; `owner`: the browser window. */
+export const exampleCard = owner => toolCard(icon('blocks', 34), 'recipeExamplesTitle', 'recipeExamplesCard',
+    () => showExamples(owner).catch(() => anomalousAlert(t('recipeLoadError'))));
+
+/** "Run my preset", among the workflows it runs. */
+export const presetCard = owner => toolCard(icon('workflows', 34), 'aiStart_preset_title', 'homeCardPresetBody', () => void openPresetSheet(owner));
