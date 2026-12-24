@@ -45,6 +45,7 @@ LOCAL_GETS = frozenset({
     "/anomalous/link_fetch/picture",  # asks ModelScope or Civitai
     "/anomalous/usage/check",  # reads every output and saved workflow
     "/anomalous/gone_models",  # what you set to 「不显示」 is listed only on this computer
+    "/anomalous/ai_apps",  # which AI apps you have, and an empty folder made for one
 })
 # Routes that answer other devices themselves (MCP replies in JSON-RPC).
 OWN_CHECK = frozenset({"/anomalous/mcp"})

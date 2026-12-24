@@ -18,7 +18,7 @@ import { stepDetail, templateName, templateOf, toolKey } from './ai_task_view.js
 import { fetchTasks, postTask } from './ai_task_cache.js';
 import { taskTitle } from './ai_task_title.js';
 import { aiCame } from './first_steps.js';
-import { appButtons, copySentence, handSentence, handedOf } from './ui_ai_app.js';
+import { appButtons, copySentence, handSentence, handedOf, openedHint } from './ui_ai_app.js';
 import { askedView, picksView } from './ui_ai_float_pics.js';
 import { floatOutcome } from './ai_float_state.js';
 import { decideGate } from './ui_ai_gate.js';
@@ -144,7 +144,7 @@ export async function copyHandLine(task, doc = document, connected) {
  */
 function waitLine(task, ctx) {
     const { app, copied } = handedOf(task.id); // as the task began, or by a press here
-    const said = words(t(app ? 'aiAppOpenedHint' : copied ? 'aiFloatCopiedHint' : 'aiFloatWaitingHint'), 'anomalous-ai-float-sub is-wrap');
+    const said = words(app ? openedHint(app) : t(copied ? 'aiFloatCopiedHint' : 'aiFloatWaitingHint'), 'anomalous-ai-float-sub is-wrap');
     const copy = button('anomalous-ai-float-link', '', async () => {
         if (ctx.previewAction) return void ctx.previewAction({ type: 'copy_line' });
         const { ok, sentence } = await copyHandLine(task, copy.ownerDocument);
@@ -156,6 +156,7 @@ function waitLine(task, ctx) {
     const apps = appButtons({
         taskId: task.id, take: doc => copyHandLine(task, doc),
         opened: () => { ctx.refresh(); ctx.toDesk?.(); },
+        none: () => { said.textContent = t('aiAppNone'); },
         rehearse: ctx.previewAction && (() => ctx.previewAction({ type: 'open_app' })),
     });
     return row('anomalous-ai-float-line is-waiting', row('anomalous-ai-float-row', icon(app || copied ? 'check' : 'clock', 14), words(state), copy), said, apps);

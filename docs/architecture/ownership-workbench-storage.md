@@ -149,8 +149,10 @@
   with the way to the audio gallery. While no AI has taken the task,
   `ui_copilot_handoff.js` hands a task no AI took yet to an AI app: opened from here, or its sentence copied.
   `ui_ai_app.js` holds those words (`connectSentence`, `handSentence`), AMB's address for AI apps, and the buttons that
-  open Claude or Codex on a new conversation with them in it (the apps' own documented links, through a hidden frame;
-  the user presses Send there): on that card, on the canvas card and in the connect guide. Every press copies the
+  open Claude, Codex, Antigravity or OpenCode on a new conversation with them in it (the apps' own documented links, through a
+  hidden frame; the user presses Send there): on that card, on the canvas card and in the connect guide. `api/ai_apps.py`
+  (GET /anomalous/ai_apps, only for this computer, `tests/test_ai_apps.py`) says which of them Windows would open, so only those
+  get a button, and makes the empty folder outside ComfyUI that OpenCode's link must name. Every press copies the
   sentence too, since the page is not told whether an app came up. The app opened last is kept in the browser
   (`anomalous_ai_app`) and a task just made opens it by itself until unticked (`openKept`, `tests/open_ai_app.mjs`).
   `ui_ai_desk_nudge.js` leads to the desktop window when the user

@@ -10,12 +10,13 @@ import time
 _CLIENT_NAMES = (
     ("claude-code", "Claude Code"), ("claude", "Claude"), ("cursor", "Cursor"), ("cherry", "Cherry Studio"),
     ("windsurf", "Windsurf"), ("codex", "Codex"), ("gemini", "Gemini"), ("vscode", "VS Code"), ("cline", "Cline"),
+    ("antigravity", "Antigravity"), ("opencode", "OpenCode"), ("dsh-mcp", "DeepSeek Harness"),
 )
 
 
 # AI apps that read files and run commands by themselves, by a word of what they call themselves.
 _READS_DISK = ("claude code", "claude-code", "cursor", "windsurf", "codex", "gemini", "antigravity", "vs code", "vscode",
-               "cline", "roo", "kilo", "copilot", "trae", "zed", "opencode", "goose", "aider")
+               "cline", "roo", "kilo", "copilot", "trae", "zed", "opencode", "goose", "aider", "deepseek harness")
 
 
 def reads_disk(client):

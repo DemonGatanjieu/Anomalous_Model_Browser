@@ -388,6 +388,7 @@ class TaskTests(unittest.TestCase):
     def test_client_names(self):
         self.assertEqual(ai_callers.client_of({}, {"_meta": {"io.modelcontextprotocol/clientInfo": {"name": "claude-code"}}}), "Claude Code")
         self.assertEqual(ai_callers.client_of({"User-Agent": "Cursor/1.2 (win)"}, {}), "Cursor")
+        self.assertEqual(ai_callers.client_of({}, {"_meta": {"io.modelcontextprotocol/clientInfo": {"name": "dsh-mcp-client"}}}), "DeepSeek Harness")
         self.assertEqual(ai_callers.client_of({"User-Agent": "my<tool>/1"}, {}), "mytool")
         self.assertEqual(ai_callers.client_of({}, {}), "AI")
 

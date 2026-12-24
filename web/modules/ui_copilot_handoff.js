@@ -7,7 +7,7 @@
 
 import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
-import { appButtons, autoLine, copySentence, handSentence, handedOf } from './ui_ai_app.js';
+import { appButtons, autoLine, copySentence, handSentence, handedOf, openedHint } from './ui_ai_app.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { notifyLine } from './ui_ai_notify.js';
 import { button, el } from './ui_dom.js';
@@ -23,8 +23,8 @@ export function drawHandoff(box, task, ways) {
     const card = el('div', 'anomalous-copilot-handoff');
     card.append(el('div', 'anomalous-copilot-handoff-title', app ? t('aiAppOpened', { app }) : t('copilotNobodyYet')));
     if (!ways.connected) card.append(button('anomalous-copilot-link', t('copilotConnectSteps'), () => openConnectGuide())); // first, in view on a short window too
-    card.append(el('div', 'anomalous-copilot-handoff-say', t(app ? 'aiAppOpenedHint' : 'aiAppHint')),
-        appButtons({ take, taskId: task.id, opened: () => { drawHandoff(box, task, ways); ways.toDesk?.(); } }));
+    const hint = el('div', 'anomalous-copilot-handoff-say', app ? openedHint(app) : t('aiAppHint'));
+    card.append(hint, appButtons({ take, taskId: task.id, opened: () => { drawHandoff(box, task, ways); ways.toDesk?.(); }, none: () => hint.remove() }));
     const auto = autoLine();
     if (auto) card.append(auto);
     const copy = button('anomalous-copilot-chip is-quiet', t('copilotCopy'), async () => {

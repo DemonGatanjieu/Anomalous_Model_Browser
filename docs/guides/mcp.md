@@ -34,7 +34,7 @@ http://127.0.0.1:8188/anomalous/mcp
 
 **Cherry Studio**：设置 → MCP → 添加 → 快速创建，类型选 **可流式传输的 HTTP（streamableHttp）**，URL 填上面的地址。需要较新的版本。
 
-**最省事的办法**：打开 AMB 的 AI 工作台，点任务列表上方的 **连接 AI**。用 Claude 桌面版或 Codex 的，点 **打开 Claude** / **打开 Codex**，软件会开一个新对话，话已经填好，按发送就行；用别的（Gemini、Cursor 这类会改自己配置的都行），复制里面那句话发给它。它会自己把 AMB 加进去；连上以后，那句话下面的一行会变绿并写出是哪个软件。想自己加（地址、各个软件的写法）或只给 AI 一部分工具，点开下面收着的两行。
+**最省事的办法**：打开 AMB 的 AI 工作台，点任务列表上方的 **连接 AI**。用 Claude 桌面版、Codex、Antigravity 或 OpenCode 桌面版的，点 **打开 Claude** / **打开 Codex** / **打开 Antigravity** / **打开 OpenCode**（电脑上装了哪个就有哪个），软件会开一个新对话，话已经填好，按发送就行。OpenCode 会先问要不要打开 Anomalous 文件夹：那是 AMB 给它准备的空文件夹，在 ComfyUI 外面，它在里面干活碰不到你的模型和工作流。用别的（DeepSeek Harness、Gemini、Cursor 这类会改自己配置的都行），复制里面那句话发给它。它会自己把 AMB 加进去；连上以后，那句话下面的一行会变绿并写出是哪个软件。想自己加（地址、各个软件的写法）或只给 AI 一部分工具，点开下面收着的两行。
 
 **Claude Code**：
 
@@ -52,6 +52,30 @@ claude mcp add --transport http anomalous http://127.0.0.1:8188/anomalous/mcp
 
 ```json
 { "servers": { "anomalous": { "type": "http", "url": "http://127.0.0.1:8188/anomalous/mcp" } } }
+```
+
+**Antigravity**：在 `~/.gemini/config/mcp_config.json` 里加：
+
+```json
+{ "mcpServers": { "anomalous": { "serverUrl": "http://127.0.0.1:8188/anomalous/mcp" } } }
+```
+
+**OpenCode**：在 `opencode.json` 里加：
+
+```json
+{ "mcp": { "servers": { "anomalous": { "type": "remote", "url": "http://127.0.0.1:8188/anomalous/mcp" } } } }
+```
+
+**DeepSeek Harness（dsh）**：在 `~/.dsh/cordis.patch.yml` 里加（文件里已有别的内容就接在后面，不要盖掉）。先开 ComfyUI 再开它。它的链接还不能把话填进去，所以没有一键打开的按钮，复制那句话过去就行。
+
+```yaml
+- insert:
+    - id: anomalous
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: anomalous
+        transport: streamable-http
+        url: http://127.0.0.1:8188/anomalous/mcp
 ```
 
 **Claude 桌面版**：它的配置文件只能启动本地程序，要借 `mcp-remote` 转一下（需要装 Node.js）。在 `claude_desktop_config.json` 里加：
@@ -143,7 +167,7 @@ claude mcp add --transport http anomalous http://127.0.0.1:8188/anomalous/mcp
 
 **AI 软件里的 AMB 卡片**（Claude、ChatGPT、VS Code 等支持 MCP Apps 的软件）：AI 开始任务、出图、画面板或留言时，对话里会出现一张 AMB 的卡片：它做了哪几步、最新几张图、它问你的问题。直接在卡片里点选项就是回答，AI 会马上收到并继续。卡片是 AMB 自己的页面，AI 只能给它数据。要你点头的事（「先问我」）只能在 AMB 里允许，卡片只提示你去 AMB；这样 AI 没有办法替你点。Gemini 命令行、Claude Code 终端版这类只显示文字的软件看不到卡片，照常在 AMB 的 AI 工作台里看和回答。
 
-**交给 AI**：模型页、图库的图、工作流、搭配和画布右键菜单上都有 **交给 AI**。点了以后画布旁的输入框打开，东西成了上面一枚小标签，框里写好一句能改的话；改好按回车，AMB 才建任务，并给你一句话复制给 AI。用 Claude 桌面版或 Codex 的不用复制：点 **打开 Claude** / **打开 Codex**，新对话里话已经填好，按发送就行；用过一次以后，再交东西时软件会自己弹出来（不想要就取消那个勾）。浏览器问要不要打开这个软件时，勾上“始终允许”再打开，以后就不问了。AI 调用 `begin_task` 接手时就拿到了它们的编号，不用再自己搜。AI 正在做别的任务时，也可以点 **发给它**，作为留言交过去。
+**交给 AI**：模型页、图库的图、工作流、搭配和画布右键菜单上都有 **交给 AI**。点了以后画布旁的输入框打开，东西成了上面一枚小标签，框里写好一句能改的话；改好按回车，AMB 才建任务，并给你一句话复制给 AI。用 Claude 桌面版、Codex、Antigravity 或 OpenCode 的不用复制：点 **打开 Claude** 这类按钮，新对话里话已经填好，按发送就行；用过一次以后，再交东西时软件会自己弹出来（不想要就取消那个勾）。浏览器问要不要打开这个软件时，勾上“始终允许”再打开，以后就不问了。AI 调用 `begin_task` 接手时就拿到了它们的编号，不用再自己搜。AI 正在做别的任务时，也可以点 **发给它**，作为留言交过去。
 
 **斜杠命令**：支持 MCP prompts 的软件（比如 Claude）里可以直接选 AMB 提供的四个现成请求：在工作台开一个任务、出几张让我挑、补齐缺的模型、讲讲现在的画布。
 
@@ -282,7 +306,7 @@ job sheet's and a blueprint's progress are shown by Anomalous itself. An old rec
 The total remains bounded to 30 blocks; use a new panel for the next phase. Old records retain
 their saved layout because earlier revisions were not recorded.
 
-While ComfyUI runs, Anomalous serves an MCP endpoint at `http://127.0.0.1:8188/anomalous/mcp` (use your ComfyUI port). Add it as a Streamable HTTP server in your AI app (Claude Code: `claude mcp add --transport http anomalous <url>`; Cursor and VS Code: a `url` / `"type": "http"` entry; Claude Desktop: through `npx mcp-remote <url> --transport http-only`). Both the 2026-07-28 protocol and the earlier `initialize`-based versions are served.
+While ComfyUI runs, Anomalous serves an MCP endpoint at `http://127.0.0.1:8188/anomalous/mcp` (use your ComfyUI port). Add it as a Streamable HTTP server in your AI app (Claude Code: `claude mcp add --transport http anomalous <url>`; Cursor and VS Code: a `url` / `"type": "http"` entry; Antigravity: `serverUrl` in `~/.gemini/config/mcp_config.json`; OpenCode: `"type": "remote"` under `mcp.servers`; DeepSeek Harness: the `@deepseek-ai/dsh-mcp-client` entry above in `~/.dsh/cordis.patch.yml`; Claude Desktop: through `npx mcp-remote <url> --transport http-only`). Both the 2026-07-28 protocol and the earlier `initialize`-based versions are served.
 
 Since 1.62 the **AI workbench** page keeps every step an AI app takes through this endpoint, grouped into tasks (named with `begin_task`, else one app's calls without a 20-minute pause): what it is currently running (`running` in real time) and what it looked up, changed, ran, downloaded, scanned or spoke, its notes (`report`, which also hands in pictures made another way), and what each step made, with links to the picture, the model, the combo, the canvas change (find or undo) and the audio. It updates live; the rail gets a dot while you are elsewhere. With `show_panel` the AI draws a panel there from fixed blocks (text, pictures to compare, your models as cards, tables, settings, progress, buttons and a text line); the user's answers and task messages are returned on `get_answers` (which can wait up to 55 s) and are also automatically attached once to the AI's next successful tool call. Blocks are checked on the server and drawn as text; nothing the AI sends runs.
 

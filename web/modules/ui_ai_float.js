@@ -185,7 +185,7 @@ async function started(task) {
  * it (ui_ai_app.js openKept). Copied first: once the app has the focus this page may no longer copy.
  */
 export async function handOff(task, doc = document) {
-    openKept(task.id, await copyHandLine(task, doc, task.recent_client));
+    await openKept(task.id, await copyHandLine(task, doc, task.recent_client));
 }
 
 /** The head's "New task": the card becomes the start, where it is. */

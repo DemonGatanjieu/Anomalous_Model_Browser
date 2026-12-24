@@ -474,8 +474,10 @@ a script with voices. A new thing to hand over is one more small function beside
 ## AD-043 — AMB opens the AI app with the words in it, and never sends them
 
 A task reached the AI by hand: copy, find the app's window, open a conversation, paste. AMB now opens the app through the
-link its maker documents (Claude, Codex), on a new conversation with the line already written. The user presses Send: what
-an AI is told, and what it may cost, stays their act. Only apps with a documented link get a button; a guessed one would
-fail without a word. A page is never told whether an app came up, so the line is always copied on the same press and
+link its maker documents (Claude, Codex, Antigravity, OpenCode), on a new conversation with the line already written. The
+user presses Send: what an AI is told, and what it may cost, stays their act. Only apps with a documented link get a button;
+a guessed one would fail without a word (DeepSeek Harness has a link that only shows its window: copied, as for any other
+app). OpenCode's link must name a folder, where its AI may change files unasked: it gets an empty one outside ComfyUI, never
+the models or workflows. A page is never told whether an app came up, so the line is always copied on the same press and
 the page says what to do if nothing did. Starting an AI in the background, or waking one whose turn has ended, is not done:
 it would spend the user's allowance without a press.

@@ -14,7 +14,7 @@ import { translate as t } from './locales.js';
 import { copyText, trackRehearsalDialog } from './ui_dialog.js';
 import { iconButton } from './ui_ai_icons.js';
 import { toolSetPicker } from './ui_ai_tool_set.js';
-import { appButtons, autoLine, connectSentence, copySentence, mcpAddress } from './ui_ai_app.js';
+import { appButtons, autoLine, connectSentence, copySentence, mcpAddress, openedHint } from './ui_ai_app.js';
 import { art } from './ui_ai_art.js';
 import { button, el } from './ui_dom.js';
 
@@ -80,8 +80,8 @@ function openWays(set) {
     const box = el('div', 'anomalous-ai-connect');
     const draw = (opened = '') => {
         const auto = autoLine();
-        box.replaceChildren(el('div', 'anomalous-ai-connect-note', t(opened ? 'aiAppOpenedHint' : 'aiAppHint')),
-            appButtons({ take: doc => copySentence(connectSentence(set), doc), opened: draw }), ...(auto ? [auto] : []));
+        box.replaceChildren(el('div', 'anomalous-ai-connect-note', opened ? openedHint(opened) : t('aiAppHint')),
+            appButtons({ take: doc => copySentence(connectSentence(set), doc), opened: draw, none: () => box.remove() }), ...(auto ? [auto] : []));
     };
     draw();
     return box;
@@ -119,6 +119,9 @@ function appWays(apps, url) {
         ['Gemini CLI', `gemini mcp add --transport http anomalous ${url}`],
         ['Cursor (~/.cursor/mcp.json)', `{ "mcpServers": { "anomalous": { "url": "${url}" } } }`],
         ['VS Code (.vscode/mcp.json)', `{ "servers": { "anomalous": { "type": "http", "url": "${url}" } } }`],
+        ['Antigravity (~/.gemini/config/mcp_config.json)', `{ "mcpServers": { "anomalous": { "serverUrl": "${url}" } } }`],
+        ['OpenCode (opencode.json)', `{ "mcp": { "servers": { "anomalous": { "type": "remote", "url": "${url}" } } } }`],
+        ['DeepSeek Harness (~/.dsh/cordis.patch.yml)', `- insert: [{ id: anomalous, name: '@deepseek-ai/dsh-mcp-client', config: { serverName: anomalous, transport: streamable-http, url: '${url}' } }]`],
     ];
     for (const [name, text] of ways) apps.append(el('div', 'anomalous-ai-connect-app', name), copyLine(text));
     apps.append(el('div', 'anomalous-ai-connect-app', 'Cherry Studio'), el('div', 'anomalous-ai-connect-note', t('aiConnectCherry', { url })));
