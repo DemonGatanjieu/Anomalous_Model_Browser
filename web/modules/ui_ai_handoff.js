@@ -4,9 +4,9 @@
  * pressed, the thing lands in the one box beside the canvas (handOver: the co-pilot's start, ui_copilot_home.js) with a
  * ready sentence to change, and goes along when that is sent: as what a new task is about (its id reaches the AI from
  * begin_task), or as a message to the AI already on a task. Sending makes the task here (createTask, startTask): it
- * opens in the co-pilot, which says, until an AI takes it, the sentence to copy for the AI; where the browser has the
- * desktop window, the new task goes there instead, its sentence copied (ui_ai_float.js deskFirst): the user's next stop
- * is the AI app. A run on this page that fails offers 「让 AI 看看」 for a moment (watchRunErrors).
+ * opens in the co-pilot, which says, until an AI takes it, the sentence to copy for the AI and how to connect one. For someone whose AI
+ * took a task before, where the browser has the desktop window, the new task goes there instead, its sentence copied
+ * (ui_ai_float.js deskFirst): the user's next stop is the AI app. A run on this page that fails offers 「让 AI 看看」 for a moment (watchRunErrors).
  */
 
 import { api } from '../../../scripts/api.js';
@@ -51,7 +51,8 @@ export async function createTask({ title, about = [], switches = {}, beforeNote 
 
 /**
  * Starts `task` (createTask) and, from the same press, puts its card in the desktop window with its sentence copied
- * (deskFirst); where the browser has no such window or gives none, opens it in the co-pilot beside the canvas.
+ * (deskFirst); where no AI ever took a task, or the browser has no such window or gives none, opens it in the co-pilot
+ * beside the canvas.
  * `leave()` first closes what would stand over it. A failure is said in a dialog. Resolves the task once it shows,
  * else undefined.
  */
@@ -67,7 +68,7 @@ export async function startTask(owner, task, leave = null) {
     if (!made || rehearsal?.aborted) return;
     leave?.();
     // The card and the workbench are loaded on demand: importing at top level closes a cycle (tests/load_order.mjs).
-    if (!rehearsal && await (await import('./ui_ai_float.js')).deskFirst(made)) return made;
+    if (!rehearsal && made.recent_client && await (await import('./ui_ai_float.js')).deskFirst(made)) return made;
     const { openAiTask } = await import('./ui_ai_workbench.js');
     if (rehearsal?.aborted) return;
     openAiTask(owner, made.id);

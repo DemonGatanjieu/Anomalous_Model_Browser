@@ -181,7 +181,7 @@
   into the AI app there. A task started anywhere (the co-pilot's start, the card's start, the canvas hand-off's
   `startTask`) goes straight to the card in the desktop window where the browser has one (`ui_ai_float.deskFirst`:
   the line for the AI copied on that same press, the co-pilot shut, the card says "That line is copied"); without
-  that window the co-pilot opens as before. `ui_ai_float_head.js` draws the card's head (badge, name, the window's
+  that window, or while no AI ever took a task (`recent_client`; `startTask` only), the co-pilot opens: it says how to connect one. `ui_ai_float_head.js` draws the card's head (badge, name, the window's
   buttons) and the start's. `ui_ai_float_pics.js` puts pictures on the card: the newest results as a row of four
   with "See all", the AI's pick among up to 12 pictures answered right there (press to pick, a corner button to see
   it big, `ai_float_state.pickFloatAsk` inline 'picks'), the pictures a question is about under its words (`askedView`),

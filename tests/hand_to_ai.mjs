@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle } from './fake_page/dom.mjs';
 
 let tasks = [];
+let came = true; // an AI app took a task before
 const server = recordingFetch((call) => {
     if (call.url.startsWith('/anomalous/ai_tasks?')) return { tasks };
-    if (call.url === '/anomalous/ai_tasks') return { task: { id: 'new', title: JSON.parse(call.body).title, steps: [], about: [] } };
+    if (call.url === '/anomalous/ai_tasks') return { task: { id: 'new', title: JSON.parse(call.body).title, steps: [], about: [] }, recent_client: came };
     if (call.url.startsWith('/anomalous/ai_tasks/')) return { task: { id: 'live', title: 'A barn', steps: [], about: [] } };
     if (call.url === '/anomalous/first_steps') return { shown: false, ended: 1, came: true, task: null, steps: [] };
     return {};
@@ -87,6 +88,18 @@ await until(() => sent().length >= 1);
 assert.deepEqual(sent(), [['/anomalous/ai_tasks/live/message',
     { text: t('aiHandWorkflowWish', { name: 'Farm / night' }), refs: [{ kind: 'workflows', id: 'Farm', label: 'Farm / night' }] }]], 'one message, no new task');
 await until(() => !startDraft.things.length);
+
+// --- where a new task opens -------------------------------------------------------------------------------
+let desk = 0;
+window.documentPictureInPicture = { requestWindow: async () => { desk += 1; throw Error('no window here'); } };
+await hand.startTask(owner, { title: 'List' });
+assert.equal(desk, 1, "an AI came before: the desktop window, the user's next stop is its app");
+came = false;
+await hand.startTask(owner, { title: 'List' });
+assert.equal(desk, 1, 'none ever came: beside the canvas, where connecting one is explained');
+await until(() => document.querySelector('.anomalous-copilot-guide')?.hidden === false); // the getting-started line's place, after the start too
+came = true;
+delete window.documentPictureInPicture;
 
 // --- a run that failed -------------------------------------------------------------------------------------
 hand.watchRunErrors();

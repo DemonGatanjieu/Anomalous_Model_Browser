@@ -318,6 +318,7 @@ function drawTask() {
     });
     sync.renderMessage(task, current);
     const { guide } = state.parts;
+    guide.hidden = false; // the start hides it
     if (guide.dataset.task !== task.id) {
         guide.dataset.task = task.id;
         guide.replaceChildren(firstStepsLine(task.id));

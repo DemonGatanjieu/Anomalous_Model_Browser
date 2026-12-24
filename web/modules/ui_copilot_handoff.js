@@ -10,17 +10,17 @@ import { taskTitle } from './ai_task_title.js';
 import { icon } from './ui_ai_icons.js';
 import { notifyLine } from './ui_ai_notify.js';
 import { handSentence, openConnectGuide } from './ui_ai_connect.js';
-import { el } from './ui_dom.js';
+import { button, el } from './ui_dom.js';
 
-/** Copies `sentence`; says on `button` whether it went. Resolves whether it did. */
-async function copy(sentence, button, words) {
+/** Copies `sentence`; says on `pressed` whether it went. Resolves whether it did. */
+async function copy(sentence, pressed, words) {
     try {
         await navigator.clipboard.writeText(sentence);
         words.textContent = t('copilotCopied');
         return true;
     } catch (_) {
         words.textContent = t('copilotCopyFailed');
-        button.classList.add('is-failed');
+        pressed.classList.add('is-failed');
         return false;
     }
 }
@@ -32,7 +32,9 @@ async function copy(sentence, button, words) {
 export function drawHandoff(box, task, { connected, toDesk }) {
     const sentence = handSentence(taskTitle(task), connected);
     const card = el('div', 'anomalous-copilot-handoff');
-    card.append(el('div', 'anomalous-copilot-handoff-title', t('copilotNobodyYet')), el('div', 'anomalous-copilot-handoff-say', t('copilotPasteThis')));
+    card.append(el('div', 'anomalous-copilot-handoff-title', t('copilotNobodyYet')));
+    if (!connected) card.append(button('anomalous-copilot-link', t('copilotConnectSteps'), () => openConnectGuide())); // first, in view on a short window too
+    card.append(el('div', 'anomalous-copilot-handoff-say', t('copilotPasteThis')));
     const line = el('div', 'anomalous-copilot-handoff-line');
     const only = el('button', `anomalous-copilot-chip ${toDesk ? 'is-quiet' : 'is-strong'}`, t(toDesk ? 'copilotCopyOnly' : 'copilotCopy'));
     only.type = 'button';
@@ -48,12 +50,6 @@ export function drawHandoff(box, task, { connected, toDesk }) {
         // Copied first, from ComfyUI's own window: once the desktop window has the focus, this one may no longer copy.
         both.onclick = async () => { if (await copy(sentence, both, words)) toDesk(); };
         card.append(both, el('div', 'anomalous-copilot-handoff-why', t('copilotCopyAndDeskWhy')));
-    }
-    if (!connected) {
-        const connect = el('button', 'anomalous-copilot-link', t('copilotConnectSteps'));
-        connect.type = 'button';
-        connect.onclick = () => openConnectGuide();
-        card.append(connect);
     }
     const notify = notifyLine(); // a desktop notice when the AI wants the user, while they are elsewhere
     if (notify) card.append(notify);
