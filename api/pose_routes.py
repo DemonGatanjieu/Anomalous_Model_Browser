@@ -1,4 +1,4 @@
-"""Control library endpoints (poses and depth maps). local_guard and sandbox protect mutations at route registration."""
+"""Control library endpoints (poses, depth maps and drafts). local_guard and sandbox protect mutations at route registration."""
 import asyncio
 
 from aiohttp import web
@@ -38,8 +38,8 @@ def availability(kind="pose"):
 
 def listing(kind="pose"):
     if kind not in pose_presets.PREFIXES:
-        raise ValueError("Expected kind pose or depth.")
-    return {**pose_presets.listing(kind), "control": availability(kind)}
+        raise ValueError("Expected kind pose, depth or draft.")
+    return {**pose_presets.listing(kind), "control": {} if kind == "draft" else availability(kind)}
 
 
 async def handle(fn, *args, **kwargs):
@@ -110,6 +110,8 @@ def block(data):
     pose_render.options(**{"width": 832, "height": 1216, **{k: v for k, v in fields.items() if k != "draft"}})
     pose_presets.locate(data.get("id"))
     kind = pose_presets.kind_of(data["id"])
+    if kind not in pose_wiring.BLOCK_OF:
+        raise ValueError("Expected a pose or a depth map.")
     main = data.get("main_base")
     if not isinstance(main, str) or len(main) > 1024:
         raise ValueError("main_base takes the canvas model's loader value or a base model name.")

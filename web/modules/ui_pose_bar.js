@@ -22,13 +22,15 @@ const LABEL = { loading: 'poseUseGo', swap: 'poseUseSwapGo', wire: 'poseUseGo', 
 const ICON = { loading: 'image', swap: 'swap', wire: 'plug', module: 'blocks', image: 'image', missing: 'blocks' };
 
 /** What the button will do, in one line, and its tone: ok, swap, warn or quiet. `t`: the words of the tab's kind. */
-export function planWords({ plan, swap, target, wireProblem, control }, t = translate) {
+export function planWords({ plan, swap, target, wireProblem, control, draft, way }, t = translate) {
     if (plan === 'loading') return { text: t('poseUseChecking'), tone: 'quiet' };
     if (plan === 'swap') {
         const name = pictureTitle(swap.picture);
         const which = swap.count > 1 ? t(swap.picked ? 'poseUseSwapPicked' : 'poseUseSwapNewest', { n: swap.count }) : '';
         return { text: [name ? t('poseUseSwap', { name }) : t('poseUseSwapAny'), which].filter(Boolean).join(' · '), tone: 'swap' };
     }
+    if (draft && wireProblem) return { text: wireProblem, tone: 'warn' };
+    if (draft) return { text: t('draftWill_' + (plan === 'wire' ? way : target.problem === 'several' ? 'several' : 'image')), tone: plan === 'wire' ? 'ok' : 'quiet' };
     const family = familyLabel(control.family);
     if (plan === 'wire') return { text: t('poseUseWire', { family }), tone: 'ok' };
     if (plan === 'module') {
@@ -47,7 +49,7 @@ export function planWords({ plan, swap, target, wireProblem, control }, t = tran
 /** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model). `t`: the
  *  words of the tab's kind (locales_control.js kindWords). */
 export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
-    let state = null, chosen = false, editing = false, drawn = '';
+    let state = null, chosen = false, fixed = false, editing = false, drawn = '';
     const root = el('footer', 'anomalous-pose-use');
     // Nothing chosen, in the docked column: a quiet figure over the words (styles/83-pose-list.css).
     const mark = el('span', 'anomalous-pose-use-mark');
@@ -66,7 +68,7 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
     about.append(head, status);
     const sizeSlot = el('span', 'anomalous-pose-use-size');
     const settings = el('div', 'anomalous-pose-use-settings');
-    settings.append(sizeSlot, actions.chip());
+    settings.append(sizeSlot, actions.chip, actions.ways);
     // Edit and ⋯ act on the pose itself, so they sit by its name; the row under the chips is the one button alone.
     const edit = el('button', 'anomalous-pose-quiet anomalous-pose-use-edit');
     edit.append(icon('pencil', 15), el('span'));
@@ -97,7 +99,7 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
         // Nothing chosen: only the words saying how to choose; size, Control and the buttons come with a pose.
         for (const node of [thumb, settings, buttons, tools]) node.hidden = !chosen;
         mark.hidden = chosen;
-        edit.hidden = !chosen || editing;
+        edit.hidden = !chosen || editing || fixed;
         if (!chosen) {
             name.textContent = t('poseUseNone');
             words.textContent = t('poseUseNoneHint');
@@ -113,7 +115,7 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
         link.hidden = !said.link;
         link.textContent = said.link ? t(said.link === 'get' ? 'poseModuleGet' : 'poseUsePickAgain') : '';
         link.onclick = () => said.link === 'get' ? onGet(familyLabel(state.control.family)) : actions.openControl();
-        const missing = state.plan !== 'swap' && state.control.mode === 'missing';
+        const missing = !state.draft && state.plan !== 'swap' && state.control.mode === 'missing';
         go.lastChild.textContent = t(missing ? 'poseUsePickAgain' : LABEL[state.plan]);
         const look = missing ? 'missing' : state.plan;
         if (look !== drawn) go.firstChild.replaceWith(icon(ICON[look] || 'image', 16));
@@ -124,9 +126,12 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
 
     return {
         root,
-        /** The chosen pose: its name, a copy of its card picture, its size chip and whether it can be edited. Null for none. */
+        /** The chosen pose: its name, a copy of its card picture, its size chip and whether it can be edited
+         * (`fixed`: a draft, which is neither edited nor sized here). Null for none. */
         show(pose) {
             chosen = Boolean(pose);
+            fixed = Boolean(pose?.fixed);
+            sizeSlot.hidden = fixed;
             if (pose) {
                 name.textContent = pose.title;
                 name.title = pose.title;
@@ -142,7 +147,7 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
         /** ui_pose_actions' state after each look at the canvas. */
         update(next) { state = next; paint(); },
         /** In the editor the stage shows the pose: no thumbnail and no way to open the editor again. */
-        editing(on) { editing = on; root.classList.toggle('is-editing', on); edit.hidden = !chosen || on; },
+        editing(on) { editing = on; root.classList.toggle('is-editing', on); edit.hidden = !chosen || on || fixed; },
         say(text, tone = '') {
             note.textContent = text;
             note.className = 'anomalous-pose-note' + (tone ? ' is-' + tone : '');

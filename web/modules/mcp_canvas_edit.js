@@ -26,10 +26,10 @@ import { removeLoadedLora, switchBypass } from './graph_splice.js';
 import { workflowKey } from './canvas_undo.js';
 import { validPoseModule } from './pose_module.js';
 import { poseTarget, poseAudit } from './pose_wiring.js';
-import { findRoles, placeRoles } from './canvas_roles.js';
+import { findRoles, placeRoles, sizeNode } from './canvas_roles.js';
 
 const BLANK = { last_node_id: 0, last_link_id: 0, nodes: [], links: [], groups: [], config: {}, extra: {}, version: 0.4 };
-const SAME_SETTING = { seed: 'noise_seed', noise_seed: 'seed' };
+const SAME_SETTING = { seed: 'noise_seed', noise_seed: 'seed', text: 'prompt', prompt: 'text' };
 
 /** Socket details when a node was added without wiring; wired receipts already say what changed. */
 function shape(g, node) {
@@ -126,7 +126,7 @@ function prepare(nodes, pose = false) {
             throw new Error(`Node ${key}: ${error.message}`);
         }
         // Settings it takes from the node it is like (canvas_roles.js), where it has them and the value fits;
-        // a sampler's seed is noise_seed on KSampler Advanced and the other way round.
+        // a sampler's seed is noise_seed on KSampler Advanced, a text box's text is prompt on one that sees pictures, and the other way round.
         for (const [carried, value] of Object.entries(spec?.carry || {})) {
             const name = [carried, SAME_SETTING[carried]].find(item => item && (node.widgets || []).some(widget => widget.name === item));
             if (!name || name in values) continue;
@@ -339,6 +339,7 @@ export function canvasEditActions({ recorded, nodeById }) {
             const nodes = placeRoles(g, asked, nearId, saveId);
             // A block's settings on the canvas nodes it goes with (the sampler's denoise), in the same Ctrl+Z step.
             const found = Object.keys(roles).length ? findRoles(g, nearId, saveId) : {};
+            if (roles.size) found.size = sizeNode(g, found.sampler); // a draft of another shape than the canvas's picture
             const settings = Object.entries(roles).filter(([role]) => found[role]).map(([role, values]) => [found[role], valuePlan(found[role], values)]);
             const key = workflowKey(app), before = !guard && JSON.stringify(g.serialize());
             const built = await withFreshChoices(() => prepare(nodes, Boolean(pose)));

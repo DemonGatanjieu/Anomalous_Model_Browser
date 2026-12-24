@@ -55,8 +55,27 @@
 .anomalous-control-read:hover { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 15%, transparent); }
 .anomalous-control-ways { border-color: transparent; color: var(--amb-text-soft); }
 .anomalous-control-ways:hover { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
-/* On the depth tab no families stand between the search and Import. */
-.anomalous-pose-picker[data-kind="depth"] .anomalous-pose-import { margin-left: auto; }
+/* On the depth and draft tabs no families stand between the search and Import. */
+.anomalous-pose-picker:is([data-kind="depth"], [data-kind="draft"]) .anomalous-pose-import { margin-left: auto; }
+
+/* How the chosen draft goes to the canvas, when its model takes it either way (ui_draft_use.js). */
+.anomalous-draft-use { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--amb-border); border-radius: 9px; }
+.anomalous-draft-use[hidden] { display: none; }
+.anomalous-draft-way {
+    flex: 1;
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-draft-way:hover { color: var(--amb-text-main); }
+.anomalous-draft-way[aria-checked="true"] { background: color-mix(in srgb, var(--amb-link) 14%, transparent); color: var(--amb-text-main); font-weight: 600; }
 
 /* An asset read from a picture the user covers stays covered while the shield says so. */
 .anomalous-pose-frame.is-veiled > * { filter: blur(12px); }

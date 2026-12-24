@@ -36,6 +36,7 @@ FOLDER = os.path.join(os.path.dirname(__file__), "blocks")
 MODELS_FILE = os.path.join(os.path.dirname(__file__), "block_models.json")
 TAKES = {"inpaint": "the picture with the area as its alpha (inpaint_image from propose_repaint_area or ask_user's answer)",
          "reference": "the picture to follow: one the user handed you (its path, as their message gives it) or one in the input folder",
+         "draft": "a draft: pose_id, see get_toolbox(skill='drafts')",
          "picture": "the picture to work on: one the user handed you (its path, as their message gives it) or one in the input folder"}
 # A block's second picture ("scene" in add_nodes), for a block that takes two.
 SCENE = "scene: the picture to put it into, given the same ways"
@@ -54,10 +55,10 @@ NAMED_BASES = (("noob", "NoobAI"), ("illustrious", "Illustrious"), ("pony", "Pon
                ("sdxl", "SDXL 1.0"), ("xl", "SDXL 1.0"))
 # The uses an AI asks for (a block's "job"): add_nodes(use=…, want=…) and Anomalous picks the block,
 # the best of that use this ComfyUI can run; a block's "want" is the word that asks for it instead.
-POSE_NOTE = ("no reference picture: add_nodes(pose_id=...) wires a standard skeleton and picks its ControlNet itself "
-             "(get_toolbox(skill='poses') lists them)")
+POSE_NOTE = "no picture: pose_id wires a standard skeleton (get_toolbox(skill='poses'))"
+DRAFT_NOTE = "get_toolbox(skill='drafts')"
 JOBS = {"picture": "Text to picture", "repaint": "Repaint an area", "new_background": "New background, the character kept", "upscale": "Upscale",
-        "refine": "Redraw with another model", "follow": "Follow a given picture", "detail": "Fix faces and hands",
+        "refine": "Redraw with another model", "follow": "Follow a given picture", "draft": "Draw a draft, finish it", "detail": "Fix faces and hands",
         "process": "Picture work"}
 _lock = threading.Lock()
 
@@ -254,6 +255,8 @@ def directory(info=None):
             out[use] = heading + (f" (want: {', '.join(wants)})" if wants else "")
     if "preset" in ready.get("follow", []):  # an exam AI took "follow pose: needs a pack" for no poses at all
         out["follow"] += f"; {POSE_NOTE}"
+    if "draft" in out:
+        out["draft"] += f"; {DRAFT_NOTE}"
     if later:
         out["Not here yet, needs"] = "; ".join(f"{need}: {', '.join(labels)}" for need, labels in later.items())
     return out
@@ -521,7 +524,7 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
     if block.get("requires_family"):
         if family(main()) != block["requires_family"]:
             raise BlockError(f"Block {name} requires a confirmed {block['requires_family']} model; check the canvas model first.")
-    if block.get("takes") and not (isinstance(image, str) and image.strip()):
+    if block.get("takes") and not (isinstance(image, str) and image.strip()) or block.get("takes") == "draft" and image != "$preset":
         raise BlockError(f"Block {name} needs image: {TAKES[block['takes']]}.")
     if block.get("scene") and not (isinstance(scene, str) and scene.strip()):
         raise BlockError(f"Block {name} needs {SCENE}.")

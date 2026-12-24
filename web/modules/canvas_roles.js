@@ -6,8 +6,9 @@
  * ["$decode", 0] is that node's own output and ["$sampler.positive", "*"] whatever feeds that
  * input, a longer path ("$sampler.positive.clip") followed upstream one input at a time; wire_to
  * may be a role too. A node of the block "like" a role takes that node's settings of the same
- * name (a second sampler with the first one's steps and cfg); one that "replaces" a role also
- * takes its links in and out, and the old node goes (LanPaint's sampler in the KSampler's place).
+ * name (a second sampler with the first one's steps and cfg); one that "replaces" a role, or what feeds
+ * one ("$sampler.positive"), also takes its links in and out, and the old node goes (LanPaint's sampler in
+ * the KSampler's place, a prompt box that sees a picture in the plain one's).
  * "$loader" is the node the sampler's model comes from, past its LoRAs (a second model loader "like" it).
  * A node "copy_of" a path ("$sampler.model") is a copy of the model line feeding it: its loader and
  * LoRAs as new nodes with their settings, past bypassed nodes and control patches (a Tile on the first
@@ -64,6 +65,12 @@ function sizeText(node) {
  * {width, height, passes} or {} when no such node is reached.
  */
 export function latentSource(g, sampler) {
+    const { width, height, passes } = latentOwner(g, sampler);
+    return width ? { width, height, passes } : {};
+}
+
+/** latentSource with the node that sets the size, and what the nodes after it scale it by. */
+function latentOwner(g, sampler) {
     let node = sampler, factor = 1, passes = 0;
     for (let hop = 0; hop < 24; hop++) {
         const pins = (node.inputs || []).filter(item => item.link != null && (node.type === 'Reroute' || upper(item.type) === 'LATENT'));
@@ -76,12 +83,21 @@ export function latentSource(g, sampler) {
         if (!width !== !height) return {};
         const own = width && height ? { width, height }
             : (node.inputs || []).some(item => upper(item.type) === 'LATENT') ? null : sizeText(node);
-        if (own) return { width: Math.round(own.width * factor), height: Math.round(own.height * factor), passes };
+        if (own) return { node, factor, width: Math.round(own.width * factor), height: Math.round(own.height * factor), passes };
         if (SAMPLER_INPUTS.every(name => inputNamed(node, name))) passes += 1;
         const by = Number(node.widgets?.find(widget => widget.name === 'scale_by')?.value);
         if (Number.isFinite(by) && by > 0) factor *= by;
     }
     return {};
+}
+
+/** The node whose own width and height set the size `sampler` draws at, to change it there; an error when a wire, a list or an
+ * earlier pass decides it. */
+export function sizeNode(g, sampler) {
+    const { node, factor, passes } = latentOwner(g, sampler);
+    const typed = name => numberWidget(node, name) && !(node.inputs || []).some(item => (item.widget?.name ?? item.name) === name && item.link != null);
+    if (node && factor === 1 && !passes && typed('width') && typed('height')) return node;
+    throw new Error('The picture has another shape than the draft and its size is not typed into one node here: set the size to the draft\'s shape first. Nothing added.');
 }
 
 /** The size of the picture the sampler works on ({width, height}, see latentSource), or {}. */
@@ -192,7 +208,7 @@ export function placeRoles(g, nodes, nearId = null, saveId = null) {
         const [name, ...path] = ref.slice(1).split('.');
         return path.length ? g.getNodeById(Number(upstream(g, role(name, ref), path, ref)[0].slice(1))) : role(name, ref);
     };
-    const gone = new Set(Object.values(nodes).filter(spec => spec.replaces).map(spec => role(spec.replaces.slice(1), spec.replaces)));
+    const gone = new Set(Object.values(nodes).filter(spec => spec.replaces).map(spec => nodeAt(spec.replaces)));
     return Object.fromEntries(Object.entries(nodes).flatMap(([key, { like, replaces, copy_of: copyOf, ...spec }]) => {
         if (copyOf) return modelCopy(g, key, nodeAt(copyOf), spec._meta?.title, copyOf);
         const inputs = Object.fromEntries(Object.entries(spec.inputs || {}).map(([name, value]) => [name, link(value)]));

@@ -44,7 +44,7 @@ LEFT_OUT = {("anomalous",): {"cache", "amb-next"}}  # remade when needed
 # Changes allowed in the sandbox: each writes only in the user folder (home()), or nowhere.
 ALLOWED = frozenset({
     "/anomalous/media_marks", "/anomalous/media_veils", "/anomalous/rating_rules", "/anomalous/gallery_tags",
-    "/anomalous/sandbox", "/anomalous/poses/save",
+    "/anomalous/sandbox", "/anomalous/poses/save", "/anomalous/drafts/import",
     # reading a skeleton or a depth map from a picture: previews in temp, the asset in the copy (control_extract.py, extract_ways.py)
     "/anomalous/extract", "/anomalous/extract/cancel", "/anomalous/extract/ways",
     # the prompt library (material_store.py, materials.py, node_material.py)

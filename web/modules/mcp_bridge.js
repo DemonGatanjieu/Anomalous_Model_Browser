@@ -17,6 +17,7 @@ import { postCanvasActivity } from './activity_log.js';
 import { keepUndo, workflowKey } from './canvas_undo.js';
 import { canvasBrief, line as briefLine, unwired } from './mcp_canvas_brief.js';
 import { confirmPoseCopy } from './ui_pose_save.js';
+import { drawSvg } from './draft_svg.js';
 import { beginPoseWiring, canvasEditActions } from './mcp_canvas_edit.js';
 import { findRoles, latentSize } from './canvas_roles.js';
 import { onTaskTab } from './mcp_task_tab.js';
@@ -431,6 +432,7 @@ function blockModel({ near_node_id: nearId, pose }) {
 
 const ACTIONS = {
     pose_confirm: confirmPoseCopy,
+    draw_svg: drawSvg,
     describe_canvas: describeCanvas,
     job_sheet: startFromAi,
     block_model: blockModel,

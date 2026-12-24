@@ -1,10 +1,10 @@
 /**
- * The control library in the AMB shell, the dock or the AI block picker's window, poses and depth maps each on a tab
+ * The control library in the AMB shell, the dock or the AI block picker's window, poses, depth maps and drafts each on a tab
  * (ui_control_tabs.js; `state.kind`, whose words kindWords gives): a grid to search, filter
  * and drag from, an editor in its place while one pose is being changed, and one action bar under both
  * (ui_pose_bar.js) whose button puts the chosen pose on the canvas. Narrow (the dock), the poses are one list on
- * the left and the bar a column on the right with the chosen pose large (styles/81-pose-views.css). Drafts live as
- * long as this window.
+ * the left and the bar a column on the right with the chosen pose large (styles/81-pose-views.css). A pose being
+ * changed (`drafts`) lives as long as this window; the "draft" kind is a kept picture, neither edited nor sized here.
  */
 import { openActionMenu } from './action_menu.js';
 import { resolveLocale } from './locales.js';
@@ -25,6 +25,7 @@ import { poseImport } from './ui_pose_import.js';
 import { poseModels } from './ui_pose_models.js';
 import { poseSizeChoice } from './ui_pose_size.js';
 import { holdFullWindow } from './ui_shell_frame.js';
+import { copyToClipboard } from './model_location.js';
 import { frameFigure } from './ui_pose_figure.js';
 import { readPoseModule } from './mcp_canvas_edit.js';
 import { saveSelectionAsCombo } from './ui_combo_structure.js';
@@ -182,7 +183,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         state.selected = item;
         press(item.id);
         const sizeChip = size.chip(() => sizeOf(item.id));
-        useBar.show({ title: words(item.title), picture: thumbOf(item.id), sizeChip, editable: item.editable });
+        useBar.show({ title: words(item.title), picture: thumbOf(item.id), sizeChip, editable: item.editable, fixed: state.kind === 'draft' });
         void actions.refresh();
         void detail(item).then(() => { if (state.selected === item) size.repaint(); }).catch(() => {});
     }
@@ -195,7 +196,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         cardOf(id)?.focus({ preventScroll: true });
     }
     async function edit(item = state.selected) {
-        if (!item || actions.busy) return;
+        if (!item || actions.busy || state.kind === 'draft') return;
         if (state.selected !== item) select(item);
         try {
             const data = await detail(item);
@@ -246,7 +247,7 @@ export function openPosePicker(owner, host = null, kind = null) {
     function cardParams(item) {
         if (actions.busy) return null;
         const kept = drafts.get(item.id)?.pose;
-        const [width, height] = size.resolve(sizeOf(item.id));
+        const [width, height] = state.kind === 'draft' ? sizeOf(item.id) : size.resolve(sizeOf(item.id));
         if (!kept) return { id: item.id, width, height };
         const view = { ...kept.view, width, height };
         return { id: item.id, ...view, ...(kept.editable ? { draft: portablePose({ ...kept, view }) } : {}) };
@@ -269,6 +270,8 @@ export function openPosePicker(owner, host = null, kind = null) {
             const data = await detail(item);
             exportPose(drafts.get(item.id)?.pose || data, words(item.title));
         } });
+        if (state.kind === 'draft') list.push({ icon: '⧉', label: t('draftCopyId'), run: () =>
+            copyToClipboard(t('draftForAi', { name: words(item.title), id: item.id }), 'draftIdCopied') });
         list.push({ icon: '▣', label: t('poseRender'), run: () => actions.run(async () => {
             const picture = await renderPose(cardParams(item));
             useBar.say(t('poseRendered', { file: picture.image }), 'ok');
@@ -289,7 +292,8 @@ export function openPosePicker(owner, host = null, kind = null) {
         event.preventDefault();
         if (state.mode === 'edit') return;
         select(item);
-        openActionMenu(event, [{ icon: '✎', label: t(item.editable ? 'poseEdit' : 'poseAdjustPicture'), run: () => void edit(item) }, ...entries(item)]);
+        const change = { icon: '✎', label: t(item.editable ? 'poseEdit' : 'poseAdjustPicture'), run: () => void edit(item) };
+        openActionMenu(event, [...(state.kind === 'draft' ? [] : [change]), ...entries(item)]);
     }
 
     function card(item) {
@@ -314,6 +318,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         const label = el('span', 'anomalous-pose-card-words');
         label.append(el('span', 'anomalous-pose-card-title', words(item.title)));
         if (!item.editable && state.kind === 'pose') label.append(el('span', 'anomalous-pose-badge', 'PNG'));
+        if (item.origin && item.origin !== 'picture') label.append(el('span', 'anomalous-pose-badge', t('draftFrom_' + item.origin)));
         const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
         badge.hidden = true;
         label.append(badge);

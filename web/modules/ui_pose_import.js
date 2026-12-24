@@ -1,10 +1,11 @@
 /**
  * Files into the control library: picked, dropped or pasted. A pose file (JSON) or a picture that already is a skeleton or
  * a depth map is previewed here and saved only when the user says so; an ordinary picture goes to be read for its pose or
- * depth (ui_control_extract.js). A PNG is told apart by its pixels; the preview offers the other way when that is wrong.
+ * depth (ui_control_extract.js). On the drafts tab any picture or SVG is taken as it is. A PNG is told apart by its pixels; the preview offers the other way when that is wrong.
  */
 import { resolveLocale } from './locales.js';
 import { controlLook, isPicture } from './control_outputs.js';
+import { draftCanvas, isDraftFile } from './draft_svg.js';
 import { parsePose } from './pose_exchange.js';
 import { poseStage } from './ui_pose_stage.js';
 import { sizeForAspect, uploadPosePicture } from './pose_library.js';
@@ -39,14 +40,25 @@ async function pngPreview(file, kind, t) {
     const paint = preview.getContext('2d', {alpha:false});
     paint.drawImage(bitmap,0,0);
     bitmap.close();
-    // Send only the pixels, never workflow metadata, user paths or unrelated PNG chunks.
+    return {...pixelsOf(preview, kind), note:t('poseRaster')};
+}
+
+/** Any picture, or an SVG drawing, as a draft: on white, brought to a size a draft may have. */
+async function draftPreview(file, t) {
+    const preview = await draftCanvas(file);
+    preview.className = 'anomalous-pose-confirm';
+    return {...pixelsOf(preview, 'draft'), note:t('draftImportNote', {width:preview.width, height:preview.height})};
+}
+
+/** What is saved of a previewed picture: only the pixels, never workflow metadata, user paths or unrelated PNG chunks. */
+function pixelsOf(preview, kind) {
     const source = async () => {
         const blob = await new Promise(resolve => preview.toBlob(resolve,'image/png'));
         if (!blob || blob.size > 32 * 1024 * 1024) fail('poseSaveBadPicture');
         const png = new File([blob], 'pose-' + Date.now().toString(36) + '.png', {type:'image/png'});
         return {type:'temp', image:await uploadPosePicture(png), kind};
     };
-    return {preview, source, note:t('poseRaster')};
+    return {preview, source};
 }
 
 async function jsonPreview(file, t) {
@@ -94,15 +106,15 @@ export function poseImport(body, scope, { kind, t, saved, extract }) {
         if (open || scope.signal.aborted || !files.length) return;
         if (files.length !== 1) return showWorkbenchToast(t('extractOneFile'));
         const [file] = files, now = kind();
-        const pose = /\.json$/i.test(file.name);
+        const pose = /\.json$/i.test(file.name), draft = now === 'draft';
         open = true;
         try {
-            if (pose ? now !== 'pose' : !isPicture(file.name)) fail(now === 'pose' ? 'poseFileType' : 'extractBadFile');
-            if (!pose && !(asIs && /\.png$/i.test(file.name)) && await lookOf(file).catch(() => null) !== now) {
+            if (draft ? !isDraftFile(file.name) : pose ? now !== 'pose' : !isPicture(file.name)) fail(draft ? 'draftBadFile' : now === 'pose' ? 'poseFileType' : 'extractBadFile');
+            if (!draft && !pose && !(asIs && /\.png$/i.test(file.name)) && await lookOf(file).catch(() => null) !== now) {
                 open = false;
                 return extract(file);
             }
-            const data = pose ? await jsonPreview(file, t) : /\.png$/i.test(file.name) ? await pngPreview(file, now, t) : fail('poseFileType');
+            const data = draft ? await draftPreview(file, t) : pose ? await jsonPreview(file, t) : /\.png$/i.test(file.name) ? await pngPreview(file, now, t) : fail('poseFileType');
             if (scope.signal.aborted) return;
             const content = document.createElement('div');
             content.className = 'anomalous-pose-import-preview';
@@ -110,7 +122,7 @@ export function poseImport(body, scope, { kind, t, saved, extract }) {
             note.className = 'anomalous-pose-side-desc';
             note.textContent = data.note;
             const form = poseSaveForm({
-                title:(data.title || file.name.replace(/\.(png|json)$/i,'')).slice(0,60),
+                title:(data.title || file.name.replace(/\.\w{2,5}$/,'')).slice(0,60),
                 source:data.source,
                 onSaved:pose => {
                     closeDialog?.();
@@ -119,7 +131,7 @@ export function poseImport(body, scope, { kind, t, saved, extract }) {
                 onCancel:() => closeDialog?.(),
             });
             content.append(data.preview,note,form);
-            if (!pose) {
+            if (!pose && !draft) {
                 const other = document.createElement('button');
                 other.type = 'button';
                 other.className = 'anomalous-pose-import-other';
@@ -138,7 +150,7 @@ export function poseImport(body, scope, { kind, t, saved, extract }) {
             name.select();
         } catch (error) {
             open = false;
-            const keys = ['poseInvalidJson','poseSingleFrame','poseJsonLarge','poseFileType','poseSaveBadPicture','poseNobody','extractBadFile'];
+            const keys = ['poseInvalidJson','poseSingleFrame','poseJsonLarge','poseFileType','poseSaveBadPicture','poseNobody','extractBadFile','draftBadFile','draftBadSvg','draftTooLarge'];
             if (!scope.signal.aborted) showWorkbenchToast(t(keys.includes(error.message) ? error.message : 'poseFileType'));
         }
     }
@@ -149,7 +161,7 @@ export function poseImport(body, scope, { kind, t, saved, extract }) {
             event.target.closest('textarea, [contenteditable], .anomalous-pose-save')) return;
         const files = [...data.files];
         if (files.length) {
-            if (!files.some(f => /\.json$/i.test(f.name) || isPicture(f.name))) return;
+            if (!files.some(f => /\.json$/i.test(f.name) || isDraftFile(f.name))) return;
         } else {
             const text = data.getData('text/plain');
             if (text.length > 1024*1024 || !/^\s*[[{]/.test(text) || !/"people"\s*:\s*\[/.test(text)) return;
@@ -179,7 +191,7 @@ export function poseImport(body, scope, { kind, t, saved, extract }) {
     scope.listen(window,'blur',end);
     return {
         open() {
-            ready.accept = kind() === 'pose' ? '.png,.json,image/png,application/json' : '.png,image/png';
+            ready.accept = { pose:'.png,.json,image/png,application/json', depth:'.png,image/png', draft:'.svg,.png,.jpg,.jpeg,.webp,.bmp,image/*' }[kind()];
             ready.click();
         },
         pick: () => photo.click(),

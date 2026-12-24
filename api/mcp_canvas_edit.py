@@ -338,6 +338,9 @@ def add_nodes(ctx, nodes=None, near_node_id=None, replace=False, block=None, ima
     if pose_id is not None:
         from . import mcp_poses, pose_presets, pose_render
         options = {} if pose_options is ... else pose_options
+        if str(pose_id).startswith("draft:"):  # a draft: drawn, shown, or put to use (mcp_drafts.py)
+            from . import mcp_drafts
+            return mcp_drafts.run(ctx, pose_id, options, near_node_id)
         to, pose_options, limited = mcp_poses.prepare(ctx, pose_id, options)
         if to != "block":
             if replace is not False or any(v is not None for v in (
@@ -546,7 +549,7 @@ CANVAS_TOOLS = dict([
             'Add API nodes as one undoable group: {"a":{"class_type":"VAEEncode","inputs":{"pixels":["#12",0],'
             '"vae":["#4","VAE"]}},"b":{...,"inputs":{"samples":["a",0]},"wire_to":15}}. Links name a group key '
             'or canvas "#id" and an output slot/name; wire_to as in add_node. Returns node IDs by key. '
-            "use/want picks a block; near_node_id picks its sampler. pose_id and pose_options: get_toolbox(skill='poses'). "
+            "use/want picks a block; near_node_id picks its sampler. pose_id and pose_options: get_toolbox(skill='poses'), drafts (your SVG): skill='drafts'. "
             "plan builds a picture on a new tab after the user agrees.",
             add_nodes, {"nodes": {"type": "object"}, "use": {"type": "string", "enum": list(reference_blocks.JOBS)},
                         "want": {"type": "string", "description": "Kind from begin_task."},

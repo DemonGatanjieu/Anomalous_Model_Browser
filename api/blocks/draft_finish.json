@@ -1,0 +1,74 @@
+{
+  "job": "draft",
+  "rank": 1,
+  "short": "finish a draft",
+  "title": {
+    "zh": "照草稿画完",
+    "en": "Finish a draft"
+  },
+  "about": {
+    "zh": "把草稿当底稿，按提示词画成成品，位置和大小跟着草稿。",
+    "en": "Takes the draft as the base and paints it into a finished picture, places and sizes kept."
+  },
+  "guide": {
+    "zh": {
+      "what": "把一张草稿画成成品。",
+      "fits": "构图已经定好：AI 画的草稿、PS 导出的图、3D 导演的画面。",
+      "canvas": "加上读草稿和编码的节点，接进采样器，重绘幅度一起调好。",
+      "needs": "不用装别的插件，ComfyUI 自带的节点就行。"
+    },
+    "en": {
+      "what": "Turns a draft into a finished picture.",
+      "fits": "The layout is settled: an AI's drawing, a picture from Photoshop, a 3D scene.",
+      "canvas": "Load and encode nodes for the draft, wired to the sampler, its denoise set.",
+      "needs": "Nothing to install, ComfyUI's own nodes."
+    }
+  },
+  "source": {
+    "zh": "AMB 自己对比测试出来的做法",
+    "en": "AMB's own comparison tests"
+  },
+  "packs": {},
+  "takes": "draft",
+  "nodes": {
+    "draft": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "$image"
+      }
+    },
+    "encode": {
+      "class_type": "VAEEncode",
+      "inputs": {
+        "pixels": [
+          "draft",
+          0
+        ],
+        "vae": [
+          "$decode.vae",
+          "*"
+        ]
+      },
+      "wire_to": "$sampler"
+    }
+  },
+  "roles": {
+    "sampler": {
+      "denoise": 0.6
+    }
+  },
+  "after": "The sampler now paints over the draft at denoise 0.6 (tried on Anima; other models: start there). Lower keeps its flat look, higher drifts from it. The prompt must still name everything, with places. Run it only if the user asked for a picture.",
+  "gives": {},
+  "variants": {
+    "moss image": {
+      "roles": {
+        "sampler": {
+          "denoise": 0.75
+        }
+      },
+      "after": "The sampler now paints over the draft at denoise 0.75 (MOSS: under 0.7 looks like stickers, from 0.92 it drifts). Small figures and dim light in the draft stay so. The prompt must still name everything, with places. Run it only if the user asked for a picture."
+    }
+  },
+  "models": [],
+  "tested": {}
+}

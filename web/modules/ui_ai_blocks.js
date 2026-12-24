@@ -34,12 +34,12 @@ const folds = { process: false, missing: false }; // whether each fold of the wa
 let moreOpen = false; // whether a way's "More" was left open
 let managing = false; // the switches shown in the list ("Switches")
 let split = null; // the list on show, let go before the next
-const JOB_ICONS = { picture: 'image', repaint: 'pencil', new_background: 'combos', refine: 'sparkle', upscale: 'expand', follow: 'figure', detail: 'target', process: 'filter' };
-const WAY_ART = { picture: 'way_picture', repaint: 'way_repaint', new_background: 'way_new_background', refine: 'way_refine', upscale: 'way_upscale', follow: 'way_follow', detail: 'way_detail', process: 'way_process' };
+const JOB_ICONS = { picture: 'image', repaint: 'pencil', new_background: 'combos', refine: 'sparkle', upscale: 'expand', follow: 'figure', draft: 'pencil', detail: 'target', process: 'filter' };
+const WAY_ART = { picture: 'way_picture', repaint: 'way_repaint', new_background: 'way_new_background', refine: 'way_refine', upscale: 'way_upscale', follow: 'way_follow', draft: 'way_follow', detail: 'way_detail', process: 'way_process' };
 // The list's groups, each some of the blocks' jobs; a job named in none goes with the last.
 const WAY_GROUPS = [
     { name: 'make', jobs: ['picture', 'repaint', 'new_background'] },
-    { name: 'control', jobs: ['follow'] },
+    { name: 'control', jobs: ['follow', 'draft'] },
     { name: 'finish', jobs: ['refine', 'upscale', 'detail'] },
     { name: 'process', jobs: ['process'] },
 ];
@@ -168,7 +168,7 @@ function poseButton(owner, kind) {
 function wayDetail(block, ctx, redraw) {
     const guide = guideOf(block);
     const about = words(block.about);
-    const control = /^control_(pose|depth)_preset$/.exec(block.name)?.[1];
+    const control = block.job === 'draft' ? 'draft' : /^control_(pose|depth)_preset$/.exec(block.name)?.[1];
     const more = el('details', 'anomalous-ai-split-more');
     more.open = moreOpen;
     more.ontoggle = () => { moreOpen = more.open; };

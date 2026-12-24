@@ -21,7 +21,7 @@ models: moss
 - 手脚先靠构图避险：插兜、长袖、东西挡住、合理裁切，多抽几张。后期只能小修：`VAEEncode` 加羽化的 `SetLatentNoiseMask`，denoise 0.45 到 0.65。官方编辑 LoRA 不加遮罩、denoise 1.0，在社区底模上锁不住原图的形状。
 
 ## 要清楚的文字、多格，或东西必须严格错开时：用方框
-1. 整个提示词是一行 JSON：
+1. 整个提示词是一行 JSON（写进画布上的提示词框时，每个花括号前加反斜杠：`\{` `\}`，不然 ComfyUI 页面会当成随机词吃掉）：
    {"summary":{"canvas":"single","caption":"整体画面和光"},"items":[…],"bbox_coord_space":"abs_centralized","bbox_format":"yxyx"}
 2. items 每项一个框：
    {"label":"character 或 object","caption":"…","bbox":[…]}

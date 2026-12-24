@@ -1,12 +1,12 @@
 /**
- * The top of the control library: its two tabs, poses and depth maps, and reading one out of a picture with the way it is
- * done. Also what the shield does to an asset read from a picture the user covers.
+ * The top of the control library: its tabs, poses, depth maps and drafts, and reading a pose or depth out of a picture with the
+ * way it is done (a draft is imported as it is, so its tab has neither). Also what the shield does to an asset read from a picture the user covers.
  */
 import { initialCustom, initialMode, policy } from './media_visibility.js';
 import { icon } from './ui_ai_icons.js';
 import { openExtractWays } from './ui_extract_way.js';
 
-const KINDS = [['pose', 'figure'], ['depth', 'combos']];
+const KINDS = [['pose', 'figure'], ['depth', 'combos'], ['draft', 'pencil']];
 
 /** "show", "blur" or "hide": an asset keeps the veil of the picture it came from (api/pose_presets.py), and the shield's level decides. */
 export const coverOf = item => item.veil ? policy(initialMode(), 'safe', item.veil, initialCustom()) : 'show';
@@ -41,8 +41,8 @@ export function controlHead({ owner, kind, t, onKind, onPick }) {
     tabs.onkeydown = event => {
         if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
         event.preventDefault();
-        const other = KINDS.map(([name]) => name).find(name => name !== kind());
-        onKind(other);
+        const names = KINDS.map(([name]) => name), step = event.key === 'ArrowRight' ? 1 : -1;
+        onKind(names[(names.indexOf(kind()) + step + names.length) % names.length]);
         tabs.querySelector(`[data-kind="${kind()}"]`).focus();
     };
     const read = button('anomalous-control-read', 'image', t('extractButton'));
@@ -62,6 +62,7 @@ export function controlHead({ owner, kind, t, onKind, onPick }) {
                 tab.setAttribute('aria-selected', String(on));
                 tab.tabIndex = on ? 0 : -1;
             }
+            tools.hidden = kind() === 'draft';
             read.title = t('extractButtonHint');
         },
     };

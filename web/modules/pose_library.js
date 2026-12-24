@@ -34,14 +34,16 @@ export const post = (url, body) => json(url, { method: 'POST', headers: { 'Conte
 export const poseDetail = (id, signal) => json('/anomalous/poses/detail?' + new URLSearchParams({ id }), { signal });
 /** {items, skipped, control}: the assets of one kind, built-in poses first, and which control models each base family has here. */
 export const listPoses = (signal, kind = 'pose') => json('/anomalous/poses' + (kind === 'pose' ? '' : '?kind=' + kind), { signal });
-/** "pose" or "depth": what a library id is (api/pose_presets.py kind_of). */
-export const kindOf = id => String(id).startsWith('depth:') ? 'depth' : 'pose';
+/** "pose", "depth" or "draft": what a library id is (api/pose_presets.py kind_of). */
+export const kindOf = id => /^(depth|draft):/.exec(String(id))?.[1] || 'pose';
 /** A pose rendered into ComfyUI's input folder: {id, image, width, height}. */
 export const renderPose = body => post('/anomalous/poses/render', body);
 /** The checked block for the canvas model: {image, nodes, roles, after}; a 409 carries `reason` and `family`. */
 export const poseBlock = body => post('/anomalous/poses/block', body);
 export const poseModule = body => post('/anomalous/poses/module', body);
 export const poseModuleLoader = () => moduleLoader(graph(), canvasTarget());
+/** A draft for the canvas model: with `check` the ways it can go there, {uses, use}; else the group, {nodes, roles, use, image}. */
+export const draftBlock = body => post('/anomalous/drafts/block', body);
 export const savePose = body => post('/anomalous/poses/save', body);
 export const deletePose = id => json(`/anomalous/poses/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
@@ -128,11 +130,11 @@ export function openAsWorkflow(name, nodes) {
     return canvasEditActions({ recorded: userStep, nodeById }).new_workflow({ name, nodes }, () => null);
 }
 
-/** The block's nodes onto the canvas, wired to its sampler, as one Ctrl+Z step: {nodes, wired, …}. */
-export async function placePoseBlock(nodes, roles, guard) {
+/** The block's nodes onto the canvas, wired to its sampler (`near` names one of several), as one Ctrl+Z step: {nodes, wired, …}. */
+export async function placePoseBlock(nodes, roles, guard, near = null) {
     const userStep = (_owner, _toast, change) => change(graph());
     const { add_nodes: addNodes } = canvasEditActions({ recorded: userStep, nodeById });
-    const answer = await addNodes({ nodes, roles: roles || {}, replace: true, pose_wire:guard }, () => null);
+    const answer = await addNodes({ nodes, roles: roles || {}, replace: true, pose_wire:guard, near_node_id:near }, () => null);
     delete answer?.toast;
     return answer;
 }

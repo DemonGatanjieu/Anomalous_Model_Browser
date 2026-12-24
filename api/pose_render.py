@@ -1,4 +1,4 @@
-"""Conditioning images from the control library: skeletons in the RGB BODY-18 convention of OpenPose ControlNets, and depth maps."""
+"""Conditioning images from the control library: skeletons in the RGB BODY-18 convention of OpenPose ControlNets, depth maps and drafts."""
 import hashlib
 import io
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 import folder_paths
 from PIL import Image, ImageChops, ImageDraw
 
-from . import pose_presets as presets, sandbox
+from . import draft_notes, pose_presets as presets, sandbox
 from .path_utils import file_creation, resolve_within
 
 LIMBS = ((1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9),
@@ -20,8 +20,9 @@ COLORS = ((255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0)
           (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255),
           (255, 0, 255), (255, 0, 170), (255, 0, 85))
 SIZES = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 832)}
-# A rendered picture in ComfyUI's input folder: amb_pose_<hash>.png for a skeleton, amb_depth_<hash>.png for a depth map.
-PREFIXES = {"pose": "amb_pose_", "depth": "amb_depth_"}
+# A rendered picture in ComfyUI's input folder: amb_pose_<hash>.png for a skeleton, amb_depth_<hash>.png for a depth map,
+# amb_draft_<hash>.png for a draft.
+PREFIXES = {"pose": "amb_pose_", "depth": "amb_depth_", "draft": "amb_draft_"}
 SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
 STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
 
@@ -92,16 +93,19 @@ def draw(pose, width, height, flip=False, scale=1., offset_y=0., offset_x=0.):
         with Image.open(pose["png"]) as original:
             presets.check_png(original)
             pic = presets.rgb(original)
-        depth = presets.kind_of(pose["id"]) == "depth"
-        w, h, dx, dy = frame(pic.width / pic.height, width, height, scale, offset_y, offset_x)
-        if flip:  # a skeleton's colors say left and right; a depth map is only turned round
-            pic = pic.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if depth else _mirror_rgb(pic)
+        kind = presets.kind_of(pose["id"])
+        smooth = kind != "pose"
+        # A draft fills the picture, its overhang cut evenly: a strip beside it would be drawn as part of the scene.
+        w, h, dx, dy = draft_notes.frame(pic.width / pic.height, width, height) if kind == "draft" else \
+            frame(pic.width / pic.height, width, height, scale, offset_y, offset_x)
+        if flip:  # a skeleton's colors say left and right; a depth map or draft is only turned round
+            pic = pic.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if smooth else _mirror_rgb(pic)
         less = int(min(pic.width / w, pic.height / h))
-        if depth and less > 1:  # smooth shades made much smaller: averaged, not sampled
+        if smooth and less > 1:  # smooth shades made much smaller: averaged, not sampled
             pic = pic.reduce(less)
         # Inverse mapping clips at the output edges; a tall/thin input never allocates an oversized intermediate.
         return pic.transform(result.size, Image.Transform.AFFINE, (pic.width/w, 0, -dx*pic.width/w,
-                             0, pic.height/h, -dy*pic.height/h), Image.Resampling.BILINEAR if depth else Image.Resampling.NEAREST)
+                             0, pic.height/h, -dy*pic.height/h), Image.Resampling.BILINEAR if smooth else Image.Resampling.NEAREST)
     box = frame(pose.get("ratio", presets.ASPECTS[pose["aspect"]]), width, height, scale, offset_y, offset_x)
     pen = ImageDraw.Draw(result)
     for i, person in enumerate(pose["people"]):

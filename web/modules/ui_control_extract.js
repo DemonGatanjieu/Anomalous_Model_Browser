@@ -28,7 +28,7 @@ function el(tag, className, text) {
 }
 
 /** What an asset is called: its picture's name, or a plain one where that is only AMB's own fingerprint. */
-const nameOf = (image, kind) => /(?:^|\/)amb_(?:pose|depth)_[0-9a-f]+\./.test(image) ? t('controlTab_' + kind) : image.split('/').pop().replace(/\.[^.]+$/, '').slice(0, 60);
+const nameOf = (image, kind) => /(?:^|\/)amb_(?:pose|depth|draft)_[0-9a-f]+\./.test(image) ? t('controlTab_' + kind) : image.split('/').pop().replace(/\.[^.]+$/, '').slice(0, 60);
 
 function words(error) {
     if (REASONS.includes(error.reason)) return t('extractFail_' + error.reason, { detail: error.detail || '' }).replace(/[：:]\s*$/, '');

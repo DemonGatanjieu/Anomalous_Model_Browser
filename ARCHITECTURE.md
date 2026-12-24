@@ -37,7 +37,7 @@ release history. Neither is the source of truth for internal architecture.
 - `api/template_dependencies.py` traverses active nodes and instantiated subgraphs, checks API nodes and compares typed model references against ComfyUI's current inventory.
 - `api/official_template_routes.py` serves the catalog, diagnostics, thumbnails and the existing canvas reader's workflow envelope.
 
-## Control library: poses and depth maps
+## Control library: poses, depth maps and drafts
 
 - `api/pose_presets.py` owns the original BODY-18 coordinates in `api/data/pose_presets.json` and the custom PNG/JSON library. Optional `ratio` stores the original coordinate aspect of imports independently of output framing. Rendering and semantic adjustments both use it.
 - Pose reads for rendering and pose mutations hold the sandbox switch lock across the file operation. The pose picker and MCP bridge share `latentSize` in `canvas_roles.js`. The bridge returns dimensions alongside the chosen sampler’s model. `add_nodes` resolves explicit pose options against that pair or the preset’s aspect.
@@ -50,6 +50,15 @@ release history. Neither is the source of truth for internal architecture.
 - `api/pose_render.py` renders color skeletons, bounded previews and content-addressed ComfyUI input images.
 - `api/pose_modules.py` lists local pose control choices and builds detached groups for manual placement, without sampler roles.
 - `api/pose_routes.py` exposes the library, mutations, local model availability and the page's checked block (`POST /anomalous/poses/block`). The `control_pose_preset` block reuses the family-aware ControlNet and Anima wiring in `api/reference_blocks.py`.
+
+Drafts are the library's third kind, ids `draft:<name>`, one PNG each in `user/anomalous/drafts`. What AMB knows of one lives in that PNG's own text under `draft`: its origin (`picture`, `svg`, `3d`), a summary, parts with a label, words and a box (0 to 1), small masks of people, and the drawing it came from. A draft always covers the size it is drawn at. Changing one makes a new one.
+
+- `api/svg_check.py` rebuilds an AI's SVG from a fixed list of shapes and attributes: nothing that runs, loads or points outside the drawing goes through. It finds the named parts, and writes the masks of `data-behind` into the copy the page draws.
+- `api/draft_notes.py` checks those notes, reads the 3D director's box prompt, joins the parts of a drawing laid on another draft, and writes the box prompt for a size, escaped for ComfyUI's page (which reads `{ | }` as random words).
+- `api/drafts.py` makes drafts: a drawing the open page rasterizes, on white or on an earlier draft, and the whole result of a 3D scene (`take_scene`: the grey picture with boxes and masks, the depth map, the skeleton).
+- `api/draft_canvas.py` puts one to use through the blocks `draft_finish` (the base the sampler paints over) and `draft_reference` (the picture MOSS-Image looks at, its boxes in the words).
+- `api/draft_routes.py` serves `POST /anomalous/drafts/import` (the 3D director's handover) and `/anomalous/drafts/block` (the library's button). Everything else of a draft goes through the pose routes.
+- `api/mcp_drafts.py` is the AI's side of it inside `add_nodes` (`pose_id="draft:…"`) and `get_toolbox(skill="drafts")`: draw, show the user with a question, place. A draft over a picture of the user's own is never sent to the AI.
 
 ## System shape
 

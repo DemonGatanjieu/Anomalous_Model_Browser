@@ -1,4 +1,4 @@
-"""Original BODY-18 figures and the user's control library: poses (one JSON or PNG each) and depth maps (one PNG each)."""
+"""Original BODY-18 figures and the user's control library: poses (one JSON or PNG each), depth maps and drafts (one PNG each)."""
 import hashlib
 import json
 import math
@@ -10,17 +10,18 @@ from threading import RLock
 import folder_paths
 from PIL import Image, PngImagePlugin
 
-from . import media_veils, sandbox, trash
+from . import draft_notes, media_veils, sandbox, trash
 from .path_utils import file_creation, atomic_write_json, rename_new, resolve_within
 
 ASPECTS = {"portrait": 2 / 3, "square": 1, "landscape": 1.5}
 BUILTINS = {p["id"]: p for p in json.loads((Path(__file__).parent / "data/pose_presets.json").read_bytes())}
 MAX_PIXELS = 4096 ** 2
 # What an id's prefix says: the kind of asset, its folder under user/anomalous and the files it may be kept in.
-KINDS = {"user": ("pose", "poses", (".json", ".png")), "depth": ("depth", "depths", (".png",))}
+KINDS = {"user": ("pose", "poses", (".json", ".png")), "depth": ("depth", "depths", (".png",)), "draft": ("draft", "drafts", (".png",))}
 PREFIXES = {kind: prefix for prefix, (kind, _folder, _files) in KINDS.items()}
 # An asset read from a picture the user hides or blurs keeps that veil (media_veils.py): the page covers it, no AI sees it.
 VEILS = ("hide", "blur")
+PLAIN_TITLES = {"pose": {"zh": "姿势", "en": "Pose"}, "depth": {"zh": "深度图", "en": "Depth map"}, "draft": {"zh": "草稿", "en": "Draft"}}
 LOCK = RLock()
 
 
@@ -36,7 +37,7 @@ def library(prefix="user"):
 
 
 def split(pose_id):
-    """An id's prefix ("user" or "depth"; "" for a built-in pose) and its name."""
+    """An id's prefix ("user", "depth" or "draft"; "" for a built-in pose) and its name."""
     if not isinstance(pose_id, str):
         raise ValueError("Expected a pose id.")
     prefix, mark, name = pose_id.partition(":")
@@ -48,7 +49,7 @@ def split(pose_id):
 
 
 def kind_of(pose_id):
-    """"pose" or "depth": what a library id is, before any file is read."""
+    """"pose", "depth" or "draft": what a library id is, before any file is read."""
     prefix, _name = split(pose_id)
     return KINDS[prefix][0] if prefix else "pose"
 
@@ -150,12 +151,15 @@ def check_png(pic):
 
 
 def rgb(pic):
-    """A PNG as 8-bit RGB. A 16-bit grey depth map is scaled down, not cut off at white."""
+    """A PNG as 8-bit RGB, on white where it is clear. A 16-bit grey depth map is scaled down, not cut off at white."""
     if pic.mode.startswith("I"):
         wide = pic.convert("I")
         return wide.point(lambda value: value * (1 / 257)).convert("L").convert("RGB")
     if pic.mode == "F":
         raise ValueError("Expected an 8 or 16 bit PNG.")
+    if "A" in pic.getbands() or "transparency" in pic.info:
+        clear = pic.convert("RGBA")
+        return Image.alpha_composite(Image.new("RGBA", clear.size, "white"), clear).convert("RGB")
     return pic.convert("RGB")
 
 
@@ -168,13 +172,14 @@ def read(pose_id):
     if path.suffix == ".png":
         with Image.open(path) as pic:
             check_png(pic)
-            raw = json.loads(pic.info.get("amb_pose", "{}"))  # both kinds keep their words in this PNG text
+            raw = json.loads(pic.info.get("amb_pose", "{}"))  # every kind keeps its words in this PNG text
             if not isinstance(raw, dict):
                 raise ValueError("Invalid PNG pose metadata.")
             raw.setdefault("aspect", _closest_aspect(pic))
             prefix, _name = split(pose_id)
             return {**metadata(path.stem, raw, prefix), "png": path, "ratio": pic.width / pic.height,
-                    "pixels": [pic.width, pic.height]}
+                    "pixels": [pic.width, pic.height],
+                    **({"draft": draft_notes.check(raw.get("draft") or {})} if prefix == "draft" else {})}
     content = path.read_bytes()
     raw = json.loads(content)
     if not isinstance(raw, dict):
@@ -198,6 +203,8 @@ def summary(pose):
     return {**{key: pose[key] for key in ("id", "category", "aspect", "title", "desc")},
             **{k: v for k, v in pose.get("view", {}).items() if k in ("width", "height")},
             **({"veil": pose["veil"]} if pose.get("veil") else {}),
+            **({"origin": pose["draft"]["origin"], "boxes": len(pose["draft"]["items"])} if pose.get("draft") else {}),
+            **(dict(zip(("width", "height"), pose["pixels"])) if pose.get("draft") and "pixels" in pose else {}),
             "kind": kind_of(pose["id"]), "editable": "people" in pose, "count": len(pose.get("people", [])),
             "preview": "/anomalous/poses/preview?id=" + pose["id"]}
 
@@ -260,7 +267,7 @@ def _veiled(data):
     veil = media_veils.output_veil(rel, resolve_within(folder_paths.get_output_directory(), rel))
     if not veil:
         return data
-    title = {"zh": "深度图", "en": "Depth map"} if data.get("kind") == "depth" else {"zh": "姿势", "en": "Pose"}
+    title = PLAIN_TITLES.get(data.get("kind"), PLAIN_TITLES["pose"])
     return {**data, "veil": "hide" if veil == "hide" else "blur", "title": title}
 
 
@@ -270,9 +277,9 @@ def save(data, *, ai_copy=False):
     if ("image" in data) == ("people" in data):
         raise ValueError("Give exactly one of image or people.")
     prefix = PREFIXES.get(data.get("kind", "pose"))
-    if not prefix or (prefix == "depth" and "people" in data):
-        raise ValueError("Expected a pose, or a depth picture.")
-    meta = metadata(name, data, prefix)
+    if not prefix or (prefix != "user" and "people" in data):
+        raise ValueError("Expected a pose, or a depth or draft picture.")
+    meta = {**metadata(name, data, prefix), **({"draft": draft_notes.check({})} if prefix == "draft" else {})}
     with sandbox.store_switch_lock, LOCK:
         if ai_copy and (sandbox.is_on() or "revision" in data or "people" not in data):
             raise PermissionError("Only a new editable copy may be saved.")
@@ -297,15 +304,33 @@ def save(data, *, ai_copy=False):
                 check_png(pic)
                 if "aspect" not in data:
                     meta["aspect"] = _closest_aspect(pic)
-                info = PngImagePlugin.PngInfo()
-                info.add_text("amb_pose", json.dumps(meta, ensure_ascii=False))
-                fd, temp = file_creation.mkstemp(dir=root, suffix=".tmp")
-                try:
-                    with os.fdopen(fd, "wb") as out:
-                        rgb(pic).save(out, "PNG", pnginfo=info)
-                    rename_new(temp, _file(name, ".png", prefix))
-                finally:
-                    Path(temp).unlink(missing_ok=True)
+                _write_png(pic, meta, _file(name, ".png", prefix))
+    return summary(meta)
+
+
+def _write_png(pic, meta, target):
+    info = PngImagePlugin.PngInfo()
+    info.add_text("amb_pose", json.dumps(meta, ensure_ascii=False))
+    fd, temp = file_creation.mkstemp(dir=target.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            rgb(pic).save(out, "PNG", pnginfo=info)
+        rename_new(temp, target)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
+def keep(kind, name, title, pic, notes=None, veil=None):
+    """A picture AMB itself was handed (drawn by an AI, sent by the 3D director) as a new asset: its summary. Never over another."""
+    prefix = PREFIXES[kind]
+    data = {"title": {"zh": title, "en": title}, "aspect": _closest_aspect(pic), **({"veil": veil} if veil else {})}
+    meta = {**metadata(slug(name), data, prefix), **({"draft": draft_notes.check(notes or {})} if kind == "draft" else {})}
+    with sandbox.store_switch_lock, LOCK:
+        file_creation.ensure_directory(library(prefix))
+        target = _file(name, ".png", prefix)
+        if target.exists():
+            raise FileExistsError("Pose name already in use.")
+        _write_png(pic, meta, target)
     return summary(meta)
 
 

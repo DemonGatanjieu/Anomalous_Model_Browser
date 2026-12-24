@@ -420,3 +420,19 @@ their own switch. AMB's own try-outs are offered the same way and are off until 
 are named in one data file, credited, downloaded only on a press and never run; removing the file, or the entry,
 removes every trace of them. A card for one model family is refused on another's canvas rather than left to the AI's
 judgment. No tool is added for any of this: a new source is a file, not a tool.
+
+## AD-040 — Drafts are kept pictures, and AMB never becomes a drawing program
+
+An AI can fix a composition far better with a picture than with words, and there are several ways to that picture: a
+flat colour drawing, a grey 3D scene, boxes, or a drawing the user made elsewhere. None won in our trials; they are
+techniques to pick from and to combine. AMB therefore keeps one thing, a draft: a picture in the control library with
+what is known about it (boxes, words, masks) in the same file. Anything that can make a PNG or an SVG can feed it.
+
+The user does not draw in AMB. They look, say what is wrong in their own words, and the AI draws a new draft; those who
+do draw use their own program and import the result. No brushes, layers or handles are added: a small editor would be
+worse than the program the user already has, and useless to the one who cannot draw. A changed draft is always a new
+file, so an earlier version is never lost.
+
+The 3D director stays a separate program. It hands its result to one local address, and AMB works the same without it.
+An SVG comes from an AI, so it is treated as hostile: rebuilt from known shapes and only ever drawn as an image. No
+tool was added: drawing and placing go through `add_nodes`, the guide through `get_toolbox`.

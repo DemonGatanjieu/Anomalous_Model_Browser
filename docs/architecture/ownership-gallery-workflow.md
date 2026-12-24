@@ -344,7 +344,7 @@
   `ui_pose_import.js` handles file drops, paste events inside the library and local previews. `pose_exchange.js` validates
   single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title. Styles: the window, search bar, grid, cards, stage and buttons in `styles/69-poses-templates.css`; the size panel, action bar, Control menu, editor, narrow layouts and the smaller windows in `styles/81-pose-views.css`; the editor's zoom, map, size slider's note and compact editing chrome (slim header, toolbar and single-row footer) in `styles/82-pose-zoom.css`; the dock's list (family titles, a line of description, the figure filling its tile) in `styles/83-pose-list.css`, where `ui_pose_figure.js` finds the figure's box in each thumbnail once it loads.
   `pose_geometry.js` owns projection, visibility and limb geometry. `ui_pose_save.js` names a new
-  JSON or PNG record. The library holds depth maps on a second tab: `ui_control_tabs.js` draws the tabs, "From a picture"
+  JSON or PNG record. The library holds depth maps on a second tab and drafts on a third: `ui_control_tabs.js` draws the tabs, "From a picture"
   and what the shield does to an asset read from a covered picture; every other piece takes the tab's `kind` and its words
   (`locales_control.js` kindWords). Reading a pose or a depth map out of a picture: `control_extract.js` asks the server
   (`api/control_extract.py`), compiles a workflow of the user's own off the canvas, polls, and saves the result with the
@@ -355,7 +355,10 @@
   remembers, in the page's memory only, the picture behind a pose; `ui_pose_trace.js` lays it (or one the user picks) under
   the figure in the editor, and `ui_pose_stage.js` stageCopy leaves it out of every copy. `pose_people.js` (no page) adds,
   removes, moves and scales whole people, for the People row of `ui_pose_people.js` and the stage's box. Styles:
-  `styles/86-control-library.css`. A long list goes without
+  `styles/86-control-library.css`. Drafts: `draft_svg.js` draws an SVG always through an `<img>` (for the server, which
+  asks over the bridge as `draw_svg`, with a box for each named part; and for an imported file, laid on white);
+  `ui_draft_use.js` is the button on the drafts tab: which ways the canvas's model has, the small choice between them, and
+  placing the group. A draft is neither edited nor sized in the library. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.
   `ui_recipe_catalog.js` is the Workflows page: one bar (search, the filter menu with kind and tag,
   the count, grid or list, share and import, save the canvas), the list, the empty page's three-step

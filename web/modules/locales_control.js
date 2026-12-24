@@ -1,5 +1,5 @@
-/** The control library's depth side and reading a control out of a picture, added to the shared catalog like
- * locales_gallery. A key ending in _depth is what the pose library's words say on the depth tab (kindWords). */
+/** The control library's depth and draft sides and reading a control out of a picture, added to the shared catalog like
+ * locales_gallery. A key ending in _depth or _draft is what the pose library's words say on that tab (kindWords). */
 import { i18n, resolveLocale, translate } from './locales.js';
 export { translate } from './locales.js';
 
@@ -62,8 +62,23 @@ Object.assign(i18n.zh, {
     extractWayPickTitle: '选一个提取用的工作流',
 
     canvasMenuEntry_extractPose: '提取为可编辑姿势', canvasMenuEntry_extractDepth: '提取深度图入库', canvasMenuEntry_keepControl: '结果收进控制素材库',
-});
-Object.assign(i18n.en, {
+
+    controlTab_draft: '草稿', poseBrowse_draft: '挑选草稿', poseBrowseHint_draft: '挑一张草稿放到当前画布，也可以导入 SVG 或图片', poseSearch_draft: '搜索草稿',
+    poseImport_draft: '导入草稿', poseImportHint_draft: '选择、拖入或粘贴 SVG、PNG、JPG。PS 里先导出成 PNG 或 JPG', poseImportHead_draft: '导入草稿',
+    poseEmpty_draft: '还没有草稿。让 AI 画一张，或者把 SVG、图片拖进来。', poseNoResults_draft: '没找到草稿，换个词试试。', poseLoading_draft: '正在读取草稿…',
+    poseLoadFailed_draft: '草稿没读出来：{error}', poseSkipped_draft: '有 {count} 张草稿读不了，已跳过。', poseCardHint_draft: '单击选中 · 拖到画布上直接放',
+    poseUseGo_draft: '用这张草稿', poseUseSwapAny_draft: '画布上已经有一张草稿，会原地换掉', poseUseImagePlaced_draft: '已在工作流右边放好草稿，Ctrl+Z 可撤销',
+    poseUseNone_draft: '还没选草稿', poseUseNoneHint_draft: '点一张草稿选中它，或者直接把它拖到画布上', posePlaced_draft: '草稿「{name}」已接到画布，按 Ctrl+Z 可以撤销',
+    poseGone_draft: '这张草稿已经不在了，关掉窗口重新打开看看。', poseBlocked_draft: '现在接不上，换个底模试试。', poseTurnedOff_draft: '「照草稿画」在出图方法里被关掉了，先把它打开。',
+    poseDeleteTitle_draft: '删除草稿', extractDropHint_draft: '松开就导入成草稿',
+    draftUseLabel: '草稿怎么用', draftUse_base: '当底稿', draftUse_reference: '给 MOSS 参考',
+    draftUseTip_base: '在草稿上面画：位置、大小、明暗都跟着它', draftUseTip_reference: 'MOSS 看着草稿从头画：姿势和道具跟着它，画面更自然',
+    draftWill_base: '会当底稿接好，重绘幅度一起调好', draftWill_reference: '会给 MOSS 当参考图，坐标框一起写进提示词，原来的正向提示词框会换掉',
+    draftWill_image: '这个画布接不上，只把图放在工作流右边', draftWill_several: '画布上有几个采样器，先点选要用的那个；现在只会放图',
+    draftFrom_svg: 'AI 画的', draftFrom_3d: '3D', draftImportNote: '草稿 · {width}×{height}，透明的地方填成白色',
+    draftBadSvg: '这个 SVG 打不开', draftBadFile: '草稿只收 SVG、PNG、JPG、WebP、BMP。PSD 请先在 PS 里导出', draftTooLarge: '文件太大了，草稿最多 64 MB',
+    draftCopyId: '复制编号，发给 AI 改', draftForAi: '草稿「{name}」（{id}）', draftIdCopied: '已复制，粘贴给 AI，再说要改哪里',
+});Object.assign(i18n.en, {
     controlTabs: 'Kind of control', controlTab_pose: 'Poses', controlTab_depth: 'Depth',
     extractButton: 'From a picture', extractButtonHint_pose: 'Choose a photo or picture and read the pose of the people in it. You can also drop or paste one',
     extractButtonHint_depth: 'Choose a photo or picture and read its near and far. You can also drop or paste one',
@@ -122,6 +137,22 @@ Object.assign(i18n.en, {
     extractWayPickTitle: 'Choose a workflow to read pictures with',
 
     canvasMenuEntry_extractPose: 'Extract as an editable pose', canvasMenuEntry_extractDepth: 'Extract depth to the library', canvasMenuEntry_keepControl: 'Keep the result in the Control Library',
+
+    controlTab_draft: 'Drafts', poseBrowse_draft: 'Browse drafts', poseBrowseHint_draft: 'Pick a draft for the open canvas, or import an SVG or picture', poseSearch_draft: 'Search drafts',
+    poseImport_draft: 'Import draft', poseImportHint_draft: 'Choose, drop or paste an SVG, PNG or JPG. From Photoshop, export a PNG or JPG first', poseImportHead_draft: 'Import a draft',
+    poseEmpty_draft: 'No drafts yet. Ask the AI to draw one, or drop an SVG or picture here.', poseNoResults_draft: 'No drafts found. Try another term.', poseLoading_draft: 'Loading drafts…',
+    poseLoadFailed_draft: 'Could not load the drafts: {error}', poseSkipped_draft: '{count} {count|draft|drafts} could not be read and {count|was|were} skipped.', poseCardHint_draft: 'Click to choose · drag onto the canvas to place it',
+    poseUseGo_draft: 'Use this draft', poseUseSwapAny_draft: 'A draft is already wired on the canvas; it is swapped in place', poseUseImagePlaced_draft: 'Draft placed right of the workflow. Ctrl+Z undoes it',
+    poseUseNone_draft: 'No draft chosen', poseUseNoneHint_draft: 'Click a draft to choose it, or drag it onto the canvas', posePlaced_draft: 'Draft "{name}" is on the canvas; Ctrl+Z undoes it',
+    poseGone_draft: 'This draft is gone; close and reopen the window.', poseBlocked_draft: "It can't be wired right now. Try another model.", poseTurnedOff_draft: 'Painting from a draft is turned off in Ways; turn it on first.',
+    poseDeleteTitle_draft: 'Delete draft', extractDropHint_draft: 'Drop to import it as a draft',
+    draftUseLabel: 'How the draft is used', draftUse_base: 'Paint over it', draftUse_reference: 'Show it to MOSS',
+    draftUseTip_base: 'Paints on top of the draft: places, sizes and light stay as they are', draftUseTip_reference: 'MOSS paints afresh with the draft in view: poses and props follow, the picture looks more natural',
+    draftWill_base: 'Wired as the base, denoise set to suit', draftWill_reference: 'MOSS gets it as a reference, its boxes written into the prompt; the positive prompt box is replaced',
+    draftWill_image: "This canvas can't take it: only the picture goes beside the workflow", draftWill_several: 'Several samplers here: click the one to use. For now only the picture is placed',
+    draftFrom_svg: 'By AI', draftFrom_3d: '3D', draftImportNote: 'Draft · {width}×{height}, clear areas filled with white',
+    draftBadSvg: 'This SVG cannot be opened', draftBadFile: 'A draft is an SVG, PNG, JPG, WebP or BMP. Export a PSD from Photoshop first', draftTooLarge: 'The file is too large: a draft may have 64 MB',
+    draftCopyId: 'Copy its number for the AI', draftForAi: 'draft "{name}" ({id})', draftIdCopied: 'Copied. Paste it to the AI and say what to change',
 });
 
 /** `translate` for the kind `kind()` gives now: "poseUseGo" says its "poseUseGo_depth" on the depth tab, where there is one. */

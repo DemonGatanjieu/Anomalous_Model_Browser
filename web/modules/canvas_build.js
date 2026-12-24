@@ -27,7 +27,7 @@ export function widgetChoices(widget) {
 
 /** Publish only a picture the control library rendered (a skeleton or a depth map) to the target combo, as for a gallery insert. No host-wide refresh. */
 export function renderedPoseWidget(node, file) {
-    if (node?.type !== 'LoadImage' || typeof file !== 'string' || !/^amb_(?:pose|depth)_[a-f0-9]{32}\.png$/.test(file)
+    if (node?.type !== 'LoadImage' || typeof file !== 'string' || !/^amb_(?:pose|depth|draft)_[a-f0-9]{32}\.png$/.test(file)
         || node.inputs?.some(input => input.name === 'image' && input.link != null)) return null;
     const widget = node.widgets?.find(w => w.name === 'image' && w.type !== 'button');
     if (!widget) return null;

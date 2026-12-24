@@ -10,6 +10,7 @@ import { beginPoseWiring, poseDestination, putPoseImage, putPoseModule } from '.
 import { placeImage } from './pose_drop.js';
 import { moduleCount, rememberModule } from './pose_module.js';
 import { besideWorkflow, poseToSwap, rememberPicture, usePlan } from './pose_use.js';
+import { draftUse } from './ui_draft_use.js';
 import { poseModuleControl } from './ui_pose_module.js';
 import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, renderPose, selectedIds } from './pose_library.js';
 
@@ -54,14 +55,19 @@ function reveal(ids) {
 /**
  * `params()`: what to render for the chosen pose (null while none). `title()`: its name. `onState(state)` after
  * every check; `say(text, tone)` for a failure. `root` goes inert while an action runs; `finish()` after one.
- * `kind()`: "pose" or "depth", what the library shows now; `t`: its words.
+ * `kind()`: "pose", "depth" or "draft", what the library shows now; `t`: its words. A draft takes no control model: how the
+ * canvas takes it is ui_draft_use.js's.
  */
 export function poseCanvasActions({ scope, root, finish, params, title, onState, say, showLack, kind = () => 'pose', t = translate }) {
     let busy = false, plan = 'loading', swap = null, target = {}, wireProblem = '', checked = '', generation = 0;
     const problem = error => problemText(error, t);
     const control = poseModuleControl({ scope, active: () => !scope.signal.aborted, showLack, problemText: problem, onChange: () => void refresh(), kind, t });
 
-    const state = () => ({ plan, swap, target, wireProblem, busy, control: control.state() });
+    const drafts = draftUse({ scope, t, onChange: () => void refresh() });
+    const chip = control.chip();
+    let way = null; // how the canvas takes the chosen draft
+
+    const state = () => ({ plan, swap, target, wireProblem, busy, way, draft: kind() === 'draft', control: control.state() });
 
     async function run(action) {
         if (busy) return;
@@ -97,6 +103,11 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
     /** Look at the canvas again. A wire is asked of the server first, so the bar never promises one it refuses. */
     async function refresh() {
         if (scope.signal.aborted || busy) return;
+        const draft = kind() === 'draft';
+        chip.hidden = draft;
+        if (draft) return void refreshDraft();
+        drafts.root.hidden = true;
+        way = null;
         void control.refresh();
         swap = poseToSwap(graph(), selectedIds(), kind());
         control.swapping(Boolean(swap));
@@ -124,21 +135,44 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
         onState(state());
     }
 
+    async function refreshDraft() {
+        const current = ++generation;
+        try {
+            const found = await drafts.look(params()?.id);
+            if (!found || current !== generation || scope.signal.aborted) return;
+            ({ plan, swap, target, use: way } = found);
+            wireProblem = '';
+        } catch (error) {
+            if (current !== generation || scope.signal.aborted) return;
+            plan = 'image';
+            swap = way = null;
+            wireProblem = problem(error);
+        }
+        onState(state());
+    }
+
     /** The one button. */
     function go() {
         if (busy || plan === 'loading') return;
         const now = control.state();
-        if (plan !== 'swap' && now.mode === 'missing') return control.open();
+        if (kind() !== 'draft' && plan !== 'swap' && now.mode === 'missing') return control.open();
         const wanted = params();
         if (!wanted) return;
         const name = title();
         if (plan === 'swap') return run(async () => {
             const { node } = swap;
             const destination = poseDestination(node, scope.signal);
-            const picture = await renderPose(wanted);
+            const picture = kind() === 'draft' ? await drafts.instead(wanted.id, swap.picture) : await renderPose(wanted);
             const answer = await putPoseImage(picture.image, node, null, destination);
             rememberPicture(picture.image, name);
             showWorkbenchToast(answer.unchanged ? t('poseUnchanged') : t('poseUseSwapped', { name }));
+            finish();
+        });
+        if (plan === 'wire' && kind() === 'draft') return run(async () => {
+            const block = await drafts.place(wanted.id);
+            if (!block) return;
+            rememberPicture(block.image, name);
+            showWorkbenchToast(t('posePlaced', { name }));
             finish();
         });
         if (plan === 'wire') return run(async () => {
@@ -187,8 +221,8 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
     }
 
     return {
-        run, place, go, refresh, state, keep, canKeep: () => control.state().mode === 'module',
-        chip: control.chip, openControl: control.open,
+        run, place, go, refresh, state, keep, canKeep: () => kind() !== 'draft' && control.state().mode === 'module',
+        chip, ways: drafts.root, openControl: control.open,
         get busy() { return busy; },
     };
 }

@@ -1,7 +1,7 @@
 // A ready-made block's roles found on the canvas (web/modules/canvas_roles.js): the sampler, its
 // decode and save by their sockets, what feeds an input upstream, and nothing guessed.
 import assert from 'node:assert/strict';
-import { findRoles, latentSize, placeRoles } from '../web/modules/canvas_roles.js';
+import { findRoles, latentSize, placeRoles, sizeNode } from '../web/modules/canvas_roles.js';
 
 class Graph {
     constructor() { this._nodes = []; this.links = {}; this.serial = 0; }
@@ -183,6 +183,27 @@ function txt2img() {
     g.links = {};
     sampler.inputs[0].link = null;
     assert.throws(() => placeRoles(g, { own: { class_type: 'X', copy_of: '$sampler.model', inputs: {} } }), /nothing is wired/);
+}
+
+// A prompt box that sees a draft takes the plain one's place: its clip and its taker, the old words carried.
+{
+    const { g, ckpt, pos, sampler } = txt2img();
+    pos.widgets = [{ name: 'text', value: 'a girl' }];
+    const placed = placeRoles(g, { words: { class_type: 'TextEncodeMOSSImageEdit', replaces: '$sampler.positive',
+        inputs: { clip: ['$sampler.positive.clip', '*'], edit_format: 'ai-toolkit' } } });
+    assert.deepEqual([placed.words.replaces, placed.words.inputs.clip, placed.words.carry], [pos.id, [`#${ckpt.id}`, 1], { text: 'a girl' }]);
+    assert.deepEqual(placed.words.feeds, [{ output: 'CONDITIONING', to: sampler.id, input: 'positive' }]);
+}
+
+// The node a picture's size is typed into, or a plain no: a wired size, or none to read, is not changed.
+{
+    const { g, sampler } = txt2img();
+    const empty = g._nodes.find(node => node.type === 'EmptyLatentImage');
+    assert.throws(() => sizeNode(g, sampler), /set the size to the draft's shape first/);
+    empty.widgets = [{ name: 'width', value: 832 }, { name: 'height', value: 1216 }];
+    assert.equal(sizeNode(g, sampler), empty);
+    empty.inputs.push({ name: 'width', widget: { name: 'width' }, link: 99 });
+    assert.throws(() => sizeNode(g, sampler), /Nothing added/);
 }
 
 console.log('canvas_roles ok');

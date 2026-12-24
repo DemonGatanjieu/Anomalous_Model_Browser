@@ -109,6 +109,8 @@ def for_call(tool, arguments, read_only=False):
         options = arguments["pose_options"]
         if isinstance(options, dict) and options.get("to") == "save":
             return "pose_save", Entry("act", "library", "files")
+        if isinstance(options, dict) and "svg" in options:
+            return "draft_draw", Entry("act", "library", None)  # kept in the library, the canvas untouched (mcp_drafts.py asks the files gate)
     return tool, entry(tool, read_only)
 
 

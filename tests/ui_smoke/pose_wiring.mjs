@@ -20,6 +20,7 @@ export async function poseFixtures(base, plugin) {
     await write('checkpoints','alpha.safetensors',[...shared,'conditioner.embedders.1.weight']);
     await write('checkpoints','beta.safetensors',[...shared,'cond_stage_model.transformer.text_model.weight']);
     await write('diffusion_models','gamma.safetensors',['model.diffusion_model.llm_adapter.weight']);
+    await write('diffusion_models','moss-image.safetensors',['model.diffusion_model.moss.weight']);
     await write('text_encoders','qwen_3_06b.safetensors',['model.layers.0.self_attn.weight','model.embed_tokens.weight']);
     await write('vae','qwen_image.safetensors',['encoder.down.0.block.weight']);
     await write('loras','style.safetensors',['lora_unet_input_blocks.lora_up.weight']);
@@ -58,7 +59,8 @@ async function settled(page) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
-async function build(page, family) {
+/** A plain text-to-image canvas: 'xl', 'v15', 'anima', or 'moss' (known by its file's name). */
+export async function build(page, family) {
     await settled(page);
     await page.evaluate(family => {
         const g = window.app.graph;
@@ -75,8 +77,8 @@ async function build(page, family) {
         const wire = (from,output,to,input) => {
             if (!from.connect(output,to,to.inputs.findIndex(i => i.name === input))) throw Error('Fixture link missing ' + input);
         };
-        const anima = family === 'anima';
-        const root = anima ? add('UNETLoader',{unet_name:'gamma.safetensors'})
+        const anima = family === 'anima' || family === 'moss';
+        const root = anima ? add('UNETLoader',{unet_name:(family === 'moss' ? 'moss-image' : 'gamma')+'.safetensors'})
             : add('CheckpointLoaderSimple',{ckpt_name:(family === 'xl' ? 'alpha' : 'beta')+'.safetensors'});
         const clip = anima ? add('CLIPLoader',{clip_name:'qwen_3_06b.safetensors'}) : root;
         const vae = anima ? add('VAELoader',{vae_name:'qwen_image.safetensors'}) : root;
