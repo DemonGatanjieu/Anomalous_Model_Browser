@@ -42,7 +42,7 @@
 .anomalous-first-steps button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 .anomalous-first-steps-over { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .anomalous-first-steps-over > .anomalous-tb-icon { color: var(--amb-ok-text, var(--amb-ok)); }
-.anomalous-first-steps-over > span { flex: 1; min-width: 140px; color: var(--amb-text-muted); font-size: 13px; }
+.anomalous-first-steps-over > span:not(.anomalous-tb-icon) { flex: 1; min-width: 140px; color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-first-steps.is-over { padding-block: 10px; }
 @container amb-first-steps (width < 560px) {
     .anomalous-first-steps-body { grid-template-columns: minmax(0, 1fr); }
