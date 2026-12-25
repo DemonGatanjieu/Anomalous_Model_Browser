@@ -350,7 +350,12 @@ async function exercise(page, origin, plugin, state) {
         await picture.click();
         await inBox.waitFor();
         await start.locator('.anomalous-copilot-home-things').click();
-        await loc('.anomalous-tb-card:not(.is-skeleton) .anomalous-tb-check').first().click();
+        const card = loc('.anomalous-tb-card:not(.is-skeleton)').first();
+        await card.locator('.anomalous-tb-open').click();
+        await loc('.anomalous-tb-detail').waitFor();
+        await loc('.anomalous-tb-back').click();
+        await card.click();
+        await loc('.anomalous-tb-got .anomalous-tb-note-input').fill('脸用这个');
         await check('.anomalous-ai-connect-dialog');
         await loc('.anomalous-tb-done').click();
         assert.equal(await inBox.count(), 2, 'the picture and the model');

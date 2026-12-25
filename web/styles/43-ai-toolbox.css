@@ -1,9 +1,8 @@
-/* "给 AI 的素材" (ui_ai_toolbox.js, ui_ai_toolbox_cards.js, ui_ai_toolbox_icons.js): the large
-   picker window (search, kinds, sources, card grid, detail pane, tray), the entry in a task's header
-   and the timeline row of a pick. */
+/* "给 AI 的素材" (ui_ai_toolbox.js, ui_ai_toolbox_cards.js, _detail.js, _picked.js, _icons.js): the large
+   picker window: search, kinds, filters, sources, cards, and the right column (what goes along, or one
+   thing in full). */
 /* The picker's colours, for the window and its popups: one flat window (AMB's dialog gradient shaded
-   a window this wide unevenly), faint fills on the ink colour, the accent at three strengths, and a hue
-   per kind for its small tags. */
+   a window this wide unevenly), faint fills on the ink colour, the accent at three strengths. */
 .anomalous-ai-connect-dialog.is-toolbox,
 .anomalous-tb {
     --tb-fill: rgba(var(--amb-ink-rgb), 0.04);
@@ -11,10 +10,6 @@
     --tb-tint: color-mix(in srgb, var(--amb-link) 12%, transparent);
     --tb-tint-strong: color-mix(in srgb, var(--amb-link) 22%, transparent);
     --tb-line: color-mix(in srgb, var(--amb-link) 50%, transparent);
-    --tb-hue-combos: #2bb38a;
-    --tb-hue-workflows: #e08a3c;
-    --tb-hue-prompts: #d65c8f;
-    --tb-hue-models: #8a7be0;
 }
 .anomalous-ai-connect-dialog.is-toolbox {
     width: min(1420px, 96vw);
@@ -96,13 +91,13 @@
 .anomalous-tb-main {
     display: grid;
     flex: 1;
-    grid-template-columns: 172px minmax(0, 1fr) clamp(276px, 23vw, 320px);
+    grid-template-columns: 172px minmax(0, 1fr) clamp(288px, 24vw, 340px);
     min-height: 0;
     border: 1px solid var(--amb-border);
     border-radius: 14px;
     overflow: hidden;
 }
-.anomalous-tb-main:has(> .anomalous-tb-facets[hidden]) { grid-template-columns: minmax(0, 1fr) clamp(276px, 23vw, 320px); }
+.anomalous-tb-main:has(> .anomalous-tb-facets[hidden]) { grid-template-columns: minmax(0, 1fr) clamp(288px, 24vw, 340px); }
 .anomalous-tb-rail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .anomalous-tb-facets { display: flex; flex-direction: column; gap: 2px; padding: 8px 7px; overflow-y: auto; clip-path: inset(0); border-right: 1px solid var(--amb-border); }
 .anomalous-tb-facets[hidden] { display: none; }
@@ -123,7 +118,7 @@
     cursor: pointer;
 }
 .anomalous-tb-facet { min-height: 32px; gap: 8px; padding: 0 9px; font-size: 12.5px; }
-.anomalous-tb-facet > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-tb-facet-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anomalous-tb-kind:hover, .anomalous-tb-facet:hover { background: var(--tb-fill-strong); color: var(--amb-text-main); }
 .anomalous-tb-kind.is-on, .anomalous-tb-facet.is-on { background: var(--tb-tint-strong); color: var(--amb-text-main); }
 .anomalous-tb-kind-meta { display: inline-flex; gap: 5px; margin-left: auto; }
@@ -157,7 +152,8 @@
 .anomalous-tb-scroller { flex: 1; min-height: 0; padding: 12px 14px 14px; overflow-y: auto; clip-path: inset(0); }
 .anomalous-tb-grid-title { color: var(--amb-text-main); font-size: 14.5px; font-weight: 700; }
 .anomalous-tb-grid-count { color: var(--amb-text-dim); font-size: 12px; }
-.anomalous-tb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.anomalous-tb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(186px, 1fr)); gap: 10px; }
+.anomalous-tb-grid:is([data-kind="ways"], [data-kind="prompts"]) { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .anomalous-tb-sentinel { height: 1px; }
 .anomalous-tb-note { grid-column: 1 / -1; padding: 40px 10px; color: var(--amb-text-dim); font-size: 13px; text-align: center; }
 .anomalous-tb-note.is-error { color: var(--amb-warn-text, var(--amb-warn)); }
@@ -173,91 +169,16 @@
     cursor: pointer;
     outline: 0;
     overflow: hidden;
-    transition: border-color 0.15s, transform 0.15s, background 0.15s, box-shadow 0.15s;
+    transition: border-color 0.15s, background 0.15s;
 }
-.anomalous-tb-card:hover { border-color: var(--amb-border-strong, var(--amb-border)); transform: translateY(-2px); background: var(--amb-bg-card-hover); }
+.anomalous-tb-card:hover { border-color: var(--amb-border-strong, var(--amb-border)); background: var(--amb-bg-card-hover); }
 .anomalous-tb-card:focus-visible { box-shadow: 0 0 0 3px var(--tb-line); }
-/* The card the detail column shows (pressed): a ring, apart from a picked card's fill. */
-.anomalous-tb-card.is-focus:not(.is-row) { border-color: var(--tb-line); box-shadow: 0 0 0 2px var(--tb-line); }
-.anomalous-tb-card.is-picked {
-    border-color: var(--amb-link);
-    background: var(--tb-tint);
-    box-shadow: 0 0 0 1px var(--amb-link);
-}
-/* A card's own actions over the bottom of its cover, on the pointer or keyboard focus (always on a
-   touch screen), and the note to the AI on a picked card (ui_ai_toolbox_cards.cardExtras). */
-.anomalous-tb-card-body { position: relative; }
-.anomalous-tb-card-bar {
-    position: absolute;
-    right: 8px;
-    bottom: calc(100% + 8px);
-    left: 8px;
-    z-index: 1;
-    display: flex;
-    gap: 6px;
-    opacity: 0;
-    translate: 0 4px;
-    pointer-events: none;
-    transition: opacity 0.15s, translate 0.15s;
-}
-.anomalous-tb-card:is(:hover, :focus-within) .anomalous-tb-card-bar { opacity: 1; translate: none; pointer-events: auto; }
-/* Cards with words where a cover would be (ways, prompts, node types, packs): the bar keeps its own room at
-   the card's foot instead, so it covers none of the words. */
-.anomalous-tb-card:is(.is-ways, .is-prompts, .is-nodes, .is-packs) .anomalous-tb-card-bar { position: static; order: 1; margin-top: auto; padding-top: 4px; }
-.anomalous-tb-card-act {
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-width: 0;
-    min-height: 28px;
-    padding: 0 8px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 8px;
-    background: var(--amb-bg-panel);
-    color: var(--amb-text-main);
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-.anomalous-tb-card-act > span { overflow: hidden; text-overflow: ellipsis; }
-.anomalous-tb-card-act:hover { border-color: var(--tb-line); }
-.anomalous-tb-card-act:focus-visible { outline: 2px solid var(--tb-line); outline-offset: 1px; }
-.anomalous-tb-card-act.is-pick { border-color: transparent; background: var(--amb-link); color: var(--amb-on-link); }
-.anomalous-tb-card-act.is-pick.is-on { border-color: var(--tb-line); background: var(--amb-bg-panel); color: var(--amb-link); }
-.anomalous-tb-card-note {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 4px;
-    padding: 0 8px;
-    border: 1px solid var(--tb-line);
-    border-radius: 8px;
-    background: var(--amb-bg-input);
-    color: var(--amb-text-dim);
-    cursor: text;
-}
-.anomalous-tb-card-note:focus-within { border-color: var(--amb-link); }
-.anomalous-tb-note-input.is-card { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--amb-text-main); font: inherit; font-size: 12px; }
-@media (pointer: coarse) {
-    .anomalous-tb-card-bar { opacity: 1; translate: none; pointer-events: auto; }
-    .anomalous-tb-card-act { min-height: 44px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .anomalous-tb-card-bar { transition: none; }
-}
-/* On a card the tags are one quiet line ("Checkpoint · NoobAI"); the detail column keeps them as chips. */
-.anomalous-tb-card .anomalous-tb-tags { gap: 0; }
-.anomalous-tb-card .anomalous-tb-tag { padding: 0; border-radius: 0; background: none; color: var(--amb-text-dim); }
-.anomalous-tb-card .anomalous-tb-tag + .anomalous-tb-tag::before { content: '·'; margin: 0 5px; color: var(--amb-text-dim); }
-.anomalous-tb-card .anomalous-tb-tag.is-warn { color: var(--amb-warn); }
-.anomalous-tb-card .anomalous-tb-tag.is-combo { color: var(--tb-hue-combos); }
-.anomalous-tb-card .anomalous-tb-tag.is-workflow { color: var(--tb-hue-workflows); }
-.anomalous-tb-card .anomalous-tb-tag.is-saved { color: var(--tb-hue-prompts); }
+/* The card the right column shows in full: a ring, apart from the fill of one taken along. */
+.anomalous-tb-card.is-focus { border-color: var(--tb-line); }
+.anomalous-tb-card.is-picked { border-color: var(--amb-link); background: var(--tb-tint); box-shadow: 0 0 0 1px var(--amb-link); }
 .anomalous-tb-card.is-skeleton { min-height: 200px; cursor: default; animation: anomalous-tb-pulse 1.3s ease-in-out infinite; }
 @keyframes anomalous-tb-pulse { 50% { opacity: 0.45; } }
+/* Whether it goes along: an empty ring, filled with a tick once it does. The card is the button. */
 .anomalous-tb-check {
     position: absolute;
     top: 9px;
@@ -265,42 +186,68 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
+    width: 22px;
+    height: 22px;
     border: 1.5px solid rgba(255, 255, 255, 0.75);
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.32);
     color: transparent;
-    cursor: pointer;
-    transform: scale(0.85);
-    opacity: 0;
-    transition: opacity 0.15s, transform 0.15s, background 0.15s;
+    pointer-events: none;
 }
-.anomalous-tb-card:hover .anomalous-tb-check, .anomalous-tb-card:focus-within .anomalous-tb-check, .anomalous-tb-card.is-focus .anomalous-tb-check { opacity: 1; }
-.anomalous-tb-check:hover { background: rgba(0, 0, 0, 0.5); transform: scale(1.05); }
-@media (pointer: coarse) { .anomalous-tb-check { opacity: 1; transform: none; } }
-.anomalous-tb-card.is-picked .anomalous-tb-check { border-color: var(--amb-link); background: var(--amb-link); color: var(--amb-on-link); opacity: 1; transform: scale(1); }
-.anomalous-tb-star {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
+.anomalous-tb-card:is(.is-ways, .is-prompts, .is-nodes, .is-packs) .anomalous-tb-check { border-color: rgba(var(--amb-ink-rgb), 0.42); background: var(--amb-bg-panel); }
+.anomalous-tb-card.is-picked .anomalous-tb-check { border-color: var(--amb-link); background: var(--amb-link); color: var(--amb-on-link); }
+.anomalous-tb-card-body { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 10px 12px 7px; }
+.anomalous-tb-card-title {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--amb-text-main);
+    font-size: 13.5px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+.anomalous-tb-card:is(.is-ways, .is-prompts, .is-packs) .anomalous-tb-card-title { padding-right: 26px; }
+.anomalous-tb-card.is-packs .anomalous-tb-card-title { display: flex; align-items: center; gap: 8px; }
+.anomalous-tb-card-sub { overflow: hidden; color: var(--amb-text-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-tb-card-words {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--amb-text-soft);
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+/* The foot: what it is in a quiet line, 详情, the star. */
+.anomalous-tb-card-foot { display: flex; align-items: center; gap: 2px; min-height: 26px; margin-top: auto; }
+.anomalous-tb-card-foot > .anomalous-tb-tags { display: block; flex: 1; min-width: 0; overflow: hidden; color: var(--amb-text-dim); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-tb-card-foot .anomalous-tb-tag { padding: 0; background: none; color: inherit; font-size: inherit; }
+.anomalous-tb-card-foot .anomalous-tb-tag + .anomalous-tb-tag::before { content: '·'; margin: 0 5px; }
+.anomalous-tb-card-foot .anomalous-tb-given-badge { margin-right: 6px; }
+.anomalous-tb-open, .anomalous-tb-star {
     display: inline-flex;
-    padding: 4px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 0 6px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
-    color: var(--amb-text-dim);
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12px;
     cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s, color 0.15s;
 }
-.anomalous-tb-card:hover .anomalous-tb-star, .anomalous-tb-star.is-on, .anomalous-tb-card:focus-within .anomalous-tb-star { opacity: 1; }
-.anomalous-tb-star:hover { background: var(--tb-fill-strong); color: var(--amb-text-main); }
+.anomalous-tb-star { margin-right: -5px; padding: 0 5px; color: var(--amb-text-dim); }
+:is(.anomalous-tb-open, .anomalous-tb-star):hover { background: var(--tb-fill-strong); color: var(--amb-text-main); }
+:is(.anomalous-tb-open, .anomalous-tb-star):focus-visible { outline: 2px solid var(--tb-line); outline-offset: -1px; }
 .anomalous-tb-star.is-on { color: #f2b544; }
-.anomalous-tb-card-body { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 10px 12px 12px; padding-right: 34px; }
-.anomalous-tb-card-title { overflow: hidden; color: var(--amb-text-main); font-size: 13.5px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-tb-card-sub { overflow: hidden; color: var(--amb-text-dim); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) { .anomalous-tb-open, .anomalous-tb-star { min-width: 40px; min-height: 40px; } }
 .anomalous-tb-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .anomalous-tb-tag {
     max-width: 100%;
@@ -309,16 +256,12 @@
     border-radius: 6px;
     background: var(--tb-fill-strong);
     color: var(--amb-text-soft);
-    font-size: 11px;
+    font-size: 11.5px;
     line-height: 17px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.anomalous-tb-tag.is-warn { background: color-mix(in srgb, var(--amb-warn) 22%, transparent); color: var(--amb-warn); }
-.anomalous-tb-tag.is-soft { color: var(--amb-text-dim); }
-.anomalous-tb-tag.is-combo { background: color-mix(in srgb, var(--tb-hue-combos) 22%, transparent); }
-.anomalous-tb-tag.is-workflow { background: color-mix(in srgb, var(--tb-hue-workflows) 22%, transparent); }
-.anomalous-tb-tag.is-saved { background: color-mix(in srgb, var(--tb-hue-prompts) 22%, transparent); }
+.anomalous-tb-tags .anomalous-tb-tag.is-warn { color: var(--amb-warn); }
 
 /* A node in miniature. */
 .anomalous-tb-node {
@@ -337,17 +280,14 @@
 .anomalous-tb-socket.is-out { flex-direction: row-reverse; }
 .anomalous-tb-socket-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anomalous-tb-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tb-dot); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tb-dot) 25%, transparent); }
-.anomalous-tb-more { color: var(--amb-text-dim); font-size: 10.5px; }
+.anomalous-tb-socket-more { color: var(--amb-text-dim); font-size: 10.5px; }
 .anomalous-tb-node-foot { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-top: 1px dashed var(--tb-fill-strong); color: var(--amb-text-dim); font-size: 11px; }
 
-/* Covers and prompt quotes. */
-.anomalous-tb-cover { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--tb-fill-strong); }
-.anomalous-tb-cover img, .anomalous-tb-detail-cover img { width: 100%; height: 100%; object-fit: cover; }
+/* Covers. */
+.anomalous-tb-cover { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 2; overflow: hidden; background: var(--tb-fill-strong); }
+.anomalous-tb-cover img, .anomalous-tb-detail-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .anomalous-tb-card:hover .anomalous-tb-cover img { transform: scale(1.04); transition: transform 0.35s; }
 .anomalous-tb-cover img.anomalous-tb-stand-in, .anomalous-tb-detail-cover img.anomalous-tb-stand-in { width: 82%; height: 82%; object-fit: contain; }
-.anomalous-tb-quote { position: relative; margin: 10px 10px 0; padding: 10px 12px; border-left: 3px solid var(--tb-hue-prompts); border-radius: 4px 10px 10px 4px; background: var(--tb-fill); }
-.anomalous-tb-quote.is-way { border-left-color: var(--amb-link); }
-.anomalous-tb-quote.is-pack { display: flex; align-items: center; gap: 8px; border-left-color: var(--amb-link); }
 .anomalous-tb-given-badge {
     display: inline-flex;
     flex: none;
@@ -376,29 +316,37 @@
 }
 .anomalous-tb-take-back:hover { border-color: var(--amb-warn); color: var(--amb-warn); }
 .anomalous-tb-take-back.is-detail { align-self: auto; height: 32px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; }
-.anomalous-tb-quote-text {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    color: var(--amb-text-soft);
-    font-size: 12px;
-    line-height: 1.55;
-    word-break: break-word;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-}
-
-/* The detail pane. */
-.anomalous-tb-pane { min-width: 0; padding: 16px; overflow-y: auto; clip-path: inset(0); border-left: 1px solid var(--amb-border); }
-.anomalous-tb-pane-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 30px; text-align: center; }
-.anomalous-tb-pane-title { color: var(--amb-text-main); font-size: 15px; font-weight: 700; }
-.anomalous-tb-empty-art { width: 220px; height: 220px; }
+/* The right column: what goes along, or one thing in full; its foot stays. */
+.anomalous-tb-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--amb-border); }
+.anomalous-tb-pane-head { display: flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 5px 14px; border-bottom: 1px solid var(--amb-border); }
+.anomalous-tb-pane-title { margin: 0; color: var(--amb-text-main); font-size: 14px; font-weight: 700; }
+.anomalous-tb-back { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin-left: -8px; padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--amb-link); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.anomalous-tb-back:hover { background: var(--tb-fill-strong); }
+.anomalous-tb-count[hidden] { display: none; }
+.anomalous-tb-pane-body { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 12px 14px; overflow-y: auto; clip-path: inset(0); }
+.anomalous-tb-pane-foot { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--amb-border); }
+.anomalous-tb-pane-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; text-align: center; }
+.anomalous-tb-empty-art { width: 150px; height: 150px; }
+.anomalous-tb-got { display: grid; flex: none; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px; border: 1px solid var(--amb-border); border-radius: 10px; background: var(--tb-fill); }
+.anomalous-tb-got-cover { display: flex; align-items: center; justify-content: center; grid-row: 1 / 3; width: 46px; height: 62px; overflow: hidden; border-radius: 8px; background: var(--tb-fill-strong); color: var(--amb-text-soft); }
+.anomalous-tb-got > .anomalous-tb-badge { grid-row: 1 / 3; }
+.anomalous-tb-got-cover img { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-tb-got-cover .anomalous-tb-type-art-name { display: none; }
+.anomalous-tb-got-cover .anomalous-tb-type-art > svg { width: 60%; }
+.anomalous-tb-got-name { display: flex; align-items: baseline; gap: 7px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--amb-text-main); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; }
+.anomalous-tb-got-name > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-tb-got-name > span { text-decoration: underline transparent; text-underline-offset: 3px; }
+.anomalous-tb-got-name:is(:hover, :focus-visible) > span { text-decoration-color: currentColor; }
+.anomalous-tb-got-name > small { flex: none; color: var(--amb-text-dim); font-size: 11.5px; font-weight: 400; }
+.anomalous-tb-got-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--amb-text-dim); cursor: pointer; }
+.anomalous-tb-got-x:is(:hover, :focus-visible) { background: var(--tb-fill-strong); color: var(--amb-warn); }
+.anomalous-tb-got > .anomalous-tb-note-input { grid-column: 2 / -1; height: 30px; }
 .anomalous-tb-detail { display: flex; flex-direction: column; gap: 12px; }
-.anomalous-tb-detail-cover { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: var(--tb-fill-strong); display: flex; align-items: center; justify-content: center; }
+.anomalous-tb-detail-cover { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: var(--tb-fill-strong); display: flex; align-items: center; justify-content: center; }
 .anomalous-tb-detail-head { display: flex; align-items: center; gap: 12px; }
 .anomalous-tb-detail-words { min-width: 0; }
 .anomalous-tb-detail-title { color: var(--amb-text-main); font-size: 16px; font-weight: 700; line-height: 1.35; word-break: break-word; }
-.anomalous-tb-detail-sub { color: var(--amb-text-dim); font-size: 11.5px; word-break: break-all; }
+.anomalous-tb-detail-sub { color: var(--amb-text-dim); font-size: 12px; overflow-wrap: anywhere; }
 .anomalous-tb-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .anomalous-tb-take, .anomalous-tb-like {
     display: inline-flex;
@@ -414,7 +362,7 @@
     font-size: 12.5px;
     cursor: pointer;
 }
-.anomalous-tb-take { border-color: transparent; background: var(--amb-link); color: var(--amb-on-link); }
+.anomalous-tb-take { justify-content: center; height: 36px; border-color: transparent; background: var(--amb-link); color: var(--amb-on-link); font-size: 13px; font-weight: 600; }
 .anomalous-tb-take.is-on { border-color: var(--amb-link); background: transparent; color: var(--amb-link); }
 .anomalous-tb-like:hover { background: var(--tb-fill-strong); color: var(--amb-text-main); }
 .anomalous-tb-like.is-on { color: var(--amb-text-main); }
@@ -424,7 +372,7 @@
 .anomalous-tb-text { margin: 0; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 .anomalous-tb-text.is-soft { color: var(--amb-text-dim); font-size: 12px; }
 .anomalous-tb-text.is-warn { color: var(--amb-warn); }
-.anomalous-tb-text.is-prompt { max-height: 200px; padding: 8px 10px; overflow-y: auto; clip-path: inset(0); border-radius: 8px; background: var(--tb-fill); color: var(--amb-text-main); }
+.anomalous-tb-text.is-prompt { padding: 8px 10px; border-radius: 8px; background: var(--tb-fill); color: var(--amb-text-main); }
 .anomalous-tb-text.is-negative { color: var(--amb-text-soft); }
 .anomalous-tb-socket-list, .anomalous-tb-setting-list { display: flex; flex-direction: column; gap: 5px; }
 .anomalous-tb-socket-list .anomalous-tb-socket { font-size: 12px; }
@@ -434,10 +382,6 @@
 .anomalous-tb-setting-name { color: var(--amb-text-soft); }
 .anomalous-tb-setting-value { overflow: hidden; color: var(--amb-text-dim); text-overflow: ellipsis; white-space: nowrap; }
 
-/* The bottom row: task picks summary, strictness, count on the message, Done in full window. */
-.anomalous-tb-tray { display: flex; flex-direction: column; gap: 6px; }
-.anomalous-tb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 36px; }
-.anomalous-tb-status { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; font-size: 12.5px; }
 .anomalous-tb-status-btn {
     padding: 2px 0;
     border: 0;
@@ -450,11 +394,9 @@
     cursor: pointer;
 }
 .anomalous-tb-status-btn:hover { text-decoration: underline; }
-.anomalous-tb-status-btn.is-soft { color: var(--amb-text-soft); font-weight: 450; }
-.anomalous-tb-msg-count { color: var(--amb-text-dim); font-size: 12.5px; }
 .anomalous-tb-full-note { padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--amb-warn) 16%, transparent); color: var(--amb-warn); font-size: 12px; }
 .anomalous-tb-done {
-    height: 34px;
+    height: 38px;
     padding: 0 16px;
     border: 0;
     border-radius: 10px;
@@ -467,12 +409,14 @@
 }
 .anomalous-tb-done:hover { filter: brightness(1.08); }
 
-.anomalous-tb-modes { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--amb-border); border-radius: 12px; }
+.anomalous-tb-modes { display: flex; flex: none; padding: 3px; border: 1px solid var(--amb-border); border-radius: 12px; }
 .anomalous-tb-mode {
     display: inline-flex;
+    flex: 1;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    height: 34px;
+    height: 30px;
     padding: 0 12px;
     border: 0;
     border-radius: 9px;
@@ -488,14 +432,17 @@
 .anomalous-tb-mode:disabled { opacity: 0.45; cursor: default; }
 
 @media (max-width: 1000px) {
-    .anomalous-tb-main { grid-template-columns: 156px minmax(0, 1fr); }
+    /* No room for a third column: what goes along lies under the cards. */
+    .anomalous-tb-main { grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
     .anomalous-tb-main:has(> .anomalous-tb-facets[hidden]) { grid-template-columns: minmax(0, 1fr); }
-    .anomalous-tb-pane { display: none; }
+    .anomalous-tb-pane { grid-column: 1 / -1; max-height: 44vh; border-top: 1px solid var(--amb-border); border-left: 0; }
+    .anomalous-tb-pane-empty > .anomalous-tb-empty-art { display: none; }
+    .anomalous-tb-pane-foot { flex-direction: row; align-items: center; justify-content: flex-end; }
+    .anomalous-tb-status-btn { margin-right: auto; }
 }
 @media (max-width: 720px) {
-    .anomalous-tb-main, .anomalous-tb-main:has(> .anomalous-tb-facets[hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .anomalous-tb-main, .anomalous-tb-main:has(> .anomalous-tb-facets[hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
     .anomalous-tb-facets { flex-direction: row; overflow-x: auto; clip-path: inset(0); border-right: 0; border-bottom: 1px solid var(--amb-border); }
-    .anomalous-tb-tray { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
     .anomalous-tb-card, .anomalous-tb-card:hover .anomalous-tb-cover img { transition: none; transform: none; }
@@ -510,7 +457,7 @@
 .anomalous-tb-pack-pick { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 1px solid var(--amb-link); border-radius: 8px; background: var(--amb-link); color: var(--amb-btn-primary-text, #fff); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .anomalous-tb-pack-pick.is-on { background: transparent; color: var(--amb-link); }
 .anomalous-tb-facet.has-pack { box-shadow: inset 0 0 0 1px var(--amb-link); }
-.anomalous-tb-card.is-in-pack:not(.is-picked) .anomalous-tb-check { border-color: var(--tb-line); color: var(--amb-link); opacity: 1; transform: scale(1); }
+.anomalous-tb-card.is-in-pack:not(.is-picked) .anomalous-tb-check { border-color: var(--tb-line); color: var(--amb-link); }
 
 /* Models as the Models page has them: base model chips, a model's version apart from its name. */
 .anomalous-tb-bases { flex: none; align-items: center; gap: 5px; max-height: 76px; margin: 0; padding: 7px 14px; overflow-y: auto; clip-path: inset(0); }
@@ -591,17 +538,6 @@
 .anomalous-tb-about-row:has(input:checked) { background: var(--tb-tint); color: var(--amb-text-main); }
 .anomalous-tb-about-row input { flex: none; margin: 3px 0 0; accent-color: var(--amb-link); }
 
-/* Inline remark box in detail pane + picked item chips in full modal tray. */
-.anomalous-tb-note-box {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 9px 10px;
-    border: 1px solid color-mix(in srgb, var(--amb-link) 32%, var(--amb-border));
-    border-radius: 10px;
-    background: var(--tb-tint);
-}
-.anomalous-tb-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .anomalous-tb-note-input {
     box-sizing: border-box;
     width: 100%;
@@ -615,52 +551,3 @@
     font-size: 12.5px;
 }
 .anomalous-tb-note-input:focus { border-color: var(--amb-link); outline: none; }
-.anomalous-tb-note-hint { color: var(--amb-warn-text, var(--amb-warn)); font-size: 11.5px; }
-.anomalous-tb-note-hint:empty { display: none; }
-.anomalous-tb-picked { display: flex; align-items: center; gap: 6px; padding: 2px 0; overflow-x: auto; clip-path: inset(0); }
-/* The large window: the picked chips and the bar share one row (one strip at the bottom, not two). */
-.anomalous-tb-tray:has(> .anomalous-tb-picked:not([hidden])) { flex-direction: row; align-items: center; gap: 12px; }
-.anomalous-tb-tray > .anomalous-tb-picked { flex: 1 1 auto; min-width: 0; }
-.anomalous-tb-tray:has(> .anomalous-tb-picked:not([hidden])) > .anomalous-tb-bar { flex: none; max-width: 60%; }
-.anomalous-tb-picked[hidden] { display: none; }
-.anomalous-tb-picked-label { flex: none; color: var(--amb-text-dim); font-size: 12px; }
-.anomalous-tb-picked-chip {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    max-width: 240px;
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--amb-link) 40%, var(--amb-border));
-    border-radius: 8px;
-    background: var(--tb-tint);
-    font-size: 12px;
-}
-.anomalous-tb-picked-jump {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-    padding: 4px 6px 4px 8px;
-    border: 0;
-    background: transparent;
-    color: var(--amb-text-main);
-    font: inherit;
-    cursor: pointer;
-}
-.anomalous-tb-picked-jump:hover, .anomalous-tb-picked-jump:focus-visible { background: var(--tb-fill-strong); outline: none; }
-.anomalous-tb-picked-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-tb-picked-note { max-width: 90px; overflow: hidden; color: var(--amb-link); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-tb-picked-note::before { content: "· "; color: var(--amb-text-dim); }
-.anomalous-tb-picked-x {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--amb-text-dim);
-    cursor: pointer;
-}
-.anomalous-tb-picked-x:hover, .anomalous-tb-picked-x:focus-visible { color: var(--amb-warn); outline: none; }

@@ -418,13 +418,11 @@
   is wrong and the tool that fixes it. `tests/test_run_refusal.py`, `tests/mcp_run.mjs`.
   `api/ai_toolbox.py` keeps what the user hands the AI to work with in a task ("给 AI 的素材",
   `web/modules/ui_ai_toolbox.js`: the one picker, a large window opened from the message box's "+"
-  (`ui_ai_plus.js`, the co-pilot's message box) or the materials part's "Add materials"; it places the task badge and search in
-  the modal header and the kinds (models, ways, combos, workflows, prompts, node types) in the top
-  toolbar beside the filters all / given / favourites / recent, with a compact 3-column body
-  (facets, card grid with base model chips and folded model versions, and detail pane with live
-  message-remark input and Hide button in private tasks) plus a picked-chips bar in the tray;
-  the picker keeps no copy of message refs or task picks and redraws via `anomalous-refs`
-  and `anomalous-ref-note`). Sent, such a ref is handed over: `ai_toolbox.hand_over`, called by
+  (`ui_ai_plus.js`, the co-pilot's message box) or the start's 「我的模型和工作流」; the task badge and the search are in
+  the title bar, under it the kinds (models, ways, combos, workflows, prompts, node types) beside the filters
+  all / given / favourites / recent, then three columns: facets, the cards with base model chips and folded model
+  versions, and what goes along this time. A press on a card takes the thing along or puts it back;
+  the picker keeps no copy of message refs or task picks and redraws via `anomalous-refs`). Sent, such a ref is handed over: `ai_toolbox.hand_over`, called by
   `ai_panels.leave_message` under the lock that stores the step, puts the refs `ai_toolbox.handed`
   accepts on the task's picks (its own, else the favourites standing in; their mode kept; no step
   of its own). Taking a thing back and changing the mode post the picks at once (a `user_toolbox`
@@ -442,13 +440,11 @@
   in lockstep with Settings → Model folders; invalidated immediately via `invalidateCatalog()` and
   `ai_toolbox_catalog.forget()` on folder config changes), read ahead when a task header is drawn and kept a minute.
   (What a task was handed shows as one line over the co-pilot's conversation, `ui_copilot_stream.givenLine`.)
-  `web/modules/ui_ai_toolbox_cards.js` draws the cards (in the large window a bar over the cover on the pointer
-  or focus, Put on the message and a model's own page, and a picked card's note to the AI on the card,
-  `cardExtras`; the detail pane follows a card the pointer rests on, PEEK_DELAY, and keeps a pressed one
-  until it is unpinned), the detail pane (a model's
-  "Open its page" shows it in the browser through `ui_scan_lists.openListedModel`; its Back reopens the picker on it)
-  (including the live message remark box with Hide support) and the full modal's picked-chips bar
-  (`renderPickedBar`); `web/modules/ui_ai_toolbox_sources.js` renders the kind tabs (`renderKindRail`),
+  `web/modules/ui_ai_toolbox_cards.js` draws the cards, `web/modules/ui_ai_toolbox_picked.js` the right column's
+  list of what goes along, each with its note to the AI, and `web/modules/ui_ai_toolbox_detail.js` one thing in full
+  in that column after 详情 (a model's "Open its page" shows it in the browser through
+  `ui_scan_lists.openListedModel`; its Back reopens the picker on it): `tests/ai_toolbox_window.mjs`.
+  `web/modules/ui_ai_toolbox_sources.js` renders the kind tabs (`renderKindRail`),
   filter pills (`renderFilterTabs`), compact subhead (`renderSubhead`), facets, base chips, and
   pack bar while indexing LiteGraph node types and custom node packs;
   `web/modules/ui_ai_toolbox_icons.js`

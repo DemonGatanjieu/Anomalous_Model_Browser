@@ -1,15 +1,14 @@
 /**
- * "给 AI 的素材": the one picker for what the user hands the AI in a task (api/ai_toolbox.py),
- * opened by the message box's "+" (ui_ai_plus.js) or the materials part's "Add materials"
- * (ui_ai_given.js, the right column's list of what the task gives its AI). A large window: a search over
- * everything, the kinds on the left (models, ways, combos, workflows, prompts, node types), the
- * filters all / given / favourites / recent, a second column to narrow by source, type or job
- * (ui_ai_toolbox_sources.js), the base model chips and a model's versions on one card as the
- * Models page has them, a grid of cards (ui_ai_toolbox_cards.js) drawn as it scrolls, the card pressed in
- * full on the right. A card's circle or the detail's button (or a note there) puts it on the message (a chip,
- * ui_ai_mention.js) or takes it off; sent, it is on the task's picks; Done asks about ticked paragraphs of
- * a model not on it (ui_ai_model_lock.js). The bottom row: what the task has, how strictly the AI keeps to it,
- * how many things are on the message; a task not made yet (no id, ui_copilot_home_things.js) has only the last. The picker keeps neither: it asks the message box's `refs` handle
+ * "给 AI 的素材": the one picker for what the user hands the AI in a task (api/ai_toolbox.py), opened by the message
+ * box's "+" (ui_ai_plus.js), the start's 「我的模型和工作流」 (ui_copilot_home_things.js) or the privacy overview. A large
+ * window: a search over everything, the kinds (models, ways, combos, workflows, prompts, node types), the filters
+ * all / given / favourites / recent; under them a column to narrow by source, type or job with the base model chips
+ * (ui_ai_toolbox_sources.js), the cards (ui_ai_toolbox_cards.js) drawn as they scroll, and on the right what goes
+ * along this time (ui_ai_toolbox_picked.js). A press on a card takes the thing along (a chip on the message,
+ * ui_ai_mention.js; sent, it is on the task's picks) or puts it back; 详情 on a card shows it in full in the right
+ * column instead (ui_ai_toolbox_detail.js). That column's foot: what the task has, how strictly the AI keeps to it,
+ * and Done, which asks about ticked paragraphs of a model not taken along (ui_ai_model_lock.js). A task not made yet
+ * (no id) has only Done. The picker keeps neither the picks nor the task: it asks the message box's `refs` handle
  * and the task as the page has it. What it showed last and what was sent lately: ai_toolbox_state.js.
  */
 
@@ -22,10 +21,11 @@ import {
     readPickerState, readRecent, rememberBase, rememberFacet, rememberKind,
     resolveOpenKind, standingInWithFavorites, taskEffectivePicks, totalPicks,
 } from './ai_toolbox_state.js';
-import { card, detail, refreshCard, renderPickedBar, syncNoteInputs, tbButton as button } from './ui_ai_toolbox_cards.js';
+import { card, refreshCard, tbButton as button } from './ui_ai_toolbox_cards.js';
+import { detail } from './ui_ai_toolbox_detail.js';
+import { pickedList } from './ui_ai_toolbox_picked.js';
 import { facetOf, facets, packItems, pageNodes, renderBases, renderFacets, renderFilterTabs, renderKindRail, renderModes, renderPackBar, renderSubhead } from './ui_ai_toolbox_sources.js';
 import { icon } from './ui_ai_icons.js';
-import { emptyPicture } from './ui_ai_toolbox_icons.js';
 import { baseFamily, countBases } from './model_bases.js';
 import { groupByPage, pageId, versionId } from './model_versions.js';
 import { chosenVersion } from './ui_model_versions.js';
@@ -72,7 +72,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
     if (options.kind) rememberKind(initialKind);
     const remembered = readPickerState();
     const state = {
-        kind: initialKind, query: '', filter: 'all', focus: null,
+        kind: initialKind, query: '', filter: 'all', focus: null, // focus: the thing shown in full
         facet: remembered.facets[initialKind] ?? null,
         base: initialKind === 'models' ? remembered.base : null,
         versions: new Map(), favorites: empty(), nodes: pageNodes(), catalog: keptCatalog(), ways: null,
@@ -110,8 +110,8 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
     search.placeholder = t('aiTbSearch');
     searchBox.append(icon('search', 18), search, el('kbd', 'anomalous-tb-kbd', '/'));
     const filters = el('div', 'anomalous-tb-filters');
-    top.append(forTask, searchBox, filters);
     const rail = el('nav', 'anomalous-tb-rail');
+    top.append(rail, filters);
     const side = el('aside', 'anomalous-tb-facets');
     const gridWrap = el('div', 'anomalous-tb-grid-wrap');
     const subhead = el('div', 'anomalous-tb-subhead');
@@ -124,12 +124,14 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
     scroller.append(grid, sentinel);
     const packBar = el('div', 'anomalous-tb-pack');
     gridWrap.append(subhead, packBar, scroller);
-    const pane = el('div', 'anomalous-tb-pane');
+    const pane = el('aside', 'anomalous-tb-pane');
+    const paneHead = el('div', 'anomalous-tb-pane-head');
+    const paneBody = el('div', 'anomalous-tb-pane-body');
+    const paneFoot = el('div', 'anomalous-tb-pane-foot');
+    pane.append(paneHead, paneBody, paneFoot);
     const main = el('div', 'anomalous-tb-main');
-    main.append(rail, side, gridWrap, pane);
-    const pickedRow = el('div', 'anomalous-tb-picked');
-    const tray = el('div', 'anomalous-tb-tray');
-    body.append(top, main, tray);
+    main.append(side, gridWrap, pane);
+    body.append(top, main);
 
     let closeFrame = () => {};
     let observer = null;
@@ -141,8 +143,6 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
 
     /** The large window, with the task and the search in its title bar. */
     function place() {
-        top.replaceChildren(rail, filters);
-        main.replaceChildren(side, gridWrap, pane);
         closeFrame = aiWindow(t('aiToolboxTitle'), body, () => options.onClose?.()); // opened from elsewhere: back there
         const dialog = body.closest('.anomalous-ai-connect-dialog');
         dialog?.classList.add('is-toolbox');
@@ -160,23 +160,18 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
     const ctx = {
         picked, inPack, favorite: liked, given,
         get showTakeBack() { return state.filter === 'given'; },
-        privateTask: () => Boolean(currentTask?.private), task: () => currentTask,
-        noteOf: item => msg()?.noteOf?.(item.kind, item.id) || '',
-        setNote: (item, text) => { if (!picked(item)) toggleItem(item); msg()?.setNote?.(item.kind, item.id, text); syncNoteInputs(body, item, text); drawPickedRow(); },
-        focus: (item) => { state.focus = item; drawPane(); },
-        select: (item) => { state.focus = item; for (const [key, node] of cards) node.classList.toggle('is-focus', key === keyOf(item.kind, item.id)); drawPane(); },
-        isFocus: item => state.focus?.kind === item.kind && state.focus?.id === item.id, ticked: item => state.ticked.set(item.id, item),
-        toggle: (item, focusPaneNote = false) => toggleItem(item, focusPaneNote),
+        privateTask: () => Boolean(currentTask?.private),
+        task: () => currentTask,
+        setNote: (ref, text) => msg()?.setNote?.(ref.kind, ref.id, text),
+        itemOf: ref => ref.item || byKey.get(keyOf(ref.kind, ref.id)),
+        openDetail: item => showDetail(item),
+        isFocus: item => state.focus?.kind === item.kind && state.focus?.id === item.id,
+        ticked: item => state.ticked.set(item.id, item),
+        toggle: item => toggleItem(item),
         star: item => setFavorite(item),
         promptPicked: id => Boolean(msg()?.has('prompts', id)),
         pickPrompt: id => togglePrompt(id),
         takeBack: item => removeTaskItem(item),
-        focusPicked: (ref) => {
-            const found = ref.item || byKey.get(keyOf(ref.kind, ref.id));
-            if (!found) return;
-            state.focus = found;
-            drawPane(true);
-        },
         removePicked: ref => msg()?.remove?.(ref.kind, ref.id),
         showVersion,
         openModel: options.owner ? item => openModelPage(item) : null,
@@ -199,21 +194,24 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         }
     }
 
-    function toggleItem(item, focusPaneNote = false) {
+    function toggleItem(item) {
         const handle = msg();
         if (!handle) return;
         state.notice = '';
-        if (handle.has(item.kind, item.id)) {
-            handle.remove(item.kind, item.id);
-        } else {
-            ctx.select(item);
-            if (!handle.add(item)) {
-                state.notice = t('aiTbMessageFull', { max: handle.count() + handle.room() });
-                drawTray();
-            } else if (focusPaneNote) {
-                drawPane(true);
-            }
+        if (handle.has(item.kind, item.id)) handle.remove(item.kind, item.id);
+        else if (!handle.add(item)) {
+            state.notice = t('aiTbMessageFull', { max: handle.count() + handle.room() });
+            drawFoot();
         }
+    }
+
+    /** `item` in full in the right column; null: back to what is taken along. */
+    function showDetail(item) {
+        state.focus = item;
+        for (const [key, node] of cards) node.classList.toggle('is-focus', Boolean(item) && key === keyOf(item.kind, item.id));
+        drawPane();
+        drawFoot();
+        paneBody.scrollTop = 0;
     }
 
     function togglePrompt(id) {
@@ -230,14 +228,14 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         cards.delete(keyOf('models', item.id));
         cards.set(keyOf('models', version.id), drawn);
         if (picked(item)) msg()?.swap('models', item.id, version);
-        if (state.focus === item) ctx.focus(version);
+        if (state.focus === item) showDetail(version);
     }
 
     async function saveTaskToolbox(next) {
         if (state.saving) return;
         state.saving = true;
         state.notice = '';
-        drawTray();
+        drawFoot();
         try {
             await postJson(`/anomalous/ai_tasks/${encodeURIComponent(currentTask.id)}/toolbox`, next);
             currentTask = { ...currentTask, toolbox: next };
@@ -250,7 +248,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
             await anomalousAlert(error.message);
         } finally {
             state.saving = false;
-            drawTray();
+            drawFoot();
         }
     }
 
@@ -284,7 +282,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         drawFilters();
         if (state.filter === 'liked' || (state.filter === 'given' && standingIn())) drawGrid(); // elsewhere it stays put: no jump to the top
         drawPane();
-        drawTray();
+        drawFoot();
     }
 
     const rawItemsOf = (kind, includePacks = false) => {
@@ -358,6 +356,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         const countText = state.kind === 'models' && matchedFiles > items.length
             ? t('aiTbCountFolded', { cards: items.length, files: matchedFiles }) : t('aiTbCount', { count: items.length });
         renderSubhead({ gridHead, baseBar, kind: state.kind, facetLabel, countText });
+        grid.dataset.kind = state.kind;
         drawPackBar();
         const loadError = state.kind === 'ways' ? state.waysError : state.kind !== 'nodes' ? state.error : '';
         if (!kindLoaded(state.kind)) {
@@ -388,46 +387,37 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         scroller.scrollTop = 0;
     }
 
-    function drawPane(focusNote = false) {
+    function drawPane() {
+        const refs = msg()?.items?.() || [];
+        const count = el('span', 'anomalous-tb-count', String(refs.length));
+        count.hidden = !refs.length;
         if (state.focus) {
-            const activeNote = pane.contains(document.activeElement) && document.activeElement.matches?.('.anomalous-tb-note-input');
-            if (activeNote && document.activeElement.dataset.refKey === keyOf(state.focus.kind, state.focus.id)) return;
-            pane.replaceChildren(detail(state.focus, ctx));
-            if (focusNote) pane.querySelector('.anomalous-tb-note-input')?.focus();
-            return;
+            paneHead.replaceChildren(button('anomalous-tb-back', [icon('chevronLeft', 15), t('aiTbTaken'), count], () => showDetail(null)));
+            paneBody.replaceChildren(detail(state.focus, ctx));
+        } else {
+            paneHead.replaceChildren(el('h3', 'anomalous-tb-pane-title', t('aiTbTaken')), count);
+            paneBody.replaceChildren(...pickedList(refs, ctx));
         }
-        const box = el('div', 'anomalous-tb-pane-empty');
-        const onMsg = msg()?.count() || 0;
-        box.append(emptyPicture(), el('div', 'anomalous-tb-pane-title', onMsg ? t('aiTbOnMessage', { count: onMsg }) : t('aiTbPaneHello')),
-            el('p', 'anomalous-tb-text is-soft', t('aiTbPaneTips')));
-        pane.replaceChildren(box);
     }
 
-    const drawPickedRow = () => renderPickedBar(pickedRow, msg()?.items?.() || [], ctx);
+    /** What the task has, listed: in the kind shown when it has some of it, else in the first kind that does. */
+    function showGiven() {
+        state.filter = 'given';
+        const kind = KINDS.find(each => rawItemsOf(each, true).some(given));
+        if (kind && !rawItemsOf(state.kind, true).some(given)) switchTo(kind);
+        else drawAll();
+    }
 
-    function drawTray() {
+    function drawFoot() {
         const nodes = [];
+        const count = made() ? givenCount() : 0;
         if (state.notice) nodes.push(el('div', 'anomalous-tb-full-note', state.notice));
-        drawPickedRow();
-        if (!pickedRow.hidden) nodes.push(pickedRow);
-        const row = el('div', 'anomalous-tb-bar');
-        const status = el('div', 'anomalous-tb-status');
-        const count = givenCount();
-        // What the task has, listed: in the kind shown when it has some of it, else in the first kind that does.
-        const showGiven = () => {
-            state.filter = 'given';
-            const kind = KINDS.find(each => rawItemsOf(each, true).some(given));
-            if (kind && !rawItemsOf(state.kind, true).some(given)) switchTo(kind);
-            else drawAll();
-        };
-        if (currentTask?.toolbox && count) status.append(button('anomalous-tb-status-btn', t('aiTbTaskHas', { count }), showGiven));
-        else if (standingIn()) status.append(button('anomalous-tb-status-btn is-soft', t('aiTbFavStandIn', { count }), showGiven));
-        status.append(el('span', 'anomalous-tb-msg-count', t('aiTbOnMessage', { count: msg()?.count() || 0 })));
-        row.append(status);
-        if (made()) row.append(renderModes({ active: taskEffective()?.mode || 'prefer', disabled: state.saving || !count, onPick: mode => void setMode(mode) }));
-        row.append(button('anomalous-tb-done', t('aiTbDone'), async () => { if (await remindUnpicked(state.ticked, picked, item => toggleItem(item))) close(); }));
-        nodes.push(row);
-        tray.replaceChildren(...nodes);
+        if (count && !state.focus) {
+            nodes.push(button('anomalous-tb-status-btn', currentTask.toolbox ? t('aiTbTaskHas', { count }) : t('aiTbFavStandIn', { count }), showGiven),
+                renderModes({ active: taskEffective()?.mode || 'prefer', disabled: state.saving, onPick: mode => void setMode(mode) }));
+        }
+        nodes.push(button('anomalous-tb-done', t('aiTbDone'), async () => { if (await remindUnpicked(state.ticked, picked, item => toggleItem(item))) close(); }));
+        paneFoot.replaceChildren(...nodes);
     }
 
     function drawAll() {
@@ -435,7 +425,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         drawFilters();
         drawGrid();
         drawPane();
-        drawTray();
+        drawFoot();
     }
 
     function switchTo(kind, nextTask = currentTask, nextBox = messageBox) {
@@ -466,13 +456,8 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
             refreshAllCards();
             drawRail();
             drawPackBar();
-            drawTray();
+            drawFoot();
             drawPane();
-        }, { signal: boxAbort.signal });
-        messageBox.addEventListener('anomalous-ref-note', () => {
-            drawPickedRow();
-            const active = pane.querySelector('.anomalous-tb-note-input');
-            if (active && active !== document.activeElement) active.value = msg()?.noteOf?.(state.focus?.kind, state.focus?.id) || '';
         }, { signal: boxAbort.signal });
     }
     attachMessageBox(messageBox);
@@ -489,7 +474,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         drawFilters();
         if (state.filter === 'given') drawGrid();
         drawPane();
-        drawTray();
+        drawFoot();
     }
 
     search.addEventListener('input', () => {
@@ -521,7 +506,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
             drawFilters();
             if (state.filter === 'liked' || (state.filter === 'given' && standingIn()) || (state.filter === 'all' && !state.query)) drawGrid();
             drawPane();
-            drawTray();
+            drawFoot();
         },
         onWays: (items, error) => {
             if (items) { state.ways = items; index(); drawRail(); drawFilters(); } else state.waysError = error;
@@ -530,7 +515,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         onCatalog: (items, error) => {
             if (items) { state.catalog = items; index(); drawRail(); drawFilters(); } else state.error = error;
             if (state.kind !== 'nodes' && state.kind !== 'ways' && (items || !state.catalog)) drawGrid();
-            if (options.focus && !state.focus && byKey.has(keyOf('models', options.focus))) ctx.focus(byKey.get(keyOf('models', options.focus)));
+            if (options.focus && !state.focus && byKey.has(keyOf('models', options.focus))) showDetail(byKey.get(keyOf('models', options.focus)));
         },
     });
 }

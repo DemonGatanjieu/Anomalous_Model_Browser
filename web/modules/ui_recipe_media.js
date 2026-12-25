@@ -31,7 +31,8 @@ const DEFAULT_RECIPE_COVERS = [
     new URL('../assets/default_cover_6.webp', import.meta.url).href,
 ];
 
-function getDefaultRecipeCover(seed = '') {
+/** The picture of a workflow without one, the same every time for the same `seed` (its file name). */
+export function defaultRecipeCover(seed = '') {
     if (!seed) return DEFAULT_RECIPE_COVERS[Math.floor(Math.random() * DEFAULT_RECIPE_COVERS.length)];
     let hash = 0;
     const text = String(seed);
@@ -44,7 +45,7 @@ function getDefaultRecipeCover(seed = '') {
 
 export function appendRecipeCover(parent, url, alt, seed = '') {
     const isPlaceholder = !url;
-    const finalUrl = url || getDefaultRecipeCover(seed || alt);
+    const finalUrl = url || defaultRecipeCover(seed || alt);
     if (!isPlaceholder && previewIsVideo(finalUrl)) {
         const video = document.createElement('video');
         video.className = 'anomalous-recipe-thumbnail';

@@ -3,8 +3,8 @@
  * custom node packs among them as things to pick whole (what "@" names too, ui_ai_mention.js),
  * the second column that narrows a kind by a node's source, a prompt's origin, a model's type or
  * a way's job, the base model chips of the models listed (as the Models
- * page has them, model_bases.js), the bar over the cards that picks the pack shown, and the bottom row's
- * two buttons for how strictly the AI keeps to the task's picks.
+ * page has them, model_bases.js), the bar over the cards that picks the pack shown, and the two buttons
+ * for how strictly the AI keeps to the task's picks.
  */
 
 import { translate as t } from './locales.js';
@@ -74,11 +74,10 @@ export function renderFacets({ side, kind, activeFacet, beforeFacet, hasPack, on
     side.hidden = list.length < 2;
     if (side.hidden) return;
     const row = (facet, label, count, badge) => {
-        const node = tbButton(`anomalous-tb-facet${activeFacet === facet ? ' is-on' : ''}`, [badge || icon('list', 16), label], () => onPick(facet));
-        node.dataset.label = label;
+        const name = el('span', 'anomalous-tb-facet-name', label);
+        const node = tbButton(`anomalous-tb-facet${activeFacet === facet ? ' is-on' : ''}`, [...(badge ? [badge] : []), name, el('span', 'anomalous-tb-facet-count', String(count))], () => onPick(facet));
         // The whole name in a tooltip only when the row cuts it short.
-        node.onpointerenter = () => { node.title = node.children[1].scrollWidth > node.children[1].clientWidth ? label : ''; };
-        node.append(el('span', 'anomalous-tb-facet-count', String(count)));
+        node.onpointerenter = () => { node.title = name.scrollWidth > name.clientWidth ? label : ''; };
         if (facet && hasPack(facet)) node.classList.add('has-pack');
         return node;
     };
@@ -99,7 +98,7 @@ export function renderBases({ baseBar, models, active, onPick }) {
     }));
 }
 
-/** While one custom node pack is shown: its name, how many node types, and putting it on the message whole (`on`: it is). */
+/** While one custom node pack is shown: its name, how many node types, and taking it along whole (`on`: it is). */
 export function renderPackBar({ packBar, pack, on, onToggle }) {
     packBar.hidden = !pack;
     if (!pack) return;
