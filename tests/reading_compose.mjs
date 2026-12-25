@@ -72,7 +72,7 @@ const LORA = { node: '2', value: 'style/ink.safetensors' };
     assert.equal(steps.placed, true, 'the drafted ① steps reads 已放');
     assert.equal(steps.value, 28);
     assert.deepEqual([steps.label, steps.short], ['① 步数', '步数'], 'under its stage heading the stage number goes');
-    assert.equal(tray.params[0].parts.find(part => part.item.widget === 'width').short, '空白画布 · width');
+    assert.equal(tray.params[0].parts.find(part => part.item.widget === 'width').short, '空白画布 · 宽');
     assert.ok(placedKeys(draft).has('p|5|steps'));
 }
 

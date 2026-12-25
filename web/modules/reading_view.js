@@ -13,6 +13,7 @@ import { translate as t } from './locales.js';
 import { nodeValues, shortName, stageMark } from './recipe_flow.js';
 import { flowSummary, shortNumber, stageJob, stageTag } from './workflow_summary.js';
 import { nodeName, partName } from './node_labels.js';
+import { widgetLabel } from './widget_labels.js';
 import { focusEntries } from './recipe_focus.js';
 import { FRAME_WIDGETS, RATE_WIDGETS } from './video_length.js';
 
@@ -23,12 +24,8 @@ export const LIMITS = {
 };
 const PICKED = ['steps', 'cfg', 'guidance', 'sampler_name', 'denoise', 'scale_by'];
 const VIDEO_WIDGETS = [...FRAME_WIDGETS, ...RATE_WIDGETS];
-const WIDGET_LABEL = {
-    steps: 'recipeDetailSteps', cfg: 'recipeDetailCFG', sampler_name: 'recipeDetailSampler', scheduler: 'recipeDetailScheduler',
-    denoise: 'recipeDetailDenoise', guidance: 'readingGuidance', scale_by: 'readingScale',
-    ...Object.fromEntries(FRAME_WIDGETS.map(name => [name, 'readingFrames'])),
-    fps: 'readingFps', frame_rate: 'readingFps',
-};
+// values a stage has one of: its number says enough, its node's name is not needed
+const STAGE_WIDGETS = new Set(['steps', 'cfg', 'sampler_name', 'scheduler', 'denoise', 'guidance', 'scale_by', ...VIDEO_WIDGETS]);
 const MODEL_KINDS = new Set(['model', 'lora', 'control']);
 
 /** `text` as plain text cut to `limit`: no control characters, nothing a page could read as markup or a script. */
@@ -66,8 +63,8 @@ const stageWith = (flow, id) => flow.stages.find(stage => stage.sampler === id) 
 export function paramLabel(flow, node, widget) {
     const found = flow?.nodes?.get(String(node));
     const stage = found ? stageWith(flow, String(node)) : null;
-    const name = WIDGET_LABEL[widget] ? t(WIDGET_LABEL[widget]) : widget;
-    if (stage && WIDGET_LABEL[widget]) return flow.stages.length > 1 ? `${stageMark(stage.n)} ${name}` : name;
+    const name = widgetLabel(widget) || widget;
+    if (stage && STAGE_WIDGETS.has(widget)) return flow.stages.length > 1 ? `${stageMark(stage.n)} ${name}` : name;
     return found ? `${nodeName(found)} · ${name}` : name;
 }
 

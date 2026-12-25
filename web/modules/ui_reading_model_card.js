@@ -52,7 +52,7 @@ export function modelFacts(item, reference, flow) {
 
 /** The state word of a reference: here, missing, a candidate here, or not looked up yet. */
 const stateKey = (state, reference) => (state === 'missing' && reference?.candidate ? 'candidate' : state);
-const STATE_WORD = { available: 'readingModelHere', missing: 'readingModelMissing', candidate: 'readingModelCandidate', unknown: 'readingModelUnchecked' };
+const STATE_WORD = { missing: 'readingModelMissing', candidate: 'readingModelCandidate', unknown: 'readingModelUnchecked' };
 
 /** Draws a model's cover, name, kind and state into `card`; returns the body for what goes under (its why). `open`: a click opens a local one, or a missing one's fix. */
 export function modelFace(card, item, ctx, flow, open = true) {
@@ -75,6 +75,7 @@ export function modelFace(card, item, ctx, flow, open = true) {
     const meta = appendText(body, 'div', '', 'anomalous-rv-model-meta');
     const facts = modelFacts(item, reference, flow);
     if (facts) appendText(meta, 'span', facts);
+    if (!STATE_WORD[state]) return body; // here, as it should be
     const word = fixes ? button(meta, `${t(STATE_WORD[state])} ›`, `anomalous-rv-model-state is-${state}`)
         : appendText(meta, 'span', t(STATE_WORD[state]), `anomalous-rv-model-state is-${state}`);
     if (fixes) {

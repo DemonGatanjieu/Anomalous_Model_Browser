@@ -18,8 +18,8 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    max-width: 960px;
-    margin: 10px auto 0;
+    max-width: 1200px;
+    margin: 0 auto;
     padding: 8px 12px;
     border: 1px solid var(--amb-border);
     border-radius: 10px;

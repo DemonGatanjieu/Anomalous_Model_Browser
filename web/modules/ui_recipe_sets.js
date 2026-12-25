@@ -1,8 +1,6 @@
 /**
- * The presets of a workflow's details: the row of tabs under the flow (the workflow's own values,
- * then each saved preset unlike them, newest first, each with how many values it changes; + to add
- * one; all its pictures and its versions at the end) and the preset actions (save the canvas, new,
- * rename, delete).
+ * The presets of a workflow: which are worth listing, and what one does with them (save the canvas as
+ * one, a new one to edit, rename, delete). Their cards: ui_preset_cards.js.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -10,10 +8,8 @@ import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
 import { assertRecipeSkeleton } from './recipe_actions.js';
 import { captureRecipeDraft } from './recipe_parser.js';
-import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { cloneJson } from './ui_recipe_parameter_utils.js';
-import { nextSetName, setDifferences } from './ui_param_set_keys.js';
-import { openPopupMenu } from './ui_popup_menu.js';
+import { nextSetName } from './ui_param_set_keys.js';
 
 const post = (url, body) => fetch(url, {
     method: 'POST',
@@ -92,60 +88,5 @@ export async function deleteSet(ctx, notebook) {
     } catch (error) {
         console.error('Could not delete parameter set:', error);
         await anomalousAlert(t('recipeParameterDeleteError'));
-    }
-}
-
-/** One tab of the row: `name` over `note`; `className` adds is-own, is-active and the like. */
-function tab(row, name, note, className, onClick) {
-    const item = button(row, '', `anomalous-wfd-tab ${className}`.trim());
-    appendText(item, 'span', name, 'anomalous-wfd-tab-name').title = name;
-    if (note) appendText(item, 'span', note.text, `anomalous-wfd-tab-note${note.differs ? ' is-differs' : ''}`);
-    item.setAttribute('role', 'tab');
-    item.setAttribute('aria-selected', String(className.includes('is-active')));
-    item.onclick = onClick;
-    return item;
-}
-
-/** A preset's line under its name: how many values it sets unlike the workflow's own ({ text, differs, count }). */
-export function differenceNote(notebook, recipe) {
-    const count = setDifferences(notebook, recipe);
-    if (count === null) return { text: dateText(notebook.timestamp), count };
-    return count ? { text: t('workflowPresetDiffers', { count }), differs: true, count } : { text: t('paramSetSame'), count };
-}
-
-/**
- * Draws the row of tabs under the flow into `row` for the current view ({ kind: 'set' | 'gallery' |
- * 'versions', filename }): the workflow's own values, then each preset unlike them, newest first,
- * then + (save the canvas, or a new one from the preset shown); at the end all pictures and versions.
- */
-export function renderPresetTabs(row, ctx) {
-    const { recipe, parameterState, gallery, history, view } = ctx;
-    row.replaceChildren();
-    const tabs = appendText(row, 'div', '', 'anomalous-wfd-tabs');
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', t('recipeParameterSnapshots'));
-    const showing = filename => view.kind === 'set' && view.filename === filename && !parameterState.editor;
-    const choose = filename => () => {
-        parameterState.editor = null;
-        ctx.select('set', filename);
-    };
-    tab(tabs, t('workflowOwnValues'), null, `is-own${showing(null) ? ' is-active' : ''}`, choose(null)).title = t('workflowOwnValuesHint');
-    if (parameterState.status === 'loading') appendText(tabs, 'span', t('recipeParameterLoading'), 'anomalous-wfd-muted');
-    else if (parameterState.status === 'error') appendText(tabs, 'span', t('recipeParameterLoadError'), 'anomalous-wfd-muted');
-    for (const notebook of listedSets(recipe, parameterState.notebooks)) {
-        tab(tabs, notebook.name || t('recipeParameterUntitled'), differenceNote(notebook, recipe), showing(notebook.filename) ? 'is-active' : '', choose(notebook.filename));
-    }
-    if (parameterState.editor) tab(tabs, parameterState.editor.name, { text: t('workflowSetEditing') }, 'is-active is-editing', () => {});
-    const add = button(tabs, `+ ${t('workflowPresetAdd')}`, 'anomalous-wfd-tab-add');
-    add.title = t('workflowPresetAddHint');
-    add.onclick = () => openPopupMenu(add, [
-        { label: t('recipeParameterReadCurrent'), run: () => saveCanvasAsSet(ctx) },
-        { label: t('workflowPresetFromShown'), run: () => editNewSet(ctx, parameterState.notebooks.find(item => item.filename === view.filename)?.data) },
-    ]);
-    const more = appendText(row, 'div', '', 'anomalous-wfd-views');
-    const pictures = gallery.status === 'ready' ? ` (${gallery.images.length})` : '';
-    for (const [kind, label] of [['gallery', `${t('workflowAllPictures')}${pictures}`], ['versions', `${t('recipeDetailVersions')} (${(history || []).length})`]]) {
-        const item = button(more, label, `anomalous-wfd-view${view.kind === kind ? ' is-active' : ''}`);
-        item.onclick = () => ctx.select(kind);
     }
 }

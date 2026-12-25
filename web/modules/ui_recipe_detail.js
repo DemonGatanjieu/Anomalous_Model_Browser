@@ -1,10 +1,9 @@
 /**
  * A workflow's details: the bar (Back, its name edited in place, the models' state, Open and ⋯),
- * then the flat 阅读 | 参数 switch (ui_reading_view.js: 阅读 is the reading view, on first when one is
- * saved) and, on 参数, one column: its flow (ui_recipe_flow.js, with the preset shown), the row of tabs under it
- * (its own values, each preset, all its pictures, its versions; ui_recipe_sets.js, staying in view
- * while the rest scrolls) and the tab chosen in a panel under them (ui_recipe_set_view.js, or the
- * pictures or versions). Opening on the canvas, editing and model detail end the session. One list of the
+ * then a row of pages (ui_reading_view.js renderDetailTabs): 阅读, its reading view; 参数, its values
+ * (ui_recipe_set_view.js), both beside the pictures of the values shown (ui_recipe_side.js); all its
+ * pictures; its versions. Open puts the preset shown on the canvas with the workflow. Opening on the
+ * canvas, editing and model detail end the session. One list of the
  * workflow's models (recipe_identity.js, subgraphs opened) serves the bar, the reading view and the values;
  * a missing one with a file here found in its place (workflow_model_fix.js) or not opens ui_model_fix_panel.js,
  * and a fix saved there draws the details again from the saved card, where they were.
@@ -17,21 +16,21 @@ import { flattenWorkflow } from './workflow_graph.js';
 import { findCandidates } from './workflow_model_fix.js';
 import { openModelFix } from './ui_model_fix_panel.js';
 import { markCanvas, markedWithCard } from './model_check_sync.js';
-import { appendRecipeToCanvas } from './recipe_actions.js';
+import { appendRecipeToCanvas, applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { renderVersions } from './ui_recipe_versions.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
 import { recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
-import { renderPresetTabs, listedSets } from './ui_recipe_sets.js';
+import { listedSets } from './ui_recipe_sets.js';
 import { renderSetView } from './ui_recipe_set_view.js';
-import { renderFlow } from './ui_recipe_flow.js';
+import { renderFrame } from './ui_recipe_side.js';
 import { exportRecipePackage } from './ui_recipe_package.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { loadCurrentPreviews, openLocalModel } from './ui_recipe_models.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { createReading, renderReading, renderReadingSwitch } from './ui_reading_view.js';
-import { checkStalePresets, renderStaleBar } from './ui_preset_stale.js';
+import { createReading, renderDetailTabs, renderReading } from './ui_reading_view.js';
+import { checkStalePresets } from './ui_preset_stale.js';
 
 
 /** Hides the browser over the canvas; the Workflows page stays, so opening it again shows the list. */
@@ -135,8 +134,18 @@ async function loadPictures(url, state) {
     state.status = 'ready';
 }
 
-/** The bar over the details: Back, the name, the models' state, Open, ⋯ (edit, export). */
-function detailBar(owner, recipe, references, finish) {
+/** Fills preset `notebook`'s values into the workflow just opened; says so when that fails (it is open with its own). */
+async function fillPreset(notebook) {
+    try {
+        applyRecipeParametersToCanvas(notebook.data);
+    } catch (error) {
+        console.error('Could not fill the preset into the opened workflow:', error);
+        await anomalousAlert(t('workflowOpenPresetError', { name: notebook.name || t('recipeParameterUntitled') }));
+    }
+}
+
+/** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (edit, export). */
+function detailBar(owner, recipe, references, finish, shownPreset) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-wfd-bar';
     const back = button(bar, t('recipeDetailBack'), 'anomalous-wfd-back');
@@ -148,10 +157,18 @@ function detailBar(owner, recipe, references, finish) {
     const status = document.createElement('div');
     status.className = 'anomalous-wfd-bar-status';
     renderReadiness(status, recipe, references);
-    const open = button(bar, `▶ ${recipeCanvasActionLabel(recipe)}`, 'anomalous-wfd-primary');
+    const open = button(bar, '', 'anomalous-wfd-primary');
+    const nameOpen = () => {
+        const preset = shownPreset();
+        open.textContent = `▶ ${preset ? t('workflowOpenPreset', { name: preset.name || t('recipeParameterUntitled') }) : recipeCanvasActionLabel(recipe)}`;
+    };
     open.onclick = async () => {
+        const preset = shownPreset();
         open.disabled = true;
-        if (await applyRecipeToCanvas(owner, recipe, owner.recipeDetailFilename)) finish('canvas');
+        if (await applyRecipeToCanvas(owner, recipe, owner.recipeDetailFilename)) {
+            if (preset) await fillPreset(preset);
+            finish('canvas');
+        }
         open.disabled = false;
     };
     const more = button(bar, '⋯', 'anomalous-wf-icon-btn');
@@ -162,7 +179,7 @@ function detailBar(owner, recipe, references, finish) {
     ]);
     bar.insertBefore(title, open);
     bar.insertBefore(status, open);
-    return { bar, status };
+    return { bar, status, nameOpen };
 }
 
 export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
@@ -213,7 +230,8 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         firstSet: Boolean(returnState?.firstSet),
     };
 
-    const { bar, status } = detailBar(owner, recipe, references, finish);
+    // a partial workflow is appended as it was saved: a preset's values fill a whole one
+    const { bar, status, nameOpen } = detailBar(owner, recipe, references, finish, () => (recipe.workflow_scope === 'partial' ? null : ctx?.notebook || null));
     const body = document.createElement('div');
     body.className = 'anomalous-wfd-body';
     const main = document.createElement('div');
@@ -239,7 +257,9 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         reopenDetail(owner, filename, { activeTab: 'versions', filename: null, readingMode: 'params' })
             .catch(error => console.error('Could not reload the workflow after a restore:', error));
     };
+    // allPictures: every picture of the values shown in the side column, not its first row (ui_recipe_side.js)
     const ctx = {
+        allPictures: false,
         owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel,
         get view() { return viewState; },
         get notebook() { return parameterState.notebooks.find(item => item.filename === viewState.filename) || null; },
@@ -252,22 +272,16 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         owner.recipeDetailActiveTab = viewState.kind;
         owner.recipeDetailSelectedSet = viewState.filename;
         main.replaceChildren();
-        const panel = document.createElement('div');
-        panel.className = 'anomalous-wfd-panel';
+        nameOpen();
         try {
-            renderReadingSwitch(main, ctx);
-            if (ctx.reading.mode === 'read') {
-                renderReading(main, ctx);
-                return;
+            renderDetailTabs(main, ctx);
+            if (ctx.reading.mode === 'read') renderReading(main, ctx);
+            else if (viewState.kind === 'set') renderSetView(renderFrame(main, ctx, recipe.reading_view), ctx);
+            else {
+                const page = appendText(main, 'div', '', 'anomalous-wfd-panel is-page');
+                if (viewState.kind === 'gallery') renderRecipeGallery(page, owner, recipe, gallery, refreshGallery);
+                else renderVersions(page, owner, recipe, history, onRestored);
             }
-            const flow = renderFlow(ctx, viewState.kind === 'set' && !parameterState.editor ? ctx.notebook : null);
-            if (flow) main.appendChild(flow);
-            renderPresetTabs(appendText(main, 'div', '', 'anomalous-wfd-tabrow'), ctx);
-            if (viewState.kind === 'set') renderStaleBar(main, ctx);
-            main.appendChild(panel);
-            if (viewState.kind === 'gallery') renderRecipeGallery(panel, owner, recipe, gallery, refreshGallery);
-            else if (viewState.kind === 'versions') renderVersions(panel, owner, recipe, history, onRestored);
-            else renderSetView(panel, ctx);
         } catch (error) {
             console.error('Could not draw the workflow details:', error);
             appendText(main, 'p', `${t('recipeLoadError')} ${error?.message || ''}`, 'anomalous-recipe-dialog-error');
@@ -325,20 +339,22 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         void refreshParameterGallery();
     };
     const select = (kind, file) => {
-        const setChanged = kind === 'set' && file !== viewState.filename;
+        const setChanged = kind === 'set' && (file || null) !== viewState.filename;
+        const page = `${ctx.reading.mode} ${kind}`;
         viewState.kind = kind;
         if (kind === 'set') viewState.filename = file || null;
         if (setChanged) {
             parameterGallery.status = 'idle';
+            ctx.allPictures = false;
             void refreshParameterGallery();
         }
         if (kind === 'gallery') void refreshGallery();
+        const at = main.scrollTop;
         render();
-        // scrolled past the new panel's top: back to it, under the tabs that stay in view; else the flow stays where it was
-        const panel = main.querySelector('.anomalous-wfd-panel');
-        const tabs = main.querySelector('.anomalous-wfd-tabrow');
-        if (panel && tabs) main.scrollTop = Math.min(main.scrollTop, panel.offsetTop - tabs.offsetHeight);
+        main.scrollTop = page === shownPage ? at : 0; // another page starts at its top; another preset stays where one reads
+        shownPage = page;
     };
+    let shownPage = `${ctx.reading.mode} ${viewState.kind}`;
 
     view.append(bar, body);
     owner.recipeView.appendChild(view);

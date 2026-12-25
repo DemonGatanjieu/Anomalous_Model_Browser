@@ -1,7 +1,7 @@
 /**
- * A workflow's pictures: the grid of output images (thumbnails; the picture opens the image
- * workbench, large with its parameters; ⇄ the parameter comparison) used for all its pictures
- * and for one parameter set's, and the "all pictures" view of a workflow's details.
+ * A workflow's pictures: one output image as a card (a thumbnail; the picture opens the image
+ * workbench, large with its parameters; ⇄ the parameter comparison), used beside its details for the
+ * values shown (ui_recipe_side.js) too, and the "all pictures" view of a workflow's details.
  */
 
 import { translate as t } from './locales.js';
@@ -43,38 +43,31 @@ export function openGalleryImageDetail(owner, images, sourceImage, url) {
 }
 
 /**
- * The pictures as a grid in `parent`. `compareOthers`: more sides the ⇄ bar offers
- * ([{ label, side }], the workflow's own values for one); the bar goes under the grid. `focus`:
- * the workflow's focus values, listed first when comparing.
+ * One picture: a press opens it large among `images` with its parameters, ⇄ compares it. `host` takes the
+ * ⇄ bar, `compareOthers`: more sides it offers ([{ label, side }], the workflow's own values for one),
+ * `focus`: the workflow's focus values, listed first; `large`: the picture itself instead of its thumbnail.
  */
-export function renderImageGrid(parent, owner, images, { compareOthers = [], focus = null } = {}) {
-    const grid = document.createElement('div');
-    grid.className = 'anomalous-wfd-images';
-    for (const sourceImage of images) {
-        const url = outputImageUrl(sourceImage);
-        if (!url) continue;
-        const card = document.createElement('article');
-        card.className = 'anomalous-wfd-image';
-        if (isComparePicked(owner, sourceImage)) card.classList.add('is-compare-picked');
-        const open = button(card, '', 'anomalous-wfd-image-open');
-        open.title = t('galleryOpenPicture');
-        open.setAttribute('aria-label', t('galleryOpenPicture'));
-        open.onclick = () => openGalleryImageDetail(owner, images, sourceImage, url);
-        const image = document.createElement('img');
-        image.src = outputThumbnailUrl(sourceImage);
-        image.alt = '';
-        image.loading = 'lazy';
-        open.append(image);
-        const compare = button(card, '⇄', 'anomalous-wfd-image-btn is-compare');
-        compare.title = t('compareCardTitle');
-        compare.onclick = (event) => {
-            event.stopPropagation();
-            pressCompare(owner, sourceImage, card, { host: parent, others: compareOthers, focus });
-        };
-        card.prepend(open);
-        grid.appendChild(card);
-    }
-    parent.appendChild(grid);
+export function pictureCard(owner, images, sourceImage, { host, compareOthers = [], focus = null, large = false }) {
+    const url = outputImageUrl(sourceImage);
+    const card = document.createElement('article');
+    card.className = 'anomalous-wfd-image';
+    if (isComparePicked(owner, sourceImage)) card.classList.add('is-compare-picked');
+    const open = button(card, '', 'anomalous-wfd-image-open');
+    open.title = t('galleryOpenPicture');
+    open.setAttribute('aria-label', t('galleryOpenPicture'));
+    open.onclick = () => openGalleryImageDetail(owner, images, sourceImage, url);
+    const image = document.createElement('img');
+    image.src = large ? url : outputThumbnailUrl(sourceImage);
+    image.alt = '';
+    if (!large) image.loading = 'lazy';
+    open.append(image);
+    const compare = button(card, '⇄', 'anomalous-wfd-image-btn is-compare');
+    compare.title = t('compareCardTitle');
+    compare.onclick = (event) => {
+        event.stopPropagation();
+        pressCompare(owner, sourceImage, card, { host, others: compareOthers, focus });
+    };
+    return card;
 }
 
 /** Every picture made with this workflow's nodes, whatever the values (the details' 全部出图). */
@@ -94,10 +87,12 @@ export function renderRecipeGallery(content, owner, recipe, gallery, refresh) {
     else if (!gallery.images.length) note('recipeGalleryEmpty');
     else {
         appendText(section, 'p', t('recipeGalleryScanHint', { count: gallery.scanned || 0 }), 'anomalous-wfd-muted');
-        renderImageGrid(section, owner, gallery.images, {
+        const grid = appendText(section, 'div', '', 'anomalous-wfd-images');
+        const options = {
+            host: section, focus: focusTest(recipe),
             compareOthers: [{ label: t('compareWithDefault'), side: { workflow: recipe.workflow, label: t('workflowOwnValues') } }],
-            focus: focusTest(recipe),
-        });
+        };
+        for (const image of gallery.images) if (outputImageUrl(image)) grid.append(pictureCard(owner, gallery.images, image, options));
     }
     content.appendChild(section);
 }

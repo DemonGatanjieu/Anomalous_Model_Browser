@@ -1,6 +1,5 @@
-/* A workflow's details (ui_recipe_detail.js and its parts): the bar, the flow (ui_recipe_flow.js),
-   the preset tabs (ui_recipe_sets.js) and the panel of the tab chosen (ui_recipe_set_view.js, the
-   pictures in ui_recipe_gallery.js). Matches the Workflows page (28-workflows.css). Orange is
+/* A workflow's details (ui_recipe_detail.js and its parts): the bar, the frame of pictures and page
+   (ui_recipe_side.js) and the presets' cards (ui_preset_cards.js); 参数 in 73, 阅读 in 71. Matches the Workflows page (28-workflows.css). Orange is
    what the preset shown sets unlike the workflow's own. */
 
 .anomalous-recipe-detail-view { --wfd-orange: #fb923c; }
@@ -131,6 +130,85 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     overflow-y: auto;
     clip-path: inset(0);
 }
+
+/* The pictures of the values shown beside the page (阅读 or 参数); in view while the page scrolls, unless they are taller. */
+.anomalous-wfd-frame {
+    display: grid;
+    grid-template-columns: min(300px, 42vh) minmax(0, 1fr); /* an upright picture fits the window's height */
+    align-items: start;
+    gap: 28px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+}
+/* on a white page the cards are the grey ones */
+.amb-theme-light .anomalous-wfd-frame {
+    --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 97.5%, var(--amb-text-main));
+    --amb-rv-card: color-mix(in srgb, var(--amb-bg-card) 95%, var(--amb-text-main));
+}
+.anomalous-wfd-frame.is-plain { grid-template-columns: minmax(0, 1fr); max-width: 960px; }
+.anomalous-wfd-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.anomalous-wfd-panel.is-page { box-sizing: border-box; width: 100%; max-width: 1200px; margin-inline: auto; }
+.anomalous-wfd-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.anomalous-wfd-side.is-tall { position: static; }
+.anomalous-wfd-lead { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.anomalous-wfd-lead .anomalous-wfd-image { width: fit-content; max-width: 100%; aspect-ratio: auto; border-radius: 12px; }
+.anomalous-wfd-lead :is(img, video) { display: block; width: 100%; height: auto; max-height: 66vh; border-radius: 12px; object-fit: contain; }
+.anomalous-wfd-lead-none {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-height: 180px;
+    margin: 0;
+    padding: 16px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: 12px;
+    color: var(--amb-text-muted);
+    font-size: 13px;
+    text-align: center;
+}
+.anomalous-wfd-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.anomalous-wfd-strip .anomalous-wfd-image { aspect-ratio: 1; border-radius: 8px; }
+.anomalous-wfd-strip-more {
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 8px;
+    background: var(--amb-rv-card);
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.anomalous-wfd-strip-more:hover { color: var(--amb-text-main); background: var(--amb-bg-card-hover); }
+
+/* The presets: a picture, a name, what it sets otherwise. */
+.anomalous-wfd-presets { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.anomalous-wfd-presets-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.anomalous-wfd-preset-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px; }
+.anomalous-wfd-preset {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--amb-rv-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.anomalous-wfd-preset:hover { border-color: var(--amb-border-hover); }
+.anomalous-wfd-preset.is-active { border-color: var(--amb-link); box-shadow: inset 0 0 0 1px var(--amb-link); }
+.anomalous-wfd-preset-cover { flex: none; width: 46px; height: 58px; overflow: hidden; border-radius: 7px; background: var(--amb-bg-sunken); }
+.anomalous-wfd-preset-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anomalous-wfd-preset-body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.anomalous-wfd-preset-name { overflow: hidden; font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-wfd-preset-words { display: -webkit-box; overflow: hidden; color: var(--amb-text-muted); font-size: 12px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-wfd-preset-words span { color: inherit; font-weight: inherit; }
+.anomalous-wfd-preset-change + .anomalous-wfd-preset-change::before { content: ' · '; }
 
 .anomalous-wfd-set-head {
     display: flex;
@@ -400,6 +478,10 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     .anomalous-wfd-bar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
     .anomalous-wfd-main { padding: 12px 12px 20px; }
     .anomalous-wfd-info { grid-template-columns: 56px minmax(0, 1fr); }
+    .anomalous-wfd-frame { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .anomalous-wfd-side { position: static; }
+    .anomalous-wfd-lead :is(img, video) { width: auto; max-width: 100%; max-height: 42vh; }
+    .anomalous-wfd-strip { grid-template-columns: repeat(auto-fill, 72px); }
 }
 
 /* The examples' card and window (ui_recipe_examples.js). */

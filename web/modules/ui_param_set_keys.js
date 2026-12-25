@@ -1,13 +1,12 @@
 /**
  * Presets (预设) at a glance. A recipe card says how many presets it has, and its chip opens the
- * recipe on its first one. The details' preset tabs and a preset's head say how many values it
- * sets unlike the recipe's own (setDifferences). Each workflow is read once and kept while its
- * data lives.
+ * recipe on its first one. Each workflow's values are read once and kept while its data lives
+ * (workflowParams), for all that compares presets.
  */
 
 import { translate as t } from './locales.js';
 import { readDetached } from './detached_graph.js';
-import { compareParams, readParams } from './param_compare.js';
+import { readParams } from './param_compare.js';
 import { el } from './ui_dom.js';
 
 const read = new WeakMap(); // workflow object → readParams
@@ -56,17 +55,4 @@ export function nextSetName(recipe, notebooks) {
     const base = String(recipe?.name || t('recipeUntitled')).trim();
     const taken = new Set((notebooks || []).map(notebook => String(notebook?.name || '').trim()));
     for (let n = 2; ; n += 1) if (!taken.has(`${base} ${n}`)) return `${base} ${n}`;
-}
-
-/** How many values preset `notebook` sets unlike its workflow `recipe` (a seed's after-run choice aside); null when they cannot be compared. */
-export function setDifferences(notebook, recipe) {
-    const setWorkflow = notebook?.data?.workflow;
-    if (!setWorkflow || !recipe?.workflow) return null;
-    try {
-        const result = compareParams(workflowParams(recipe.workflow), workflowParams(setWorkflow));
-        return result.nodes.reduce((sum, node) => sum + node.rows.filter(row => !row.volatile && !row.same).length, 0);
-    } catch (error) {
-        console.warn('[AMB] Parameter set not compared with its recipe.', error);
-        return null;
-    }
 }

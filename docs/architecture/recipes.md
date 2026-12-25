@@ -116,17 +116,20 @@ as a manual candidate at most.
 Inspection failure never blocks the workflow snapshot from being saved.
 
 The details are built around the recipe's values: a bar (Back, the name, the models'
-state, Open, ⋯ edit and export), the recipe's flow (its structure, the preset shown's changes in
-orange), a row of tabs (the recipe's own values, then its saved presets whose value signature
-differs from the recipe's, newest first; all pictures; versions) and the tab chosen in a panel under it. The recipe's own values show its cover, notes and tags first; each set
-shows Apply to canvas, ⇄ (with the recipe's values or the canvas), its main values, prompts,
-the pictures made with those values, and, folded, the models (own values only) and every node. Compact cards may ellipsize bounded values while preserving their
+state, Open, ⋯ edit and export), a row of pages (阅读, 参数, all pictures, versions) and the page
+chosen. 阅读 and 参数 both have the pictures of the values shown at the left and the preset cards (the
+recipe's own values, then its saved presets whose value signature differs from the recipe's, newest
+first). 参数 then shows a set: Apply to canvas, ⇄ (with the recipe's values or the canvas), what it
+changes, the flow (its structure, the changes in orange), every node's values, prompts and models; the
+recipe's own values have its notes and tags too. Compact cards may ellipsize bounded values while preserving their
 full copy value. Detail rows provide visible expand/collapse and copy controls
 for long values and prompts; they do not silently truncate authoritative data.
 
 `ui_recipe_detail.js` coordinates the detail session (the view: a set, all pictures or versions)
-and the bar; `ui_recipe_sets.js` the tabs and the set actions (save the canvas, new,
-rename, delete); `ui_recipe_set_view.js` one set; `ui_recipe_info.js` the name, notes, tags and
+and the bar; `ui_reading_view.js` the row of pages and 阅读; `ui_recipe_side.js` the pictures at the
+left; `ui_preset_cards.js` the preset cards (words from `preset_changes.js`); `ui_recipe_sets.js` the
+listed presets and the set actions (save the canvas, new, rename, delete); `ui_recipe_set_view.js` one
+set; `ui_recipe_info.js` the name, notes, tags and
 models' state (styles in `styles/29-workflow-detail.css`); `ui_recipe_parameters.js` prompt roles
 and raw nodes; `ui_preset_editor.js` the new preset's editor (model values picked, `ui_preset_model_slot.js`;
 styles in `styles/75-workflow-versions.css`); and `ui_recipe_models.js`
@@ -310,14 +313,15 @@ two groups), in any order; the editor (`reading_compose.js`) keeps every limit a
 copy, and `tests/fixtures/reading_view_composed.json`, made by `tests/reading_compose.mjs` with
 the editor's own changes, is read back unchanged by `tests/test_reading_view.py`.
 
-The page (`ui_reading_view.js`, `ui_reading_edit.js`) never stores what it can read: model names,
+The page (`ui_reading_view.js`, `ui_reading_blocks.js`, `ui_reading_edit.js`) never stores what it can read: model names,
 covers and availability come from the recipe's model references (`reading_view.js referenceFor`,
 `modelState`), key values from the workflow or preset shown, and a step whose stage is gone is
 drawn without its link. Without a saved view the draft (`draftReadingView`) is written from
 `recipe_flow.js` readFlow: the name and notes or the flow summary, a step per running stage bound
 to its sampler and one for the finishing nodes, the models the stages are fed, the focus values
 then the stages' steps, CFG or guidance, sampler, redraw, enlargement and a video's frames and
-frame rate, and the picture the workflow was kept from.
+frame rate, and the picture the workflow was kept from. The page draws a view's pictures in the frame's
+left column and adds the workflow's prompts itself, so neither needs a block of its own.
 
 ## A missing model, fixed in the card
 

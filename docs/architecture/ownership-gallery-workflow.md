@@ -32,7 +32,7 @@
   `key_params.js` keeps the starred key parameters (node type + widget name, a hidden ComfyUI
   setting); the window shows them first. `ui_param_set_keys.js` puts presets in view: a
   recipe card's ▤ N chip (first in its specs line) (`GET /anomalous/parameters/signatures`; sets equal to the recipe not counted) opens its details,
-  and `setDifferences` counts the values a preset sets unlike the recipe (its tab and head say so).
+  and `workflowParams` reads a saved workflow's values for the comparisons.
   `ui_keep_menu.js` is the star's keep menu (also the workbench's Keep): the whole workflow, the combo or the prompts,
   each saying where it goes, opening what was kept already or removing it (to the Recycle Bin through the recipe,
   notebook or material delete route); `image_keep.js` does the keeping (an image as a combo,
@@ -198,10 +198,16 @@
   `notebook_canvas.js` puts a combo on the canvas as a new wired group of nodes (following the pointer, or at a dropped
   card's position; Esc takes a following group off again); it never changes nodes already there. Combos are a rail page. `ui_recipe_detail.js`
   is a workflow's details, built around its values (styles `styles/29-workflow-detail.css`): a bar
-  (Back, the name, the models' state, Open, ⋯ edit and export), then one column: the flow, the row
-  of tabs under it (`ui_recipe_sets.js`: the workflow's own values, each preset unlike them with how
-  many values it changes, + to save the canvas or copy the one shown; all pictures and versions at
-  the end; the row stays in view while the rest scrolls) and the tab chosen in a panel joined to it.
+  (Back, the name, the models' state, Open, ⋯ edit and export; with a preset chosen Open names it, opens
+  the workflow and fills the preset's values), then one row of pages (`renderDetailTabs`): 阅读, 参数, all
+  pictures, versions. 阅读 and 参数 share one frame (`ui_recipe_side.js renderFrame`): at the left the
+  pictures of the values shown, in view while the rest scrolls, the others made with them small under it;
+  at the right the view's own part. Both have the same preset cards (`ui_preset_cards.js`: the workflow's
+  own values, then each preset unlike them, with the newest picture made with it and what it sets
+  otherwise in words); the choice stays when the view changes. `preset_changes.js` works those words out
+  without DOM (`changesBetween`: the size as one thing, switched nodes, models, values, prompts; never a
+  seed), `widget_labels.js` has the plain names of ComfyUI's common values (locales `widgetName_*`).
+  `ui_recipe_sets.js` lists the presets and owns their actions (save the canvas, copy, rename, delete).
   `ui_recipe_flow.js` draws the flow small, only its structure, for the values shown: the stages in
   the order they run (base, goes on, enlarge and redraw; a base that edits a loaded picture, draws
   from one wired into its prompts, makes a video from a picture, a sound or a 3D model, by what the
@@ -228,11 +234,11 @@
   LoRA, a video's frames and frame rate where the graph says them (its length in seconds said by `video_length.js`), a hand-written list of
   sigmas as its steps, viewers and logic nodes (compare, switch, batch, loop) never a finishing step
   (`tests/recipe_flow.mjs`, `tests/workflow_parse.mjs`).
-  Above the flow a flat 阅读 | 参数 switch (`ui_reading_view.js`): 阅读 is the workflow's reading view, a
-  fixed column of plain blocks (idea, steps, models, key values, pictures) with nothing to type into; a
+  阅读 (`ui_reading_view.js`, its blocks drawn by `ui_reading_blocks.js`) is the workflow's reading view,
+  plain blocks (idea, steps, models, key values, the prompts) with nothing to type into; a
   step bound to a stage jumps to 参数 with that stage picked in the flow, models show their covers, AMB
   names and whether this computer has them, key values are read from the values shown (the workflow's
-  own or a preset, chosen above them). The details open on 阅读 when a reading view is saved, else on
+  own or a preset: what it changes stands in orange beside the struck own value). The details open on 阅读 when a reading view is saved, else on
   参数, and 阅读 then shows a draft written from the workflow. 编辑 opens an assembly table
   (`ui_reading_edit.js`: the bar, the two columns, every change, saving it alone): the paper on the
   left draws the blocks as they read with their words typed in place (`ui_reading_paper.js`), the parts
@@ -254,10 +260,10 @@
   (`ui_recipe_info.js`, which also holds the name and the models' state); the workflow's focus
   values (重点参数: `recipe_focus.js` keeps them in the recipe's params and tells comparisons which
   values they are, `ui_recipe_focus.js` draws them with their notes and the ☆ on each node
-  value); the main values and node values grouped by their first sampling stage, followed by
-  prompts, pictures and models. A picked stage includes its shared nodes. With no stage the list
+  value); a preset's changes in full, from what to what; the flow; node values grouped by their first
+  sampling stage, followed by prompts and models. A picked stage includes its shared nodes. With no stage the list
   stays flat. Pure noise nodes fold away. The parameter view shares the reading paper palette
-  (`styles/73-workflow-parameters.css`); narrow flows and tabs wrap on the main scroll surface. A new
+  (`styles/73-workflow-parameters.css`); narrow flows wrap on the main scroll surface and the pictures go on top. A new
   set is named after the workflow with the next number (`nextSetName`). `ui_recipe_parameters.js`
   holds what the views share: prompt roles (automatic or set by hand) and their boxes, every node's
   values (unnamed ones labelled by their node type's widgets, `comfyWidgetLabels`; a model's name opens its

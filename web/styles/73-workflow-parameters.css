@@ -1,15 +1,10 @@
-/* The parameter page inherits the reading paper's palette and measure. */
-.anomalous-wfd-flow, .anomalous-wfd-tabrow, .anomalous-wfd-panel {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 960px;
-    min-width: 0;
-    margin-inline: auto;
-}
-.anomalous-wfd-panel { display: flex; flex-direction: column; gap: 14px; }
-.anomalous-wfd-panel .anomalous-wfd-set-head { align-items: center; padding: 4px 3px 0; }
-.anomalous-wfd-panel .anomalous-wfd-set-title { font-size: clamp(20px, 1.7vw, 26px); letter-spacing: -.025em; }
-.anomalous-wfd-summary { margin: -6px 3px 2px; color: var(--amb-text-muted); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+/* 参数, the values of a workflow's details (ui_recipe_set_view.js), in the frame of 29-workflow-detail.css. */
+.anomalous-wfd-panel .anomalous-wfd-set-head { align-items: center; }
+.anomalous-wfd-summary { margin: 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; }
+.anomalous-wfd-changes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: -4px 0 0; font-size: 13px; line-height: 1.6; }
+.anomalous-wfd-change { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; overflow-wrap: anywhere; }
+.anomalous-wfd-change-label { color: var(--amb-text-soft); }
+.anomalous-wfd-change-now { color: var(--wfd-orange); font-weight: 600; font-variant-numeric: tabular-nums; }
 .anomalous-wfd-actions :is(.anomalous-wf-filter, .anomalous-wf-icon-btn), .anomalous-wfd-pick .anomalous-wf-filter {
     border: 0;
     border-radius: 8px;
@@ -18,44 +13,7 @@
     min-height: 30px;
 }
 .anomalous-wfd-actions button:hover, .anomalous-wfd-pick .anomalous-wf-filter:hover { background: var(--amb-bg-card-hover); }
-.anomalous-wfd-tabrow {
-    position: sticky;
-    top: -16px;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: center;
-    padding: 6px;
-    border-radius: 12px;
-    background: var(--amb-rv-paper);
-}
-.anomalous-wfd-tabs, .anomalous-wfd-views { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.anomalous-wfd-tabs { flex: 1 1 auto; }
-/* A large collection of wrapped presets must leave room to read the panel below. */
-.anomalous-wfd-tabrow:has(.anomalous-wfd-tab:nth-child(n+8)) { position: static; }
-.anomalous-wfd-tab, .anomalous-wfd-tab-add, .anomalous-wfd-view {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    min-width: 0;
-    max-width: 100%;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-.anomalous-wfd-tab.is-active, .anomalous-wfd-view.is-active { background: var(--amb-rv-card); color: var(--amb-text-main); font-weight: 600; }
-.anomalous-wfd-tab:hover, .anomalous-wfd-view:hover, .anomalous-wfd-tab-add:hover { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
-.anomalous-wfd-tab-name { overflow: hidden; max-width: 22ch; white-space: nowrap; text-overflow: ellipsis; }
-.anomalous-wfd-tab-note { font-size: 11px; }
-.anomalous-wfd-tab-note.is-differs { color: var(--wfd-orange); }
-
-.anomalous-wfd-flow { padding: clamp(14px, 1.6vw, 22px); border-radius: 16px; background: var(--amb-rv-paper); }
+.anomalous-wfd-flow { padding: 14px 16px; border-radius: 14px; background: var(--amb-rv-paper); }
 .anomalous-wfd-flow-grid { display: grid; gap: 7px 16px; align-items: stretch; }
 .anomalous-wfd-flow-lane { align-self: center; color: var(--amb-text-muted); font-size: 11.5px; }
 .anomalous-wfd-flow-box, .anomalous-wfd-flow-save {
@@ -106,12 +64,12 @@
 .anomalous-wfd-flow-link { border: 0; border-radius: 6px; padding: 4px 8px; background: var(--amb-rv-card); color: var(--amb-link); cursor: pointer; }
 
 .anomalous-wfd-focus-slot { display: contents; }
-.anomalous-wfd-focus-grid, .anomalous-wfd-stats {
+.anomalous-wfd-focus-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
     gap: 8px;
 }
-.anomalous-wfd-focus-tile, .anomalous-wfd-stat {
+.anomalous-wfd-focus-tile {
     display: flex; flex-direction: column; gap: 4px; min-width: 0;
     padding: 12px 14px; border-radius: 11px; background: var(--amb-rv-card);
 }
@@ -124,18 +82,15 @@
 .anomalous-wfd-focus-default { grid-column: 2; grid-row: 3; justify-self: end; }
 .anomalous-wfd-focus-note { grid-column: 1; grid-row: 3; justify-self: start; }
 .anomalous-wfd-focus-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.anomalous-wfd-stat-label, .anomalous-wfd-focus-name, .anomalous-wfd-focus-node { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-wfd-focus-name, .anomalous-wfd-focus-node { color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-wfd-focus-node { font-size: 11px; }
-.anomalous-wfd-focus-value, .anomalous-wfd-stat-value {
+.anomalous-wfd-focus-value {
     color: var(--amb-text-main); font-size: clamp(17px, 1.5vw, 22px); font-weight: 620; line-height: 1.35;
     letter-spacing: -.018em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-.anomalous-wfd-stat.is-model { grid-column: span 2; }
-.anomalous-wfd-stat.is-model .anomalous-wfd-stat-value { font-size: 15px; }
-.anomalous-wfd-stat.is-changed .anomalous-wfd-stat-value,
 .anomalous-wfd-focus-tile.is-differs .anomalous-wfd-focus-value { color: var(--wfd-orange); }
 .anomalous-wfd-flow-was, .anomalous-wfd-focus-default { color: var(--amb-text-muted); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
-.anomalous-wfd-flow-was span + span { margin-inline-start: .5em; }
+.anomalous-wfd-flow-was { text-decoration: line-through; }
 .anomalous-wfd-focus-note { align-self: start; background: none; border: 0; padding: 2px 0; color: var(--amb-text-soft); font: inherit; font-size: 12px; overflow-wrap: anywhere; cursor: pointer; }
 .anomalous-wfd-focus-note.is-empty { color: var(--amb-text-muted); }
 .anomalous-wfd-focus-tile.is-new { animation: anomalous-wfd-appear .2s ease-out; }
@@ -180,17 +135,15 @@
     opacity: 0; transition: opacity .16s;
 }
 .anomalous-wfd-section .anomalous-recipe-detail-parameter-row:is(:hover, :focus-within) :is(.anomalous-recipe-detail-copy, .anomalous-wfd-focus-star:not(.is-on)) { opacity: 1; }
-.anomalous-wfd-panel :is(button, summary):focus-visible, .anomalous-wfd-flow-box:focus-visible, .anomalous-wfd-tabrow button:focus-visible {
+.anomalous-wfd-panel :is(button, summary):focus-visible, .anomalous-wfd-flow-box:focus-visible {
     outline: 2px solid var(--amb-link); outline-offset: 2px;
 }
 @container wfd (max-width: 760px) {
-    .anomalous-wfd-tabrow { top: -12px; }
     .anomalous-wfd-flow-grid { gap: 5px 12px; }
     .anomalous-wfd-flow-box, .anomalous-wfd-flow-save { padding: 6px 8px; }
     .anomalous-wfd-section .anomalous-recipe-detail-parameter-row :is(.anomalous-recipe-detail-copy, .anomalous-wfd-focus-star:not(.is-on)) { opacity: .55; }
 }
 @container wfd (max-width: 450px) {
-    .anomalous-wfd-stat.is-model { grid-column: auto; }
     .anomalous-wfd-flow-grid { display: flex; flex-wrap: wrap; }
     .anomalous-wfd-flow-lane { flex-basis: 100%; }
     .anomalous-wfd-flow-grid .is-step::before { content: none; }

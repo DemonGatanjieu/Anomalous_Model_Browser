@@ -20,6 +20,7 @@ import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
+import { exerciseWorkflowPage } from '../tests/ui_smoke/workflow_page.mjs';
 import { exerciseGalleryVeils, exerciseModelVeils } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -318,6 +319,7 @@ async function exercise(page, origin, plugin, state) {
         if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
     }
 
+    await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check }));
     await step('ai/cards', () => exerciseCards(page, { rail, check }));
     await step('copilot/ask-first', async () => {
         const grow = loc('.anomalous-copilot-tool.is-grow');

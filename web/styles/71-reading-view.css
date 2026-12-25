@@ -5,15 +5,16 @@
     align-items: center;
     gap: 10px;
 }
-.anomalous-rv-switch:not(:has(+ .anomalous-rv-edit-bar)), article.anomalous-rv {
+.anomalous-rv-switch {
     box-sizing: border-box;
     width: 100%;
-    max-width: 960px;
+    max-width: 1200px;
     margin-inline: auto;
 }
+.anomalous-rv-switch:has(+ .anomalous-rv-edit-bar) { max-width: none; }
 
 .anomalous-rv-modes { display: inline-flex; align-items: center; gap: 4px; }
-.anomalous-rv-mode, .anomalous-rv-button, .anomalous-rv-preset {
+.anomalous-rv-mode, .anomalous-rv-button {
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -24,11 +25,11 @@
 }
 
 .anomalous-rv-mode { padding: 6px 14px; }
-.anomalous-rv-mode:hover, .anomalous-rv-button:hover:not(:disabled), .anomalous-rv-preset:hover {
+.anomalous-rv-mode:hover, .anomalous-rv-button:hover:not(:disabled) {
     color: var(--amb-text-main);
     background: var(--amb-bg-card-hover);
 }
-.anomalous-rv-mode.is-active, .anomalous-rv-preset.is-active {
+.anomalous-rv-mode.is-active {
     color: var(--amb-text-main);
     background: rgba(var(--amb-ink-rgb), .075);
     font-weight: 600;
@@ -41,13 +42,13 @@
 
 .anomalous-wfd-main,
 .anomalous-combo-container {
-    --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 93%, var(--amb-note-accent));
+    --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 97%, var(--amb-text-main));
     --amb-rv-card: color-mix(in srgb, var(--amb-bg-card) 92%, var(--amb-text-main));
     --amb-rv-well: color-mix(in srgb, var(--amb-rv-paper) 93%, var(--amb-note-accent));
 }
 .amb-theme-light .anomalous-wfd-main,
 .amb-theme-light .anomalous-combo-container {
-    --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 91%, var(--amb-note-accent));
+    --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 96%, var(--amb-note-accent));
     --amb-rv-card: var(--amb-bg-card);
 }
 
@@ -56,11 +57,14 @@
     flex-direction: column;
     gap: 12px;
     width: 100%;
-    max-width: 960px;
     min-width: 0;
     color: var(--amb-text-main);
     overflow-wrap: anywhere;
 }
+/* As one reads it the page itself is the paper: blocks apart by room alone. The editor keeps their panels. */
+.anomalous-rv.is-page { gap: 26px; }
+.is-page > .anomalous-rv-block { gap: 10px; padding: 0; border-radius: 0; background: none; }
+.is-page > .anomalous-rv-block.is-idea { gap: 8px; }
 .anomalous-rv-block {
     display: flex;
     flex-direction: column;
@@ -92,6 +96,7 @@
     color: var(--amb-text-soft);
     font-size: 15px;
     line-height: 1.8;
+    text-wrap: pretty;
     white-space: pre-line;
 }
 
@@ -135,10 +140,10 @@
 }
 .anomalous-rv-model {
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 56px minmax(0, 1fr);
     align-content: start;
-    gap: 12px 14px;
-    padding: 12px;
+    gap: 8px 12px;
+    padding: 9px;
 }
 .anomalous-rv-model-cover {
     display: grid;
@@ -154,10 +159,9 @@
 button.anomalous-rv-model-cover { cursor: pointer; }
 .anomalous-rv-model-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .anomalous-rv-model-blank { color: var(--amb-text-muted); font-size: 11px; }
-.anomalous-rv-model-body { display: flex; flex-direction: column; justify-content: center; gap: 7px; min-width: 0; }
-.anomalous-rv-model-name { color: var(--amb-text-main); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.anomalous-rv-model-body { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+.anomalous-rv-model-name { color: var(--amb-text-main); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .anomalous-rv-model-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-rv-model-state.is-available { color: var(--amb-ok-text); }
 .anomalous-rv-model-state.is-missing { color: var(--amb-warn-text); }
 .anomalous-rv-model-state.is-candidate { color: var(--amb-link); }
 /* the preset shown puts another file in this model's place */
@@ -188,25 +192,29 @@ button.anomalous-rv-model-state:hover { text-decoration-style: solid; }
     white-space: pre-line;
 }
 
-.anomalous-rv-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.anomalous-rv-presets-label { color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-rv-preset { padding: 4px 9px; font-size: 12px; }
-.anomalous-rv-params { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); margin: 0; }
-.anomalous-rv-param { display: flex; flex-direction: column; gap: 5px; padding: 13px 16px; }
+.anomalous-rv-params { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 0 28px; margin: 0; }
+.anomalous-rv-param { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 12px; padding: 8px 2px; border-radius: 0; border-bottom: 1px solid var(--amb-border); background: none; }
 .anomalous-rv-param dd { margin: 0; }
-.anomalous-rv-param-name { color: var(--amb-text-muted); font-size: 12px; line-height: 1.5; }
+.anomalous-rv-param-name { color: var(--amb-text-muted); font-size: 13px; line-height: 1.5; }
 .anomalous-rv-param-value {
-    color: var(--amb-text-main);
-    font-size: 23px;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.25;
-    letter-spacing: -.025em;
-    overflow-wrap: anywhere;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 8px;
+    color: var(--amb-text-main); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.4; overflow-wrap: anywhere;
 }
 .anomalous-rv-param-value.is-changed { color: var(--wfd-orange); }
 .anomalous-rv-param-value.is-gone { color: var(--amb-text-muted); font-size: 13px; font-weight: 400; }
-.anomalous-rv-param-note, .anomalous-rv-field.is-note { color: var(--amb-text-soft); font-size: 12px; line-height: 1.55; }
+.anomalous-rv-param-note, .anomalous-rv-field.is-note { grid-column: 1 / -1; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.55; }
+/* on the editor's table a value is a card: its name with the grip, the value, the note */
+.anomalous-rv-param.is-editing { display: flex; flex-direction: column; align-items: stretch; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--amb-rv-card); }
+.anomalous-rv-paper .anomalous-rv-params { gap: 10px; }
+.anomalous-rv-param.is-editing .anomalous-rv-param-value { justify-content: flex-start; font-size: 18px; }
+
+.is-prompts > .anomalous-rv-prompt { min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--amb-rv-paper); }
+.anomalous-rv-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.anomalous-rv-prompt-head .anomalous-recipe-detail-copy { border: 0; background: none; color: var(--amb-text-muted); }
+.anomalous-rv-prompt-head .anomalous-recipe-detail-copy:hover { color: var(--amb-text-main); }
+.anomalous-rv-prompt-role { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-rv-prompt.is-changed .anomalous-rv-prompt-role { color: var(--wfd-orange); }
+.anomalous-rv-prompt-text { margin: 2px 0 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 
 .anomalous-rv-pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .anomalous-rv-pictures.is-single { grid-template-columns: minmax(0, 520px); }

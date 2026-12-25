@@ -1,12 +1,14 @@
-/** Preset actions, summary and main values; the stage list and the remaining workflow details. */
+/**
+ * 参数, the values of a workflow's details: the presets (ui_preset_cards.js), what one does with the one shown
+ * and what it sets otherwise in words, the flow (ui_recipe_flow.js), then every node's values by the stage that
+ * uses them (ui_recipe_flow_pick.js), the prompts, the models and the workflow's own notes and tags.
+ */
 
 import { translate as t } from './locales.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
-import { formatRecipeResolution } from './ui_recipe_parameter_utils.js';
 import { renderPromptSection } from './ui_recipe_parameters.js';
 import { renderParameterNotebookEditor } from './ui_preset_editor.js';
-import { renderImageGrid } from './ui_recipe_gallery.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
 import { renderRecipeModels } from './ui_recipe_models.js';
 import { missingCounts } from './workflow_model_fix.js';
@@ -16,9 +18,9 @@ import { openPopupMenu } from './ui_popup_menu.js';
 import { focusTest } from './recipe_focus.js';
 import { drawFocus, focusStars } from './ui_recipe_focus.js';
 import { handWorkflowToAi } from './ui_ai_handoff.js';
-import { paintModelName } from './ui_model_name_switch.js';
-import { linkModel, lookUpPreset } from './ui_preset_models.js';
-import { paintFlowSummary, pickedIn, shownFlow } from './ui_recipe_flow.js';
+import { lookUpPreset } from './ui_preset_models.js';
+import { paintChange, presetChanges, renderPresetCards } from './ui_preset_cards.js';
+import { renderFlow, shownFlow } from './ui_recipe_flow.js';
 import { renderStageParameters } from './ui_recipe_flow_pick.js';
 
 const FOLDS_KEY = 'anomalous_wfd_folds';
@@ -39,17 +41,6 @@ function store(key, value) {
     } catch (error) {
         console.warn('Could not remember a workflow details choice:', error);
     }
-}
-
-function section(parent, title, className = '') {
-    const box = document.createElement('section');
-    box.className = `anomalous-wfd-section ${className}`.trim();
-    const head = document.createElement('div');
-    head.className = 'anomalous-wfd-section-head';
-    appendText(head, 'h3', title);
-    box.appendChild(head);
-    parent.appendChild(box);
-    return box;
 }
 
 /**
@@ -143,127 +134,46 @@ function setHead(main, ctx, notebook, source) {
     ]);
     head.append(titles, actions);
     main.append(head, status);
-    return { own, mine };
 }
 
-/** The compact saved summary. Each field uses the same formatting on both sides of a comparison. */
-function mainValues(main, params, own, ctx) {
-    const fields = values => [
-        ['recipeDetailSteps', values.steps],
-        ['recipeDetailCFG', values.cfg],
-        ['recipeDetailSampler', values.sampler_name || values.samplers],
-        ['recipeDetailScheduler', values.scheduler],
-        ['recipeDetailResolution', formatRecipeResolution(values.resolution)],
-        ['recipeDetailDenoise', values.denoise],
-    ];
-    const models = values => {
-        const base = values.baseModel || values.baseModels || [];
-        const rows = [].concat(base).filter(Boolean).map(file => ({ label: t('recipeDetailBaseModel'), file }));
-        for (const lora of Array.isArray(values.loras) ? values.loras : []) {
-            const file = typeof lora === 'string' ? lora : lora?.name;
-            if (file) rows.push({ label: 'LoRA', file, weight: typeof lora === 'object' ? `${lora.strength_model ?? 1} / ${lora.strength_clip ?? 1}` : '' });
-        }
-        return rows;
-    };
-    const box = section(main, t('workflowMainValues'));
-    const tiles = appendText(box, 'div', '', 'anomalous-wfd-stats');
-    const before = new Map(fields(own || params));
-    const shown = value => Array.isArray(value) ? value.join(', ') : String(value ?? '');
-    for (const [key, value] of fields(params)) {
-        const now = shown(value), old = shown(before.get(key));
-        if (!now && !old) continue;
-        const tile = appendText(tiles, 'div', '', 'anomalous-wfd-stat');
-        appendText(tile, 'span', t(key), 'anomalous-wfd-stat-label');
-        appendText(tile, 'strong', now || '—', 'anomalous-wfd-stat-value').title = now;
-        if (old !== now) {
-            tile.classList.add('is-changed');
-            appendText(tile, 's', old || '—', 'anomalous-wfd-flow-was');
-        }
-    }
-    const previous = models(own || params);
-    const current = models(params);
-    // Match files first, so reordering a LoRA does not turn it into two replacements.
-    const pairs = current.map(row => {
-        const at = previous.findIndex(old => old.label === row.label && old.file === row.file);
-        return { row, old: at < 0 ? null : previous.splice(at, 1)[0] };
-    });
-    for (const pair of pairs.filter(pair => !pair.old)) {
-        const at = previous.findIndex(old => old.label === pair.row.label);
-        if (at >= 0) pair.old = previous.splice(at, 1)[0];
-    }
-    for (const { row, old } of [...pairs, ...previous.map(old => ({ old }))]) {
-        const tile = appendText(tiles, 'div', '', 'anomalous-wfd-stat is-model');
-        appendText(tile, 'span', (row || old).label, 'anomalous-wfd-stat-label');
-        const name = appendText(tile, 'strong', row?.file || '—', 'anomalous-wfd-stat-value');
-        if (row) {
-            paintModelName(name, row.file);
-            linkModel(name, ctx, row.file);
-        }
-        if (row?.weight) appendText(tile, 'small', row.weight, 'anomalous-wfd-muted');
-        if (row?.file !== old?.file || row?.weight !== old?.weight) {
-            tile.classList.add('is-changed');
-            const was = appendText(tile, 's', '', 'anomalous-wfd-flow-was');
-            if (old?.file !== row?.file && old) paintModelName(appendText(was, 'span', old.file), old.file);
-            if (old?.weight || !old) appendText(was, 'span', old?.weight || '—');
-        }
-    }
-    if (!tiles.childElementCount) box.remove();
+/** What preset `notebook` sets unlike the workflow's own values, all of it in words, own value struck. */
+function changesLine(main, ctx, notebook) {
+    const changes = presetChanges(ctx, notebook);
+    if (!changes?.length) return;
+    const line = appendText(main, 'p', '', 'anomalous-wfd-changes');
+    appendText(line, 'span', t('presetChangesTitle'), 'anomalous-wfd-muted');
+    for (const change of changes) paintChange(line, change);
 }
 
-/**
- * The pictures made with these values, each ⇄ to compare (with the workflow's own values too, for a set).
- * None yet: no empty box (the tab row's All pictures (0) already says it).
- */
-function pictures(main, ctx, sides) {
-    const { owner, parameterGallery, notebook } = ctx;
-    if (parameterGallery.status === 'ready' && !parameterGallery.images.length) return;
-    const count = parameterGallery.status === 'ready' ? ` (${parameterGallery.images.length})` : '';
-    const box = section(main, `${t('workflowSetPictures')}${count}`);
-    if (parameterGallery.status === 'ready' && parameterGallery.images.length) {
-        renderImageGrid(box, owner, parameterGallery.images, {
-            compareOthers: notebook ? [{ label: t('compareWithDefault'), side: sides.own }] : [],
-            focus: focusTest(ctx.recipe),
-        });
-        return;
-    }
-    appendText(box, 'p', t(parameterGallery.status === 'error' ? 'recipeGalleryLoadError' : 'recipeGalleryLoading'), 'anomalous-wfd-muted');
-}
-
-/** Draws the set view into `main`. ctx: owner, recipe, parameterState, parameterGallery, references, notebook, openModel, rerender. */
+/** Draws the set view into `main`. ctx: owner, recipe, parameterState, references, notebook, openModel, rerender. */
 export function renderSetView(main, ctx) {
     const { owner, recipe, parameterState, references, notebook } = ctx;
-    main.replaceChildren();
+    renderPresetCards(main, ctx, { add: true });
     if (parameterState.editor) {
-        renderParameterNotebookEditor(main, owner, recipe, parameterState, ctx.rerender);
+        renderParameterNotebookEditor(appendText(main, 'div', ''), owner, recipe, parameterState, ctx.rerender);
         return;
     }
     const source = notebook?.data?.workflow ? notebook.data : recipe;
-    const sides = setHead(main, ctx, notebook, source);
-    const focusSlot = document.createElement('div');
-    focusSlot.className = 'anomalous-wfd-focus-slot';
-    const { flow } = shownFlow(ctx, notebook);
-    const summary = appendText(main, 'p', '', 'anomalous-wfd-summary');
-    if (notebook?.notes || notebook?.data?.notes) summary.textContent = notebook.notes || notebook.data.notes;
-    else if (!paintFlowSummary(summary, flow)) summary.remove();
-    main.appendChild(focusSlot);
+    setHead(main, ctx, notebook, source);
+    const notes = notebook?.notes || notebook?.data?.notes;
+    if (notes) appendText(main, 'p', notes, 'anomalous-wfd-summary');
+    if (notebook) changesLine(main, ctx, notebook);
+    const map = renderFlow(ctx, notebook);
+    if (map) main.append(map);
+    const focusSlot = appendText(main, 'div', '', 'anomalous-wfd-focus-slot');
     drawFocus(focusSlot, ctx, source);
     lookUpPreset(ctx, notebook);
-    if (!pickedIn(flow, parameterState.flowPick)) mainValues(main, source.params || {}, notebook ? recipe.params || {} : null, ctx);
     renderStageParameters(main, ctx, notebook, focusStars(ctx, focusSlot, source));
-    if (!notebook) renderRecipeInfo(main, owner, recipe, flow);
     foldedSection(main, { title: t('recipeDetailPrompts'), name: 'prompts' }, box => renderPromptSection(box, owner, recipe, source, ctx.rerender));
-    pictures(main, ctx, sides);
-    if (!notebook) {
-        const note = modelsNote(references);
-        foldedSection(main, {
-            title: `${t('recipeDetailModelComposition')} (${references.length})`,
-            name: 'models',
-            note,
-            open: Boolean(note?.warn),
-        }, (box) => {
-            const list = document.createElement('div');
-            box.appendChild(list);
-            renderRecipeModels(list, owner, recipe, references, ctx.openModel, ctx.fixModel);
-        });
-    }
+    if (notebook) return;
+    const note = modelsNote(references);
+    foldedSection(main, {
+        title: `${t('recipeDetailModelComposition')} (${references.length})`,
+        name: 'models',
+        note,
+        open: Boolean(note?.warn),
+    }, (box) => {
+        renderRecipeModels(appendText(box, 'div', ''), owner, recipe, references, ctx.openModel, ctx.fixModel);
+    });
+    renderRecipeInfo(main, owner, recipe, shownFlow(ctx, null).flow);
 }
