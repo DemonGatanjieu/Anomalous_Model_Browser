@@ -143,7 +143,7 @@ function versionCard(list, ctx, state, picture) {
         ctx.showVersion(state.version);
         ctx.owner.recipeDetailView?.querySelector('.anomalous-ver-card.is-active')?.scrollIntoView({ block: 'nearest' }); // its button too
     };
-    if (!state.version) appendText(head, 'span', t('versionNowTime', { time: whenText(state.time) }), 'anomalous-ver-note');
+    if (!state.version) appendText(head, 'span', whenText(state.time), 'anomalous-ver-note');
     if (CAUSES[state.cause?.kind]) appendText(head, 'span', t(CAUSES[state.cause.kind]), 'anomalous-ver-note');
     madeBy(body, ctx, state);
     if (chosen && state.version) putBack(body, ctx, state);
