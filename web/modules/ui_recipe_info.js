@@ -139,8 +139,8 @@ function renderInlineTags(parent, owner, recipe) {
     );
 }
 
-/** The models' state: a dot and a word; what is missing, and why it matters, in its tooltip. */
-export function renderReadiness(parent, recipe, references) {
+/** The models' state: a dot and a word; what is missing, and why it matters, in its tooltip. `version`: they are a kept version's, and it says so. */
+export function renderReadiness(parent, recipe, references, { version = false } = {}) {
     const checked = references.some((ref) => ref.currentAvailability);
     const { missing, found } = missingCounts(references);
     const missingNodes = missingNodeTypes(recipe);
@@ -150,7 +150,7 @@ export function renderReadiness(parent, recipe, references) {
     line.className = `anomalous-wfd-status is-${missingNodes.length && state === 'ready' ? 'missing' : state}`;
     appendText(line, 'span', '', 'anomalous-wfd-status-dot');
     const label = missingNodes.length && state === 'ready' ? t('recipeMissingNodes') : t(found ? 'recipeStatusMissingFound' : key, { count: missing, found });
-    appendText(line, 'span', label, 'anomalous-wfd-status-text');
+    appendText(line, 'span', version ? t('versionStatus', { status: label }) : label, 'anomalous-wfd-status-text');
     const notes = [missing ? t(found ? 'recipeMissingHintFound' : 'recipeMissingHint') : '', missingNodes.length ? `${t('recipeMissingNodes')}: ${missingNodes.join(', ')}` : ''];
     line.title = notes.filter(Boolean).join('\n') || label;
     parent.appendChild(line);

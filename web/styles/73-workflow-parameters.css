@@ -7,6 +7,7 @@
 .anomalous-wfd-change.is-words > * { margin-right: 6px; }
 .anomalous-wfd-changes-more { padding: 0; border: 0; background: none; color: var(--amb-link); font: inherit; cursor: pointer; }
 .anomalous-wfd-change-label { color: var(--amb-text-soft); }
+.anomalous-wfd-change-model { color: var(--amb-text-main); font-weight: 600; }
 .anomalous-wfd-change-now { color: var(--wfd-orange); font-weight: 600; font-variant-numeric: tabular-nums; }
 .anomalous-wfd-actions :is(.anomalous-wf-filter, .anomalous-wf-icon-btn), .anomalous-wfd-pick .anomalous-wf-filter {
     border: 0;

@@ -149,7 +149,7 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
     --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 97.5%, var(--amb-text-main));
     --amb-rv-card: color-mix(in srgb, var(--amb-bg-card) 95%, var(--amb-text-main));
 }
-.anomalous-wfd-frame.is-plain { grid-template-columns: minmax(0, 1fr); max-width: 960px; }
+.anomalous-wfd-frame.is-plain { grid-template-columns: minmax(0, 960px); } /* begins where the row of pages does */
 .anomalous-wfd-panel { container: wfd-panel / inline-size; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .anomalous-wfd-info .anomalous-recipe-detail-notes p { margin: 0; font-size: 13px; }
 .anomalous-wfd-panel.is-page { box-sizing: border-box; width: 100%; max-width: 1200px; margin-inline: auto; }

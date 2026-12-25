@@ -11,10 +11,11 @@
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
-import { appendChanges, lookUpPictures, signatureOf } from './ui_preset_cards.js';
+import { appendChanges, hashesOf, lookUpPictures, signatureOf } from './ui_preset_cards.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { workflowParams } from './ui_param_set_keys.js';
-import { versionChanges, versionStates } from './recipe_versions.js';
+import { backNotes, versionChanges, versionStates } from './recipe_versions.js';
+import { shortName } from './recipe_flow.js';
 import { paramLabel } from './reading_view.js';
 import { readFlow } from './recipe_flow.js';
 import { whenKey } from './script_drafts.js';
@@ -31,7 +32,7 @@ export function whenText(time) {
 /** What was changed from card `before` to card `after`, in words' order. */
 function changesOf(before, after, cause) {
     const flow = readFlow(after.workflow);
-    return versionChanges(workflowParams(before.workflow), workflowParams(after.workflow), (node, widget) => paramLabel(flow, node.id, widget), cause);
+    return versionChanges(workflowParams(before.workflow), workflowParams(after.workflow), (node, widget) => paramLabel(flow, node.id, widget), cause, hashesOf(before, after));
 }
 
 /** Reads every kept version once, a few at a time, and draws the page again. */
@@ -111,28 +112,45 @@ function madeBy(parent, ctx, state) {
     return say(signatureOf(before.data) === signatureOf(data) ? 'versionSame' : 'versionInner');
 }
 
-/** Under the chosen version: what putting it back changes now, and the button. */
+/** Whether no version made a picture: the workflow has none at all, or every state was looked up in vain. The page then does without them. */
+export function withoutPictures(ctx) {
+    const signatures = [ctx.recipe, ...(ctx.versions?.data.values() || [])].map(signatureOf).filter(Boolean);
+    if (signatures.some(signature => ctx.pictures?.found[signature]?.newest)) return false;
+    if (ctx.gallery.status === 'ready' && !ctx.gallery.images.length) return true;
+    return Boolean(ctx.versions?.ready && ctx.pictures && !ctx.pictures.waiting) && signatures.every(signature => ctx.pictures.asked.has(signature));
+}
+
+/** Under the chosen version: what putting it back changes now, what it would then lack, and the button. */
 function putBack(parent, ctx, state) {
     const box = appendText(parent, 'div', '', 'anomalous-ver-back');
     const changes = changesOf(ctx.recipe, state.data);
-    appendText(box, 'p', t(changes.length ? 'versionBackChanges' : 'versionBackSame'), 'anomalous-ver-words');
-    if (changes.length) appendChanges(appendText(box, 'div', '', 'anomalous-wfd-changes'), changes);
-    button(box, `↶ ${t('versionRestore')}`, 'anomalous-ver-button is-main').onclick = () => restore(ctx, state);
+    const { onlyPlace, moved, missing } = backNotes(changes, ctx.modelsOf(state.data), ctx.references);
+    const useless = onlyPlace && moved.length > 0;
+    appendText(box, 'p', t(onlyPlace ? 'versionBackPlace' : changes.length ? 'versionBackChanges' : 'versionBackSame') + (useless ? t('versionBackPlaceGone') : ''), 'anomalous-ver-words');
+    if (changes.length && !onlyPlace) appendChanges(appendText(box, 'div', '', 'anomalous-wfd-changes'), changes);
+    const warn = (key, files) => {
+        const names = files.map(shortName).join(t('listSeparator'));
+        appendText(box, 'p', t(key, { count: files.length, names }), 'anomalous-ver-words is-warning').title = files.join('\n');
+    };
+    if (moved.length && !onlyPlace) warn('versionBackMoved', moved);
+    if (missing.length) warn('versionBackLacks', missing);
+    button(box, `↶ ${t('versionRestore')}`, `anomalous-ver-button${useless ? '' : ' is-main'}`).onclick = () => restore(ctx, state);
 }
 
 const CAUSES = { model_fix: 'versionCauseFix', restore: 'versionCauseRestore' };
 
-function versionCard(list, ctx, state, picture) {
+/** `picture`: the newest made with its values; `bare`: the page does without pictures. */
+function versionCard(list, ctx, state, picture, bare) {
     const chosen = ctx.view.version === state.version;
     const card = appendText(list, 'li', '', `anomalous-ver-card${chosen ? ' is-active' : ''}`);
-    const cover = appendText(card, 'span', '', 'anomalous-ver-cover');
+    const cover = bare ? null : appendText(card, 'span', '', 'anomalous-ver-cover');
     if (picture) {
         const image = document.createElement('img');
         image.src = outputThumbnailUrl(picture);
         image.alt = '';
         image.loading = 'lazy';
         cover.append(image);
-    } else if (ctx.versions.ready) cover.textContent = t('versionNoCover');
+    } else if (cover && ctx.versions.ready) cover.textContent = t('versionNoCover');
     const body = appendText(card, 'div', '', 'anomalous-ver-body');
     const head = appendText(body, 'div', '', 'anomalous-ver-head');
     const pick = button(head, state.version ? whenText(state.time) : t('versionNow'), 'anomalous-ver-pick'); // lies over the whole card
@@ -160,9 +178,10 @@ export function renderVersions(content, ctx) {
     if (!ctx.versions) void readVersions(ctx);
     const section = appendText(content, 'section', '', 'anomalous-ver');
     const states = versionStates(ctx.recipe, ctx.history, ctx.versions.data);
-    if (states.length > 1) appendText(section, 'p', t('versionLead'), 'anomalous-ver-words');
+    const bare = withoutPictures(ctx);
+    if (states.length > 1) appendText(section, 'p', t(bare ? 'versionLeadBare' : 'versionLead'), 'anomalous-ver-words');
     const found = ctx.versions.ready ? lookUpPictures(ctx, states.map(state => state.data)) : {};
     const list = appendText(section, 'ol', '', 'anomalous-ver-list');
-    for (const state of states) versionCard(list, ctx, state, found[signatureOf(state.data)]?.newest);
+    for (const state of states) versionCard(list, ctx, state, found[signatureOf(state.data)]?.newest, bare);
     if (states.length > 2) void repeatsBar(section, ctx);
 }

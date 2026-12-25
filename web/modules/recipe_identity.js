@@ -6,6 +6,7 @@
  */
 
 import { inferModelFolderTypes } from './model_policies.js';
+import { TYPE_NAMES } from './model_type_labels.js';
 
 const MODEL_FILE_PATTERN = /\.(?:safetensors|ckpt|pt|pth|bin|sft|gguf)$/i;
 const VERIFIABLE_RECIPE_MODEL_CATEGORIES = new Set([
@@ -156,6 +157,19 @@ function workflowIdentity(workflow, nodeId, savedValue) {
         identity.size = Number(record.size);
     }
     return identity;
+}
+
+/** The hash `data` (a card, a preset or a kept version) recorded for the model file `value` of node `nodeId`, or ''. */
+export function recordedHash(data, nodeId, value) {
+    const saved = (data?.params?.model_references || []).find(reference => reference?.saved_value === value && reference.identity?.sha256);
+    return (workflowIdentity(data?.workflow, nodeId, value)?.sha256 || normaliseIdentity(saved?.identity).sha256 || '').toLowerCase();
+}
+
+/** What kind of model the box `widgetName` of a node of `type` holds ("ControlNet"), or '' when that is not known. */
+export function modelKind(type, widgetName) {
+    const spec = deriveNodeModelSpecs(type).find(([, , name]) => name === widgetName);
+    const folders = spec ? CATEGORY_FOLDERS[spec[1]] : inferModelFolderTypes({ type }, { name: widgetName });
+    return TYPE_NAMES[folders[0]] || '';
 }
 
 export function canVerifyRecipeModelReference(reference) {

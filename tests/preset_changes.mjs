@@ -1,8 +1,10 @@
 // node tests/preset_changes.mjs — what a preset sets unlike its workflow, as facts said in words on its card
-// (preset_changes.js): the size as one thing, then switched nodes, models, other values, words; a seed is none.
+// (preset_changes.js): the size as one thing, then switched nodes, models, other values, words; a seed is none,
+// and a model whose file only moved or was renamed is no other model.
 import assert from 'node:assert/strict';
 import { readParams } from '../web/modules/param_compare.js';
-import { changesBetween } from '../web/modules/preset_changes.js';
+import { changesBetween, modelChange } from '../web/modules/preset_changes.js';
+import { modelKind, recordedHash } from '../web/modules/recipe_identity.js';
 import { widgetLabel } from '../web/modules/widget_labels.js';
 
 const node = (id, type, widgets, extra = {}) => ({
@@ -35,6 +37,24 @@ assert.deepEqual(changes({ lora: { lora_name: 'cat.safetensors' } }).map(item =>
 assert.deepEqual(changes({ row: { strength: 0.4 } }), [{ kind: 'value', file: 'ink.safetensors', from: '1', to: '0.4' }]);
 assert.deepEqual(changes({ row: { on: false } }), [{ kind: 'switch', file: 'ink.safetensors', on: false }]);
 assert.deepEqual(changes({ row: { lora: 'oil.safetensors' } }), [{ kind: 'model', label: 'LoRA', from: 'ink.safetensors', to: 'oil.safetensors' }]);
+
+assert.deepEqual(changes({ row: { lora: 'oil.safetensors', strength: 0.4 } }).map(item => item.kind), ['model', 'value'], 'another file and its strength');
+
+// the same model under another path: by the hashes recorded, else a move by its file name, and said as such
+const place = (from, to, hashes) => { const change = modelChange('', from, to, hashes); return change.kind === 'place' ? [change.how, change.proven] : change.kind; };
+const [A, B] = ['a'.repeat(64), 'b'.repeat(64)];
+assert.deepEqual(place('tile.safetensors', 'Anima\\Tile.safetensors', [A, A]), ['folder', true]);
+assert.deepEqual(place('tile.safetensors', 'Anima/tile.safetensors', ['', A]), ['folder', false], 'a name alone proves no model');
+assert.deepEqual(place('tile_v2.safetensors', 'Anima/Tile & Repair.safetensors', [A, A]), ['name', true]);
+assert.deepEqual(place('Anima/tile.safetensors', 'Anima\\tile.safetensors'), ['spelling', false]);
+assert.equal(place('tile.safetensors', 'Anima/tile.safetensors', [A, B]), 'model', 'two files of one name');
+assert.equal(place('tile_v2.safetensors', 'repair.safetensors', ['', B]), 'model');
+const recorded = file => ({ workflow: { extra: { anomalous_hashes: { [`2_${file}`]: { hash: A.toUpperCase() } } } } });
+const hashOf = [recorded('fox.safetensors'), recorded('sd/cat.safetensors')].map(data => (id, file) => recordedHash(data, id, file));
+assert.deepEqual(changesBetween(own, flow({ lora: { lora_name: 'sd/cat.safetensors' } }), undefined, hashOf).map(item => [item.kind, item.how]), [['place', 'name']]);
+assert.equal(recordedHash({ params: { model_references: [{ saved_value: 'x.gguf', identity: { status: 'verified', sha256: B } }] } }, 9, 'x.gguf'), B, 'or as the references keep it');
+assert.equal(modelKind('AnimaLLLiteApply_sdscripts', 'lllite_name'), 'ControlNet', 'a box without a plain name goes by the kind of its model');
+assert.equal(modelKind('SomeNode', 'file'), '');
 
 // what one asks about first comes first: the size, a switch, a model, a value, the words
 const all = changes({ text: { text: '1girl, fennec ears, city, night' }, sampler: { steps: 12 }, sharpen: 0, size: { width: 1024 }, lora: { lora_name: 'cat.safetensors' } });

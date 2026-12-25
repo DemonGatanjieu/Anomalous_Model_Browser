@@ -123,7 +123,8 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     assert.equal(await loc('.anomalous-ver-button').count(), 0, 'nothing to put back while the present one is shown');
     await card.nth(1).locator('.anomalous-ver-pick').click();
     assert.match(await card.nth(1).innerText(), /换回这一版，会变这些：[\s\S]*步数\s*18\s*30[\s\S]*去掉了/);
-    await loc('.anomalous-wfd-side').filter({ hasText: '没找到这一版出的图' }).waitFor();
+    assert.deepEqual([await loc('.anomalous-wfd-side').count(), await loc('.anomalous-ver-cover').count()], [0, 0], 'no empty frames where nothing made a picture');
+    await loc('.anomalous-wfd-status-text').filter({ hasText: '这一版：' }).waitFor();
     await check('.anomalous-recipe-detail-view');
     const when = await card.nth(1).locator('.anomalous-ver-pick').innerText();
     await openButton.filter({ hasText: when }).click();

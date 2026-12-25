@@ -264,10 +264,20 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         reopenDetail(owner, filename, { activeTab: 'versions', filename: null, readingMode: 'params' })
             .catch(error => console.error('Could not reload the workflow after a restore:', error));
     };
+    // a kept version's models, looked for here once it is chosen, so the bar and its card say what it would lack
+    const versionModels = new WeakMap();
+    const modelsOf = (data) => {
+        if (!versionModels.has(data)) {
+            const list = deriveRecipeModelReferences(data, workflowNodes(data));
+            versionModels.set(data, list);
+            loadCurrentPreviews(owner, list).then(() => render(), error => console.warn('Could not look for the models of a version:', error));
+        }
+        return versionModels.get(data);
+    };
     // allPictures: every picture of the values shown in the side column, not its first row (ui_recipe_side.js)
     const ctx = {
         allPictures: false,
-        owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel,
+        owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel, modelsOf,
         get view() { return viewState; },
         get notebook() { return parameterState.notebooks.find(item => item.filename === viewState.filename) || null; },
         // the preset or the version the page shows, { name, data }; null for the workflow's own values
@@ -292,6 +302,9 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         owner.recipeDetailSelectedSet = viewState.filename;
         main.replaceChildren();
         nameOpen();
+        const version = viewState.kind === 'versions' ? ctx.shown?.data : null;
+        status.replaceChildren();
+        renderReadiness(status, version || recipe, version ? modelsOf(version) : references, { version: Boolean(version) });
         try {
             renderDetailTabs(main, ctx);
             if (ctx.reading.mode === 'read') renderReading(main, ctx);
@@ -385,9 +398,10 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         .finally(() => {
             syncRecipeReferencesToCatalog(owner, filename, references);
             if (owner.recipeDetailView !== view) return;
+            if (ctx.reading.mode === 'read' ? !ctx.reading.edit : viewState.kind === 'set' && !viewState.filename) return render();
+            if (viewState.kind === 'versions' && ctx.shown) return;
             status.replaceChildren();
             renderReadiness(status, recipe, references);
-            if (ctx.reading.mode === 'read' ? !ctx.reading.edit : viewState.kind === 'set' && !viewState.filename) render();
         });
     if (returnState?.scrollTop) requestAnimationFrame(() => { main.scrollTop = returnState.scrollTop; });
     return result;

@@ -3,7 +3,7 @@
 // taken out and rewired beside the values; a fix inside a subgraph said from its own note.
 import assert from 'node:assert/strict';
 import { readParams } from '../web/modules/param_compare.js';
-import { versionChanges, versionStates } from '../web/modules/recipe_versions.js';
+import { backNotes, versionChanges, versionStates } from '../web/modules/recipe_versions.js';
 
 // the states: each kept version is the card as it was before a change
 const card = { name: 'now', updated_timestamp: 900, timestamp: 900 };
@@ -45,4 +45,14 @@ assert.deepEqual(changes(words('a, b, c'), words('a, b, d')).map(({ kind, was, n
 assert.deepEqual(changes(base, base, fix), [{ kind: 'model', label: '', from: 'old.safetensors', to: 'new.safetensors' }]);
 const fixed = [node(1, 'UNETLoader', { unet_name: 'new.safetensors' }), base[1]];
 assert.equal(changes(base, fixed, fix).length, 1);
+const moved = { kind: 'model_fix', fixes: [{ from: 'old.safetensors', to: 'anima/old.safetensors' }] };
+assert.deepEqual(changes(base, base, moved).map(change => [change.kind, change.how]), [['place', 'folder']], 'a fix that only followed a moved file');
+
+// before putting one back: only a file's place differs, and what is not found here
+const at = (value, currentAvailability) => ({ saved_value: value, currentAvailability });
+const back = changes(base, base, { kind: 'model_fix', fixes: [{ from: 'anima/old.safetensors', to: 'old.safetensors' }] });
+assert.deepEqual(backNotes(back, [at('old.safetensors', 'missing'), at('vae.safetensors', 'available')]), { onlyPlace: true, moved: ['old.safetensors'], missing: [] });
+assert.deepEqual(backNotes(added, [at('x.safetensors', 'missing'), at('vae.safetensors', 'missing'), at('y.safetensors')], [at('vae.safetensors', 'missing')]),
+    { onlyPlace: false, moved: [], missing: ['x.safetensors'] }, 'not what the workflow lacks now too, nor what was not looked for yet');
+assert.deepEqual(backNotes([], []), { onlyPlace: false, moved: [], missing: [] });
 console.log('recipe_versions: ok');

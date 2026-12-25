@@ -4,7 +4,7 @@
  * version kept just before it.
  */
 
-import { changesBetween, structureBetween } from './preset_changes.js';
+import { changesBetween, modelChange, structureBetween } from './preset_changes.js';
 
 /**
  * The states, newest first: [{ version, data, time, cause, before, reason }]. `version`: the kept file, null
@@ -25,13 +25,29 @@ export function versionStates(recipe, history, read = new Map()) {
 
 /**
  * What was changed from `was` to `now` (param_compare.js readParams), as facts to say in words: the values
- * (preset_changes.js, named by `labelOf`), then the nodes. `cause`: why, when known.
+ * (preset_changes.js, named by `labelOf`, a model known by `hashOf`), then the nodes. `cause`: why, when known.
  */
-export function versionChanges(was, now, labelOf, cause = null) {
-    const changes = [...changesBetween(was, now, labelOf), ...structureBetween(was, now)];
+export function versionChanges(was, now, labelOf, cause = null, hashOf = undefined) {
+    const changes = [...changesBetween(was, now, labelOf, hashOf), ...structureBetween(was, now)];
     // a model put in place inside a subgraph, whose values are not read here: what the fix itself noted
-    if (cause?.kind === 'model_fix' && !changes.some(change => change.kind === 'model')) {
-        changes.unshift(...(cause.fixes || []).map(fix => ({ kind: 'model', label: '', from: fix.from, to: fix.to })));
+    if (cause?.kind === 'model_fix' && !changes.some(change => ['model', 'place'].includes(change.kind))) {
+        changes.unshift(...(cause.fixes || []).map(fix => modelChange('', fix.from, fix.to)));
     }
     return changes;
+}
+
+/**
+ * What is worth knowing before a version is put back: whether it is only that a file lay elsewhere
+ * (`onlyPlace`), and of its models (`references`, once looked for here) the ones not found that the workflow
+ * does not lack now too (`own`, its references): `moved`, the same model being elsewhere now, and `missing`.
+ */
+export function backNotes(changes, references, own = []) {
+    const places = new Set(changes.filter(change => change.kind === 'place').map(change => change.to));
+    const kept = new Set(own.map(reference => reference.saved_value));
+    const gone = references.filter(reference => reference.currentAvailability === 'missing' && !kept.has(reference.saved_value)).map(reference => reference.saved_value);
+    return {
+        onlyPlace: changes.length > 0 && changes.every(change => change.kind === 'place'),
+        moved: [...new Set(gone.filter(value => places.has(value)))],
+        missing: [...new Set(gone.filter(value => !places.has(value)))],
+    };
 }

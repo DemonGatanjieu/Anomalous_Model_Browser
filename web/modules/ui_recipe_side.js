@@ -4,7 +4,7 @@
  * for the workflow's own the ones its reading view keeps (with their captions), else the one it was saved
  * from, the newest made with them or its cover; for a preset the newest made with its values, or a line that
  * none was; on 版本, where one tells the versions apart by them, the same for the workflow now. Under it the others made with these values, each ⇄ to compare. A workflow without any picture
- * has the view alone.
+ * has the view alone, and so have versions none of which made one.
  */
 
 import { translate as t } from './locales.js';
@@ -13,6 +13,7 @@ import { appendRecipeCover } from './ui_recipe_models.js';
 import { outputImageUrl, pictureCard } from './ui_recipe_gallery.js';
 import { newestPicture } from './ui_preset_cards.js';
 import { focusTest } from './recipe_focus.js';
+import { withoutPictures } from './ui_recipe_versions.js';
 
 const STRIP = 4; // the others in one row; a press shows them all
 const same = (a, b) => a.filename === b.filename && (a.subfolder || '') === (b.subfolder || '');
@@ -55,6 +56,7 @@ function renderSide(ctx, view) {
     const ready = parameterGallery.status === 'ready';
     const made = ready ? parameterGallery.images : [];
     const leads = leadPictures(ctx, view, made);
+    if (versions && !leads.length && withoutPictures(ctx)) return null;
     const side = document.createElement('aside');
     side.className = 'anomalous-wfd-side';
     const others = made.filter(image => !leads.some(lead => same(lead, image)));

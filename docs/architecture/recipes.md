@@ -72,7 +72,10 @@ allowed in the sandbox) sends them to the Recycle Bin, keeping the first of each
 The details show each state: the workflow now and every kept version, by when it came to be (the `archived_at`
 of the version kept just before it), what was changed then in words and the newest picture made with its
 values (`recipe_versions.js`, `ui_recipe_versions.js`); each kept version is read whole once when the page
-first shows. Opening one puts it on a new canvas as it was; only a restore changes the card. The structural fingerprint
+first shows. A model whose file only moved or was renamed is said as that, not as another model: by the
+hash both states recorded (`recordedHash`), else, for a move, by its file name, without claiming it is the
+same model (`modelChange`, `preset_changes.js`). The chosen version's models are looked for here, so its card
+says before a restore what it would lack (`backNotes`). Opening one puts it on a new canvas as it was; only a restore changes the card. The structural fingerprint
 (`sha256-structural-v1`) is an integrity and version-comparison value, not model identity evidence.
 
 Backend ownership is split by responsibility: `workflow_schema.py` owns graph

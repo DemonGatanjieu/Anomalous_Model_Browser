@@ -21,6 +21,7 @@ import { changesBetween } from './preset_changes.js';
 import { textDifference } from './param_compare.js';
 import { paramLabel, shownValue } from './reading_view.js';
 import { shownFlow } from './ui_recipe_flow.js';
+import { recordedHash } from './recipe_identity.js';
 import { shortName } from './recipe_flow.js';
 
 const MAX_ASKED = 64; // signatures the server takes at once
@@ -28,6 +29,8 @@ const SHOWN = 8; // changes shown in full before "N more"
 const SHOWN_NODES = 4;
 const SHOWN_WORDS = 160; // of each side of a changed text
 export const signatureOf = data => data?.parameter_signature?.value || '';
+/** What changesBetween tells one file from another by, for the cards (presets, versions) `was` and `now`. */
+export const hashesOf = (was, now) => [was, now].map(data => (node, file) => recordedHash(data, node, file));
 
 /** What preset `notebook` sets unlike the workflow's own values, in words' order; null when they cannot be compared. */
 export function presetChanges(ctx, notebook) {
@@ -35,7 +38,7 @@ export function presetChanges(ctx, notebook) {
     if (!workflow || !ctx.recipe.workflow) return null;
     try {
         const { flow } = shownFlow(ctx, notebook);
-        return changesBetween(workflowParams(ctx.recipe.workflow), workflowParams(workflow), (node, widget) => paramLabel(flow, node.id, widget));
+        return changesBetween(workflowParams(ctx.recipe.workflow), workflowParams(workflow), (node, widget) => paramLabel(flow, node.id, widget), hashesOf(ctx.recipe, notebook.data));
     } catch (error) {
         console.warn('[AMB] Preset not compared with its workflow.', error);
         return null;
@@ -75,10 +78,20 @@ function paintNodes(item, { kind, nodes }) {
     if (nodes.length > SHOWN_NODES) appendText(item, 'span', t('versionMoreNodes', { count: nodes.length }), 'anomalous-wfd-change-label').title = nodes.map(node => node.label).join('\n');
 }
 
+/** The words of a file that only moved or was renamed; `proven`: the hashes recorded say it is the same model. */
+const PLACE_WORDS = { spelling: ['versionPlaceSpelling', 'versionPlaceSpelling'], folder: ['versionPlaceFolder', 'versionPlaceFolderSame'], name: ['versionPlaceName', 'versionPlaceName'] };
+
+function paintPlace(item, { label, from, to, how, proven }) {
+    if (label) appendText(item, 'span', label, 'anomalous-wfd-change-label');
+    paintModelName(appendText(item, 'span', shortName(to), 'anomalous-wfd-change-model'), to, undefined, { other: from });
+    appendText(item, 'span', t(PLACE_WORDS[how][Number(proven)]), 'anomalous-wfd-change-label').title = `${from}\n→ ${to}`;
+}
+
 /** One change in full: what, the workflow's own value struck, and the preset's; `words`: a changed text's too. */
 export function paintChange(parent, change, { words = false } = {}) {
     const item = appendText(parent, 'span', '', 'anomalous-wfd-change');
     if (change.nodes) return paintNodes(item, change);
+    if (change.kind === 'place') return paintPlace(item, change);
     if (change.kind === 'wiring') return appendText(item, 'span', t('versionRewired'), 'anomalous-wfd-change-now');
     if (change.kind === 'text' && words) {
         item.classList.add('is-words');
@@ -125,17 +138,23 @@ function paintShort(parent, change) {
 
 /** The newest picture made with the values of each of `datas` (cards, presets, versions) as { signature: { count, newest } }; those not asked for yet are, and the page drawn again when heard. */
 export function lookUpPictures(ctx, datas) {
-    const known = ctx.pictures ||= { asked: new Set(), found: {} };
+    const known = ctx.pictures ||= { asked: new Set(), found: {}, waiting: 0 };
     const signatures = [...new Set(datas.map(signatureOf))].filter(signature => signature && !known.asked.has(signature)).slice(0, MAX_ASKED);
     if (!signatures.length) return known.found;
     signatures.forEach(signature => known.asked.add(signature));
+    known.waiting += 1;
     fetch(`/anomalous/parameter_pictures?signatures=${signatures.join(',')}`, { cache: 'no-store' })
         .then(response => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-        .then((data) => {
-            Object.assign(known.found, data.pictures);
-            if (Object.keys(data.pictures || {}).length) ctx.rerender();
+        .then(data => data.pictures || {})
+        .catch((error) => {
+            console.warn('Could not look up the pictures made with these values:', error);
+            return {};
         })
-        .catch(error => console.warn('Could not look up the pictures made with these values:', error));
+        .then((pictures) => {
+            known.waiting -= 1;
+            Object.assign(known.found, pictures);
+            if (Object.keys(pictures).length || ctx.view.kind === 'versions') ctx.rerender(); // the versions do without the column of pictures when none is found
+        });
     return known.found;
 }
 
@@ -167,9 +186,10 @@ function presetCard(row, ctx, { file, name, title, picture, words, active }) {
 function changeWords(ctx, notebook) {
     const changes = presetChanges(ctx, notebook);
     if (!changes) return { title: '', paint: (parent) => { parent.textContent = dateText(notebook.timestamp); } };
-    if (!changes.length) return { title: '', paint: (parent) => { parent.textContent = t('paramSetSame'); } };
+    const sets = changes.filter(change => change.kind !== 'place'); // where a file lies is nothing the preset sets
+    if (!sets.length) return { title: '', paint: (parent) => { parent.textContent = t('paramSetSame'); } };
     const plain = change => [change.label || shortName(change.file || ''), change.from && shownValue(change.from), change.to && `→ ${change.to}`].filter(Boolean).join(' ');
-    return { title: changes.map(plain).join('\n'), paint: parent => cardChanges(changes).forEach(change => paintShort(parent, change)) };
+    return { title: changes.map(plain).join('\n'), paint: parent => cardChanges(sets).forEach(change => paintShort(parent, change)) };
 }
 
 /** Draws the row into `parent`; `add`: with the button that makes a new one (参数). Without presets 阅读 has no row. */

@@ -56,7 +56,7 @@ function repaint(element) {
         element.textContent = current || meta || showsFileNames()
             ? modelName(current || meta, value) : element.dataset.ambModelPlain;
     } else {
-        element.textContent = nameForValue(found, value) || element.dataset.ambModelPlain;
+        element.textContent = nameForValue(found, value) || nameForValue(found, element.dataset.ambModelOther) || element.dataset.ambModelPlain;
     }
 }
 
@@ -65,13 +65,15 @@ const repaintAll = () => document.querySelectorAll('[data-amb-model-value]').for
 /**
  * Names the model value `value` ("Anima\\file.safetensors") in `element`: what it says now (`plain`, by
  * default its text) until the index is read, then the model's AMB name and version, or `plain` for a
- * file not here and while file names show. The full value is its tooltip. Returns `element`.
+ * file not here and while file names show. `other`: where the same file lies else, to name it by when it is
+ * not under `value`. The full value is its tooltip. Returns `element`.
  */
-export function paintModelName(element, value, plain = element.textContent, { folder, meta } = {}) {
+export function paintModelName(element, value, plain = element.textContent, { folder, meta, other } = {}) {
     if (typeof value !== 'string' || !value) return element;
     element.dataset[PAINTED] = value;
     element.dataset.ambModelPlain = plain;
     if (folder) element.dataset.ambModelFolder = folder;
+    if (other) element.dataset.ambModelOther = other;
     if (meta) element.ambModelMeta = meta;
     element.title = value;
     if (!listening) {

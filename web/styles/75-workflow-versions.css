@@ -26,6 +26,7 @@
 .anomalous-ver-pick:focus-visible { outline: none; }
 .anomalous-ver-card:has(> .anomalous-ver-body > .anomalous-ver-head > .anomalous-ver-pick:focus-visible) { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 .anomalous-ver-note, .anomalous-ver-words { margin: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.55; }
+.anomalous-ver-words.is-warning { color: var(--amb-warn-soft); }
 .anomalous-ver-back { display: flex; flex-direction: column; gap: 6px; margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--amb-border); }
 .anomalous-ver-back > .anomalous-wfd-changes { margin: 0; }
 .anomalous-ver-back > .anomalous-ver-button { align-self: flex-start; margin: 4px 0 2px; }
