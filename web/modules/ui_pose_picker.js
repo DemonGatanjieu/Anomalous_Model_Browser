@@ -11,6 +11,7 @@ import { resolveLocale } from './locales.js';
 import { kindWords } from './locales_control.js';
 import { extractPicture } from './ui_control_extract.js';
 import { controlHead, coverOf } from './ui_control_tabs.js';
+import { drawBox } from './draw_here.js';
 import { exportPose, portablePose } from './pose_exchange.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { art } from './ui_ai_art.js';
@@ -79,6 +80,12 @@ export function openPosePicker(owner, host = null, kind = null) {
         closeWindow();
         owner?.close?.();
     };
+    /** The chosen draft goes into Home's box (ui_home_draw.js), to be drawn after with no canvas. */
+    function toHome() {
+        drawBox.draft = state.selected;
+        if (!host) closeWindow();
+        void owner.show({ page: 'home' });
+    }
     /** A pose's own framing: its saved size, a picture's pixels, else its aspect's default. */
     const sizeOf = id => {
         const item = state.items.find(entry => entry.id === id);
@@ -93,7 +100,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         say: (text, tone) => useBar.say(text, tone),
         showLack: family => models.show(family),
     });
-    const useBar = poseBar({ t, actions, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family) });
+    const useBar = poseBar({ t, actions, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family), onDraw: toHome });
     const editor = poseEditor(studio, {
         scope, drafts, size, sizeOf, actions, t,
         onSaved, onLeave: () => leaveEditor(), onDraft: id => {

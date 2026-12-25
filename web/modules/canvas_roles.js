@@ -153,10 +153,26 @@ function loaderOf(g, node) {
     return at === node ? null : at;
 }
 
+const samplersOf = g => (g._nodes || []).filter(node => !OFF.has(node.mode) && SAMPLER_INPUTS.every(name => inputNamed(node, name)));
+
+/** The sampler with no other before it, where the picture begins and a draft goes in; null: none, or several. */
+export function firstSampler(g) {
+    const all = new Set(samplersOf(g));
+    const first = [...all].filter((sampler) => {
+        const seen = new Set([sampler]);
+        for (const node of seen) for (const input of node.inputs || []) {
+            const from = g.getNodeById(linkOf(g, input.link)?.origin_id);
+            if (from) seen.add(from);
+        }
+        return ![...seen].some(node => node !== sampler && all.has(node));
+    });
+    return first.length === 1 ? first[0] : null;
+}
+
 /** The roles on graph `g`: {sampler, decode, save, loader}; decode, save and loader may be missing. `saveId`
  * names the output node itself (a chain's step before). */
 export function findRoles(g, nearId = null, saveId = null) {
-    const samplers = (g._nodes || []).filter(node => !OFF.has(node.mode) && SAMPLER_INPUTS.every(name => inputNamed(node, name)));
+    const samplers = samplersOf(g);
     let sampler = nearId == null ? null : samplers.find(node => String(node.id) === String(nearId));
     if (!sampler) {
         if (samplers.length !== 1) {

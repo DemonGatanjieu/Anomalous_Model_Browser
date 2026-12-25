@@ -1,6 +1,6 @@
 /**
  * Drawing from Home's box (ui_home_draw.js): the user's words, on a model of theirs or a workflow of theirs, become a
- * picture, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its family
+ * picture, after a draft of the control library when they put one in, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its family
  * (api/draw_here.py); a saved workflow and the canvas in front draw as they are. Each run is made on a graph of its own
  * (detached_graph.js), so the open canvas and its seeds stay; the picture carries the whole workflow as any other does.
  * Words the model cannot read go to English first, and the box shows what was sent. What draws is remembered in this
@@ -17,6 +17,7 @@ import { translate as t } from './locales.js';
 import { fillPlan } from './mcp_fill.js';
 import { offered } from './media_veils.js';
 import { indexedModel, modelIndex, nameForValue } from './model_names.js';
+import { draftOnto } from './pose_library.js';
 import { whenEnded } from './preset_runs.js';
 import { languageProblem } from './prompt_language.js';
 import { applySeeds, compiled } from './snapshot_plan.js';
@@ -26,8 +27,8 @@ const KEY = 'anomalous_draw_with';
 const KEEP = 12; // pictures of this visit kept in sight
 const PICTURE = /\.(png|jpe?g|webp|gif|avif)$/i;
 
-/** What the box holds: `words`; `way`: what draws, {kind: 'model', value} | {kind: 'recipe', file, name} | {kind: 'canvas'}. */
-export const drawBox = { words: '', way: readWay() };
+/** What the box holds: `words`; `draft`: the control library's draft to follow ({id, title, aspect}) or null; `way`: what draws, {kind: 'model', value} | {kind: 'recipe', file, name} | {kind: 'canvas'}. */
+export const drawBox = { words: '', draft: null, way: readWay() };
 /** The run going or last ended: {state: 'sending' | 'waiting' | 'drawing' | 'done' | 'failed' | 'stopped', share, sent, why, untranslated}. */
 let run = null;
 const pictures = []; // of this visit, the newest first: {filename, subfolder, folder}
@@ -124,11 +125,21 @@ function fill(graph, prompt) {
     for (const { plan } of plans) for (const [widget, value] of plan) widget.value = value;
 }
 
+/** Wires `draft` in where the picture begins. */
+async function followed(graph, draft) {
+    try {
+        await draftOnto(graph, draft.id);
+    } catch (error) {
+        throw new Error(t(error.status === 404 ? 'drawDraftGone' : 'drawDraftNoPlace'));
+    }
+}
+
 /** Puts the run asked for in ComfyUI's queue: {id, sent}. */
-async function send({ words, way, asWritten }) {
+async function send({ words, draft, way, asWritten }) {
     return readDetached(await workflowOf(way), async (graph) => {
         const sent = asWritten ? words : await wordsFor(graph, words, way);
         fill(graph, sent);
+        if (draft) await followed(graph, draft);
         applySeeds(graph);
         const answer = await api.queuePrompt(0, await compiled(app, graph));
         if (!answer?.prompt_id) throw new Error(t('drawRefused'));
@@ -136,10 +147,10 @@ async function send({ words, way, asWritten }) {
     });
 }
 
-/** Draws `words` with `way`; `asWritten`: not translated. What stops it is told in the run. */
-export async function draw({ words, way, asWritten = false }) {
+/** Draws `words` with `way`, after `draft` when there is one; `asWritten`: not translated. What stops it is told in the run. */
+export async function draw({ words, draft = null, way, asWritten = false }) {
     if (drawing()) return;
-    last = { words, way, asWritten };
+    last = { words, draft, way, asWritten };
     const mine = run = { state: 'sending', share: null, sent: '', why: '' };
     tell();
     try {

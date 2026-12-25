@@ -15,6 +15,7 @@ import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { controlFixtures, exerciseControl } from '../tests/ui_smoke/control.mjs';
 import { exerciseDrafts } from '../tests/ui_smoke/drafts.mjs';
+import { exerciseDrawHere } from '../tests/ui_smoke/draw_here.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
@@ -238,7 +239,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_wiring|cards|pack_reader|control|drafts)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:poses|pose_wiring|cards|pack_reader|control|drafts|draw_here)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -402,6 +403,7 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/mcp-confirm-image', () => exercisePoseMcp(page, origin));
     await step('control/extract-depth-menus', () => exerciseControl(page, { shell, check }, origin));
     await step('control/drafts', () => exerciseDrafts(page, { shell, check }, origin));
+    await step('home/draw', async () => { await shell(); await exerciseDrawHere(page, { check }); });
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));

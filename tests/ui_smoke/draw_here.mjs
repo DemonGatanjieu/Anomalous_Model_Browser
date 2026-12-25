@@ -1,0 +1,73 @@
+/** Home's box in ComfyUI's real page: a draft taken from the library, the words, and the run they make on AMB's own examples,
+ * wired after the draft where the picture begins, the open canvas left alone; then the picture under the box. No model runs:
+ * the queue answers here. Only inside tools/ui_smoke.mjs, after drafts.mjs, whose drafts it uses. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const example = name => JSON.parse(readFileSync(new URL(`../../api/examples/${name}.json`, import.meta.url), 'utf8')).workflow;
+const MODEL = { value: 'smoke.safetensors', base: 'Illustrious', family: 'SDXL' };
+
+export async function exerciseDrawHere(page, { check }) {
+    const loc = selector => page.locator(selector);
+    const go = loc('.anomalous-draw-go'), say = loc('.anomalous-draw-say');
+    let use = '', queued = null, history = {};
+    await page.route('**/anomalous/draw_here*', route => route.fulfill({ json: new URL(route.request().url()).searchParams.has('model')
+        ? { name: use, workflow: example(use) } : { models: [MODEL] } }));
+    await page.route('**/api/prompt', (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        queued = route.request().postDataJSON();
+        return route.fulfill({ json: { prompt_id: 'smoke-draw', number: 1, node_errors: {} } });
+    });
+    await page.route('**/history/smoke-draw', route => route.fulfill({ json: history }));
+    const onCanvas = () => page.evaluate(() => JSON.stringify(window.app.graph.serialize().nodes));
+
+    // From the library: the chosen draft goes into the box.
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'poses' }));
+    await loc('.anomalous-control-tabs [data-kind="draft"]').click();
+    await loc('.anomalous-pose-pick').first().click();
+    await loc('.anomalous-pose-use-draw').click();
+    await loc('.anomalous-draw-draft > img').waitFor();
+    await check('#anomalous-home-panel');
+    await loc('.anomalous-draw-draft-out').click();
+    assert.equal(await loc('.anomalous-draw-draft > img').count(), 0);
+
+    // In the box: the library's drafts to choose from.
+    await loc('.anomalous-draw-words').fill('a girl under a tree');
+    await loc('.anomalous-draw-draft').click();
+    await check('.anomalous-draft-pick');
+    await loc('.anomalous-draft-pick-card').first().click();
+    await loc('.anomalous-draft-pick').waitFor({ state: 'detached' });
+    const before = await onCanvas();
+    for (use of ['text_to_picture', 'text_to_picture_anima', 'two_pass_anima']) {
+        queued = null;
+        await go.click();
+        await page.waitForFunction(() => document.querySelector('.anomalous-draw-go.is-stop'));
+        await page.waitForFunction(() => !/正在准备/.test(document.querySelector('.anomalous-draw-say').textContent));
+        assert.ok(queued, await say.innerText());
+        const of = type => Object.entries(queued.prompt).filter(([, node]) => node.class_type === type);
+        const [[picture, load]] = of('LoadImage'), [[encoded, encode]] = of('VAEEncode');
+        assert.match(load.inputs.image, /^amb_draft_/);
+        assert.equal(encode.inputs.pixels[0], picture);
+        const passes = of('KSampler').map(([, node]) => node.inputs);
+        assert.deepEqual(passes.filter(run => run.latent_image[0] === encoded).map(run => run.denoise), [0.6], use + ': the first pass alone paints over it');
+        assert.ok(of('CLIPTextEncode').some(([, node]) => node.inputs.text === 'a girl under a tree'));
+        assert.ok(queued.extra_data.extra_pnginfo.workflow.nodes.some(node => node.type === 'LoadImage'), 'the picture carries the whole workflow');
+        if (use !== 'two_pass_anima') {
+            await go.click(); // Stop
+            await page.waitForFunction(() => !document.querySelector('.anomalous-draw-go.is-stop'));
+        }
+    }
+    assert.equal(await onCanvas(), before, 'the open canvas is left as it was');
+    history = { 'smoke-draw': { status: { status_str: 'success' }, outputs: { 9: { images: [{ filename: 'amb-smoke.png', subfolder: '', type: 'output' }] } } } };
+    await page.evaluate(() => window.app.api.dispatchCustomEvent('execution_success', { prompt_id: 'smoke-draw' }));
+    await loc('.anomalous-draw-picture').waitFor();
+    assert.equal(await loc('.anomalous-draw-next .anomalous-draw-small').count(), 3);
+    await check('#anomalous-home-panel');
+    await loc('.anomalous-draw-draft-out').click();
+    // The library as the next route expects it: on its poses.
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'poses' }));
+    await loc('.anomalous-control-tabs [data-kind="pose"]').click();
+    await loc('#anomalous-home-btn').click();
+    await loc('#anomalous-close').click();
+    for (const path of ['**/anomalous/draw_here*', '**/api/prompt', '**/history/smoke-draw']) await page.unroute(path);
+}

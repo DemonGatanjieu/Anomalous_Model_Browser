@@ -7,11 +7,14 @@
 
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
-import { canvasEditActions } from './mcp_canvas_edit.js';
+import { findRoles, firstSampler, latentSize, positiveWords } from './canvas_roles.js';
+import { modelLineStart } from './graph_splice.js';
+import { canvasEditActions, groupOnto } from './mcp_canvas_edit.js';
 import { moduleLoader } from './pose_module.js';
 import { poseCanvasSize, poseTarget } from './pose_wiring.js';
 import { poseToSwap } from './pose_use.js';
 import { json, post } from './http_json.js';
+import { findModelComboWidget } from './ui_node_model_picker.js';
 
 export const POSE_CATEGORIES = Object.freeze(['standing', 'sitting', 'action', 'portrait', 'couple', 'custom']);
 export const POSE_SIZES = Object.freeze([[832, 1216], [1024, 1024], [1216, 832]]);
@@ -90,6 +93,31 @@ export const canvasTarget = () => poseTarget(graph());
 export const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
 /** The size an asset follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
 export const canvasSize = (kind = 'pose') => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds(), kind)?.node);
+
+/**
+ * The sampler a draft goes to with its model, prompt and size, or why there is none: {near, model, words, width, height} or
+ * {problem}. On the canvas the one selected, else the only one; `own`, a graph off the canvas: the one that draws first.
+ */
+export function draftTarget(own = null) {
+    const g = own || graph();
+    try {
+        const picked = own ? firstSampler(own) : [...selectedIds()].map(id => g.getNodeById(Number(id))).find(node => node?.inputs?.some(input => input.name === 'latent_image'));
+        const { sampler, decode } = findRoles(g, picked?.id ?? null);
+        if (!decode) return { problem: 'structure' };
+        return { near: sampler.id, model: findModelComboWidget(modelLineStart(g, sampler))?.value || '',
+            words: positiveWords(g, sampler), ...latentSize(g, sampler) };
+    } catch {
+        return { problem: (g?._nodes || []).some(node => /sampler/i.test(node.type)) ? 'several' : 'no_sampler' };
+    }
+}
+
+/** Draft `id` wired into `own`, a graph off the canvas, in the way the server finds best for its model; an error when it takes none. */
+export async function draftOnto(own, id) {
+    const target = draftTarget(own);
+    if (target.problem) throw Object.assign(new Error(target.problem), { code: 'no_place' });
+    const block = await draftBlock({ id, model: target.model, words: target.words, canvas_width: target.width, canvas_height: target.height });
+    await groupOnto(own, { nodes: block.nodes, roles: block.roles || {}, near: own.getNodeById(target.near), replace: true });
+}
 
 /** Recheck the open page after edits, workflow switches, undo and changes made in the dock. */
 export function watchPoseCanvas(scope, update) {

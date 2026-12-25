@@ -297,6 +297,39 @@ function claimPoseWiring(g, request, nearId, roles, nodes) {
 }
 
 /** The canvas-building actions, given mcp_bridge.js's own helpers. */
+/**
+ * A group of new nodes (addNodes) onto graph `g`, the canvas or one off it: checked, made, wired among themselves, to the nodes
+ * there and to a block's `roles`; nothing changes when any of it does not fit. `still()` throws when the graph changed while
+ * the nodes were made. {made, connections, gone (nodes replaced)}.
+ */
+export async function groupOnto(g, { nodes: asked, near = null, saveId = null, replace = false, roles = {}, guard = null, pose = null, still = () => {} }) {
+    const nearId = near?.id ?? null;
+    const nodes = placeRoles(g, asked, nearId, saveId);
+    // A block's settings on the canvas nodes it goes with (the sampler's denoise), in the same Ctrl+Z step.
+    const found = Object.keys(roles).length ? findRoles(g, nearId, saveId) : {};
+    if (roles.size) found.size = sizeNode(g, found.sampler); // a draft of another shape than the canvas's picture
+    const settings = Object.entries(roles).filter(([role]) => found[role]).map(([role, values]) => [found[role], valuePlan(found[role], values)]);
+    const built = await withFreshChoices(() => prepare(nodes, Boolean(pose)));
+    still();
+    const { made } = built;
+    const wires = validateWires(g, groupWires(g, made, nodes), replace);
+    const audit = guard ? poseAudit(g, guard.target, pose.family, built, wires, pose.kind) : null;
+    const keyOf = new Map(Object.entries(made).map(([name, node]) => [node, name]));
+    const inside = wires.filter(p => keyOf.has(p.from) && keyOf.has(p.to)).map(p => ({ from: keyOf.get(p.from), to: keyOf.get(p.to) }));
+    const spots = placedBlock(made, inside, g._nodes || [], near);
+    const gone = Object.entries(nodes).filter(([, spec]) => spec.replaces != null).map(([name, spec]) => [name, g.getNodeById(spec.replaces)]);
+    for (const [name, old] of gone) spots[name] = [...old.pos];
+    let connections;
+    g.beforeChange?.();
+    try {
+        for (const [name, node] of Object.entries(made)) node.pos = spots[name];
+        connections = applyWires(g, wires, Object.values(made), () => Object.entries(made).forEach(([name, node]) => apply(node, built.plans[name])), audit);
+        settings.forEach(([node, plan]) => apply(node, plan));
+        for (const [, old] of gone) g.remove(old);
+    } finally { g.afterChange?.(); }
+    return { made, connections, gone: gone.map(([, old]) => old) };
+}
+
 export function canvasEditActions({ recorded, nodeById }) {
     function addNode({ type, title, values, near_node_id: nearId, replace = false, ...wiring }, getOwner) {
         return recorded(getOwner, 'mcpDidNode', async (g) => {
@@ -336,39 +369,21 @@ export function canvasEditActions({ recorded, nodeById }) {
         }
         return recorded(getOwner, 'mcpDidNodes', async (g) => {
             const guard = pose && claimPoseWiring(g, pose, nearId, roles, asked);
-            const nodes = placeRoles(g, asked, nearId, saveId);
-            // A block's settings on the canvas nodes it goes with (the sampler's denoise), in the same Ctrl+Z step.
-            const found = Object.keys(roles).length ? findRoles(g, nearId, saveId) : {};
-            if (roles.size) found.size = sizeNode(g, found.sampler); // a draft of another shape than the canvas's picture
-            const settings = Object.entries(roles).filter(([role]) => found[role]).map(([role, values]) => [found[role], valuePlan(found[role], values)]);
             const key = workflowKey(app), before = !guard && JSON.stringify(g.serialize());
-            const built = await withFreshChoices(() => prepare(nodes, Boolean(pose)));
-            if (guard) guard.destination();
-            else if ((app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key || JSON.stringify(g.serialize()) !== before) {
-                throw new Error('The canvas changed while preparing the nodes. Nothing added; read get_situation again.');
-            }
-            const wires = validateWires(g, groupWires(g, built.made, nodes), replace);
-            const audit = guard ? poseAudit(g, guard.target, pose.family, built, wires, pose.kind) : null;
-            const keyOf = new Map(Object.entries(built.made).map(([name, node]) => [node, name]));
-            const inside = wires.filter(p => keyOf.has(p.from) && keyOf.has(p.to)).map(p => ({ from: keyOf.get(p.from), to: keyOf.get(p.to) }));
-            const spots = placedBlock(built.made, inside, g._nodes || [], nearId != null ? nodeById(nearId) : null);
-            const gone = Object.entries(nodes).filter(([, spec]) => spec.replaces != null).map(([name, spec]) => [name, g.getNodeById(spec.replaces)]);
-            for (const [name, old] of gone) spots[name] = [...old.pos];
-            const added = Object.values(built.made);
-            let connections;
-            g.beforeChange?.();
-            try {
-                for (const [name, node] of Object.entries(built.made)) node.pos = spots[name];
-                connections = applyWires(g, wires, added, () => Object.entries(built.made).forEach(([name, node]) => apply(node, built.plans[name])), audit);
-                settings.forEach(([node, plan]) => apply(node, plan));
-                for (const [, old] of gone) g.remove(old);
-            } finally { g.afterChange?.(); }
+            const still = () => {
+                if (guard) guard.destination();
+                else if ((app.canvas?.graph || app.graph) !== g || workflowKey(app) !== key || JSON.stringify(g.serialize()) !== before) {
+                    throw new Error('The canvas changed while preparing the nodes. Nothing added; read get_situation again.');
+                }
+            };
+            const { made, connections, gone } = await groupOnto(g, { nodes: asked, near: nearId != null ? nodeById(nearId) : null, saveId, replace, roles, guard, pose, still });
+            const added = Object.values(made);
             g.setDirtyCanvas?.(true, true);
             recordCanvasStep(app);
             const spliced = connections.filter(link => link.replaced_from != null);
             return {
-                nodes: Object.fromEntries(Object.entries(built.made).map(([name, node]) => [name, node.id])), wired: connections.length,
-                ...(spliced.length ? { spliced } : {}), ...(gone.length ? { replaced: gone.map(([, old]) => old.id) } : {}), reaches_output: added.every(node => reachesOutput(g, node)),
+                nodes: Object.fromEntries(Object.entries(made).map(([name, node]) => [name, node.id])), wired: connections.length,
+                ...(spliced.length ? { spliced } : {}), ...(gone.length ? { replaced: gone.map(old => old.id) } : {}), reaches_output: added.every(node => reachesOutput(g, node)),
                 ...unwired(g), toast: { count: added.length },
             };
         });

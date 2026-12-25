@@ -5,26 +5,10 @@
  * sampler gets the picture alone.
  */
 import { app } from '../../../scripts/app.js';
-import { findRoles, latentSize, positiveWords } from './canvas_roles.js';
-import { modelLineStart } from './graph_splice.js';
-import { draftBlock, placePoseBlock, selectedIds } from './pose_library.js';
+import { draftBlock, draftTarget, placePoseBlock, selectedIds } from './pose_library.js';
 import { poseToSwap } from './pose_use.js';
-import { findModelComboWidget } from './ui_node_model_picker.js';
 
 const graph = () => app.canvas?.graph || app.graph;
-
-/** The sampler a draft goes to with its model, prompt and size, or why there is none: {near, model, words, width, height} or {problem}. */
-export function draftTarget(g = graph()) {
-    try {
-        const picked = [...selectedIds()].map(id => g.getNodeById(Number(id))).find(node => node?.inputs?.some(input => input.name === 'latent_image'));
-        const { sampler, decode } = findRoles(g, picked?.id ?? null);
-        if (!decode) return { problem: 'structure' };
-        return { near: sampler.id, model: findModelComboWidget(modelLineStart(g, sampler))?.value || '',
-            words: positiveWords(g, sampler), ...latentSize(g, sampler) };
-    } catch {
-        return { problem: (g?._nodes || []).some(node => /sampler/i.test(node.type)) ? 'several' : 'no_sampler' };
-    }
-}
 
 /** `t`: the words of the drafts tab; `onChange()`: another way chosen. */
 export function draftUse({ scope, t, onChange }) {
@@ -56,7 +40,7 @@ export function draftUse({ scope, t, onChange }) {
 
     /** What the button would do for draft `id` now: {plan, swap, target, use, problem}. */
     async function look(id) {
-        const g = graph(), target = draftTarget(g);
+        const g = graph(), target = draftTarget();
         const key = JSON.stringify([id, target.model, target.problem]);
         if (id && !target.problem && key !== asked) {
             const answer = await draftBlock({ id, model: target.model, check: true });

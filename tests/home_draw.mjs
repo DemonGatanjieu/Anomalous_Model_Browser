@@ -157,6 +157,16 @@ assert.deepEqual(kept.extra, { kept: 1 }, 'its run is not taken for the card its
 history.run5 = drew();
 await tell('execution_success', { prompt_id: 'run5' });
 
+// --- a draft in a workflow with no place for one ----------------------------------------------------
+drawBox.draft = { id: 'draft:park', title: { zh: '公园' }, aspect: 'portrait' };
+box = await visit();
+assert.match(box.querySelector('.anomalous-draw-draft img').src, /draft%3Apark/);
+await press(box, 'go');
+assert.equal(queued.at(-1), kept, 'nothing is drawn without the draft it was asked to follow');
+assert.equal(of(box, 'say').textContent, t('drawFailed', { why: t('drawDraftNoPlace') }));
+await press(box, 'draft-out');
+assert.equal(drawBox.draft, null);
+
 // --- to an AI --------------------------------------------------------------------------------------
 await press(box, 'hand');
 const task = JSON.parse(server.writes('/anomalous/ai_tasks')[0].body);

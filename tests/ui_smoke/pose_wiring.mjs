@@ -325,7 +325,7 @@ export async function exerciseModules(page, shell, check) {
     assert.match(await chip.textContent(),/union/);
     await go.filter({hasText:'放一组控制节点'}).waitFor();
     // The row under the chips is the one button; Edit pose and ⋯ sit by the pose's name.
-    assert.equal(await page.locator('.anomalous-pose-use-buttons:visible button').count(),1);
+    assert.equal(await page.locator('.anomalous-pose-use-buttons button:visible').count(),1);
     assert.equal(await page.locator('.anomalous-pose-use-head:visible :is(.anomalous-pose-use-edit, .anomalous-pose-use-more)').count(),2);
     assert.match(await status.textContent(),/多个采样器.*会在工作流右边放一组控制节点/);
     await chip.click();

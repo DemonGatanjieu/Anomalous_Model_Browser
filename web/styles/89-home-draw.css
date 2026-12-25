@@ -5,8 +5,16 @@
 .anomalous-draw-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: rgba(var(--amb-ink-rgb), 0.05); border: 1px solid var(--amb-border); border-radius: 18px; }
 .anomalous-draw-card:focus-within { border-color: var(--amb-link); }
 /* scroll-clip: none (a text field) */
-.anomalous-draw-words { width: 100%; min-height: 56px; max-height: 220px; padding: 2px 4px; color: var(--amb-text-main); background: none; border: 0; outline: 0; box-sizing: border-box; font: inherit; font-size: 17px; line-height: 1.6; resize: none; field-sizing: content; }
+.anomalous-draw-words { flex: 1; min-width: 0; min-height: 74px; max-height: 220px; padding: 2px 4px; color: var(--amb-text-main); background: none; border: 0; outline: 0; box-sizing: border-box; font: inherit; font-size: 17px; line-height: 1.6; resize: none; field-sizing: content; }
 .anomalous-draw-words::placeholder { color: var(--amb-text-muted); }
+.anomalous-draw-top { display: flex; align-items: flex-start; gap: 14px; }
+.anomalous-draw-slot { position: relative; flex: none; }
+.anomalous-draw-draft { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 74px; height: 74px; padding: 4px; overflow: hidden; color: var(--amb-text-soft); background: none; border: 1px dashed rgba(var(--amb-ink-rgb), 0.3); border-radius: 12px; font: inherit; font-size: 12px; }
+.anomalous-draw-draft:hover { color: var(--amb-text-main); border-color: var(--amb-link); }
+.anomalous-draw-draft:has(> img) { padding: 0; border-style: solid; border-color: var(--amb-border); }
+.anomalous-draw-draft > img { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-draw-draft-out { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--amb-text-main); background: var(--amb-bg-panel); border: 1px solid var(--amb-border); border-radius: 50%; }
+.anomalous-draw-draft-out:hover { border-color: var(--amb-link); }
 .anomalous-draw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .anomalous-draw-doing { display: flex; gap: 8px; margin-inline-start: auto; }
 .anomalous-draw-way { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 340px; padding: 5px 12px 5px 6px; color: var(--amb-text-soft); background: none; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 13px; }
@@ -50,3 +58,17 @@
     .anomalous-draw-doing { flex: 1; }
     .anomalous-draw-doing > * { flex: 1; }
 }
+
+/* The window to choose a draft in (ui_draft_pick.js); the window itself scrolls. */
+.anomalous-draft-pick { display: flex; flex-direction: column; gap: 14px; outline: 0; }
+.anomalous-draft-pick [hidden] { display: none; }
+.anomalous-draft-pick-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-draft-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr)); gap: 12px; }
+.anomalous-draft-pick-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 5px; color: var(--amb-text-main); background: var(--amb-bg-card); border: 1px solid var(--amb-border); border-radius: 12px; font: inherit; font-size: 12.5px; text-align: start; }
+.anomalous-draft-pick-card:hover { border-color: var(--amb-link); }
+.anomalous-draft-pick-card:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-draft-pick-frame { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; background: rgba(var(--amb-ink-rgb), 0.06); border-radius: 8px; }
+.anomalous-draft-pick-frame > img { max-width: 100%; max-height: 100%; }
+.anomalous-draft-pick-frame.is-veiled > img { filter: blur(12px); }
+.anomalous-draft-pick-name { padding: 0 3px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-draft-pick-say { grid-column: 1 / -1; margin: 0; color: var(--amb-text-soft); }

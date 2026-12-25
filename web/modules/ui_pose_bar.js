@@ -46,9 +46,10 @@ export function planWords({ plan, swap, target, wireProblem, control, draft, way
     return { text: t('poseUseImageOnly'), tone: 'quiet' };
 }
 
-/** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model). `t`: the
+/** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model), `onDraw()` (a draft
+ *  taken to Home's box, whatever is on the canvas). `t`: the
  *  words of the tab's kind (locales_control.js kindWords). */
-export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
+export function poseBar({ actions, onEdit, onMore, onGet, onDraw, t = translate }) {
     let state = null, chosen = false, fixed = false, editing = false, drawn = '';
     const root = el('footer', 'anomalous-pose-use');
     // Nothing chosen, in the docked column: a quiet figure over the words (styles/83-pose-list.css).
@@ -87,7 +88,11 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
     go.append(icon('image', 16), el('span'));
     go.onclick = () => actions.go();
     const buttons = el('div', 'anomalous-pose-use-buttons');
-    buttons.append(go);
+    const draw = el('button', 'anomalous-pose-secondary anomalous-pose-use-draw');
+    draw.append(icon('pencil', 15), el('span', '', t('draftDrawGo')));
+    draw.title = t('draftDrawHint');
+    draw.onclick = () => onDraw();
+    buttons.append(go, draw);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'alert');
     root.append(mark, thumb, about, settings, buttons, note);
@@ -100,6 +105,7 @@ export function poseBar({ actions, onEdit, onMore, onGet, t = translate }) {
         for (const node of [thumb, settings, buttons, tools]) node.hidden = !chosen;
         mark.hidden = chosen;
         edit.hidden = !chosen || editing || fixed;
+        draw.hidden = !fixed;
         if (!chosen) {
             name.textContent = t('poseUseNone');
             words.textContent = t('poseUseNoneHint');

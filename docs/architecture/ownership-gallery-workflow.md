@@ -358,7 +358,9 @@
   `styles/86-control-library.css`. Drafts: `draft_svg.js` draws an SVG always through an `<img>` (for the server, which
   asks over the bridge as `draw_svg`, with a box for each named part; and for an imported file, laid on white);
   `ui_draft_use.js` is the button on the drafts tab: which ways the canvas's model has, the small choice between them, and
-  placing the group. A draft is neither edited nor sized in the library. `ui_draft_empty.js` is the tab before its first draft: what a
+  placing the group. `ui_draft_pick.js` is the window that takes a draft where one goes in, Home's box. `draftOnto` in `pose_library.js` wires one
+  into a graph off the canvas, where the picture begins (`firstSampler`, `canvas_roles.js`), through the same `groupOnto`
+  (`mcp_canvas_edit.js`) the canvas uses. A draft is neither edited nor sized in the library. `ui_draft_empty.js` is the tab before its first draft: what a
   draft is for (the drawings of `ui_way_pictures.js`) and the ways to one. `ui_stage_connect.js` is the window about Anomalous
   Stage, the separate 3D film set: the sentence with which the user's AI sets it up, and whether a scene has come. A long list goes without
   settings: an AI app files an answer over about 4,000 characters away, and it may not read it.

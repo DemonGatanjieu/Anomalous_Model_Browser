@@ -1,8 +1,8 @@
 /**
  * Home's box, 「想画什么？」: a sentence, 「直接画」 and the picture under it, with no AI app and no canvas to know
  * (draw_here.js does the drawing), or 「交给 AI」, which makes the same sentence a task beside the canvas. The box says
- * what it draws with and lets the user change it: another model, a workflow of theirs, or the canvas in front. With no
- * model yet it offers to bring one in. Under it, what this visit drew: the newest large, a press opens it with its
+ * what it draws with and lets the user change it: another model, a workflow of theirs, or the canvas in front; a draft of the
+ * control library can go in, and the picture follows it. With no model yet it offers to bring one in. Under it, what this visit drew: the newest large, a press opens it with its
  * settings and workflow; draw again, let the AI go on, or keep it as a workflow to draw with next time.
  */
 
@@ -10,7 +10,7 @@ import { openActionMenu } from './action_menu.js';
 import { readStarters } from './ai_start_scenes.js';
 import { outputUrl, picturePreview, pictureShown } from './ai_task_view.js';
 import { draw, drawAgain, drawAsWritten, drawBox, drawing, drawnPictures, drawRun, drawWith, readWays, stopDrawing, watchDrawing, wayNow } from './draw_here.js';
-import { translate as t } from './locales.js';
+import { translate as t } from './locales_control.js';
 import { handPicturesToAi, startTask } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
 import { openPictures } from './ui_ai_images.js';
@@ -18,6 +18,7 @@ import { modelThumb, openModelPicker } from './ui_ai_model_pick.js';
 import { openAiTask } from './ui_ai_workbench.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
+import { draftName, draftPicture, pickDraft } from './ui_draft_pick.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keepPictureWorkflow } from './ui_recipe_drop.js';
@@ -63,8 +64,11 @@ export function homeDraw(owner) {
     const doing = el('div', 'anomalous-draw-doing');
     doing.append(hand, go);
     bar.append(way, doing);
+    const slot = el('div', 'anomalous-draw-slot');
+    const top = el('div', 'anomalous-draw-top');
+    top.append(slot, field);
     const card = el('div', 'anomalous-draw-card');
-    card.append(field, bar);
+    card.append(top, bar);
     const say = el('div', 'anomalous-draw-say');
     say.setAttribute('role', 'status');
     const made = el('div', 'anomalous-draw-made');
@@ -74,13 +78,14 @@ export function homeDraw(owner) {
         const words = drawBox.words.trim();
         if (!words) return field.focus();
         const now = ways && wayNow(ways);
-        if (now) await draw({ words, way: now });
+        if (now) await draw({ words, draft: drawBox.draft, way: now });
     }
 
     function toAi() {
-        const words = drawBox.words.trim();
-        if (!words) return openAiTask(owner, null);
-        return startTask(owner, { title: words, switches: { canvas: 'new' } });
+        const words = drawBox.words.trim(), { draft } = drawBox;
+        if (!words && !draft) return openAiTask(owner, null);
+        const note = draft ? t('drawDraftForAi', { draft: t('draftForAi', { name: draftName(draft), id: draft.id }) }) : '';
+        return startTask(owner, { title: words || t('drawDraftTask'), note, switches: { canvas: 'new' } });
     }
 
     function choices() {
@@ -97,6 +102,33 @@ export function homeDraw(owner) {
             }) },
             ways.canvas && { svg: icon('nodes', 16).outerHTML, label: t('drawPickCanvas'), run: () => drawWith({ kind: 'canvas' }) },
         ].filter(Boolean);
+    }
+
+    /** The draft to follow: a tile to put one in, or the one in, with an × to take it out. */
+    function drawSlot() {
+        const { draft } = drawBox;
+        const open = button('anomalous-draw-draft', '', () => pickDraft(owner, { onPick: put, leave: () => owner.close() }));
+        open.title = t('draftPickHint');
+        if (!draft) {
+            open.append(icon('image', 18), el('span', '', t('draftPickAsk')));
+            return slot.replaceChildren(open);
+        }
+        const img = el('img');
+        img.alt = '';
+        img.src = draftPicture(draft);
+        open.append(img);
+        open.setAttribute('aria-label', `${t('draftPickAsk')}: ${draftName(draft)}`);
+        const out = button('anomalous-draw-draft-out', '', () => put(null));
+        out.append(icon('close', 12));
+        out.title = t('draftPickDrop');
+        out.setAttribute('aria-label', t('draftPickDrop'));
+        slot.replaceChildren(open, out);
+    }
+
+    function put(draft) {
+        drawBox.draft = draft;
+        drawSlot();
+        slot.querySelector('button').focus();
     }
 
     function drawWay() {
@@ -207,6 +239,7 @@ export function homeDraw(owner) {
         redraw();
     }
 
+    drawSlot();
     redraw();
     watchDrawing(root, redraw);
     void look();

@@ -1,7 +1,7 @@
 // A ready-made block's roles found on the canvas (web/modules/canvas_roles.js): the sampler, its
 // decode and save by their sockets, what feeds an input upstream, and nothing guessed.
 import assert from 'node:assert/strict';
-import { findRoles, latentSize, placeRoles, positiveWords, sizeNode } from '../web/modules/canvas_roles.js';
+import { findRoles, firstSampler, latentSize, placeRoles, positiveWords, sizeNode } from '../web/modules/canvas_roles.js';
 
 class Graph {
     constructor() { this._nodes = []; this.links = {}; this.serial = 0; }
@@ -112,6 +112,10 @@ function txt2img() {
     assert.equal(findRoles(g, other.id).sampler, other);
     assert.equal(findRoles(g, other.id).decode, null, 'nothing decodes its latent');
     assert.throws(() => placeRoles(g, { a: { class_type: 'X', inputs: { image: ['$decode', 0] } } }, other.id), /no decode on the canvas/);
+    // A draft goes in where the picture begins: the pass on an empty latent, not one that works on its picture.
+    assert.equal(firstSampler(g), null, 'two that nothing tells apart');
+    g.wire(sampler, 0, other, 'latent_image');
+    assert.equal(firstSampler(g), sampler);
     other.mode = 4;
     assert.equal(findRoles(g).sampler, sampler);
 }
