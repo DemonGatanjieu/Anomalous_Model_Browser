@@ -40,10 +40,11 @@ assert.deepEqual(went.map(([page]) => page), ['poses', 'prompts', 'models', 'com
 assert.equal(went[0][1], 'draft:park', 'the library opens on the newest');
 
 // Home drawn twice in a row: the second, on screen, is brought up to date though the first already read the news.
-shelf = { ...shelf, combos: { count: 3, items: [] } };
+shelf = { ...shelf, combos: { count: 3, items: [] }, models: { count: 1200, items: [] } };
 homeShelf(owner);
 ({ node } = await visit());
 assert.equal(says(node, 'combos', 'count'), '3');
+assert.equal(says(node, 'models', 'none'), t('shelfNoCovers'), 'models never scanned: where covers come from');
 
 shelf = null;
 let first;

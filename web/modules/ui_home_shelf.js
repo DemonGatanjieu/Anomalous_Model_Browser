@@ -43,6 +43,7 @@ function tile(owner, { kind, page, cover, open }, found) {
     node.append(head);
     if (!found) return node; // still being read, or it could not be
     if (!found.count) node.append(el('p', 'anomalous-shelf-none', t(`shelfNone_${kind}`)));
+    else if (kind === 'models' && !items.length) node.append(el('p', 'anomalous-shelf-none', t('shelfNoCovers')));
     else if (!cover) node.append(el('p', 'anomalous-shelf-names', items.map(item => item.name).join(' · ')));
     else {
         const row = el('div', 'anomalous-shelf-covers');
