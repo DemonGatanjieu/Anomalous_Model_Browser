@@ -53,11 +53,12 @@ export function drawBeat(box, task, refresh) {
     box.replaceChildren(...parts);
 }
 
-/** How long the AI of `task` has been quiet, in words ("12 分钟", "3 小时"). */
+/** How long the AI of `task` has been quiet, in words ("12 分钟", "3 小时", "4 天"). */
 function quietFor(task) {
     const last = (task.steps || []).filter(step => step.kind !== 'user').reduce((at, step) => Math.max(at, step.at || 0), task.started || 0);
     const minutes = Math.max(1, Math.round((Date.now() / 1000 - last) / 60));
-    return minutes < 90 ? t('copilotMinutes', { count: minutes }) : t('copilotHours', { count: Math.round(minutes / 60) });
+    if (minutes < 90) return t('copilotMinutes', { count: minutes });
+    return minutes < 48 * 60 ? t('copilotHours', { count: Math.round(minutes / 60) }) : t('copilotDays', { count: Math.round(minutes / 1440) });
 }
 
 /** "Copy a nudge": the line that sends the AI back to this task, for the user to paste into the AI app. */

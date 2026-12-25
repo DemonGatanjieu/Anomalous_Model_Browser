@@ -144,9 +144,14 @@ function mount(panel = null) {
     if (panel) panel.replaceChildren(root);
     else if (root.parentElement !== home) home.append(root);
     parts.body.scrollTop = top;
-    sizes ||= new ResizeObserver(() => { if (isOpen()) fit(); else sync.dropStart(); }); // the window closed or went to another page: the start looks at the canvas no more
+    sizes ||= new ResizeObserver(() => { // the window closed or went to another page: the start looks at the canvas no more
+        if (!isOpen()) return sync.dropStart();
+        fit();
+        stayAtFoot();
+    });
     sizes.disconnect();
     sizes.observe(home);
+    sizes.observe(parts.body); // lower for a question or a longer message under it
     fit();
     tellMoved();
 }
@@ -248,7 +253,7 @@ function drawHead() {
 /** Something grew: who reads at the foot stays there (read on past it, not pulled back up). */
 function stayAtFoot() {
     const { body } = state.parts;
-    if (state.stick) body.scrollTop = Math.max(body.scrollTop, footOf());
+    if (state.stick && state.task && !state.shelf) body.scrollTop = Math.max(body.scrollTop, footOf());
 }
 
 function streamCtx(task) {
