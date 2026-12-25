@@ -660,18 +660,6 @@
     text-align: center;
 }
 
-/* "Let the AI do it" (ui_home.js): one row, all of it the way in (the name's ::after covers it), the connect button above that. */
-.anomalous-home-ai { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 18px; border: 1px solid var(--amb-border); border-radius: 14px; background: rgba(var(--amb-ink-rgb), 0.04); }
-.anomalous-home-ai:hover { border-color: color-mix(in srgb, var(--amb-link) 40%, transparent); background: rgba(var(--amb-ink-rgb), 0.07); }
-.anomalous-home-ai:has(> .anomalous-home-ai-open:focus-visible) { outline: 2px solid var(--amb-link); outline-offset: 2px; }
-.anomalous-home-ai > .anomalous-tb-icon { grid-row: 1 / span 2; color: var(--amb-link); }
-.anomalous-home-ai-open { grid-column: 2; justify-self: start; padding: 0; border: 0; background: none; color: var(--amb-text-main); font: inherit; font-weight: 600; cursor: pointer; }
-.anomalous-home-ai-open:focus-visible { outline: none; }
-.anomalous-home-ai-open::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
-.anomalous-home-ai-say { grid-column: 2; margin: 0; color: var(--amb-text-muted); font-size: 13px; line-height: 1.5; }
-.anomalous-home-ai-say.is-warn { color: var(--amb-warn-text); }
-.anomalous-home-ai > .anomalous-home-link { position: relative; z-index: 1; grid-row: 1 / span 2; grid-column: 3; }
-
 /* The everyday four: two to a row at the page's width, one when narrow. A card is one button whose
    ::after covers it (the whole card opens the page); "+ Import models" sits above that. */
 .anomalous-home-mains {

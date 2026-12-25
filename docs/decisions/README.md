@@ -460,7 +460,7 @@ user's decision (which model to download, how much) says so, and the AI asks the
 
 The list never blocks a page, never opens by itself for someone who already used AMB, and is gone once done; it can be
 called back. Page tips and tours are not replaced: what a page needs explained belongs in the page's own words.
-Home shows the list, the four everyday jobs and one line to the AI. The other tools have one place, "More" on the rail.
+Home shows the list, the four everyday jobs and one box to draw from or hand to an AI (AD-044). The other tools have one place, "More" on the rail.
 
 ## AD-042 — Handing something to the AI is always the one box beside the canvas
 
@@ -481,3 +481,16 @@ app). OpenCode's link must name a folder, where its AI may change files unasked:
 the models or workflows. A page is never told whether an app came up, so the line is always copied on the same press and
 the page says what to do if nothing did. Starting an AI in the background, or waking one whose turn has ended, is not done:
 it would spend the user's allowance without a press.
+
+## AD-044 — Home is one box: say what to draw; an AI is one of two ways, not the entrance
+
+Home had doors to rooms and nowhere to say what one came for. Someone without an AI app met a line about AIs; someone with
+one had to know the co-pilot. Hiding what concerns AIs until one is connected was considered and dropped: nobody finds what
+is not shown. Now there is one sentence and two buttons, "Draw it" and "Hand to AI", and both are always there.
+
+"Draw it" is not a second workflow engine. It fills the prompt of a workflow that exists (AMB's one-pass example on the
+user's model, one they saved, or the open canvas) and queues it, off the canvas, so nothing the user has open changes.
+It decides three things and shows each: what draws (changed with one press), the English a model that reads only English
+is given, and the steps and cfg, which come from the model author's own example pictures. No strength, style or added
+word is chosen for the user. The picture carries its whole workflow, so everything AMB does with a picture works on it, and a
+result worth keeping becomes an ordinary workflow card.

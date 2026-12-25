@@ -62,7 +62,7 @@ async function settled() {
 }
 
 /** `done()` once every prompt of `ids` has ended, or left ComfyUI's queue another way (the user cleared it). */
-function whenEnded(ids, done) {
+export function whenEnded(ids, done) {
     const left = new Set(ids);
     let over = false;
     const finish = () => {

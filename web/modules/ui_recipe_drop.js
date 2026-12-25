@@ -44,8 +44,8 @@ function draftOf(workflow) {
     return { ...draft, workflow: kept };
 }
 
-/** Keeps one dropped file: { name } once kept, { name, reason } when not, { name, shown } for a package's own window. */
-async function keepFile(owner, file) {
+/** Keeps one dropped file, as `given` when it has a name to go by: { name } once kept, { name, reason } when not, { name, shown } for a package's own window. */
+async function keepFile(owner, file, given = '') {
     const kind = classifyDroppedWorkflowFile(file.name, file.type);
     if (kind === 'unsupported') return { name: file.name, reason: 'unsupported' };
     if (kind === 'zip') return await importRecipePackageFile(owner, file) ? { name: file.name, shown: true } : { name: file.name, reason: 'not_package' };
@@ -54,7 +54,7 @@ async function keepFile(owner, file) {
     if (!found.ok) return { name: file.name, reason: found.reason };
     const draft = draftOf(found.workflow);
     const name = deriveDroppedRecipeName({
-        fileName: file.name, explicitName: found.name, promptPositive: draft.metadata?.promptPositive?.[0], fallback: t('recipeUntitled'),
+        fileName: file.name, explicitName: given || found.name, promptPositive: draft.metadata?.promptPositive?.[0], fallback: t('recipeUntitled'),
     });
     const thumbnail = kind === 'image' ? await pictureCover(file).catch(() => null) : null;
     await persistRecipe(draft, {
@@ -62,6 +62,12 @@ async function keepFile(owner, file) {
         saveModelPreviewSnapshots: true, verifyModelIdentities: false,
     });
     return { name };
+}
+
+/** Keeps the workflow of the picture at `url` as a card called `name`, the picture its cover: as keepFile answers. */
+export async function keepPictureWorkflow(url, filename, name) {
+    const blob = await (await fetch(url)).blob();
+    return keepFile(null, new File([blob], filename, { type: blob.type }), name);
 }
 
 function tell({ saved, skipped }) {

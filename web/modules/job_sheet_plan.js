@@ -63,6 +63,13 @@ export function outcomeOf(record) {
     return { outcome: 'error', why: `${where}${failure.exception_message || ''}`.trim().slice(0, 300) };
 }
 
+/** ComfyUI's own words when it refuses a run. */
+export function refusal(failure) {
+    const response = failure?.response;
+    const nodes = Object.values(response?.node_errors || {}).flatMap(item => (item?.errors || []).map(error => `${item.class_type}: ${error.message} ${error.details || ''}`.trim()));
+    return (nodes[0] || response?.error?.message || failure?.message || String(failure)).slice(0, 300);
+}
+
 /** Milliseconds left of the pause after a run that ended at `ended` (0 at the start or with no pause). */
 export const restLeft = (sheet, ended, now) => (sheet.pause > 0 && ended ? Math.max(0, ended + sheet.pause * 1000 - now) : 0);
 

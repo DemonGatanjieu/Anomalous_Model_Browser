@@ -19,7 +19,7 @@ from . import lllite_fit, model_guide, workflow_route
 
 FOLDER = os.path.join(os.path.dirname(__file__), "examples")
 PREFIX = "example:"
-ORDER = ("text_to_picture", "two_pass", "two_pass_anima", "two_pass_anima_tile", "two_pass_anima_character", "picture_to_picture", "repaint")
+ORDER = ("text_to_picture", "text_to_picture_anima", "two_pass", "two_pass_anima", "two_pass_anima_tile", "two_pass_anima_character", "picture_to_picture", "repaint")
 LOADERS = ("CheckpointLoaderSimple", "UNETLoader", "CLIPLoader", "VAELoader", "AnimaLLLiteApply_sdscripts")
 FAMILIES = {"sd": ("SDXL", "SD 1.x"), "anima": ("anima",)}  # what the examples' settings suit
 FOR_MODELS = {"sd": "SDXL, SD 1.5", "anima": "Anima"}
@@ -90,8 +90,9 @@ def _lacks(example, info, fills):
     return packs + [{"model": kind} for kind in LOADERS if kind in kinds and kind in info and not fills.get(kind)]
 
 
-def read(example_id):
-    """Example `example_id` on files that are here (those missing stay blank), or None when there is no such example."""
+def read(example_id, model=""):
+    """Example `example_id` on files that are here (those missing stay blank), its main loader on `model` when given, or None
+    when there is no such example."""
     example = EXAMPLES.get(example_id)
     if not example:
         return None
@@ -101,6 +102,8 @@ def read(example_id):
     if tile and any(node["type"] == "AnimaLLLiteApply_sdscripts" for node in example["workflow"]["nodes"]):
         # a Tile made for the 2B models stops the run on a larger one: open on one it fits, when there is one
         fills["UNETLoader"] = _model(info, "UNETLoader", "unet_name", "anima", lambda name: not lllite_fit.problem(name, tile)) or fills["UNETLoader"]
+    if model:
+        fills.update({kind: model for kind in ("CheckpointLoaderSimple", "UNETLoader")})
     workflow = json.loads(json.dumps(example["workflow"]))
     for node in workflow["nodes"]:
         if node["type"] in fills:

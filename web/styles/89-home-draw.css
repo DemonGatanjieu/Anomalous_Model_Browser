@@ -1,0 +1,52 @@
+/* Home's box 「想画什么？」 (ui_home_draw.js): the words, what draws them, the two ways to go; the line saying how it goes;
+   what this visit drew, the newest large with what can be done with it beside it (under it when narrow). */
+.anomalous-draw { container: amb-draw / inline-size; display: flex; flex-direction: column; gap: 12px; color: var(--amb-text-main); font-size: 14px; }
+.anomalous-draw [hidden] { display: none; }
+.anomalous-draw-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: rgba(var(--amb-ink-rgb), 0.05); border: 1px solid var(--amb-border); border-radius: 18px; }
+.anomalous-draw-card:focus-within { border-color: var(--amb-link); }
+/* scroll-clip: none (a text field) */
+.anomalous-draw-words { width: 100%; min-height: 56px; max-height: 220px; padding: 2px 4px; color: var(--amb-text-main); background: none; border: 0; outline: 0; box-sizing: border-box; font: inherit; font-size: 17px; line-height: 1.6; resize: none; field-sizing: content; }
+.anomalous-draw-words::placeholder { color: var(--amb-text-muted); }
+.anomalous-draw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.anomalous-draw-doing { display: flex; gap: 8px; margin-inline-start: auto; }
+.anomalous-draw-way { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 340px; padding: 5px 12px 5px 6px; color: var(--amb-text-soft); background: none; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 13px; }
+.anomalous-draw-way:hover { background: rgba(var(--amb-ink-rgb), 0.07); border-color: var(--amb-border); }
+.anomalous-draw-cover { position: relative; flex: none; width: 28px; height: 28px; overflow: hidden; border-radius: 7px; }
+.anomalous-draw-cover > * { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-draw-with { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-draw-change { flex: none; color: var(--amb-link); }
+.anomalous-draw-hand, .anomalous-draw-go { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: 14.5px; font-weight: 650; white-space: nowrap; }
+.anomalous-draw-hand { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.07); border: 1px solid var(--amb-border); }
+.anomalous-draw-hand:hover { border-color: var(--amb-link); }
+.anomalous-draw-go { min-width: 108px; color: var(--amb-btn-primary-text); background: var(--amb-btn-primary-bg); border: 1px solid transparent; }
+.anomalous-draw-go:hover:not(:disabled) { background: var(--amb-btn-primary-hover); }
+.anomalous-draw-go:disabled { opacity: 0.45; cursor: default; }
+.anomalous-draw-go.is-stop, .anomalous-draw-go.is-stop:hover:not(:disabled) { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.12); border-color: var(--amb-border); }
+.anomalous-draw-say { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 6px; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.6; }
+.anomalous-draw-say.is-bad { color: var(--amb-warn-text); }
+.anomalous-draw-track { flex: 1; min-width: 120px; height: 5px; overflow: hidden; background: rgba(var(--amb-ink-rgb), 0.12); border-radius: 999px; }
+.anomalous-draw-track::before { content: ""; display: block; width: 30%; height: 100%; background: var(--amb-link); border-radius: inherit; animation: amb-draw-wait 1.6s ease-in-out infinite alternate; }
+.anomalous-draw-track.is-known::before { width: calc(var(--share) * 100%); animation: none; transition: width 0.25s; }
+@keyframes amb-draw-wait { to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) { .anomalous-draw-track::before { animation: none; transition: none; } }
+.anomalous-draw-small { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px; color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.07); border: 1px solid var(--amb-border); border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 600; }
+.anomalous-draw-small:hover:not(:disabled) { border-color: var(--amb-link); }
+.anomalous-draw-small:disabled { opacity: 0.5; cursor: default; }
+.anomalous-draw-made { display: grid; grid-template-columns: auto minmax(190px, 1fr); gap: 16px; align-items: start; }
+.anomalous-draw-picture { display: block; padding: 0; overflow: hidden; background: rgba(var(--amb-ink-rgb), 0.05); border: 0; border-radius: 14px; line-height: 0; cursor: zoom-in; }
+.anomalous-draw-picture > img { max-width: 100%; max-height: min(420px, 48vh); }
+.anomalous-draw-next { display: flex; flex-direction: column; align-items: stretch; gap: 8px; max-width: 300px; }
+.anomalous-draw-sent { margin: 4px 2px 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.anomalous-draw-others { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.anomalous-draw-other { width: 48px; height: 60px; padding: 0; overflow: hidden; background: none; border: 2px solid transparent; border-radius: 9px; line-height: 0; }
+.anomalous-draw-other[aria-pressed="true"] { border-color: var(--amb-link); }
+.anomalous-draw-other > img { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-draw-warn { margin: 0; padding: 0 6px; color: var(--amb-warn-text); font-size: 13px; line-height: 1.6; }
+.anomalous-draw :is(button, textarea):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-draw-words:focus-visible { outline: 0; }
+@container amb-draw (max-width: 520px) {
+    .anomalous-draw-made { grid-template-columns: minmax(0, 1fr); }
+    .anomalous-draw-next { max-width: none; }
+    .anomalous-draw-doing { flex: 1; }
+    .anomalous-draw-doing > * { flex: 1; }
+}

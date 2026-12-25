@@ -15,7 +15,7 @@
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { readDetached } from './detached_graph.js';
-import { jobOf, outcomeOf, restLeft, room, seedOf, slotsOf } from './job_sheet_plan.js';
+import { jobOf, outcomeOf, refusal, restLeft, room, seedOf, slotsOf } from './job_sheet_plan.js';
 import { fillPlan } from './mcp_fill.js';
 import { aiWords, canvasPrompts, firstTime, languageProblem } from './prompt_language.js';
 import { applySeeds, compiled, seedWidgets } from './snapshot_plan.js';
@@ -54,13 +54,6 @@ function setSheet(next) {
 export const jobSheet = () => ({ sheet, mine: looping, resting: Math.max(0, resting - Date.now()) });
 
 export const onJobSheet = watcher => watchers.add(watcher);
-
-/** ComfyUI's own words when it refuses a run. */
-function refusal(failure) {
-    const response = failure?.response;
-    const nodes = Object.values(response?.node_errors || {}).flatMap(item => (item?.errors || []).map(error => `${item.class_type}: ${error.message} ${error.details || ''}`.trim()));
-    return (nodes[0] || response?.error?.message || failure?.message || String(failure)).slice(0, 300);
-}
 
 function fill(graph, row) {
     for (const { plan } of fillPlan(graph, slotsOf(row)).plans) for (const [widget, value] of plan) widget.value = value;

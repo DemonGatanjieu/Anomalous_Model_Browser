@@ -165,11 +165,12 @@ class ExampleTests(unittest.TestCase):
         self.assertNotIn("examples", result)
 
     def test_they_are_found_in_the_words_people_use(self):
-        for query, name in (("图生图", "Example: picture to picture"), ("img2img", "Example: picture to picture"), ("文生图", "Example: text to picture")):
+        for query, *names in (("图生图", "Example: picture to picture"), ("img2img", "Example: picture to picture"),
+                              ("文生图", "Example: text to picture", "Example: text to picture on Anima")):
             with self.subTest(query=query):
                 listed = self.listed(query)
-                self.assertEqual([item["name"] for item in listed["workflows"]], [name])
-                self.assertNotIn(name, listed["examples"], "no need to name it twice")
+                self.assertEqual([item["name"] for item in listed["workflows"]], names)
+                self.assertFalse(set(names) & set(listed["examples"]), "no need to name it twice")
 
     def test_a_long_list_is_short_enough_for_an_ai_to_read(self):
         data = {"params": {"steps": 20, "text": "x" * 900}, "notes": "n" * 300}

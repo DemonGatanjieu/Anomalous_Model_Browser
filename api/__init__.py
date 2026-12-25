@@ -5,7 +5,7 @@ from . import (
     local_guard, lora_info, mcp_server, model_download, model_import, model_placement, translation_routes, version_manager, tts_version, backup,
     network_check, model_heads, model_usage, usage_ledger, sidecar_layout, ai_tasks_routes, snapshot_routes, workflow_saves, example_workflows,
     ai_apps, first_steps, model_guide, job_sheets, prompt_language, lllite_fit, description_translation, voice_covers, rail_hints, workflow_import, reading_view_ai, recipe_model_fix,
-    control_extract, official_template_routes, pose_routes, draft_routes, sandbox, link_fetch, skill_pack_install, skill_pack_reading, style_bundle,
+    control_extract, official_template_routes, pose_routes, draft_routes, draw_here, sandbox, link_fetch, skill_pack_install, skill_pack_reading, style_bundle,
 )
 from .scanner import *
 from .config import *
@@ -115,6 +115,7 @@ def setup_routes(app):
     # Recipe Routes
     app.router.add_get('/anomalous/recipes', recipes.api_get_recipes)
     app.router.add_get('/anomalous/example_workflows', example_workflows.api_examples)
+    draw_here.register_routes(app)
     app.router.add_get('/anomalous/recipe_full', recipes.api_get_recipe_full)
     app.router.add_get('/anomalous/recipe_asset', recipes.api_get_recipe_asset)
     app.router.add_get('/anomalous/recipe_gallery', recipes.api_get_recipe_gallery)

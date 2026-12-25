@@ -16,6 +16,7 @@
 import json
 import os
 from collections import Counter
+from statistics import median_low
 
 import folder_paths
 
@@ -55,29 +56,29 @@ def base_of(file_path):
     return meta.get("baseModel") or meta.get("base_guess") or ""
 
 
-def _main_base(value):
-    """The base model of a main loader's choice (its drop-down value), or ""."""
+def main_path(value):
+    """The file of a main loader's choice (its drop-down value), or None."""
     for folder_type in MAIN_TYPES:
         try:
             path = folder_paths.get_full_path(folder_type, value)
         except (KeyError, TypeError):
             path = None
         if path:
-            return base_of(path)
-    return ""
+            return path
+    return None
+
+
+def _main_base(value):
+    """The base model of a main loader's choice, or ""."""
+    path = main_path(value)
+    return base_of(path) if path else ""
 
 
 def main_params(value):
     """How many parameters the drawing model of a main loader's choice (its drop-down value) has, from
     its header; 0 when it is not found or its header cannot tell."""
-    for folder_type in MAIN_TYPES:
-        try:
-            path = folder_paths.get_full_path(folder_type, value)
-        except (KeyError, TypeError):
-            path = None
-        if path:
-            return diffusion_params(path)
-    return 0
+    path = main_path(value)
+    return diffusion_params(path) if path else 0
 
 
 def lora_paths(values):
@@ -176,13 +177,26 @@ def _record(file_path):
     return None
 
 
+def _made_with(record):
+    """The settings of the example pictures in a kept record, those that say any."""
+    return [image.get("meta") for image in (record or {}).get("images") or []
+            if isinstance(image, dict) and isinstance(image.get("meta"), dict)][:MAX_EXAMPLES]
+
+
+def usual_run(file_path):
+    """The steps and cfg in the middle of the author's example pictures' ({} for what none says): a fast model runs few
+    steps at a low cfg, and only its author's pictures say so for sure."""
+    metas = _made_with(_record(file_path))
+    found = {key: [n for n in (_number(meta.get(name)) for meta in metas) if n] for key, name in (("steps", "steps"), ("cfg", "cfgScale"))}
+    return {key: median_low(numbers) for key, numbers in found.items() if numbers}
+
+
 def example_settings(file_path, folder_type, sha256=""):
     """What the author's example pictures were made with: {"pictures": n, "sampler" / "scheduler" /
     "size": [the most used, in how many], "steps" / "cfg" / "clip_skip" / "lora_weight": "25" or
     "20–30"}, unknown ones left out; {} when nothing is kept."""
     record = _record(file_path)
-    metas = [image.get("meta") for image in (record or {}).get("images") or []
-             if isinstance(image, dict) and isinstance(image.get("meta"), dict)][:MAX_EXAMPLES]
+    metas = _made_with(record)
     if not metas:
         return {}
     sizes = [meta.get("Size") or (f"{meta['width']}x{meta['height']}" if meta.get("width") and meta.get("height") else "")

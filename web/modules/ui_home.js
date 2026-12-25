@@ -1,24 +1,21 @@
 /**
- * The home page: while it is not done, the getting-started list (ui_first_steps.js); the four everyday tasks, large,
- * each with its picture and line, the same four as the rail's own pages (models, with "+ Import models" beside it and
- * dropped model files imported; Model check; the gallery; workflows); one row to hand something to an AI, with which AI
- * app came last; one quiet footer line (that list again, help and feedback: the settings page's Help tab, star); and
+ * The home page: the box to draw from, or to hand to an AI (ui_home_draw.js); while it is not done, the getting-started
+ * list (ui_first_steps.js); the four everyday tasks, large, each with its picture and line, the same four as the rail's
+ * own pages (models, with "+ Import models" beside it and dropped model files imported; Model check; the gallery;
+ * workflows); one quiet footer line (that list again, help and feedback: the settings page's Help tab, star); and
  * the latest activity. Every other page is in the rail's More. Rendered again on each visit so text follows the language.
  */
 
-import { dayLabel, timeLabel } from './activity_log.js';
 import { openRepoPage } from './feedback.js';
 import { translate as t } from './locales.js';
 import { PAGE_ICONS } from './ui_shell_rail.js';
 import { TOOL_ICONS } from './tool_registry.js';
 import { renderRecentActivity } from './ui_activity.js';
 import { fadeIn } from './ui_ai_art.js';
-import { openConnectGuide } from './ui_ai_connect.js';
-import { icon } from './ui_ai_icons.js';
-import { readStarters } from './ai_start_scenes.js';
-import { openAiTask, renderRecentAiTasks } from './ui_ai_workbench.js';
+import { renderRecentAiTasks } from './ui_ai_workbench.js';
 import { button, el } from './ui_dom.js';
 import { firstSteps, showFirstSteps } from './ui_first_steps.js';
+import { homeDraw } from './ui_home_draw.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { openSettingsPage } from './ui_settings_page.js';
 
@@ -60,23 +57,6 @@ function mainCard(owner, card) {
     return node;
 }
 
-/** "Let the AI do it": the row opens the box beside the canvas to say what; under its name, which AI app came last. */
-function aiRow(owner) {
-    const row = el('section', 'anomalous-home-ai');
-    const open = button('anomalous-home-ai-open', t('aiStartTitle'), () => openAiTask(owner, null));
-    const say = el('p', 'anomalous-home-ai-say', t('aiStartLead'));
-    const app = button('anomalous-home-link', t('aiConnect'), () => openConnectGuide());
-    row.append(icon('sparkle', 22), open, say, app);
-    void readStarters().then((data) => {
-        if (!data?.app) return;
-        const { client, when, tools } = data.app;
-        const short = tools === 'core' || tools === 'mine'; // such a list cannot take a task handed over here
-        say.textContent = short ? t('aiStartShortList', { client }) : t('aiLastVisit', { client, when: `${dayLabel(when)} ${timeLabel(when)}` });
-        say.classList.toggle('is-warn', short);
-    });
-    return row;
-}
-
 /** Quiet single-line footer: the getting-started list again, help and feedback, the GitHub Star. */
 function homeFooter(owner) {
     const footer = el('footer', 'anomalous-home-footer');
@@ -100,7 +80,7 @@ export function renderHome(owner, panel) {
     const mains = el('div', 'anomalous-home-mains');
     mains.append(...MAIN_CARDS.map(card => mainCard(owner, card)));
     page.append(el('h1', 'anomalous-home-title', t('homeTitle')), el('p', 'anomalous-home-lead', t('homeLead')),
-        firstSteps(owner), mains, aiRow(owner), homeFooter(owner));
+        homeDraw(owner), firstSteps(owner), mains, homeFooter(owner));
     panel.replaceChildren(page);
     renderRecentActivity(owner, page);
     renderRecentAiTasks(owner, page);

@@ -13,7 +13,7 @@
 @import url("./styles/12-tts-setup.css?v=20261224-slim");
 @import url("./styles/13-script-director.css?v=20261224-slim");
 @import url("./styles/14-version-manager.css?v=20261116-layers");
-@import url("./styles/15-shell-rail.css?v=20261224-slim");
+@import url("./styles/15-shell-rail.css?v=20261225-draw");
 @import url("./styles/16-activity.css?v=20261024-feel");
 @import url("./styles/17-model-types.css?v=20261217-nowide");
 @import url("./styles/18-scan-page.css?v=20261202-seal");
@@ -90,3 +90,4 @@
 @import url("./styles/86-control-library.css?v=20261224-drafts");
 @import url("./styles/87-pack-reader.css?v=20261224-reader");
 @import url("./styles/88-first-steps.css?v=20261224-slim");
+@import url("./styles/89-home-draw.css?v=20261225-draw");
