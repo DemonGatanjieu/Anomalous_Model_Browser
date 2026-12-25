@@ -48,6 +48,7 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     const filename = await seed(page);
     const loc = selector => page.locator(selector);
     const tab = name => loc('.anomalous-rv-mode').filter({ hasText: name });
+    const openButton = loc('.anomalous-recipe-detail-view .anomalous-wfd-primary'); // the Combos page's bar has one too
     const preset = loc('.anomalous-wfd-preset').filter({ hasText: '横图' });
     const open = async () => {
         await shell();
@@ -83,11 +84,11 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await loc('.anomalous-wfd-pick').waitFor();
     await check('.anomalous-recipe-detail-view');
 
-    await loc('.anomalous-wfd-primary').filter({ hasText: '横图' }).click();
+    await openButton.filter({ hasText: '横图' }).click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });
     assert.deepEqual(await onCanvas(page), [1344, 768, 12], 'Open puts the preset on the canvas');
     await open();
-    await loc('.anomalous-wfd-primary').click();
+    await openButton.click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });
     assert.deepEqual(await onCanvas(page), [832, 1216, 30], 'without a preset, the values it was saved with');
 }

@@ -131,7 +131,6 @@ summary.anomalous-wfd-node-head > small { margin-left: 8px; }
 @container wfd (max-width: 760px) {
     .anomalous-wfd-flow-grid { gap: 5px 12px; }
     .anomalous-wfd-flow-box, .anomalous-wfd-flow-save { padding: 6px 8px; }
-    .anomalous-wfd-value-name :is(.anomalous-recipe-detail-copy, .anomalous-wfd-focus-star:not(.is-on)) { opacity: .55; }
 }
 @container wfd (max-width: 450px) {
     .anomalous-wfd-flow-grid { display: flex; flex-wrap: wrap; }

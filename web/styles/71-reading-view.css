@@ -39,6 +39,10 @@
 .anomalous-rv-draft-note { margin-left: auto; color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-rv-edit-open { margin-left: auto; background: rgba(var(--amb-ink-rgb), .05); }
 .anomalous-rv-draft-note + .anomalous-rv-edit-open { margin-left: 0; }
+@container wfd (max-width: 760px) {
+    .anomalous-rv-draft-note { flex-basis: 100%; order: 1; margin-left: 0; }
+    .anomalous-rv-draft-note + .anomalous-rv-edit-open { margin-left: auto; }
+}
 
 .anomalous-wfd-main,
 .anomalous-combo-container {

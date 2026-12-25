@@ -319,7 +319,6 @@ async function exercise(page, origin, plugin, state) {
         if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
     }
 
-    await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check }));
     await step('ai/cards', () => exerciseCards(page, { rail, check }));
     await step('copilot/ask-first', async () => {
         const grow = loc('.anomalous-copilot-tool.is-grow');
@@ -458,6 +457,7 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
+    await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // last: it leaves canvases a reload would ask about
 }
 
 export async function runSmoke() {

@@ -163,7 +163,7 @@ function savedWidgets(type, raw) {
 function valueField(parent, name, own, value, { quiet = '', video = null, link = null } = {}) {
     const text = quiet || (loraRow(value) ?? displayValue(value));
     const model = !quiet && (isModelFile(value) || loraRow(value) !== null);
-    const field = appendText(parent, 'div', '', `anomalous-wfd-value${quiet ? ' is-quiet' : model ? ' is-model' : text.length > SHORT ? ' is-wide' : ''}`);
+    const field = appendText(parent, 'div', '', `anomalous-wfd-value${quiet ? ' is-quiet' : model ? ' is-model' : text.length > SHORT || typeof name !== 'string' ? ' is-wide' : ''}`);
     const head = appendText(field, 'span', '', 'anomalous-wfd-value-name');
     if (typeof name === 'string') {
         const words = appendText(head, 'span', name);

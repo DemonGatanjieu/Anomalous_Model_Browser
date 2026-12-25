@@ -110,6 +110,8 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
 
 .anomalous-wfd-primary:hover { background: var(--amb-btn-primary-hover); }
 .anomalous-wfd-primary:disabled { opacity: 0.6; cursor: default; }
+/* it may carry a preset's name */
+.anomalous-recipe-detail-view .anomalous-wfd-primary { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .anomalous-wfd-body {
     display: flex;
@@ -368,10 +370,18 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
 /* Narrow details (docked, or a small window): tighter spacing. */
 @container wfd (max-width: 760px) {
     .anomalous-wfd-bar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+    .anomalous-recipe-detail-view .anomalous-wfd-title { flex: 1 1 100px; }
+    .anomalous-recipe-detail-view .anomalous-wfd-bar-status { flex: 1 1 60px; }
+    .anomalous-recipe-detail-view .anomalous-wfd-primary { max-width: 230px; }
     .anomalous-wfd-main { padding: 12px 12px 20px; }
     .anomalous-wfd-frame { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    /* the picture on top, the others made with these values beside it */
     .anomalous-wfd-side { position: static; }
-    .anomalous-wfd-lead :is(img, video) { width: auto; max-width: 100%; max-height: 42vh; }
+    .anomalous-wfd-side:not(.is-tall) { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr); gap: 6px 14px; }
+    .anomalous-wfd-side:not(.is-tall) > .anomalous-wfd-lead { grid-row: 1 / span 2; }
+    .anomalous-wfd-side > .anomalous-wfd-muted { align-self: end; }
+    .anomalous-wfd-lead :is(img, video) { width: auto; max-width: 100%; max-height: 32vh; }
+    .anomalous-wfd-lead-none { min-height: 90px; }
     .anomalous-wfd-strip { grid-template-columns: repeat(auto-fill, 72px); }
 }
 
