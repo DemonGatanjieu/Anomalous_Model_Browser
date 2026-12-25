@@ -2,18 +2,18 @@
  * The presets of a workflow's details (ui_recipe_detail.js), the same row on 阅读 and 参数: the workflow's
  * own values, then each saved preset unlike them, newest first, each a card with the newest picture made
  * with its values, its name and what it sets otherwise in words (preset_changes.js). A press shows the page
- * by it: the pictures, the models and every value. On 参数 one is added beside the heading. The pictures are looked up
+ * by it: the pictures, the models and every value; one changed on the page and not saved says so. On 参数 the canvas is saved as
+ * one beside the heading. The pictures are looked up
  * once (/anomalous/parameter_pictures, one pass over the recent outputs), kept on ctx. The changes in full
  * (appendChanges) are painted for the versions too (ui_recipe_versions.js).
  */
 
 import { translate as t } from './locales.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
-import { editNewSet, listedSets, saveCanvasAsSet } from './ui_recipe_sets.js';
+import { listedSets, saveCanvasAsSet } from './ui_recipe_sets.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { recipeCoverUrl } from './ui_recipe_cards.js';
 import { previewIsVideo } from './ui_recipe_media.js';
-import { openPopupMenu } from './ui_popup_menu.js';
 import { renderStaleBar } from './ui_preset_stale.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { workflowParams } from './ui_param_set_keys.js';
@@ -22,6 +22,7 @@ import { textDifference } from './param_compare.js';
 import { paramLabel, shownValue } from './reading_view.js';
 import { shownFlow } from './ui_recipe_flow.js';
 import { shortName } from './recipe_flow.js';
+import { pageValues } from './page_edits.js';
 
 const MAX_ASKED = 64; // signatures the server takes at once
 const SHOWN = 8; // changes shown in full before "N more"
@@ -160,7 +161,7 @@ export function lookUpPictures(ctx, datas) {
 /** The newest picture made with the values shown (preset or version `shown`'s, or the workflow's own), once looked up; or null. */
 export const newestPicture = (ctx, shown) => ctx.pictures?.found[signatureOf(shown ? shown.data : ctx.recipe)]?.newest || null;
 
-function presetCard(row, ctx, { file, name, title, picture, words, active }) {
+function presetCard(row, ctx, { file, name, title, picture, words, active, saved }) {
     const card = button(row, '', `anomalous-wfd-preset${active ? ' is-active' : ''}`);
     card.setAttribute('aria-pressed', String(active));
     card.title = title;
@@ -175,10 +176,8 @@ function presetCard(row, ctx, { file, name, title, picture, words, active }) {
     const body = appendText(card, 'span', '', 'anomalous-wfd-preset-body');
     appendText(body, 'strong', name, 'anomalous-wfd-preset-name');
     words(appendText(body, 'span', '', 'anomalous-wfd-preset-words'));
-    card.onclick = () => {
-        ctx.parameterState.editor = null;
-        ctx.select('set', file);
-    };
+    if (pageValues(ctx, saved)?.draft) appendText(body, 'span', t('presetCardUnsaved'), 'anomalous-wfd-preset-unsaved');
+    card.onclick = () => ctx.select('set', file);
 }
 
 /** The words under a preset's name; the first few changes, all of them in the tooltip. */
@@ -191,7 +190,7 @@ function changeWords(ctx, notebook) {
     return { title: changes.map(plain).join('\n'), paint: parent => cardChanges(sets).forEach(change => paintShort(parent, change)) };
 }
 
-/** Draws the row into `parent`; `add`: with the button that makes a new one (参数). Without presets 阅读 has no row. */
+/** Draws the row into `parent`; `add`: with the button that saves the canvas as a new one (参数). Without presets 阅读 has no row. */
 export function renderPresetCards(parent, ctx, { add = false } = {}) {
     const { owner, recipe, parameterState, view } = ctx;
     const sets = listedSets(recipe, parameterState.notebooks);
@@ -203,24 +202,21 @@ export function renderPresetCards(parent, ctx, { add = false } = {}) {
     const head = appendText(box, 'div', '', 'anomalous-wfd-presets-head');
     appendText(head, 'h3', t('recipeParameterSnapshots'), 'anomalous-rv-heading');
     const row = appendText(box, 'div', '', 'anomalous-wfd-preset-row');
-    const shows = file => !parameterState.editor && view.filename === file;
+    const shows = file => view.filename === file;
     presetCard(row, ctx, {
-        file: null, name: t('workflowOwnValues'), title: t('workflowOwnValuesHint'), active: shows(null),
+        file: null, saved: null, name: t('workflowOwnValues'), title: t('workflowOwnValuesHint'), active: shows(null),
         picture: pictureOf(recipe) || (previewIsVideo(cover) ? '' : cover), words: (parent) => { parent.textContent = t('presetCardOwn'); },
     });
     for (const notebook of sets) {
         const { title, paint } = changeWords(ctx, notebook);
         const name = notebook.name || t('recipeParameterUntitled');
-        presetCard(row, ctx, { file: notebook.filename, name, title: [name, title].filter(Boolean).join('\n'), picture: pictureOf(notebook.data), words: paint, active: shows(notebook.filename) });
+        presetCard(row, ctx, { file: notebook.filename, saved: notebook, name, title: [name, title].filter(Boolean).join('\n'), picture: pictureOf(notebook.data), words: paint, active: shows(notebook.filename) });
     }
     if (parameterState.status === 'error') appendText(box, 'p', t('recipeParameterLoadError'), 'anomalous-wfd-muted');
     if (add) {
-        const make = button(head, `+ ${t('workflowPresetAdd')}`, 'anomalous-rv-button');
+        const make = button(head, `+ ${t('recipeParameterReadCurrent')}`, 'anomalous-rv-button');
         make.title = t('workflowPresetAddHint');
-        make.onclick = () => openPopupMenu(make, [
-            { label: t('recipeParameterReadCurrent'), run: () => saveCanvasAsSet(ctx) },
-            { label: t('workflowPresetFromShown'), run: () => editNewSet(ctx, ctx.notebook?.data) },
-        ]);
+        make.onclick = () => saveCanvasAsSet(ctx);
     }
     renderStaleBar(box, ctx);
 }

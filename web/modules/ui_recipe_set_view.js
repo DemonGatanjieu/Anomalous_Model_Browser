@@ -7,11 +7,10 @@
 import { translate as t } from './locales.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
-import { renderParameterNotebookEditor } from './ui_preset_editor.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
 import { renderRecipeModels } from './ui_recipe_models.js';
 import { missingCounts } from './workflow_model_fix.js';
-import { deleteSet, editNewSet, renameSet } from './ui_recipe_sets.js';
+import { deleteSet, renameSet } from './ui_recipe_sets.js';
 import { openParamCompare } from './ui_param_compare.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { focusTest } from './recipe_focus.js';
@@ -94,13 +93,15 @@ function applyToCanvas(source, applyButton, status) {
 
 function setHead(main, ctx, notebook, source) {
     const { recipe } = ctx;
-    const name = notebook ? notebook.name || t('recipeParameterUntitled') : t('workflowOwnValues');
+    const saved = notebook?.draft ? notebook.saved : notebook;
+    const plain = saved ? saved.name || t('recipeParameterUntitled') : t('workflowOwnValues');
+    const name = notebook?.draft ? t('pageChangedName', { name: plain }) : plain;
     const head = document.createElement('div');
     head.className = 'anomalous-wfd-set-head';
     const titles = document.createElement('div');
     titles.className = 'anomalous-wfd-set-titles';
     const heading = appendText(titles, 'h2', name, 'anomalous-wfd-set-title');
-    if (notebook) heading.title = dateText(notebook.timestamp);
+    if (saved) heading.title = dateText(saved.timestamp);
     const actions = document.createElement('div');
     actions.className = 'anomalous-wfd-actions';
     const status = document.createElement('small');
@@ -112,9 +113,10 @@ function setHead(main, ctx, notebook, source) {
     const own = { workflow: recipe.workflow, label: t('workflowOwnValues') };
     const mine = { workflow: source.workflow, label: name };
     const hand = button(actions, `✦ ${t('aiHand')}`, 'anomalous-wf-filter');
-    hand.title = t('workflowHandHint');
+    hand.title = t(notebook?.draft ? 'workflowHandUnsaved' : 'workflowHandHint');
+    hand.disabled = Boolean(notebook?.draft);
     // the AI runs it by name: run_workflow(workflow="workflow / preset") applies the preset (api/mcp_fill.py)
-    hand.onclick = () => void handWorkflowToAi(notebook ? `${recipe.name} / ${notebook.name}` : recipe.name);
+    hand.onclick = () => void handWorkflowToAi(saved ? `${recipe.name} / ${saved.name}` : recipe.name);
     const compare = button(actions, `⇄ ${t('workflowCompare')}`, 'anomalous-wf-filter');
     compare.onclick = () => {
         openPopupMenu(compare, [
@@ -122,15 +124,14 @@ function setHead(main, ctx, notebook, source) {
             { label: t('compareWithCanvas'), run: () => openParamCompare(mine, { canvas: true }, { focus: focusTest(recipe) }) },
         ]);
     };
-    const more = button(actions, '⋯', 'anomalous-wf-icon-btn');
-    more.title = t('notebookMore');
-    more.onclick = () => openPopupMenu(more, [
-        { label: t('workflowSetCopy'), run: () => editNewSet(ctx, source) },
-        ...(notebook ? [
-            { label: t('recipeParameterRename'), run: () => renameSet(ctx, notebook) },
-            { label: t('recipeParameterDelete'), danger: true, run: () => deleteSet(ctx, notebook) },
-        ] : []),
-    ]);
+    if (saved) {
+        const more = button(actions, '⋯', 'anomalous-wf-icon-btn');
+        more.title = t('notebookMore');
+        more.onclick = () => openPopupMenu(more, [
+            { label: t('recipeParameterRename'), run: () => renameSet(ctx, saved) },
+            { label: t('recipeParameterDelete'), danger: true, run: () => deleteSet(ctx, saved) },
+        ]);
+    }
     head.append(titles, actions);
     main.append(head, status);
 }
@@ -148,22 +149,19 @@ function changesLine(main, ctx, notebook) {
 export function renderSetView(main, ctx) {
     const { owner, recipe, parameterState, references, notebook } = ctx;
     renderPresetCards(main, ctx, { add: true });
-    if (parameterState.editor) {
-        renderParameterNotebookEditor(appendText(main, 'div', ''), owner, recipe, parameterState, ctx.rerender);
-        return;
-    }
     const source = notebook?.data?.workflow ? notebook.data : recipe;
     setHead(main, ctx, notebook, source);
     const notes = notebook?.notes || notebook?.data?.notes;
     if (notes) appendText(main, 'p', notes, 'anomalous-wfd-summary');
-    if (notebook) changesLine(main, ctx, notebook);
+    if (notebook?.filename) changesLine(main, ctx, notebook); // the changes of the own values are on the bar
     const map = renderFlow(ctx, notebook);
     if (map) main.append(map);
     const focusSlot = appendText(main, 'div', '', 'anomalous-wfd-focus-slot');
     drawFocus(focusSlot, ctx, source);
     lookUpPreset(ctx, notebook);
+    appendText(main, 'p', t('valueHint'), 'anomalous-wfd-muted');
     renderStageParameters(main, ctx, notebook, focusStars(ctx, focusSlot, source));
-    if (notebook) return;
+    if (notebook?.filename) return;
     const note = modelsNote(references);
     foldedSection(main, {
         title: `${t('recipeDetailModelComposition')} (${references.length})`,

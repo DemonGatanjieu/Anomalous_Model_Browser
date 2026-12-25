@@ -2,7 +2,8 @@
  * A workflow's details: the bar (Back, its name edited in place, the models' state, Open and ⋯),
  * then a row of pages (ui_reading_view.js renderDetailTabs): 阅读, its reading view; 参数, its values
  * (ui_recipe_set_view.js); all its pictures; its versions (ui_recipe_versions.js), all but the pictures
- * beside those of the values shown (ui_recipe_side.js). Open puts the preset shown on the canvas with the
+ * beside those of the values shown (ui_recipe_side.js). A value or a model changed there waits in the bar at the bottom
+ * (ui_page_save_back.js) until it is saved. Open puts the preset shown on the canvas with the
  * workflow, or the version shown as it was. Opening on the
  * canvas, editing and model detail end the session. One list of the
  * workflow's models (recipe_identity.js, subgraphs opened) serves the bar, the reading view and the values;
@@ -35,6 +36,8 @@ import { anomalousAlert } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { createReading, renderDetailTabs, renderReading } from './ui_reading_view.js';
 import { checkStalePresets } from './ui_preset_stale.js';
+import { pageValues, putEdits } from './page_edits.js';
+import { createPageBar } from './ui_page_save_back.js';
 
 
 /** Hides the browser over the canvas; the Workflows page stays, so opening it again shows the list. */
@@ -139,11 +142,15 @@ async function loadPictures(url, state) {
     state.status = 'ready';
 }
 
-/** Fills preset `notebook`'s values into the workflow of card `filename` just opened; says so when that fails (it is open with its own). */
+/** Fills preset `notebook`'s values into the workflow of card `filename` just opened, then what was changed on the page and is not saved, which the canvas shows as changed too; says so when that fails (it is open with its own). */
 async function fillPreset(notebook, filename) {
+    const saved = notebook.draft ? notebook.saved : notebook;
     try {
-        applyRecipeParametersToCanvas(notebook.data);
-        canvasHolds(app.rootGraph || app.graph, filename, notebook.filename);
+        if (saved) {
+            applyRecipeParametersToCanvas(saved.data);
+            canvasHolds(app.rootGraph || app.graph, filename, saved.filename);
+        }
+        if (notebook.draft) applyRecipeParametersToCanvas(notebook.data);
     } catch (error) {
         console.error('Could not fill the preset into the opened workflow:', error);
         await anomalousAlert(t('workflowOpenPresetError', { name: notebook.name || t('recipeParameterUntitled') }));
@@ -169,6 +176,7 @@ function detailBar(owner, recipe, references, finish, shown) {
         const { preset, version } = shown();
         const one = preset || version;
         const name = one?.name || t('recipeParameterUntitled');
+        if (one?.draft && !one.saved) return void (open.textContent = `▶ ${recipeCanvasActionLabel(recipe)}`);
         const whole = recipe.workflow_scope !== 'partial';
         open.textContent = `▶ ${one && whole ? t('workflowOpenPreset', { name }) : recipeCanvasActionLabel(recipe) + (one ? ` · ${name}` : '')}`;
     };
@@ -214,6 +222,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         if (settled) return;
         settled = true;
         view.remove();
+        page.gone();
         owner.recipeDetailView = null;
         syncRecipeReferencesToCatalog(owner, filename, references);
         if (mode !== 'model') {
@@ -231,7 +240,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     const parameterGallery = { status: 'idle', images: [], scanned: 0, requestId: 0 };
     // flowPick: the node picked in the flow (ui_recipe_flow.js), kept across presets until the details close
     // stale: presets still on a file this workflow was fixed away from (ui_preset_stale.js)
-    const parameterState = { status: 'idle', notebooks: [], selectedFilename: null, editor: null, refresh: null, flowPick: null, stale: [] };
+    const parameterState = { status: 'idle', notebooks: [], selectedFilename: null, refresh: null, flowPick: null, stale: [] };
     // The view: { kind: 'set' | 'gallery' | 'versions', filename, version } (a set's file, null for the workflow's own; a kept version's, null for now).
     const legacyTabs = { overview: 'set', parameters: 'set' };
     const viewState = {
@@ -255,10 +264,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         filename, reference,
         onFixed: (fixed) => {
             showWorkbenchToast(t(fixed?.presets ? 'mfixDonePresets' : 'mfixDone', { count: fixed?.presets || 0 }));
-            reopenDetail(owner, filename, {
-                activeTab: viewState.kind, filename: viewState.filename, readingMode: ctx.reading.mode,
-                scrollTop: main.scrollTop,
-            }).catch(error => console.error('Could not reload the workflow after a model fix:', error));
+            ctx.reopen().catch(error => console.error('Could not reload the workflow after a model fix:', error));
         },
     });
     // a version restored (its presets with it), or repeated versions merged: the details again from the saved card, on its versions
@@ -280,10 +286,22 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     };
     // allPictures: every picture of the values shown in the side column, not its first row (ui_recipe_side.js)
     const ctx = {
-        allPictures: false,
-        owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel, modelsOf,
+        allPictures: false, typing: false, redrawWaits: false,
+        owner, filename, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel, modelsOf,
         get view() { return viewState; },
-        get notebook() { return parameterState.notebooks.find(item => item.filename === viewState.filename) || null; },
+        // the preset chosen, or null for the workflow's own values; either with what was changed on the page over it
+        get notebook() { return pageValues(ctx, parameterState.notebooks.find(item => item.filename === viewState.filename) || null); },
+        edit: edits => putEdits(filename, viewState.filename, edits),
+        // a value was changed: the page and its bar again, the box one stands on found again
+        edited: () => {
+            const at = document.activeElement?.dataset?.ambEdit;
+            const top = main.scrollTop;
+            render();
+            main.scrollTop = top;
+            if (at) main.querySelector(`[data-amb-edit="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+        },
+        reopen: () => reopenDetail(owner, filename, { activeTab: viewState.kind, filename: viewState.filename, readingMode: ctx.reading.mode, scrollTop: main.scrollTop }),
+        showVersions: () => reopenDetail(owner, filename, { activeTab: 'versions', readingMode: 'params' }),
         // the preset or the version the page shows, { name, data }; null for the workflow's own values
         get shown() { return viewState.kind === 'versions' ? shownVersion(ctx) : ctx.notebook; },
         onRestored,
@@ -301,8 +319,12 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         reading: { ...createReading(recipe), ...(returnState?.readingMode ? { mode: returnState.readingMode } : {}) },
     };
     ctx.indexRead = modelIndex().then((index) => { ctx.modelIndex = index; }, error => console.warn('Could not read the model index:', error));
+    const page = createPageBar(ctx);
     const render = () => {
         if (owner.recipeDetailView !== view) return;
+        ctx.redrawWaits = ctx.typing;
+        if (ctx.typing) return; // the box one types in would be gone
+        page.draw();
         owner.recipeDetailActiveTab = viewState.kind;
         owner.recipeDetailSelectedSet = viewState.filename;
         main.replaceChildren();
@@ -391,7 +413,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     };
     let shownPage = `${ctx.reading.mode} ${viewState.kind}`;
 
-    view.append(bar, body);
+    view.append(bar, body, page.bar);
     owner.recipeView.appendChild(view);
     render();
     void parameterState.refresh();

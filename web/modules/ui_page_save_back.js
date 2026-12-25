@@ -1,0 +1,175 @@
+/**
+ * The bar at the bottom of a workflow's page (ui_recipe_detail.js) once a value or a model is changed there
+ * (ui_value_edit.js): the same as the canvas's (ui_save_back_bar.js), what was changed and saving it back, as a preset
+ * more, running it once first (page_try.js), or dropping it. The changes are kept apart from what is saved
+ * (page_edits.js) and lie over it on the page.
+ */
+
+import { translate as t } from './locales.js';
+import { dropEdits, editsOf, putEdits } from './page_edits.js';
+import { stopTry, tryOf, trying, tryOnce, watchTries } from './page_try.js';
+import { paramLabel } from './reading_view.js';
+import { draftFrom, presetsLeftOn, savePreset, saveToCard, saveToPreset, swapInPresets } from './save_back.js';
+import { sameModelElsewhere, wholeChanges } from './save_back_changes.js';
+import { el } from './ui_dom.js';
+import { filesOf, newestPicture } from './ui_preset_cards.js';
+import { workflowParams } from './ui_param_set_keys.js';
+import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { shownFlow } from './ui_recipe_flow.js';
+import { listedSets, renameSet } from './ui_recipe_sets.js';
+import { drawSaveBackBar, keepQuestion, savingWays } from './ui_save_back_bar.js';
+
+const whole = workflow => ({ root: workflowParams(workflow), inner: new Map() });
+
+const savedData = (ctx, draft) => (draft.saved ? draft.saved.data : ctx.recipe);
+
+function changesOf(ctx, draft) {
+    const { flow } = shownFlow(ctx, draft);
+    const was = savedData(ctx, draft);
+    return wholeChanges(whole(was.workflow), whole(draft.data.workflow), { labelOf: (node, widget) => paramLabel(flow, node.id, widget), files: filesOf(ctx, was, draft.data) });
+}
+
+/** The values changed on the page now as shown, and what they change; null when nothing is. */
+export function pageChanges(ctx) {
+    const draft = ctx.view.kind === 'set' && !ctx.reading.edit ? ctx.notebook : null;
+    if (!draft?.draft) return null;
+    const found = changesOf(ctx, draft);
+    return found.changes.length ? { draft, found } : null;
+}
+
+/** The edits that set `places` of `draft` to `value`, or back to what is saved. */
+function editsAt(draft, places, value) {
+    const nodes = new Map(draft.data.workflow.nodes.map(node => [String(node.id), node]));
+    return places.map(({ node: id, row, part }) => {
+        const node = nodes.get(String(id));
+        const put = value === undefined ? (part ? row.a[part] : row.a) : value;
+        return { node: node.id, type: node.type, index: row.index, name: row.name, value: part ? { ...node.widgets_values[row.index], [part]: put } : put };
+    });
+}
+
+export function createPageBar(ctx) {
+    const bar = el('div', 'anomalous-saveback is-page');
+    bar.hidden = true;
+    let open = false;
+    let busy = false;
+
+    async function act(run) {
+        if (busy) return;
+        busy = true;
+        draw();
+        try {
+            await run();
+        } catch (error) {
+            console.error('[AMB] Save back from the page:', error);
+            showWorkbenchToast(t('saveBackFailed', { why: String(error?.message || error).slice(0, 200) }));
+        } finally {
+            busy = false;
+            draw();
+        }
+    }
+
+    const done = (draft) => {
+        open = false;
+        dropEdits(ctx.filename, draft.filename);
+    };
+
+    /** Offers the presets still on the model a change took out; they are changed when that is pressed. */
+    const leftOn = (found) => {
+        const left = presetsLeftOn(listedSets(ctx.recipe, ctx.parameterState.notebooks), found);
+        if (!left.length) return null;
+        return { count: left.length, run: () => void act(async () => {
+            await swapInPresets(left);
+            await ctx.reopen();
+            showWorkbenchToast(t('saveBackPresetsToo', { count: left.length }));
+        }) };
+    };
+
+    const saveBack = ({ draft, found }) => act(async () => {
+        const values = await draftFrom(draft.data);
+        if (draft.saved) {
+            await saveToPreset(draft.filename, values);
+            done(draft);
+            await ctx.parameterState.refresh?.(true);
+            return showWorkbenchToast(t('saveBackDonePreset', { name: draft.name }));
+        }
+        await saveToCard(ctx.filename, values);
+        done(draft);
+        const left = leftOn(found);
+        const versions = { label: t('saveBackSeeVersions'), run: () => ctx.showVersions() };
+        await ctx.reopen();
+        const said = t('saveBackDone', { name: ctx.recipe.name });
+        if (!left) return showWorkbenchToast(said, versions);
+        return showWorkbenchToast(`${said} · ${t('saveBackPresetsLeft', { count: left.count })}`, { label: t('saveBackSwapThere'), run: left.run });
+    });
+
+    const saveMore = ({ draft }) => act(async () => {
+        const { filename, name } = await savePreset(ctx.filename, ctx.recipe, await draftFrom(draft.data));
+        done(draft);
+        await ctx.parameterState.refresh?.(true);
+        ctx.select('set', filename);
+        const made = ctx.parameterState.notebooks.find(set => set.filename === filename);
+        showWorkbenchToast(t('saveBackDoneMore', { name }), made && { label: t('recipeParameterRename'), run: () => void renameSet(ctx, made) });
+    });
+
+    const drop = ({ draft }) => {
+        const edits = editsOf(ctx.filename, draft.filename);
+        done(draft);
+        ctx.edited();
+        showWorkbenchToast(t('saveBackDropped'), { label: t('saveBackDropBack'), run: () => {
+            dropEdits(ctx.filename, draft.filename, edits);
+            ctx.edited();
+        } });
+    };
+
+    const beside = draft => newestPicture(ctx, draft.saved);
+    const run = ({ draft }) => void tryOnce({ card: ctx.filename, preset: draft.filename, workflow: draft.data.workflow, edits: editsOf(ctx.filename, draft.filename), beside: beside(draft) });
+
+    function tryAction(now, going) {
+        if (!trying(going)) return { label: t('pageTry'), title: t(beside(now.draft) ? 'pageTryHint' : 'pageTryHintNew'), run: () => run(now) };
+        const share = Number.isFinite(going.share) ? ` ${Math.round(going.share * 100)}%` : '';
+        return { label: `${t(going.state === 'drawing' ? 'pageTryDrawing' : 'pageTryWaiting')}${share} · ${t('pageTryStop')}`, title: t('pageTryStopHint'), run: () => stopTry(going) };
+    }
+
+    function draw() {
+        const now = pageChanges(ctx);
+        bar.hidden = !now;
+        requestAnimationFrame(makeRoom);
+        if (!now) return bar.replaceChildren();
+        const { draft, found } = now;
+        const going = tryOf(ctx.filename, draft.filename);
+        const name = draft.saved ? draft.name : ctx.recipe.name;
+        const ask = keepQuestion(found, ctx.modelIndex, beside(draft));
+        return drawSaveBackBar(bar, {
+            name, found, open, busy, ask,
+            problem: going?.state === 'failed' ? going.why || t('pageTryFailed') : '',
+            toggle: () => { open = !open; draw(); },
+            elsewhere: change => sameModelElsewhere(whole(draft.data.workflow), change).length,
+            undo: change => put(editsAt(draft, found.places.get(change))),
+            swapThere: change => put(editsAt(draft, sameModelElsewhere(whole(draft.data.workflow), change), change.to)),
+            actions: [
+                ...savingWays({ ask, preset: draft.saved, name, back: () => void saveBack(now), more: () => void saveMore(now) }),
+                tryAction(now, going),
+                { label: t('saveBackDrop'), title: t('saveBackDropPageHint'), run: () => drop(now) },
+            ],
+        });
+    }
+
+    /** Messages at the bottom stay clear of the buttons (.anomalous-mixer-toast). */
+    const makeRoom = () => document.documentElement.style.setProperty('--amb-page-bar', bar.offsetHeight ? `${Math.max(0, window.innerHeight - bar.getBoundingClientRect().top - 12)}px` : '0px');
+
+    const put = (edits) => {
+        putEdits(ctx.filename, ctx.notebook.filename, edits);
+        ctx.edited();
+    };
+
+    let had = null; // the run that had ended when the page was last drawn
+    watchTries(bar, () => {
+        draw();
+        const going = ctx.notebook && tryOf(ctx.filename, ctx.notebook.filename);
+        if (going?.state === 'done' && going !== had) {
+            had = going;
+            ctx.edited(); // its picture stands beside the values
+        }
+    });
+    return { bar, draw, gone: makeRoom };
+}

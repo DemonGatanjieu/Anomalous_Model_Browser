@@ -89,7 +89,12 @@
   `recipe_actions.js` `workflowWithValues`), without DOM: the changes in `preset_changes.js`' words, where each value sits for
   taking back one alone, and whether a preset can hold them all (values of the canvas's own nodes). `save_back.js` writes: over the
   card, over a preset, or a preset more. `ui_canvas_save_back.js` owns the bar on the canvas, `ui_save_back_bar.js` draws it
-  (`75-save-back.css`), `ui_canvas_dock.js` is the place at the canvas's bottom edge it shares with the saves bar. On the server
+  (`75-save-back.css`), `ui_canvas_dock.js` is the place at the canvas's bottom edge it shares with the saves bar.
+  On the workflow's page `page_edits.js` keeps what was changed and not saved in the browser (only the values set, by card and
+  preset) and lays it over what is saved, so the page's flow, orange marks and words read the changed values as a preset;
+  `ui_page_save_back.js` owns the bar at the page's bottom; `page_try.js` runs the changed values once, from the seeds of the
+  newest picture (`tests/page_edits.mjs`). `off_canvas_runs.js` runs a workflow without the canvas for it and for Home's box: checked
+  first, queued on a graph of its own, followed by its id, its pictures read from ComfyUI's history. On the server
   `api/preset_values.py` puts new values in a preset (the old file to the Recycle Bin first) and keeps the set saved with a card's
   own values in step with an update or a restore, so it never shows up as a preset nobody made.
 - `recipe_save.js` saves Workflow Recipes for the canvas save and for an output image's workflow (the gallery's keep menu,
@@ -279,9 +284,9 @@
   name in its node's row) and every node's values as a table, the node at the left and its values at the
   right in columns that line up (plain names from `widget_labels.js`, unnamed ones labelled by their node
   type's widgets, `comfyWidgetLabels`; a seed in words, its number only when it stays; a model's name opens
-  its details when this computer has it). `ui_preset_editor.js` is the new preset's editor (its name, each node's
-  values on the paper), `ui_preset_model_slot.js` a model value there as a card opening AMB's model picker
-  (`ui_ai_model_pick.js`) with this computer's models of the slot's kind (`recipe_identity.js modelSlotFolders`).
+  its details when this computer has it). `ui_value_edit.js` makes a value there, and on the reading page, one to
+  change in place, in what its box is in ComfyUI; `ui_value_model.js` is a model's 换一个: AMB's model picker
+  (`ui_ai_model_pick.js`) with this computer's models of the box's kind (`recipe_identity.js modelSlotFolders`).
   `ui_preset_models.js` looks up a shown preset's models once, makes model names links to their details
   (`linkModel`) and gives the reading view's models as the preset has them (`presetItem`).
   `prompt_boxes.js` is the one place that finds prompt boxes on the live canvas: a

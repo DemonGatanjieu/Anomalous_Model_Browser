@@ -19,20 +19,21 @@ import { workflowWithValues } from './recipe_actions.js';
 import { readFlow } from './recipe_flow.js';
 import { captureRecipeDraft } from './recipe_parser.js';
 import { putInPlace, readWhole, sameModelElsewhere, valuesMark, wholeChanges } from './save_back_changes.js';
-import { canvasHolds, keepingValues, readCard, readPresets, renamePreset, savePreset, saveToCard, saveToPreset } from './save_back.js';
+import { canvasHolds, hasPictures, keepingValues, presetsLeftOn, readCard, readPresets, renamePreset, savePreset, saveToCard, saveToPreset, swapInPresets } from './save_back.js';
 import { canvasDock } from './ui_canvas_dock.js';
 import { anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { changesInWords, drawSaveBackBar } from './ui_save_back_bar.js';
+import { listedSets } from './ui_recipe_sets.js';
+import { changesInWords, drawSaveBackBar, keepQuestion, savingWays } from './ui_save_back_bar.js';
 import { layAsStep } from './ui_snapshot_bar.js';
 
 const FOLDED_KEY = 'anomalous_saveback_folded';
 const SETTLED_MS = 200; // ComfyUI reports a canvas while it is still laying it
 
 let browser = () => null;
-let base = null; // what the canvas came from: { key, card, preset: { filename, name } | null, data, workflow, whole, flow }; { key } alone when it is gone
+let base = null; // what the canvas came from: { key, card, preset: { filename, name } | null, data, workflow, made, whole, flow } (made: whether it has pictures); { key } alone when it is gone
 let found = null; // wholeChanges from it to the canvas now
 let live = null; // the canvas's values as `found` read them
 let index = null; // the model files here (model_names.js), once read
@@ -58,10 +59,10 @@ async function readBase({ card, preset }) {
             workflow = workflowWithValues(workflow, set.data.workflow);
         } catch (error) { // its nodes are not the card's any more: opening it filled nothing in either
             console.warn('[AMB] Save back: the preset does not fit its workflow.', error);
-            return { card, preset: null, data, workflow };
+            return { card, preset: null, data, workflow, made: false };
         }
     }
-    return { card, preset: set ? { filename: preset, name: set.name } : null, data, workflow };
+    return { card, preset: set ? { filename: preset, name: set.name } : null, data, workflow, made: await hasPictures(set ? set.data : data) };
 }
 
 /** Compares the canvas with what it came from and draws the bar. */
@@ -138,7 +139,13 @@ const saveBack = () => act(async () => {
     const fits = found?.fits !== false; // null: as it was opened
     if (!preset) {
         await saveToCard(card, draft);
-        return saved(t('saveBackDone', { name: data.name }), { label: t('saveBackSeeVersions'), run: () => showVersions(card) });
+        const left = found ? presetsLeftOn(listedSets(data, await readPresets(card)), found) : [];
+        const done = t('saveBackDone', { name: data.name });
+        if (!left.length) return saved(done, { label: t('saveBackSeeVersions'), run: () => showVersions(card) });
+        return saved(`${done} · ${t('saveBackPresetsLeft', { count: left.length })}`, { label: t('saveBackSwapThere'), run: () => void act(async () => {
+            await swapInPresets(left);
+            saved(t('saveBackPresetsToo', { count: left.length }));
+        }) });
     }
     if (!fits) {
         const workflow = keepingValues(draft.workflow, data.workflow);
@@ -195,11 +202,11 @@ function fold(value) {
     draw();
 }
 
-const choices = () => [
-    { label: t('saveBack'), title: t(base.preset ? 'saveBackPresetHint' : 'saveBackHint', { name: cardName() }), run: () => void saveBack(), main: true },
-    found.fits ? { label: t('saveBackMore'), title: t('saveBackMoreHint'), run: () => void saveMore() }
-        : { label: t('saveBackNew'), title: t('saveBackNewHint'), run: saveNew },
-];
+/** The ways to save; with nodes changed too it can be no preset, but a new workflow. */
+function choices(ask) {
+    const [back, more] = savingWays({ ask, preset: base.preset, name: cardName(), back: () => void saveBack(), more: () => void saveMore() });
+    return [back, found.fits ? more : { label: t('saveBackNew'), title: t('saveBackNewHint'), run: saveNew }];
+}
 
 /** Messages at the bottom of the page stay clear of the bar's buttons (.anomalous-mixer-toast). */
 const makeRoom = () => document.documentElement.style.setProperty('--amb-canvas-bar', `${bar?.offsetHeight || 0}px`);
@@ -214,7 +221,8 @@ function draw() {
         return;
     }
     const others = change => sameModelElsewhere(live, change).length;
-    const now = JSON.stringify([base.key, cardName(), found, found.changes.map(others), open, busy, folded, document.documentElement.lang, t('saveBack')]);
+    const ask = keepQuestion(found, index, base.made);
+    const now = JSON.stringify([ask, base.key, cardName(), found, found.changes.map(others), open, busy, folded, document.documentElement.lang, t('saveBack')]);
     if (bar?.isConnected && now === drawn) return;
     drawn = now;
     bar ||= el('div');
@@ -226,11 +234,11 @@ function draw() {
         return;
     }
     drawSaveBackBar(bar, {
-        name: cardName(), found, open, busy, elsewhere: others,
+        name: cardName(), found, open, busy, ask, elsewhere: others,
         toggle: () => { open = !open; draw(); },
         undo: change => void write(found.places.get(change)),
         swapThere: change => void write(sameModelElsewhere(live, change), change.to),
-        actions: [...choices(), { label: t('saveBackDrop'), title: t('saveBackDropHint'), run: () => void discard() }],
+        actions: [...choices(ask), { label: t('saveBackDrop'), title: t('saveBackDropHint'), run: () => void discard() }],
         fold: () => fold(true),
     });
     makeRoom();

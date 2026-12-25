@@ -8,7 +8,6 @@
  */
 
 import { app } from '../../../scripts/app.js';
-import { api } from '../../../scripts/api.js';
 import { readStarters } from './ai_start_scenes.js';
 import { readDetached } from './detached_graph.js';
 import { json, jsonOrNull } from './http_json.js';
@@ -17,17 +16,16 @@ import { translate as t } from './locales.js';
 import { fillPlan } from './mcp_fill.js';
 import { offered } from './media_veils.js';
 import { indexedModel, modelIndex, nameForValue } from './model_names.js';
+import { followRun, picturesOf, queueGraph, recordOf, takeBack } from './off_canvas_runs.js';
 import { pageWatchers } from './page_watchers.js';
 import { draftOnto } from './pose_library.js';
-import { whenEnded } from './preset_runs.js';
 import { languageProblem } from './prompt_language.js';
 import { withoutSaves } from './recipe_parser.js';
-import { applySeeds, compiled } from './snapshot_plan.js';
+import { applySeeds } from './snapshot_plan.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
 
 const KEY = 'anomalous_draw_with';
 const KEEP = 12; // pictures of this visit kept in sight
-const PICTURE = /\.(png|jpe?g|webp|gif|avif)$/i;
 
 /** What the box holds: `words`; `draft`: the control library's draft to follow ({id, title, aspect}) or null; `way`: what draws, {kind: 'model', value} | {kind: 'recipe', file, name} | {kind: 'canvas'}. */
 export const drawBox = { words: '', draft: null, way: readWay() };
@@ -139,9 +137,7 @@ async function send({ words, draft, way, asWritten }) {
         fill(graph, sent);
         if (draft) await followed(graph, draft);
         applySeeds(graph);
-        const answer = await api.queuePrompt(0, await compiled(app, graph));
-        if (!answer?.prompt_id) throw new Error(t('drawRefused'));
-        return { id: answer.prompt_id, sent };
+        return { id: await queueGraph(graph), sent };
     });
 }
 
@@ -169,35 +165,10 @@ export const drawAgain = () => last && draw(last);
 export const drawAsWritten = () => last && draw({ ...last, asWritten: true });
 
 function follow(mine) {
-    const goes = ({ type, detail }) => {
-        if (detail?.prompt_id !== mine.id || !drawing()) return;
-        tell({ state: 'drawing', ...(type === 'progress' && detail.max ? { share: detail.value / detail.max } : {}) });
-    };
-    const heard = ['execution_start', 'progress'];
-    heard.forEach(name => api.addEventListener(name, goes));
-    whenEnded([mine.id], () => {
-        heard.forEach(name => api.removeEventListener(name, goes));
-        void ended(mine);
+    followRun(mine.id, {
+        drawing: share => drawing() && run === mine && tell({ state: 'drawing', ...(share === null ? {} : { share }) }),
+        ended: () => void ended(mine),
     });
-    // One that had nothing left to compute may be over before anything listened.
-    void recordOf(mine.id, 1).then(record => record && ended(mine));
-}
-
-/** ComfyUI's record of run `id`: it is written a moment after the run says it has ended. */
-async function recordOf(id, looks = 20) {
-    for (let look = 0; look < looks; look += 1) {
-        const record = (await jsonOrNull(`/history/${encodeURIComponent(id)}`))?.[id];
-        if (record) return record;
-        if (look < looks - 1) await new Promise(resolve => setTimeout(resolve, 250));
-    }
-    return null;
-}
-
-/** The pictures a run kept, those of its last node first; one it only showed when it kept none. */
-export function picturesOf(record) {
-    const made = Object.values(record?.outputs || {}).reverse().flatMap(output => output.images || []).filter(image => PICTURE.test(image?.filename || ''));
-    const kept = made.filter(image => image.type === 'output');
-    return (kept.length ? kept : made).map(({ filename, subfolder = '', type }) => ({ filename, subfolder, folder: type }));
 }
 
 async function ended(mine) {
@@ -215,12 +186,4 @@ export function stopDrawing() {
     const { id } = run;
     tell({ state: 'stopped' });
     if (id) void takeBack(id);
-}
-
-/** Run `id` out of the queue, or interrupted when it is the one drawing. */
-async function takeBack(id) {
-    const say = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
-    await say('/queue', { delete: [id] });
-    const queue = await jsonOrNull('/queue');
-    if (queue?.queue_running?.some(item => item?.[1] === id)) await say('/interrupt', { prompt_id: id });
 }

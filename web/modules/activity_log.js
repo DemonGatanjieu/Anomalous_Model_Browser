@@ -32,6 +32,7 @@ const ACTION_KEYS = {
     note_delete: 'activityNoteDelete',
     preset_save: 'activityPresetSave',
     preset_rename: 'activityPresetRename',
+    preset_edit: 'activityPresetEdit',
     preset_delete: 'activityPresetDelete',
     image_delete: 'activityImageDelete',
     audio_delete: 'activityAudioDelete',

@@ -617,7 +617,7 @@ const flush = () => new Promise(resolve => origSetTimeout(resolve, 10));
 {
     const promptCss = fs.readFileSync(new URL('../web/styles/07-prompt-studio.css', import.meta.url), 'utf8');
     const comboCss = fs.readFileSync(new URL('../web/styles/23-combo-structure.css', import.meta.url), 'utf8');
-    assert.match(promptCss, /\.anomalous-mixer-toast\s*\{[^}]*bottom:\s*24px/s);
+    assert.match(promptCss, /\.anomalous-mixer-toast\s*\{[^}]*bottom:\s*calc\(24px/s);
     assert.match(promptCss, /\.anomalous-mixer-toast\s*\{[^}]*left:\s*50%/s);
     assert.match(promptCss, /\.anomalous-mixer-toast\s*\{[^}]*top:\s*auto/s);
     assert.match(promptCss, /\.anomalous-mixer-toast\s*\{[^}]*right:\s*auto/s);

@@ -4,6 +4,7 @@ import { translate as t } from './locales.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { promptMenus, renderRawNodesLazy } from './ui_recipe_parameters.js';
 import { groupParameters, parameterNodeOrder } from './ui_recipe_parameter_utils.js';
+import { valueEditor } from './ui_value_edit.js';
 import { usedIn } from './recipe_flow.js';
 import { partTag, stageTag } from './workflow_summary.js';
 import { pickedIn, roleOf, shownFlow } from './ui_recipe_flow.js';
@@ -47,6 +48,7 @@ export function renderStageParameters(main, ctx, notebook, star) {
         own: notebook ? new Map([...own.nodes, ...(recipe.workflow?.nodes || []).map(node => [String(node.id), node])]) : null,
         link: (element, file) => linkModel(element, ctx, file),
         prompts: promptMenus(ctx.owner, recipe, source, ctx.rerender),
+        editing: valueEditor(ctx),
     };
     if (!item) {
         const fallback = flow.stages.some(stage => stage.kind) ? t('recipeDiffOther') : t('workflowAllNodeValues');
@@ -93,7 +95,6 @@ export function renderStageParameters(main, ctx, notebook, star) {
         appendText(line, 'span', t(where.length ? 'workflowFlowRunsIn' : 'workflowFlowRunsNowhere'));
         for (const preset of where) {
             button(line, preset.label, 'anomalous-wfd-flow-link').onclick = () => {
-                parameterState.editor = null;
                 ctx.select('set', preset.filename);
             };
         }

@@ -15,13 +15,13 @@ import { translate as t } from './locales.js';
 import { tabName } from './mcp_canvas_edit.js';
 import { queueTracked } from './mcp_run.js';
 import { closeCopy, frame, showTab } from './mcp_task_tab.js';
+import { whenEnded } from './off_canvas_runs.js';
 import { OWN, total, valuesOf } from './preset_run_list.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { withoutSaves } from './recipe_parser.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const SETTLE_MS = 4000;
-const ENDS = ['execution_success', 'execution_error', 'execution_interrupted'];
 
 const store = () => app.extensionManager?.workflow || null;
 const tabOf = path => store()?.openWorkflows?.find(workflow => workflow.path === path) || null;
@@ -60,31 +60,6 @@ async function savedWorkflow(card) {
 async function settled() {
     for (let waited = 0; waited < SETTLE_MS && store()?.activeWorkflow?.isLoading; waited += 50) await wait(50);
     await frame();
-}
-
-/** `done()` once every prompt of `ids` has ended, or left ComfyUI's queue another way (the user cleared it). */
-export function whenEnded(ids, done) {
-    const left = new Set(ids);
-    let over = false;
-    const finish = () => {
-        if (over) return;
-        over = true;
-        ENDS.forEach(name => api.removeEventListener(name, ended));
-        api.removeEventListener('status', emptied);
-        done();
-    };
-    const ended = (event) => {
-        left.delete(event.detail?.prompt_id);
-        if (!left.size) finish();
-    };
-    const emptied = async (event) => {
-        if (event.detail?.exec_info?.queue_remaining !== 0) return;
-        const queue = await api.fetchApi('/queue').then(response => response.json(), () => null);
-        const waiting = new Set([...(queue?.queue_running || []), ...(queue?.queue_pending || [])].map(item => item[1]));
-        if (queue && !ids.some(id => waiting.has(id))) finish();
-    };
-    ENDS.forEach(name => api.addEventListener(name, ended));
-    api.addEventListener('status', emptied);
 }
 
 /**

@@ -10,11 +10,13 @@ import { appendCopyButton, appendText, button } from './ui_recipe_detail_dom.js'
 import { liveValue, paramLabel, shownValue, stepTarget } from './reading_view.js';
 import { stageMark } from './recipe_flow.js';
 import { lookUpModels, modelFace } from './ui_reading_model_card.js';
-import { lookUpPreset, presetItem } from './ui_preset_models.js';
+import { lookUpPreset, presetItem, slotOf } from './ui_preset_models.js';
 import { renderPresetCards } from './ui_preset_cards.js';
 import { promptValues } from './ui_recipe_parameters.js';
 import { promptRoleLabel } from './ui_recipe_parameter_utils.js';
 import { FRAME_WIDGETS, framesIn } from './video_length.js';
+import { nodeValues } from './recipe_flow.js';
+import { editableValue, modelTools } from './ui_value_edit.js';
 
 function heading(section, text) {
     appendText(section, 'h3', text, 'anomalous-rv-heading');
@@ -29,7 +31,6 @@ function ideaBlock(parent, block) {
 /** Goes to 参数 with the stage or part of node `id` picked in the flow (ui_recipe_flow.js), its values under it. */
 function jumpTo(ctx, id) {
     ctx.reading.mode = 'params';
-    ctx.parameterState.editor = null;
     ctx.parameterState.flowPick = id;
     ctx.select('set');
 }
@@ -66,9 +67,11 @@ function modelsBlock(parent, block, ctx, shown) {
         const card = appendText(grid, 'article', '', `anomalous-rv-model${item.changed ? ' is-changed' : ''}`);
         const body = modelFace(card, item, ctx, shown.flow);
         if (item.changed) {
-            const note = appendText(body, 'span', t('readingModelByPreset'), 'anomalous-rv-model-preset');
+            const note = appendText(body, 'span', t(ctx.notebook.filename ? 'readingModelByPreset' : 'readingModelJustChanged'), 'anomalous-rv-model-preset');
             note.title = item.was;
         }
+        const held = slotOf(shown.flow, item);
+        if (held) modelTools(ctx, body, { ...held, label: t('recipeDetailModel') });
         if (item.why) appendText(card, 'p', item.why, 'anomalous-rv-model-why');
     }
 }
@@ -82,9 +85,12 @@ function paramsBlock(parent, block, ctx, shown) {
         appendText(row, 'dt', paramLabel(shown.flow, item.node, item.widget), 'anomalous-rv-param-name');
         const value = liveValue(shown.flow, item.node, item.widget);
         const own = liveValue(shown.own, item.node, item.widget);
-        const changed = ctx.view.filename && JSON.stringify(value) !== JSON.stringify(own);
+        const changed = ctx.notebook && JSON.stringify(value) !== JSON.stringify(own);
         const cell = appendText(row, 'dd', '', `anomalous-rv-param-value${value === undefined ? ' is-gone' : ''}${changed ? ' is-changed' : ''}`);
-        appendText(cell, 'span', value === undefined ? t('readingValueGone') : shownValue(value));
+        const said = appendText(cell, 'span', value === undefined ? t('readingValueGone') : shownValue(value));
+        const node = shown.flow.nodes.get(String(item.node));
+        const index = node ? nodeValues(node).findIndex(entry => entry.name === item.widget) : -1;
+        if (index >= 0 && value !== undefined) editableValue(ctx, said, { node, index, name: item.widget, label: paramLabel(shown.flow, item.node, item.widget), value });
         if (changed) appendText(cell, 's', shownValue(own), 'anomalous-wfd-flow-was').title = t('readingValueChanged');
         if (FRAME_WIDGETS.includes(item.widget) && Number.isFinite(value)) {
             appendText(row, 'dd', framesIn(value, shown.flow.video), 'anomalous-rv-param-note');
@@ -93,10 +99,17 @@ function paramsBlock(parent, block, ctx, shown) {
     }
 }
 
+/** The box of node `id` holding exactly `text`: { node, index, name }, or null. */
+function promptBox(flow, id, text) {
+    const node = flow.nodes.get(String(id));
+    const index = node ? nodeValues(node).findIndex(entry => entry.value === text) : -1;
+    return index < 0 ? null : { node, index, name: nodeValues(node)[index].name };
+}
+
 /** The prompts of the values shown, to read and copy; one a preset changed says so in orange. */
-function promptsBlock(parent, ctx) {
+function promptsBlock(parent, ctx, shown) {
     const { recipe, notebook } = ctx;
-    const { positive, negative } = promptValues(notebook?.data?.workflow ? notebook.data : recipe, recipe);
+    const { positive, negative, entries } = promptValues(notebook?.data?.workflow ? notebook.data : recipe, recipe);
     const own = notebook ? promptValues(recipe) : null;
     const texts = [...positive.map(text => ['positive', text]), ...negative.filter(text => !positive.includes(text)).map(text => ['negative', text])];
     if (!texts.length) return;
@@ -107,7 +120,9 @@ function promptsBlock(parent, ctx) {
         const head = appendText(box, 'div', '', 'anomalous-rv-prompt-head');
         appendText(head, 'span', promptRoleLabel(role), 'anomalous-rv-prompt-role');
         appendCopyButton(head, text);
-        appendText(box, 'p', text, 'anomalous-rv-prompt-text');
+        const words = appendText(box, 'p', text, 'anomalous-rv-prompt-text');
+        const held = promptBox(shown.flow, entries.find(entry => entry.text === text)?.id, text);
+        if (held) editableValue(ctx, words, { ...held, label: promptRoleLabel(role), value: text });
     }
 }
 
@@ -124,5 +139,5 @@ export function renderReadingBlocks(article, view, ctx, shown) {
         drawn[block.type]?.(article, block, ctx, shown);
     });
     if (at < 0) renderPresetCards(article, ctx);
-    promptsBlock(article, ctx);
+    promptsBlock(article, ctx, shown);
 }

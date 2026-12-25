@@ -4,7 +4,7 @@
  * at the left (a common one by its plain name with its type pale under it), its values at the right,
  * each by its plain name (widget_labels.js; unnamed ones by their node type's widgets, a prompt by its
  * role); a model file by AMB's name, on the "Show file names" switch; a preset's value unlike the
- * workflow's own orange, the own one struck out after it. The editor of a new preset is ui_preset_editor.js.
+ * workflow's own orange, the own one struck out after it. A press on a value changes it there (ui_value_edit.js).
  */
 
 import { translate as t } from "./locales.js";
@@ -160,7 +160,7 @@ function savedWidgets(type, raw) {
 }
 
 /** One value: its name (`name`: an element, or the words with the widget's own name in the tooltip), the value and a copy button; `quiet`: words in its place. */
-function valueField(parent, name, own, value, { quiet = '', video = null, link = null } = {}) {
+function valueField(parent, name, own, value, { quiet = '', video = null, link = null, edit = null } = {}) {
     const text = quiet || (loraRow(value) ?? displayValue(value));
     const model = !quiet && (isModelFile(value) || loraRow(value) !== null);
     const field = appendText(parent, 'div', '', `anomalous-wfd-value${quiet ? ' is-quiet' : model ? ' is-model' : text.length > SHORT || typeof name !== 'string' ? ' is-wide' : ''}`);
@@ -172,6 +172,7 @@ function valueField(parent, name, own, value, { quiet = '', video = null, link =
     const shown = appendText(field, 'span', text, 'anomalous-wfd-value-text');
     if (quiet) return field;
     if (model) paintWidgetModel(shown, value, link);
+    edit?.(field, shown, model);
     if (FRAME_WIDGETS.includes(own) && Number.isFinite(value)) appendText(field, 'small', framesIn(value, video), 'anomalous-wfd-video-length');
     if (text.length > LONG) {
         shown.classList.add('is-folded');
@@ -198,7 +199,7 @@ const SEEDS = { randomize: 'seedRandom', increment: 'seedUp', decrement: 'seedDo
 const seedWords = (seed, after) => (Object.hasOwn(SEEDS, after) ? t(SEEDS[after], { seed }) : t('recipeDetailVolatileIgnored'));
 
 /** A node's row: what it is at the left, its values at the right; null when it has none to show. */
-function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prompts }) {
+function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prompts, editing }) {
     const raw = workflowNode?.widgets_values;
     const type = workflowNode?.type || node?.type || '';
     const widgets = shownWidgets(node.widgets?.length ? node.widgets : savedWidgets(type, raw), type, raw);
@@ -227,7 +228,9 @@ function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prom
             name = entry.menu(); // a prompt's name is its role, which one may set
             entry = null;
         }
-        const field = valueField(values, name, comfy, value, { quiet, video, link });
+        const label = typeof name === 'string' ? name : t('recipeDetailPrompts');
+        const edit = editing && workflowNode && ((box, shown, model) => editing(box, shown, model, { node: workflowNode, index, name: names[index] || widget.name || '', label, value }));
+        const field = valueField(values, name, comfy, value, { quiet, video, link, edit });
         if (quiet) return;
         const mark = star && widget.name && id !== undefined ? star({ id, type }, widget.name) : null;
         if (mark) field.firstElementChild.append(mark);
@@ -253,9 +256,9 @@ function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prom
 /**
  * Every node's values of `source`, 15 nodes at a time (Show more for the rest). `star(node, widget)`:
  * a button beside each named value (or null for none); `own`: the workflow's own nodes by id,
- * for a preset, so a value it sets otherwise is marked; `prompts`: promptMenus().
+ * for a preset, so a value it sets otherwise is marked; `prompts`: promptMenus(); `editing`: ui_value_edit.js valueEditor, where values can be changed.
  */
-export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null, video = null, prompts = null } = {}) {
+export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null, video = null, prompts = null, editing = null } = {}) {
     if (!ordered.length) {
         appendText(parent, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
         return;
@@ -263,7 +266,7 @@ export function renderRawNodesLazy(parent, source, { star = null, own = null, or
     const list = appendText(parent, 'div', '', 'anomalous-wfd-nodes');
     let drawn = 0;
     const next = () => {
-        const rows = ordered.slice(drawn, drawn + PAGE_SIZE).map(entry => nodeRow(entry, { star, own, link, video, prompts }));
+        const rows = ordered.slice(drawn, drawn + PAGE_SIZE).map(entry => nodeRow(entry, { star, own, link, video, prompts, editing }));
         list.append(...rows.filter(Boolean));
         drawn += PAGE_SIZE;
         if (drawn >= ordered.length) return;

@@ -9,6 +9,7 @@
 import { translate as t } from './locales.js';
 import { deriveRecipeModelReferences } from './recipe_identity.js';
 import { flattenWorkflow } from './workflow_graph.js';
+import { nodeValues } from './recipe_flow.js';
 import { loadCurrentPreviews } from './ui_recipe_models.js';
 
 const slot = value => (typeof value === 'string' ? value : value && typeof value === 'object' && typeof value.lora === 'string' ? value.lora : null);
@@ -16,8 +17,8 @@ const slot = value => (typeof value === 'string' ? value : value && typeof value
 /** Looks up the models of `notebook` (a preset shown) the details know nothing of yet, once; draws again when heard. */
 export function lookUpPreset(ctx, notebook) {
     const workflow = notebook?.data?.workflow;
-    if (!workflow || ctx.reading.presets?.has(notebook.filename)) return;
-    (ctx.reading.presets ||= new Set()).add(notebook.filename);
+    if (!workflow || ctx.reading.presets?.has(notebook.data)) return;
+    (ctx.reading.presets ||= new WeakSet()).add(notebook.data);
     let nodes = workflow.nodes || [];
     try {
         nodes = flattenWorkflow(workflow)?.nodes || nodes;
@@ -69,9 +70,16 @@ function holder(flow, item) {
     return holders.length === 1 ? { id: holders[0][0], at: placeIn(holders[0][1], item.value) } : null;
 }
 
+/** The box of `flow` that holds models item `item`'s file: { node, index, name, value }, or null when unsure. */
+export function slotOf(flow, item) {
+    const place = holder(flow, item);
+    const node = place && flow.nodes.get(place.id);
+    return node ? { node, index: place.at, name: nodeValues(node)[place.at]?.name || '', value: node.widgets_values[place.at] } : null;
+}
+
 /** A reading view's models item as the shown preset has it: its file in the same node's slot ({ ...item, value, changed }). */
 export function presetItem(ctx, item, shown) {
-    if (!ctx.view.filename || shown.flow === shown.own) return item;
+    if (!ctx.notebook || shown.flow === shown.own) return item;
     const place = holder(shown.own, item);
     const values = place && shown.flow.nodes.get(place.id)?.widgets_values;
     const value = Array.isArray(values) ? slot(values[place.at]) : null;

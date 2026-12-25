@@ -137,11 +137,11 @@ for long values and prompts; they do not silently truncate authoritative data.
 `ui_recipe_detail.js` coordinates the detail session (the view: a set, all pictures or versions)
 and the bar; `ui_reading_view.js` the row of pages and 阅读; `ui_recipe_side.js` the pictures at the
 left; `ui_preset_cards.js` the preset cards (words from `preset_changes.js`); `ui_recipe_sets.js` the
-listed presets and the set actions (save the canvas, new, rename, delete); `ui_recipe_set_view.js` one
+listed presets and the set actions (save the canvas, rename, delete); `ui_recipe_set_view.js` one
 set; `ui_recipe_info.js` the name, notes, tags and
 models' state (styles in `styles/29-workflow-detail.css`); `ui_recipe_parameters.js` prompt roles
-and raw nodes; `ui_preset_editor.js` the new preset's editor (model values picked, `ui_preset_model_slot.js`;
-styles in `styles/75-workflow-versions.css`); and `ui_recipe_models.js`
+and raw nodes; `ui_value_edit.js` a value changed in place (another model picked: `ui_value_model.js`), its
+bar `ui_page_save_back.js` (styles in `styles/75-save-back.css`); and `ui_recipe_models.js`
 lists the models with previews and whether each is here under its saved name. Inline persistence is centralized
 in `ui_recipe_metadata.js`, with pure ordering/value helpers in
 `ui_recipe_parameter_utils.js`. The catalog shell lives in `ui_recipe_catalog.js`,

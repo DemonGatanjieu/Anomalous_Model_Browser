@@ -56,7 +56,8 @@ const drew = (...images) => ({ status: { status_str: 'success' }, outputs: Objec
 const picture = (filename, type = 'output') => ({ filename, subfolder: 'a', type });
 
 const { translate: t } = await import('../web/modules/locales.js');
-const { drawBox, picturesOf, wayNow } = await import('../web/modules/draw_here.js');
+const { drawBox, wayNow } = await import('../web/modules/draw_here.js');
+const { picturesOf } = await import('../web/modules/off_canvas_runs.js');
 const { homeDraw } = await import('../web/modules/ui_home_draw.js');
 
 const owner = { goTo() {}, close() {}, show() {} };

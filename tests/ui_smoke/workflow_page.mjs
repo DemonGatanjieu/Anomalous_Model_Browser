@@ -114,6 +114,41 @@ async function saveBack(page, { filename, check }) {
     }, { file: filename, name: NAME });
 }
 
+/** On 参数 with 横图 shown: a value changed where it stands brings the bar, Esc changes nothing, unsaved changes outlive the page, a run that cannot be says why, one is dropped and asked back, and saved into the preset. */
+async function changeOnPage(page, { filename, reopen, check }) {
+    const bar = page.locator('.anomalous-saveback.is-page');
+    const steps = page.locator('.anomalous-wfd-value').filter({ hasText: '步数' }).first();
+    const press = words => bar.locator('.anomalous-saveback-btn').filter({ hasText: words }).click();
+    const type = async (value, key = 'Enter') => {
+        await steps.locator('.is-editable').click();
+        await page.keyboard.type(value);
+        await page.keyboard.press(key);
+    };
+    const kept = () => page.evaluate(async file => (await fetch(`/anomalous/parameters?recipe_filename=${file}`).then(response => response.json())).notebooks
+        .find(set => set.name === '横图').data.workflow.nodes.find(node => node.type === 'KSampler').widgets_values[2], filename);
+    await type('99', 'Escape');
+    assert.equal(await bar.isVisible(), false, 'Esc: nothing changed, no bar');
+    await type('14');
+    await bar.filter({ hasText: /横图[\s\S]*改了 1 处：步数/ }).waitFor();
+    assert.match(await steps.innerText(), /14[\s\S]*30/);
+    assert.equal(await kept(), 12, 'nothing is written before a button is pressed');
+    await reopen();
+    await bar.filter({ hasText: '改了 1 处' }).waitFor();
+    await press('跑一张看看');
+    await bar.locator('.anomalous-saveback-problem').waitFor(); // the walk's ComfyUI has no models
+    await check('.anomalous-recipe-detail-view');
+    await press('不要了');
+    await bar.waitFor({ state: 'hidden' });
+    await page.locator('.anomalous-mixer-toast-action').click();
+    await bar.waitFor();
+    await press('存回去');
+    await bar.waitFor({ state: 'hidden' });
+    assert.equal(await kept(), 14);
+    await type('12');
+    await press('存回去');
+    await bar.waitFor({ state: 'hidden' });
+}
+
 export async function exerciseWorkflowPage(page, { shell, check }) {
     const filename = await seed(page);
     const loc = selector => page.locator(selector);
@@ -153,6 +188,13 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await loc('.anomalous-wfd-flow-box.is-stage').click();
     await loc('.anomalous-wfd-pick').waitFor();
     await check('.anomalous-recipe-detail-view');
+
+    await changeOnPage(page, { filename, check, reopen: async () => {
+        await loc('.anomalous-wfd-back').click();
+        await open();
+        await preset.click();
+        await tab('参数').click();
+    } });
 
     await openButton.filter({ hasText: '横图' }).click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });

@@ -1,6 +1,6 @@
 /**
  * The presets of a workflow: which are worth listing, and what one does with them (save the canvas as
- * one, a new one to edit, rename, delete). Their cards: ui_preset_cards.js.
+ * one, rename, delete). Their cards: ui_preset_cards.js.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -8,9 +8,7 @@ import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.js';
 import { assertRecipeSkeleton } from './recipe_actions.js';
 import { captureRecipeDraft } from './recipe_parser.js';
-import { cloneJson } from './ui_recipe_parameter_utils.js';
 import { savePreset } from './save_back.js';
-import { nextSetName } from './ui_param_set_keys.js';
 
 const post = (url, body) => fetch(url, {
     method: 'POST',
@@ -47,15 +45,6 @@ export async function saveCanvasAsSet(ctx) {
     }
 }
 
-/** A new set to edit, from `source`'s values (the workflow's own when none). */
-export function editNewSet(ctx, source) {
-    const { recipe, parameterState } = ctx;
-    const draft = cloneJson({ workflow: (source || recipe).workflow, params: (source || recipe).params || {} });
-    if (!draft?.workflow) return;
-    parameterState.editor = { draft, name: nextSetName(recipe, parameterState.notebooks) };
-    ctx.select('set', parameterState.selectedFilename);
-}
-
 export async function renameSet(ctx, notebook) {
     const current = notebook.name || t('recipeParameterUntitled');
     const name = (await anomalousPrompt(t('recipeParameterRenamePrompt'), current))?.trim();
@@ -76,7 +65,6 @@ export async function deleteSet(ctx, notebook) {
     try {
         await post('/anomalous/delete_parameter', { filename: notebook.filename });
         if (parameterState.selectedFilename === notebook.filename) parameterState.selectedFilename = null;
-        parameterState.editor = null;
         await parameterState.refresh?.(true);
         ctx.select('set', parameterState.selectedFilename);
     } catch (error) {

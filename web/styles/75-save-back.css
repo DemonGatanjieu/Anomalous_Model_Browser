@@ -1,4 +1,5 @@
-/* The bar that comes up once a saved workflow is changed, on the canvas and on its page (ui_save_back_bar.js). */
+/* The bar that comes up once a saved workflow is changed, on the canvas and on its page (ui_save_back_bar.js), and the
+   values changed on the page. */
 .anomalous-saveback {
     --wfd-orange: #fb923c;
     max-width: 100%;
@@ -57,6 +58,12 @@ html.amb-theme-light .anomalous-saveback { --wfd-orange: #ea580c; }
 .anomalous-saveback-btn.is-main:hover { filter: brightness(1.08); }
 .anomalous-saveback-btn.is-fold { padding: 0 6px; border-color: transparent; color: var(--amb-text-muted); }
 
+/* On a workflow's page: the foot of the details, under what scrolls. */
+.anomalous-saveback.is-page { flex: none; margin: 0 16px 10px; }
+.anomalous-saveback[hidden] { display: none; }
+.anomalous-saveback-ask { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.anomalous-saveback-problem { margin: 6px 6px 0; color: var(--amb-danger-text); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* Folded: a handle at the canvas's bottom edge, or on the saves bar. */
 .anomalous-saveback.is-folded { padding: 0; border-radius: 8px; opacity: 0.85; }
 .anomalous-saveback.is-folded.is-canvas:last-child { margin-bottom: 0; border-bottom: 0; border-radius: 8px 8px 0 0; }
@@ -86,6 +93,53 @@ html.amb-theme-light .anomalous-saveback { --wfd-orange: #ea580c; }
 .anomalous-saveback-others { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--amb-text-soft); font-size: 12px; }
 .anomalous-saveback-undo { grid-column: 2; }
 .anomalous-saveback-hint { color: var(--amb-text-muted); font-size: 12px; }
+
+/* A value on the page that a press changes where it stands (ui_value_edit.js). */
+.anomalous-recipe-detail-view .is-editable {
+    align-self: start;
+    border-radius: 4px 4px 0 0;
+    box-shadow: 0 1px 0 var(--amb-border-strong);
+    cursor: pointer;
+}
+.anomalous-recipe-detail-view .is-editable:hover { background: var(--amb-bg-card-hover); box-shadow: 0 1px 0 var(--amb-link); }
+.anomalous-recipe-detail-view .is-editable:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-recipe-detail-view .anomalous-wfd-value-field {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-panel);
+    border: 1px solid var(--amb-link);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+}
+.anomalous-recipe-detail-view .anomalous-wfd-value-field:focus-visible { outline: 1px solid var(--amb-link); }
+.anomalous-recipe-detail-view input.anomalous-wfd-value-field { max-width: 18em; }
+.anomalous-recipe-detail-view textarea.anomalous-wfd-value-field {
+    max-height: 60vh;
+    field-sizing: content;
+    line-height: 1.55;
+    resize: vertical; /* scroll-clip: none — a text box has no children to leak */
+}
+.anomalous-wfd-value-tools { order: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 2px; font-size: 12px; }
+.anomalous-wfd-value-tools .anomalous-wfd-value-field { width: 6em; padding: 1px 6px; font-size: 12px; }
+.anomalous-wfd-value-change {
+    min-height: 24px;
+    padding: 0 8px;
+    color: var(--amb-link);
+    background: transparent;
+    border: 1px solid var(--amb-border);
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+    white-space: nowrap;
+}
+.anomalous-wfd-value-change:hover { background: var(--amb-bg-card-hover); border-color: var(--amb-border-hover); }
+.anomalous-wfd-value-change:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-wfd-value-newer { color: var(--amb-text-soft); font-size: 12px; }
+.anomalous-wfd-preset-unsaved { color: var(--wfd-orange); font-size: 12px; }
 
 /* The save dialog (ui_recipe_save_dialog.js) opened from the bar, with AMB's window closed. */
 .anomalous-recipe-dialog-overlay.is-over-canvas { position: fixed; }

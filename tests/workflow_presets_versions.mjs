@@ -2,7 +2,7 @@
 // in this browser (ui_reading_view.js createReading: the last choice wins, a saved reading view only decides before
 // any), the model a preset puts in a reading view's models item (ui_preset_models.js presetItem: the same node's same
 // slot, a Power Lora Loader row too), and which values of a new preset are model cards picked from which folders
-// (ui_preset_model_slot.js slotFolders over recipe_identity.js modelSlotFolders) and which stay typed.
+// (ui_value_model.js slotFolders over recipe_identity.js modelSlotFolders) and which stay typed.
 import assert from 'node:assert/strict';
 import './load_order/page.mjs';
 
@@ -11,7 +11,7 @@ globalThis.localStorage = { getItem: key => (kept.has(key) ? kept.get(key) : nul
 
 const { createReading, rememberedMode } = await import('../web/modules/ui_reading_view.js');
 const { presetItem } = await import('../web/modules/ui_preset_models.js');
-const { slotFolders } = await import('../web/modules/ui_preset_model_slot.js');
+const { slotFolders } = await import('../web/modules/ui_value_model.js');
 
 // 1. The mode: before any choice a saved reading view opens 阅读, else 参数; then the last choice, for every workflow.
 {
@@ -38,7 +38,7 @@ const { slotFolders } = await import('../web/modules/ui_preset_model_slot.js');
         { id: '1', type: 'UNETLoader', widgets_values: ['anima/harem.safetensors', 'default'] },
         { id: '3', type: 'Power Lora Loader (rgthree)', widgets_values: [{}, { on: true, lora: 'other-style.safetensors', strength: 0.6 }, { on: true, lora: 'keep.safetensors' }, {}] },
     ]) };
-    const ctx = { view: { filename: 'preset.json' } };
+    const ctx = { notebook: { filename: 'preset.json' } };
     const shown = { flow, own };
     assert.deepEqual(presetItem(ctx, { node: '1', value: 'anima/base.safetensors', why: 'w' }, shown),
         { node: '1', value: 'anima/harem.safetensors', why: 'w', was: 'anima/base.safetensors', changed: true });
@@ -48,7 +48,7 @@ const { slotFolders } = await import('../web/modules/ui_preset_model_slot.js');
     const gone = { node: '9', value: 'x.safetensors' };
     assert.equal(presetItem(ctx, gone, shown), gone, 'a node the preset lacks');
     const ownItem = { node: '1', value: 'anima/base.safetensors' };
-    assert.equal(presetItem({ view: { filename: null } }, ownItem, { flow: own, own }), ownItem, "the workflow's own values: as saved");
+    assert.equal(presetItem({ notebook: null }, ownItem, { flow: own, own }), ownItem, "the workflow's own values: as saved");
     // an item naming the node fed (a control apply) while a loader holds the file: that loader, when it is the only one
     const patchOwn = { nodes: nodes([{ id: '2', type: 'ModelPatchLoader', widgets_values: ['dedup\\tile (2).safetensors'] }, { id: '4', type: 'AnimaLLLiteApply', widgets_values: [0.8] }]) };
     const patchMine = { nodes: nodes([{ id: '2', type: 'ModelPatchLoader', widgets_values: ['tilePlus.safetensors'] }, { id: '4', type: 'AnimaLLLiteApply', widgets_values: [0.8] }]) };

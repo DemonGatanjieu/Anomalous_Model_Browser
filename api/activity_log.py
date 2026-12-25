@@ -53,6 +53,7 @@ ROUTE_ACTIONS = {
     '/anomalous/delete_notebook': 'note_delete',
     '/anomalous/save_parameter': 'preset_save',
     '/anomalous/rename_parameter': 'preset_rename',
+    '/anomalous/update_parameter': 'preset_edit',
     '/anomalous/delete_parameter': 'preset_delete',
     '/anomalous/delete_gallery_image': 'image_delete',
     '/anomalous/delete_audio_gallery': 'audio_delete',

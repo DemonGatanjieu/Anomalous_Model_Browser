@@ -95,30 +95,6 @@ export function isVolatileParameter(node, widget, index) {
     return false;
 }
 
-export function cloneJson(value) {
-    try { return JSON.parse(JSON.stringify(value)); } catch (error) { return null; }
-}
-
-export function editorValueText(value) {
-    if (typeof value === 'string') return value;
-    if (value === undefined) return '';
-    try { return JSON.stringify(value); } catch (error) { return String(value); }
-}
-
-export function parseEditorValue(raw, original) {
-    if (typeof original === 'number') {
-        const value = Number(raw);
-        if (!Number.isFinite(value)) throw new Error('invalid number');
-        return value;
-    }
-    if (typeof original === 'boolean') {
-        if (raw !== 'true' && raw !== 'false') throw new Error('invalid boolean');
-        return raw === 'true';
-    }
-    if (original !== null && typeof original === 'object') return JSON.parse(raw);
-    return raw;
-}
-
 export function promptRoleLabel(role) {
     return t({
         positive: 'recipePromptRolePositive',

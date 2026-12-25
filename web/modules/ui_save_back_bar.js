@@ -7,6 +7,7 @@
 
 import { translate as t } from './locales.js';
 import { button, el } from './ui_dom.js';
+import { indexedModel, valueLabel } from './model_names.js';
 import { paintChange } from './ui_preset_cards.js';
 
 const NAMED = 3; // the changes named on the bar itself
@@ -21,6 +22,21 @@ export function changesInWords(changes) {
     const named = words.slice(0, NAMED).join(t('listSeparator'));
     return t(words.length > NAMED ? 'saveBackChangedMore' : 'saveBackChanged', { count: changes.length, what: named });
 }
+
+/**
+ * Whether the model a change took out may still be wanted, as a question; '' when it is no question: more than
+ * models was changed, it is not on this computer (`index`: model_names.js), or no picture was made with it (`made`).
+ */
+export function keepQuestion({ changes }, index, made) {
+    const swapped = changes.length && changes.every(change => change.kind === 'model' && change.from && change.to) ? changes[0].from : '';
+    return swapped && made && indexedModel(index, swapped) ? t('saveBackKeepAsk', { name: valueLabel(index, swapped) }) : '';
+}
+
+/** The two ways to save, named as the answers when `ask` (keepQuestion) is asked. */
+export const savingWays = ({ ask, preset, name, back, more }) => [
+    { label: t(ask ? 'saveBackSwapOnly' : 'saveBack'), title: t(preset ? 'saveBackPresetHint' : 'saveBackHint', { name }), run: back, main: true },
+    { label: t(ask ? 'saveBackKeepBoth' : 'saveBackMore'), title: t('saveBackMoreHint'), run: more },
+];
 
 function listOf({ found, elsewhere, undo, swapThere }) {
     const list = el('ul', 'anomalous-saveback-list');
@@ -45,15 +61,16 @@ function listOf({ found, elsewhere, undo, swapThere }) {
 /**
  * Draws the bar into `box`. `name`: the workflow, its preset after it; `found`: save_back_changes.js wholeChanges;
  * `elsewhere(change)`: how many other nodes still use the model it took out; `undo(change)`, `swapThere(change)`;
- * `open`: the list shows, `toggle()`; `busy`: a save is on its way; `actions`: [{ label, title, run, main }].
+ * `ask`: a question the first two actions answer; `problem`: why something just tried did not work. `open`: the list shows, `toggle()`; `busy`: a save is on its way; `actions`: [{ label, title, run, main }].
  * `fold()`: puts it away as a handle, where it can be.
  */
-export function drawSaveBackBar(box, { name, found, open, toggle, busy, actions, fold, ...list }) {
+export function drawSaveBackBar(box, { name, found, open, toggle, busy, actions, fold, ask = '', problem = '', ...list }) {
     const row = el('div', 'anomalous-saveback-row');
     const what = button('anomalous-saveback-what', null, toggle, t(open ? 'saveBackCloseList' : 'saveBackOpenList'));
     what.setAttribute('aria-expanded', String(open));
     what.append(el('strong', '', name), el('span', 'anomalous-saveback-count', changesInWords(found.changes)), el('span', 'anomalous-saveback-mark', open ? '▾' : '▸'));
     row.append(what);
+    if (ask) row.append(el('span', 'anomalous-saveback-ask', ask));
     const buttons = el('div', 'anomalous-saveback-actions');
     for (const { label, title, run, main } of actions) {
         const act = button(`anomalous-saveback-btn${main ? ' is-main' : ''}`, label, run, title);
@@ -64,7 +81,7 @@ export function drawSaveBackBar(box, { name, found, open, toggle, busy, actions,
     row.append(buttons);
     box.setAttribute('role', 'region');
     box.setAttribute('aria-label', t('saveBackTitle'));
-    box.replaceChildren(...(open ? [listOf({ found, ...list })] : []), row);
+    box.replaceChildren(...(open ? [listOf({ found, ...list })] : []), row, ...(problem ? [el('p', 'anomalous-saveback-problem', problem)] : []));
     box.onkeydown = (event) => {
         if (event.key !== 'Escape' || !open) return;
         event.stopPropagation();
