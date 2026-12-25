@@ -14,7 +14,8 @@ import { appendText, appendValueViewer, button } from './ui_recipe_detail_dom.js
 import { nextSetName } from './ui_param_set_keys.js';
 import { comfyWidgetLabels } from './material_inspector.js';
 import { nodeName } from './node_labels.js';
-import { widgetLabel } from './widget_labels.js';
+import { nodeValues } from './recipe_flow.js';
+import { UPLOAD_BUTTON, widgetLabel } from './widget_labels.js';
 import { editorValueText, isVolatileParameter, parameterNodeOrder, parseEditorValue } from './ui_recipe_parameter_utils.js';
 import { renderModelSlot, slotFolders } from './ui_preset_model_slot.js';
 
@@ -131,13 +132,14 @@ export function renderParameterNotebookEditor(wrapper, owner, recipe, parameterS
         const widgets = Array.isArray(node?.widgets) && node.widgets.length
             ? node.widgets
             : workflowNode.widgets_values.map((value, index) => ({ name: comfyWidgetLabels(workflowNode.type)[index] || `${t('recipeDetailWidget')} ${index + 1}`, index, value }));
+        const names = nodeValues(workflowNode).map(item => item.name);
         const block = document.createElement('article');
         block.className = 'anomalous-preset-editor-node';
         appendText(block, 'strong', nodeName(node) || t('recipeDetailUnknownNode'), 'anomalous-preset-editor-node-title').title = node.type || '';
         const list = appendText(block, 'div', '', 'anomalous-preset-editor-rows');
         widgets.forEach((widget = {}, at) => {
             const index = Number.isInteger(widget.index) ? widget.index : at;
-            if (rows >= MAX_ROWS || index < 0 || index >= workflowNode.widgets_values.length) return;
+            if (rows >= MAX_ROWS || index < 0 || index >= workflowNode.widgets_values.length || [names[index], widget.name].includes(UPLOAD_BUTTON)) return;
             valueRow(list, { recipe, editorState, workflowNode, node, widget, index });
             rows += 1;
         });

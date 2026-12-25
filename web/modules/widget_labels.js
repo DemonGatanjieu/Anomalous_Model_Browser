@@ -26,5 +26,8 @@ const KEYS = {
     ...Object.fromEntries(RATE_WIDGETS.map(name => [name, 'readingFps'])),
 };
 
+/** ComfyUI's own name of the button that uploads a picture; a workflow saves its caption ("image") like a value, but there is nothing to read or set. */
+export const UPLOAD_BUTTON = 'upload';
+
 /** The plain name of widget `name`, or '' when it has none. */
 export const widgetLabel = name => (Object.hasOwn(KEYS, name) ? t(KEYS[name]) : '');

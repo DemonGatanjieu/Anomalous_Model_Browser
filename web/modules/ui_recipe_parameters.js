@@ -17,7 +17,7 @@ import { isVolatileParameter, parameterNodeOrder, promptRoleLabel } from "./ui_r
 import { nodeValues, sameValue } from "./recipe_flow.js";
 import { isModelFile } from "./workflow_stages.js";
 import { nodeLabel } from "./node_labels.js";
-import { widgetLabel } from "./widget_labels.js";
+import { UPLOAD_BUTTON, widgetLabel } from "./widget_labels.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { FRAME_WIDGETS, framesIn } from "./video_length.js";
 
@@ -217,6 +217,7 @@ function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prom
     widgets.forEach((widget = {}, at) => {
         if (seeded && at === after) return; // said with the seed
         const index = placeOf(widget, at);
+        if ([names[index], widget.name].includes(UPLOAD_BUTTON)) return;
         const value = valueOf(widget, at);
         const quiet = isVolatileParameter(node, widget, index) ? seedWords(value, after < 0 ? '' : valueOf(widgets[after], after)) : '';
         if (!quiet && (value === undefined || value === null || value === '')) return;

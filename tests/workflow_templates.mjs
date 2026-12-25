@@ -191,6 +191,15 @@ delete globalThis.anomalous_browser_lang;
         [['种子', 'seed', '每次随机换'], ['步数', 'steps', '30'], ['odd_value', '', '4.5']], 'what follows a run is said with the seed');
     assert.equal(cells('fixed')[1][1], '固定 77');
 }
+// Load Image's upload button is saved like a value ("image"): it is no row, under its own name or its caption.
+for (const saved of ['upload', '选择文件上传']) {
+    globalThis.LiteGraph = { createNode: type => (type === 'LoadImage' ? { widgets: [{ name: 'image' }, { name: 'upload', label: '选择文件上传' }] } : null) };
+    const parent = new Element('div');
+    renderRawNodesLazy(parent, { workflow: { nodes: [{ id: 1, type: 'LoadImage', widgets_values: ['fox.png', 'image'] }], links: [] },
+        params: { nodes: [{ id: 1, type: 'LoadImage', title: 'LoadImage', widgets: [{ name: 'image', index: 0 }, { name: saved, index: 1 }] }] } });
+    delete globalThis.LiteGraph;
+    assert.deepEqual(parent.all().filter(item => item.className === 'anomalous-wfd-value-text').map(item => item.textContent), ['fox.png']);
+}
 // The overview assigns a shared prompt and model to their first use. Each picked stage retains both.
 {
     const { groupParameters, parameterNodeOrder } = await import('../web/modules/ui_recipe_parameter_utils.js');
