@@ -67,6 +67,18 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await tab('参数').click();
     assert.match(await loc('.anomalous-wfd-changes').innerText(), /832×1216\s*1344×768/, '参数 says it in full, from what to what');
     assert.equal(await preset.getAttribute('aria-pressed'), 'true', 'the preset stays chosen on the other page');
+    const value = name => loc('.anomalous-wfd-value').filter({ hasText: name }).first();
+    assert.match(await value('步数').innerText(), /步数[\s\S]*12[\s\S]*30/, 'a changed value beside the own one');
+    await value('步数').hover();
+    await value('步数').locator('.anomalous-wfd-focus-star').click();
+    await loc('.anomalous-wfd-focus-tile').filter({ hasText: '步数' }).waitFor();
+    const roles = loc('.anomalous-wfd-prompt-role');
+    await roles.nth(1).selectOption('ignored');
+    await page.waitForFunction(() => document.querySelectorAll('.anomalous-wfd-prompt-role')[1]?.value === 'ignored' && !document.querySelectorAll('.anomalous-wfd-prompt-role')[1].disabled);
+    await tab('阅读').click();
+    await loc('.anomalous-rv-prompt-text').first().waitFor();
+    assert.deepEqual(await prompts.allInnerTexts(), ['a fennec girl by a lake'], 'a prompt set aside is not read as the negative one');
+    await tab('参数').click();
     await loc('.anomalous-wfd-flow-box.is-stage').click();
     await loc('.anomalous-wfd-pick').waitFor();
     await check('.anomalous-recipe-detail-view');

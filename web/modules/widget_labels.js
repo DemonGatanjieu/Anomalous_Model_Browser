@@ -20,6 +20,7 @@ const KEYS = {
     weight_dtype: 'widgetName_dtype', device: 'widgetName_device', type: 'widgetName_type',
     upscale_method: 'widgetName_upscaleMethod', filename_prefix: 'widgetName_filePrefix', text: 'recipeDetailPrompts',
     add_noise: 'widgetName_addNoise', return_with_leftover_noise: 'widgetName_leftNoise',
+    tile_size: 'widgetName_tile', overlap: 'widgetName_overlap', temporal_size: 'widgetName_tileFrames', temporal_overlap: 'widgetName_overlapFrames',
     start_at_step: 'widgetName_fromStep', end_at_step: 'widgetName_toStep',
     ...Object.fromEntries(FRAME_WIDGETS.map(name => [name, 'readingFrames'])),
     ...Object.fromEntries(RATE_WIDGETS.map(name => [name, 'readingFps'])),

@@ -261,13 +261,15 @@
   values (重点参数: `recipe_focus.js` keeps them in the recipe's params and tells comparisons which
   values they are, `ui_recipe_focus.js` draws them with their notes and the ☆ on each node
   value); a preset's changes in full, from what to what; the flow; node values grouped by their first
-  sampling stage, followed by prompts and models. A picked stage includes its shared nodes. With no stage the list
+  sampling stage, followed by models. A picked stage includes its shared nodes. With no stage the list
   stays flat. Pure noise nodes fold away. The parameter view shares the reading paper palette
   (`styles/73-workflow-parameters.css`); narrow flows wrap on the main scroll surface and the pictures go on top. A new
   set is named after the workflow with the next number (`nextSetName`). `ui_recipe_parameters.js`
-  holds what the views share: prompt roles (automatic or set by hand) and their boxes, every node's
-  values (unnamed ones labelled by their node type's widgets, `comfyWidgetLabels`; a model's name opens its
-  details when this computer has it). `ui_preset_editor.js` is the new preset's editor (its name, each node's
+  holds what the views share: prompt roles (automatic or set by hand; the menu stands as the prompt's
+  name in its node's row) and every node's values as a table, the node at the left and its values at the
+  right in columns that line up (plain names from `widget_labels.js`, unnamed ones labelled by their node
+  type's widgets, `comfyWidgetLabels`; a seed in words, its number only when it stays; a model's name opens
+  its details when this computer has it). `ui_preset_editor.js` is the new preset's editor (its name, each node's
   values on the paper), `ui_preset_model_slot.js` a model value there as a card opening AMB's model picker
   (`ui_ai_model_pick.js`) with this computer's models of the slot's kind (`recipe_identity.js modelSlotFolders`).
   `ui_preset_models.js` looks up a shown preset's models once, makes model names links to their details

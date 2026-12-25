@@ -76,7 +76,6 @@ export function renderModelSlot(parent, { value, folders, label, original, onPic
     const cover = appendText(slot, 'span', '', 'anomalous-preset-slot-cover');
     const copy = appendText(slot, 'span', '', 'anomalous-preset-slot-copy');
     const name = appendText(copy, 'strong', '', 'anomalous-preset-slot-name');
-    const file = appendText(copy, 'small', '', 'anomalous-preset-slot-file');
     const state = appendText(copy, 'small', '', 'anomalous-preset-slot-state');
     appendText(slot, 'span', t('presetSlotChange'), 'anomalous-preset-slot-change');
     let current = value;
@@ -84,9 +83,6 @@ export function renderModelSlot(parent, { value, folders, label, original, onPic
         const empty = !current || !String(current).trim();
         name.textContent = empty ? t('presetSlotEmpty') : fileName(current);
         if (!empty) paintModelName(name, current);
-        file.textContent = empty ? '' : fileName(current);
-        file.hidden = true;
-        modelIndex().then(() => { file.hidden = empty || name.textContent.trim() === file.textContent; }, () => {});
         state.hidden = true;
         if (!empty) {
             listed(folders).then((files) => {

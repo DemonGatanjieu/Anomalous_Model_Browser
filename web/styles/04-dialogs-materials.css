@@ -15,11 +15,6 @@
     flex-shrink: 0;
 }
 
-/* Ensure wide widgets (like long prompts) span full width in the node cards */
-.anomalous-recipe-detail-node-widgets .anomalous-recipe-detail-parameter-row.is-wide {
-    grid-column: 1 / -1;
-}
-
 /* Reset native dialog styles for the full-screen gallery viewer */
 dialog.anomalous-gallery-viewer {
     border: none;

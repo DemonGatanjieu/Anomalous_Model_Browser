@@ -41,9 +41,12 @@ export async function copyText(value) {
     }
 }
 
+const faces = new WeakMap(); // a copy button's own face while it says how the copy went
+
 export async function copyTextWithFeedback(buttonElement, value) {
-    const original = buttonElement.textContent;
-    const isIcon = original.length <= 2;
+    const face = faces.get(buttonElement) || [...buttonElement.childNodes];
+    faces.set(buttonElement, face);
+    const isIcon = buttonElement.textContent.length <= 2;
     const copied = await copyText(value);
 
     if (isIcon) {
@@ -59,7 +62,8 @@ export async function copyTextWithFeedback(buttonElement, value) {
     buttonElement.style.transition = 'all 0.2s ease';
 
     window.setTimeout(() => {
-        buttonElement.textContent = original;
+        buttonElement.replaceChildren(...face);
+        faces.delete(buttonElement);
         buttonElement.style.color = '';
         buttonElement.style.borderColor = '';
     }, 1200);

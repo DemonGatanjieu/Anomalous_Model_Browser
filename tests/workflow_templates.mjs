@@ -35,7 +35,7 @@ globalThis.fetch = async () => ({ ok: true, json: async () => ({ models: [{ subf
 const { readFlow } = await import('../web/modules/recipe_flow.js');
 const { flowSummary, stageJob, stageTag } = await import('../web/modules/workflow_summary.js');
 const { nodeLabel, nodeName, partName } = await import('../web/modules/node_labels.js');
-const { renderRawNodesLazy } = await import('../web/modules/ui_recipe_parameters.js');
+const { promptMenus, renderRawNodesLazy } = await import('../web/modules/ui_recipe_parameters.js');
 const { setShowsFileNames } = await import('../web/modules/model_names.js');
 
 const NAMES = {
@@ -153,7 +153,7 @@ delete globalThis.anomalous_browser_lang;
     const own = new Map([['1', { widgets_values: ['Anima\\old.safetensors', 'default'] }]]);
     renderRawNodesLazy(parent, { workflow: { nodes: [{ id: 1, type: 'UNETLoader', widgets_values: ['Anima\\base.safetensors', 'default'] }], links: [] }, params: {} }, { own });
     const all = parent.all();
-    const title = all.find(item => item.className.includes('anomalous-recipe-detail-node-title'));
+    const title = all.find(item => item.className.includes('anomalous-wfd-node-title'));
     assert.equal(title.textContent, '扩散模型');
     assert.equal(title.title, 'UNETLoader');
     assert.ok(all.some(item => item.tagName === 'small' && item.textContent === 'UNETLoader'), 'the type stays, pale after the plain name');
@@ -168,6 +168,28 @@ delete globalThis.anomalous_browser_lang;
     assert.equal(value.textContent, 'Anima\\base.safetensors');
     setShowsFileNames(false);
     assert.equal(value.textContent, 'Anime Base · v3.0');
+}
+// Values go by plain names with their own in the tooltip, a prompt by its role (a menu), a seed by what becomes of it.
+{
+    const summary = (id, type, names) => ({ id, type, title: type, widgets: names.map((name, index) => ({ name, index })) });
+    const source = after => ({
+        workflow: { links: [], nodes: [
+            { id: 1, type: 'CLIPTextEncode', widgets_values: ['a fox by a lake'] },
+            { id: 2, type: 'KSampler', widgets_values: [77, after, 30, 4.5] }] },
+        params: { nodes: [{ ...summary(1, 'CLIPTextEncode', ['text']), role: 'positive' }, summary(2, 'KSampler', ['seed', 'control_after_generate', 'steps', 'odd_value'])] },
+    });
+    const cells = (after) => {
+        const parent = new Element('div');
+        renderRawNodesLazy(parent, source(after), { prompts: promptMenus({}, source(after), source(after)) });
+        return parent.all().filter(item => item.className.startsWith('anomalous-wfd-value ') || item.className === 'anomalous-wfd-value')
+            .map(item => [item.children[0].children[0], item.children[1].textContent]);
+    };
+    const shown = cells('randomize');
+    assert.equal(shown[0][0].tagName, 'select', 'the role of a prompt is set on its name');
+    assert.equal(shown[0][0].children[0].textContent, '正面提示词 · 自动识别');
+    assert.deepEqual(shown.slice(1).map(([name, text]) => [name.textContent, name.title, text]),
+        [['种子', 'seed', '每次随机换'], ['步数', 'steps', '30'], ['odd_value', '', '4.5']], 'what follows a run is said with the seed');
+    assert.equal(cells('fixed')[1][1], '固定 77');
 }
 // The overview assigns a shared prompt and model to their first use. Each picked stage retains both.
 {

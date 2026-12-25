@@ -14,6 +14,8 @@ import { paintModelName } from './ui_model_name_switch.js';
 import { isModelFile } from './workflow_stages.js';
 import { workflowParams } from './ui_param_set_keys.js';
 import { shownValue } from './param_compare.js';
+import { nodeName } from './node_labels.js';
+import { widgetLabel } from './widget_labels.js';
 import { MAX_FOCUS, focusEntries, notedFocus, toggledFocus } from './recipe_focus.js';
 
 const starKey = (node, widget) => `${node}\n${widget}`;
@@ -105,8 +107,8 @@ export function drawFocus(slot, ctx, source, fresh = '') {
         const isNew = fresh === starKey(entry.node, entry.widget);
         const tile = appendText(grid, 'div', '', `anomalous-wfd-focus-tile${differs ? ' is-differs' : ''}${isNew ? ' is-new' : ''}`);
         const top = appendText(tile, 'div', '', 'anomalous-wfd-focus-top');
-        const nodeTitle = own.get(entry.node)?.title || entry.type;
-        appendText(top, 'span', entry.widget, 'anomalous-wfd-focus-name').title = `${nodeTitle} · ${entry.widget}`;
+        const nodeTitle = nodeName({ type: entry.type, title: own.get(entry.node)?.title });
+        appendText(top, 'span', widgetLabel(entry.widget) || entry.widget, 'anomalous-wfd-focus-name').title = `${nodeTitle} · ${entry.widget}`;
         const unmark = button(top, '', 'anomalous-wfd-focus-star');
         showStar(unmark, true);
         unmark.onclick = () => {

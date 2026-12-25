@@ -1,13 +1,12 @@
 /**
  * A workflow's own information in its details: the name in the bar, the models' state as a
- * dot and a word, and the cover, notes (without any, what its flow does) and tags atop its
+ * dot and a word, and the notes (without any, what its flow does) and tags under its
  * default values (ui_recipe_set_view.js).
  * Name, notes and tags are edited in place (Enter or leaving the box saves, Esc keeps them).
  */
 
 import { translate as t } from "./locales.js";
 import { appendCopyButton, appendText, button, dateText } from "./ui_recipe_detail_dom.js";
-import { appendRecipeCover } from "./ui_recipe_models.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintFlowSummary } from "./ui_recipe_flow.js";
 import { missingCounts } from "./workflow_model_fix.js";
@@ -158,23 +157,17 @@ export function renderReadiness(parent, recipe, references) {
     return line;
 }
 
-/** Cover, notes (`flow` says what it does while there are none) and tags (each edited in place) and when it was last saved. */
+/** Notes (`flow` says what it does while there are none) and tags (each edited in place) and when it was last saved. */
 export function renderRecipeInfo(parent, owner, recipe, flow = null) {
     const info = document.createElement('div');
-    info.className = 'anomalous-wfd-info';
-    const cover = document.createElement('div');
-    cover.className = 'anomalous-wfd-cover';
-    appendRecipeCover(cover, owner, recipe);
-    const text = document.createElement('div');
-    text.className = 'anomalous-wfd-info-text';
+    info.className = 'anomalous-wfd-section anomalous-wfd-info';
     const notes = document.createElement('div');
     notes.className = 'anomalous-recipe-detail-notes';
     renderInlineNotes(notes, owner, recipe, flow);
     const tags = document.createElement('div');
     tags.className = 'anomalous-recipe-tags anomalous-recipe-detail-tags';
     renderInlineTags(tags, owner, recipe);
-    text.append(notes, tags);
-    appendText(text, 'small', `${t('recipeDetailUpdated')}: ${dateText(recipe.updated_timestamp || recipe.timestamp)}`, 'anomalous-wfd-muted');
-    info.append(cover, text);
+    info.append(notes, tags);
+    appendText(info, 'small', `${t('recipeDetailUpdated')}: ${dateText(recipe.updated_timestamp || recipe.timestamp)}`, 'anomalous-wfd-muted');
     parent.appendChild(info);
 }

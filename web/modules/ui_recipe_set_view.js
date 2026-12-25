@@ -1,13 +1,12 @@
 /**
  * 参数, the values of a workflow's details: the presets (ui_preset_cards.js), what one does with the one shown
  * and what it sets otherwise in words, the flow (ui_recipe_flow.js), then every node's values by the stage that
- * uses them (ui_recipe_flow_pick.js), the prompts, the models and the workflow's own notes and tags.
+ * uses them (ui_recipe_flow_pick.js), the models and the workflow's own notes and tags.
  */
 
 import { translate as t } from './locales.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
-import { renderPromptSection } from './ui_recipe_parameters.js';
 import { renderParameterNotebookEditor } from './ui_preset_editor.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
 import { renderRecipeModels } from './ui_recipe_models.js';
@@ -164,7 +163,6 @@ export function renderSetView(main, ctx) {
     drawFocus(focusSlot, ctx, source);
     lookUpPreset(ctx, notebook);
     renderStageParameters(main, ctx, notebook, focusStars(ctx, focusSlot, source));
-    foldedSection(main, { title: t('recipeDetailPrompts'), name: 'prompts' }, box => renderPromptSection(box, owner, recipe, source, ctx.rerender));
     if (notebook) return;
     const note = modelsNote(references);
     foldedSection(main, {

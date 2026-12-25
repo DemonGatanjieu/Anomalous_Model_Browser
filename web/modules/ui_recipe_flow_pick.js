@@ -2,7 +2,7 @@
 
 import { translate as t } from './locales.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
-import { renderRawNodesLazy } from './ui_recipe_parameters.js';
+import { promptMenus, renderRawNodesLazy } from './ui_recipe_parameters.js';
 import { groupParameters, parameterNodeOrder } from './ui_recipe_parameter_utils.js';
 import { usedIn } from './recipe_flow.js';
 import { partTag, stageTag } from './workflow_summary.js';
@@ -46,6 +46,7 @@ export function renderStageParameters(main, ctx, notebook, star) {
         star: (node, widget) => String(node.id).includes(':') ? null : star(node, widget),
         own: notebook ? new Map([...own.nodes, ...(recipe.workflow?.nodes || []).map(node => [String(node.id), node])]) : null,
         link: (element, file) => linkModel(element, ctx, file),
+        prompts: promptMenus(ctx.owner, recipe, source, ctx.rerender),
     };
     if (!item) {
         const fallback = flow.stages.some(stage => stage.kind) ? t('recipeDiffOther') : t('workflowAllNodeValues');
@@ -97,8 +98,7 @@ export function renderStageParameters(main, ctx, notebook, star) {
             };
         }
     }
-    const list = appendText(box, 'div', '');
-    renderRawNodesLazy(list, source, { ...options, ordered: nodes });
+    renderRawNodesLazy(box, source, { ...options, ordered: nodes });
     main.appendChild(box);
     return box;
 }

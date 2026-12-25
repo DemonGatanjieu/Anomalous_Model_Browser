@@ -27,7 +27,7 @@
     align-items: center;
     gap: 6px 14px;
     padding: 11px 4px 11px 26px;
-    border-top: 1px solid color-mix(in srgb, var(--amb-note-accent) 18%, transparent);
+    border-top: 1px solid var(--amb-border);
 }
 .anomalous-ver-row:first-child { border-top: 0; }
 /* the timeline: a dot on a thread down the left */
@@ -38,7 +38,7 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background: color-mix(in srgb, var(--amb-note-accent) 30%, transparent);
+    background: var(--amb-border-strong);
 }
 .anomalous-ver-row:first-child::before { top: 50%; }
 .anomalous-ver-row:last-child::before { bottom: 50%; }
@@ -52,9 +52,9 @@
     height: 9px;
     border-radius: 50%;
     background: var(--amb-rv-paper);
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--amb-note-accent) 70%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--amb-text-muted);
 }
-.anomalous-ver-row.is-current::after { background: var(--amb-note-accent); }
+.anomalous-ver-row.is-current::after { background: var(--amb-link); box-shadow: none; }
 .anomalous-ver-copy { display: flex; flex: 1 1 280px; flex-direction: column; gap: 3px; min-width: 0; }
 .anomalous-ver-reason { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .anomalous-ver-model { font-weight: 600; }
@@ -64,7 +64,7 @@
 .anomalous-ver-button {
     min-height: 30px;
     padding: 4px 12px;
-    border: 1px solid color-mix(in srgb, var(--amb-note-accent) 30%, var(--amb-border));
+    border: 1px solid var(--amb-border-strong);
     border-radius: 999px;
     background: transparent;
     color: var(--amb-text-soft);
@@ -72,11 +72,11 @@
     font-size: 12.5px;
     cursor: pointer;
 }
-.anomalous-ver-button:hover:not(:disabled) { background: color-mix(in srgb, var(--amb-note-accent) 12%, transparent); color: var(--amb-text-main); }
+.anomalous-ver-button:hover:not(:disabled) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
 .anomalous-ver-button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
 .anomalous-ver-button:disabled { opacity: .55; cursor: default; }
 .anomalous-ver .anomalous-recipe-version-diff {
-    border-left-color: color-mix(in srgb, var(--amb-note-accent) 55%, transparent);
+    border-left-color: var(--amb-border-strong);
     border-radius: 0 10px 10px 0;
     background: var(--amb-rv-well);
 }
@@ -113,7 +113,7 @@
     text-align: left;
     cursor: pointer;
 }
-.anomalous-preset-slot:hover { border-color: color-mix(in srgb, var(--amb-note-accent) 45%, var(--amb-border)); }
+.anomalous-preset-slot:hover { border-color: var(--amb-border-hover); }
 .anomalous-preset-slot:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
 .anomalous-preset-slot-cover {
     display: grid;
@@ -129,10 +129,9 @@
 .anomalous-preset-slot-cover img { width: 100%; height: 100%; object-fit: cover; }
 .anomalous-preset-slot-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .anomalous-preset-slot-name { font-weight: 600; overflow-wrap: anywhere; }
-.anomalous-preset-slot-file { color: var(--amb-text-muted); font-size: 11.5px; overflow-wrap: anywhere; }
 .anomalous-preset-slot-state { color: var(--amb-warn-soft); font-size: 12px; }
 .anomalous-preset-slot-change { flex: none; color: var(--amb-link); font-size: 12.5px; }
-.anomalous-preset-slot.is-changed { border-color: color-mix(in srgb, var(--amb-note-accent) 60%, var(--amb-border)); }
+.anomalous-preset-slot.is-changed { border-color: var(--wfd-orange); }
 
 /* the editor of a new preset (ui_preset_editor.js): the name, then each node's values on the paper */
 .anomalous-preset-editor {
@@ -144,7 +143,7 @@
 }
 .anomalous-preset-editor-head {
     position: sticky;
-    top: 0;
+    top: -16px; /* over the page's own padding */
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
@@ -153,7 +152,7 @@
     gap: 8px 12px;
     padding: 10px 0;
     background: var(--amb-bg-panel);
-    border-bottom: 1px solid color-mix(in srgb, var(--amb-note-accent) 22%, transparent);
+    border-bottom: 1px solid var(--amb-border);
 }
 .anomalous-preset-editor-title { margin: 0; font-size: 15px; font-weight: 650; }
 .anomalous-preset-editor-actions { display: flex; gap: 8px; }

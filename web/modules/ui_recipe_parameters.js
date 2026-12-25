@@ -1,25 +1,31 @@
 /**
  * A recipe's values, for its details (ui_recipe_set_view.js): which text is a prompt and its
- * role (automatic or set by hand, saved with the recipe), the prompts' boxes, every node's
- * values (unnamed ones labelled by their node type's widgets; a common node titled by its plain name
- * with its type pale after it; a model file by AMB's name, on the "Show file names" switch; a
- * preset's value unlike the workflow's own orange, the own one struck out before it). The editor of a
- * new preset is ui_preset_editor.js.
+ * role (automatic or set by hand, saved with the recipe), and every node's values as a table: the node
+ * at the left (a common one by its plain name with its type pale under it), its values at the right,
+ * each by its plain name (widget_labels.js; unnamed ones by their node type's widgets, a prompt by its
+ * role); a model file by AMB's name, on the "Show file names" switch; a preset's value unlike the
+ * workflow's own orange, the own one struck out after it. The editor of a new preset is ui_preset_editor.js.
  */
 
 import { translate as t } from "./locales.js";
 import { anomalousAlert } from "./ui_dialog.js";
 import { isSupportedPromptNodeType } from "./recipe_parser.js";
-import { PROMPT_ROLES, appendCopyButton, appendText, appendValueViewer, button, displayValue } from "./ui_recipe_detail_dom.js";
+import { PROMPT_ROLES, appendCopyButton, appendText, button, displayValue } from "./ui_recipe_detail_dom.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { comfyWidgetLabels } from "./material_inspector.js";
 import { isVolatileParameter, parameterNodeOrder, promptRoleLabel } from "./ui_recipe_parameter_utils.js";
 import { nodeValues, sameValue } from "./recipe_flow.js";
 import { isModelFile } from "./workflow_stages.js";
 import { nodeLabel } from "./node_labels.js";
+import { widgetLabel } from "./widget_labels.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { FRAME_WIDGETS, framesIn } from "./video_length.js";
 
+const PAGE_SIZE = 15;
+const SHORT = 35; // longer values take a line of their own
+const LONG = 600; // longer ones open folded to a few lines
+const NOISE_ONLY = /^(?:RandomNoise|Seed(?:Generator| \(rgthree\))?)$/i;
+const AFTER_RUN = 'control_after_generate';
 const PROMPT_WIDGET_NAME = /^(?:text|prompt|positive|negative|conditioning|clip_text)$/i;
 
 function promptTextForNode(source, node) {
@@ -119,30 +125,6 @@ function fullWidgetValue(recipe, node, widget) {
     return widget?.value;
 }
 
-function renderParameterField(parent, label, value, options = {}) {
-    if (value === undefined || value === null || value === '') return false;
-    const row = document.createElement('div');
-    row.className = 'anomalous-recipe-detail-parameter-row';
-    const text = displayValue(value);
-    if (options.wide || Array.isArray(value) || typeof value === 'object' || text.length > 35) {
-        row.classList.add('is-wide');
-    }
-    appendText(row, 'span', label, 'anomalous-recipe-detail-label');
-    appendValueViewer(
-        row,
-        options.redact ? t('recipeDetailVolatileIgnored') : value,
-        '',
-        { collapse: options.collapse !== false, copy: options.copy !== false && !options.redact },
-    );
-    parent.appendChild(row);
-    return true;
-}
-
-/**
- * Every node's values of `source`, 15 nodes at a time (Show more for the rest). `star(node, widget)`:
- * a button put before each named value (or null for none); `own`: the workflow's own nodes by id,
- * for a preset, so a value it sets otherwise is marked.
- */
 const POWER_LORA = /^Power Lora Loader/;
 /** A Power Lora Loader row as read ("file · strength", "· off" when it is off); null for anything else it saves (dividers, its header, the add button). */
 const loraRow = value => (value && typeof value === 'object' && typeof value.lora === 'string'
@@ -177,105 +159,129 @@ function savedWidgets(type, raw) {
     return raw.map((value, index) => ({ name: labels[index] || '', index, value }));
 }
 
-export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null, video = null } = {}) {
+/** One value: its name (`name`: an element, or the words with the widget's own name in the tooltip), the value and a copy button; `quiet`: words in its place. */
+function valueField(parent, name, own, value, { quiet = '', video = null, link = null } = {}) {
+    const text = quiet || (loraRow(value) ?? displayValue(value));
+    const model = !quiet && (isModelFile(value) || loraRow(value) !== null);
+    const field = appendText(parent, 'div', '', `anomalous-wfd-value${quiet ? ' is-quiet' : model ? ' is-model' : text.length > SHORT ? ' is-wide' : ''}`);
+    const head = appendText(field, 'span', '', 'anomalous-wfd-value-name');
+    if (typeof name === 'string') {
+        const words = appendText(head, 'span', name);
+        if (own && own !== name) words.title = own;
+    } else head.append(name);
+    const shown = appendText(field, 'span', text, 'anomalous-wfd-value-text');
+    if (quiet) return field;
+    if (model) paintWidgetModel(shown, value, link);
+    if (FRAME_WIDGETS.includes(own) && Number.isFinite(value)) appendText(field, 'small', framesIn(value, video), 'anomalous-wfd-video-length');
+    if (text.length > LONG) {
+        shown.classList.add('is-folded');
+        const toggle = button(field, t('recipePromptShowAll'), 'anomalous-wfd-value-toggle');
+        toggle.onclick = () => {
+            toggle.textContent = t(shown.classList.toggle('is-folded') ? 'recipePromptShowAll' : 'recipePromptFold');
+        };
+    }
+    appendCopyButton(head, displayValue(value));
+    return field;
+}
+
+/** Strikes the workflow's own value `old` under the preset's in `field`. */
+function markChanged(field, old) {
+    const was = loraRow(old) ?? displayValue(old);
+    field.classList.add('is-changed');
+    const struck = appendText(field, 's', was, 'anomalous-wfd-flow-was');
+    struck.title = was;
+    paintWidgetModel(struck, old);
+}
+
+const SEEDS = { randomize: 'seedRandom', increment: 'seedUp', decrement: 'seedDown', fixed: 'seedFixed' };
+/** A seed in words, by what ComfyUI does with it after a run (`after`, control_after_generate); the number only when it stays. */
+const seedWords = (seed, after) => (Object.hasOwn(SEEDS, after) ? t(SEEDS[after], { seed }) : t('recipeDetailVolatileIgnored'));
+
+/** A node's row: what it is at the left, its values at the right; null when it has none to show. */
+function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prompts }) {
+    const raw = workflowNode?.widgets_values;
+    const type = workflowNode?.type || node?.type || '';
+    const widgets = shownWidgets(node.widgets?.length ? node.widgets : savedWidgets(type, raw), type, raw);
+    const names = workflowNode ? nodeValues(workflowNode).map(item => item.name) : []; // ComfyUI's own names: a saved list's are its labels
+    const id = workflowNode?.id ?? node?.id;
+    const values = document.createElement('div');
+    values.className = 'anomalous-wfd-values';
+    let entry = prompts?.get(String(id)) || null;
+    const placeOf = (widget, at) => (Number.isInteger(widget.index) ? widget.index : at);
+    const valueOf = (widget, at) => {
+        const saved = Array.isArray(raw) ? raw[placeOf(widget, at)] : raw?.[widget.name];
+        return saved === undefined ? widget.value : saved;
+    };
+    const after = widgets.findIndex(widget => widget?.name === AFTER_RUN);
+    const seeded = after >= 0 && widgets.some((widget, at) => isVolatileParameter(node, widget, placeOf(widget, at)));
+    widgets.forEach((widget = {}, at) => {
+        if (seeded && at === after) return; // said with the seed
+        const index = placeOf(widget, at);
+        const value = valueOf(widget, at);
+        const quiet = isVolatileParameter(node, widget, index) ? seedWords(value, after < 0 ? '' : valueOf(widgets[after], after)) : '';
+        if (!quiet && (value === undefined || value === null || value === '')) return;
+        const comfy = FRAME_WIDGETS.includes(names[index]) ? names[index] : widget.name;
+        let name = widget.label || widgetLabel(widget.name) || widget.name || `${t('recipeDetailWidget')} ${index + 1}`;
+        if (entry && typeof value === 'string' && value.trim() && entry.text.includes(value.trim())) {
+            name = entry.menu(); // a prompt's name is its role, which one may set
+            entry = null;
+        }
+        const field = valueField(values, name, comfy, value, { quiet, video, link });
+        if (quiet) return;
+        const mark = star && widget.name && id !== undefined ? star({ id, type }, widget.name) : null;
+        if (mark) field.firstElementChild.append(mark);
+        const before = own?.get(String(id))?.widgets_values;
+        const old = Array.isArray(before) ? before[index] : before?.[widget.name];
+        if (old !== undefined && !sameValue(old, value)) markChanged(field, old);
+    });
+    if (!values.childElementCount) return null;
+    const noise = NOISE_ONLY.test(type);
+    const row = document.createElement(noise ? 'details' : 'article');
+    row.className = 'anomalous-wfd-node';
+    row.dataset.nodeId = String(node.id);
+    const named = String(node.title || type);
+    const plain = nodeLabel(type);
+    const title = (plain && named.endsWith(type) ? named.slice(0, named.length - type.length) + plain : named) || t('recipeDetailUnknownNode');
+    const head = appendText(row, noise ? 'summary' : 'div', '', 'anomalous-wfd-node-head');
+    appendText(head, 'strong', title, 'anomalous-wfd-node-title').title = type;
+    if (type && title !== type) appendText(head, 'small', type, 'anomalous-wfd-node-type');
+    row.append(values);
+    return row;
+}
+
+/**
+ * Every node's values of `source`, 15 nodes at a time (Show more for the rest). `star(node, widget)`:
+ * a button beside each named value (or null for none); `own`: the workflow's own nodes by id,
+ * for a preset, so a value it sets otherwise is marked; `prompts`: promptMenus().
+ */
+export function renderRawNodesLazy(parent, source, { star = null, own = null, ordered = parameterNodeOrder(source), link = null, video = null, prompts = null } = {}) {
     if (!ordered.length) {
         appendText(parent, 'p', t('recipeDetailNoSavedParameters'), 'anomalous-wfd-muted');
         return;
     }
-    const nodeList = document.createElement('div');
-    nodeList.className = 'anomalous-recipe-detail-parameter-list';
-
-    let renderedCount = 0;
-    const PAGE_SIZE = 15;
-
-    const renderNextBatch = () => {
-        const batch = ordered.slice(renderedCount, renderedCount + PAGE_SIZE);
-        for (const { summary: node, workflowNode } of batch) {
-            const raw = workflowNode?.widgets_values;
-            const type = workflowNode?.type || node?.type || '';
-            const widgets = shownWidgets(node.widgets?.length ? node.widgets : savedWidgets(type, raw), type, raw);
-            if (!widgets.length) continue;
-            const quiet = /^(?:RandomNoise|Seed(?:Generator| \(rgthree\))?)$/i.test(type);
-            const block = document.createElement(quiet ? 'details' : 'article');
-            block.className = 'anomalous-recipe-detail-parameter-node';
-            block.dataset.nodeId = String(node.id);
-            if (widgets.length > 3) block.classList.add('is-many');
-            const named = String(node.title || type);
-            const plain = nodeLabel(type);
-            const title = (plain && named.endsWith(type) ? named.slice(0, named.length - type.length) + plain : named) || t('recipeDetailUnknownNode');
-            const nodeHeader = document.createElement(quiet ? 'summary' : 'div');
-            nodeHeader.className = 'anomalous-recipe-material-node-header';
-            appendText(nodeHeader, 'strong', title, 'anomalous-recipe-detail-node-title').title = type;
-            if (type && title !== type) appendText(nodeHeader, 'small', type, 'anomalous-wfd-muted');
-            block.appendChild(nodeHeader);
-            const names = workflowNode ? nodeValues(workflowNode).map(item => item.name) : []; // ComfyUI's own names: a saved list's are its labels
-            const widgetsContainer = document.createElement('div');
-            widgetsContainer.className = 'anomalous-recipe-detail-node-widgets';
-            for (let visibleIndex = 0; visibleIndex < widgets.length; visibleIndex += 1) {
-                const widget = widgets[visibleIndex] || {};
-                const index = Number.isInteger(widget.index) ? widget.index : visibleIndex;
-                const saved = Array.isArray(raw) ? raw[index] : raw?.[widget.name];
-                const value = saved === undefined ? widget.value : saved;
-                const label = widget.label || widget.name || `${t('recipeDetailWidget')} ${index + 1}`;
-                const volatile = isVolatileParameter(node, widget, index);
-                const shown = renderParameterField(widgetsContainer, label, volatile ? 0 : (loraRow(value) ?? value), {
-                    redact: volatile,
-                    collapse: false,
-                });
-                const id = workflowNode?.id ?? node?.id;
-                const named = shown ? widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-label') : null;
-                if (shown && !volatile) paintWidgetModel(widgetsContainer.lastElementChild.querySelector('.anomalous-recipe-detail-full-value'), value, link);
-                const mark = named && star && widget.name && !volatile && id !== undefined ? star({ id, type: workflowNode?.type || node?.type || '' }, widget.name) : null;
-                if (mark) named.prepend(mark);
-                if (named && (volatile || widget.name === 'control_after_generate')) named.parentElement.classList.add('is-secondary');
-                if (shown && [names[index], widget.name].some(name => FRAME_WIDGETS.includes(name)) && Number.isFinite(value)) {
-                    appendText(widgetsContainer.lastElementChild, 'small', framesIn(value, video), 'anomalous-wfd-video-length');
-                }
-                const before = own?.get(String(id))?.widgets_values;
-                const old = Array.isArray(before) ? before[index] : before?.[widget.name];
-                if (named && !volatile && old !== undefined && !sameValue(old, value)) {
-                    named.parentElement.classList.add('is-changed');
-                    const was = loraRow(old) ?? displayValue(old);
-                    const struck = named.parentElement.appendChild(Object.assign(document.createElement('s'), { className: 'anomalous-wfd-flow-was', textContent: was, title: was }));
-                    paintWidgetModel(struck, old);
-                }
-            }
-            if (widgetsContainer.childElementCount) {
-                block.appendChild(widgetsContainer);
-                nodeList.appendChild(block);
-            }
-        }
-        renderedCount += batch.length;
-
-        const oldBtn = parent.querySelector('.anomalous-recipe-lazy-expand-btn');
-        if (oldBtn) oldBtn.remove();
-
-        if (renderedCount < ordered.length) {
-            const remaining = ordered.length - renderedCount;
-            const expandBtn = document.createElement('button');
-            expandBtn.type = 'button';
-            expandBtn.className = 'anomalous-recipe-lazy-expand-btn';
-            expandBtn.textContent = `${t('recipeRawNodesShowMore')} (${remaining})`;
-            expandBtn.onclick = (e) => {
-                e.preventDefault();
-                renderNextBatch();
-            };
-            parent.appendChild(expandBtn);
-        }
+    const list = appendText(parent, 'div', '', 'anomalous-wfd-nodes');
+    let drawn = 0;
+    const next = () => {
+        const rows = ordered.slice(drawn, drawn + PAGE_SIZE).map(entry => nodeRow(entry, { star, own, link, video, prompts }));
+        list.append(...rows.filter(Boolean));
+        drawn += PAGE_SIZE;
+        if (drawn >= ordered.length) return;
+        const more = button(parent, t('recipeRawNodesShowMore', { count: ordered.length - drawn }), 'anomalous-recipe-lazy-expand-btn');
+        more.onclick = () => {
+            more.remove();
+            next();
+        };
     };
-    parent.appendChild(nodeList);
-    renderNextBatch();
+    next();
 }
 
-const LONG_PROMPT = 320; // longer prompts open folded to a few lines
-
 /** A prompt's role menu: automatic (what the wiring says) or set by hand, saved with the recipe. */
-function promptRoleMenu(owner, recipe, entry, box, rerender) {
+function promptRoleMenu(owner, recipe, entry, rerender) {
     const menu = document.createElement('select');
     menu.className = 'anomalous-wfd-prompt-role';
     menu.title = `${t('recipePromptRoleChoose')} — ${t('recipePromptSupportNotice')}`;
     for (const [value, label] of [
-        ['auto', `${t('recipePromptRoleAutomatic')} · ${promptRoleLabel(entry.automaticRole)}`],
+        ['auto', `${promptRoleLabel(entry.automaticRole)} · ${t('recipePromptRoleAutomatic')}`],
         ['positive', t('recipePromptRolePositive')],
         ['negative', t('recipePromptRoleNegative')],
         ['both', t('recipePromptRoleBoth')],
@@ -287,54 +293,23 @@ function promptRoleMenu(owner, recipe, entry, box, rerender) {
         option.textContent = label;
         menu.appendChild(option);
     }
-    menu.value = entry.manual ? entry.role : 'auto';
+    const before = entry.manual ? entry.role : 'auto';
+    menu.value = before;
     menu.onchange = async () => {
-        const previous = entry.manual ? entry.role : 'auto';
         menu.disabled = true;
-        box.classList.add('is-saving');
         try {
             await updateRecipeMetadata(owner, recipe, { params: paramsWithPromptRole(recipe, entry.id, menu.value) });
             rerender?.();
         } catch (error) {
             console.error('Could not update prompt role:', error);
-            menu.value = previous;
+            menu.value = before;
             menu.disabled = false;
-            box.classList.remove('is-saving');
             await anomalousAlert(t('recipePromptRoleSaveError'));
         }
     };
     return menu;
 }
 
-/** The prompts of `source` (a recipe or one of its sets): role, node, Copy, and Show all when long. */
-export function renderPromptSection(parent, owner, recipe, source, rerender) {
-    const prompts = promptValues(source, recipe);
-    if (!prompts.entries.length) {
-        appendText(parent, 'p', t('recipeDetailNoPrompts'), 'anomalous-wfd-muted');
-        return;
-    }
-    const list = document.createElement('div');
-    list.className = 'anomalous-wfd-prompts';
-    for (const entry of prompts.entries) {
-        const box = document.createElement('section');
-        box.className = `anomalous-wfd-prompt is-${entry.role}`;
-        const head = document.createElement('div');
-        head.className = 'anomalous-wfd-prompt-head';
-        head.appendChild(promptRoleMenu(owner, recipe, entry, box, rerender));
-        const node = appendText(head, 'span', entry.title || entry.type, 'anomalous-wfd-prompt-node');
-        node.title = entry.type || '';
-        appendCopyButton(head, entry.text);
-        box.appendChild(head);
-        const text = appendText(box, 'div', entry.text, 'anomalous-wfd-prompt-text');
-        if (entry.text.length > LONG_PROMPT) {
-            text.classList.add('is-folded');
-            const toggle = button(box, t('recipePromptShowAll'), 'anomalous-wfd-prompt-toggle');
-            toggle.onclick = () => {
-                const folded = text.classList.toggle('is-folded');
-                toggle.textContent = t(folded ? 'recipePromptShowAll' : 'recipePromptFold');
-            };
-        }
-        list.appendChild(box);
-    }
-    parent.appendChild(list);
-}
+/** The prompts of `source` (a recipe or one of its sets) by node id: the text, and the menu of its role. */
+export const promptMenus = (owner, recipe, source, rerender) => new Map(promptEntries(source, recipe)
+    .map(entry => [String(entry.id), { text: entry.text, menu: () => promptRoleMenu(owner, recipe, entry, rerender) }]));

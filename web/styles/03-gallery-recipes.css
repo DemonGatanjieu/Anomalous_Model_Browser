@@ -1132,13 +1132,6 @@ dialog.anomalous-gallery-viewer[open] {
     color: var(--amb-text-muted);
 }
 
-.anomalous-recipe-detail-label {
-    color: var(--amb-text-muted);
-    font-size: 0.8rem;
-    word-break: break-all;
-    overflow-wrap: anywhere;
-}
-
 /* Moving the whole workflows kept as materials to the recipes. */
 .anomalous-recipe-move-strip {
     display: flex;
@@ -1169,12 +1162,6 @@ dialog.anomalous-gallery-viewer[open] {
     .anomalous-recipe-model-reference-list {
         grid-template-columns: 1fr;
     }
-}
-
-.anomalous-recipe-detail-parameter-list {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
 }
 
 /* The foot of a model's details (model_location.js): the file's path, Copy and Delete, quiet
@@ -1246,13 +1233,6 @@ dialog.anomalous-gallery-viewer[open] {
 }
 
 .anomalous-recipe-model-reference,
-.anomalous-recipe-detail-parameter-node {
-    padding: 9px 10px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 8px;
-    background: var(--amb-lt-sunken, rgba(0, 0, 0, 0.15));
-}
-
 .anomalous-recipe-model-reference {
     display: flex;
     min-width: 0;
@@ -1334,13 +1314,6 @@ dialog.anomalous-gallery-viewer[open] {
 
 .anomalous-recipe-model-reference-top,
 .anomalous-recipe-model-reference-meta,
-.anomalous-recipe-detail-parameter-row {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 8px;
-}
-
 .anomalous-recipe-model-reference-top {
     width: 100%;
     flex-wrap: wrap;
@@ -1426,24 +1399,6 @@ dialog.anomalous-gallery-viewer[open] {
     flex-wrap: wrap;
     color: var(--amb-text-muted);
     font-size: 0.8rem;
-}
-
-.anomalous-recipe-detail-parameter-node {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.anomalous-recipe-detail-parameter-row {
-    display: grid;
-    grid-template-columns: minmax(110px, 0.28fr) minmax(0, 1fr);
-    align-items: start;
-    padding-top: 6px;
-    border-top: 1px solid var(--amb-border);
-}
-
-.anomalous-recipe-detail-parameter-row .anomalous-recipe-detail-label {
-    padding-top: 5px;
 }
 
 .anomalous-recipe-detail-value-viewer {
@@ -1626,8 +1581,6 @@ dialog.anomalous-gallery-viewer[open] {
 
 @container (max-width: 720px) {
     .anomalous-recipe-diff-values { grid-template-columns: 1fr; }
-    .anomalous-recipe-detail-parameter-row { grid-template-columns: 1fr; }
-    .anomalous-recipe-detail-parameter-row .anomalous-recipe-detail-label { padding-top: 0; }
 }
 
 /* Secondary Actions Group */
@@ -1666,55 +1619,6 @@ dialog.anomalous-gallery-viewer[open] {
 }
 
 /* Node Parameter Card Styling */
-.anomalous-recipe-detail-parameter-node {
-    position: relative;
-    padding: 16px;
-    margin-bottom: 16px;
-    background: var(--amb-lt-sunken, rgba(0, 0, 0, 0.25));
-    border: 1px solid var(--amb-border);
-    border-radius: 8px;
-    transition: max-height 0.3s ease;
-}
-
-.anomalous-recipe-detail-node-title {
-    display: block;
-    margin-bottom: 12px;
-    font-size: 1.05rem;
-    color: var(--amb-text-soft);
-    border-bottom: 1px solid var(--amb-border);
-    padding-bottom: 8px;
-}
-
-.anomalous-recipe-material-node-header {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--amb-border);
-}
-
-.anomalous-recipe-material-node-header .anomalous-recipe-detail-node-title {
-    min-width: 0;
-    flex: 1;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-/* Grid Layout for Node Widgets */
-.anomalous-recipe-detail-node-widgets {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 12px;
-}
-
-/* Smart Expansion (Collapsible Nodes) */
-.anomalous-recipe-detail-parameter-node.is-collapsed {
-    max-height: 180px;
-    overflow: hidden;
-}
-
 /* Search blocks (ui_search_chips.js); used above the output gallery */
 .anomalous-search-chips {
     display: flex;
