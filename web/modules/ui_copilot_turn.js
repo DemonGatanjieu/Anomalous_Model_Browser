@@ -1,7 +1,7 @@
 /**
  * "Your turn" in the AI co-pilot (ui_copilot.js): the one place where the user answers, right over the
  * message box, so the answer goes where one speaks. What waits first (copilot_events.js turnOf): an
- * approval (the gate's own card, ui_ai_gate.js), a pick among pictures (pressed in the conversation
+ * approval (the gate's own card, ui_ai_gate.js), a pick among pictures (asked and pressed in the conversation
  * above; here what is picked, "That one" and "Let the AI decide"), a choice (its options as buttons
  * here), a question to write (the message box below answers it, and says so), or a card that answers
  * itself (a plan, prompts: here a way to it). Nothing waiting: the bar is not there.
@@ -33,21 +33,18 @@ function head(text, kind) {
 }
 
 function picksTurn(turn, ctx) {
-    const box = [];
     const items = Array.isArray(turn.block.items) ? turn.block.items : [];
     const picked = [...ctx.picked(turn.step.id, turn.block.id)];
     const numbers = picked.map(id => items.findIndex(item => item.id === id) + 1).filter(Boolean);
     const note = el('div', 'anomalous-copilot-turn-error');
-    const status = el('div', 'anomalous-copilot-turn-status', numbers.length
-        ? t('copilotPickedNumbers', { numbers: numbers.join(t('copilotListJoin')) })
-        : t(turn.block.multiple ? 'copilotPickSome' : 'copilotPickOne'));
+    const status = numbers.length ? t('copilotPickedNumbers', { numbers: numbers.join(t('copilotListJoin')) })
+        : t(turn.block.multiple ? 'copilotPickSome' : 'copilotPickOne');
     const take = button('anomalous-copilot-turn-go', t('copilotTakeIt'), () => answer(turn, { choice: picked }, note, ctx, [take, skip]));
     take.disabled = !picked.length;
     const skip = button('anomalous-copilot-turn-skip', t('aiPanelSkip'), () => answer(turn, { skip: true }, note, ctx, [take, skip]));
     const row = el('div', 'anomalous-copilot-turn-actions');
-    row.append(status, take, skip);
-    box.push(row, note);
-    return box;
+    row.append(take, skip);
+    return [head(status, 'ask'), row, note];
 }
 
 function choicesTurn(turn, ctx) {
@@ -110,11 +107,11 @@ export function drawTurn(holder, turn, ctx) {
         return false;
     }
     const block = turn.block;
-    const question = block.question || turn.step.panel?.title || '';
-    const parts = block.type === 'picks' ? picksTurn(turn, ctx)
-        : block.type === 'choices' ? choicesTurn(turn, ctx)
-            : block.type === 'input' ? inputTurn(turn, ctx)
-                : cardTurn(turn, ctx);
-    holder.replaceChildren(head(question, 'ask'), ...parts);
+    if (block.type === 'picks') {
+        holder.replaceChildren(...picksTurn(turn, ctx));
+        return false;
+    }
+    const parts = block.type === 'choices' ? choicesTurn(turn, ctx) : block.type === 'input' ? inputTurn(turn, ctx) : cardTurn(turn, ctx);
+    holder.replaceChildren(head(block.question || turn.step.panel?.title || '', 'ask'), ...parts);
     return block.type === 'input' || (block.type === 'choices' && block.other !== false);
 }

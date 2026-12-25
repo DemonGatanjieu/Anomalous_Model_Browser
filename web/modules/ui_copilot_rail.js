@@ -6,6 +6,7 @@
  */
 
 import { dayLabel, timeLabel } from './activity_log.js';
+import { isListedAtWork } from './ai_float_state.js';
 import { taskTitle } from './ai_task_title.js';
 import { picturePreview, taskState } from './ai_task_view.js';
 import { resolveLocale, translate as t } from './locales.js';
@@ -37,16 +38,20 @@ export function findTasks(tasks, query) {
     return tasks.filter(task => words.every(word => taskTitle(task).toLowerCase().includes(word)));
 }
 
+/** Where a task stands: a question first, an AI at it (also between two calls), else as the task lists say. */
+const standOf = summary => (summary.asks > 0 ? 'asks' : isListedAtWork(summary) ? 'live' : taskState(summary));
+
 /** What a row says under the name: where the task stands (a finished one: its pictures), and when; the time today and yesterday, else the day. */
 function underName(summary, status) {
-    const stands = summary.asks > 0 ? t('aiCountAsks', { count: summary.asks })
-        : status === 'done' && summary.images ? t('aiCountImages', { count: summary.images }) : t(`aiState_${status}`);
+    const stands = status === 'asks' ? t('aiCountAsks', { count: summary.asks })
+        : status === 'done' && summary.images ? t('aiCountImages', { count: summary.images })
+            : t(status === 'idle' ? 'copilotRailOpen' : `aiState_${status}`);
     const day = dayLabel(summary.updated);
     return [stands, [t('activityToday'), t('activityYesterday')].includes(day) ? timeLabel(summary.updated) : day].join(' · ');
 }
 
 function taskRow(summary, open) {
-    const status = summary.asks > 0 ? 'asks' : taskState(summary);
+    const status = standOf(summary);
     const name = taskTitle(summary), under = underName(summary, status);
     const sign = JSON.stringify([resolveLocale(), name, under, status, summary.cover]);
     const before = kept.rows.get(summary.id);

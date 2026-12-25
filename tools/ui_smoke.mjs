@@ -339,6 +339,24 @@ async function exercise(page, origin, plugin, state) {
         await check('.anomalous-ai-connect-dialog');
         await dialog.locator('.anomalous-ai-connect-close').click();
     });
+    // A finished task goes on where it is: what the user writes, then any AI app by the line that names the task.
+    await step('copilot/go-on', async () => {
+        const mcp = async (app, name, args) => (await (await page.request.post(origin + '/anomalous/mcp', { headers:{'User-Agent':app}, data:{jsonrpc:'2.0', id:1, method:'tools/call', params:{name, arguments:args}} })).json()).result.structuredContent;
+        const { task } = await mcp('first-app/1', 'begin_task', {title:'两只猫', new_task:true});
+        await mcp('first-app/1', 'report', {text:'画好了', done:true, task});
+        await page.evaluate(id => window.anomalousBrowserInstance.openAiTask(id), task);
+        const words = loc('#anomalous-ai-panel .anomalous-copilot-message textarea');
+        await loc('.anomalous-copilot-beat.is-done').waitFor();
+        await words.fill('左边那只换成黑的');
+        await words.press('Enter');
+        const line = loc('#anomalous-ai-panel .anomalous-copilot-handoff-sentence');
+        await line.waitFor();
+        assert.ok((await line.textContent()).includes(task), 'the line names the task');
+        await check('#anomalous-copilot');
+        const taken = await mcp('second-app/1', 'begin_task', {title:'接着做', task});
+        assert.deepEqual([taken.task, taken.user_messages.map(item => item.text)], [task, ['左边那只换成黑的']]);
+        await line.waitFor({ state:'detached' });
+    });
     for (const [theme,name] of [['dark','深色'],['light','浅色']]) {
         await step('settings/theme/' + theme, async () => {
             await settings('外观与交互');

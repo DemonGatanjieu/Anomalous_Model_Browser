@@ -2,12 +2,13 @@
  * The beat of the AI co-pilot (ui_copilot.js): one line always saying what the AI does now (copilot_events.js
  * beatOf): waiting for an AI, waiting for the user's answer or OK, making pictures (where the run stands, a bar,
  * the time and Stop), busy with a tool, thinking (Pause), done, stopped by a failure, paused, or quiet for a
- * while: then for how long, and "Copy a nudge", a line for the user to give the AI to come back.
+ * while: then for how long, and "Copy a nudge", a line for the user to give the AI to come back (quiet for long, the
+ * hand-off card under the conversation has it: needsAi).
  */
 
 import { translate as t } from './locales.js';
-import { taskTitle } from './ai_task_title.js';
-import { beatOf, pictureCount } from './copilot_events.js';
+import { beatOf, needsAi, pictureCount } from './copilot_events.js';
+import { copySentence, handSentence } from './ui_ai_app.js';
 import { canHalt, pauseTask } from './ui_ai_halt.js';
 import { clock, progressWords, stopButton } from './ui_ai_run_live.js';
 import { el } from './ui_dom.js';
@@ -48,9 +49,7 @@ export function drawBeat(box, task, refresh) {
         pause.type = 'button';
         pause.onclick = () => pauseTask(task, refresh);
         parts.push(pause);
-    } else if (beat.kind === 'idle') {
-        parts.push(nudgeButton(task)); // the AI went quiet: a line for the user to give it, to come back
-    }
+    } else if (beat.kind === 'idle' && !needsAi(task)) parts.push(nudgeButton(task));
     box.replaceChildren(...parts);
 }
 
@@ -65,14 +64,9 @@ function quietFor(task) {
 function nudgeButton(task) {
     const node = el('button', 'anomalous-copilot-beat-act', t('copilotNudge'));
     node.type = 'button';
-    node.title = t('copilotNudgeLine', { task: taskTitle(task) });
+    const line = node.title = handSentence(task, true);
     node.onclick = async () => {
-        try {
-            await navigator.clipboard.writeText(t('copilotNudgeLine', { task: taskTitle(task) }));
-            node.textContent = t('copilotNudgeCopied');
-        } catch (_) {
-            node.textContent = t('copilotCopyFailed');
-        }
+        node.textContent = t((await copySentence(line)).ok ? 'copilotNudgeCopied' : 'copilotCopyFailed');
     };
     return node;
 }

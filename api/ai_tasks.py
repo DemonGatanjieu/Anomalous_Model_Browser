@@ -111,8 +111,8 @@ def _load():
                 _tasks[task["id"]] = task
                 if _stop_running(task):
                     _save(task)
-        # A task the user started before ComfyUI restarted still waits for the next AI.
-        waiting = [task for task in _tasks.values() if task.get("waiting") and not task.get("ended")]
+        # A task the user started before ComfyUI restarted still waits for the next AI (one gone on with waits for its line: go_on).
+        waiting = [task for task in _tasks.values() if task.get("waiting") and not task.get("ended") and not task.get("client")]
         if waiting and _waiting[0] is None:
             _waiting[0] = max(waiting, key=lambda task: task.get("started", 0))["id"]
     return _tasks
@@ -149,6 +149,11 @@ def _owner_key(client, session=""):
 
 
 def _bind_owner(client, session, task_id):
+    """`client`'s calls go to this task from now on; it waits for an AI no longer."""
+    if _load()[task_id].get("waiting"):
+        _load()[task_id]["waiting"] = False
+    if _waiting[0] == task_id:
+        _waiting[0] = None
     _current[_owner_key(client, session)] = task_id
     if not session or client not in _current:
         _current[client] = task_id
@@ -173,10 +178,6 @@ def _claim_explicit(tasks, task_id, client, session=""):
     if not task_id or task_id not in tasks or tasks[task_id].get("ended"):
         return None
     picked = tasks[task_id]
-    if picked.get("waiting"):
-        if _waiting[0] == task_id:
-            _waiting[0] = None
-        picked["waiting"] = False
     if not picked.get("client"):
         picked["client"] = client
     _bind_owner(client, session, task_id)
@@ -197,7 +198,6 @@ def _take_waiting(client, now, session=""):
     task["client"] = client
     if session:
         task["session"] = session
-    task["waiting"] = False
     _bind_owner(client, session, task["id"])
     return task
 
@@ -225,6 +225,14 @@ def start_task(title="", now=None, about=None, from_task=None):
         _save(task)
     _notify(task["id"])
     return task
+
+
+def go_on(task):
+    """The user wrote to `task` (a message, marks): an ended one opens again and waits for an AI, as a new one does. The
+    line the page gives for it names its id (begin_task); its own app also comes back to it (_take_replied). No other
+    app's next call is taken for it."""
+    if task.get("ended"):
+        task.update({"ended": None, "waiting": True})
 
 
 def active_task_id(client, session="", task_id=None):
@@ -307,6 +315,7 @@ def begin_task(client, title, now=None, new_task=False, session="", task_id=None
             said = next((step["text"] for step in task["steps"] if step.get("tool") == "user_message" and step.get("text")), "")
             task["title"] = _short(said or title, MAX_TITLE)
             task["title_from"] = "user" if said else "ai"
+        task["client"] = client  # named by its id, it may have been another app's
         _bind_owner(client, session, task["id"])
         task["updated"] = now
         _save(task)

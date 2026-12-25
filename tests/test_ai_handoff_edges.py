@@ -25,6 +25,39 @@ class HandoffEdges(unittest.TestCase):
                 with mock.patch.object(ai_tasks, "task_summary", side_effect=AssertionError):
                     self.assertEqual(ai_tasks.has_recent_client(), expected)
 
+    def test_a_finished_task_written_to_waits_for_any_ai_its_line_brings(self):
+        done = mcp_task_tools.begin_task(self.ctx, "六个表情")["task"]
+        mcp_task_tools.report(self.ctx, "都好了", done=True)
+        ai_panels.leave_message(done, "第三张再亮一点")
+        row = next(item for item in ai_tasks.list_tasks() if item["id"] == done)
+        self.assertEqual((row["waiting"], row["ended"], row["client"]), (True, None, "A"))
+        self.assertNotEqual(ai_tasks.current_task("C")["id"], done, "another app's call is not taken for it")
+        other = {"client": "B", "session": "two"}
+        self.assertEqual(mcp_task_tools.begin_task(other, "接着做", task=done)["task"], done)
+        task = ai_tasks.get_task(done)
+        self.assertEqual((task["waiting"], task["client"], task["title"]), (False, "B", "六个表情"))
+        answer, _ = mcp_task_tools.get_answers(other)
+        self.assertEqual([item["text"] for item in answer["messages"]], ["第三张再亮一点"])
+
+    def test_its_own_app_comes_back_to_a_finished_task_written_to(self):
+        for session in ("one", "another chat"):
+            with self.subTest(session=session):
+                done = mcp_task_tools.begin_task(self.ctx, "雪夜", new_task=True)["task"]
+                mcp_task_tools.report(self.ctx, "好了", done=True)
+                ai_panels.leave_message(done, "再来一张")
+                self.assertEqual(ai_tasks.current_task("A", session=session)["id"], done)
+                self.assertFalse(ai_tasks.get_task(done)["waiting"])
+
+    def test_after_a_restart_only_a_new_task_goes_to_the_next_ai(self):
+        done = mcp_task_tools.begin_task(self.ctx, "旧的")["task"]
+        mcp_task_tools.report(self.ctx, "好了", done=True)
+        fresh = ai_tasks.start_task("新的")["id"]
+        ai_panels.leave_message(done, "再来一张")
+        ai_tasks._tasks, ai_tasks._waiting[0] = None, None
+        ai_tasks._current.clear()
+        self.assertEqual(ai_tasks.begin_task("B", "x")["id"], fresh)
+        self.assertTrue(ai_tasks.get_task(done)["waiting"])
+
     def ask(self, recommended=True):
         options = [{"id": "a", "label": "A", "recommended": recommended}, {"id": "b", "label": "B"}]
         with mock.patch.object(mcp_task_tools, "ASK_WAIT_MIN", 0):

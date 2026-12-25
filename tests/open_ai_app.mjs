@@ -60,7 +60,7 @@ assert.deepEqual([links(), order], [[], []], 'no app was chosen yet');
 assert.equal(card().querySelector('.anomalous-ai-app-auto'), null, 'nothing to untick before an app was opened');
 press('Claude');
 await until(() => links().length === 1, 'Claude is asked for');
-const first = handSentence('A red barn', false);
+const first = handSentence({ title: 'A red barn' }, false);
 assert.ok(links()[0].startsWith('claude://code/new?q='), links()[0]);
 assert.deepEqual([lineIn(links()[0]), clip], [first, first], 'the whole line, how to connect in it, in the app and on the clipboard');
 assert.deepEqual(order.splice(0), ['copy', 'link'], 'copied while the page still has the focus');
@@ -77,7 +77,7 @@ console.warn = () => {};
 await startTask(owner, { title: 'Two cats & 100% rain?' });
 console.warn = warn;
 assert.deepEqual(order.splice(0), ['copy', 'link', 'desk'], 'the app before the desktop window, which uses up the press');
-assert.equal(lineIn(links()[0]), handSentence('Two cats & 100% rain?', true), 'the short line, its signs whole');
+assert.equal(lineIn(links()[0]), handSentence({ title: 'Two cats & 100% rain?' }, true), 'the short line, its signs whole');
 assert.equal(links().length, 1, 'one hidden frame, not one more each time');
 
 // --- unticked it stays shut; another app takes its place when pressed ----------------------------------------
@@ -97,7 +97,7 @@ assert.equal(card().querySelector('input').checked, false, 'a press does not tic
 press('OpenCode');
 await until(() => links()[0].startsWith('opencode:'), 'OpenCode is asked for');
 const params = new URL(links()[0]).searchParams;
-assert.deepEqual([params.get('directory'), params.get('prompt')], [FOLDER, handSentence('Snow', true)], 'its folder and the whole line');
+assert.deepEqual([params.get('directory'), params.get('prompt')], [FOLDER, handSentence({ title: 'Snow' }, true)], 'its folder and the whole line');
 await until(() => card().textContent.includes(t('aiAppFolderHint')), 'it asks about the folder first: said here');
 order.length = 0;
 
@@ -127,7 +127,7 @@ assert.equal(tabs.length, asked, 'once each');
 for (const sign of ['画', 'w']) {
     press('OpenCode', guide);
     await until(() => links()[0].startsWith('opencode:'), 'the longest link');
-    assert.ok(links()[0].slice(0, links()[0].lastIndexOf('=') + 1).length + encodeURIComponent(handSentence(sign.repeat(80), false)).length < WINDOWS_LINK_MAX, sign);
+    assert.ok(links()[0].slice(0, links()[0].lastIndexOf('=') + 1).length + encodeURIComponent(handSentence({ title: sign.repeat(80) }, false)).length < WINDOWS_LINK_MAX, sign);
 }
 
 // --- a server that cannot say (another system, another device): every app but the one that needs a folder; none here: no button ---

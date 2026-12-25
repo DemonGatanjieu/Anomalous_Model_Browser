@@ -133,7 +133,7 @@ function rehearsedStop(ctx, stopping) {
 /** Copies `task`'s line for the AI through `doc`'s window; `connected`: an AI app has called AMB before (looked up when not said). Resolves { ok, sentence }. */
 export async function copyHandLine(task, doc = document, connected) {
     connected ??= await fetchTasks(20).then(tasks => tasks.some(item => item.client)).catch(() => false);
-    return copySentence(handSentence(taskTitle(task), connected || aiCame()), doc); // connected a moment ago, no task taken yet
+    return copySentence(handSentence(task, connected || aiCame()), doc); // connected a moment ago, no task taken yet
 }
 
 /**

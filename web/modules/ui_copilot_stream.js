@@ -11,7 +11,7 @@
  */
 
 import { resolveLocale, translate as t } from './locales.js';
-import { oneLanguage } from './copilot_events.js';
+import { oneLanguage, sameWords } from './copilot_events.js';
 import { toolKey, outputUrl, isVideo, templateName, templateOf } from './ai_task_view.js';
 import { noteNode } from './ai_text_format.js';
 import { icon } from './ui_ai_icons.js';
@@ -35,6 +35,20 @@ function button(className, label, onClick, title = '') {
     return node;
 }
 
+const shapes = new Map(); // a picture's address -> its width over its height, once seen: drawn again it has its size at once
+
+/** Gives `frame` the shape of the picture or video in it, within what a row can hold. */
+function shape(frame, media, ctx) {
+    const set = () => frame.style.setProperty('--cp-pic-ratio', shapes.get(media.src));
+    if (shapes.has(media.src)) return set();
+    media.addEventListener(media.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => {
+        if (shapes.size > 500) shapes.clear();
+        shapes.set(media.src, Math.min(2, Math.max(0.5, (media.naturalWidth || media.videoWidth) / (media.naturalHeight || media.videoHeight) || 1)));
+        set();
+        ctx.grew();
+    }, { once: true });
+}
+
 /** A picture of `images`, pressed: `press(image)` (picking, or the viewer). Through the AI view a hidden picture is its token. */
 function picture(image, ctx, { press, picked = false, number = 0 } = {}) {
     const frame = button(`anomalous-copilot-pic${picked ? ' is-picked' : ''}`, '', () => press(image));
@@ -47,6 +61,7 @@ function picture(image, ctx, { press, picked = false, number = 0 } = {}) {
         video.src = outputUrl(image);
         video.muted = true;
         video.preload = 'metadata';
+        shape(frame, video, ctx);
         frame.append(video);
     } else {
         const img = el('img');
@@ -54,6 +69,7 @@ function picture(image, ctx, { press, picked = false, number = 0 } = {}) {
         img.alt = image.filename || '';
         img.src = outputUrl(image);
         img.onerror = () => frame.classList.add('is-gone');
+        shape(frame, img, ctx);
         frame.append(img);
     }
     if (number) frame.append(el('span', 'anomalous-copilot-pic-number', String(number)));
@@ -237,12 +253,6 @@ function answerLine(block, answer) {
     if (answer.skipped) return el('div', 'anomalous-copilot-answered', t('copilotLeftToAi'));
     const words = answer.labels?.length ? answer.labels.join(t('copilotListJoin')) : answer.text || answer.picked || '';
     return el('div', 'anomalous-copilot-answered', t('copilotYouAnswered', { answer: String(words) }));
-}
-
-/** Whether a panel's title only repeats its question (whole, or cut short with "…"). */
-function sameWords(question, title) {
-    const head = String(title || '').replace(/[…\s.]+$/, '');
-    return Boolean(question && head) && String(question).startsWith(head);
 }
 
 function ask(event, ctx) {

@@ -12,7 +12,7 @@
 import { translate as t } from './locales.js';
 import { taskTitle } from './ai_task_title.js';
 import { keptTask, postTask } from './ai_task_cache.js';
-import { pictureCount, pictureRounds, taskEvents, turnOf } from './copilot_events.js';
+import { pictureCount, pictureRounds, saidByTurn, taskEvents, turnOf } from './copilot_events.js';
 import { icon } from './ui_ai_icons.js';
 import { openPictures } from './ui_ai_images.js';
 import { canHalt, haltTask } from './ui_ai_halt.js';
@@ -108,7 +108,13 @@ function build() {
     const guide = el('div', 'anomalous-copilot-guide');
     const body = el('div', 'anomalous-copilot-body');
     // Read at the foot, the conversation stays at its foot as it grows; read higher up, it stays put.
-    body.addEventListener('scroll', () => { state.stick = footOf() - body.scrollTop < 80; }, { passive: true });
+    let last = 0;
+    body.addEventListener('scroll', () => {
+        const top = body.scrollTop;
+        if (footOf() - top < 80) state.stick = true;
+        else if (top < last) state.stick = false; // read back by the user, not a picture that grew the talk meanwhile
+        last = top;
+    }, { passive: true });
     const lens = el('div', 'anomalous-copilot-lens-holder');
     const given = el('div', 'anomalous-copilot-given-holder');
     const stream = el('div', 'anomalous-copilot-stream');
@@ -119,18 +125,9 @@ function build() {
     const turn = el('div', 'anomalous-copilot-turn');
     turn.hidden = true;
     const message = el('div', 'anomalous-copilot-message');
-    const ended = el('div', 'anomalous-copilot-ended');
-    const write = el('button', 'anomalous-copilot-chip');
-    write.type = 'button';
-    write.onclick = () => {
-        state.writeTo = state.taskId;
-        draw();
-        message.querySelector('textarea')?.focus();
-    };
-    ended.append(el('span', 'anomalous-copilot-ended-say'), write);
-    foot.append(turn, ended, message);
+    foot.append(turn, message);
     root.append(rail, head, menu, beat, guide, body, foot);
-    state.parts = { rail, head, switcher, shelf, lock, split, canvas, grow, desk, close, menu, beat, guide, body, lens, given, stream, tail, foot, turn, ended, message };
+    state.parts = { rail, head, switcher, shelf, lock, split, canvas, grow, desk, close, menu, beat, guide, body, lens, given, stream, tail, foot, turn, message };
     return root;
 }
 
@@ -248,11 +245,17 @@ function drawHead() {
     desk.hidden = !supportsDesktopPip() || (state.inPage && !task); // beside the canvas the start goes there too, small
 }
 
+/** Something grew: who reads at the foot stays there (read on past it, not pulled back up). */
+function stayAtFoot() {
+    const { body } = state.parts;
+    if (state.stick) body.scrollTop = Math.max(body.scrollTop, footOf());
+}
+
 function streamCtx(task) {
     return {
         taskId: task.id, task, entries: state.entries, owner: owner(), lens: state.lens ? makeLens(task) : null, picked, pick,
         undo: steps => sync.undoSteps(steps),
-        openPictures: viewPictures, showNodes: seeNodes, changed: () => void sync.refresh(),
+        openPictures: viewPictures, showNodes: seeNodes, changed: () => void sync.refresh(), grew: stayAtFoot,
         panelCtx: {
             taskId: task.id, owner: owner(), openPicture: () => {}, openModel: () => {}, locateNode: id => seeNodes([id]),
             pictures: () => pictureRounds(task).flatMap(round => round.images),
@@ -264,6 +267,7 @@ function streamCtx(task) {
 function drawTask() {
     const task = state.task;
     const { body, lens, stream, turn } = state.parts;
+    const current = turnOf(task);
     if (state.shelf) {
         lens.replaceChildren();
         stream.hidden = true;
@@ -279,21 +283,21 @@ function drawTask() {
         body.querySelector('.anomalous-copilot-shelf-holder')?.remove();
         stream.hidden = false;
         lens.replaceChildren(...(state.lens ? [lensBar(task, { changed: () => void sync.refresh(), leave: () => setLens(false) })] : []));
-        const events = taskEvents(task, state.entries);
+        const events = taskEvents(task, state.entries).filter(event => !saidByTurn(event, current));
         const ctx = streamCtx(task);
         const given = givenLine(task, ctx);
         if (state.parts.given.firstChild?.dataset.sign !== given?.dataset.sign) state.parts.given.replaceChildren(...(given ? [given] : []));
         drawStream(stream, events, ctx);
         state.seenWork.set(task.id, glowFresh(events, state.seenWork.get(task.id), state.openedAt));
         sync.drawTail();
-        if (state.stick || state.toFoot) {
-            const down = state.toFoot ? footOf : () => Math.max(body.scrollTop, footOf()); // read on past the foot: not pulled back up
-            body.scrollTop = down();
-            requestAnimationFrame(() => { body.scrollTop = down(); }); // once the foot under it has its height
+        if (state.toFoot) {
+            state.stick = true;
+            body.scrollTop = footOf();
         }
+        stayAtFoot();
+        requestAnimationFrame(stayAtFoot); // once the foot under it has its height
         state.toFoot = false;
     }
-    const current = turnOf(task);
     state.answering = drawTurn(turn, current, {
         taskId: task.id, picked, changed: () => void sync.refresh(true),
         answered: (done) => {
@@ -387,7 +391,6 @@ function turnTo(id) {
     if (id !== state.taskId) {
         state.lens = false;
         state.shelf = false;
-        state.writeTo = null; // an ended task's message box: behind its one line again
         state.seenWork.delete(id);
         sync.dropStart();
         if (state.parts) {

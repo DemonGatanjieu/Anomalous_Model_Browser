@@ -41,7 +41,7 @@ import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './u
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
 import {
     attentionKeys, dismissFloat, floatState, floatTone, floatWakeIn, hasNewAttention, isTaskActive,
-    liftDismissal, parseFloatPosition, pickFloatAsk, pickTracked, shouldAutoShowOnBoot, shouldShowFloat,
+    liftDismissal, parseFloatPosition, pickFloatAsk, pickTracked, isListedAtWork, shouldShowFloat,
 } from './ai_float_state.js';
 import { el } from './ui_dom.js';
 
@@ -400,7 +400,7 @@ function heard(event) {
 async function lookAgain() {
     if (state.preview) return;
     const [newest] = await fetchTasks(1).catch(() => []);
-    const ids = new Set([state.pinned, state.task?.id, !previewTask(newest) && shouldAutoShowOnBoot(newest) ? newest.id : null].filter(Boolean));
+    const ids = new Set([state.pinned, state.task?.id, !previewTask(newest) && isListedAtWork(newest) ? newest.id : null].filter(Boolean));
     for (const id of ids) {
         const task = await readTask(id).catch(() => null);
         if (steppedBack() || state.preview) return;
@@ -412,7 +412,7 @@ async function lookAgain() {
 /** The page loaded: the card only for a newest task at work or asking now; never one that ended. */
 async function boot() {
     const [newest] = await fetchTasks(1).catch(() => []);
-    if (!shouldAutoShowOnBoot(newest)) return;
+    if (!isListedAtWork(newest)) return;
     const task = await readTask(newest.id).catch(() => null);
     // ComfyUI draws its canvas's panel after the plugins start: the card waits for it (15 s at most).
     for (let tries = 0; tries < 60 && !document.querySelector('.graph-canvas-panel'); tries++) await new Promise(done => setTimeout(done, 250));

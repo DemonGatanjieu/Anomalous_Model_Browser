@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
     ACTIVE_SECONDS, QUIET_SECONDS, attentionKeys, clampFloatPosition, dismissFloat, floatEligible, floatOutcome, floatState,
     floatTone, floatWakeIn, hasNewAttention, isTaskActive, lastSettledStep, liftDismissal, parseFloatPosition, pickFloatAsk,
-    pickTracked, shouldAutoShowOnBoot, shouldShowFloat, unresolvedFailures,
+    pickTracked, isListedAtWork, shouldShowFloat, unresolvedFailures,
 } from '../web/modules/ai_float_state.js';
 
 const NOW = 10_000;
@@ -26,15 +26,15 @@ assert.ok(!isTaskActive(task('a', [step('s1'), step('h', { kind: 'user', tool: '
 assert.ok(!isTaskActive(task('a', [step('u', { kind: 'user', tool: 'user_message' })]), NOW), 'only the user wrote');
 
 // The page loading: the newest row decides, never an ended or quiet task.
-assert.ok(!shouldAutoShowOnBoot(null, NOW));
-assert.ok(shouldAutoShowOnBoot({ live: true, updated: NOW - 5000 }, NOW), 'a run going');
-assert.ok(shouldAutoShowOnBoot({ asks: 1, updated: NOW - 600 }, NOW), 'a question asked lately');
-assert.ok(!shouldAutoShowOnBoot({ asks: 1, updated: NOW - 3600 }, NOW), 'a question left long ago');
-assert.ok(shouldAutoShowOnBoot({ updated: NOW - 10 }, NOW), 'the AI here just now');
-assert.ok(!shouldAutoShowOnBoot({ updated: NOW - 600 }, NOW), 'idle history');
-assert.ok(!shouldAutoShowOnBoot({ live: true, ended: NOW - 1, updated: NOW }, NOW), 'ended');
-assert.ok(!shouldAutoShowOnBoot({ live: true, halted: true, updated: NOW }, NOW), 'halted');
-assert.ok(!shouldAutoShowOnBoot({ waiting: true, updated: NOW }, NOW), 'waiting for an AI');
+assert.ok(!isListedAtWork(null, NOW));
+assert.ok(isListedAtWork({ live: true, updated: NOW - 5000 }, NOW), 'a run going');
+assert.ok(isListedAtWork({ asks: 1, updated: NOW - 600 }, NOW), 'a question asked lately');
+assert.ok(!isListedAtWork({ asks: 1, updated: NOW - 3600 }, NOW), 'a question left long ago');
+assert.ok(isListedAtWork({ updated: NOW - 10 }, NOW), 'the AI here just now');
+assert.ok(!isListedAtWork({ updated: NOW - 600 }, NOW), 'idle history');
+assert.ok(!isListedAtWork({ live: true, ended: NOW - 1, updated: NOW }, NOW), 'ended');
+assert.ok(!isListedAtWork({ live: true, halted: true, updated: NOW }, NOW), 'halted');
+assert.ok(!isListedAtWork({ waiting: true, updated: NOW }, NOW), 'waiting for an AI');
 
 // What the card says first, in order.
 const run = step('r1', { tool: 'run_workflow', kind: 'run', state: 'running', at: NOW - 30, prompt_ids: ['p'], progress: { state: 'running', max: 20, value: 5 } });
@@ -156,8 +156,8 @@ assert.equal(unresolvedFailures(undefined), 0);
 
 // A task an AI app works on in its own chat (?tools=core): the card only for a gate, or when the user put it there.
 const chat = (id, steps, extra = {}) => task(id, steps, { chat_only: true, ...extra });
-assert.ok(!shouldAutoShowOnBoot({ live: true, updated: NOW - 5, chat_only: true, asks: 0 }, NOW), 'its runs stay in the chat');
-assert.ok(shouldAutoShowOnBoot({ updated: NOW - 5, chat_only: true, asks: 1 }, NOW), 'a gate waits for the user');
+assert.ok(!isListedAtWork({ live: true, updated: NOW - 5, chat_only: true, asks: 0 }, NOW), 'its runs stay in the chat');
+assert.ok(isListedAtWork({ updated: NOW - 5, chat_only: true, asks: 1 }, NOW), 'a gate waits for the user');
 for (const [what, quiet] of [
     ['a call going', chat('c', [step('s1', { state: 'running' })])],
     ['a run going', chat('c', [step('r', { tool: 'run_workflow', kind: 'run', state: 'running', run: { state: 'running' } })])],

@@ -12,6 +12,7 @@ import { floatState, gateOf } from './ai_float_state.js';
 import { haltOf } from './ai_task_status.js';
 
 const ASKS = [...QUESTIONS, 'plan']; // a plan card waits for the user's nod too
+const GONE_SECONDS = 600; // an AI quiet for longer has most likely ended its turn
 const WORK = new Set(['look', 'canvas', 'skill']); // the AI going about the work: told as one line
 
 const list = value => (Array.isArray(value) ? value : []);
@@ -125,6 +126,7 @@ export function taskEvents(task, entries = new Map()) {
     }
     flush();
     sayPicturesOnce(events);
+    dropPicturesAbove(events);
     return switchesOnce(events);
 }
 
@@ -140,6 +142,34 @@ function switchesOnce(events) {
         }
     }
     return out;
+}
+
+/** Whether a panel's title only repeats its question (whole, or cut short with "…"). */
+export function sameWords(question, title) {
+    const head = String(title || '').replace(/[…\s.]+$/, '');
+    return Boolean(question && head) && String(question).startsWith(head);
+}
+
+/** Whether the bar right under the conversation says all of `event`: the approval or the question whose `turn` it is. One picked among pictures stays: they are up here. */
+export function saidByTurn(event, turn) {
+    if (!turn || event.step?.id !== turn.step.id) return false;
+    if (event.type === 'gate') return turn.type === 'gate';
+    const blocks = list(event.panel?.blocks);
+    return event.type === 'ask' && blocks.length === 1 && ['choices', 'input'].includes(blocks[0].type)
+        && (!event.panel.title || !blocks[0].question || sameWords(blocks[0].question, event.panel.title));
+}
+
+/** A report that shows again just what the runs right over it made keeps only its words. */
+function dropPicturesAbove(events) {
+    let made = new Set();
+    for (const event of events) {
+        if (['run', 'did'].includes(event.type)) event.images.forEach(image => made.add(pictureKey(image)));
+        else if (event.type === 'ai') {
+            const keys = new Set(event.images.map(pictureKey));
+            if (event.text && keys.size && keys.size === made.size && [...keys].every(key => made.has(key))) event.images = [];
+            made = new Set();
+        } else if (['you', 'ask', 'show'].includes(event.type)) made = new Set();
+    }
 }
 
 /**
@@ -179,6 +209,12 @@ export function beatOf(task, at = Date.now() / 1000) {
     const state = floatState(task, at);
     const busy = ['run', 'tool', 'thinking'].includes(state.kind);
     return { kind: state.kind, step: state.step, seconds: state.status?.seconds ?? 0, busy, progress: state.kind === 'run' ? state.step?.progress || null : null };
+}
+
+/** Whether the user has to bring an AI to `task`: none is on it yet (or again), or its AI has been quiet for ten minutes. */
+export function needsAi(task, at = Date.now() / 1000) {
+    const { kind, status } = floatState(task, at);
+    return kind === 'waiting' || (kind === 'idle' && status.age > GONE_SECONDS);
 }
 
 /**

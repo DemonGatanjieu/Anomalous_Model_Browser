@@ -10,6 +10,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { taskTitle } from './ai_task_title.js';
 import { icon } from './ui_ai_icons.js';
 import { rehearsalSurfaceScope } from './ui_dialog.js';
 import { el, namedButton } from './ui_dom.js';
@@ -34,8 +35,12 @@ export const mcpAddress = (set = 'all') => `${location.origin}/anomalous/mcp${se
 /** The sentence that has an AI connect itself to AMB. */
 export const connectSentence = (set = 'all') => t('aiConnectSentence', { url: mcpAddress(set) });
 
-/** The line that has an AI take task `title`: short once an AI app has called AMB, else it connects itself first. */
-export const handSentence = (title, connected) => (connected ? t('aiHandSentence', { task: title }) : `${connectSentence()}${t('aiConnectSentenceTask', { task: title })}`);
+/** The line that has an AI take `task`: short once an AI app has called AMB, else it connects itself first. One an AI was on before is named by its id, so any AI finds it. */
+export function handSentence(task, connected) {
+    const named = { task: taskTitle(task), id: task.id };
+    if (!connected) return connectSentence() + t('aiConnectSentenceTask', named);
+    return t(task.client ? 'aiGoOnSentence' : 'aiHandSentence', named);
+}
 
 /** Copies `sentence` through `doc`'s window (the one with the focus). Resolves { ok, sentence }. */
 export async function copySentence(sentence, doc = document) {

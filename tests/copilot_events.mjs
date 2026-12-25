@@ -1,7 +1,7 @@
 // The AI co-pilot's conversation (web/modules/copilot_events.js): a task's steps told as what a person
 // follows, what the user owes now, what the AI is doing now, and every picture round by round.
 import assert from 'node:assert/strict';
-import { beatOf, pictureCount, pictureRounds, taskEvents, turnOf, unresolvedIds } from '../web/modules/copilot_events.js';
+import { beatOf, needsAi, pictureCount, pictureRounds, saidByTurn, taskEvents, turnOf, unresolvedIds } from '../web/modules/copilot_events.js';
 
 const NOW = 10_000;
 const step = (id, extra = {}) => ({ id, tool: 'describe_canvas', kind: 'look', stage: 'canvas', ok: true, state: 'done', at: NOW - 50, results: [], ...extra });
@@ -96,6 +96,23 @@ assert.equal(turnOf(task([picks('p1')], { ended: NOW })), null);
 assert.equal(turnOf(task([picks('p1'), step('h', { kind: 'user', tool: 'user_halt', pause: true })])), null);
 assert.equal(taskEvents(task([gate]))[0].type, 'gate', 'a waiting gate is its own event');
 
+// A report on just what the runs over it made keeps its words; the best of them, or others, are shown.
+const run = (id, ...names) => step(id, { kind: 'run', tool: 'run_workflow', results: names.map(image) });
+const report = (...names) => step('r1', { kind: 'note', tool: 'report', text: 'Done', results: names.map(image) });
+const shownBy = (...steps) => taskEvents(task(steps)).find(event => event.type === 'ai').images.map(item => item.filename).join('');
+assert.equal(shownBy(run('a', 'a'), step('l1'), run('b', 'b'), report('b', 'a')), '');
+assert.equal(shownBy(run('a', 'a', 'b'), report('b')), 'b');
+assert.equal(shownBy(run('a', 'a'), step('u', { kind: 'user', tool: 'user_message', text: 'Again?' }), report('a')), 'a', 'made before the user spoke: shown again');
+
+// The bar under the talk says the question whose turn it is: not said twice, unless there is more to it up there.
+const asking = (id, type, extra = []) => step(id, { tool: 'ask_user', kind: 'panel', panel: { title: 'Which mood…', blocks: [...extra, { id: 'q', type, question: 'Which mood do you like?' }] } });
+const left = (...steps) => { const all = task(steps); return taskEvents(all).filter(event => !saidByTurn(event, turnOf(all))).map(event => event.key).join(' '); };
+assert.equal(left(run('a', 'a'), asking('p1', 'choices')), 'run:a');
+assert.equal(left(asking('p1', 'choices'), asking('p2', 'input')), 'panel:p2', 'one at a time: the other keeps its line');
+assert.equal(left(asking('p1', 'choices', [{ type: 'text', text: 'Why' }])), 'panel:p1');
+assert.equal(left(picks('p1')), 'panel:p1');
+assert.equal(left(gate), '');
+
 // The beat: what the AI is doing now.
 assert.equal(beatOf(task([step('u', { kind: 'user', tool: 'user_message' })], { waiting: true }), NOW).kind, 'waiting');
 const running = beatOf(task([step('run', { kind: 'run', tool: 'run_workflow', state: 'running', at: NOW - 42, progress: { state: 'running', percent: 40 } })]), NOW);
@@ -105,6 +122,12 @@ assert.ok(running.busy);
 assert.equal(running.progress.percent, 40);
 assert.equal(beatOf(task([gate]), NOW).kind, 'gate');
 assert.equal(beatOf(task([step('a')], { ended: NOW }), NOW).kind, 'done');
+
+// Who needs an AI brought: a new task, a finished one written to again, one whose AI has long been quiet.
+assert.equal(beatOf(task([step('a')], { waiting: true, client: 'Claude' }), NOW).kind, 'waiting');
+assert.ok(needsAi(task([step('a')], { waiting: true, client: 'Claude' }), NOW));
+assert.deepEqual([needsAi(task([step('a', { at: NOW - 300 })]), NOW), needsAi(task([step('a', { at: NOW - 900 })], { started: NOW - 1000 }), NOW)], [false, true]);
+assert.equal(needsAi(task([step('a', { at: NOW - 900 })], { ended: NOW - 900 }), NOW), false);
 
 // Every picture, newest round first.
 const rounds = pictureRounds(task([

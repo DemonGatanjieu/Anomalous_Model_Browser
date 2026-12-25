@@ -93,7 +93,10 @@
   instead of joining its last task (one waiting at a time, found again after a restart).
   `begin_task` resumes a waiting or active task, including preliminary reads, and keeps a user's title;
   `new_task=true` explicitly separates a new request. Ended or idle tasks are not resumed, but for one named by
-  its id (`task`, which a new chat's line gives): that one is taken, opened again if it ended (`mcp_task_tools._open_again`).
+  its id (`task`, which the page's line for a task an AI was on before gives, `ui_ai_app.handSentence`): that one is
+  taken by whichever app calls and is that app's from then on, opened again if it ended (`mcp_task_tools._open_again`).
+  An ended task the user writes to or marks a picture on waits again (`ai_tasks.go_on`): for its line, or for its own
+  app's next call (`_take_replied`); another app's next call is never taken for it.
   `mcp_server.py` starts an in-flight `"running"` step before each call and updates the same step in place when it finishes or fails (the app's name from its client
   info or User-Agent); `api/mcp_task_tools.py` holds the AI's own tools for it, `begin_task`
   and `report` (a note, with pictures from the output folder it made another way).
@@ -146,7 +149,8 @@
   speak, asking with show_panel when a speaker has no voice. No MCP tool or tool description changes. A speak step's
   audio plays under it in the conversation (`ui_ai_audio_results.js`, ComfyUI's /api/view, loaded only when played)
   with the way to the audio gallery. While no AI has taken the task,
-  `ui_copilot_handoff.js` hands a task no AI took yet to an AI app: opened from here, or its sentence copied.
+  `ui_copilot_handoff.js` hands a task that needs an AI (`copilot_events.needsAi`: a new one, a finished one written to
+  again, one whose AI went quiet ten minutes ago) to an AI app: opened from here, or its sentence copied.
   `ui_ai_app.js` holds those words (`connectSentence`, `handSentence`), AMB's address for AI apps, and the buttons that
   open Claude, Codex, Antigravity or OpenCode on a new conversation with them in it (the apps' own documented links, through a
   hidden frame; the user presses Send there): on that card, on the canvas card and in the connect guide. `api/ai_apps.py`

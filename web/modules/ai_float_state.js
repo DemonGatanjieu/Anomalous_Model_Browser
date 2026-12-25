@@ -56,7 +56,7 @@ export function isTaskActive(task, at = now()) {
  * Whether the newest task's row (a summary) is worth its card when the page loads or AMB's window
  * closes: a run going, the AI here just now, or a question or gate asked lately.
  */
-export function shouldAutoShowOnBoot(summary, at = now()) {
+export function isListedAtWork(summary, at = now()) {
     if (!summary || summary.ended || summary.waiting || summary.halted) return false;
     if (summary.chat_only && !summary.asks) return false;
     const since = at - (summary.updated || 0);
@@ -105,7 +105,7 @@ export function unresolvedFailures(steps) {
 
 /**
  * What the card says first, { kind, status, step }, the first that holds: 'done' / 'error' (ended),
- * 'halt' (the user paused or halted it), 'waiting' (no AI took it yet), 'gate' (a step waits for an
+ * 'halt' (the user paused or halted it), 'waiting' (no AI took it, or came back to it, yet), 'gate' (a step waits for an
  * OK), 'run' (pictures being made), 'tool' (a call going), 'ask' (only a question waits), 'thinking'
  * (between two calls), 'idle' (the AI has not been back for ACTIVE_SECONDS). `status`: taskStatus.
  */
@@ -114,7 +114,7 @@ export function floatState(task, at = now()) {
     if (task?.ended) return { kind: unresolvedFailures(stepsOf(task)) ? 'error' : 'done', status, step: null };
     const halt = haltOf(task);
     if (halt) return { kind: 'halt', status, step: halt };
-    if (task?.waiting && stepsOf(task).every(step => step.kind === 'user')) return { kind: 'waiting', status, step: null };
+    if (task?.waiting) return { kind: 'waiting', status, step: null };
     const gate = gateOf(task);
     if (gate) return { kind: 'gate', status, step: gate };
     if (status.run && RUNNING.includes(status.state)) return { kind: 'run', status, step: status.run };

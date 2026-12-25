@@ -64,7 +64,7 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
 .anomalous-copilot.is-page:not(.is-full) :is(.anomalous-copilot-lens-holder, .anomalous-copilot-given-holder, .anomalous-copilot-stream, .anomalous-copilot-tail, .anomalous-copilot-shelf-holder),
 .anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-foot > * { width: 100%; max-width: 980px; margin-inline: auto; }
 .anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
-.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; justify-self: center; width: min(980px, 100% - 28px); margin-inline: 0; }
 .anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-guide { grid-area: guide; }
 .anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-body { grid-area: body; }
 .anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; }
@@ -105,8 +105,7 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
 .anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-switch-badge { display: none; }
 .anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-home-tasks { display: none; }
 /* Pictures stay pictures-sized: several to a row, never two across the whole column. */
-.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-pics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-pics { --cp-pic-width: 100%; }
 /* On the page, the head: the task's tools (Results, privacy) | the window's (Desktop window, beside the canvas) as quiet
    pills with words. */
 .anomalous-copilot-tool-words { display: none; }
@@ -345,6 +344,8 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
     border-radius: 16px 16px 5px 16px;
     overflow-wrap: anywhere;
 }
+.anomalous-copilot-bubble-text p { margin: 0 0 6px; }
+.anomalous-copilot-bubble-text p:last-child { margin-bottom: 0; }
 .anomalous-copilot-bubble .anomalous-copilot-pics { margin-top: 8px; }
 .anomalous-copilot-refs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .anomalous-copilot-ref { padding: 1px 8px; background: var(--amb-bg-card); border-radius: 999px; font-size: 13px; }
@@ -411,13 +412,14 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
 .anomalous-copilot-run-clock { color: var(--amb-text-dim); font-size: 13px; font-variant-numeric: tabular-nums; }
 .anomalous-copilot-made { color: var(--amb-text-soft); font-weight: 600; }
 
-/* Pictures: big, a pick among them pressed in place. */
-.anomalous-copilot-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
+/* Pictures: big and whole, in rows of one height (ui_copilot_stream.js gives each its shape); beside the canvas at least two to a row. A pick among them is pressed in place. */
+.anomalous-copilot-pics { --cp-pic-height: 220px; --cp-pic-width: calc(50% - 3px); display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-copilot-pics.is-1 { --cp-pic-height: 320px; --cp-pic-width: 100%; }
+.anomalous-copilot-pics > .anomalous-copilot-pic { width: min(var(--cp-pic-width), calc(var(--cp-pic-height) * var(--cp-pic-ratio, 1))); }
 .anomalous-copilot-pic {
     position: relative;
     display: block;
-    aspect-ratio: 1;
+    aspect-ratio: var(--cp-pic-ratio, 1);
     padding: 0;
     overflow: hidden;
     background: var(--cp-tonal-strong);
@@ -428,7 +430,7 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
     transition: outline-color 0.15s ease, transform 0.15s ease;
 }
 .anomalous-copilot-pic > img,
-.anomalous-copilot-pic > video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.anomalous-copilot-pic > video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; display: block; } /* a square one (the shelf) keeps the head */
 .anomalous-copilot-pic:hover > img { transform: scale(1.02); transition: transform 0.25s ease; }
 .anomalous-copilot-pics.is-open .anomalous-copilot-pic:hover { outline-color: color-mix(in srgb, var(--amb-link) 55%, transparent); }
 .anomalous-copilot-pic.is-picked { outline: 3px solid var(--amb-link); outline-offset: -3px; }
@@ -512,12 +514,6 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
 /* The foot: your turn over the message box. */
 .anomalous-copilot-foot { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent); }
 .anomalous-copilot-foot[hidden] { display: none; }
-/* An ended task's foot: one line, its message box behind "Leave a message anyway". */
-.anomalous-copilot-message[hidden],
-.anomalous-copilot-ended[hidden] { display: none; }
-.anomalous-copilot-ended { display: flex; align-items: center; gap: 10px; color: var(--amb-text-muted); font-size: 13px; }
-.anomalous-copilot-ended-say { flex: 1; min-width: 0; }
-.anomalous-copilot-ended > .anomalous-copilot-chip { flex: none; color: var(--amb-text-soft); background: var(--cp-tonal); }
 .anomalous-copilot-message .anomalous-ai-message { margin: 0; }
 /* The message box comes from the workbench (37-ai-workbench.css); beside the canvas its words are as easy to read as the rest. */
 .anomalous-copilot-message .anomalous-ai-message-input { font-size: 14.5px; }

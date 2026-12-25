@@ -7,7 +7,7 @@ import { api } from '../../../scripts/api.js';
 import { translate as t } from './locales.js';
 import { taskState } from './ai_task_view.js';
 import { fetchTasks, keptEntries, missingEntries, postTask, readTask } from './ai_task_cache.js';
-import { beatOf, turnOf } from './copilot_events.js';
+import { beatOf, needsAi, turnOf } from './copilot_events.js';
 import { messageBox, updateMessageBox } from './ui_ai_message.js';
 import { guardNames } from './ui_ai_model_lock.js';
 import { sendAnswer } from './ui_ai_panel.js';
@@ -97,13 +97,16 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         api.addEventListener('anomalous.ai_task', heard);
     }
 
-    /** Under the conversation while no AI has taken the task: the sentence to give it (ui_copilot_handoff.js). */
+    /** Under the conversation while the task needs an AI: the ways to bring one to it (ui_copilot_handoff.js). */
     function drawTail() {
         const box = state.parts.tail;
         const task = state.task;
-        const waiting = task && beatOf(task).kind === 'waiting';
-        box.hidden = !waiting;
-        if (!waiting) return box.replaceChildren();
+        const wanted = Boolean(task) && needsAi(task);
+        box.hidden = !wanted;
+        if (!wanted) {
+            delete box.dataset.task;
+            return box.replaceChildren();
+        }
         const key = `${task.id} ${connected()} ${handedOf(task.id).app}`;
         if (box.dataset.task === key) return;
         box.dataset.task = key;
@@ -115,8 +118,10 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         const box = messageBox(async (text, refs) => {
             const turn = turnOf(state.task);
             const answersTurn = state.answering && turn?.type === 'ask' && text.trim() && !(refs || []).length;
+            const wasOver = Boolean(state.task?.ended);
             if (answersTurn) await sendAnswer(task.id, { step: turn.step.id, block: turn.block.id, text });
             else await postTask(task.id, { text, refs }, 'message');
+            if (wasOver) await (await import('./ui_ai_float.js')).handOff(state.task); // its AI is gone: the line for one to go on, as a new task gets (it imports this)
             await refresh(true);
             state.parts.body.scrollTo({ top: state.parts.body.scrollHeight, behavior: 'smooth' });
         }, {
@@ -129,21 +134,15 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
     }
 
     function renderMessage(task, current) {
-        const { message, ended, foot } = state.parts;
+        const { message, foot } = state.parts;
         const box = messageFor(task);
         if (box.parentElement !== message) message.replaceChildren(box);
         const field = box.querySelector('textarea');
-        // The line under the box says when the AI reads it, or that an ended task's AI will not come back.
+        // The line under the box says when the AI reads it, or how one comes back to a finished task.
         const status = taskState(state.tasks.find(item => item.id === task.id) || { steps: (task.steps || []).length, ended: task.ended });
         updateMessageBox(box, Boolean(task.ended), status);
         if (box.note) box.note.hidden = !(task.ended || status === 'waiting'); // while the AI works, the beat says it already
-        if (field) field.placeholder = state.answering && current?.block?.type === 'input' ? t('copilotAnswerHere') : t('copilotMessagePlaceholder');
-        // An ended task: one quiet line, the room left to read; the box comes on "Leave a message anyway" or with a draft in it.
-        const quiet = Boolean(task.ended) && state.writeTo !== task.id && !field?.value.trim();
-        message.hidden = quiet;
-        ended.hidden = !quiet;
-        ended.firstChild.textContent = t('copilotEndedSay');
-        ended.lastChild.textContent = t('copilotEndedWrite');
+        if (field) field.placeholder = state.answering && current?.block?.type === 'input' ? t('copilotAnswerHere') : t(task.ended ? 'copilotMessageMore' : 'copilotMessagePlaceholder');
         foot.hidden = false;
     }
 

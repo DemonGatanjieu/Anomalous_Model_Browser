@@ -18,7 +18,7 @@ def _open_again(task_id):
     with ai_tasks._lock:
         named = ai_tasks._load().get(task_id)
         if named and named.get("ended"):
-            named["ended"] = None  # like a message to it (ai_panels.leave_message): the task goes on
+            named["ended"] = None
             ai_tasks._save(named)
 
 
