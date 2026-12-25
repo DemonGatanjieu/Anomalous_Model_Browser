@@ -321,11 +321,11 @@ function resetAll(unloading = false) {
     setLanguagePreview(null, !unloading);
 }
 
-/** Where it stands before it was dragged: the corner the CSS gives, or while the co-pilot is open the left side,
-    in full screen over its list of tasks; what is being tried there (its send button above all) stays free. */
+/** Where it stands before it was dragged: the corner the CSS gives, or while the co-pilot shows the left side, on the
+    AI page over its list of tasks; what is being tried there (its send button above all) stays free. */
 function restAside(root) {
-    const copilot = document.querySelector('#anomalous-copilot:not([hidden])');
-    const left = copilot?.classList.contains('is-cover') ? MARGIN : ASIDE_LEFT;
+    const copilot = [document.querySelector('#anomalous-copilot')].find(node => node?.getClientRects().length);
+    const left = copilot?.classList.contains('is-page') ? MARGIN : ASIDE_LEFT;
     Object.assign(root.style, copilot ? { left: `${left}px`, right: 'auto' } : { left: '', right: '' });
 }
 

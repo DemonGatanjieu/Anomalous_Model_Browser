@@ -1,7 +1,7 @@
 /**
  * Handing something in Anomalous to an AI: "✦ Hand to AI" on a model's page, on an output image's inspector, on a
  * combo card, on a saved workflow's page, and 「交给 AI…」 in a node's and the canvas's right-click menu. Wherever it is
- * pressed, the thing lands in the one box beside the canvas (handOver: the co-pilot's start, ui_copilot_home.js) with a
+ * pressed, the thing lands in the one box a task starts from (handOver: the co-pilot's start, ui_copilot_home.js) with a
  * ready sentence to change, and goes along when that is sent: as what a new task is about (its id reaches the AI from
  * begin_task), or as a message to the AI already on a task. Sending makes the task here (createTask, startTask): it
  * opens in the co-pilot, which gives, until an AI takes it, the ways to hand it to an AI app and to connect one. For someone whose AI
@@ -51,8 +51,8 @@ export async function createTask({ title, about = [], switches = {}, beforeNote 
 
 /**
  * Starts `task` (createTask) and, from the same press, hands its sentence to the AI app (handOff) and puts its card in
- * the desktop window (deskFirst); where no AI ever took a task, or the browser has no such window or gives none, opens
- * it in the co-pilot beside the canvas.
+ * the desktop window (deskFirst); while AMB's window is open, where no AI ever took a task, or with no such window, opens
+ * it in the co-pilot.
  * `leave()` first closes what would stand over it. A failure is said in a dialog. Resolves the task once it shows,
  * else undefined.
  */
@@ -71,7 +71,7 @@ export async function startTask(owner, task, leave = null) {
     if (!rehearsal && made.recent_client) {
         const { deskFirst, handOff } = await import('./ui_ai_float.js');
         await handOff(made);
-        if (await deskFirst(made)) return made;
+        if (await deskFirst(made) && !owner?.modal?.classList.contains('visible')) return made;
     }
     const { openAiTask } = await import('./ui_ai_workbench.js');
     if (rehearsal?.aborted) return;
@@ -81,7 +81,7 @@ export async function startTask(owner, task, leave = null) {
 }
 
 /**
- * Puts something in the box beside the canvas and opens it there: `wish`, a ready sentence (the user's own words stay
+ * Puts something in the box a task starts from and opens it: `wish`, a ready sentence (the user's own words stay
  * over it); `start`, the way to start it goes with (ai_start_scenes.js); `things`, each a chip in the box: {name, about
  * (as a task names it), ref (as a message does), say (words added to the sentence)}; `pictures`, as the box keeps them;
  * `ask`, a question about the canvas in front, put in when the box shows. `leave()` closes what it was handed from.
@@ -96,7 +96,7 @@ async function handOver({ wish = '', start = '', things = [], pictures = [], ask
     }
     if (wish) fillDraft(startDraft, wish);
     startDraft.ask = ask;
-    await (await import('./ui_copilot.js')).openCopilot(null); // it imports this: loaded when used
+    await (await import('./ui_ai_workbench.js')).openAiTask(null, null); // it imports this: loaded when used
 }
 
 /** A model on its page; `where` is {type, path_idx, subfolder} as the browser lists it. */

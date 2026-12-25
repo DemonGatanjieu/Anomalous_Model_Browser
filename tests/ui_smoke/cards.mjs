@@ -88,5 +88,5 @@ export async function exerciseCards(page, { rail, check }) {
         assert.equal(await side.isVisible(), false);
     } finally { await page.setViewportSize(before); }
     await loc('.anomalous-ai-archive.is-ways .anomalous-copilot-back').click(); // the page as the next step expects it
-    await loc('.anomalous-ai-archive-new').waitFor();
+    await loc('#anomalous-ai-panel .anomalous-copilot-rail').waitFor();
 }

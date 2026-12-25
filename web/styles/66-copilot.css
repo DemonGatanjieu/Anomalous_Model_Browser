@@ -1,5 +1,5 @@
-/* The AI co-pilot beside the canvas (ui_copilot*.js) and the AI page's grid of every task (ui_ai_workbench.js).
-   Docked at the canvas's right edge inside the canvas's own panel, under ComfyUI's menus and AMB's window. */
+/* The AI co-pilot (ui_copilot*.js): docked at the canvas's right edge inside the canvas's own panel, under ComfyUI's
+   menus and AMB's window, or (.is-page) the AI page of that window. */
 
 .anomalous-copilot {
     --cp-tonal: rgba(var(--amb-ink-rgb), 0.055);
@@ -35,18 +35,18 @@ html.amb-theme-light .anomalous-copilot {
 }
 .anomalous-copilot[hidden] { display: none; }
 /* Across a narrow canvas: clear of ComfyUI's own bars at its top and foot, and of AMB's floating button. */
-.anomalous-copilot.is-full:not(.is-cover) { inset: 52px 0 58px; width: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: none; }
-body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
+.anomalous-copilot.is-full:not(.is-page) { inset: 52px 0 58px; width: auto; border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: none; }
+body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trigger-btn { visibility: hidden !important; pointer-events: none !important; }
 .anomalous-copilot.is-full .anomalous-copilot-shelf-label { display: none; }
-/* Full screen (the head's Full screen, remembered: copilot_view.js): on the page itself over the whole window,
-   ComfyUI's bars, canvas and canvas tools out of sight; at AMB's window level, so AMB's dialogs, the picture viewer and
-   the compare board still come over it (56-layers.css). */
-.anomalous-copilot.is-cover:not([hidden]) {
-    position: fixed;
-    inset: 0;
-    z-index: var(--amb-z-window);
+/* AMB's window's AI page. */
+.anomalous-copilot.is-page {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    flex: 1;
     width: auto;
-    background: var(--amb-bg-panel);
+    min-height: 0;
+    background: none;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -55,21 +55,21 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 /* With room for it, the tasks at its left (ui_copilot_tasks.js, scrolling on their own); on the right the task as when
    docked, top to bottom, its conversation in a reading column. :not([hidden]): its display: grid would beat
    .anomalous-copilot[hidden] and keep a closed co-pilot on screen. */
-.anomalous-copilot.is-cover:not(.is-full):not([hidden]) {
+.anomalous-copilot.is-page:not(.is-full):not([hidden]) {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas: "rail head" "rail beat" "rail guide" "rail body" "rail foot";
 }
-.anomalous-copilot.is-cover:not(.is-full) :is(.anomalous-copilot-lens-holder, .anomalous-copilot-given-holder, .anomalous-copilot-stream, .anomalous-copilot-tail, .anomalous-copilot-shelf-holder),
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-foot > * { width: 100%; max-width: 980px; margin-inline: auto; }
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; }
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-guide { grid-area: guide; }
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-body { grid-area: body; }
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; }
+.anomalous-copilot.is-page:not(.is-full) :is(.anomalous-copilot-lens-holder, .anomalous-copilot-given-holder, .anomalous-copilot-stream, .anomalous-copilot-tail, .anomalous-copilot-shelf-holder),
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-foot > * { width: 100%; max-width: 980px; margin-inline: auto; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-head { grid-area: head; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-beat { grid-area: beat; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-guide { grid-area: guide; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-body { grid-area: body; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-foot { grid-area: foot; }
 .anomalous-copilot-rail { display: none; }
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-rail {
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-rail {
     grid-area: rail;
     display: flex;
     flex-direction: column;
@@ -80,27 +80,41 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     border-right: 1px solid color-mix(in srgb, var(--amb-border) 70%, transparent);
 }
 .anomalous-copilot-rail-list { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; clip-path: inset(0); overscroll-behavior: contain; scrollbar-width: thin; }
-/* A task in the rail: its name on one line, where it stands under it (the rail is narrow). */
-.anomalous-copilot-rail-list > .anomalous-copilot-menu-row { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; row-gap: 1px; }
-.anomalous-copilot-rail-list > .anomalous-copilot-menu-row > .anomalous-copilot-menu-state { grid-column: 2; font-size: 12.5px; }
-.anomalous-copilot-rail-list > .anomalous-copilot-menu-row > .anomalous-copilot-home-task-dot { align-self: center; }
+/* What stands under the list. */
+.anomalous-copilot-menu-row.is-foot { color: var(--amb-text-soft); }
+.anomalous-copilot-rail-find { flex: none; width: 100%; height: 34px; margin: 2px 0; padding: 0 12px; color: var(--amb-text-main); background: var(--cp-tonal); border: 1px solid transparent; border-radius: 10px; outline: none; font: inherit; font-size: 13.5px; }
+.anomalous-copilot-rail-find:focus-visible { border-color: var(--amb-link); }
+.anomalous-copilot-rail-find[hidden] { display: none; }
+.anomalous-copilot-rail-none { padding: 14px 10px; color: var(--amb-text-muted); font-size: 13px; }
+/* A task in the column: its newest picture (what it is about, for one without), its name on two lines at most, where it stands and when. */
+.anomalous-copilot-rail-row { display: flex; flex: none; align-items: center; gap: 10px; padding: 7px 8px; color: var(--amb-text-main); background: none; border: 0; border-radius: 12px; text-align: left; }
+.anomalous-copilot-rail-row:hover { background: var(--cp-tonal); }
+.anomalous-copilot-rail-row.is-current { background: var(--cp-link-soft); }
+.anomalous-copilot-rail-cover { display: grid; flex: none; place-items: center; width: 42px; height: 42px; overflow: hidden; color: var(--amb-text-dim); background: var(--cp-tonal); border-radius: 10px; }
+.anomalous-copilot-rail-cover > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.anomalous-copilot-rail-words { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.anomalous-copilot-rail-name { display: -webkit-box; overflow: hidden; font-weight: 550; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-copilot-rail-state { overflow: hidden; color: var(--amb-text-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-copilot-rail-row.is-asks :is(.anomalous-copilot-rail-state, .anomalous-copilot-rail-cover) { color: var(--cp-warm-text); }
+.anomalous-copilot-rail-row.is-asks > .anomalous-copilot-rail-cover { box-shadow: 0 0 0 2px var(--amb-warn, #d97706); }
+.anomalous-copilot-rail-row.is-live :is(.anomalous-copilot-rail-state, .anomalous-copilot-rail-cover) { color: var(--amb-ok-text, var(--amb-ok)); }
+.anomalous-copilot-rail-row.is-error :is(.anomalous-copilot-rail-state, .anomalous-copilot-rail-cover) { color: var(--amb-danger-text, var(--amb-danger)); }
 /* The task's own menu (rename, stop, remove) beside the rail; its other tasks are the rail. */
-.anomalous-copilot.is-cover:not(.is-full) > .anomalous-copilot-menu { left: 260px; width: auto; }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-menu-here { margin-bottom: 0; padding-bottom: 2px; border-bottom: 0; }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-switch-badge { display: none; }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-home-tasks { display: none; }
+.anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-menu { left: 280px; width: auto; }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-menu-here { margin-bottom: 0; padding-bottom: 2px; border-bottom: 0; }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-switch-badge { display: none; }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-home-tasks { display: none; }
 /* Pictures stay pictures-sized: several to a row, never two across the whole column. */
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-pics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
-/* Full screen, the head: the task's tools (Results, privacy) | the window's (Back to the edge, Desktop window, close) as
-   quiet pills with words; Canvas left out (Back to the edge and close are there). */
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-pics { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-pics.is-1 { grid-template-columns: minmax(0, 300px); }
+/* On the page, the head: the task's tools (Results, privacy) | the window's (Desktop window, beside the canvas) as quiet
+   pills with words. */
 .anomalous-copilot-tool-words { display: none; }
 .anomalous-copilot-head-split { display: none; }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-head-split:not([hidden]) { display: block; flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--amb-border); }
-.anomalous-copilot.is-cover .anomalous-copilot-tool.is-fold { display: none; } /* full screen goes back to the edge, the canvas card is a step from there */
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-tool:is(.is-grow, .is-desktop) { width: auto; gap: 6px; padding: 0 12px; color: var(--amb-text-soft); background: var(--cp-tonal); border-radius: 999px; }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-tool:is(.is-grow, .is-desktop):hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
-.anomalous-copilot.is-cover:not(.is-full) .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-head-split:not([hidden]) { display: block; flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--amb-border); }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-tool:is(.is-grow, .is-desktop) { width: auto; gap: 6px; padding: 0 12px; color: var(--amb-text-soft); background: var(--cp-tonal); border-radius: 999px; }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-tool:is(.is-grow, .is-desktop):hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .anomalous-copilot-tool[hidden] { display: none; }
 .anomalous-copilot-shelf-count { font-variant-numeric: tabular-nums; }
 .anomalous-copilot button { font: inherit; cursor: pointer; }
@@ -114,26 +128,6 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
     gap: 4px 6px;
     padding: 10px 10px 6px 12px;
 }
-.anomalous-copilot-back-amb {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-    height: 32px;
-    padding: 0 11px 0 7px;
-    color: var(--amb-text-soft);
-    background: var(--cp-tonal);
-    border: 0;
-    border-radius: 999px;
-    font-size: 13px !important;
-    font-weight: 600;
-    white-space: nowrap;
-}
-.anomalous-copilot-back-amb:hover { color: var(--amb-text-main); background: var(--cp-tonal-strong); }
-.anomalous-copilot-back-amb[hidden] { display: none; }
-.anomalous-copilot-back-amb-words { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-copilot:not(.is-cover) .anomalous-copilot-back-amb { height: 28px; padding: 0 9px 0 6px; font-size: 12.5px !important; }
-.anomalous-copilot:not(.is-cover) .anomalous-copilot-back-amb-words { max-width: 92px; }
 .anomalous-copilot-switch {
     display: flex;
     flex: 1 1 170px;
@@ -235,7 +229,7 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-shelf-button.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); }
 .anomalous-copilot-shelf-button[hidden] { display: none; }
 /* Smaller (the canvas card): across a narrow canvas, where it is the way back to the canvas, "Canvas" in words too. */
-.anomalous-copilot.is-full:not(.is-cover) .anomalous-copilot-tool.is-fold { width: auto; gap: 6px; padding: 0 12px; background: var(--cp-tonal); border-radius: 999px; }
+.anomalous-copilot.is-full:not(.is-page) .anomalous-copilot-tool.is-fold { width: auto; gap: 6px; padding: 0 12px; background: var(--cp-tonal); border-radius: 999px; }
 .anomalous-copilot.is-full .anomalous-copilot-tool.is-fold .anomalous-copilot-tool-words { display: inline; white-space: nowrap; font-size: 13px; font-weight: 600; }
 
 /* The switcher's list of tasks. */
@@ -272,7 +266,6 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 .anomalous-copilot-menu-row:hover { background: var(--cp-tonal); }
 .anomalous-copilot-menu-row.is-current { background: var(--cp-link-soft); }
 .anomalous-copilot-menu-row.is-new { color: var(--cp-link-text); font-weight: 600; }
-.anomalous-copilot-menu-row.is-all { justify-content: space-between; color: var(--amb-text-soft); }
 .anomalous-copilot-menu-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anomalous-copilot-menu-state { flex: none; color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-copilot-menu-row.is-asks .anomalous-copilot-menu-state { color: var(--cp-warm-text); }
@@ -739,37 +732,6 @@ body:has(.anomalous-copilot:is(.is-full, .is-cover):not([hidden])) #anomalous-tr
 
 /* The AI page in AMB's window: every task as a grid. */
 .anomalous-ai-archive { display: flex; flex-direction: column; gap: 18px; width: 100%; height: 100%; padding: 22px 26px 28px; overflow-y: auto; clip-path: inset(0); }
-.anomalous-ai-archive-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.anomalous-ai-archive-title { margin: 0; color: var(--amb-text-main); font-size: 21px; font-weight: 680; }
-.anomalous-ai-archive-lead { margin: 4px 0 0; color: var(--amb-text-dim); font-size: 13px; }
-.anomalous-ai-archive-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.anomalous-ai-archive-actions .anomalous-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
-.anomalous-ai-archive-connect { color: var(--amb-text-soft); background: rgba(var(--amb-ink-rgb), 0.06); border: 0; }
-.anomalous-ai-archive-connect:hover { color: var(--amb-text-main); background: rgba(var(--amb-ink-rgb), 0.1); }
-.anomalous-ai-archive-empty { padding: 40px 0; color: var(--amb-text-dim); text-align: center; }
-.anomalous-ai-archive-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
-.anomalous-ai-archive-card { display: flex; flex-direction: column; gap: 8px; padding: 0 0 6px; color: var(--amb-text-main); background: none; border: 0; border-radius: 14px; text-align: left; cursor: pointer; }
-.anomalous-ai-archive-cover {
-    position: relative;
-    display: grid;
-    place-items: center;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    border-radius: 14px;
-    transition: box-shadow 0.15s ease, transform 0.15s ease;
-}
-.anomalous-ai-archive-cover > img { width: 100%; height: 100%; object-fit: cover; }
-.anomalous-ai-archive-card:hover .anomalous-ai-archive-cover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-link) 60%, transparent); }
-.anomalous-ai-archive-card.is-asks .anomalous-ai-archive-cover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amb-warn, #d97706) 70%, transparent); }
-.anomalous-ai-archive-count { position: absolute; right: 8px; bottom: 8px; padding: 1px 8px; color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 999px; font-size: 13px; font-weight: 600; }
-.anomalous-ai-archive-words { display: flex; flex-direction: column; gap: 1px; padding: 0 4px; min-width: 0; }
-.anomalous-ai-archive-name { overflow: hidden; font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-ai-archive-state { color: var(--amb-text-dim); font-size: 13px; }
-.anomalous-ai-archive-card.is-asks .anomalous-ai-archive-state { color: var(--amb-warn-text); }
-.anomalous-ai-archive-card.is-error .anomalous-ai-archive-state { color: var(--amb-danger-text, var(--amb-danger)); }
-.anomalous-ai-archive-cover > .anomalous-ai-state-icon { width: 48px; height: 48px; border-radius: 14px; }
-
 /* Small parts: the work line's tools, what a run used, what was handed, the switcher's own actions. */
 .anomalous-copilot-work-tools { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 4px; padding-left: 24px; }
 .anomalous-copilot-chip.is-quiet { color: var(--amb-text-soft); background: var(--amb-bg-card); }

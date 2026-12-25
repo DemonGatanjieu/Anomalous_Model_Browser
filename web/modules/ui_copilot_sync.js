@@ -24,15 +24,17 @@ import { drawHome } from './ui_copilot_home.js';
 import { drawHandoff } from './ui_copilot_handoff.js';
 import { handedOf } from './ui_ai_app.js';
 import { aiCame } from './first_steps.js';
-import { drawTaskRail } from './ui_copilot_tasks.js';
+import { drawTaskRail, dropTaskRail } from './ui_copilot_rail.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { el } from './ui_dom.js';
 
 const READ_MS = 300;
 const BEAT_MS = 1000;
+const ALL_TASKS = 300; // the AI page lists every task the server keeps (api/ai_tasks.py MAX_TASKS)
+const SOME_TASKS = 100;
 
 /** Creates the sync, start-screen, handoff, message-box and rail controller for one co-pilot instance. */
-export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, openAmb, toDesktop, drawTaskStream }) {
+export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, openPage, toDesktop, drawTaskStream }) {
     const connected = () => state.tasks.some(item => item.client) || aiCame(); // an AI app called AMB before
 
     function drawBeatBar() {
@@ -57,7 +59,7 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
     async function refresh(soon = false) {
         const id = state.taskId;
         try {
-            const listed = fetchTasks(100).then((tasks) => { state.tasksRead = true; return tasks; }, () => { state.tasksRead ||= 'failed'; return state.tasks; });
+            const listed = fetchTasks(state.inPage ? ALL_TASKS : SOME_TASKS).then((tasks) => { state.tasksRead = true; return tasks; }, () => { state.tasksRead ||= 'failed'; return state.tasks; });
             const [tasks, task] = await Promise.all([listed, id ? readTask(id) : null]);
             state.tasks = tasks;
             if (id !== state.taskId) return;
@@ -181,7 +183,7 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         stream.append(holder);
         state.home = drawHome(holder, {
             ...known, owner: owner(), draft: startDraft,
-            start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: () => openAmb('ai'), connect: () => openConnectGuide(),
+            start: (text, options) => startHere(text, options), open: id => openCopilot(id), allTasks: openPage, connect: () => openConnectGuide(),
             form: id => void openStartForm(owner(), id), toTask: giveTo,
         });
     }
@@ -195,10 +197,10 @@ export function createCopilotSync({ state, owner, isOpen, draw, openCopilot, ope
         if (await undoChanges(steps, state.entries, t('copilotUndo'), 'copilotUndoConfirm')) void refresh();
     }
 
-    /** Full screen, the tasks at its left (drawn only then, with room for them). */
-    function drawRail(inCover, taskList) {
-        if (inCover) drawTaskRail(state.parts.rail, taskList);
-        else state.parts.rail.replaceChildren();
+    /** On the page, the tasks at its left (drawn only then, with room for them). */
+    function drawRail(on, taskList) {
+        if (on) drawTaskRail(state.parts.rail, taskList);
+        else if (state.parts.rail.firstChild) dropTaskRail(state.parts.rail);
     }
 
     return {

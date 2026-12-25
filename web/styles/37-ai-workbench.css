@@ -7,50 +7,7 @@
     overflow: hidden;
 }
 
-.anomalous-ai {
-    --ai-canvas: var(--amb-link);
-    --ai-run: var(--amb-ok);
-    --ai-speech: #e879a6;
-    --ai-download: var(--amb-link);
-    --ai-scan: var(--amb-warn);
-    --ai-note: var(--amb-text-soft);
-    --ai-look: var(--amb-text-dim);
-    position: relative; /* the compare bar (41-ai-results.css) sits at its foot */
-    display: grid;
-    grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-    flex: 1;
-    min-height: 0;
-    height: 100%;
-}
-
 /* Where a task stands: working, waiting for you, a step failed, done. */
-.anomalous-ai-state-icon {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: rgba(var(--amb-ink-rgb), 0.08);
-    color: var(--amb-text-dim);
-}
-
-.anomalous-ai-state-icon.is-live {
-    background: color-mix(in srgb, var(--amb-ok) 20%, transparent);
-    color: var(--amb-ok-text);
-}
-
-.anomalous-ai-state-icon.is-asks {
-    background: color-mix(in srgb, var(--amb-warn) 24%, transparent);
-    color: var(--amb-warn-text);
-}
-
-.anomalous-ai-state-icon.is-error {
-    background: color-mix(in srgb, var(--amb-danger) 20%, transparent);
-    color: var(--amb-danger-text);
-}
-
 @media (prefers-reduced-motion: no-preference) {
     .anomalous-tb-icon.is-thinking .anomalous-ai-halo-ring {
         transform-box: fill-box;
@@ -237,41 +194,19 @@ html.amb-theme-light .anomalous-ai-message {
 .anomalous-ai-note-text h4 { margin: 12px 0 6px; font-size: 14px; font-weight: 700; }
 .anomalous-ai-note-text ul, .anomalous-ai-note-text ol { margin: 0 0 8px; padding-left: 20px; }
 .anomalous-ai-note-text li { margin: 3px 0; }
-.anomalous-ai-note-text li::marker { color: var(--ai-note); }
+.anomalous-ai-note-text li::marker { color: var(--amb-text-soft); }
 .anomalous-ai-note-text strong { color: var(--amb-text-main); font-weight: 700; }
 .anomalous-ai-note-text code {
     padding: 1px 6px;
     border-radius: 6px;
     background: rgba(var(--amb-ink-rgb), 0.1);
-    color: color-mix(in srgb, var(--ai-note) 70%, var(--amb-text-main));
+    color: color-mix(in srgb, var(--amb-text-soft) 70%, var(--amb-text-main));
     font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 .anomalous-ai-note-text hr { margin: 10px 0; border: 0; border-top: 1px solid var(--amb-border); }
 
 /* ---------- no task yet ---------- */
-.anomalous-ai.is-empty {
-    display: flex;
-    overflow-y: auto;
-    clip-path: inset(0);
-}
-
 /* ---------- narrow: the list and the task take turns ---------- */
-.anomalous-ai.is-narrow {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.anomalous-ai-scrim { display: none; }
-
-.anomalous-ai.is-narrow.peeks .anomalous-ai-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: block;
-    border: 0;
-    background: rgba(0, 0, 0, 0.45);
-    cursor: pointer;
-}
-
 /* ---------- home: what the AI did lately ---------- */
 .anomalous-ai-recent-list {
     display: flex;
@@ -327,8 +262,6 @@ html.amb-theme-light .anomalous-ai-message {
 /* A short window (ui_ai_workbench.js layout: the page under SHORT_PX, not maximised): less room
    around the task's head, the message box's hint only for a failure (its words are the input's
    tooltip), a waiting task's picture smaller and nearer the top. */
-
-.anomalous-ai.is-short .anomalous-ai-message-hint:not(.is-error) { display: none; }
 
 @media (forced-colors: active) {
     .anomalous-ai-panel,

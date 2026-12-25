@@ -1,7 +1,9 @@
 /**
- * The AI co-pilot: docked beside the canvas, or full screen over the window (remembered in copilot_view.js).
- * Head: back-to-AMB pill (when full screen or opened from AMB), task switcher (ui_copilot_tasks.js), Results
- * (ui_copilot_shelf.js), Privacy (ui_copilot_lens.js), Desktop window, Canvas fold, Full screen / Dock, Close.
+ * The AI co-pilot, one element in one of two places: AMB's window open, it is that window's AI page (showCopilotPage,
+ * ui_ai_workbench.js), every task at its left; the window closed, it is docked beside the canvas. Whoever opens a task
+ * (openCopilot) stays where they are.
+ * Head: task switcher (ui_copilot_tasks.js), Results (ui_copilot_shelf.js), Privacy (ui_copilot_lens.js), Desktop
+ * window, and beside the canvas the canvas card, bigger (the AI page) and close; on the page, beside the canvas.
  * Body: beat (ui_copilot_beat.js), the getting-started list's line on its own task (ui_first_steps.js), stream (ui_copilot_stream.js + ui_copilot_glow.js), turn (ui_copilot_turn.js)
  * and message box (ui_ai_message.js); with no task open, the start screen (ui_copilot_home.js).
  * Polling, live event sync, start/handoff, message box and rail live in ui_copilot_sync.js.
@@ -26,23 +28,22 @@ import { drawPrivacyButton, lensBar, makeLens, openPrivacyMenu } from './ui_copi
 import { glowFresh, showNodes } from './ui_copilot_glow.js';
 import { firstStepsLine } from './ui_first_steps.js';
 import { taskListRows, waitingBadge } from './ui_copilot_tasks.js';
-import { copilotView, rememberCopilotView } from './copilot_view.js';
 import { createCopilotSync } from './ui_copilot_sync.js';
 import { el } from './ui_dom.js';
 
-const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width
+const NARROW_PX = 720; // a canvas this narrow: the co-pilot takes its width; a page this narrow: no room for the tasks at its left
 
 const state = {
     getBrowser: null, root: null, parts: null, taskId: null, task: null, tasks: [], entries: new Map(),
-    tasksRead: false, reading: false, home: null, returnPage: null, // tasksRead: false until read, 'failed' when they could not be
-    cover: false, lens: false, shelf: false, picked: new Map(), messages: new Map(), seenWork: new Map(), readTimer: 0, beatTimer: 0, answering: false,
+    tasksRead: false, reading: false, home: null, // tasksRead: false until read, 'failed' when they could not be
+    inPage: false, pageFoot: [], lens: false, shelf: false, picked: new Map(), messages: new Map(), seenWork: new Map(), readTimer: 0, beatTimer: 0, answering: false,
 };
 
 function tool(name, label, onClick, className = '', words = false) {
     const node = el('button', `anomalous-copilot-tool ${className}`.trim());
     node.type = 'button';
     node.append(icon(name, 16));
-    if (words) node.append(el('span', 'anomalous-copilot-tool-words', label)); // said in words full screen
+    if (words) node.append(el('span', 'anomalous-copilot-tool-words', label)); // said in words on the page
     node.title = label;
     node.setAttribute('aria-label', label);
     node.onclick = onClick;
@@ -50,17 +51,19 @@ function tool(name, label, onClick, className = '', words = false) {
 }
 
 const owner = () => state.getBrowser?.() || null;
-const isOpen = () => Boolean(state.root?.isConnected && !state.root.hidden);
+const windowOpen = () => Boolean(owner()?.modal?.classList?.contains?.('visible'));
+/** In sight: beside the canvas, or on the AI page while AMB's window shows it. */
+const isOpen = () => Boolean(state.root?.isConnected && !state.root.hidden && (!state.inPage || (windowOpen() && owner().aiPanel.style.display !== 'none')));
 const tellMoved = () => window.dispatchEvent?.(new Event('anomalous-copilot-change')); // opened, moved or closed: the review console steps aside
 const covered = () => (state.root && !state.root.classList.contains('is-full') ? state.root.getBoundingClientRect().width : 0);
-/** Nodes asked to be seen: full screen hides the canvas, so the co-pilot docks first (the person's ask, remembered). */
+/** Nodes asked to be seen: the window hides the canvas, so the co-pilot goes beside it first. */
 const seeNodes = (ids) => {
-    if (state.cover) setCover(false);
+    if (state.inPage) dock();
     showNodes(ids, covered());
 };
 
 const sync = createCopilotSync({
-    state, owner, isOpen, draw, openCopilot, openAmb, toDesktop,
+    state, owner, isOpen, draw, openCopilot, openPage, toDesktop,
     drawTaskStream: () => drawStream(state.parts.stream, taskEvents(state.task, state.entries), streamCtx(state.task)),
 });
 
@@ -79,10 +82,6 @@ function build() {
         if (!save && !/^F\d{1,2}$/.test(event.key)) event.stopPropagation();
     });
     const head = el('header', 'anomalous-copilot-head');
-    const back = el('button', 'anomalous-copilot-back-amb');
-    back.type = 'button';
-    back.hidden = true;
-    back.onclick = () => openAmb(state.returnPage || 'ai');
     const switcher = el('button', 'anomalous-copilot-switch');
     switcher.type = 'button';
     switcher.onclick = () => toggleSwitcher();
@@ -95,15 +94,16 @@ function build() {
     lock.onclick = () => state.task && openPrivacyMenu(lock, state.task, { lensOn: state.lens, setLens, changed: () => void sync.refresh() });
     // The window's buttons, in the order the canvas card keeps too: desktop window, smaller, bigger, close.
     const canvas = tool('shrink', t('copilotSeeCanvas'), () => fold(), 'is-fold', true); // smaller: the canvas card
-    const grow = tool('expand', t('copilotWiden'), () => setCover(!state.cover), 'is-grow', true); // bigger; full screen: smaller
+    const grow = tool('expand', t('copilotToPageTip'), () => (state.inPage ? dock() : openPage()), 'is-grow', true); // bigger; on the page: beside the canvas
     const desk = tool('popout', t('copilotDesktop'), () => void toDesktop(), 'is-desktop', true);
-    const close = tool('close', t('copilotCloseToCanvas'), () => closeCopilot(), 'is-close');
-    const split = el('span', 'anomalous-copilot-head-split'); // full screen: the task's tools | the window's
+    const close = tool('close', t('close'), () => closeCopilot(), 'is-close');
+    const split = el('span', 'anomalous-copilot-head-split'); // the page: the task's tools | the window's
     tools.append(shelf, lock, split, desk, canvas, grow, close);
-    head.append(back, switcher, tools);
+    head.append(switcher, tools);
     const rail = el('nav', 'anomalous-copilot-rail');
     const menu = el('div', 'anomalous-copilot-menu');
     menu.hidden = true;
+    menu.dataset.anomalousEscape = ''; // open, Esc closes it and not AMB's window (ui_browser_navigation.js)
     const beat = el('div', 'anomalous-copilot-beat');
     const guide = el('div', 'anomalous-copilot-guide');
     const body = el('div', 'anomalous-copilot-body');
@@ -130,46 +130,41 @@ function build() {
     ended.append(el('span', 'anomalous-copilot-ended-say'), write);
     foot.append(turn, ended, message);
     root.append(rail, head, menu, beat, guide, body, foot);
-    state.parts = { rail, head, back, switcher, shelf, lock, split, canvas, grow, desk, close, menu, beat, guide, body, lens, given, stream, tail, foot, turn, ended, message };
+    state.parts = { rail, head, switcher, shelf, lock, split, canvas, grow, desk, close, menu, beat, guide, body, lens, given, stream, tail, foot, turn, ended, message };
     return root;
 }
 
-/** Full screen on the page itself (over ComfyUI's bars too), docked in the canvas's panel. */
-function mount() {
+let sizes = null; // watches the place it is in: its width decides what fits
+/** Fills `panel` (the AI page), or with none docks in the canvas's panel; the place read is kept on the way. */
+function mount(panel = null) {
     if (!state.root) state.root = build();
-    state.root.classList.toggle('is-cover', state.cover);
-    const home = (!state.cover && document.querySelector('.graph-canvas-panel')) || document.body;
-    if (state.root.parentElement !== home) home.append(state.root);
-    state.root.hidden = false;
+    const { root, parts } = state;
+    const top = parts.body.scrollTop;
+    state.inPage = Boolean(panel);
+    root.classList.toggle('is-page', state.inPage);
+    const home = panel || document.querySelector('.graph-canvas-panel') || document.body;
+    root.hidden = false;
+    if (panel) panel.replaceChildren(root);
+    else if (root.parentElement !== home) home.append(root);
+    parts.body.scrollTop = top;
+    sizes ||= new ResizeObserver(() => { if (isOpen()) fit(); else sync.dropStart(); }); // the window closed or went to another page: the start looks at the canvas no more
+    sizes.disconnect();
+    sizes.observe(home);
     fit();
     tellMoved();
 }
 
-/** Docked at the canvas's right, or across it when the canvas is narrow; full screen, the rail only with room for it. */
+/** Beside the canvas, or across it when the canvas is narrow; on the page, the tasks at its left only with room for them. */
 function fit() {
     const home = state.root?.parentElement;
     if (!home) return;
-    const width = (state.cover ? window.innerWidth : home.getBoundingClientRect().width) || window.innerWidth;
-    const full = width < NARROW_PX;
+    const full = (home.getBoundingClientRect().width || window.innerWidth) < NARROW_PX;
     if (state.root.classList.contains('is-full') === full) return;
     state.root.classList.toggle('is-full', full);
-    if (state.parts && !state.root.hidden) { drawHead(); drawRail(); } // the head's buttons and the rail follow at once
+    if (!state.root.hidden) { drawHead(); drawRail(); } // the head's buttons and the tasks follow at once
 }
 
 // --- what is shown ---------------------------------------------------------------------------
-
-/** Full screen, the tasks at its left and the task roomy beside them, or back to the edge; remembered for every opening. */
-function setCover(on) {
-    state.cover = Boolean(on);
-    rememberCopilotView(state.cover ? 'cover' : 'dock');
-    const top = state.parts.body.scrollTop; // moving between the page and the canvas's panel keeps the place read
-    mount();
-    state.parts.body.scrollTop = top;
-    state.parts.menu.hidden = true;
-    drawHead();
-    drawRail();
-    if (state.stick) requestAnimationFrame(() => state.parts.body.scrollTo({ top: footOf() }));
-}
 
 /** How far down the conversation goes by itself: its end, or the sentence to give the AI from its first word on. */
 function footOf() {
@@ -178,10 +173,14 @@ function footOf() {
     return tail.hidden ? end : Math.min(end, Math.max(0, body.scrollTop + tail.getBoundingClientRect().top - body.getBoundingClientRect().top));
 }
 
-/** The task's card, or with no task the start made small, in a desktop window over every app (Chrome / Edge): the
- * co-pilot folds into it first and comes back on the card's task when that window closes (unless open on something
- * else by then); with no window given, it stays. */
+/** The task's card, or with no task the start made small, in a desktop window over every app (Chrome / Edge). The page
+ * stays as it is; the docked co-pilot folds into the card first and comes back on its task when that window closes
+ * (unless open on something else by then); with no window given, it stays. */
 async function toDesktop() {
+    if (state.inPage) {
+        floatAiTask(state.task, null);
+        return void popOutAiCard();
+    }
     const id = state.task ? state.taskId : null;
     fold();
     const opened = await popOutAiCard({ onBack: (now) => { if (!isOpen()) void openCopilot(now).then(() => backBar(true)); } });
@@ -220,19 +219,13 @@ function pick(step, block, id) {
 const viewPictures = (images, image) => openPictures(owner(), images, image);
 
 function drawHead() {
-    const { back, switcher, shelf, lock, close } = state.parts;
+    const { switcher, shelf, lock, split, desk, canvas, grow, close } = state.parts;
     const task = state.task;
-    const showBack = state.cover || Boolean(state.returnPage);
-    back.hidden = !showBack;
-    if (showBack) {
-        const pageName = state.returnPage ? owner()?.pageDisplayName?.(state.returnPage) : '';
-        const label = pageName ? t('copilotBackToPage', { page: pageName }) : t('copilotBackToAmb');
-        back.replaceChildren(icon('chevronLeft', 15), el('span', 'anomalous-copilot-back-amb-words', label));
-        back.title = t('copilotBackTip');
-        back.setAttribute('aria-label', label);
-    }
-    close.title = t('copilotCloseToCanvas');
-    close.setAttribute('aria-label', t('copilotCloseToCanvas'));
+    const named = (node, label, words) => {
+        node.title = label;
+        node.setAttribute('aria-label', label);
+        if (words) node.lastChild.textContent = words;
+    };
     // Other tasks waiting on the user show on the switcher itself: going over to them is one press away.
     const others = state.tasks.filter(item => item.asks > 0 && item.id !== state.taskId).length;
     switcher.replaceChildren(el('span', 'anomalous-copilot-switch-name', task ? taskTitle(task) : t('copilotNewTask')),
@@ -244,21 +237,15 @@ function drawHead() {
     shelf.replaceChildren(icon('image', 15), el('span', 'anomalous-copilot-shelf-label', t('copilotResults')), ...(count ? [el('span', 'anomalous-copilot-shelf-count', String(count))] : []));
     shelf.title = t('copilotShelfOpen');
     drawPrivacyButton(lock, task, state.lens);
-    const { grow, desk } = state.parts;
-    grow.hidden = state.root.classList.contains('is-full') && !state.cover; // a narrow canvas: the co-pilot has its width already
-    state.parts.split.hidden = !task; // no task's tools to set apart
-    desk.lastChild.textContent = t('copilotDesktop');
-    desk.title = t('copilotDesktopTip');
-    desk.setAttribute('aria-label', desk.title);
     state.parts.rail.setAttribute('aria-label', t('copilotRailLabel'));
-    grow.replaceChildren(icon(state.cover ? 'shrink' : 'expand', 16), el('span', 'anomalous-copilot-tool-words', t(state.cover ? 'copilotDock' : 'copilotWiden')));
-    grow.title = t(state.cover ? 'copilotDockTip' : 'copilotWidenTip'); // says where it goes: smaller or bigger
-    grow.setAttribute('aria-label', grow.title);
-    state.parts.canvas.title = t('copilotFoldTip');
-    state.parts.canvas.setAttribute('aria-label', state.parts.canvas.title);
-    state.parts.canvas.lastChild.textContent = t('copilotSeeCanvas');
-    grow.setAttribute('aria-pressed', String(state.cover));
-    desk.hidden = !supportsDesktopPip(); // with no task, the start goes there small
+    split.hidden = !task; // no task's tools to set apart
+    grow.replaceChildren(icon(state.inPage ? 'shrink' : 'expand', 16), el('span', 'anomalous-copilot-tool-words', t('copilotToCanvas'))); // the words show on the page only
+    named(grow, t(state.inPage ? 'copilotToCanvasTip' : 'copilotToPageTip'));
+    named(desk, t('copilotDesktopTip'), t('copilotDesktop'));
+    named(canvas, t('copilotFoldTip'), t('copilotSeeCanvas'));
+    named(close, t('close'));
+    canvas.hidden = close.hidden = state.inPage; // the page has the window's own
+    desk.hidden = !supportsDesktopPip() || (state.inPage && !task); // beside the canvas the start goes there too, small
 }
 
 function streamCtx(task) {
@@ -361,51 +348,70 @@ function toggleSwitcher() {
         here.append(...[['aiRename', actions.rename], ...halt, ['aiRemove', actions.remove]].map(([key, run]) => row('anomalous-copilot-menu-act', key, run)));
         rows.push(here);
     }
-    if (!inCover()) rows.push(...taskListRows(taskList())); // full screen, the rail at the left lists them
+    if (!hasRail()) rows.push(...taskListRows(taskList())); // the page has them at its left
     rows.push(row('anomalous-copilot-menu-row', 'aiGates', openGates));
     menu.replaceChildren(...rows);
     menu.hidden = false;
 }
 
-const inCover = () => Boolean(state.cover && state.root && !state.root.classList.contains('is-full'));
-const taskList = () => ({ tasks: state.tasks, currentId: state.taskId, open: id => openCopilot(id), newTask: () => openCopilot(null), all: () => openAmb('ai') });
-const drawRail = () => sync.drawRail(inCover(), taskList());
+const hasRail = () => state.inPage && !state.root.classList.contains('is-full');
+const taskList = () => ({ tasks: state.tasks, currentId: state.taskId, open: id => openCopilot(id), newTask: () => openCopilot(null),
+    foot: state.inPage ? state.pageFoot : [['arrowRight', 'copilotAllTasks', openPage]] });
+const drawRail = () => sync.drawRail(hasRail(), taskList());
 
 // --- opening and closing --------------------------------------------------------------------------
 
-/** Opens the co-pilot on task `id` (null: the start). AMB's window, if open, gives the canvas back (and the other way round: watchCopilot). */
+/** Opens the co-pilot on task `id` (null: the start) where the person is: on the AI page while AMB's window is open, else beside the canvas. */
 export async function openCopilot(id = null) {
-    const browser = owner();
-    if (browser?.modal?.classList?.contains?.('visible')) state.returnPage = browser.currentShellPage?.() || 'ai';
-    else if (!isOpen()) state.returnPage = null;
-    browser?.close?.();
-    state.cover = copilotView() === 'cover'; // as the person left it, whoever opens it
+    turnTo(id);
+    if (windowOpen()) return owner().goTo('ai'); // the page shows it: showCopilotPage
     mount();
     setAiFloatCopilotOpen(true);
+    await show();
+}
+
+/** The co-pilot as the AI page, in `panel`, on the task shown last or the start; `foot`: what stands under its tasks (ui_ai_workbench.js). */
+export function showCopilotPage(panel, foot) {
+    state.pageFoot = foot;
+    mount(panel);
+    void show();
+}
+
+async function show() {
+    draw();
+    if (!state.taskId) state.home?.focus();
+    await sync.refresh(true);
+}
+
+function turnTo(id) {
     if (id !== state.taskId) {
         state.lens = false;
         state.shelf = false;
         state.writeTo = null; // an ended task's message box: behind its one line again
         state.seenWork.delete(id);
         sync.dropStart();
-        state.parts.stream.replaceChildren();
-        state.parts.given.replaceChildren();
-        delete state.parts.tail.dataset.task;
+        if (state.parts) {
+            state.parts.stream.replaceChildren();
+            state.parts.given.replaceChildren();
+            delete state.parts.tail.dataset.task;
+        }
     }
     state.taskId = id;
     state.openedAt = Date.now() / 1000;
     state.stick = true;
     state.task = id ? keptTask(id) : null;
     state.reading = true;
-    draw();
-    if (!id) state.home?.focus();
-    await sync.refresh(true);
 }
 
-/** Closes the co-pilot and returns to AMB's window on `page` (default: the AI page). */
-function openAmb(page = 'ai') {
-    closeCopilot();
-    owner()?.show?.({ page });
+/** Bigger: AMB's window on the AI page, this task in it. Its opening puts the docked co-pilot away (watchCopilot). */
+function openPage() {
+    owner().show({ page: 'ai' });
+}
+
+/** From the page to beside the canvas: AMB's window closes, the task stays. */
+function dock() {
+    owner().close();
+    void openCopilot(state.taskId);
 }
 
 /** Folds into the canvas card for the task (the same beat, small); with no task, into the card's start, the words typed kept. */
@@ -422,7 +428,6 @@ export function closeCopilot(cardBack = true) {
     clearDeskNudge();
     backBar(false);
     sync.dropStart();
-    state.returnPage = null;
     if (state.root) state.root.hidden = true;
     if (cardBack) setAiFloatCopilotOpen(false);
     tellMoved();
@@ -430,8 +435,10 @@ export function closeCopilot(cardBack = true) {
 
 /** Closed, and what was read of the tasks forgotten: another server answers from now on (review_sandbox.js). */
 export function forgetCopilot() {
+    const page = state.inPage && isOpen() ? state.root.parentElement : null;
     closeCopilot();
     Object.assign(state, { taskId: null, task: null, tasks: [], tasksRead: false, entries: new Map() });
+    if (page) showCopilotPage(page, state.pageFoot);
 }
 
 /** Once, from browser_entry.js: `getBrowser()` gives AMB's window. */
@@ -443,7 +450,6 @@ export function watchCopilot(getBrowser) {
         active: () => isOpen() && !state.parts.desk.hidden && !state.task?.ended,
         show: () => deskNudge(() => void toDesktop(), { button: state.parts.desk, host: state.root }),
     });
-    window.addEventListener('resize', () => { if (isOpen()) fit(); });
     window.addEventListener('anomalous-browser-open', () => { if (isOpen()) closeCopilot(); }); // AMB's window opened: as × does, its card kept
     window.addEventListener('anomalous-language-change', () => {
         state.parts?.tail && delete state.parts.tail.dataset.task;

@@ -55,6 +55,7 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     await wish.fill('女孩站左边，右手举红伞');
     await wish.press('Enter');
     await page.waitForFunction(() => window.documentPictureInPicture.window?.document.body.innerText.includes('画草稿：女孩站左边'));
+    await loc('#anomalous-ai-panel .anomalous-copilot-switch-name').filter({ hasText: '画草稿：女孩站左边' }).waitFor(); // AMB's window stays, on the task too
     const [task] = (await (await page.request.get(origin + '/anomalous/ai_tasks?limit=1')).json()).tasks;
     const told = JSON.stringify(await (await page.request.get(origin + '/anomalous/ai_tasks/' + task.id)).json());
     assert.ok(told.includes('帮我画一张草稿：女孩站左边，右手举红伞') && told.includes('我说行了再出图'), told);

@@ -97,21 +97,22 @@
   `mcp_server.py` starts an in-flight `"running"` step before each call and updates the same step in place when it finishes or fails (the app's name from its client
   info or User-Agent); `api/mcp_task_tools.py` holds the AI's own tools for it, `begin_task`
   and `report` (a note, with pictures from the output folder it made another way).
-  `web/modules/ui_copilot.js` is the AI co-pilot, where working with an AI happens: a column docked at
+  `web/modules/ui_copilot.js` is the AI co-pilot, where working with an AI happens: one element in one of two places,
+  and where the person is decides which (AD-046). While AMB's window is open it is that window's AI page
+  (`showCopilotPage`, drawn there by `ui_ai_workbench.js`); with the window closed it is a column docked at
   the canvas's right edge in `.graph-canvas-panel` (the canvas stays in view and in use; below a 720 px canvas it
   takes the width and "Canvas" folds it into the canvas card, `ui_ai_float.setAiFloatCopilotOpen` keeping the card
-  away while it is open), or full screen on `document.body` over the whole window at AMB's window level
-  (ComfyUI's bars and canvas out of sight, AMB's popups, the picture viewer and the compare board still over it).
-  Which of the two it opens in is the person's, kept in `localStorage` by `copilot_view.js`: only Full screen /
-  Back to the edge and "Show on canvas" (which must dock to show the nodes) change it; opening, another task, a
-  new one, a task running or ending never do, and while it is full screen `ui_ai_float.deskFirst` leaves a new
-  task in the co-pilot instead of the desktop window. Its head: the task's name as the switcher (rename, remove, new task, recent tasks, all
+  away while it is open). `openCopilot(id)` is the one way in for whoever opens a task; bigger opens the AI page on the
+  same task, "Beside the canvas" and "Show on canvas" close the window and dock it, and any opening of AMB's window
+  puts the docked one away (`tests/copilot_places.mjs`). The desktop window is a third thing, not a place: the canvas
+  card over other apps, which stays open whether AMB's window is or not (`ui_ai_float.js` `steppedBack`). Its head: the task's name as the switcher (rename, remove, new task, recent tasks, all
   tasks), "Results" (`ui_copilot_shelf.js`: every picture of the task, round by round, newest first), the lock (the
   AI view, `ui_copilot_lens.js`: the whole conversation as the AI got it, `ai_privacy_view.maskTextForView` and the
   task's `sealed` tokens, pictures as grey blocks; a bar with the privacy switch and Privacy Overview for the
-  item-by-item settings), Full screen (the tasks as a rail at its left when the window has room,
-  `ui_copilot_tasks.js`, which also makes the switcher's list when docked; the task as when docked on the right in a
-  reading column, its switcher then only rename, stop, remove; Canvas left out of the head), the desktop window (it folds into
+  item-by-item settings), bigger or beside the canvas (on the page the tasks stand at its left when there is room,
+  `ui_copilot_rail.js`: every task the server keeps, by day, found by name, rows kept while they do not change; the
+  switcher's short list is `ui_copilot_tasks.js`; the task beside them in a reading column, its switcher
+  then only rename, stop, remove), the desktop window (the page stays; the docked one folds into
   the canvas card, `ui_ai_float.popOutAiCard`, and opens again on the card's task when that window closes), fold,
   close; with no task open, fold and the desktop window take the start along, small (`ui_ai_float.startAiFloat`). Under it the beat, one line of what the AI does now (`copilot_events.beatOf`,
   from `ai_float_state.floatState`) with Pause or Stop. Then the conversation (`ui_copilot_stream.js`, drawing
@@ -136,9 +137,7 @@
   what is being written, one in memory for the start and the canvas card: a ready sentence gives way to the next, the user's
   own words never do. `ui_ai_slash_list.js` is the list "/" opens in the box (a listbox the box keeps the focus of); in a
   task's message box "/" finds the canvas's asks with the same words (`canvasCommands`). Tests:
-  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used). In full screen or when opened from AMB's window, the
-  head also shows a top-left back pill returning to the previous AMB page, while the close button explicitly closes to
-  the canvas.
+  `tests/ai_start_scenes.mjs` (the rules), `tests/copilot_start_page.mjs` (the page and the card as used).
   "Voice a script" (`ui_ai_voice_sheet.js`, one of the forms of `ui_ai_start_form.js`)
   first reads whether Anomalous_TTS is installed with a usable character voice (`audio_engines.js` loadVoices) and,
   without, says so with the way to the Voices page and starts nothing; then the script, pasted or a .txt / .md (read
@@ -164,12 +163,10 @@
   AI just touched glow on the canvas (outlines in a layer over it that follows pan and zoom; the graph itself is
   untouched) and "Show on canvas" brings them into the part the co-pilot leaves free. `copilot_events.js` holds the
   rules without DOM (`tests/copilot_events.mjs`). The page's "anomalous.ai_task" event keeps it current.
-  `web/modules/ui_ai_workbench.js` is the AI page in AMB's window (rail entry `ai`): every task as a grid of cards
-  (its newest picture, name and state; those waiting on the user first), opening one closes the window and
-  opens it in the co-pilot (`openAiTask`); the ways the AI may use (`ui_ai_blocks.js`); and the forms of
-  the starts that ask for more than a box holds (`openAiForm`, `ui_ai_start_form.js`). Also the home page's "What the AI did lately"
-  and the rail's dot (`owner.railNews`). Until 2026-11-30 this page was the workbench itself: a task list, a
-  timeline and a side column of panels, results and materials (removed, with their modules).
+  `web/modules/ui_ai_workbench.js` is the AI page in AMB's window (rail entry `ai`): the co-pilot as its content, or
+  over it the ways the AI may use (`ui_ai_blocks.js`) or a form of the starts that ask for more than a box holds
+  (`openAiForm`, `ui_ai_start_form.js`); `openAiTask` puts those away and opens a task. Also the home page's "What the AI did lately"
+  and the rail's dot (`owner.railNews`). 
   `ui_ai_message.js` is the message box, made
   once per task and docked at the co-pilot's foot: a growing input, `+` (`ui_ai_plus.js`), the gallery button beside it (no separate materials button), exposes `box.refs` (`ui_ai_mention.js` with `MAX_REFS = 12` and `swap` keeping per-ref note), records sent picker items via `recordRecent`, and
   over it what the message carries (`ui_ai_tray.js`: pictures to mark up with
@@ -187,8 +184,8 @@
   on the canvas or in the desktop window, without opening the co-pilot. A task no AI took yet shows the line to copy
   into the AI app there. A task started anywhere (the co-pilot's start, the card's start, the canvas hand-off's
   `startTask`) goes straight to the card in the desktop window where the browser has one (`ui_ai_float.deskFirst`:
-  the line for the AI copied on that same press, the co-pilot shut, the card says "That line is copied"); without
-  that window, or while no AI ever took a task (`recent_client`; `startTask` only), the co-pilot opens: it says how to connect one. `ui_ai_float_head.js` draws the card's head (badge, name, the window's
+  the line for the AI copied on that same press, the docked co-pilot shut, the card says "That line is copied"); made in
+  AMB's window, the page shows the task as well; without that window, or while no AI ever took a task (`recent_client`; `startTask` only), the co-pilot opens: it says how to connect one. `ui_ai_float_head.js` draws the card's head (badge, name, the window's
   buttons) and the start's. `ui_ai_float_pics.js` puts pictures on the card: the newest results as a row of four
   with "See all", the AI's pick among up to 12 pictures answered right there (press to pick, a corner button to see
   it big, `ai_float_state.pickFloatAsk` inline 'picks'), the pictures a question is about under its words (`askedView`),

@@ -462,7 +462,7 @@ The list never blocks a page, never opens by itself for someone who already used
 called back. Page tips and tours are not replaced: what a page needs explained belongs in the page's own words.
 Home shows the list, one box to draw from or hand to an AI (AD-044) and what the user has gathered (AD-045). The other tools have one place, "More" on the rail.
 
-## AD-042 — Handing something to the AI is always the one box beside the canvas
+## AD-042 — Handing something to the AI is always one box (where it opens: AD-046)
 
 There were six ways to hand something over, each with its own window: a prompt on a model, one on a picture, a canvas
 window, a "to which task" chooser, six starter cards with a form each, and the co-pilot's own box. The same sentence
@@ -502,3 +502,13 @@ keeping things and using them again, was said nowhere, and drafts, prompts and c
 who knew of them looked. The cards are now six tiles of the user's own things, with how many and the latest few. An empty one
 says in a sentence how the first comes in, so it teaches exactly while it is needed. Model Check left Home: it is on the rail
 and shows itself when a workflow lacks a model. Prompts, combos and the library stay under "More" on the rail (AD-032).
+
+## AD-046 — The AI workbench is where the person is: in the window while it is open, beside the canvas when it is not
+
+The AI page was a wall of cards with nothing to do on it. Pressing one closed the window and opened a column beside the canvas;
+the way back opened the window again; and a third form, full screen, had what the page lacked: the tasks at the left, the
+conversation beside them. Five forms of one conversation, and which of them came up depended on a remembered choice. Now there
+is one element with two places and one rule: whoever opens a task, it opens where the person already is. The page is the
+workbench (tasks, conversation, the box to start from), full screen is gone (AMB's window can be made as big), and one
+button each way moves the same task between the page and the canvas. AD-029 stands: while an AI builds, the canvas is a
+press away and keeps its room.

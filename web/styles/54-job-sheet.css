@@ -325,7 +325,7 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 
 /* Beside an open co-pilot on a wide screen, the sidebar stands to its left. */
 @media (min-width: 1100px) {
-    body:has(.anomalous-copilot:not([hidden]):not(.is-full):not(.is-wide)) .anomalous-job-sheet-panel:not(.is-wide) { right: calc(clamp(340px, 30vw, 440px) + 16px); }
+    body:has(.anomalous-copilot:not([hidden]):not(.is-full):not(.is-page)) .anomalous-job-sheet-panel:not(.is-wide) { right: calc(clamp(340px, 30vw, 440px) + 16px); }
 }
 
 /* A narrow canvas: across it, clear of ComfyUI's bars at its top and foot, as the co-pilot does. */

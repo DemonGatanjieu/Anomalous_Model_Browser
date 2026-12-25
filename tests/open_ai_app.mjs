@@ -41,7 +41,7 @@ const { startTask } = await import('../web/modules/ui_ai_handoff.js');
 const { watchCopilot } = await import('../web/modules/ui_copilot.js');
 const { openConnectGuide } = await import('../web/modules/ui_ai_connect.js');
 const { handSentence, connectSentence } = await import('../web/modules/ui_ai_app.js');
-const owner = { close() {}, modal: null, currentShellPage: () => 'models' };
+const owner = { modal: null };
 watchCopilot(() => owner);
 
 const until = async (ready, what) => { for (let at = 0; at < 100 && !ready(); at += 1) await settle(); assert.ok(ready(), what); };

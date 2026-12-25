@@ -308,7 +308,7 @@ async function exercise(page, origin, plugin, state) {
     for (const [name,id,target] of [
         ['home','home','#anomalous-home-panel'], ['models','models','#anomalous-grid'],
         ['gallery','gallery','#anomalous-gallery-panel'], ['workflows','notebook','.anomalous-nb-modal'],
-        ['model-check','doctor','#anomalous-doctor-panel'], ['ai','ai','#anomalous-ai-panel .anomalous-ai-archive'],
+        ['model-check','doctor','#anomalous-doctor-panel'], ['ai','ai','#anomalous-ai-panel .anomalous-copilot-rail'],
     ]) {
         await step(name, async () => {
             await rail('#anomalous-' + id + '-btn', name);
@@ -320,7 +320,14 @@ async function exercise(page, origin, plugin, state) {
 
     await step('ai/cards', () => exerciseCards(page, { rail, check }));
     await step('copilot/ask-first', async () => {
-        await loc('.anomalous-ai-archive-new').click();
+        const grow = loc('.anomalous-copilot-tool.is-grow');
+        await loc('#anomalous-ai-panel .anomalous-copilot-home-input').waitFor(); // the page itself starts a task
+        await grow.click();
+        await loc('.graph-canvas-panel .anomalous-copilot-home-input').waitFor();
+        assert.equal(await loc('.anomalous-modal').first().isVisible(), false, 'beside the canvas the window gives way');
+        await check('#anomalous-copilot');
+        await grow.click();
+        await loc('#anomalous-ai-panel .anomalous-copilot-rail').waitFor();
         await loc('.anomalous-copilot-switch').click();
         await button(page,'先问我').click();
         const dialog = loc('.anomalous-ai-connect-dialog');
@@ -331,7 +338,6 @@ async function exercise(page, origin, plugin, state) {
         await page.waitForFunction(() => document.querySelector('[data-level="careful"]')?.getAttribute('aria-checked') === 'true');
         await check('.anomalous-ai-connect-dialog');
         await dialog.locator('.anomalous-ai-connect-close').click();
-        await loc('.anomalous-copilot-head-tools button').last().click();
     });
     for (const [theme,name] of [['dark','深色'],['light','浅色']]) {
         await step('settings/theme/' + theme, async () => {

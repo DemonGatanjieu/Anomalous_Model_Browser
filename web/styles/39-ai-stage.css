@@ -4,12 +4,13 @@
    (of the desktop window too, its own viewport), so a portrait is seen whole with the talk above and below it. */
 :root { --amb-compare-max-height: min(46vh, 600px); }
 
-.anomalous-ai {
-    --ai-mark-red: #ef5d5d;
-    --ai-mark-green: #34c58c;
-    --ai-mark-blue: #5b9dff;
-    --ai-mark-yellow: #f2c14e;
-    --ai-mark-purple: #a487f5;
+/* The colours an AI may mark a picture or a diagram with, wherever they show: the conversation, the viewer, the canvas card. */
+:root {
+    --amb-mark-red: #ef5d5d;
+    --amb-mark-green: #34c58c;
+    --amb-mark-blue: #5b9dff;
+    --amb-mark-yellow: #f2c14e;
+    --amb-mark-purple: #a487f5;
 }
 
 /* ---------- marks ---------- */
@@ -35,7 +36,7 @@
 }
 
 .anomalous-ai-mark {
-    --mark: var(--ai-mark-red);
+    --mark: var(--amb-mark-red);
     position: absolute;
     box-sizing: border-box;
     border: 2px solid var(--mark);
@@ -50,10 +51,10 @@
     transform: translateY(-50%);
 }
 
-.anomalous-ai-mark.is-green, .anomalous-ai-mark-label.is-green { --mark: var(--ai-mark-green); }
-.anomalous-ai-mark.is-blue, .anomalous-ai-mark-label.is-blue { --mark: var(--ai-mark-blue); }
-.anomalous-ai-mark.is-yellow, .anomalous-ai-mark-label.is-yellow { --mark: var(--ai-mark-yellow); }
-.anomalous-ai-mark.is-purple, .anomalous-ai-mark-label.is-purple { --mark: var(--ai-mark-purple); }
+.anomalous-ai-mark.is-green, .anomalous-ai-mark-label.is-green { --mark: var(--amb-mark-green); }
+.anomalous-ai-mark.is-blue, .anomalous-ai-mark-label.is-blue { --mark: var(--amb-mark-blue); }
+.anomalous-ai-mark.is-yellow, .anomalous-ai-mark-label.is-yellow { --mark: var(--amb-mark-yellow); }
+.anomalous-ai-mark.is-purple, .anomalous-ai-mark-label.is-purple { --mark: var(--amb-mark-purple); }
 
 /* The number on a shape, and the same number in the list of labels under the picture. */
 .anomalous-ai-mark-number {
@@ -86,7 +87,7 @@
 }
 
 .anomalous-ai-mark-label {
-    --mark: var(--ai-mark-red);
+    --mark: var(--amb-mark-red);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -385,11 +386,11 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
 
-.anomalous-ai-diagram-box.is-red { --box: var(--ai-mark-red); }
-.anomalous-ai-diagram-box.is-green { --box: var(--ai-mark-green); }
-.anomalous-ai-diagram-box.is-blue { --box: var(--ai-mark-blue); }
-.anomalous-ai-diagram-box.is-yellow { --box: var(--ai-mark-yellow); }
-.anomalous-ai-diagram-box.is-purple { --box: var(--ai-mark-purple); }
+.anomalous-ai-diagram-box.is-red { --box: var(--amb-mark-red); }
+.anomalous-ai-diagram-box.is-green { --box: var(--amb-mark-green); }
+.anomalous-ai-diagram-box.is-blue { --box: var(--amb-mark-blue); }
+.anomalous-ai-diagram-box.is-yellow { --box: var(--amb-mark-yellow); }
+.anomalous-ai-diagram-box.is-purple { --box: var(--amb-mark-purple); }
 
 .anomalous-ai-diagram-box.is-findable {
     cursor: pointer;

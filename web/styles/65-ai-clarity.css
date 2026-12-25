@@ -28,8 +28,6 @@
 .anomalous-canvas-node-guide.is-bypassed .anomalous-canvas-node-guide-text { color: var(--amb-text-muted); }
 .anomalous-canvas-bypass { flex: none; }
 
-.anomalous-ai.is-narrow .anomalous-canvas-changes { padding-inline: 8px; }
-
 /* A canvas receipt, quieter (ui_canvas_changes.js): "Find on canvas" on a row only under the pointer or the
    keyboard (always on a touch screen); everyday nodes added as one soft line at the end. */
 @media (hover: hover) {

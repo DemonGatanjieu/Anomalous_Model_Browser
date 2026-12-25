@@ -1,5 +1,5 @@
 // node tests/hand_to_ai.mjs — "Hand to AI" (ui_ai_handoff.js), with the real co-pilot: a model, a saved workflow, a combo,
-// a picture and a node all land in the one box beside the canvas, as a chip and a sentence to change, nothing sent yet;
+// a picture and a node all land in the one box a task starts from, as a chip and a sentence to change, nothing sent yet;
 // the user's own words stay; sent, each is what the new task is about; while an AI is on a task it can go to that one
 // instead, as a message; a run that failed is asked about in the box too. No dialog opens.
 import assert from 'node:assert/strict';
@@ -26,8 +26,7 @@ const { translate: t } = await import('../web/modules/locales.js');
 const hand = await import('../web/modules/ui_ai_handoff.js');
 const { watchCopilot } = await import('../web/modules/ui_copilot.js');
 const { startDraft, clearStartDraft } = await import('../web/modules/ai_start_draft.js');
-let closed = 0;
-const owner = { close: () => { closed += 1; }, modal: null, currentShellPage: () => 'models' };
+const owner = { modal: null };
 watchCopilot(() => owner);
 
 const box = () => document.querySelector('.anomalous-copilot-home-input');
@@ -41,7 +40,6 @@ const model = { filename: 'barn.safetensors', metadata: { name: 'Barn' } };
 await hand.handModelToAi(model, { type: 'loras', path_idx: 0, subfolder: '/farm/' });
 assert.equal(box().value, t('aiHandModelWish', { name: 'Barn' }));
 assert.deepEqual(chips(), ['Barn']);
-assert.ok(closed >= 1, "AMB's window gives the canvas back");
 assert.equal(sent().length, 0, 'nothing is sent before the user says so');
 
 let left = 0;

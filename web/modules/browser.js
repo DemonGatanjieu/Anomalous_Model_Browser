@@ -158,7 +158,7 @@ export class AnomalousBrowser {
         const followed = followSelection && followsSelection() ? selectedCanvasNode() : null;
         const page = wanted || (!node && sheetEditing() ? 'prompts' : pageForNode(node || followed, NODE_KINDS));
         this.setTriggerVisible(false);
-        window.dispatchEvent(new CustomEvent('anomalous-browser-open')); // the co-pilot, full screen or docked, makes way (ui_copilot.js)
+        window.dispatchEvent(new CustomEvent('anomalous-browser-open')); // the co-pilot beside the canvas makes way (ui_copilot.js)
         this.modal.hidden = false;
         this.modal.classList.add('visible');
         setAiFloatBrowserOpen(true); // the AI's card on the canvas steps back
@@ -185,7 +185,7 @@ export class AnomalousBrowser {
             this.loadModels();
         }
         if (this.currentShellPage() === 'gallery') void this.refreshGalleryImages();
-        if (['prompts', 'poses'].includes(this.currentShellPage())) this.goTo(this.currentShellPage());
+        if (['prompts', 'poses', 'ai'].includes(this.currentShellPage())) this.goTo(this.currentShellPage());
         if (this.currentShellPage() === 'scan') {
             const req = nextSeq(this, '_viewSeq');
             void loadScanPage().then((mod) => {

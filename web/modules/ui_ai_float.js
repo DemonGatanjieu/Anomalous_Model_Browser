@@ -17,8 +17,9 @@
  * the canvas from the desktop window, a bar under the head leads there again in one press.
  * Dragged by its head (kept in this browser), put back at the top by a double-click on it. When it
  * shows and which task it follows: ai_float_state.js. It never opens AMB's window by itself:
- * `getBrowser()` only when the user asks for the workbench, whose opening hides the card
- * (setAiFloatBrowserOpen, browser.js); its closing brings the card back for a task at work. The page's
+ * `getBrowser()` only when the user asks for the workbench, whose opening takes the card off the canvas
+ * (setAiFloatBrowserOpen, browser.js; the desktop window stays: it is not on the canvas); its closing brings
+ * the card back for a task at work. The page's
  * "anomalous.ai_task" event drives it: steps are read again (one read for a burst), a run's progress
  * only moves its bar.
  */
@@ -37,7 +38,6 @@ import { closeViewer, newestPictures, openViewer, shotsKey, shotsView } from './
 import { floatPlacement } from './ui_ai_float_drag.js';
 import { firstStepsLine } from './ui_first_steps.js';
 import { clearDeskNudge, deskBackBar, deskNudge, registerDeskSurface } from './ui_ai_desk_nudge.js';
-import { coversWindow } from './copilot_view.js';
 import { closeDesktopPip, focusOpenerWindow, isDesktopPipOpen, openDesktopPip, supportsDesktopPip } from './ui_ai_float_pip.js';
 import {
     attentionKeys, dismissFloat, floatState, floatTone, floatWakeIn, hasNewAttention, isTaskActive,
@@ -73,6 +73,9 @@ const state = {
     real: null,        // what the rehearsal set aside, put back when it ends
 };
 let card = null;
+let popping = false; // on its way to the desktop window
+/** AMB's window or the co-pilot shows the tasks, so the card is off the canvas; in its desktop window it stays. */
+const steppedBack = () => (state.browserOpen || state.copilotOpen) && !popping && !isDesktopPipOpen();
 let beforeWorkbenchFloat = null;
 const previewId = id => String(id || '').startsWith('preview_');
 const previewTask = task => Boolean(task?._preview || previewId(task?.id));
@@ -284,10 +287,10 @@ function render(task, view) {
 
 function draw() {
     clearTimeout(state.wakeTimer);
-    if (state.starting && !state.preview) return void (state.browserOpen || state.copilotOpen ? hide() : renderStart());
+    if (state.starting && !state.preview) return void (steppedBack() ? hide() : renderStart());
     const task = shownTask();
     state.dismissed = liftDismissal(state.dismissed, task);
-    const show = shouldShowFloat({ task, browserOpen: state.browserOpen || state.copilotOpen, pinnedTaskId: state.pinned, dismissed: state.dismissed, watching: state.watching });
+    const show = shouldShowFloat({ task, browserOpen: steppedBack(), pinnedTaskId: state.pinned, dismissed: state.dismissed, watching: state.watching });
     if (!show) return void hide();
     if (!task.ended && !task.chat_only) state.watching = task.id; // one in an AI app's chat goes with its gate
     if (state.folded && hasNewAttention(state.keys.id === task.id ? state.keys.list : [], task)) setFolded(false, false); // something new to decide: in reach
@@ -333,9 +336,10 @@ function dismiss() {
 /** The card in a desktop window over every app (from the click: the browser asks for one), unfolded so the tag
  * shows. Resolves whether it went there; `onBack()` after it came back to the canvas when that window closed. */
 async function popOut({ onBack } = {}) {
+    popping = true;
     if (state.folded) setFolded(false);
     if (!card?.isConnected) draw(); // just floated from the co-pilot: on the canvas first
-    if (!card?.isConnected) return false;
+    if (!card?.isConnected) return popping = false;
     placement.release();
     const title = state.starting ? t('copilotNewTask') : taskTitle(shownTask());
     // Back on the canvas, `onBack` hears which task the card shows by then (null: still the start).
@@ -345,6 +349,7 @@ async function popOut({ onBack } = {}) {
         onBack?.(state.starting ? null : state.task?.id || null);
     };
     const opened = await openDesktopPip(card, { title, onReturn: back });
+    popping = false;
     if (opened) state.backFromDesk = false;
     draw(); // in its window, or still on the canvas when the browser gave none
     if (opened && state.starting) card.querySelector('.anomalous-ai-float-start-input')?.focus();
@@ -381,7 +386,7 @@ function heard(event) {
         if (card?.isConnected) draw();
         return;
     }
-    if (state.browserOpen || state.copilotOpen) return; // the window or the co-pilot shows it; their closing looks again
+    if (steppedBack()) return; // the window or the co-pilot shows it; their closing looks again
     state.pending.add(detail.id);
     clearTimeout(state.readTimer);
     state.readTimer = setTimeout(() => {
@@ -398,7 +403,7 @@ async function lookAgain() {
     const ids = new Set([state.pinned, state.task?.id, !previewTask(newest) && shouldAutoShowOnBoot(newest) ? newest.id : null].filter(Boolean));
     for (const id of ids) {
         const task = await readTask(id).catch(() => null);
-        if (state.browserOpen || state.copilotOpen || state.preview) return;
+        if (steppedBack() || state.preview) return;
         if (task && (!previewTask(task) || state.pinned === id)) state.task = pickTracked(state.task, task, { pinnedTaskId: state.pinned });
     }
     draw();
@@ -451,14 +456,14 @@ export const popOutAiCard = options => popOut(options);
 
 /**
  * The first step of a task just made (ui_ai_handoff.js startTask, the card's start), its line for the AI copied by then:
- * its card in the desktop window, from the press that made it, so the user goes straight to the AI app. Resolves
- * whether it is there; false where the browser has no such window or gave none (the co-pilot shows the task then).
+ * its card in the desktop window, from the press that made it, so the user goes straight to the AI app. The docked
+ * co-pilot gives the canvas back; AMB's window stays, on the task too. Resolves whether it is there; false where the
+ * browser has no such window or gave none (the co-pilot shows the task then).
  */
 export async function deskFirst(task) {
-    if (!supportsDesktopPip() || state.preview || coversWindow()) return false; // working full screen: the task opens there
+    if (!supportsDesktopPip() || state.preview) return false;
     Object.assign(state, { starting: false, task, pinned: task.id, watching: task.id, dismissed: null, sayOpen: false, drawOnClose: false });
     if (state.copilotOpen) (await import('./ui_copilot.js')).closeCopilot(); // it imports this card: loaded when used
-    if (state.browserOpen) state.browser?.()?.close?.();
     if (state.folded) setFolded(false, false);
     draw();
     const opened = isDesktopPipOpen() || await popOut();
@@ -507,9 +512,10 @@ export function dropPreviewFloatTask() {
     }
 }
 
-/** AMB's window opened (the card steps back) or closed (it comes back for a task at work); browser.js. */
+/** AMB's window opened (the card steps back, unless in its desktop window) or closed (it comes back for a task at work); browser.js. */
 export function setAiFloatBrowserOpen(open) {
     state.browserOpen = Boolean(open);
+    if (state.browserOpen && isDesktopPipOpen()) return;
     if (state.browserOpen) {
         state.starting = false; // a task starts there now
         state.watching = null; // the window shows the task now: an end seen there is not said again
@@ -527,6 +533,7 @@ export function setAiFloatBrowserOpen(open) {
 /** The co-pilot opened beside the canvas (the card steps back) or folded or closed (it comes back for a task at work); ui_copilot.js. */
 export function setAiFloatCopilotOpen(open) {
     state.copilotOpen = Boolean(open);
+    if (state.copilotOpen && isDesktopPipOpen()) return;
     if (state.copilotOpen) {
         state.starting = false;
         state.watching = null;

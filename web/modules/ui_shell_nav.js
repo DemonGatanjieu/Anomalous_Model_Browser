@@ -374,7 +374,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
         rail.setActive(railOf(current)); // a tool's page lights its tool again
         setTitle(current);
         syncRailToggle(current);
-        if (['prompts', 'poses'].includes(current) && !args[0]?.returnToModel) owner.goTo(current);
+        if (['prompts', 'poses', 'ai'].includes(current) && !args[0]?.returnToModel) owner.goTo(current);
         return result;
     };
 
