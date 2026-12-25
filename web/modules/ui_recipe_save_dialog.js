@@ -1,7 +1,6 @@
 /**
- * Saving the canvas as a workflow, or updating the one being edited: the cover on the left (the
- * canvas, a recent picture, the current cover or none, picked under it), the name, tags and
- * notes on the right, Cancel and Save always in view. Resolves the details, or null.
+ * Saving the canvas as a workflow: the cover on the left (the canvas, a recent picture or none,
+ * picked under it), the name, tags and notes on the right, Cancel and Save always in view. Resolves the details, or null.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -55,7 +54,7 @@ function verificationBox(parent, missing) {
  * The cover side: the chosen cover large, the choices under it. `selection` holds the choice
  * ({ thumbnail, sourceImage }); recent pictures load after the dialog shows.
  */
-function coverSide(parent, selection, canvasThumbnail, initial) {
+function coverSide(parent, selection, canvasThumbnail) {
     const side = appendText(parent, 'div', '', 'anomalous-wfs-cover-side');
     const preview = appendText(side, 'div', '', 'anomalous-wfs-cover');
     const image = document.createElement('img');
@@ -94,25 +93,18 @@ function coverSide(parent, selection, canvasThumbnail, initial) {
         return tile;
     };
 
-    const keepUrl = safeThumbnail(initial?.thumbnail) || outputImageUrl(initial?.source_image);
     const canvasUrl = safeThumbnail(canvasThumbnail);
     choice(t('recipeNoImage'), '', () => {
         Object.assign(selection, { sourceImage: null, thumbnail: null });
         show('');
-    }, !keepUrl && !canvasUrl);
-    if (keepUrl) {
-        choice(t('recipeKeepImage'), keepUrl, () => {
-            Object.assign(selection, { sourceImage: initial?.source_image || null, thumbnail: safeThumbnail(initial?.thumbnail) });
-            show(keepUrl);
-        }, true);
-    }
+    }, !canvasUrl);
     if (canvasUrl) {
         choice(t('recipeCanvasPreview'), canvasUrl, () => {
             Object.assign(selection, { sourceImage: null, thumbnail: canvasUrl });
             show(canvasUrl);
-        }, !keepUrl);
+        }, true);
     }
-    show(keepUrl || canvasUrl);
+    show(canvasUrl);
 
     fetch(`/anomalous/gallery_images?page=1&limit=${RECENT_PICTURES}`)
         .then((response) => response.ok ? response.json() : Promise.reject(new Error('image list failed')))
@@ -134,14 +126,14 @@ function coverSide(parent, selection, canvasThumbnail, initial) {
         });
 }
 
-export function showRecipeSaveDialog(owner, { canvasThumbnail, workflowScope, modelAudit, initial = null }) {
+export function showRecipeSaveDialog(owner, { canvasThumbnail, workflowScope, modelAudit }) {
     return new Promise((resolve) => {
         const selection = {
-            thumbnail: safeThumbnail(initial?.thumbnail) || (initial?.source_image ? null : safeThumbnail(canvasThumbnail)),
-            sourceImage: initial?.source_image || null,
+            thumbnail: safeThumbnail(canvasThumbnail),
+            sourceImage: null,
             // A saved snapshot is what makes the cover portable in an export. Keep an explicit
-            // opt-out; new and older recipes without a stored preference save one.
-            saveModelPreviewSnapshots: initial?.presentation?.save_model_preview_snapshots ?? true,
+            // opt-out.
+            saveModelPreviewSnapshots: true,
         };
 
         const overlay = document.createElement('div');
@@ -152,20 +144,20 @@ export function showRecipeSaveDialog(owner, { canvasThumbnail, workflowScope, mo
 
         const head = appendText(dialog, 'div', '', 'anomalous-wfs-head');
         const titles = appendText(head, 'div', '', 'anomalous-wfs-titles');
-        appendText(titles, 'h3', t(initial ? 'recipeUpdateCurrent' : 'recipeSaveTitle'));
+        appendText(titles, 'h3', t('recipeSaveTitle'));
         appendText(titles, 'p', t(workflowScope === 'partial' ? 'recipeScopePartialSaveHint' : 'recipeScopeCompleteSaveHint'), 'anomalous-wfs-hint');
         const shut = appendText(head, 'button', '×', 'anomalous-wfs-close');
         shut.type = 'button';
         shut.setAttribute('aria-label', t('recipeCancel'));
 
         const body = appendText(dialog, 'div', '', 'anomalous-wfs-body');
-        coverSide(body, selection, canvasThumbnail, initial);
+        coverSide(body, selection, canvasThumbnail);
         const fields = appendText(body, 'div', '', 'anomalous-wfs-fields');
-        const nameInput = textInput('anomalous-nb-select', initial?.name || canvasWorkflowName() || t('recipeDefaultName'), 120);
+        const nameInput = textInput('anomalous-nb-select', canvasWorkflowName() || t('recipeDefaultName'), 120);
         field(fields, t('recipeName'), nameInput);
-        const tagsInput = textInput('anomalous-nb-select', Array.isArray(initial?.tags) ? initial.tags.join(', ') : '', 300, t('recipeTagsHint'));
+        const tagsInput = textInput('anomalous-nb-select', '', 300, t('recipeTagsHint'));
         field(fields, t('recipeTags'), tagsInput);
-        const notesInput = textInput('anomalous-nb-textarea', initial?.notes || '', 3000, t('recipeNotesHint'));
+        const notesInput = textInput('anomalous-nb-textarea', '', 3000, t('recipeNotesHint'));
         field(fields, t('recipeNotes'), notesInput);
         const verifyInput = verificationBox(fields, modelAudit?.verifiableMissing || []);
 
@@ -211,7 +203,10 @@ export function showRecipeSaveDialog(owner, { canvasThumbnail, workflowScope, mo
                 submit();
             }
         });
-        (owner.nbPanel || document.body).appendChild(overlay);
+        // on the Workflows page over it, from the bar under the canvas over the canvas
+        const page = owner.nbPanel?.offsetParent ? owner.nbPanel : document.body;
+        overlay.classList.toggle('is-over-canvas', page === document.body);
+        page.appendChild(overlay);
         nameInput.focus();
         nameInput.select();
     });

@@ -41,6 +41,7 @@ from .recipe_store import (
 from .trash import trash_failure
 from .local_guard import may_change
 from . import preset_model_sync
+from .preset_values import follow_card
 from .utils import require_filename, resolve_within
 from .workflow_schema import (
     _clean_volatile_params, _node_title, _node_type, _normalise_workflow_key,
@@ -387,6 +388,7 @@ async def api_update_recipe(request):
         if _workflow_changed(existing, recipe):
             await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing, {"kind": "workflow"})
         await asyncio.to_thread(_write_recipe, recipes_dir, filename, recipe)
+        await asyncio.to_thread(follow_card, filename, existing, recipe)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not update recipe"}, status=500)
     return web.json_response({
@@ -527,6 +529,7 @@ async def api_restore_recipe_version(request):
         await asyncio.to_thread(_archive_recipe, recipes_dir, filename, existing, backup)
         await asyncio.to_thread(_write_recipe, recipes_dir, filename, recipe)
         await asyncio.to_thread(preset_model_sync.write, presets)
+        await asyncio.to_thread(follow_card, filename, existing, recipe)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not restore recipe history"}, status=500)
     return web.json_response({

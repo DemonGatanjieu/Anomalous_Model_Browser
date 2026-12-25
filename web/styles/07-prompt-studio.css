@@ -11,7 +11,7 @@
     position: fixed;
     top: auto;
     right: auto;
-    bottom: 24px;
+    bottom: calc(24px + var(--amb-canvas-bar, 0px)); /* over the bar that saves a workflow back */
     left: 50%;
     max-width: calc(100vw - 32px);
     width: max-content;

@@ -1,6 +1,6 @@
 // A saved workflow's page as a person uses it (ui_recipe_detail.js): 阅读 with its presets, a press on a preset shows
-// the page by it and Open puts it on the canvas with its values; 参数 says what it changes and lists the values;
-// 版本 says what each save changed, opens an old one as it was and puts it back.
+// the page by it and Open puts it on the canvas with its values; a value changed there brings the bar that saves it
+// back (ui_canvas_save_back.js); 参数 says what it changes and lists the values; 版本 says what each save changed, opens an old one as it was and puts it back.
 import assert from 'node:assert/strict';
 
 const NAME = '冒烟 · 两套参数';
@@ -65,6 +65,55 @@ const onCanvas = page => page.evaluate(() => {
     return [value('EmptyLatentImage', 'width'), value('EmptyLatentImage', 'height'), value('KSampler', 'steps')];
 });
 
+/** Steps changed on the canvas as a hand does it: the box, then the mouse button let go. */
+const setSteps = (page, steps) => page.evaluate((value) => {
+    window.app.graph._nodes.find(node => node.type === 'KSampler').widgets.find(widget => widget.name === 'steps').value = value;
+    const tracker = window.app.extensionManager.workflow.activeWorkflow.changeTracker;
+    if (tracker.captureCanvasState) tracker.captureCanvasState();
+    else tracker.checkState();
+}, steps);
+
+/** The canvas opened with the preset 横图: a change brings the bar, taken back it goes; saved back into the preset; saved as one more; dropped. */
+async function saveBack(page, { filename, check }) {
+    const bar = page.locator('.anomalous-saveback');
+    const press = words => bar.locator('.anomalous-saveback-btn').filter({ hasText: words }).click();
+    const presets = () => page.evaluate(async file => (await fetch(`/anomalous/parameters?recipe_filename=${file}`).then(response => response.json())).notebooks
+        .map(set => [set.name, set.data.workflow.nodes.find(node => node.type === 'KSampler').widgets_values[2]]).sort(), filename);
+    assert.equal(await bar.count(), 0, 'nothing changed, no bar');
+    await setSteps(page, 15);
+    await bar.filter({ hasText: /横图[\s\S]*改了 1 处：步数/ }).waitFor();
+    await bar.locator('.anomalous-saveback-what').click();
+    assert.match(await bar.locator('.anomalous-saveback-list').innerText(), /步数\s*12\s*15/);
+    await check('.anomalous-saveback');
+    await press('退回这一处');
+    await bar.waitFor({ state: 'detached' });
+    assert.deepEqual(await onCanvas(page), [1344, 768, 12]);
+    await setSteps(page, 15);
+    await press('存回去');
+    await bar.waitFor({ state: 'detached' });
+    assert.deepEqual(await presets(), [[NAME, 30], ['横图', 15]], 'saved into the preset, the workflow\'s own values left');
+    await setSteps(page, 16);
+    await press('多存一套预设');
+    await bar.waitFor({ state: 'detached' });
+    assert.deepEqual(await presets(), [[`${NAME} 2`, 16], [NAME, 30], ['横图', 15]]);
+    await setSteps(page, 17);
+    await press('不要了');
+    await page.locator('.anomalous-dialog-overlay .anomalous-btn-danger').click();
+    await bar.waitFor({ state: 'detached' });
+    assert.deepEqual(await onCanvas(page), [1344, 768, 16], 'back at the preset it was last saved as');
+    // the rest of the walk goes on with the one preset at its first values
+    await setSteps(page, 12);
+    await page.evaluate(async ({ file, name }) => {
+        const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const { notebooks } = await fetch(`/anomalous/parameters?recipe_filename=${file}`).then(response => response.json());
+        const of = wanted => notebooks.find(set => set.name === wanted);
+        const { workflow, params } = of('横图').data;
+        workflow.nodes.find(node => node.type === 'KSampler').widgets_values[2] = 12;
+        await post('/anomalous/update_parameter', { filename: of('横图').filename, workflow, params });
+        await post('/anomalous/delete_parameter', { filename: of(`${name} 2`).filename });
+    }, { file: filename, name: NAME });
+}
+
 export async function exerciseWorkflowPage(page, { shell, check }) {
     const filename = await seed(page);
     const loc = selector => page.locator(selector);
@@ -108,6 +157,7 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await openButton.filter({ hasText: '横图' }).click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });
     assert.deepEqual(await onCanvas(page), [1344, 768, 12], 'Open puts the preset on the canvas');
+    await saveBack(page, { filename, check });
     await open();
     await openButton.click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });

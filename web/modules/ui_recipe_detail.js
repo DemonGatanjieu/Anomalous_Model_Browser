@@ -16,7 +16,8 @@ import { deriveRecipeModelReferences } from './recipe_identity.js';
 import { flattenWorkflow } from './workflow_graph.js';
 import { findCandidates } from './workflow_model_fix.js';
 import { openModelFix } from './ui_model_fix_panel.js';
-import { markCanvas, markedWithCard } from './model_check_sync.js';
+import { cardSaved, markedWithCard } from './canvas_source.js';
+import { canvasHolds } from './save_back.js';
 import { appendRecipeToCanvas, applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { renderVersions, shownVersion } from './ui_recipe_versions.js';
@@ -49,7 +50,7 @@ export async function applyRecipeToCanvas(owner, recipe, filename = null) {
         } else {
             if (!recipe?.workflow || typeof app.loadGraphData !== 'function') throw new Error('recipe_open_unavailable');
             await app.loadGraphData(markedWithCard(recipe.workflow, filename));
-            markCanvas(filename);
+            canvasHolds(app.rootGraph || app.graph, filename);
             app.canvas?.setDirty?.(true, true);
         }
         closeRecipeWorkspace(owner);
@@ -104,6 +105,7 @@ function workflowNodes(recipe) {
 
 /** Reads card `filename` again and shows its details as `returnState` says (the tab, the preset, 阅读 or 参数, where it was scrolled). */
 async function reopenDetail(owner, filename, returnState) {
+    cardSaved();
     const query = encodeURIComponent(filename);
     const [full, history] = await Promise.all([`/anomalous/recipe_full?filename=${query}`, `/anomalous/recipe_history?filename=${query}`]
         .map(url => fetch(url, { cache: 'no-store' }).then(response => response.json())));
@@ -137,10 +139,11 @@ async function loadPictures(url, state) {
     state.status = 'ready';
 }
 
-/** Fills preset `notebook`'s values into the workflow just opened; says so when that fails (it is open with its own). */
-async function fillPreset(notebook) {
+/** Fills preset `notebook`'s values into the workflow of card `filename` just opened; says so when that fails (it is open with its own). */
+async function fillPreset(notebook, filename) {
     try {
         applyRecipeParametersToCanvas(notebook.data);
+        canvasHolds(app.rootGraph || app.graph, filename, notebook.filename);
     } catch (error) {
         console.error('Could not fill the preset into the opened workflow:', error);
         await anomalousAlert(t('workflowOpenPresetError', { name: notebook.name || t('recipeParameterUntitled') }));
@@ -173,7 +176,7 @@ function detailBar(owner, recipe, references, finish, shown) {
         const { preset, version } = shown();
         open.disabled = true;
         if (await applyRecipeToCanvas(owner, version ? { ...recipe, workflow: version.data.workflow } : recipe, owner.recipeDetailFilename)) {
-            if (preset) await fillPreset(preset);
+            if (preset) await fillPreset(preset, owner.recipeDetailFilename);
             finish('canvas');
         }
         open.disabled = false;

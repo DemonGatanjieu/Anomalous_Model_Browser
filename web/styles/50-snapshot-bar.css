@@ -1,12 +1,21 @@
-/* The saves bar on the canvas's panel (ui_snapshot_bar.js) and the Workflows page's Saves view (ui_saves_list.js). */
-.anomalous-snapshot-bar {
+/* The place of AMB's bars at the canvas's bottom edge (ui_canvas_dock.js): the saves, over them the bar that saves a workflow back. */
+.anomalous-canvas-dock {
     position: absolute;
     left: 16px;
-    right: 216px; /* clear of ComfyUI's canvas tools in the corner: it wraps before it goes under them */
-    bottom: 16px;
+    right: 216px; /* clear of ComfyUI's canvas tools in the corner: a bar wraps before it goes under them */
+    bottom: 0;
     z-index: 1000;
-    width: fit-content;
-    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+}
+
+/* The saves bar (ui_snapshot_bar.js) and the Workflows page's Saves view (ui_saves_list.js). */
+.anomalous-snapshot-bar {
+    max-width: 100%;
+    margin-bottom: 16px;
     pointer-events: auto;
     padding: 8px 10px;
     color: var(--amb-text-main);
@@ -17,7 +26,7 @@
 }
 
 /* Folded: a handle on the canvas's bottom edge, out of the way until it is wanted. */
-.anomalous-snapshot-bar.is-folded { bottom: 0; padding: 0; border-bottom: 0; border-radius: 8px 8px 0 0; opacity: 0.65; }
+.anomalous-snapshot-bar.is-folded { margin-bottom: 0; padding: 0; border-bottom: 0; border-radius: 8px 8px 0 0; opacity: 0.65; }
 .anomalous-snapshot-bar.is-folded:hover { opacity: 1; }
 
 .anomalous-snapshot-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

@@ -21,6 +21,7 @@ import { pageWatchers } from './page_watchers.js';
 import { draftOnto } from './pose_library.js';
 import { whenEnded } from './preset_runs.js';
 import { languageProblem } from './prompt_language.js';
+import { withoutSaves } from './recipe_parser.js';
 import { applySeeds, compiled } from './snapshot_plan.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
 
@@ -101,8 +102,7 @@ async function workflowOf(way) {
         : way.kind === 'recipe' ? (await json('/anomalous/recipe_full?' + new URLSearchParams({ filename: way.file }))).data?.workflow
             : canvas().serialize();
     if (!made) throw new Error(t('drawNoWorkflow'));
-    const { anomalous_saved: _saved, anomalous_saves: _saves, ...extra } = made.extra || {}; // marks of the card or canvas it comes from
-    return { ...made, extra };
+    return withoutSaves(made);
 }
 
 /** `words` as they go to the model: in English when it reads nothing else. */

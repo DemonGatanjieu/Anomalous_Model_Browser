@@ -17,6 +17,7 @@ import { queueTracked } from './mcp_run.js';
 import { closeCopy, frame, showTab } from './mcp_task_tab.js';
 import { OWN, total, valuesOf } from './preset_run_list.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
+import { withoutSaves } from './recipe_parser.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const SETTLE_MS = 4000;
@@ -113,8 +114,7 @@ export async function runPresets({ card, picks, close = true, toGallery }) {
     const name = card.name;
     // Its own tab: a new id (ComfyUI would show an open tab of the same id instead), and without the marks
     // of the card it comes from: the saved workflow an AI's run would take it for, its group of saves.
-    const { anomalous_saved: _saved, anomalous_saves: _saves, ...extra } = own.extra || {};
-    await app.loadGraphData({ ...structuredClone(own), id: freshId(), extra }, true, true, tabName(name));
+    await app.loadGraphData({ ...structuredClone(withoutSaves(own)), id: freshId() }, true, true, tabName(name));
     await settled();
     const made = front();
     const result = { queued: 0, wanted: total(picks), name, stopped: null };

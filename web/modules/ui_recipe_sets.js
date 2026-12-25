@@ -9,6 +9,7 @@ import { anomalousAlert, anomalousConfirm, anomalousPrompt } from './ui_dialog.j
 import { assertRecipeSkeleton } from './recipe_actions.js';
 import { captureRecipeDraft } from './recipe_parser.js';
 import { cloneJson } from './ui_recipe_parameter_utils.js';
+import { savePreset } from './save_back.js';
 import { nextSetName } from './ui_param_set_keys.js';
 
 const post = (url, body) => fetch(url, {
@@ -34,14 +35,7 @@ export async function saveCanvasAsSet(ctx) {
         if (!app.graph?.serialize) throw new Error('recipe_parameter_canvas_unavailable');
         const current = captureRecipeDraft(app.graph);
         assertRecipeSkeleton(recipe.workflow, current.workflow);
-        const { filename } = await post('/anomalous/save_parameter', {
-            name: nextSetName(recipe, parameterState.notebooks),
-            tags: recipe.tags || [],
-            notes: recipe.notes || '',
-            params: current.metadata,
-            workflow: current.workflow,
-            recipe_filename: owner.recipeDetailFilename,
-        });
+        const { filename } = await savePreset(owner.recipeDetailFilename, recipe, current);
         parameterState.selectedFilename = filename || null;
         await parameterState.refresh?.(true);
         ctx.select('set', filename || null);

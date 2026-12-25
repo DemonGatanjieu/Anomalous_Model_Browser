@@ -9,14 +9,14 @@ import {
 import { formatRecipeText, showRecipeEditDialog } from './ui_recipe_dialogs.js';
 import { showRecipeSaveDialog } from './ui_recipe_save_dialog.js';
 import { translate as t } from './locales.js';
-import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
+import { anomalousAlert } from './ui_dialog.js';
 import {
     captureCanvasThumbnail,
     captureRecipeDraft,
 } from './recipe_parser.js';
 import { persistRecipe } from './recipe_save.js';
-import { focusEntries } from './recipe_focus.js';
 import { showRecipeDetail } from './ui_recipe_detail.js';
+import { canvasHolds } from './save_back.js';
 import {
     canVerifyRecipeModelReference,
     deriveRecipeModelReferences,
@@ -107,16 +107,6 @@ async function editRecipe(owner, filename) {
         const editable = await fetchRecipeData(filename);
         const result = await showRecipeEditDialog(owner, editable);
         if (!result) return;
-        if (result.mode === 'canvas') {
-            if (!await anomalousConfirm(t('recipeEditCanvasConfirm'))) return;
-            app.loadGraphData(editable.workflow);
-            app.canvas?.setDirty?.(true, true);
-            owner.recipeEditing = { filename, data: editable };
-            const saveButton = owner.recipeView?.querySelector('[data-recipe-save-current]');
-            if (saveButton) saveButton.textContent = t('recipeUpdateCurrent');
-            return;
-        }
-
         editable.name = result.name;
         editable.tags = result.tags;
         editable.notes = result.notes;
@@ -134,6 +124,7 @@ async function editRecipe(owner, filename) {
     }
 }
 
+/** Saves the canvas as a workflow of its own; the canvas is that one's from then on, so the next change offers to save it back. */
 export async function handleSaveRecipe() {
     if (!app.graph?.serialize) {
         await anomalousAlert(t('recipeSaveError'));
@@ -146,34 +137,13 @@ export async function handleSaveRecipe() {
         return;
     }
     const canvasThumbnail = captureCanvasThumbnail(app.canvas?.canvas);
-    const editing = this.recipeEditing || null;
     const modelAudit = await inspectRecipeModelIdentities(draft);
     const details = await showRecipeSaveDialog(this, {
         canvasThumbnail,
         workflowScope: draft.workflowScope,
         modelAudit,
-        initial: editing?.data || null,
     });
     if (!details) return;
-
-    // Prompt-role labels belong to the recipe skeleton. Preserve labels whose
-    // node id and type still match when an existing recipe is refreshed from
-    // the live canvas; stale labels are discarded safely.
-    const previousPromptRoles = editing?.data?.params?.promptRoleOverrides;
-    if (previousPromptRoles && typeof previousPromptRoles === 'object') {
-        const workflowNodes = new Map((draft.workflow.nodes || []).map((node) => [String(node?.id), node]));
-        const retained = {};
-        for (const [nodeId, override] of Object.entries(previousPromptRoles)) {
-            const node = workflowNodes.get(String(nodeId));
-            if (!node || !override || typeof override !== 'object') continue;
-            if (override.nodeType && override.nodeType !== node.type) continue;
-            retained[nodeId] = { ...override, nodeType: node.type || override.nodeType || 'Unknown' };
-        }
-        if (Object.keys(retained).length) draft.metadata.promptRoleOverrides = retained;
-    }
-    // Focus values (重点参数) stay while their node is still there as the same type.
-    const focus = focusEntries(editing?.data?.params, draft.workflow);
-    if (focus.length) draft.metadata.focusParams = focus;
 
     const saveButton = this.recipeView?.querySelector('[data-recipe-save-current]');
     if (saveButton) {
@@ -181,7 +151,8 @@ export async function handleSaveRecipe() {
         saveButton.textContent = t('recipeSaving');
     }
     try {
-        const { payload } = await persistRecipe(draft, details, editing);
+        const { payload, filename } = await persistRecipe(draft, details);
+        canvasHolds(app.rootGraph || app.graph, filename);
         const receipt = payload.receipt || {};
         const receiptMatchesDraft = receipt.node_count === draft.stats.nodeCount
             && receipt.link_count === draft.stats.linkCount
@@ -196,7 +167,6 @@ export async function handleSaveRecipe() {
                 : t('recipeSaveReceiptMismatch');
             this.recipeSaveStatus.classList.toggle('is-warning', !receiptMatchesDraft);
         }
-        this.recipeEditing = null;
         await this.refreshRecipes();
     } catch (error) {
         console.error('Could not save Workflow Recipe:', error);
@@ -204,7 +174,7 @@ export async function handleSaveRecipe() {
     } finally {
         if (saveButton) {
             saveButton.disabled = false;
-            saveButton.textContent = this.recipeEditing ? t('recipeUpdateCurrent') : t('recipeSaveCurrent');
+            saveButton.textContent = `+ ${t('recipeSaveCurrent')}`;
         }
     }
 }

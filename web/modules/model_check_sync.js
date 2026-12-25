@@ -1,18 +1,13 @@
 /**
- * What Model Check put in on the canvas, for saving the same fix into saved workflows (ui_model_sync.js),
- * and which saved workflow the canvas came from. A fix is noted when a file goes into a node (model_check.js
- * applyModelFix: one fix, Put in all, a put-back on opening; ui_doctor.js: a file picked by hand) and stays
- * pending while that node, on the open canvas, still holds it: an undo or a later change drops it.
- * "Put on canvas" of a saved workflow marks the canvas with the card (extra.anomalous_card, taken out again
- * when the canvas is saved as a workflow, recipe_parser.withoutSaves); a workflow an AI opened carries its
- * card as extra.anomalous_saved (mcp_canvas_edit.js): its file name, with "#preset" after it when it applied one;
- * a picture's workflow is no card's.
+ * What Model Check put in on the canvas, for saving the same fix into saved workflows (ui_model_sync.js).
+ * A fix is noted when a file goes into a node (model_check.js applyModelFix: one fix, Put in all, a put-back on
+ * opening; ui_doctor.js: a file picked by hand) and stays pending while that node, on the open canvas, still
+ * holds it: an undo or a later change drops it. The card the canvas came from: canvas_source.js.
  */
 
 import { app } from '../../../scripts/app.js';
 import { inferModelFolderTypes } from './model_policies.js';
 
-const CARD_KEY = 'anomalous_card';
 let fixes = []; // [{ node, widget, from, to, folders }]
 
 const graph = () => app.canvas?.graph || app.graph;
@@ -41,25 +36,4 @@ export function pendingFixes() {
 export function forgetFixes(froms) {
     const gone = new Set(froms);
     fixes = fixes.filter(item => !gone.has(item.from));
-}
-
-/** `workflow` (a copy) marked as opened from card `filename`. */
-export function markedWithCard(workflow, filename) {
-    const copy = structuredClone(workflow);
-    if (filename) copy.extra = { ...(copy.extra || {}), [CARD_KEY]: filename };
-    return copy;
-}
-
-/** Marks the open canvas as card `filename`'s (ComfyUI may lay the workflow again a moment after loading it). */
-export function markCanvas(filename) {
-    const open = graph();
-    if (open && filename) open.extra = { ...(open.extra || {}), [CARD_KEY]: filename };
-}
-
-/** The saved workflow (its file name) the open canvas came from, or ''. */
-export function sourceCard() {
-    const extra = graph()?.extra || {};
-    // "card.json", or "card.json#preset.json" with one of its presets applied: still that card's workflow
-    const saved = typeof extra.anomalous_saved === 'string' ? extra.anomalous_saved.split('#')[0] : '';
-    return typeof extra[CARD_KEY] === 'string' ? extra[CARD_KEY] : /\.json$/i.test(saved) ? saved : '';
 }

@@ -32,6 +32,7 @@ function replaceHashes(graph, id, records) {
     Object.assign(graph.extra.anomalous_hashes, clone(records));
 }
 
+/** `options`: { record, sourceNodeId, workflowHashes, unlisted: a choice this computer lacks is written too }. */
 export function applyNodeMaterialValues(app, node, entries, options = {}) {
     const graph = app.graph?.getNodeById(node?.id) === node ? app.graph : (node?.graph || app.canvas?.graph || app.graph);
     if (!node || graph?.getNodeById(node.id) !== node || !Array.isArray(node.widgets)) throw new Error('materialTargetChanged');
@@ -42,7 +43,7 @@ export function applyNodeMaterialValues(app, node, entries, options = {}) {
         if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('materialNoCompatibleValues');
         if (!Number.isInteger(index) || !widget || value === undefined) throw new Error('materialNoCompatibleValues');
         const choices = typeof widget.options?.values === 'function' ? widget.options.values(widget, node) : widget.options?.values;
-        if (Array.isArray(choices) && !choices.includes(value)) throw new Error('materialValueUnavailable');
+        if (!options.unlisted && Array.isArray(choices) && !choices.includes(value)) throw new Error('materialValueUnavailable');
         if (widget.value != null && (typeof widget.value !== typeof value || Array.isArray(widget.value) !== Array.isArray(value))) throw new Error('materialNoCompatibleValues');
     }
     const previous = node.widgets.map(widget => clone(widget.value));

@@ -3,6 +3,7 @@ import { AnomalousBrowser } from './browser.js';
 import { watchMcpActions } from './mcp_bridge.js';
 import { canvasMenuItems, nodeMenuItems } from './canvas_menu.js';
 import { watchSaves } from './ui_snapshot_bar.js';
+import { watchCanvasSource } from './canvas_source.js';
 import { watchJobSheetCard } from './ui_job_sheet.js';
 import { watchAiFloat } from './ui_ai_float.js';
 import { watchCopilot } from './ui_copilot.js';
@@ -222,6 +223,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
         removeLegacyTriggerPosition();
         void loadSandbox();
         watchSaves(ensureBrowser);
+        watchCanvasSource(ensureBrowser);
         watchJobSheetCard(ensureBrowser);
         watchAiFloat(ensureBrowser);
         watchCopilot(ensureBrowser);

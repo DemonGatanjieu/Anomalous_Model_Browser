@@ -48,13 +48,11 @@ export function showRecipeEditDialog(owner, recipeData) {
         actions.className = 'anomalous-recipe-actions';
         // Cancel is quiet (it deletes nothing), Update is the one main action.
         const cancel = appendText(actions, 'button', t('recipeCancel'), 'anomalous-btn-ghost');
-        const canvas = appendText(actions, 'button', t('recipeEditCanvas'), 'anomalous-btn-ghost');
         const save = appendText(actions, 'button', t('recipeUpdate'), 'anomalous-btn-primary');
-        for (const button of [cancel, canvas, save]) button.type = 'button';
+        for (const button of [cancel, save]) button.type = 'button';
         const close = (value) => { overlay.remove(); resolve(value); };
         cancel.onclick = () => close(null);
         overlay.onclick = (event) => { if (event.target === overlay) close(null); };
-        canvas.onclick = () => close({ mode: 'canvas' });
         save.onclick = () => {
             const name = nameInput.value.trim();
             if (!name) {
@@ -63,7 +61,6 @@ export function showRecipeEditDialog(owner, recipeData) {
                 return;
             }
             close({
-                mode: 'save',
                 name,
                 tags: [...new Set(tagsInput.value.split(',').map((tag) => tag.trim()).filter(Boolean))].slice(0, 20),
                 notes: notesInput.value.trim(),

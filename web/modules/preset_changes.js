@@ -38,6 +38,8 @@ export function modelChange(label, from, to, hashes = [], likely = () => false) 
     return { kind: 'place', label, file: to, from, to, how: spelling ? 'spelling' : sameName ? 'folder' : 'name', proven: Boolean(a && b) };
 }
 
+const STACK_PART = { model: 'lora', place: 'lora', switch: 'on', value: 'strength' };
+
 /** A row of a LoRA stack: another file, switched, another strength. */
 function stackChanges(a, b, model) {
     const changes = a?.lora === b?.lora ? [] : [model('LoRA', a?.lora || '', b?.lora || '')];
@@ -84,20 +86,27 @@ const saidTwice = (one, two) => one.kind === two.kind && one.to === two.to
  * The changes from `own` to `set` (both from param_compare.js readParams): [{ kind, label, file, from, to, on }]
  * (words: `was` and `now` whole).
  * `file`: the model a strength or a switch is of, instead of a label. labelOf(node, widget) names a plain value.
- * `files`: what tells one model file from another (filesBetween).
+ * `files`: what tells one model file from another (filesBetween). `places` (a Map) is told where each change is, for
+ * putting it back: [{ node, row, part }] of `set`; `part`: of a LoRA stack's row only its 'lora', 'on' or 'strength'.
  */
-export function changesBetween(own, set, labelOf = (node, widget) => widgetLabel(widget) || `${nodeName(node)} · ${widget}`, { hashOf = [() => '', () => ''], likely } = {}) {
+export function changesBetween(own, set, labelOf = (node, widget) => widgetLabel(widget) || `${nodeName(node)} · ${widget}`, { hashOf = [() => '', () => ''], likely } = {}, places = new Map()) {
     const changes = [];
+    const say = (change, node, rows) => {
+        const said = changes.find(item => saidTwice(item, change)) || change;
+        if (said === change) changes.push(change);
+        const part = row => (loraOf(row.a) && loraOf(row.b) ? STACK_PART[change.kind] : undefined);
+        places.set(said, [...(places.get(said) || []), ...rows.map(row => ({ node: node.bId, row, part: part(row) }))]);
+    };
     for (const node of compareParams(own, set).nodes) {
         const mine = set.get(node.bId);
         const rows = node.rows.filter(row => !row.volatile && !row.same);
         const size = rows.filter(row => SIZE.includes(row.name));
         const whole = size.length && SIZE.every(name => valueOf(mine, name) !== undefined);
         const model = (label, from, to) => modelChange(label, from, to, [hashOf[0](node.aId, from), hashOf[1](node.bId, to)], likely);
-        if (whole) changes.push({ kind: 'size', label: t('recipeDetailResolution'), from: sizeOf(own.get(node.aId)), to: sizeOf(mine) });
+        if (whole) say({ kind: 'size', label: t('recipeDetailResolution'), from: sizeOf(own.get(node.aId)), to: sizeOf(mine) }, node, size);
         for (const row of rows) {
             if (whole && size.includes(row)) continue;
-            for (const change of rowChanges(node, mine, row, labelOf, model)) if (!changes.some(item => saidTwice(item, change))) changes.push(change);
+            for (const change of rowChanges(node, mine, row, labelOf, model)) say(change, node, [row]);
         }
     }
     return changes.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

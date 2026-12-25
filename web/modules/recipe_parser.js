@@ -407,17 +407,20 @@ export function extractRecipeMetadata(graph, resolvedPromptTexts = null) {
     return metadata;
 }
 
+/** The marks an open canvas carries in its extra: the saves it belongs to (ui_snapshot_bar.js), the card and preset it came from (canvas_source.js). */
+const MARKS = ['anomalous_saves', 'anomalous_card', 'anomalous_preset', 'anomalous_opened', 'anomalous_saved'];
+
+/** `workflow` without them. */
+export function withoutSaves(workflow) {
+    if (!MARKS.some(key => key in (workflow?.extra || {}))) return workflow;
+    const extra = Object.fromEntries(Object.entries(workflow.extra).filter(([key]) => !MARKS.includes(key)));
+    return { ...workflow, extra };
+}
+
 /**
  * Capture the graph once at save time. The serialized workflow is the source
  * of truth; metadata is only a bounded presentation layer.
  */
-/** `workflow` without the keys of the saves it belongs to (ui_snapshot_bar.js) and the card it came from (model_check_sync.js). */
-export function withoutSaves(workflow) {
-    if (!workflow?.extra || !('anomalous_saves' in workflow.extra || 'anomalous_card' in workflow.extra)) return workflow;
-    const { anomalous_saves: key, anomalous_card: card, ...extra } = workflow.extra;
-    return { ...workflow, extra };
-}
-
 export function captureRecipeDraft(graph) {
     const workflow = withoutSaves(graph?.serialize?.());
     const nodes = Array.isArray(workflow?.nodes) ? workflow.nodes : [];

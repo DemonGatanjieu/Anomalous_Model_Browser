@@ -4,6 +4,7 @@ import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { exampleCard, presetCard } from './ui_recipe_examples.js';
 import { createRecipeCard } from './ui_recipe_cards.js';
+import { canvasSource } from './canvas_source.js';
 import { openPopupMenu } from './ui_popup_menu.js';
 import { moveWorkflowMaterials, workflowMaterialCount } from './recipe_save.js';
 import { openShareDialog } from './ui_share.js';
@@ -132,14 +133,16 @@ function buildWorkflowBar(owner) {
     const save = appendText(bar, 'button', `+ ${t('recipeSaveCurrent')}`, 'anomalous-wf-save');
     save.type = 'button';
     save.dataset.recipeSaveCurrent = 'true';
-    save.onclick = () => owner.handleSaveRecipe();
+    save.onclick = async () => { // a canvas that came from a saved workflow: that one again, or a new one
+        if (!canvasSource().card || !(await import('./ui_canvas_save_back.js')).offerSave(save)) owner.handleSaveRecipe();
+    };
     updateRecipeFilterControls(owner);
     owner.refreshRecipeBarLanguage = () => {
         searchInput.placeholder = t('recipeSearchPlaceholder');
         showViewButton();
         shareLabel.textContent = t('toolWorkflowTransferTitle');
         share.setAttribute('aria-label', shareLabel.textContent);
-        save.textContent = `+ ${t(owner.recipeEditing ? 'recipeUpdateCurrent' : 'recipeSaveCurrent')}`;
+        save.textContent = `+ ${t('recipeSaveCurrent')}`;
         if (owner.savesToggle) owner.savesToggle.textContent = t(owner.savesListOn ? 'savesListBack' : 'savesListToggle');
         updateRecipeFilterControls(owner);
         if (owner.nbPanel?.style.display === 'flex' && !owner.recipeDetailView) {

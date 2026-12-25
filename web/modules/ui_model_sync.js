@@ -1,5 +1,5 @@
 /**
- * Saving Model Check's fixes into saved workflows (model_check_sync.js keeps what was put in on the canvas).
+ * Saving Model Check's fixes into saved workflows (model_check_sync.js keeps what was put in on the canvas, canvas_source.js which card it came from).
  * A quiet bar on the Model Check page (and a button on the canvas bar after a put-back, ui_doctor_banner.js)
  * says how many were put in and offers "Sync to saved workflows…"; nothing is asked after each fix. The
  * window lists the card the canvas came from, ticked, and every other card naming the same old file,
@@ -11,7 +11,8 @@
 
 import { translate as t } from './locales.js';
 import { localModelRecord } from './model_check.js';
-import { forgetFixes, pendingFixes, sourceCard } from './model_check_sync.js';
+import { sourceCard } from './canvas_source.js';
+import { forgetFixes, pendingFixes } from './model_check_sync.js';
 import { cardsUsing, fileName, fixCard } from './workflow_model_fix.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { createViewScope } from './ui_lifecycle.js';

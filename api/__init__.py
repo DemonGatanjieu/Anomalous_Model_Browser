@@ -11,6 +11,7 @@ from .scanner import *
 from .config import *
 from .notebooks import *
 from .parameters import *
+from .preset_values import api_update_parameter
 
 import os
 
@@ -108,6 +109,7 @@ def setup_routes(app):
     app.router.add_get('/anomalous/parameters/signatures', api_get_parameter_set_signatures)
     app.router.add_post('/anomalous/save_parameter', api_save_parameter)
     app.router.add_post('/anomalous/rename_parameter', api_rename_parameter)
+    app.router.add_post('/anomalous/update_parameter', api_update_parameter)
     app.router.add_post('/anomalous/delete_parameter', api_delete_parameter)
     app.router.add_get('/anomalous/parameter_gallery', api_get_parameter_gallery)
     app.router.add_get('/anomalous/parameter_pictures', api_get_parameter_pictures)

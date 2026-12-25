@@ -82,7 +82,24 @@ export function assertRecipeSkeleton(sourceWorkflow, candidateWorkflow) {
     return result;
 }
 
-/** Apply only saved widget values to a matching local graph, with rollback. */
+/**
+ * `workflow` with the values of `source` (a preset's workflow) as applyRecipeParametersToCanvas would put them on
+ * it: what the canvas holds once that preset is opened. Throws when their nodes do not match.
+ */
+export function workflowWithValues(workflow, source) {
+    const copy = cloneJson(workflow);
+    const { matches } = assertRecipeSkeleton(source, copy);
+    for (const from of savedNodeRecords(source)) {
+        const node = matches.get(String(from.id));
+        if (!node) continue;
+        if (Array.isArray(from.widgets_values)) node.widgets_values = cloneJson(from.widgets_values);
+        if (from.widgets_values_named) node.widgets_values_named = cloneJson(from.widgets_values_named);
+        node.mode = from.mode ?? 0;
+    }
+    return copy;
+}
+
+/** Puts a preset on a matching graph: its values and which nodes are switched off, with rollback. */
 export function applyRecipeParametersToCanvas(source) {
     const graph = app.graph;
     const sourceWorkflow = source?.workflow;
@@ -91,6 +108,7 @@ export function applyRecipeParametersToCanvas(source) {
     const skeleton = assertRecipeSkeleton(sourceWorkflow, candidateWorkflow);
     const sourceNodes = savedNodeRecords(sourceWorkflow);
     const changes = [];
+    const modes = [];
     for (const sourceNode of sourceNodes) {
         const targetRecord = skeleton.matches.get(String(sourceNode.id));
         if (!targetRecord || !Array.isArray(sourceNode.widgets_values)) continue;
@@ -103,6 +121,7 @@ export function applyRecipeParametersToCanvas(source) {
             error.code = 'recipe_parameter_node_unavailable';
             throw error;
         }
+        modes.push({ target, mode: sourceNode.mode ?? 0, previous: target.mode ?? 0 });
         const targetWidgets = Array.isArray(target.widgets) ? target.widgets : [];
         for (let index = 0; index < sourceNode.widgets_values.length; index += 1) {
             if (volatileWidget(sourceNode, targetWidgets[index], index)) continue;
@@ -125,6 +144,7 @@ export function applyRecipeParametersToCanvas(source) {
     const previous = changes.map((change) => ({ ...change, previousValue: cloneJson(change.previousValue) }));
     graph.beforeChange?.();
     try {
+        for (const { target, mode } of modes) target.mode = mode;
         for (const change of changes) {
             change.targetWidget.value = cloneJson(change.value);
             if (Array.isArray(change.target.widgets_values)) change.target.widgets_values[change.index] = cloneJson(change.value);
@@ -148,6 +168,7 @@ export function applyRecipeParametersToCanvas(source) {
         app.canvas?.setDirty?.(true, true);
         return { nodes: sourceNodes.length, widgets: changes.length };
     } catch (error) {
+        for (const { target, previous: mode } of modes) target.mode = mode;
         for (const change of previous) {
             change.targetWidget.value = cloneJson(change.previousValue);
             if (Array.isArray(change.target.widgets_values)) change.target.widgets_values[change.index] = cloneJson(change.previousValue);

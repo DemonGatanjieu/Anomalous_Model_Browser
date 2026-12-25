@@ -17,6 +17,7 @@ import { fillPlan, valuesPlan } from './mcp_fill.js';
 import { parsePngMetadataFromUrl } from './png_metadata.js';
 import { detachedGraph, freshId } from './detached_graph.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
+import { withoutSaves } from './recipe_parser.js';
 import { resolveLocale, translate as t } from './locales.js';
 import { setWidgetValue } from './ui_node_model_picker.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -510,8 +511,7 @@ export function canvasEditActions({ recorded, nodeById }) {
         const query = new URLSearchParams({ filename, subfolder: subfolder || '', type: 'output' });
         const workflow = await parsePngMetadataFromUrl(`/view?${query}`);
         if (!Array.isArray(workflow?.nodes)) throw new Error(`${name} carries no workflow to open.`);
-        const { anomalous_saved: saved, anomalous_saves: saves, ...extra } = workflow.extra || {};
-        return { ...workflow, id: freshId(), extra };
+        return { ...withoutSaves(workflow), id: freshId() };
     }
 
     /**

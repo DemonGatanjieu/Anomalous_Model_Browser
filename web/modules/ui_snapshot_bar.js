@@ -15,11 +15,13 @@ import { api } from '../../../scripts/api.js';
 import { changeLine } from './activity_log.js';
 import { diffSnapshots, snapshotGraph } from './activity_diff.js';
 import { recordCanvasStep } from './canvas_history.js';
+import { tagCanvas } from './canvas_source.js';
 import { freshId, readDetached } from './detached_graph.js';
 import { translate as t } from './locales.js';
 import { outputsAt, runCount, runTotal, withoutEmptyValues } from './snapshot_plan.js';
 import { runSaves, seedMode, setSeedMode, watchRuns, watchSeedMode } from './snapshot_run.js';
 import { addSave, findGroup, onSavesChange, readWorkflow, setCount } from './snapshot_store.js';
+import { canvasDock } from './ui_canvas_dock.js';
 import { button, el, settle } from './ui_dom.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
@@ -68,20 +70,6 @@ function fold(value) {
     draw();
 }
 
-/**
- * Writes `key` on the open workflow without it counting as a change: the tab's undo states take it too,
- * so nothing asks to be saved and Ctrl+Z does not lose it. It reaches the file when the user next saves;
- * ComfyUI's draft of the tab, what a reload brings back, is written on the event sent here.
- */
-function tagCanvas(key) {
-    (canvasGraph().extra ||= {})[EXTRA_KEY] = key;
-    const tracker = activeTab()?.changeTracker;
-    for (const state of [tracker?.activeState, tracker?.initialState, ...tracker?.undoQueue || [], ...tracker?.redoQueue || []]) {
-        if (state) state.extra = { ...state.extra, [EXTRA_KEY]: key };
-    }
-    api.dispatchCustomEvent('graphChanged', tracker?.activeState);
-}
-
 function showGroup(found) {
     if (found?.key !== group?.key) current = null;
     group = found;
@@ -107,7 +95,7 @@ async function readTab() {
         console.warn('[AMB] Saves: could not read this tab\'s.', error);
     }
     if (found && found.key !== key) {
-        tagCanvas(found.key);
+        tagCanvas({ [EXTRA_KEY]: found.key });
         shownTab = `${tab.path}\n${found.key}`;
     }
     showGroup(found);
@@ -122,7 +110,7 @@ function followTab() {
 /** Keeps the canvas as it is now as its next save; the canvas stays as it is. */
 export async function addMark() {
     try {
-        if (!canvasKey()) tagCanvas(freshId());
+        if (!canvasKey()) tagCanvas({ [EXTRA_KEY]: freshId() });
         const key = canvasKey();
         const tab = activeTab();
         const kept = copied(canvasGraph().serialize());
@@ -223,12 +211,11 @@ function showOutputs(tracker, saved) {
 }
 
 /**
- * The canvas back at `save`, on the same tab, by ComfyUI's own undo step: what the canvas was goes on the
+ * `workflow` on the canvas, on the same tab, by ComfyUI's own undo step: what the canvas was goes on the
  * undo list, so Ctrl+Z comes back to it, and the tab still compares with its file. loadGraphData alone
- * would take the save for the tab's starting state and keep no step. Its pictures come back on the nodes.
+ * would take it for the tab's starting state and keep no step.
  */
-async function goBack(key, save) {
-    const [workflow, shown] = await Promise.all([readWorkflow(key, save.id), findGroup(key, '')]);
+export async function layAsStep(workflow) {
     const tracker = activeTab().changeTracker;
     // What a node gained by showing a picture is no step of its own, here or as the save comes in.
     const now = copied(canvasGraph().serialize());
@@ -237,9 +224,15 @@ async function goBack(key, save) {
     await tracker.updateState([copied(workflow)], tracker.undoQueue);
     tracker.redoQueue.length = 0;
     tracker.activeState = copied(canvasGraph().serialize());
+}
+
+/** The canvas back at `save`, its pictures on the nodes again. */
+async function goBack(key, save) {
+    const [workflow, shown] = await Promise.all([readWorkflow(key, save.id), findGroup(key, '')]);
+    await layAsStep(workflow);
     standAt(save.id);
     draw();
-    showOutputs(tracker, shown?.saves.find(item => item.id === save.id)?.outputs);
+    showOutputs(activeTab().changeTracker, shown?.saves.find(item => item.id === save.id)?.outputs);
 }
 
 /** `save` of `item`'s group back on its canvas, that tab to the front first. */
@@ -349,9 +342,7 @@ function draw(clear = true) {
         bar.setAttribute('role', 'region');
         bar.setAttribute('aria-label', t('snapshotTitle'));
     }
-    // Inside the canvas's panel: it centers on the canvas and leaves the panel under it, the logs, uncovered.
-    const home = document.querySelector('.graph-canvas-panel') || document.body;
-    if (bar.parentElement !== home) home.append(bar);
+    if (bar.parentElement !== canvasDock()) canvasDock().append(bar);
     if (clear) said = null;
     bar.classList.toggle('is-folded', folded);
     if (folded) {

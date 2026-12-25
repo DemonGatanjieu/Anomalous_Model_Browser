@@ -79,11 +79,11 @@ export async function pictureCover(blob) {
 }
 
 /**
- * Saves `draft` (captureRecipeDraft) as a new recipe, or over `editing`, with its first
- * parameter set. `details`: { name, tags, notes, thumbnail, sourceImage,
+ * Saves `draft` (captureRecipeDraft) as a new recipe with its first parameter set (one saved
+ * already is saved over by save_back.js). `details`: { name, tags, notes, thumbnail, sourceImage,
  * saveModelPreviewSnapshots, verifyModelIdentities }. Returns { payload, filename }.
  */
-export async function persistRecipe(draft, details, editing = null) {
+export async function persistRecipe(draft, details) {
     let thumbnail = details.thumbnail || null;
     if (details.sourceImage) {
         try {
@@ -92,8 +92,7 @@ export async function persistRecipe(draft, details, editing = null) {
             console.warn('Could not persist bound recipe image thumbnail:', error);
         }
     }
-    const response = await post(editing ? '/anomalous/update_recipe' : '/anomalous/save_recipe', {
-        ...(editing ? { filename: editing.filename } : {}),
+    const response = await post('/anomalous/save_recipe', {
         name: details.name,
         ...(details.keepSource ? { keep_source: true, output_selections: details.outputSelections } : {}),
         tags: details.tags,
@@ -108,7 +107,7 @@ export async function persistRecipe(draft, details, editing = null) {
     });
     const payload = await response.json();
     if (!response.ok || payload.status !== 'success') throw new Error(payload.code || 'recipe save request failed');
-    const filename = payload.filename || editing?.filename;
+    const { filename } = payload;
     let presetUnconfirmed = false;
     if (filename && !payload.existed) {
         try {

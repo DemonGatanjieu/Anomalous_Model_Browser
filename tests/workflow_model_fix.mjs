@@ -14,7 +14,8 @@ const { deriveRecipeModelReferences, referenceFolderTypes } = await import('../w
 const { readFlow } = await import('../web/modules/recipe_flow.js');
 const { modelChoices, referenceFor, lackingReferences } = await import('../web/modules/reading_view.js');
 const { findCandidates, missingCounts, candidateFolders, sameName } = await import('../web/modules/workflow_model_fix.js');
-const { noteFix, pendingFixes, forgetFixes, markedWithCard, sourceCard } = await import('../web/modules/model_check_sync.js');
+const { noteFix, pendingFixes, forgetFixes } = await import('../web/modules/model_check_sync.js');
+const { canvasSource, markedWithCard, sourceCard } = await import('../web/modules/canvas_source.js');
 const { withoutSaves } = await import('../web/modules/recipe_parser.js');
 
 const NAMES = {
@@ -142,11 +143,14 @@ const workflow = () => {
     assert.equal(sourceCard(), 'Tile repair.json', 'the card the canvas came from');
     host.graph.extra = { anomalous_saved: 'Tile repair.json#preset.json' };
     assert.equal(sourceCard(), 'Tile repair.json', 'the card an AI opened with one of its presets');
+    assert.deepEqual(canvasSource(), { card: 'Tile repair.json', preset: 'preset.json' }, 'and that preset');
+    host.graph.extra = { anomalous_card: 'Mine.json', anomalous_preset: 'night.json', anomalous_saved: 'Tile repair.json' };
+    assert.deepEqual(canvasSource(), { card: 'Mine.json', preset: 'night.json' }, 'what the user opened or saved it as comes first');
     host.graph.extra = { anomalous_saved: 'picture:2026/fox.png' };
     assert.equal(sourceCard(), '', "a picture's workflow is no card's");
     forgetFixes(['gone.safetensors']);
     assert.deepEqual(pendingFixes(), []);
-    const marked = markedWithCard({ nodes: [], extra: { anomalous_saves: 'k' } }, 'Tile repair.json');
+    const marked = markedWithCard({ nodes: [], extra: { anomalous_saves: 'k', anomalous_preset: 'p.json', anomalous_saved: 'x.json' } }, 'Tile repair.json');
     assert.equal(marked.extra.anomalous_card, 'Tile repair.json');
     assert.deepEqual(withoutSaves(marked).extra, {}, 'saving the canvas as a workflow drops the marks');
 }
