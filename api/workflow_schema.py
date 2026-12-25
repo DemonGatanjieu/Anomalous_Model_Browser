@@ -4,20 +4,42 @@ import hashlib
 import json
 import re
 
+from .node_context import CONTROL, _dicts
 from .recipe_constants import *
+
+PARAMETER_RULE = "sha256-params-v2"  # v1 knew the seeds of KSampler and KSamplerAdvanced only
+SEED = re.compile(r"(?:^|[^a-z])seed(?:[^a-z]|$)", re.I)
+
 
 def _normalise_workflow_key(value):
     return re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
 
 
 def _volatile_widget_indexes(node):
-    """Known serialized LiteGraph widget positions for native sampler seeds."""
+    """Where a node's saved values hold what a run changes, its seeds: the samplers' own place, a number with ComfyUI's
+    after-run choice right after it, one named so (the file names every value, or it is not told), a seed node's first
+    number (rgthree's Seed takes that choice away). A Primitive's number set to stay is a chosen value: a width or a
+    number of steps, as ComfyUI's own examples keep them. The page goes by the same rule (isVolatileWidget,
+    node_material_actions.js)."""
     node_type = _node_type(node).lower()
     if node_type == "ksampler":
         return (0,)
     if node_type == "ksampleradvanced":
         return (1,)
-    return ()
+    values = node.get("widgets_values")
+    if not isinstance(values, list):
+        return ()
+    numbers = {index for index, value in enumerate(values) if type(value) in (int, float)}
+    choices = {index + 1 for index in numbers if index + 1 < len(values) and values[index + 1] in CONTROL}
+    staying = ("fixed",) if node_type.startswith("primitive") else ()
+    seeds = {index - 1 for index in choices if values[index] not in staying}
+    places = [index for index in range(len(values)) if index not in choices]
+    names = [str(widget.get("name")) for widget in _dicts([item.get("widget") for item in _dicts(node.get("inputs"))])]
+    if len(names) == len(places):
+        seeds |= {index for index, name in zip(places, names) if SEED.search(name)} & numbers
+    if SEED.search(node_type):
+        seeds |= {0} & numbers
+    return tuple(sorted(seeds))
 
 
 def _clean_volatile_params(value):
@@ -50,7 +72,7 @@ def _workflow_fingerprint(workflow):
         separators=(",", ":"),
     ).encode("utf-8")
     return {
-        "algorithm": "sha256-structural-v1",
+        "algorithm": "sha256-structural-v2",
         "value": hashlib.sha256(canonical).hexdigest(),
     }
 
@@ -58,7 +80,7 @@ def _workflow_fingerprint(workflow):
 def _parameter_signature(workflow):
     """Hash node types and parameter values for UI workflows or API prompts."""
     if not isinstance(workflow, dict):
-        return {"algorithm": "sha256-params-v1", "value": ""}
+        return {"algorithm": PARAMETER_RULE, "value": ""}
     
     nodes = workflow.get("nodes")
     is_ui_workflow = isinstance(nodes, list)
@@ -95,9 +117,19 @@ def _parameter_signature(workflow):
     ).encode("utf-8")
     
     return {
-        "algorithm": "sha256-params-v1",
+        "algorithm": PARAMETER_RULE,
         "value": hashlib.sha256(canonical).hexdigest(),
     }
+
+
+def _with_current_signature(data):
+    """A card or preset as read from its file, its parameter signature by today's rule: one an earlier rule gave is
+    worked out again here, so it meets the pictures' own; the file stays as it is until it is saved."""
+    if isinstance(data, dict) and isinstance(data.get("workflow"), dict):
+        kept = data.get("parameter_signature")
+        if not isinstance(kept, dict) or kept.get("algorithm") != PARAMETER_RULE:
+            data["parameter_signature"] = _parameter_signature(data["workflow"])
+    return data
 
 
 def _workflow_node_types(workflow):

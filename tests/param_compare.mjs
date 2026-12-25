@@ -28,6 +28,18 @@ assert.deepEqual(same.nodes.map(n => [n.id, n.rows.map(r => [r.name, r.aText, r.
 ]);
 assert.equal(same.nodes[0].rows[1].index, 1); // the widget's place on the B side, to write it
 
+// A run's seed whatever its node calls it; a Primitive's number is one only while a run changes it.
+const control = value => [{ name: 'control_after_generate', value }];
+const numbers = (length, after) => graph([
+    { ...node(1, 'RandomNoise', {}), widgets: [{ name: 'noise_seed', value: length }] },
+    { ...node(2, 'AnyMaker', {}), widgets: [{ name: 'dice', value: length, linkedWidgets: control('fixed') }] },
+    { ...node(3, 'PrimitiveInt', {}), widgets: [{ name: 'value', value: length, linkedWidgets: control(after) }] },
+    { ...node(4, 'AnyMaker', {}), widgets: [{ name: 'speed', value: length }] },
+]);
+const volatileOf = after => compareParams(readParams(numbers(512, after)), readParams(numbers(1024, after))).nodes.map(n => n.rows[0].volatile);
+assert.deepEqual(volatileOf('fixed'), [true, true, false, false]);
+assert.deepEqual(volatileOf('randomize'), [true, true, true, false]);
+
 // A node bypassed on one side, one only on one side, and an input wired elsewhere.
 const imageC = graph([
     node(3, 'KSampler', { seed: 11, steps: 20, cfg: 7 }, { mode: 4, inputs: [{ name: 'model', link: 2 }] }),

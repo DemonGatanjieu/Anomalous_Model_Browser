@@ -18,7 +18,7 @@ from .recipe_constants import MAX_HISTORY_VERSIONS
 from .recipe_images import _recipe_assets_dir
 from .trash import move_to_trash
 from .utils import require_filename, resolve_within
-from .workflow_schema import _parameter_signature, _workflow_fingerprint
+from .workflow_schema import _parameter_signature, _with_current_signature, _workflow_fingerprint
 
 _MAX_INDEXED_RECIPE_BYTES = 32 * 1024 * 1024
 
@@ -53,7 +53,7 @@ def _list_recipes(recipes_dir, with_workflow=False):
                     location = resolve_within(recipes_dir, filename) if entry.is_symlink() else entry.path
                     if os.path.getsize(location) > _MAX_INDEXED_RECIPE_BYTES:
                         continue
-                    data = _read_recipe(location)
+                    data = _with_current_signature(_read_recipe(location))
                     if not isinstance(data, dict):
                         continue
                     timestamp = data.get("timestamp", 0)

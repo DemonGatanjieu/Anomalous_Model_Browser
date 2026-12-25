@@ -14,9 +14,18 @@ export function selectedMaterialNode(app) {
     return graph?.getNodeById(node.id) === node ? node : null;
 }
 
-/** Seeds and the like: values that change on every run and are never applied from a material. */
+/** A number ComfyUI changes after each run. A Primitive's set to stay is a chosen one: a width, a number of steps. */
+function changesAfterRun(node, widget) {
+    const after = typeof widget?.value === 'number' && widget.linkedWidgets?.find(item => item.name === 'control_after_generate');
+    return Boolean(after) && (after.value !== 'fixed' || !String(node.type).startsWith('Primitive'));
+}
+
+/**
+ * Seeds and the like: values that change on every run and are never applied from a material. Saved values are
+ * told by the same rule on the server (_volatile_widget_indexes, api/workflow_schema.py).
+ */
 export function isVolatileWidget(node, widget, index) {
-    return /(^|[_\s-])(seed|noise_seed|random_seed|variation_seed|last_seed)([_\s-]|$)/i.test(widget?.name || '')
+    return /(^|[^a-z])seed([^a-z]|$)/i.test(widget?.name || '') || changesAfterRun(node, widget)
         || (node.type === 'KSampler' && index === 0) || (node.type === 'KSamplerAdvanced' && index === 1);
 }
 

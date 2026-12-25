@@ -13,7 +13,7 @@ from .utils import require_filename, resolve_within
 from .recipe_constants import MAX_RECIPE_BYTES
 from .recipe_images import _parameter_gallery_images, _pictures_by_signature
 from .recipe_store import get_recipes_dir, _read_recipe
-from .workflow_schema import _parameter_signature
+from .workflow_schema import _parameter_signature, _with_current_signature
 from .trash import move_to_trash
 
 def get_parameters_dir():
@@ -70,7 +70,7 @@ def _parameter_set_signatures(parameters_dir):
             if os.path.getsize(file_path) > MAX_RECIPE_BYTES:
                 continue
             with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+                data = _with_current_signature(json.load(f))
         except (OSError, ValueError):
             continue
         if not isinstance(data, dict):
@@ -274,7 +274,7 @@ def _read_parameter_notebooks(parameters_dir, recipe_filename=None):
         file_path = resolve_within(parameters_dir, filename)
         try:
             with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+                data = _with_current_signature(json.load(f))
             if not isinstance(data, dict):
                 continue
             if recipe_filename and data.get("recipe_filename") != recipe_filename:
@@ -431,11 +431,7 @@ async def api_get_parameter_gallery(request):
             parameters_dir = get_parameters_dir()
             file_path = resolve_within(parameters_dir, filename)
             with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            
-            fingerprint = data.get("parameter_signature", {}).get("value")
-            if not fingerprint:
-                fingerprint = _parameter_signature(data.get("workflow"))["value"]
+                fingerprint = _parameter_signature(json.load(f).get("workflow"))["value"]
         elif not isinstance(fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", fingerprint, re.IGNORECASE):
             raise ValueError("Invalid fingerprint")
             

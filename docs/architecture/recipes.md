@@ -79,7 +79,7 @@ move is told by the file name, and a rename by Civitai's name for the file here 
 (`likelyOneFile`, `site_file` of the quick index): said as likely, never as the same model, and used for
 these words only, never to put a file in place. The chosen version's models are looked for here, so its card
 says before a restore what it would lack (`backNotes`). Opening one puts it on a new canvas as it was; only a restore changes the card. The structural fingerprint
-(`sha256-structural-v1`) is an integrity and version-comparison value, not model identity evidence.
+(`sha256-structural-v2`) is an integrity and version-comparison value, not model identity evidence.
 
 Backend ownership is split by responsibility: `workflow_schema.py` owns graph
 validation, fingerprints, signatures and integrity receipts; `recipe_schema.py`
@@ -219,7 +219,16 @@ Saving or updating a recipe creates a new snapshot, equal to the recipe's own va
 the details leave it out of the list. The details are a two-pane browser: the left pane selects a notebook and the right pane
 prominently identifies the active name and timestamp. Selection requests carry a
 token so an older gallery response cannot overwrite a newer selection. Parameter
-result matching uses the separate `sha256-params-v1` signature.
+result matching uses the separate `sha256-params-v2` signature: node types and their saved values, a run's seeds left out.
+
+What a seed is, one rule (`_volatile_widget_indexes`, `workflow_schema.py`; `isVolatileWidget`, `node_material_actions.js`,
+for live widgets): KSampler's and KSamplerAdvanced's own place, a number with ComfyUI's after-run choice beside it in any
+node, a number named seed (saved values are named only when the file names them all), and the first number of a seed node
+(rgthree's Seed drops the after-run choice). A Primitive's number set to `fixed` is a chosen value, as widths and steps
+are kept there. v1 knew the two samplers only; for workflows of those, v1 and v2 give the same value. A signature an
+earlier rule gave is worked out again as a card, version or preset is given to the page (`_with_current_signature`, a
+fraction of a millisecond) and the file is not rewritten; pictures' signatures are never stored. The signature reads the top level
+only: a value inside a subgraph is not in it.
 
 “New parameter note” clones the selected recipe/snapshot into an editable draft
 and saves a new immutable snapshot. Rename uses the dedicated parameter endpoint

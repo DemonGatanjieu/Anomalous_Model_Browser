@@ -46,7 +46,7 @@ from .utils import require_filename, resolve_within
 from .workflow_schema import (
     _clean_volatile_params, _node_title, _node_type, _normalise_workflow_key,
     _parameter_signature, _recipe_receipt, _validate_workflow,
-    _volatile_widget_indexes, _widget_values, _workflow_fingerprint,
+    _volatile_widget_indexes, _widget_values, _with_current_signature, _workflow_fingerprint,
     _workflow_link_records, _workflow_node_key, _workflow_node_signature,
     _workflow_node_types,
 )
@@ -190,7 +190,7 @@ async def api_get_recipe_full(request):
         return web.json_response({"status": "error", "message": "File not found"}, status=404)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not read recipe"}, status=500)
-    return web.json_response({"status": "success", "data": data})
+    return web.json_response({"status": "success", "data": _with_current_signature(data)})
 
 
 async def api_get_recipe_asset(request):
@@ -492,7 +492,7 @@ async def api_get_recipe_version(request):
         return web.json_response({"status": "error", "message": "Recipe version not found"}, status=404)
     except OSError:
         return web.json_response({"status": "error", "message": "Could not read recipe version"}, status=500)
-    return web.json_response({"status": "success", "data": data})
+    return web.json_response({"status": "success", "data": _with_current_signature(data)})
 
 
 async def api_restore_recipe_version(request):
