@@ -61,7 +61,7 @@ function cellBox(cell, open) {
         if (now === drawn) return;
         drawn = now;
         if (image) {
-            const press = button('anomalous-cmp-picture', null, () => open(cell), t('compareOpen'));
+            const press = button('anomalous-cmp-picture', null, open, t('compareOpen'));
             const picture = el('img');
             picture.loading = 'lazy';
             picture.src = imageUrl(image);
@@ -122,7 +122,7 @@ function setWords(set, changes, first) {
 }
 
 /** The sets one can put side by side, each a button that is on or off. */
-function choices(ctx, state, sets) {
+function choices(ctx, state, sets, locked) {
     const row = el('div', 'anomalous-cmp-sets');
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', t('compareWhich'));
@@ -136,7 +136,7 @@ function choices(ctx, state, sets) {
         });
         chip.dataset.ambSet = set.id;
         chip.setAttribute('aria-pressed', String(on));
-        chip.disabled = comparing() || (!on && state.picked.length >= MAX_SETS);
+        chip.disabled = locked || (!on && state.picked.length >= MAX_SETS);
         row.append(chip);
     }
     return row;
@@ -150,6 +150,36 @@ function nothingYet(panel, ctx) {
         ctx.select('set', null);
     }));
     panel.append(box);
+}
+
+/** A picture pressed: large, over the one it is compared with; alone, in a browser tab. */
+function openLarge(cell, cells) {
+    const imageOf = one => cellOf(one.key).image;
+    const row = cells.map(list => list[cell.time]).filter(imageOf);
+    const other = row.find(one => one !== cell);
+    if (!other) return void window.open(outputUrl(imageOf(cell)), '_blank', 'noopener');
+    const [left, right] = cell === row[0] ? [cell, other] : [row[0], cell];
+    const item = one => ({ ...imageOf(one), label: one.name });
+    openCompareBoard({ left: item(left), right: item(right), leftLabel: left.name, rightLabel: right.name, others: row.filter(one => one !== left && one !== right).map(item) });
+}
+
+/** The sets side by side; `draw()` draws their pictures again as the runs go. */
+function boardOf(ctx, shown, cells, values) {
+    const board = el('div', 'anomalous-cmp-board');
+    board.style.setProperty('--cmp-sets', String(Math.max(2, shown.length)));
+    const boxes = [];
+    shown.forEach((set, at) => {
+        const own = (cells[at] || []).map(cell => cellBox(cell, () => openLarge(cell, cells)));
+        boxes.push(...own);
+        const pictures = el('div', 'anomalous-cmp-pictures');
+        pictures.append(...own.map(({ box }) => box));
+        const actions = el('div', 'anomalous-cmp-actions');
+        actions.append(...actionsOf(ctx, set));
+        const column = el('section', 'anomalous-cmp-column');
+        column.append(setWords(set, values[at], at === 0), pictures, actions);
+        board.append(column);
+    });
+    return { board, draw: () => boxes.forEach(box => box.draw()) };
 }
 
 /** Draws the page into `panel`. */
@@ -174,8 +204,11 @@ export function renderCompare(panel, ctx) {
         const made = first.id === 'own' ? null : ctx.parameterState.notebooks.find(set => set.filename === first.preset);
         firstSeeds(page, first.data.workflow, first.change ? null : newestPicture(ctx, made)).then((seeds) => {
             state.seeds = seeds;
-            ctx.rerender();
-        }, error => console.warn('[AMB] Compare: the seeds were not read.', error));
+        }, (error) => {
+            console.error('[AMB] Compare: the workflow could not be read for its seeds.', error);
+            state.seeds = [];
+            state.refused = [{ name: first.name, why: String(error?.message || error) }];
+        }).then(() => ctx.rerender());
     }
     const seeds = state.seeds || [];
     const times = state.several && seeds.length ? SEVERAL : 1;
@@ -183,7 +216,10 @@ export function renderCompare(panel, ctx) {
         const from = seedsAt(seeds, time);
         return { set, time, name: set.name, workflow: set.data.workflow, seeds: from, key: cellKey(set.data.workflow, from) };
     })) : [];
+    const all = cells.flat();
+    const running = () => comparing(all);
 
+    if (missingOf(all).length) state.blind = null; // a picture was deleted meanwhile
     if (state.blind) {
         renderBlind(panel, { setWords, state, shown, cells, values, imageOf: cell => cellOf(cell.key).image, imageUrl, actions: set => actionsOf(ctx, set), rerender: turn });
         return;
@@ -191,72 +227,49 @@ export function renderCompare(panel, ctx) {
 
     const head = el('div', 'anomalous-cmp-head');
     head.append(el('h3', 'anomalous-rv-heading', t('compareWhich')), el('span', 'anomalous-wfd-muted', t('compareWhichHint', { count: MAX_SETS })));
-    panel.append(head, choices(ctx, state, sets));
+    panel.append(head, choices(ctx, state, sets, running()));
 
     const tools = el('div', 'anomalous-cmp-tools');
     panel.append(tools);
     for (const { name, why } of state.refused) panel.append(el('p', 'anomalous-saveback-problem', [name, why].filter(Boolean).join('\n')));
 
-    const board = el('div', 'anomalous-cmp-board');
-    board.style.setProperty('--cmp-sets', String(Math.max(2, shown.length)));
-    const open = (cell) => {
-        const imageOf = one => cellOf(one.key).image;
-        const row = cells.map(list => list[cell.time]).filter(imageOf);
-        const other = row.find(one => one !== cell);
-        if (!other) return void window.open(outputUrl(imageOf(cell)), '_blank', 'noopener');
-        const [left, right] = cell === row[0] ? [cell, other] : [row[0], cell];
-        const item = one => ({ ...imageOf(one), label: one.name });
-        openCompareBoard({ left: item(left), right: item(right), leftLabel: left.name, rightLabel: right.name, others: row.filter(one => one !== left && one !== right).map(item) });
-    };
-    const boxes = [];
-    shown.forEach((set, at) => {
-        const column = el('section', 'anomalous-cmp-column');
-        const pictures = el('div', 'anomalous-cmp-pictures');
-        for (const cell of cells[at] || []) {
-            const box = cellBox(cell, open);
-            boxes.push(box);
-            pictures.append(box.box);
-        }
-        const actions = el('div', 'anomalous-cmp-actions');
-        actions.append(...actionsOf(ctx, set));
-        column.append(setWords(set, values[at], at === 0), pictures, actions);
-        board.append(column);
-    });
+    const { board, draw } = boardOf(ctx, shown, cells, values);
     panel.append(board);
 
-    let ran = comparing();
+    let ran = running();
     const drawTools = () => {
-        const all = cells.flat();
         const missing = missingOf(all);
+        const mine = running();
+        const others = !mine && comparing();
         const several = el('div', 'anomalous-cmp-times');
         for (const [on, label] of [[false, 'compareOnce'], [true, 'compareSeveral']]) {
             const choice = button(`anomalous-cmp-set${state.several === on ? ' is-on' : ''}`, t(label), () => { state.several = on; ctx.rerender(); }, t(on ? 'compareSeveralHint' : 'compareOnceHint'));
             choice.setAttribute('aria-pressed', String(state.several === on));
-            choice.disabled = comparing() || (on && !seeds.length);
+            choice.disabled = mine || (on && !seeds.length);
             several.append(choice);
         }
-        const go = comparing()
+        const go = mine
             ? button('anomalous-saveback-btn', `${t('compareGoing', { done: all.length - missing.length, count: all.length })} · ${t('pageTryStop')}`, stopCompare, t('compareStopHint'))
             : button('anomalous-saveback-btn is-main', t('compareStart', { count: missing.length }), async () => {
                 state.refused = [];
                 state.refused = await runMissing(all);
                 if (state.refused.length) ctx.rerender();
             });
-        go.disabled = !comparing() && shown.length < 2;
+        go.disabled = !mine && (others || shown.length < 2 || !missing.length);
         const made = all.length - missing.length;
-        const note = shown.length < 2 ? t('compareTwo') : comparing() || !state.seeds ? '' : !seeds.length ? t('compareNoSeed') : !missing.length ? t('compareAllMade') : made ? t('compareSomeMade', { count: made }) : t('compareSameSeed');
-        const ready = shown.length > 1 && all.length && !missing.length && !comparing();
+        const note = shown.length < 2 ? t('compareTwo') : others ? t('compareOthers') : mine || !state.seeds ? '' : !seeds.length ? t('compareNoSeed') : !missing.length ? t('compareAllMade') : made ? t('compareSomeMade', { count: made }) : t('compareSameSeed');
+        const ready = shown.length > 1 && all.length && !missing.length && !mine;
         const blind = button(`anomalous-saveback-btn${ready ? ' is-main' : ''}`, t('compareBlind'), () => { state.blind = {}; turn(); }, t('compareBlindHint'));
         blind.disabled = !ready;
         const fresh = button('anomalous-saveback-btn', t('compareNewSeeds'), () => { newSeeds(page); state.seeds = null; ctx.rerender(); }, t('compareNewSeedsHint'));
-        fresh.disabled = comparing() || !seeds.length;
+        fresh.disabled = mine || !seeds.length;
         tools.replaceChildren(several, ...(ready ? [] : [go]), blind, fresh, el('span', 'anomalous-wfd-muted', note));
     };
     drawTools();
     watchCompare(board, () => {
-        boxes.forEach(({ draw }) => draw());
+        draw();
         drawTools();
-        if (ran && !comparing()) ctx.rerender(); // the choices can be pressed again
-        ran = comparing();
+        if (ran && !running()) ctx.rerender(); // the choices can be pressed again
+        ran = running();
     });
 }

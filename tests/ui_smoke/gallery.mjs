@@ -146,7 +146,7 @@ async function versionEyes(page, single) {
 
 export async function exerciseModelCover(page, check) {
     const loraChip = page.locator('.anomalous-model-types .anomalous-model-type-chip', { hasText: /^LoRA/ }).first();
-    if (await loraChip.count()) await loraChip.click();
+    await loraChip.click(); // it comes once the models are read, a moment after the page
     const card = page.locator('#anomalous-grid .anomalous-card', { hasText: 'smoke' }).first();
     const img = card.locator('img').first();
     await img.waitFor();

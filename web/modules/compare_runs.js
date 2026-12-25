@@ -23,7 +23,7 @@ const marks = new WeakMap(); // workflow → its values' mark
 const cells = new Map(); // cell key → { state: 'waiting' | 'drawing' | 'failed', share, why, id }, of the runs of this visit
 const looked = new Map(); // cell key → false while its file is looked at, true once it is the one that was made
 const watchers = pageWatchers();
-let line = null; // the comparison going in: { stopped }
+let line = null; // the comparison under way: { stopped, keys: of its cells }
 
 export const watchCompare = (node, draw) => watchers.add(node, draw);
 const tell = () => { for (const draw of watchers.live()) draw(); };
@@ -93,7 +93,8 @@ export function forgetPicture(key) {
     if (store().pictures.delete(key)) tell();
 }
 
-export const comparing = () => Boolean(line);
+/** Whether a comparison is under way; with `wanted`: one that makes any of those. */
+export const comparing = wanted => Boolean(line) && (!wanted || wanted.some(({ key }) => line.keys.has(key)));
 
 /** Those of `wanted` with no picture yet, each once: two sets may hold the same values. */
 export const missingOf = wanted => [...new Map(wanted.filter(({ key }) => !cellOf(key).image).map(cell => [cell.key, cell])).values()];
@@ -130,8 +131,8 @@ export function newSeeds(page) {
  */
 export async function runMissing(wanted) {
     if (line) return [];
-    const mine = line = { stopped: false };
     const missing = missingOf(wanted);
+    const mine = line = { stopped: false, keys: new Set(missing.map(cell => cell.key)) };
     for (const { key } of missing) cells.set(key, { state: 'waiting', share: null, why: '', id: '' });
     tell();
     const refused = [];

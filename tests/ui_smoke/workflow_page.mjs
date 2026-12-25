@@ -190,7 +190,7 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await check('.anomalous-recipe-detail-view');
 
     await changeOnPage(page, { filename, check, reopen: async () => {
-        await loc('.anomalous-wfd-back').click();
+        await loc('.anomalous-recipe-detail-view .anomalous-wfd-back').click();
         await open();
         await preset.click();
         await tab('参数').click();
