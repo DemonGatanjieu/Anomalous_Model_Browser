@@ -14,6 +14,7 @@ import { readDetached } from './detached_graph.js';
 import { translate as t } from './locales.js';
 import { modelIndex } from './model_names.js';
 import { filesBetween } from './preset_changes.js';
+import { putEdits } from './page_edits.js';
 import { paramLabel } from './reading_view.js';
 import { workflowWithValues } from './recipe_actions.js';
 import { readFlow } from './recipe_flow.js';
@@ -202,6 +203,16 @@ function fold(value) {
     draw();
 }
 
+/** 比一比 on the workflow's page: what was changed here goes along as changed there, not saved. */
+function compareOnPage() {
+    const { card, preset } = base;
+    putEdits(card, preset?.filename, [...found.places.values()].flat().map(({ node, row }) => ({ node, type: live.root.get(node).type, index: row.index, name: row.name, value: row.b })));
+    const owner = browser();
+    owner.show({ page: 'recipes' });
+    void owner.openRecipeByFilename(card);
+    owner.recipeReturnState = { activeTab: 'compare', filename: preset?.filename || null, readingMode: 'params' };
+}
+
 /** The ways to save; with nodes changed too it can be no preset, but a new workflow. */
 function choices(ask) {
     const [back, more] = savingWays({ ask, preset: base.preset, name: cardName(), back: () => void saveBack(), more: () => void saveMore() });
@@ -238,7 +249,7 @@ function draw() {
         toggle: () => { open = !open; draw(); },
         undo: change => void write(found.places.get(change)),
         swapThere: change => void write(sameModelElsewhere(live, change), change.to),
-        actions: [...choices(ask), { label: t('saveBackDrop'), title: t('saveBackDropHint'), run: () => void discard() }],
+        actions: [...choices(ask), ...(found.fits ? [{ label: t('compareOpenPage'), title: t('compareOpenHint'), run: compareOnPage }] : []), { label: t('saveBackDrop'), title: t('saveBackDropHint'), run: () => void discard() }],
         fold: () => fold(true),
     });
     makeRoom();

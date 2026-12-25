@@ -21,19 +21,20 @@ import { drawSaveBackBar, keepQuestion, savingWays } from './ui_save_back_bar.js
 
 const whole = workflow => ({ root: workflowParams(workflow), inner: new Map() });
 
-const savedData = (ctx, draft) => (draft.saved ? draft.saved.data : ctx.recipe);
+/** What the changed values `draft` were changed from: its preset's, or the workflow's own. */
+export const savedData = (ctx, draft) => (draft.saved ? draft.saved.data : ctx.recipe);
 
-function changesOf(ctx, draft) {
-    const { flow } = shownFlow(ctx, draft);
-    const was = savedData(ctx, draft);
-    return wholeChanges(whole(was.workflow), whole(draft.data.workflow), { labelOf: (node, widget) => paramLabel(flow, node.id, widget), files: filesOf(ctx, was, draft.data) });
+/** The changes from values `was` to `now` of this workflow (save_back_changes.js wholeChanges). */
+export function changesIn(ctx, was, now) {
+    const { flow } = shownFlow(ctx, { data: now });
+    return wholeChanges(whole(was.workflow), whole(now.workflow), { labelOf: (node, widget) => paramLabel(flow, node.id, widget), files: filesOf(ctx, was, now) });
 }
 
 /** The values changed on the page now as shown, and what they change; null when nothing is. */
 export function pageChanges(ctx) {
     const draft = ctx.view.kind === 'set' && !ctx.reading.edit ? ctx.notebook : null;
     if (!draft?.draft) return null;
-    const found = changesOf(ctx, draft);
+    const found = changesIn(ctx, savedData(ctx, draft), draft.data);
     return found.changes.length ? { draft, found } : null;
 }
 
@@ -45,6 +46,59 @@ function editsAt(draft, places, value) {
         const put = value === undefined ? (part ? row.a[part] : row.a) : value;
         return { node: node.id, type: node.type, index: row.index, name: row.name, value: part ? { ...node.widgets_values[row.index], [part]: put } : put };
     });
+}
+
+/** Says why what was asked for could not be done. */
+export function sayFailed(error) {
+    console.error('[AMB] Save back from the page:', error);
+    showWorkbenchToast(t('saveBackFailed', { why: String(error?.message || error).slice(0, 200) }));
+}
+
+/** Saves the values `data`, made of what was changed as `draft`, where they were changed: into the preset, or as a new version of the workflow, offering the presets still on a model that was taken out. */
+export async function saveValuesBack(ctx, draft, data) {
+    const found = changesIn(ctx, savedData(ctx, draft), data);
+    const values = await draftFrom(data);
+    if (draft.saved) {
+        await saveToPreset(draft.filename, values);
+        dropEdits(ctx.filename, draft.filename);
+        await ctx.parameterState.refresh?.(true);
+        return showWorkbenchToast(t('saveBackDonePreset', { name: draft.name }));
+    }
+    await saveToCard(ctx.filename, values);
+    dropEdits(ctx.filename, draft.filename);
+    const left = presetsLeftOn(listedSets(ctx.recipe, ctx.parameterState.notebooks), found);
+    await ctx.reopen('set');
+    const said = t('saveBackDone', { name: ctx.recipe.name });
+    if (!left.length) return showWorkbenchToast(said, { label: t('saveBackSeeVersions'), run: () => ctx.showVersions() });
+    return showWorkbenchToast(`${said} · ${t('saveBackPresetsLeft', { count: left.length })}`, { label: t('saveBackSwapThere'), run: async () => {
+        try {
+            await swapInPresets(left);
+            await ctx.reopen();
+            showWorkbenchToast(t('saveBackPresetsToo', { count: left.length }));
+        } catch (error) {
+            sayFailed(error);
+        }
+    } });
+}
+
+/** Saves the values `data` as one preset more; its file. */
+export async function saveAnother(ctx, data) {
+    const { filename, name } = await savePreset(ctx.filename, ctx.recipe, await draftFrom(data));
+    await ctx.parameterState.refresh?.(true);
+    const made = ctx.parameterState.notebooks.find(set => set.filename === filename);
+    showWorkbenchToast(t('saveBackDoneMore', { name }), made && { label: t('recipeParameterRename'), run: () => void renameSet(ctx, made) });
+    return filename;
+}
+
+/** Goes back to what is saved; the changes can be asked back. */
+export function dropChanges(ctx, draft) {
+    const edits = editsOf(ctx.filename, draft.filename);
+    dropEdits(ctx.filename, draft.filename);
+    ctx.edited();
+    showWorkbenchToast(t('saveBackDropped'), { label: t('saveBackDropBack'), run: () => {
+        dropEdits(ctx.filename, draft.filename, edits);
+        ctx.edited();
+    } });
 }
 
 export function createPageBar(ctx) {
@@ -60,65 +114,28 @@ export function createPageBar(ctx) {
         try {
             await run();
         } catch (error) {
-            console.error('[AMB] Save back from the page:', error);
-            showWorkbenchToast(t('saveBackFailed', { why: String(error?.message || error).slice(0, 200) }));
+            sayFailed(error);
         } finally {
             busy = false;
             draw();
         }
     }
 
-    const done = (draft) => {
+    const saveBack = ({ draft }) => act(async () => {
         open = false;
-        dropEdits(ctx.filename, draft.filename);
-    };
-
-    /** Offers the presets still on the model a change took out; they are changed when that is pressed. */
-    const leftOn = (found) => {
-        const left = presetsLeftOn(listedSets(ctx.recipe, ctx.parameterState.notebooks), found);
-        if (!left.length) return null;
-        return { count: left.length, run: () => void act(async () => {
-            await swapInPresets(left);
-            await ctx.reopen();
-            showWorkbenchToast(t('saveBackPresetsToo', { count: left.length }));
-        }) };
-    };
-
-    const saveBack = ({ draft, found }) => act(async () => {
-        const values = await draftFrom(draft.data);
-        if (draft.saved) {
-            await saveToPreset(draft.filename, values);
-            done(draft);
-            await ctx.parameterState.refresh?.(true);
-            return showWorkbenchToast(t('saveBackDonePreset', { name: draft.name }));
-        }
-        await saveToCard(ctx.filename, values);
-        done(draft);
-        const left = leftOn(found);
-        const versions = { label: t('saveBackSeeVersions'), run: () => ctx.showVersions() };
-        await ctx.reopen();
-        const said = t('saveBackDone', { name: ctx.recipe.name });
-        if (!left) return showWorkbenchToast(said, versions);
-        return showWorkbenchToast(`${said} · ${t('saveBackPresetsLeft', { count: left.count })}`, { label: t('saveBackSwapThere'), run: left.run });
+        await saveValuesBack(ctx, draft, draft.data);
     });
 
     const saveMore = ({ draft }) => act(async () => {
-        const { filename, name } = await savePreset(ctx.filename, ctx.recipe, await draftFrom(draft.data));
-        done(draft);
-        await ctx.parameterState.refresh?.(true);
+        const filename = await saveAnother(ctx, draft.data);
+        open = false;
+        dropEdits(ctx.filename, draft.filename);
         ctx.select('set', filename);
-        const made = ctx.parameterState.notebooks.find(set => set.filename === filename);
-        showWorkbenchToast(t('saveBackDoneMore', { name }), made && { label: t('recipeParameterRename'), run: () => void renameSet(ctx, made) });
     });
 
     const drop = ({ draft }) => {
-        const edits = editsOf(ctx.filename, draft.filename);
-        done(draft);
-        ctx.edited();
-        showWorkbenchToast(t('saveBackDropped'), { label: t('saveBackDropBack'), run: () => {
-            dropEdits(ctx.filename, draft.filename, edits);
-            ctx.edited();
-        } });
+        open = false;
+        dropChanges(ctx, draft);
     };
 
     const beside = draft => newestPicture(ctx, draft.saved);
@@ -149,6 +166,7 @@ export function createPageBar(ctx) {
             actions: [
                 ...savingWays({ ask, preset: draft.saved, name, back: () => void saveBack(now), more: () => void saveMore(now) }),
                 tryAction(now, going),
+                { label: t('compareOpenPage'), title: t('compareOpenHint'), run: () => { ctx.reading.mode = 'params'; ctx.select('compare'); } },
                 { label: t('saveBackDrop'), title: t('saveBackDropPageHint'), run: () => drop(now) },
             ],
         });

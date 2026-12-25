@@ -1,0 +1,76 @@
+/* 比一比 on a workflow's page (ui_workflow_compare.js) and its two at a time (ui_compare_blind.js). */
+.anomalous-cmp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.anomalous-cmp-head > h3 { margin: 0; }
+.anomalous-cmp-sets,
+.anomalous-cmp-times,
+.anomalous-cmp-actions,
+.anomalous-cmp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.anomalous-cmp-tools { gap: 8px; }
+.anomalous-cmp-tools .anomalous-saveback-btn,
+.anomalous-cmp-actions .anomalous-saveback-btn,
+.anomalous-cmp-answers .anomalous-saveback-btn { font-size: 13px; }
+.anomalous-cmp-actions { align-self: start; }
+
+.anomalous-cmp-set {
+    max-width: 100%;
+    min-height: 30px;
+    padding: 0 12px;
+    overflow: hidden;
+    color: var(--amb-text-main);
+    background: var(--amb-bg-card);
+    border: 1px solid var(--amb-border);
+    border-radius: 15px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.anomalous-cmp-set:hover:not(:disabled) { border-color: var(--amb-border-hover); }
+.anomalous-cmp-set.is-on { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 18%, var(--amb-bg-card)); }
+.anomalous-cmp-set:disabled { opacity: 0.55; cursor: default; }
+.anomalous-cmp-set:focus-visible,
+.anomalous-cmp-picture:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-cmp-times .anomalous-cmp-set { border-radius: 6px; }
+
+.anomalous-cmp-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(170px, 100% / (var(--cmp-sets) + 1))), 1fr)); grid-auto-rows: auto; gap: 14px; }
+.anomalous-cmp-column { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 10px; min-width: 0; padding: 10px; border-radius: 14px; background: var(--amb-rv-paper, var(--amb-bg-card)); }
+.anomalous-cmp-pictures { display: grid; gap: 8px; }
+.anomalous-cmp-picture { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; background: color-mix(in srgb, currentColor 5%, transparent); cursor: pointer; }
+.anomalous-cmp-picture > img { display: block; width: 100%; max-height: 36vh; border-radius: 10px; object-fit: contain; }
+.anomalous-cmp-none {
+    display: grid;
+    place-items: center;
+    min-height: 150px;
+    padding: 12px;
+    border: 1px dashed var(--amb-border-strong);
+    border-radius: 10px;
+    color: var(--amb-text-muted);
+    font-size: 13px;
+    text-align: center;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.anomalous-cmp-none.is-failed { color: var(--amb-danger-text); }
+.anomalous-cmp-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.anomalous-cmp-name { font-size: 14px; overflow-wrap: anywhere; }
+.anomalous-cmp-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; color: var(--amb-text-soft); font-size: 13px; overflow-wrap: anywhere; }
+.anomalous-cmp-values > .anomalous-wfd-preset-change::before { content: none; } /* the gap parts them, also where a line begins */
+.anomalous-cmp-values.is-changed { color: var(--wfd-orange); }
+
+.anomalous-cmp-nothing { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; border-radius: 14px; background: var(--amb-rv-paper, var(--amb-bg-card)); }
+.anomalous-cmp-nothing > * { margin: 0; }
+
+.anomalous-cmp-blind { display: flex; flex-direction: column; gap: 14px; }
+.anomalous-cmp-blind:focus { outline: none; }
+.anomalous-cmp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.anomalous-cmp-pair img { max-height: 48vh; }
+.anomalous-cmp-picture:hover > img { outline: 2px solid var(--amb-link); outline-offset: -2px; }
+.anomalous-cmp-answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.anomalous-cmp-outcome { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.anomalous-cmp-place { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px; border: 1px solid transparent; border-radius: 14px; background: var(--amb-rv-paper, var(--amb-bg-card)); }
+.anomalous-cmp-place.is-winner { border-color: var(--amb-accent); }
+.anomalous-cmp-place > img { width: 96px; height: 96px; border-radius: 9px; object-fit: cover; }
+.anomalous-cmp-place > .anomalous-cmp-words { flex: 1 1 200px; }
+.anomalous-cmp-place > .anomalous-cmp-actions { align-self: center; }

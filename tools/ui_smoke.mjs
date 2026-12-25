@@ -20,6 +20,7 @@ import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
+import { exerciseWorkflowCompare } from '../tests/ui_smoke/workflow_compare.mjs';
 import { exerciseWorkflowPage } from '../tests/ui_smoke/workflow_page.mjs';
 import { exerciseGalleryVeils, exerciseModelVeils } from '../tests/ui_smoke/veils.mjs';
 
@@ -457,7 +458,8 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
-    await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // last: it leaves canvases a reload would ask about
+    await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // these two last: they leave canvases a reload would ask about
+    await step('workflows/compare', () => exerciseWorkflowCompare(page, { shell, check }));
 }
 
 export async function runSmoke() {

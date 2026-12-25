@@ -22,7 +22,11 @@ export const seedsIn = workflow => readDetached(workflow, graph => seedWidgets(g
 function putSeeds(graph, seeds) {
     const boxes = seedWidgets(graph);
     if (!seeds?.length) return applySeeds(graph);
-    return boxes.forEach((box, at) => { box.value = boxes.length === seeds.length ? seeds[at] : seeds[0]; });
+    return boxes.forEach((box, at) => {
+        const seed = boxes.length === seeds.length ? seeds[at] : seeds[0];
+        const top = Number(box.options?.max) || Infinity;
+        box.value = seed > top ? seed % top : seed;
+    });
 }
 
 /** The workflow output picture `image` was made with; throws when it carries none. */

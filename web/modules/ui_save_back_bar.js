@@ -14,7 +14,7 @@ const NAMED = 3; // the changes named on the bar itself
 const HAS_NAME = ['size', 'model', 'value', 'text'];
 
 /** A change in one word, for the bar: "步数", "底模". */
-const wordOf = change => (HAS_NAME.includes(change.kind) ? change.label || t('saveBackStrength') : t(`saveBackKind_${change.kind}`));
+export const wordOf = change => (HAS_NAME.includes(change.kind) ? change.label || t('saveBackStrength') : t(`saveBackKind_${change.kind}`));
 
 /** "改了 2 处：底模、步数". */
 export function changesInWords(changes) {

@@ -24,6 +24,7 @@ function buildBoard() {
     const root = el('div', 'anomalous-ai-board');
     root.id = 'anomalous-ai-board'; // an anomalous- id: keys typed here are not ComfyUI's (ui_key_guard.js)
     root.tabIndex = -1;
+    root.dataset.anomalousEscape = ''; // Esc closes the board, not the page under it (ui_browser_navigation.js)
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', t('aiBoardLabel'));

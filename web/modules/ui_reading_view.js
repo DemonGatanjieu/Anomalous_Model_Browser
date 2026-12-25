@@ -60,7 +60,7 @@ export async function writeDraft(ctx) {
 
 const shownView = ctx => aiShownView(ctx) || ctx.recipe.reading_view || ctx.reading.draft;
 
-/** The row over the details: 阅读 | 参数 | all pictures | versions, each a page of it, with 编辑 on the right while reading. */
+/** The row over the details: 阅读 | 参数 | all pictures | versions | 比一比, each a page of it, with 编辑 on the right while reading. */
 export function renderDetailTabs(main, ctx) {
     const { reading, view: shown, gallery, history } = ctx;
     const row = appendText(main, 'div', '', 'anomalous-rv-switch');
@@ -71,7 +71,7 @@ export function renderDetailTabs(main, ctx) {
     for (const [page, label] of [
         ['read', t('readingModeRead')], ['params', t('readingModeParams')],
         ['gallery', t('workflowAllPictures') + (gallery.status === 'ready' ? count(gallery.images) : '')],
-        ['versions', t('recipeDetailVersions') + count(history)],
+        ['versions', t('recipeDetailVersions') + count(history)], ['compare', t('compareOpenPage')],
     ]) {
         const item = button(modes, label, `anomalous-rv-mode${now === page ? ' is-active' : ''}`);
         item.setAttribute('role', 'tab');
@@ -82,7 +82,7 @@ export function renderDetailTabs(main, ctx) {
             reading.edit = null;
             reading.mode = page === 'read' ? 'read' : 'params';
             if (page === 'read' || page === 'params') rememberMode(page);
-            ctx.select(page === 'gallery' || page === 'versions' ? page : 'set');
+            ctx.select(page === 'read' || page === 'params' ? 'set' : page);
         };
     }
     if (reading.mode !== 'read' || reading.edit) return;

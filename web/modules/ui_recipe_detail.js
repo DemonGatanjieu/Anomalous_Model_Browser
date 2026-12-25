@@ -38,6 +38,7 @@ import { createReading, renderDetailTabs, renderReading } from './ui_reading_vie
 import { checkStalePresets } from './ui_preset_stale.js';
 import { pageValues, putEdits } from './page_edits.js';
 import { createPageBar } from './ui_page_save_back.js';
+import { renderCompare } from './ui_workflow_compare.js';
 
 
 /** Hides the browser over the canvas; the Workflows page stays, so opening it again shows the list. */
@@ -241,7 +242,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     // flowPick: the node picked in the flow (ui_recipe_flow.js), kept across presets until the details close
     // stale: presets still on a file this workflow was fixed away from (ui_preset_stale.js)
     const parameterState = { status: 'idle', notebooks: [], selectedFilename: null, refresh: null, flowPick: null, stale: [] };
-    // The view: { kind: 'set' | 'gallery' | 'versions', filename, version } (a set's file, null for the workflow's own; a kept version's, null for now).
+    // The view: { kind: 'set' | 'gallery' | 'versions' | 'compare', filename, version } (a set's file, null for the workflow's own; a kept version's, null for now).
     const legacyTabs = { overview: 'set', parameters: 'set' };
     const viewState = {
         kind: legacyTabs[returnState?.activeTab] || returnState?.activeTab || 'set',
@@ -300,7 +301,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             main.scrollTop = top;
             if (at) main.querySelector(`[data-amb-edit="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
         },
-        reopen: () => reopenDetail(owner, filename, { activeTab: viewState.kind, filename: viewState.filename, readingMode: ctx.reading.mode, scrollTop: main.scrollTop }),
+        reopen: (kind = viewState.kind) => reopenDetail(owner, filename, { activeTab: kind, filename: viewState.filename, readingMode: ctx.reading.mode, scrollTop: main.scrollTop }),
         showVersions: () => reopenDetail(owner, filename, { activeTab: 'versions', readingMode: 'params' }),
         // the preset or the version the page shows, { name, data }; null for the workflow's own values
         get shown() { return viewState.kind === 'versions' ? shownVersion(ctx) : ctx.notebook; },
@@ -336,6 +337,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             renderDetailTabs(main, ctx);
             if (ctx.reading.mode === 'read') renderReading(main, ctx);
             else if (viewState.kind === 'set') renderSetView(renderFrame(main, ctx, recipe.reading_view), ctx);
+            else if (viewState.kind === 'compare') renderCompare(appendText(main, 'div', '', 'anomalous-wfd-panel is-page'), ctx);
             else if (viewState.kind === 'versions') renderVersions(renderFrame(main, ctx, null), ctx);
             else renderRecipeGallery(appendText(main, 'div', '', 'anomalous-wfd-panel is-page'), owner, recipe, gallery, refreshGallery);
         } catch (error) {

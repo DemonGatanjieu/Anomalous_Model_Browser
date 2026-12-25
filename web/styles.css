@@ -74,7 +74,8 @@
 @import url("./styles/72-reading-composer.css?v=20261209-compose");
 @import url("./styles/74-model-fix.css?v=20261210-modelfix3");
 @import url("./styles/75-workflow-versions.css?v=20261209-tidy");
-@import url("./styles/75-save-back.css?v=20261225-first");
+@import url("./styles/75-save-back.css?v=20261225-page");
+@import url("./styles/75-workflow-compare.css?v=20261225-first");
 @import url("./styles/76-node-size.css?v=20261210-size");
 @import url("./styles/77-link-fetch.css?v=20261210-link");
 @import url("./styles/78-lora-words.css?v=20261224-slim");

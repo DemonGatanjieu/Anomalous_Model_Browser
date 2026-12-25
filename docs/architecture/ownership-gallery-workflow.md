@@ -93,8 +93,11 @@
   On the workflow's page `page_edits.js` keeps what was changed and not saved in the browser (only the values set, by card and
   preset) and lays it over what is saved, so the page's flow, orange marks and words read the changed values as a preset;
   `ui_page_save_back.js` owns the bar at the page's bottom; `page_try.js` runs the changed values once, from the seeds of the
-  newest picture (`tests/page_edits.mjs`). `off_canvas_runs.js` runs a workflow without the canvas for it and for Home's box: checked
-  first, queued on a graph of its own, followed by its id, its pictures read from ComfyUI's history. On the server
+  newest picture (`tests/page_edits.mjs`). `ui_workflow_compare.js` is the 比一比 page (`75-workflow-compare.css`): sets of values
+  side by side from the same seeds, two at a time without their names in `ui_compare_blind.js`; `compare_plan.js` decides, without
+  the page, which sets there are, what is written under each, the pairs and who won, and `compare_runs.js` makes the missing
+  pictures and remembers in the browser which picture belongs to which values and seeds (`tests/compare_plan.mjs`).
+  `off_canvas_runs.js` runs a workflow without the canvas for both and for Home's box: checked first, queued on a graph of its own, followed by its id, its pictures read from ComfyUI's history. On the server
   `api/preset_values.py` puts new values in a preset (the old file to the Recycle Bin first) and keeps the set saved with a card's
   own values in step with an update or a restore, so it never shows up as a preset nobody made.
 - `recipe_save.js` saves Workflow Recipes for the canvas save and for an output image's workflow (the gallery's keep menu,

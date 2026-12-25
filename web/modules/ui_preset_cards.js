@@ -126,7 +126,7 @@ export function appendChanges(parent, changes) {
 const cardChanges = changes => changes.filter(change => change.kind !== 'value' || !changes.some(item => item.kind === 'model' && item.to === change.file)).slice(0, 4);
 
 /** A change on a card, only what it is now: "1344×768", "步数 12". */
-function paintShort(parent, change) {
+export function paintShort(parent, change) {
     const item = appendText(parent, 'span', '', 'anomalous-wfd-preset-change');
     if (change.kind === 'size') item.textContent = change.to;
     else if (change.kind === 'model') named(item, change.to, '');
@@ -153,7 +153,7 @@ export function lookUpPictures(ctx, datas) {
         .then((pictures) => {
             known.waiting -= 1;
             Object.assign(known.found, pictures);
-            if (Object.keys(pictures).length || ctx.view.kind === 'versions') ctx.rerender(); // the versions do without the column of pictures when none is found
+            if (Object.keys(pictures).length || ['versions', 'compare'].includes(ctx.view.kind)) ctx.rerender(); // the versions do without the column of pictures when none is found; 比一比 waits for the answer
         });
     return known.found;
 }
