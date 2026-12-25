@@ -943,18 +943,6 @@ dialog.anomalous-gallery-viewer[open] {
     overflow: hidden;
 }
 
-.anomalous-recipe-node-details {
-    margin-top: 2px;
-    border-top: 1px solid var(--amb-border-strong);
-    padding-top: 7px;
-}
-
-.anomalous-recipe-node-details > summary {
-    color: var(--amb-link);
-    cursor: pointer;
-    user-select: none;
-}
-
 .anomalous-recipe-copy-param {
     border: 1px solid var(--amb-border);
     background: rgba(var(--amb-ink-rgb), 0.05);
@@ -977,12 +965,6 @@ dialog.anomalous-gallery-viewer[open] {
 
 .anomalous-recipe-copy-param:active {
     transform: scale(0.95);
-}
-
-.anomalous-recipe-node-hint {
-    display: block;
-    margin-top: 4px;
-    color: var(--amb-text-muted);
 }
 
 .anomalous-recipe-empty {
