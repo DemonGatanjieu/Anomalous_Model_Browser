@@ -69,13 +69,13 @@ async function restore(ctx, state) {
     }
 }
 
-/** A quiet bar over the versions while some repeat the one before (asked when drawn); "合并" sends the repeats to the
+/** A quiet bar over the versions while some repeat the one before (asked once); "合并" sends the repeats to the
  * Recycle Bin and the details are drawn again (onRestored({ tidied })). */
 async function repeatsBar(section, ctx) {
     const filename = ctx.owner.recipeDetailFilename;
-    const answer = await fetch(`/anomalous/recipe_history?filename=${encodeURIComponent(filename)}`, { cache: 'no-store' })
-        .then(response => response.json()).catch(() => null);
-    const count = answer?.status === 'success' ? answer.repeats || 0 : 0;
+    ctx.versions.repeats ||= fetch(`/anomalous/recipe_history?filename=${encodeURIComponent(filename)}`, { cache: 'no-store' })
+        .then(response => response.json()).then(answer => (answer?.status === 'success' && answer.repeats) || 0, () => 0);
+    const count = await ctx.versions.repeats;
     if (!count || !section.isConnected || ctx.owner.recipeDetailFilename !== filename) return;
     const bar = document.createElement('div');
     bar.className = 'anomalous-ver-tidy';
