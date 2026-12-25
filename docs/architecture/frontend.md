@@ -484,6 +484,7 @@ drawer the drag passes through to the boxes.
 | `prompt_material_source.js` | Saved prompts as cards (paginated list, text read once) and saving a card |
 | `prompt_composition.js` | Starter cards (`PROMPT_PRESETS`, also the combo group's negative), composing a saved plan's text, prompt titles and categories; no DOM |
 | `ui_lifecycle.js` | View-scoped listeners, AbortSignal, cleanup callbacks and resizing |
+| `page_watchers.js` | Drawings that follow a shared state (the getting-started list, Home's drawing, the file-name switch) while their node is on the page; a page that was left is let go at the next visit, not at the next change |
 
 Every close route (Close, Esc outside a text field, replacement) disposes the same view
 scope: the poll and sync timers, requests, translation and text timers, listeners and

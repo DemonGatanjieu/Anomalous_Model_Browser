@@ -17,6 +17,7 @@ import { translate as t } from './locales.js';
 import { fillPlan } from './mcp_fill.js';
 import { offered } from './media_veils.js';
 import { indexedModel, modelIndex, nameForValue } from './model_names.js';
+import { pageWatchers } from './page_watchers.js';
 import { draftOnto } from './pose_library.js';
 import { whenEnded } from './preset_runs.js';
 import { languageProblem } from './prompt_language.js';
@@ -33,7 +34,7 @@ export const drawBox = { words: '', draft: null, way: readWay() };
 let run = null;
 const pictures = []; // of this visit, the newest first: {filename, subfolder, folder}
 let last = null; // what the last run was asked, for another one
-const watchers = new Map(); // node -> its drawing
+const watchers = pageWatchers();
 
 function readWay() {
     try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
@@ -45,15 +46,12 @@ export const drawing = () => ['sending', 'waiting', 'drawing'].includes(run?.sta
 
 /** `draw()` at every change of the run while `node` is on the page. */
 export function watchDrawing(node, draw) {
-    watchers.set(node, draw);
+    watchers.add(node, draw);
 }
 
 function tell(change) {
     if (change) Object.assign(run, change);
-    for (const [node, draw] of [...watchers]) {
-        if (node.isConnected) draw();
-        else watchers.delete(node);
-    }
+    for (const draw of watchers.live()) draw();
 }
 
 export function drawWith(way) {

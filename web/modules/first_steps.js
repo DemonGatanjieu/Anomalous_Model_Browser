@@ -6,31 +6,25 @@
  */
 
 import { api } from '../../../scripts/api.js';
+import { pageWatchers } from './page_watchers.js';
 
 const READ_MS = 600; // an AI's steps come in bursts: one read for them
-const watchers = new Map(); // what draws it -> { draw, shown }
+const watchers = pageWatchers();
 let latest = null; // look() of api/first_steps.py: {shown, ended, came, task: {id, taken} | null, steps: [{id, done, …}]}
 let timer = 0;
 let listening = false;
 
-/** The list as last read; null before the first read, or from an older server. */
-export const firstStepsNow = () => latest;
-
 /** Whether an AI app called AMB before, as far as the list last read knows: one connected a moment ago has taken no task yet. */
 export const aiCame = () => Boolean(latest?.came);
 
-function live() {
-    for (const [node, watcher] of watchers) {
-        if (node.isConnected) watcher.shown = true;
-        else if (watcher.shown) watchers.delete(node);
-    }
-    return watchers.size > 0;
+/** Draws the list as last read again, everywhere it is on the page. */
+export function drawFirstSteps() {
+    if (latest) for (const draw of watchers.live()) draw(latest);
 }
 
 function take(list) {
     latest = list;
-    live();
-    for (const { draw } of [...watchers.values()]) draw(list);
+    drawFirstSteps();
 }
 
 export async function readFirstSteps() {
@@ -59,13 +53,13 @@ function listen() {
 /** Draws `node`'s content with `draw(list)` now, when it is known, and at every change while `node` is on the page. */
 export function watchFirstSteps(node, draw) {
     listen();
-    watchers.set(node, { draw, shown: false });
+    watchers.add(node, draw);
     if (latest) draw(latest);
     void readFirstSteps();
 }
 
 function readSoon() {
-    if (!latest || latest.ended || !live()) return;
+    if (!latest || latest.ended || !watchers.live().length) return;
     clearTimeout(timer);
     timer = setTimeout(readFirstSteps, READ_MS);
 }

@@ -40,7 +40,7 @@ globalThis.__loadOrderStand = new Proxy(comfy, { get: (own, key) => (key in own 
 const tell = async (name, detail) => { [...(heard[name] || [])].forEach(call => call({ type: name, detail })); await settle(); await settle(); };
 
 const { translate: t } = await import('../web/modules/locales.js');
-const { aiCame, firstStepsNow } = await import('../web/modules/first_steps.js');
+const { aiCame, readFirstSteps } = await import('../web/modules/first_steps.js');
 const { firstSteps, firstStepsLine, showFirstSteps } = await import('../web/modules/ui_first_steps.js');
 
 const went = [];
@@ -124,7 +124,7 @@ assert.ok(!box.hidden && doing()[0] === 'models');
 fire(box.querySelector('.anomalous-first-steps-hide'), 'click');
 await settled();
 assert.equal(box.hidden, true);
-assert.equal(firstStepsNow().shown, false);
+assert.equal((await readFirstSteps()).shown, false);
 
 // --- nothing is asked for nobody -------------------------------------------------------------------
 list = fresh();

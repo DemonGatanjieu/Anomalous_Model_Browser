@@ -6,7 +6,7 @@
 
 import { translate as t } from './locales.js';
 import { scanIcon } from './scan_icons.js';
-import { modelIndex, modelInFolder, modelName, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
+import { followModelNames, modelIndex, modelInFolder, modelName, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
 
 /** The tick, with `className` on its label; it follows a switch made elsewhere. */
 export function modelNameSwitch(className) {
@@ -17,10 +17,7 @@ export function modelNameSwitch(className) {
     box.type = 'checkbox';
     box.checked = showsFileNames();
     box.onchange = () => setShowsFileNames(box.checked);
-    const stop = onModelNamesChange(() => {
-        if (!label.isConnected) stop();
-        else box.checked = showsFileNames();
-    });
+    followModelNames(label, () => { box.checked = showsFileNames(); });
     label.append(box, document.createTextNode(t('modelNamesShowFiles')));
     return label;
 }
@@ -39,7 +36,7 @@ export function modelNameChip(className) {
     const paint = () => chip.setAttribute('aria-pressed', String(showsFileNames()));
     paint();
     chip.onclick = () => setShowsFileNames(!showsFileNames());
-    const stop = onModelNamesChange(() => (chip.isConnected ? paint() : stop()));
+    followModelNames(chip, paint);
     return chip;
 }
 

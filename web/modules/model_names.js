@@ -9,6 +9,7 @@
  */
 
 import { onVeils } from './media_veils.js';
+import { pageWatchers } from './page_watchers.js';
 
 const KEY = 'anomalous_model_names'; // 'file' while file names are shown
 const CHANGE = 'anomalous-model-names-change';
@@ -37,6 +38,15 @@ export function setShowsFileNames(on) {
 export function onModelNamesChange(listener) {
     window.addEventListener(CHANGE, listener);
     return () => window.removeEventListener(CHANGE, listener);
+}
+
+const followers = pageWatchers();
+let followed = null;
+
+/** `draw()` on every switch for as long as `node` is on the page. */
+export function followModelNames(node, draw) {
+    followed ||= onModelNamesChange(() => followers.live().forEach(run => run()));
+    followers.add(node, draw);
 }
 
 /**

@@ -10,7 +10,7 @@ import { findModelComboWidget, getNativeWidgetValues } from "./ui_node_model_pic
 import { renderNodeParameters } from "./ui_node_parameters.js";
 import { renderNodePrompts } from "./ui_node_prompts.js";
 import { renderNodeSize } from "./ui_node_size.js";
-import { modelName, onModelNamesChange } from "./model_names.js";
+import { modelName, followModelNames } from "./model_names.js";
 import { modelNameSwitch } from "./ui_model_name_switch.js";
 import { anomalousAlert } from "./ui_dialog.js";
 import { renderLoraWordsCard } from "./ui_lora_words_card.js";
@@ -83,7 +83,7 @@ export function renderAssistantModelCard(node, w, container) {
         let shownMeta = null; // AMB's name and version once find_model answers; the file's own name until then
         const paintName = () => { nameEl.textContent = modelName(shownMeta, filename); };
         paintName();
-        const stopNames = onModelNamesChange(() => (nameEl.isConnected ? paintName() : stopNames()));
+        followModelNames(nameEl, paintName);
         const pathEl = document.createElement('div');
         pathEl.style.cssText = 'color:var(--amb-text-dim);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         pathEl.title = val;

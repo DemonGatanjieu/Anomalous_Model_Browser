@@ -10,7 +10,7 @@
 import { app } from '../../../scripts/app.js';
 import { api } from '../../../scripts/api.js';
 import { translate as t, resolveLocale } from './locales.js';
-import { changeFirstSteps, firstStepsNow, readFirstSteps, watchFirstSteps } from './first_steps.js';
+import { changeFirstSteps, drawFirstSteps, readFirstSteps, watchFirstSteps } from './first_steps.js';
 import { startScan } from './scan_runner.js';
 import { startTask } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
@@ -40,7 +40,7 @@ const SAY = {
 /** A press's work with its step marked as going; what went wrong is said. */
 async function doing(id, work) {
     busy = id;
-    redraw();
+    drawFirstSteps();
     try {
         await work();
     } catch (error) {
@@ -48,7 +48,7 @@ async function doing(id, work) {
     } finally {
         busy = '';
         await readFirstSteps();
-        redraw();
+        drawFirstSteps();
     }
 }
 
@@ -127,7 +127,7 @@ function overLine() {
     line.append(icon('check', 16), el('b', '', t('firstStepsDone')), el('span', '', t('firstStepsDoneSay')),
         button('anomalous-first-steps-do', t('firstStepsOk'), () => {
             endSaid = true;
-            redraw();
+            drawFirstSteps();
         }));
     return line;
 }
@@ -163,21 +163,11 @@ function drawList(box, list, owner) {
     box.replaceChildren(head(list), body);
 }
 
-const drawn = new Set(); // the lists on the page, for a press that changes only what is said here
-function redraw() {
-    for (const box of drawn) {
-        if (box.isConnected && firstStepsNow()) drawList(box, firstStepsNow(), box.stepsOwner);
-        else if (!box.isConnected) drawn.delete(box);
-    }
-}
-
 /** The list; hidden, and taking no room, while there is nothing to show. */
 export function firstSteps(owner) {
     const box = el('section', 'anomalous-first-steps');
     box.hidden = true;
-    box.stepsOwner = owner;
     box.setAttribute('aria-label', t('firstStepsTitle'));
-    drawn.add(box);
     watchFirstSteps(box, list => drawList(box, list, owner));
     return box;
 }
