@@ -69,7 +69,10 @@ Versions the old rule left that repeat the one kept just before (same `_version_
 history route (`repeats`); `POST /anomalous/recipe_history_tidy` `{ filename }` (this computer only,
 allowed in the sandbox) sends them to the Recycle Bin, keeping the first of each run, on the details'
 "合并" press only.
-The details show versions by that reason and time, without fingerprints. The structural fingerprint
+The details show each state: the workflow now and every kept version, by when it came to be (the `archived_at`
+of the version kept just before it), what was changed then in words and the newest picture made with its
+values (`recipe_versions.js`, `ui_recipe_versions.js`); each kept version is read whole once when the page
+first shows. Opening one puts it on a new canvas as it was; only a restore changes the card. The structural fingerprint
 (`sha256-structural-v1`) is an integrity and version-comparison value, not model identity evidence.
 
 Backend ownership is split by responsibility: `workflow_schema.py` owns graph
@@ -117,7 +120,7 @@ Inspection failure never blocks the workflow snapshot from being saved.
 
 The details are built around the recipe's values: a bar (Back, the name, the models'
 state, Open, ⋯ edit and export), a row of pages (阅读, 参数, all pictures, versions) and the page
-chosen. 阅读 and 参数 both have the pictures of the values shown at the left and the preset cards (the
+chosen. 阅读, 参数 and the versions have the pictures of the values shown at the left; the first two also the preset cards (the
 recipe's own values, then its saved presets whose value signature differs from the recipe's, newest
 first). 参数 then shows a set: Apply to canvas, ⇄ (with the recipe's values or the canvas), what it
 changes, the flow (its structure, the changes in orange), every node's values, prompts and models; the
@@ -139,7 +142,7 @@ in `ui_recipe_metadata.js`, with pure ordering/value helpers in
 cards in `ui_recipe_cards.js` with the foot the Combos cards share (`asset_card_foot.js`; styles in
 `styles/28-workflows.css`; the ⋯ and filter menus are `ui_popup_menu.js`), the save dialog in `ui_recipe_save_dialog.js`, the edit
 dialog in `ui_recipe_dialogs.js`, and shared cover helpers in `ui_recipe_media.js`.
-`ui_recipe_versions.js` owns the versions timeline, comparison and restore, while
+`ui_recipe_versions.js` owns the versions page (its states and changes from `recipe_versions.js`) and restore, while
 `ui_recipe_gallery.js` owns result rendering and opens `ui_gallery_detail.js`
 directly for image inspection. Shared detail DOM/copy primitives live in
 `ui_recipe_detail_dom.js`; the subviews return refresh/finish decisions through

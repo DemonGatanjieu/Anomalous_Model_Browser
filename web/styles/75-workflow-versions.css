@@ -1,71 +1,40 @@
-/* A workflow's versions (ui_recipe_versions.js) on the reading paper, the presets left on a fixed file
+/* A workflow's versions (ui_recipe_versions.js), each a card, the presets left on a fixed file
    (ui_preset_stale.js) and the model slots of a new preset (ui_preset_model_slot.js). */
 
-.anomalous-ver {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-width: 960px;
-    padding: clamp(15px, 1.5vw, 24px);
-    border-radius: 16px;
-    background: var(--amb-rv-paper);
-    color: var(--amb-text-main);
-}
-.anomalous-ver-heading { margin: 0; font-size: 15px; font-weight: 650; }
-.anomalous-ver-lead { margin: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.55; }
-.anomalous-ver-list {
-    display: flex;
-    flex-direction: column;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-}
-.anomalous-ver-row {
+.anomalous-ver { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.anomalous-ver-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.anomalous-ver-card {
     position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-    padding: 11px 4px 11px 26px;
-    border-top: 1px solid var(--amb-border);
+    gap: 14px;
+    min-width: 0;
+    padding: 10px 14px 10px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--amb-rv-card);
 }
-.anomalous-ver-row:first-child { border-top: 0; }
-/* the timeline: a dot on a thread down the left */
-.anomalous-ver-row::before {
-    content: "";
-    position: absolute;
-    left: 7px;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: var(--amb-border-strong);
-}
-.anomalous-ver-row:first-child::before { top: 50%; }
-.anomalous-ver-row:last-child::before { bottom: 50%; }
-.anomalous-ver-row:only-child::before { display: none; }
-.anomalous-ver-row::after {
-    content: "";
-    position: absolute;
-    left: 3px;
-    top: calc(50% - 4px);
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--amb-rv-paper);
-    box-shadow: inset 0 0 0 1.5px var(--amb-text-muted);
-}
-.anomalous-ver-row.is-current::after { background: var(--amb-link); box-shadow: none; }
-.anomalous-ver-copy { display: flex; flex: 1 1 280px; flex-direction: column; gap: 3px; min-width: 0; }
-.anomalous-ver-reason { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-.anomalous-ver-model { font-weight: 600; }
-.anomalous-ver-model.is-old { color: var(--amb-text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
-.anomalous-ver-time { color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-ver-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.anomalous-ver-card:hover { border-color: var(--amb-border-hover); }
+.anomalous-ver-card.is-active { border-color: var(--amb-link); box-shadow: inset 0 0 0 1px var(--amb-link); }
+.anomalous-ver-cover { display: grid; flex: none; place-items: center; width: 58px; height: 74px; overflow: hidden; border-radius: 8px; background: var(--amb-bg-sunken); color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-ver-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anomalous-ver-body { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; padding-top: 2px; }
+.anomalous-ver-body > .anomalous-wfd-changes { margin: 0; }
+.anomalous-ver-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.anomalous-ver-pick { padding: 0; border: 0; background: none; color: var(--amb-text-main); font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer; }
+.anomalous-ver-pick::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.anomalous-ver-pick:disabled { color: var(--amb-text-muted); cursor: default; }
+.anomalous-ver-pick:focus-visible { outline: none; }
+.anomalous-ver-card:has(> .anomalous-ver-body > .anomalous-ver-head > .anomalous-ver-pick:focus-visible) { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-ver-note, .anomalous-ver-words { margin: 0; color: var(--amb-text-muted); font-size: 12.5px; line-height: 1.55; }
+.anomalous-ver-back { display: flex; flex-direction: column; gap: 6px; margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--amb-border); }
+.anomalous-ver-back > .anomalous-wfd-changes { margin: 0; }
+.anomalous-ver-back > .anomalous-ver-button { align-self: flex-start; margin: 4px 0 2px; }
+.anomalous-ver-card :is(.anomalous-ver-button, .anomalous-wfd-changes-more) { position: relative; z-index: 1; } /* over the card's own press */
 .anomalous-ver-button {
     min-height: 30px;
     padding: 4px 12px;
     border: 1px solid var(--amb-border-strong);
-    border-radius: 999px;
+    border-radius: 8px;
     background: transparent;
     color: var(--amb-text-soft);
     font: inherit;
@@ -73,13 +42,9 @@
     cursor: pointer;
 }
 .anomalous-ver-button:hover:not(:disabled) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
+.anomalous-ver-button.is-main { border-color: var(--amb-link); color: var(--amb-text-main); font-weight: 600; }
 .anomalous-ver-button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
 .anomalous-ver-button:disabled { opacity: .55; cursor: default; }
-.anomalous-ver .anomalous-recipe-version-diff {
-    border-left-color: var(--amb-border-strong);
-    border-radius: 0 10px 10px 0;
-    background: var(--amb-rv-well);
-}
 
 /* presets still on a file the workflow was fixed away from; versions repeating the one before */
 .anomalous-preset-stale,

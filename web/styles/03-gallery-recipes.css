@@ -1028,32 +1028,6 @@ dialog.anomalous-gallery-viewer[open] {
     margin: 0;
 }
 
-.anomalous-recipe-history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    padding-top: 8px;
-}
-
-.anomalous-recipe-history-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 7px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 7px;
-    color: var(--amb-lt-soft, #c9c9c9);
-    font-size: 0.82rem;
-}
-
-.anomalous-recipe-history-row > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* Recipe detail panel: one scroll owner inside the Notebook modal. */
 .anomalous-recipe-detail-view {
     container: wfd / inline-size; /* narrow (docked) details: 29-workflow-detail.css */
@@ -1508,79 +1482,6 @@ dialog.anomalous-gallery-viewer[open] {
     min-height: 1em;
     color: #ff7777;
     font-size: 0.8rem;
-}
-
-.anomalous-recipe-version-diff {
-    flex: 1 1 100%;
-    margin-top: 8px;
-    padding: 9px;
-    border-left: 2px solid color-mix(in srgb, var(--amb-link) 42%, transparent);
-    background: var(--amb-lt-sunken, rgba(0, 0, 0, 0.14));
-}
-
-.anomalous-recipe-diff-group {
-    margin-top: 8px;
-}
-
-.anomalous-recipe-diff-group h5 {
-    margin: 4px 0;
-    color: var(--amb-lt-accent-text, #cfe1ff);
-}
-
-.anomalous-recipe-diff-row {
-    display: grid;
-    grid-template-columns: 18px minmax(0, 1fr);
-    align-items: start;
-    gap: 7px;
-    margin-top: 6px;
-    padding: 8px;
-    min-width: 0;
-    border: 1px solid var(--amb-border);
-    border-radius: 7px;
-    background: var(--amb-lt-sunken, rgba(0, 0, 0, 0.1));
-}
-
-.anomalous-recipe-diff-marker {
-    width: 16px;
-    text-align: center;
-    font-weight: 700;
-}
-
-.anomalous-recipe-diff-added .anomalous-recipe-diff-marker,
-.anomalous-recipe-diff-added .anomalous-recipe-diff-after { color: var(--amb-ok-soft); }
-.anomalous-recipe-diff-removed .anomalous-recipe-diff-marker,
-.anomalous-recipe-diff-removed .anomalous-recipe-diff-before { color: #ff9a9a; }
-.anomalous-recipe-diff-changed .anomalous-recipe-diff-marker { color: #ffd493; }
-
-.anomalous-recipe-diff-label {
-    min-width: 0;
-    padding-top: 3px;
-}
-
-.anomalous-recipe-diff-arrow { display: none; }
-
-.anomalous-recipe-diff-values {
-    display: grid;
-    grid-column: 2;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 7px;
-    min-width: 0;
-}
-
-.anomalous-recipe-diff-value {
-    min-width: 0;
-    padding: 7px;
-    border-radius: 6px;
-    background: rgba(var(--amb-ink-rgb), 0.025);
-}
-
-.anomalous-recipe-diff-value-before { border-left: 2px solid rgba(255, 154, 154, 0.66); }
-.anomalous-recipe-diff-value-after { border-left: 2px solid rgba(110, 231, 183, 0.66); }
-.anomalous-recipe-diff-value .anomalous-recipe-detail-value-viewer { margin-top: 4px; }
-.anomalous-recipe-diff-value .anomalous-recipe-detail-full-value { font-size: 0.78rem; }
-
-@container (max-width: 720px) {
-    .anomalous-recipe-diff-values { grid-template-columns: 1fr; }
 }
 
 /* Secondary Actions Group */

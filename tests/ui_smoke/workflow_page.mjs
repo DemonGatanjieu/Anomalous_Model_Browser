@@ -1,5 +1,6 @@
 // A saved workflow's page as a person uses it (ui_recipe_detail.js): 阅读 with its presets, a press on a preset shows
-// the page by it and Open puts it on the canvas with its values; 参数 says what it changes and lists the values.
+// the page by it and Open puts it on the canvas with its values; 参数 says what it changes and lists the values;
+// 版本 says what each save changed, opens an old one as it was and puts it back.
 import assert from 'node:assert/strict';
 
 const NAME = '冒烟 · 两套参数';
@@ -37,6 +38,26 @@ const seed = page => page.evaluate(async (name) => {
     if (!saved.ok) throw new Error(`preset not saved: ${saved.status}`);
     return payload.filename;
 }, NAME);
+
+/** Saves the card again with fewer steps, another word and one node more, as an update from the canvas does. */
+const change = (page, filename) => page.evaluate(async (file) => {
+    const { captureRecipeDraft } = await import('/extensions/Anomalous_Model_Browser/modules/recipe_parser.js');
+    const { app } = await import('/scripts/app.js');
+    const { data } = await fetch(`/anomalous/recipe_full?filename=${encodeURIComponent(file)}`).then(response => response.json());
+    const workflow = structuredClone(data.workflow);
+    const of = type => workflow.nodes.find(node => node.type === type);
+    of('KSampler').widgets_values[2] = 18;
+    of('CLIPTextEncode').widgets_values[0] = 'a fennec girl by a river';
+    workflow.nodes.push({ id: 8, type: 'ImageScaleBy', pos: [2100, 0], size: [220, 90], flags: {}, order: 8, mode: 0, properties: {}, widgets_values: ['lanczos', 2],
+        inputs: [{ name: 'image', type: 'IMAGE', link: null }], outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [], slot_index: 0 }] });
+    workflow.last_node_id = 8;
+    await app.loadGraphData(workflow, true, false);
+    const draft = captureRecipeDraft(app.graph);
+    const saved = await fetch('/anomalous/update_recipe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: file, ...data, params: draft.metadata, workflow: draft.workflow }),
+    });
+    if (!saved.ok) throw new Error(`card not updated: ${saved.status}`);
+}, filename);
 
 /** The size and steps on the canvas now. */
 const onCanvas = page => page.evaluate(() => {
@@ -91,4 +112,31 @@ export async function exerciseWorkflowPage(page, { shell, check }) {
     await openButton.click();
     await loc('#anomalous-modal').waitFor({ state: 'hidden' });
     assert.deepEqual(await onCanvas(page), [832, 1216, 30], 'without a preset, the values it was saved with');
+
+    await change(page, filename);
+    await open();
+    await tab('版本').click();
+    const card = loc('.anomalous-ver-card');
+    await card.nth(0).filter({ hasText: '步数' }).waitFor();
+    assert.match(await card.nth(0).innerText(), /现在[\s\S]*步数\s*30\s*18[\s\S]*lake[\s\S]*river[\s\S]*加了\s*\S/, 'what was changed then, in words');
+    assert.match(await card.nth(1).innerText(), /最早留下的一版/);
+    assert.equal(await loc('.anomalous-ver-button').count(), 0, 'nothing to put back while the present one is shown');
+    await card.nth(1).locator('.anomalous-ver-pick').click();
+    assert.match(await card.nth(1).innerText(), /换回这一版，会变这些：[\s\S]*步数\s*18\s*30[\s\S]*去掉了/);
+    await loc('.anomalous-wfd-side').filter({ hasText: '没找到这一版出的图' }).waitFor();
+    await check('.anomalous-recipe-detail-view');
+    const when = await card.nth(1).locator('.anomalous-ver-pick').innerText();
+    await openButton.filter({ hasText: when }).click();
+    await loc('#anomalous-modal').waitFor({ state: 'hidden' });
+    assert.deepEqual(await onCanvas(page), [832, 1216, 30], 'an old version opens as it was');
+
+    await open();
+    await tab('版本').click();
+    await card.nth(1).locator('.anomalous-ver-pick:not(:disabled)').click();
+    assert.match(await card.nth(0).innerText(), /步数/, 'opening one changed nothing in the card');
+    await loc('.anomalous-ver-button.is-main').click();
+    await loc('.anomalous-dialog-overlay .anomalous-btn-primary').click();
+    await card.nth(0).filter({ hasText: /换回了以前的一版[\s\S]*步数/ }).waitFor();
+    await card.nth(2).filter({ hasText: '最早留下的一版' }).waitFor();
+    assert.match(await card.nth(0).innerText(), /步数\s*18\s*30/, 'put back, and the one before it kept');
 }

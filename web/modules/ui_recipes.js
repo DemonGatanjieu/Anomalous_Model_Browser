@@ -102,12 +102,11 @@ async function fetchRecipeData(filename) {
     return JSON.parse(JSON.stringify(payload.data));
 }
 
-async function editRecipe(owner, recipe, filename, history = null) {
+async function editRecipe(owner, filename) {
     try {
-        const bundle = history ? { data: JSON.parse(JSON.stringify(recipe)), history } : await fetchRecipeBundle(filename);
-        const editable = bundle.data;
-        const result = await showRecipeEditDialog(owner, editable, filename, bundle.history);
-        if (!result || result.mode === 'restored') return;
+        const editable = await fetchRecipeData(filename);
+        const result = await showRecipeEditDialog(owner, editable);
+        if (!result) return;
         if (result.mode === 'canvas') {
             if (!await anomalousConfirm(t('recipeEditCanvasConfirm'))) return;
             app.loadGraphData(editable.workflow);
@@ -215,7 +214,7 @@ export async function openRecipeByFilename(filename) {
     try {
         const bundle = await fetchRecipeBundle(filename);
         const result = await showRecipeDetail(this, { recipe: bundle.data, filename, history: bundle.history });
-        if (result?.mode === 'edit') await editRecipe(this, bundle.data, filename, bundle.history);
+        if (result?.mode === 'edit') await editRecipe(this, filename);
     } catch (error) {
         console.error('Could not open Workflow Recipe:', error);
         await anomalousAlert(t('recipeLoadError'));

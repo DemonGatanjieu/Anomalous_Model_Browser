@@ -3,7 +3,8 @@
  * own values, then each saved preset unlike them, newest first, each a card with the newest picture made
  * with its values, its name and what it sets otherwise in words (preset_changes.js). A press shows the page
  * by it: the pictures, the models and every value. On 参数 one is added beside the heading. The pictures are looked up
- * once per set of presets (/anomalous/parameter_pictures, one pass over the recent outputs), kept on ctx.
+ * once (/anomalous/parameter_pictures, one pass over the recent outputs), kept on ctx. The changes in full
+ * (appendChanges) are painted for the versions too (ui_recipe_versions.js).
  */
 
 import { translate as t } from './locales.js';
@@ -17,12 +18,16 @@ import { renderStaleBar } from './ui_preset_stale.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { workflowParams } from './ui_param_set_keys.js';
 import { changesBetween } from './preset_changes.js';
+import { textDifference } from './param_compare.js';
 import { paramLabel, shownValue } from './reading_view.js';
 import { shownFlow } from './ui_recipe_flow.js';
 import { shortName } from './recipe_flow.js';
 
 const MAX_ASKED = 64; // signatures the server takes at once
-const signatureOf = data => data?.parameter_signature?.value || '';
+const SHOWN = 8; // changes shown in full before "N more"
+const SHOWN_NODES = 4;
+const SHOWN_WORDS = 160; // of each side of a changed text
+export const signatureOf = data => data?.parameter_signature?.value || '';
 
 /** What preset `notebook` sets unlike the workflow's own values, in words' order; null when they cannot be compared. */
 export function presetChanges(ctx, notebook) {
@@ -49,11 +54,39 @@ function paintSubject(parent, change) {
     else appendText(parent, 'span', change.label, 'anomalous-wfd-change-label');
 }
 
-/** One change in full: what, the workflow's own value struck, and the preset's. */
-export function paintChange(parent, change) {
+/** The words taken out, struck, and the new ones; of a text that is no list of tags, the part that differs in its place. */
+function paintWords(item, { was, now }) {
+    const diff = textDifference(was, now);
+    const cut = text => (text.length > SHOWN_WORDS ? `${text.slice(0, SHOWN_WORDS)}…` : text);
+    const [out, put] = diff.tags ? [diff.onlyA.join(', '), diff.onlyB.join(', ')] : [diff.aPart, diff.bPart];
+    if (diff.before && !diff.tags) appendText(item, 'span', diff.before, 'anomalous-wfd-change-label');
+    if (out) appendText(item, 'span', cut(out), 'anomalous-wfd-flow-was').title = out;
+    if (put) appendText(item, 'span', cut(put), 'anomalous-wfd-change-now').title = put;
+    if (diff.after && !diff.tags) appendText(item, 'span', diff.after, 'anomalous-wfd-change-label');
+}
+
+/** The nodes put in or taken out, a loader by its model. */
+function paintNodes(item, { kind, nodes }) {
+    appendText(item, 'span', t(kind === 'added' ? 'versionAdded' : 'versionRemoved'), 'anomalous-wfd-change-label');
+    for (const node of nodes.slice(0, SHOWN_NODES)) {
+        if (node.file) named(item, node.file, 'anomalous-wfd-change-now');
+        else appendText(item, 'span', node.label, 'anomalous-wfd-change-now');
+    }
+    if (nodes.length > SHOWN_NODES) appendText(item, 'span', t('versionMoreNodes', { count: nodes.length }), 'anomalous-wfd-change-label').title = nodes.map(node => node.label).join('\n');
+}
+
+/** One change in full: what, the workflow's own value struck, and the preset's; `words`: a changed text's too. */
+export function paintChange(parent, change, { words = false } = {}) {
     const item = appendText(parent, 'span', '', 'anomalous-wfd-change');
+    if (change.nodes) return paintNodes(item, change);
+    if (change.kind === 'wiring') return appendText(item, 'span', t('versionRewired'), 'anomalous-wfd-change-now');
+    if (change.kind === 'text' && words) {
+        item.classList.add('is-words');
+        appendText(item, 'span', change.label, 'anomalous-wfd-change-label');
+        return paintWords(item, change);
+    }
     paintSubject(item, change);
-    if (change.kind === 'switch' || change.kind === 'text') return;
+    if (change.kind === 'switch' || change.kind === 'text') return undefined;
     const model = change.kind === 'model';
     if (model) {
         named(item, change.from, 'anomalous-wfd-flow-was');
@@ -62,6 +95,18 @@ export function paintChange(parent, change) {
         appendText(item, 'span', change.from || '—', 'anomalous-wfd-flow-was');
         appendText(item, 'span', change.to || '—', 'anomalous-wfd-change-now');
     }
+    return undefined;
+}
+
+/** All of `changes` in full with the changed words, the first ones and a button for the rest. */
+export function appendChanges(parent, changes) {
+    changes.slice(0, SHOWN).forEach(change => paintChange(parent, change, { words: true }));
+    if (changes.length <= SHOWN) return;
+    const more = button(parent, t('versionMoreChanges', { count: changes.length - SHOWN }), 'anomalous-wfd-changes-more');
+    more.onclick = () => {
+        more.remove();
+        changes.slice(SHOWN).forEach(change => paintChange(parent, change, { words: true }));
+    };
 }
 
 /** The changes a card has room for: a model put in place says enough without its strength. */
@@ -78,25 +123,24 @@ function paintShort(parent, change) {
     }
 }
 
-/** The newest picture made with each preset's values ({ signature: { count, newest } }); draws again when heard. */
-function lookUpPictures(ctx, sets) {
-    const signatures = [...new Set([ctx.recipe, ...sets.map(set => set.data)].map(signatureOf).filter(Boolean))].slice(0, MAX_ASKED);
-    const key = signatures.join(',');
-    const known = ctx.presetPictures;
-    if (!key || known?.key === key) return known?.found || {};
-    const asked = ctx.presetPictures = { key, found: known?.found || {} };
-    fetch(`/anomalous/parameter_pictures?signatures=${key}`, { cache: 'no-store' })
+/** The newest picture made with the values of each of `datas` (cards, presets, versions) as { signature: { count, newest } }; those not asked for yet are, and the page drawn again when heard. */
+export function lookUpPictures(ctx, datas) {
+    const known = ctx.pictures ||= { asked: new Set(), found: {} };
+    const signatures = [...new Set(datas.map(signatureOf))].filter(signature => signature && !known.asked.has(signature)).slice(0, MAX_ASKED);
+    if (!signatures.length) return known.found;
+    signatures.forEach(signature => known.asked.add(signature));
+    fetch(`/anomalous/parameter_pictures?signatures=${signatures.join(',')}`, { cache: 'no-store' })
         .then(response => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
         .then((data) => {
-            asked.found = data.pictures || {};
-            if (ctx.presetPictures === asked && Object.keys(asked.found).length) ctx.rerender();
+            Object.assign(known.found, data.pictures);
+            if (Object.keys(data.pictures || {}).length) ctx.rerender();
         })
-        .catch(error => console.warn('Could not look up the presets\' pictures:', error));
-    return asked.found;
+        .catch(error => console.warn('Could not look up the pictures made with these values:', error));
+    return known.found;
 }
 
-/** The newest picture made with the values shown (preset `notebook`'s, or the workflow's own), once looked up; or null. */
-export const newestPicture = (ctx, notebook) => ctx.presetPictures?.found[signatureOf(notebook ? notebook.data : ctx.recipe)]?.newest || null;
+/** The newest picture made with the values shown (preset or version `shown`'s, or the workflow's own), once looked up; or null. */
+export const newestPicture = (ctx, shown) => ctx.pictures?.found[signatureOf(shown ? shown.data : ctx.recipe)]?.newest || null;
 
 function presetCard(row, ctx, { file, name, title, picture, words, active }) {
     const card = button(row, '', `anomalous-wfd-preset${active ? ' is-active' : ''}`);
@@ -133,7 +177,7 @@ export function renderPresetCards(parent, ctx, { add = false } = {}) {
     const { owner, recipe, parameterState, view } = ctx;
     const sets = listedSets(recipe, parameterState.notebooks);
     if (!add && !sets.length) return;
-    const found = lookUpPictures(ctx, sets);
+    const found = lookUpPictures(ctx, [recipe, ...sets.map(set => set.data)]);
     const pictureOf = data => (found[signatureOf(data)]?.newest ? outputThumbnailUrl(found[signatureOf(data)].newest) : '');
     const cover = recipeCoverUrl({ filename: owner.recipeDetailFilename, data: recipe });
     const box = appendText(parent, 'section', '', 'anomalous-wfd-presets');

@@ -3,6 +3,9 @@
 .anomalous-wfd-summary { margin: 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; }
 .anomalous-wfd-changes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: -4px 0 0; font-size: 13px; line-height: 1.6; }
 .anomalous-wfd-change { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; overflow-wrap: anywhere; }
+.anomalous-wfd-change.is-words { display: block; flex-basis: 100%; line-height: 1.6; }
+.anomalous-wfd-change.is-words > * { margin-right: 6px; }
+.anomalous-wfd-changes-more { padding: 0; border: 0; background: none; color: var(--amb-link); font: inherit; cursor: pointer; }
 .anomalous-wfd-change-label { color: var(--amb-text-soft); }
 .anomalous-wfd-change-now { color: var(--wfd-orange); font-weight: 600; font-variant-numeric: tabular-nums; }
 .anomalous-wfd-actions :is(.anomalous-wf-filter, .anomalous-wf-icon-btn), .anomalous-wfd-pick .anomalous-wf-filter {

@@ -1,8 +1,9 @@
 /**
  * A workflow's details: the bar (Back, its name edited in place, the models' state, Open and ⋯),
  * then a row of pages (ui_reading_view.js renderDetailTabs): 阅读, its reading view; 参数, its values
- * (ui_recipe_set_view.js), both beside the pictures of the values shown (ui_recipe_side.js); all its
- * pictures; its versions. Open puts the preset shown on the canvas with the workflow. Opening on the
+ * (ui_recipe_set_view.js); all its pictures; its versions (ui_recipe_versions.js), all but the pictures
+ * beside those of the values shown (ui_recipe_side.js). Open puts the preset shown on the canvas with the
+ * workflow, or the version shown as it was. Opening on the
  * canvas, editing and model detail end the session. One list of the
  * workflow's models (recipe_identity.js, subgraphs opened) serves the bar, the reading view and the values;
  * a missing one with a file here found in its place (workflow_model_fix.js) or not opens ui_model_fix_panel.js,
@@ -18,7 +19,8 @@ import { openModelFix } from './ui_model_fix_panel.js';
 import { markCanvas, markedWithCard } from './model_check_sync.js';
 import { appendRecipeToCanvas, applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button } from './ui_recipe_detail_dom.js';
-import { renderVersions } from './ui_recipe_versions.js';
+import { renderVersions, shownVersion } from './ui_recipe_versions.js';
+import { signatureOf } from './ui_preset_cards.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
 import { recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
 import { listedSets } from './ui_recipe_sets.js';
@@ -145,7 +147,8 @@ async function fillPreset(notebook) {
 }
 
 /** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (edit, export). */
-function detailBar(owner, recipe, references, finish, shownPreset) {
+/** `shown()`: { preset } or { version }, what the page shows ({ name, data }) instead of the workflow's own values, if anything. */
+function detailBar(owner, recipe, references, finish, shown) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-wfd-bar';
     const back = button(bar, t('recipeDetailBack'), 'anomalous-wfd-back');
@@ -159,13 +162,16 @@ function detailBar(owner, recipe, references, finish, shownPreset) {
     renderReadiness(status, recipe, references);
     const open = button(bar, '', 'anomalous-wfd-primary');
     const nameOpen = () => {
-        const preset = shownPreset();
-        open.textContent = `▶ ${preset ? t('workflowOpenPreset', { name: preset.name || t('recipeParameterUntitled') }) : recipeCanvasActionLabel(recipe)}`;
+        const { preset, version } = shown();
+        const one = preset || version;
+        const name = one?.name || t('recipeParameterUntitled');
+        const whole = recipe.workflow_scope !== 'partial';
+        open.textContent = `▶ ${one && whole ? t('workflowOpenPreset', { name }) : recipeCanvasActionLabel(recipe) + (one ? ` · ${name}` : '')}`;
     };
     open.onclick = async () => {
-        const preset = shownPreset();
+        const { preset, version } = shown();
         open.disabled = true;
-        if (await applyRecipeToCanvas(owner, recipe, owner.recipeDetailFilename)) {
+        if (await applyRecipeToCanvas(owner, version ? { ...recipe, workflow: version.data.workflow } : recipe, owner.recipeDetailFilename)) {
             if (preset) await fillPreset(preset);
             finish('canvas');
         }
@@ -222,16 +228,17 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     // flowPick: the node picked in the flow (ui_recipe_flow.js), kept across presets until the details close
     // stale: presets still on a file this workflow was fixed away from (ui_preset_stale.js)
     const parameterState = { status: 'idle', notebooks: [], selectedFilename: null, editor: null, refresh: null, flowPick: null, stale: [] };
-    // The view: { kind: 'set' | 'gallery' | 'versions', filename } (a set's file, null for the workflow's own).
+    // The view: { kind: 'set' | 'gallery' | 'versions', filename, version } (a set's file, null for the workflow's own; a kept version's, null for now).
     const legacyTabs = { overview: 'set', parameters: 'set' };
     const viewState = {
         kind: legacyTabs[returnState?.activeTab] || returnState?.activeTab || 'set',
         filename: returnState?.filename || null,
         firstSet: Boolean(returnState?.firstSet),
+        version: null,
     };
 
     // a partial workflow is appended as it was saved: a preset's values fill a whole one
-    const { bar, status, nameOpen } = detailBar(owner, recipe, references, finish, () => (recipe.workflow_scope === 'partial' ? null : ctx?.notebook || null));
+    const { bar, status, nameOpen } = detailBar(owner, recipe, references, finish, () => (viewState.kind === 'versions' ? { version: ctx.shown } : { preset: recipe.workflow_scope === 'partial' ? null : ctx?.notebook }));
     const body = document.createElement('div');
     body.className = 'anomalous-wfd-body';
     const main = document.createElement('div');
@@ -263,6 +270,18 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         owner, recipe, parameterState, parameterGallery, gallery, history, references, openModel, fixModel,
         get view() { return viewState; },
         get notebook() { return parameterState.notebooks.find(item => item.filename === viewState.filename) || null; },
+        // the preset or the version the page shows, { name, data }; null for the workflow's own values
+        get shown() { return viewState.kind === 'versions' ? shownVersion(ctx) : ctx.notebook; },
+        onRestored,
+        showVersion: (version) => {
+            if (viewState.version === version) return;
+            viewState.version = version;
+            ctx.allPictures = false;
+            const at = main.scrollTop;
+            void refreshParameterGallery();
+            render();
+            main.scrollTop = at;
+        },
         select: (kind, file = viewState.filename) => select(kind, file),
         rerender: () => render(),
         reading: { ...createReading(recipe), ...(returnState?.readingMode ? { mode: returnState.readingMode } : {}) },
@@ -277,11 +296,8 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             renderDetailTabs(main, ctx);
             if (ctx.reading.mode === 'read') renderReading(main, ctx);
             else if (viewState.kind === 'set') renderSetView(renderFrame(main, ctx, recipe.reading_view), ctx);
-            else {
-                const page = appendText(main, 'div', '', 'anomalous-wfd-panel is-page');
-                if (viewState.kind === 'gallery') renderRecipeGallery(page, owner, recipe, gallery, refreshGallery);
-                else renderVersions(page, owner, recipe, history, onRestored);
-            }
+            else if (viewState.kind === 'versions') renderVersions(renderFrame(main, ctx, null), ctx);
+            else renderRecipeGallery(appendText(main, 'div', '', 'anomalous-wfd-panel is-page'), owner, recipe, gallery, refreshGallery);
         } catch (error) {
             console.error('Could not draw the workflow details:', error);
             appendText(main, 'p', `${t('recipeLoadError')} ${error?.message || ''}`, 'anomalous-recipe-dialog-error');
@@ -299,13 +315,16 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         }
         render();
     };
+    // whose pictures the side column shows: a version's, a preset's, or the workflow's own
+    const galleryOf = () => (viewState.kind === 'versions' ? viewState.version : viewState.filename) || 'own';
     const refreshParameterGallery = async () => {
         const requestId = ++parameterGallery.requestId;
-        const selected = viewState.filename;
-        parameterGallery.status = 'loading';
-        const url = selected
-            ? `/anomalous/parameter_gallery?filename=${encodeURIComponent(selected)}`
-            : `/anomalous/recipe_parameter_gallery?filename=${encodeURIComponent(filename)}`;
+        const versioned = viewState.kind === 'versions' && ctx.shown;
+        const preset = viewState.kind !== 'versions' && viewState.filename;
+        Object.assign(parameterGallery, { status: 'loading', images: [], of: galleryOf() });
+        const url = versioned ? `/anomalous/parameter_gallery?fingerprint=${signatureOf(ctx.shown.data)}`
+            : preset ? `/anomalous/parameter_gallery?filename=${encodeURIComponent(preset)}`
+                : `/anomalous/recipe_parameter_gallery?filename=${encodeURIComponent(filename)}`;
         try {
             const state = { status: 'idle' };
             await loadPictures(url, state);
@@ -316,7 +335,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             console.error('Could not load the parameter set pictures:', error);
             parameterGallery.status = 'error';
         }
-        if (viewState.kind === 'set') render();
+        if (viewState.kind !== 'gallery') render();
     };
     parameterState.refresh = async () => {
         parameterState.status = 'loading';
@@ -339,12 +358,10 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         void refreshParameterGallery();
     };
     const select = (kind, file) => {
-        const setChanged = kind === 'set' && (file || null) !== viewState.filename;
         const page = `${ctx.reading.mode} ${kind}`;
         viewState.kind = kind;
         if (kind === 'set') viewState.filename = file || null;
-        if (setChanged) {
-            parameterGallery.status = 'idle';
+        if (kind !== 'gallery' && parameterGallery.of !== galleryOf()) {
             ctx.allPictures = false;
             void refreshParameterGallery();
         }

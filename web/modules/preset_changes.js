@@ -2,6 +2,7 @@
  * What a preset sets unlike its workflow's own values, as facts to say in words (ui_preset_cards.js): the
  * size, a node switched on or off, another model, other values, other words; in that order, so the few a
  * card has room for are the ones one asks about. A seed, which every run changes, is no difference.
+ * Between two versions of a workflow (ui_recipe_versions.js) also the nodes: structureBetween.
  */
 
 import { compareParams, isLongText } from './param_compare.js';
@@ -32,7 +33,7 @@ function rowChange(node, mine, row, labelOf) {
     if (isModelFile(row.a) || isModelFile(row.b)) return { kind: 'model', label: widgetLabel(row.name) || nodeName(node), from: row.a, to: row.b };
     if (row.role || row.name === 'text' || isLongText(row)) {
         const role = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative' }[row.role];
-        return { kind: 'text', label: role ? t(role) : widgetLabel(row.name) || nodeName(node) };
+        return { kind: 'text', label: role ? t(role) : widgetLabel(row.name) || nodeName(node), was: row.aText, now: row.bText };
     }
     const change = { kind: 'value', label: labelOf(node, row.name), from: shownValue(row.a), to: shownValue(row.b) };
     // a strength is said of the model it is for
@@ -41,7 +42,8 @@ function rowChange(node, mine, row, labelOf) {
 }
 
 /**
- * The changes from `own` to `set` (both from param_compare.js readParams): [{ kind, label, file, from, to, on }].
+ * The changes from `own` to `set` (both from param_compare.js readParams): [{ kind, label, file, from, to, on }]
+ * (words: `was` and `now` whole).
  * `file`: the model a strength or a switch is of, instead of a label. labelOf(node, widget) names a plain value.
  */
 export function changesBetween(own, set, labelOf = (node, widget) => widgetLabel(widget) || `${nodeName(node)} · ${widget}`) {
@@ -60,4 +62,15 @@ export function changesBetween(own, set, labelOf = (node, widget) => widgetLabel
         }
     }
     return changes.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+}
+
+/** The nodes of `after` that `before` has not (`added`), the other way round (`removed`), each { label, file } (its model), or else the wiring. */
+export function structureBetween(before, after) {
+    const { onlyA, onlyB, rewired } = compareParams(before, after);
+    const named = (nodes, side) => nodes.map(node => ({
+        label: nodeName(node),
+        file: side.get(node.id)?.widgets.map(widget => loraOf(widget.value)?.lora || widget.value).find(isModelFile),
+    }));
+    const changes = [{ kind: 'added', nodes: named(onlyB, after) }, { kind: 'removed', nodes: named(onlyA, before) }].filter(change => change.nodes.length);
+    return changes.length || !rewired.length ? changes : [{ kind: 'wiring' }];
 }

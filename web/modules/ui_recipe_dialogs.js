@@ -1,7 +1,6 @@
-/** The edit dialog for Workflow Recipes (name, tags, notes, versions); saving is ui_recipe_save_dialog.js. */
+/** The edit dialog for Workflow Recipes (name, tags, notes); saving is ui_recipe_save_dialog.js, the kept versions ui_recipe_versions.js. */
 
 import { translate as t } from "./locales.js";
-import { anomalousAlert, anomalousConfirm } from "./ui_dialog.js";
 import { appendText } from "./ui_recipe_detail_dom.js";
 
 
@@ -9,7 +8,7 @@ export function formatRecipeText(key, values = {}) {
     return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key));
 }
 
-export function showRecipeEditDialog(owner, recipeData, filename, history) {
+export function showRecipeEditDialog(owner, recipeData) {
     return new Promise((resolve) => {
         const overlay = document.createElement('div');
         overlay.className = 'anomalous-recipe-dialog-overlay';
@@ -43,49 +42,6 @@ export function showRecipeEditDialog(owner, recipeData, filename, history) {
         notesInput.value = recipeData.notes || '';
         notesInput.placeholder = t('recipeNotesHint');
         notesLabel.appendChild(notesInput);
-
-        const historyDetails = document.createElement('details');
-        historyDetails.className = 'anomalous-recipe-node-details';
-        const historySummary = document.createElement('summary');
-        historySummary.textContent = `${t('recipeHistory')} (${history.length})`;
-        historyDetails.appendChild(historySummary);
-        const historyList = document.createElement('div');
-        historyList.className = 'anomalous-recipe-history-list';
-        if (!history.length) {
-            appendText(historyList, 'small', t('recipeHistoryEmpty'), 'anomalous-recipe-node-hint');
-        } else {
-            for (const version of history) {
-                const row = document.createElement('div');
-                row.className = 'anomalous-recipe-history-row';
-                const date = Number.isFinite(Number(version.timestamp))
-                    ? new Date(Number(version.timestamp)).toLocaleString()
-                    : t('recipeUnknownVersion');
-                appendText(row, 'span', `${date} · ${version.name || t('recipeUntitled')}`);
-                const restore = appendText(row, 'button', t('recipeRestoreVersion'), 'anomalous-btn-danger');
-                restore.type = 'button';
-                restore.onclick = async () => {
-                    if (!await anomalousConfirm(t('recipeRestoreVersionConfirm'))) return;
-                    try {
-                        const response = await fetch('/anomalous/restore_recipe_version', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ filename, version: version.version }),
-                        });
-                        if (!response.ok) throw new Error('recipe history restore failed');
-                        overlay.remove();
-                        await owner.refreshRecipes();
-                        resolve({ mode: 'restored' });
-                    } catch (error) {
-                        console.error('Could not restore Workflow Recipe version:', error);
-                        await anomalousAlert(t('recipeUpdateError'));
-                    }
-                };
-                row.appendChild(restore);
-                historyList.appendChild(row);
-            }
-        }
-        historyDetails.appendChild(historyList);
-        dialog.appendChild(historyDetails);
 
         const error = appendText(dialog, 'div', '', 'anomalous-recipe-dialog-error');
         const actions = document.createElement('div');

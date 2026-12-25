@@ -200,9 +200,9 @@
   is a workflow's details, built around its values (styles `styles/29-workflow-detail.css`): a bar
   (Back, the name, the models' state, Open, ⋯ edit and export; with a preset chosen Open names it, opens
   the workflow and fills the preset's values), then one row of pages (`renderDetailTabs`): 阅读, 参数, all
-  pictures, versions. 阅读 and 参数 share one frame (`ui_recipe_side.js renderFrame`): at the left the
-  pictures of the values shown, in view while the rest scrolls, the others made with them small under it;
-  at the right the view's own part. Both have the same preset cards (`ui_preset_cards.js`: the workflow's
+  pictures, versions. 阅读, 参数 and the versions share one frame (`ui_recipe_side.js renderFrame`): at the left the
+  pictures of the values shown (`ctx.shown`: a preset, a version, or none for the workflow's own), in view while the rest scrolls, the others made with them small under it;
+  at the right the view's own part. 阅读 and 参数 have the same preset cards (`ui_preset_cards.js`: the workflow's
   own values, then each preset unlike them, with the newest picture made with it and what it sets
   otherwise in words); the choice stays when the view changes. `preset_changes.js` works those words out
   without DOM (`changesBetween`: the size as one thing, switched nodes, models, values, prompts; never a
@@ -284,7 +284,9 @@
   saying what release writes where. `node_material_actions.js`
   extracts prompt envelopes without model file paths and writes them (`fillPrompt`);
   text never crosses roles unless the user picked the box; writes are one undo step.
-  Within recipe detail, `ui_recipe_versions.js` owns the versions timeline (why and when each was kept), comparison and restore,
+  Within recipe detail, `ui_recipe_versions.js` owns the versions page (a card per state with its picture, when it came to be and
+  what was changed then; the chosen one says what putting it back changes) and restore, `recipe_versions.js` works the states and
+  changes out without DOM (`tests/recipe_versions.mjs`),
   `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
   note, download page; a missing one opens its fix) and the recipe cover; `workflow_model_fix.js`

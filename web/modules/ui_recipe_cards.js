@@ -125,7 +125,7 @@ function cardFoot(owner, recipe, services, isPartial) {
         }, isPartial ? 'recipeAppendError' : 'recipeOpenError'),
         menu: () => [
             { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handWorkflowToAi(name) },
-            { label: t('recipeEdit'), run: () => runRecipeCardAction(more, () => services.editRecipe(owner, recipe?.data || {}, recipe.filename), 'recipeUpdateError') },
+            { label: t('recipeEdit'), run: () => runRecipeCardAction(more, () => services.editRecipe(owner, recipe.filename), 'recipeUpdateError') },
             { label: t('recipeExport'), run: () => exportRecipePackage(recipe) },
             { label: t('recipeDelete'), danger: true, run: () => runRecipeCardAction(more, () => deleteRecipe(owner, recipe), 'recipeDeleteError') },
         ],
@@ -208,7 +208,7 @@ export function createRecipeCard(owner, recipe, services) {
             filename: recipe.filename,
             history: bundle.history,
         });
-        if (result?.mode === 'edit') await services.editRecipe(owner, bundle.data, recipe.filename, bundle.history);
+        if (result?.mode === 'edit') await services.editRecipe(owner, recipe.filename);
     }, 'recipeLoadError');
 
     // Dragged onto the canvas, the card opens its workflow like a dropped ComfyUI picture.

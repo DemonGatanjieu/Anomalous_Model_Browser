@@ -143,7 +143,7 @@ the same normalization and enrichment boundaries as local recipes.
 - `web/modules/recipe_actions.js`: canvas transactions and append rollback;
 - `web/modules/ui_recipe_detail.js`: user actions that invoke the contracts;
 - `web/modules/ui_recipes.js`: save/import/export orchestration;
-- `web/modules/recipe_diff.js`: history-visible semantic changes.
+- `web/modules/recipe_versions.js`: the kept versions as states, and what each change changed.
 
 When restructuring UI, call these data functions rather than recreating Hash
 keys, matching confidence, or append behavior inside components. Filenames,
