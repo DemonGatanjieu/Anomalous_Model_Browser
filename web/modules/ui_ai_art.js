@@ -21,14 +21,14 @@ const ART = {
 const FIRST_SCREENS = ['write', 'copy', 'paste', 'notes']; // a new task's three steps, the empty task list
 let warmed = null; // the pictures asked for, held so this page keeps them
 
-/** Asks for the first screens' pictures (with `files`, other web/assets names) once per page, as the window opens. */
-export function warmArt(files = []) {
+/** Asks for the first screens' pictures once per page, as the window opens. */
+export function warmArt() {
     if (warmed) return;
-    warmed = [...FIRST_SCREENS.map(name => ART[name]), ...files].map(file => {
+    warmed = FIRST_SCREENS.map((name) => {
         const img = new Image();
         img.decoding = 'async';
         img.fetchPriority = 'high'; // not behind ComfyUI's own burst of requests after a load
-        img.src = new URL(`../assets/${file}.webp`, import.meta.url).href;
+        img.src = new URL(`../assets/${ART[name]}.webp`, import.meta.url).href;
         return img;
     });
 }

@@ -332,7 +332,7 @@ are four now (Look & Interaction, Models & Network, Workflows & Tools, Backup & 
 old tab opens the tab its card moved to, scrolled to that card, so no way in breaks. The right-click menus
 start with the everyday entries (five on a node, four on the empty canvas, AMB's pages in one submenu), the
 rest a switch or "Enable all" away; a menu the user already saved is left exactly as saved, since changing
-someone's own menu on an update is worse than a long one. Home's four large cards are the rail's four
+someone's own menu on an update is worse than a long one. Home's four large cards (until AD-045) are the rail's four
 working pages, so the two tell one story, and canvas saves lead the small cards. Workflows, canvas saves and
 combos each say in half a sentence what they are and are not, where users meet them, since the three were
 taken for one another.
@@ -460,7 +460,7 @@ user's decision (which model to download, how much) says so, and the AI asks the
 
 The list never blocks a page, never opens by itself for someone who already used AMB, and is gone once done; it can be
 called back. Page tips and tours are not replaced: what a page needs explained belongs in the page's own words.
-Home shows the list, the four everyday jobs and one box to draw from or hand to an AI (AD-044). The other tools have one place, "More" on the rail.
+Home shows the list, one box to draw from or hand to an AI (AD-044) and what the user has gathered (AD-045). The other tools have one place, "More" on the rail.
 
 ## AD-042 — Handing something to the AI is always the one box beside the canvas
 
@@ -494,3 +494,11 @@ It decides three things and shows each: what draws (changed with one press), the
 is given, and the steps and cfg, which come from the model author's own example pictures. No strength, style or added
 word is chosen for the user. The picture carries its whole workflow, so everything AMB does with a picture works on it, and a
 result worth keeping becomes an ordinary workflow card.
+
+## AD-045 — Home shows what the user has gathered, not what the plugin can do
+
+Home's four large cards named four pages the rail names already, each with a sentence about its features. What AMB is for,
+keeping things and using them again, was said nowhere, and drafts, prompts and combos were behind "More", where only someone
+who knew of them looked. The cards are now six tiles of the user's own things, with how many and the latest few. An empty one
+says in a sentence how the first comes in, so it teaches exactly while it is needed. Model Check left Home: it is on the rail
+and shows itself when a workflow lacks a model. Prompts, combos and the library stay under "More" on the rail (AD-032).

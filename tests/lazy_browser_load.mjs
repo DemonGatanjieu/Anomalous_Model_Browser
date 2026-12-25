@@ -165,7 +165,6 @@ async function createHarness() {
         './ui_shell_nav.js': { startPage: () => 'models' },
         './interface_settings.js': { followComfyLanguage: noop },
         './ui_ai_art.js': { warmArt: noop },
-        './ui_home.js': { HOME_ART: [] },
         './ui_sheet_beside.js': { sheetEditing: () => false },
         './ui_key_guard.js': { comfyDialogOpen: () => false, guardComfyShortcuts: noop },
     };

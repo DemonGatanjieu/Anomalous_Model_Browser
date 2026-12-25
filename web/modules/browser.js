@@ -18,7 +18,6 @@ import { getActiveDomain } from './ui_domain_switcher.js';
 import { startPage } from './ui_shell_nav.js';
 import { followComfyLanguage } from './interface_settings.js';
 import { warmArt } from './ui_ai_art.js';
-import { HOME_ART } from './ui_home.js';
 import { sheetEditing } from './ui_sheet_beside.js';
 
 // Cached dynamic loaders for heavy non-initial domains; static literal specifiers keep check_structure.mjs reachability exact.
@@ -151,7 +150,7 @@ export class AnomalousBrowser {
      */
     show({ followSelection = false, node = null, page: wanted = null } = {}) {
         followComfyLanguage();
-        warmArt(HOME_ART); // the home page's cards, before the page asks
+        warmArt();
         if (this._idleReleaseTimer) {
             clearTimeout(this._idleReleaseTimer);
             this._idleReleaseTimer = null;

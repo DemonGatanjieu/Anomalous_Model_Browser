@@ -21,10 +21,14 @@ export async function exerciseDrawHere(page, { check }) {
     await page.route('**/history/smoke-draw', route => route.fulfill({ json: history }));
     const onCanvas = () => page.evaluate(() => JSON.stringify(window.app.graph.serialize().nodes));
 
-    // From the library: the chosen draft goes into the box.
-    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'poses' }));
-    await loc('.anomalous-control-tabs [data-kind="draft"]').click();
-    await loc('.anomalous-pose-pick').first().click();
+    // From Home's shelf to the newest draft in the library, and from there into the box.
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'home' }));
+    const shelf = kind => loc(`.anomalous-shelf-tile[data-kind="${kind}"]`);
+    await shelf('controls').locator('.anomalous-shelf-cover img').first().waitFor();
+    assert.ok(Number(await shelf('controls').locator('.anomalous-shelf-count').innerText()) > 0);
+    assert.match(await shelf('combos').innerText(), /存成一套/, 'with none yet: how the first comes in');
+    await shelf('controls').locator('.anomalous-shelf-open').click();
+    await loc('.anomalous-control-tabs [data-kind="draft"][aria-selected="true"]').waitFor();
     await loc('.anomalous-pose-use-draw').click();
     await loc('.anomalous-draw-draft > img').waitFor();
     await check('#anomalous-home-panel');
