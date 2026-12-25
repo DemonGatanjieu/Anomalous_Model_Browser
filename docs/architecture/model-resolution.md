@@ -81,6 +81,12 @@ widget value before basename fallback.
 After a scan writes new metadata, `window.anomalous_reload_hashes()` refreshes
 the frontend cache.
 
+The first read starts with ComfyUI's page and is never awaited in `setup`: ComfyUI shows its
+page only after every extension's setup. What needs the whole cache awaits
+`window.anomalous_hashes_ready` (saving a workflow, the AI's model check); a workflow serialized
+before keeps the fingerprints it had, and the history takes the new ones without a step
+(`tests/hash_start.mjs`).
+
 When provenance injection is enabled, the compatible active graph constructor's
 `serialize` path writes
 `extraObj.anomalous_hashes[node_id_filename] = {hash, size}` for known model

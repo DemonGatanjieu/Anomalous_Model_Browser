@@ -134,7 +134,8 @@ async function reloadModelLists() {
 
 /**
  * Checks every model of the open workflow. `refresh` first reloads ComfyUI's model lists
- * and the local hashes (an explicit check); the check after a workflow opens skips that.
+ * and the local hashes (an explicit check); the check after a workflow opens skips that and waits
+ * for neither: without them only a changed base file goes unseen, which that check does not tell.
  */
 export async function checkWorkflowModels({ refresh = false, current = () => true } = {}) {
     if (refresh) {

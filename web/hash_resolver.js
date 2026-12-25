@@ -35,24 +35,23 @@ function addOwnSource(sources, nodeId, value, basename, record) {
 app.registerExtension({
     name: "Anomalous.ModelBrowser.HashResolver",
 
-    async setup() {
+    setup() {
         // Expose global reload function so scans can trigger it
         window.anomalous_reload_hashes = async function () {
             try {
                 const resp = await fetch('/anomalous/all_hashes');
                 const data = await resp.json();
                 window.anomalous_hash_cache = data.hashes ? data.hashes : data;
-                window.anomalous_is_empty_state = Object.keys(window.anomalous_hash_cache).length === 0;
             } catch (e) {
                 window.anomalous_hash_cache = {};
-                window.anomalous_is_empty_state = true;
                 console.warn("[Anomalous] Failed to fetch hashes", e);
             }
             absorbFingerprintChange(app);
         };
 
-        // Pre-fetch all hashes on startup so that dragging generated images (without opening UI) still intercepts
-        await window.anomalous_reload_hashes();
+        // Read at the start, for workflows opened and saved without AMB's window. Never awaited here: ComfyUI's page
+        // would open only once every model's information is read. Who needs them all (saving a workflow, the AI's check) awaits this.
+        window.anomalous_hashes_ready = window.anomalous_reload_hashes();
 
         // Intercept graph serialization to inject hashes. ComfyUI 0.27 no
         // longer guarantees a global LGraph symbol, so prefer the graph's
@@ -69,8 +68,6 @@ app.registerExtension({
         if (graphClass.prototype.__anomalousHashResolverPatched) return;
 
         const origSerialize = graphClass.prototype.serialize;
-        window.anomalous_has_warned_unscanned = false;
-        window.anomalous_unscanned_models = [];
         graphClass.prototype.__anomalousHashResolverPatched = true;
         graphClass.prototype.serialize = function () {
             const data = origSerialize.apply(this, arguments);
@@ -95,7 +92,6 @@ app.registerExtension({
             // Download links travel with the fingerprints: the workflow's own, else each model's.
             const sources = liveSources && typeof liveSources === 'object' ? JSON.parse(JSON.stringify(liveSources)) : {};
             const usedNames = new Set();
-            let unscanned_models = [];
 
             if (data.nodes) {
                 const liveNodes = this._nodes || [];
@@ -129,11 +125,8 @@ app.registerExtension({
                                         let hashObj = typeof cache_data === 'string' ? { hash: cache_data, size: "" } : cache_data;
                                         if (matchingWidget && requiresHashForModelRecovery(liveNode, matchingWidget) && !hashObj.hash) {
                                             const preserved = findWorkflowHashRecord(existingProvenance, node.id, val);
-                                            if (preserved?.hash) hashObj = preserved;
-                                            else {
-                                                if (!unscanned_models.includes(basename)) unscanned_models.push(basename);
-                                                continue;
-                                            }
+                                            if (!preserved?.hash) continue;
+                                            hashObj = preserved;
                                         }
                                         extraObj.anomalous_hashes[`${node.id}_${val}`] = hashObj;
                                         if (normVal !== val) {
@@ -145,8 +138,6 @@ app.registerExtension({
                                         if (preserved) {
                                             extraObj.anomalous_hashes[`${node.id}_${val}`] = preserved;
                                             if (normVal !== val) extraObj.anomalous_hashes[`${node.id}_${normVal}`] = preserved;
-                                        } else if (!unscanned_models.includes(basename)) {
-                                            unscanned_models.push(basename);
                                         }
                                     }
                                 } else {
@@ -158,10 +149,6 @@ app.registerExtension({
                                         const normVal = val.replace(/\\/g, '/');
                                         extraObj.anomalous_hashes[`${node.id}_${val}`] = preserved;
                                         if (normVal !== val) extraObj.anomalous_hashes[`${node.id}_${normVal}`] = preserved;
-                                    } else {
-                                        if (!unscanned_models.includes(basename)) {
-                                            unscanned_models.push(basename);
-                                        }
                                     }
                                 }
                             }
@@ -174,7 +161,6 @@ app.registerExtension({
             if (Object.keys(sources).length) extraObj.anomalous_model_sources = sources;
             else delete extraObj.anomalous_model_sources;
             data.extra = extraObj;
-            window.anomalous_unscanned_models = unscanned_models;
             return data;
         };
     }

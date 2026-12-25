@@ -139,6 +139,7 @@ export async function handleSaveRecipe() {
         await anomalousAlert(t('recipeSaveError'));
         return;
     }
+    await window.anomalous_hashes_ready; // saved with every model's fingerprint, also right after the page opened
     const draft = captureRecipeDraft(app.graph);
     if (!draft.workflow || !Array.isArray(draft.workflow.nodes)) {
         await anomalousAlert(t('recipeSaveError'));

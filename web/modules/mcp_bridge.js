@@ -339,6 +339,7 @@ const CHECK_MEANING = 'ready: present; changed: present but a different file tha
     + 'candidate: a likely file, for the user to confirm in Model Check; ambiguous / conflict / missing: not found.';
 
 async function checkModels({ brief = false } = {}) {
+    await window.anomalous_hashes_ready; // right after the page opened they may still be on their way
     const g = currentGraph();
     const version = g._version;
     const entries = await checkWorkflowModels({ refresh: false });
