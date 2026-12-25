@@ -1,7 +1,7 @@
 /**
- * Drawing from Home's box (ui_home_draw.js): the user's words, on a model of theirs or a workflow of theirs, become a
- * picture, after a draft of the control library when they put one in, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its family
- * (api/draw_here.py); a saved workflow and the canvas in front draw as they are. Each run is made on a graph of its own
+ * Drawing from Home's box (ui_home_draw.js): the user's words, and a draft when they put one in, become a picture on a
+ * model or a workflow of theirs, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its
+ * family (api/draw_here.py); a saved workflow and the canvas in front draw as they are. Each run is made on a graph of its own
  * (detached_graph.js), so the open canvas and its seeds stay; the picture carries the whole workflow as any other does.
  * Words the model cannot read go to English first, and the box shows what was sent. What draws is remembered in this
  * browser; the words, the run and its pictures last as long as the page. One run at a time. No DOM.
@@ -155,9 +155,11 @@ export async function draw({ words, draft = null, way, asWritten = false }) {
     tell();
     try {
         const { id, sent } = await send(last);
+        if (mine.state === 'stopped') return void takeBack(id);
         Object.assign(mine, { id, state: 'waiting', sent: sent === words ? '' : sent });
         follow(mine);
     } catch (error) {
+        if (mine.state === 'stopped') return;
         Object.assign(mine, { state: 'failed', why: refusal(error), untranslated: Boolean(error.untranslated) });
     }
     tell();
@@ -209,13 +211,18 @@ async function ended(mine) {
     tell({ state: { ok: 'done', error: 'failed' }[outcome] || 'stopped', why });
 }
 
-/** Stops the run going: out of the queue, or interrupted when it is the one drawing. */
-export async function stopDrawing() {
-    const mine = run;
-    if (!mine?.id || !drawing()) return;
+/** Stops the run going; one still being made ready is taken back as soon as it is in the queue (draw). */
+export function stopDrawing() {
+    if (!drawing()) return;
+    const { id } = run;
     tell({ state: 'stopped' });
+    if (id) void takeBack(id);
+}
+
+/** Run `id` out of the queue, or interrupted when it is the one drawing. */
+async function takeBack(id) {
     const say = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
-    await say('/queue', { delete: [mine.id] });
+    await say('/queue', { delete: [id] });
     const queue = await jsonOrNull('/queue');
-    if (queue?.queue_running?.some(item => item?.[1] === mine.id)) await say('/interrupt', { prompt_id: mine.id });
+    if (queue?.queue_running?.some(item => item?.[1] === id)) await say('/interrupt', { prompt_id: id });
 }

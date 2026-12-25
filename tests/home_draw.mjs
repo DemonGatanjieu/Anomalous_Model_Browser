@@ -25,6 +25,7 @@ let history = {};
 let queue = { queue_running: [], queue_pending: [] };
 let translation = { translated: 'a girl in red' };
 let refuse = null;
+let hold = null; // while set, ComfyUI is slow to take a run
 const server = recordingFetch((call) => {
     const url = new URL(call.url, 'http://here');
     if (url.pathname === '/anomalous/draw_here') return url.searchParams.has('model') ? { name: 'x', workflow: workflow(url.searchParams.get('model')) } : { models };
@@ -46,7 +47,7 @@ const queued = [];
 const open = { ...new LGraph(), id: 'open', _nodes: [], serialize: () => workflow('open') };
 const comfy = { graph: open, rootGraph: null, fetchApi: server.fetch,
     graphToPrompt: async graph => ({ workflow: { id: graph.id }, output: structuredClone(graph._nodes.map(item => ({ type: item.type, ...Object.fromEntries(item.widgets.map(one => [one.name, one.value])) }))), extra: graph.extra }),
-    queuePrompt: async (_front, made) => { if (refuse) throw refuse; queued.push(made); return { prompt_id: `run${queued.length}` }; },
+    queuePrompt: async (_front, made) => { await hold; if (refuse) throw refuse; queued.push(made); return { prompt_id: `run${queued.length}` }; },
     addEventListener: (name, call) => { (heard[name] ||= new Set()).add(call); }, removeEventListener: (name, call) => heard[name]?.delete(call) };
 globalThis.__loadOrderStand = new Proxy(comfy, { get: (own, key) => (key in own ? own[key] : key === 'then' ? undefined : () => undefined) });
 const settled = async () => { for (let at = 0; at < 8; at += 1) await settle(); };
@@ -166,6 +167,18 @@ assert.equal(queued.at(-1), kept, 'nothing is drawn without the draft it was ask
 assert.equal(of(box, 'say').textContent, t('drawFailed', { why: t('drawDraftNoPlace') }));
 await press(box, 'draft-out');
 assert.equal(drawBox.draft, null);
+
+// Stopped while it is still being made ready: taken back as soon as it is in the queue.
+let letGo;
+hold = new Promise(resolve => { letGo = resolve; });
+await press(box, 'go');
+await press(box, 'go');
+assert.equal(of(box, 'say').textContent, t('drawState_stopped'));
+letGo();
+await settled();
+hold = null;
+assert.deepEqual(JSON.parse(server.writes('/queue').at(-1).body), { delete: [`run${queued.length}`] });
+assert.equal(of(box, 'say').textContent, t('drawState_stopped'));
 
 // --- to an AI --------------------------------------------------------------------------------------
 await press(box, 'hand');

@@ -296,7 +296,6 @@ function claimPoseWiring(g, request, nearId, roles, nodes) {
     return {target, destination};
 }
 
-/** The canvas-building actions, given mcp_bridge.js's own helpers. */
 /**
  * A group of new nodes (addNodes) onto graph `g`, the canvas or one off it: checked, made, wired among themselves, to the nodes
  * there and to a block's `roles`; nothing changes when any of it does not fit. `still()` throws when the graph changed while
@@ -330,6 +329,7 @@ export async function groupOnto(g, { nodes: asked, near = null, saveId = null, r
     return { made, connections, gone: gone.map(([, old]) => old) };
 }
 
+/** The canvas-building actions, given mcp_bridge.js's own helpers. */
 export function canvasEditActions({ recorded, nodeById }) {
     function addNode({ type, title, values, near_node_id: nearId, replace = false, ...wiring }, getOwner) {
         return recorded(getOwner, 'mcpDidNode', async (g) => {

@@ -1,9 +1,10 @@
 /**
  * Home's box, 「想画什么？」: a sentence, 「直接画」 and the picture under it, with no AI app and no canvas to know
  * (draw_here.js does the drawing), or 「交给 AI」, which makes the same sentence a task beside the canvas. The box says
- * what it draws with and lets the user change it: another model, a workflow of theirs, or the canvas in front; a draft of the
- * control library can go in, and the picture follows it. With no model yet it offers to bring one in. Under it, what this visit drew: the newest large, a press opens it with its
- * settings and workflow; draw again, let the AI go on, or keep it as a workflow to draw with next time.
+ * what it draws with and lets the user change it: another model, a workflow of theirs, or the canvas in front; a draft of
+ * the control library can go in, and the picture follows it. With no model yet it offers to bring one in. Under it, what
+ * this visit drew: the newest large, a press opens it with its settings and workflow; draw again, let the AI go on, or keep
+ * it as a workflow to draw with next time.
  */
 
 import { openActionMenu } from './action_menu.js';
@@ -34,6 +35,7 @@ const withIcon = (node, name, label) => {
 /** Why a run came to nothing, in the user's words where they are known. */
 function plainWhy(why) {
     if (/not in list|Value not in/i.test(why)) return t('drawMissingModel');
+    if (/Could not detect model type|HeaderTooLarge|InvalidHeader|MetadataIncompleteBuffer|deserializing header/i.test(why)) return t('drawBadModel');
     if (/out of memory|OutOfMemory|allocat/i.test(why)) return t('drawNoMemory');
     return why;
 }

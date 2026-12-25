@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const example = name => JSON.parse(readFileSync(new URL(`../../api/examples/${name}.json`, import.meta.url), 'utf8')).workflow;
 const MODEL = { value: 'smoke.safetensors', base: 'Illustrious', family: 'SDXL' };
 
-export async function exerciseDrawHere(page, { check }) {
+export async function exerciseDrawHere(page, { check }, origin) {
     const loc = selector => page.locator(selector);
     const go = loc('.anomalous-draw-go'), say = loc('.anomalous-draw-say');
     let use = '', queued = null, history = {};
@@ -24,11 +24,13 @@ export async function exerciseDrawHere(page, { check }) {
     // From Home's shelf to the newest draft in the library, and from there into the box.
     await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'home' }));
     const shelf = kind => loc(`.anomalous-shelf-tile[data-kind="${kind}"]`);
-    await shelf('controls').locator('.anomalous-shelf-cover img').first().waitFor();
+    const [newest] = (await (await page.request.get(origin + '/anomalous/shelf')).json()).controls.items;
+    await shelf('controls').locator(`.anomalous-shelf-cover:first-child img[src*="${encodeURIComponent(newest.id)}"]`).waitFor(); // not what an earlier visit saw
     assert.ok(Number(await shelf('controls').locator('.anomalous-shelf-count').innerText()) > 0);
     assert.match(await shelf('combos').innerText(), /存成一套/, 'with none yet: how the first comes in');
     await shelf('controls').locator('.anomalous-shelf-open').click();
-    await loc('.anomalous-control-tabs [data-kind="draft"][aria-selected="true"]').waitFor();
+    assert.match(newest.id, /^draft:/);
+    await loc('.anomalous-control-tabs [data-kind="draft"][aria-selected="true"]').waitFor(); // on it, and chosen
     await loc('.anomalous-pose-use-draw').click();
     await loc('.anomalous-draw-draft > img').waitFor();
     await check('#anomalous-home-panel');

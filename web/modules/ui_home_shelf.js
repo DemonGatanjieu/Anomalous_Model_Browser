@@ -8,24 +8,25 @@
 import { translate as t } from './locales.js';
 import { fillCover } from './ui_combo_recipe.js';
 import { button, el } from './ui_dom.js';
-import { draftPicture } from './ui_draft_pick.js';
+import { draftName, draftPicture } from './ui_draft_pick.js';
 import { mountCover } from './ui_model_cover.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { recipeCoverUrl } from './ui_recipe_cards.js';
 import { outputThumbnail } from './ui_kept_toast.js';
 import { PAGE_ICONS } from './ui_shell_rail.js';
 
-const picture = (box, url) => mountCover(box, url, { imageUrl: url, hoverTarget: null, fallback: () => box.classList.add('is-bare') });
+/** The picture at `url` in `box`, or `name` in small when there is none. */
+const picture = (box, url, name = '') => mountCover(box, url, { imageUrl: url || '', hoverTarget: null, fallback: () => box.replaceChildren(el('span', 'amb-combo-placeholder', name)) });
 
-// `kind` names its words too (`shelf_<kind>`, `shelfNone_<kind>`). `cover(box, item)`: its picture; without one its name is shown.
+// `kind` names its words too (`shelf_<kind>`, `shelfNone_<kind>`). `cover(box, item)` draws one; a kind without it lists names.
 const KINDS = Object.freeze([
-    { kind: 'controls', page: 'poses', cover: (box, item) => picture(box, draftPicture(item)),
+    { kind: 'controls', page: 'poses', cover: (box, item) => picture(box, draftPicture(item), draftName(item)),
         // The library opens on the newest, in the tab it is in.
         open: (owner, items) => { if (items[0]) owner.controlWish = items[0]; owner.goTo('poses'); } },
     { kind: 'words', page: 'prompts' },
-    { kind: 'models', page: 'models', cover: (box, item) => mountCover(box, item.preview_url, { hoverTarget: null, fallback: () => box.classList.add('is-bare') }) },
-    { kind: 'combos', page: 'combos', cover: (box, { card }) => fillCover(box, card.cover, card.source_image) },
-    { kind: 'workflows', page: 'recipes', cover: (box, item) => { const url = recipeCoverUrl(item); if (url) picture(box, url); else box.classList.add('is-bare'); } },
+    { kind: 'models', page: 'models', cover: (box, item) => mountCover(box, item.preview_url, { hoverTarget: null, fallback: () => box.replaceChildren() }) },
+    { kind: 'combos', page: 'combos', cover: (box, { name, card }) => fillCover(box, card.cover, card.source_image, name) },
+    { kind: 'workflows', page: 'recipes', cover: (box, item) => picture(box, recipeCoverUrl(item), item.data.name) },
     { kind: 'pictures', page: 'gallery', cover: (box, item) => picture(box, outputThumbnail(item)) },
 ]);
 let last = null;
@@ -62,13 +63,17 @@ export function homeShelf(owner) {
     const head = el('div', 'anomalous-shelf-title');
     head.append(el('h2', '', t('shelfTitle')), el('p', '', t('shelfLead')), importer);
     const tiles = el('div', 'anomalous-shelf-tiles');
-    const draw = found => tiles.replaceChildren(...KINDS.map(entry => tile(owner, entry, found?.[entry.kind])));
+    let shown = '';
+    const draw = (found) => {
+        shown = JSON.stringify(found);
+        tiles.replaceChildren(...KINDS.map(entry => tile(owner, entry, found?.[entry.kind])));
+    };
     root.append(head, tiles);
     draw(last);
     fetch('/anomalous/shelf', { cache: 'no-store' }).then(response => (response.ok ? response.json() : null)).then((found) => {
-        if (!found || JSON.stringify(found) === JSON.stringify(last)) return;
+        if (!found) return;
         last = found;
-        if (root.isConnected) draw(found);
+        if (root.isConnected && JSON.stringify(found) !== shown) draw(found); // the pictures stay when nothing changed
     }).catch(() => { /* the tiles still open their pages */ });
     return root;
 }

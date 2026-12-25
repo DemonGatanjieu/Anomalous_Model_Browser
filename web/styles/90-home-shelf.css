@@ -6,7 +6,7 @@
 .anomalous-shelf-title > p { margin: 0; color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-shelf-import { margin-inline-start: auto; padding: 4px 12px; color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 10%, transparent); border: 1px solid color-mix(in srgb, var(--amb-link) 45%, transparent); border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .anomalous-shelf-import:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--amb-link) 20%, transparent); }
-.anomalous-shelf-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.anomalous-shelf-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 190px), (100% - 24px) / 3), 1fr)); gap: 12px; }
 .anomalous-shelf-tile { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 104px; padding: 13px 14px; box-sizing: border-box; background: rgba(var(--amb-ink-rgb), 0.04); border: 1px solid var(--amb-border); border-radius: 14px; }
 .anomalous-shelf-tile:hover { background: rgba(var(--amb-ink-rgb), 0.07); border-color: color-mix(in srgb, var(--amb-link) 40%, transparent); }
 .anomalous-shelf-tile:has(.anomalous-shelf-open:focus-visible) { outline: 2px solid var(--amb-link); outline-offset: 2px; }
@@ -22,5 +22,5 @@
 .anomalous-shelf-cover > :is(img, video, .anomalous-cover-clip), .anomalous-shelf-cover video { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* A press opens the page, where a covered picture can be looked at: no eye on one this small. */
 .anomalous-shelf-cover > .amb-mask-control { display: none; }
-.anomalous-shelf-cover > .amb-combo-placeholder { display: none; }
+.anomalous-shelf-cover > .amb-combo-placeholder { display: block; padding: 5px 6px; color: var(--amb-text-soft); font-size: 11px; line-height: 1.35; text-align: start; overflow-wrap: anywhere; }
 .anomalous-shelf-none, .anomalous-shelf-names { display: -webkit-box; margin: 0; overflow: hidden; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }

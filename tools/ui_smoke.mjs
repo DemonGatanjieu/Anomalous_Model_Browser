@@ -403,7 +403,7 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/mcp-confirm-image', () => exercisePoseMcp(page, origin));
     await step('control/extract-depth-menus', () => exerciseControl(page, { shell, check }, origin));
     await step('control/drafts', () => exerciseDrafts(page, { shell, check }, origin));
-    await step('home/draw', async () => { await shell(); await exerciseDrawHere(page, { check }); });
+    await step('home/draw', async () => { await shell(); await exerciseDrawHere(page, { check }, origin); });
     await step('poses/standalone-controls', () => exerciseModules(page, shell, check));
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));

@@ -55,7 +55,7 @@ export function pickDraft(owner, { onPick, leave }) {
         if (brought) return take(brought);
         const shown = items.filter(item => coverOf(item) !== 'hide');
         more.hidden = !items.length;
-        if (!items.length) return grid.replaceWith(draftEmpty({ owner, leave: away, onImport: () => importer.open(), onScene: () => void load(), then: t('draftPickThen') }));
+        if (!items.length) return grid.replaceChildren(draftEmpty({ owner, leave: away, onImport: () => importer.open(), onScene: () => void load(), then: t('draftPickThen') }));
         grid.replaceChildren(...shown.map((item) => {
             const card = button('anomalous-draft-pick-card', '', () => take(item));
             const frame = el('span', 'anomalous-draft-pick-frame');
