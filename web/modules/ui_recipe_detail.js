@@ -21,6 +21,7 @@ import { appendRecipeToCanvas, applyRecipeParametersToCanvas } from './recipe_ac
 import { appendText, button } from './ui_recipe_detail_dom.js';
 import { renderVersions, shownVersion } from './ui_recipe_versions.js';
 import { signatureOf } from './ui_preset_cards.js';
+import { modelIndex } from './model_names.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
 import { recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
 import { listedSets } from './ui_recipe_sets.js';
@@ -296,6 +297,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         rerender: () => render(),
         reading: { ...createReading(recipe), ...(returnState?.readingMode ? { mode: returnState.readingMode } : {}) },
     };
+    ctx.indexRead = modelIndex().then((index) => { ctx.modelIndex = index; }, error => console.warn('Could not read the model index:', error));
     const render = () => {
         if (owner.recipeDetailView !== view) return;
         owner.recipeDetailActiveTab = viewState.kind;
@@ -393,7 +395,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
     void checkStalePresets(filename, parameterState, render);
     void refreshGallery();
     void loadCurrentPreviews(owner, references)
-        .then(() => findCandidates(references))
+        .then(() => Promise.all([findCandidates(references), ctx.indexRead]))
         .catch((error) => console.warn('Could not load recipe model previews:', error))
         .finally(() => {
             syncRecipeReferencesToCatalog(owner, filename, references);

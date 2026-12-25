@@ -3,7 +3,8 @@
 // and a model whose file only moved or was renamed is no other model.
 import assert from 'node:assert/strict';
 import { readParams } from '../web/modules/param_compare.js';
-import { changesBetween, modelChange } from '../web/modules/preset_changes.js';
+import { changesBetween, filesBetween, modelChange } from '../web/modules/preset_changes.js';
+import { likelyOneFile } from '../web/modules/model_names.js';
 import { modelKind, recordedHash } from '../web/modules/recipe_identity.js';
 import { widgetLabel } from '../web/modules/widget_labels.js';
 
@@ -51,7 +52,31 @@ assert.equal(place('tile.safetensors', 'Anima/tile.safetensors', [A, B]), 'model
 assert.equal(place('tile_v2.safetensors', 'repair.safetensors', ['', B]), 'model');
 const recorded = file => ({ workflow: { extra: { anomalous_hashes: { [`2_${file}`]: { hash: A.toUpperCase() } } } } });
 const hashOf = [recorded('fox.safetensors'), recorded('sd/cat.safetensors')].map(data => (id, file) => recordedHash(data, id, file));
-assert.deepEqual(changesBetween(own, flow({ lora: { lora_name: 'sd/cat.safetensors' } }), undefined, hashOf).map(item => [item.kind, item.how]), [['place', 'name']]);
+assert.deepEqual(changesBetween(own, flow({ lora: { lora_name: 'sd/cat.safetensors' } }), undefined, { hashOf }).map(item => [item.kind, item.how]), [['place', 'name']]);
+// an old record without a hash: Civitai's name for the file here is the old one, so it is likely the same; a known hash decides first
+const index = { byPath: new Map([
+    ['anima/tile & repair.safetensors', { site_file: 'animaTileRepair_v20.safetensors', size: 9, sha256: A }],
+    ['animatilerepair_v20.safetensors', { size: 7 }],
+]) };
+const onlyNew = { byPath: new Map([...index.byPath].slice(0, 1)) };
+const [older, newer] = ['old/animaTileRepair_v20.safetensors', 'Anima\\Tile & Repair.safetensors'];
+const likely = (one, two) => likelyOneFile(onlyNew, one, two);
+for (const [from, to] of [[older, newer], [newer, older]]) {
+    const change = modelChange('', from, to, [], likely);
+    assert.deepEqual([change.kind, change.how, change.proven], ['place', 'name', false], 'told both ways, and only as likely');
+}
+assert.equal(modelChange('', older, newer, [B, A], likely).kind, 'model', 'two hashes that differ are two files');
+assert.equal(likelyOneFile(onlyNew, 'animaTileRepair_v10.safetensors', newer), false, 'another version');
+assert.equal(likelyOneFile(index, 'animaTileRepair_v20.safetensors', newer), false, 'both here, of other sizes');
+assert.equal(likelyOneFile(undefined, older, newer), false, 'the index not read');
+
+// a hash is looked for where the card has none: in its other versions, then of the file there now
+const bare = { workflow: {} };
+const told = (cards, found) => { const { hashOf: of, likely: one } = filesBetween(bare, bare, cards, found); return modelChange('', older, newer, [of[0](1, older), of[1](1, newer)], one); };
+const kept = { params: { model_references: [{ saved_value: older, identity: { status: 'verified', sha256: A } }] } };
+assert.deepEqual([told([kept], onlyNew).how, told([kept], onlyNew).proven], ['name', true], 'another version recorded it: the same model');
+assert.deepEqual([told([bare], onlyNew).how, told([bare], onlyNew).proven], ['name', false]);
+assert.equal(told([bare], undefined).kind, 'model', 'nothing known: another model, as it is written');
 assert.equal(recordedHash({ params: { model_references: [{ saved_value: 'x.gguf', identity: { status: 'verified', sha256: B } }] } }, 9, 'x.gguf'), B, 'or as the references keep it');
 assert.equal(modelKind('AnimaLLLiteApply_sdscripts', 'lllite_name'), 'ControlNet', 'a box without a plain name goes by the kind of its model');
 assert.equal(modelKind('SomeNode', 'file'), '');

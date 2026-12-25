@@ -44,6 +44,12 @@ class CompactModelsTest(unittest.TestCase):
             "words": ["ahri", "fox ears", "a", "b", "c", "d"], "preview_url": "/anomalous/image?x", "ai_name": "", "veil": "",
         }])
 
+    def test_what_tells_one_file_under_two_names(self):
+        kept = model(metadata={"hash": "AB" * 32, "site_file": "animaTile_v20.safetensors"})
+        entry = quick_index.compact_models([kept], scan_state=True)[0]
+        self.assertEqual((entry["sha256"], entry["size"], entry["site_file"]), ("ab" * 32, 10, "animaTile_v20.safetensors"))
+        self.assertNotIn("sha256", quick_index.compact_models([kept])[0])
+
     def test_one_line_per_file_and_no_node_pack_files(self):
         found = quick_index.compact_models([
             model(type="unet", subfolder="", filename="flux.safetensors"),

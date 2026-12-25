@@ -103,6 +103,18 @@ export function modelInFolder(found, value, folder) {
 export const indexedModel = (found, value) => (typeof value === 'string' && found?.byPath.get(pathKey(value))) || null;
 const metaOf = model => ({ custom_name: model.name, name: model.civitai_name, version_name: model.version_name });
 
+/**
+ * Whether two node values are likely one file under two names: Civitai calls the one what the other is
+ * called ("animaTile_v20" as downloaded there, renamed since). A name proves nothing, so it is only likely;
+ * two files here of different sizes are not one.
+ */
+export function likelyOneFile(found, one, two) {
+    const [a, b] = [indexedModel(found, one), indexedModel(found, two)];
+    if (a && b && a.size !== b.size) return false;
+    const called = (model, value) => Boolean(model?.site_file) && stem(model.site_file).toLowerCase() === stem(value).toLowerCase();
+    return called(a, two) || called(b, one);
+}
+
 /** What a node's model value ("Anima\\file.safetensors") is called, or '' to show the value as it is (file names on, or no file here). */
 export function nameForValue(found, value) {
     if (showsFileNames()) return '';

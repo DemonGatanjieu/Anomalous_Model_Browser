@@ -17,11 +17,10 @@ import { openPopupMenu } from './ui_popup_menu.js';
 import { renderStaleBar } from './ui_preset_stale.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { workflowParams } from './ui_param_set_keys.js';
-import { changesBetween } from './preset_changes.js';
+import { changesBetween, filesBetween } from './preset_changes.js';
 import { textDifference } from './param_compare.js';
 import { paramLabel, shownValue } from './reading_view.js';
 import { shownFlow } from './ui_recipe_flow.js';
-import { recordedHash } from './recipe_identity.js';
 import { shortName } from './recipe_flow.js';
 
 const MAX_ASKED = 64; // signatures the server takes at once
@@ -29,8 +28,8 @@ const SHOWN = 8; // changes shown in full before "N more"
 const SHOWN_NODES = 4;
 const SHOWN_WORDS = 160; // of each side of a changed text
 export const signatureOf = data => data?.parameter_signature?.value || '';
-/** What changesBetween tells one file from another by, for the cards (presets, versions) `was` and `now`. */
-export const hashesOf = (was, now) => [was, now].map(data => (node, file) => recordedHash(data, node, file));
+/** What tells the model files of the cards (presets, versions) `was` and `now` apart, by what the page has read. */
+export const filesOf = (ctx, was, now) => filesBetween(was, now, [ctx.recipe, ...(ctx.versions?.data.values() || [])], ctx.modelIndex);
 
 /** What preset `notebook` sets unlike the workflow's own values, in words' order; null when they cannot be compared. */
 export function presetChanges(ctx, notebook) {
@@ -38,7 +37,7 @@ export function presetChanges(ctx, notebook) {
     if (!workflow || !ctx.recipe.workflow) return null;
     try {
         const { flow } = shownFlow(ctx, notebook);
-        return changesBetween(workflowParams(ctx.recipe.workflow), workflowParams(workflow), (node, widget) => paramLabel(flow, node.id, widget), hashesOf(ctx.recipe, notebook.data));
+        return changesBetween(workflowParams(ctx.recipe.workflow), workflowParams(workflow), (node, widget) => paramLabel(flow, node.id, widget), filesOf(ctx, ctx.recipe, notebook.data));
     } catch (error) {
         console.warn('[AMB] Preset not compared with its workflow.', error);
         return null;
@@ -78,8 +77,8 @@ function paintNodes(item, { kind, nodes }) {
     if (nodes.length > SHOWN_NODES) appendText(item, 'span', t('versionMoreNodes', { count: nodes.length }), 'anomalous-wfd-change-label').title = nodes.map(node => node.label).join('\n');
 }
 
-/** The words of a file that only moved or was renamed; `proven`: the hashes recorded say it is the same model. */
-const PLACE_WORDS = { spelling: ['versionPlaceSpelling', 'versionPlaceSpelling'], folder: ['versionPlaceFolder', 'versionPlaceFolderSame'], name: ['versionPlaceName', 'versionPlaceName'] };
+/** The words of a file that only moved or was renamed, and where the hashes known say it is the same model. */
+const PLACE_WORDS = { spelling: ['versionPlaceSpelling', 'versionPlaceSpelling'], folder: ['versionPlaceFolder', 'versionPlaceFolderSame'], name: ['versionPlaceLikely', 'versionPlaceName'] };
 
 function paintPlace(item, { label, from, to, how, proven }) {
     if (label) appendText(item, 'span', label, 'anomalous-wfd-change-label');

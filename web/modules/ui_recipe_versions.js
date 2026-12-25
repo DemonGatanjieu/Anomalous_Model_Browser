@@ -11,7 +11,7 @@
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
-import { appendChanges, hashesOf, lookUpPictures, signatureOf } from './ui_preset_cards.js';
+import { appendChanges, filesOf, lookUpPictures, signatureOf } from './ui_preset_cards.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { workflowParams } from './ui_param_set_keys.js';
 import { backNotes, versionChanges, versionStates } from './recipe_versions.js';
@@ -30,9 +30,9 @@ export function whenText(time) {
 }
 
 /** What was changed from card `before` to card `after`, in words' order. */
-function changesOf(before, after, cause) {
+function changesOf(ctx, before, after, cause) {
     const flow = readFlow(after.workflow);
-    return versionChanges(workflowParams(before.workflow), workflowParams(after.workflow), (node, widget) => paramLabel(flow, node.id, widget), cause, hashesOf(before, after));
+    return versionChanges(workflowParams(before.workflow), workflowParams(after.workflow), (node, widget) => paramLabel(flow, node.id, widget), cause, filesOf(ctx, before, after));
 }
 
 /** Reads every kept version once, a few at a time, and draws the page again. */
@@ -49,6 +49,7 @@ async function readVersions(ctx) {
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     read.ready = true;
     ctx.rerender();
+    if (!ctx.modelIndex) void ctx.indexRead.then(ctx.rerender); // one model under two names is told by it
 }
 
 async function restore(ctx, state) {
@@ -107,7 +108,7 @@ function madeBy(parent, ctx, state) {
     if (!ctx.versions.ready) return say('versionReading');
     if (!data) return say('versionUnreadable');
     if (!before.data) return say('versionBeforeUnreadable');
-    const changes = changesOf(before.data, data, state.cause);
+    const changes = changesOf(ctx, before.data, data, state.cause);
     if (changes.length) return appendChanges(appendText(parent, 'div', '', 'anomalous-wfd-changes'), changes);
     return say(signatureOf(before.data) === signatureOf(data) ? 'versionSame' : 'versionInner');
 }
@@ -123,7 +124,7 @@ export function withoutPictures(ctx) {
 /** Under the chosen version: what putting it back changes now, what it would then lack, and the button. */
 function putBack(parent, ctx, state) {
     const box = appendText(parent, 'div', '', 'anomalous-ver-back');
-    const changes = changesOf(ctx.recipe, state.data);
+    const changes = changesOf(ctx, ctx.recipe, state.data);
     const { onlyPlace, moved, missing } = backNotes(changes, ctx.modelsOf(state.data), ctx.references);
     const useless = onlyPlace && moved.length > 0;
     appendText(box, 'p', t(onlyPlace ? 'versionBackPlace' : changes.length ? 'versionBackChanges' : 'versionBackSame') + (useless ? t('versionBackPlaceGone') : ''), 'anomalous-ver-words');

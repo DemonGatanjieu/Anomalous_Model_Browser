@@ -51,6 +51,15 @@ class FileIdentityTests(unittest.TestCase):
                 result = models._resolve_from_candidates([{'type': 'vae', 'filename': path.name, 'path': str(path), 'size': path.stat().st_size}], 'a' * 64, path.stat().st_size, require_hash=True)
                 self.assertFalse(result['found'])
 
+    def test_what_the_site_calls_the_file_is_kept_beside_its_name_here(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, 'renamed.safetensors')
+            path.write_bytes(b'p' * 2048)
+            files = [{'name': 'animaTile_v20.safetensors', 'sizeKB': 2, 'hashes': {'SHA256': 'a' * 64}},
+                     {'name': 'vae.safetensors', 'sizeKB': 5, 'hashes': {'SHA256': 'b' * 64}}]
+            path.with_suffix('.info').write_text(json.dumps({'id': 7, 'modelId': 3, 'files': files}))
+            self.assertEqual(metadata.get_metadata(str(path))['site_file'], 'animaTile_v20.safetensors')
+
     def test_legacy_offline_hash_requires_reverification_and_keeps_notes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, 'fixture.safetensors')

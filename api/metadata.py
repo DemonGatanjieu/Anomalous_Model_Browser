@@ -108,6 +108,7 @@ def _read_metadata(file_path, *, inspect_header=True):
         "hash_algorithm": "sha256",
         "hash_scope": "file",
         "hash_source": "",
+        "site_file": "",  # what the site it was matched on calls this very file, whatever it is named here
         "custom_name": "",
         "custom_notes": "",
         "prompt_words": "",  # a LoRA's word pack: the user's own words for its prompt, comma parted (lora_words.js)
@@ -195,6 +196,7 @@ def _read_metadata(file_path, *, inspect_header=True):
                     if version_id is not None and isinstance(data.get("model"), dict) and isinstance(data.get("name"), str):
                         metadata["version_name"] = data["name"].strip()
                     if hash_val: metadata["hash"] = hash_val
+                    if selected_file and isinstance(selected_file.get("name"), str): metadata["site_file"] = selected_file["name"].strip()[:300]
                     if "anomalous_custom_name" in data and data["anomalous_custom_name"]: metadata["custom_name"] = data["anomalous_custom_name"]
                     if "anomalous_custom_notes" in data and data["anomalous_custom_notes"]: metadata["custom_notes"] = data["anomalous_custom_notes"]
                     if "anomalous_source_url" in data and data["anomalous_source_url"]: metadata["source_url"] = data["anomalous_source_url"]

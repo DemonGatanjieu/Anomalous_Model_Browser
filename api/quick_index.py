@@ -26,7 +26,8 @@ def _words(meta):
 
 def compact_models(models, scan_state=False):
     """`models` (the shape GET /anomalous/all_scan_models gives) in a few words each; with `scan_state`, also
-    what its card badge needs (`scan`, SCAN_FIELDS). `veil`: what you hid yourself (media_veils.py); a list
+    what its card badge needs (`scan`, SCAN_FIELDS) and what tells one file under two names (`sha256`, `size`, `site_file`:
+    what Civitai calls the file). `veil`: what you hid yourself (media_veils.py); a list
     that offers models leaves out "hide", a name lookup keeps it."""
     seen, found = set(), []
     veils = media_veils.state()
@@ -63,6 +64,7 @@ def compact_models(models, scan_state=False):
             entry["group"] = model.get("group") or folder
             entry["group_order"] = model.get("group_order")
             entry["scan"] = {field: meta.get(field) for field in SCAN_FIELDS}
+            entry.update(sha256=str(meta.get("hash") or "").lower(), size=model.get("size_bytes") or 0, site_file=meta.get("site_file") or "")
         found.append(entry)
     return found
 
