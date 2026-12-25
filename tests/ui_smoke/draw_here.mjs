@@ -28,6 +28,22 @@ export async function exerciseDrawHere(page, { check }, origin) {
     await shelf('controls').locator(`.anomalous-shelf-cover:first-child img[src*="${encodeURIComponent(newest.id)}"]`).waitFor(); // not what an earlier visit saw
     assert.ok(Number(await shelf('controls').locator('.anomalous-shelf-count').innerText()) > 0);
     assert.match(await shelf('combos').innerText(), /存成一套/, 'with none yet: how the first comes in');
+    // Every tile's page has the way back to Home in its header, to where Home was scrolled; opened from the rail it has none.
+    const back = loc('#anomalous-page-back'), home = loc('#anomalous-home-panel');
+    for (const kind of ['words', 'models', 'combos', 'workflows', 'pictures', 'controls']) {
+        await shelf(kind).locator('.anomalous-shelf-open').scrollIntoViewIfNeeded();
+        const at = await home.evaluate(node => node.scrollTop);
+        await shelf(kind).locator('.anomalous-shelf-open').click();
+        assert.equal((await back.innerText()).trim(), '主页', kind);
+        assert.equal(await loc('#anomalous-list-toggle').isVisible(), kind === 'models', 'no greyed button beside it');
+        await back.click();
+        await home.waitFor();
+        assert.equal(await back.isVisible(), false);
+        assert.equal(await home.evaluate(node => node.scrollTop), at, kind);
+    }
+    await loc('#anomalous-rail [data-page="models"]').first().click();
+    assert.equal(await back.isVisible(), false);
+    await loc('#anomalous-rail [data-page="home"]').first().click();
     await shelf('controls').locator('.anomalous-shelf-open').click();
     assert.match(newest.id, /^draft:/);
     await loc('.anomalous-control-tabs [data-kind="draft"][aria-selected="true"]').waitFor(); // on it, and chosen

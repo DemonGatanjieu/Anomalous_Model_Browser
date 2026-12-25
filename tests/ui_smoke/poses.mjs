@@ -280,16 +280,14 @@ export async function exercisePoses(page, { shell, check }) {
     await open();
     await loc('#anomalous-dock-btn').click();
     await loc('#anomalous-container.anomalous-docked').waitFor();
-    // Docked poses fold the 60px nav rail away and turn the header toggle into a direct Back button (mini-widget feel).
+    // Docked poses fold the 60px nav rail away: the header has the way back to the page before (mini-widget feel).
     assert.equal(await loc('#anomalous-rail').isVisible(), false, 'Rail folds away in docked pose library');
-    const railToggle = loc('#anomalous-list-toggle');
-    assert.equal(await railToggle.isDisabled(), false, 'Header button turns into Back in docked pose library');
-    assert.match(await railToggle.getAttribute('class'), /is-back-mode/);
-    assert.match(await railToggle.getAttribute('aria-label'), /返回/);
-    assert.equal((await railToggle.innerText()).trim(), '返回', 'Docked back button shows readable label');
-    const backBox = await railToggle.boundingBox();
+    const back = loc('#anomalous-page-back'), railToggle = loc('#anomalous-list-toggle');
+    assert.match(await back.getAttribute('aria-label'), /返回/);
+    assert.ok((await back.innerText()).trim(), 'It names the page it goes to');
+    const backBox = await back.boundingBox();
     assert.ok(backBox.width >= 64 && backBox.height >= 32, 'Docked back button is large enough to click comfortably');
-    await railToggle.click();
+    await back.click();
     await loc('#anomalous-rail').waitFor();
     assert.equal(await loc('#anomalous-container').getAttribute('data-page') !== 'poses', true, 'Back returns from docked pose library');
     await loc('#anomalous-poses-btn').click();

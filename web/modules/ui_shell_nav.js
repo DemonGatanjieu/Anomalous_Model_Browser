@@ -1,8 +1,9 @@
 /**
  * Page navigation for the shell: `owner.goTo(page)` for the rail, the home cards and the
  * domain switch; which page shows its list column (and whether that list is open); the
- * page title in the header; the page reopened next time; the number keys 1-9 to the pages
- * shown on the rail while the browser is open (shell_open_rules.js).
+ * page title in the header, and before it the way back to Home for a page opened from Home;
+ * the page reopened next time; the number keys 1-9 to the pages shown on the rail while the
+ * browser is open (shell_open_rules.js).
  *
  * Pages: home, activity, ai (the AI workbench), models, gallery, poses, prompts (Prompt Studio, which can also move beside the
  * canvas), voices, script, audio-gallery (base pages); recipes, combos (workspaces over the base
@@ -24,7 +25,6 @@ import { visibleRailTools } from './ui_rail_tools.js';
 import { captureReturnState, restoreReturnState } from './ui_canvas_node_hint.js';
 
 const LAST_PAGE_KEY = 'anomalous_last_page';
-const BACK_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>';
 const REMEMBERED = new Set(['home', 'activity', 'ai', 'models', 'gallery', 'prompts', 'poses', 'voices', 'script', 'audio-gallery']);
 const AUDIO_PAGES = new Set(['voices', 'script', 'audio-gallery']);
 // The audio tab (browser.switchAudioTab) of each audio page.
@@ -61,15 +61,16 @@ export function startPage() {
 }
 
 /**
- * Wires navigation onto `owner`. `rail`: from createShellRail; `listToggle`: the header's
- * list button; `title`: the header's page title element.
+ * Wires navigation onto `owner`. `rail`: from createShellRail; `back` and `listToggle`: the
+ * header's back and list buttons; `title`: the header's page title element.
  */
-export function installShellNavigation(owner, { container, rail, listToggle, title }) {
+export function installShellNavigation(owner, { container, rail, back, listToggle, title }) {
     let current = null;
     let lastVoiceView = 'voices'; // the rail's Voices entry reopens the view used last
     let poseReturnState = null; // page opened before entering Pose Library, for the docked back button
-    const listIconHtml = listToggle.innerHTML;
-    let listIconMode = 'list';
+    let pressedHome = false; // the last press was on Home itself: what opens now was opened from there
+    let fromHome = false;
+    document.addEventListener('click', (e) => { pressedHome = owner.homePanel.contains(e.target); }, true);
     const narrow = () => container.clientWidth > 0 && container.clientWidth < NARROW_PX;
 
     const setTitle = (page) => {
@@ -88,37 +89,29 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         else owner.goTo('home');
     };
 
-    const setToggleIcon = (mode) => {
-        if (mode === 'back') {
-            const text = t('poseBack');
-            if (listIconMode !== 'back') {
-                listIconMode = 'back';
-                listToggle.innerHTML = `${BACK_ICON}<span class="anomalous-list-toggle-label"></span>`;
-            }
-            const span = listToggle.querySelector('.anomalous-list-toggle-label');
-            if (span && span.textContent !== text) span.textContent = text;
-            return;
-        }
-        if (listIconMode === mode) return;
-        listIconMode = mode;
-        listToggle.innerHTML = listIconHtml;
+    // The way back, by the name of the page it goes to: Home, when one of Home's own buttons opened this page (settings
+    // has its own); and the page before the poses where those fold the rail away. An open pose has a Back of its own.
+    const syncBack = () => {
+        const page = container.dataset.page;
+        const folded = page === 'poses' && poseCompact();
+        const target = folded && poseReturnState?.page || 'home';
+        back.hidden = page === 'home' || page === 'settings' || !(folded || fromHome) || (page === 'poses' && poseEditing());
+        back.lastElementChild.textContent = owner.pageDisplayName(target);
+        const label = t('pageBackTo', { page: owner.pageDisplayName(target) });
+        back.setAttribute('aria-label', label);
+        back.dataset.ambTooltip = label;
     };
+    back.onclick = () => (container.dataset.page === 'poses' ? returnFromPoses() : owner.goTo('home'));
 
     const syncRailToggle = (page = current) => {
         const key = LIST_KEYS[page];
-        const editing = page === 'poses' && poseEditing();
-        const backMode = !key && page === 'poses' && !editing && poseCompact();
-        const railMode = !key && page === 'poses' && editing;
+        const railMode = page === 'poses' && poseEditing();
         if (!railMode && page === 'poses') container.classList.remove('is-rail-peek');
         const peeking = railMode && container.classList.contains('is-rail-peek');
         rail.root.toggleAttribute('data-anomalous-escape', peeking);
-        setToggleIcon(backMode ? 'back' : 'list');
-        const backTarget = poseReturnState?.page && poseReturnState.page !== 'poses' ? poseReturnState.page : 'home';
-        const label = backMode
-            ? t('poseBackTo', { page: owner.pageDisplayName?.(backTarget) || backTarget })
-            : t(railMode ? 'railToggle' : 'sidebarToggle');
-        listToggle.disabled = !key && !backMode && !railMode;
-        listToggle.classList.toggle('is-back-mode', backMode);
+        syncBack();
+        const label = t(railMode ? 'railToggle' : 'sidebarToggle');
+        listToggle.disabled = !key && !railMode;
         listToggle.classList.toggle('is-rail-mode', railMode);
         listToggle.setAttribute('aria-label', label);
         listToggle.dataset.ambTooltip = label;
@@ -176,6 +169,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         const page = railPageForKey(e, [...rail.visiblePages(), ...tools]);
         if (!page || dialogOpen()) return;
         e.preventDefault();
+        pressedHome = false;
         const tool = tools.find(item => item.page === page);
         if (tool) tool.open(owner);
         else owner.goTo(page === 'voices' ? lastVoiceView : page);
@@ -185,7 +179,6 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         if (listToggle.disabled) return;
         if (!LIST_KEYS[current] && current === 'poses') {
             if (poseEditing()) owner.peekRail();
-            else if (poseCompact()) returnFromPoses();
             return;
         }
         const closed = !container.classList.contains('anomalous-sidebar-closed');
@@ -294,6 +287,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
             if (container.classList.contains('is-rail-peek')) owner.peekRail(false);
             return;
         }
+        if (page !== current) fromHome = pressedHome;
         if (fromRail && page === 'voices') page = lastVoiceView;
         if (page === 'recipes' || page === 'combos' || page === 'saves') {
             lockReveals();
@@ -348,6 +342,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
     /** Scan, doctor and assistant: image-side pages without a rail entry, opened from the tools. */
     owner.enterToolPage = (page) => {
         owner.clearCanvasHintReturn?.();
+        if (page !== current) fromHome = pressedHome;
         if (owner.nbPanel?.style.display === 'flex') owner.closeWorkspace();
         useDomain('visual');
         current = page;
@@ -364,6 +359,7 @@ export function installShellNavigation(owner, { container, rail, listToggle, tit
         owner.clearCanvasHintReturn?.();
         rail.setActive(page);
         setTitle(page);
+        syncBack();
         owner.refreshCanvasNodeHint?.();
     };
 

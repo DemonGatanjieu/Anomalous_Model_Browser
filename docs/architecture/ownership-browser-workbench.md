@@ -213,7 +213,8 @@
   an open page under More lights More instead. `ui_shell_nav.js` owns page
   navigation (`goTo`): the domain each page needs, which pages have a list and whether
   it is open (remembered per page; closed and overlaying below 760 px), the header's
-  page title, and the page reopened next time. `canvas_node_hint.js` (pure node capability
+  page title, the way back before it (to Home from a page one of Home's own buttons opened; to the page before from the
+  poses where they fold the rail away), and the page reopened next time. `canvas_node_hint.js` (pure node capability
   classification, ignoring multi-selection) and `ui_canvas_node_hint.js` (header discovery
   pill, calm accent dot on the matching rail icon, and one-click return strip inside Current
   node / Prompt Studio) let users notice and jump to a selected canvas node while AMB stays

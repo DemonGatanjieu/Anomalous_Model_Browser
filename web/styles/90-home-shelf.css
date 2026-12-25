@@ -24,3 +24,29 @@
 .anomalous-shelf-cover > .amb-mask-control { display: none; }
 .anomalous-shelf-cover > .amb-combo-placeholder { display: block; padding: 5px 6px; color: var(--amb-text-soft); font-size: 11px; line-height: 1.35; text-align: start; overflow-wrap: anywhere; }
 .anomalous-shelf-none, .anomalous-shelf-names { display: -webkit-box; margin: 0; overflow: hidden; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+/* The way back, before the title; the greyed list button gives it its place. !important: the header's own button size
+   (08-theme-gallery-overrides.css) is. */
+#anomalous-header #anomalous-page-back {
+    gap: 6px !important;
+    height: auto !important;
+    min-block-size: 34px !important;
+    min-inline-size: 68px !important;
+    padding: 0 12px 0 10px !important;
+    border-radius: 8px !important;
+    border-color: var(--amb-border-strong) !important;
+    background: rgba(var(--amb-ink-rgb), 0.07) !important;
+    color: var(--amb-text-main) !important;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+#anomalous-header #anomalous-page-back:hover { background: rgba(var(--amb-ink-rgb), 0.13) !important; }
+#anomalous-header #anomalous-page-back[hidden],
+#anomalous-page-back:not([hidden]) ~ #anomalous-list-toggle:disabled { display: none !important; }
+/* Docked, the models' search leaves no room for the title; the rail beside it names the page. */
+#anomalous-container.anomalous-docked[data-page="models"] #anomalous-page-back:not([hidden]) ~ .anomalous-page-title { display: none; }
+@media (pointer: coarse) {
+    #anomalous-header #anomalous-page-back { min-block-size: 40px !important; }
+}

@@ -26,6 +26,7 @@ import { renderFolderColumn } from './ui_folder_list.js';
 import { createModelSearch } from './ui_model_search.js';
 import { attachModelDrop } from './ui_model_import.js';
 import { installCanvasNodeHint } from './ui_canvas_node_hint.js';
+import { icon } from './ui_ai_icons.js';
 
 const SIDEBAR_ICONS = {
     DOCK: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`,
@@ -132,12 +133,15 @@ export function createDOM() {
         const rightGroup = document.createElement('div');
         rightGroup.className = 'anomalous-header-group anomalous-header-right';
 
+        const back = headerButton('anomalous-page-back', '', '');
+        back.append(icon('arrowLeft', 15), document.createElement('span'));
+        back.hidden = true;
         const listToggle = headerButton('anomalous-list-toggle', SIDEBAR_ICONS.LIST, t('sidebarToggle'));
         const pageTitle = document.createElement('span');
         pageTitle.className = 'anomalous-page-title';
         this.headerLeadTools = document.createElement('div'); // a page's own, before its title (the AI page's task list button)
         this.headerLeadTools.className = 'anomalous-header-page-tools is-lead';
-        leftGroup.append(listToggle, this.headerLeadTools, pageTitle);
+        leftGroup.append(back, listToggle, this.headerLeadTools, pageTitle);
 
         // A book and "Guide" (a lone "!" read as an error); the word follows the language (data-anomalous-i18n-key).
         const updateNoticeBtn = headerButton('anomalous-update-notice-btn', SIDEBAR_ICONS.GUIDE, t('updateGuideNoticeTooltip'));
@@ -250,7 +254,7 @@ export function createDOM() {
         new MutationObserver(syncWorkspaceOpen).observe(this.nbPanel, { attributes: true, attributeFilter: ['style'] });
         this.modal.appendChild(container);
 
-        installShellNavigation(this, { container, rail, listToggle, title: pageTitle });
+        installShellNavigation(this, { container, rail, back, listToggle, title: pageTitle });
         installCanvasNodeHint(this, { rightGroup, before: this.headerTools });
         watchCanvasChanges(this);
         watchOpenedWorkflows();
