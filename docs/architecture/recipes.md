@@ -219,16 +219,21 @@ Saving or updating a recipe creates a new snapshot, equal to the recipe's own va
 the details leave it out of the list. The details are a two-pane browser: the left pane selects a notebook and the right pane
 prominently identifies the active name and timestamp. Selection requests carry a
 token so an older gallery response cannot overwrite a newer selection. Parameter
-result matching uses the separate `sha256-params-v2` signature: node types and their saved values, a run's seeds left out.
+result matching uses the separate `sha256-params-v2` signature: node types and their saved values, a run's seeds left out;
+those of the subgraphs the workflow uses count too, each subgraph once (`_used_nodes`), beside what its box holds.
 
 What a seed is, one rule (`_volatile_widget_indexes`, `workflow_schema.py`; `isVolatileWidget`, `node_material_actions.js`,
 for live widgets): KSampler's and KSamplerAdvanced's own place, a number with ComfyUI's after-run choice beside it in any
-node, a number named seed (saved values are named only when the file names them all), and the first number of a seed node
+node, a number named seed (by `widgets_values_named`, which ComfyUI writes beside the values, else by the inputs when they
+name them all: a picture's workflow keeps only the wired ones), and the first number of a seed node
 (rgthree's Seed drops the after-run choice). A Primitive's number set to `fixed` is a chosen value, as widths and steps
-are kept there. v1 knew the two samplers only; for workflows of those, v1 and v2 give the same value. A signature an
+are kept there. v1 knew the two samplers only and read no subgraph; for workflows of those without one, v1 and v2 give the same value. A signature an
 earlier rule gave is worked out again as a card, version or preset is given to the page (`_with_current_signature`, a
-fraction of a millisecond) and the file is not rewritten; pictures' signatures are never stored. The signature reads the top level
-only: a value inside a subgraph is not in it.
+fraction of a millisecond) and the file is not rewritten; pictures' signatures are never stored.
+
+A preset is put on a workflow level by level, the workflow's own nodes, then those of each subgraph it uses
+(`assertRecipeSkeleton`, `recipe_actions.js`), and is compared with it the same way (`save_back_changes.js` `valueChanges`).
+A value shown on a subgraph's box is the box's own and wins over the one inside, as in ComfyUI.
 
 “New parameter note” clones the selected recipe/snapshot into an editable draft
 and saves a new immutable snapshot. Rename uses the dedicated parameter endpoint

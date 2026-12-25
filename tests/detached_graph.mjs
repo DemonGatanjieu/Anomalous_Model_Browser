@@ -36,4 +36,20 @@ assert.equal(cleared, 3);
 await assert.rejects(readDetached(workflow, async () => { throw new Error('bad'); }), /bad/);
 assert.equal(cleared, 4);
 
+// The box of a subgraph not opened yet, and a node this computer lacks: the values get the names the file, or the subgraph, has for them.
+const standIn = (type, values, more) => ({ type, inputs: [], widgets: values.map((value, at) => ({ name: at ? `UNKNOWN_${at}` : 'UNKNOWN', value })), ...more });
+const placed = [
+    standIn('pack', ['a night', 20], { inputs: [{ name: 'image' }, { name: 'text', widget: { name: 'text' } }] }),
+    standIn('Not here', [5, 'fixed'], { last_serialization: { widgets_values_named: { seed: 5, control_after_generate: 'fixed' } } }),
+    standIn('Not here either', [5]),
+    { type: 'KSampler', widgets: [{ name: 'steps', value: 20 }] },
+];
+const inside = [standIn('Not here', [1], { last_serialization: { widgets_values_named: { cfg: 1 } } })];
+globalThis.LiteGraph = { LGraph: class {
+    configure() { this._nodes = placed; this.subgraphs = new Map([['pack', { _nodes: inside, inputs: [{ name: 'text' }, { name: 'image' }, { name: 'steps' }] }]]); }
+    clear() {}
+} };
+const namesOf = nodes => nodes.map(node => node.widgets.map(widget => widget.name).join(' '));
+readDetached(workflow, () => assert.deepEqual([namesOf(placed), namesOf(inside)], [['text steps', 'seed control_after_generate', 'UNKNOWN', 'steps'], ['cfg']]));
+
 console.log('detached_graph ok');

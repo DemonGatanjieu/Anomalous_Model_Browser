@@ -341,9 +341,11 @@ expected by dependent surfaces.
 
 Partial Recipe Append clones serialized nodes, remaps IDs and links, supports
 groups, and rolls back everything it created on failure. It never calls
-`loadGraphData` on the live graph and rejects unsupported subgraph definitions
-until they have a complete remapping path. Complete recipes use
-`loadGraphData` intentionally so ComfyUI owns new-workflow canvas creation.
+`loadGraphData` on the live graph. One with subgraphs has no such remapping and
+opens like a complete recipe (`ui_recipe_info.js` `isAppended`). Complete recipes use
+`loadGraphData` intentionally so ComfyUI owns new-workflow canvas creation. A canvas is
+partial when nothing in it puts something out or a needed input is open, inside its
+subgraphs too (`recipe_parser.js` `analyseRecipeScope`).
 
 `graph_splice.js` decides where a LoRA loader goes (`planLoraInsertion`) and wires it
 (`spliceLora`), for Current node's insert buttons and the MCP `add_lora` alike. The insert

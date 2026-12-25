@@ -1,16 +1,18 @@
 // node tests/save_back_changes.mjs — what a canvas has unlike the saved workflow it came from
 // (save_back_changes.js): one model put in two nodes and a LoRA row's switch said once with every place they are
-// at; a value inside a subgraph, or a node added, is nothing a preset can hold; a value shown on the subgraph's
-// box is not said twice; a file that only moved is no change. One change put back leaves the others, and a model
-// swapped at the other nodes that still use the old one. And a preset opened (recipe_actions.js
-// workflowWithValues) gives its values and its switched-off nodes, the seeds left out of all comparing.
+// at; a node added is nothing a preset can hold; a value shown on the subgraph's box is not said twice; a file that
+// only moved is no change. One change put back leaves the others, and a model swapped at the other nodes that still
+// use the old one. And a preset opened (recipe_actions.js: workflowWithValues, and on the canvas) gives its values and
+// its switched-off nodes, inside a subgraph too, the seeds left out of all comparing; the workflow a preset's
+// changed nodes go to keeps its own values (save_back.js keepingValues).
 import assert from 'node:assert/strict';
 import './load_order/page.mjs';
 
 const host = {};
 globalThis.__loadOrderStand = host;
 const { readWhole, wholeChanges, sameModelElsewhere, putInPlace, valuesMark } = await import('../web/modules/save_back_changes.js');
-const { workflowWithValues } = await import('../web/modules/recipe_actions.js');
+const { applyRecipeParametersToCanvas, workflowWithValues } = await import('../web/modules/recipe_actions.js');
+const { keepingValues } = await import('../web/modules/save_back.js');
 
 const widget = (name, value) => ({ name, value });
 const node = (id, type, widgets, mode = 0) => ({ id, type, title: type, mode, inputs: [], widgets, widgets_values: widgets.map(item => item.value) });
@@ -76,7 +78,7 @@ const kinds = found => found.changes.map(change => change.kind);
     assert.deepEqual([kinds(shown), shown.fits], [['text'], true], 'shown on its box: said once, a preset holds it');
     set(live.subgraphs.get('box'), 8, 'steps', 12);
     const inside = wholeChanges(base, readWhole(live));
-    assert.deepEqual([kinds(inside), inside.fits], [['text', 'value'], false], 'a preset does not reach inside');
+    assert.deepEqual([kinds(inside), inside.fits], [['text', 'value'], true], 'a preset holds what is inside too');
     host.graph = live;
     putInPlace(host, live, inside.places.get(inside.changes[1]));
     assert.equal(live.subgraphs.get('box').getNodeById(8).widgets[2].value, 8, 'put back inside');
@@ -117,6 +119,36 @@ const kinds = found => found.changes.map(change => change.kind);
     assert.deepEqual(opened.nodes.map(item => [item.widgets_values, item.mode]), [[[5, 'fixed', 30], 0], [['l', 0.5], 4]]);
     assert.deepEqual([opened.extra, card.nodes[0].widgets_values], [{ kept: true }, [1, 'fixed', 20]], 'the card is left as it is');
     assert.throws(() => workflowWithValues({ nodes: [] }, preset), /skeleton/);
+}
+
+{ // a preset opened that changes what is inside a subgraph, and one inside that
+    const sampler = (steps, mode = 0) => ({ id: 2, type: 'KSampler', widgets_values: [1, 'fixed', steps], mode });
+    const packed = (steps, size, mode) => ({
+        nodes: [{ id: 1, type: 'pack', widgets_values: [] }],
+        definitions: { subgraphs: [{ id: 'pack', nodes: [sampler(steps, mode), { id: 3, type: 'deep', widgets_values: [] }] }, { id: 'deep', nodes: [{ id: 2, type: 'EmptyLatentImage', widgets_values: [size] }] }] },
+    });
+    const inside = workflow => workflow.definitions.subgraphs.map(item => item.nodes[0].widgets_values.at(-1));
+    const card = packed(20, 512);
+    assert.deepEqual([inside(workflowWithValues(card, packed(30, 1024))), inside(card)], [[30, 1024], [20, 512]]);
+    const other = packed(30, 1024);
+    other.definitions.subgraphs[1].nodes.push({ id: 9, type: 'SaveImage' });
+    assert.throws(() => workflowWithValues(card, other), /skeleton nodes: SaveImage/, 'its nodes do not match inside');
+    assert.throws(() => workflowWithValues({ ...card, definitions: undefined }, card), /skeleton/);
+
+    const live = graph({ nodes: [node(1, 'pack', [])], inner: {
+        pack: [node(2, 'KSampler', [widget('seed', 77), widget('control_after_generate', 'fixed'), widget('steps', 20)]), node(3, 'deep', [])],
+        deep: [node(2, 'EmptyLatentImage', [widget('width', 512)])],
+    } });
+    live.serialize = () => packed(20, 512);
+    host.graph = live;
+    assert.equal(applyRecipeParametersToCanvas({ workflow: packed(30, 1024, 4) }).nodes, 4);
+    const [steps, size] = [live.subgraphs.get('pack').getNodeById(2), live.subgraphs.get('deep').getNodeById(2)];
+    assert.deepEqual([steps.widgets.map(item => item.value), steps.mode, size.widgets[0].value], [[77, 'fixed', 30], 4, 1024], 'the seed stays');
+
+    const more = packed(30, 1024);
+    more.definitions.subgraphs[0].nodes.push({ id: 5, type: 'PreviewImage' });
+    const kept = keepingValues(more, card);
+    assert.deepEqual([inside(kept), kept.definitions.subgraphs[0].nodes.length, inside(more)], [[20, 512], 3, [30, 1024]], 'the card takes the node, not the preset\'s values');
 }
 
 console.log('save_back_changes: ok');

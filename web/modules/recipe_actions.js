@@ -71,15 +71,30 @@ function matchSkeleton(sourceWorkflow, candidateWorkflow) {
     return { matches, missing, sourceCount: sourceNodes.length, candidateCount: candidateNodes.length };
 }
 
+/**
+ * The nodes of `candidateWorkflow` that take the values of `sourceWorkflow`'s, level by level: [{ scope, source, matches }],
+ * the workflow's own nodes first (scope ''), then those of each subgraph it uses (scope: its id). Throws when one is missing.
+ */
 export function assertRecipeSkeleton(sourceWorkflow, candidateWorkflow) {
-    const result = matchSkeleton(sourceWorkflow, candidateWorkflow);
-    if (result.missing.length) {
-        const error = new Error(`Missing recipe skeleton nodes: ${result.missing.join(', ')}`);
+    const inside = (workflow, id) => (workflow?.definitions?.subgraphs || []).find((item) => item?.id === id);
+    const levels = [{ scope: '', source: sourceWorkflow, candidate: candidateWorkflow }];
+    const missing = [];
+    for (const level of levels) { // the subgraphs a level uses are read after it
+        const result = matchSkeleton(level.source, level.candidate);
+        level.matches = result.matches;
+        missing.push(...result.missing);
+        for (const scope of new Set(savedNodeRecords(level.source).map(nodeType))) {
+            const source = inside(sourceWorkflow, scope);
+            if (source && !levels.some((other) => other.scope === scope)) levels.push({ scope, source, candidate: inside(candidateWorkflow, scope) });
+        }
+    }
+    if (missing.length) {
+        const error = new Error(`Missing recipe skeleton nodes: ${missing.join(', ')}`);
         error.code = 'recipe_parameter_skeleton_mismatch';
-        error.missing = result.missing;
+        error.missing = missing;
         throw error;
     }
-    return result;
+    return levels;
 }
 
 /**
@@ -88,34 +103,35 @@ export function assertRecipeSkeleton(sourceWorkflow, candidateWorkflow) {
  */
 export function workflowWithValues(workflow, source) {
     const copy = cloneJson(workflow);
-    const { matches } = assertRecipeSkeleton(source, copy);
-    for (const from of savedNodeRecords(source)) {
-        const node = matches.get(String(from.id));
-        if (!node) continue;
-        if (Array.isArray(from.widgets_values)) node.widgets_values = cloneJson(from.widgets_values);
-        if (from.widgets_values_named) node.widgets_values_named = cloneJson(from.widgets_values_named);
-        node.mode = from.mode ?? 0;
+    for (const level of assertRecipeSkeleton(source, copy)) {
+        for (const from of savedNodeRecords(level.source)) {
+            const node = level.matches.get(String(from.id));
+            if (Array.isArray(from.widgets_values)) node.widgets_values = cloneJson(from.widgets_values);
+            if (from.widgets_values_named) node.widgets_values_named = cloneJson(from.widgets_values_named);
+            node.mode = from.mode ?? 0;
+        }
     }
     return copy;
 }
 
-/** Puts a preset on a matching graph: its values and which nodes are switched off, with rollback. */
+/** Puts a preset on a matching graph, inside its subgraphs too: its values and which nodes are switched off, with rollback. */
 export function applyRecipeParametersToCanvas(source) {
-    const graph = app.graph;
+    const graph = app.rootGraph || app.graph;
     const sourceWorkflow = source?.workflow;
     const candidateWorkflow = graph?.serialize?.();
     if (!graph || !sourceWorkflow || !candidateWorkflow) throw new Error('recipe_parameter_apply_unavailable');
-    const skeleton = assertRecipeSkeleton(sourceWorkflow, candidateWorkflow);
-    const sourceNodes = savedNodeRecords(sourceWorkflow);
+    const sourceNodes = assertRecipeSkeleton(sourceWorkflow, candidateWorkflow).flatMap(({ scope, source: level, matches }) => {
+        const inside = scope ? graph.subgraphs.get(scope) : graph;
+        return savedNodeRecords(level).map((node) => ({ sourceNode: node, targetRecord: matches.get(String(node.id)), inside }));
+    });
     const changes = [];
     const modes = [];
-    for (const sourceNode of sourceNodes) {
-        const targetRecord = skeleton.matches.get(String(sourceNode.id));
-        if (!targetRecord || !Array.isArray(sourceNode.widgets_values)) continue;
+    for (const { sourceNode, targetRecord, inside } of sourceNodes) {
+        if (!Array.isArray(sourceNode.widgets_values)) continue;
         // `candidateWorkflow` is a serialized graph and intentionally has no
         // live widget objects. Resolve the matched record back to ComfyUI's
         // runtime node before reading callbacks or writing widget values.
-        const target = liveNodeById(graph, targetRecord.id);
+        const target = liveNodeById(inside, targetRecord.id);
         if (!target) {
             const error = new Error(`Could not resolve live node ${targetRecord.id} on ${nodeType(targetRecord)}`);
             error.code = 'recipe_parameter_node_unavailable';
@@ -272,7 +288,7 @@ function connectLink(link, idMap, graph) {
     return Boolean(result);
 }
 
-/** Merge one serialized workflow into the live graph as one rollback-able action. */
+/** Merge one serialized workflow into the live graph as one rollback-able action; none with subgraphs (ui_recipe_info.js isAppended). */
 export function appendRecipeToCanvas(recipe) {
     const graph = app.graph;
     const savedNodes = savedNodeRecords(recipe?.workflow);
@@ -280,9 +296,6 @@ export function appendRecipeToCanvas(recipe) {
     const savedGroups = savedGroupRecords(recipe?.workflow);
     if (!graph || !savedNodes.length) throw new Error('recipe_append_empty');
     if (typeof globalThis.LiteGraph?.createNode !== 'function') throw new Error('recipe_append_unsupported');
-    if (recipe?.workflow?.definitions?.subgraphs?.length) {
-        throw new Error('recipe_append_subgraphs_unsupported');
-    }
     if (savedGroups.length && typeof globalThis.LiteGraph?.LGraphGroup !== 'function') {
         throw new Error('recipe_append_groups_unsupported');
     }

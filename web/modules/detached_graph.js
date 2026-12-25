@@ -18,12 +18,30 @@ export function freshId() {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/**
+ * ComfyUI knows a subgraph's box only once its workflow was opened, as it does not know a node this computer lacks:
+ * a plain node stands in, its values without their names ("UNKNOWN_3"). The file gives them, or what the subgraph takes.
+ */
+function nameStandIns(graph) {
+    for (const node of [graph, ...(graph.subgraphs?.values() || [])].flatMap(level => level._nodes || [])) {
+        const widgets = node.widgets || [];
+        if (widgets[0]?.name !== 'UNKNOWN') continue;
+        const wired = new Set((node.inputs || []).filter(input => !input.widget).map(input => input.name));
+        const names = [
+            Object.keys(node.last_serialization?.widgets_values_named || {}),
+            (graph.subgraphs?.get(node.type)?.inputs || []).map(input => input.name).filter(name => !wired.has(name)),
+        ].find(list => list.length === widgets.length);
+        names?.forEach((name, at) => { widgets[at].name = name; });
+    }
+}
+
 /** `workflow` (UI JSON, left untouched) on a new LiteGraph graph with an id of its own. */
 export function detachedGraph(workflow) {
     const copy = JSON.parse(JSON.stringify(workflow));
     copy.id = freshId();
     const graph = new globalThis.LiteGraph.LGraph();
     graph.configure(copy);
+    nameStandIns(graph);
     return graph;
 }
 

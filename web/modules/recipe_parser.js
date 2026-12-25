@@ -442,6 +442,8 @@ export function captureRecipeDraft(graph) {
     };
 }
 
+const HOLLOW = 7; // how LiteGraph draws an input that may stay open (RenderShape.HollowCircle), a subgraph's too, and one of a node this computer lacks
+
 function nodeIsActive(node) {
     return node?.mode !== 2 && node?.mode !== 4;
 }
@@ -453,14 +455,12 @@ function nodeIsOutput(node) {
 function inputIsOptional(node, input) {
     const nodeData = node?.constructor?.nodeData;
     const name = String(input?.name || '');
+    if (input?.shape === HOLLOW || name.includes('.')) return true; // a list that grows ("images.image_2") always shows one slot more
     const modern = Array.isArray(nodeData?.inputs)
         ? nodeData.inputs.find((item) => String(item?.name || '') === name)
         : null;
     if (modern) return modern.isOptional === true || modern.optional === true;
-    if (nodeData?.input?.optional && Object.prototype.hasOwnProperty.call(nodeData.input.optional, name)) return true;
-    if (nodeData?.input?.required && Object.prototype.hasOwnProperty.call(nodeData.input.required, name)) return false;
-    const hollow = globalThis.LiteGraph?.HOLLOW_CIRCLE_SHAPE;
-    return hollow !== undefined && input?.shape === hollow;
+    return Boolean(nodeData?.input?.optional && Object.prototype.hasOwnProperty.call(nodeData.input.optional, name));
 }
 
 function inputHasWidget(node, input) {
@@ -469,22 +469,19 @@ function inputHasWidget(node, input) {
     return Boolean(name && (node?.widgets || []).some((widget) => String(widget?.name || '') === name));
 }
 
-function recipeGraphNodes(graph) {
-    const nodes = [];
-    const seen = new Set();
-    for (const node of graph?._nodes || []) {
-        for (const item of [node, ...(node?.getInnerNodes ? node.getInnerNodes(new Map()) : [])]) {
-            if (!item || seen.has(item)) continue;
-            seen.add(item);
-            nodes.push(item);
-        }
+/** The nodes that run, those inside the subgraphs too: ComfyUI hands these out wrapped, the node itself in `node`. */
+function runningNodes(graph) {
+    const nodes = new Set();
+    for (const node of (graph?._nodes || []).filter(nodeIsActive)) {
+        nodes.add(node);
+        for (const inner of node.getInnerNodes?.(new Map()) || []) nodes.add(inner.node || inner);
     }
-    return nodes;
+    return [...nodes].filter(nodeIsActive);
 }
 
 /** Classify a live graph as an independently runnable workflow or a reusable fragment. */
 export function analyseRecipeScope(graph) {
-    const nodes = recipeGraphNodes(graph).filter(nodeIsActive);
+    const nodes = runningNodes(graph);
     const outputNodeCount = nodes.filter(nodeIsOutput).length;
     let boundaryInputCount = 0;
     for (const node of nodes) {

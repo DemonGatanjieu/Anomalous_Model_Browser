@@ -1,6 +1,6 @@
 // node tests/param_compare.mjs — two sets of workflow parameters side by side.
 import assert from 'node:assert/strict';
-import { compareParams, readParams, shownValue, textDifference } from '../web/modules/param_compare.js';
+import { compareParams, readAllParams, readParams, shownValue, textDifference } from '../web/modules/param_compare.js';
 
 const node = (id, type, widgets, extra = {}) => ({
     id, type, title: type, mode: 0, inputs: [],
@@ -107,5 +107,16 @@ assert.deepEqual(textDifference('steps 20', 'steps 30'), { tags: false, before: 
 assert.equal(shownValue(0.30000000000000004), '0.3');
 assert.equal(shownValue(''), '—');
 assert.equal(shownValue(['x', 1]), '["x",1]');
+
+// Inside a subgraph: beside the workflow's own node of the same number, under the subgraph's name.
+{
+    const packed = (outside, inside) => {
+        const sampler = steps => ({ id: 3, type: 'KSampler', title: 'KSampler', inputs: [], widgets: [{ name: 'steps', value: steps }] });
+        return readAllParams({ links: {}, _nodes: [sampler(outside)], subgraphs: new Map([['pack', { name: 'Second pass', links: {}, _nodes: [sampler(inside)] }]]) });
+    };
+    const { nodes, sameCount } = compareParams(packed(20, 8), packed(20, 12));
+    assert.deepEqual(nodes.map(node => [node.id, node.title, node.rows[0].a, node.rows[0].b]), [['pack:3', 'Second pass › KSampler', 8, 12]]);
+    assert.equal(sameCount, 1);
+}
 
 console.log('param_compare ok');

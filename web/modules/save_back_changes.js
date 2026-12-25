@@ -1,8 +1,9 @@
 /**
- * What a canvas has unlike the saved workflow it came from (ui_canvas_save_back.js), its subgraphs' nodes too:
- * the changes in words' order (preset_changes.js), the nodes put in or taken out, and where each value sits, so
- * one change can be put back alone, or a model swapped at the other nodes that still use the old one. A model
- * file that only moved is no change. Pure but for putInPlace, which writes on the given graph.
+ * What one state of a workflow has unlike another, its subgraphs' nodes too: a preset and its workflow
+ * (ui_preset_cards.js), a version and the one before (recipe_versions.js), a canvas or a page and what is saved
+ * (ui_canvas_save_back.js, ui_page_save_back.js). The changes in words' order (preset_changes.js), the nodes put in
+ * or taken out, and where each value sits, so one change can be put back alone, or a model swapped at the other
+ * nodes that still use the old one. Pure but for putInPlace, which writes on the given graph.
  */
 
 import { applyNodeMaterialValues } from './node_material_actions.js';
@@ -26,35 +27,46 @@ export function valuesMark({ root, inner }) {
 }
 
 /**
- * The changes from `base` to `now` (both readWhole): { changes, places, fits }. `places`: a change → where it is,
- * [{ scope, node, row, part }] (`scope`: the subgraph's id, '' on the canvas itself); the nodes and wires have none.
- * `fits`: a preset can hold all of it, being values of the canvas's own nodes. `labelOf`, `files`: as changesBetween's.
+ * The values changed from `base` to `now` (both readWhole), the workflow's own nodes' first. `labelOf`, `files`: as
+ * changesBetween's. `places` (a Map) is told where each is: [{ scope, node, row, part }] (`scope`: the subgraph's id,
+ * '' for the workflow itself).
  */
-export function wholeChanges(base, now, { labelOf, files } = {}) {
-    const places = new Map();
+export function valueChanges(base, now, { labelOf, files } = {}, places = new Map()) {
     const changes = [];
-    let fits = true;
     const take = (own, set, scope, name, said) => {
         const at = new Map();
         for (const change of changesBetween(own, set, name, files, at)) {
-            if (change.kind === 'place' || at.get(change).every(said)) continue;
+            if (at.get(change).every(said)) continue;
             changes.push(change);
             places.set(change, at.get(change).map(place => ({ scope, ...place })));
-            if (scope) fits = false;
         }
     };
     take(base.root, now.root, '', labelOf, () => false);
-    const nodes = structureBetween(base.root, now.root);
     for (const [id, own] of base.inner) {
-        const set = now.inner.get(id);
-        if (!set) continue;
+        if (!now.inner.has(id)) continue;
         // a value shown on the subgraph's box is the same one inside
-        const outside = [...places.values()].flat().filter(place => now.root.get(place.node)?.type === id).map(place => place.row);
-        take(own, set, id, undefined, ({ row }) => outside.some(one => one.aText === row.aText && one.bText === row.bText));
-        nodes.push(...structureBetween(own, set));
+        const outside = [...places.values()].flat().filter(place => !place.scope && now.root.get(place.node)?.type === id).map(place => place.row);
+        take(own, now.inner.get(id), id, undefined, ({ row }) => outside.some(one => one.aText === row.aText && one.bText === row.bText));
     }
-    if (nodes.length) fits = false;
-    return { changes: [...changes, ...nodes], places, fits };
+    return changes;
+}
+
+/** The nodes put in or taken out from `base` to `now` (both readWhole), or else the wiring, inside the subgraphs too. */
+export const structureChanges = (base, now) => [
+    ...structureBetween(base.root, now.root),
+    ...[...base.inner].flatMap(([id, own]) => (now.inner.has(id) ? structureBetween(own, now.inner.get(id)) : [])),
+];
+
+/**
+ * All that is to save from `base` to `now` (both readWhole): { changes, places, fits }. `places`: a change → where it
+ * is (valueChanges); the nodes and wires have none. `fits`: a preset can hold all of it, being values alone. A model
+ * file that only moved is no change.
+ */
+export function wholeChanges(base, now, names) {
+    const places = new Map();
+    const values = valueChanges(base, now, names, places).filter(change => change.kind !== 'place' || !places.delete(change));
+    const nodes = structureChanges(base, now);
+    return { changes: [...values, ...nodes], places, fits: !nodes.length };
 }
 
 /** The other places of `now` still holding the model file a change took out, as `places` are. */

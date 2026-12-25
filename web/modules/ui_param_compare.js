@@ -14,7 +14,7 @@ import { applyNodeMaterialValues } from './node_material_actions.js';
 import { workflowInPicture } from './off_canvas_runs.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keyParamTest, onKeyParamsChange, toggleKeyParam } from './key_params.js';
-import { compareParams, isLongText, readParams, shownValue, textDifference } from './param_compare.js';
+import { compareParams, isLongText, readAllParams, shownValue, textDifference } from './param_compare.js';
 import { modelIndex, nameForValue, onModelNamesChange, versionChange } from './model_names.js';
 import { button, el } from './ui_dom.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
@@ -32,9 +32,9 @@ const sideTitle = side => (side.image?.filename && side.label ? `${side.label} �
 
 /** One side's parameters: the canvas as it is now, a saved workflow, or the workflow kept in an output image. */
 async function readSide(side, signal) {
-    if (side.canvas) return readParams(canvasGraph());
-    if (side.workflow) return readDetached(side.workflow, readParams);
-    return readDetached(await workflowInPicture(side.image, signal), readParams);
+    if (side.canvas) return readAllParams(canvasGraph());
+    if (side.workflow) return readDetached(side.workflow, readAllParams);
+    return readDetached(await workflowInPicture(side.image, signal), readAllParams);
 }
 
 function sideCard(side, letter) {
@@ -149,9 +149,12 @@ function columnHeads() {
     return line;
 }
 
+/** "#2" of a node's id, or of its id inside a subgraph (readAllParams). */
+const numberOf = id => `#${id.slice(id.lastIndexOf(':') + 1)}`;
+
 function nodeBlock(node, rows, ticks) {
     const block = el('div', 'anomalous-compare-node');
-    const ids = node.aId === node.bId ? `#${node.bId}` : `A #${node.aId} · B #${node.bId}`;
+    const ids = node.aId === node.bId ? numberOf(node.bId) : `A ${numberOf(node.aId)} · B ${numberOf(node.bId)}`;
     block.append(el('div', 'anomalous-compare-node-title', `${node.title} ${ids}`));
     for (const row of rows) block.append(rowLine(row, ticks?.get(row), { node }));
     return block;
@@ -172,7 +175,7 @@ function keyBlock(keys, ticks, starred, focus) {
 function nodeList(title, nodes) {
     const block = el('div', 'anomalous-compare-node is-structure');
     block.append(el('div', 'anomalous-compare-node-title', title));
-    block.append(el('div', 'anomalous-compare-structure-list', nodes.map(node => `${node.title} #${node.id}`).join(t('listSeparator'))));
+    block.append(el('div', 'anomalous-compare-structure-list', nodes.map(node => `${node.title} ${numberOf(node.id)}`).join(t('listSeparator'))));
     return block;
 }
 
@@ -192,7 +195,9 @@ function applyRows(entries, fromKey) {
     let done = 0;
     let skipped = 0;
     for (const { id, node, rows } of byNode.values()) {
-        const live = graph?.getNodeById?.(Number(id)) ?? graph?.getNodeById?.(id);
+        const inside = id.includes(':') ? graph?.subgraphs?.get(id.slice(0, id.lastIndexOf(':'))) : graph;
+        const own = numberOf(id).slice(1);
+        const live = inside?.getNodeById?.(Number(own)) ?? inside?.getNodeById?.(own);
         const values = live?.type === node.type ? rows.map(row => ({ index: live.widgets?.findIndex(widget => widget?.name === row.name), value: row[fromKey] }))
             .filter(entry => entry.index >= 0) : [];
         try {
@@ -344,7 +349,7 @@ export function openParamCompare(left, right, { focus = null, nodeId = null } = 
     };
     const refreshCanvas = () => {
         if (!overlay.isConnected) return;
-        read = read.map((params, index) => (sides[index].canvas ? readParams(canvasGraph()) : params));
+        read = read.map((params, index) => (sides[index].canvas ? readAllParams(canvasGraph()) : params));
         render();
     };
 

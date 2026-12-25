@@ -12,7 +12,7 @@ import { applyRecipeWidgetChanges } from './recipe_parser.js';
 const KEY = 'anomalous_page_edits';
 const KEPT = 30; // pages with unsaved changes; the oldest go first
 
-let pages = null; // Map(page → [{ node, type, index, name, value }]), the page last changed at the end
+let pages = null; // Map(page → [{ scope, node, type, index, name, value }]), the page last changed at the end
 const shown = new WeakMap(); // the changed values → the preset-like thing the page shows, one object for one state
 const made = new WeakMap(); // the saved values → { edits, over }: the page draws them again and again
 
@@ -44,18 +44,26 @@ function write(key, edits) {
 /** The edits made on card `card` with its preset `preset` ('' or null: its own values) shown. */
 export const editsOf = (card, preset) => read().get(pageKey(card, preset)) || [];
 
-/** Sets `edits` ([{ node, type, index, name, value }]) there, each in place of an earlier one of its box. */
+const boxKey = ({ scope = '', node, index }) => `${scope}:${node}:${index}`;
+
+/** Sets `edits` ([{ scope, node, type, index, name, value }], `scope`: the subgraph the node is in, none for the workflow's own) there, each in place of an earlier one of its box. */
 export function putEdits(card, preset, edits) {
-    const sets = new Set(edits.map(edit => `${edit.node}:${edit.index}`));
-    write(pageKey(card, preset), [...editsOf(card, preset).filter(edit => !sets.has(`${edit.node}:${edit.index}`)), ...edits]);
+    const sets = new Set(edits.map(boxKey));
+    write(pageKey(card, preset), [...editsOf(card, preset).filter(edit => !sets.has(boxKey(edit))), ...edits]);
 }
 
 /** Forgets them all; `edits`: puts these there instead (what a dropped page had, asked back). */
 export const dropEdits = (card, preset, edits = []) => write(pageKey(card, preset), edits);
 
+/** The saved node of `workflow` that an edit, or a place of save_back_changes.js, is of; undefined when it is gone. */
+export function savedNode(workflow, { scope, node }) {
+    const nodes = scope ? workflow?.definitions?.subgraphs?.find(item => item?.id === scope)?.nodes : workflow?.nodes;
+    return (nodes || []).find(item => String(item?.id) === String(node));
+}
+
 const boxOf = (workflow, edit) => {
-    const node = (workflow.nodes || []).find(item => String(item?.id) === String(edit.node) && item.type === edit.type);
-    return Array.isArray(node?.widgets_values) && edit.index < node.widgets_values.length ? node : null;
+    const node = savedNode(workflow, edit);
+    return node?.type === edit.type && Array.isArray(node.widgets_values) && edit.index < node.widgets_values.length ? node : null;
 };
 
 /**
@@ -76,7 +84,7 @@ export function editedOver(data, edits) {
         for (const edit of real) {
             const node = boxOf(over.workflow, edit);
             const change = { nodeId: node.id, nodeType: node.type, widgetIndex: edit.index, widgetName: edit.name, value: edit.value, previousValue: node.widgets_values[edit.index] };
-            applyRecipeWidgetChanges(over.params, over.workflow, [change]);
+            if (!edit.scope) applyRecipeWidgetChanges(over.params, over.workflow, [change]); // the summary knows the workflow's own nodes only
             node.widgets_values[edit.index] = structuredClone(edit.value);
             if (node.widgets_values_named && Object.hasOwn(node.widgets_values_named, edit.name)) node.widgets_values_named[edit.name] = structuredClone(edit.value);
         }

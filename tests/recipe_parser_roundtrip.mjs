@@ -105,6 +105,21 @@ const subgraphScope = analyseRecipeScope({
 });
 assert.equal(subgraphScope.scope, 'complete', 'output nodes inside a subgraph close the complete workflow');
 
+// ComfyUI hands the nodes inside out wrapped, with their links under another name
+const packedScope = (link, mode = 0) => {
+    const inner = { ...nestedOutput, mode: 0, inputs: [{ name: 'images', type: 'IMAGE', link }] };
+    inner.constructor = { nodeData: { output_node: true, input: { required: { images: ['IMAGE', {}] }, optional: {} } } };
+    const wrapped = { node: inner, mode: 0, inputs: [{ name: 'images', type: 'IMAGE', linkId: link }], widgets: [] };
+    return analyseRecipeScope({ _nodes: [{ mode, inputs: [], widgets: [], getInnerNodes: () => [wrapped] }] });
+};
+assert.equal(packedScope(1).scope, 'complete', 'a workflow in a subgraph runs by itself');
+assert.equal(packedScope(null).scope, 'partial', 'unless something inside is wired to nothing');
+assert.equal(packedScope(1, 4).outputNodeCount, 0, 'a subgraph switched off puts nothing out');
+
+// an open input that ComfyUI draws hollow may stay open, a subgraph's too, and so may the slot more of a list that grows
+const openScope = input => analyseRecipeScope({ _nodes: [{ inputs: [{ link: null, ...input }], widgets: [], getInnerNodes: () => [{ node: nestedOutput }] }] }).scope;
+assert.deepEqual([{ name: 'mask', shape: 7 }, { name: 'image' }, { name: 'images.image_2' }].map(openScope), ['complete', 'partial', 'complete']);
+
 const metadata = extractRecipeMetadata(graph);
 assert.equal(metadata.nodes.find((node) => node.id === 1).role, 'positive', 'positive prompt follows the linked conditioning input');
 assert.equal(metadata.nodes.find((node) => node.id === 2).role, 'negative', 'negative prompt follows the linked input');

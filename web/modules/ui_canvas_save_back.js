@@ -206,7 +206,7 @@ function fold(value) {
 /** 比一比 on the workflow's page: what was changed here goes along as changed there, not saved. */
 function compareOnPage() {
     const { card, preset } = base;
-    putEdits(card, preset?.filename, [...found.places.values()].flat().map(({ node, row }) => ({ node, type: live.root.get(node).type, index: row.index, name: row.name, value: row.b })));
+    putEdits(card, preset?.filename, [...found.places.values()].flat().map(({ scope, node, row }) => ({ scope, node, type: (scope ? live.inner.get(scope) : live.root).get(node).type, index: row.index, name: row.name, value: row.b })));
     const owner = browser();
     owner.show({ page: 'recipes' });
     void owner.openRecipeByFilename(card);

@@ -7,7 +7,7 @@ import re
 from .node_context import CONTROL, _dicts
 from .recipe_constants import *
 
-PARAMETER_RULE = "sha256-params-v2"  # v1 knew the seeds of KSampler and KSamplerAdvanced only
+PARAMETER_RULE = "sha256-params-v2"  # v1 knew the seeds of KSampler and KSamplerAdvanced only, and read no subgraph
 SEED = re.compile(r"(?:^|[^a-z])seed(?:[^a-z]|$)", re.I)
 
 
@@ -15,9 +15,20 @@ def _normalise_workflow_key(value):
     return re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
 
 
+def _value_names(node, values, choices):
+    """[(index, name)] of a node's saved values: as ComfyUI writes them beside the values, else by the node's inputs,
+    which a picture's workflow keeps only where they are wired; [] when not every value has its name."""
+    named = node.get("widgets_values_named")
+    if isinstance(named, dict) and len(named) == len(values):
+        return list(enumerate(named))
+    places = [index for index in range(len(values)) if index not in choices]
+    names = [str(widget.get("name")) for widget in _dicts([item.get("widget") for item in _dicts(node.get("inputs"))])]
+    return list(zip(places, names)) if len(names) == len(places) else []
+
+
 def _volatile_widget_indexes(node):
     """Where a node's saved values hold what a run changes, its seeds: the samplers' own place, a number with ComfyUI's
-    after-run choice right after it, one named so (the file names every value, or it is not told), a seed node's first
+    after-run choice right after it, one named so (_value_names), a seed node's first
     number (rgthree's Seed takes that choice away). A Primitive's number set to stay is a chosen value: a width or a
     number of steps, as ComfyUI's own examples keep them. The page goes by the same rule (isVolatileWidget,
     node_material_actions.js)."""
@@ -33,10 +44,7 @@ def _volatile_widget_indexes(node):
     choices = {index + 1 for index in numbers if index + 1 < len(values) and values[index + 1] in CONTROL}
     staying = ("fixed",) if node_type.startswith("primitive") else ()
     seeds = {index - 1 for index in choices if values[index] not in staying}
-    places = [index for index in range(len(values)) if index not in choices]
-    names = [str(widget.get("name")) for widget in _dicts([item.get("widget") for item in _dicts(node.get("inputs"))])]
-    if len(names) == len(places):
-        seeds |= {index for index, name in zip(places, names) if SEED.search(name)} & numbers
+    seeds |= {index for index, name in _value_names(node, values, choices) if SEED.search(name)} & numbers
     if SEED.search(node_type):
         seeds |= {0} & numbers
     return tuple(sorted(seeds))
@@ -77,21 +85,27 @@ def _workflow_fingerprint(workflow):
     }
 
 
+def _used_nodes(workflow):
+    """The nodes a UI workflow's values are in: its own and those of each subgraph it uses, once, subgraphs in subgraphs too."""
+    definitions = workflow.get("definitions")
+    subgraphs = _dicts(definitions.get("subgraphs")) if isinstance(definitions, dict) else []
+    inside = {str(item.get("id")): _dicts(item.get("nodes")) for item in subgraphs}
+    nodes = _dicts(workflow["nodes"])
+    for node in nodes:  # the ones a subgraph adds are read after
+        nodes.extend(inside.pop(_node_type(node), ()))
+    return nodes
+
+
 def _parameter_signature(workflow):
-    """Hash node types and parameter values for UI workflows or API prompts."""
+    """Hash node types and parameter values, a subgraph's too, for UI workflows or API prompts."""
     if not isinstance(workflow, dict):
         return {"algorithm": PARAMETER_RULE, "value": ""}
     
-    nodes = workflow.get("nodes")
-    is_ui_workflow = isinstance(nodes, list)
-    if not is_ui_workflow:
-        nodes = list(workflow.values())
+    is_ui_workflow = isinstance(workflow.get("nodes"), list)
+    nodes = _used_nodes(workflow) if is_ui_workflow else _dicts(list(workflow.values()))
 
     cleaned_nodes = []
     for node in nodes:
-        if not isinstance(node, dict):
-            continue
-        
         if is_ui_workflow:
             parameters = {"widgets": _clean_volatile_params(node.get("widgets_values") or [])}
             widgets = parameters["widgets"]

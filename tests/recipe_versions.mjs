@@ -1,9 +1,9 @@
 // node tests/recipe_versions.mjs — a workflow's kept versions as states and what each change changed, for the 版本
 // page (recipe_versions.js): when a state came to be and why is on the version kept just before it; nodes put in,
-// taken out and rewired beside the values; a fix inside a subgraph said from its own note.
+// taken out and rewired beside the values, inside a subgraph too; a fix at a node not here said from its own note.
 import assert from 'node:assert/strict';
-import { readParams } from '../web/modules/param_compare.js';
 import { backNotes, versionChanges, versionStates } from '../web/modules/recipe_versions.js';
+import { readWhole } from '../web/modules/save_back_changes.js';
 
 // the states: each kept version is the card as it was before a change
 const card = { name: 'now', updated_timestamp: 900, timestamp: 900 };
@@ -27,7 +27,7 @@ assert.equal(versionStates(card, [{ version: 'x.json' }])[1].data, undefined, 'n
 const node = (id, type, widgets = {}, link = null) => ({
     id, type, title: type, mode: 0, inputs: [{ name: 'in', link }], widgets: Object.entries(widgets).map(([name, value]) => ({ name, value })),
 });
-const read = (...nodes) => readParams({ links: { 1: [1, 1, 0, 2, 0], 2: [2, 3, 0, 2, 0] }, _nodes: nodes });
+const read = (...nodes) => readWhole({ links: { 1: [1, 1, 0, 2, 0], 2: [2, 3, 0, 2, 0] }, _nodes: nodes });
 const base = [node(1, 'UNETLoader', { unet_name: 'anima.safetensors' }), node(2, 'KSampler', { seed: 1, steps: 35 }, 1)];
 const changes = (was, now, cause) => versionChanges(read(...was), read(...now), (on, name) => name, cause);
 assert.deepEqual(changes(base, base), []);
@@ -41,7 +41,12 @@ assert.deepEqual(changes(base, [base[0], node(2, 'KSampler', { seed: 1, steps: 3
 const words = text => [node(5, 'CLIPTextEncode', { text })];
 assert.deepEqual(changes(words('a, b, c'), words('a, b, d')).map(({ kind, was, now }) => [kind, was, now]), [['text', 'a, b, c', 'a, b, d']], 'both texts, to say which words');
 
-// a fix whose model is in a subgraph shows nothing here: said from its note; one seen is not said twice
+// inside a subgraph: another value, and a node put in
+const packed = (steps, ...more) => readWhole({ links: {}, _nodes: [node(1, 'pack')], subgraphs: new Map([['pack', { name: '采样', links: {}, _nodes: [node(2, 'KSampler', { seed: 1, steps }), ...more] }]]) });
+assert.deepEqual(versionChanges(packed(20), packed(30), (on, name) => name).map(({ kind, from, to }) => [kind, from, to]), [['value', '20', '30']]);
+assert.deepEqual(versionChanges(packed(20), packed(20, node(4, 'PreviewImage'))).map(change => change.kind), ['added']);
+
+// a fix at a node this computer lacks shows nothing here: said from its note; one seen is not said twice
 assert.deepEqual(changes(base, base, fix), [{ kind: 'model', label: '', from: 'old.safetensors', to: 'new.safetensors' }]);
 const fixed = [node(1, 'UNETLoader', { unet_name: 'new.safetensors' }), base[1]];
 assert.equal(changes(base, fixed, fix).length, 1);

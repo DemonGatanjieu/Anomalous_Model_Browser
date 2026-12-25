@@ -1,21 +1,24 @@
 /**
  * Presets (预设) at a glance. A recipe card says how many presets it has, and its chip opens the
  * recipe on its first one. Each workflow's values are read once and kept while its data lives
- * (workflowParams), for all that compares presets.
+ * (wholeParams), for all that compares presets.
  */
 
 import { translate as t } from './locales.js';
 import { readDetached } from './detached_graph.js';
-import { readParams } from './param_compare.js';
+import { readWhole } from './save_back_changes.js';
 import { el } from './ui_dom.js';
 
-const read = new WeakMap(); // workflow object → readParams
+const read = new WeakMap(); // workflow object → readWhole
 
-/** A workflow's values as readParams reads them, read once per workflow object. */
-export function workflowParams(workflow) {
-    if (!read.has(workflow)) read.set(workflow, readDetached(workflow, readParams));
+/** A workflow's values, those inside its subgraphs too, as readWhole reads them, read once per workflow object. */
+export function wholeParams(workflow) {
+    if (!read.has(workflow)) read.set(workflow, readDetached(workflow, readWhole));
     return read.get(workflow);
 }
+
+/** The values of its own nodes alone. */
+export const workflowParams = workflow => wholeParams(workflow).root;
 
 /** { recipe filename → its sets' value signatures }, read once per list drawn; {} when it cannot be read. */
 export function fetchParameterSetSignatures() {

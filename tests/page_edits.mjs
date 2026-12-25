@@ -42,6 +42,20 @@ const steps = value => ({ node: 3, type: 'KSampler', index: 2, name: 'steps', va
     assert.equal(JSON.parse(kept.get('anomalous_page_edits')).length, 2, 'kept in the browser');
 }
 
+// 1b. Inside a subgraph: beside the change of the workflow's own node of the same number.
+{
+    const packed = () => ({ ...workflow(), definitions: { subgraphs: [{ id: 'pack', nodes: [{ id: 3, type: 'KSampler', widgets_values: [7, 'fixed', 8, 1] }] }] } });
+    const data = { workflow: packed(), params: params() };
+    putEdits('packed.json', null, [steps(33), { ...steps(12), scope: 'pack' }]);
+    putEdits('packed.json', null, [{ ...steps(14), scope: 'pack' }]);
+    const over = editedOver(data, editsOf('packed.json', null));
+    assert.deepEqual([over.workflow.nodes[1], over.workflow.definitions.subgraphs[0].nodes[0]].map(node => node.widgets_values[2]), [33, 14]);
+    assert.equal(over.params.nodes[0].widgets[0].value, 33, 'the summary is of the workflow\'s own node');
+    assert.equal(data.workflow.definitions.subgraphs[0].nodes[0].widgets_values[2], 8);
+    assert.equal(editedOver(data, [{ ...steps(8), scope: 'pack' }]), null);
+    assert.equal(editedOver(data, [{ ...steps(9), scope: 'gone' }]), null);
+}
+
 // 2. Set back to what is saved, or of a node that is gone or another type: no change. Dropped, and asked back.
 {
     const data = { workflow: workflow(), params: params() };

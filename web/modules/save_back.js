@@ -7,7 +7,7 @@
 import { markCanvas } from './canvas_source.js';
 import { json, jsonOrNull, post } from './http_json.js';
 import { readDetached } from './detached_graph.js';
-import { editedOver } from './page_edits.js';
+import { editedOver, savedNode } from './page_edits.js';
 import { focusEntries } from './recipe_focus.js';
 import { captureRecipeDraft, withoutSaves } from './recipe_parser.js';
 import { readWhole, valuesMark } from './save_back_changes.js';
@@ -45,10 +45,10 @@ export function presetsLeftOn(sets, found) {
     const swaps = found.changes.filter(change => change.kind === 'model' && change.from && change.to)
         .flatMap(change => found.places.get(change).map(place => ({ from: change.from, to: change.to, place })));
     return sets.map(set => ({ set, edits: swaps.flatMap(({ from, to, place }) => {
-        const node = (set.data?.workflow?.nodes || []).find(item => String(item.id) === String(place.node));
+        const node = savedNode(set.data?.workflow, place);
         const value = node?.widgets_values?.[place.row.index];
         const next = value === from ? to : value?.lora === from ? { ...value, lora: to } : null;
-        return next ? [{ node: node.id, type: node.type, index: place.row.index, name: place.row.name, value: next }] : [];
+        return next ? [{ scope: place.scope, node: node.id, type: node.type, index: place.row.index, name: place.row.name, value: next }] : [];
     }) })).filter(({ edits }) => edits.length);
 }
 
@@ -64,7 +64,7 @@ export async function hasPictures(data) {
     return Boolean(answer?.pictures?.[signature]?.count);
 }
 
-/** Puts `draft` (recipe_parser.js captureRecipeDraft) over card `filename`, which stays a whole workflow or a part, as it was. */
+/** Puts `draft` (recipe_parser.js captureRecipeDraft) over card `filename`, which stays a part of a workflow, if it was one, until it runs by itself. */
 export async function saveToCard(filename, draft) {
     const card = await readCard(filename);
     const params = { ...draft.metadata };
@@ -72,7 +72,7 @@ export async function saveToCard(filename, draft) {
     const focus = focusEntries(card.params, draft.workflow);
     if (Object.keys(roles).length) params.promptRoleOverrides = roles;
     if (focus.length) params.focusParams = focus;
-    await post('/anomalous/update_recipe', { ...card, params, workflow: draft.workflow, filename });
+    await post('/anomalous/update_recipe', { ...card, params, workflow: draft.workflow, filename, ...(draft.workflowScope === 'complete' ? { workflow_scope: 'complete' } : {}) });
 }
 
 /** Puts `draft`'s values over preset `filename`; its name, tags and notes stay. */
@@ -87,13 +87,15 @@ export async function savePreset(filename, card, draft) {
 
 export const renamePreset = (filename, name) => post('/anomalous/rename_parameter', { filename, name });
 
-/** `workflow` with the values `own` has for the nodes both have: a preset's changed structure for its card, whose own values stay. */
+/** `workflow` with the values `own` has for the nodes both have, inside its subgraphs too: a preset's changed structure for its card, whose own values stay. */
 export function keepingValues(workflow, own) {
-    const had = new Map((own?.nodes || []).map(node => [`${node.id} ${node.type}`, node]));
-    return { ...workflow, nodes: workflow.nodes.map((node) => {
-        const was = had.get(`${node.id} ${node.type}`);
-        if (!was) return node;
+    const keep = (level, scope) => ({ ...level, nodes: (level.nodes || []).map((node) => {
+        const was = savedNode(own, { scope, node: node.id });
+        if (was?.type !== node.type) return node;
         const named = was.widgets_values_named ? { widgets_values_named: was.widgets_values_named } : {};
         return { ...node, ...(was.widgets_values ? { widgets_values: was.widgets_values } : {}), ...named, mode: was.mode ?? 0 };
-    }) };
+    }) });
+    const { definitions } = workflow;
+    const inside = definitions?.subgraphs ? { definitions: { ...definitions, subgraphs: definitions.subgraphs.map(item => keep(item, item.id)) } } : {};
+    return { ...keep(workflow, ''), ...inside };
 }

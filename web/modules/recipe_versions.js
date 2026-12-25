@@ -4,7 +4,8 @@
  * version kept just before it.
  */
 
-import { changesBetween, modelChange, structureBetween } from './preset_changes.js';
+import { modelChange } from './preset_changes.js';
+import { structureChanges, valueChanges } from './save_back_changes.js';
 
 /**
  * The states, newest first: [{ version, data, time, cause, before, reason }]. `version`: the kept file, null
@@ -24,12 +25,12 @@ export function versionStates(recipe, history, read = new Map()) {
 }
 
 /**
- * What was changed from `was` to `now` (param_compare.js readParams), as facts to say in words: the values
- * (preset_changes.js, named by `labelOf`, its model files told apart by `files`), then the nodes. `cause`: why, when known.
+ * What was changed from `was` to `now` (save_back_changes.js readWhole), as facts to say in words: the values
+ * (named by `labelOf`, the model files told apart by `files`), then the nodes. `cause`: why, when known.
  */
 export function versionChanges(was, now, labelOf, cause = null, files = undefined) {
-    const changes = [...changesBetween(was, now, labelOf, files), ...structureBetween(was, now)];
-    // a model put in place inside a subgraph, whose values are not read here: what the fix itself noted
+    const changes = [...valueChanges(was, now, { labelOf, files }), ...structureChanges(was, now)];
+    // a model put in place at a node this computer lacks, whose values cannot be read: what the fix itself noted
     if (cause?.kind === 'model_fix' && !changes.some(change => ['model', 'place'].includes(change.kind))) {
         changes.unshift(...(cause.fixes || []).map(fix => modelChange('', fix.from, fix.to, [], files?.likely)));
     }

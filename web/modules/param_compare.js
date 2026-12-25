@@ -42,6 +42,18 @@ export function readParams(graph) {
     return nodes;
 }
 
+/** readParams with the nodes inside `graph`'s subgraphs after its own, each as "<subgraph's id>:<node's id>", titled with the subgraph's name first. */
+export function readAllParams(graph) {
+    const nodes = readParams(graph);
+    for (const [scope, inner] of graph?.subgraphs?.entries?.() || []) {
+        for (const node of readParams(inner).values()) {
+            const id = `${scope}:${node.id}`;
+            nodes.set(id, { ...node, id, title: [inner.name, node.title].filter(Boolean).join(' › ') });
+        }
+    }
+    return nodes;
+}
+
 const nodeRef = node => ({ id: node.id, type: node.type, title: node.title });
 
 /** One node pair's values: the differing ones (`rows`; equal ones too with `includeSame`), the starred ones equal or not (`keys`). */

@@ -16,8 +16,9 @@ import { recipeCoverUrl } from './ui_recipe_cards.js';
 import { previewIsVideo } from './ui_recipe_media.js';
 import { renderStaleBar } from './ui_preset_stale.js';
 import { paintModelName } from './ui_model_name_switch.js';
-import { workflowParams } from './ui_param_set_keys.js';
-import { changesBetween, filesBetween } from './preset_changes.js';
+import { wholeParams } from './ui_param_set_keys.js';
+import { filesBetween } from './preset_changes.js';
+import { valueChanges } from './save_back_changes.js';
 import { textDifference } from './param_compare.js';
 import { paramLabel, shownValue } from './reading_view.js';
 import { shownFlow } from './ui_recipe_flow.js';
@@ -38,7 +39,7 @@ export function presetChanges(ctx, notebook) {
     if (!workflow || !ctx.recipe.workflow) return null;
     try {
         const { flow } = shownFlow(ctx, notebook);
-        return changesBetween(workflowParams(ctx.recipe.workflow), workflowParams(workflow), (node, widget) => paramLabel(flow, node.id, widget), filesOf(ctx, ctx.recipe, notebook.data));
+        return valueChanges(wholeParams(ctx.recipe.workflow), wholeParams(workflow), { labelOf: (node, widget) => paramLabel(flow, node.id, widget), files: filesOf(ctx, ctx.recipe, notebook.data) });
     } catch (error) {
         console.warn('[AMB] Preset not compared with its workflow.', error);
         return null;

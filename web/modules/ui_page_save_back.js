@@ -6,20 +6,18 @@
  */
 
 import { translate as t } from './locales.js';
-import { dropEdits, editsOf, putEdits } from './page_edits.js';
+import { dropEdits, editsOf, putEdits, savedNode } from './page_edits.js';
 import { stopTry, tryOf, trying, tryOnce, watchTries } from './page_try.js';
 import { paramLabel } from './reading_view.js';
 import { draftFrom, presetsLeftOn, savePreset, saveToCard, saveToPreset, swapInPresets } from './save_back.js';
 import { sameModelElsewhere, wholeChanges } from './save_back_changes.js';
 import { el } from './ui_dom.js';
 import { filesOf, newestPicture } from './ui_preset_cards.js';
-import { workflowParams } from './ui_param_set_keys.js';
+import { wholeParams } from './ui_param_set_keys.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { shownFlow } from './ui_recipe_flow.js';
 import { listedSets, renameSet } from './ui_recipe_sets.js';
 import { drawSaveBackBar, keepQuestion, savingWays } from './ui_save_back_bar.js';
-
-const whole = workflow => ({ root: workflowParams(workflow), inner: new Map() });
 
 /** What the changed values `draft` were changed from: its preset's, or the workflow's own. */
 export const savedData = (ctx, draft) => (draft.saved ? draft.saved.data : ctx.recipe);
@@ -27,7 +25,7 @@ export const savedData = (ctx, draft) => (draft.saved ? draft.saved.data : ctx.r
 /** The changes from values `was` to `now` of this workflow (save_back_changes.js wholeChanges). */
 export function changesIn(ctx, was, now) {
     const { flow } = shownFlow(ctx, { data: now });
-    return wholeChanges(whole(was.workflow), whole(now.workflow), { labelOf: (node, widget) => paramLabel(flow, node.id, widget), files: filesOf(ctx, was, now) });
+    return wholeChanges(wholeParams(was.workflow), wholeParams(now.workflow), { labelOf: (node, widget) => paramLabel(flow, node.id, widget), files: filesOf(ctx, was, now) });
 }
 
 /** The values changed on the page now as shown, and what they change; null when nothing is. */
@@ -40,11 +38,11 @@ export function pageChanges(ctx) {
 
 /** The edits that set `places` of `draft` to `value`, or back to what is saved. */
 function editsAt(draft, places, value) {
-    const nodes = new Map(draft.data.workflow.nodes.map(node => [String(node.id), node]));
-    return places.map(({ node: id, row, part }) => {
-        const node = nodes.get(String(id));
+    return places.map((place) => {
+        const { scope, row, part } = place;
+        const node = savedNode(draft.data.workflow, place);
         const put = value === undefined ? (part ? row.a[part] : row.a) : value;
-        return { node: node.id, type: node.type, index: row.index, name: row.name, value: part ? { ...node.widgets_values[row.index], [part]: put } : put };
+        return { scope, node: node.id, type: node.type, index: row.index, name: row.name, value: part ? { ...node.widgets_values[row.index], [part]: put } : put };
     });
 }
 
@@ -160,9 +158,9 @@ export function createPageBar(ctx) {
             name, found, open, busy, ask,
             problem: going?.state === 'failed' ? going.why || t('pageTryFailed') : '',
             toggle: () => { open = !open; draw(); },
-            elsewhere: change => sameModelElsewhere(whole(draft.data.workflow), change).length,
+            elsewhere: change => sameModelElsewhere(wholeParams(draft.data.workflow), change).length,
             undo: change => put(editsAt(draft, found.places.get(change))),
-            swapThere: change => put(editsAt(draft, sameModelElsewhere(whole(draft.data.workflow), change), change.to)),
+            swapThere: change => put(editsAt(draft, sameModelElsewhere(wholeParams(draft.data.workflow), change), change.to)),
             actions: [
                 ...savingWays({ ask, preset: draft.saved, name, back: () => void saveBack(now), more: () => void saveMore(now) }),
                 tryAction(now, going),

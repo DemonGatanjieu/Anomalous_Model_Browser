@@ -82,12 +82,13 @@
   with it in its Ctrl+Z step as the remembered ticks and chosen pack say, with an Undo toast),
   `ui_prompt_lora_deck.js` (Prompt Studio's "LoRAs on the canvas"); styles in `styles/78-lora-words.css`.
 - `detached_graph.js` lays a workflow on a graph of its own, off the canvas, under an id of its own: ComfyUI keeps widget
-  values by graph id, so a copy under the canvas's id would write its values onto the canvas.
+  values by graph id, so a copy under the canvas's id would write its values onto the canvas. A subgraph's box there is a
+  stand-in until its workflow was opened once; its values are given their names (`nameStandIns`).
 - Saving a changed workflow back: `canvas_source.js` marks the open canvas with the card and the preset it came from (extra
   `anomalous_card`, `anomalous_preset`; the AI's `anomalous_saved` read too; `anomalous_opened`: its values when opened, so an untouched canvas has no bar when its card is saved anew) and loads the rest with the first such canvas.
-  `save_back_changes.js` compares the whole canvas, subgraphs too, with that card (and its preset's values,
+  `save_back_changes.js`, which tells presets and versions apart too, compares the whole canvas, subgraphs too, with that card (and its preset's values,
   `recipe_actions.js` `workflowWithValues`), without DOM: the changes in `preset_changes.js`' words, where each value sits for
-  taking back one alone, and whether a preset can hold them all (values of the canvas's own nodes). `save_back.js` writes: over the
+  taking back one alone, and whether a preset can hold them all (values, no nodes or wires). `save_back.js` writes: over the
   card, over a preset, or a preset more. `ui_canvas_save_back.js` owns the bar on the canvas, `ui_save_back_bar.js` draws it
   (`75-save-back.css`), `ui_canvas_dock.js` is the place at the canvas's bottom edge it shares with the saves bar.
   On the workflow's page `page_edits.js` keeps what was changed and not saved in the browser (only the values set, by card and

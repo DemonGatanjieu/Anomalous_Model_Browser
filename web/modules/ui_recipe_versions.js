@@ -13,7 +13,7 @@ import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { appendChanges, filesOf, lookUpPictures, signatureOf } from './ui_preset_cards.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
-import { workflowParams } from './ui_param_set_keys.js';
+import { wholeParams } from './ui_param_set_keys.js';
 import { backNotes, versionChanges, versionStates } from './recipe_versions.js';
 import { shortName } from './recipe_flow.js';
 import { paramLabel } from './reading_view.js';
@@ -32,7 +32,7 @@ export function whenText(time) {
 /** What was changed from card `before` to card `after`, in words' order. */
 function changesOf(ctx, before, after, cause) {
     const flow = readFlow(after.workflow);
-    return versionChanges(workflowParams(before.workflow), workflowParams(after.workflow), (node, widget) => paramLabel(flow, node.id, widget), cause, filesOf(ctx, before, after));
+    return versionChanges(wholeParams(before.workflow), wholeParams(after.workflow), (node, widget) => paramLabel(flow, node.id, widget), cause, filesOf(ctx, before, after));
 }
 
 /** Reads every kept version once, a few at a time, and draws the page again. */
@@ -110,7 +110,7 @@ function madeBy(parent, ctx, state) {
     if (!before.data) return say('versionBeforeUnreadable');
     const changes = changesOf(ctx, before.data, data, state.cause);
     if (changes.length) return appendChanges(appendText(parent, 'div', '', 'anomalous-wfd-changes'), changes);
-    return say(signatureOf(before.data) === signatureOf(data) ? 'versionSame' : 'versionInner');
+    return say(signatureOf(before.data) === signatureOf(data) ? 'versionSame' : 'versionUnread');
 }
 
 /** Whether no version made a picture: the workflow has none at all, or every state was looked up in vain. The page then does without them. */

@@ -4,7 +4,7 @@
  * change alone), the values that differ between those chosen, the pairs shown two at a time and who won them.
  */
 
-import { editedOver } from './page_edits.js';
+import { editedOver, savedNode } from './page_edits.js';
 
 export const MAX_SETS = 6;
 const ALONE = 3; // changes shown each alone when the bar asks for a comparison; more would be too many pictures
@@ -13,16 +13,15 @@ export const SEVERAL = 3; // pictures of each set when more than one seed is ask
 const single = new WeakMap(); // the changed values → the sets of its changes alone, the same objects each time
 
 /** `place` (save_back_changes.js) as a name that stays when other changes come and go. */
-const placeKey = ({ node, row, part = '' }) => `${node}:${row.index}:${part}`;
+const placeKey = ({ scope, node, row, part = '' }) => `${scope ? `${scope}/` : ''}${node}:${row.index}:${part}`;
 
 /** The edits that make only the change at `places` of `draft`, over `saved`'s values. */
 function editsOfOne(saved, draft, places) {
-    const boxes = data => new Map(data.workflow.nodes.map(node => [String(node.id), node]));
-    const [was, now] = [boxes(saved), boxes(draft)];
-    return places.map(({ node: id, row, part }) => {
-        const node = now.get(String(id));
+    return places.map((place) => {
+        const { scope, row, part } = place;
+        const node = savedNode(draft.workflow, place);
         const value = node.widgets_values[row.index];
-        return { node: node.id, type: node.type, index: row.index, name: row.name, value: part ? { ...was.get(String(id)).widgets_values[row.index], [part]: value[part] } : value };
+        return { scope, node: node.id, type: node.type, index: row.index, name: row.name, value: part ? { ...savedNode(saved.workflow, place).widgets_values[row.index], [part]: value[part] } : value };
     });
 }
 

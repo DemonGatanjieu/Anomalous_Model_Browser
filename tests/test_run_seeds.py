@@ -66,6 +66,13 @@ class Seeds(unittest.TestCase):
         self.assertEqual(places(["noise_seed", "steps"], ["words", 1024, 5, 20]), ())  # some names only: whose is told by none
         self.assertEqual(places(["reseed", "seed"], [5, "words"]), ())
 
+    def test_a_picture_names_its_values_beside_them(self):
+        def places(names, values, inputs=()):
+            return _volatile_widget_indexes({"type": "a-subgraph", "widgets_values": values, "widgets_values_named": dict(zip(names, values)), "inputs": list(inputs)})
+        self.assertEqual(places(["text", "noise_seed", "steps"], ["words", 5, 20]), (1,))  # its inputs without a wire are not in the file
+        self.assertEqual(places(["seed", "control_after_generate", "steps"], [5, "fixed", 20]), (0,))
+        self.assertEqual(places(["seed"], [5, 20], [{"widget": {"name": "seed"}}, {"widget": {"name": "steps"}}]), (0,))  # not every value named: by the inputs
+
     def test_another_seed_is_the_same_set_of_values(self):
         self.assertEqual(value(noise(1)), value(noise(2)))
         self.assertNotEqual(value(noise(1)), value(noise(1, steps=30)))

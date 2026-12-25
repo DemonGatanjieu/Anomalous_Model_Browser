@@ -25,7 +25,7 @@ import { renderVersions, shownVersion } from './ui_recipe_versions.js';
 import { signatureOf } from './ui_preset_cards.js';
 import { modelIndex } from './model_names.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
-import { recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
+import { isAppended, recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
 import { listedSets } from './ui_recipe_sets.js';
 import { renderSetView } from './ui_recipe_set_view.js';
 import { renderFrame } from './ui_recipe_side.js';
@@ -46,10 +46,11 @@ function closeRecipeWorkspace(owner) {
     owner?.close?.();
 }
 
-/** Opens (or appends, a partial one) `recipe` on the canvas; a whole one is marked as card `filename`'s, for Model Check's sync. */
+/** Opens (or appends, isAppended) `recipe` on the canvas; an opened one is marked as card `filename`'s, for Model Check's sync. */
 export async function applyRecipeToCanvas(owner, recipe, filename = null) {
+    const partial = isAppended(recipe);
     try {
-        if (recipe?.workflow_scope === 'partial') {
+        if (partial) {
             appendRecipeToCanvas(recipe);
         } else {
             if (!recipe?.workflow || typeof app.loadGraphData !== 'function') throw new Error('recipe_open_unavailable');
@@ -60,7 +61,6 @@ export async function applyRecipeToCanvas(owner, recipe, filename = null) {
         closeRecipeWorkspace(owner);
         return true;
     } catch (error) {
-        const partial = recipe?.workflow_scope === 'partial';
         console.error(`Could not ${partial ? 'append' : 'open'} Workflow Recipe:`, error);
         await anomalousAlert(partial && error.code === 'recipe_append_missing_node'
             ? `${t('recipeAppendError')}\n${error.message}`
@@ -178,7 +178,7 @@ function detailBar(owner, recipe, references, finish, shown) {
         const one = preset || version;
         const name = one?.name || t('recipeParameterUntitled');
         if (one?.draft && !one.saved) return void (open.textContent = `▶ ${recipeCanvasActionLabel(recipe)}`);
-        const whole = recipe.workflow_scope !== 'partial';
+        const whole = !isAppended(recipe);
         open.textContent = `▶ ${one && whole ? t('workflowOpenPreset', { name }) : recipeCanvasActionLabel(recipe) + (one ? ` · ${name}` : '')}`;
     };
     open.onclick = async () => {

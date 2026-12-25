@@ -13,9 +13,11 @@ import { missingCounts } from "./workflow_model_fix.js";
 import { missingNodeTypes } from "./missing_nodes.js";
 
 
-export function recipeCanvasActionLabel(recipe) {
-    return t(recipe?.workflow_scope === 'partial' ? 'recipeAppendCanvas' : 'recipeOpenCanvas');
-}
+/** Whether `recipe`, a part of a workflow, is put beside what the canvas holds; one with subgraphs opens by itself. */
+export const isAppended = recipe => recipe?.workflow_scope === 'partial' && !recipe.workflow?.definitions?.subgraphs?.length;
+
+export const recipeCanvasActionLabel = recipe => t(isAppended(recipe) ? 'recipeAppendCanvas' : 'recipeOpenCanvas');
+
 function beginInlineEdit(owner, recipe, container, field, renderValue, options = {}) {
     const editor = document.createElement('div');
     editor.className = `anomalous-recipe-inline-editor${options.multiline ? ' is-multiline' : ''}`;
