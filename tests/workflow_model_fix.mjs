@@ -117,6 +117,7 @@ const workflow = () => {
     assert.equal(references[3].candidateConflict, true);
     assert.equal(references[4].candidate, undefined, 'nothing recorded: only the list to pick from');
     assert.deepEqual(missingCounts(references), { missing: 5, found: 3 });
+    assert.deepEqual(missingCounts([...references, { ...references.find(reference => reference.candidate) }]), { missing: 5, found: 3 }, 'one file two nodes load is one missing model');
     assert.ok(sameName('sub\\Same.safetensors', 'other/same.safetensors') && !sameName('a.safetensors', 'b.safetensors'));
 }
 

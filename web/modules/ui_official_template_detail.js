@@ -1,7 +1,7 @@
 /**
  * One ComfyUI template's details, in place of the template list (ui_official_templates.js): its picture,
  * name, full description, tags and model families, then whether it runs here. Missing nodes are listed, each
- * a way into ComfyUI-Manager (ui_pack_usage.js openManager, the name searched and copied); missing models are
+ * a way into ComfyUI-Manager (ui_missing_nodes.js); missing models are
  * listed with their folder, and "Download missing" asks Model Check's sources (POST /anomalous/download/lookup)
  * and opens its download dialog (ui_model_download.js: the source, the folder to choose, the confirmation).
  * "Open on canvas" opens it in a tab of its own, "Open anyway" when something is missing (a model can be swapped
@@ -9,7 +9,7 @@
  */
 
 import { resolveLocale, translate as t } from './locales.js';
-import { findManager, openManager } from './ui_pack_usage.js';
+import { missingNodesList } from './ui_missing_nodes.js';
 import { openDownloadDialog } from './ui_model_download.js';
 import { watchDownloads } from './model_download.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -67,26 +67,7 @@ export function showTemplateDetail(holder, { owner, item, scope, closeAll, onBac
     }
 
     function nodesPart() {
-        const list = el('ul', 'anomalous-tpl-lacks');
-        for (const type of detail.missing_nodes) {
-            const row = el('li', 'anomalous-tpl-lack');
-            const find = button('anomalous-tpl-lack-action', t('tplFindNode'), async () => {
-                find.disabled = true;
-                const manager = await findManager().catch(() => null);
-                find.disabled = false;
-                if (!manager) {
-                    try {
-                        await navigator.clipboard?.writeText(type);
-                    } catch (_) { /* no clipboard here: the name is on the page */ }
-                    say(t('tplNoManager', { name: type }), 'bad');
-                    return;
-                }
-                void openManager({ close: () => closeAll(true) }, { name: type });
-            });
-            find.title = t('tplFindNodeHint');
-            row.append(el('code', 'anomalous-tpl-lack-name', type), find);
-            list.append(row);
-        }
+        const list = missingNodesList(detail.missing_nodes, { close: () => closeAll(true) }, text => say(text, 'bad'));
         return section(t('tplNodesMissing', { count: detail.missing_nodes.length }), el('p', 'anomalous-tpl-section-hint', t('tplNodesHint')), list);
     }
 

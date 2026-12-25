@@ -10,6 +10,7 @@ import { appendCopyButton, appendText, button, dateText } from "./ui_recipe_deta
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintFlowSummary } from "./ui_recipe_flow.js";
 import { missingCounts } from "./workflow_model_fix.js";
+import { missingNodeTypes } from "./missing_nodes.js";
 
 
 export function recipeCanvasActionLabel(recipe) {
@@ -75,14 +76,6 @@ function beginInlineEdit(owner, recipe, container, field, renderValue, options =
     input.setSelectionRange(input.value.length, input.value.length);
 }
 
-function missingNodeTypes(recipe) {
-    const registry = globalThis.LiteGraph?.registered_node_types;
-    if (!registry) return [];
-    return [...new Set((recipe?.workflow?.nodes || [])
-        .map((node) => node?.type || node?.class_type)
-        .filter((type) => type && !registry[type]))];
-}
-
 export function renderInlineTitle(parent, owner, recipe) {
     parent.replaceChildren();
     const title = button(parent, recipe.name || t('recipeUntitled'), 'anomalous-recipe-inline-title');
@@ -139,19 +132,20 @@ function renderInlineTags(parent, owner, recipe) {
     );
 }
 
-/** The models' state: a dot and a word; what is missing, and why it matters, in its tooltip. `version`: they are a kept version's, and it says so. */
+/** What the workflow lacks here, models and nodes, after a dot; what to do about it in the tooltip. `version`: it is a kept version, and it says so. */
 export function renderReadiness(parent, recipe, references, { version = false } = {}) {
     const checked = references.some((ref) => ref.currentAvailability);
     const { missing, found } = missingCounts(references);
-    const missingNodes = missingNodeTypes(recipe);
+    const missingNodes = missingNodeTypes(recipe.workflow);
     const state = !references.length ? 'ready' : !checked ? 'checking' : missing ? 'missing' : 'ready';
     const key = !references.length ? 'recipeStatusNoModels' : { checking: 'recipeStatusChecking', missing: 'recipeStatusMissing', ready: 'recipeStatusReady' }[state];
     const line = document.createElement('span');
-    line.className = `anomalous-wfd-status is-${missingNodes.length && state === 'ready' ? 'missing' : state}`;
+    line.className = `anomalous-wfd-status is-${missingNodes.length ? 'missing' : state}`;
     appendText(line, 'span', '', 'anomalous-wfd-status-dot');
-    const label = missingNodes.length && state === 'ready' ? t('recipeMissingNodes') : t(found ? 'recipeStatusMissingFound' : key, { count: missing, found });
+    const nodes = missingNodes.length ? t('recipeMissingNodes', { count: missingNodes.length, names: missingNodes.join(t('listSeparator')) }) : '';
+    const label = [nodes && state === 'ready' ? '' : t(found ? 'recipeStatusMissingFound' : key, { count: missing, found }), nodes].filter(Boolean).join(' · ');
     appendText(line, 'span', version ? t('versionStatus', { status: label }) : label, 'anomalous-wfd-status-text');
-    const notes = [missing ? t(found ? 'recipeMissingHintFound' : 'recipeMissingHint') : '', missingNodes.length ? `${t('recipeMissingNodes')}: ${missingNodes.join(', ')}` : ''];
+    const notes = [missing ? t(found ? 'recipeMissingHintFound' : 'recipeMissingHint') : '', nodes && `${nodes}\n${t('recipeMissingNodesHint')}`];
     line.title = notes.filter(Boolean).join('\n') || label;
     parent.appendChild(line);
     return line;

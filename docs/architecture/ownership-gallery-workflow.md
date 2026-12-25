@@ -257,7 +257,8 @@
   `ui_recipe_set_view.js` is one set: Apply to canvas, ✦ hand it to the AI (`workflow / preset`),
   ⇄ (with the workflow's own or the canvas),
   ⋯ (copy as a new set, rename, delete); the cover, notes and tags for the workflow's own
-  (`ui_recipe_info.js`, which also holds the name and the models' state); the workflow's focus
+  (`ui_recipe_info.js`, which also holds the name and what the workflow lacks here: models, and node types by
+  `missing_nodes.js`, which looks inside subgraphs and group nodes); the workflow's focus
   values (重点参数: `recipe_focus.js` keeps them in the recipe's params and tells comparisons which
   values they are, `ui_recipe_focus.js` draws them with their notes and the ☆ on each node
   value); a preset's changes in full, from what to what; the flow; node values grouped by their first
@@ -317,7 +318,7 @@
   `ui_official_templates.js` is the templates tab: search 250 ms after the last key, the category pills the list
   sends, "Only ready to run" and "Hide paid API templates", 30 cards at a time with a status badge, a newer request
   aborting the older (`AbortSignal.any` with the window's scope); `ui_official_template_detail.js` is one template's
-  details in place of the list: missing nodes each into ComfyUI-Manager (`findManager` first: without it the window stays and says so, then `openManager`), missing models into the
+  details in place of the list: missing nodes each into ComfyUI-Manager (`ui_missing_nodes.js`, Model Check's list too: `findManager` first, without it the window stays and says so, then `openManager`), missing models into the
   download dialog, Open on canvas (Open anyway when something is missing), Check again, and a fresh read when a
   download of one of its models finishes (`watchDownloads`). Styles `styles/69-poses-templates.css`.
   A template the AI opens or runs (`open_workflow` / `run_workflow` with "official:<name>") is kept on its task step
@@ -451,7 +452,7 @@
 - `model_check.js` checks the open workflow's models (drop-downs naming model files, and
   switched-on Power Lora Loader rows through `lora_nodes.js`) against this computer (Model
   Check's verdicts, no DOM; the feature was called Model Doctor, and code and CSS still
-  say "doctor") and puts a found file into its node; `ui_doctor.js` is the
+  say "doctor") and puts a found file into its node; `ui_doctor.js`, which lists the missing node types too, is the
   Check page (`19-model-doctor.css` adapts via `@container scanpanel` / `.anomalous-doctor-body` and clears `#anomalous-container.anomalous-docked`) and `ui_doctor_banner.js` the bar over the canvas when an opened workflow
   misses models (refreshing when the language switches; it also owns the check-on-open preference that Settings → Workflows and the
   bar's "Don't show again" set). `model_check_sync.js` keeps the fixes made on the canvas and the card

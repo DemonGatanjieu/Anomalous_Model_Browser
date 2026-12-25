@@ -4,11 +4,15 @@
  * another name or folder, take or leave a file of the same name or size, pick one by hand (the
  * node model picker), download it when its source is known (ui_model_download.js) or look it
  * up on Civitai; the person's remembered choices for this workflow, with Forget, and choices from
- * other workflows as suggestions (model_check_open.js). Nothing in the workflow changes without a
+ * other workflows as suggestions (model_check_open.js). Node types this ComfyUI lacks are listed too: a
+ * workflow with every model still does not run without them. Nothing in the workflow changes without a
  * press here. Uses the scan page's layout classes (18-scan-page.css).
  */
 
+import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
+import { missingNodeTypes } from './missing_nodes.js';
+import { missingNodesList } from './ui_missing_nodes.js';
 import { applyModelFix, checkWorkflowModels, fixWorkflowModels, isProblem, markReplaced, putInAll, replacedFrom } from './model_check.js';
 import { currentOpening, forgetChoice, originalValue, rememberedFor, withMemory } from './model_check_open.js';
 import { updateDoctorBanner } from './ui_doctor_banner.js';
@@ -41,8 +45,15 @@ const fileName = (value) => String(value).split(/[\\/]/).pop();
 const rank = (entry) => (entry.remembered ? 0.5 : ORDER.indexOf(entry.state));
 const nodeLabel = (entry) => `#${entry.node.id} ${entry.node.title || entry.node.type}`;
 
-/** The page's first line: how many models the workflow uses, then only the counts that are not zero. */
-function verdict(entries, here, fixable, missing) {
+/** The page's first line: the models, then the nodes; that all is there is said only of what was looked at. */
+function verdict(entries, here, fixable, missing, nodes) {
+    const said = modelsVerdict(entries, here, fixable, missing);
+    if (nodes.length) return `${said}${t('doctorNodesMissing', { count: nodes.length })}`;
+    return missing || fixable ? said : `${said}${t('doctorNodesHere')}`;
+}
+
+/** How many models the workflow uses, then only the counts that are not zero. */
+function modelsVerdict(entries, here, fixable, missing) {
     if (!entries.length) return t('doctorNoModels');
     if (!missing && !fixable) return t('doctorAllHere', { count: entries.length });
     const parts = [
@@ -210,6 +221,21 @@ function card(title, rows) {
     return box;
 }
 
+/** The node types the canvas uses and this ComfyUI lacks, each with a way to get it. */
+function nodesCard(owner, types) {
+    const box = el('div', 'anomalous-scan-card');
+    const note = el('p', 'anomalous-scan-note is-warn');
+    note.setAttribute('role', 'status');
+    note.hidden = true;
+    const say = (text) => {
+        note.textContent = text;
+        note.hidden = false;
+    };
+    box.append(el('div', 'anomalous-scan-card-title', t('tplNodesMissing', { count: types.length })),
+        el('p', 'anomalous-tpl-section-hint', t('tplNodesHint')), missingNodesList(types, owner, say), note);
+    return box;
+}
+
 /** Models the workflow carries a hash for may be among the files no scan has hashed yet. */
 async function scanHint(owner, entries) {
     if (!entries.some(entry => entry.state === 'missing' && entry.record?.hash)) return null;
@@ -248,8 +274,9 @@ export async function renderDoctorPage(owner, panel, { refresh = false, checked 
     // explanations last (the page title already says what this page is).
     const page = el('div', 'anomalous-scan-page anomalous-doctor-page');
     const missing = entries.filter(isProblem).length - fixable.length;
-    const said = el('p', `anomalous-doctor-verdict${missing ? ' is-bad' : fixable.length ? ' is-new' : ' is-ok'}`,
-        verdict(entries, here.length, fixable.length, missing));
+    const nodes = missingNodeTypes(app.graph?.serialize?.());
+    const said = el('p', `anomalous-doctor-verdict${missing || nodes.length ? ' is-bad' : fixable.length ? ' is-new' : ' is-ok'}`,
+        verdict(entries, here.length, fixable.length, missing, nodes));
     said.setAttribute('role', 'status');
     page.append(said);
 
@@ -276,6 +303,7 @@ export async function renderDoctorPage(owner, panel, { refresh = false, checked 
     const sync = syncBar(owner, () => renderDoctorPage(owner, panel, { checked: entries }));
     if (sync) page.append(sync);
 
+    if (nodes.length) page.append(nodesCard(owner, nodes));
     const downloads = new Map();
     if (problems.length) page.append(card(t('doctorToHandle'), problems.map(entry => problemRow(owner, panel, entry, downloads))));
     if (hint) page.append(hint);
