@@ -17,7 +17,9 @@ const MAX_PICTURES = 4;
 const MAX_NOTES = 3;
 const PLUS_ID = 'anomalous-copilot-home-plus';
 
-function makeChip(name, onRemove, thumb = '') {
+const KIND_ICONS = { packs: 'nodes', ways: 'blocks' }; // the other kinds have an icon of their own name
+
+function makeChip(name, onRemove, { thumb = '', kind = 'page' } = {}) {
     const chip = el('span', 'anomalous-copilot-home-chip');
     if (thumb) {
         const img = el('img');
@@ -25,7 +27,7 @@ function makeChip(name, onRemove, thumb = '') {
         img.alt = '';
         chip.append(img);
     } else {
-        chip.append(icon('page', 14));
+        chip.append(icon(KIND_ICONS[kind] || kind, 14));
     }
     chip.append(el('span', 'anomalous-copilot-home-chip-name', name));
     const remove = el('button', 'anomalous-copilot-home-chip-remove', '×');
@@ -50,8 +52,8 @@ export function drawBrought(tray, store, changed) {
         changed();
     };
     tray.replaceChildren(
-        ...things.map((thing, at) => makeChip(thing.name, leave(things, at))),
-        ...pictures.map((item, at) => makeChip(item.title || item.id, leave(pictures, at), thumbUrl(item.image))),
+        ...things.map((thing, at) => makeChip(thing.name, leave(things, at), { kind: thing.ref?.kind })),
+        ...pictures.map((item, at) => makeChip(item.title || item.id, leave(pictures, at), { thumb: thumbUrl(item.image) })),
         ...notes.map((note, at) => makeChip(note.name, leave(notes, at))),
     );
     tray.hidden = !things.length && !pictures.length && !notes.length;
@@ -267,6 +269,15 @@ export function createHomeAttach(askBox, field, store = {}, changed = () => {}) 
         },
         read: () => readBrought(store),
         add: addPicture,
+        has: id => pictures.some(have => have.id === id),
+        /** A press on a picture outside the box: in, or out again. */
+        toggle(item) {
+            const at = pictures.findIndex(have => have.id === item.id);
+            if (at < 0) return addPicture(item);
+            pictures.splice(at, 1);
+            drawTray();
+            left();
+        },
         pickPicture() {
             closeMenu(false);
             if (!isGalleryOpen()) openGallery();

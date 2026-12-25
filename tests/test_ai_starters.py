@@ -75,7 +75,7 @@ class StarterTests(unittest.TestCase):
         table = (modules / "ai_start_scenes.js").read_text(encoding="utf-8")
         form = (modules / "ui_ai_start_form.js").read_text(encoding="utf-8")
         scenes = re.findall(r"^    (\w+): \{ icon: '\w+', (?:sure: \[([^\]]*)\])?", table.split("const ASKS")[0], re.M)
-        self.assertEqual([name for name, _ in scenes], ["say", "picture", "plan", "private", "voice"])
+        self.assertEqual([name for name, _ in scenes], ["say", "picture", "like", "plan", "models", "private", "voice"])
         keys = {f"aiStart_{name}_title" for name, _ in scenes}
         keys |= {f"copilotStartSure_{tag}" for _, sure in scenes for tag in re.findall(r"'(\w+)'", sure)}
         promises = re.findall(r"(\w+): \[('[^\]]*)\]", re.search(r"const PROMISES = \{(.*?)\};", form).group(1))

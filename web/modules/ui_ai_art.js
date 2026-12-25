@@ -14,6 +14,7 @@ const ART = {
     way_picture: 'way_picture', way_repaint: 'way_repaint', way_new_background: 'way_new_background',
     way_refine: 'way_refine', way_upscale: 'way_upscale', way_follow: 'way_follow',
     way_detail: 'way_detail', way_process: 'way_process',
+    start_models: 'start_models', start_voice: 'start_voice', start_private: 'start_private',
     card_advice: 'card_advice', card_note: 'card_note', card_pack: 'card_pack', card_new: 'card_new',
     control_depth: 'control_depth', control_extract: 'control_extract',
 };

@@ -9,7 +9,7 @@
  * full on the right. A card's circle or the detail's button (or a note there) puts it on the message (a chip,
  * ui_ai_mention.js) or takes it off; sent, it is on the task's picks; Done asks about ticked paragraphs of
  * a model not on it (ui_ai_model_lock.js). The bottom row: what the task has, how strictly the AI keeps to it,
- * how many things are on the message. The picker keeps neither: it asks the message box's `refs` handle
+ * how many things are on the message; a task not made yet (no id, ui_copilot_home_things.js) has only the last. The picker keeps neither: it asks the message box's `refs` handle
  * and the task as the page has it. What it showed last and what was sent lately: ai_toolbox_state.js.
  */
 
@@ -93,8 +93,9 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
     const picked = item => Boolean(msg()?.has(item.kind, item.id));
     const inPack = item => item.kind === 'nodes' && Boolean(msg()?.has('packs', item.source?.key));
     const liked = item => state.favorites[item.kind]?.includes(item.id) || false;
-    const standingIn = () => standingInWithFavorites(currentTask, state.favorites, PICK_KINDS);
-    const taskEffective = () => taskEffectivePicks(currentTask, state.favorites, PICK_KINDS);
+    const made = () => Boolean(currentTask?.id);
+    const standingIn = () => made() && standingInWithFavorites(currentTask, state.favorites, PICK_KINDS);
+    const taskEffective = () => (made() ? taskEffectivePicks(currentTask, state.favorites, PICK_KINDS) : null);
     const given = item => Boolean(taskEffective()?.[item.kind]?.includes(item.id));
     const givenCount = () => total(taskEffective());
     const kindLoaded = kind => (kind === 'nodes' || kind === 'packs' ? true : kind === 'ways' ? state.ways !== null : state.catalog !== null);
@@ -331,7 +332,7 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
     function drawFilters() {
         renderFilterTabs({
             filters, activeFilter: state.filter,
-            counts: { given: givenCount(), liked: total(state.favorites), recent: recentCount() },
+            counts: { given: made() ? givenCount() : null, liked: total(state.favorites), recent: recentCount() },
             onPick: (key) => { state.filter = key; drawAll(); },
         });
     }
@@ -422,7 +423,8 @@ export async function openToolbox(task, changed = () => {}, options = {}) {
         if (currentTask?.toolbox && count) status.append(button('anomalous-tb-status-btn', t('aiTbTaskHas', { count }), showGiven));
         else if (standingIn()) status.append(button('anomalous-tb-status-btn is-soft', t('aiTbFavStandIn', { count }), showGiven));
         status.append(el('span', 'anomalous-tb-msg-count', t('aiTbOnMessage', { count: msg()?.count() || 0 })));
-        row.append(status, renderModes({ active: taskEffective()?.mode || 'prefer', disabled: state.saving || !count, onPick: mode => void setMode(mode) }));
+        row.append(status);
+        if (made()) row.append(renderModes({ active: taskEffective()?.mode || 'prefer', disabled: state.saving || !count, onPick: mode => void setMode(mode) }));
         row.append(button('anomalous-tb-done', t('aiTbDone'), async () => { if (await remindUnpicked(state.ticked, picked, item => toggleItem(item))) close(); }));
         nodes.push(row);
         tray.replaceChildren(...nodes);

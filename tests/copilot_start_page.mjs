@@ -1,15 +1,18 @@
 // node tests/copilot_start_page.mjs — the co-pilot's start (ui_copilot_home.js) and the canvas card's (ui_ai_float_start.js)
 // as a person uses them, with the real modules and texts: someone new gets the box, the getting-started list
 // (tests/first_steps.mjs) and one line on connecting an AI,
-// someone who worked with an AI only the box, the canvas's chips and their tasks; "/" narrows and is worked from the
+// everyone the canvas's chips, their tasks, a card for each thing an AI does and the newest pictures; a picture pressed goes
+// into the box and out again, the user's own models and workflows go in through the materials window; "/" narrows and is worked from the
 // keyboard, a Chinese word half composed neither narrows nor takes; a way to start sends its place of work along; news
 // about tasks or the canvas never touches the box being typed in; in privacy mode a failure is not quoted.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, nativeCalls, recordingFetch, settle } from './fake_page/dom.mjs';
 
 let list = { shown: true, ended: null, came: false, task: null, steps: [{ id: 'machine', done: true, gpu: '', vram_gb: 0 }, { id: 'picture', done: false }] }; // api/first_steps.py
+let gallery = [];
 const server = recordingFetch((call) => {
     if (call.url === '/anomalous/first_steps') return list;
+    if (call.url.startsWith('/anomalous/gallery_images')) return { images: gallery, pages: 1 };
     if (call.url.startsWith('/anomalous/ai_starters')) return { app: null, came: false, models: 1, workflows: [], download_asks: true };
     if (call.url === '/anomalous/ai_tasks') return { task: { id: 't1', title: JSON.parse(call.body).title } };
     return {};
@@ -28,7 +31,7 @@ const { translate: t } = await import('../web/modules/locales.js');
 const { drawHome } = await import('../web/modules/ui_copilot_home.js');
 const { startView } = await import('../web/modules/ui_ai_float_start.js');
 const { startDraft, clearStartDraft } = await import('../web/modules/ai_start_draft.js');
-const { startOf, startSentences } = await import('../web/modules/ai_start_scenes.js');
+const { EVERY_START, startOf, startSentences } = await import('../web/modules/ai_start_scenes.js');
 
 const TASKS = [{ id: 'a', title: 'A barn', client: 'app', asks: 0, gates: 0, steps: 1, images: 0, started: 1, updated: 2, ended: 2 }];
 const emptyCanvas = () => { comfy.graph._nodes = []; comfy.lastNodeErrors = null; };
@@ -57,6 +60,8 @@ const press = (field, key, event = {}) => fire(field, 'keydown', { key, ...event
 const rows = () => shown('.anomalous-ai-slash-row').map(row => row.dataset.start);
 const lit = () => shown('.anomalous-ai-slash-row.is-on').map(row => row.dataset.start).join();
 const chips = () => shown('.anomalous-copilot-home-wishes .anomalous-copilot-chip').map(chip => chip.dataset.start);
+const cardOf = id => shown('.anomalous-copilot-home-can').find(node => node.dataset.start === id);
+const litCards = () => shown('.anomalous-copilot-home-can.is-on').map(node => node.dataset.start);
 
 // --- who is there ----------------------------------------------------------------------------------
 emptyCanvas();
@@ -64,9 +69,12 @@ let field = open();
 await settle();
 assert.equal(shown('.anomalous-first-steps').length, 1, 'someone new gets the getting-started list');
 assert.equal(shown('.anomalous-copilot-home-connect').length, 1, 'and one line on how to connect an AI');
-assert.deepEqual(chips(), ['say', 'picture', 'plan']);
+assert.deepEqual(chips(), [], 'nothing to ask about an empty canvas');
 const order = host.querySelector('.anomalous-copilot-home').children.filter(part => !part.hidden);
-assert.ok(order[0].matches('.anomalous-copilot-home-ask'), 'the box comes before all else');
+assert.ok(order[1].matches('.anomalous-copilot-home-ask'), 'the box comes first under the title');
+assert.ok(order.at(-1).querySelector('.anomalous-first-steps'), 'the list, which Home opens with, last');
+assert.deepEqual(shown('.anomalous-copilot-home-can').map(node => node.dataset.start).sort(), [...EVERY_START, 'upscale'].sort(), 'a card for every way to start: none has to be known beforehand');
+assert.equal(shown('.anomalous-copilot-home-recent').length, 0, 'no picture yet, no row of them');
 
 list = { ...list, came: true, shown: false, ended: 1, steps: [] };
 open({ tasks: TASKS });
@@ -74,7 +82,6 @@ await settle();
 assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'an AI came');
 fire(buttonNamed(host, t('firstStepsOk')), 'click');
 assert.equal(shown('.anomalous-first-steps').length, 0, 'the list, done, says so once and is gone');
-assert.deepEqual(chips(), ['say', 'picture', 'plan']);
 assert.equal(shown('.anomalous-copilot-home-task').length, 1);
 
 open({ read: false });
@@ -138,17 +145,18 @@ press(field, 'Enter');
 assert.equal(calls[0]?.[0], 'start', 'nothing found: the words go as they are');
 assert.equal(calls[0][1], '/usr/share 是什么');
 
-// The button opens the same list over words already there, and they stay.
-field = open({ tasks: TASKS, connected: true });
-type(field, '画一只猫');
-const slash = host.querySelector('.anomalous-copilot-home-slash');
-slash.click();
-assert.ok(rows().length && slash.getAttribute('aria-expanded') === 'true');
-fire(shown('.anomalous-ai-slash-row').find(row => row.dataset.start === 'plan'), 'click');
-assert.equal(field.value, '画一只猫');
-slash.click();
+type(field, '');
+type(field, '/');
+assert.ok(rows().length);
 fire(document.body, 'pointerdown');
 assert.equal(rows().length, 0, 'a press elsewhere closes it');
+
+// A card over words already there: they stay.
+field = open({ tasks: TASKS, connected: true });
+type(field, '画一只猫');
+fire(cardOf('plan'), 'click');
+assert.equal(field.value, '画一只猫');
+assert.deepEqual(litCards(), ['plan']);
 
 // --- the start goes along --------------------------------------------------------------------------
 calls.length = 0;
@@ -158,7 +166,7 @@ list.came = false;
 emptyCanvas();
 field = open();
 await settle();
-fire(buttonNamed(host, startOf('say').name), 'click');
+fire(cardOf('say'), 'click');
 assert.equal(shown('.anomalous-copilot-home-connect').length, 0, 'the strip takes the place of the line on connecting');
 await settle();
 assert.ok(shown('.anomalous-copilot-home-strip-line.is-sure').length >= 2);
@@ -169,7 +177,7 @@ assert.deepEqual([calls.at(-1), startDraft.text], [['form', 'say'], startSentenc
 fire(host.querySelector('.anomalous-copilot-home-strip-close'), 'click');
 assert.equal(startDraft.start, '');
 type(field, 'mine');
-fire(buttonNamed(host, startOf('picture').name), 'click');
+fire(cardOf('picture'), 'click');
 assert.equal(field.value, 'mine', 'an example never replaces own words');
 calls.length = 0;
 press(field, 'Enter');
@@ -183,12 +191,71 @@ home.update({ tasks: [...TASKS, { ...TASKS[0], id: 'b', title: 'Another' }] });
 assert.equal(host.querySelector('.anomalous-copilot-home-input'), field, 'the same box');
 assert.equal(field.value, '打到一半');
 assert.equal(shown('.anomalous-copilot-home-task').length, 2);
-assert.deepEqual(chips(), ['run', 'fix', 'more']);
+assert.deepEqual(chips(), ['run', 'more', 'fix', 'explain'], 'all there is to ask about it');
 refused();
 second();
-assert.deepEqual(chips(), ['error', 'run']);
+assert.equal(chips()[0], 'error');
 assert.match(shown('.anomalous-copilot-home-why')[0].textContent, /Value not in list/);
 assert.equal(host.querySelector('.anomalous-copilot-home-input'), field);
+
+// --- the newest pictures, and what to do with one --------------------------------------------------
+emptyCanvas();
+gallery = [{ filename: 'film.mp4', subfolder: '', media_type: 'video' }, ...Array.from({ length: 12 }, (_, at) => ({ filename: `p${at}.png`, subfolder: 'out' }))];
+field = open({ tasks: TASKS, connected: true });
+await settle();
+const tiles = () => shown('.anomalous-copilot-home-pics .anomalous-ai-pics-tile');
+assert.deepEqual(tiles().map(tile => tile.dataset.id), Array.from({ length: 8 }, (_, at) => `out/p${at}.png`), 'one row, no videos');
+fire(cardOf('upscale'), 'click');
+assert.deepEqual(litCards(), ['upscale']);
+assert.equal(shown('.anomalous-copilot-home-recent.is-wanted').length, 1, 'it lacks its picture, and the row says so');
+fire(tiles()[1], 'click');
+assert.deepEqual(startDraft.pictures.map(item => item.id), ['out/p1.png']);
+assert.ok(tiles()[1].matches('.is-picked') && !shown('.anomalous-copilot-home-recent.is-wanted').length);
+assert.deepEqual(chips(), [], 'what to do with it is said');
+calls.length = 0;
+press(field, 'Enter');
+assert.deepEqual(calls.map(([kind, words, how]) => [kind, words, how.start, how.refs.map(ref => ref.id)]), [['start', t('aiCanvasWish_upscale'), 'upscale', ['out/p1.png']]]);
+await settle(); // the box takes the next one once this one is on its way
+fire(tiles()[1], 'click');
+assert.equal(startDraft.pictures.length, 0, 'pressed again it leaves');
+clearStartDraft();
+home.focus();
+fire(tiles()[0], 'click');
+assert.deepEqual(chips(), ['upscale', 'change', 'like'], 'a picture first: what to do with it is offered');
+fire(shown('.anomalous-copilot-home-wishes .anomalous-copilot-chip')[2], 'click');
+assert.equal(field.value, startSentences('like')[0]);
+assert.equal(startDraft.pictures.length, 1, 'the one in the box, no other');
+
+// --- the user's own models and workflows ------------------------------------------------------------
+const askRefs = host.querySelector('.anomalous-copilot-home-ask').refs; // the materials window's handle
+let told = 0;
+host.querySelector('.anomalous-copilot-home-ask').addEventListener('anomalous-refs', () => { told += 1; });
+const model = { kind: 'models', id: 'checkpoints:0:a.safetensors', title: 'Alpha' };
+assert.ok(askRefs.add(model) && askRefs.add(model) && askRefs.has('models', model.id));
+assert.equal(askRefs.count(), 1, 'once');
+askRefs.add({ kind: 'workflows', id: 'Portrait', title: 'Portrait' });
+askRefs.setNote('models', model.id, 'for the faces');
+assert.deepEqual(shown('.anomalous-copilot-home-chip-name').map(node => node.textContent), ['Alpha', 'Portrait', 'p0.png']);
+askRefs.remove('workflows', 'Portrait');
+askRefs.swap('models', model.id, { kind: 'models', id: 'checkpoints:0:b.safetensors', title: 'Beta' });
+assert.deepEqual(askRefs.items().map(item => item.label), ['Beta']);
+assert.equal(told, 4, 'the window hears each change');
+askRefs.setNote('models', 'checkpoints:0:b.safetensors', 'for the faces');
+calls.length = 0;
+press(field, 'Enter');
+assert.deepEqual(calls[0][2].things.map(thing => thing.ref), [{ kind: 'models', id: 'checkpoints:0:b.safetensors', label: 'Beta', attached: true, note: 'for the faces' }]);
+const boxes = document.querySelectorAll('.anomalous-tb').length;
+fire(host.querySelector('.anomalous-copilot-home-things'), 'click');
+await settle();
+assert.equal(document.querySelectorAll('.anomalous-tb').length, boxes + 1);
+assert.ok(document.querySelectorAll('.anomalous-tb-filter').length === 3 && !document.querySelector('.anomalous-tb-modes'), 'a task not made yet has nothing given to it and no rule to keep');
+fire(buttonNamed(document.body, t('aiTbDone')), 'click');
+await settle();
+assert.equal(document.querySelectorAll('.anomalous-tb').length, boxes);
+gallery = [];
+withNodes();
+refused();
+field = open({ tasks: TASKS, connected: true });
 
 // --- a failure and privacy -------------------------------------------------------------------------
 type(field, '');

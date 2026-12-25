@@ -130,9 +130,11 @@
   choice's buttons, a question the message box answers, or the way to a card that answers itself) over the message
   box (`ui_ai_message.js`). With no task open, the start (`ui_copilot_home.js`: one box, drawn once
   and then only told what changed, with a bottom-left `+` menu in `ui_copilot_home_attach.js` to pick gallery pictures, upload
-  local pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots; under it `ui_copilot_home_scenes.js` draws
-  the strip of the way to start picked and the chips for the canvas in front; the getting-started list (`ui_first_steps.js`) while it lasts; then the
-  tasks to go on with). `ai_start_scenes.js` is the one table of the ways to start and of what to ask about a canvas: names,
+  local pictures or `.json`/`.txt`/`.md` notes, or drop/paste screenshots, and `ui_copilot_home_things.js`, the materials
+  picker over a task not made yet: what is picked lies in the draft's `things`; under it `ui_copilot_home_scenes.js` draws
+  the strip of the way to start picked and the chips for the canvas in front or the picture in the box; then the
+  tasks to go on with; `ui_copilot_home_cards.js` a card for each thing an AI does and the newest pictures, one press to bring along; the
+  getting-started list (`ui_first_steps.js`) while it lasts). `ai_start_scenes.js` is the one table of the ways to start and of what to ask about a canvas: names,
   ready sentences, the words that find them, which fit which canvas, the last two used
   (names only, in the browser) and what the task is made of (`startTaskOf`: a way to start works on a new tab, an ask about
   the canvas on the one open now). `ai_canvas_sense.js` reads that canvas from the page alone, about once a second while a

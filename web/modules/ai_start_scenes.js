@@ -15,11 +15,14 @@ const RECENT = 2;
 export const START_TRIGGER = /^[/\uff0f\u3001](.*)$/; // "/", and what a Chinese keyboard gives for that key
 
 // The ways to start, easiest first; `words`: what else finds them, in either language whatever the window speaks; `sure`:
-// what the start makes sure of (`copilotStartSure_*`); `examples`: ready sentences; `form`: it has a page of its own to fill in.
+// what the start makes sure of (`copilotStartSure_*`); `examples`: ready sentences; `scene`: it works as that one does (a
+// picture goes along); `form`: it has a page of its own to fill in.
 const SCENES = {
     say: { icon: 'pencil', sure: ['newTab', 'download'], examples: ['aiStartSayEx1', 'aiStartSayEx2', 'aiStartSayEx3'], words: '出图 画图 画 生成 文生图 新图 draw create generate picture text to image' },
     picture: { icon: 'image', sure: ['original', 'newTab'], examples: ['aiStartHowEx1', 'aiStartHowEx2', 'aiStartHowEx3'], words: '改图 修图 图生图 换背景 编辑 放大 edit change image photo retouch upscale' },
+    like: { icon: 'copy', scene: 'picture', examples: ['aiStartLikeEx1', 'aiStartLikeEx2'], words: '同款 类似 画风 变体 再来 like similar variation style more' },
     plan: { icon: 'workflows', sure: ['newTab', 'saved'], examples: ['aiStartPlanEx1', 'aiStartPlanEx2', 'aiStartPlanEx3'], words: '批量 预设 对比 排队 跑图 安排 batch preset compare queue plan' },
+    models: { icon: 'models', sure: ['download'], examples: ['aiStartModelsEx1', 'aiStartModelsEx2', 'aiStartModelsEx3'], words: '模型 lora 推荐 哪个 缺 下载 model which recommend download' },
     private: { icon: 'lock', words: '隐私 保密 加密 隐藏 seal secret hide privacy', form: true },
     voice: { icon: 'mic', words: '配音 剧本 台词 朗读 声音 tts speech audio script read', form: true },
 };
@@ -43,7 +46,7 @@ const has = (table, id) => Object.prototype.hasOwnProperty.call(table, id);
 
 /** Way to start `id` (a scene or an ask): {id, scene, ask, form, icon, name, words}, or null when there is none such. */
 export function startOf(id) {
-    if (has(SCENES, id)) return { id, scene: id, ask: false, form: Boolean(SCENES[id].form), icon: SCENES[id].icon, name: t(`aiStart_${id}_title`), words: SCENES[id].words };
+    if (has(SCENES, id)) return { id, scene: SCENES[id].scene || id, ask: false, form: Boolean(SCENES[id].form), icon: SCENES[id].icon, name: t(`aiStart_${id}_title`), words: SCENES[id].words };
     if (has(ASKS, id)) return { id, scene: ASKS[id].scene || 'canvas', ask: true, form: false, icon: ASKS[id].icon, name: t(`copilotWish_${id}`), words: ASKS[id].words };
     return null;
 }
@@ -66,13 +69,16 @@ export const sureOf = (id, data) => (SCENES[id].sure || []).filter(tag => tag !=
 /** What scene `id` needs here and whether it is there: {ok, text} each; none before `data` is read. */
 export function readyLines(id, data) {
     const line = (count, some, none) => [{ ok: count > 0, text: count > 0 ? t(some, { count }) : t(none) }];
-    if (data && ['say', 'private'].includes(id)) return line(data.models, 'aiStartReadyModels', 'aiStartReadyNoModels');
+    if (data && ['say', 'models', 'private'].includes(id)) return line(data.models, 'aiStartReadyModels', 'aiStartReadyNoModels');
     if (data && id === 'plan') return line(data.workflows?.length || 0, 'aiStartReadyWorkflows', 'aiStartReadyNoWorkflows');
     return [];
 }
 
 /** Whether the sentence of `id` is only an example of what to write (the user's own words stay) and not the ask itself. */
-export const isExample = id => ['say', 'picture', 'plan'].includes(id);
+export const isExample = id => ['say', 'picture', 'plan', 'models'].includes(id);
+
+/** What to do with a picture that is in the box already. */
+export const PICTURE_STARTS = ['upscale', 'change', 'like'];
 
 /** At most three things worth asking first on a canvas like `sense` (ai_canvas_sense.js). */
 export function canvasStarts(sense) {
@@ -144,7 +150,8 @@ export function rememberStart(id) {
  * start, or one about the canvas, it works on the canvas open now (`tab`); the others on a new tab, that canvas
  * untouched. In privacy mode its name is a plain "Private task", the words go as its first message (parts
  * marked to hide sealed there) and a picture goes with them, not by name. `things`: what was handed over with
- * them (ui_ai_handoff.js handOver).
+ * them (ui_ai_handoff.js handOver) or picked for them (ui_copilot_home_things.js): what the task is about where it says
+ * so, else (or with a note of the user's) named in its first message.
  */
 export function startTaskOf(id, words, { secret = false, refs = [], things = [], tab = { path: '', name: '' } } = {}) {
     const text = `${words}${things.map(thing => thing.say || '').join('')}`;
@@ -163,7 +170,7 @@ export function startTaskOf(id, words, { secret = false, refs = [], things = [],
         about = [...about, { type: 'image', image: first.id, label: first.label }]; // with its settings
         brought = refs.filter(ref => ref !== first);
     }
-    return { title: text, about, switches, note: extra, refs: brought };
+    return { title: text, about, switches, note: extra, refs: [...thingRefs(things.filter(thing => !thing.about || thing.ref?.note)), ...brought] };
 }
 
 /** What was handed over, as a message names it ("@", api/ai_message_refs.py). */

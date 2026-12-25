@@ -128,7 +128,7 @@ export function renderKindRail({ rail, kinds, activeKind, countOf, matchCountOf,
 export function renderFilterTabs({ filters, activeFilter, counts, onPick }) {
     const specs = [
         ['all', t('aiTbAll'), null, 'list'],
-        ['given', t('aiTbGiven'), counts.given, 'sparkle'],
+        ...(counts.given === null ? [] : [['given', t('aiTbGiven'), counts.given, 'sparkle']]), // no task yet
         ['liked', t('aiTbLiked'), counts.liked, 'star'],
         ['recent', t('aiTbRecent'), counts.recent, 'clock'],
     ];

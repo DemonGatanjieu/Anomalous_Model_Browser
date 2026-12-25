@@ -143,14 +143,13 @@ assert.equal(server.writes('/anomalous/ai_tasks').filter(call => call.url === '/
     assert.deepEqual(shown, [{ page: 'audio-gallery' }]);
     assert.equal(audioResults({ results: [{ type: 'image' }] }, {}), null, 'a step without audio draws nothing');
 }
-// The way in: "/" in the co-pilot's box.
+// The way in: its card on the co-pilot's start.
 {
     const home = document.createElement('div');
     document.body.append(home);
     const forms = [];
     drawHome(home, { tasks: [], connected: true, start() {}, open() {}, allTasks() {}, connect() {}, form: id => forms.push(id) });
-    home.querySelector('.anomalous-copilot-home-slash').click();
-    fire(home.querySelectorAll('.anomalous-ai-slash-row').find(row => row.dataset.start === 'voice'), 'click');
+    fire(home.querySelectorAll('.anomalous-copilot-home-can').find(card => card.dataset.start === 'voice'), 'click');
     assert.deepEqual(forms, ['voice']);
     home.remove();
 }

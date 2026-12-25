@@ -1,12 +1,12 @@
 /**
- * Parts of the co-pilot's start (ui_copilot_home.js) under its box: the strip that says what the way to start just
- * picked will do and leave alone, and the chips for the canvas in front. They only draw; what a press does is the
- * start's (`pick`).
+ * Parts of the co-pilot's start (ui_copilot_home.js) right under its box: the strip that says what the way to start just
+ * picked will do and leave alone, and a line of chips for the canvas in front, or for the picture in the box. They only
+ * draw; what a press does is the start's (`pick`).
  */
 
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
-import { canvasStarts, readyLines, startOf, sureOf } from './ai_start_scenes.js';
+import { PICTURE_STARTS, canvasAsks, readyLines, startOf, sureOf } from './ai_start_scenes.js';
 import { button, el } from './ui_dom.js';
 
 const FORMED = ['say']; // its form also asks what to build from
@@ -47,17 +47,26 @@ export function canvasLabel(sense) {
     return t({ failed: 'copilotCanvasFailed', picture: 'copilotCanvasPicture', plain: 'copilotCanvasPlain' }[sense.state], { canvas });
 }
 
-/** At most three chips for the canvas in front, its state as their label; a failure's words under them. */
-export function canvasChips(sense, pick) {
+function chipLine(label, ids, pick) {
     const box = el('div', 'anomalous-copilot-home-wishes');
     const chips = el('div', 'anomalous-copilot-home-chips');
-    for (const id of canvasStarts(sense)) {
+    for (const id of ids) {
         const start = startOf(id);
         const chip = button(`anomalous-copilot-chip is-wish${id === 'error' ? ' is-alert' : ''}`, start.name, () => pick(start));
         chip.dataset.start = id;
         chips.append(chip);
     }
-    box.append(el('div', 'anomalous-copilot-home-label', canvasLabel(sense)), chips);
+    box.append(el('div', 'anomalous-copilot-home-label', label), chips);
+    return box;
+}
+
+/** What to do with the picture in the box. */
+export const pictureChips = pick => chipLine(t('copilotPictureHere'), PICTURE_STARTS, pick);
+
+/** Everything there is to ask about the canvas in front, its state as the label; a failure's words under them. Null on an empty canvas. */
+export function canvasChips(sense, pick) {
+    if (sense.state === 'empty') return null;
+    const box = chipLine(canvasLabel(sense), canvasAsks(sense), pick);
     if (sense.state === 'failed') box.append(el('div', 'anomalous-copilot-home-why', sense.why));
     return box;
 }

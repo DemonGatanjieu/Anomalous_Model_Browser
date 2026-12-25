@@ -1,9 +1,8 @@
 /**
  * The list "/" opens under a start's box (ui_copilot_home.js): every way to start and what to ask about the
- * canvas in front, the last one used first, narrowed by what is typed after "/". Its button beside the box
- * opens the same list over words already written. Arrows move, Enter or Tab takes, Esc closes and leaves what
- * was typed; a Chinese word half composed neither narrows nor takes. With nothing found, Enter sends the words
- * as they are.
+ * canvas in front, the last one used first, narrowed by what is typed after "/": the keyboard's way to what the
+ * cards under the box show. Arrows move, Enter or Tab takes, Esc closes and leaves what was typed; a Chinese word half
+ * composed neither narrows nor takes. With nothing found, Enter sends the words as they are.
  */
 
 import { translate as t } from './locales.js';
@@ -16,25 +15,22 @@ const EDGE_PX = 8;
 let serial = 0;
 
 /**
- * Wires the list to `field` inside `box`, with its `button`. `groups(typed)`: what to show
- * (ai_start_scenes.js startGroups); `pick(start, typed)`: one was taken, `typed` whether "/" and its
- * words are in the box (they are the list's, not the user's); `opened()`: other panels of the box close;
+ * Wires the list to `field` inside `box`. `groups(typed)`: what to show (ai_start_scenes.js startGroups);
+ * `pick(start)`: one was taken, "/" and its words still in the box; `opened()`: other panels of the box close;
  * `within()`: the part that scrolls, whose foot the list stays above. Returns {keydown(event) (true when the key was the list's), close(), dispose()}.
  */
-export function slashList(field, box, { button, groups, pick, opened = () => {}, within = () => null }) {
+export function slashList(field, box, { groups, pick, opened = () => {}, within = () => null }) {
     const id = `anomalous-ai-slash-${++serial}`;
     const list = el('div', 'anomalous-ai-slash');
     list.id = id;
     list.hidden = true;
     list.setAttribute('role', 'listbox');
-    list.setAttribute('aria-label', t('aiSlashButton'));
+    list.setAttribute('aria-label', t('aiSlashScenes'));
     box.append(list);
     field.setAttribute('aria-controls', id);
     field.setAttribute('aria-autocomplete', 'list');
-    button.setAttribute('aria-haspopup', 'listbox');
-    button.setAttribute('aria-controls', id);
 
-    let open = null; // {typed, items, at} while it shows; `typed`: "/…" in the box opened it
+    let open = null; // {items, at, rows} while it shows
     let dismissed = false; // closed with Esc over this "/": it stays closed until the "/" is gone
     let composing = false;
 
@@ -47,8 +43,6 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
         list.classList.remove('is-up');
         list.replaceChildren();
         field.removeAttribute('aria-activedescendant');
-        button.classList.remove('is-on');
-        button.setAttribute('aria-expanded', 'false');
         document.removeEventListener('pointerdown', outside, true);
     }
 
@@ -82,15 +76,14 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
     function take(at) {
         const start = open?.items[at];
         if (!start) return;
-        const typed = open.typed;
         close();
-        pick(start, typed);
+        pick(start);
     }
 
-    function show(typed, words) {
+    function show(words) {
         const wasOpen = Boolean(open);
         const found = groups(words);
-        open = { typed, items: found.flatMap(group => group.starts), at: 0, rows: [] };
+        open = { items: found.flatMap(group => group.starts), at: 0, rows: [] };
         const nodes = [];
         for (const group of found) {
             const part = el('div', 'anomalous-ai-slash-group');
@@ -121,14 +114,12 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
         mark(likeliest(open.items, words));
         place();
         if (wasOpen) return;
-        button.classList.add('is-on');
-        button.setAttribute('aria-expanded', 'true');
         document.addEventListener('pointerdown', outside, true);
         opened();
     }
 
     function outside(event) {
-        if (event.target !== field && !list.contains(event.target) && !button.contains(event.target)) close();
+        if (event.target !== field && !list.contains(event.target)) close();
     }
 
     function update() {
@@ -137,7 +128,7 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
             dismissed = false;
             return close();
         }
-        if (!dismissed) show(true, words);
+        if (!dismissed) show(words);
     }
 
     const onInput = (event) => { if (!composing && !event?.isComposing) update(); };
@@ -148,14 +139,6 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
     field.addEventListener('compositionstart', onCompose);
     field.addEventListener('compositionend', onComposed);
     field.addEventListener('blur', onBlur);
-
-    button.setAttribute('aria-expanded', 'false');
-    button.onpointerdown = event => event.preventDefault();
-    button.onclick = () => {
-        if (open) close();
-        else show(typedNow() !== null, typedNow() ?? '');
-        field.focus();
-    };
 
     return {
         keydown(event) {
@@ -177,7 +160,7 @@ export function slashList(field, box, { button, groups, pick, opened = () => {},
             }
             if (event.key === 'Escape') {
                 event.preventDefault();
-                dismissed = open.typed;
+                dismissed = true;
                 close();
                 return true;
             }

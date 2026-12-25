@@ -1,4 +1,4 @@
-/* Starting with an AI: what the co-pilot's start shows under its box (ui_copilot_home.js, ui_copilot_home_scenes.js),
+/* Starting with an AI: what the co-pilot's start shows under its box (ui_copilot_home.js and its _scenes and _cards),
    the "/" list (ui_ai_slash_list.js), and the same chips on the canvas card's start. The box itself is in
    66-copilot.css, the starter cards in 55-ai-starters.css. */
 
@@ -8,7 +8,7 @@
 .anomalous-copilot-home-input { field-sizing: content; max-height: 220px; overflow-y: auto; clip-path: inset(0); }
 .anomalous-copilot-home-bar > .anomalous-copilot-home-go { flex: none; margin-left: auto; }
 .anomalous-copilot-home-plus { flex: none; }
-.anomalous-copilot-home-slash {
+.anomalous-copilot-home-things {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -23,12 +23,10 @@
     font-weight: 600;
     white-space: nowrap;
 }
-.anomalous-copilot-home-slash > b { color: var(--amb-text-main); font-weight: 800; font-style: italic; }
-.anomalous-copilot-home-slash:hover { color: var(--amb-text-main); border-color: var(--amb-border-strong); }
-.anomalous-copilot-home-slash.is-on { color: var(--cp-link-text); background: var(--cp-link-soft); border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); }
+.anomalous-copilot-home-things:hover { color: var(--amb-text-main); border-color: var(--amb-border-strong); }
 @container amb-home-bar (max-width: 300px) { /* the co-pilot at its narrowest, longer words than Chinese */
-    .anomalous-copilot-home-slash, .anomalous-copilot-home-privacy-switch { padding-inline: 9px; }
-    .anomalous-copilot-home-privacy-switch > .anomalous-tb-icon { display: none; }
+    .anomalous-copilot-home-things, .anomalous-copilot-home-privacy-switch { padding-inline: 9px; }
+    :is(.anomalous-copilot-home-things, .anomalous-copilot-home-privacy-switch) > .anomalous-tb-icon { display: none; }
 }
 
 /* "/": opens under the box, over what is there. */
@@ -89,9 +87,54 @@
 .anomalous-copilot-home-strip-line.is-lacks > .anomalous-tb-icon { color: var(--cp-warm-text); }
 .anomalous-copilot-home-strip-acts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 1px; }
 
+/* What an AI does here, a card each: beside the canvas two to a row, by name alone. */
+.anomalous-copilot-home { container: amb-home / inline-size; }
+.anomalous-copilot-home-title { display: none; margin: 0; color: var(--amb-text-main); font-size: 22px; font-weight: 700; }
+.anomalous-copilot-home-can-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.anomalous-copilot-home-can {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 7px 9px;
+    color: var(--amb-text-main);
+    background: var(--cp-tonal);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    text-align: left;
+}
+.anomalous-copilot-home-can:hover { background: var(--cp-tonal-strong); border-color: var(--amb-border-strong); }
+.anomalous-copilot-home-can.is-on { background: var(--cp-link-soft); border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); }
+.anomalous-copilot-home-can-art { flex: none; width: 30px; height: 30px; }
+.anomalous-copilot-home-can-words { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.anomalous-copilot-home-can-words > b { font-size: 13.5px; font-weight: 650; line-height: 1.3; }
+.anomalous-copilot-home-can-words > span { display: none; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.4; }
+
+/* The newest pictures, one row of whole ones. */
+.anomalous-copilot-home-recent[hidden] { display: none; }
+.anomalous-copilot-home-recent-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.anomalous-copilot-home-pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.anomalous-copilot-home-pics > .anomalous-ai-pics-tile:nth-child(n + 5) { display: none; }
+.anomalous-copilot-home-pics > .anomalous-ai-pics-tile img { object-position: 50% 18%; } /* a face is near the top */
+.anomalous-copilot-home-recent.is-wanted .anomalous-copilot-home-label { color: var(--cp-link-text); }
+.anomalous-copilot-home-recent.is-wanted .anomalous-ai-pics-tile:not(.is-picked) { border-color: color-mix(in srgb, var(--amb-link) 60%, transparent); }
+
+@container amb-home (min-width: 640px) { /* the AI page */
+    .anomalous-copilot-home-title { display: block; }
+    .anomalous-copilot-home-can-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .anomalous-copilot-home-can { gap: 11px; padding: 10px 12px; }
+    .anomalous-copilot-home-can-art { width: 42px; height: 42px; }
+    .anomalous-copilot-home-can-words > b { font-size: 14.5px; }
+    .anomalous-copilot-home-can-words > span { display: block; }
+    .anomalous-copilot-home-pics { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .anomalous-copilot-home-pics > .anomalous-ai-pics-tile:nth-child(n + 5) { display: block; }
+    .anomalous-copilot-home-wishes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .anomalous-copilot-home-wishes > .anomalous-copilot-home-label { margin-bottom: 0; }
+}
+
 /* The canvas's chips: a failure in its colour, ComfyUI's words for it under them. */
 .anomalous-copilot-chip.is-wish.is-alert { color: var(--amb-danger-text, var(--amb-danger)); background: color-mix(in srgb, var(--amb-danger) 16%, transparent); font-weight: 600; }
 .anomalous-copilot-chip.is-wish.is-alert:hover { background: color-mix(in srgb, var(--amb-danger) 24%, transparent); }
-.anomalous-copilot-home-why { margin-top: 7px; overflow: hidden; display: -webkit-box; color: var(--amb-text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anomalous-copilot-home-why { flex-basis: 100%; margin-top: 7px; overflow: hidden; display: -webkit-box; color: var(--amb-text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .anomalous-ai-float-start-wish.is-alert { color: var(--amb-danger-text, var(--amb-danger)); background: color-mix(in srgb, var(--amb-danger) 16%, transparent); }
 .anomalous-ai-float-start-wish.is-on { color: var(--amb-text-main); background: color-mix(in srgb, var(--amb-link) 30%, transparent); }

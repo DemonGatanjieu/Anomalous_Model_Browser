@@ -1,9 +1,10 @@
 /**
  * The AI co-pilot with no task open (ui_copilot.js): a box to say what the AI should do, always first and ready to
- * type in. Under it, while it is not done, the getting-started list (ui_first_steps.js); for someone no AI ever came to,
- * one line on how to connect one; a few chips for the canvas in front (ai_canvas_sense.js); the tasks worth going on
- * with. What is handed to an AI elsewhere in Anomalous (ui_ai_handoff.js handOver) lands in the box too, and can go to the
- * task an AI is on now instead of a new one. "/" in the box, or its button, lists every way to start (ui_ai_slash_list.js). A way to start picked anywhere
+ * type in, with pictures, files, and the user's own models and workflows to put in (ui_copilot_home_attach.js,
+ * ui_copilot_home_things.js). Under it, for someone no AI ever came to, one line on how to connect one; a line of chips for the canvas in front (ai_canvas_sense.js), or for
+ * the picture in the box; the tasks worth going on with; a card for each thing an AI does, and the newest pictures
+ * (ui_copilot_home_cards.js); last, while it is not done, the getting-started list Home opens with (ui_first_steps.js). What is handed to an AI elsewhere in Anomalous (ui_ai_handoff.js handOver) lands in the box too, and can go to the
+ * task an AI is on now instead of a new one. "/" in the box lists every way to start (ui_ai_slash_list.js). A way to start picked anywhere
  * puts its sentence in the box and travels with it (ai_start_scenes.js); a strip says what it will do and leave alone.
  * Privacy is a switch in the box, so a task can be private from its first word (remembered in this browser).
  * The page is drawn once and then kept: news about tasks or the canvas changes only the part it is about, never
@@ -21,7 +22,9 @@ import { pictureItem } from './ui_ai_gallery_pick.js';
 import { icon } from './ui_ai_icons.js';
 import { slashList } from './ui_ai_slash_list.js';
 import { createHomeAttach } from './ui_copilot_home_attach.js';
-import { canvasChips, startStrip } from './ui_copilot_home_scenes.js';
+import { newestPictures, startCards } from './ui_copilot_home_cards.js';
+import { canvasChips, pictureChips, startStrip } from './ui_copilot_home_scenes.js';
+import { thingsButton } from './ui_copilot_home_things.js';
 import { watchFirstSteps } from './first_steps.js';
 import { el } from './ui_dom.js';
 import { firstSteps } from './ui_first_steps.js';
@@ -131,7 +134,8 @@ export function drawHome(box, ctx) {
     let asked = false;
 
     const page = el('div', 'anomalous-copilot-home');
-    const holders = Object.fromEntries(['strip', 'live', 'steps', 'connect', 'canvas', 'tasks'].map(name => [name, el('div', 'anomalous-copilot-home-part')]));
+    const holders = Object.fromEntries(['strip', 'live', 'steps', 'connect', 'near', 'tasks'].map(name => [name, el('div', 'anomalous-copilot-home-part')]));
+    holders.tasks.classList.add('is-tasks');
     const place = (name, node) => { // an empty part takes no room
         holders[name].replaceChildren(...(node ? [node] : []));
         holders[name].hidden = !node;
@@ -144,7 +148,7 @@ export function drawHome(box, ctx) {
     field.setAttribute('aria-label', t('copilotHomeTitle'));
     field.value = draft.text || '';
     const ask = el('div', 'anomalous-copilot-home-ask');
-    const attach = createHomeAttach(ask, field, draft, () => { drawStrip(); drawLive(); });
+    const attach = createHomeAttach(ask, field, draft, () => drawStrip());
     const secret = () => privacy.isOn();
     const privacy = privacySwitch(field, { short: true, changed: () => {
         if (draft.start !== 'error' || !holdsFilled(draft)) return;
@@ -155,9 +159,13 @@ export function drawHome(box, ctx) {
         field.value = fillDraft(draft, sentence, example);
     }
 
+    /** What the box holds changed: the strip of the start in it, and what goes with that. */
     function drawStrip() {
         const start = startOf(draft.start);
         drawLive();
+        drawNear();
+        cards.mark(draft.start);
+        pictures.mark(start?.scene === 'picture' && !draft.pictures.length);
         if (!start || (start.ask && start.scene === 'canvas')) {
             place('strip', null);
             return drawConnect();
@@ -186,15 +194,13 @@ export function drawHome(box, ctx) {
         place('live', live ? liveLine(live, () => void ctx.toTask(live, field.value.trim(), attach.read())) : null);
     }
 
-    /** A way to start was pressed; `typed`: from "/…" in the box, which is the list's and not the user's words. */
-    function pick(start, typed = false) {
-        if (typed) Object.assign(draft, { text: '', filled: '' });
-        if (typed) field.value = '';
+    /** A way to start was pressed; `here`: beside the canvas's name, so its newest picture goes along where the start is about one. */
+    function pick(start, here = true) {
         if (start.form) return ctx.form?.(start.id);
         const sense = senseCanvas();
         draft.start = start.id;
         write(startSentences(start.id, { why: sense.why, secret: secret() })[0], isExample(start.id));
-        if (start.ask && start.scene === 'picture' && sense.picture) attach.add(pictureItem({ type: 'image', folder: 'output', ...sense.picture }, true));
+        if (here && start.ask && start.scene === 'picture' && sense.picture && !draft.pictures.length) attach.add(pictureItem({ type: 'image', folder: 'output', ...sense.picture }, true));
         drawStrip();
         field.focus();
         const colon = start.id === 'change' && holdsFilled(draft) ? draft.filled.search(/[\uff1a:]/) : -1;
@@ -212,14 +218,19 @@ export function drawHome(box, ctx) {
     const go = button('anomalous-copilot-home-go', icon('arrowUp', 18), send);
     go.title = t('copilotHomeGo');
     go.setAttribute('aria-label', t('copilotHomeGo'));
-    const slashBtn = button('anomalous-copilot-home-slash', el('b', '', '/'), null);
-    slashBtn.append(el('span', '', t('aiSlashButton')));
-    slashBtn.title = t('aiSlashTip');
+    const things = thingsButton(ask, draft, { owner: ctx.owner, secret, changed: () => { attach.draw(); drawStrip(); }, closed: () => field.focus() });
     const bar = el('div', 'anomalous-copilot-home-bar');
-    bar.append(attach.plusBtn, slashBtn, privacy.toggle, go);
+    bar.append(attach.plusBtn, things, privacy.toggle, go);
     ask.append(attach.tray, field, bar, attach.fileInput);
-    const slash = slashList(field, ask, { button: slashBtn, groups: typed => startGroups(senseCanvas(), typed), pick, opened: () => attach.closePanels(),
-        within: () => ask.closest?.('.anomalous-copilot-body') });
+    const slash = slashList(field, ask, { groups: typed => startGroups(senseCanvas(), typed), opened: () => attach.closePanels(),
+        within: () => ask.closest?.('.anomalous-copilot-body'),
+        pick(start) {
+            Object.assign(draft, { text: '', filled: '' }); // "/" and its words are the list's, not the user's
+            field.value = '';
+            pick(start);
+        } });
+    const cards = startCards(start => pick(start, false));
+    const pictures = newestPictures({ has: attach.has, press: (item) => { attach.toggle(item); field.focus({ preventScroll: true }); }, all: () => attach.pickPicture() });
     field.addEventListener('input', () => {
         const had = holdsFilled(draft);
         draft.text = field.value;
@@ -248,8 +259,10 @@ export function drawHome(box, ctx) {
         place('connect', list && !list.came && !now.connected && holders.strip.hidden ? connectLine(ctx.connect) : null);
     }
 
-    function drawCanvas(sense) {
-        place('canvas', canvasChips(sense, pick));
+    /** Nearest to the box: what to do with the picture in it (until that is said), else with the canvas in front. */
+    function drawNear(sense = canvas.now()) {
+        const said = startOf(draft.start)?.scene === 'picture';
+        place('near', !draft.pictures.length ? canvasChips(sense, pick) : said ? null : pictureChips(pick));
     }
 
     let shownTasks = '';
@@ -261,25 +274,21 @@ export function drawHome(box, ctx) {
         place('tasks', tasks.length ? taskRows(tasks, ctx) : null);
     }
 
-    function drawUnder() {
-        drawConnect();
-        drawCanvas(canvas.now());
-        drawTasks();
-    }
+    const canvas = watchCanvas(drawNear, () => holders.near.matches?.(':hover'));
 
-    const canvas = watchCanvas(drawCanvas, () => holders.canvas.matches?.(':hover'));
-
-    page.append(ask, attach.status, privacy.note, holders.strip, holders.live, holders.steps, holders.connect, holders.canvas, holders.tasks);
+    page.append(el('h2', 'anomalous-copilot-home-title', t('copilotHomeTitle')), ask, attach.status, privacy.note, holders.strip, holders.live, holders.connect, holders.near, holders.tasks,
+        cards.node, pictures.node, holders.steps);
     place('steps', firstSteps(ctx.owner));
     watchFirstSteps(holders.connect, (read) => { list = read; drawConnect(); });
     box.replaceChildren(page);
     drawStrip();
-    drawUnder();
+    drawTasks();
     /** In sight again: with what was handed over meanwhile. */
     const focus = () => {
         field.value = draft.text || '';
         attach.draw();
         drawStrip();
+        void pictures.read();
         const asked = startOf(draft.ask);
         draft.ask = '';
         if (asked) pick(asked);
@@ -296,6 +305,7 @@ export function drawHome(box, ctx) {
         focus,
         dispose() {
             canvas.stop();
+            pictures.stop();
             slash.dispose();
             attach.dispose();
         },

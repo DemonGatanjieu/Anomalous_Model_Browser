@@ -103,7 +103,7 @@ body:has(.anomalous-copilot.is-full:not(.is-page):not([hidden])) #anomalous-trig
 .anomalous-copilot.is-page:not(.is-full) > .anomalous-copilot-menu { left: 280px; width: auto; }
 .anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-menu-here { margin-bottom: 0; padding-bottom: 2px; border-bottom: 0; }
 .anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-switch-badge { display: none; }
-.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-home-tasks { display: none; }
+.anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-home-part.is-tasks { display: none; }
 /* Pictures stay pictures-sized: several to a row, never two across the whole column. */
 .anomalous-copilot.is-page:not(.is-full) .anomalous-copilot-pics { --cp-pic-width: 100%; }
 /* On the page, the head: the task's tools (Results, privacy) | the window's (Desktop window, beside the canvas) as quiet

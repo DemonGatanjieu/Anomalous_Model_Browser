@@ -339,6 +339,26 @@ async function exercise(page, origin, plugin, state) {
         await check('.anomalous-ai-connect-dialog');
         await dialog.locator('.anomalous-ai-connect-close').click();
     });
+    // The start says what an AI can do: a card writes the sentence, a picture and a model of the user's own go into the box and out again.
+    await step('copilot/start-page', async () => {
+        const start = loc('#anomalous-ai-panel .anomalous-copilot-home');
+        const inBox = start.locator('.anomalous-copilot-home-chip');
+        assert.equal(await start.locator('.anomalous-copilot-home-can').count(), 8);
+        await start.locator('[data-start="upscale"]').click();
+        await start.locator('.anomalous-copilot-home-can.is-on[data-start="upscale"]').waitFor();
+        const picture = start.locator('.anomalous-copilot-home-pics .anomalous-ai-pics-tile').first();
+        await picture.click();
+        await inBox.waitFor();
+        await start.locator('.anomalous-copilot-home-things').click();
+        await loc('.anomalous-tb-card:not(.is-skeleton) .anomalous-tb-check').first().click();
+        await check('.anomalous-ai-connect-dialog');
+        await loc('.anomalous-tb-done').click();
+        assert.equal(await inBox.count(), 2, 'the picture and the model');
+        await check('#anomalous-ai-panel');
+        for (let left = 2; left; left -= 1) await inBox.locator('.anomalous-copilot-home-chip-remove').first().click();
+        await start.locator('.anomalous-copilot-home-strip-close').click();
+        await start.locator('.anomalous-copilot-home-input').fill('');
+    });
     // A finished task goes on where it is: what the user writes, then any AI app by the line that names the task.
     await step('copilot/go-on', async () => {
         const mcp = async (app, name, args) => (await (await page.request.post(origin + '/anomalous/mcp', { headers:{'User-Agent':app}, data:{jsonrpc:'2.0', id:1, method:'tools/call', params:{name, arguments:args}} })).json()).result.structuredContent;

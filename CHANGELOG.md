@@ -8,6 +8,7 @@
 - **主页看得到自己攒了什么**：四张介绍功能的大卡换成「我攒下的」六格：草稿和姿势、提示词、模型、搭配、工作流、出过的图。每格有数量和最近几张小图，点开就能再用；还没有的那格，写着第一件怎么来。点进去以后，标题左边有「← 主页」，一点就回来，还停在刚才的地方。
 - **主页清爽了**：别的工具都在左边图标栏的「更多」里，不再重复列一遍；「跑我存的预设」搬到了工作流页。
 - **AI 工作台现在能直接在里面干活**：左边是任务，右边是对话，像聊天软件一样。点一个任务，就在窗口里打开，不再关掉窗口跳到画布旁。想看着画布，点「到画布旁」，同一个任务在画布右边接着看；点变大又回到窗口里。任务按今天、昨天、更早分好，带小图，多了还能搜名字。单独的全屏模式拿掉了，这一页就是它。
+- **开新任务，不用先想好写什么**：原来只有一个空框，AI 能做什么全藏着。现在框下面八张小卡片直接写明：照我说的出图、改一张图、放大变清楚、再出几张同款、用我的工作流跑一批、问问我的模型、发剧本配音、隐私出图。点一张，话就替你写好了，能改。最近出的图排成一行，点一张就带上。框里多了「我的模型和工作流」：开头就能指定用你自己的哪个模型、LoRA、搭配或工作流。
 - **做完的任务能接着说**：以前任务一结束，就只能回 AI 软件重新开头。现在直接在下面写「第三张再亮一点」，发出去，点一下就打开 AI 接着做，换一个 AI 也行：它知道是哪个任务，也收得到你刚说的话。AI 半路没声了，也是点一下叫一个来接。
 - **看图更清楚，话不说两遍**：对话里的图不再裁成方块，竖图横图都完整。AI 问你的话只出现一次，就在回答的按钮上面；它总结时不再把刚出的图又摆一遍。
 - **桌面小窗不再自己消失**：以前一打开 AMB 窗口，小窗就没了。现在它一直浮在别的软件上面，你照样用 AMB；在 AMB 窗口里开的新任务，窗口和小窗两边都看得到。
@@ -31,6 +32,7 @@
 - **Home shows what you have gathered**: The four cards about features are now six tiles of your own things: drafts and poses, prompts, models, combos, workflows, pictures made. Each has a count and the latest few, one press from being used again; an empty one says how the first comes in. The page it opens has "← Home" before its title, back to where you were.
 - **A calmer Home**: The other tools are under "More" on the rail and no longer listed twice; "Run my preset" moved to the Workflows page.
 - **The AI workbench is a place to work now**: Your tasks at the left, the conversation at the right, as in a chat app. Press a task and it opens right there; AMB's window no longer closes and jumps to the canvas. To watch the canvas, press "Beside the canvas" and the same task goes on there; the bigger button brings it back. Tasks are sorted by day, each with a small picture, and can be found by name. The separate full screen is gone: this page does its job.
+- **Start a task without knowing what to write**: There was one empty box, and what an AI can do was hidden. Now eight small cards under it say so: draw what I describe, change a picture, enlarge and sharpen, more like this one, run a batch of my workflows, ask about my models, voice a script, draw privately. Press one and the sentence is written for you to change. Your newest pictures stand in a row, one press to bring along. "My models and workflows" in the box says from the start which model, LoRA, combo or workflow of yours to use.
 - **A finished task goes on**: write under it what to change, send it, and one press opens an AI app that goes on with it. Any AI app will do: the line names the task, and what you just wrote reaches it. The same card comes when an AI has gone quiet halfway.
 - **Pictures whole, words once**: pictures in the conversation keep their shape instead of being cut square. A question stands once, over its answers, and the AI's summary no longer shows again the pictures right above it.
 - **The desktop window stays**: Opening AMB's window used to close it. Now it stays over your other apps while you use AMB, and a task started in AMB's window gets both: the page and the small window.

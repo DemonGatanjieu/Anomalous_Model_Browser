@@ -35,6 +35,25 @@ export async function galleryPictures(page, limit, query = '', signal = undefine
     return { images: data.images || [], pages: data.pages || 0 };
 }
 
+/** An output picture to press: `press(item)` hears it (item: pictureItem). `is-picked` marks it, `data-id` names it. */
+export function pictureTile(image, press) {
+    const item = pictureItem(image, true);
+    const node = el('button', 'anomalous-ai-pics-tile');
+    node.type = 'button';
+    node.title = item.id;
+    node.dataset.id = item.id;
+    const img = el('img');
+    img.src = thumbUrl(image);
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    const check = el('span', 'anomalous-ai-pics-mark');
+    check.append(icon('check', 12));
+    node.append(img, check);
+    node.onclick = () => press(item);
+    return node;
+}
+
 /**
  * The gallery as a grid of pictures to pick: a search line and the newest pictures, more as it
  * scrolls. `picked(id)` says whether one is picked, `pick(item)` picks or drops it (the caller
@@ -57,24 +76,11 @@ export function pictureGrid({ picked, pick }) {
         for (const node of grid.querySelectorAll('.anomalous-ai-pics-tile')) node.classList.toggle('is-picked', picked(node.dataset.id));
     };
     function tile(image) {
-        const item = pictureItem(image, true);
-        const node = el('button', 'anomalous-ai-pics-tile');
-        node.type = 'button';
-        node.title = item.id;
-        node.dataset.id = item.id;
-        const img = el('img');
-        img.src = thumbUrl(image);
-        img.alt = '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        const check = el('span', 'anomalous-ai-pics-mark');
-        check.append(icon('check', 12));
-        node.append(img, check);
-        node.onclick = () => {
+        const node = pictureTile(image, (item) => {
             pick(item);
             mark();
-        };
-        node.classList.toggle('is-picked', picked(item.id));
+        });
+        node.classList.toggle('is-picked', picked(node.dataset.id));
         return node;
     }
     async function more() {
