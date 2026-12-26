@@ -1,5 +1,6 @@
-/* Prompt Studio's "This model": the packs of the main model and the LoRAs, each a button that puts its words in the
-   box or takes them out; what is in is marked as in Current node. */
+/* Prompt Studio's "This model": the packs of the main model and the LoRAs under each one's cover, each pack a button
+   that puts its words in the box or takes them out; what is in is marked as in Current node. The covers as a row
+   (ui_prompt_model_covers.js) where the studio is narrow (21-prompt-studio.css). */
 .anomalous-ps-models {
     flex: 1;
     min-height: 0;
@@ -19,7 +20,7 @@
 
 .anomalous-ps-model {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
     gap: 6px;
 }
 
@@ -41,29 +42,183 @@
 .anomalous-ps-model-head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
 }
 
+.anomalous-ps-model-head > .anomalous-ps-cover { width: 38px; }
 .anomalous-ps-model-head .anomalous-ps-mini { flex: none; }
 
-.anomalous-ps-model-kind,
-.anomalous-ps-model-none,
-.anomalous-ps-model-state {
-    flex: none;
+.anomalous-ps-model-names {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.anomalous-ps-model-kind {
     color: var(--amb-text-muted);
     font-size: 12px;
 }
 
 .anomalous-ps-model-name {
-    flex: 1;
-    min-width: 0;
     overflow: hidden;
     font-size: 13px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* A model's cover, small; its width is set where it stands. */
+.anomalous-ps-cover {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: var(--amb-bg-card-hover);
+    color: var(--amb-text-soft);
+}
+
+.anomalous-ps-cover :is(img, video, .anomalous-cover-clip) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.anomalous-ps-cover img { object-position: center 20%; }
+
+/* Too small for the eye that uncovers a picture kept covered. */
+.anomalous-ps-cover .amb-mask-control { display: none; }
+
+.anomalous-ps-cover-letter {
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* The words to add as one row under the boxes where the studio is narrow (ui_prompt_materials.js); what is pressed
+   opens over it. */
+@container anomalous-ps (width < 760px) {
+    .anomalous-ps-tabs,
+    .anomalous-ps-library,
+    .anomalous-ps-deck:not(.is-open) > :not(.anomalous-ps-shelf),
+    .anomalous-ps-model:not(.is-picked),
+    .anomalous-ps-model-head > .anomalous-ps-cover { display: none; }
+}
+
+.anomalous-ps-shelf {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+@container anomalous-ps (width >= 760px) { .anomalous-ps-shelf { display: none; } }
+
+.anomalous-ps-shelf-lists {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.anomalous-ps-shelf-lists > .anomalous-ps-mini { padding-block: 5px; }
+
+.anomalous-ps-shelf-lists > .anomalous-ps-mini[aria-expanded="true"] {
+    border-color: var(--amb-border-hover);
+    background: var(--amb-bg-card-hover);
+    color: var(--amb-text-main);
+}
+
+/* In it a cover for each model, ticked when its words are in the box. */
+.anomalous-ps-covers {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 6px 4px;
+    min-width: 0;
+    max-height: 190px; /* two rows; more of them scroll */
+    overflow-y: auto;
+    clip-path: inset(0);
+    scrollbar-width: thin;
+}
+
+.anomalous-ps-covers > .anomalous-ps-cards-empty { margin: 0; }
+
+.anomalous-ps-covers-model {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 66px;
+    padding: 5px 2px 4px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    cursor: pointer;
+}
+
+.anomalous-ps-covers-model > .anomalous-ps-cover { width: 44px; }
+
+.anomalous-ps-covers-model:hover { background: rgba(var(--amb-ink-rgb), 0.05); }
+
+.anomalous-ps-covers-model:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--amb-link) 70%, transparent);
+    outline-offset: 1px;
+}
+
+.anomalous-ps-covers-model[aria-expanded="true"] {
+    border-color: var(--amb-border-hover);
+    background: var(--amb-bg-card-hover);
+    color: var(--amb-text-main);
+}
+
+.anomalous-ps-covers-model[data-state="in"] > .anomalous-ps-cover { box-shadow: 0 0 0 2px var(--amb-bg-panel), 0 0 0 4px var(--amb-ok); }
+
+.anomalous-ps-covers-model[data-state="in"]::after {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 14px);
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--amb-ok);
+    color: #06210f;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    content: '✓';
+}
+
+.anomalous-ps-covers-model[data-state="left"] > .anomalous-ps-cover { box-shadow: 0 0 0 2px var(--amb-bg-panel), 0 0 0 4px var(--amb-warn); }
+
+/* Two lines for each: the name in both, or the name and what there is to say. */
+.anomalous-ps-covers-label {
+    width: 100%;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.anomalous-ps-covers-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+}
+
+.anomalous-ps-covers-name:has(+ :not(:empty)) { -webkit-line-clamp: 1; }
+.anomalous-ps-covers-note { color: var(--amb-text-muted); }
+.anomalous-ps-covers-model[data-state="left"] .anomalous-ps-covers-note { color: var(--amb-warn); }
 
 .anomalous-ps-pack {
     display: flex;
@@ -119,7 +274,15 @@
     line-height: 1.45;
 }
 
-/* In a box, the tags that are a pack's. */
+/* In a box, the tags that are a pack's, with the model's cover. */
+.anomalous-ps-tag-main > .anomalous-ps-cover {
+    align-self: flex-start;
+    width: 20px;
+    margin-inline-start: -4px;
+    border-radius: 5px;
+    font-size: 11px;
+}
+
 .anomalous-ps-tag.is-pack:not(.is-selected) {
     border-color: transparent;
     background: color-mix(in srgb, var(--amb-ok) 17%, transparent);

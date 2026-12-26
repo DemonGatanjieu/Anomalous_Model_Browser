@@ -435,7 +435,7 @@ closed or started lets the link go and the node edited before the frame (or the 
 shows the frame the sheet outlines it. A card added from the library goes into the box shown when it takes it, else
 into the box of its role, which is then shown. While a frame
 is edited the studio is in the job sheet's focus look (`ui_prompt_workbench.js` `is-sheet-focus`: the accent colour
-only as a stripe beside the head naming the frame, the words to add folded behind a button), and Save to the library keeps every box of the frame with words under the workflow's name (the link's
+only as a stripe beside the head naming the frame, the column of words to add folded behind a button), and Save to the library keeps every box of the frame with words under the workflow's name (the link's
 `keep()`, `prompt_material_source.js` `savePromptFrame`: the first positive and negative as one prompt, each other
 box as one more, the workflow's name as their tag; the card list groups saved prompts by their first tag, each group
 folding). Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
@@ -468,8 +468,16 @@ saved prompts, and three common cards. "This model" lists the word packs of the 
 box edited reaches (`modelsFor`; every model when none does), read from the metadata as Current node reads them; a
 press writes through the box's own editor, so it is one node write, a Ctrl+Z step and the studio's Undo, and a job
 sheet frame or the draft takes them the same way. Words are compared as whole tags, whatever the weight or case;
-taking a pack out leaves the words of the other packs still in. The packs' words are marked in the boxes
-(`prefs.packWords`).
+taking a pack out leaves the words of the other packs still in. The packs' words are marked in the boxes, each with
+its model's cover (`prefs.packWords`: tag → pack, model, cover).
+
+Where the studio is narrower than 760px (a container query, no script measures it) the column is one row under the
+boxes: every model's cover (`ui_prompt_model_covers.js`), then the two lists. A cover says unopened whether the prompt
+has a pack of that model (`in`, `out`, `none`, or `left`: the words of a LoRA that does nothing now), so the packs may
+stay folded without hiding it. A press opens that one model's packs, or that list, over the row; the same press folds
+it, and what is opened is neither remembered nor changes the column's tab. The lists are the column's own elements in
+both layouts. Cover elements are kept while tags and states are redrawn: a new one would be masked again until its
+rating is read, and blink.
 
 The saved prompts are prompt-kind material files (`prompt_material_source.js`). The saved list is asked for on open, every 30 seconds
 while the page is visible (scheduled after the previous request), on focus/visibility
@@ -493,8 +501,9 @@ drawer the drag passes through to the boxes.
 | `ui_translation_source.js` | The translation source pill and its menu (Auto, DeepL, Google Translate (free), MyMemory (free)), the way to the DeepL key, the words for a failed translation |
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
-| `ui_prompt_materials.js` | The tabs of the words to add, which one shows (remembered) |
+| `ui_prompt_materials.js` | The tabs of the words to add, which one shows (remembered); in the narrow row, the one thing open |
 | `ui_prompt_model_words.js` | "This model": the packs listed, their on / off, the LoRAs seen on this graph while the studio was open (for one taken off), its own look at the canvas twice a second |
+| `ui_prompt_model_covers.js` | A model's small cover (on its packs and on its words in a box) and the row of covers with whether each model's words are in |
 | `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |
 | `ui_prompt_source_deck.js` | Built-in and saved cards, search, new-card form, rename/delete and the sync request |

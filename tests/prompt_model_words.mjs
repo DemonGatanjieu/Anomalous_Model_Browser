@@ -1,7 +1,8 @@
 // Prompt Studio's words to add (ui_prompt_materials.js), in the studio as it runs: the sets of a model (the user's
 // packs, then its own trigger words); a pack put in with one press and out with the next, leaving a word another
 // pack still in has, and the studio's Undo; only the models feeding the prompt edited listed, one line for a model
-// without packs and a pack made from it; a LoRA bypassed whose words are left cleaned up; the packs' words marked.
+// without packs and a pack made from it; a LoRA bypassed whose words are left cleaned up; the packs' words marked
+// with their model's cover; the row of covers of a narrow studio: whose words are in said unopened, one thing open.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
 
@@ -14,7 +15,8 @@ const META = {
 const server = recordingFetch(call => {
     if (call.url.startsWith('/anomalous/resolve_paths_to_previews')) {
         const { paths, folder_types: types } = JSON.parse(call.body);
-        return { models: Object.fromEntries(paths.filter(name => META[name]).map(name => [name, { type: types[0], path_idx: 1, subfolder: '/', filename: name, metadata: META[name] }])) };
+        return { models: Object.fromEntries(paths.filter(name => META[name]).map(name => [name, { type: types[0], path_idx: 1, subfolder: '/', filename: name, metadata: META[name],
+            preview_url: name === 'ink.safetensors' ? '' : `/anomalous/preview?filename=${name}.png` }])) };
     }
     if (call.url === '/anomalous/update_metadata') {
         const body = JSON.parse(call.body);
@@ -96,10 +98,32 @@ assert.equal(tab('model').getAttribute('aria-pressed'), 'true', 'a canvas with a
 assert.deepEqual(packs().map(node => node.querySelector('.anomalous-ps-pack-name').textContent), ['质量', '夜景', t('loraPackOfficial'), '默认', '线稿']);
 assert.ok(on('夜景') && !on('质量'));
 assert.deepEqual(host.querySelectorAll('.anomalous-ps-tag.is-pack').map(node => node.querySelector('.anomalous-ps-tag-text').textContent), ['night', 'neon glow'], 'the words of the pack that is in marked in the box');
+const tagCovers = () => host.querySelectorAll('.anomalous-ps-tag').map(node => node.querySelector('.anomalous-ps-cover'));
+assert.deepEqual(tagCovers().map(cover => cover?.dataset.cover.includes('main.safetensors')), [undefined, true, true, undefined], 'each with the cover of the model it is from');
+assert.ok(host.querySelector('.anomalous-ps-tag.is-pack').title.includes('主') && host.querySelector('.anomalous-ps-tag.is-pack').title.includes('夜景'));
+
+// ---- the row of covers ----
+const covers = () => host.querySelectorAll('.anomalous-ps-covers-model');
+const states = () => covers().map(node => `${node.querySelector('.anomalous-ps-covers-name').textContent} ${node.dataset.state}`);
+const cover = name => covers().find(node => node.querySelector('.anomalous-ps-covers-name').textContent === name);
+const deck = host.querySelector('.anomalous-ps-deck');
+const open = () => [...covers().filter(node => node.getAttribute('aria-expanded') === 'true').map(node => node.querySelector('.anomalous-ps-covers-name').textContent),
+    ...host.querySelector('.anomalous-ps-shelf-lists').children.filter(node => node.getAttribute('aria-expanded') === 'true').map(node => node.dataset.tab)];
+const shownModels = () => host.querySelectorAll('.anomalous-ps-model.is-picked').map(node => node.querySelector('.anomalous-ps-model-name').textContent);
+const listButton = key => host.querySelector('.anomalous-ps-shelf-lists').children.find(node => node.dataset.tab === key);
+assert.deepEqual(states(), ['主 in', '水墨 out', '没有词 none'], 'said without opening one');
+assert.ok(cover('没有词').textContent.includes(t('promptCoverNone')) && cover('主').title.includes(t('promptCoverIn')));
+assert.equal(cover('水墨').querySelector('.anomalous-ps-cover').textContent, '水', 'no picture: its first letter');
+assert.ok(!deck.classList.contains('is-open'));
+fire(cover('水墨'), 'click');
+assert.deepEqual([open(), shownModels(), deck.classList.contains('is-open')], [['水墨'], ['水墨'], true]);
+const [mainCover, drawnTag] = [cover('主'), tagCovers()[1]];
 fire(pack('默认'), 'click');
 fire(pack('线稿'), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline, lineart');
 assert.ok(on('默认') && on('线稿'));
+assert.deepEqual(states(), ['主 in', '水墨 in', '没有词 none']);
+assert.ok(cover('主') === mainCover && tagCovers()[1] === drawnTag, 'the covers there stay as they are, nothing blinks');
 assert.equal(host.querySelectorAll('.anomalous-ps-tag.is-pack').length, 5, 'and of those put in');
 fire(pack('线稿'), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline', 'the other pack keeps @ink');
@@ -112,9 +136,12 @@ assert.equal(value(), 'girl, @ink, thick outline, lineart', 'out, weight and all
 ink.mode = 4;
 await look();
 assert.equal(pack('默认'), undefined);
+assert.deepEqual([states(), open()], [['主 out', '水墨 left', '没有词 none'], ['水墨']], 'still open, now what is left of it');
+assert.ok(cover('水墨').textContent.includes(t('promptCoverLeft')) && host.querySelector('.anomalous-ps-model.is-stale').classList.contains('is-picked'));
 fire(buttonNamed(host, t('loraDeckClean')), 'click');
 assert.equal(value(), 'girl');
 assert.equal(host.querySelector('.anomalous-ps-model.is-stale'), null);
+assert.deepEqual([states(), open(), deck.classList.contains('is-open')], [['主 out', '没有词 none'], [], false], 'nothing left of it: folded');
 ink.mode = 0;
 await look();
 
@@ -135,6 +162,22 @@ app.canvas.selected_nodes = { 8: pos2 };
 await look();
 await look();
 assert.deepEqual(host.querySelectorAll('.anomalous-ps-model-name').map(node => node.textContent), ['别处的']);
+assert.deepEqual(states(), ['别处的 out']);
+
+// A list opened from the row, another in its place, and folded again; the tab remembered is the column's own.
+fire(cover('别处的'), 'click');
+fire(listButton('saved'), 'click');
+assert.deepEqual([open(), shownModels(), host.querySelector('.anomalous-ps-models').hidden], [['saved'], [], true]);
+fire(cover('别处的'), 'click');
+assert.deepEqual([open(), host.querySelector('.anomalous-ps-models').hidden], [['别处的'], false]);
+fire(cover('别处的'), 'click');
+localStorage.setItem('anomalous_model_names', 'file');
+app.canvas.selected_nodes = { 4: pos };
+await look();
+await look();
+assert.ok(covers().some(node => node.textContent.includes('ink')), 'with "Show file names" on, the file\'s name');
+localStorage.setItem('anomalous_model_names', 'name');
+assert.ok(!deck.classList.contains('is-open') && !JSON.parse(localStorage.getItem('anomalous_prompt_studio_prefs') || '{}').tab);
 
 // The other two lists, one at a time; the tab is remembered.
 fire(tab('saved'), 'click');

@@ -1,10 +1,12 @@
 /**
  * Prompt Studio's "This model" (a tab of ui_prompt_materials.js): the word packs of the main model and the LoRAs
- * that go with the positive prompt being edited (lora_canvas.js modelsFor), each pack one button: a press puts its
- * words in the box shown, another takes them out (a word a pack still in also has stays). A model with no pack yet
- * is one line, where one can be made (the same dialog as in Current node). A LoRA switched off, or taken off the
- * canvas while the studio was open, whose words are still in the box gets a line and "Clean up". The words of the
- * packs that are in are marked in the box (`onWords`). Looks at the canvas twice a second while the studio is open.
+ * that go with the positive prompt being edited (lora_canvas.js modelsFor), under each model's cover and name, each
+ * pack one button: a press puts its words in the box shown, another takes them out (a word a pack still in also has
+ * stays). A model with no pack yet is one line, where one can be made (the same dialog as in Current node). A LoRA
+ * switched off, or taken off the canvas while the studio was open, whose words are still in the box gets a line and
+ * "Clean up". The words of the packs that are in are marked in the box with their model's cover (`onWords`). The row
+ * of covers (ui_prompt_model_covers.js) stands for it all where the studio is narrow, one model shown at a time.
+ * Looks at the canvas twice a second while the studio is open.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -18,6 +20,7 @@ import { tagKey } from './prompt_tags.js';
 import { button, el } from './ui_dom.js';
 import { openLoraPackDialog } from './ui_lora_pack_form.js';
 import { packLabel } from './ui_pack_preview.js';
+import { createModelCovers, smallCover } from './ui_prompt_model_covers.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const POLL_MS = 500;
@@ -29,16 +32,20 @@ const setLabel = set => (set.index < 0 ? t('loraPackOfficial') : packLabel(set, 
 
 /**
  * `target` is the prompt side: `positive()` its positive box ({ value(), edit(change) }, null without one),
- * `reveal(box)` shows it and `node()` the canvas node of that box. `onWords(map)` hears the words of the packs that are in (tag → pack).
- * Returns { element, any() } (whether the canvas has a model to list).
+ * `reveal(box)` shows it and `node()` the canvas node of that box. `onWords(map)` hears the words of the packs that are
+ * in (tag → { pack, model, cover }), `onPick(key)` a cover of the row pressed, '' when the model picked is gone.
+ * Returns { element, covers (the row), any() (whether the canvas has a model to list), pick(key) (the one model shown
+ * where it is narrow, '' for none) }.
  */
-export function createModelWords(scope, { target, onWords }) {
+export function createModelWords(scope, { target, onWords, onPick }) {
     const element = el('div', 'anomalous-ps-models');
     const left = el('div', 'anomalous-ps-models-left');
     const list = el('div', 'anomalous-ps-models-list');
     element.append(left, list);
-    let rows = []; // [{ node, said, set }] of the packs drawn
-    let models = []; // [{ name, main, state, meta, model }] as last read
+    const covers = createModelCovers({ onPick });
+    let rows = []; // [{ node, said, set, model }] of the packs drawn
+    let models = []; // [{ key, name, main, state, meta, model, title, cover }] as last read
+    let picked = '';
     let drawn = '';
     let marked = null; // the text and models the marks were drawn for
     let told = ''; // the words last given to `onWords`
@@ -46,7 +53,7 @@ export function createModelWords(scope, { target, onWords }) {
 
     const graphNow = () => target.node()?.graph || app.canvas?.graph || app.graph;
     const textNow = () => target.positive()?.value() ?? '';
-    const titleOf = model => modelName(model.meta, model.model?.filename || model.name.split(/[\\/]/).pop());
+    const fileOf = model => model.model?.filename || model.name.split(/[\\/]/).pop();
     const usedElsewhere = () => models.filter(model => model.state === 'on').flatMap(model => everyWord(model.meta));
 
     /** Changes the positive box by `change(text)`. */
@@ -69,7 +76,7 @@ export function createModelWords(scope, { target, onWords }) {
     function newPack(model, anchor) {
         const { type, path_idx = 0, subfolder = '/', filename } = model.model;
         openLoraPackDialog({
-            modelTitle: titleOf(model), official: officialWords(model.meta), allowWeight: !model.main, anchor,
+            modelTitle: model.title, official: officialWords(model.meta), allowWeight: !model.main, anchor,
             onSave: async (pack, put) => {
                 try {
                     await savePacks({ type, path_idx, subfolder, filename }, [...wordPacks(model.meta), pack]);
@@ -86,26 +93,36 @@ export function createModelWords(scope, { target, onWords }) {
         });
     }
 
+    /** A model's part of the list: { block, head } with its cover, `said` over its name. */
+    function modelPart(model, className, said) {
+        const block = el('section', `anomalous-ps-model ${className}`);
+        block.dataset.model = model.key;
+        block.classList.toggle('is-picked', model.key === picked);
+        const head = el('div', 'anomalous-ps-model-head');
+        const name = el('span', 'anomalous-ps-model-name', model.title);
+        name.title = `${model.title}\n${model.name}`;
+        const names = el('div', 'anomalous-ps-model-names');
+        names.append(el('span', 'anomalous-ps-model-kind', said), name);
+        head.append(smallCover(model.cover, model.title), names);
+        block.append(head);
+        return { block, head };
+    }
+
     function modelBlock(model) {
         const sets = wordSets(model.meta);
-        const block = el('section', `anomalous-ps-model${sets.length ? '' : ' is-bare'}`);
-        const head = el('div', 'anomalous-ps-model-head');
-        const name = el('span', 'anomalous-ps-model-name', titleOf(model));
-        name.title = model.name;
-        head.append(el('span', 'anomalous-ps-model-kind', t(model.main ? 'promptWordsMain' : 'promptWordsLora')), name);
-        if (!sets.length) head.append(el('span', 'anomalous-ps-model-none', t('promptWordsNone')));
+        const kind = t(model.main ? 'promptWordsMain' : 'promptWordsLora');
+        const { block, head } = modelPart(model, sets.length ? '' : 'is-bare', sets.length ? kind : `${kind} · ${t('promptWordsNone')}`);
         if (model.model && wordPacks(model.meta).length < PACKS_MAX) {
             const add = button('anomalous-ps-mini', t('promptWordsNew'), () => newPack(model, add), t('promptWordsNewHint'));
             head.append(add);
         }
-        block.append(head);
         for (const set of sets) {
             const node = button('anomalous-ps-pack', '', () => toggle(set));
             const said = el('span', 'anomalous-ps-pack-said');
             const top = el('span', 'anomalous-ps-pack-top');
             top.append(el('span', 'anomalous-ps-pack-name', setLabel(set)), said);
             node.append(top, el('span', 'anomalous-ps-pack-words', set.words.join(', ')));
-            rows.push({ node, said, set });
+            rows.push({ node, said, set, model });
             block.append(node);
         }
         return block;
@@ -113,23 +130,23 @@ export function createModelWords(scope, { target, onWords }) {
 
     /** A LoRA doing nothing now whose words the box still has. */
     function leftover(model, words) {
-        const block = el('section', 'anomalous-ps-model is-stale');
-        const head = el('div', 'anomalous-ps-model-head');
-        head.append(el('span', 'anomalous-ps-model-name', titleOf(model)), el('span', 'anomalous-ps-model-state', t(STATE_KEYS[model.state])),
-            button('anomalous-ps-mini', t('loraDeckClean'), () => edit(text => takeSet(text, words, usedElsewhere()))));
-        block.append(head, el('p', 'anomalous-ps-model-note', t('loraDeckStaleNote')), el('span', 'anomalous-ps-pack-words', words.join(', ')));
+        const { block, head } = modelPart(model, 'is-stale', t(STATE_KEYS[model.state]));
+        head.append(button('anomalous-ps-mini', t('loraDeckClean'), () => edit(text => takeSet(text, words, usedElsewhere()))));
+        block.append(el('p', 'anomalous-ps-model-note', t('loraDeckStaleNote')), el('span', 'anomalous-ps-pack-words', words.join(', ')));
         return block;
     }
 
-    /** What depends on the box's text: which packs are in, and what is left of models switched off. */
+    /** What depends on the box's text: which packs are in, what is left of models switched off, and so the covers. */
     function mark() {
         const text = textNow();
         if (marked === text) return;
         marked = text;
         const words = new Map();
-        for (const { node, said, set } of rows) {
+        const states = new Map(models.filter(model => model.state === 'on').map(model => [model.key, 'none']));
+        for (const { node, said, set, model } of rows) {
             const on = hasSet(text, set.words);
-            if (on) for (const word of set.words) if (!words.has(tagKey(word))) words.set(tagKey(word), setLabel(set));
+            if (on) for (const word of set.words) if (!words.has(tagKey(word))) words.set(tagKey(word), { pack: setLabel(set), model: model.title, cover: model.cover });
+            if (states.get(model.key) !== 'in') states.set(model.key, on ? 'in' : 'out');
             node.setAttribute('aria-pressed', String(on));
             node.title = t(on ? 'promptWordsOutHint' : 'promptWordsAddHint');
             said.textContent = t(on ? 'promptWordsIn' : 'promptWordsAdd');
@@ -137,8 +154,13 @@ export function createModelWords(scope, { target, onWords }) {
         const kept = new Set(usedElsewhere().map(tagKey));
         left.replaceChildren(...models.filter(model => model.state !== 'on').flatMap(model => {
             const words = wordsIn(text, everyWord(model.meta)).filter(word => !kept.has(tagKey(word)));
+            if (words.length) states.set(model.key, 'left');
             return words.length ? [leftover(model, words)] : [];
         }));
+        // As in the list: those with words first.
+        const shown = models.filter(model => states.has(model.key)).map(model => ({ ...model, filename: fileOf(model), state: states.get(model.key) }));
+        covers.show([...shown.filter(model => model.state !== 'none'), ...shown.filter(model => model.state === 'none')]);
+        if (picked && !states.has(picked)) onPick('');
         const said = JSON.stringify([...words]);
         if (said === told) return;
         told = said;
@@ -180,7 +202,9 @@ export function createModelWords(scope, { target, onWords }) {
             if (scope.signal.aborted) return;
             models = entries.map(entry => {
                 const { model } = (entry.main ? mains : loras).get(entry.name);
-                return { ...entry, model, meta: model?.metadata || {} };
+                const meta = model?.metadata || {};
+                const read = { ...entry, key: `${entry.main ? 'main' : 'lora'}:${entry.name}`, model, meta, cover: model?.preview_url || '' };
+                return { ...read, title: modelName(meta, fileOf(read)) };
             });
             drawn = key;
             draw();
@@ -192,5 +216,14 @@ export function createModelWords(scope, { target, onWords }) {
     const timer = setInterval(() => void look(), POLL_MS);
     scope.onDispose(() => clearInterval(timer));
     queueMicrotask(() => void look());
-    return { element, any: () => modelsFor(graphNow() || app.graph).length > 0 };
+    return {
+        element,
+        covers: covers.element,
+        any: () => modelsFor(graphNow() || app.graph).length > 0,
+        pick(key) {
+            picked = key;
+            covers.pick(key);
+            for (const block of element.querySelectorAll('.anomalous-ps-model')) block.classList.toggle('is-picked', block.dataset.model === key);
+        },
+    };
 }

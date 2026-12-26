@@ -142,8 +142,7 @@
     color: var(--amb-danger-text);
 }
 
-/* The prompt boxes first, the words to add (or a card opened as a reference, in their place) under them; beside them
-   where there is room. */
+/* The prompt boxes first, the words to add (or a card opened as a reference) beside them; where narrow, under them. */
 .anomalous-ps-grid {
     display: flex;
     flex: 1;
@@ -154,12 +153,13 @@
 .anomalous-ps-deck,
 .anomalous-ps-ref {
     display: flex;
-    flex: 0 0 max(170px, 36%);
+    flex: 0 1 auto;
     flex-direction: column;
     gap: 8px;
     box-sizing: border-box;
     min-width: 0;
     min-height: 0;
+    max-height: 62%;
     padding: 10px 12px;
     border-top: 1px solid var(--amb-border);
     background: var(--amb-bg-panel);
@@ -171,15 +171,20 @@
     scrollbar-width: thin;
 }
 
-@container anomalous-ps (min-width: 760px) {
+@container anomalous-ps (width >= 760px) {
     .anomalous-ps-grid { flex-direction: row; }
 
     .anomalous-ps-deck,
     .anomalous-ps-ref {
-        flex-basis: clamp(250px, 24%, 330px);
+        flex: 0 0 clamp(250px, 24%, 330px);
+        max-height: none;
         border-top: 0;
         border-left: 1px solid var(--amb-border);
     }
+
+    /* While a job sheet frame is edited the column folds away behind "Words to add", the boxes taking all the room. */
+    .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-deck,
+    .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-ref { display: none; }
 }
 
 .anomalous-ps-ref .anomalous-ps-role {
@@ -272,7 +277,7 @@
     align-content: start;
     gap: 6px;
     min-height: 0;
-    padding-right: 2px;
+    padding: 0 2px 1px 0;
     overflow-y: auto;
     clip-path: inset(0);
     scrollbar-width: thin;
@@ -895,12 +900,7 @@
 
 /* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the job sheet's colour in one
    place only, a stripe beside the head that names the frame (the sheet marks the box being edited the same way);
-   everything else as usual. The words to add fold away behind "Words to add", the boxes taking all the room. */
-.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-deck,
-.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-ref {
-    display: none;
-}
-
+   everything else as usual. */
 .anomalous-ps.is-sheet-focus .anomalous-ps-target-head {
     padding: 2px 0 2px 10px;
     border-left: 4px solid var(--amb-accent);

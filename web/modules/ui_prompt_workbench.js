@@ -7,8 +7,8 @@
  * source (ui_translation_source.js), Undo, and on the page "Beside the canvas" (and "Pages" beside the job sheet, its
  * rail folded away), in the drawer its dock side, "Back to the window" and Close. Save on a box keeps its text as a card
  * under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is in the job sheet's
- * focus look: the frame named beside a stripe of the sheet's colour, the words to add folded away behind "Words
- * to add ▸", and Save to the library keeping every box of the frame with words, grouped under the workflow's name.
+ * focus look: the frame named beside a stripe of the sheet's colour, the column of words to add folded away behind
+ * "Words to add ▸" (their row where it is narrow stays), and Save to the library keeping every box of the frame with words, grouped under the workflow's name.
  * The view and the meaning language are remembered in this browser.
  */
 

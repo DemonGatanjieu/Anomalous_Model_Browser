@@ -18,6 +18,7 @@ import { insertTags, moveTag, promptTagsOf, removeTag, replaceTag, splitPrompt, 
 import { needsEnglish, translatePromptText } from './translation_service.js';
 import { button as domButton, el } from './ui_dom.js';
 import { translationFailedText } from './ui_translation_source.js';
+import { smallCover } from './ui_prompt_model_covers.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const TAG_TYPE = 'application/x-anomalous-prompt-tag';
@@ -38,7 +39,7 @@ const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.s
  * (false when it did not). `prefs` is the studio's { view: 'tags' | 'text', glossLang }. `refuse(card)`
  * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card.
  * `drawer` is the studio drawer, for the handle that drags the text onto the canvas. A tag in `prefs.packWords` (tag →
- * word pack put in, ui_prompt_model_words.js) is marked as one of that pack's.
+ * { pack, model, cover } of the word pack put in, ui_prompt_model_words.js) is marked with that model's cover.
  * Returns { element, role, value(), render(), refresh(redraw), addText(text), edit(change) }.
  */
 export function createPromptBoxEditor({ role, name, getValue, write, prefs, refuse, onSave, drawer, scope }) {
@@ -295,7 +296,8 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         }, 250);
     }
 
-    function chipFor(item, index) {
+    /** A tag; `covers` are those of the tags drawn before, used again so they do not blink. */
+    function chipFor(item, index, covers) {
         const { core, weight } = tagWeight(item.text);
         const chip = el('span', 'anomalous-ps-tag');
         chip.classList.toggle('is-selected', index === selected);
@@ -305,10 +307,16 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         chip.draggable = true;
         chip.tabIndex = 0;
         chip.dataset.index = String(index);
-        const pack = prefs.packWords?.get(tagKey(item.text));
-        chip.classList.toggle('is-pack', pack !== undefined);
-        chip.title = pack === undefined ? t('promptStudioTagHint') : `${t('promptWordsFrom', { name: pack })}\n${t('promptStudioTagHint')}`;
+        const from = prefs.packWords?.get(tagKey(item.text));
+        chip.classList.toggle('is-pack', Boolean(from));
+        chip.title = from ? `${t('promptWordsFrom', { model: from.model, name: from.pack })}\n${t('promptStudioTagHint')}` : t('promptStudioTagHint');
         const main = el('span', 'anomalous-ps-tag-main');
+        if (from) {
+            const drawn = covers.findIndex(cover => cover.dataset.cover === from.cover && cover.dataset.model === from.model);
+            const cover = drawn < 0 ? smallCover(from.cover, from.model) : covers.splice(drawn, 1)[0];
+            cover.dataset.model = from.model;
+            main.append(cover);
+        }
         main.append(el('span', 'anomalous-ps-tag-text', core));
         if (weight !== 1) main.append(el('span', 'anomalous-ps-tag-weight', String(weight)));
         main.append(button('anomalous-ps-tag-x', '×', t('promptStudioRemoveTag'), (event) => {
@@ -383,8 +391,9 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         }
         const items = splitPrompt(value).items;
         if (selected !== null && selected >= items.length) selected = null;
+        const covers = [...tagsEl.querySelectorAll('.anomalous-ps-cover')];
         for (const node of [...tagsEl.children]) if (node !== addInput) node.remove();
-        addInput.before(...items.map(chipFor));
+        addInput.before(...items.map((item, index) => chipFor(item, index, covers)));
         addInput.placeholder = t(items.length ? 'promptStudioAddMore' : 'promptStudioAddPlaceholder');
         renderTools(items);
         wantGlosses(items.map(item => item.text));
