@@ -8,10 +8,9 @@
 
 import { translate as t } from './locales_model_sources.js';
 import { officialWords, splitWords, wordPacks } from './lora_words.js';
-import { forgetLoraPacks } from './lora_words_data.js';
+import { forgetLoraPacks, PACKS_MAX } from './lora_words_data.js';
 import { el } from './ui_dom.js';
 
-const PACKS_MAX = 12;
 
 const tidy = text => splitWords(text).join(', ');
 const packSnapshot = (items, allowWeight) => JSON.stringify(items.map(item => ({

@@ -1,10 +1,9 @@
 /* A LoRA's words (lora_words.js): Current node's word packs (ui_lora_words_card.js, its form
    ui_lora_pack_form.js), the two remembered ticks (ui_lora_auto_sync.js, also in the model picker's
-   foot), the line on a picker card, Prompt Studio's "LoRAs on the canvas" (ui_prompt_lora_deck.js)
+   foot), the line on a picker card
    and the editor's two fields (ui_lora_words_field.js, in the model editor's frame of 31-model-info.css). */
 
 .anomalous-lorawords-where,
-.anomalous-ps-lora-note,
 .anomalous-lorapack-note {
     margin: 0;
     color: var(--amb-text-muted);
@@ -12,11 +11,9 @@
     line-height: 1.5;
 }
 
-.anomalous-ps-lora.is-stale .anomalous-ps-lora-note,
 .anomalous-lorapack-note { color: var(--amb-warn); }
 
-.anomalous-lorawords-btn,
-.anomalous-ps-loras-btn {
+.anomalous-lorawords-btn {
     padding: 5px 12px;
     border: 1px solid var(--amb-border-strong);
     border-radius: 7px;
@@ -27,8 +24,7 @@
     cursor: pointer;
 }
 
-.anomalous-lorawords-btn:hover,
-.anomalous-ps-loras-btn:hover { background: rgba(var(--amb-ink-rgb), 0.07); }
+.anomalous-lorawords-btn:hover { background: rgba(var(--amb-ink-rgb), 0.07); }
 .anomalous-lorawords-btn:disabled { cursor: default; opacity: 0.5; }
 
 .anomalous-lorawords-btn.is-main {
@@ -413,15 +409,13 @@
     font-size: 12px;
 }
 
-.anomalous-lorawords-list,
-.anomalous-ps-lora-words {
+.anomalous-lorawords-list {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
 }
 
-.anomalous-lorawords-word,
-.anomalous-ps-lora-word {
+.anomalous-lorawords-word {
     padding: 2px 8px;
     border: 1px dashed var(--amb-border-strong);
     border-radius: 999px;
@@ -433,8 +427,7 @@
 
 .anomalous-lorawords-word { cursor: pointer; }
 
-.anomalous-lorawords-word.is-in,
-.anomalous-ps-lora-word.is-in {
+.anomalous-lorawords-word.is-in {
     border-style: solid;
     border-color: color-mix(in srgb, var(--amb-ok) 58%, transparent);
     background: color-mix(in srgb, var(--amb-ok) 17%, transparent);
@@ -707,60 +700,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-
-/* Prompt Studio */
-.anomalous-ps-loras {
-    display: flex;
-    flex-shrink: 0;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--amb-border-strong);
-}
-
-.anomalous-ps-loras-title {
-    margin: 0;
-    color: var(--amb-text-muted);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.anomalous-ps-lora {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 10px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 8px;
-}
-
-.anomalous-ps-lora.is-off { opacity: 0.6; }
-.anomalous-ps-lora.is-stale { border-color: color-mix(in srgb, var(--amb-warn) 45%, transparent); }
-
-.anomalous-ps-lora-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-.anomalous-ps-lora-name {
-    flex: 1;
-    min-width: 8em;
-    font-size: 13px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.anomalous-ps-lora-state {
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: rgba(var(--amb-ink-rgb), 0.07);
-    color: var(--amb-text-muted);
-    font-size: 11px;
-}
-
-.anomalous-ps-loras-btn { padding: 3px 10px; font-size: 12px; }
 
 /* The model editor */
 .anomalous-medit-lora-words { field-sizing: content; min-height: 0; }

@@ -20,7 +20,8 @@ let showTimer = 0;
 let hideTimer = 0;
 let globalBound = false;
 
-const packLabel = (pack, index) => pack.name || (index === 0 ? t('loraPackDefault') : t('loraPackNth', { n: index + 1 }));
+/** What a pack is called: its name, else its place. */
+export const packLabel = (pack, index) => pack.name || (index === 0 ? t('loraPackDefault') : t('loraPackNth', { n: index + 1 }));
 
 function clearTimers() {
     if (showTimer) { clearTimeout(showTimer); showTimer = 0; }

@@ -1,6 +1,6 @@
 /**
- * Prompt Studio's cards: three common ones and the prompts you saved (prompt_material_source.js),
- * with search and a small form for a new card. A card is clicked to open it as a reference
+ * Prompt Studio's cards, one kind at a time (the tabs of ui_prompt_materials.js): three common ones, or the prompts
+ * you saved (prompt_material_source.js), with search and a small form for a new card. A card is clicked to open it as a reference
  * (ui_prompt_reference.js, tags taken one by one), added whole from its preview
  * (ui_prompt_card_popover.js) into the prompt box of its role, dragged onto a box, or
  * dragged out onto the canvas (prompt_card_drag.js); a saved one is renamed or deleted from its
@@ -53,13 +53,15 @@ export function showSavedPrompt(filename) {
     for (const reveal of decks) void reveal();
 }
 
-/** Fills `parent`; `onPick(card)` takes a clicked card, `onAdd(card)` one added whole from its preview.
- * Returns { sync(), setOpen(id) } (the card open as the reference, or null). */
-export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd }) {
+/** Fills `parent`; `onPick(card)` takes a clicked card, `onAdd(card)` one added whole from its preview; `onWanted()`
+ * hears that a saved card is asked for. Returns { sync(), setOpen(id), show(kind), wanted() }: the card open as the
+ * reference (or null), the kind shown ('saved', 'presets' or null for neither), whether a saved card waits to be shown. */
+export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd, onWanted }) {
     const presets = PROMPT_PRESETS.map(card => ({ ...card, title: t(card.titleKey) }));
     let saved = [];
     let keyword = '';
     let openId = null;
+    let kind = null;
     const popover = createCardPopover({
         drawer,
         scope,
@@ -68,7 +70,6 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
         onDelete: card => void remove(card),
     });
 
-    const panel = el('section', 'anomalous-ps-deck');
     const top = el('div', 'anomalous-ps-deck-top');
     const search = el('input', 'anomalous-ps-search');
     search.type = 'search';
@@ -83,8 +84,7 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
     const list = el('div', 'anomalous-ps-cards');
     const status = el('div', 'anomalous-ps-sync');
     status.setAttribute('role', 'status');
-    panel.append(top, form, list, status);
-    parent.append(panel);
+    parent.append(top, form, list, status);
 
     // Blank space of the list lets the preview go.
     list.addEventListener('pointermove', (event) => {
@@ -207,11 +207,7 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
         return item;
     }
 
-    function group(title, cards, empty) {
-        if (!cards.length && !empty) return;
-        const head = el('div', 'anomalous-ps-cards-head');
-        head.append(el('span', 'anomalous-ps-cards-tab', title), el('span', 'anomalous-ps-cards-count', String(cards.length)));
-        list.append(head);
+    function drawCards(cards, empty = '') {
         const loose = cards.filter(card => !card.group);
         // Saved prompts kept under a group (a job sheet frame's, its workflow's name) together, each group folding;
         // the ones saved on their own under a line of theirs after the groups, so none looks like the last group's.
@@ -240,10 +236,18 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
     function renderList() {
         popover.hide(true);
         list.replaceChildren();
+        if (kind === 'presets') { drawCards(presets); return; }
         const matches = card => !keyword || card.title.toLowerCase().includes(keyword) || card.content.toLowerCase().includes(keyword);
-        group(t('promptDeckPresets'), presets.filter(matches));
-        group(t('promptDeckSaved'), saved.filter(matches), t(keyword ? 'promptDeckNoMatch' : 'promptDeckSavedEmpty'));
+        drawCards(saved.filter(matches), t(keyword ? 'promptDeckNoMatch' : 'promptDeckSavedEmpty'));
         markWanted();
+    }
+
+    function show(next) {
+        kind = next;
+        toggleForm(false);
+        top.hidden = kind !== 'saved';
+        list.hidden = status.hidden = !kind;
+        renderList();
     }
 
     // The kept prompt asked for: its card centred and marked (a search hiding it is cleared first).
@@ -262,7 +266,8 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
             search.value = '';
         }
         await sync();
-        renderList();
+        if (scope.signal.aborted) return;
+        onWanted();
     };
     decks.add(reveal);
     scope.onDispose(() => decks.delete(reveal));
@@ -310,7 +315,6 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd })
         for (const item of list.querySelectorAll('.anomalous-ps-card')) item.classList.toggle('is-open', item.dataset.cardId === id);
     }
 
-    renderList();
     void sync();
-    return { sync, setOpen };
+    return { sync, setOpen, show, wanted: () => Boolean(wanted) };
 }

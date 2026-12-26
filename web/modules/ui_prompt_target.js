@@ -44,10 +44,11 @@ function refusal(card, boxRole) {
  * Fills `parent`. `owner` keeps the draft; `prefs` is the studio's { view, glossLang };
  * `onSave(text, role)` keeps a box's text as a card, `onSaveFrame(keep)` a job sheet frame's boxes (the link's keep());
  * `onFrame(linked)` says whether a job sheet frame is edited now; `foot`, when given, stays at the column's foot (the
- * translation source pill); `aside`, when given, goes under the boxes (the LoRAs on the canvas, ui_prompt_lora_deck.js).
- * Returns { addCard(card, text), valueFor(card), render(), node() (the canvas node edited, or null) }.
+ * translation source pill).
+ * Returns { addCard(card, text), valueFor(card), render(), positive() (the positive box's editor, or null), node() (the
+ * canvas node edited, or null), markWords(map) (the word packs' words, marked in the boxes) }.
  */
-export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, foot = null, aside = null }) {
+export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, foot = null }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
     const panel = el('section', 'anomalous-ps-target');
     // Turned away from the job sheet to a canvas node: the way back, pinned at the top.
@@ -72,7 +73,6 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
     const boxesEl = el('div', 'anomalous-ps-boxes');
     panel.append(back, head, tabsEl, note, boxesEl);
-    if (aside) panel.append(aside);
     if (foot) {
         const footer = el('footer', 'anomalous-ps-target-foot');
         footer.append(foot);
@@ -323,6 +323,11 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         /** The text of the box the card goes into, null when there is none. */
         valueFor: card => editorFor(card)?.value() ?? null,
         render: () => editors.forEach(editor => editor.render()),
+        positive: () => editorFor({ role: 'positive' }),
         node: () => targetNode,
+        markWords(map) {
+            prefs.packWords = map;
+            editors.forEach(editor => editor.refresh(true));
+        },
     };
 }

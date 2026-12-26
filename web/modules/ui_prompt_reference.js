@@ -52,7 +52,7 @@ export function createPromptReference(grid, { drawer, scope, prefs, target, onSh
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioRefNote'));
     const tagsEl = el('div', 'anomalous-ps-tags');
     panel.append(head, role, note, tagsEl);
-    grid.insertBefore(panel, grid.children[1] || null); // right after the cards
+    grid.children[0].after(panel); // right after the cards
 
     let card = null;
     let seen = null; // the box text the ticks were drawn from

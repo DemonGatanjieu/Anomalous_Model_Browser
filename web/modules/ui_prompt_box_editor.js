@@ -13,7 +13,7 @@
 import { translate as t } from './locales.js';
 import { bindPromptCardDrag } from './prompt_card_drag.js';
 import { fetchGlosses, glossOf } from './prompt_gloss.js';
-import { insertTags, moveTag, promptTagsOf, removeTag, replaceTag, splitPrompt, tagWeight, withWeight } from './prompt_tags.js';
+import { insertTags, moveTag, promptTagsOf, removeTag, replaceTag, splitPrompt, tagKey, tagWeight, withWeight } from './prompt_tags.js';
 import { needsEnglish, translatePromptText } from './translation_service.js';
 import { button as domButton, el } from './ui_dom.js';
 import { translationFailedText } from './ui_translation_source.js';
@@ -34,8 +34,9 @@ const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.s
  * `role` and `name` label the box; `getValue()` reads its text and `write(value)` changes it
  * (false when it did not). `prefs` is the studio's { view: 'tags' | 'text', glossLang }. `refuse(card)`
  * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card.
- * `drawer` is the studio drawer, for the handle that drags the text onto the canvas.
- * Returns { element, role, value(), render(), refresh(), addText(text) }.
+ * `drawer` is the studio drawer, for the handle that drags the text onto the canvas. A tag in `prefs.packWords` (tag →
+ * word pack, ui_prompt_model_words.js) is marked as one of that pack's.
+ * Returns { element, role, value(), render(), refresh(redraw), addText(text), edit(change) }.
  */
 export function createPromptBoxEditor({ role, name, getValue, write, prefs, refuse, onSave, drawer, scope }) {
     const id = nextEditorId++;
@@ -276,7 +277,9 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         chip.draggable = true;
         chip.tabIndex = 0;
         chip.dataset.index = String(index);
-        chip.title = t('promptStudioTagHint');
+        const pack = prefs.packWords?.get(tagKey(item.text));
+        chip.classList.toggle('is-pack', pack !== undefined);
+        chip.title = pack === undefined ? t('promptStudioTagHint') : `${t('promptWordsFrom', { name: pack })}\n${t('promptStudioTagHint')}`;
         const main = el('span', 'anomalous-ps-tag-main');
         main.append(el('span', 'anomalous-ps-tag-text', core));
         if (weight !== 1) main.append(el('span', 'anomalous-ps-tag-weight', String(weight)));
@@ -418,12 +421,23 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         role,
         value: getValue,
         render,
-        /** Redraws when the text changed elsewhere (not while it is being edited here). */
-        refresh() {
-            if (editing || busy || document.activeElement === textArea || getValue() === lastValue) return;
-            selected = null;
+        /** Redraws when the text changed elsewhere, or anyway with `redraw` (not while it is being edited here). */
+        refresh(redraw = false) {
+            const changed = getValue() !== lastValue;
+            if (editing || busy || document.activeElement === textArea || (!changed && !redraw)) return;
+            if (changed) selected = null;
             render();
         },
         addText,
+        /** Changes the text by `change(text)`, what was typed in the text view first. */
+        edit(change) {
+            if (editing || busy) return;
+            if (prefs.view === 'text') flushText();
+            const now = getValue();
+            const next = change(now);
+            if (next === now) return;
+            selected = null;
+            commit(next);
+        },
     };
 }

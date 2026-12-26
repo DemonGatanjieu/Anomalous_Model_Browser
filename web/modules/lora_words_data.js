@@ -1,15 +1,19 @@
 /**
  * The word packs (lora_words.js) of LoRAs named as their loaders name them ("style/x.safetensors"),
  * read from their metadata through POST /anomalous/resolve_paths_to_previews (the LoRA folders only,
- * exact names only). Kept for this page visit, at most 200 names; a save in the model editor
- * forgets them all, so the next look reads the new words.
+ * exact names only), and saving a model's packs. Kept for this page visit, at most 200 names; a save
+ * forgets them all (`packsVersion()` moves on), so the next look reads the new words.
  */
 
 import { everyWord, wordPack, wordPacks } from './lora_words.js';
 
 export const WORD_PACK_FOLDERS = ['loras', 'checkpoints', 'diffusion_models', 'unet', 'unet_gguf'];
 
+/** The most packs one model keeps (api/lora_packs.py). */
+export const PACKS_MAX = 12;
+
 const MAX_KEPT = 200;
+let version = 0;
 const kept = new Map(); // cacheKey → { pack, packs, every, model } (model null: no such model here)
 
 const entryOf = model => {
@@ -20,6 +24,23 @@ const entryOf = model => {
 /** Forgets every pack read (after the user changed a model's words or weight). */
 export function forgetLoraPacks() {
     kept.clear();
+    version++;
+}
+
+/** Changes whenever packs were saved: what was read before is old. */
+export const packsVersion = () => version;
+
+/** Saves `packs` ([{ name, words: [...], weight }]) as those of the model at `place`
+ * ({ type, path_idx, subfolder, filename }); returns them as kept. */
+export async function savePacks(place, packs) {
+    const response = await fetch('/anomalous/update_metadata', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...place, prompt_packs: packs.map(pack => ({ name: pack.name, words: pack.words.join(', '), weight: pack.weight })) }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.status !== 'success') throw new Error(data.message || `HTTP ${response.status}`);
+    forgetLoraPacks();
+    return data.prompt_packs || [];
 }
 
 /**

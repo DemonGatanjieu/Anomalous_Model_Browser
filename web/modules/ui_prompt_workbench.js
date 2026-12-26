@@ -2,8 +2,8 @@
  * Prompt Studio's content (the Prompts page or the drawer beside the canvas, ui_prompt_composer.js):
  * a top bar with the view switch (tags or the whole text), the language tags' meanings are shown
  * in (or none), and on the page "Beside the canvas" (and "Pages" beside the job sheet, its rail folded away), in the drawer its dock side, "Back to the window" and
- * Close; the cards on the drawer's outer side (ui_prompt_source_deck.js) and
- * the prompt boxes beside the canvas (ui_prompt_target.js) and under them the canvas LoRAs' words (ui_prompt_lora_deck.js), with the translation source pill at their
+ * Close; the words to add on the drawer's outer side (ui_prompt_materials.js: the model's packs, the saved cards, the
+ * common ones) and the prompt boxes beside the canvas (ui_prompt_target.js), with the translation source pill at their
  * column's foot (ui_translation_source.js). A clicked card opens between them as
  * a reference (ui_prompt_reference.js) to take its tags one by one; Save on a box keeps its text
  * as a card under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is
@@ -19,9 +19,8 @@ import { promptTitle } from './prompt_composition.js';
 import { savePromptFrame, savePromptPair } from './prompt_material_source.js';
 import { anomalousPrompt } from './ui_dialog.js';
 import { button as domButton, el } from './ui_dom.js';
-import { createPromptLoraDeck } from './ui_prompt_lora_deck.js';
+import { createPromptMaterials } from './ui_prompt_materials.js';
 import { createPromptReference } from './ui_prompt_reference.js';
-import { createPromptSourceDeck } from './ui_prompt_source_deck.js';
 import { createPromptTarget } from './ui_prompt_target.js';
 import { createTranslationSource } from './ui_translation_source.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -37,14 +36,15 @@ function loadPrefs() {
         const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
         // An older switch kept only "Chinese on".
         const lang = saved.glossLang ?? (saved.gloss === true ? 'zh-CN' : '');
-        return { view: saved.view === 'text' ? 'text' : 'tags', glossLang: GLOSS_LANGUAGES.some(([code]) => code === lang) ? lang : '' };
+        return { view: saved.view === 'text' ? 'text' : 'tags', glossLang: GLOSS_LANGUAGES.some(([code]) => code === lang) ? lang : '',
+            tab: ['model', 'saved', 'presets'].includes(saved.tab) ? saved.tab : '' };
     } catch {
-        return { view: 'tags', glossLang: '' };
+        return { view: 'tags', glossLang: '', tab: '' };
     }
 }
 
-function savePrefs(prefs) {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* remembered for this visit only */ }
+function savePrefs({ view, glossLang, tab }) {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify({ view, glossLang, tab })); } catch { /* remembered for this visit only */ }
 }
 
 /**
@@ -153,10 +153,6 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         }
     }
 
-    const deck = createPromptSourceDeck(grid, drawer, scope, {
-        onPick: card => reference.open(card),
-        onAdd: card => void target.addCard(card),
-    });
     /** A job sheet frame kept: every box with words, under its workflow's name (prompt_material_source.js). */
     async function saveFrame({ cards, name: offered, group }) {
         if (!cards.length) { showWorkbenchToast(t('promptStudioFrameEmpty')); return; }
@@ -174,8 +170,11 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
 
     const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onFrame: focusFrame, onSaveFrame: saveFrame,
         foot: createTranslationSource({ owner, scope }),
-        aside: createPromptLoraDeck(scope, () => target.node()),
         onSave: (content, role) => save(role === 'negative' ? '' : content, role === 'negative' ? content : '') });
+    const deck = createPromptMaterials(grid, { drawer, scope, target, prefs, savePrefs: () => savePrefs(prefs),
+        onPick: card => reference.open(card),
+        onAdd: card => void target.addCard(card) });
+    grid.prepend(deck.element);
     // Between the cards and the boxes, whichever side the drawer is docked on.
     const reference = createPromptReference(grid, { drawer, scope, prefs, target, onShow: card => deck.setOpen(card?.id ?? null) });
 }

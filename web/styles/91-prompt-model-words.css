@@ -1,0 +1,124 @@
+/* Prompt Studio's "This model": the packs of the main model and the LoRAs, each a button that puts its words in the
+   box or takes them out; what is in is marked as in Current node. */
+.anomalous-ps-models {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    clip-path: inset(0);
+    scrollbar-width: thin;
+}
+
+.anomalous-ps-models-left,
+.anomalous-ps-models-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.anomalous-ps-models-left:not(:empty) { margin-bottom: 14px; }
+
+.anomalous-ps-model {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.anomalous-ps-model.is-stale {
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--amb-warn) 45%, transparent);
+    border-radius: 8px;
+}
+
+.anomalous-ps-model-note {
+    margin: 0;
+    color: var(--amb-warn);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.anomalous-ps-model-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.anomalous-ps-model-head .anomalous-ps-mini { flex: none; }
+
+.anomalous-ps-model-kind,
+.anomalous-ps-model-none,
+.anomalous-ps-model-state {
+    flex: none;
+    color: var(--amb-text-muted);
+    font-size: 12px;
+}
+
+.anomalous-ps-model-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-ps-pack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 10px 8px;
+    border: 1px solid var(--amb-border);
+    border-radius: 9px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.anomalous-ps-pack:hover { border-color: var(--amb-border-hover); }
+
+.anomalous-ps-pack:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--amb-link) 70%, transparent);
+    outline-offset: 1px;
+}
+
+.anomalous-ps-pack[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--amb-ok) 58%, transparent);
+    background: color-mix(in srgb, var(--amb-ok) 14%, var(--amb-bg-card));
+}
+
+.anomalous-ps-pack-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.anomalous-ps-pack-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.anomalous-ps-pack-said {
+    flex: none;
+    color: var(--amb-text-soft);
+    font-size: 12.5px;
+}
+
+.anomalous-ps-pack[aria-pressed="true"] .anomalous-ps-pack-said { color: var(--amb-ok-text); }
+
+.anomalous-ps-pack-words {
+    overflow-wrap: anywhere;
+    color: var(--amb-text-soft);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+/* In a box, the tags that are a pack's. */
+.anomalous-ps-tag.is-pack:not(.is-selected) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--amb-ok) 17%, transparent);
+}

@@ -88,6 +88,23 @@ export function samplersOf(graph, node) {
     return samplers;
 }
 
+/**
+ * The models a prompt node's words go with, main models first: those feeding a sampler `node`'s positive output
+ * reaches, or all of them when none does (no node, nothing wired). A graph with no model of its own (a
+ * subgraph) gives those of the whole workflow. [{ node, name, row, state, main }].
+ */
+export function modelsFor(graph, node = null) {
+    const on = level => [...canvasMainModels(level).map(entry => ({ ...entry, main: true })), ...canvasLoras(level).map(entry => ({ ...entry, main: false }))];
+    const own = on(graph);
+    if (!own.length) {
+        const root = graph?.rootGraph || graph;
+        return [root, ...(root?.subgraphs?.values?.() || [])].filter(level => level && level !== graph).flatMap(on);
+    }
+    const samplers = node ? wiredRole(node, graph, 'positive').samplers : new Set();
+    const near = samplers.size ? own.filter(entry => [...samplersOf(graph, entry.node)].some(id => samplers.has(id))) : [];
+    return near.length ? near : own;
+}
+
 /** The positive prompt boxes [{ node, box }] for `node`'s LoRAs: those wired into the samplers its model reaches. */
 export function promptTargets(graph, node) {
     const samplers = samplersOf(graph, node);

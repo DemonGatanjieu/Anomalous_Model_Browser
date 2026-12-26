@@ -321,34 +321,32 @@
     clip-path: inset(0);
 }
 
-/* A section of the deck: an index tab with how many cards it holds. */
-.anomalous-ps-cards-head {
+/* The column's three lists, one at a time (ui_prompt_materials.js). */
+.anomalous-ps-tabs {
     display: flex;
     flex-shrink: 0;
-    align-items: flex-end;
-    gap: 6px;
-    margin-top: 10px;
-    border-bottom: 1px solid var(--amb-border);
-    font-size: 12px;
+    gap: 2px;
 }
 
-.anomalous-ps-cards-head:first-child {
-    margin-top: 0;
+.anomalous-ps-tab {
+    flex: 1 1 auto;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
-.anomalous-ps-cards-tab {
-    padding: 2px 9px 1px;
-    border: 1px solid var(--amb-border);
-    border-bottom: 0;
-    border-radius: 7px 7px 0 0;
-    background: color-mix(in srgb, var(--amb-accent) 14%, var(--amb-bg-card));
+.anomalous-ps-tab:hover { color: var(--amb-text-main); }
+
+.anomalous-ps-tab[aria-pressed="true"] {
+    background: var(--amb-bg-card-hover);
     color: var(--amb-text-main);
     font-weight: 600;
-}
-
-.anomalous-ps-cards-count {
-    padding-bottom: 2px;
-    color: var(--amb-text-muted);
 }
 
 /* A group of saved prompts (a job sheet's, under its workflow's name): a line that folds it. */
@@ -387,8 +385,8 @@
     white-space: nowrap;
 }
 
-.anomalous-ps-cards-group .anomalous-ps-cards-count {
-    padding: 0;
+.anomalous-ps-cards-count {
+    color: var(--amb-text-muted);
     font-weight: 400;
 }
 
@@ -886,6 +884,8 @@
 
 /* These blocks set their own display, which would outrank the hidden attribute. */
 .anomalous-ps-new[hidden],
+.anomalous-ps-deck-top[hidden],
+.anomalous-ps-cards[hidden],
 .anomalous-ps-ref[hidden],
 .anomalous-ps-target-note[hidden],
 .anomalous-ps-box[hidden],

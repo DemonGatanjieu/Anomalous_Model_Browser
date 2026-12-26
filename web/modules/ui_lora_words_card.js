@@ -10,7 +10,7 @@ import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales_model_sources.js';
 import { canvasLoras, canvasMainModels, chooseTarget, isBaseModelLoader, isLoraLoader, soleTarget } from './lora_canvas.js';
 import { activePack, officialWords, wordIn, wordPack, wordPacks } from './lora_words.js';
-import { forgetLoraPacks, loraPacks, WORD_PACK_FOLDERS } from './lora_words_data.js';
+import { loraPacks, PACKS_MAX, savePacks, WORD_PACK_FOLDERS } from './lora_words_data.js';
 import { applyLoraChange, weightEntries, wordsStillUsed } from './lora_sync.js';
 import { clearGlow, glowNodes, showNodes } from './ui_copilot_glow.js';
 import { el } from './ui_dom.js';
@@ -20,7 +20,6 @@ import { openLoraPackDialog } from './ui_lora_pack_form.js';
 import { bindPackPreview, hidePackPreview } from './ui_pack_preview.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
-const PACKS_MAX = 12;
 const POLL_MS = 260;
 
 function leftCovered() {
@@ -54,17 +53,6 @@ export function loraWordsTag(meta = {}, { showWeight = true } = {}) {
     const tag = el('div', 'anomalous-picker-lorawords', parts.filter(Boolean).join(' · '));
     tag.title = tag.textContent;
     return tag;
-}
-
-async function savePacks(place, packs) {
-    const response = await fetch('/anomalous/update_metadata', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...place, prompt_packs: packs.map(pack => ({ name: pack.name, words: pack.words.join(', '), weight: pack.weight })) }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.status !== 'success') throw new Error(data.message || `HTTP ${response.status}`);
-    forgetLoraPacks();
-    return data.prompt_packs || [];
 }
 
 /**

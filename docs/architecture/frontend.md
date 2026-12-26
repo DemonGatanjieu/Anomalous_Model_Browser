@@ -452,8 +452,15 @@ then Google's free endpoint, then MyMemory; when DeepL failed, the answer carrie
 which Settings shows after a key is saved. It skips DeepL for a target it does not take and
 lets MyMemory detect a source that is neither English nor Chinese.
 
-The cards are three built-in ones and the saved prompts (prompt-kind material files,
-`prompt_material_source.js`). The saved list is asked for on open, every 30 seconds
+The words to add are three lists behind tabs (`ui_prompt_materials.js`), one shown at a time: "This model", the
+saved prompts, and three common cards. "This model" lists the word packs of the models whose sampler the positive
+box edited reaches (`modelsFor`; every model when none does), read from the metadata as Current node reads them; a
+press writes through the box's own editor, so it is one node write, a Ctrl+Z step and the studio's Undo, and a job
+sheet frame or the draft takes them the same way. Words are compared as whole tags, whatever the weight or case;
+taking a pack out leaves the words of the other packs still in. The packs' words are marked in the boxes
+(`prefs.packWords`).
+
+The saved prompts are prompt-kind material files (`prompt_material_source.js`). The saved list is asked for on open, every 30 seconds
 while the page is visible (scheduled after the previous request), on focus/visibility
 and after a save; a newer request cancels the older one and a failed one keeps the
 current cards. List summaries are not prompt bodies: a prompt's text is read through
@@ -475,7 +482,8 @@ drawer the drag passes through to the boxes.
 | `ui_translation_source.js` | The translation source pill and its menu (Auto, DeepL, Google Translate (free), MyMemory (free)), the way to the DeepL key, the words for a failed translation |
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
-| `ui_prompt_lora_deck.js` | Under the boxes: the canvas LoRAs' words by LoRA, Add / Take out / Clean up, the LoRAs seen on this graph while the studio was open (for one taken off), its own 1 s look at the canvas |
+| `ui_prompt_materials.js` | The tabs of the words to add, which one shows (remembered) |
+| `ui_prompt_model_words.js` | "This model": the packs listed, their on / off, the LoRAs seen on this graph while the studio was open (for one taken off), its own look at the canvas twice a second |
 | `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |
 | `ui_prompt_source_deck.js` | Built-in and saved cards, search, new-card form, rename/delete and the sync request |

@@ -80,7 +80,10 @@
   `ui_pack_preview.js` (delayed hover/focus pack preview popover and the model picker's footer pack chooser),
   `ui_lora_auto_sync.js` (what goes with Insert LoRA or a LoRA/base model swapped in the picker, done
   with it in its Ctrl+Z step as the remembered ticks and chosen pack say, with an Undo toast),
-  `ui_prompt_lora_deck.js` (Prompt Studio's "LoRAs on the canvas"); styles in `styles/78-lora-words.css`.
+  `ui_prompt_model_words.js` (Prompt Studio's "This model": the packs of the main model and the LoRAs feeding the
+  prompt edited, `lora_canvas.js` `modelsFor`, each a button that puts its words in or takes them out, a pack made
+  for a model without one, the words left of a LoRA switched off; `prompt_model_words.js` is its word logic without
+  DOM; `tests/prompt_model_words.mjs`; styles in `styles/91-prompt-model-words.css`); styles in `styles/78-lora-words.css`.
 - `detached_graph.js` lays a workflow on a graph of its own, off the canvas, under an id of its own: ComfyUI keeps widget
   values by graph id, so a copy under the canvas's id would write its values onto the canvas. A subgraph's box there is a
   stand-in until its workflow was opened once; its values are given their names (`nameStandIns`).
@@ -416,8 +419,9 @@
   positive / negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
   box as tags (select, weight, edit, remove, reorder, drop, type, translate to English) or text.
   `prompt_tags.js` splits and joins a prompt's tags keeping their separators, and
-  `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_source_deck.js`
-  owns the card list (three built-in cards and the saved prompts, drawn as notebook pages: the role
+  `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_materials.js` is the
+  column of words to add, one list at a time behind three tabs (This model, My prompts, Common; the tab remembered).
+  `ui_prompt_source_deck.js` owns the card lists (three built-in cards, or the saved prompts, drawn as notebook pages: the role
   on the spine, the first tags, a ribbon on the one open as the reference), search, new-card form,
   library sync and renaming / deleting a saved prompt, saved prompts with a group (their first tag: a job sheet
   frame's, its workflow's name) together under a folding line; `prompt_material_source.js` reads
