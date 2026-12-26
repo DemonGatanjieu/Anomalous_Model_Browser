@@ -19,7 +19,7 @@ import argparse
 import shutil
 from model_policies import is_physical_rename_protected
 from recycle_bin import move_to_trash
-from model_identity import USER_INFO_SUFFIX, computed_file_identity, file_sha256, infer_base_model_from_header, is_unmatched, lists_file, safetensors_damage, scan_choice, scan_info_path, sidecar_file_hash, sidecar_info as read_local_info, unmatched_reason
+from model_identity import computed_file_identity, file_sha256, infer_base_model_from_header, is_unmatched, lists_file, safetensors_damage, scan_choice, scan_info_path, sidecar_file_hash, sidecar_info as read_local_info, unmatched_reason
 from civitai_client import CIVITAI_API_KEY, CivitaiUnreachable, MediaUnreachable, download_media, fetch_civitai_info, fetch_model_page
 from model_identity import civitai_tags
 import model_sidecars as sidecars
@@ -32,14 +32,7 @@ import known_hashes
 # Exact-path checks are intentionally used instead of directory-wide globbing.
 MEDIA_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".mp4", ".webm", ".mov", ".avi")
 PREVIEW_SUFFIXES = tuple(f".preview{ext}" for ext in MEDIA_EXTENSIONS)
-CIVITAI_BACKUP_SUFFIXES = tuple(f".civitai_bak{ext}" for ext in MEDIA_EXTENSIONS)
 COVER_SUFFIXES = MEDIA_EXTENSIONS + PREVIEW_SUFFIXES
-SIDECAR_SUFFIXES = (
-    ".info", ".civitai.info", USER_INFO_SUFFIX, ".json", ".txt", ".yaml",
-    *MEDIA_EXTENSIONS,
-    *PREVIEW_SUFFIXES,
-    *CIVITAI_BACKUP_SUFFIXES,
-)
 
 
 def drop_partial(base):
@@ -49,6 +42,17 @@ def drop_partial(base):
             os.remove(base + ext)
         except OSError:
             pass
+
+
+def save_rename_log(path, rename_log):
+    """After each rename, so a scan that is stopped can still be undone (--undo)."""
+    temporary = f"{path}.{os.getpid()}.tmp"
+    try:
+        with open(temporary, 'w', encoding='utf-8') as f:
+            json.dump(rename_log, f, ensure_ascii=True, indent=4)
+        os.replace(temporary, path)
+    except OSError as e:
+        print(f"[-] 改名记录没有写下来 (撤销时会少这一个): {e}")
 
 
 def write_scan_progress(progress_file, phase, total=0, current=0, filename=""):
@@ -239,7 +243,6 @@ def scan_one(args, state, rename_log, root, filename, previous):
     entry["base"] = civitai_data.get("baseModel") or ""
     new_filename = f"{model_name}_{version_name}.safetensors"
     new_file_path = os.path.join(root, new_filename)
-    new_base = os.path.splitext(new_file_path)[0]
 
     info_data = civitai_data
     if file_hash:
@@ -336,10 +339,11 @@ def scan_one(args, state, rename_log, root, filename, previous):
     elif inferred:
         print(f"[*] 没有 Civitai 的标准名称，保留原文件名。")
     elif file_path != new_file_path and new_filename != filename:
-        if os.path.exists(new_file_path):
+        if os.path.exists(new_file_path) and not sidecars.one_file(file_path, new_file_path):
             print(f"[*] 目标文件名已存在，正在验证内容是否完全相同: {filename}")
             try:
-                files_identical = os.path.getsize(file_path) == os.path.getsize(new_file_path)
+                # Two names of one file (a link) are no copy to clear away.
+                files_identical = not os.path.samefile(file_path, new_file_path) and os.path.getsize(file_path) == os.path.getsize(new_file_path)
                 if files_identical:
                     files_identical = calculate_sha256(file_path) == calculate_sha256(new_file_path)
             except OSError:
@@ -351,7 +355,9 @@ def scan_one(args, state, rename_log, root, filename, previous):
             if not args.dry_run:
                 try:
                     print(f"[*] Hash 一致，把已确认的重复副本移到回收站: {filename}")
-                    move_to_trash(file_path, *[path for path, _ in sidecars.existing(old_base, SIDECAR_SUFFIXES)])
+                    # Another format of the same name still uses the cover and the notes.
+                    side = [] if sidecars.sharing(file_path) else sidecars.existing(old_base, sidecars.SIDECAR_SUFFIXES)
+                    move_to_trash(file_path, *[path for path, _ in side])
                     entry["duplicate_of"] = new_file_path
                 except Exception as e:
                     print(f"[-] 重复副本没有移走，两份都保留 (可能文件被占用或这个盘没有回收站): {e}")
@@ -359,10 +365,12 @@ def scan_one(args, state, rename_log, root, filename, previous):
             else:
                 print(f"[Dry-Run] Hash 一致，拟删除重复副本及其附属文件: {filename}")
         elif not args.dry_run:
-            os.rename(file_path, new_file_path)
+            try:
+                sidecars.rename_model(file_path, new_file_path)
+            except FileExistsError as taken:
+                print(f"\033[91m[-] {os.path.basename(taken.filename)} 已经在用这个名字，没有改名: {filename}\033[0m")
+                return {**entry, "status": "failed", "error": "name_conflict", "renamed_to": new_file_path}
             rename_log[file_path] = new_file_path
-            for path, ext in sidecars.existing(old_base, SIDECAR_SUFFIXES):
-                os.replace(path, sidecars.follow(path, new_base, ext))
             print(f"[+] 物理重命名完成: {filename}  ==>  {new_filename}")
             entry["renamed_to"] = new_file_path
         else:
@@ -423,21 +431,19 @@ def main():
             log_data = json.load(f)
             
         print("[*] 开始回滚文件名...")
-        for old_path, new_path in log_data.items():
-            if os.path.exists(new_path):
-                print(f"[*] 恢复主文件: {os.path.basename(new_path)} -> {os.path.basename(old_path)}")
-                if not args.dry_run:
-                    os.replace(new_path, old_path)
-            else:
+        for old_path, new_path in reversed(log_data.items()):  # the newest first: a file may have been renamed twice
+            if not os.path.exists(new_path):
                 print(f"[-] 找不到被重命名的文件: {new_path}")
-                
-            old_base = os.path.splitext(old_path)[0]
-            new_base = os.path.splitext(new_path)[0]
-            
-            for new_ext_path, ext in sidecars.existing(new_base, SIDECAR_SUFFIXES):
-                print(f"[*] 恢复配套文件: {os.path.basename(new_ext_path)} -> {os.path.basename(old_base + ext)}")
-                if not args.dry_run:
-                    os.replace(new_ext_path, sidecars.follow(new_ext_path, old_base, ext))
+                continue
+            print(f"[*] 恢复: {os.path.basename(new_path)} -> {os.path.basename(old_path)}")
+            if args.dry_run:
+                continue
+            try:
+                sidecars.rename_model(new_path, old_path)
+            except FileExistsError as taken:
+                print(f"[-] {os.path.basename(taken.filename)} 已经在用原来的名字，这个没有恢复: {new_path}")
+            except OSError as e:
+                print(f"[-] 没有恢复 {new_path}: {e}")
 
         print("[+] 回滚完成！")
         sys.exit(0)
@@ -447,8 +453,11 @@ def main():
     # ==========================
     rename_log = {}
     if os.path.exists(backup_log_path):
-        with open(backup_log_path, 'r', encoding='utf-8') as f:
-            rename_log = json.load(f)
+        try:
+            with open(backup_log_path, 'r', encoding='utf-8') as f:
+                rename_log = json.load(f)
+        except ValueError:  # cut short by an older version's scan that was stopped: kept, and a new one started
+            os.replace(backup_log_path, f"{backup_log_path}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}.bak")
 
     target_files_basenames = []
     for targets_path in (os.path.join(target_folder, '.scan_targets.json'), args.targets_file):
@@ -504,6 +513,8 @@ def main():
             except Exception as e:  # one model's trouble does not end the scan of the others
                 print(f"\033[91m[-] 处理失败，已跳过: {filename}: {e}\033[0m")
                 entry = {"status": "failed", "error": str(e)[:300]}
+            if entry and entry.get("renamed_to") and entry["status"] != "failed":
+                save_rename_log(backup_log_path, rename_log)
             if entry is None:
                 counts["unchanged"] += 1
                 continue
@@ -522,8 +533,6 @@ def main():
             print(f"[-] 保存统计结果失败: {e}")
 
     if not args.dry_run and rename_log:
-        with open(backup_log_path, 'w', encoding='utf-8') as f:
-            json.dump(rename_log, f, ensure_ascii=True, indent=4)
         print(f"\n[+] 重命名映射日志已保存至: {backup_log_path}")
 
 if __name__ == "__main__":

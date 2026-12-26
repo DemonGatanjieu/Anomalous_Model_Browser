@@ -985,7 +985,10 @@ media.
   every recognized sidecar move to the new stem, or nothing does (what moved is put back). A stem in
   use by any model file or sidecar raises `FileExistsError` first. When a model with another
   extension shares the old stem, the sidecars stay with it and the renamed one gets copies. The
-  editor renames before it writes the edits, and takes the rename back when they cannot be written. Model
+  editor renames before it writes the edits, and takes the rename back when they cannot be written.
+  The scan writes `backup_rename_log.json` after each file; `--undo` goes through it newest first, by the
+  same function. A scanned file is a copy to clear away only when it is another file with the same
+  SHA-256: a name that differs in case alone, or a link, is the model itself. Model
   deletion may clean sidecars only after the main model is successfully deleted.
 - Foundation components—`vae`, `vae_approx`, `clip`, `text_encoders`, and
   `clip_vision`—are never physical-rename targets. UI and all backend entry
