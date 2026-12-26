@@ -14,6 +14,13 @@ export const MAX_PEOPLE = 8;
 export const aspectFor = r => Object.keys(ASPECT).sort((a,b) =>
     Math.abs(Math.log(ASPECT[a]/r)) - Math.abs(Math.log(ASPECT[b]/r)))[0];
 
+const PARTS = ['leg', 'shoulders', 'hips'];
+/** Each person's build (pose_build.js): {leg, shoulders, hips} or null. */
+function builds(raw, people) {
+    check(Array.isArray(raw) && raw.length === people.length && raw.every(one => one === null || (typeof one === 'object' && PARTS.every(key => range(one[key],.5,2)))));
+    return raw.map(one => one && Object.fromEntries(PARTS.map(key => [key, one[key]])));
+}
+
 /** Build a new draft, never copying identifiers, file paths, revision tokens, or arbitrary fields. */
 export function portablePose(raw) {
     const {aspect = 'portrait', ratio, view = {}} = raw;
@@ -38,7 +45,7 @@ export function portablePose(raw) {
         check(valid(view[key]));
         frame[key] = view[key];
     }
-    return {people, hidden, aspect, view:frame, ...(ratio !== undefined ? {ratio} : {})};
+    return {people, hidden, aspect, view:frame, ...(ratio !== undefined ? {ratio} : {}), ...(raw.build ? {build:builds(raw.build,people)} : {})};
 }
 
 function body(person) {

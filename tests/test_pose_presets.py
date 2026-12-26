@@ -94,6 +94,22 @@ class PoseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 render.render("wave", draft={**args, **bad})
 
+    def test_the_build_of_its_people_is_kept_with_a_pose(self):
+        build = [{"leg": 1.25, "shoulders": .82, "hips": 1.35}]
+        pose = {key: value for key, value in poses.detail("relaxed").items() if key in ("people", "hidden", "view")}
+        saved = poses.save({"name": "built", **pose, "build": build})
+        self.assertEqual(poses.detail(saved["id"])["build"], build)
+        listed = next(row for row in poses.listing(figures=True)["items"] if row["id"] == saved["id"])
+        self.assertEqual(listed["figure"]["build"], build)
+        image = render.render("relaxed", 832, 1216, draft={**pose, "build": build})["image"]
+        self.assertEqual(render.placed(image)["build"], build)
+        self.assertNotIn("build", render.placed(render.render("relaxed", 832, 1216)["image"]))
+        # Changed without one: gone, as anything else left out.
+        self.assertNotIn("build", poses.save({"name": "built", **pose, "revision": saved["revision"]}))
+        for wrong in ([], [None, None], ["girl"], [{"leg": 1.2}], [{**build[0], "leg": 9}], [{**build[0], "leg": True}], {"leg": 1}):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                poses.save({"name": "wrong", **pose, "build": wrong or [1]})
+
     def test_a_placed_skeleton_gives_its_pose_back(self):
         """What is on the canvas can be changed again: the same picture comes out of what is read back."""
         def again(row):

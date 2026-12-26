@@ -14,6 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { poseFixtures, exerciseWiring, exerciseModules } from '../tests/ui_smoke/pose_wiring.mjs';
 import { exercisePoses, exercisePoseMcp, exerciseExchange } from '../tests/ui_smoke/poses.mjs';
 import { exercisePoseParts } from '../tests/ui_smoke/pose_parts.mjs';
+import { exercisePoseBuild } from '../tests/ui_smoke/pose_build.mjs';
 import { controlFixtures, exerciseControl } from '../tests/ui_smoke/control.mjs';
 import { exerciseDrafts } from '../tests/ui_smoke/drafts.mjs';
 import { exerciseDrawHere } from '../tests/ui_smoke/draw_here.mjs';
@@ -242,7 +243,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_parts|pose_wiring|cards|pack_reader|control|drafts|draw_here)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -452,6 +453,7 @@ async function exercise(page, origin, plugin, state) {
     });
     await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));
     await step('poses/parts-new-from-canvas', () => exercisePoseParts(page, { shell, check }));
+    await step('poses/build', () => exercisePoseBuild(page, { shell, check }));
     await step('poses/import-export', () => exerciseExchange(page, {shell,check}, origin));
     await step('poses/mcp-confirm-image', () => exercisePoseMcp(page, origin));
     await step('control/extract-depth-menus', () => exerciseControl(page, { shell, check }, origin));

@@ -285,3 +285,7 @@
 .anomalous-pose-people { display: flex; flex-wrap: wrap; gap: 4px; }
 .anomalous-pose-stage.is-people circle { cursor: move; }
 .anomalous-pose-editor-hide .anomalous-pose-slider > input { width: 120px; }
+/* The Build row (ui_pose_build.js): what it is now, then whether all of AMB's poses come so. */
+.anomalous-pose-editor-hide.is-build { gap: 4px 14px; }
+.anomalous-pose-build-keep { margin-left: auto; }
+.anomalous-pose-build-keep:not([aria-pressed="true"]) > svg { opacity: 0.35; }

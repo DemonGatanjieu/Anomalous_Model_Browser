@@ -23,6 +23,8 @@ import { createViewScope } from './ui_lifecycle.js';
 import { bindPoseDrag } from './pose_drop.js';
 import { escapeTakenAbove, poseCanvasActions } from './ui_pose_actions.js';
 import { poseBar } from './ui_pose_bar.js';
+import { inOwnBuild, isDressed } from './ui_pose_build.js';
+import { familyChips } from './ui_pose_chips.js';
 import { poseEditor } from './ui_pose_editor.js';
 import { poseImport } from './ui_pose_import.js';
 import { poseModels } from './ui_pose_models.js';
@@ -60,14 +62,19 @@ export function openPosePicker(owner, host = null, kind = null) {
     const search = el('input', 'anomalous-pose-search');
     Object.assign(search, { type: 'search', autocomplete: 'off' });
     searchBox.append(icon('search', 15), search);
-    const chips = el('div', 'anomalous-pose-chips');
+    const chips = familyChips(scope, { t, onPick: category => {
+        state.category = category;
+        drawChips();
+        drawGrid();
+        grid.scrollTop = 0;
+    } });
     const models = poseModels(owner, scope, kindNow, t);
     const importButton = el('button', 'anomalous-pose-bar-button anomalous-pose-import');
     importButton.type = 'button';
     const importWord = el('span', 'anomalous-pose-bar-word');
     importButton.append(icon('plus', 15), importWord);
     const bar = el('div', 'anomalous-pose-bar');
-    bar.append(searchBox, chips, importButton);
+    bar.append(searchBox, chips.root, importButton);
     const grid = el('div', 'anomalous-pose-grid');
     grid.setAttribute('role', 'list');
     grid.setAttribute('aria-label', t('posePickerTitle'));
@@ -88,7 +95,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         if (actions.busy) return;
         const item = state.selected, kept = drafts.get(item.id), [width, height] = sizeOf(item.id);
         drawBox.draft = state.kind === 'draft' ? item : { ...item, pose: item.figure && (kept?.pose || listedPose(item)),
-            use: state.mode === 'edit' ? editor.params() : kept ? cardParams(item) : { id: item.id, width, height } };
+            use: state.mode === 'edit' ? editor.params() : { ...cardParams(item), ...(kept ? {} : { width, height }) } };
         if (!host) closeWindow();
         await owner.show({ page: 'home' });
         document.querySelector('.anomalous-draw-words')?.focus(); // what is left to do there
@@ -197,14 +204,14 @@ export function openPosePicker(owner, host = null, kind = null) {
     }
 
     async function detail(item) {
-        if (details.has(item.id)) return details.get(item.id);
+        if (details.has(item.id)) return inOwnBuild(item.id, details.get(item.id));
         let data = await poseDetail(item.id, scope.signal);
         if (item.id === BLANK) data = reframed(data, ...size.resolve(sizeForAspect(data.aspect)));
         const own = data.view?.width && data.view?.height ? [data.view.width, data.view.height]
             : item.width && item.height ? [item.width, item.height] : sizeForAspect(data.aspect);
         framing.set(item.id, own);
         details.set(item.id, data);
-        return data;
+        return inOwnBuild(item.id, data);
     }
     /** Choose `item`: the bar shows it, its own framing is read for the size chip. */
     function select(item) {
@@ -250,7 +257,8 @@ export function openPosePicker(owner, host = null, kind = null) {
     /** A new skeleton nobody touched, or one thrown away, is no pose at all. */
     function dropBlank() {
         for (const kept of [drafts, details, framing]) kept.delete(BLANK);
-        state.items = state.items.filter(item => item.id !== BLANK);
+        listed = listed.filter(item => item.id !== BLANK);
+        dress();
         deselect();
         drawChips();
         drawGrid();
@@ -297,7 +305,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         if (actions.busy) return null;
         const kept = drafts.get(item.id)?.pose;
         const [width, height] = state.kind === 'draft' ? sizeOf(item.id) : size.resolve(sizeOf(item.id));
-        if (!kept) return { id: item.id, width, height };
+        if (!kept) return { id: item.id, width, height, ...(item.figure && isDressed(item.id) ? { draft: portablePose({ ...listedPose(item), view: { width, height } }) } : {}) };
         const view = { ...kept.view, width, height };
         return { id: item.id, ...view, ...(kept.editable ? { draft: portablePose({ ...kept, view }) } : {}) };
     }
@@ -415,39 +423,9 @@ export function openPosePicker(owner, host = null, kind = null) {
         return shown;
     }
     function drawChips() {
-        chips.hidden = state.kind !== 'pose';
-        const count = category => state.items.filter(item => category === 'all' || item.category === category).length;
-        chips.replaceChildren(...['all', 'custom', ...POSE_CATEGORIES.filter(key => key !== 'custom')].map(category => {
-            const pill = el('button', 'anomalous-pose-chip');
-            pill.type = 'button';
-            pill.append(el('span', '', t(`poseCategory_${category}`)), el('span', 'anomalous-pose-chip-count', count(category)));
-            pill.setAttribute('aria-pressed', String(state.category === category));
-            pill.onclick = () => {
-                state.category = category;
-                drawChips();
-                drawGrid();
-                grid.scrollTop = 0;
-            };
-            return pill;
-        }));
-        edges();
+        chips.root.hidden = state.kind !== 'pose';
+        chips.draw(state.items, state.category);
     }
-
-    /** Narrow, the families are one row that slides: the wheel moves it sideways, an edge fades where more waits. */
-    function edges() {
-        const more = chips.scrollWidth - chips.clientWidth;
-        chips.classList.toggle('has-before', more > 1 && chips.scrollLeft > 1);
-        chips.classList.toggle('has-after', more > 1 && chips.scrollLeft < more - 1);
-    }
-    scope.listen(chips, 'scroll', edges, { passive: true });
-    scope.listen(chips, 'wheel', event => {
-        if (chips.scrollWidth <= chips.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-        event.preventDefault();
-        chips.scrollLeft += event.deltaY;
-    }, { passive: false });
-    const resized = new ResizeObserver(edges);
-    resized.observe(chips);
-    scope.onDispose(() => resized.disconnect());
 
     // Narrow, the search is a magnifier until pressed; open (focused, or holding words) it takes the families' row.
     const searching = on => bar.classList.toggle('is-searching', on);
@@ -539,7 +517,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         head.draw();
         useBar.show(null);
         size.setCanvas(canvasSize(next), canvasEmpty());
-        chips.hidden = next !== 'pose';
+        chips.root.hidden = next !== 'pose';
         grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoading')));
     }
     function showKind(next) {
@@ -550,19 +528,30 @@ export function openPosePicker(owner, host = null, kind = null) {
         void reload();
     }
 
-    let latest = 0;
+    let latest = 0, listed = []; // as the server has them
+    const dress = () => { state.items = listed.map(item => item.figure ? { ...item, figure: inOwnBuild(item.id, { aspect: item.aspect, ...item.figure }) } : item); };
+    // AMB's own poses come in another build: a change waiting on one stays as it is, what was only undone goes.
+    scope.listen(document, 'amb-pose-build', () => {
+        dress();
+        for (const [id, kept] of drafts) if (!kept.dirty && !id.includes(':') && id !== state.selected?.id) drafts.delete(id);
+        state.selected = state.items.find(item => item.id === state.selected?.id) || null;
+        if (state.mode === 'edit' && !state.selected.id.includes(':')) void detail(state.selected).then(data => editor.opened(data));
+        drawGrid();
+    });
     /** Read the list again; with `selectId`, choose that pose (and with `then === 'edit'`, edit it). */
     async function reload(selectId = null, then = 'choose', placed = null) {
         const ticket = ++latest;
         try {
             const data = await listPoses(scope.signal, state.kind);
             if (scope.signal.aborted || ticket !== latest) return;
-            state.items = data.items || [];
+            listed = data.items || [];
+            dress();
             // A new skeleton is in no list of the server's until it is saved.
             if (state.kind === 'pose' && (drafts.has(BLANK) || (selectId === BLANK && then === 'edit'))) {
                 const { people, hidden, title, desc, aspect } = await poseDetail(BLANK, scope.signal);
                 if (ticket !== latest) return;
-                state.items.unshift({ id: BLANK, category: 'custom', title, desc, aspect, editable: true, figure: { people, hidden } });
+                listed.unshift({ id: BLANK, category: 'custom', title, desc, aspect, editable: true, figure: { people, hidden } });
+                dress();
             }
             skipped = data.skipped || 0;
             models.update(data.control);

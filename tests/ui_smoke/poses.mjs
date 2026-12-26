@@ -119,7 +119,7 @@ export async function exercisePoses(page, { shell, check }) {
     await bar.locator('.anomalous-pose-use-thumb svg').waitFor();
     await edit('companions');
     await button('隐藏关节').click();
-    await loc('.anomalous-pose-editor-hide select').selectOption('1');
+    await loc('.anomalous-pose-editor-hide:not(.is-build) select').selectOption('1');
     await button('手腕').click();
     assert.equal(await joint.first().getAttribute('opacity'),'1');
     assert.ok(Number(await joint.last().getAttribute('opacity')) < .5);
@@ -177,7 +177,7 @@ export async function exercisePoses(page, { shell, check }) {
     const viewBox = async () => (await stage.locator('svg').getAttribute('viewBox')).split(' ').slice(2).map(Number);
     // An empty canvas has no size to read: nothing amber about it.
     assert.doesNotMatch(await sizeChip.getAttribute('class'), /is-unread/);
-    await sizeChip.click();
+    await sizeChip.filter({hasText:'原始构图'}).click();
     await loc('.anomalous-pose-size-panel').waitFor();
     const checked = loc('.anomalous-pose-size-mode[aria-checked="true"]');
     assert.match(await checked.textContent(), /^原始构图/);

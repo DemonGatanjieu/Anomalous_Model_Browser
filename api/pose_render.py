@@ -158,7 +158,8 @@ def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=
     fields = dict(flip=flip, scale=scale, offset_x=offset_x, offset_y=offset_y)
     view = {**pose.get("view", {}), **{k: v for k, v in fields.items() if v is not ...}}
     args = options(**{**view, "width": width, "height": height})
-    key = json.dumps(["body18-v3", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden"), pose.get("ratio")])
+    key = json.dumps(["body18-v3", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden"), pose.get("ratio"),
+                      *([pose["build"]] if "build" in pose else [])])
     # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
     # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
     filename = PREFIXES[presets.kind_of(pose_id)] + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
@@ -169,7 +170,7 @@ def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=
         image = draw(pose, *args)
         info = PngImagePlugin.PngInfo()
         if presets.kind_of(pose_id) == "pose":
-            kept = ("id", "aspect", "people", "hidden", "ratio") if "people" in pose else ("id",)
+            kept = ("id", "aspect", "people", "hidden", "ratio", "build") if "people" in pose else ("id",)
             view = dict(zip(("width", "height", "flip", "scale", "offset_y", "offset_x"), args))
             info.add_text(PLACED, json.dumps({**{key: pose[key] for key in kept if key in pose}, "view": view}))
         fd, temp = file_creation.mkstemp(dir=root, suffix=".tmp")
@@ -203,7 +204,7 @@ def _found(pic):
 
 def placed(image):
     """The pose behind a skeleton picture AMB put into ComfyUI's input folder: {id, view, aspect} and, unless it is a picture itself, its
-    {people, hidden, ratio}. `id` is None once that library entry is gone."""
+    {people, hidden, ratio, build}. `id` is None once that library entry is gone."""
     if not isinstance(image, str) or not re.fullmatch(PREFIXES["pose"] + r"[a-f0-9]{32}\.png", image):
         raise ValueError("Expected a skeleton picture AMB placed.")
     path = Path(resolve_within(folder_paths.get_input_directory(), image))

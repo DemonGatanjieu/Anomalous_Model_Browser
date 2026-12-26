@@ -89,6 +89,19 @@ def framing(data):
     return view
 
 
+BUILD = ("leg", "shoulders", "hips")  # each as times the pose's own; the page works them out (web/modules/pose_build.js)
+
+
+def builds(data, count):
+    """What build each person was given, null for the pose's own."""
+    rows = data["build"]
+    if not isinstance(rows, list) or len(rows) != count or any(
+            row is not None and (not isinstance(row, dict) or row.keys() != set(BUILD) or
+                                 not all(type(n) in (int, float) and .5 <= n <= 2 for n in row.values())) for row in rows):
+        raise ValueError("Expected a build of leg, shoulders and hips, or null, per person.")
+    return rows
+
+
 def skeleton(data):
     """Keep hidden points available for later edits. Null means the source never supplied that joint."""
     people = validate_people(data.get("people"))
@@ -106,6 +119,8 @@ def skeleton(data):
         if type(ratio) not in (float, int) or not 1 / 16 <= ratio <= 16:
             raise ValueError("Invalid coordinate aspect ratio.")
         geometry["ratio"] = ratio
+    if data.get("build"):
+        geometry["build"] = builds(data, len(people))
     return geometry
 
 
@@ -222,7 +237,7 @@ def figure(pose):
     """What a page needs to draw a pose itself: its people, those joints not drawn and the framing."""
     people = [[point and [round(n, 4) for n in point] for point in person] for person in pose["people"]]
     return {"people": people, "hidden": pose.get("hidden") or [[] for _ in people], "view": pose.get("view") or {},
-            **({"ratio": pose["ratio"]} if "ratio" in pose else {})}
+            **{key: pose[key] for key in ("ratio", "build") if key in pose}}
 
 
 def listing(kind="pose", figures=False):

@@ -85,7 +85,7 @@ async function editorTools(page, check, item, origin) {
     assert.equal(await tool('删除人物').isDisabled(), true);
     await tool('添加人物').click();
     assert.equal(await joints(), 36);
-    assert.equal(await panel.locator('.anomalous-pose-people button').count(), 2);
+    assert.equal(await panel.locator('.is-people .anomalous-pose-people button').count(), 2);
     assert.equal(await tool('人物 2').getAttribute('aria-pressed'), 'true');
     await check('#anomalous-pose-panel');
     // Drag the new person by its middle, then by a corner; the first one stays as it is.

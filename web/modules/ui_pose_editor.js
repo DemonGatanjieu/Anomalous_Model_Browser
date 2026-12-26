@@ -1,19 +1,20 @@
 /**
  * The focused pose editor: a large stage under one row with the pose's name and whether it is saved (ui_pose_keep.js), its
- * scale and its tools (undo, mirror, hide joints, people, a picture to pose after, pull freely, even out, reset); the
+ * scale and its tools (undo, mirror, hide joints, people, their build, a picture to pose after, pull freely, even out, reset); the
  * parts of the body beside the figure (ui_pose_parts.js) and a view to zoom in on it (ui_pose_view.js), never the output.
  * Opened from AMB's window it has the whole page (ui_pose_picker.js). The library's action bar under it sizes and places the
  * pose. Changes not yet saved and their histories live in `drafts`, the library's; leaving keeps one, the cards show it.
  */
 import { portablePose } from './pose_exchange.js';
-import { ratio, toggleHidden } from './pose_geometry.js';
-import { evenOut } from './pose_body.js';
+import { toggleHidden } from './pose_geometry.js';
 import { translate } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { keepFromCanvasUndo } from './canvas_history.js';
 import { escapeTakenAbove } from './ui_pose_actions.js';
 import { poseStage, stageCopy } from './ui_pose_stage.js';
 import { peopleRow } from './ui_pose_people.js';
+import { buildRow } from './ui_pose_build.js';
+import { evenPeople } from './pose_build.js';
 import { poseTrace } from './ui_pose_trace.js';
 import { coverOf } from './ui_control_tabs.js';
 import { poseView } from './ui_pose_view.js';
@@ -49,7 +50,7 @@ const framed = pose => ({ ...pose, view: { scale: 1, flip: false, offset_x: 0, o
  * (`open`: it has to be opened anew). `onLeave()` back to the grid, `onDraft(id)` after a change. `t`: the words of the tab's kind.
  */
 export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSave, onSaved, onLeave, onDraft, t = translate }) {
-    let session = null, mode = '';  // the row open under the tools: '', 'hide', 'people' or 'trace'
+    let session = null, mode = '';  // the row open under the tools: '', 'hide', 'people', 'build' or 'trace'
     let free = false;               // joints pulled alone, bones as long as that takes
     const turn = name => { mode = mode === name ? '' : name; draw(); };
     const root = el('div', 'anomalous-pose-editor');
@@ -69,6 +70,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const hide = tool('anomalous-pose-tool', 'eye', t('poseHide'), () => turn('hide'));
     const people = tool('anomalous-pose-tool', 'people', t('posePeople'), () => turn('people'));
     people.title = t('posePeopleTip');
+    const build = tool('anomalous-pose-tool', 'body', t('poseBuild'), () => turn('build'));
+    build.title = t('poseBuildTip');
     const trace = tool('anomalous-pose-tool', 'image', t('poseTrace'), () => turn('trace'));
     trace.title = t('poseTraceTip');
     const loose = tool('anomalous-pose-tool', 'stretch', t('poseFree'), () => { free = !free; draw(); });
@@ -77,11 +80,14 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     even.title = t('poseEvenTip');
     const reset = tool('anomalous-pose-tool', 'reset', t('poseReset'), () => {
         session.name = session.named;
-        change(p => Object.assign(p, structuredClone(session.original)));
+        change(p => {
+            for (const key of Object.keys(p)) delete p[key];
+            Object.assign(p, structuredClone(session.original));
+        });
     });
     reset.title = t('poseResetTip');
     const tools = el('div', 'anomalous-pose-editor-tools');
-    tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, people, trace, el('span', 'anomalous-pose-tool-gap'), loose, even, reset);
+    tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, people, build, trace, el('span', 'anomalous-pose-tool-gap'), loose, even, reset);
     const top = el('div', 'anomalous-pose-editor-top');
 
     const person = el('select', 'anomalous-pose-select');
@@ -99,6 +105,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const act = () => { draw(); stage.focus({ preventScroll: true }); };
     const editor = poseStage(stage, change, { onDraw: under.place, fixed: under.fits, onChoose: () => { if (session) drawChosen(); } });
     const crowd = peopleRow({ t, tool, stage: editor, change, act });
+    const figure = buildRow({ t, tool, stage: editor, change, act });
     const parts = partsColumn({ t, stage: editor, act });
     const hint = el('p', 'anomalous-pose-editor-hint');
     const viewport = el('div', 'anomalous-pose-viewport');
@@ -121,7 +128,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     top.append(back, keep.heading, scale, tools, keep.saves);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'status');
-    root.append(top, groups, crowd.row, under.row, viewport, note);
+    root.append(top, groups, crowd.row, figure.row, under.row, viewport, note);
 
     function say(text, tone = '') {
         if (tone === 'bad' && !root.isConnected) showWorkbenchToast(text);
@@ -141,13 +148,9 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         }
         draw();
     }
-    /** Everybody's bones back in proportion; as opened is the measure while the people are the same ones. */
     function setRight() {
-        const { people } = session.pose, shape = ratio(session.original) / ratio(session.pose); // the frame may have become the picture's since
-        const opened = session.original.people.map(p => p.map(q => q && [q[0] * shape, q[1]]));
-        const right = people.map((p, i) => evenOut(p, ratio(session.pose), opened.length === people.length ? opened[i] : null));
-        const count = right.reduce((sum, { changed }) => sum + changed, 0);
-        change(p => { p.people = right.map(({ person }) => person); });
+        const { people, changed: count } = evenPeople(session.pose, session.original);
+        change(p => { p.people = people; });
         showWorkbenchToast(count ? t('poseEvened', { count }) : t('poseEvenAlready'));  // a line under the stage would shrink it
     }
     /** The output size is a framing of every state, so undo never changes it and it never makes a draft. */
@@ -165,7 +168,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         editor.freeMode(free);
         editor.draw(pose);
         mirror.setAttribute('aria-pressed', String(pose.view.flip));
-        for (const [button, row, name] of [[hide, groups, 'hide'], [people, crowd.row, 'people'], [trace, under.row, 'trace']]) {
+        for (const [button, row, name] of [[hide, groups, 'hide'], [people, crowd.row, 'people'], [build, figure.row, 'build'], [trace, under.row, 'trace']]) {
             button.hidden = !pose.editable;
             button.setAttribute('aria-pressed', String(mode === name));
             row.hidden = mode !== name;
@@ -173,6 +176,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         loose.hidden = even.hidden = !pose.editable;
         loose.setAttribute('aria-pressed', String(free));
         crowd.draw(pose);
+        figure.draw(pose);
         parts.root.hidden = !pose.editable || mode === 'hide' || mode === 'people';
         under.drawRow();
         drawChosen();
@@ -199,7 +203,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     /** `placed`, a pose as it lies on the canvas (pose_render.py placed), goes on from the one it came from, so an undo goes back to that. */
     function fromCanvas(placed, kept) {
         const base = session.original, pose = structuredClone(framed({ ...base, ...placed, id: base.id }));
-        if (placed.people && !placed.ratio) delete pose.ratio;
+        for (const key of ['ratio', 'build']) if (placed.people && !placed[key]) delete pose[key];
         const { width, height } = session.pose.view;
         Object.assign(pose.view, { width, height });
         if (base.id === BLANK) Object.assign(session, { original: structuredClone(pose), fresh: true, name: t('posePlacedName'), named: t('posePlacedName') });
@@ -273,7 +277,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
             event.preventDefault();
             event.stopImmediatePropagation();
             if (typing) stage.focus({ preventScroll: true });
-            else if (mode) { const was = { hide, people, trace }[mode]; turn(mode); was.focus(); }
+            else if (mode) { const was = { hide, people, build, trace }[mode]; turn(mode); was.focus(); }
             else if (editor.chosen().size > 1) editor.choose([]);
             else leave();
             return;
@@ -287,6 +291,13 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
 
     return {
         open, params, say,
+        /** The pose open comes from the library as `data` from now on: that is what a change of it is a change of. */
+        opened(data) {
+            if (!session || !root.isConnected || session.fresh || session.original.id !== data.id) return;
+            session.original = framed(structuredClone(data));
+            fit();
+            draw();
+        },
         /** The output size changed: reframe what is open. */
         refit() { if (session && root.isConnected) { fit(); draw(); } },
     };

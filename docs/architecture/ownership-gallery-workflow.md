@@ -381,7 +381,12 @@
   focused editor: draft history and tools, and leaves the saving to its owner. Its top row, `ui_pose_keep.js`, is the name typed over in
   place, whether it is saved, and the one save button; `pose_keep.js` (no page) is what a save does to which record, used by the
   row and by the column's own Save. Several joints go as one: `ui_pose_parts.js` is the column that chooses a part of the body,
-  `ui_pose_group.js` the box round what is chosen (move, turn, size), and `pose_body.js` moves the joints. The changes of a page
+  `ui_pose_group.js` the box round what is chosen (move, turn, size), and `pose_body.js` moves the joints. `pose_build.js` (no page)
+  gives people another build, longer legs or wider hips, the pose and their height kept and hands back on what they lay on;
+  the pose says each person's in `build`, as times its own joints, so another build takes the place of it and never adds up.
+  `ui_pose_build.js` is its row in the editor and keeps, for this computer, the build AMB's own poses come in: the picker
+  dresses what the server lists and gives in it, and a pose used straight from its card then goes as a draft.
+  `ui_pose_chips.js` is the row of families over the grid. The changes of a page
   live in the picker until the page is left, also while the library is closed. `pose_use.js` decides what the button does (no page,
   no server): swap the picture of a pose picture already in use, auto-wire, place a control group beside the
   workflow, or the picture alone beside it; it also finds the free spot right of the workflow. `ui_pose_actions.js`

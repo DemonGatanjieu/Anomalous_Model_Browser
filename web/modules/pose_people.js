@@ -35,6 +35,7 @@ export function addPerson(pose, beside = 0) {
     best = clamp(best, half, 1 - half);
     pose.people.push(STANDING.map(([x, y]) => [tidy(best + x * tall / aspect), tidy(feet - tall + y * tall)]));
     pose.hidden.push([]);
+    pose.build?.push(null);
     return pose.people.length - 1;
 }
 
@@ -73,6 +74,7 @@ export function removePerson(pose, index) {
     if (pose.people.length < 2 || !pose.people[index]) return;
     pose.people.splice(index, 1);
     pose.hidden.splice(index, 1);
+    pose.build?.splice(index, 1);
 }
 
 /** Moved as it is, up to the frame's edge. */

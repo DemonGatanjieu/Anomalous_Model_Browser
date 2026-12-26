@@ -26,8 +26,8 @@ const PARTS = { body: Array.from({ length: 18 }, (_, i) => i), head: HEAD, upper
 const NECK_TILT = 45, SHOULDER_TILT = 35;  // degrees from straight
 const FOLDED = 50 * Math.PI / 180;  // a thigh closer than this to the way up to the neck lies on the chest
 
-const less = (a, b) => [a[0] - b[0], a[1] - b[1]];
-const plus = (a, b) => [a[0] + b[0], a[1] + b[1]];
+export const less = (a, b) => [a[0] - b[0], a[1] - b[1]];
+export const plus = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const inside = p => p.every(n => n >= -1e-9 && n <= 1 + 1e-9);
 const middle = values => [...values].sort((a, b) => a - b)[values.length >> 1];
 const angleOf = (from, to) => Math.atan2(from[0] * to[1] - from[1] * to[0], from[0] * to[0] + from[1] * to[1]);
@@ -35,10 +35,10 @@ const turned = (point, about, angle, by = 1) => {
     const [x, y] = less(point, about), c = Math.cos(angle) * by, s = Math.sin(angle) * by;
     return [about[0] + x * c - y * s, about[1] + x * s + y * c];
 };
-const flat = (person, aspect) => person.map(p => p && [p[0] * aspect, p[1]]);
-const framed = (person, aspect) => person.map(p => p && [clamp(p[0] / aspect, 0, 1), clamp(p[1], 0, 1)]);
+export const flat = (person, aspect) => person.map(p => p && [p[0] * aspect, p[1]]);
+export const framed = (person, aspect) => person.map(p => p && [clamp(p[0] / aspect, 0, 1), clamp(p[1], 0, 1)]);
 const bone = (p, to) => p[to] && p[FROM[to]] ? distance(p[FROM[to]], p[to]) : 0;
-const hipsOf = p => p[8] && p[11] ? [(p[8][0] + p[11][0]) / 2, (p[8][1] + p[11][1]) / 2] : p[8] || p[11];
+export const hipsOf = p => p[8] && p[11] ? [(p[8][0] + p[11][0]) / 2, (p[8][1] + p[11][1]) / 2] : p[8] || p[11];
 
 /** The torso length most bones agree on, whatever one or two pulled ones say. */
 export function torso(p) {
@@ -53,7 +53,7 @@ function full(p, to) {
 }
 
 /** Two bones of lengths `a` and `b` from `root` to as near `target` as they get, bent to the side they were (0 when straight: `side`). */
-function solve(root, joint, end, target, side, a, b) {
+export function solve(root, joint, end, target, side, a, b) {
     if (Math.min(a, b) < 1e-6) return [joint, end];
     const away = distance(root, target);
     const d = clamp(away, Math.abs(a - b) + 1e-7, a + b);
@@ -260,8 +260,8 @@ function reshaped(p, { joints, about, feet, lead }, angle, size) {
     return feet ? standing(p, next, feet) : next;
 }
 
-/** A whole figure turned: moved back into the frame, and made smaller when it is longer than the frame that way. */
-function settled(p, aspect) {
+/** A whole figure turned, or the joints of several in one list: moved back into the frame, and made smaller when longer than the frame that way. */
+export function settled(p, aspect) {
     const [left, top, right, bottom] = bounds(p), fit = Math.min(1, aspect / (right - left), 1 / (bottom - top));
     const shift = [[left, right, aspect], [top, bottom, 1]].map(([low, high, most]) =>
         clamp((low + high) / 2 * (1 - fit), -low * fit, most - high * fit));
@@ -271,20 +271,23 @@ function settled(p, aspect) {
 /**
  * Bones pulled out of proportion set right, every one keeping its direction: { person, changed }, `changed` the number
  * of bones. `before`: the same person as opened; a bone goes back to its length then, one that was too long already
- * to the other side's or a usual one. Narrow shoulders are a turned body and stay.
+ * to the other side's or a usual one. Narrow shoulders are a turned body and stay. `drawn`: them without the build they
+ * were given (pose_build.js), which tells a leg made longer from one pulled too long.
  */
-export function evenOut(person, aspect, before = null) {
+export function evenOut(person, aspect, before = null, drawn = null) {
     const p = flat(person, aspect), was = before && flat(before, aspect);
     const pairs = BONES.map(([, to]) => was && bone(was, to) > 1e-6 && bone(p, to) / bone(was, to)).filter(Boolean);
     const scale = pairs.length ? middle(pairs) : 1;
     const base = pairs.length ? was.map(q => q && [q[0] * scale, q[1] * scale]) : p, unit = torso(base);
+    const plain = drawn ? flat(drawn, aspect) : base, whole = torso(plain);
     const next = p.slice();
     let changed = 0;
     for (const [from, to, other, usual] of BONES) {
         if (!p[from] || !p[to]) continue;
-        const most = usual * LONGEST * unit, now = bone(p, to), own = bone(base, to) || now;
-        const sound = own <= most ? own : bone(base, other) && bone(base, other) <= most ? bone(base, other) : usual * unit;
-        const widest = Math.max(sound, Math.min(bone(base, other), most), usual === .25 ? .25 * unit : 0);
+        const built = bone(base, to) && bone(plain, to) > 1e-6 ? bone(base, to) * whole / bone(plain, to) : unit;
+        const due = usual * built, most = due * LONGEST, now = bone(p, to), own = bone(base, to) || now;
+        const sound = own <= most ? own : bone(base, other) && bone(base, other) <= most ? bone(base, other) : due;
+        const widest = Math.max(sound, Math.min(bone(base, other), most), usual === .25 ? due : 0);
         const well = now <= widest * 1.03 && (usual === .25 || now >= sound * .97), length = well ? now : sound;
         if (!well) changed++;
         const way = now > 1e-6 ? less(p[to], p[from]).map(n => n / now) : [0, 1];

@@ -68,7 +68,9 @@ export function bodyShapes(points, hidden = []) {
         return plus(plus(ankle, along, .1 * T), aside, clamp(dot(looks, aside) / (.09 * T), -1, 1) * .2 * T);
     };
     const arms = [limb('arm', 2, 3, 4, [.1, .072, .05], hand), limb('arm', 5, 6, 7, [.1, .072, .05], hand)];
-    const legs = [limb('leg', 8, 9, 10, [.15, .1, .062], foot), limb('leg', 11, 12, 13, [.15, .1, .062], foot)];
+    // Thighs meet between the legs, however wide the hips are.
+    const thigh = points[8] && points[11] ? clamp(Math.hypot(...less(points[8], points[11])) / 2 / T, .15, .24) : .15;
+    const legs = [limb('leg', 8, 9, 10, [thigh, .1, .062], foot), limb('leg', 11, 12, 13, [thigh, .1, .062], foot)];
 
     let body = null;
     if (shoulders[0] && chest) {
@@ -84,7 +86,7 @@ export function bodyShapes(points, hidden = []) {
     /** Flesh from each joint into the body, over the limb's end there: a thigh grows out of the hips, with no line around it. */
     const join = (limbs, joints, into, r, s) => body && limbs.some(Boolean) ? { part: 'join',
         d: limbs.map((it, i) => it ? piece(joints[i], into(joints[i]), r * T, s * T) : '').join('') + (limbs.every(Boolean) ? piece(...joints, r * T, r * T) : '') } : null;
-    const hip = join(legs, [points[8], points[11]], p => plus(p, up, .2 * T), .146, .1);
+    const hip = join(legs, [points[8], points[11]], p => plus(p, up, .2 * T), thigh - .004, .1);
     const shoulder = join(arms, [points[2], points[5]], p => plus(p, unit(less(chest, p)), .12 * T), .096, .07);
     const order = face.length || !skull ? [body, ...legs, hip, ...head, ...arms, shoulder] : [...arms, body, ...legs, hip, ...head];
     return order.filter(Boolean);
