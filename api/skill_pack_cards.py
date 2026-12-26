@@ -6,7 +6,8 @@ A section that fits one answer is a card, a longer one is cut at its own heading
 always one. Which group a card is in and when to read it is AMB's own data for a pack it offers ("cards" of
 api/data/recommended_packs.json names the file), by chapter and by the card's number or heading; without it a pack's
 chapters are its groups. A card that data does not name, new in the pack since, is in OTHER until AMB sorts it. A group
-with "ai": false is about the pack itself: shown to the user, never handed to an AI."""
+with "ai": false is about the pack itself: shown to the user, never handed to an AI. A note is what AMB found out about a
+card and its text does not say: told as AMB's own, before the text."""
 
 import json
 import math
@@ -96,7 +97,8 @@ def _data(key):
 
 def split(key):
     """(groups, cards) of pack `key`, or None when there is no such pack. A group: {id, title: {zh, en}, ai}; a card as
-    _cards_of gives it, with its `group` and `when` it is worth reading ("" when nobody said), in the order of the data."""
+    _cards_of gives it, with its `group`, `when` it is worth reading and AMB's `note` ("" when nobody said), in the order of
+    the data."""
     pack = packs.packs().get(key)
     if not pack:
         return None
@@ -107,8 +109,8 @@ def split(key):
     for name in known:
         item, said = chapters[name], data.get("cards", {}).get(name, {})
         for card in _cards_of(name, item):
-            group, when = said.get(card["number"]) or said.get(card["heading"]) or (OTHER if data else name, "")
-            cards.append({**card, "group": group, "when": when})
+            group, when, *note = said.get(card["number"]) or said.get(card["heading"]) or (OTHER if data else name, "")
+            cards.append({**card, "group": group, "when": when, "note": "".join(note)})
     return [{"ai": True, **group} for group in groups], cards
 
 
@@ -132,9 +134,9 @@ def _bits(words):
 
 
 def find(cards, words):
-    """The cards that `words` are about, best first: a rare word counts for more, one in a card's name or "when" for more
-    than one in its text, and a single character only there."""
-    heads = [f"{card['number']} {card['title']} {card['when']}".lower() for card in cards]
+    """The cards that `words` are about, best first: a rare word counts for more, one in a card's name, "when" or note for
+    more than one in its text, and a single character only there."""
+    heads = [f"{card['number']} {card['title']} {card['when']} {card['note']}".lower() for card in cards]
     texts, scores = [card["text"].lower() for card in cards], [0.0] * len(cards)
     for bit in _bits(words):
         alone = len(bit) == 1 and bit > "z"
@@ -156,6 +158,10 @@ def _line(card, numbers):
     only = f" [{'/'.join(card['models'])} only]" if card["models"] else ""
     ref = card["number"] if numbers.get(card["number"]) is card else card["id"]
     return f"{ref}{only}: {packs._cut(card['title'], 50)}" + (f"（{packs._cut(card['when'], 60)}）" if card["when"] else "")
+
+
+def _text_for_ai(card):
+    return (f"AMB's note, not the author's: {card['note']}\n\n" if card["note"] else "") + card["text"]
 
 
 def _numbers(cards):
@@ -200,7 +206,7 @@ def ask(key, pack, words, page, base):
     if not found:
         raise packs.PackError(f"Nothing in {key} on {words!r}. It is written in Chinese: ask with a few Chinese words, or see its groups, {packs._call(key)}.")
     answer = {"skill": f"{key}:{packs._cut(words, 60)}", **head, "cards": [_line(card, numbers) for card in found]}
-    first = {**answer, "first": answer["cards"][0].partition(":")[0], "text": found[0]["text"]}
+    first = {**answer, "first": answer["cards"][0].partition(":")[0], "text": _text_for_ai(found[0])}
     return first if packs.size(first) <= packs.BUDGET else answer
 
 
@@ -208,4 +214,4 @@ def one(key, name):
     """Card `name` (its number, or its id) of pack `key` as _chapter gives a chapter, or None."""
     cards = split(key)[1]
     card = _numbers(cards).get(name) or next((card for card in cards if card["id"] == name), None)
-    return card and {"title": _name(card), "text": card["text"], "models": card["models"]}
+    return card and {"title": _name(card), "text": _text_for_ai(card), "models": card["models"]}

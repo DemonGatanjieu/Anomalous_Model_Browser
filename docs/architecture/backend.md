@@ -528,7 +528,8 @@ pack (deleted on removal) is told from one the user changed (Recycle Bin). `POST
 `api/skill_pack_cards.py` cuts a pack into cards at every look (0.1 s for 39 chapters; nothing is written): a section that
 fits one answer is a card, a longer one is cut at its headings, a numbered one ("G46 …") is always one; its id is
 `<chapter>@<n>`. An offered pack's `cards` in the list names a data file of AMB's own words: the groups, and by chapter and
-heading (or number) `[group, when to read it]`; never the pack's text. A card it does not name, new in the pack since, goes
+heading (or number) `[group, when to read it]`, and a third, AMB's note, where it found out something the text does not
+say (with how much it was tried); never the pack's text. A note stands before the text, marked as AMB's. A card it does not name, new in the pack since, goes
 to the group `other` and is still found; a group with `"ai": false` is about the pack itself and never handed to an AI. A
 pack without the file is grouped by chapter. `get_toolbox(skill="pack:<folder>")` gives the groups,
 `pack:<folder>:<words>` the eight cards the words are about and the best one's text, `pack:<folder>:<group>` a group's

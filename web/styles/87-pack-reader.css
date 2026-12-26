@@ -21,6 +21,7 @@
 .anomalous-pack-head > small { color: var(--amb-text-dim); font-size: 12px; }
 .anomalous-pack-head > p { margin: 2px 0 0; color: var(--amb-text-soft); font-size: 13.5px; }
 .anomalous-pack .anomalous-pack-head > h3 { max-width: 34em; margin: 0; color: var(--amb-text-main); font-size: 18px; font-weight: 650; line-height: 1.45; }
+.anomalous-pack-note { max-width: 76ch; margin: 0 0 16px; padding: 9px 13px; border-radius: 10px; background: color-mix(in srgb, var(--amb-warn) 13%, transparent); color: var(--amb-text-main); font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; }
 .anomalous-pack-back { margin-bottom: 6px; padding: 0; border: 0; background: none; color: var(--amb-link); font: inherit; font-size: 13px; cursor: pointer; }
 .anomalous-pack-back.is-narrow { display: none; }
 .anomalous-pack-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }

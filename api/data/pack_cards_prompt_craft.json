@@ -1,4 +1,4 @@
-{"about": "The cards of one pack of recommended_packs.json (api/skill_pack_cards.py): groups in the order they are shown, and for each chapter, in the order its cards stand in a group, its cards by number or heading: [group, when to read it]. A card not named here, new in the pack since, is in \"other\"; \"about\" is about the pack itself and not handed to an AI. The words are AMB's own; the pack's text is not in here.",
+{"about": "The cards of one pack of recommended_packs.json (api/skill_pack_cards.py): groups in the order they are shown, and for each chapter, in the order its cards stand in a group, its cards by number or heading: [group, when to read it] and, where AMB found out something the text does not say, a note. A card not named here, new in the pack since, is in \"other\"; \"about\" is about the pack itself and not handed to an AI. The words are AMB's own; the pack's text is not in here.",
  "groups": [
   {"id": "fix", "title": {"zh": "画坏了怎么办", "en": "When a picture went wrong"}},
   {"id": "person", "title": {"zh": "人物和表情", "en": "People and faces"}},
@@ -499,7 +499,7 @@
    "G65": ["frame", "人物默认不要居中"],
    "默认不写任何文字（m04470 用户定，2026-11-06）": ["poster", "默认不写任何文字"],
    "第 4.5 步：交付前过十四道自检（lint）": ["fix", "出图前十四条自检"],
-   "明度头模板（放在 summary.caption 最前面，60–80 词）": ["light", "开头那段明暗怎么写，有模板"],
+   "明度头模板（放在 summary.caption 最前面，60–80 词）": ["light", "开头那段明暗怎么写，有模板", "照抄开头的 range of the grey scale，画面可能变成黑白。换成 in full colour, of middle brightness（要暗要亮就写 low / high），再写明天空、海、地面这些大块的颜色。AMB 试过一次颜色就回来了：只有一个种子，两处是一起改的。"],
    "出图后的数值目标（scripts/probe.py 出数，scripts/verify.py 判）": ["fix", "出图后各项数字该是多少"],
    "第 5 步：出图之后要验（不只是写的时候用）": ["fix", "出图后怎么验收"],
    "MOSS 实测规则全集（G1–G106）": ["about", ""],

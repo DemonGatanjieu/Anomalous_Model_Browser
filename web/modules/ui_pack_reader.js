@@ -190,12 +190,14 @@ export function openPackReader({ owner, pack, title, on }) {
         put('text', head, body);
         main.append(foot(card));
         try {
-            if (!texts.has(card.id)) texts.set(card.id, (await read(pack, life.signal, { card: card.id })).text);
+            if (!texts.has(card.id)) texts.set(card.id, await read(pack, life.signal, { card: card.id }));
         } catch (error) {
             if (!life.signal.aborted) body.textContent = t('packFailed', { error: error.message });
             return;
         }
-        if (body.isConnected) body.replaceWith(markdownView(texts.get(card.id), { code, words }));
+        if (!body.isConnected) return;
+        const { text, note: own } = texts.get(card.id);
+        body.replaceWith(...(own ? [el('p', 'anomalous-pack-note', t('packNote', { note: own }))] : []), markdownView(text, { code, words }));
     }
 
     search.oninput = find;

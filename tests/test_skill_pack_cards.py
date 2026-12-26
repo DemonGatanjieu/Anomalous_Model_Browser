@@ -41,7 +41,7 @@ FILES = {"SKILL.md": "# Notes\n## About it\nHow the notes came to be, hands.", "
          "references/moss-light.md": "# 光\n## 逆光\n背后一盏灯。", "references/new.md": "# New\n## 雨夜\n路面反光。"}
 SAID = {"groups": [{"id": "fix", "title": {"zh": "画坏了", "en": "Went wrong"}}, {"id": "light", "title": {"zh": "光影", "en": "Light"}},
                    {"id": "other", "title": {"zh": "没分类", "en": "Not sorted"}}, {"id": "about", "title": {"zh": "关于", "en": "About"}, "ai": False}],
-        "cards": {"SKILL": {"About it": ["about", ""]}, "fix": {"手画坏了": ["fix", "多了手指"], "光太平": ["light", "没有立体感"]},
+        "cards": {"SKILL": {"About it": ["about", ""]}, "fix": {"手画坏了": ["fix", "多了手指"], "光太平": ["light", "没有立体感", "照抄会变黑白"]},
                   "rules": {"G10": ["fix", "数到十"], "G2 Two (first (inner) try 3)": ["fix", ""]}, "moss-light": {"逆光": ["light", "太阳在背后"]}}}
 
 
@@ -107,6 +107,14 @@ class CardsTests(Base):
         with self.assertRaises(ai_skills.SkillError):
             ai_skills.get(f"{key}:手")
 
+    def test_a_note_by_amb_comes_first_and_as_its_own(self):
+        key = self.pack()
+        text = "AMB's note, not the author's: 照抄会变黑白\n\n写清光从哪来，手别挡住。"
+        self.assertEqual(ai_skills.get(f"{key}/fix@2")["text"], text)
+        found = ai_skills.get(f"{key}:变成黑白了")
+        self.assertEqual((found["first"], found["text"]), ("fix@2", text), "found by what the note says too")
+        self.assertEqual(self.ask(pack=key, card="fix@2")[1], {"id": "fix@2", "text": "写清光从哪来，手别挡住。", "note": "照抄会变黑白"})
+
     def test_cards_for_another_model_are_left_out_and_said(self):
         key = self.pack()
         self.assertIn("[moss only]", ai_skills.get(f"{key}:逆光")["cards"][0])
@@ -140,7 +148,7 @@ class CardsTests(Base):
         self.assertEqual((status, [group["id"] for group in found["groups"]], found["chapters"]["fix"]), (200, ["fix", "light", "other", "about"], "What went wrong"))
         light = next(card for card in found["cards"] if card["title"] == "逆光")
         self.assertEqual((light["models"], light["when"], "text" in light), (["MOSS-Image"], "太阳在背后", False))
-        self.assertEqual(self.ask(pack=key, card=light["id"]), (200, {"id": light["id"], "text": "背后一盏灯。"}))
+        self.assertEqual(self.ask(pack=key, card=light["id"]), (200, {"id": light["id"], "text": "背后一盏灯。", "note": ""}))
         self.assertEqual(self.ask(pack=key, find="手画坏了")[1]["found"][0], "fix@1")
         self.assertEqual(self.ask(pack=key, find="zzzz"), (200, {"found": []}))
 
@@ -165,11 +173,12 @@ class ShippedTests(unittest.TestCase):
             for group in groups.values():
                 self.assertTrue(group["title"]["zh"] and group["title"]["en"])
             for chapter, said in data["cards"].items():
-                for name, (group, when) in said.items():
+                for name, (group, when, *note) in said.items():
                     with self.subTest(chapter=chapter, card=name):
                         self.assertIn(group, groups)
                         self.assertEqual(bool(when), groups[group].get("ai", True), "every card an AI may get says when to read it")
                         self.assertLessEqual(len(when), 40)
+                        self.assertTrue(len(note) <= 1 and all(0 < len(words) <= 200 for words in note))
 
 
 if __name__ == "__main__":

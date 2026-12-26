@@ -22,12 +22,13 @@ ${'再写一段，让这条长到要滚动。\n\n'.repeat(30)}
 也算一张。
 `;
 
-/** The pack as a download leaves it, made up: the first of the list, so what AMB says of its cards is known: G22 and G49 are "person", "A 人物" is "fix", "三十秒上手" is about the pack. */
+/** The pack as a download leaves it, made up: the first of the list, so what AMB says of its cards is known: G22 and G49 are "person", "A 人物" is "fix", the template is "light" and has a note, "三十秒上手" is about the pack. */
 async function putPack(plugin) {
     const { packs: [entry] } = JSON.parse(await fs.readFile(path.join(plugin, 'api/data/recommended_packs.json'), 'utf8'));
     const folder = path.join(plugin, '../../user/anomalous/skill_packs', entry.id);
     await fs.mkdir(path.join(folder, 'references'), { recursive: true });
     for (const [name, text] of Object.entries({ 'SKILL.md': '# 目录\n## 三十秒上手\n先看这里。', 'references/casebook.md': RECORDS,
+        'references/moss-rules.md': '# 规则\n### 明度头模板（放在 summary.caption 最前面，60–80 词）\n照这段写开头。',
         'references/symptoms.md': '# 症状\n## A 人物\n| 症状 | 规则 |\n|---|---|\n| 人太大 | G22 |' })) await fs.writeFile(path.join(folder, name), text);
     return entry.id;
 }
@@ -41,7 +42,7 @@ export async function exercisePackReader(page, { rail, check }, plugin, origin) 
     await page.getByRole('button', { name: 'AI 能力与经验', exact: true }).first().click();
     await page.getByRole('tab', { name: '写词与经验', exact: true }).click();
     await loc(`.anomalous-ai-split-name[data-key="pack:${id}"]`).click();
-    await page.getByText('4 张卡片', { exact: true }).waitFor(); // those about the pack itself are not the AI's
+    await page.getByText('5 张卡片', { exact: true }).waitFor(); // those about the pack itself are not the AI's
     const read = page.getByRole('button', { name: '翻开看', exact: true });
     await read.click();
     const reader = loc('.anomalous-pack'), text = reader.locator('.anomalous-pack-page'), rows = reader.locator('.anomalous-pack-row'), tiles = reader.locator('.anomalous-pack-card');
@@ -50,7 +51,7 @@ export async function exercisePackReader(page, { rail, check }, plugin, origin) 
     const scrolls = () => page.evaluate(() => [...document.querySelectorAll('.is-pack-reader, .is-pack-reader *')]
         .filter(node => /auto|scroll/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight).map(node => node.className));
     await rows.first().waitFor();
-    assert.deepEqual(await rows.allTextContents(), ['画坏了怎么办1', '人物和表情2', '还没分类的1', '关于这套资料1']);
+    assert.deepEqual(await rows.allTextContents(), ['画坏了怎么办1', '人物和表情2', '光影和明暗1', '还没分类的1', '关于这套资料1']);
     assert.equal(await name(), '画坏了怎么办');
     assert.deepEqual(await scrolls(), [], 'nothing to scroll before one is opened');
     await check('.is-pack-reader');
@@ -84,7 +85,17 @@ export async function exercisePackReader(page, { rail, check }, plugin, origin) 
     await reader.getByRole('button', { name: '‹ 回到「人物和表情」', exact: true }).click();
     assert.equal(await page.evaluate(() => document.activeElement.querySelector('span').textContent), 'G49 手要逐只点名', 'back where it was opened');
 
-    await reader.getByRole('searchbox').fill('背影 43.6');
+    await rows.nth(2).click();
+    await tiles.first().click();
+    await text.getByText('照这段写开头。').waitFor();
+    assert.match(await text.locator('.anomalous-pack-note').textContent(), /^AMB 的提醒（不是原作者写的）：.*黑白/);
+    await check('.is-pack-reader');
+    await rows.nth(1).click();
+    await tiles.first().click();
+    await text.locator('td strong').waitFor();
+    assert.equal(await text.locator('.anomalous-pack-note').count(), 0, 'only where AMB has something to add');
+
+    await reader.getByRole('searchbox').fill('背影 43');
     await named('找到 1 张');
     assert.deepEqual(await tiles.locator('span').allTextContents(), ['G22 她站多远'], 'found as an AI finds it');
     await tiles.first().click();

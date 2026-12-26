@@ -25,9 +25,9 @@ def contents(key):
 
 
 def text(key, name):
-    """{id, text} of the card with id `name` of pack `key`, or None."""
+    """{id, text, note} of the card with id `name` of pack `key`, or None."""
     _, cards = skill_pack_cards.split(key) or ([], [])
-    return next(({"id": name, "text": card["text"]} for card in cards if card["id"] == name), None)
+    return next(({"id": name, "text": card["text"], "note": card["note"]} for card in cards if card["id"] == name), None)
 
 
 def find(key, words):
