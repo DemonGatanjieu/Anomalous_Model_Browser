@@ -205,7 +205,7 @@ function findPromptBox(role, nodeId) {
     if (nodeId != null) {
         const node = nodeById(nodeId);
         const boxes = promptBoxes(node);
-        const box = boxes.find(item => item.role === role) || (promptBoxes(node, { fed: true }).length === 1 && boxes[0]) || null;
+        const box = boxes.find(item => item.role === role) || (promptBoxes(node, { fed: true, ignored: true }).length === 1 && boxes[0]) || null;
         const from = box ? [] : promptPlaces(node).filter(place => place.into && (!place.role || place.role === role)).flatMap(place => place.writers);
         if (from.length) throw new Error(`Node ${nodeId}'s text comes by a link: set it on node ${from.map(item => item.id).join(' or ')}.`);
         if (!box) throw new Error(`Node ${nodeId} (${node.type}) has no ${role} prompt box.`);

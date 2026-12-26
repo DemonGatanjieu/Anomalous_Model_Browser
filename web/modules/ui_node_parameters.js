@@ -21,7 +21,7 @@ import {
 } from './node_parameter_sets.js';
 import { modelIndex, onModelNamesChange, versionChange } from './model_names.js';
 import { icon, parameterRow, historyChangeText, shown } from './ui_node_param_rows.js';
-import { promptBoxes, wiredRole } from './prompt_boxes.js';
+import { promptBoxes, promptMark, wiredRole } from './prompt_boxes.js';
 import { workflowKey } from './canvas_undo.js';
 import { button, el } from './ui_dom.js';
 
@@ -418,7 +418,7 @@ export function renderNodeParameters(node, container, owner, identity) {
     let limit = PAGE;
     let view = prose ? 'cards' : readView();
     // Where the node sits, so sets saved from a node in its place come first (node_parameter_sets.js slotRank).
-    const place = { type: node.type, title: node.title || '', id: node.id, role: wiredRole(node).role, workflow: workflowKey(app) };
+    const place = { type: node.type, title: node.title || '', id: node.id, role: promptMark(node) || wiredRole(node).role, workflow: workflowKey(app) };
     const ctx = {
         owner, section, place, texts, prose, models: null, pictures: {}, onlyDiff: readOnly(), applied: null,
         current: readCanvasNodeContext(node.graph || app.graph, node), fits: new Map(),

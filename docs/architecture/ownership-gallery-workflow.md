@@ -308,7 +308,12 @@
   `prompt_boxes.js` is the one place that finds prompt boxes on the live canvas: a
   multiline STRING input by the node's ComfyUI definition, whatever it is called; its
   role is the box's own name (positive / negative) or else the wiring (outputs followed
-  to an input named positive / negative). It also plans which box takes which text and
+  to an input named positive / negative; muted nodes only when there is no other way). What the user marked the box as
+  goes before both (`markPrompt`, from the node's right-click menu; kept in `node.properties.anomalous_prompt_roles` as
+  `{box name: 'positive' | 'negative' | 'ignored'}`, so in the workflow's file): an ignored box is left out of
+  `promptBoxes` like a fed one. A marked box whose way to a sampler is not to be seen is never taken to feed one: it
+  is the partner of the one other so, a LoRA's target when none is wired, and two of one side are not filled with one text
+  (`tests/prompt_marks.mjs`). It also plans which box takes which text and
   finds a box's opposite-role partner on the same sampler. A box whose text comes by a link is not
   read by a run: `promptBoxes` leaves it out unless asked (`fed`, only to tell what a node is), so nothing writes to
   it, and `promptPlaces` follows the link back to the box the text is written in, through reroutes and nodes that are one text box and

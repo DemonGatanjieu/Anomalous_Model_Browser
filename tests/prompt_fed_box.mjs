@@ -5,54 +5,7 @@ import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
 
 installPage({ fetch: recordingFetch(() => ({})).fetch });
-globalThis.Node = document.createElement('div').constructor;
-globalThis.Option = function Option(label, value) {
-    return Object.assign(document.createElement('option'), { textContent: label, value });
-};
-const long = ['STRING', { multiline: true }];
-const type = required => ({ nodeData: { input: { required } } });
-globalThis.LiteGraph = { registered_node_types: {
-    CLIPTextEncode: type({ text: long, clip: ['CLIP'] }), KSampler: type({ positive: ['CONDITIONING'] }),
-    PrimitiveStringMultiline: type({ value: long }), CaseConverter: type({ string: long, mode: [['UPPER']] }),
-    StringConcatenate: type({ string_a: long, string_b: long }), Loader: type({ positive: long, negative: long }),
-} };
-
-const selected = {};
-let graph;
-const app = { canvas: { selected_nodes: selected, setDirty() {}, centerOnNode() {}, selectNode(node) { pick(node); } } };
-globalThis.__loadOrderStand = new Proxy(app, { get: (target, key) => (key in target ? target[key] : key === 'then' ? undefined : () => undefined) });
-const pick = (node) => { for (const key of Object.keys(selected)) delete selected[key]; if (node) selected[node.id] = node; };
-
-/** An empty graph, open on the canvas: { add, link, text, encode, sampler }. */
-function open() {
-    const nodes = [];
-    const links = new Map();
-    graph = { _nodes: nodes, getLink: id => links.get(id), getNodeById: id => nodes.find(node => node.id === id) || null,
-        beforeChange() {}, afterChange() {}, change() {}, setDirtyCanvas() {} };
-    app.graph = graph;
-    app.canvas.graph = graph;
-    const own = graph;
-    const add = (id, kind, inputs, output, values = {}, mode = 0) => {
-        // As ComfyUI has it: each box has an input of its name too, to link it.
-        const node = { id, type: kind, graph: own, mode, outputs: [{ type: output, links: [] }],
-            inputs: [...inputs.map(name => ({ name, type: name === 'text' ? 'STRING' : '*', link: null })),
-                ...Object.keys(values).map(name => ({ name, type: 'STRING', widget: { name }, link: null }))],
-            widgets: Object.entries(values).map(([name, value]) => ({ name, value })) };
-        nodes.push(node);
-        return node;
-    };
-    const link = (from, to, name) => {
-        const id = links.size + 1;
-        const slot = to.inputs.findIndex(input => input.name === name);
-        links.set(id, { id, origin_id: from?.id ?? -10, origin_slot: 0, target_id: to.id, target_slot: slot });
-        to.inputs[slot].link = id;
-        from?.outputs[0].links.push(id);
-    };
-    const text = (id, value, mode) => add(id, 'PrimitiveStringMultiline', [], 'STRING', { value }, mode);
-    const encode = (id, value) => add(id, 'CLIPTextEncode', ['clip'], 'CONDITIONING', { text: value });
-    const sampler = id => add(id, 'KSampler', ['model', 'positive', 'negative'], 'LATENT');
-    return { add, link, text, encode, sampler, nodes };
-}
+const { app, open, pick } = await import('./fake_page/prompt_graph.mjs');
 
 const { promptBoxes, promptPlaces } = await import('../web/modules/prompt_boxes.js');
 const { translate: t } = await import('../web/modules/locales.js');
@@ -151,12 +104,12 @@ const panel = document.createElement('div');
 renderNodePrompts({ openPromptStudio() {} }, clip, panel, new AbortController().signal);
 assert.ok(panel.textContent.includes('#8') && panel.textContent.includes(t('currentNodePromptMade')) && !panel.textContent.includes('an old cat'));
 assert.equal(promptRefusal(clip, { target: null }), t('promptDropFed', { node: '#1' }));
-assert.throws(() => fillPlan(graph, { prompt: 'a cat' }), /Several positive prompt boxes/, 'two texts joined: which one is not guessed');
+assert.throws(() => fillPlan(app.graph, { prompt: 'a cat' }), /Several positive prompt boxes/, 'two texts joined: which one is not guessed');
 {
     const { link, text, encode, sampler, add } = open();
     const [from, to, end] = [text(1, 'girl'), encode(2, 'old'), sampler(3)];
     link(to, end, 'positive'); link(from, to, 'text');
-    assert.deepEqual(fillPlan(graph, { prompt: 'a cat' }).plans.map(item => item.node.id), [1], 'filled in where it is written');
+    assert.deepEqual(fillPlan(app.graph, { prompt: 'a cat' }).plans.map(item => item.node.id), [1], 'filled in where it is written');
     // The one box left of two is no "only box": a positive card must not land in the negative one.
     const loader = add(5, 'Loader', [], 'PIPE', { positive: 'old', negative: 'blurry' });
     link(from, loader, 'positive');

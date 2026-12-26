@@ -1,6 +1,7 @@
 /** Facts about a node's original graph and the small set of cross-type writes Current node supports. */
 import { active, isMainLoader as mainLoader, isModelFile as file, isSampler, mediaInput, modelChain, runsSampler, samplingStages, topology } from './workflow_stages.js';
 import { indexedModel, modelRelation, valueLabel } from './model_names.js';
+import { promptMark } from './prompt_boxes.js';
 import { translate as t } from './locales.js';
 
 const fastName = /(?:^|[^a-z0-9])(?:lightning|turbo|lcm|dmd2|hyper|pcm|schnell|accvid|lightx2v|distill(?:ed|ation)?)(?=$|[^a-z0-9])/i;
@@ -69,7 +70,7 @@ export function readCanvasNodeContext(canvas, selected) {
     return { ...facts, stage: matches.length > 1 ? 'shared' : stageKinds[0] || '',
         ...(matches.length > 1 ? { stageKinds } : {}),
         ...(matches.length && stages.length > 1 ? { stageCount: stages.length, ...(matches.length === 1 ? { stageIndex: matches[0].index } : {}) } : {}),
-        promptRole: roles.length > 1 ? 'both' : roles[0] || '', sampler: isSampler(node) };
+        promptRole: promptMark(selected).replace('ignored', '') || (roles.length > 1 ? 'both' : roles[0] || ''), sampler: isSampler(node) };
 }
 
 const baseOf = (index, file) => {

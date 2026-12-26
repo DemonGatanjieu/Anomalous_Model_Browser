@@ -18,6 +18,7 @@ import { renderNodeSize } from "./ui_node_size.js";
 import { anomalousAlert } from "./ui_dialog.js";
 import { createCanvasHintReturnBar } from "./ui_canvas_node_hint.js";
 import { button, el } from "./ui_dom.js";
+import { promptBoxes } from "./prompt_boxes.js";
 
 /** Follows the canvas's selection while the panel is shown (once for the page). */
 function hookSelection(owner) {
@@ -155,8 +156,8 @@ export function diagnoseNode(node) {
     renderNodePrompts(this, node, body, signal);
     renderNodeParameters(node, body, this, identity);
 
-    // Another model put in on the canvas: the card is that model's.
-    const held = () => modelWidgets(node).map(widget => widget.value).join('\n');
+    // Another model put in on the canvas, or a prompt that is another side's now: the cards are those of the new.
+    const held = () => [...modelWidgets(node).map(widget => widget.value), ...promptBoxes(node, { fed: true }).map(box => `${box.name}:${box.role}`)].join('\n');
     const drawn = held();
     api.addEventListener('graphChanged', () => {
         if (held() === drawn || !body.getClientRects().length) return;

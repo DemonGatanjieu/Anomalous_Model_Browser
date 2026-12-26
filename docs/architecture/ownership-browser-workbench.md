@@ -238,7 +238,8 @@
   removed nodes or rewired existing ones are never offered).
 - `canvas_menu.js` is AMB's part of the canvas's right-click menus (the extension's `getNodeMenuItems`
   and `getCanvasMenuItems`, browser_entry.js): for a node, Open in AMB (`showForNode`: the page
-  opening with it selected shows; its saved values on Current node), change its model by picture
+  opening with it selected shows; its saved values on Current node), mark a text box as positive, negative or to be left
+  alone (`prompt_boxes.js`), change its model by picture
   (`_openGalleryReplacer`), insert a LoRA before / after, the model's pictures and details
   (`/anomalous/find_model`, `openModelDetail`), save its values or the picked nodes as a combo, each
   only where it applies; for the empty canvas, AMB's pages in one "Open AMB" submenu. `canvas_menu_settings.js`

@@ -4,7 +4,8 @@
  * node's own definition (ComfyUI's object_info), whatever the box is called. Its role is
  * the box's name when the node's author named it positive / negative; otherwise it comes
  * from the wiring: the node's outputs are followed down to an input named positive or
- * negative (a guider's single conditioning input counts as positive). A box whose text comes by a link from another
+ * negative (a guider's single conditioning input counts as positive). What the user marked a box as goes before both:
+ * kept in the node's properties, so with the workflow; one marked 'ignored' is no prompt to AMB. A box whose text comes by a link from another
  * node is no place to write: what stands in it is not used. promptBoxes leaves it out unless asked, and promptPlaces
  * goes back along the link to the box the text is written in. No DOM here.
  */
@@ -14,6 +15,26 @@ import { NON_STATIC_TYPE, REROUTES } from './prompt_link_resolve.js';
 const POSITIVE_NAME = /^(positive|positive_prompt|text_positive|正面|正向|正面提示词|正向提示词)$/i;
 const NEGATIVE_NAME = /^(negative|negative_prompt|text_negative|负面|反向|负面提示词|反向提示词)$/i;
 const MAX_HOPS = 16;
+const MARKS_KEY = 'anomalous_prompt_roles'; // in node.properties: { box name: mark }
+
+/** What a user can mark a box as. */
+export const PROMPT_MARKS = Object.freeze(['positive', 'negative', 'ignored']);
+
+/** The mark of `node`'s box `name` (no name: the one its marked boxes share), '' for none. */
+export function promptMark(node, name = null) {
+    const marks = Object.entries(node?.properties?.[MARKS_KEY] || {})
+        .filter(([box, mark]) => (name === null || box === name) && PROMPT_MARKS.includes(mark)).map(([, mark]) => mark);
+    return new Set(marks).size === 1 ? marks[0] : '';
+}
+
+/** Marks `node`'s box `name`; '' takes the mark off, AMB tells by itself again. */
+export function markPrompt(node, name, mark) {
+    const { [name]: _, ...marks } = node.properties?.[MARKS_KEY] || {};
+    if (mark) marks[name] = mark;
+    node.properties ||= {};
+    if (Object.keys(marks).length) node.properties[MARKS_KEY] = marks;
+    else delete node.properties[MARKS_KEY];
+}
 
 /** 'positive' | 'negative' | '' for a box (or serialized widget) name that says so itself. */
 export function promptNameRole(name) {
@@ -52,13 +73,13 @@ const linkedInputs = node => (node?.inputs || []).filter(input => input?.link !=
 /** The input that gives a node's box its text by a link, if one does. */
 const feedOf = (node, name) => linkedInputs(node).find(input => (input.widget?.name ?? input.name) === name);
 
-function downstream(node, graph) {
+function downstream(node, graph, muted) {
     const found = [];
     for (const output of node.outputs || []) {
         for (const linkId of output.links || []) {
             const link = linkOf(graph, linkId);
             const target = link && graph.getNodeById(link.target_id);
-            if (target) found.push({ target, input: String(target.inputs?.[link.target_slot]?.name || '') });
+            if (target && (muted || target.mode !== 2)) found.push({ target, input: String(target.inputs?.[link.target_slot]?.name || '') });
         }
     }
     return found;
@@ -66,9 +87,15 @@ function downstream(node, graph) {
 
 /**
  * Where a node's output ends up: { role: 'positive' | 'negative' | 'both' | '', samplers }
- * with the ids of the nodes whose positive / negative input it reaches.
+ * with the ids of the nodes whose positive / negative input it reaches. Muted nodes count only when there is no other
+ * way: a stage switched off keeps its prompts' roles, and has no say in those of the one that runs.
  */
 export function wiredRole(node, graph = node?.graph, samplerRole = null) {
+    const running = followRole(node, graph, samplerRole, false);
+    return running.role ? running : followRole(node, graph, samplerRole, true);
+}
+
+function followRole(node, graph, samplerRole, muted) {
     const roles = new Set();
     const samplers = new Set();
     if (!node || !graph) return { role: '', samplers };
@@ -77,7 +104,7 @@ export function wiredRole(node, graph = node?.graph, samplerRole = null) {
     for (let hop = 0; hop < MAX_HOPS && frontier.length; hop++) {
         const next = [];
         for (const current of frontier) {
-            for (const { target, input } of downstream(current, graph)) {
+            for (const { target, input } of downstream(current, graph, muted)) {
                 const guider = /guider/i.test(target.type) && /^(conditioning|cond\d*)$/i.test(input);
                 const role = /positive/i.test(input) || guider ? 'positive' : /negative/i.test(input) ? 'negative' : '';
                 if (role) {
@@ -94,14 +121,14 @@ export function wiredRole(node, graph = node?.graph, samplerRole = null) {
     return { role: roles.size === 2 ? 'both' : [...roles][0] || '', samplers };
 }
 
-/** A node's prompt boxes: [{ index, widget, name, role, fed }], role '' when nothing tells. Those `fed` by a link only with `fed` set: to tell what a node is, never to write. */
-export function promptBoxes(node, { fed = false } = {}) {
+/** A node's prompt boxes: [{ index, widget, name, role, fed, mark }], role '' when nothing tells. Those `fed` by a link or marked `ignored` only when asked for: to tell what a node is, never to write. */
+export function promptBoxes(node, { fed = false, ignored = false } = {}) {
     const boxes = (node?.widgets || []).flatMap((widget, index) => (
-        isPromptBox(node, widget) ? [{ index, widget, name: widget.name, role: '', fed: Boolean(feedOf(node, widget.name)) }] : []
-    )).filter(box => fed || !box.fed);
+        isPromptBox(node, widget) ? [{ index, widget, name: widget.name, role: '', fed: Boolean(feedOf(node, widget.name)), mark: promptMark(node, widget.name) }] : []
+    )).filter(box => (fed || !box.fed) && (ignored || box.mark !== 'ignored'));
     let wired = null;
     for (const box of boxes) {
-        box.role = promptNameRole(box.name) || (wired ||= wiredRole(node)).role;
+        if (box.mark !== 'ignored') box.role = box.mark || promptNameRole(box.name) || (wired ||= wiredRole(node)).role;
     }
     return boxes;
 }
@@ -137,7 +164,7 @@ function textSource(node, name, graph) {
         const inputs = linkedInputs(from);
         const reroute = REROUTES.has(String(from.type).toLowerCase());
         const widgets = (from.widgets || []).filter(widget => widget.type !== 'button');
-        const [box] = promptBoxes(from, { fed: true });
+        const [box] = promptBoxes(from, { fed: true, ignored: true });
         const plain = reroute || (box && widgets.length === 1 && !from.isSubgraphNode?.() && !NON_STATIC_TYPE.test(from.type)
             && /^(string|\*)?$/i.test(from.outputs?.[link.origin_slot]?.type || ''));
         const passes = reroute || box?.fed;
@@ -155,7 +182,9 @@ function textSource(node, name, graph) {
 export function promptPlaces(node) {
     const places = [];
     for (const box of promptBoxes(node, { fed: true })) {
-        const place = box.fed ? { ...textSource(node, box.name, node.graph), role: box.role, into: node } : { node, box, role: box.role };
+        const place = box.fed ? { ...textSource(node, box.name, node.graph), into: node } : { node, box };
+        place.role = place.box?.role || box.role;
+        if (place.box?.mark === 'ignored') continue;
         if (!place.box || !places.some(item => item.box?.widget === place.box.widget)) places.push(place); // one text for two boxes: once
     }
     return places;
@@ -199,12 +228,12 @@ export function planPromptFill(node, envelope, box = null) {
 
 /**
  * The one box on another node that takes the opposite role for the same sampler as
- * `node`'s output, or null (none, or more than one).
+ * `node`'s output, or null (none, or more than one). Marked by the user and no sampler to be seen: the one other so.
  */
 export function partnerBox(node, role, graph = node?.graph) {
     if (!graph || (role !== 'positive' && role !== 'negative')) return null;
     const { samplers } = wiredRole(node, graph);
-    if (!samplers.size) return null;
+    if (!samplers.size && !promptMark(node)) return null;
     const wanted = role === 'positive' ? 'negative' : 'positive';
     const found = [];
     for (const other of graph._nodes || []) {
@@ -212,7 +241,7 @@ export function partnerBox(node, role, graph = node?.graph) {
         const boxes = promptBoxes(other).filter(box => box.role === wanted);
         if (!boxes.length) continue;
         const reach = wiredRole(other, graph).samplers;
-        if ([...reach].some(id => samplers.has(id))) found.push(...boxes.map(box => ({ node: other, box })));
+        if (samplers.size ? [...reach].some(id => samplers.has(id)) : !reach.size && boxes.every(box => box.mark)) found.push(...boxes.map(box => ({ node: other, box })));
     }
     return found.length === 1 ? found[0] : null;
 }

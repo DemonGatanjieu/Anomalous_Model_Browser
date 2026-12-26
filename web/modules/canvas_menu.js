@@ -2,7 +2,7 @@
  * AMB's entries in the canvas's right-click menus (the extension's getNodeMenuItems and
  * getCanvasMenuItems hooks, browser_entry.js), as Settings -> Look & Interaction sets them
  * (canvas_menu_settings.js). A node's menu offers what Current node does for it — open it in
- * AMB, change its model by picture, insert a LoRA before / after, its saved values, the
+ * AMB, say whether its prompt is positive or negative (prompt_boxes.js markPrompt), change its model by picture, insert a LoRA before / after, its saved values, the
  * model's pictures and details, a pose or depth map read from its picture (or kept, when it is the node that read one:
  * ui_control_extract.js), save its values or the picked nodes as a combo — each only
  * where it applies; the empty canvas's menu opens the quick search and AMB's pages (one "Open AMB"
@@ -12,7 +12,10 @@
  * made on first use.
  */
 
+import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales_control.js';
+import { recordCanvasStep } from './canvas_history.js';
+import { PROMPT_MARKS, markPrompt, promptBoxes } from './prompt_boxes.js';
 import { collectPose } from './ui_pose_save.js';
 import { loadedPicture, readerKind } from './control_outputs.js';
 import { extractFromNode, keepNodeResult } from './ui_control_extract.js';
@@ -55,9 +58,18 @@ async function findModel(node, widget) {
 /** One label per model widget: the widget's name when the node has several. */
 const perModel = (widgets, key) => widgets.map(widget => [widget, widgets.length > 1 ? `${t(key)}: ${widget.name}` : t(key)]);
 
+/** What the user can say `node`'s text boxes are, other than now, for each box they write in. All on one level: a menu of ComfyUI's new node design opens no third. */
+const promptRoles = node => promptBoxes(node, { fed: true, ignored: true }).filter(box => !box.fed || box.mark)
+    .flatMap((box, index, all) => ['', ...PROMPT_MARKS].filter(mark => mark !== box.mark)
+        .map(mark => item(t(`canvasMenuMark_${mark || 'auto'}`) + (all.length > 1 ? `: ${box.name}` : ''), () => {
+            markPrompt(node, box.name, mark);
+            recordCanvasStep(app); // the workflow is changed: it is saved with it
+        })));
+
 // Entry id -> (node, browser) => its menu items ([] where it does not apply).
 const NODE_ITEMS = {
     open: (node, browser) => [item(t('canvasMenuOpen'), () => browser()?.showForNode(node))],
+    promptRole: promptRoles,
     replaceModel: (node, browser) => perModel(modelComboWidgets(node), 'canvasMenuReplace')
         .map(([widget, label]) => item(label, () => browser()?._openGalleryReplacer(node, widget))),
     loraBefore: (node, browser) => loraInsertionCapabilities(node.graph, node).before.supported

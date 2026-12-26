@@ -20,9 +20,9 @@ import { translate as t } from './locales.js';
 import { materialNodeHeading } from './material_inspector.js';
 import { applyNodeMaterialValues, selectedMaterialNode } from './node_material_actions.js';
 import { attachStudio, linkFrame, linkedBox, linkedFrame, onFrameLink, studioAway, studioOnFrame } from './job_sheet_link.js';
-import { partnerBox, promptBoxes, promptPlaces } from './prompt_boxes.js';
+import { partnerBox, promptPlaces } from './prompt_boxes.js';
 import { button as domButton, el } from './ui_dom.js';
-import { createPromptBoxEditor } from './ui_prompt_box_editor.js';
+import { ROLE_KEYS, createPromptBoxEditor } from './ui_prompt_box_editor.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const POLL_MS = 400;
@@ -36,12 +36,13 @@ const button = (className, label, title, onClick) => domButton(className, label,
 function boxesWith(node) {
     const own = node ? promptPlaces(node) : [];
     const role = own[0]?.role;
-    const other = own.every(place => place.role === role) ? partnerBox(node, role) : null;
+    const other = own.every(place => place.role === role) ? partnerBox(own[0]?.box ? own[0].node : node, role) : null;
     if (!other) return own;
     return role === 'negative' ? [other, ...own] : [...own, other];
 }
-const keyOf = places => places.map(({ node, box, writers }) => `${node?.id}:${box ? box.index : writers.map(writer => `#${writer.id}`)}`).join();
-const takesPrompt = node => promptBoxes(node, { fed: true }).length > 0;
+const keyOf = places => places.map(({ node, box, role, writers }) => `${node?.id}:${box ? box.index + box.role : role + writers.map(writer => `#${writer.id}`)}`).join();
+const takesPrompt = node => promptPlaces(node).length > 0;
+const pickedPrompt = () => [selectedMaterialNode(app)].find(takesPrompt) || null;
 const nodeName = node => `${materialNodeHeading(node) || node.type} #${node.id}`;
 
 const inOpenGraph = node => Boolean(node?.graph && node.graph.getNodeById(node.id) === node
@@ -100,7 +101,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     let frameBoxes = ''; // the keys of its boxes, as drawn
     let frameKeys = []; // the same, one for each editor
     let beforeLink = null; // the node edited before the job sheet, to go back to
-    let seen = null; // the selection last looked at
+    let seen = null; // the prompt node last seen selected
     let editors = [];
     let history = [];
 
@@ -189,7 +190,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     /** In the stead of a box whose text is not written in one place: where it comes from, and the ways to where it is written. */
     function fedLine({ node, role, writers }) {
         const line = el('section', 'anomalous-ps-fed');
-        const card = t(ROLE_NAMES[role === 'negative' ? 'negative' : 'positive']);
+        const card = t(ROLE_KEYS[role] || 'materialPromptText');
         line.append(el('p', '', node ? t('promptStudioFedMade', { card, node: nodeName(node) }) : t('promptStudioFedOutside', { card })));
         if (!writers.length) return line;
         line.append(el('p', '', t('promptStudioFedEdit')));
@@ -212,6 +213,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         shown = places.filter(place => place.box);
         const nodes = [...new Set(shown.map(item => item.node))];
         const fed = shown.filter(item => item.into);
+        const unknown = shown.find(item => !item.role && !item.box.role);
         panel.classList.toggle('is-draft', !targetNode && !link);
         panel.classList.toggle('is-frame', Boolean(link));
         keepFrame.hidden = !link;
@@ -219,9 +221,10 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         toDraft.hidden = !targetNode || Boolean(sheetLink);
         drawBack();
         drawSteps();
-        note.hidden = Boolean((targetNode && !fed.length) || link);
+        note.hidden = Boolean((targetNode && !fed.length && !unknown) || link);
         note.textContent = !targetNode ? t('promptStudioDraftHint')
-            : fed.map(item => t('promptStudioFedFrom', { node: nodeName(item.node), into: nodeName(item.into) })).join(' ');
+            : [...fed.map(item => t('promptStudioFedFrom', { node: nodeName(item.node), into: nodeName(item.into) })),
+                unknown ? t('promptStudioMarkIt', { node: nodeName(unknown.node), positive: t('canvasMenuMark_positive'), negative: t('canvasMenuMark_negative') }) : ''].join(' ').trim();
         labelText.textContent = link ? t('promptStudioEditingFrame', { number: link.number() })
             : nodes.length > 1 ? t('promptStudioEditingTwo', { first: nodeName(nodes[0]), second: nodeName(nodes[1]) })
                 : targetNode ? t('promptStudioEditing', { node: nodeName(targetNode) }) : t('promptStudioDraft');
@@ -268,10 +271,10 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     }
 
     function tick() {
-        const selected = selectedMaterialNode(app);
+        const selected = pickedPrompt();
         if (selected !== seen) {
             seen = selected;
-            if (selected && takesPrompt(selected)) {
+            if (selected) {
                 const key = sheetKeyOf(selected);
                 if (key) return void linkFrame(sheetLink, key); // its box in the frame
                 const at = shown.findIndex(item => item.node === selected || item.into === selected);
@@ -285,8 +288,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
                 }
             }
         }
-        if (targetNode && !inOpenGraph(targetNode)) {
-            const left = shown.flatMap(item => [item.into, item.node]).find(inOpenGraph);
+        if (targetNode && !(inOpenGraph(targetNode) && takesPrompt(targetNode))) { // gone, or marked to be left alone
+            const left = shown.flatMap(item => [item.into, item.node]).find(item => inOpenGraph(item) && takesPrompt(item));
             if (sheetLink) linkFrame(sheetLink, linkedBox()); // back to the sheet, never the draft
             else show(left || null);
             return;
@@ -326,8 +329,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         else drawTabs();
     }
 
-    seen = selectedMaterialNode(app);
-    const start = seen && takesPrompt(seen) ? seen : null;
+    const start = seen = pickedPrompt();
     if (linkedFrame()) {
         beforeLink = start;
         sheetLink = linkedFrame();

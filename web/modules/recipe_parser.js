@@ -1,4 +1,4 @@
-import { promptBoxes, promptNameRole } from './prompt_boxes.js';
+import { promptBoxes, promptMark, promptNameRole } from './prompt_boxes.js';
 import { resolveGraphPromptText } from './prompt_link_resolve.js';
 import { isAllInOneLoaderType, isPlaceholderModelValue } from './recipe_identity.js';
 import { isSelectedModelFile, nodeType, normaliseName, numberValue, textValue, widgetValue } from './recipe_widgets.js';
@@ -348,8 +348,9 @@ export function extractRecipeMetadata(graph, resolvedPromptTexts = null) {
         if (!isSupportedPromptNodeType(summary.type)) continue;
         const node = nodeIndex.get(String(summary.id));
         const prompt = resolveGraphPromptText(graph, node, nodeIndex, resolvedPromptTexts);
-        const isPositive = positiveNodes.includes(node);
-        const isNegative = negativeNodes.includes(node);
+        const mark = promptMark(node); // the user's own word goes before the wires
+        const isPositive = mark ? mark === 'positive' : positiveNodes.includes(node);
+        const isNegative = mark ? mark === 'negative' : negativeNodes.includes(node);
 
         if (isPositive && isNegative) {
             summary.role = 'both';
@@ -367,8 +368,8 @@ export function extractRecipeMetadata(graph, resolvedPromptTexts = null) {
             summary.roleSource = 'topology';
             if (prompt) appendUnique(metadata.promptNegative, [prompt]);
         } else {
-            summary.role = 'unknown';
-            summary.roleSource = 'unresolved';
+            summary.role = mark || 'unknown';
+            summary.roleSource = mark ? 'marked' : 'unresolved';
         }
     }
 
@@ -386,7 +387,7 @@ export function extractRecipeMetadata(graph, resolvedPromptTexts = null) {
             const val = textValue(widget?.value);
             if (!val) continue;
 
-            const role = promptNameRole(target.name);
+            const role = target.mark || promptNameRole(target.name);
             if (role === 'positive' && metadata.promptPositive.length === 0) {
                 appendUnique(metadata.promptPositive, [val]);
                 if (summary) {

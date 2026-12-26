@@ -45,6 +45,12 @@ export function valuesPlan(g, values) {
     return [...wanted].map(([node, settings]) => ({ node, plan: valuePlan(node, settings) }));
 }
 
+/** The samplers `node`'s prompt reaches; ['?'] for one the user marked whose way is not to be seen: it may be any. */
+const samplersOf = (node, boxes) => {
+    const samplers = [...wiredRole(node).samplers];
+    return samplers.length || !boxes.some(box => box.mark) ? samplers : ['?'];
+};
+
 /** `{plans: [{node, plan: [[widget, value]]}], set: {blank: [node ids]}}` for what `wanted` fills in. */
 export function fillPlan(g, { prompt, negative, seed, width, height, image, image_node: imageNode, values } = {}) {
     const nodes = (g._nodes || []).filter(node => !off(node));
@@ -61,10 +67,10 @@ export function fillPlan(g, { prompt, negative, seed, width, height, image, imag
         if (!boxes.length) throw new Error(`No ${role} prompt box on the canvas; set_prompt with node_id, or set_values.`);
         // Prompt nodes combined into one sampler (regional prompts) each say something else: not one text for all.
         const into = new Map();
-        for (const [node] of boxes) for (const sampler of wiredRole(node).samplers) into.set(sampler, [...(into.get(sampler) || []), node]);
+        for (const [node, found] of boxes) for (const sampler of samplersOf(node, found)) into.set(sampler, [...(into.get(sampler) || []), node]);
         const shared = [...into.values()].find(list => list.length > 1);
         if (shared) {
-            throw new Error(`Several ${role} prompt boxes feed one sampler (${shared.map(label).join(', ')}): set each with values {"<node id>": {"<box name>": "…"}}. Nothing changed.`);
+            throw new Error(`Several ${role} prompt boxes ${into.get('?') === shared ? 'may feed' : 'feed'} one sampler (${shared.map(label).join(', ')}): set each with values {"<node id>": {"<box name>": "…"}}. Nothing changed.`);
         }
         for (const [node, found] of boxes) add(blank, node, found.map(box => [box.widget, String(text)]));
     }

@@ -525,3 +525,7 @@ What is read this way is sometimes incomplete, so it is worded for that. Prompt 
 canvas" when it had been on another workflow: wrong, and sure of itself. A LoRA not recognised costs the user a word typed by
 hand; a false statement costs their trust in the true ones. What cannot be told is left unsaid, and what is told changes
 nothing until the user presses (the words that go with a LoRA the user swaps, and Model Check, AD-037, are set apart).
+
+Where the wires say nothing or mislead (a wireless bus, a pack's own pipe), the user says it: a text box is marked positive,
+negative or to be left alone from the node's right-click menu, and the mark, kept in the workflow, goes before what AMB makes of
+it. That one door stands for the many readers of special nodes that are not written.

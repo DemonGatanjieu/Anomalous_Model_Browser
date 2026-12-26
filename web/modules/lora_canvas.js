@@ -148,19 +148,21 @@ export function modelsFor(graph, node = null) {
     return near.length ? near : own;
 }
 
-/** The positive prompt boxes [{ node, box }] for `node`'s LoRAs: those wired into the samplers its model reaches. */
+/** The positive prompt boxes [{ node, box }] for `node`'s LoRAs: those wired into the samplers its model reaches; none so, those the user marked whose way is not to be seen. */
 export function promptTargets(graph, node) {
-    const { samplers } = modelWay(graph, node);
-    if (!samplers.size) return [];
+    const { samplers, lost } = modelWay(graph, node);
+    if (!samplers.size && !lost) return [];
     const found = [];
+    const marked = [];
     for (const other of graph._nodes || []) {
         if (other.mode === 2 || other.mode === 4) continue;
         const boxes = promptBoxes(other).filter(box => box.role === 'positive' || box.role === 'both');
         if (!boxes.length) continue;
         const reach = wiredRole(other, graph, 'positive').samplers;
         if ([...reach].some(id => samplers.has(id))) found.push(...boxes.map(box => ({ node: other, box })));
+        else if (!reach.size) marked.push(...boxes.filter(box => box.mark).map(box => ({ node: other, box })));
     }
-    return found;
+    return found.length ? found : marked;
 }
 
 const pickedBoxes = new WeakMap();

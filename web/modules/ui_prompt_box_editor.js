@@ -23,7 +23,7 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const TAG_TYPE = 'application/x-anomalous-prompt-tag';
 const CARD_TYPE = 'application/json';
-const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
+export const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
 const WEIGHT_STEP = 0.1;
 let nextEditorId = 1;
 
