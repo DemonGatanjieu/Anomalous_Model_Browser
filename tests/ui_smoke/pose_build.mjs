@@ -35,6 +35,19 @@ export async function exercisePoseBuild(page, { shell, check }) {
     await page.setViewportSize({ width: 1280, height: 720 });
     await check('#anomalous-pose-panel');
     await page.setViewportSize({ width: 1536, height: 760 });
+    // Somebody small stands on the same ground with a larger head; somebody big is as tall and wider.
+    const width = (p, a, b) => Math.abs(p[a][0] - p[b][0]), floor = p => Math.max(p[10][1], p[13][1]);
+    await button('小个子').click();
+    const small = await at();
+    assert.deepEqual(await pressed(), ['小个子']);
+    assert.ok(Math.abs(floor(small) - floor(drawn)) < 1 && small[0][1] > drawn[0][1] + 20 && width(small, 16, 17) > width(drawn, 16, 17) * 1.3, 'small');
+    assert.equal(await row.getByLabel('个头').inputValue(), '0.8');
+    await check('#anomalous-pose-panel');
+    await button('大块头').click();
+    const big = await at();
+    assert.ok(Math.abs(floor(big) - floor(drawn)) < 1 && width(big, 2, 5) > width(drawn, 2, 5) * 1.35, 'big');
+    await button('二次元女孩').click();
+    assert.deepEqual(await at(), girl);
     // A slider goes on from there; back at "as drawn" nothing is left to save.
     const leg = row.getByLabel('腿长');
     await leg.fill('1.4');
@@ -63,7 +76,7 @@ export async function exercisePoseBuild(page, { shell, check }) {
     await page.waitForFunction(() => window.app.graph._nodes.length === 1);
     await panel.waitFor({ state: 'hidden' }); // the window goes once it is placed
     const placed = await page.evaluate(async () => (await fetch('/anomalous/poses/placed?image=' + window.app.graph._nodes[0].widgets.find(w => w.name === 'image').value)).json());
-    assert.deepEqual([placed.id, placed.build], ['pockets', [{ leg: 1.25, shoulders: .82, hips: 1.35 }]]);
+    assert.deepEqual([placed.id, placed.build], ['pockets', [{ leg: 1.25, shoulders: .82, hips: 1.35, head: 1, size: 1 }]]);
 
     // One of two people, saved with the pose; then AMB's own as drawn again, the saved one as it was saved.
     await open();
@@ -96,7 +109,7 @@ export async function exercisePoseBuild(page, { shell, check }) {
     await button('返回').click();
     await edit('portrait_front');
     await button('体型').click();
-    assert.deepEqual([await row.getByLabel('腿长').isVisible(), await row.getByLabel('肩宽').isVisible(), await row.getByLabel('换谁的体型').isVisible()], [false, true, false]);
+    assert.deepEqual(await Promise.all(['腿长', '个头', '肩宽', '换谁的体型'].map(name => row.getByLabel(name).isVisible())), [false, false, true, false]);
     await button('返回').click();
     await page.request.delete(new URL('/anomalous/poses/' + encodeURIComponent(id), page.url()).href);
     await page.evaluate(() => window.app.graph.clear());

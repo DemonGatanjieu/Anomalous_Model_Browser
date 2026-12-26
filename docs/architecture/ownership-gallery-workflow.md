@@ -382,7 +382,7 @@
   place, whether it is saved, and the one save button; `pose_keep.js` (no page) is what a save does to which record, used by the
   row and by the column's own Save. Several joints go as one: `ui_pose_parts.js` is the column that chooses a part of the body,
   `ui_pose_group.js` the box round what is chosen (move, turn, size), and `pose_body.js` moves the joints. `pose_build.js` (no page)
-  gives people another build, longer legs or wider hips, the pose and their height kept and hands back on what they lay on;
+  gives people another build, longer legs, a smaller person or a bigger one, the pose kept and hands back on what they lay on;
   the pose says each person's in `build`, as times its own joints, so another build takes the place of it and never adds up.
   `ui_pose_build.js` is its row in the editor and keeps, for this computer, the build AMB's own poses come in: the picker
   dresses what the server lists and gives in it, and a pose used straight from its card then goes as a draft.

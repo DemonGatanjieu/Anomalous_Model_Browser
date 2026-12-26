@@ -13,6 +13,8 @@ DEPTH_MODELS = {
     "Anima": ("anima_lllite_depth",),
 }
 CONTROL_MODELS = {"pose": MODELS, "depth": DEPTH_MODELS}
+# NoobAI grew out of Illustrious, and its pose model follows a skeleton there where the plain SDXL one lets even a raised arm go.
+KIN = {"illustrious": "noobai"}
 # The blocks that take a ready control picture from the library, and what each follows.
 PRESETS = {"control_pose_preset": "pose", "control_depth_preset": "depth"}
 BLOCK_OF = {kind: name for name, kind in PRESETS.items()}
@@ -51,6 +53,14 @@ def loader_base(model, loader):
     return scanned or base
 
 
+def farther(base):
+    """Sorts keys of block_models.json: the control models made for `base` itself come first."""
+    from . import reference_blocks as blocks
+
+    near = KIN.get(base.lower(), base.lower())
+    return lambda key: key not in blocks.MODELS or blocks.MODELS[key]["base"].lower() != near
+
+
 def verified_control(info, base, kind="pose"):
     """The exact dropdown choice for a `kind` control picture, and whether it is a verified Union model that must be told its type."""
     from . import reference_blocks as blocks
@@ -61,7 +71,7 @@ def verified_control(info, base, kind="pose"):
     anima = name == "Anima"
     node, field = ("AnimaLLLiteApply_sdscripts", "lllite_name") if anima else ("ControlNetLoader", "control_net_name")
     choices = blocks._choices(info, node, field)
-    keys = sorted(CONTROL_MODELS[kind][name], key=lambda k: blocks.MODELS[k]["base"].lower() != base.lower())
+    keys = sorted(CONTROL_MODELS[kind][name], key=farther(base))
     choice, spec = model_match.match_spec_in_choices(choices, "controlnet", blocks._known_specs(keys))
     if not choice:
         words = "OpenPose" if kind == "pose" else kind

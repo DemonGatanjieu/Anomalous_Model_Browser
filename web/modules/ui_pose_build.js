@@ -1,6 +1,6 @@
 /**
- * The Build row of the pose editor: three builds to press, a slider each for legs, shoulders and hips (pose_build.js), for
- * everybody or one person, and whether AMB's own poses come in it from now on. That choice is this computer's: `inOwnBuild`
+ * The Build row of the pose editor: the builds to press, a slider for each part of one (pose_build.js), for everybody or one
+ * person, and whether AMB's own poses come in it from now on. That choice is this computer's: `inOwnBuild`
  * dresses what the library lists and opens; a pose of the user's own stays as it was saved. Saying it anew puts
  * "amb-pose-build" on the document.
  */
@@ -27,6 +27,7 @@ function rebuilt(pose, builds) {
 function keptBuild() {
     let build = null;
     try { build = JSON.parse(localStorage.getItem(KEPT)); } catch { /* not ours: none */ }
+    if (build) build = { ...BUILDS.own, ...build }; // kept before there were heads and sizes
     return build && Object.entries(LIMITS).every(([key, limits]) => between(build[key], limits)) ? build : BUILDS.own;
 }
 
@@ -73,7 +74,7 @@ export function buildRow({ t, tool, stage, change, act }) {
         return { label, draw() {
             input.value = String(now()[key]);
             say(now()[key]);
-            label.hidden = key === 'leg' && !people().some(i => pose.people[i][9] || pose.people[i][12]); // half a figure
+            label.hidden = (key === 'leg' || key === 'size') && !people().some(i => pose.people[i][9] || pose.people[i][12]); // half a figure
         } };
     });
     const keep = tool('anomalous-pose-tool', 'check', t('poseBuildKeep'), () => {

@@ -14,11 +14,11 @@ export const MAX_PEOPLE = 8;
 export const aspectFor = r => Object.keys(ASPECT).sort((a,b) =>
     Math.abs(Math.log(ASPECT[a]/r)) - Math.abs(Math.log(ASPECT[b]/r)))[0];
 
-const PARTS = ['leg', 'shoulders', 'hips'];
-/** Each person's build (pose_build.js): {leg, shoulders, hips} or null. */
+const PARTS = ['leg', 'shoulders', 'hips'], LATER = ['head', 'size'];
+/** Each person's build (pose_build.js) or null; `LATER` came after the first ones were kept. */
 function builds(raw, people) {
-    check(Array.isArray(raw) && raw.length === people.length && raw.every(one => one === null || (typeof one === 'object' && PARTS.every(key => range(one[key],.5,2)))));
-    return raw.map(one => one && Object.fromEntries(PARTS.map(key => [key, one[key]])));
+    check(Array.isArray(raw) && raw.length === people.length && raw.every(one => one === null || (typeof one === 'object' && PARTS.every(key => range(one[key],.5,2)) && LATER.every(key => one[key] === undefined || range(one[key],.5,2)))));
+    return raw.map(one => one && Object.fromEntries([...PARTS, ...LATER].filter(key => one[key] !== undefined).map(key => [key, one[key]])));
 }
 
 /** Build a new draft, never copying identifiers, file paths, revision tokens, or arbitrary fields. */

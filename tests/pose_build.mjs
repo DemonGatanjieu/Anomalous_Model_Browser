@@ -31,13 +31,34 @@ const girl = all(stand, BUILDS.girl);
 near(span(girl, 2, 5) / span(stand, 2, 5), .82, 1e-6, 'the shoulders');
 near(span(girl, 8, 11) / span(stand, 8, 11), 1.35, 1e-6, 'the hips');
 assert.deepEqual([girl.build, buildName(buildOf(girl, 0)), buildName(buildOf(stand, 0)), buildName({ ...BUILDS.girl, leg: 1.1 })], [[BUILDS.girl], 'girl', 'own', null]);
+// Somebody small stands on the same ground, four fifths as tall below the neck, with a head larger than that; somebody big only fills more room.
+const small = all(stand, BUILDS.small), big = all(stand, BUILDS.big), ground = pose => Math.max(...pose.people.flat().slice(8, 14).map(p => p[1]));
+near(ground(small), ground(stand), 1e-9, 'the ground of the small one');
+for (const [a, b] of [[1, 8], [2, 5], [8, 9], [9, 10], [2, 3], [3, 4]]) near(span(small, a, b) / span(stand, a, b), .8, .01, `bone ${a}-${b}`);
+near(span(small, 16, 17) / span(stand, 16, 17), 1.36, 1e-6, 'the head of the small one');
+near(tall(big), tall(stand), .02, 'as tall');
+near(span(big, 2, 5) / span(stand, 2, 5), 1.4, 1e-6, 'the shoulders of the big one');
+near(span(big, 16, 17) / span(stand, 16, 17), .85, 1e-6, 'the head of the big one');
+assert.deepEqual([small, big].map(pose => buildName(buildOf(pose, 0))), ['small', 'big']);
+// Two small ones stand as near each other as the two did; one small one beside the other keeps to the ground.
+const pairs = open('companions'), both = all(pairs, BUILDS.small), oneSmall = inBuild(pairs, [null, BUILDS.small]), apart = pose => Math.abs(pose.people[0][1][0] - pose.people[1][1][0]);
+near(apart(both) / apart(pairs), .8, 1e-6, 'as near');
+near(Math.max(oneSmall.people[1][10][1], oneSmall.people[1][13][1]), Math.max(pairs.people[1][10][1], pairs.people[1][13][1]), 1e-9, 'the ground beside');
+// A portrait goes on filling its frame: the face where it was, larger, on narrower shoulders.
+const face = open('portrait_front'), child = all(face, BUILDS.small);
+assert.deepEqual([child.people[0][0], child.people[0][1]].flat().map(n => n.toFixed(6)), [face.people[0][0], face.people[0][1]].flat().map(n => n.toFixed(6)));
+near(span(child, 2, 5) / span(face, 2, 5), .8, 1e-6, 'narrower');
+near(span(child, 16, 17) / span(face, 16, 17), 1.36, 1e-6, 'a larger face');
+// One kept before there were heads and sizes is as it was in those.
+const early = { leg: 1.25, shoulders: .82, hips: 1.35 };
+assert.deepEqual([buildName(buildOf({ build: [early] }, 0)), inBuild({ ...girl, build: [early] }, [BUILDS.own]).build], ['girl', undefined]);
 // One after another they never add up, and "as drawn" is what it was.
-const back = all(all(girl, BUILDS.legs), BUILDS.own);
+const back = all(all(all(all(girl, BUILDS.small), BUILDS.big), BUILDS.legs), BUILDS.own);
 assert.equal('build' in back, false);
 for (const i of [0, 1, 2, 5, 8, 9, 10, 11, 12, 13]) back.people[0][i].forEach((n, k) => near(n, stand.people[0][i][k], 1e-6, `joint ${i}`));
 
 // What touched still does: hands on hips, on knees, held, on somebody's shoulder.
-for (const build of [BUILDS.legs, BUILDS.girl]) {
+for (const build of [BUILDS.legs, BUILDS.girl, BUILDS.small, BUILDS.big]) {
     const [hips, was] = [all(open('hands_on_hips'), build), open('hands_on_hips')];
     for (const [hand, hip] of [[4, 8], [7, 11]]) near(span(hips, hand, hip), span(was, hand, hip), .03, 'hand and hip');
     const [knees, sat] = [all(open('cross_legged'), build), open('cross_legged')];
@@ -57,16 +78,16 @@ half.people[0].forEach((p, i) => p && p.forEach((n, k) => near(wide.people[0][i]
 
 // Every built-in pose at the ends of every slider: whole, in its frame, no arm longer than it was drawn.
 const [low, high] = [0, 1].map(k => Object.fromEntries(Object.entries(LIMITS).map(([key, ends]) => [key, ends[k]])));
-for (const preset of presets) for (const build of [BUILDS.legs, BUILDS.girl, low, high, { leg: 1.5, shoulders: .6, hips: 1.8 }]) {
+for (const preset of presets) for (const build of [...Object.values(BUILDS), low, high, { leg: 1.5, shoulders: .6, hips: 1.8 }]) {
     const pose = open(preset.id), next = all(pose, build);
     next.people.forEach((person, n) => person.forEach((p, i) => assert.ok(pose.people[n][i] ? p.every(v => v >= 0 && v <= 1) : p === null, `${preset.id} ${n} ${i}: ${p}`)));
-    if (build.leg > 1) next.people.forEach((_, n) => limbs.slice(2, 6).forEach(([a, b]) => {
+    if (build.leg > 1 && build.size !== high.size) next.people.forEach((_, n) => limbs.slice(2, 6).forEach(([a, b]) => {
         if (pose.people[n][a] && pose.people[n][b]) assert.ok(span(next, a, b, n) <= span(pose, a, b, n) + 1e-6, `${preset.id} arm ${a}-${b}`);
     }));
 }
 
 // Even out knows a build from a bone pulled too long, also once somebody came in; what was pulled goes back to the build's length.
-for (const preset of presets) for (const build of [BUILDS.legs, BUILDS.girl, low, high, { leg: 1, shoulders: 1.5, hips: 1 }]) {
+for (const preset of presets) for (const build of [...Object.values(BUILDS), low, high, { leg: 1, shoulders: 1.5, hips: 1 }]) {
     const pose = open(preset.id), next = all(pose, build);
     assert.equal(evenPeople(next, pose).changed, 0, `${preset.id} stays in its build`);
 }
@@ -81,7 +102,8 @@ assert.equal(evenPeople(more, stand).changed, 0);
 // It goes along with the pose: exported, somebody added, somebody taken away.
 assert.deepEqual(portablePose(girl).build, [BUILDS.girl]);
 assert.equal('build' in portablePose(stand), false);
-for (const build of [[], [null, null], [{ leg: 1 }], [{ leg: 9, shoulders: 1, hips: 1 }], 'girl', [3]]) assert.throws(() => portablePose({ ...girl, build }), /poseInvalidJson/);
+assert.deepEqual(portablePose({ ...girl, build: [early] }).build, [early]);
+for (const build of [[], [null, null], [{ leg: 1 }], [{ leg: 9, shoulders: 1, hips: 1 }], [{ ...early, head: 9 }], [{ ...early, size: 'x' }], 'girl', [3]]) assert.throws(() => portablePose({ ...girl, build }), /poseInvalidJson/);
 const two = structuredClone(girl);
 addPerson(two);
 assert.deepEqual(two.build, [BUILDS.girl, null]);

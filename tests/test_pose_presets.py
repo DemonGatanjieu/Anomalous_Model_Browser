@@ -106,7 +106,9 @@ class PoseTests(unittest.TestCase):
         self.assertNotIn("build", render.placed(render.render("relaxed", 832, 1216)["image"]))
         # Changed without one: gone, as anything else left out.
         self.assertNotIn("build", poses.save({"name": "built", **pose, "revision": saved["revision"]}))
-        for wrong in ([], [None, None], ["girl"], [{"leg": 1.2}], [{**build[0], "leg": 9}], [{**build[0], "leg": True}], {"leg": 1}):
+        small = [{**build[0], "head": 1.7, "size": .8}]  # what came later is kept too
+        self.assertEqual(poses.detail(poses.save({"name": "small", **pose, "build": small})["id"])["build"], small)
+        for wrong in ([], [None, None], ["girl"], [{"leg": 1.2}], [{**build[0], "head": 9}], [{**build[0], "neck": 1}], [{**build[0], "leg": 9}], [{**build[0], "leg": True}], {"leg": 1}):
             with self.subTest(wrong=wrong), self.assertRaises(ValueError):
                 poses.save({"name": "wrong", **pose, "build": wrong or [1]})
 
@@ -337,6 +339,20 @@ class PoseTests(unittest.TestCase):
             image = page.call_args.args[1]["nodes"]["reference"]["inputs"]["image"]
             self.assertRegex(image, r"^amb_pose_[0-9a-f]{32}\.png$")  # bare name is published on the target widget
             self.assertTrue(poses.folder_paths.exists_annotated_filepath(image))
+
+    def test_the_model_made_for_the_base_goes_first(self):
+        from api import pose_modules
+        data = b"noob_openpose-fixture"
+        (self.models / "z-noob-openpose.safetensors").write_bytes(data)
+        files = ["sdxl-openpose.safetensors", "z-noob-openpose.safetensors"]
+        info = {"ControlNetLoader": {"input": {"required": {"control_net_name": [files]}}}}
+        with mock.patch.dict(reference_blocks.MODELS["noob_openpose"], size=len(data), sha256=hashlib.sha256(data).hexdigest()):
+            for base, first in (("Illustrious", files[1]), ("NoobAI", files[1]), ("SDXL 1.0", files[0]), ("Pony", files[0])):
+                with self.subTest(base=base):
+                    self.assertEqual(pose_wiring.verified_control(info, base), (first, False))
+                    self.assertEqual(pose_modules.catalogue(info, "pose", base)[0]["model"], first)
+            only = {"ControlNetLoader": {"input": {"required": {"control_net_name": [files[:1]]}}}}
+            self.assertEqual(pose_wiring.verified_control(only, "Illustrious"), (files[0], False))
 
     def test_verified_wiring_only(self):
         mock_info = lambda file: {"ControlNetLoader":{"input":{"required":{"control_net_name":[[file]]}}}}

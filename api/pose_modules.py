@@ -33,11 +33,11 @@ def _candidate(file, path, wanted="pose"):
     return family, "union" if union else "control", ""
 
 
-def catalogue(info, wanted="pose"):
-    """Every installed control model that may follow a `wanted` picture, verified ones marked."""
+def catalogue(info, wanted="pose", base=""):
+    """Every installed control model that may follow a `wanted` picture, verified ones marked, those made for `base` first."""
     normal = blocks._choices(info, "ControlNetLoader", "control_net_name")
     anima = blocks._choices(info, ANIMA, "lllite_name")
-    rows = []
+    rows, farther = [], pose_wiring.farther(base)
     for file in dict.fromkeys(normal + anima):
         if any(part in ("", ".", "..") or ":" in part or "\x00" in part for part in file.replace("\\", "/").split("/")):
             continue
@@ -57,10 +57,10 @@ def catalogue(info, wanted="pose"):
             stat = os.stat(path)
             signature = spec or (stat.st_size, stat.st_mtime_ns)
             token = hashlib.sha256(repr((file, family, kind, signature)).encode()).hexdigest()
-            rows.append(dict(key=token, model=file, kind=kind, family=family, verified=bool(spec)))
+            rows.append((farther(spec), dict(key=token, model=file, kind=kind, family=family, verified=bool(spec))))
         except OSError:
             continue  # model moved during the scan
-    return rows
+    return [row for _, row in sorted(rows, key=lambda item: item[0])]
 
 
 def detached(choice, image, wanted="pose"):

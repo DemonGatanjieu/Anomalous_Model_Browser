@@ -89,16 +89,18 @@ def framing(data):
     return view
 
 
-BUILD = ("leg", "shoulders", "hips")  # each as times the pose's own; the page works them out (web/modules/pose_build.js)
+# Each as times the pose's own; the page works them out (web/modules/pose_build.js). The first ones kept had no head and size.
+BUILD = {"leg", "shoulders", "hips"}
+BUILD_LATER = {"head", "size"}
 
 
 def builds(data, count):
     """What build each person was given, null for the pose's own."""
     rows = data["build"]
     if not isinstance(rows, list) or len(rows) != count or any(
-            row is not None and (not isinstance(row, dict) or row.keys() != set(BUILD) or
+            row is not None and (not isinstance(row, dict) or not BUILD <= row.keys() <= BUILD | BUILD_LATER or
                                  not all(type(n) in (int, float) and .5 <= n <= 2 for n in row.values())) for row in rows):
-        raise ValueError("Expected a build of leg, shoulders and hips, or null, per person.")
+        raise ValueError("Expected a build of leg, shoulders, hips, head and size, or null, per person.")
     return rows
 
 

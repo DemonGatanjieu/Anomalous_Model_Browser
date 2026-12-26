@@ -80,8 +80,11 @@ export function bodyShapes(points, hidden = []) {
     const head = [];
     if (skull) {
         const crown = unit(chest ? less(skull, chest) : up, up);
-        head.push({ part: 'head', d: piece(plus(skull, crown, .07 * T), plus(skull, crown, -.07 * T), .2 * T, .165 * T) });
-        if (face.length) head.push({ part: 'face', d: round(plus(skull, looks, .75), .115 * T) });
+        // As large as a usual one, unless the ears stand well further out than on one.
+        const wide = Math.max(...[[ears[0], ears[1], 1], [nose, ears[0], 1.6], [nose, ears[1], 1.6]].map(([a, b, k]) => a && b ? Math.hypot(...less(a, b)) * k : 0));
+        const H = T * clamp(1 + (wide / (.28 * T) - 1.15) * 1.3, 1, 1.9);
+        head.push({ part: 'head', d: piece(plus(skull, crown, .07 * H), plus(skull, crown, -.07 * H), .2 * H, .165 * H) });
+        if (face.length) head.push({ part: 'face', d: round(plus(skull, looks, .75), .115 * H) });
     }
     /** Flesh from each joint into the body, over the limb's end there: a thigh grows out of the hips, with no line around it. */
     const join = (limbs, joints, into, r, s) => body && limbs.some(Boolean) ? { part: 'join',

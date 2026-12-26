@@ -176,11 +176,10 @@ def module(data):
         raise ValueError("Expected kind pose or depth.")
     if pose_wiring.BLOCK_OF[kind] in reference_blocks.turned_off():
         return Refused("blocked", f"The user turned block {pose_wiring.BLOCK_OF[kind]} off.")
-    rows = pose_modules.catalogue(control_info(), kind)
     if data.get("list") is True:
         base = pose_wiring.loader_base(data.get("model"), data.get("loader"))
-        return {"choices": rows, "family": pose_wiring.family(base)}
-    choice = next((row for row in rows if row["key"] == data.get("key")), None)
+        return {"choices": pose_modules.catalogue(control_info(), kind, base or ""), "family": pose_wiring.family(base)}
+    choice = next((row for row in pose_modules.catalogue(control_info(), kind) if row["key"] == data.get("key")), None)
     if not choice:
         return Refused("module_missing", f"Select an installed {kind} control model again.")
     picture = pose_render.render(data.get("id"), **render_fields(data))
