@@ -2,6 +2,7 @@ import { translate as t } from './locales.js';
 import { text } from './ui_dom.js';
 import { appendLocalPreview, fileBaseName } from './material_inspector.js';
 import { findWorkflowHashRecord } from './recipe_provenance.js';
+import { coverPages, uncoverPages } from './ui_video_rest.js';
 
 async function request(action, body, signal) {
     const response = await fetch(`/anomalous/output_models/${action}`, {
@@ -203,6 +204,7 @@ export function openOutputModel(current, model, restoreFocus, dismiss) {
     const originalDetailVisible = owner.detailPanel.getClientRects().length > 0;
     owner.suspendModelHistory?.(true);
     current.overlay.classList.add('is-suspended');
+    uncoverPages(current.overlay);
     owner.dismissInspectedImage = dismiss;
     current.returnFromModel = owner.recipeModelReturn = () => {
         current.returnFromModel = null;
@@ -214,6 +216,7 @@ export function openOutputModel(current, model, restoreFocus, dismiss) {
         panels.forEach((panel, i) => { panel.style.display = displays[i]; });
         if (current.overlay.isConnected) {
             current.overlay.classList.remove('is-suspended');
+            coverPages(current.overlay);
             owner.suspendModelHistory?.(false);
             if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
         }

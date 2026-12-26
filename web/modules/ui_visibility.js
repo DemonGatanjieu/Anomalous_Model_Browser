@@ -79,6 +79,7 @@ function paint(media, state) {
             media.pause();
         } else if (info.autoplay || media.dataset.anomalousAutoplay) {
             media.autoplay = info.autoplay;
+            if (!media.hasAttribute('src')) media.src = info.src; // a cover waits for its rating before it loads
             if (media.getClientRects().length) media.play().catch(() => {});
         }
     }

@@ -1,0 +1,20 @@
+/* A video cover's play / pause button (ui_model_cover.js), on the picture: dark in both themes. */
+.anomalous-cover-play {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    background: rgba(15, 17, 22, 0.72);
+    color: #f3f4f6;
+    cursor: pointer;
+}
+.anomalous-cover-play:hover { background: rgba(15, 17, 22, 0.92); }
+.anomalous-cover-play:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+/* A cover not shown for its rating has nothing to play. */
+.anomalous-cover-clip:has(> [data-amb-mask]:not([data-amb-mask="show"])) + .anomalous-cover-play { display: none; }

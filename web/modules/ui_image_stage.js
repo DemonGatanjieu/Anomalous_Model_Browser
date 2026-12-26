@@ -84,6 +84,10 @@ export function buildWorkbenchHeader(item, index, total, onNavigate, context = {
     if (ext) text(metaTags, 'span', ext, 'anomalous-workbench-tag is-ext');
     titleBox.appendChild(metaTags);
 
+    const back = text(leftWrap, 'button', t('detailBack'), 'anomalous-detail-back');
+    back.type = 'button';
+    back.title = t('detailBackHint');
+    back.onclick = () => onDismiss?.();
     leftWrap.appendChild(titleBox);
     header.appendChild(leftWrap);
 

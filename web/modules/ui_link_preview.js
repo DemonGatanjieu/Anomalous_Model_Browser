@@ -11,6 +11,7 @@ import { translate as t } from './locales_model_sources.js';
 import { lockReveals } from './ui_visibility.js';
 import { checkWords, notesText, versionOf } from './link_fetch_data.js';
 import { el } from './ui_dom.js';
+import { mountCover } from './ui_model_cover.js';
 
 const SITE_KEYS = { modelscope: 'linkSiteModelscope', civitai: 'linkSiteCivitai' };
 
@@ -134,14 +135,17 @@ function coversOf(preview, version, state, change) {
         };
         state.media.get(url).then(({ src, video }) => {
             if (!pick.isConnected) return;
-            const media = el(video ? 'video' : 'img');
+            if (video) mountCover(pick, src, { video, imageUrl: src, fallback: () => unavailable('not_picture') });
+            else {
+                const img = el('img');
+                img.alt = pick.title;
+                img.onerror = () => unavailable('not_picture');
+                img.src = src;
+                pick.append(img);
+            }
+            const media = pick.querySelector('img, video');
             media.dataset.ambRating = version.ratings?.[index] || 'unknown';
             media.dataset.ambWhy = 'example';
-            if (video) Object.assign(media, { muted: true, loop: true, autoplay: true, playsInline: true });
-            else media.alt = pick.title;
-            media.onerror = () => unavailable('not_picture');
-            media.src = src;
-            pick.append(media);
         }, error => unavailable(error.message));
         pick.onclick = () => choose(index);
         strip.append(pick);

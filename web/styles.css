@@ -1,7 +1,7 @@
 @import url("./styles/00-foundation-models.css?v=20261224-slim");
 @import url("./styles/01-shell-tools.css?v=20261224-slim");
 @import url("./styles/02-notebooks.css?v=20261226-combo");
-@import url("./styles/03-gallery-recipes.css?v=20261224-slim");
+@import url("./styles/03-gallery-recipes.css?v=20261226-back");
 @import url("./styles/04-dialogs-materials.css?v=20261224-slim");
 @import url("./styles/05-recipe-studio-overrides.css?v=20261224-slim");
 @import url("./styles/06-material-workbench.css?v=20261226-combo");
@@ -13,7 +13,7 @@
 @import url("./styles/12-tts-setup.css?v=20261224-slim");
 @import url("./styles/13-script-director.css?v=20261224-slim");
 @import url("./styles/14-version-manager.css?v=20261116-layers");
-@import url("./styles/15-shell-rail.css?v=20261225-shelf");
+@import url("./styles/15-shell-rail.css?v=20261226-back");
 @import url("./styles/16-activity.css?v=20261024-feel");
 @import url("./styles/17-model-types.css?v=20261217-nowide");
 @import url("./styles/18-scan-page.css?v=20261202-seal");
@@ -30,7 +30,7 @@
 @import url("./styles/29-workflow-detail.css?v=20261208-params");
 @import url("./styles/73-workflow-parameters.css?v=20261210-length");
 @import url("./styles/30-scan-picker.css?v=20261116-layers");
-@import url("./styles/31-model-info.css?v=20261116-layers");
+@import url("./styles/31-model-info.css?v=20261226-back");
 @import url("./styles/32-canvas-tools.css?v=20261116-layers");
 @import url("./styles/33-combo-editor.css?v=20261226-combo");
 @import url("./styles/34-voice-over-panel.css?v=20261021-sample");
@@ -77,14 +77,14 @@
 @import url("./styles/75-save-back.css?v=20261225-page");
 @import url("./styles/75-workflow-compare.css?v=20261225-first");
 @import url("./styles/76-node-size.css?v=20261226-node");
-@import url("./styles/77-link-fetch.css?v=20261210-link");
+@import url("./styles/77-link-fetch.css?v=20261226-back");
 @import url("./styles/78-lora-words.css?v=20261226-packs");
 @import url("./styles/79-reading-ai.css?v=20261210-reading-ai");
 @import url("./styles/80-ai-voice.css?v=20261224-slim");
 @import url("./styles/81-pose-views.css?v=20261224-slim");
 @import url("./styles/82-pose-zoom.css?v=20261225-back");
 @import url("./styles/83-pose-list.css?v=20261216-list");
-@import url("./styles/81-gallery-visibility.css?v=20261217-gone2");
+@import url("./styles/81-gallery-visibility.css?v=20261226-back");
 @import url("./styles/82-content-rules.css?v=20261217-nowide");
 @import url("./styles/83-shield-gone.css?v=20261220-row4");
 @import url("./styles/84-model-filter.css?v=20261219-filter");
@@ -95,4 +95,5 @@
 @import url("./styles/89-home-draw.css?v=20261225-draft");
 @import url("./styles/90-home-shelf.css?v=20261225-back");
 @import url("./styles/91-prompt-model-words.css?v=20261226-frames");
-@import url("./styles/92-node-model.css?v=20261226-node");
+@import url("./styles/92-node-model.css?v=20261226-back");
+@import url("./styles/93-cover-play.css?v=20261226-back");

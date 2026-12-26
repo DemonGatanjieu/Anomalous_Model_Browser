@@ -7,7 +7,7 @@
     background: var(--bg-color, var(--amb-bg-card));
 }
 
-/* A model's outputs (ui_model_history.js), over its details: the title with Refresh and ×, the
+/* A model's outputs (ui_model_history.js), over its details beside the rail (15-shell-rail.css): Back, the title and Refresh, the
    filter with the count beside it, the pictures (the only scrolling region) and the pages. Four grid
    rows, so the pictures can never run under the pages: they scroll inside their own row, and the
    pages are a solid bar of their own under them. Set as cover sits on a picture, dark like the
@@ -15,12 +15,13 @@
 .amb-history-panel {
     container-type: inline-size;
     position: absolute;
-    inset: 0;
+    inset: 48px 0 0;
+    box-sizing: border-box;
     z-index: calc(var(--amb-z-popup) - 1);
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     gap: 14px;
-    padding: clamp(12px, 3%, 28px) clamp(12px, 3%, 28px) 0;
+    padding: 14px clamp(12px, 3%, 28px) 0;
     color: var(--amb-text-main);
     background: var(--amb-bg-panel);
     overflow: hidden;
@@ -136,19 +137,6 @@
 }
 .amb-history-action:hover:not(:disabled) { background: rgba(var(--amb-ink-rgb), 0.06); color: var(--amb-text-main); }
 .amb-history-action:disabled { opacity: .45; cursor: default; }
-.amb-history-close {
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--amb-radius-card);
-    background: transparent;
-    color: var(--amb-text-muted);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-}
-.amb-history-close:hover { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
 .amb-history-cover {
     position: absolute;
     top: 8px;
@@ -173,7 +161,7 @@
 @media (hover: none) {
     .amb-history-cover { opacity: 1; transform: none; }
 }
-.amb-history-picture:focus-visible, .amb-history-action:focus-visible, .amb-history-close:focus-visible, .amb-history-cover:focus-visible {
+.amb-history-picture:focus-visible, .amb-history-action:focus-visible, .amb-history-cover:focus-visible {
     outline: 2px solid var(--amb-link);
     outline-offset: -2px;
 }

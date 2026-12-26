@@ -16,13 +16,14 @@ import { modelPlace, refreshModelDetail } from './model_location.js';
 import { reasonText } from './scan_results.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
+import { isVideoCover, mountCover } from './ui_model_cover.js';
+import { coverPages, uncoverPages } from './ui_video_rest.js';
 import { openLinkFetch } from './ui_link_fetch.js';
 import { loraWordsFields } from './ui_lora_words_field.js';
 import { buildSourcesSection } from './ui_model_editor_sources.js';
 
 const RECENT_PICTURES = 6;
 const PICTURE = /\.(png|jpe?g|webp|gif|avif)$/i;
-const VIDEO = /\.(mp4|webm|mov|avi)(?:[?&#]|$)/i;
 let fieldCount = 0;
 
 /** A field: its label (for `input`, the control itself unless it is a row holding one), the control, the lines under it. */
@@ -78,18 +79,22 @@ function coverSide(parent, model, place, pick, toGallery) {
     side.append(preview, actions, el('span', 'anomalous-medit-label', t('modelEditCoverQuick')), choices, hint);
     parent.append(side);
 
-    const show = (url, video = VIDEO.test(url || '')) => {
+    const show = (url, video = isVideoCover(url || '')) => {
         preview.replaceChildren();
         if (!url) {
             preview.append(el('span', 'anomalous-medit-cover-empty', t('modelEditNoCover')));
             return;
         }
-        const media = el(video ? 'video' : 'img');
-        if (url.startsWith('blob:')) media.dataset.ambRating = 'unknown';
-        if (video) Object.assign(media, { muted: true, autoplay: true, loop: true, playsInline: true });
-        else media.alt = '';
-        media.src = url;
-        preview.append(media);
+        if (video) {
+            mountCover(preview, url, { player: 'hover', video, imageUrl: url.startsWith('blob:') ? url : undefined,
+                fallback: () => preview.replaceChildren(el('span', 'anomalous-medit-cover-empty', t('modelCoverUnavailable'))) });
+        } else {
+            const img = el('img');
+            img.alt = '';
+            img.src = url;
+            preview.append(img);
+        }
+        if (url.startsWith('blob:')) preview.querySelector('img, video').dataset.ambRating = 'unknown';
     };
     const choose = (tile, url, change, note, video) => {
         choices.querySelectorAll('.is-selected').forEach(other => other.classList.remove('is-selected'));
@@ -113,7 +118,7 @@ function coverSide(parent, model, place, pick, toGallery) {
         }
         return node;
     };
-    const thumbOf = url => `${url}&variant=${VIDEO.test(url) ? 'poster' : 'card'}`;
+    const thumbOf = url => `${url}&variant=${isVideoCover(url) ? 'poster' : 'card'}`;
 
     const current = model.preview_url || '';
     const now = tile(t('modelEditCoverNow'), current ? thumbOf(current) : '', () => choose(now, current, null, ''), 'is-selected');
@@ -374,6 +379,7 @@ export function showEditModal(model) {
         lockReveals();
         cover.dispose();
         overlay.remove();
+        uncoverPages(overlay);
     }
     /** Whether the changes not saved may go: yes at once when there are none, else the user's answer
      * (Keep editing, Esc or Cancel keep them, and the focus goes back where it was). */
@@ -484,5 +490,6 @@ export function showEditModal(model) {
         }
     });
     document.body.append(overlay);
+    coverPages(overlay);
     nameInput.focus();
 }

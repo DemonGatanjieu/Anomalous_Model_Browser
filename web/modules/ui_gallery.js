@@ -6,7 +6,9 @@
 
 import { translate as t } from './locales.js';
 import { modelPlace, modelPlaceLabel } from './model_location.js';
-import { createGalleryCard, galleryCardReturn } from './ui_gallery_card.js';
+import { modelName } from './model_names.js';
+import { button, el } from './ui_dom.js';
+import { createGalleryCard, galleryCardReturn, leaveCoverChoosing } from './ui_gallery_card.js';
 import { showGalleryViewer } from './ui_gallery_viewer.js';
 import { loadKeptImages } from './image_keep.js';
 import { createSearchChips } from './ui_search_chips.js';
@@ -224,61 +226,27 @@ export async function loadGalleryImages(page = 1, reset = false, { refresh = res
         }
     }
 
+/** The gallery as the place to choose a model's cover from: a press on a picture takes it, the way back leads to the editor. */
 export function showGallerySelectMode(model) {
         this.gallerySelectModel = { ...model, ...modelPlace(this, model) };
         this.grid.style.display = 'none';
         this.detailPanel.style.display = 'none';
         this.galleryPanel.style.display = 'flex';
         this.galleryPanel.classList.add('is-cover-selecting');
-        let banner = document.getElementById('anomalous-gallery-select-banner');
-        if (!banner) {
-            banner = document.createElement('div');
-            banner.id = 'anomalous-gallery-select-banner';
-            banner.style.background = '#28a745';
-            banner.style.color = '#fff';
-            banner.style.padding = '10px';
-            banner.style.textAlign = 'center';
-            banner.style.fontWeight = 'bold';
-            banner.style.position = 'sticky';
-            banner.style.top = '0';
-            banner.style.zIndex = '1000';
-            this.galleryPanel.insertBefore(banner, this.galleryPanel.firstChild);
-        }
-        banner.style.display = 'block';
-        banner.replaceChildren();
-        const bannerPrefix = document.createTextNode(t('gallerySelectingCoverPrefix'));
-        const bannerModel = document.createElement('span');
-        bannerModel.textContent = modelPlaceLabel(this.gallerySelectModel);
-        bannerModel.style.overflowWrap = 'anywhere';
-        bannerModel.style.color = '#ff0';
-        const bannerSuffix = document.createTextNode(t('gallerySelectingCoverSuffix'));
-        const cancelSelect = document.createElement('button');
-        cancelSelect.id = 'anomalous-cancel-select';
-        cancelSelect.textContent = t('galleryCancel');
-        cancelSelect.style.marginLeft = '15px';
-        cancelSelect.style.color = '#000';
-        cancelSelect.style.background = '#fff';
-        cancelSelect.style.border = 'none';
-        cancelSelect.style.padding = '2px 8px';
-        cancelSelect.style.borderRadius = '4px';
-        cancelSelect.style.cursor = 'pointer';
-        banner.append(bannerPrefix, bannerModel, bannerSuffix, cancelSelect);
-
-        cancelSelect.onclick = () => {
-            const tempModel = this.gallerySelectModel;
-            this.gallerySelectModel = null;
-            this.galleryPanel.classList.remove('is-cover-selecting');
-            banner.style.display = 'none';
+        this.galleryPanel.querySelector('.anomalous-cover-choosing')?.remove();
+        const back = button('anomalous-detail-back', t('galleryCoverBack'), () => {
+            const chosenFor = this.gallerySelectModel;
+            leaveCoverChoosing(this);
             this.galleryPanel.style.display = 'none';
-            if (this.currentDetailModel) {
-                this.detailPanel.style.display = 'flex';
-            } else {
-                this.grid.style.display = 'grid';
-            }
-            if (tempModel) {
-                this.showEditModal(tempModel);
-            }
-        };
+            if (this.currentDetailModel) this.detailPanel.style.display = 'flex';
+            else this.grid.style.display = 'grid';
+            this.showEditModal(chosenFor);
+        }, t('detailBackHint'));
+        const say = el('strong', '', t('galleryCoverChoosing', { name: modelName(model.metadata, model.filename) }));
+        say.title = modelPlaceLabel(this.gallerySelectModel);
+        const bar = el('div', 'anomalous-cover-choosing');
+        bar.append(back, say);
+        this.galleryPanel.prepend(bar);
 
         if (!this.galleryLoaded) {
             this.loadGalleryImages(1, true);

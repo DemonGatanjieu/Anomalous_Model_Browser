@@ -414,17 +414,17 @@
 }
 
 /* Models: the folder names are short; a long one ends in … with the whole name on hover. */
-#anomalous-container.anomalous-has-rail[data-page="models"]:not(.anomalous-shell-narrow) #anomalous-sidebar-wrapper {
+#anomalous-container.anomalous-has-rail[data-page="models"]:not(.anomalous-shell-narrow, .anomalous-sidebar-closed, .anomalous-workspace-open, .anomalous-outputs-open) #anomalous-sidebar-wrapper {
     width: 200px;
 }
 
 /* Voice-over: the cast column is narrower (11-audio-studio.css). */
-#anomalous-container.anomalous-has-rail[data-page="script"]:not(.anomalous-shell-narrow) #anomalous-sidebar-wrapper {
+#anomalous-container.anomalous-has-rail[data-page="script"]:not(.anomalous-shell-narrow, .anomalous-sidebar-closed, .anomalous-workspace-open, .anomalous-outputs-open) #anomalous-sidebar-wrapper {
     width: 176px;
 }
 
 #anomalous-container.anomalous-has-rail.anomalous-sidebar-closed #anomalous-sidebar-wrapper,
-#anomalous-container.anomalous-has-rail.anomalous-workspace-open #anomalous-sidebar-wrapper {
+#anomalous-container.anomalous-has-rail:is(.anomalous-workspace-open, .anomalous-outputs-open) #anomalous-sidebar-wrapper {
     width: 0;
     margin-right: 0;
     margin-left: 0;
@@ -469,13 +469,13 @@
     background: var(--amb-lt-scrim, rgba(0, 0, 0, 0.45));
 }
 
-/* Workspaces (recipes, notes, materials) leave the rail visible. */
-#anomalous-container.anomalous-has-rail > .anomalous-nb-modal {
+/* Workspaces (recipes, notes, materials) and a model's outputs leave the rail visible. */
+#anomalous-container.anomalous-has-rail > :is(.anomalous-nb-modal, .amb-history-panel) {
     left: 60px;
     width: calc(100% - 60px);
 }
 
-#anomalous-container.anomalous-docked.anomalous-has-rail > .anomalous-nb-modal {
+#anomalous-container.anomalous-docked.anomalous-has-rail > :is(.anomalous-nb-modal, .amb-history-panel) {
     width: calc(100% - 66px); /* stops at the right edge (00-foundation-models.css) */
 }
 

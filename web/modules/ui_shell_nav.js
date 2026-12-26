@@ -19,6 +19,7 @@ import { renderActivityPage } from './ui_activity.js';
 import { renderAiWorkbench, watchAiTasks } from './ui_ai_workbench.js';
 import { watchForUser } from './ui_ai_notify.js';
 import { openPosePicker } from './ui_pose_picker.js';
+import { leaveCoverChoosing } from './ui_gallery_card.js';
 import { showPromptPage } from './ui_prompt_composer.js';
 import { railPageForKey } from './shell_open_rules.js';
 import { visibleRailTools } from './ui_rail_tools.js';
@@ -245,10 +246,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
     };
 
     const showGallery = () => {
-        owner.gallerySelectModel = null;
-        owner.galleryPanel.classList.remove('is-cover-selecting');
-        const selectBanner = document.getElementById('anomalous-gallery-select-banner');
-        if (selectBanner) selectBanner.style.display = 'none';
+        leaveCoverChoosing(owner);
         owner.galleryPanel.style.display = 'flex';
         void owner.refreshGalleryImages();
     };

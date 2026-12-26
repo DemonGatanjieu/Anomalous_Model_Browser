@@ -9,6 +9,7 @@
 }
 
 .anomalous-node-model-cover {
+    position: relative;
     display: grid;
     align-self: start;
     place-items: center;
@@ -21,7 +22,7 @@
     font-size: 12px;
 }
 
-.anomalous-node-model-cover > :is(img, video) {
+.anomalous-node-model-cover > :is(img, .anomalous-cover-clip) {
     display: block;
     width: 100%;
     height: 100%;

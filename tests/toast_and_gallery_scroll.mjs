@@ -201,6 +201,7 @@ const stubs = new Map([
             return card;
         }
         export const galleryCardReturn = () => () => {};
+        export const leaveCoverChoosing = () => {};
     `],
     ['virtual:ui_gallery_viewer.js', 'export const showGalleryViewer = () => {};'],
     ['virtual:image_keep.js', 'export const loadKeptImages = async () => new Map();'],

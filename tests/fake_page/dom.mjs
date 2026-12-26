@@ -190,9 +190,10 @@ export function installPage({ fetch, lang = 'zh' } = {}) {
     const body = new El('body');
     const documentElement = new El('html');
     const listeners = {};
+    const ownTags = new Map(); // custom elements: made, never told they are on the page
     const document = {
         body, documentElement, activeElement: body, listeners,
-        createElement: tag => new El(tag),
+        createElement: tag => new (ownTags.get(tag) || El)(tag),
         createTextNode: text => new Text(text),
         createDocumentFragment: () => new El('fragment'),
         addEventListener(type, listener, options) { listen(this, type, listener, options); },
@@ -205,6 +206,8 @@ export function installPage({ fetch, lang = 'zh' } = {}) {
     const store = new Map([['anomalous_lang', lang]]);
     Object.assign(globalThis, {
         window: globalThis, document, fetch,
+        HTMLElement: El,
+        customElements: { get: tag => ownTags.get(tag), define: (tag, made) => ownTags.set(tag, made) },
         listeners: {},
         localStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)), removeItem: key => store.delete(key) },
         requestAnimationFrame: callback => setTimeout(callback, 0),

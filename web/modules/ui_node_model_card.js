@@ -10,20 +10,26 @@ import { modelName, followModelNames } from './model_names.js';
 import { modelNameSwitch } from './ui_model_name_switch.js';
 import { renderLoraWordsCard } from './ui_lora_words_card.js';
 import { markModelVeil } from './media_veils.js';
+import { isVideoCover, mountCover } from './ui_model_cover.js';
 import { button, el } from './ui_dom.js';
 
 const WORD_PACK_TYPES = new Set(['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf']);
-const VIDEO = /\.(mp4|webm)(?:$|\?|&|#)/i;
 
-function drawCover(cover, model) {
+/** The cover; a video plays as Settings → Video covers says, with a play / pause button. */
+function drawCover(owner, cover, model) {
     if (!model?.preview_url) {
         cover.textContent = t('doctorNoPreview');
         return;
     }
     markModelVeil(cover, model); // set to 「不显示」 or hidden by hand: only its name shows
-    const picture = el(VIDEO.test(model.preview_url) ? 'video' : 'img');
-    if (picture.tagName === 'VIDEO') Object.assign(picture, { muted: true, loop: true, autoplay: true, playsInline: true });
-    else picture.alt = '';
+    if (isVideoCover(model.preview_url)) {
+        cover.replaceChildren();
+        mountCover(cover, model.preview_url, { player: owner.energySaving ? 'hover' : 'on',
+            fallback: () => { cover.textContent = t('assistantPreviewFailed'); } });
+        return;
+    }
+    const picture = el('img');
+    picture.alt = '';
     picture.src = model.preview_url;
     cover.replaceChildren(picture);
 }
@@ -87,7 +93,7 @@ export async function renderModelCard(owner, node, widget, container, extra = []
     }
     if (signal?.aborted) return;
     const model = found?.status === 'success' ? found.model : null;
-    if (found) drawCover(cover, model);
+    if (found) drawCover(owner, cover, model);
     if (model) acts.firstChild.after(button('anomalous-node-btn', t('doctorProfile'), () => openModelPage(owner, found)));
     meta = model?.metadata || null;
     if (meta) {

@@ -11,6 +11,7 @@ import { lockReveals, setProtectedSource, visibility } from './ui_visibility.js'
 import { mediaRef } from './media_visibility.js';
 import { anyVeil } from './media_veils.js';
 import { formatSize } from './file_size.js';
+import { coverPages, uncoverPages } from './ui_video_rest.js';
 
 /** Where a picture address is shown from: an output picture's (`/view?…&type=output`) through output_preview, others as they are. */
 export function shownUrl(src) {
@@ -106,6 +107,7 @@ export function showGalleryViewer(src, isVideo = false) {
             lockReveals();
             resetTransform();
             viewer.stopVideo();
+            uncoverPages(viewer);
         };
         const closeViewer = () => {
             stop();
@@ -185,5 +187,6 @@ export function showGalleryViewer(src, isVideo = false) {
         img.style.cursor = 'grab';
     }
 
+    coverPages(viewer);
     if (!viewer.open) viewer.showModal();
 }

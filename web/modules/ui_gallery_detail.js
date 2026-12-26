@@ -38,6 +38,7 @@ import {
 } from './material_inspector.js';
 import { parsePngMetadataFromUrl } from './png_metadata.js';
 import { shownUrl } from './ui_gallery_viewer.js';
+import { coverPages, uncoverPages } from './ui_video_rest.js';
 
 // Inputs that keep the focus after a click but take no typing: the arrows and A / D still
 // switch pictures after a node's checkbox in All parameters was ticked.
@@ -200,7 +201,10 @@ function dismissWorkbench() {
     wb.returnFromModel?.();
     if (wb.panZoom) wb.panZoom.cleanup();
     if (wb.abortController) wb.abortController.abort();
-    if (wb.overlay) wb.overlay.remove();
+    if (wb.overlay) {
+        wb.overlay.remove();
+        uncoverPages(wb.overlay);
+    }
     if (wb.onKeyDown) window.removeEventListener('keydown', wb.onKeyDown);
     const returnFocus = wb.returnFocus;
     wb = null;
@@ -544,6 +548,7 @@ export async function showImageWorkbench(owner, sourceImage, imageUrl, options =
     dialog.appendChild(bodyContainer);
     overlay.appendChild(dialog);
     document.body.appendChild(overlay);
+    coverPages(overlay);
 
     // Keyboard navigation listener
     const onKeyDown = (e) => {

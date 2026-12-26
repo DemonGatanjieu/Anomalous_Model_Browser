@@ -77,6 +77,54 @@ assert(tiny.child.paused);
 tiny.disconnectedCallback();
 assert.equal(tiny.child.src, undefined);
 
+// ---- with a play / pause button (Current node, the editor) ----
+const oldCreate = document.createElement;
+class Button { constructor() { this.attributes = {}; } setAttribute(key, value) { this.attributes[key] = value; } replaceChildren() {} }
+document.createElement = tag => {
+    if (tag === 'button') return new Button();
+    if (tag !== 'video') return tags.has(tag) ? oldCreate(tag) : { style: {}, setAttribute() {}, append() {} };
+    const video = Object.assign(new EventTarget(), oldCreate('video'), { dataset: {} });
+    const { play, pause } = video;
+    video.play = function () { play.call(this); this.dispatchEvent(new Event('play')); return Promise.resolve(); };
+    video.pause = function () { pause.call(this); this.dispatchEvent(new Event('pause')); };
+    return video;
+};
+document.createElementNS = () => ({ setAttribute() {}, append() {} });
+function player(plays) {
+    const box = new HTMLElement(), children = [];
+    box.append = child => children.push(child);
+    mountCover(box, raw, { fallback, player: plays });
+    const [cover, button] = children;
+    cover.connectedCallback();
+    intersect(cover, true);
+    return { box, cover, button, video: cover.child, press: () => button.onclick({ stopPropagation() {} }), point: on => box.dispatchEvent(new Event(on ? 'mouseenter' : 'mouseleave')) };
+}
+const still = player('hover');
+assert.equal(still.video.paused, true, 'at rest until the pointer is on it');
+still.point(true);
+assert.equal(still.video.paused, false);
+const playingName = still.button.title;
+still.press();
+assert.equal(still.video.paused, true, 'paused though the pointer is on it');
+assert.notEqual(still.button.title, playingName, 'the button says what it does now');
+still.point(false);
+still.point(true);
+assert.equal(still.video.paused, true, 'paused by hand: the pointer does not start it again');
+still.press();
+still.point(false);
+assert.equal(still.video.paused, false, 'played by hand: it goes on without the pointer');
+intersect(still.cover, false);
+assert.equal(still.video.paused, true, 'out of view it stops');
+intersect(still.cover, true);
+assert.equal(still.video.paused, false, 'and goes on in view');
+const alone = player('on');
+assert.equal(alone.video.paused, false, 'set to always play, it starts by itself');
+alone.press();
+intersect(alone.cover, false);
+intersect(alone.cover, true);
+assert.equal(alone.video.paused, true, 'paused by hand it stays so');
+document.createElement = oldCreate;
+
 const target = '/image?filename=T.mp4';
 const models = { byPath: new Map([['a/target.gguf', { filename: 'target.gguf', preview_url: target }]]) };
 const entry = { sources: [{ signature: 's', image: { filename: 'saved.png' } }] };

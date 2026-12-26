@@ -18,6 +18,7 @@ import { anomalousAlert } from "./ui_dialog.js";
 import { loadVeils, offered, onVeils } from "./media_veils.js";
 import { customChoice, visibility } from "./ui_visibility.js";
 import { showsHiddenItems } from "./media_visibility.js";
+import { coverPages, uncoverPages } from "./ui_video_rest.js";
 
 const LORA_NODE_KEY = 'anomalous_insert_lora_node'; // the LoRA node last chosen here
 // A third-party LoRA node settles just after it appears: Easy-Use hides its spare rows on a timer, rgthree fills in on being drawn.
@@ -139,6 +140,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
             window.removeEventListener('keydown', onEscape, true);
             stopMedia(modal);
             modal.remove();
+            uncoverPages(modal);
             if (!document.querySelector('.anomalous-picker-overlay')) document.documentElement.classList.remove('anomalous-picker-open');
         };
 
@@ -241,14 +243,13 @@ export function _openGalleryReplacer(node, w, options = {}) {
         const packBar = createPickerPackBar();
         const loraNode = { loraNode: localStorage.getItem(LORA_NODE_KEY) };
         if (!isInstalled(loraNodeKind(loraNode.loraNode))) loraNode.loraNode = 'core';
-        if (mode === 'insert') footer.append(selectionText, createLoraNodeChoice(loraNode, () => localStorage.setItem(LORA_NODE_KEY, loraNode.loraNode)));
-        else footer.append(selectionText);
+        footer.append(selectionText, ...(mode === 'insert' ? [createLoraNodeChoice(loraNode, () => localStorage.setItem(LORA_NODE_KEY, loraNode.loraNode))] : []));
         if (supportsPacks) footer.append(packBar.element, loraSyncTicks({ showWeight: pickerType.isLora }));
         footer.append(cancelBtn, confirmBtn);
         modal.appendChild(footer);
         // Opened from the canvas's right-click menu the browser is closed, so the floating button would sit on the picker's head.
         document.documentElement.classList.add('anomalous-picker-open');
-        document.body.appendChild(modal);
+        coverPages(document.body.appendChild(modal));
 
         let folderCounts = new Map();
         // A model set to 「不显示」 is not offered, but the one the node holds stays, covered (media_veils.js).

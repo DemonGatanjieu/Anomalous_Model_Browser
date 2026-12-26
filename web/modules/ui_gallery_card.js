@@ -50,6 +50,13 @@ function button(className, title, onClick) {
 
 const sameItem = (item, image) => item.filename === image.filename && item.subfolder === image.subfolder;
 
+/** The gallery is itself again: its cards open their picture. */
+export function leaveCoverChoosing(owner) {
+    owner.gallerySelectModel = null;
+    owner.galleryPanel.classList.remove('is-cover-selecting');
+    owner.galleryPanel.querySelector('.anomalous-cover-choosing')?.remove();
+}
+
 /** Uses the image as the cover of the model being given one (the gallery's cover mode). */
 async function useAsCover(owner, image) {
     const model = owner.gallerySelectModel;
@@ -72,10 +79,7 @@ async function useAsCover(owner, image) {
         return;
     }
     if (owner.gallerySelectModel !== model) return;
-    owner.gallerySelectModel = null;
-    const banner = document.getElementById('anomalous-gallery-select-banner');
-    if (banner) banner.style.display = 'none';
-    owner.galleryPanel.classList.remove('is-cover-selecting');
+    leaveCoverChoosing(owner);
     owner.galleryPanel.style.display = 'none';
     if (owner.currentDetailModel) owner.detailPanel.style.display = 'flex';
     else owner.grid.style.display = 'grid';

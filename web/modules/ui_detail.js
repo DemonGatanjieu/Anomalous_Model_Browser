@@ -8,6 +8,7 @@ import { resolveLocale, translate as t } from './locales.js';
 import { lockReveals, setProtectedSource } from './ui_visibility.js';
 import { introFolded, introLanguage, keepIntroFolded, paragraphsOf } from './detail_intro.js';
 import { applyDetailVideoPrefs } from './detail_video_prefs.js';
+import { playWhileSeen } from './ui_video_rest.js';
 import { escapeHtml, setSafeRichHtml } from './safe_dom.js';
 import { renderInferredNote } from './model_source.js';
 import { createModelFileFoot, modelPlace, refreshModelDetail } from './model_location.js';
@@ -129,6 +130,7 @@ export function showDetail(model) {
                     video.style.height = '100%';
                     video.style.objectFit = 'contain';
                     leftPanel.appendChild(video);
+                    playWhileSeen(video);
                 } else {
                     const img = document.createElement('img');
                     setProtectedSource(img, model.preview_url);

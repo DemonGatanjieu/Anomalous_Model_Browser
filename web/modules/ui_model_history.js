@@ -8,6 +8,8 @@ import { outputThumbnail } from './ui_kept_toast.js';
 import { showImageWorkbench } from './ui_gallery_detail.js';
 import { anomalousConfirm, anomalousAlert } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { modelName } from './model_names.js';
+import { coverPages, uncoverPages } from './ui_video_rest.js';
 
 const PAGE = 36;
 
@@ -93,6 +95,7 @@ async function setCover(owner, model, image) {
     }
 }
 
+/** All the pictures made with a model: a page over the one it was opened from, with the way back at its top left. The rail and header stay. */
 export function showGeneratedGallery(model) {
     this.closeModelHistory?.();
     const returnFocus = document.activeElement;
@@ -100,16 +103,15 @@ export function showGeneratedGallery(model) {
     const panel = document.createElement('section');
     panel.id = 'anomalous-generated-gallery-overlay';
     panel.className = 'amb-history-panel';
-    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('role', 'region');
     const head = text(panel, 'header', '', 'amb-history-head');
-    const name = model.metadata?.custom_name || String(model.name || model.filename).replace(/\.(safetensors|sft|gguf|ckpt|pt|pth|bin)$/i, '');
-    const heading = text(head, 'h2', t('galleryHistoryTitle', { name }), 'amb-history-heading');
+    const back = button(head, t('detailBack'), () => this.closeModelHistory(), 'anomalous-detail-back');
+    back.title = t('detailBackHint');
+    const heading = text(head, 'h2', t('galleryHistoryTitle', { name: modelName(model.metadata, model.filename) }), 'amb-history-heading');
+    heading.title = model.filename;
     heading.id = 'amb-history-title';
     panel.setAttribute('aria-labelledby', heading.id);
     const refresh = button(head, t('refresh'), () => load({ force: true }));
-    const close = button(head, '×', () => this.closeModelHistory(), 'amb-history-close');
-    close.title = `${t('close')} (Esc)`;
-    close.setAttribute('aria-label', t('close'));
     const tools = text(panel, 'div', '', 'amb-history-tools');
     const filter = document.createElement('input');
     filter.type = 'search';
@@ -158,23 +160,34 @@ export function showGeneratedGallery(model) {
         updateAfterSave();
     });
     const container = this.modal.querySelector('#anomalous-container');
-    const below = [...container.children].filter(child => !child.inert);
+    const content = container.querySelector('#anomalous-content');
+    const below = [...container.children, ...content.children]
+        .filter(child => !child.inert && child !== content && !child.matches('#anomalous-rail, #anomalous-header'));
+    const railFolded = !container.querySelector('#anomalous-rail').getClientRects().length;
+    if (railFolded) this.peekRail(true);
     this.suspendModelHistory = suspended => {
         panel.hidden = suspended;
+        container.classList.toggle('anomalous-outputs-open', !suspended);
+        (suspended ? uncoverPages : coverPages)(panel);
         for (const child of below) child.inert = !suspended;
     };
     this.suspendModelHistory(false);
     this.closeModelHistory = () => {
         scope.dispose();
         lockReveals();
+        const focused = document.activeElement;
+        const takesFocus = focused === document.body || panel.contains(focused); // not from the rail or the search box
         panel.remove();
+        container.classList.remove('anomalous-outputs-open');
+        uncoverPages(panel);
+        if (railFolded) this.peekRail(false);
         for (const child of below) child.inert = false;
         this.closeModelHistory = null;
         this.suspendModelHistory = null;
-        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+        if (takesFocus && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
     container.append(panel);
-    close.focus();
+    back.focus();
     async function load({ force = false, background = false, edge } = {}) {
         pendingSave = false;
         clearTimeout(timer);

@@ -213,7 +213,7 @@
   the cards moving, and draws the details' row of the versions here;
   `ui_civitai_versions.js` lists the page's versions on Civitai when asked, each opened or
   downloaded beside this one (`tests/model_versions.mjs`, styles `styles/49-model-versions.css`). `ui_gallery.js` (cards in
-  `ui_gallery_card.js`, filters in `gallery_filter.js` / `ui_gallery_filter.js`, the large view in `ui_gallery_viewer.js`) and `ui_gallery_detail.js` own generated-output browsing and workbench lifecycle,
+  `ui_gallery_card.js`, filters in `gallery_filter.js` / `ui_gallery_filter.js`, the large view in `ui_gallery_viewer.js`, choosing a model's cover with its own bar and way back to the editor) and `ui_gallery_detail.js` own generated-output browsing and workbench lifecycle,
   with stage interaction in `ui_image_stage.js` and metadata tabs in
   `ui_image_inspector.js`.
 - `ui_recipes.js` / `ui_recipe_detail.js` and `ui_notebooks.js`
@@ -493,7 +493,7 @@
   each file goes. `file_size.js` says a file's size in KB/MB/GB, without imports: a module low
   in the import graph (the gallery's viewer) takes it from there, not from a page module. `ui_node_assistant.js` owns the current-node panel (the node's name and
   place, LoRA insertion, its sections), `ui_node_model_card.js` is the card of a model the node loads (cover, name, change it,
-  its page, the LoRA buttons when it is the node's only model, words, note and works; styles in `styles/92-node-model.css`), `ui_node_model_picker.js` owns native combo
+  its page, the LoRA buttons when it is the node's only model, words, note and works; styles in `styles/92-node-model.css`, a video cover's button in `styles/93-cover-play.css`), `ui_node_model_picker.js` owns native combo
   replacement (its cards are the models page's card face, `ui_grid.js` `modelCardFace`), `ui_node_parameters.js` renders the panel's parameters section (each saved
   set as a card or side-by-side column). Both views share the differences-only preference
   (`anomalous_node_params_only_v2`, on by default). Cards group by workflow, combo or material,

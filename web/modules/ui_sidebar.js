@@ -27,6 +27,7 @@ import { createModelSearch } from './ui_model_search.js';
 import { attachModelDrop } from './ui_model_import.js';
 import { installCanvasNodeHint } from './ui_canvas_node_hint.js';
 import { icon } from './ui_ai_icons.js';
+import { coverPages, uncoverPages } from './ui_video_rest.js';
 
 const SIDEBAR_ICONS = {
     DOCK: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`,
@@ -250,7 +251,11 @@ export function createDOM() {
         // setting its display, so the container gets a class for it; CSS matching the style
         // attribute inside :has() makes every inline-style write on the page recalc all
         // styles (issue #22, canvas at 2-3 fps).
-        const syncWorkspaceOpen = () => container.classList.toggle('anomalous-workspace-open', this.nbPanel.style.display === 'flex');
+        const syncWorkspaceOpen = () => {
+            const open = this.nbPanel.style.display === 'flex';
+            container.classList.toggle('anomalous-workspace-open', open);
+            (open ? coverPages : uncoverPages)(this.nbPanel);
+        };
         new MutationObserver(syncWorkspaceOpen).observe(this.nbPanel, { attributes: true, attributeFilter: ['style'] });
         this.modal.appendChild(container);
 

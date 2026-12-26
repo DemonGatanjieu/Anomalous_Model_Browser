@@ -119,7 +119,7 @@ export function bindBrowserEscape(owner) {
         if ([...document.querySelectorAll('[data-anomalous-escape]')].some(el => el.getClientRects().length)) return;
         // Voice-over lets go of its picked lines with this Esc (ui_script_director.js).
         if (owner.modal.querySelector('.anomalous-sd-line-card.is-picked')) return;
-        // A model's Outputs window lies over its details inside the browser: Esc closes it, as its ✖ does.
+        // A model's outputs lie over its details inside the browser: Esc goes back from them first.
         if (owner.closeModelHistory && !owner.modal.querySelector('.amb-history-panel')?.hidden) {
             owner.closeModelHistory();
             return;

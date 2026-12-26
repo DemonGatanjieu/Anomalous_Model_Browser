@@ -30,8 +30,9 @@ export function matchesModelQuery(model, query) {
     return words.every(word => text.includes(word));
 }
 
-/** Back from a model's page to the grid, where the results are. */
+/** Back from a model's page, or its outputs over it, to the grid, where the results are. */
 function leaveDetail(owner) {
+    owner.closeModelHistory?.();
     if (!owner.currentDetailModel) return;
     owner.stopMediaInContainer?.(owner.detailPanel);
     owner.detailPanel.replaceChildren();

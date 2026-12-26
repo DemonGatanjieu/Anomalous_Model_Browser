@@ -1,3 +1,6 @@
+import { icon } from './ui_ai_icons.js';
+import { translate as t } from './locales.js';
+
 /** Model thumbnails use the server's card/poster variants. Only a visible video with
  * no usable poster, or one the user plays, needs the original file. */
 export const isVideoCover = url => /\.(mp4|webm|mov|avi|mkv)(?:[?&#]|$)/i.test(url);
@@ -10,10 +13,16 @@ export function coverVariant(url, variant) {
     return (query < 0 ? path : path.slice(0, query)) + '?' + params + (fragment === undefined ? '' : '#' + fragment);
 }
 
+/** ui_visibility.js starts such a video once its rating lets it show. */
+function playsByItself(video, on) {
+    if (on) video.dataset.anomalousAutoplay = 'true';
+    else delete video.dataset.anomalousAutoplay;
+}
+
 const tag = 'anomalous-cover-video';
 let observer;
 
-function videoCover(url, hoverTarget, onError, posterUrl) {
+function videoCover(url, hoverTarget, onError, posterUrl, plays) {
     if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {
         connectedCallback() {
             const { video, raw, target } = this;
@@ -31,11 +40,19 @@ function videoCover(url, hoverTarget, onError, posterUrl) {
                 attach();
                 video.play().catch(() => {}); // A quick exit can interrupt the play promise.
             };
+            const hoverPlay = () => { if (this.plays === 'hover') play(); };
             const rest = () => {
+                if (this.plays !== 'hover') return;
                 if (this.noPoster) {
                     video.pause();
                     video.currentTime = 0;
                 } else release(); // restores the poster and stops buffering
+            };
+            this.toggle = () => {
+                this.plays = video.paused ? 'on' : 'off'; // by hand, so the pointer changes nothing any more
+                playsByItself(video, this.plays === 'on');
+                if (this.plays === 'on') play();
+                else video.pause();
             };
             let probe;
             this.visible = visible => {
@@ -56,8 +73,9 @@ function videoCover(url, hoverTarget, onError, posterUrl) {
                     };
                     probe.src = this.still;
                 }
+                if (this.plays === 'on') play();
             };
-            target?.addEventListener('mouseenter', play);
+            target?.addEventListener('mouseenter', hoverPlay);
             target?.addEventListener('mouseleave', rest);
             observer ??= new IntersectionObserver(entries => {
                 for (const entry of entries) {
@@ -68,10 +86,10 @@ function videoCover(url, hoverTarget, onError, posterUrl) {
             observer.observe(this);
             this.dispose = () => {
                 observer.unobserve(this);
-                target?.removeEventListener('mouseenter', play);
+                target?.removeEventListener('mouseenter', hoverPlay);
                 target?.removeEventListener('mouseleave', rest);
                 if (probe) probe.onload = probe.onerror = null;
-                this.visible = null;
+                this.visible = this.toggle = null;
                 this.inView = false;
                 release();
             };
@@ -86,18 +104,48 @@ function videoCover(url, hoverTarget, onError, posterUrl) {
         if (clip.noPoster && video.paused) video.currentTime = 0.001; // request a displayable first frame
     };
     if (!posterUrl) video.preload = 'metadata';
-    Object.assign(clip, { className: 'anomalous-cover-clip', video, raw: url, target: hoverTarget, still: posterUrl, noPoster: !posterUrl });
+    Object.assign(clip, { className: 'anomalous-cover-clip', video, raw: url, target: hoverTarget, still: posterUrl, noPoster: !posterUrl, plays });
     clip.append(video);
     return clip;
 }
 
-/** Pass an existing thumbnail as imageUrl for stored outputs/assets. Tiny icons use hoverTarget: null. */
-export function mountCover(box, url, { fallback, imageUrl, hoverTarget = box }) {
+/** The play / pause button in a cover's corner, always shown: a touch screen has no pointer to play it with. */
+function playButton(clip) {
+    const { video } = clip;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'anomalous-cover-play';
+    const show = () => {
+        const label = t(video.paused ? 'coverPlay' : 'coverPause');
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.replaceChildren(icon(video.paused ? 'play' : 'pause', 16));
+    };
+    video.addEventListener('play', show);
+    video.addEventListener('pause', show);
+    video.addEventListener('emptied', show); // let go of while playing, it says no 'pause'
+    button.onclick = (event) => {
+        event.stopPropagation();
+        clip.toggle?.();
+    };
+    show();
+    return button;
+}
+
+/**
+ * Pass an existing thumbnail as imageUrl for stored outputs/assets. Tiny icons use hoverTarget: null.
+ * `player`: a video plays while the pointer is on it ('hover') or by itself ('on'), and has a play / pause button.
+ * `video`: says what an address without a file name (a blob) holds.
+ */
+export function mountCover(box, url, { fallback, imageUrl, hoverTarget = box, player, video = isVideoCover(url) }) {
     if (!url) return fallback();
-    if (isVideoCover(url)) {
+    if (video) {
         // An asset route can supply a separate still, or just the raw file.
         const poster = imageUrl === url ? '' : imageUrl || coverVariant(url, 'poster');
-        box.append(videoCover(url, hoverTarget, fallback, poster));
+        const clip = videoCover(url, hoverTarget, fallback, poster, player || 'hover');
+        if (player === 'on') playsByItself(clip.video, true);
+        box.append(clip);
+        if (player) box.append(playButton(clip));
         return;
     }
     const img = document.createElement('img');

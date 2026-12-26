@@ -203,7 +203,7 @@ The main surfaces are:
   file keeps the workflow's name. When a download ends, the model lists reload, nodes
   still naming that model get the file (one Ctrl+Z step each), and once nothing is
   downloading the new files are scanned in one targeted scan.
-  `ui_node_assistant.js` owns the current-node panel, `ui_node_model_card.js` its model cards. `ui_model_history.js` owns its recent output thumbnails and the model detail history, with paged results and direct workbench navigation. While the panel is open, a decrease
+  `ui_node_assistant.js` owns the current-node panel, `ui_node_model_card.js` its model cards. `ui_model_history.js` owns its recent output thumbnails and the model's outputs page (over the page it was opened from, beside the rail and under the header, which stay usable; Back at its top left: `tests/model_outputs_page.mjs`), with paged results and direct workbench navigation. While the panel is open, a decrease
   in ComfyUI's queue refreshes the top of the first page. Reading further down,
   focusing a card or filter, and opening the workbench keep the current view in place.
   Both the Works grid and the workbench use the displayed page’s boundary bookmarks when crossing pages.
@@ -283,7 +283,8 @@ Grid video sources are attached only near the viewport and then follow the
 configured `always` or `hover` behavior with muted, loop, and plays-inline
 attributes.
 
-- `ui_model_cover.js` renders model covers in Current node, the AI workbench, search and hover-mode model grids. A connected video checks its poster when visible. Hover attaches the raw file. If the poster cannot be decoded, metadata supplies a first frame even on small static icons. Leaving view or removing the element releases the source.
+- `ui_model_cover.js` renders model covers in Current node, the AI workbench, search and hover-mode model grids. A connected video checks its poster when visible. Hover attaches the raw file. If the poster cannot be decoded, metadata supplies a first frame even on small static icons. Leaving view or removing the element releases the source. With `player` it also gets a play / pause button (Current node, the model editor): once pressed, the button decides and the pointer no longer does.
+- `ui_video_rest.js` keeps videos on the pages from playing unseen. A window that fills the screen over the pages (the editor, a model's outputs, the large picture and viewer, the model picker, a workspace) calls `coverPages(window)` when it opens and `uncoverPages(window)` when it closes or steps aside; the details' player is watched with `playWhileSeen()`, so it also rests on a hidden page. Only what was rested there goes on again (`tests/video_rest.mjs`).
 - `node_parameter_media.js` selects a saved set's target model from the quick index, followed by its recorded output. Cards and comparison headers use the same ordered candidates and viewer URLs.
 
 ## Model source component links
