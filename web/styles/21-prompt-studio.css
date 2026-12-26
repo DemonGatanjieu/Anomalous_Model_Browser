@@ -16,30 +16,6 @@
     min-height: 0;
 }
 
-.anomalous-prompt-page .anomalous-ps-grid {
-    grid-template-columns: clamp(240px, 20%, 320px) minmax(0, 1fr);
-}
-
-.anomalous-prompt-page .anomalous-ps-grid.has-ref {
-    grid-template-columns: clamp(240px, 20%, 320px) minmax(0, 1fr) minmax(0, 1fr);
-}
-
-/* On the page the boxes take the room there is: side by side when it is wide, sharing the height (one above the
-   other in a short window, each only as tall as fits: no scroll bar for empty space). Never shrink smaller than
-   the grid rows' own minimum height, or "LoRAs on the canvas" below would overlap the prompt box. */
-.anomalous-prompt-page .anomalous-ps-boxes {
-    display: grid;
-    flex: 1 1 0%;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-    grid-auto-rows: minmax(156px, 1fr);
-    min-height: min-content;
-}
-
-.anomalous-prompt-page .anomalous-ps-box { min-height: 0; }
-.anomalous-prompt-page .anomalous-ps-tags { flex: 0 1 auto; align-content: flex-start; min-height: 0; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
-.anomalous-prompt-page .anomalous-ps-add { flex: 1 0 auto; }
-.anomalous-prompt-page .anomalous-ps-text { flex: 1; resize: none; }
-
 .anomalous-ps {
     container: anomalous-ps / inline-size;
     display: flex;
@@ -50,30 +26,23 @@
     font-size: 12px;
 }
 
-.anomalous-ps-top {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--amb-border);
-}
-
-.anomalous-ps-title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.anomalous-ps-top-controls {
+/* The head's line over the boxes (ui_prompt_workbench.js): what is edited, how the words are shown, where the studio
+   stands. Where it is narrow the middle part goes on a line of its own. */
+.anomalous-ps-bar,
+.anomalous-ps-place {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
     gap: 6px;
 }
+
+.anomalous-ps-bar {
+    flex: 1 0 100%;
+    order: 1;
+}
+
+.anomalous-ps-bar .anomalous-ps-keep-frame,
+.anomalous-ps-bar .anomalous-ps-keep-frame[hidden] + .anomalous-ps-mini { margin-left: auto; }
 
 .anomalous-ps-switch {
     display: inline-flex;
@@ -173,43 +142,44 @@
     color: var(--amb-danger-text);
 }
 
-/* The cards sit on the drawer's outer side, the prompt boxes beside the canvas. */
+/* The prompt boxes first, the words to add (or a card opened as a reference, in their place) under them; beside them
+   where there is room. */
 .anomalous-ps-grid {
-    display: grid;
+    display: flex;
     flex: 1;
-    grid-template-columns: 200px minmax(0, 1fr);
+    flex-direction: column;
     min-height: 0;
 }
 
-.anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-grid {
-    grid-template-columns: minmax(0, 1fr) 200px;
-}
-
-/* A card opened as a reference (ui_prompt_reference.js) sits between the cards and the boxes. */
-.anomalous-ps-grid.has-ref {
-    grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-grid.has-ref {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 200px;
-}
-
+.anomalous-ps-deck,
 .anomalous-ps-ref {
     display: flex;
+    flex: 0 0 max(170px, 36%);
     flex-direction: column;
     gap: 8px;
+    box-sizing: border-box;
+    min-width: 0;
     min-height: 0;
-    padding: 10px 12px 16px;
-    overflow-y: auto;
-    clip-path: inset(0);
-    border-right: 1px solid var(--amb-border);
+    padding: 10px 12px;
+    border-top: 1px solid var(--amb-border);
     background: var(--amb-bg-panel);
 }
 
-.anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-ref {
-    order: 1;
-    border-right: 0;
-    border-left: 1px solid var(--amb-border);
+.anomalous-ps-ref {
+    overflow-y: auto;
+    clip-path: inset(0);
+    scrollbar-width: thin;
+}
+
+@container anomalous-ps (min-width: 760px) {
+    .anomalous-ps-grid { flex-direction: row; }
+
+    .anomalous-ps-deck,
+    .anomalous-ps-ref {
+        flex-basis: clamp(250px, 24%, 330px);
+        border-top: 0;
+        border-left: 1px solid var(--amb-border);
+    }
 }
 
 .anomalous-ps-ref .anomalous-ps-role {
@@ -217,7 +187,8 @@
 }
 
 .anomalous-ps-tag.is-ref {
-    font-family: inherit;
+    font: inherit;
+    font-size: 13.5px;
     text-align: left;
     cursor: copy;
 }
@@ -229,22 +200,6 @@
 
 .anomalous-ps-ref-tick {
     color: var(--amb-ok-text);
-}
-
-.anomalous-ps-deck {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 0;
-    padding: 10px;
-    border-right: 1px solid var(--amb-border);
-    background: var(--amb-bg-panel);
-}
-
-.anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-deck {
-    order: 2;
-    border-right: 0;
-    border-left: 1px solid var(--amb-border);
 }
 
 .anomalous-ps-deck-top {
@@ -311,15 +266,20 @@
 }
 
 .anomalous-ps-cards {
-    display: flex;
+    display: grid;
     flex: 1;
-    flex-direction: column;
-    gap: 5px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    align-content: start;
+    gap: 6px;
     min-height: 0;
     padding-right: 2px;
     overflow-y: auto;
     clip-path: inset(0);
+    scrollbar-width: thin;
 }
+
+.anomalous-ps-cards-group,
+.anomalous-ps-cards-empty { grid-column: 1 / -1; }
 
 /* The column's three lists, one at a time (ui_prompt_materials.js). */
 .anomalous-ps-tabs {
@@ -398,7 +358,7 @@
 }
 
 /* A card is a notebook page: a bound spine in the role's colour with holes punched through it,
-   faint ruled lines under its first tags; the card open as the reference wears a ribbon. */
+   faint ruled lines under its first tags. */
 /* A saved prompt just kept from a picture and opened (ui_prompt_source_deck.js showSavedPrompt): marked a moment. */
 .anomalous-ps-card.is-fresh { outline: 2px solid var(--amb-link); outline-offset: 2px; transition: outline-color 0.4s ease; }
 
@@ -443,22 +403,6 @@
     transform: translateY(-1px);
 }
 
-.anomalous-ps-card.is-open {
-    border-color: color-mix(in srgb, var(--anomalous-ps-card-role) 65%, var(--amb-border));
-}
-
-/* The ribbon of the page open as the reference. */
-.anomalous-ps-card.is-open::after {
-    content: '';
-    position: absolute;
-    top: -1px;
-    right: 10px;
-    width: 9px;
-    height: 17px;
-    background: var(--amb-accent);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-}
-
 .anomalous-ps-card-head {
     display: flex;
     align-items: center;
@@ -476,10 +420,6 @@
     white-space: nowrap;
 }
 
-.anomalous-ps-card.is-open .anomalous-ps-card-head {
-    padding-right: 14px;
-}
-
 .anomalous-ps-card-role {
     flex-shrink: 0;
     padding: 0 5px;
@@ -488,10 +428,6 @@
     color: color-mix(in srgb, var(--anomalous-ps-card-role) 70%, var(--amb-text-main));
     font-size: 12px;
     line-height: 16px;
-}
-
-.anomalous-ps-card.is-open .anomalous-ps-card-role {
-    display: none;
 }
 
 .anomalous-ps-card-count {
@@ -537,25 +473,34 @@
 }
 
 .anomalous-ps-target {
+    container: anomalous-ps-target / inline-size;
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
     min-height: 0;
-    padding: 10px 12px 16px;
-    overflow-y: auto;
-    clip-path: inset(0);
+    padding: 10px 12px;
 }
 
 .anomalous-ps-target-head {
     display: flex;
     flex-shrink: 0;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+}
+
+@container anomalous-ps-target (min-width: 720px) {
+    .anomalous-ps-bar {
+        flex: 0 1 auto;
+        order: 0;
+    }
 }
 
 .anomalous-ps-target-label {
     display: flex;
-    flex: 1;
+    flex: 1 1 120px;
     align-items: center;
     gap: 4px;
     min-width: 0;
@@ -614,23 +559,35 @@
     margin: 0;
 }
 
+/* The one place that scrolls: the boxes are as tall as their words, the positive one takes the room left over. */
 .anomalous-ps-boxes {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    clip-path: inset(0);
+    scrollbar-width: thin;
 }
 
 .anomalous-ps-box {
     --anomalous-ps-role: var(--amb-border-strong);
     display: flex;
+    flex: 1 0 auto;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 10px 10px 13px;
+    padding: 10px 12px 12px 15px;
     border: 1px solid var(--amb-border);
     border-radius: 12px;
     background: var(--amb-bg-card);
     box-shadow: inset 3px 0 0 var(--anomalous-ps-role);
+    cursor: text;
 }
+
+.anomalous-ps-box.is-negative:not(:only-child) { flex-grow: 0; }
+.anomalous-ps-target.is-frame .anomalous-ps-box { flex-grow: 1; }
+.anomalous-ps-box:focus-within { border-color: var(--amb-border-hover); }
 
 .anomalous-ps-box.is-positive { --anomalous-ps-role: #4ade80; }
 .anomalous-ps-box.is-negative { --anomalous-ps-role: #f87171; }
@@ -671,9 +628,11 @@
 .anomalous-ps-box-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     margin-left: auto;
 }
+
+.anomalous-ps-box-actions .anomalous-ps-mini:not(:hover) { border-color: transparent; }
 
 .anomalous-ps-drag {
     padding: 2px 6px;
@@ -724,6 +683,32 @@
 .anomalous-ps-tag:hover {
     border-color: var(--amb-border-hover);
 }
+
+/* In a box being written the words are what is read: larger, close together, the × on the corner. */
+.anomalous-ps-box .anomalous-ps-tags { gap: 7px 6px; }
+
+.anomalous-ps-box .anomalous-ps-tag {
+    padding: 4px 10px;
+    font-size: 14.5px;
+}
+
+.anomalous-ps-box .anomalous-ps-tag-weight { font-size: 12.5px; }
+.anomalous-ps-box .anomalous-ps-tag-gloss { font-size: 12.5px; }
+
+.anomalous-ps-box .anomalous-ps-tag-x {
+    position: absolute;
+    top: -8px;
+    right: -7px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 50%;
+    background: var(--amb-bg-panel);
+    pointer-events: none;
+}
+
+.anomalous-ps-box .anomalous-ps-tag:is(:hover, .is-selected, :focus-visible) .anomalous-ps-tag-x { pointer-events: auto; }
 
 .anomalous-ps-tag:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--amb-link) 70%, transparent);
@@ -816,30 +801,34 @@
 .anomalous-ps-add {
     max-width: 100%;
     box-sizing: border-box;
-    padding: 4px 8px;
     border-radius: 8px;
     color: var(--amb-text-main);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 14.5px;
+    line-height: 1.4;
 }
 
 .anomalous-ps-tag-input {
     min-width: 80px;
+    padding: 4px 9px;
     border: 1px solid var(--amb-link);
     background: var(--amb-bg-input);
 }
 
-/* Under the tags, room to type or paste a long prompt: a dashed area that says so, taking the height left. */
+/* Typing goes on after the last tag: as wide as the room on its line, a line of its own once more is typed. */
 .anomalous-ps-add {
-    display: block;
-    width: 100%;
-    min-height: 5.2em;
-    padding: 8px 10px;
-    border: 1.5px dashed var(--amb-border-strong);
+    flex: 1 1 auto;
+    field-sizing: content;
+    min-width: 200px;
+    padding: 5px 4px;
+    overflow: hidden;
+    border: 0;
     background: transparent;
-    font-size: 12.5px;
-    line-height: 1.5;
     resize: none;
+}
+
+@supports not (field-sizing: content) {
+    .anomalous-ps-add { width: 100%; min-height: 4.4em; overflow: auto; scroll-clip: none; }
 }
 
 .anomalous-ps-add::placeholder {
@@ -847,17 +836,21 @@
 }
 
 .anomalous-ps-add.is-drop-here {
-    border-style: solid;
-    border-color: var(--amb-link);
+    border-radius: 0;
+    box-shadow: -2px 0 0 var(--amb-link);
 }
 
+/* For the tag selected; stays in sight while a long box scrolls. */
 .anomalous-ps-tools {
+    position: sticky;
+    bottom: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--amb-border);
+    padding: 6px 0;
+    background: var(--amb-bg-card);
+    cursor: default;
 }
 
 .anomalous-ps-tools-weight {
@@ -868,24 +861,26 @@
 }
 
 .anomalous-ps-text {
+    flex: 1;
+    field-sizing: content;
     width: 100%;
     min-height: 120px;
     box-sizing: border-box;
-    padding: 8px;
-    border: 1px solid var(--amb-border);
-    border-radius: 8px;
-    background: var(--amb-bg-input);
+    padding: 4px;
+    border: 0;
+    background: transparent;
     color: var(--amb-text-main);
     font-family: inherit;
-    font-size: 12px;
-    line-height: 1.5;
-    resize: vertical;
+    font-size: 14.5px;
+    line-height: 1.6;
+    resize: none;
 }
 
 /* These blocks set their own display, which would outrank the hidden attribute. */
 .anomalous-ps-new[hidden],
 .anomalous-ps-deck-top[hidden],
 .anomalous-ps-cards[hidden],
+.anomalous-ps-deck[hidden],
 .anomalous-ps-ref[hidden],
 .anomalous-ps-target-note[hidden],
 .anomalous-ps-box[hidden],
@@ -893,77 +888,17 @@
 .anomalous-ps-back-to-sheet[hidden],
 .anomalous-ps-foreign[hidden],
 .anomalous-ps-tags[hidden],
-.anomalous-ps-add[hidden],
 .anomalous-ps-tools[hidden],
 .anomalous-ps-text[hidden] {
     display: none;
 }
 
-/* No room for three columns: the reference takes the cards' place, its "‹ Cards" goes back. */
-.anomalous-ps-ref-back {
-    display: none;
-}
-
-@container anomalous-ps (max-width: 980px) {
-    .anomalous-ps-grid.has-ref .anomalous-ps-deck {
-        display: none;
-    }
-
-    .anomalous-ps-grid.has-ref,
-    .anomalous-prompt-page .anomalous-ps-grid.has-ref,
-    .anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-grid.has-ref {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .anomalous-ps-ref-back {
-        display: inline-flex;
-        flex-shrink: 0;
-    }
-
-    .anomalous-ps-ref .anomalous-ps-target-x {
-        display: none;
-    }
-}
-
-/* A narrow drawer stacks the cards (or the reference) over the prompt boxes. */
-@container anomalous-ps (max-width: 540px) {
-    .anomalous-ps-grid,
-    .anomalous-prompt-page .anomalous-ps-grid,
-    .anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-grid {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(120px, 34%) minmax(0, 1fr);
-    }
-
-    .anomalous-ps-grid.has-ref,
-    .anomalous-prompt-page .anomalous-ps-grid.has-ref,
-    .anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-grid.has-ref {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(120px, 40%) minmax(0, 1fr);
-    }
-
-    .anomalous-ps-deck,
-    .anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-deck,
-    .anomalous-ps-ref,
-    .anomalous-prompt-studio-drawer:not(.is-dock-left) .anomalous-ps-ref {
-        order: 0;
-        border: 0;
-        border-bottom: 1px solid var(--amb-border);
-    }
-}
-
 /* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the job sheet's colour in one
    place only, a stripe beside the head that names the frame (the sheet marks the box being edited the same way);
-   everything else as usual. The cards and the reference fold away behind "Prompt library" in the top bar, the boxes
-   taking the whole width. */
+   everything else as usual. The words to add fold away behind "Prompt library", the boxes taking all the room. */
 .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-deck,
 .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-ref {
     display: none;
-}
-
-.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-grid,
-.anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-grid.has-ref {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
 }
 
 .anomalous-ps.is-sheet-focus .anomalous-ps-target-head {
@@ -979,8 +914,7 @@
     font-size: 12.5px;
 }
 
-/* The frame's boxes as tabs, one box shown at a time, taking the height there is (its tags scroll only when they
-   must); the tab shown in its role's colour. */
+/* The frame's boxes as tabs, one box shown at a time; the tab shown in its role's colour. */
 .anomalous-ps-box-tabs {
     display: flex;
     flex-shrink: 0;
@@ -1013,39 +947,8 @@
     box-shadow: inset 0 0 0 1px var(--anomalous-ps-tab);
 }
 
-.anomalous-ps-target.is-frame .anomalous-ps-boxes {
-    flex: 1;
-    min-height: 0;
-}
-
-.anomalous-ps-target.is-frame .anomalous-ps-box {
-    flex: 1;
-    min-height: 160px;
-}
-
-.anomalous-ps-target.is-frame .anomalous-ps-tags {
-    flex: 0 1 auto;
-    align-content: flex-start;
-    min-height: 0;
-    overflow-y: auto;
-    clip-path: inset(0);
-    scrollbar-width: thin;
-}
-
-.anomalous-ps-target.is-frame .anomalous-ps-add {
-    flex: 1 0 auto;
-}
-
-.anomalous-ps-target.is-frame .anomalous-ps-text {
-    flex: 1;
-    resize: none;
-}
-
-/* Turned away from the job sheet to a canvas node: the way back, pinned at the top, with the same stripe. */
+/* Turned away from the job sheet to a canvas node: the way back, at the top, with the same stripe. */
 .anomalous-ps-back-to-sheet {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     flex-shrink: 0;
     min-height: 36px;
     padding: 6px 12px;

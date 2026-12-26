@@ -1,15 +1,14 @@
 /**
- * Prompt Studio's content (the Prompts page or the drawer beside the canvas, ui_prompt_composer.js):
- * a top bar with the view switch (tags or the whole text), the language tags' meanings are shown
- * in (or none), and on the page "Beside the canvas" (and "Pages" beside the job sheet, its rail folded away), in the drawer its dock side, "Back to the window" and
- * Close; the words to add on the drawer's outer side (ui_prompt_materials.js: the model's packs, the saved cards, the
- * common ones) and the prompt boxes beside the canvas (ui_prompt_target.js), with the translation source pill at their
- * column's foot (ui_translation_source.js). A clicked card opens between them as
- * a reference (ui_prompt_reference.js) to take its tags one by one; Save on a box keeps its text
- * as a card under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is
- * in the job sheet's focus look: the frame named beside a stripe of the sheet's colour, the cards and the reference
- * folded away behind "Prompt library ▸" in the top bar, and Save to the library keeping every box of the frame with
- * words, grouped under the workflow's name.
+ * Prompt Studio's content (the Prompts page or the drawer beside the canvas, ui_prompt_composer.js): the prompt boxes
+ * (ui_prompt_target.js) first and largest, the words to add beside them, or under them where it is narrow
+ * (ui_prompt_materials.js: the model's packs, the saved cards, the common ones; a clicked card opens there as a
+ * reference to take its tags one by one, ui_prompt_reference.js). One line over the boxes holds everything else: what is
+ * edited, the view switch (tags or the whole text), the language tags' meanings are shown in (or none), the translation
+ * source (ui_translation_source.js), Undo, and on the page "Beside the canvas" (and "Pages" beside the job sheet, its
+ * rail folded away), in the drawer its dock side, "Back to the window" and Close. Save on a box keeps its text as a card
+ * under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is in the job sheet's
+ * focus look: the frame named beside a stripe of the sheet's colour, the words to add folded away behind "Prompt
+ * library ▸", and Save to the library keeping every box of the frame with words, grouped under the workflow's name.
  * The view and the meaning language are remembered in this browser.
  */
 
@@ -56,10 +55,8 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
     const prefs = loadPrefs();
 
     const view = el('section', 'anomalous-ps');
-    const top = el('header', 'anomalous-ps-top');
-    // On the page the browser's header already names it.
-    if (mode === 'docked') top.append(el('h3', 'anomalous-ps-title', t('promptStudioTitle')));
-    const controls = el('div', 'anomalous-ps-top-controls');
+    const tools = el('div', 'anomalous-ps-bar');
+    const place = el('div', 'anomalous-ps-place');
 
     const viewSwitch = el('div', 'anomalous-ps-switch');
     viewSwitch.setAttribute('role', 'group');
@@ -75,7 +72,7 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         return item;
     });
     viewSwitch.append(...viewButtons);
-    controls.append(viewSwitch);
+    tools.append(viewSwitch);
 
     const glossPicker = el('select', 'anomalous-ps-gloss');
     glossPicker.title = t('promptStudioGlossHint');
@@ -89,7 +86,7 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         target.render();
         reference.render();
     };
-    controls.append(glossPicker);
+    tools.append(glossPicker, createTranslationSource({ owner, scope }));
 
     // A job sheet frame edited: the cards fold away behind this, to open when wanted.
     const library = button('anomalous-ps-mini anomalous-ps-library', '', t('promptStudioLibraryHint'), () => {
@@ -102,7 +99,7 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         library.setAttribute('aria-expanded', String(open));
     };
     library.hidden = true;
-    controls.prepend(library);
+    tools.prepend(library);
     const focusFrame = (on) => {
         view.classList.toggle('is-sheet-focus', on);
         if (!on) view.classList.remove('is-library-open');
@@ -112,8 +109,8 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
 
     if (mode === 'page') {
         // Beside the job sheet the page folds the rail away (54-job-sheet.css): this shows it, to go to another page.
-        controls.prepend(button('anomalous-ps-mini anomalous-ps-pages', t('promptStudioPages'), t('promptStudioPagesHint'), () => owner.peekRail?.()));
-        controls.append(button('anomalous-ps-mini', t('promptStudioDock'), t('promptStudioDockHint'), onDock));
+        place.append(button('anomalous-ps-mini anomalous-ps-pages', t('promptStudioPages'), t('promptStudioPagesHint'), () => owner.peekRail?.()),
+            button('anomalous-ps-mini', t('promptStudioDock'), t('promptStudioDockHint'), onDock));
     } else {
         const dock = button('anomalous-ps-icon', '', '', () => {
             onToggleDockSide();
@@ -125,10 +122,9 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
             dock.title = t(left ? 'promptStudioDockRight' : 'promptStudioDockLeft');
         };
         drawDock();
-        controls.append(dock, button('anomalous-ps-mini', t('promptStudioUndock'), t('promptStudioUndockHint'), onUndock),
+        place.append(dock, button('anomalous-ps-mini', t('promptStudioUndock'), t('promptStudioUndockHint'), onUndock),
             button('anomalous-ps-icon anomalous-ps-close', '✕', t('close'), onClose));
     }
-    top.append(controls);
 
     function drawSwitches() {
         for (const item of viewButtons) item.classList.toggle('is-active', item.dataset.mode === prefs.view);
@@ -138,7 +134,7 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
     drawSwitches();
 
     const grid = el('div', 'anomalous-ps-grid');
-    view.append(top, grid);
+    view.append(grid);
     drawer.append(view);
 
     async function save(positive, negative) {
@@ -168,13 +164,10 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
         }
     }
 
-    const target = createPromptTarget(grid, { owner, drawer, scope, prefs, onFrame: focusFrame, onSaveFrame: saveFrame,
-        foot: createTranslationSource({ owner, scope }),
+    const target = createPromptTarget(grid, { owner, drawer, scope, prefs, tools, place, onFrame: focusFrame, onSaveFrame: saveFrame,
         onSave: (content, role) => save(role === 'negative' ? '' : content, role === 'negative' ? content : '') });
     const deck = createPromptMaterials(grid, { drawer, scope, target, prefs, savePrefs: () => savePrefs(prefs),
         onPick: card => reference.open(card),
         onAdd: card => void target.addCard(card) });
-    grid.prepend(deck.element);
-    // Between the cards and the boxes, whichever side the drawer is docked on.
-    const reference = createPromptReference(grid, { drawer, scope, prefs, target, onShow: card => deck.setOpen(card?.id ?? null) });
+    const reference = createPromptReference(grid, { scope, prefs, target, onShow: (open) => { deck.element.hidden = open; } });
 }

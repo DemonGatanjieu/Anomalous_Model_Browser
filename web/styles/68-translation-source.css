@@ -1,17 +1,5 @@
-/* The translation source pill at the foot of Prompt Studio's boxes and its menu (ui_translation_source.js), and
+/* The translation source pill over Prompt Studio's boxes and its menu (ui_translation_source.js), and
    the DeepL key's box in Settings -> Translation (ui_settings_translation.js). Plain words, no provider logos. */
-
-/* The boxes column's foot (ui_prompt_target.js): the pill at the right, kept in sight while the boxes scroll. */
-.anomalous-ps-target-foot {
-    position: sticky;
-    bottom: -16px;
-    display: flex;
-    flex-shrink: 0;
-    justify-content: flex-end;
-    margin: auto -12px -16px;
-    padding: 6px 12px 10px;
-    background: var(--amb-bg-page);
-}
 
 .anomalous-ts {
     display: inline-flex;
@@ -22,7 +10,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    max-width: 100%; /* at the boxes' foot there is room: "Auto · Google Translate (free)" whole */
+    max-width: 100%;
     padding: 4px 10px;
     border: 1px solid var(--amb-border);
     border-radius: 999px;

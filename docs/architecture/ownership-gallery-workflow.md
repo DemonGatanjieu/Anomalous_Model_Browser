@@ -407,8 +407,8 @@
   the current cover or recent pictures as thumbnails; name, tags, notes and the fingerprint choice on the right;
   the name defaults to the canvas's saved workflow name), `ui_recipe_dialogs.js` the edit dialog, and `ui_recipe_media.js` owns shared cover helpers. Detail sessions synchronize detected model availability back to `owner.recipeRecords` via `syncRecipeReferencesToCatalog`.
 - `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
-  `ui_prompt_workbench.js` fills it: the top bar (tags or text view, the meanings' language) and saving a box
-  as a card, and hands the boxes' column its foot, the translation source pill. `ui_translation_source.js` is that
+  `ui_prompt_workbench.js` fills it: the line over the boxes (tags or text view, the meanings' language, the
+  translation source pill, where the studio stands) and saving a box as a card. `ui_translation_source.js` is that
   pill: which provider translates
   prompts in plain words (in Auto the one that did, a fall back or a failure marked with why) and its menu to
   choose Auto, DeepL, Google Translate (free) or MyMemory (free), with the way to the DeepL key in Settings;
@@ -422,13 +422,13 @@
   `prompt_gloss.js` looks up and keeps the tags' meanings in the picked language. `ui_prompt_materials.js` is the
   column of words to add, one list at a time behind three tabs (This model, My prompts, Common; the tab remembered).
   `ui_prompt_source_deck.js` owns the card lists (three built-in cards, or the saved prompts, drawn as notebook pages: the role
-  on the spine, the first tags, a ribbon on the one open as the reference), search, new-card form,
+  on the spine, the first tags), search, new-card form,
   library sync and renaming / deleting a saved prompt, saved prompts with a group (their first tag: a job sheet
   frame's, its workflow's name) together under a folding line; `prompt_material_source.js` reads
   saved prompts as cards and saves one, or a job sheet frame's boxes under its workflow's name
-  (`tests/prompt_frame_keep.mjs`); `ui_prompt_reference.js` is the reference column a
-  clicked card opens in, between the cards and the boxes (its tags taken one by one or all, ticks
-  on those the box has; it widens the drawer while open, and takes the cards' place where three columns do not fit); `ui_prompt_card_popover.js` owns the card preview (hover
+  (`tests/prompt_frame_keep.mjs`); `ui_prompt_reference.js` is the reference a
+  clicked card opens in, in the cards' place (its tags taken one by one or all, ticks
+  on those the box has); `ui_prompt_card_popover.js` owns the card preview (hover
   corridor, pin, Copy / Add / Rename / Delete); `prompt_card_drag.js` lets a card or a box be
   dragged out of the drawer onto a canvas prompt box or empty canvas (through `material_drag.js`
   and `prompt_drop.js`), passing through inside the drawer so the boxes still take it.

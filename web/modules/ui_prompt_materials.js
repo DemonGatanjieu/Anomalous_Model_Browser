@@ -14,7 +14,7 @@ const TABS = [['model', 'promptTabModel'], ['saved', 'promptDeckSaved'], ['prese
 
 /**
  * Fills `parent`. `target` is the prompt side (ui_prompt_target.js), `prefs` the studio's { tab }, kept by
- * `savePrefs()`; `onPick(card)` and `onAdd(card)` as the cards call them. Returns { element, sync(), setOpen(id) }.
+ * `savePrefs()`; `onPick(card)` and `onAdd(card)` as the cards call them. Returns { element, sync() }.
  */
 export function createPromptMaterials(parent, { drawer, scope, target, prefs, savePrefs, onPick, onAdd }) {
     const element = el('section', 'anomalous-ps-deck');
@@ -44,5 +44,5 @@ export function createPromptMaterials(parent, { drawer, scope, target, prefs, sa
         deck.show(key === 'model' ? null : key);
     }
     show(deck.wanted() ? 'saved' : prefs.tab || (words.any() ? 'model' : 'presets'));
-    return { element, sync: deck.sync, setOpen: deck.setOpen };
+    return { element, sync: deck.sync };
 }

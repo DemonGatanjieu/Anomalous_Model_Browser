@@ -407,6 +407,15 @@ the page and Close or Esc closes the drawer. Only one studio is shown at a time;
 studio stops when another page is shown or the browser closes (its 400 ms poll with it) and
 is made again when the page is shown. There is no assembly board, block draft or plan loading.
 
+The prompt boxes come first and get the room: the words to add stand to their right where the studio is at least
+760 px wide and under them otherwise (`21-prompt-studio.css`, container queries; the same rules for the page and the
+drawer on either side). One line over the boxes holds the rest: what is edited, tags or text, the meanings'
+language, the translation source, Undo, and where the studio stands; the middle part goes on a line of its own under
+720 px. The boxes are as tall as their words, the first takes the room left over, and only `.anomalous-ps-boxes`
+scrolls. Typing goes on right after the last tag: the textarea is the last thing among the tags and stays there when
+they are redrawn, a press on empty room of the box puts the cursor in it, and words typed but not entered are added
+when the box is left (not when the window is switched), so nothing typed is missing from the run.
+
 The target (`ui_prompt_target.js`) is polled every 400 ms. Selecting another node with
 prompt boxes switches to it; empty canvas or a node without boxes keeps the current
 one; the ✕ beside the node's name switches to the draft; a node that leaves the open graph drops back to the
@@ -423,8 +432,7 @@ closed or started lets the link go and the node edited before the frame (or the 
 shows the frame the sheet outlines it. A card added from the library goes into the box shown when it takes it, else
 into the box of its role, which is then shown. While a frame
 is edited the studio is in the job sheet's focus look (`ui_prompt_workbench.js` `is-sheet-focus`: the accent colour
-only as a stripe beside the head naming the frame, the cards and the reference folded behind "Prompt library" in the
-top bar), and Save to the library keeps every box of the frame with words under the workflow's name (the link's
+only as a stripe beside the head naming the frame, the words to add folded behind "Prompt library"), and Save to the library keeps every box of the frame with words under the workflow's name (the link's
 `keep()`, `prompt_material_source.js` `savePromptFrame`: the first positive and negative as one prompt, each other
 box as one more, the workflow's name as their tag; the card list groups saved prompts by their first tag, each group
 folding). Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
@@ -441,7 +449,7 @@ Chinese, kana, hangul, Cyrillic, accented Latin) is translated to English before
 written; a box that holds such tags offers to translate them, a translation the box
 has already removes the tag instead, and the result is written only if the box still
 holds the text the request was made from. Meanings (`prompt_gloss.js`) are shown in the
-language picked in the top bar (one of `GLOSS_LANGUAGES`, none by default, remembered in
+language picked over the boxes (one of `GLOSS_LANGUAGES`, none by default, remembered in
 local storage with the view; an older "Chinese on" setting reads as Simplified Chinese).
 They are asked for in batches, kept for the session per language, and a failed lookup
 leaves that box's meanings in that language blank instead of retrying. The backend
@@ -466,7 +474,7 @@ and after a save; a newer request cancels the older one and a failed one keeps t
 current cards. List summaries are not prompt bodies: a prompt's text is read through
 `material_prompt_data.js` once per filename and timestamp, since a saved prompt's text
 never changes. A clicked card opens as a reference (`ui_prompt_reference.js`, read only,
-one at a time) between the cards and the boxes: a click on one of its tags adds that tag,
+one at a time) in the place of the words to add, "‹ Cards" going back: a click on one of its tags adds that tag,
 "Add all" the whole card (as the preview's Add does); the ticks follow the box's text on the
 same 400 ms poll. A card's role decides its box: a positive card never goes into a
 negative box or the reverse; boxes of unknown or both roles take either. A saved
@@ -478,7 +486,7 @@ drawer the drag passes through to the boxes.
 | Module | Owned state and responsibilities |
 | --- | --- |
 | `ui_prompt_composer.js` | Active drawer, docking width/side, Esc, trigger visibility and reopening the browser |
-| `ui_prompt_workbench.js` | Top bar, view and meanings switches (remembered), saving a box as a card |
+| `ui_prompt_workbench.js` | The line over the boxes: view and meanings switches (remembered), where the studio stands; saving a box as a card |
 | `ui_translation_source.js` | The translation source pill and its menu (Auto, DeepL, Google Translate (free), MyMemory (free)), the way to the DeepL key, the words for a failed translation |
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
@@ -550,10 +558,8 @@ two themes differ. Surfaces over images (card labels, cover pills) stay dark, an
 viewer (`.anomalous-workbench-overlay`, `.anomalous-gallery-viewer`) gets the dark tokens back
 in the light theme.
 
-Studio drawer rules keep the source deck at the screen edge and the assembly
-track next to the canvas. Common geometry is shared between dock directions;
-direction-specific rules set column order and separators. The removed embedded
-composer's `#anomalous-container.anomalous-docked` overrides must not return.
+Studio rules are the same for the page and the drawer, whichever side it is docked on: only
+the room there is changes them. The removed embedded composer's `#anomalous-container.anomalous-docked` overrides must not return.
 Before adding an override or `!important`, locate and edit the owning rule.
 Older theme overrides in `08-theme-gallery-overrides.css` predate the tokens; many are
 now redundant and can go as the rules they override are touched.

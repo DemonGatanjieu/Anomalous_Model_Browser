@@ -7,8 +7,8 @@
  * preview. The saved list is checked again every 30 seconds and when the window comes back. Saved prompts kept in a
  * group (a job sheet frame's boxes, under its workflow's name) sit together under the group's name, which folds
  * (remembered in this browser).
- * A card is drawn as a notebook page: its role on the bound spine, its title, its first tags;
- * the one open as the reference wears a ribbon (`setOpen`). `showSavedPrompt(filename)` (a prompt just
+ * A card is drawn as a notebook page: its role on the bound spine, its title, its first tags.
+ * `showSavedPrompt(filename)` (a prompt just
  * kept from a picture, opened from its Keep menu) brings that saved card into view, marked a moment,
  * as opening a kept workflow or combo shows that one.
  */
@@ -54,16 +54,14 @@ export function showSavedPrompt(filename) {
 }
 
 /** Fills `parent`; `onPick(card)` takes a clicked card, `onAdd(card)` one added whole from its preview; `onWanted()`
- * hears that a saved card is asked for. Returns { sync(), setOpen(id), show(kind), wanted() }: the card open as the
- * reference (or null), the kind shown ('saved', 'presets' or null for neither), whether a saved card waits to be shown. */
+ * hears that a saved card is asked for. Returns { sync(), show(kind), wanted() }: the kind shown ('saved', 'presets' or null
+ * for neither), whether a saved card waits to be shown. */
 export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd, onWanted }) {
     const presets = PROMPT_PRESETS.map(card => ({ ...card, title: t(card.titleKey) }));
     let saved = [];
     let keyword = '';
-    let openId = null;
     let kind = null;
     const popover = createCardPopover({
-        drawer,
         scope,
         onAdd,
         onRename: card => void rename(card),
@@ -177,7 +175,6 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd, o
     function cardElement(card) {
         const role = card.role === 'negative' ? 'negative' : 'positive';
         const item = el('div', `anomalous-ps-card is-${role}`);
-        item.classList.toggle('is-open', card.id === openId);
         item.dataset.cardId = card.id;
         if (card.filename) item.dataset.filename = card.filename;
         const tags = promptTagsOf(card.content).map(tag => tagWeight(tag).core.trim()).filter(Boolean);
@@ -310,11 +307,6 @@ export function createPromptSourceDeck(parent, drawer, scope, { onPick, onAdd, o
         if (!document.hidden) void sync();
     });
 
-    function setOpen(id) {
-        openId = id;
-        for (const item of list.querySelectorAll('.anomalous-ps-card')) item.classList.toggle('is-open', item.dataset.cardId === id);
-    }
-
     void sync();
-    return { sync, setOpen, show, wanted: () => Boolean(wanted) };
+    return { sync, show, wanted: () => Boolean(wanted) };
 }

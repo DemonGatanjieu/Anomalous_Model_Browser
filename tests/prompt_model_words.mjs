@@ -95,11 +95,12 @@ const tab = key => host.querySelectorAll('.anomalous-ps-tab').find(node => node.
 assert.equal(tab('model').getAttribute('aria-pressed'), 'true', 'a canvas with a model: its words first');
 assert.deepEqual(packs().map(node => node.querySelector('.anomalous-ps-pack-name').textContent), ['质量', '夜景', t('loraPackOfficial'), '默认', '线稿']);
 assert.ok(on('夜景') && !on('质量'));
-assert.deepEqual(host.querySelectorAll('.anomalous-ps-tag.is-pack').map(node => node.querySelector('.anomalous-ps-tag-text').textContent), ['night', 'neon glow'], 'the packs\' words marked in the box');
+assert.deepEqual(host.querySelectorAll('.anomalous-ps-tag.is-pack').map(node => node.querySelector('.anomalous-ps-tag-text').textContent), ['night', 'neon glow'], 'the words of the pack that is in marked in the box');
 fire(pack('默认'), 'click');
 fire(pack('线稿'), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline, lineart');
 assert.ok(on('默认') && on('线稿'));
+assert.equal(host.querySelectorAll('.anomalous-ps-tag.is-pack').length, 5, 'and of those put in');
 fire(pack('线稿'), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline', 'the other pack keeps @ink');
 fire(buttonNamed(host, t('promptStudioUndo')), 'click');

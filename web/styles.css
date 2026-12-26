@@ -7,7 +7,7 @@
 @import url("./styles/06-material-workbench.css?v=20261224-slim");
 @import url("./styles/07-prompt-studio.css?v=20261224-slim");
 @import url("./styles/08-theme-gallery-overrides.css?v=20261224-slim");
-@import url("./styles/09-prompt-drawers.css?v=20261116-layers");
+@import url("./styles/09-prompt-drawers.css?v=20261226-room");
 @import url("./styles/10-model-sources.css?v=20261116-layers");
 @import url("./styles/11-audio-studio.css?v=20261224-slim");
 @import url("./styles/12-tts-setup.css?v=20261224-slim");
@@ -19,7 +19,7 @@
 @import url("./styles/18-scan-page.css?v=20261202-seal");
 @import url("./styles/19-model-doctor.css?v=20261124-layout-polish");
 @import url("./styles/20-current-node.css?v=20261117-wide");
-@import url("./styles/21-prompt-studio.css?v=20261226-tabs");
+@import url("./styles/21-prompt-studio.css?v=20261226-room");
 @import url("./styles/22-model-download.css?v=20261224-slim");
 @import url("./styles/23-combo-structure.css?v=20261224-slim");
 @import url("./styles/24-backup.css?v=20261224-slim");
@@ -52,7 +52,7 @@
 @import url("./styles/51-shell-motion.css?v=20261105-motion");
 @import url("./styles/52-model-guide.css?v=20261108-guide");
 @import url("./styles/53-ai-plan.css?v=20261124-ai-wb-google");
-@import url("./styles/54-job-sheet.css?v=20261225-page");
+@import url("./styles/54-job-sheet.css?v=20261226-room");
 @import url("./styles/55-ai-starters.css?v=20261224-slim");
 @import url("./styles/56-layers.css?v=20261116-layers");
 @import url("./styles/57-long-lists.css?v=20261116-tips");
@@ -67,7 +67,7 @@
 @import url("./styles/65-ai-clarity.css?v=20261225-page");
 @import url("./styles/66-copilot.css?v=20261225-go-on");
 @import url("./styles/67-sandbox.css?v=20261201-sandbox");
-@import url("./styles/68-translation-source.css?v=20261202-seal2");
+@import url("./styles/68-translation-source.css?v=20261226-room");
 @import url("./styles/69-poses-templates.css?v=20261215-pose");
 @import url("./styles/70-ai-compare-board.css?v=20261208-board");
 @import url("./styles/71-reading-view.css?v=20261210-modelfix");
@@ -94,4 +94,4 @@
 @import url("./styles/88-first-steps.css?v=20261224-slim");
 @import url("./styles/89-home-draw.css?v=20261225-draft");
 @import url("./styles/90-home-shelf.css?v=20261225-back");
-@import url("./styles/91-prompt-model-words.css?v=20261226-packs");
+@import url("./styles/91-prompt-model-words.css?v=20261226-room");

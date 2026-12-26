@@ -64,8 +64,8 @@ body.anomalous-sheet-room #anomalous-container:not(.anomalous-docked) {
 body.anomalous-sheet-room #anomalous-container.anomalous-docked { max-width: calc(100% - var(--amb-sheet-room)); }
 body.anomalous-sheet-room .anomalous-prompt-studio-drawer { max-width: calc(100vw - var(--amb-sheet-room)); }
 body.anomalous-sheet-room .anomalous-prompt-studio-drawer:not(.is-dock-left) { right: var(--amb-sheet-room); }
-/* Beside the sheet the Prompts page keeps to the prompt boxes: the rail folds away, and "Pages" in Prompt Studio's top
-   bar (ui_prompt_workbench.js) shows it again (owner.peekRail, ui_shell_nav.js) until a page is picked. The sheet
+/* Beside the sheet the Prompts page keeps to the prompt boxes: the rail folds away, and "Pages" over the prompt
+   boxes (ui_prompt_workbench.js) shows it again (owner.peekRail, ui_shell_nav.js) until a page is picked. The sheet
    closed, the window is as it was. */
 body.anomalous-sheet-room #anomalous-container[data-page="prompts"]:not(.is-rail-peek) > #anomalous-rail { display: none; }
 .anomalous-ps-mini.anomalous-ps-pages { display: none; }

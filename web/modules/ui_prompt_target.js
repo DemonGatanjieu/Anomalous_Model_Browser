@@ -43,12 +43,12 @@ function refusal(card, boxRole) {
 /**
  * Fills `parent`. `owner` keeps the draft; `prefs` is the studio's { view, glossLang };
  * `onSave(text, role)` keeps a box's text as a card, `onSaveFrame(keep)` a job sheet frame's boxes (the link's keep());
- * `onFrame(linked)` says whether a job sheet frame is edited now; `foot`, when given, stays at the column's foot (the
- * translation source pill).
+ * `onFrame(linked)` says whether a job sheet frame is edited now; `tools` (how the words are shown and translated) and
+ * `place` (beside the canvas, back to the window, close) stand in the head with the node's name.
  * Returns { addCard(card, text), valueFor(card), render(), positive() (the positive box's editor, or null), node() (the
  * canvas node edited, or null), markWords(map) (the word packs' words, marked in the boxes) }.
  */
-export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, foot = null }) {
+export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, tools, place }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
     const panel = el('section', 'anomalous-ps-target');
     // Turned away from the job sheet to a canvas node: the way back, pinned at the top.
@@ -66,18 +66,14 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     const undoButton = button('anomalous-ps-mini', t('promptStudioUndo'), t('promptStudioUndoHint'), undo);
     const keepFrame = button('anomalous-ps-mini anomalous-ps-keep-frame', t('promptStudioKeepFrame'), t('promptStudioKeepFrameHint'),
         () => frameLink && onSaveFrame?.(frameLink.keep()));
-    head.append(label, keepFrame, undoButton);
+    tools.append(keepFrame, undoButton);
+    head.append(label, tools, place);
     const tabsEl = el('div', 'anomalous-ps-box-tabs');
     tabsEl.setAttribute('role', 'group');
     tabsEl.setAttribute('aria-label', t('promptStudioBoxTabs'));
     const note = el('p', 'anomalous-ps-target-note', t('promptStudioDraftHint'));
     const boxesEl = el('div', 'anomalous-ps-boxes');
     panel.append(back, head, tabsEl, note, boxesEl);
-    if (foot) {
-        const footer = el('footer', 'anomalous-ps-target-foot');
-        footer.append(foot);
-        panel.append(footer);
-    }
     parent.append(panel);
 
     let targetNode = null;

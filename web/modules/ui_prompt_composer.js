@@ -52,8 +52,7 @@ export function leavePromptPage() {
 export function showPromptPage(owner) {
     dispose();
     const host = document.createElement('div');
-    // The page lays out like the drawer docked left: the cards first, then the prompt boxes.
-    host.className = 'anomalous-prompt-page is-dock-left';
+    host.className = 'anomalous-prompt-page';
     owner.promptPanel.replaceChildren(host);
     owner.promptPanel.style.display = 'flex';
     const scope = createViewScope();
@@ -82,6 +81,7 @@ export function dockPromptStudio(owner) {
 
     const drawer = document.createElement('aside');
     drawer.className = 'anomalous-prompt-studio-drawer';
+    drawer.setAttribute('aria-label', t('promptStudioTitle'));
     if (stored('anomalous_studio_dock_side', 'left') === 'left') drawer.classList.add('is-dock-left');
     const savedWidth = parseInt(stored('anomalous_studio_sidebar_width', String(DEFAULT_WIDTH)), 10) || DEFAULT_WIDTH;
     drawer.style.width = `${Math.max(420, Math.min(window.innerWidth * 0.85, savedWidth))}px`;

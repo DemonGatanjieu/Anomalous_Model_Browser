@@ -3,8 +3,8 @@
  * that go with the positive prompt being edited (lora_canvas.js modelsFor), each pack one button: a press puts its
  * words in the box shown, another takes them out (a word a pack still in also has stays). A model with no pack yet
  * is one line, where one can be made (the same dialog as in Current node). A LoRA switched off, or taken off the
- * canvas while the studio was open, whose words are still in the box gets a line and "Clean up". The words of all
- * packs listed are marked in the box (`onWords`). Looks at the canvas twice a second while the studio is open.
+ * canvas while the studio was open, whose words are still in the box gets a line and "Clean up". The words of the
+ * packs that are in are marked in the box (`onWords`). Looks at the canvas twice a second while the studio is open.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -29,7 +29,7 @@ const setLabel = set => (set.index < 0 ? t('loraPackOfficial') : packLabel(set, 
 
 /**
  * `target` is the prompt side: `positive()` its positive box ({ value(), edit(change) }, null without one) and
- * `node()` the canvas node of that box. `onWords(map)` hears the words of the packs listed (tag → pack).
+ * `node()` the canvas node of that box. `onWords(map)` hears the words of the packs that are in (tag → pack).
  * Returns { element, any() } (whether the canvas has a model to list).
  */
 export function createModelWords(scope, { target, onWords }) {
@@ -41,6 +41,7 @@ export function createModelWords(scope, { target, onWords }) {
     let models = []; // [{ name, main, state, meta, model }] as last read
     let drawn = '';
     let marked = null; // the text and models the marks were drawn for
+    let told = ''; // the words last given to `onWords`
     let asking = false;
 
     const graphNow = () => target.node()?.graph || app.canvas?.graph || app.graph;
@@ -122,8 +123,10 @@ export function createModelWords(scope, { target, onWords }) {
         const text = textNow();
         if (marked === text) return;
         marked = text;
+        const words = new Map();
         for (const { node, said, set } of rows) {
             const on = hasSet(text, set.words);
+            if (on) for (const word of set.words) if (!words.has(tagKey(word))) words.set(tagKey(word), setLabel(set));
             node.setAttribute('aria-pressed', String(on));
             node.title = t(on ? 'promptWordsOutHint' : 'promptWordsAddHint');
             said.textContent = t(on ? 'promptWordsIn' : 'promptWordsAdd');
@@ -133,6 +136,10 @@ export function createModelWords(scope, { target, onWords }) {
             const words = wordsIn(text, everyWord(model.meta)).filter(word => !kept.has(tagKey(word)));
             return words.length ? [leftover(model, words)] : [];
         }));
+        const said = JSON.stringify([...words]);
+        if (said === told) return;
+        told = said;
+        onWords(words);
     }
 
     function draw() {
@@ -143,9 +150,6 @@ export function createModelWords(scope, { target, onWords }) {
         const blocks = on.map(modelBlock);
         list.replaceChildren(...blocks.filter(block => !block.classList.contains('is-bare')), ...blocks.filter(block => block.classList.contains('is-bare')));
         if (!on.length) list.append(el('p', 'anomalous-ps-cards-empty', t('promptWordsNoModel')));
-        const words = new Map();
-        for (const { set } of rows) for (const word of set.words) if (!words.has(tagKey(word))) words.set(tagKey(word), setLabel(set));
-        onWords(words);
         mark();
     }
 

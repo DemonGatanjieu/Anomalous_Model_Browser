@@ -3,10 +3,11 @@
  * or two for the draft). Its text shows as tags (prompt_tags.js) or as the whole text; with a
  * meaning language picked, each tag has its meaning under it (prompt_gloss.js). A tag is clicked to
  * select it (weight − / +, edit, remove; Delete and + / − on the keyboard), double-clicked to
- * edit, dragged to move. Cards dropped on the box go in where they land; under the tags is a roomy place to type
- * or paste (Enter adds what is typed, a long text pasted goes in at once), always at the end; text that is not
- * English is translated to English first, and tags the box has already are not added twice. Clear empties the box
- * (the studio's Undo brings it back).
+ * edit, dragged to move. Cards dropped on the box go in where they land; typing goes on right after the last tag
+ * (a press on empty room of the box is enough): Enter adds what is typed, so does leaving the box, a long text pasted
+ * goes in at once, Backspace with nothing typed goes to the last tag; text that is not English is translated to
+ * English first, and tags the box has already are not added twice. Clear empties the box (the studio's Undo brings it
+ * back).
  * Every change goes through `write`, which the target turns into a node write or a draft edit.
  */
 
@@ -35,7 +36,7 @@ const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.s
  * (false when it did not). `prefs` is the studio's { view: 'tags' | 'text', glossLang }. `refuse(card)`
  * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card.
  * `drawer` is the studio drawer, for the handle that drags the text onto the canvas. A tag in `prefs.packWords` (tag →
- * word pack, ui_prompt_model_words.js) is marked as one of that pack's.
+ * word pack put in, ui_prompt_model_words.js) is marked as one of that pack's.
  * Returns { element, role, value(), render(), refresh(redraw), addText(text), edit(change) }.
  */
 export function createPromptBoxEditor({ role, name, getValue, write, prefs, refuse, onSave, drawer, scope }) {
@@ -88,19 +89,25 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         button('anomalous-ps-mini is-accent', t('promptStudioToEnglish'), '', () => void translateForeign()));
 
     const tagsEl = el('div', 'anomalous-ps-tags');
-    // Under the tags, the room to type or paste in: a long text pasted into it goes in at once, split into tags.
+    // The last thing among the tags, kept while they are redrawn: a long text pasted into it goes in at once.
     const addInput = el('textarea', 'anomalous-ps-add');
-    addInput.rows = 3;
-    addInput.placeholder = t('promptStudioAddPlaceholder');
+    addInput.rows = 1;
     addInput.title = t('promptStudioAddHint');
     const addTyped = async () => {
         if (await addText(addInput.value)) addInput.value = '';
         addInput.focus();
     };
     addInput.onkeydown = (event) => {
-        if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-        event.preventDefault();
-        void addTyped();
+        if (event.isComposing) return;
+        if (event.key === 'Backspace' && !addInput.value) {
+            const last = splitPrompt(getValue()).items.length - 1;
+            if (last < 0) return;
+            event.preventDefault();
+            select(last);
+        } else if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            void addTyped();
+        }
     };
     addInput.onpaste = (event) => {
         const pasted = event.clipboardData?.getData('text/plain') || '';
@@ -117,7 +124,16 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         textTimer = setTimeout(flushText, 500);
     };
     textArea.onblur = () => flushText();
-    element.append(head, foreignBar, tagsEl, tools, addInput, textArea);
+    tagsEl.append(addInput);
+    element.append(head, foreignBar, tagsEl, tools, textArea);
+    element.addEventListener('click', (event) => {
+        if (event.target === element || event.target === tagsEl) addInput.focus();
+    });
+    // Words typed and left there would not be in the prompt: leaving the box adds them (not a switch to another window).
+    element.addEventListener('focusout', () => setTimeout(async () => {
+        if (!element.isConnected || element.contains(document.activeElement) || !addInput.value.trim()) return;
+        if (await addText(addInput.value)) addInput.value = '';
+    }));
 
     const toast = message => showWorkbenchToast(message);
 
@@ -142,7 +158,18 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
     function setBusy(on) {
         busy = on;
         addInput.disabled = on;
-        addInput.placeholder = t(on ? 'promptStudioTranslating' : 'promptStudioAddPlaceholder');
+        hintTyping();
+    }
+
+    function hintTyping() {
+        addInput.placeholder = t(busy ? 'promptStudioTranslating' : getValue().trim() ? 'promptStudioAddMore' : 'promptStudioAddPlaceholder');
+    }
+
+    /** Selects tag `index`, or no longer (`on` false), with the keyboard on it. */
+    function select(index, on = true) {
+        selected = on ? index : null;
+        render();
+        tagsEl.querySelector(`[data-index="${index}"]`)?.focus();
     }
 
     async function toEnglish(text) {
@@ -294,16 +321,14 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
             chip.append(gloss);
         }
         chip.onclick = () => {
-            selected = selected === index ? null : index;
-            render();
-            tagsEl.querySelector(`[data-index="${index}"]`)?.focus();
+            select(index, selected !== index);
         };
         chip.ondblclick = (event) => {
             event.preventDefault();
             startEdit(index, chip);
         };
         chip.onkeydown = (event) => {
-            if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); remove(index); }
+            if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); remove(index); addInput.focus(); }
             else if (event.key === '+' || event.key === '=') { event.preventDefault(); weigh(index, WEIGHT_STEP); }
             else if (event.key === '-') { event.preventDefault(); weigh(index, -WEIGHT_STEP); }
             else if (event.key === 'Enter') { event.preventDefault(); startEdit(index, chip); }
@@ -349,17 +374,17 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         element.classList.toggle('is-text-view', asText);
         clear.disabled = !value.trim();
         textArea.hidden = !asText;
-        addInput.hidden = asText;
+        tagsEl.hidden = asText;
         if (asText) {
-            tagsEl.hidden = true;
             tools.hidden = true;
             if (document.activeElement !== textArea) textArea.value = value;
             return;
         }
         const items = splitPrompt(value).items;
         if (selected !== null && selected >= items.length) selected = null;
-        tagsEl.replaceChildren(...items.map(chipFor));
-        tagsEl.hidden = !items.length;
+        for (const node of [...tagsEl.children]) if (node !== addInput) node.remove();
+        addInput.before(...items.map(chipFor));
+        hintTyping();
         renderTools(items);
         wantGlosses(items.map(item => item.text));
     }

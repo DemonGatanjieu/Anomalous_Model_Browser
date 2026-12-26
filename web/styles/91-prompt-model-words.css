@@ -18,10 +18,12 @@
 .anomalous-ps-models-left:not(:empty) { margin-bottom: 14px; }
 
 .anomalous-ps-model {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
     gap: 6px;
 }
+
+.anomalous-ps-model > :not(.anomalous-ps-pack) { grid-column: 1 / -1; }
 
 .anomalous-ps-model.is-stale {
     padding: 8px 10px;

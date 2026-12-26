@@ -81,11 +81,6 @@
     animation: anmPopoverIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.anomalous-card-preview-popover.is-dock-left::before,
-.anomalous-card-preview-popover.is-dock-right::before {
-    display: none;
-}
-
 .anomalous-card-preview-popover.is-pinned {
     border-color: var(--amb-link) !important;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), 0 0 24px color-mix(in srgb, var(--amb-link) 35%, transparent) !important;

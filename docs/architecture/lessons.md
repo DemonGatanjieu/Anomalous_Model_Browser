@@ -307,7 +307,7 @@ body:has(#anomalous-toolbox-modal[style*="display: flex"]) #anomalous-sidebar-to
 
 ## 2026-12-02 · 在提示词的翻译菜单里按 Esc，整个 AMB 窗口一起关了
 
-**现象**：提示词页右下角的「翻译」菜单开着时按 Esc，菜单关了，AMB 窗口也跟着关了；停在画布旁的提示词栏也一样，菜单和整栏一起没了。
+**现象**：提示词页的「翻译」菜单开着时按 Esc，菜单关了，AMB 窗口也跟着关了；停在画布旁的提示词栏也一样，菜单和整栏一起没了。
 
 **根因**：菜单用的是浏览器的弹出层（popover），它自己会在 Esc 时关上，但这个按键照样传给页面。AMB 窗口的 Esc（`ui_browser_navigation.js` `bindBrowserEscape`）挂在 window 的捕获阶段、开机就注册，比菜单打开时才加的监听先听到；提示词栏的 Esc 也会听到。
 

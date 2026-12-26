@@ -27,19 +27,17 @@ function button(className, label, title, onClick) {
 const within = (rect, x, y, pad) => x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad;
 
 /**
- * `drawer`: the studio drawer (its dock side places the preview); `scope`: the deck's view
- * scope; `onAdd(card)`, `onRename(card)`, `onDelete(card)`: the preview's actions.
+ * `scope`: the deck's view scope; `onAdd(card)`, `onRename(card)`, `onDelete(card)`: the preview's actions.
  * Returns { hover(card, anchor), leave(), hide(force), isPinned() }.
  */
-export function createCardPopover({ drawer, scope, onAdd, onRename, onDelete }) {
+export function createCardPopover({ scope, onAdd, onRename, onDelete }) {
     let popover = null;
     let anchor = null;
     let pinned = false;
     let openTimer = null;
     let hideTimer = null;
     let pointer = { x: 0, y: 0 };
-
-    const dockLeft = () => drawer?.classList.contains('is-dock-left') ?? true;
+    let toRight = true; // it opens on the side of its card with more room
 
     /** On the card, on the preview, or crossing the gap between them. */
     function inSafeZone(x, y) {
@@ -47,7 +45,7 @@ export function createCardPopover({ drawer, scope, onAdd, onRename, onDelete }) 
         const pop = popover.getBoundingClientRect();
         const card = anchor.getBoundingClientRect();
         if (within(card, x, y, 4) || within(pop, x, y, 6)) return true;
-        const [left, right] = dockLeft() ? [card.right - 6, pop.left + 6] : [pop.right - 6, card.left + 6];
+        const [left, right] = toRight ? [card.right - 6, pop.left + 6] : [pop.right - 6, card.left + 6];
         const top = Math.min(card.top, pop.top) - 10;
         const bottom = Math.max(card.bottom, pop.bottom) + 10;
         return x >= left && x <= right && y >= top && y <= bottom;
@@ -143,8 +141,8 @@ export function createCardPopover({ drawer, scope, onAdd, onRename, onDelete }) 
         const rect = anchorEl.getBoundingClientRect();
         const height = popover.offsetHeight || 160;
         popover.style.top = `${Math.max(12, Math.min(window.innerHeight - height - 12, rect.top - 6))}px`;
-        popover.classList.add(dockLeft() ? 'is-dock-left' : 'is-dock-right');
-        popover.style.left = dockLeft() ? `${rect.right + 6}px` : `${Math.max(12, rect.left - WIDTH - 6)}px`;
+        toRight = window.innerWidth - rect.right >= rect.left;
+        popover.style.left = toRight ? `${rect.right + 6}px` : `${Math.max(12, rect.left - WIDTH - 6)}px`;
     }
 
     scope.listen(window, 'pointermove', (event) => {
