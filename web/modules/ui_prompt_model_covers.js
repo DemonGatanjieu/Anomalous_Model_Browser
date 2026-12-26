@@ -1,16 +1,24 @@
 /**
  * The covers of the canvas's models in Prompt Studio: a model's cover small (its picture, else the first letter of
- * its name), beside its packs and on its words in a prompt box, and the row of them all that stands for the packs
+ * its name), beside its packs and on their frames in a prompt box, and the row of them all that stands for the packs
  * where the studio is narrow (ui_prompt_materials.js). In the row each cover says without being opened whether the
- * prompt has the model's words: ticked in green, plain, "no pack", or words left of a model that does nothing now.
+ * prompt has the model's words: ticked in green with the names of the packs that are in, a pack that lacks words, not
+ * in, no pack, or words left of a model that does nothing now.
  */
 
 import { translate as t } from './locales.js';
-import { nameAndVersion, showsFileNames } from './model_names.js';
+import { isWhole } from './prompt_model_words.js';
 import { el } from './ui_dom.js';
 import { mountCover } from './ui_model_cover.js';
 
-const STATE_KEYS = { in: 'promptCoverIn', out: 'promptCoverOut', none: 'promptCoverNone', left: 'promptCoverLeft' };
+const STATE_KEYS = { out: 'promptCoverOut', none: 'promptCoverNone', left: 'promptCoverLeft' };
+
+/** What there is to say of a model under its name. */
+function saidOf({ state, packs }) {
+    const whole = packs.filter(isWhole);
+    if (state === 'in') return whole.length > 1 ? t('promptCoverMany', { count: whole.length }) : whole[0].label;
+    return state === 'short' ? t('promptPackShort', { count: packs[0].missing.length }) : t(STATE_KEYS[state]);
+}
 
 /** `url` in a small box, the first letter of `title` when there is none or it does not load. */
 export function smallCover(url, title) {
@@ -23,8 +31,9 @@ export function smallCover(url, title) {
 
 /**
  * The row. `onPick(key)` hears a cover pressed. Returns { element, show(models), pick(key) }: `show` takes
- * [{ key, title, cover, meta, filename, state }] (state: 'in', 'out', 'none' or 'left'), a cover already there kept as
- * it is; `pick` marks the one opened ('' for none).
+ * [{ key, title, short (its name without the version, which the packs' head has), cover, state, packs }] (state: 'in',
+ * 'short', 'out', 'none' or 'left'; `packs`: those in the prompt), a cover already there kept as it is; `pick` marks
+ * the one opened ('' for none).
  */
 export function createModelCovers({ onPick }) {
     const element = el('div', 'anomalous-ps-covers');
@@ -38,9 +47,7 @@ export function createModelCovers({ onPick }) {
         node.onclick = () => onPick(model.key);
         const note = el('span', 'anomalous-ps-covers-note');
         const label = el('span', 'anomalous-ps-covers-label');
-        // Without its version, which the packs' head has.
-        const name = showsFileNames() ? model.title : nameAndVersion(model.meta, model.filename)[0] || model.title;
-        label.append(el('span', 'anomalous-ps-covers-name', name), note);
+        label.append(el('span', 'anomalous-ps-covers-name', model.short), note);
         node.append(smallCover(model.cover, model.title), label);
         return { node, note, cover: model.cover, title: model.title };
     }
@@ -56,15 +63,16 @@ export function createModelCovers({ onPick }) {
             for (const model of models) {
                 if (!nodes.has(model.key)) nodes.set(model.key, add(model));
                 const { node, note } = nodes.get(model.key);
-                const said = t(STATE_KEYS[model.state]);
+                const said = saidOf(model);
                 node.dataset.state = model.state;
-                node.title = `${model.title}\n${said}`;
+                node.title = [model.title, said, ...(model.packs.length > 1 ? model.packs.map(pack => pack.label) : [])].join('\n');
                 node.setAttribute('aria-label', `${model.title} · ${said}`);
-                note.textContent = model.state === 'none' || model.state === 'left' ? said : '';
+                note.textContent = said;
             }
             const row = models.map(model => nodes.get(model.key).node);
             if (!drawn || row.length !== drawn.length || row.some((node, index) => node !== drawn[index])) {
                 element.replaceChildren(...(row.length ? row : [el('p', 'anomalous-ps-cards-empty', t('promptWordsNoModel'))]));
+                element.style.setProperty('--covers', row.length);
                 drawn = row;
             }
             mark();

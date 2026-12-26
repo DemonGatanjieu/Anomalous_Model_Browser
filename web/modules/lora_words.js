@@ -51,6 +51,19 @@ export function officialWords(meta = {}) {
     return wordPack({ ...meta, prompt_words: '' }).words;
 }
 
+/**
+ * The same by what belongs together: [{ words, loose }]. Civitai lists single words, any of which may do (`loose` when
+ * there are several), and whole prompts to pick one of, each a set of its own.
+ */
+export function officialSets(meta = {}) {
+    const { words, source } = wordPack({ ...meta, prompt_words: '' });
+    if (source !== 'trained') return words.length ? [{ words, loose: false }] : [];
+    const entries = [meta.trainedWords].flat().filter(item => typeof item === 'string').map(splitWords);
+    const single = splitWords(entries.filter(entry => entry.length === 1).join(','));
+    return [...(single.length ? [{ words: single, loose: single.length > 1 }] : []),
+        ...entries.filter(entry => entry.length > 1).map(entry => ({ words: entry, loose: false }))];
+}
+
 /** Every word any pack of the LoRA has, with the words it comes with: what taking it out of a prompt looks for. */
 export function everyWord(meta = {}) {
     return splitWords([...wordPacks(meta).flatMap(pack => pack.words), ...wordPack(meta).words].join(','));

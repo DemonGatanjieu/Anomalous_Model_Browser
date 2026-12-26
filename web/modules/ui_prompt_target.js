@@ -59,7 +59,7 @@ function refusal(card, boxRole) {
  * `onFrame(linked)` says whether a job sheet frame is edited now; `tools` (how the words are shown and translated) and
  * `place` (beside the canvas, back to the window, close) stand in the head with the node's name.
  * Returns { addCard(card, text), valueFor(card), render(), positive() (the positive box's editor, or null), reveal(editor), node() (the
- * canvas node of that box, or null), markWords(map) (the word packs' words, marked in the boxes) }.
+ * canvas node of that box, or null), markPacks(packs) (the word packs to find in the boxes) }.
  */
 export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, tools, place }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
@@ -350,8 +350,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         positive: () => editorFor({ role: 'positive' }),
         reveal,
         node: () => shown.find(item => item.box.role === 'positive')?.node || targetNode,
-        markWords(map) {
-            prefs.packWords = map;
+        markPacks(packs) {
+            prefs.wordPacks = packs;
             editors.forEach(editor => editor.refresh(true));
         },
     };

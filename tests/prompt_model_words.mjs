@@ -1,8 +1,9 @@
 // Prompt Studio's words to add (ui_prompt_materials.js), in the studio as it runs: the sets of a model (the user's
-// packs, then its own trigger words); a pack put in with one press and out with the next, leaving a word another
-// pack still in has, and the studio's Undo; only the models feeding the prompt edited listed, one line for a model
-// without packs and a pack made from it; a LoRA bypassed whose words are left cleaned up; the packs' words marked
-// with their model's cover; the row of covers of a narrow studio: whose words are in said unopened, one thing open.
+// packs, then its own trigger words, whole prompts among them apart); a pack put in with one press and out with the
+// next, leaving a word another pack still in has, and the studio's Undo; only the models feeding the prompt edited
+// listed, one line for a model without packs and a pack made from it; a LoRA bypassed whose words are left cleaned up;
+// a pack's words framed in the box under its name, taken out together, put back when one is gone, never in the
+// negative box; the row of covers of a narrow studio: whose words are in said unopened, one thing open.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
 
@@ -62,7 +63,7 @@ connect(far, ks2, 'model'); connect(pos2, ks2, 'positive');
 app.canvas.selected_nodes = { 4: pos };
 
 const { translate: t } = await import('../web/modules/locales.js');
-const { hasSet, putSet, takeSet, wordSets } = await import('../web/modules/prompt_model_words.js');
+const { fillPack, packRuns, packsIn, putSet, takePack, takeSet, wordSets } = await import('../web/modules/prompt_model_words.js');
 const { modelsFor } = await import('../web/modules/lora_canvas.js');
 const { createViewScope } = await import('../web/modules/ui_lifecycle.js');
 const { createPromptWorkbench } = await import('../web/modules/ui_prompt_workbench.js');
@@ -70,8 +71,37 @@ const { createPromptWorkbench } = await import('../web/modules/ui_prompt_workben
 // ---- the sets and the text ----
 assert.deepEqual(wordSets(META['main.safetensors']).map(set => [set.index, set.words.join('|')]), [[0, 'masterpiece|best quality'], [1, 'night|neon glow'], [-1, 'own word']], 'trigger words no pack has come last');
 assert.deepEqual(wordSets({}), []);
-assert.ok(hasSet('girl, (Night:1.2), neon glow', ['night', 'neon glow']), 'whatever the weight or case');
-assert.ok(!hasSet('night sky, neon glow', ['night', 'neon glow']), 'a longer tag is not the word');
+assert.deepEqual(wordSets({ trainedWords: ['aka', 'red hair, dress', 'ao', 'blue hair, coat, hat'] }).map(set => [set.nth, set.loose, set.words.join('|')]),
+    [[1, true, 'aka|ao'], [2, false, 'red hair|dress'], [3, false, 'blue hair|coat|hat']], 'single trigger words together, each whole prompt a set');
+assert.deepEqual(wordSets({ ai_note: '触发词：one, two', trainedWords: ['x'] }).map(set => [set.nth, set.loose, set.words.join('|')]), [[0, false, 'one|two']]);
+{
+    const [set] = wordSets({ prompt_words: '(red hair, long hair:1.2), hat' });
+    assert.deepEqual(set.words, ['(red hair, long hair:1.2)', 'hat'], 'what brackets hold together is one tag');
+    assert.deepEqual(packsIn(putSet('girl', set.words), [{ id: 'S', ...set }]).map(pack => pack.missing), [[]], 'so it is known once it is in');
+}
+
+// ---- which packs a text has, and which tags are theirs ----
+const P = (id, words, loose = false) => ({ id, words: words.split('|'), loose });
+const inText = (text, packs, before) => packsIn(text, packs, before && new Set(before)).map(pack => `${pack.id}:${pack.missing.join('|')}`);
+const runsOf = (text, packs, before) => packRuns(text.split(', '), packsIn(text, packs, before && new Set(before))).map(run => `${run.pack?.id || '-'}${run.from}-${run.to}`).join(' ');
+const [A, B, LONG, ANY] = [P('A', 'fine|best|night'), P('B', 'fine|best|day'), P('L', 'a|b|c|d|e'), P('T', 'x|y|z', true)];
+assert.deepEqual(inText('girl, (Night:1.2), FINE, best', [A]), ['A:'], 'whatever the order, the weight or the case');
+assert.deepEqual(inText('night sky, fine, best', [A]), [], 'a longer tag is not the word, and two common words are no pack');
+assert.deepEqual(inText('fine, best', [A], ['A']), ['A:night'], 'one that was in is known without a word of it');
+assert.deepEqual(inText('girl', [A], ['A']), []);
+assert.deepEqual(inText('fine, best, night', [A, B], ['A', 'B']), ['A:'], 'not by words a whole one has');
+assert.deepEqual([inText('a, b, c, e', [LONG]), inText('a, b, c', [LONG])], [['L:d'], []], 'one word of many missing');
+assert.deepEqual(inText('y', [ANY]), ['T:x|z'], 'any one of its single trigger words will do');
+assert.equal(runsOf('girl, fine, best, night, day', [A, B]), '-0-0 A1-3 B4-4', 'a shared word goes with the words beside it');
+assert.equal(runsOf('night, day, fine, best', [A, B]), 'A0-0 B1-3');
+assert.equal(runsOf('night, girl, fine, best', [A]), 'A0-0 -1-1 A2-3', 'apart: a frame each');
+{
+    const text = 'girl, night, fine, moon';
+    const found = packsIn(text, [A], new Set(['A']));
+    assert.equal(fillPack(text, found[0], found), 'girl, night, fine, best, moon', 'put back beside its own');
+    const both = packsIn('fine, best, night, day', [A, B]);
+    assert.equal(takePack('fine, best, night, day', both[0], both), 'fine, best, day', 'what the other one has stays');
+}
 assert.equal(putSet('night sky', ['night']), 'night sky, night');
 assert.equal(takeSet('a, (b:1.2), c,\nd', ['b', 'd'], ['D']), 'a, c,\nd', 'one kept, the line break as it was');
 
@@ -95,12 +125,13 @@ const on = name => pack(name).getAttribute('aria-pressed') === 'true';
 const tab = key => host.querySelectorAll('.anomalous-ps-tab').find(node => node.dataset.tab === key);
 
 assert.equal(tab('model').getAttribute('aria-pressed'), 'true', 'a canvas with a model: its words first');
-assert.deepEqual(packs().map(node => node.querySelector('.anomalous-ps-pack-name').textContent), ['质量', '夜景', t('loraPackOfficial'), '默认', '线稿']);
+assert.deepEqual(packs().map(node => node.querySelector('.anomalous-ps-pack-name').textContent), ['质量', '夜景', t('promptWordsOwn'), '默认', '线稿']);
 assert.ok(on('夜景') && !on('质量'));
-assert.deepEqual(host.querySelectorAll('.anomalous-ps-tag.is-pack').map(node => node.querySelector('.anomalous-ps-tag-text').textContent), ['night', 'neon glow'], 'the words of the pack that is in marked in the box');
-const tagCovers = () => host.querySelectorAll('.anomalous-ps-tag').map(node => node.querySelector('.anomalous-ps-cover'));
-assert.deepEqual(tagCovers().map(cover => cover?.dataset.cover.includes('main.safetensors')), [undefined, true, true, undefined], 'each with the cover of the model it is from');
-assert.ok(host.querySelector('.anomalous-ps-tag.is-pack').title.includes('主') && host.querySelector('.anomalous-ps-tag.is-pack').title.includes('夜景'));
+const groups = () => host.querySelectorAll('.anomalous-ps-group');
+const framed = () => groups().map(node => `${node.querySelector('.anomalous-ps-group-name').children.map(line => line.textContent).join(' · ')}: ${node.querySelectorAll('.anomalous-ps-tag-text').map(word => word.textContent).join('|')}`);
+const group = name => groups().find(node => node.querySelector('.anomalous-ps-group-name').textContent.startsWith(name));
+assert.deepEqual(framed(), ['夜景 · 主: night|neon glow'], 'the words of the pack that is in framed, with its name and its model\'s');
+assert.ok(group('夜景').querySelector('.anomalous-ps-cover').dataset.cover.includes('main.safetensors'));
 
 // ---- the row of covers ----
 const covers = () => host.querySelectorAll('.anomalous-ps-covers-model');
@@ -112,25 +143,47 @@ const open = () => [...covers().filter(node => node.getAttribute('aria-expanded'
 const shownModels = () => host.querySelectorAll('.anomalous-ps-model.is-picked').map(node => node.querySelector('.anomalous-ps-model-name').textContent);
 const listButton = key => host.querySelector('.anomalous-ps-shelf-lists').children.find(node => node.dataset.tab === key);
 assert.deepEqual(states(), ['主 in', '水墨 out', '没有词 none'], 'said without opening one');
-assert.ok(cover('没有词').textContent.includes(t('promptCoverNone')) && cover('主').title.includes(t('promptCoverIn')));
+assert.deepEqual(covers().map(node => node.querySelector('.anomalous-ps-covers-note').textContent), ['夜景', t('promptCoverOut'), t('promptCoverNone')], 'which pack is in named');
 assert.equal(cover('水墨').querySelector('.anomalous-ps-cover').textContent, '水', 'no picture: its first letter');
 assert.ok(!deck.classList.contains('is-open'));
 fire(cover('水墨'), 'click');
 assert.deepEqual([open(), shownModels(), deck.classList.contains('is-open')], [['水墨'], ['水墨'], true]);
-const [mainCover, drawnTag] = [cover('主'), tagCovers()[1]];
+const [mainCover, drawn] = [cover('主'), group('夜景').querySelector('.anomalous-ps-cover')];
 fire(pack('默认'), 'click');
 fire(pack('线稿'), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline, lineart');
 assert.ok(on('默认') && on('线稿'));
 assert.deepEqual(states(), ['主 in', '水墨 in', '没有词 none']);
-assert.ok(cover('主') === mainCover && tagCovers()[1] === drawnTag, 'the covers there stay as they are, nothing blinks');
-assert.equal(host.querySelectorAll('.anomalous-ps-tag.is-pack').length, 5, 'and of those put in');
+assert.ok(cover('主') === mainCover && group('夜景').querySelector('.anomalous-ps-cover') === drawn, 'the covers there stay as they are, nothing blinks');
+assert.deepEqual(framed(), ['夜景 · 主: night|neon glow', '默认 · 水墨: @ink|thick outline', '线稿 · 水墨: lineart']);
+assert.equal(cover('水墨').querySelector('.anomalous-ps-covers-note').textContent, t('promptCoverMany', { count: 2 }));
+assert.ok(['默认', '线稿'].every(name => cover('水墨').title.includes(name)), 'which ones, on it');
 fire(pack('线稿'), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline', 'the other pack keeps @ink');
 fire(buttonNamed(host, t('promptStudioUndo')), 'click');
 assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline, lineart', 'the studio\'s Undo');
+
+// A word of a pack gone: still known, said, and put back where the others are; its × takes the whole pack.
+const chip = word => host.querySelectorAll('.anomalous-ps-tag').find(node => node.querySelector('.anomalous-ps-tag-text').textContent === word);
+fire(chip('neon glow').querySelector('.anomalous-ps-tag-x'), 'click');
+assert.equal(value(), 'girl, (night:1.2), @ink, thick outline, lineart');
+const short = t('promptPackShort', { count: 1 });
+assert.ok(group('夜景').classList.contains('is-short') && group('夜景').textContent.includes(t('promptPackFill', { count: 1 })));
+await look();
+assert.deepEqual([pack('夜景').getAttribute('aria-pressed'), pack('夜景').querySelector('.anomalous-ps-pack-said').textContent], ['mixed', short]);
+assert.deepEqual([cover('主').dataset.state, cover('主').querySelector('.anomalous-ps-covers-note').textContent], ['short', short]);
+fire(group('夜景').querySelector('.anomalous-ps-group-fill'), 'click');
+assert.equal(value(), 'girl, (night:1.2), neon glow, @ink, thick outline, lineart');
+assert.ok(!group('夜景').classList.contains('is-short'));
+fire(chip('night').querySelector('.anomalous-ps-tag-x'), 'click');
 fire(pack('夜景'), 'click');
+assert.equal(value(), 'girl, neon glow, night, @ink, thick outline, lineart', 'or from the list');
+fire(group('夜景').querySelector('.anomalous-ps-group-x'), 'click');
 assert.equal(value(), 'girl, @ink, thick outline, lineart', 'out, weight and all');
+assert.equal(group('夜景'), undefined);
+neg.widgets[0].value = 'night, neon glow';
+await look();
+assert.ok(!on('夜景') && !group('夜景'), 'the negative box has no packs');
 
 // A LoRA bypassed: its packs go, its words left are offered to clean up.
 ink.mode = 4;
@@ -187,7 +240,7 @@ fire(tab('presets'), 'click');
 assert.equal(host.querySelectorAll('.anomalous-ps-card').length, 3);
 assert.ok(host.querySelector('.anomalous-ps-deck-top').hidden, 'nothing to search among three');
 assert.equal(JSON.parse(localStorage.getItem('anomalous_prompt_studio_prefs')).tab, 'presets');
-assert.equal(JSON.parse(localStorage.getItem('anomalous_prompt_studio_prefs')).packWords, undefined);
+assert.equal(JSON.parse(localStorage.getItem('anomalous_prompt_studio_prefs')).wordPacks, undefined);
 scope.dispose();
 console.log('prompt_model_words: ok');
 process.exit(0);

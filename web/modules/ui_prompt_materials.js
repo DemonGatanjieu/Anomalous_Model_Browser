@@ -26,7 +26,7 @@ export function createPromptMaterials(parent, { drawer, scope, target, prefs, sa
     tabs.setAttribute('aria-label', t('promptTabs'));
     element.append(tabs);
     parent.append(element);
-    const words = createModelWords(scope, { target, onWords: map => target.markWords(map), onPick: toggle });
+    const words = createModelWords(scope, { target, onPacks: packs => target.markPacks(packs), onPick: toggle });
     const deck = createPromptSourceDeck(element, drawer, scope, { onPick, onAdd, onWanted: () => unfold('saved') });
     // The row, at the foot: what it opens comes over it, so it stays where it was pressed.
     const shelf = el('div', 'anomalous-ps-shelf');

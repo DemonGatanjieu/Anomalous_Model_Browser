@@ -468,13 +468,22 @@ saved prompts, and three common cards. "This model" lists the word packs of the 
 box edited reaches (`modelsFor`; every model when none does), read from the metadata as Current node reads them; a
 press writes through the box's own editor, so it is one node write, a Ctrl+Z step and the studio's Undo, and a job
 sheet frame or the draft takes them the same way. Words are compared as whole tags, whatever the weight or case;
-taking a pack out leaves the words of the other packs still in. The packs' words are marked in the boxes, each with
-its model's cover (`prefs.packWords`: tag → pack, model, cover).
+taking a pack out leaves the words of the other packs still in. A model's own trigger words are one set when Civitai
+lists them singly (any one of them will do) and one set for each whole prompt it lists (`officialSets`).
+
+Which packs a prompt has is never stored: the prompt is plain text in ComfyUI's own node, changed elsewhere too, so a
+record beside it would go stale. `packsIn` reads them from the text at every draw of a box and `packRuns` says which
+tags are whose; `ui_prompt_model_words.js` hands the boxes only the packs there are (`prefs.wordPacks`) and asks the
+positive box what is in it, so the list, the covers and the frames cannot disagree. Tags of a pack that stand together
+get one frame with its name, the model's name and cover (`ui_prompt_pack_groups.js`); dragged apart they get a frame
+each, and a word several packs have goes with the words beside it. A pack that lacks words is still framed, saying how
+many, when it was whole earlier in that box (remembered while the box is there) or lacks one word of five and more:
+"masterpiece, best quality" typed by hand is not half of every pack that has them. A negative box has no frames.
 
 Where the studio is narrower than 760px (a container query, no script measures it) the column is one row under the
 boxes: every model's cover (`ui_prompt_model_covers.js`), then the two lists. A cover says unopened whether the prompt
-has a pack of that model (`in`, `out`, `none`, or `left`: the words of a LoRA that does nothing now), so the packs may
-stay folded without hiding it. A press opens that one model's packs, or that list, over the row; the same press folds
+has a pack of that model and names it (`in`, `short` with words missing, `out`, `none`, or `left`: the words of a LoRA
+that does nothing now), so the packs may stay folded without hiding it. A press opens that one model's packs, or that list, over the row; the same press folds
 it, and what is opened is neither remembered nor changes the column's tab. The lists are the column's own elements in
 both layouts. Cover elements are kept while tags and states are redrawn: a new one would be masked again until its
 rating is read, and blink.
@@ -502,8 +511,9 @@ drawer the drag passes through to the boxes.
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
 | `ui_prompt_materials.js` | The tabs of the words to add, which one shows (remembered); in the narrow row, the one thing open |
-| `ui_prompt_model_words.js` | "This model": the packs listed, their on / off, the LoRAs seen on this graph while the studio was open (for one taken off), its own look at the canvas twice a second |
-| `ui_prompt_model_covers.js` | A model's small cover (on its packs and on its words in a box) and the row of covers with whether each model's words are in |
+| `ui_prompt_model_words.js` | "This model": the packs of the models, listed with what the box says of each, the LoRAs seen on this graph while the studio was open (for one taken off), its own look at the canvas twice a second |
+| `ui_prompt_model_covers.js` | A model's small cover (on its packs and on their frames in a box) and the row of covers with which of each model's packs are in |
+| `ui_prompt_pack_groups.js` | One box's packs: which its text has (those seen whole in it remembered while it is there), the frames around their tags, taking one out or filling it up |
 | `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |
 | `ui_prompt_box_editor.js` | One box: tags or text, selection, weight, edit, remove, reorder, drops, typing, translation |
 | `ui_prompt_source_deck.js` | Built-in and saved cards, search, new-card form, rename/delete and the sync request |

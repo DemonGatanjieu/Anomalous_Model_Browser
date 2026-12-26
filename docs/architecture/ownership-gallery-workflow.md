@@ -83,7 +83,8 @@
   `ui_prompt_model_words.js` (Prompt Studio's "This model": the packs of the main model and the LoRAs feeding the
   prompt edited, `lora_canvas.js` `modelsFor`, each a button that puts its words in or takes them out, a pack made
   for a model without one, the words left of a LoRA switched off; `ui_prompt_model_covers.js` draws the models' small
-  covers, on the packs, on the words in the box, and as the row that stands for the packs where it is narrow;
+  covers, on the packs, and as the row that stands for the packs where it is narrow; `ui_prompt_pack_groups.js` finds
+  the packs in a box's text and frames their tags under the pack's and the model's name;
   `prompt_model_words.js` is its word logic without DOM; `tests/prompt_model_words.mjs`; styles in `styles/91-prompt-model-words.css`); styles in `styles/78-lora-words.css`.
 - `detached_graph.js` lays a workflow on a graph of its own, off the canvas, under an id of its own: ComfyUI keeps widget
   values by graph id, so a copy under the canvas's id would write its values onto the canvas. A subgraph's box there is a

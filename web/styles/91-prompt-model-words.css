@@ -46,7 +46,7 @@
     min-width: 0;
 }
 
-.anomalous-ps-model-head > .anomalous-ps-cover { width: 38px; }
+.anomalous-ps-model-head > .anomalous-ps-cover { width: 52px; }
 .anomalous-ps-model-head .anomalous-ps-mini { flex: none; }
 
 .anomalous-ps-model-names {
@@ -113,6 +113,7 @@
     display: flex;
     flex-shrink: 0;
     align-items: flex-start;
+    justify-content: space-between;
     gap: 10px;
 }
 
@@ -133,19 +134,23 @@
     color: var(--amb-text-main);
 }
 
-/* In it a cover for each model, ticked when its words are in the box. */
+/* In it a cover for each model (`--covers`, how many), ticked when its words are in the box, what is in named under
+   it: large where there is room, smaller before they take a second row. */
 .anomalous-ps-covers {
-    display: flex;
+    display: grid;
     flex: 1;
-    flex-wrap: wrap;
+    grid-template-columns: repeat(auto-fit, minmax(61px, 1fr));
+    align-content: start;
     gap: 6px 4px;
     min-width: 0;
-    max-height: 190px; /* two rows; more of them scroll */
+    max-width: calc(var(--covers) * 88px);
+    max-height: min(230px, 34vh); /* two rows; more of them scroll */
     overflow-y: auto;
     clip-path: inset(0);
     scrollbar-width: thin;
 }
 
+.anomalous-ps-covers:has(> .anomalous-ps-cards-empty) { max-width: none; }
 .anomalous-ps-covers > .anomalous-ps-cards-empty { margin: 0; }
 
 .anomalous-ps-covers-model {
@@ -154,8 +159,8 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    width: 66px;
-    padding: 5px 2px 4px;
+    min-width: 0;
+    padding: 6px 0 4px;
     border: 1px solid transparent;
     border-radius: 10px;
     background: transparent;
@@ -164,7 +169,10 @@
     cursor: pointer;
 }
 
-.anomalous-ps-covers-model > .anomalous-ps-cover { width: 44px; }
+.anomalous-ps-covers-model > .anomalous-ps-cover {
+    width: min(64px, 100% - 6px);
+    border-radius: 10px;
+}
 
 .anomalous-ps-covers-model:hover { background: rgba(var(--amb-ink-rgb), 0.05); }
 
@@ -184,11 +192,11 @@
 .anomalous-ps-covers-model[data-state="in"]::after {
     position: absolute;
     top: 0;
-    left: calc(50% + 14px);
+    left: calc(50% + 22px);
     display: grid;
     place-items: center;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: var(--amb-ok);
     color: #06210f;
@@ -198,9 +206,9 @@
     content: '✓';
 }
 
-.anomalous-ps-covers-model[data-state="left"] > .anomalous-ps-cover { box-shadow: 0 0 0 2px var(--amb-bg-panel), 0 0 0 4px var(--amb-warn); }
+.anomalous-ps-covers-model:is([data-state="left"], [data-state="short"]) > .anomalous-ps-cover { box-shadow: 0 0 0 2px var(--amb-bg-panel), 0 0 0 4px var(--amb-warn); }
 
-/* Two lines for each: the name in both, or the name and what there is to say. */
+/* A line for the name, one for what there is to say. */
 .anomalous-ps-covers-label {
     width: 100%;
     font-size: 12px;
@@ -208,17 +216,16 @@
     text-align: center;
 }
 
-.anomalous-ps-covers-name {
-    display: -webkit-box;
+.anomalous-ps-covers-label > span {
+    display: block;
     overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.anomalous-ps-covers-name:has(+ :not(:empty)) { -webkit-line-clamp: 1; }
 .anomalous-ps-covers-note { color: var(--amb-text-muted); }
-.anomalous-ps-covers-model[data-state="left"] .anomalous-ps-covers-note { color: var(--amb-warn); }
+.anomalous-ps-covers-model[data-state="in"] .anomalous-ps-covers-note { color: var(--amb-ok-text); }
+.anomalous-ps-covers-model:is([data-state="left"], [data-state="short"]) .anomalous-ps-covers-note { color: var(--amb-warn); }
 
 .anomalous-ps-pack {
     display: flex;
@@ -246,6 +253,9 @@
     background: color-mix(in srgb, var(--amb-ok) 14%, var(--amb-bg-card));
 }
 
+.anomalous-ps-pack[aria-pressed="mixed"] { border: 1px dashed color-mix(in srgb, var(--amb-ok) 58%, transparent); }
+.anomalous-ps-pack.is-short { border-color: color-mix(in srgb, var(--amb-warn) 60%, transparent); }
+
 .anomalous-ps-pack-top {
     display: flex;
     justify-content: space-between;
@@ -265,7 +275,8 @@
     font-size: 12.5px;
 }
 
-.anomalous-ps-pack[aria-pressed="true"] .anomalous-ps-pack-said { color: var(--amb-ok-text); }
+.anomalous-ps-pack:is([aria-pressed="true"], [aria-pressed="mixed"]) .anomalous-ps-pack-said { color: var(--amb-ok-text); }
+.anomalous-ps-pack.is-short .anomalous-ps-pack-said { color: var(--amb-warn); }
 
 .anomalous-ps-pack-words {
     overflow-wrap: anywhere;
@@ -274,16 +285,109 @@
     line-height: 1.45;
 }
 
-/* In a box, the tags that are a pack's, with the model's cover. */
-.anomalous-ps-tag-main > .anomalous-ps-cover {
-    align-self: flex-start;
-    width: 20px;
-    margin-inline-start: -4px;
-    border-radius: 5px;
-    font-size: 11px;
+/* In a box, the tags of a pack that stand together in a frame (ui_prompt_pack_groups.js); the tags beside it stand on
+   the line of its last ones. */
+.anomalous-ps-box .anomalous-ps-tags:has(> .anomalous-ps-group) { align-items: last baseline; }
+
+.anomalous-ps-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 145px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px 7px 7px;
+    border: 1px solid color-mix(in srgb, var(--amb-ok) 45%, transparent);
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--amb-ok) 9%, transparent);
 }
 
-.anomalous-ps-tag.is-pack:not(.is-selected) {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--amb-ok) 17%, transparent);
+.anomalous-ps-group.is-short {
+    min-width: 270px;
+    border-color: color-mix(in srgb, var(--amb-warn) 60%, transparent);
+    border-style: dashed;
+    background: transparent;
 }
+
+/* As wide as the words under it, not the other way round. */
+.anomalous-ps-group-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 0;
+    min-width: 100%;
+}
+
+.anomalous-ps-group-head > .anomalous-ps-cover {
+    width: 34px;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.anomalous-ps-group-name {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.anomalous-ps-group-name > * {
+    display: block;
+    overflow: hidden;
+    color: var(--amb-text-soft);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anomalous-ps-group-name > b {
+    color: var(--amb-text-main);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.anomalous-ps-group-fill,
+.anomalous-ps-group-x {
+    flex: none;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--amb-text-soft);
+    font: inherit;
+    cursor: pointer;
+}
+
+.anomalous-ps-group-fill {
+    padding: 3px 8px;
+    background: color-mix(in srgb, var(--amb-warn) 16%, transparent);
+    color: var(--amb-warn-text);
+    font-size: 12.5px;
+}
+
+.anomalous-ps-group-x {
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.anomalous-ps-group-fill:hover { background: color-mix(in srgb, var(--amb-warn) 28%, transparent); }
+
+.anomalous-ps-group-x:hover {
+    background: rgba(var(--amb-ink-rgb), 0.08);
+    color: var(--amb-danger-text);
+}
+
+:is(.anomalous-ps-group-fill, .anomalous-ps-group-x):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--amb-link) 70%, transparent);
+    outline-offset: 1px;
+}
+
+.anomalous-ps-group-words {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: last baseline;
+    gap: 7px 6px;
+}
+
+.anomalous-ps-group .anomalous-ps-tag:not(.is-selected) { background: var(--amb-bg-panel); }
