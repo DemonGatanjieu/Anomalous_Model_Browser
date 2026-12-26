@@ -36,6 +36,7 @@ import { manageRules } from './ui_visibility.js';
 import { levelChooser } from './ui_shield_panel.js';
 import { failureWords } from './net_failure.js';
 import { applySidecars, planSidecars } from './sidecar_layout.js';
+import { saveSettings, tellKeptAside } from './settings_save.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { renderPackUsage } from './ui_pack_usage.js';
 import { canvasMenuRows } from './ui_canvas_menu_settings.js';
@@ -283,17 +284,11 @@ function networkGroup() {
     fetch('/anomalous/config').then(res => res.json()).then(config => { input.value = config.proxy || ''; })
         .catch(error => console.warn('[AMB] Settings: proxy unavailable.', error));
     input.onchange = async () => {
-        let data = null;
-        try {
-            const res = await fetch('/anomalous/save_config', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ proxy: input.value }),
-            });
-            data = await res.json();
-        } catch (_) { /* shown below as not saved */ }
-        const saved = data?.status === 'ok';
+        let code = '';
+        const saved = await saveSettings({ proxy: input.value }).then(() => true, error => { code = error.code; return false; });
         input.classList.toggle('is-bad', !saved);
         // Opened from another device, the server refuses the save (local_guard.py): not the address's fault.
-        const why = { socks: 'settingsProxySocks', local_only: 'settingsProxyLocalOnly' }[data?.code] || 'settingsProxyBad';
+        const why = { socks: 'settingsProxySocks', local_only: 'settingsProxyLocalOnly' }[code] || 'settingsProxyBad';
         proxyHelp.textContent = saved ? t('settingsProxyHelp') : t(why);
         if (saved) input.value = (await fetch('/anomalous/config').then(res => res.json()).catch(() => ({}))).proxy ?? input.value;
     };
@@ -338,6 +333,7 @@ function sidecarGroup() {
             status.textContent = t('settingsSidecarsMoving');
             const done = await applySidecars(layout);
             current = done.layout;
+            await tellKeptAside(done);
             status.textContent = done.failed.length
                 ? t('settingsSidecarsPartly', { moved: done.moved, deduped: done.deduped, failed: done.failed.length + done.more })
                 : t('settingsSidecarsDone', { moved: done.moved, deduped: done.deduped });

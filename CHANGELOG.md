@@ -19,6 +19,7 @@
 - **换了种子，也认得出是哪套参数出的图**：以前只认 K 采样器里的种子。种子放在别的节点里的工作流（Flux 常用的「随机噪波」、rgthree 的种子节点、各种在线出图节点），每跑一次就被当成换了一套参数，页面上总说「还没出过图」，存回去还会多出只差种子的版本。现在都认得出，以前出的图也找得回来，不用重存。
 - **带「子图」的工作流也能好好用了**：子图就是把几个节点打包成一个，ComfyUI 自带的示例里大约三成是这样。以前这种工作流存进 AMB 后，点「新画布打开」会失败；改了子图里面的数值，预设、版本、保存条和「参数对比」也看不出来，打开预设时里面的数值没有跟着变。现在都和普通工作流一样。以前存的不用重存，直接就能打开。
 - **开一整天也不会越来越沉**：「主页」和「搭配」每打开一次，旧的那一页都留在内存里没清掉。现在离开就清。
+- **设置文件坏了，里面的东西不会再丢**：以前这个文件要是坏了（断电写坏、手改时多了个逗号），AMB 当它是空的，随便存一项设置，C 站密钥、翻译密钥、代理和文件夹设置就全没了。现在坏的那份会另存在旁边，并告诉你它叫什么。操作记录、节点使用记录、AI 的各种开关也一样。
 - **ComfyUI 打开得更快**：以前要等 AMB 把所有模型的信息读完，页面才出来；模型越多等得越久，3000 个模型要多等 5 秒多。现在页面先出来，AMB 在后面自己读。
 - **缺节点直接说缺哪些**：「模型检查」以前只看模型，模型齐了就说“可以直接运行”，其实可能还缺节点。现在模型和节点分开说，缺的节点一个个列出来，点「去 Manager 找」就能去装。工作流页也直接写出缺的节点叫什么，不用把鼠标放上去猜；两处用同一个缺的模型，只算缺 1 个。
 - **复制按钮不再点一下就没了**：工作流页里点了复制，那个小图标以前会消失，现在会回来。
@@ -55,6 +56,7 @@
 - **Pictures are found whichever node holds the seed**: only the KSampler's own seed was known. A workflow with its seed elsewhere (RandomNoise, as Flux workflows have it, rgthree's Seed, the online image nodes) counted as other values after every run, so its page said no picture had been made, and saving back kept versions that differed by the seed alone. All of them are known now, pictures made before are found too, and nothing has to be saved again.
 - **Workflows with subgraphs work like any other**: about a third of ComfyUI's own examples pack nodes into one. Saved in AMB, such a workflow failed to open on the canvas; a value changed inside the subgraph was missed by presets, versions, the save bar and the parameter comparison, and opening a preset left what was inside as it was. All of it counts now, and the ones saved before open without being saved again.
 - **No heavier after a day**: every visit to Home and Combos left the page before it in memory. It is let go now.
+- **A damaged settings file no longer loses what is in it**: when it could not be read (power cut while saving, a comma too many in a hand edit), AMB took it for empty, and saving any one setting wiped the Civitai key, the translation key, the proxy and the folder settings. The damaged file is now kept beside the new one and you are told its name. The same goes for the activity record, the usage record and the AI's switches.
 - **ComfyUI opens sooner**: its page used to wait until AMB had read every model's information, over 5 seconds with 3,000 models. Now the page comes first and AMB reads behind it.
 - **Missing nodes are named**: Model Check looked only at models, and with all of them there it said the workflow can run, even without the nodes it needs. It now says both apart and lists each missing node with a way to get it ("Find in Manager"). The workflow page names them too, with no hovering; one missing model that two nodes use counts once.
 - **Values you can read at a glance**: One row for each node, the node at the left and its values at the right, lined up, instead of boxes of all sizes. They go by plain names: Steps, Scale, Batch, not steps, scale_by, batch_size. A seed says whether it is new every run or fixed. Whether a prompt is the positive or the negative one is set right on it. The page for a new preset speaks the same way.

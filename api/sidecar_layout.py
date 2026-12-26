@@ -4,7 +4,7 @@
 GET  /anomalous/sidecars/plan?layout=beside|hidden -> {layout, moves, duplicates, models}
     What putting them in `layout` would do over every model folder: side files to move, and
     Civitai pictures kept twice (a copy kept aside that is the cover as well) that can go.
-POST /anomalous/sidecars/apply {layout} -> {layout, moved, deduped, failed: [names], more}
+POST /anomalous/sidecars/apply {layout} -> {layout, moved, deduped, failed: [names], more, kept_aside}
     Saves the setting first (new files go there at once), drops the extra Civitai copies to the
     Recycle Bin once the cover is noted as Civitai's, then moves each file, never over another:
     one that cannot move stays where it is and is still read there. Empty .amb folders go when
@@ -12,13 +12,12 @@ POST /anomalous/sidecars/apply {layout} -> {layout, moved, deduped, failed: [nam
 """
 
 import asyncio
-import json
 import os
 
 from aiohttp import web
 
 from .backup import _models
-from .path_utils import atomic_write_json
+from .config import change_settings
 from .trash import move_to_trash, trash_failure
 
 try:
@@ -55,20 +54,8 @@ def plan(layout):
             "duplicates": len(dropped), "models": models}
 
 
-def _save_layout(layout):
-    try:
-        with open(sidecars.CONFIG_PATH, encoding='utf-8') as f:
-            config = json.load(f)
-    except (OSError, ValueError):
-        config = {}
-    if not isinstance(config, dict):
-        config = {}
-    config['SIDECAR_LAYOUT'] = layout
-    atomic_write_json(sidecars.CONFIG_PATH, config)
-
-
 def apply(layout):
-    _save_layout(layout)
+    kept_aside = change_settings(sidecars.CONFIG_PATH, lambda settings: settings.update(SIDECAR_LAYOUT=layout))
     moves, duplicates, _models_seen = _work(layout)
     failed = []
     dropped = []
@@ -104,7 +91,7 @@ def apply(layout):
         if os.path.basename(folder) == sidecars.HIDDEN_DIR:
             sidecars.drop_empty_hidden_dir(os.path.dirname(folder))
     return {"layout": layout, "moved": moved, "deduped": deduped,
-            "failed": failed[:FAILED_SHOWN], "more": max(0, len(failed) - FAILED_SHOWN)}
+            "failed": failed[:FAILED_SHOWN], "more": max(0, len(failed) - FAILED_SHOWN), "kept_aside": kept_aside}
 
 
 def _layout_of(value):

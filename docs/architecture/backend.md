@@ -212,6 +212,9 @@ a restart, refused and allowed routes, deletes, a copy failing halfway and a bus
 
 Runtime UI settings and newly stored API keys live in `api/config.json`.
 `scraper.py` reads it first and may fall back to the legacy root `config.json`.
+Every save goes through `api/config.py` `change_settings(path, edit)`: it starts from what is in the
+file now, under one lock, and refuses when the file is there but cannot be opened. The routes answer
+`kept_aside`, the name a damaged settings file has now, and `settings_save.js` tells the user.
 Secrets are never persisted to browser `localStorage`.
 
 Workflow Recipes live below the active ComfyUI user directory in
@@ -277,7 +280,10 @@ the copy retryable after write failure and prevents deleted notes reappearing.
 Invalid legacy records remain untouched and are listed in the migration marker.
 Notebook I/O runs in a worker under its persistence lock; the UI queues snapshots
 and reports failed saves instead of showing success. `api.path_utils.atomic_write_json`
-owns bounded, flushed temporary writes followed by atomic file replacement.
+owns bounded, flushed temporary writes followed by atomic file replacement. Readers take a file they
+cannot read for empty, so before replacing a file this process did not write itself it reads it: one
+that is not JSON, or another kind of value, is first renamed to `<name>.unreadable-<time>.bak`
+(in `.gitignore`: it may hold keys) and its name returned. When that rename fails nothing is written.
 
 The recipe card endpoint returns lightweight metadata. Full graphs and history
 are fetched only for detail, edit, compare, restore, export, or another operation

@@ -26,6 +26,7 @@ import zipfile
 import folder_paths
 
 from .activity_log import add_entry
+from .config import change_settings
 from .folder_types import config_path
 from . import media_veils, rating_rules
 from .material_store import get_materials_dir
@@ -472,10 +473,13 @@ def _restore_settings(archive, result):
     names = set(archive.namelist())
     if "settings/config.json" in names:
         backup = json.loads(archive.read("settings/config.json"))
-        local = read_json(config_path()) or {}
-        merged = {**{key: value for key, value in backup.items() if key not in SECRET_KEYS},
-                  **{key: local[key] for key in SECRET_KEYS if key in local}}
-        atomic_write_json(config_path(), merged)
+
+        def restore(settings):  # all from the backup but this computer's keys
+            secrets = {key: settings[key] for key in SECRET_KEYS if key in settings}
+            settings.clear()
+            settings.update({key: value for key, value in backup.items() if key not in SECRET_KEYS}, **secrets)
+
+        change_settings(config_path(), restore)
         result["settings"] = True
     if "settings/download_settings.json" in names:
         file_creation.ensure_directory(os.path.dirname(download_settings_path()))

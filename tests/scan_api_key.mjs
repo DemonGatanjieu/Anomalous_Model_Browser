@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 
-let source = await fs.readFile(new URL('../web/modules/ui_scan_settings.js', import.meta.url), 'utf8');
+
+let source = '';
+for (const name of ['settings_save.js', 'ui_scan_settings.js']) source += await fs.readFile(new URL(`../web/modules/${name}`, import.meta.url), 'utf8');
 source = source.replace(/^import .*;\r?\n/gm, '');
 source = 'const { t, anomalousPrompt, anomalousAlert, scanIcon } = globalThis.keyHost;\n' + source;
 
@@ -43,6 +45,12 @@ assert.ok(asked[0].options.maxLength >= 4096, 'room for long keys');
 assert.deepEqual(sent, [{ url: '/anomalous/save_config', body: { api_key: longKey } }]);
 assert.equal(sent[0].body.api_key.length, 320);
 assert.deepEqual(told.map(item => item.message), ['scanPageApiKeySaved']);
+
+// The old settings file could not be read: where it is now is said, then that the key was saved.
+reset(longKey);
+reply.data = { status: 'ok', kept_aside: 'config.json.unreadable-1.bak' };
+assert.equal(await saveApiKey(), true);
+assert.deepEqual(told.map(item => item.message), ['settingsFileKept {"file":"config.json.unreadable-1.bak"}', 'scanPageApiKeySaved']);
 
 // Empty and OK: the key is cleared.
 reset('');

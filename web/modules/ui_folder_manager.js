@@ -10,20 +10,11 @@ import { translate as t } from './locales.js';
 import { forgetModelIndex } from './model_names.js';
 import { forgetSources } from './quick_search_data.js';
 import { invalidateCatalog } from './ai_toolbox_data.js';
+import { saveSettings } from './settings_save.js';
 import { el, namedButton as button } from './ui_dom.js';
 import { typeLabel, isCommonModelType } from './ui_model_types.js';
 
 const RELOAD_DELAY_MS = 500;
-
-async function postConfig(body) {
-    const res = await fetch('/anomalous/save_config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.status === 'error') throw new Error(data.message || `HTTP ${res.status}`);
-}
 
 let reloadTimer = null;
 
@@ -53,7 +44,7 @@ export async function setFolderShown(owner, id, on) {
     if (!on && item.visible && items.filter(entry => entry.visible).length < 2) return false;
     item.visible = on;
     const key = data.folder_view_mode === 'physical' ? 'physical_folders_config' : 'folder_types_config';
-    await postConfig({ [key]: items.map(({ type, visible }) => ({ type, visible })) });
+    await saveSettings({ [key]: items.map(({ type, visible }) => ({ type, visible })) });
     reloadFolderList(owner);
     return true;
 }
@@ -69,7 +60,7 @@ export async function renderFolderPage(owner, page, onBack, backLabel = t('folde
     const save = async () => {
         const key = state.mode === 'physical' ? 'physical_folders_config' : 'folder_types_config';
         try {
-            await postConfig({ [key]: state.items.map(({ type, visible }) => ({ type, visible })) });
+            await saveSettings({ [key]: state.items.map(({ type, visible }) => ({ type, visible })) });
             state.error = '';
             reloadFolders();
         } catch (error) {
@@ -95,7 +86,7 @@ export async function renderFolderPage(owner, page, onBack, backLabel = t('folde
     const setMode = async (mode) => {
         if (mode === state.mode) return;
         try {
-            await postConfig({ folder_view_mode: mode });
+            await saveSettings({ folder_view_mode: mode });
             owner.collapsedFolders?.clear();
             reloadFolders({ resetScope: true });
             await load();

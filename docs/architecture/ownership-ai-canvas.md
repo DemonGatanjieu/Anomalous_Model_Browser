@@ -97,7 +97,8 @@
   what made each (read with ai_run_map); `search_images(with_pictures)` attaches the first
   six. `tests/test_ai_run_map.py`.
 
-- `api/config.py` owns configured paths and active model-folder types.
+- `api/config.py` reads and saves the settings file (api/config.json); `change_settings` is the one way to
+  write it. `settings_save.js` is the page's side: `saveSettings(changes)`, and the word when a damaged file was kept.
 - `api/path_utils.py` owns containment, filename validation, atomic JSON writes, and resolving
   a saved model value inside the model folders;
   `api/utils.py` is a compatibility export surface.

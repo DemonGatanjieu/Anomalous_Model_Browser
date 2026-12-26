@@ -1,7 +1,9 @@
 """Filesystem containment and atomic JSON helpers."""
 
 import json
+import logging
 import os
+import time
 
 import folder_paths
 
@@ -112,11 +114,45 @@ def require_filename(filename):
     return filename
 
 
+_written = {}  # path -> (mtime, size) of what this process wrote there: known to be readable
+MAX_WRITTEN = 500
+
+
+def _stamp(path):
+    try:
+        info = os.stat(path)
+    except FileNotFoundError:
+        return None
+    return info.st_mtime_ns, info.st_size
+
+
+def _keep_unreadable(path, value):
+    """Moves aside the file at `path` when its JSON cannot be read (cut short, a slip in a hand edit) or is no
+    `value`-like thing: its readers took it for empty, and writing over it would lose what is still in it.
+    Its new name, or None when nothing had to be kept. A file that cannot even be opened raises OSError."""
+    stamp = _stamp(path)
+    if stamp is None or _written.get(path) == stamp:
+        return None
+    try:
+        with open(path, encoding="utf-8") as source:
+            if type(json.load(source)) is type(value):
+                return None
+    except ValueError:
+        pass
+    kept = f"{path}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}.bak"
+    os.rename(path, kept)
+    logging.warning("[Anomalous Browser] %s could not be read; kept as %s", os.path.basename(path), os.path.basename(kept))
+    return os.path.basename(kept)
+
+
 def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024, *, create_only=False):
+    """Replaces the JSON file `path` in one step. What was there is only replaced when it could be read; else it is
+    kept beside it (_keep_unreadable), and the name it has now is returned."""
     encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(encoded) > max_bytes:
         raise ValueError("JSON record is too large")
     fd, temporary = file_creation.mkstemp(prefix=".write-", suffix=".tmp", dir=os.path.dirname(path))
+    kept = None
     try:
         with os.fdopen(fd, "wb") as output:
             output.write(encoded)
@@ -125,7 +161,12 @@ def atomic_write_json(path, value, max_bytes=12 * 1024 * 1024, *, create_only=Fa
         if create_only:
             rename_new(temporary, path)
         else:
+            kept = _keep_unreadable(path, value)
             os.replace(temporary, path)
+        if len(_written) >= MAX_WRITTEN:
+            _written.clear()
+        _written[path] = _stamp(path)
+        return kept
     finally:
         if os.path.exists(temporary):
             os.remove(temporary)

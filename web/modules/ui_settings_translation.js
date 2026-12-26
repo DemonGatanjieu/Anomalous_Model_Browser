@@ -7,6 +7,7 @@
  */
 
 import { translate as t } from './locales.js';
+import { saveSettings } from './settings_save.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { el } from './ui_dom.js';
 
@@ -24,15 +25,7 @@ function deeplReason(error) {
 }
 
 /** Saves `key` ("" removes it); throws with the server's words when it is not saved (the sandbox refuses). */
-async function saveKey(key) {
-    const res = await fetch('/anomalous/save_config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deepl_key: key }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (data.status !== 'ok') throw new Error(data.message || `HTTP ${res.status}`);
-}
+const saveKey = (key) => saveSettings({ deepl_key: key });
 
 /** One sentence by DeepL alone: its words, or why not. */
 async function tryKey() {
