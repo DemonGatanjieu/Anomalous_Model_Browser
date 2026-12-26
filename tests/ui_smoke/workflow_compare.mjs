@@ -58,12 +58,13 @@ export async function exerciseWorkflowCompare(page, { shell, check }) {
     await loc('.anomalous-ai-board').waitFor({ state: 'detached' });
     assert.equal(await loc('.anomalous-cmp-board').count(), 1, 'Esc closes the big view alone');
 
+    // the picture of the changed noise alone, by its column: which of the four is done first differs from run to run
+    const best = await loc('.anomalous-cmp-column').nth(2).locator('.anomalous-cmp-cell img').evaluate(img => new URL(img.src).searchParams.get('filename'));
     await main.click();
     await loc('.anomalous-cmp-blind').waitFor();
     assert.doesNotMatch(await loc('.anomalous-cmp-blind').innerText(), /默认参数|只改|强度/, 'which is which is not said');
     await check('.anomalous-recipe-detail-view');
-    // six pairs; the picture of the changed noise alone is the better one each time, told by its file as an eye would
-    const best = await page.evaluate(() => JSON.parse(localStorage.getItem('anomalous_compare_pictures')).pictures[2][1].filename);
+    // six pairs; that picture is the better one each time, told by its file as an eye would
     for (let pair = 0; pair < 6; pair += 1) {
         const files = await loc('.anomalous-cmp-pair img').evaluateAll(all => all.map(img => new URL(img.src).searchParams.get('filename')));
         const side = files.indexOf(best);
