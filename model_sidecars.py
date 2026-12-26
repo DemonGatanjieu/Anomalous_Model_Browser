@@ -16,9 +16,11 @@ otherwise the cover itself is Civitai's, and the scan notes its SHA-256 in the .
 """
 
 import ctypes
+import errno
 import hashlib
 import json
 import os
+import shutil
 
 try:
     from . import file_creation
@@ -27,10 +29,14 @@ except ImportError:
     import file_creation
     from model_tree import redirected_directory
 
-MEDIA_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.webm', '.mov', '.avi')  # as api/model_constants.py
+MEDIA_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.mp4', '.webm', '.mov', '.avi')
 CIVITAI_BACKUP_SUFFIXES = tuple(f'.civitai_bak{ext}' for ext in MEDIA_EXTENSIONS)
 ACTIVE_COVER_SUFFIXES = tuple(f'.preview{ext}' for ext in MEDIA_EXTENSIONS) + MEDIA_EXTENSIONS  # <model>.preview.png, else <model>.png
 USER_INFO_SUFFIX = '.anomalous.json'
+# Model files the browser lists, counts and looks up: GGUF and .pth too (quantized diffusion
+# models, upscalers). Compared without case: api/model_constants.py is_model_file().
+MODEL_EXTENSIONS = ('.safetensors', '.ckpt', '.pt', '.pth', '.bin', '.sft', '.gguf')
+SIDECAR_SUFFIXES = ('.info', '.civitai.info', USER_INFO_SUFFIX, '.json', '.txt', '.yaml', *ACTIVE_COVER_SUFFIXES, *CIVITAI_BACKUP_SUFFIXES)
 OWN_SUFFIXES = ('.info', USER_INFO_SUFFIX, *CIVITAI_BACKUP_SUFFIXES)
 HIDDEN_DIR = '.amb'
 LAYOUTS = ('beside', 'hidden')
@@ -119,6 +125,63 @@ def follow(path, new_base, suffix):
         make_hidden_dir(os.path.dirname(new_base))
         return hidden_path(new_base, suffix)
     return new_base + suffix
+
+
+def one_file(a, b):
+    """Whether two paths are one file, named alike but for upper and lower case (Windows, macOS)."""
+    return a == b or (a.lower() == b.lower() and os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b))
+
+
+def sharing(path):
+    """The other models named like model `path` (cat.gguf beside cat.safetensors): its side files are theirs too."""
+    base = os.path.splitext(path)[0]
+    return [base + ext for ext in MODEL_EXTENSIONS if os.path.isfile(base + ext) and not one_file(base + ext, path)]
+
+
+def rename_model(path, new_path):
+    """Renames a model together with its side files: all of them or, on any trouble, none.
+
+    A name in use raises FileExistsError (`filename` says by what) before anything moves: the file
+    itself, a model of that name with another extension, or a cover or notes one left. When another
+    model shares the old name, the side files stay with it and this one gets copies. Returns undo(),
+    which puts everything back and answers the names it could not."""
+    base, new_base = os.path.splitext(path)[0], os.path.splitext(new_path)[0]
+    side = existing(base, SIDECAR_SUFFIXES)
+    own = [path, *(found for found, _ in side)]
+    wanted = [new_path, *(new_base + ext for ext in MODEL_EXTENSIONS), *(found for found, _ in existing(new_base, SIDECAR_SUFFIXES))]
+    for name in wanted:
+        if os.path.lexists(name) and not any(one_file(name, mine) for mine in own):
+            raise FileExistsError(errno.EEXIST, 'This name is in use', name)
+    shared = bool(sharing(path))
+    done = []
+
+    def undo():
+        stuck = []
+        for source, dest, copied in reversed(done):
+            try:
+                if copied:
+                    os.remove(dest)
+                else:
+                    os.rename(dest, source)
+            except OSError:
+                stuck.append(os.path.basename(dest))
+        done.clear()
+        return stuck
+
+    try:
+        for source, dest, copied in [(path, new_path, False), *((found, follow(found, new_base, suffix), shared) for found, suffix in side)]:
+            if copied:
+                done.append((source, dest, True))  # first: a copy cut short goes too
+                shutil.copy2(source, dest)
+            else:
+                os.rename(source, dest)
+                done.append((source, dest, False))
+    except OSError as error:
+        stuck = undo()
+        if stuck:
+            raise OSError(f"{error}; not put back: {', '.join(stuck)}") from error
+        raise
+    return undo
 
 
 def drop_empty_hidden_dir(folder):

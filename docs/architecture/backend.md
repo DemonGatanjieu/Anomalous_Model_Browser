@@ -981,12 +981,16 @@ media.
   remove `.preview.*` only when a bare original cover can take over. If the
   preview is the only image, preserve it and return a visible warning. Reset
   never silently downloads from the network.
-- Physical rename moves every recognized sidecar to the new model stem. Model
+- Physical rename is `model_sidecars.rename_model` for the editor and the scan alike: the model and
+  every recognized sidecar move to the new stem, or nothing does (what moved is put back). A stem in
+  use by any model file or sidecar raises `FileExistsError` first. When a model with another
+  extension shares the old stem, the sidecars stay with it and the renamed one gets copies. The
+  editor renames before it writes the edits, and takes the rename back when they cannot be written. Model
   deletion may clean sidecars only after the main model is successfully deleted.
 - Foundation components—`vae`, `vae_approx`, `clip`, `text_encoders`, and
   `clip_vision`—are never physical-rename targets. UI and all backend entry
   points enforce the same denial.
-- Model files are `MODEL_EXTENSIONS` in `api/model_constants.py` (`.safetensors`,
+- Model files are `MODEL_EXTENSIONS` in `model_sidecars.py` (re-exported by `api/model_constants.py`; `.safetensors`,
   `.ckpt`, `.pt`, `.pth`, `.bin`, `.sft`, `.gguf`); listing, counting, search and
   lookups test names with `is_model_file()`, without case. They are never
   sidecar suffixes. Cleanup must not delete a same-stem model with another

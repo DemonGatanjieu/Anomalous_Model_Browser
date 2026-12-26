@@ -13,8 +13,7 @@ try:
 except ImportError:
     from model_policies import is_physical_rename_protected
 from .model_constants import (
-    CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, MODEL_EXTENSIONS,
-    PREVIEW_SUFFIXES, SIDECAR_SUFFIXES,
+    CIVITAI_BACKUP_SUFFIXES, MEDIA_EXTENSIONS, PREVIEW_SUFFIXES, SIDECAR_SUFFIXES,
 )
 from .link_sources import saved_links, set_links, source_links
 from .activity_log import ACTIVITY_DETAIL
@@ -24,10 +23,10 @@ from .trash import move_to_trash, trash_failure
 from .utils import atomic_write_json
 try:
     from ..model_identity import USER_INFO_SUFFIX, read_json
-    from ..model_sidecars import drop_empty_hidden_dir, existing, follow, is_civitai_cover, note_cover_hash, target
+    from ..model_sidecars import drop_empty_hidden_dir, existing, is_civitai_cover, note_cover_hash, rename_model, sharing, target
 except ImportError:
     from model_identity import USER_INFO_SUFFIX, read_json
-    from model_sidecars import drop_empty_hidden_dir, existing, follow, is_civitai_cover, note_cover_hash, target
+    from model_sidecars import drop_empty_hidden_dir, existing, is_civitai_cover, note_cover_hash, rename_model, sharing, target
 from .utils import model_file_within, require_filename, resolve_folder_subdir
 
 def _first_existing_sidecar(base_path, suffixes):
@@ -113,10 +112,7 @@ async def api_delete_model(request):
         # Sidecars are keyed by stem, not by the main model extension. If a
         # second real model shares this stem, preserve the shared sidecars for
         # the survivor instead of treating that model as cleanup debris.
-        shared_stem_in_use = any(
-            os.path.isfile(os.path.join(target_dir, base_name + model_ext))
-            for model_ext in MODEL_EXTENSIONS if base_name + model_ext != filename
-        )
+        shared_stem_in_use = bool(sharing(model_path))
         sidecars = [] if shared_stem_in_use else [
             path for path, _ in existing(os.path.join(target_dir, base_name), SIDECAR_SUFFIXES)
         ]
@@ -233,34 +229,37 @@ def _update_metadata(request, data):
         elif 'prompt_words' in data or 'prompt_weight' in data:
             follow_single_fields(user_data)
         
+        # The file first, with its side files: a name in use, or a file ComfyUI holds, changes nothing at all.
+        new_filename = filename
+        undo_rename = None
+        if physical_rename and custom_name:
+            safe_name = re.sub(r'[<>:"/\\|?*]', '_', custom_name).strip(' .')
+            if not safe_name:
+                return web.json_response({"status": "error", "message": "The physical filename cannot be empty."}, status=400)
+            new_filename = f"{safe_name}{model_ext}"
+        if new_filename != filename:
+            base_name = os.path.join(target_dir, safe_name)
+            try:
+                undo_rename = rename_model(file_path, base_name + model_ext)
+            except FileExistsError as error:
+                taken = os.path.basename(error.filename or new_filename)
+                return web.json_response({"status": "error", "code": "name_taken", "file": taken,
+                                          "message": f"{taken} is there already; the file was not renamed and nothing was saved."})
+            user_file = target(base_name, USER_INFO_SUFFIX)
+
         reset_cover = data.get('reset_cover', False)
         cover_reset = None
         cover_reset_source = None
         cover_reset_warning = None
-        if reset_cover:
-            cover_reset, cover_reset_source, cover_reset_warning = _reset_model_cover(base_name)
+        try:
+            if reset_cover:
+                cover_reset, cover_reset_source, cover_reset_warning = _reset_model_cover(base_name)
+            atomic_write_json(user_file, user_data)
+        except Exception:
+            if undo_rename:
+                undo_rename()
+            raise
 
-        atomic_write_json(user_file, user_data)
-            
-        new_filename = filename
-        
-        if physical_rename and custom_name:
-            import re
-            safe_name = re.sub(r'[<>:"/\\|?*]', '_', custom_name).strip(' .')
-            if not safe_name:
-                return web.json_response({"status": "error", "message": "The physical filename cannot be empty."}, status=400)
-            new_file_path = os.path.join(target_dir, f"{safe_name}{model_ext}")
-            
-            if new_file_path != file_path and not os.path.exists(new_file_path):
-                os.rename(file_path, new_file_path)
-                
-                for old_sidecar, suffix in existing(base_name, SIDECAR_SUFFIXES):
-                    os.rename(old_sidecar, follow(old_sidecar, os.path.join(target_dir, safe_name), suffix))
-
-                new_filename = f"{safe_name}{model_ext}"
-            elif os.path.exists(new_file_path) and new_file_path != file_path:
-                return web.json_response({"status": "error", "message": "A file with the target physical name already exists."})
-            
         sent = [key for key in ("custom_name", "custom_notes", "ai_note", "prompt_words") if key in data]
         sent += ["source_url"] if custom_source_url is not None else []
         fields = [{"field": key, "before": before.get(key) or "", "after": user_data[key]}

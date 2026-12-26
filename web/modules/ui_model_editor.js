@@ -39,7 +39,7 @@ function field(parent, label, control, under = [], input = control) {
 async function postJson(url, body) {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.status !== 'success') throw new Error(data.message || `HTTP ${res.status}`);
+    if (!res.ok || data.status !== 'success') throw Object.assign(new Error(data.message || `HTTP ${res.status}`), { taken: data.code === 'name_taken' && data.file });
     return data;
 }
 
@@ -438,6 +438,7 @@ export function showEditModal(model) {
             filename = data.new_filename || filename;
         } catch (failure) {
             setBusy(false);
+            if (failure.taken) return fail(t('modelEditNameTaken', { file: failure.taken }), nameInput, 'basic');
             return fail(t('modelEditSaveFailed', { error: failure.message }));
         }
         close();
