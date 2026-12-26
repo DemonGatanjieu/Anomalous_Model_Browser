@@ -81,7 +81,9 @@ export function pickComboModel({ title, folders, current = '', base = '', has = 
                 const item = button(`anomalous-structure-model${picked ? ' is-current' : ''}`, '', () => {
                     if (!toggle) return finish(model);
                     toggle(model);
+                    const at = [...grid.children].indexOf(item);
                     draw();
+                    grid.children[at]?.focus({ preventScroll: true }); // drawn anew: the keyboard stays where it was
                 });
                 if (has) item.setAttribute('aria-pressed', String(picked));
                 const thumb = el('div', 'amb-combo-thumb');
