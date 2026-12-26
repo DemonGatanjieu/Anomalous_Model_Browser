@@ -390,12 +390,14 @@ function pills(choices, on, pick) {
 
 /** The boxes of `node` that hold a prompt (`texts`, their indexes), and whether it has nothing else (`prose`). */
 function promptParts(node) {
-    const texts = new Set(promptBoxes(node).map(box => box.index));
+    const texts = new Set(promptBoxes(node, { fed: true }).map(box => box.index));
     return { texts, prose: texts.size > 0 && node.widgets.every((widget, index) => texts.has(index) || widget.type === 'button') };
 }
 
-/** Appends the section of the values saved for `node`'s type to `container` and loads them. */
+/** Appends the section of the values saved for `node`'s type to `container` and loads them; not for prompts that all come by a link. */
 export function renderNodeParameters(node, container, owner, identity) {
+    const { texts, prose } = promptParts(node);
+    if (prose && !promptBoxes(node).length) return;
     const section = el('section', 'anomalous-node-section anomalous-node-params');
     const head = el('div', 'anomalous-node-section-head');
     const views = el('div', 'anomalous-node-param-viewbox');
@@ -414,7 +416,6 @@ export function renderNodeParameters(node, container, owner, identity) {
 
     let entries = [];
     let limit = PAGE;
-    const { texts, prose } = promptParts(node);
     let view = prose ? 'cards' : readView();
     // Where the node sits, so sets saved from a node in its place come first (node_parameter_sets.js slotRank).
     const place = { type: node.type, title: node.title || '', id: node.id, role: wiredRole(node).role, workflow: workflowKey(app) };
@@ -503,7 +504,7 @@ export function renderNodeParameters(node, container, owner, identity) {
                 loadParameterSets(node.type, { signal, boxes: (node.widgets || []).map(widget => widget.name) }),
                 modelIndex().catch(() => null), // without it, model values show by their file names
             ]);
-            const all = prose ? await (await import('./node_prompt_cards.js')).withSavedPrompts(loaded, promptBoxes(node), signal) : loaded;
+            const all = prose ? await (await import('./node_prompt_cards.js')).withSavedPrompts(loaded, promptBoxes(node, { fed: true }), signal) : loaded;
             if (run !== section._load || !section.isConnected) return;
             entries = all;
             ctx.models = models;

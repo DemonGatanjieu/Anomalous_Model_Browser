@@ -328,6 +328,76 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
     body:has(.anomalous-copilot:not([hidden]):not(.is-full):not(.is-page)) .anomalous-job-sheet-panel:not(.is-wide) { right: calc(clamp(340px, 30vw, 440px) + 16px); }
 }
 
+/* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the job sheet's colour in one
+   place only, a stripe beside the head that names the frame (the sheet marks the box being edited the same way);
+   everything else as usual. */
+.anomalous-ps.is-sheet-focus .anomalous-ps-target-head {
+    padding: 2px 0 2px 10px;
+    border-left: 4px solid var(--amb-accent);
+}
+
+.anomalous-ps.is-sheet-focus .anomalous-ps-target-label {
+    font-size: 15px;
+}
+
+.anomalous-ps.is-sheet-focus .anomalous-ps-library {
+    font-size: 12.5px;
+}
+
+/* The frame's boxes as tabs, one box shown at a time; the tab shown in its role's colour. */
+.anomalous-ps-box-tabs {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.anomalous-ps-box-tab {
+    --anomalous-ps-tab: var(--amb-text-soft);
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-soft);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.anomalous-ps-box-tab.is-positive,
+.anomalous-ps-box-tab.is-both { --anomalous-ps-tab: var(--amb-ok-text); color: var(--amb-ok-text); }
+.anomalous-ps-box-tab.is-negative { --anomalous-ps-tab: var(--amb-danger-text); color: var(--amb-danger-text); }
+.anomalous-ps-box-tab:hover { border-color: var(--anomalous-ps-tab); }
+
+.anomalous-ps-box-tab.is-on {
+    border-color: var(--anomalous-ps-tab);
+    background: color-mix(in srgb, var(--anomalous-ps-tab) 14%, var(--amb-bg-card));
+    box-shadow: inset 0 0 0 1px var(--anomalous-ps-tab);
+}
+
+/* Turned away from the job sheet to a canvas node: the way back, at the top, with the same stripe. */
+.anomalous-ps-back-to-sheet {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--amb-border);
+    border-left: 4px solid var(--amb-accent);
+    border-radius: 8px;
+    background: var(--amb-bg-card);
+    color: var(--amb-text-main);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+}
+
+.anomalous-ps-back-to-sheet:hover {
+    background: var(--amb-bg-card-hover);
+}
+
 /* A narrow canvas: across it, clear of ComfyUI's bars at its top and foot, as the co-pilot does. */
 @media (max-width: 640px) {
     .anomalous-job-sheet-panel,

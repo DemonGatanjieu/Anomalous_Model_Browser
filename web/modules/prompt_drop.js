@@ -11,7 +11,7 @@ import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
 import { getCanvasPosition } from './material_drag.js';
 import { extractMaterialPromptEnvelope } from './node_material_actions.js';
-import { partnerBox, planPromptFill, promptBoxes } from './prompt_boxes.js';
+import { partnerBox, planPromptFill, promptBoxes, promptPlaces } from './prompt_boxes.js';
 
 const ROLE_CLASSES = { positive: 'is-positive', negative: 'is-negative', both: 'is-both', '': 'is-unknown' };
 const BOX_LABELS = { positive: 'promptBoxPositive', negative: 'promptBoxNegative', both: 'promptBoxBoth', '': 'promptBoxPlain' };
@@ -59,13 +59,17 @@ export function promptBoxAt(node, event) {
     if (hit) return hit;
     const position = getCanvasPosition(event, app.canvas);
     const widget = position && node.getWidgetOnPos?.(position[0], position[1], true);
-    return boxes.find(box => box.widget === widget) || (boxes.length === 1 ? boxes[0] : null);
+    return boxes.find(box => box.widget === widget) || (promptBoxes(node, { fed: true }).length === 1 && boxes[0]) || null;
 }
 
 /** Why a node refuses a prompt drop at this point ('' when it takes it). */
 export function promptRefusal(node, event) {
     const boxes = promptBoxes(node);
-    if (!boxes.length) return t('promptDropNoBox');
+    if (!boxes.length) {
+        const fed = promptPlaces(node)[0];
+        const to = fed?.box ? fed.node : fed?.writers[0];
+        return to ? t('promptDropFed', { node: `#${to.id}` }) : t('promptDropNoBox');
+    }
     return promptBoxAt(node, event) ? '' : t('promptDropPickBox');
 }
 

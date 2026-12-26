@@ -309,7 +309,11 @@
   multiline STRING input by the node's ComfyUI definition, whatever it is called; its
   role is the box's own name (positive / negative) or else the wiring (outputs followed
   to an input named positive / negative). It also plans which box takes which text and
-  finds a box's opposite-role partner on the same sampler. `prompt_drop.js` is the
+  finds a box's opposite-role partner on the same sampler. A box whose text comes by a link is not
+  read by a run: `promptBoxes` leaves it out unless asked (`fed`, only to tell what a node is), so nothing writes to
+  it, and `promptPlaces` follows the link back to the box the text is written in, through reroutes and nodes that are one text box and
+  nothing else. Joined, picked or changed on the way, it gives only the nodes the text is written in
+  (`tests/prompt_fed_box.mjs`). `prompt_drop.js` is the
   prompt drag on the canvas: boxes outlined by role, the box under the pointer as the
   target, the text a release writes previewed over it (and its partner), and a hint
   saying what release writes where. `node_material_actions.js`
@@ -458,7 +462,7 @@
   the panel and a workflow's details alike (there only for the frames the flow's video has), owns the frame and rate box names `recipe_flow.js` and `reading_view.js`
   read, and on the canvas finds the frame rate a node's frames reach downstream (`tests/node_size.mjs`).
 - `ui_node_prompts.js` is the current-node panel's prompt boxes: their text as the canvas has it (role and name where there
-  are several), with Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
+  are several; for a box fed by a link the text and node it comes from), with Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
   cancellation and resize cleanup. Translation requests go through `translation_service.js`.
 - The Combos grid requests `notebooks?summary=1`. Editing and placement read the selected filename before using any saved values.
 - `ui_dialog.js` owns the plugin's own alert / confirm / prompt dialogs

@@ -26,7 +26,7 @@ import { chainEnd, loraChain, mainModelLoaders, modelLineStart, planLoraInsertio
 import { checkWorkflowModels, fixWorkflowModels, isProblem } from './model_check.js';
 import { downloadFrom, downloadMissing } from './model_download.js';
 import { inferModelFolderTypes } from './model_policies.js';
-import { activePositiveBoxes, hasTrigger, promptBoxes, replaceFragment } from './prompt_boxes.js';
+import { activePositiveBoxes, hasTrigger, promptBoxes, promptPlaces, replaceFragment } from './prompt_boxes.js';
 import { findModelComboWidget, getNativeWidgetValues, setWidgetValue } from './ui_node_model_picker.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { openListedModel } from './ui_scan_lists.js';
@@ -205,7 +205,9 @@ function findPromptBox(role, nodeId) {
     if (nodeId != null) {
         const node = nodeById(nodeId);
         const boxes = promptBoxes(node);
-        const box = boxes.find(item => item.role === role) || (boxes.length === 1 ? boxes[0] : null);
+        const box = boxes.find(item => item.role === role) || (promptBoxes(node, { fed: true }).length === 1 && boxes[0]) || null;
+        const from = box ? [] : promptPlaces(node).filter(place => place.into && (!place.role || place.role === role)).flatMap(place => place.writers);
+        if (from.length) throw new Error(`Node ${nodeId}'s text comes by a link: set it on node ${from.map(item => item.id).join(' or ')}.`);
         if (!box) throw new Error(`Node ${nodeId} (${node.type}) has no ${role} prompt box.`);
         return { node, box };
     }

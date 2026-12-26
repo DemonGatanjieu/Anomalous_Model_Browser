@@ -1,8 +1,10 @@
 import { nodeType, normaliseName, textValue, widgetValue } from './recipe_widgets.js';
 
 const MAX_HOPS = 8;
-const REROUTES = new Set(['reroute', 'reroute (rgthree)', 'rerouteprimitive']);
-const NON_STATIC_TYPE = /wildcard|random|dynamic|concat|combine|join|merge|replace|regex|format|template|llm|gpt|ollama|gemini|claude|openai|translate|load|file|csv|list|switch|select|index|batch|split|tagger|wd14|florence|joycaption|clip|ksampler|lora|checkpoint|vae/i;
+/** Node types (lower case) that hand a link on as it is. */
+export const REROUTES = new Set(['reroute', 'reroute (rgthree)', 'rerouteprimitive']);
+/** Node types that change, pick or make the text they hand on. */
+export const NON_STATIC_TYPE = /wildcard|random|dynamic|concat|combine|join|merge|replace|regex|format|template|llm|gpt|ollama|gemini|claude|openai|translate|load|file|csv|list|switch|select|index|batch|split|tagger|wd14|florence|joycaption|clip|ksampler|lora|checkpoint|vae/i;
 
 const ports = (node, key) => Array.isArray(node?.[key]) ? node[key] : [];
 

@@ -3,7 +3,7 @@
  * its name), beside its packs and on their frames in a prompt box, and the row of them all that stands for the packs
  * where the studio is narrow (ui_prompt_materials.js). In the row each cover says without being opened whether the
  * prompt has the model's words: ticked in green with the names of the packs that are in, a pack that lacks words, not
- * in, no pack, or words left of a model that does nothing now.
+ * in, no pack, or words left of a model that does nothing now; nothing where the prompt is not written in one place.
  */
 
 import { translate as t } from './locales.js';
@@ -16,6 +16,7 @@ const STATE_KEYS = { out: 'promptCoverOut', none: 'promptCoverNone', left: 'prom
 /** What there is to say of a model under its name. */
 function saidOf({ state, packs }) {
     const whole = packs.filter(isWhole);
+    if (state === 'unread') return '';
     if (state === 'in') return whole.length > 1 ? t('promptCoverMany', { count: whole.length }) : whole[0].label;
     return state === 'short' ? t('promptPackShort', { count: packs[0].missing.length }) : t(STATE_KEYS[state]);
 }
@@ -32,7 +33,7 @@ export function smallCover(url, title) {
 /**
  * The row. `onPick(key)` hears a cover pressed. Returns { element, show(models), pick(key) }: `show` takes
  * [{ key, title, short (its name without the version, which the packs' head has), cover, state, packs }] (state: 'in',
- * 'short', 'out', 'none' or 'left'; `packs`: those in the prompt), a cover already there kept as it is; `pick` marks
+ * 'short', 'out', 'none', 'left' or 'unread'; `packs`: those in the prompt), a cover already there kept as it is; `pick` marks
  * the one opened ('' for none).
  */
 export function createModelCovers({ onPick }) {
@@ -66,7 +67,7 @@ export function createModelCovers({ onPick }) {
                 const said = saidOf(model);
                 node.dataset.state = model.state;
                 node.title = [model.title, said, ...(model.packs.length > 1 ? model.packs.map(pack => pack.label) : [])].join('\n');
-                node.setAttribute('aria-label', `${model.title} · ${said}`);
+                node.setAttribute('aria-label', [model.title, said].filter(Boolean).join(' · '));
                 note.textContent = said;
             }
             const row = models.map(model => nodes.get(model.key).node);

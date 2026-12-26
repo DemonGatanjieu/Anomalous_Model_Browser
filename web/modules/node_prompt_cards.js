@@ -18,7 +18,7 @@ export function withCards(entries, cards, boxes) {
     const all = entries.map(entry => ({ ...entry, sources: [...entry.sources] }));
     for (const card of cards) {
         const box = boxes.find(item => item.role === card.role) || (boxes.length === 1 ? boxes[0] : null);
-        if (!box) continue;
+        if (!box || box.fed) continue; // a box fed by a link takes nothing
         const source = { kind: 'prompt', label: card.title, filename: card.filename, setFile: card.id, timestamp: card.timestamp };
         const known = all.find(entry => String(entry.values[box.index] ?? '').trim() === card.content
             && entry.values.every((value, index) => index === box.index || value === undefined || value === null));

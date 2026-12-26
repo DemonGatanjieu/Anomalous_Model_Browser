@@ -109,7 +109,6 @@ export async function captureStructure(picked, { labelFor } = {}) {
             values[id] = row.lora;
         });
         for (const box of texts) {
-            if (fedByLink(node, box.widget)) continue;
             const id = `s${slots.length + 1}`;
             slots.push({ id, node: key, widget: box.name, kind: 'text', role: box.role === 'both' ? '' : box.role,
                 label: labelFor?.({ kind: 'text', role: box.role, widget: box.name }) || box.name });

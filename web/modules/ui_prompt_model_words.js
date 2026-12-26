@@ -147,7 +147,7 @@ export function createModelWords(scope, { target, onPacks, onPick }) {
         const states = new Map(models.filter(model => model.state === 'on').map(model => [model.key, 'none']));
         for (const { node, said, pack: { id, words, loose }, key } of rows) {
             const missing = found.find(pack => pack.id === id)?.missing;
-            states.set(key, 'out');
+            states.set(key, target.positive() ? 'out' : 'unread');
             node.setAttribute('aria-pressed', missing?.length ? 'mixed' : String(Boolean(missing)));
             node.classList.toggle('is-short', Boolean(missing?.length && !loose));
             node.title = missing?.length ? t('promptPackFillHint', { words: missing.join(', ') }) : t(missing ? 'promptWordsOutHint' : 'promptWordsAddHint');

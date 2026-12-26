@@ -424,7 +424,9 @@ when the box is left (not when the window is switched), so nothing typed is miss
 The target (`ui_prompt_target.js`) is polled every 400 ms. With a node whose boxes are of one role comes the one
 box of the opposite role on the same sampler (`partnerBox`), positive first, each named by its node's id; picking
 either of the two on the canvas keeps both, the Undo spans both, and the pair is worked out again when the wires or
-nodes change (not while a box has the focus). Selecting another node with
+nodes change (not while a box has the focus). A box fed by a link is edited where its text is written (`promptPlaces`),
+with a line above saying which node that is; where that is not one place, a line in the box's stead says so, with a
+button for each node it is written in. Selecting another node with
 prompt boxes switches to it; empty canvas or a node without boxes keeps the current
 one; the ✕ beside the node's name switches to the draft; a node that leaves the open graph drops back to the
 draft. While the job sheet's editor shows, its frame worked on is linked (`job_sheet_link.js`) and is the target:

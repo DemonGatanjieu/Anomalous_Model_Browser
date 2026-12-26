@@ -30,7 +30,7 @@ export function readParams(graph) {
     for (const node of graph?._nodes || graph?.nodes || []) {
         if (node?.id === undefined || node.id === null) continue;
         const widgets = [];
-        const roles = new Map(promptBoxes(node).map(box => [box.index, box.role]));
+        const roles = new Map(promptBoxes(node, { fed: true }).map(box => [box.index, box.role]));
         (node.widgets || []).forEach((widget, index) => {
             if (!widget?.name || widget.type === 'button') return;
             widgets.push({ name: widget.name, index, value: widget.value, text: valueText(widget.value), volatile: isVolatileWidget(node, widget, index), role: roles.get(index) || '' });

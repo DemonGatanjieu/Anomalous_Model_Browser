@@ -35,7 +35,7 @@ export function selectedSingleNode(canvas) {
  */
 export function describeCanvasNodeHint(node, kinds = null) {
     if (!node) return null;
-    const takesPrompt = kinds?.takesPrompt ? Boolean(kinds.takesPrompt(node)) : promptBoxes(node).length > 0;
+    const takesPrompt = kinds?.takesPrompt ? Boolean(kinds.takesPrompt(node)) : promptBoxes(node, { fed: true }).length > 0;
     const hasModel = kinds?.hasModel ? Boolean(kinds.hasModel(node)) : hasModelWidget(node);
     const page = pageForNode(node, { takesPrompt: () => takesPrompt, hasModel: () => hasModel });
     if (!page) return null;

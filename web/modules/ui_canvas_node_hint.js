@@ -14,7 +14,7 @@ import { findModelComboWidget } from './ui_node_model_picker.js';
 import { promptBoxes } from './prompt_boxes.js';
 
 const NODE_KINDS = {
-    takesPrompt: node => promptBoxes(node).length > 0,
+    takesPrompt: node => promptBoxes(node, { fed: true }).length > 0,
     hasModel: node => Boolean(findModelComboWidget(node)),
 };
 

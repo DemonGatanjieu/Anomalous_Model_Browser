@@ -112,7 +112,7 @@ async function openRecipeByFilenameLazy(filename) {
 
 // What a selected node holds, for the page opening the browser shows (shell_open_rules.js).
 const NODE_KINDS = {
-    takesPrompt: node => promptBoxes(node).length > 0,
+    takesPrompt: node => promptBoxes(node, { fed: true }).length > 0,
     hasModel: node => Boolean(findModelComboWidget(node)),
 };
 const selectedCanvasNode = () => Object.values(app.canvas?.selected_nodes || {})[0] || null;
