@@ -1,5 +1,5 @@
 {
-  "about": "Reference packs by others that the Ways page offers (api/skill_pack_install.py), downloaded only when the user presses the button. Taking an entry out stops offering it; nothing else in AMB names it. Per entry: id (its folder in user/anomalous/skill_packs), repo and branch on GitHub, size in bytes, and chapter_models: the chapters written for one model family though neither their file name nor their title says so (a chapter whose name says it is marked by itself). read, for the user's own look into it (api/skill_pack_reading.py): records, the chapters that hold try-outs, one under each heading, and symptoms, the chapter that says what to look up for what went wrong.",
+  "about": "Reference packs by others that the Ways page offers (api/skill_pack_install.py), downloaded only when the user presses the button. Taking an entry out stops offering it; nothing else in AMB names it. Per entry: id (its folder in user/anomalous/skill_packs), repo and branch on GitHub, size in bytes, and chapter_models: the chapters written for one model family though neither their file name nor their title says so (a chapter whose name says it is marked by itself). cards: the file beside this one with the pack's groups and when to read each card (api/skill_pack_cards.py).",
   "packs": [
     {
       "id": "prompt-craft",
@@ -13,18 +13,15 @@
         "en": "prompt-craft prompt library"
       },
       "about": {
-        "zh": "教 AI 把画面写成提示词：光影、构图、配色、材质、海报。用到时只翻一两篇。",
-        "en": "Chinese notes on turning a picture into a prompt: light, composition, colour, material, posters. The AI reads only the chapters it needs."
+        "zh": "教 AI 把画面写成提示词：光影、构图、配色、材质、海报，还有画坏了改哪句。装好就拆成一张张卡片，AI 用到哪张看哪张，你也能翻。",
+        "en": "Chinese notes on turning a picture into a prompt: light, composition, colour, material, posters, and what to change when it went wrong. Cut into cards once installed: the AI reads the one it needs, and you can look through them."
       },
       "chapter_models": {
         "casebook": "moss",
         "handbook": "moss",
         "word-budget": "moss"
       },
-      "read": {
-        "records": ["casebook", "moss-rules"],
-        "symptoms": "symptoms"
-      }
+      "cards": "pack_cards_prompt_craft.json"
     }
   ]
 }

@@ -427,6 +427,12 @@ are named in one data file, credited, downloaded only on a press and never run; 
 removes every trace of them. A card for one model family is refused on another's canvas rather than left to the AI's
 judgment. No tool is added for any of this: a new source is a file, not a tool.
 
+A library of dozens of long chapters was installed and never used: from chapter titles an AI cannot tell which one
+answers "the hand came out wrong". A pack is therefore cut into cards where it is read, and for one AMB offers, AMB adds
+what is its own to give: groups, and one line per card on when to read it. The author's text is not copied into AMB, not
+rewritten and not stored twice; the data file goes when the entry goes. AMB does not say that a card works: it says which
+model it was written for, and leaves the rest to a try-out.
+
 ## AD-040 — Drafts are kept pictures, and AMB never becomes a drawing program
 
 An AI can fix a composition far better with a picture than with words, and there are several ways to that picture: a

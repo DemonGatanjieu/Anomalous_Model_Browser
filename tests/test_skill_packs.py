@@ -18,14 +18,13 @@ PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1]), str(PLUGIN / "tests")]
 
 from api import (ai_skills, ai_tasks, fit_tips, mcp_fit, mcp_task_tools, sandbox,  # noqa: E402
-                 skill_pack_install as install, skill_pack_reading as reading, skill_packs as packs)
+                 skill_pack_install as install, skill_packs as packs)
 from api.mcp_tools import ToolError  # noqa: E402
 from test_ai_tasks import isolate, ok  # noqa: E402
 
 COMMIT = "a" * 40
 ENTRY = {"id": "some-notes", "repo": "someone/some-notes", "branch": "main", "author": "someone", "license": "MIT", "size": 1000,
-         "title": {"zh": "一些笔记", "en": "Some notes"}, "about": {"zh": "讲光", "en": "About light"}, "chapter_models": {"boxes": "moss"},
-         "read": {"records": ["boxes", "not-there"], "symptoms": "light"}}
+         "title": {"zh": "一些笔记", "en": "Some notes"}, "about": {"zh": "讲光", "en": "About light"}, "chapter_models": {"boxes": "moss"}}
 FILES = {"SKILL.md": "---\nname: notes\ndescription: >\n  about\n  light\n---\n# Notes\nRead a chapter.", "LICENSE": "MIT",
          "references/light.md": "# Light\nOne main light.", "references/boxes.md": "# Boxes\nOnly there.", "references/moss-rules.md": "# Rules\nr",
          "scripts/run.py": "raise SystemExit", "scripts/run.sh": "exit 1", "README.md": "# Hello"}
@@ -367,35 +366,11 @@ class ShippedTests(Base):
         self.assertNotIn("画质词，不写", cards["anima-light-3d"]["text"])
         self.assertIn("不写画质词", cards["moss-poster"]["text"])
 
-    def ask(self, **query):
-        answer = asyncio.run(reading.api_read(mock.Mock(query=query)))
-        return answer.status, json.loads(answer.text)
-
-    def test_the_user_reads_a_pack_by_its_chapters_names(self):
-        self.get_pack()
-        status, found = self.ask(pack="pack:some-notes")
-        self.assertEqual((status, found["records"], found["symptoms"]), (200, ["boxes"], "light"))
-        self.assertEqual({item["name"]: item["title"] for item in found["chapters"]}["light"], "Light")
-        self.assertEqual({item["name"]: item["models"] for item in found["chapters"]}["boxes"], ["MOSS-Image"])
-        self.assertEqual(self.ask(pack="pack:some-notes", chapter="light"), (200, {"name": "light", "text": "# Light\nOne main light."}))
-        self.put("mine/one.md", "# One\nwords")  # one the list does not know: its chapters alone
-        self.assertEqual(self.ask(pack="pack:mine")[1], {"chapters": [{"name": "one", "title": "One", "models": []}], "records": [], "symptoms": ""})
-
-    def test_nothing_but_a_packs_own_chapters_is_read(self):
-        self.get_pack()
-        self.put("secret.md", "# A card, not a chapter")
-        self.put("some-notes/references/big.md", b"x" * (packs.CHAPTER_BYTES + 1))
-        for query in ({}, {"pack": "pack:gone"}, {"pack": "card:secret"}, {"pack": "pack:.."}, {"pack": "pack:some-notes", "chapter": ""},
-                      {"pack": "pack:some-notes", "chapter": "../../secret"}, {"pack": "pack:some-notes", "chapter": "references/light.md"},
-                      {"pack": "pack:some-notes", "chapter": "big"}, {"pack": "pack:some-notes", "chapter": "scripts/run"}):
-            with self.subTest(query):
-                self.assertEqual(self.ask(**query), (404, {"error": "gone"}))
-
     def test_the_list_is_the_only_place_that_names_a_pack(self):
         with open(install.LIST, encoding="utf-8") as source:
             entries = json.load(source)["packs"]
         for entry in entries:
-            self.assertEqual(set(entry), set(ENTRY))
+            self.assertEqual(set(entry), {*ENTRY, "cards"})
             for path in [*PLUGIN.glob("api/*.py"), *PLUGIN.glob("web/modules/*.js"), PLUGIN / "api/model_profiles.json"]:
                 with self.subTest(file=path.name):
                     self.assertNotIn(entry["id"], path.read_text(encoding="utf-8"))

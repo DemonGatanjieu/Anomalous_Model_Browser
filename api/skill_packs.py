@@ -1,7 +1,8 @@
 """The user's own cards and reference packs: text beside AMB's own skills (ai_skills.py), kept outside the
 plugin in user/anomalous/skill_packs. One Markdown or JSON file there is a card ("card:<file>"); one folder
-of Markdown files is a pack ("pack:<folder>"), read a chapter at a time ("pack:<folder>/<chapter>", further
-pages "#2", "#3"). They are there while their file is, so taking the file away leaves nothing.
+of Markdown files is a pack ("pack:<folder>"), read a card at a time (skill_pack_cards.py: "pack:<folder>:<words>"
+finds them, "pack:<folder>/<card>" is one) or a chapter ("pack:<folder>/<chapter>", further pages "#2", "#3").
+They are there while their file is, so taking the file away leaves nothing.
 
 AMB knows none of them by name: no way of writing prompts and no model's taste is in here. Only text is
 read (never a script, nothing outside the folder, no links), each answer fits mcp_fit.BUDGET, and a card
@@ -218,7 +219,7 @@ def packs():
         if not files:
             continue
         kept = record(folder)
-        entry = kept or offered(name) or {}  # one unpacked by hand still gets what the list says of its chapters
+        entry = offered(name) or kept or {}  # the list as it is now, for one unpacked by hand too; one no longer offered as it was
         main = next((file for file in files if os.path.basename(file).lower() == "skill.md"), files[0])
         try:
             front, body = _front(read_text(os.path.join(folder, *main.split("/")), CHAPTER_BYTES))
@@ -339,7 +340,7 @@ def directory(off):
     listed, used = [], 0
     for key, item in items.items():
         models = f"{'/'.join(item['models'])} only: " if item.get("models") else ""
-        line = f"{key} ({models}{_cut(item['about']['en'] or item['title']['en'], SHORT)})"
+        line = f"{key} ({models}{_cut(item['about']['en'] or item['title']['en'], SHORT)}{f'; {key}:<what to draw or what went wrong> finds the few cards that fit' if key.startswith(PACK) else ''})"
         used += len(line.encode("utf-8"))
         if used > LISTED_BYTES:
             listed.append(f"{ALL} ({len(items) - len(listed)} more of the user's cards and packs)")
@@ -388,7 +389,7 @@ def _contents(key, pack, page, base):
     known = base() if any(item["models"] for item in chapters.values()) else ""
     kept = {name: item for name, item in chapters.items() if suits(item["models"], known) is not False}
     head = {"title": pack["title"]["en"], "note": PACK_NOTE,
-            "how": f"Read one or two chapters that fit the job: {_call(key + '/<chapter>')}."}
+            "how": f"Read one or two chapters that fit the job: {_call(key + '/<chapter>')}, or find their cards: {_call(key + ':<words>')}."}
     if len(kept) < len(chapters):
         others = sorted({model for name, item in chapters.items() if name not in kept for model in item["models"]})
         head["left_out"] = f"{len(chapters) - len(kept)} for {' / '.join(others)} models only; the canvas's is {known}."
@@ -425,6 +426,10 @@ def get(name, off, base=lambda: ""):
     found = re.fullmatch(r"(.+)#(\d{1,4})", name, re.S)
     key, page = (found[1], int(found[2])) if found else (name, None)
     whole, _, chapter = key.partition("/")
+    asked = ""
+    if not key.startswith(CARD) and ":" in key[len(PACK):]:
+        whole, _, asked = key[len(PACK):].partition(":")
+        whole, chapter = PACK + whole, ""
     item = (cards() if key.startswith(CARD) else packs()).get(key if key.startswith(CARD) else whole)
     if not item:
         raise PackError(f"No {name!r}: the user has no such card or pack (any more).")
@@ -433,14 +438,18 @@ def get(name, off, base=lambda: ""):
     if item.get("problem"):
         raise PackError(f"{key!r} cannot be read.")
     if not key.startswith(CARD):
+        from . import skill_pack_cards
+
+        if asked.strip():
+            return skill_pack_cards.ask(whole, item, asked, page, base)
         if not chapter:
-            return _contents(whole, item, page, base)
+            return page is None and skill_pack_cards.contents(whole, item, base) or _contents(whole, item, page, base)
         chapters = _names(item)
         chapter = chapter[:-3] if chapter.lower().endswith(".md") else chapter
         chapter = chapter if chapter in chapters else chapter.removeprefix("references/")
-        if chapter not in chapters:
-            raise PackError(f"{whole} has no chapter {chapter!r}: {_call(whole)} lists them.")
-        read = _chapter(item, chapter, chapters[chapter])
+        read = _chapter(item, chapter, chapters[chapter]) if chapter in chapters else skill_pack_cards.one(whole, chapter)
+        if not read and chapter not in chapters:
+            raise PackError(f"{whole} has no card or chapter {chapter!r}: {_call(whole)} tells what it has.")
         if not read or not read["text"]:
             raise PackError(f"{whole}/{chapter} cannot be read.")
         key, title, item = f"{whole}/{chapter}", f"{item['title']['en']}: {read['title']}", read
@@ -467,6 +476,8 @@ def title_of(answer):
 
 def status(off):
     """Each card and pack for the user's panel, as ai_skills.status gives the built-in ones."""
+    from . import skill_pack_cards
+
     found = []
     for key, item in cards().items():
         found.append({"name": key, "kind": "card", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,
@@ -474,7 +485,7 @@ def status(off):
     for key, item in packs().items():
         kept = item["record"]
         found.append({"name": key, "kind": "pack", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,
-                      "models": [], "chapters": len(item["files"]), "author": _cut(kept.get("author"), 60), "license": _cut(kept.get("license"), 40),
+                      "models": [], "cards": skill_pack_cards.count(key), "author": _cut(kept.get("author"), 60), "license": _cut(kept.get("license"), 40),
                       "page": f"https://github.com/{kept['repo']}" if re.fullmatch(r"[\w.-]+/[\w.-]+", str(kept.get("repo"))) else "", "version": str(kept.get("commit", ""))[:7], "can_update": bool(kept)})
     return found
 

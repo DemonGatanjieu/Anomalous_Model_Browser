@@ -1,4 +1,4 @@
-/** A pack's texts for a person: the records found in a chapter (web/modules/pack_records.js) and Markdown as page elements (markdown_view.js). */
+/** A pack's texts for a person: Markdown by others as page elements (web/modules/markdown_view.js). */
 import assert from 'node:assert/strict';
 
 class Node {
@@ -9,46 +9,7 @@ class Node {
     set innerHTML(_) { throw Error('a text by others never goes in as HTML'); }
 }
 globalThis.document = { createElement: tag => new Node(tag) };
-const { byNumber, matching, recordsOf } = await import('../web/modules/pack_records.js');
 const { markdownBlocks, markdownSpans, markdownView } = await import('../web/modules/markdown_view.js');
-
-const CHAPTER = `# G rules
-before
-
-## Group one
-### G10 Ten（12 号实测，2026-11-06）
-ten
-
-#### What came out
-1.05
-
-\`\`\`
-## not a heading
-\`\`\`
-
----
-
-## G2 Two (first (inner) try 3)
-two
-### 结论
-so
-### G2 补：more
-more
-### A plain part
-not a record
-### 贴着边（实测）
-no number
-`;
-const found = recordsOf('book', CHAPTER);
-assert.deepEqual(found.map(({ number, name, when }) => [number, name, when]), [
-    ['G10', 'Ten', '12 号实测，2026-11-06'], ['G2', 'Two', 'first (inner) try 3'], ['G2', '补：more', ''], ['', '贴着边', '实测']]);
-assert.equal(found[0].heading, 'G10 Ten（12 号实测，2026-11-06）', 'the heading as it stands, for the AI to find');
-assert.match(found[0].text, /^ten[\s\S]*#### What came out[\s\S]*## not a heading\n```$/, 'its own parts with it, no line under the last');
-assert.match(found[1].text, /### 结论\nso$/);
-assert.equal(new Set(found.map(item => item.id)).size, 4);
-assert.deepEqual(byNumber([found[3], found[2], found[0], found[1]]).map(item => item.name), ['Two', '补：more', 'Ten', '贴着边']);
-assert.deepEqual(matching(found, ' TEN 1.05', item => item.name + item.text).map(item => item.name), ['Ten'], 'every word, in any case');
-assert.equal(matching(found, '  ', () => '').length, 4);
 
 const kinds = text => markdownBlocks(text).map(block => block.type);
 assert.deepEqual(kinds('# a\ntext\n---\n- one\n- two\n\n> said\n\n```js\ncode\n```\n| a | b |\n|---|---|\n| 1 | 2 |\nafter'),
@@ -75,4 +36,4 @@ const shown = markdownView('G46 and `x`\n\n<img src=x onerror=alert(1)>', {
 assert.deepEqual(shown.children.map(node => node.tag), ['p', 'p']);
 assert.deepEqual([shown.children[0].children[0], shown.children[0].children[2].tag], ['<', 'kbd'], 'what a word stands for is the caller\'s');
 assert.equal(shown.children[1].textContent, '<img src=x onerror=alert(1)>', 'HTML stays letters');
-console.log('pack reader: records and Markdown');
+console.log('pack reader: Markdown');

@@ -29,12 +29,15 @@ models: anima
 
 ## 资料包
 
-一整个文件夹的文章，AI 只看目录，再挑一两篇读。你也能读：点 **翻开看**。
+一整个文件夹的文章。装好以后自己拆成一张张卡片，分好类；原文不改，也不多存一份。
 
-- **实验记录**：别人一张张试出来的，一条一条列好，能搜。出图不对，先点最上面的 **出图不对？按症状找**，再点表里的编号。
+- **AI 怎么用**：它说一句想画什么、哪里画坏了，就拿到最合适的几张，挑一两张读。只给 MOSS 写的卡，在别的模型上不会给它。
+- **你也能翻**：点 **翻开看**。左边挑一类，或者搜一句“手画坏了”“水面倒影”。卡片上的大字写着什么时候看它。
 - **自己试**：带底色的英文句子点一下就复制，贴进你的提示词里改。
-- **让 AI 试**：点 **让 AI 试这条**，写一句想画什么，AI 先读这条记录再动手。
-- 记录里只有文字，没有附图。最上面一行会写明是给哪个模型写的，换别的模型不一定管用。
+- **让 AI 试**：点 **让 AI 试这张**，写一句想画什么，AI 先读这张卡再动手。
+- 卡片里只有文字，没有附图。写着“写给 MOSS-Image”的，换别的模型不一定管用。
+
+推荐的资料包，分类和「什么时候看」是 AMB 写的。你自己放的资料包也会拆成卡片，按文章分类。
 
 装和卸：
 
@@ -52,4 +55,4 @@ models: anima
 
 ---
 
-**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add** (**Read it** shows its whole text first). To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack: the AI sees its contents and reads the chapters it needs, and you can read it too: press **Read it**. Its records of try-outs are listed one by one, with a search and a table of what went wrong; press a tinted English sentence to copy it, or **Let the AI try it** and say what to draw. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.
+**English**: AI Workbench → **AI ways & notes** → **Prompt notes**. Everything here is optional. The quick way in is a card under **Recommended**: press **Add** (**Read it** shows its whole text first). To write one yourself, choose **Write your own (advanced)** at the bottom, press **Open the card folder** (`user/anomalous/skill_packs`) and put a `.md` text file in it: it is a card with its own switch; delete the file and it is gone. The optional lines between `---` at the top are `title`, `title_en`, `about`, `about_en` (when the AI should read it) and `models` (`anima`, `moss`: refused on a canvas of another model). A folder of `.md` files is a pack. It is cut into cards by itself, the text unchanged: the AI says what it wants to draw or what went wrong and gets the few that fit, without those written for another model. Press **Look through it** to browse them by group or search them yourself; press a tinted English sentence to copy it, or **Let the AI try it** and say what to draw. For a recommended pack the groups and the line on when to read a card are AMB's; a pack of your own is grouped by its files. Recommended packs are downloaded only after you confirm, from GitHub, text and licence only. An untouched pack is deleted when you remove it; one you changed, or put there yourself, goes to the Recycle Bin. Private tasks never read any of them.

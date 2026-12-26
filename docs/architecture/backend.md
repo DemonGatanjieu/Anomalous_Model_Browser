@@ -516,8 +516,8 @@ tool list stays within its budget; AMB passes prompt text through unchanged.
 The user's own cards and packs (`api/skill_packs.py`) are files in `skill_packs` beside the task records, so the
 sandbox has its own copy: a Markdown or JSON file is a card, a folder of Markdown a pack. They are read anew each
 time (no index, no cache), so a file taken away leaves nothing but its switch, forgotten at the next look
-(`ai_skills.forget_missing`). begin_task names at most 700 bytes of them. A pack is answered with its chapters, a long
-chapter with what is on each page, a page within `mcp_fit.BUDGET`. Which model a chapter is for comes from its own
+(`ai_skills.forget_missing`). begin_task names at most 700 bytes of them. A pack is answered with its groups of cards
+(below), a long chapter with what is on each page, a page within `mcp_fit.BUDGET`. Which model a chapter is for comes from its own
 first lines, else the list's `chapter_models`, else a family's mark in its name (`model_profiles.json`).
 `api/skill_pack_install.py` downloads only what `api/data/recommended_packs.json` lists, only from
 `codeload.github.com`, only on the user's press: at most 20 MB in two minutes, every entry's name and size checked
@@ -525,9 +525,17 @@ before anything is written, Markdown and the licence kept, scripts never unpacke
 renamed into place; `.amb-pack.json` records the source, the commit and each file's SHA-256, by which an untouched
 pack (deleted on removal) is told from one the user changed (Recycle Bin). `POST /anomalous/skill_packs
 {do: add|update|remove|open, name}` is local only and refused in the sandbox.
-`GET /anomalous/skill_packs/read?pack=pack:<folder>` (`api/skill_pack_reading.py`) gives a pack's chapters, and with
-`&chapter=<name>` one chapter's text: a name among those found, never a path. Which chapters hold try-outs (`records`) and
-which one starts from what went wrong (`symptoms`) is the list's `read`; a pack without it shows its chapters alone.
+`api/skill_pack_cards.py` cuts a pack into cards at every look (0.1 s for 39 chapters; nothing is written): a section that
+fits one answer is a card, a longer one is cut at its headings, a numbered one ("G46 …") is always one; its id is
+`<chapter>@<n>`. An offered pack's `cards` in the list names a data file of AMB's own words: the groups, and by chapter and
+heading (or number) `[group, when to read it]`; never the pack's text. A card it does not name, new in the pack since, goes
+to the group `other` and is still found; a group with `"ai": false` is about the pack itself and never handed to an AI. A
+pack without the file is grouped by chapter. `get_toolbox(skill="pack:<folder>")` gives the groups,
+`pack:<folder>:<words>` the eight cards the words are about and the best one's text, `pack:<folder>:<group>` a group's
+cards, `pack:<folder>/<card>` one; each without the cards for another model, saying how many were left out.
+`GET /anomalous/skill_packs/read?pack=pack:<folder>` (`api/skill_pack_reading.py`) gives the user's page the groups and the
+cards without their text; `&card=<id>` one card's text, `&find=<words>` the ids the same search finds. Ids are looked up among
+the cards cut, never used as a path.
 
 Tool sets (`api/mcp_tool_sets.py`): an AI app keeps the whole tool list in the AI's context, so the
 address may name a shorter one. `?tools=core` is a fixed set for drawing in the AI app's own chat (no

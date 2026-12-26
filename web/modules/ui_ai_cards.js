@@ -24,7 +24,9 @@ let outcome = null; // { name, text, bad } of the last change; `name`: the card 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 
 /** The outcome of a change in words: the server's result, or why it failed. */
-export function outcomeWords(data, name) {
+export function outcomeWords(data, name, id) {
+    const count = data.result === 'installed' && data.skills?.find(item => item.name === id)?.cards; // a pack's
+    if (count) return { text: t('cardsDone_split', { name, count }), bad: false };
     if (!data.error) return { text: t(`cardsDone_${data.result}`, { name }), bad: false };
     const key = `cardsError_${data.error}`;
     const detail = data.error === 'network' ? networkWords(data.detail) : String(data.detail || data.message || data.error);
@@ -46,7 +48,7 @@ async function change(what, item, busy, tools) {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, name: item.name }),
         });
         const data = await answer.json().catch(() => ({ error: answer.statusText || String(answer.status) }));
-        outcome = what === 'open' && !data.error ? null : { ...outcomeWords(data, name), name: item.name };
+        outcome = what === 'open' && !data.error ? null : { ...outcomeWords(data, name, item.name), name: item.name };
         if (data.skills) tools.apply({ skills: data.skills, offers: data.offers });
     } catch (error) {
         outcome = { ...outcomeWords({ error: 'other', detail: error.message }, name), name: item.name };
@@ -124,7 +126,7 @@ function detail(item, tools) {
             over: item.offered ? t('cardsOffers') : !own ? t('cardsBuiltin') : item.on && !item.problem ? t('cardsMine') : '',
             actions: item.offered || item.problem ? [] : [namedSwitch(switchOf(item, tools))] }),
         el('p', 'anomalous-ai-split-lead', item.problem ? t(`cardsUnread_${item.problem}`) : words(item.about)),
-        facts([[t('cardsModels'), (item.models || []).join(' / ')], [t('cardsInside'), item.chapters && t('cardsPack', { count: item.chapters })],
+        facts([[t('cardsModels'), (item.models || []).join(' / ')], [t('cardsInside'), item.cards && t('cardsPack', { count: item.cards })],
             [t('cardsFrom'), from && source], [t('cardsVersion'), item.version]]),
         !item.kind && item.on && el('p', 'anomalous-ai-card-said', t('cardsBuiltinNote')),
         item.kind && actions(item, tools), said(item.name, tools), wording(item),
