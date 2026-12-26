@@ -50,6 +50,7 @@
     --amb-rv-card: color-mix(in srgb, var(--amb-bg-card) 92%, var(--amb-text-main));
     --amb-rv-well: color-mix(in srgb, var(--amb-rv-paper) 93%, var(--amb-note-accent));
 }
+.anomalous-combo-container { --amb-rv-well: rgba(var(--amb-ink-rgb), .07); }
 .amb-theme-light .anomalous-wfd-main,
 .amb-theme-light .anomalous-combo-container {
     --amb-rv-paper: color-mix(in srgb, var(--amb-bg-card) 96%, var(--amb-note-accent));

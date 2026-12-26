@@ -2,7 +2,7 @@
  * The Combos page (搭配): each saved combo of a main model, LoRAs and a prompt (the files
  * GET /anomalous/notebooks keeps, formerly Prompt Notes), or of the model and text nodes saved
  * from the canvas with their links (ui_combo_structure.js), as a card with its model's cover
- * (a combo kept from an output image shows that image)
+ * and its LoRAs' beside it (a combo kept from an output image shows that image)
  * and the foot every saved-asset card has (asset_card_foot.js): Put on canvas (notebook_canvas.js: a new
  * group of nodes that follows the pointer) and ⋯ (hand it to an AI, ui_ai_handoff.js; delete). A card opens
  * the combo in its editor (ui_notebook_editor.js), and dragged onto the canvas becomes a new group of nodes
@@ -52,6 +52,14 @@ export function comboCover(data = {}) {
     return cover(structured ? structured.cover : data.mainModel?.preview_url, data.source_image);
 }
 
+const SIDE_COVERS = 2; // the LoRAs' covers beside the main model's; the card says how many there are
+
+/** The covers of `refs` ([[folder, path]]) this computer has, but the one shown large already. */
+function sideCovers(refs, index, shown) {
+    const urls = refs.filter(([folder]) => folder === 'loras').map(([folder, path]) => modelInFolder(index, path, folder)?.preview_url);
+    return [...new Set(urls)].filter(url => url && url !== shown).slice(0, SIDE_COVERS);
+}
+
 function comboCard(owner, note, load, index) {
     const data = note.card;
     const card = el('article', 'anomalous-combo-card');
@@ -97,9 +105,16 @@ function comboCard(owner, note, load, index) {
     }));
     const picture = data.pose_image && !data.source_image?.filename
         ? cover(posePicture(data.pose_image), null, t('comboKind_pose'))
-        : cover(data.cover, data.source_image, data.prompt?.slice(0, 160) || (data.lora_count ? 'LoRA' : t('comboEyebrow')));
+        : cover(data.cover, data.source_image, data.prompt?.slice(0, 160) || (data.lora_count ? 'LoRA' : ''));
     picture.classList.toggle('is-pose', Boolean(data.pose_image));
-    card.append(picture, body);
+    const pictures = el('div', 'amb-combo-pictures');
+    pictures.append(picture);
+    if (index && !data.pose_image && !data.source_image?.filename) {
+        pictures.append(...sideCovers(refs, index, data.cover).map(url => cover(url)));
+        // LoRAs alone: theirs are the card's covers.
+        if (!data.cover && pictures.childElementCount > 1) picture.remove();
+    }
+    card.append(pictures, body);
     // The category it is filed under, over its picture (a picture that fails empties its own box); Other is no label.
     const kind = kindOf(data);
     if (kind !== 'other') card.append(el('span', 'anomalous-combo-kind', t(`comboKind_${kind}`)));
@@ -155,7 +170,7 @@ export async function renderComboList(owner, host) {
     search.placeholder = t('comboSearch');
     search.value = owner.comboQuery || '';
     search.setAttribute('aria-label', search.placeholder);
-    bar.append(el('h2', 'amb-combo-list-title', t('comboEyebrow')), search, modelNameSwitch('amb-combo-name-switch'),
+    bar.append(search, modelNameSwitch('amb-combo-name-switch'),
         button('anomalous-combo-secondary', t('comboFromSelectionTitle'), () => void saveSelectionAsCombo(owner)),
         button('anomalous-btn-primary', t('comboNew'), () => void chooseNewCombo(owner, newKind => newCombo(owner, newKind))));
     const kinds = el('div', 'anomalous-combo-kinds');

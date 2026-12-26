@@ -86,6 +86,7 @@ class El {
     }
     before(...nodes) { this.insertSibling(nodes, 0); }
     after(...nodes) { this.insertSibling(nodes.reverse(), 1); }
+    replaceWith(...nodes) { this.before(...nodes); this.remove(); }
     remove() {
         if (!this.parentNode) return;
         if (this.contains?.(page.document.activeElement)) page.document.activeElement = page.document.body;

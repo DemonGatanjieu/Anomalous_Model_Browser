@@ -1495,7 +1495,6 @@
 .anomalous-notebook-fold > summary { cursor: pointer; color: var(--input-text, var(--amb-text-soft)); padding: 4px; }
 .anomalous-notebook-fold > p { color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-notebook-fold > button { margin: 6px 8px 0 0; }
-.anomalous-nb-editor .anomalous-nb-textarea { font: inherit; line-height: 1.6; padding: 12px; box-sizing: border-box; }
 /* Material application and prompt composition: structural styling, no animation or blur. */
 .anomalous-material-application-result {
     display: flex;

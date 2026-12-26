@@ -2,7 +2,7 @@
  * The Combos page (搭配) as a workspace over the current page, filling it like Workflows: the
  * list of combos (ui_combos.js), or one combo in its editor (ui_notebook_editor.js) under the bar
  * a workflow's details have: Back to its source (the list or the invoking model card; Esc presses
- * it), then Put on canvas and ⋯ (hand to AI, delete, asked once) at the right;
+ * it), its name (ui_combo_head.js), then Put on canvas and ⋯ (hand to AI, delete, asked once) at the right;
  * saving and deleting a combo (the files under workflows/anomalous_notebooks, which the
  * code still calls notebooks: combos were Prompt Notes before).
  */
@@ -23,12 +23,18 @@ function buildComboWorkspace(owner) {
     owner.comboBack = document.createElement('button');
     owner.comboBack.type = 'button';
     owner.comboBack.className = 'anomalous-wfd-back anomalous-nb-back';
+    owner.comboTitle = document.createElement('div');
+    owner.comboTitle.className = 'amb-combo-title';
     const actions = document.createElement('div');
     actions.className = 'anomalous-combo-head-actions';
     const use = document.createElement('button');
     use.type = 'button';
     use.className = 'anomalous-wfd-primary';
-    use.onclick = () => owner.sendNotebookToCanvas(null, owner.nbEditor.placementValues?.());
+    use.onclick = async () => {
+        const note = owner.currentNotebook;
+        await owner.comboPrompts?.settle(); // words typed and not entered yet go too
+        if (owner.currentNotebook === note && use.getClientRects().length) owner.sendNotebookToCanvas(null, owner.nbEditor.placementValues?.());
+    };
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'anomalous-wf-icon-btn';
@@ -52,7 +58,7 @@ function buildComboWorkspace(owner) {
         more.setAttribute('aria-label', more.title);
     };
     actions.append(modelNameSwitch('amb-combo-name-switch'), use, more);
-    owner.comboHeader.append(owner.comboBack, actions);
+    owner.comboHeader.append(owner.comboBack, owner.comboTitle, actions);
 
     const body = document.createElement('div');
     body.className = 'anomalous-nb-body';
@@ -125,6 +131,8 @@ export async function showNotebooks({ editor = false, returnToModel, modelName =
         return;
     }
     this.currentNotebook = null;
+    this.comboScope?.dispose();
+    this.comboPrompts = null;
     await renderComboList(this, this.comboList);
 }
 
@@ -158,6 +166,7 @@ export function scheduleComboSave(owner, note) {
 }
 
 async function finishComboSave(owner, note) {
+    if (owner.currentNotebook === note) await owner.comboPrompts?.settle();
     let write = writes.get(note);
     if (timers.has(note) || write?.failed) owner.saveCurrentNotebook(note);
     do {

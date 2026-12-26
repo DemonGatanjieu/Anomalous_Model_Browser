@@ -47,7 +47,7 @@
 - `asset_card_foot.js`: the foot every saved-asset card shares (Workflows and Combos): one quiet canvas button,
   always in the same place, and ⋯ (hand to AI, edit, export, delete); neither lets its press open the details.
 - `ui_combos.js` renders the Combos page's list (搭配: a main model, LoRAs and a prompt, formerly Prompt Notes): search,
-  New (what a combo is, only while there are none), and a card per combo with its model's cover (one kept from an output image shows that image, the model's cover as a badge) and the shared foot (Put on canvas; ⋯ hand to AI, delete, asked once); a card opens the combo's editor, and dragged onto the
+  New (what a combo is, only while there are none), and a card per combo with the covers of its main model and two LoRAs side by side (one kept from an output image shows that image) and the shared foot (Put on canvas; ⋯ hand to AI, delete, asked once); a card opens the combo's editor, and dragged onto the
   canvas (`material_drag.js`) becomes a new group of nodes where it is dropped. Combos keep the notes' files.
   A combo can instead hold a node structure (`data.kind === 'nodes'`): `combo_structure.js`
   captures the canvas's picked nodes (subgraphs aside) with the links between them and puts
@@ -55,9 +55,13 @@
   text boxes, the folder a drop-down lists read from ComfyUI's own `/models` lists, inputs fed
   from unpicked nodes noted to wire);
   `combo_slots.js` holds its rules that need no canvas; `ui_combo_structure.js` is the save
-  dialog, the slot editor, the slot model picker and "New".
-  `ui_combo_recipe.js` renders combo ingredients, local availability, covers, prompt copying and canvas summaries; `ui_translation_peek.js` is the
-  read-only translation panel beside its prompts. `lora_nodes.js` knows the LoRA nodes a default
+  dialog, the slot editor and "New".
+  The editors of both kinds are made of the same parts: `ui_combo_card.js` (one model or picture as a card, the dashed card that
+  adds one, a part's heading), `ui_combo_dialog.js` (the combos' windows and the model picker, for one model or several),
+  `ui_combo_head.js` (the name in the page's bar, renamed in place, and the picture a combo was kept from),
+  `ui_combo_words.js` (a model's word packs on its card: which are in the prompt, put in or taken out),
+  `ui_combo_prompts.js` (the prompt side: Prompt Studio's boxes, the view switches and an Undo of its own) and
+  `ui_combo_recipe.js` (a model's name, path, cover and kind for all of them). `lora_nodes.js` knows the LoRA nodes a default
   combo puts its LoRAs in (ComfyUI's chain, rgthree's Power Lora Loader, Easy-Use's LoRA stack, the
   third-party ones only when installed) and a Power Lora Loader's rows (for structures, and as
   drop-down-like boxes for Model Check); `lora_insert.js` puts several LoRAs into a workflow at once
@@ -80,6 +84,7 @@
   `ui_pack_preview.js` (delayed hover/focus pack preview popover and the model picker's footer pack chooser),
   `ui_lora_auto_sync.js` (what goes with Insert LoRA or a LoRA/base model swapped in the picker, done
   with it in its Ctrl+Z step as the remembered ticks and chosen pack say, with an Undo toast),
+  `prompt_model_packs.js` (models read once for any prompt box: name, cover, word packs),
   `ui_prompt_model_words.js` (Prompt Studio's "This model": the packs of the main model and the LoRAs feeding the
   prompt edited, `lora_canvas.js` `modelsFor`, each a button that puts its words in or takes them out, a pack made
   for a model without one, the words left of a LoRA switched off; `ui_prompt_model_covers.js` draws the models' small
@@ -214,10 +219,9 @@
 - `ui_recipes.js` / `ui_recipe_detail.js` and `ui_notebooks.js`
   own their respective workspace surfaces and persistence flows. `ui_recipes.js` hands the
   Workflows page (its catalog) the recipe services (save, edit, fetch) and opens a recipe by name. `ui_notebooks.js` owns the Combos workspace (filling the page; its list or one combo's editor,
-  under the bar a workflow's details have: Back to the list, Put on canvas and ⋯ with hand to AI and delete, asked once) and combo persistence; `ui_combo_hero.js` is the head of a combo's editor (its picture: the image it was kept from with See the picture, else its model's cover; the name, renamed in place; chips of what it holds; no Save, every change saves itself), also over node-structure combos; `ui_combo_models.js` is the editor's models (the base model, the chosen main model and LoRAs as rows, Change / Add opening a grid of compatible models read only then); `ui_notebook_editor.js` puts them together with the prompt and owns unfolded card editing (modularized into single-responsibility
-  sub-functions adhering to the 50-line rule,
-  unfolded companion models card with unconstrained multi-column tile flow eliminating nested gallery scrollbars,
-  prompt composer with dynamic field-sizing and compact inline find & replace toolbar, and unified dark slim scrollbar ergonomics with complete bilingual dictionary coverage in `locales.js`), and
+  under the bar a workflow's details have: Back to the list, Put on canvas and ⋯ with hand to AI and delete, asked once) and combo persistence; `ui_combo_models.js` is the default combo's models (main model
+  and LoRAs as cards, changed, added or taken out with Undo; a LoRA made for another base model says so); `ui_notebook_editor.js` puts the
+  models and the prompt side by side, for the default combo and for one with a node structure; no Save, every change saves itself; and
   `notebook_canvas.js` puts a combo on the canvas as a new wired group of nodes (following the pointer, or at a dropped
   card's position; Esc takes a following group off again); it never changes nodes already there. Combos are a rail page. `ui_recipe_detail.js`
   is a workflow's details, built around its values (styles `styles/29-workflow-detail.css`): a bar
@@ -409,7 +413,7 @@
   the current cover or recent pictures as thumbnails; name, tags, notes and the fingerprint choice on the right;
   the name defaults to the canvas's saved workflow name), `ui_recipe_dialogs.js` the edit dialog, and `ui_recipe_media.js` owns shared cover helpers. Detail sessions synchronize detected model availability back to `owner.recipeRecords` via `syncRecipeReferencesToCatalog`.
 - `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
-  `ui_prompt_workbench.js` fills it: the line over the boxes (tags or text view, the meanings' language, the
+  `ui_prompt_workbench.js` fills it: the line over the boxes (`ui_prompt_view.js`: tags or text view, the meanings' language; the
   translation source pill, where the studio stands) and saving a box as a card. `ui_translation_source.js` is that
   pill: which provider translates
   prompts in plain words (in Auto the one that did, a fall back or a failure marked with why) and its menu to

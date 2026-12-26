@@ -37,11 +37,11 @@ const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.s
 /**
  * `role` and `name` label the box; `getValue()` reads its text and `write(value)` changes it
  * (false when it did not). `prefs` is the studio's { view: 'tags' | 'text', glossLang }. `refuse(card)`
- * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card.
+ * says why a card may not go in ('' when it may); `onSave(value)` keeps the text as a card (no Save button without).
  * `drawer` is the studio drawer, for the handle that drags the text onto the canvas. The tags of a word pack among
  * `prefs.wordPacks` (ui_prompt_model_words.js) are framed (ui_prompt_pack_groups.js), not in a negative box.
  * Returns { element, role, value(), render(), refresh(redraw), addText(text), edit(change), packs() (the word packs in
- * it), togglePack(id) }.
+ * it), togglePack(id), settle() (once what was typed or is being translated is in) }.
  */
 export function createPromptBoxEditor({ role, name, getValue, write, prefs, refuse, onSave, drawer, scope }) {
     const id = nextEditorId++;
@@ -71,7 +71,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
             showWorkbenchToast(t('materialCopyError'));
         }
     });
-    const save = button('anomalous-ps-mini', t('promptStudioSave'), t('promptStudioSaveHint'), () => {
+    const save = onSave && button('anomalous-ps-mini', t('promptStudioSave'), t('promptStudioSaveHint'), () => {
         if (getValue().trim()) onSave(getValue());
     });
     // The box's text as a card, for dragging onto the canvas (prompt_card_drag.js reads it at drag start).
@@ -88,7 +88,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
             toast(t('promptStudioCleared'));
         }
     });
-    actions.append(copy, save, clear, handle);
+    actions.append(...[copy, save, clear, handle].filter(Boolean));
     head.append(actions);
 
     const foreignBar = el('div', 'anomalous-ps-foreign');
@@ -100,8 +100,10 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
     const addInput = el('textarea', 'anomalous-ps-add');
     addInput.rows = 1;
     addInput.title = t('promptStudioAddHint');
+    let taking = Promise.resolve(); // the words typed that are on their way in (some are translated first)
+    const takeTyped = () => (taking = addText(addInput.value).then((added) => { if (added) addInput.value = ''; }));
     const addTyped = async () => {
-        if (await addText(addInput.value)) addInput.value = '';
+        await takeTyped();
         addInput.focus();
     };
     addInput.onkeydown = (event) => {
@@ -137,9 +139,9 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         if (event.target === element || event.target === tagsEl) addInput.focus();
     });
     // Words typed and left there would not be in the prompt: leaving the box adds them (not a switch to another window).
-    element.addEventListener('focusout', () => setTimeout(async () => {
-        if (!element.isConnected || element.contains(document.activeElement) || !addInput.value.trim()) return;
-        if (await addText(addInput.value)) addInput.value = '';
+    element.addEventListener('focusout', () => setTimeout(() => {
+        if (!element.isConnected || element.contains(document.activeElement) || !addInput.value.trim() || busy) return;
+        void takeTyped();
     }));
 
     const toast = message => showWorkbenchToast(message);
@@ -466,6 +468,11 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         },
         addText,
         packs: () => groups.look(getValue()),
+        async settle() {
+            if (!textArea.hidden) flushText();
+            await taking;
+            if (addInput.value.trim()) await takeTyped();
+        },
         togglePack(id) {
             this.edit(text => groups.toggled(text, id));
         },

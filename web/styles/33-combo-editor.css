@@ -1,0 +1,94 @@
+/* A combo's editor (ui_notebook_editor.js) under the page's bar: the models as cards and the prompt beside them, one
+   above the other where it is narrow. One place scrolls, the editor itself. */
+.anomalous-combo-container > .anomalous-nb-header { flex-wrap: wrap; }
+
+.amb-combo-title { display: flex; flex: 1 1 220px; align-items: center; gap: 8px; min-width: 0; }
+.amb-combo-title-name {
+    margin: 0; overflow: hidden; color: var(--amb-text-main); font-size: 18px; font-weight: 650; line-height: 1.3;
+    text-overflow: ellipsis; white-space: nowrap; cursor: text;
+}
+.amb-combo-title > .anomalous-node-btn { flex: none; border-color: transparent; color: var(--amb-text-muted); }
+.amb-combo-title-input {
+    flex: 1 1 auto; min-width: 0; max-width: 460px; padding: 3px 8px; border: 1px solid var(--amb-link);
+    border-radius: var(--amb-radius-control); background: var(--amb-bg-card); color: var(--amb-text-main);
+    font: inherit; font-size: 17px; font-weight: 650;
+}
+
+.anomalous-nb-editor { container: anomalous-combo / inline-size; scrollbar-width: thin; }
+.anomalous-nb-editor > [role="alert"] { margin: 0 0 10px; color: var(--amb-danger-text); font-size: 13px; }
+.amb-combo-columns { display: grid; gap: 22px 26px; min-width: 0; }
+.amb-combo-column { display: grid; align-content: start; gap: 14px; min-width: 0; }
+@container anomalous-combo (width >= 780px) {
+    .amb-combo-columns:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+
+.amb-combo-part { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.amb-combo-part-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 30px; }
+.amb-combo-part-title { margin: 0 auto 0 0; color: var(--amb-text-main); font-size: 15px; font-weight: 650; }
+.amb-combo-part-count { margin-inline-start: 7px; color: var(--amb-text-muted); font-size: 12.5px; font-weight: 500; }
+.amb-combo-lora-node { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-combo-lora-node > select { max-width: 190px; }
+
+/* The cards (ui_combo_card.js). */
+.amb-combo-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr)); gap: 12px; }
+.amb-combo-item {
+    display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; min-width: 0; padding: 8px;
+    border-radius: 14px; background: var(--amb-rv-card);
+}
+@container anomalous-combo (width >= 1240px) {
+    .amb-combo-items { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+    .amb-combo-item { grid-template-columns: 136px minmax(0, 1fr); }
+}
+.amb-combo-item.is-pickable { cursor: pointer; }
+.amb-combo-item.is-pickable:hover { background: color-mix(in srgb, var(--amb-rv-card) 96%, var(--amb-text-main)); }
+.amb-combo-item.is-source.is-pickable { cursor: zoom-in; }
+.amb-combo-thumb {
+    display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 9px;
+    background: rgba(var(--amb-ink-rgb), .06);
+}
+.amb-combo-thumb :is(img, video), .amb-combo-thumb .anomalous-cover-clip {
+    display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 20%;
+}
+.amb-combo-item-copy { display: flex; flex-direction: column; align-items: start; gap: 4px; min-width: 0; padding: 4px 4px 2px 0; }
+.amb-combo-item-label { color: var(--amb-text-muted); font-size: 12px; }
+.amb-combo-item-name { color: var(--amb-text-main); font-size: 15px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.amb-combo-item-fact { color: var(--amb-text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.amb-combo-item-fact:empty { display: none; }
+.amb-combo-item-fact.is-other, .amb-combo-item-missing { color: var(--amb-warn-text); font-size: 12.5px; }
+.amb-combo-item-missing[hidden] { display: none; }
+.amb-combo-item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.amb-combo-item-actions > .anomalous-node-btn { padding: 4px 10px; }
+
+.anomalous-structure-fixed { display: flex; flex-wrap: wrap; gap: 3px 10px; color: var(--amb-text-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.anomalous-structure-chip.is-more, .amb-combo-word {
+    padding: 2px 9px; border: 1px solid var(--amb-border-strong); border-radius: 999px; background: transparent;
+    color: var(--amb-text-soft); font: inherit; font-size: 12px; line-height: 1.5; cursor: pointer;
+}
+:is(.anomalous-structure-chip.is-more, .amb-combo-word):hover { background: rgba(var(--amb-ink-rgb), .08); color: var(--amb-text-main); }
+.amb-combo-word:focus-visible, .amb-combo-add:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.amb-combo-words { display: flex; flex-wrap: wrap; gap: 5px; }
+.amb-combo-words:empty { display: none; }
+.amb-combo-word { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-combo-word[aria-pressed="true"] { border-color: color-mix(in srgb, var(--amb-ok-text) 45%, transparent); color: var(--amb-ok-text); }
+
+.amb-combo-add {
+    min-height: 74px; padding: 12px; border: 1px dashed var(--amb-border-strong); border-radius: 14px; background: transparent;
+    color: var(--amb-text-soft); font: inherit; font-size: 14px; cursor: pointer;
+}
+.amb-combo-add:hover { border-color: var(--amb-link); color: var(--amb-text-main); }
+
+/* The switches of the prompt side stand in its heading; Undo comes when there is something to take back. */
+.amb-combo-part-head > [hidden] { display: none; }
+
+/* The prompt side: the Prompts page's boxes (21-prompt-studio.css), as tall as their words. */
+.amb-combo-boxes { display: grid; gap: 10px; min-width: 0; }
+.amb-combo-boxes > .anomalous-ps-box { min-width: 0; }
+.amb-combo-boxes > .anomalous-ps-box.is-positive { min-height: 190px; }
+
+/* What a node group needs and is made of. */
+.amb-combo-wire { margin: 0; color: var(--amb-warn-text); font-size: 13px; }
+.amb-combo-disclosure { padding: 10px 14px; border-radius: 12px; background: var(--amb-rv-card); font-size: 13px; }
+.amb-combo-disclosure summary { cursor: pointer; color: var(--amb-text-soft); }
+.amb-combo-disclosure[open] > :not(summary) { margin-top: 10px; }
+.amb-combo-node { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+.amb-combo-node > strong { font-weight: 600; }

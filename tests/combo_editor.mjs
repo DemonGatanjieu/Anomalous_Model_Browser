@@ -1,0 +1,144 @@
+// A combo's editor as it runs (ui_notebook_editor.js and what it is made of): a word pack put in from a model's card and
+// taken out, a LoRA taken out and put back, several added in one go, a main model of another base, a missing model, the
+// prompt's Undo, words typed and not entered kept, a node group's model changed for this placing only.
+import assert from 'node:assert/strict';
+import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
+
+const model = (type, name, title, base, words) => ({ type, path_idx: 0, subfolder: '', filename: `${name}.safetensors`, preview_url: `/${name}.png`,
+    metadata: { custom_name: title, baseModel: base, ...(words ? { prompt_packs: [{ name: '常用', words }] } : {}) } });
+const MODELS = {
+    checkpoints: [],
+    diffusion_models: [model('diffusion_models', 'castle', '城堡', 'Anima', 'masterpiece, best quality'), model('diffusion_models', 'old', '旧底模', 'SDXL 1.0')],
+    loras: [model('loras', 'ink', '墨线', 'Anima', 'ink wash, thick outline'), model('loras', 'glow', '暖光', 'Anima'), model('loras', 'line', '线稿', 'Anima')],
+};
+const all = Object.values(MODELS).flat();
+const server = recordingFetch(call => {
+    if (call.url.startsWith('/anomalous/type_models')) return { models: MODELS[new URL(call.url, 'http://x').searchParams.get('type')] || [] };
+    if (call.url.startsWith('/anomalous/quick_index')) return { models: all.map(({ metadata, ...item }) => ({ ...item, name: metadata.custom_name })) };
+    if (!call.url.startsWith('/anomalous/resolve_paths_to_previews')) return {};
+    const { paths } = JSON.parse(call.body);
+    return { models: Object.fromEntries(paths.map(path => [path, all.find(item => item.filename === path)]).filter(([, found]) => found)) };
+});
+installPage({ fetch: server.fetch });
+globalThis.Node = document.createElement('div').constructor;
+globalThis.Option = function Option(label, value) {
+    return Object.assign(document.createElement('option'), { textContent: label, value });
+};
+globalThis.LiteGraph = { registered_node_types: {} };
+const app = { graph: { _nodes: [] }, canvas: {} };
+globalThis.__loadOrderStand = new Proxy(app, { get: (target, key) => (key in target ? target[key] : key === 'then' ? undefined : () => undefined) });
+
+const { translate: t } = await import('../web/modules/locales.js');
+const { STRUCTURED } = await import('../web/modules/combo_slots.js');
+const { renderNotebookEditor } = await import('../web/modules/ui_notebook_editor.js');
+
+let saves = 0;
+const owner = { nbEditor: document.createElement('div'), comboTitle: document.createElement('div'), async saveCurrentNotebook() { saves++; return true; } };
+document.body.append(owner.comboTitle, owner.nbEditor);
+const open = async (data) => {
+    owner.currentNotebook = { name: data.name, data };
+    renderNotebookEditor.call(owner);
+    for (let i = 0; i < 6; i++) await settle();
+    return data;
+};
+const wait = async () => { for (let i = 0; i < 6; i++) await settle(); };
+const cards = () => owner.nbEditor.querySelectorAll('.amb-combo-item');
+const names = () => cards().map(card => card.querySelector('.amb-combo-item-name').textContent);
+const labels = () => cards().map(card => card.querySelector('.amb-combo-item-label').textContent);
+const card = name => cards().find(item => item.querySelector('.amb-combo-item-name').textContent === name);
+const press = async (root, label) => { fire(buttonNamed(root, label), 'click'); await wait(); };
+const packs = name => card(name).querySelectorAll('.amb-combo-word');
+const picker = () => document.querySelectorAll('.anomalous-structure-model');
+const choice = title => picker().find(item => item.textContent.includes(title));
+
+// ---- a default combo ----
+const [castle, oldBase] = MODELS.diffusion_models;
+const [ink, glow] = MODELS.loras;
+const gone = { ...model('loras', 'gone', '', 'Anima'), preview_url: '', metadata: {} };
+const data = await open({ name: '山村', baseModel: 'Anima', mainModel: castle, loras: [ink, gone], promptEn: 'a village, rain' });
+assert.equal(owner.comboTitle.querySelector('.amb-combo-title-name').textContent, '山村', 'the name is in the page\'s bar');
+assert.deepEqual(labels(), [t('mainModel'), 'LoRA 1', 'LoRA 2']);
+const missing = name => !card(name).querySelector('.amb-combo-item-missing').hidden;
+assert.ok(missing('gone'), 'a model this computer lacks says so');
+assert.ok(!missing('城堡') && !missing('墨线'), 'one it has says nothing');
+
+// A word pack from the card: into the prompt, then out again.
+assert.equal(packs('墨线')[0].getAttribute('aria-pressed'), 'false');
+fire(packs('墨线')[0], 'click'); await wait();
+assert.ok(data.promptEn.includes('ink wash, thick outline') && data.promptEn.includes('a village, rain'), data.promptEn);
+assert.equal(packs('墨线')[0].getAttribute('aria-pressed'), 'true');
+fire(packs('墨线')[0], 'click'); await wait();
+assert.equal(data.promptEn, 'a village, rain');
+assert.equal(packs('墨线')[0].getAttribute('aria-pressed'), 'false');
+
+// Undo takes back the last change of the prompt.
+await press(owner.nbEditor.querySelector('.amb-combo-part.is-prompts'), t('promptStudioUndo'));
+assert.ok(data.promptEn.includes('ink wash'), 'the pack is back');
+await press(owner.nbEditor.querySelector('.amb-combo-part.is-prompts'), t('promptStudioUndo'));
+assert.equal(data.promptEn, 'a village, rain');
+
+// A LoRA taken out comes back where it was.
+let before = saves;
+await press(card('墨线'), t('comboRemove'));
+assert.deepEqual(data.loras.map(lora => lora.filename), ['gone.safetensors']);
+assert.equal(saves, before + 1, 'saved at once');
+await press(document.querySelector('.anomalous-mixer-toast'), t('activityUndo'));
+assert.deepEqual(data.loras.map(lora => lora.filename), ['ink.safetensors', 'gone.safetensors']);
+
+// Several added in one go; one pressed again goes out.
+fire(owner.nbEditor.querySelectorAll('.amb-combo-add').at(-1), 'click'); await wait();
+fire(choice('暖光'), 'click'); await wait();
+fire(choice('线稿'), 'click'); await wait();
+fire(choice('线稿'), 'click'); await wait();
+assert.equal(choice('墨线').getAttribute('aria-pressed'), 'true', 'one already in it is marked');
+await press(document.body, t('comboPickDone'));
+assert.equal(picker().length, 0, 'Done closes the window');
+assert.deepEqual(names(), ['城堡', '墨线', 'gone', '暖光']);
+
+// Another main model: the base follows it, the LoRAs stay and say they are of another one.
+await press(card('城堡'), t('comboChange'));
+if (!choice('旧底模')) { fire(document.querySelectorAll('.anomalous-structure-bases button').find(item => item.textContent.startsWith(t('comboPickAllBases'))), 'click'); await wait(); }
+fire(choice('旧底模'), 'click'); await wait();
+assert.equal(data.mainModel.filename, oldBase.filename);
+assert.equal(data.baseModel, 'SDXL 1.0');
+assert.equal(data.loras.length, 3);
+assert.ok(card('暖光').textContent.includes(t('comboBaseDiffers', { base: 'Anima' })));
+assert.equal(glow.metadata.baseModel, 'Anima');
+
+// Words typed and not entered are in once the editor is left.
+owner.nbEditor.querySelector('.anomalous-ps-add').value = 'morning fog';
+await owner.comboPrompts.settle();
+assert.equal(data.promptEn, 'a village, rain, morning fog');
+
+// ---- a node group ----
+const group = await open({ name: '一组', kind: STRUCTURED, covers: {}, values: { m: 'castle.safetensors', l: 'ink.safetensors', n: 'blurry', p: 'a lake' }, structure: {
+    nodes: [{ key: 1, type: 'UNETLoader', widgets: [['unet_name', 'castle.safetensors']] }, { key: 2, type: 'LoraLoaderModelOnly', widgets: [['lora_name', 'ink.safetensors'], ['strength_model', 0.65]] },
+        { key: 3, type: 'CLIPTextEncode', widgets: [] }, { key: 4, type: 'CLIPTextEncode', widgets: [] }],
+    links: [{ from: 1, to: 2 }], open: [],
+    slots: [{ id: 'n', node: 3, name: 'text', kind: 'text', role: 'negative', label: '' }, { id: 'p', node: 4, name: 'text', kind: 'text', role: 'positive', label: '' },
+        { id: 'l', node: 2, name: 'lora_name', kind: 'model', folder: 'loras', label: '' }, { id: 'm', node: 1, name: 'unet_name', kind: 'model', folder: 'diffusion_models', label: '' }],
+} });
+assert.deepEqual(names(), ['城堡', '墨线'], 'in the order the models flow');
+assert.ok(card('墨线').textContent.includes('0.65'), 'the node\'s own strength is shown, not edited');
+assert.deepEqual(owner.nbEditor.querySelectorAll('.anomalous-ps-role').map(role => role.textContent), [t('recipePromptRolePositive'), t('recipePromptRoleNegative')]);
+before = saves;
+await press(card('墨线'), t('comboPick'));
+fire(choice('线稿'), 'click'); await wait();
+assert.deepEqual(names(), ['城堡', '线稿']);
+assert.ok(card('线稿').textContent.includes(t('comboSwapOnce')));
+assert.equal(group.values.l, 'ink.safetensors', 'the combo is as it was');
+assert.equal(saves, before);
+assert.equal(owner.nbEditor.placementValues().l, 'line.safetensors', 'this placing has the new one');
+await press(card('线稿'), t('modelEditReset'));
+assert.deepEqual(names(), ['城堡', '墨线']);
+assert.equal(owner.nbEditor.placementValues(), null);
+await press(card('墨线'), t('comboPick'));
+fire(choice('线稿'), 'click'); await wait();
+await press(card('线稿'), t('comboFromSelectionSave'));
+assert.equal(group.values.l, 'line.safetensors', 'kept once asked to');
+fire(packs('城堡')[0], 'click'); await wait();
+assert.ok(group.values.p.includes('masterpiece, best quality'), 'a pack goes into the positive box');
+assert.equal(group.values.n, 'blurry');
+
+console.log('combo editor: ok');
+process.exit(0);

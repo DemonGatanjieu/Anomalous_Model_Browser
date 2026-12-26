@@ -13,22 +13,18 @@ import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { modelsFor } from './lora_canvas.js';
 import { officialWords, wordPacks } from './lora_words.js';
-import { loraPacks, PACKS_MAX, packsVersion, savePacks, WORD_PACK_FOLDERS } from './lora_words_data.js';
-import { modelName, nameAndVersion, showsFileNames } from './model_names.js';
+import { PACKS_MAX, packsVersion, savePacks } from './lora_words_data.js';
+import { packsOf, readModels } from './prompt_model_packs.js';
 import { isWhole, putSet, takeSet, wordSets, wordsIn } from './prompt_model_words.js';
 import { tagKey } from './prompt_tags.js';
 import { button, el } from './ui_dom.js';
 import { openLoraPackDialog } from './ui_lora_pack_form.js';
-import { packLabel } from './ui_pack_preview.js';
 import { createModelCovers, smallCover } from './ui_prompt_model_covers.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const POLL_MS = 500;
-const MAIN_FOLDERS = WORD_PACK_FOLDERS.filter(folder => folder !== 'loras');
 const STATE_KEYS = { muted: 'loraDeckMuted', bypassed: 'loraDeckBypassed', off: 'loraDeckOff', gone: 'loraDeckGone' };
 const seenByGraph = new WeakMap(); // graph → the LoRAs' names seen on it while the studio was open
-
-const setLabel = set => (set.index < 0 ? [t('promptWordsOwn'), set.nth || ''].join(' ').trim() : packLabel(set, set.index));
 
 /**
  * `target` is the prompt side: `positive()` its positive box (ui_prompt_box_editor.js, null without one), `reveal(box)`
@@ -53,7 +49,6 @@ export function createModelWords(scope, { target, onPacks, onPick }) {
 
     const graphNow = () => target.node()?.graph || app.canvas?.graph || app.graph;
     const textNow = () => target.positive()?.value() ?? '';
-    const fileOf = model => model.model?.filename || model.name.split(/[\\/]/).pop();
     const wordsOf = model => wordSets(model.meta).flatMap(set => set.words);
     const usedElsewhere = () => models.filter(model => model.state === 'on').flatMap(wordsOf);
 
@@ -104,22 +99,20 @@ export function createModelWords(scope, { target, onPacks, onPick }) {
     }
 
     function modelBlock(model) {
-        const sets = wordSets(model.meta);
+        const packs = packsOf(model);
         const kind = t(model.main ? 'promptWordsMain' : 'promptWordsLora');
-        const { block, head } = modelPart(model, sets.length ? '' : 'is-bare', sets.length ? kind : `${kind} · ${t('promptWordsNone')}`);
+        const { block, head } = modelPart(model, packs.length ? '' : 'is-bare', packs.length ? kind : `${kind} · ${t('promptWordsNone')}`);
         if (model.model && wordPacks(model.meta).length < PACKS_MAX) {
             const add = button('anomalous-ps-mini', t('promptWordsNew'), () => newPack(model, add), t('promptWordsNewHint'));
             head.append(add);
         }
-        for (const set of sets) {
-            const { key, title, short, cover } = model;
-            const pack = { id: [key, set.index, set.nth, set.words].join('|'), label: setLabel(set), model: short, title, cover, words: set.words, loose: set.loose };
+        for (const pack of packs) {
             const node = button('anomalous-ps-pack', '', () => onBox(box => box.togglePack(pack.id)));
             const said = el('span', 'anomalous-ps-pack-said');
             const top = el('span', 'anomalous-ps-pack-top');
             top.append(el('span', 'anomalous-ps-pack-name', pack.label), said);
             node.append(top, el('span', 'anomalous-ps-pack-words', pack.words.join(', ')));
-            rows.push({ node, said, pack, key });
+            rows.push({ node, said, pack, key: model.key });
             block.append(node);
         }
         return block;
@@ -194,17 +187,9 @@ export function createModelWords(scope, { target, onPacks, onPick }) {
         if (key === drawn) { mark(); return; }
         asking = true;
         try {
-            const named = main => entries.filter(entry => entry.main === main).map(entry => entry.name);
-            const [mains, loras] = await Promise.all([loraPacks(named(true), { signal: scope.signal, folderTypes: MAIN_FOLDERS }),
-                loraPacks(named(false), { signal: scope.signal })]);
+            const read = await readModels(entries, scope.signal);
             if (scope.signal.aborted) return;
-            models = entries.map(entry => {
-                const { model } = (entry.main ? mains : loras).get(entry.name);
-                const meta = model?.metadata || {};
-                const read = { ...entry, key: `${entry.main ? 'main' : 'lora'}:${entry.name}`, model, meta, cover: model?.preview_url || '' };
-                const title = modelName(meta, fileOf(read));
-                return { ...read, title, short: showsFileNames() ? title : nameAndVersion(meta, fileOf(read))[0] || title };
-            });
+            models = read;
             drawn = key;
             draw();
         } catch { /* asked again at the next look */ } finally {

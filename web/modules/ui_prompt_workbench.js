@@ -9,11 +9,10 @@
  * under My prompts. While it edits a job sheet frame (ui_prompt_target.js, job_sheet_link.js) it is in the job sheet's
  * focus look: the frame named beside a stripe of the sheet's colour, the column of words to add folded away behind
  * "Words to add ▸" (their row where it is narrow stays), and Save to the library keeping every box of the frame with words, grouped under the workflow's name.
- * The view and the meaning language are remembered in this browser.
+ * The view and the meaning language are remembered in this browser (ui_prompt_view.js, a combo's prompt has the same).
  */
 
 import { translate as t } from './locales.js';
-import { GLOSS_LANGUAGES } from './prompt_gloss.js';
 import { promptTitle } from './prompt_composition.js';
 import { savePromptFrame, savePromptPair } from './prompt_material_source.js';
 import { anomalousPrompt } from './ui_dialog.js';
@@ -21,30 +20,14 @@ import { button as domButton, el } from './ui_dom.js';
 import { createPromptMaterials } from './ui_prompt_materials.js';
 import { createPromptReference } from './ui_prompt_reference.js';
 import { createPromptTarget } from './ui_prompt_target.js';
+import { loadPromptPrefs, savePromptPrefs, createPromptView } from './ui_prompt_view.js';
 import { createTranslationSource } from './ui_translation_source.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 
-const PREFS_KEY = 'anomalous_prompt_studio_prefs';
 const ARROW_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
 const ARROW_LEFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 
 const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
-
-function loadPrefs() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
-        // An older switch kept only "Chinese on".
-        const lang = saved.glossLang ?? (saved.gloss === true ? 'zh-CN' : '');
-        return { view: saved.view === 'text' ? 'text' : 'tags', glossLang: GLOSS_LANGUAGES.some(([code]) => code === lang) ? lang : '',
-            tab: ['model', 'saved', 'presets'].includes(saved.tab) ? saved.tab : '' };
-    } catch {
-        return { view: 'tags', glossLang: '', tab: '' };
-    }
-}
-
-function savePrefs({ view, glossLang, tab }) {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify({ view, glossLang, tab })); } catch { /* remembered for this visit only */ }
-}
 
 /**
  * Fills `drawer` (the page's host or the drawer). `mode`: 'page' (`onDock()` moves it beside the
@@ -52,41 +35,16 @@ function savePrefs({ view, glossLang, tab }) {
  * left, `onUndock()` brings it back to the page, `onClose()` closes it).
  */
 export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', onClose, onToggleDockSide, onDock, onUndock }) {
-    const prefs = loadPrefs();
+    const prefs = loadPromptPrefs();
 
     const view = el('section', 'anomalous-ps');
     const tools = el('div', 'anomalous-ps-bar');
     const place = el('div', 'anomalous-ps-place');
 
-    const viewSwitch = el('div', 'anomalous-ps-switch');
-    viewSwitch.setAttribute('role', 'group');
-    viewSwitch.title = t('promptStudioViewHint');
-    const viewButtons = ['tags', 'text'].map(mode => {
-        const item = button('anomalous-ps-switch-btn', t(mode === 'tags' ? 'promptStudioViewTags' : 'promptStudioViewText'), '', () => {
-            prefs.view = mode;
-            savePrefs(prefs);
-            drawSwitches();
-            target.render();
-        });
-        item.dataset.mode = mode;
-        return item;
-    });
-    viewSwitch.append(...viewButtons);
-    tools.append(viewSwitch);
-
-    const glossPicker = el('select', 'anomalous-ps-gloss');
-    glossPicker.title = t('promptStudioGlossHint');
-    glossPicker.setAttribute('aria-label', t('promptStudioGlossHint'));
-    glossPicker.append(new Option(t('promptStudioGlossOff'), ''),
-        ...GLOSS_LANGUAGES.map(([code, name]) => new Option(t('promptStudioGlossIn', { language: name }), code)));
-    glossPicker.onchange = () => {
-        prefs.glossLang = glossPicker.value;
-        savePrefs(prefs);
-        drawSwitches();
+    tools.append(...createPromptView(prefs, () => {
         target.render();
         reference.render();
-    };
-    tools.append(glossPicker, createTranslationSource({ owner, scope }));
+    }), createTranslationSource({ owner, scope }));
 
     // A job sheet frame edited: the cards fold away behind this, to open when wanted.
     const library = button('anomalous-ps-mini anomalous-ps-library', '', t('promptStudioLibraryHint'), () => {
@@ -126,13 +84,6 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
             button('anomalous-ps-icon anomalous-ps-close', '✕', t('close'), onClose));
     }
 
-    function drawSwitches() {
-        for (const item of viewButtons) item.classList.toggle('is-active', item.dataset.mode === prefs.view);
-        glossPicker.value = prefs.glossLang;
-        glossPicker.classList.toggle('is-active', Boolean(prefs.glossLang));
-    }
-    drawSwitches();
-
     const grid = el('div', 'anomalous-ps-grid');
     view.append(grid);
     drawer.append(view);
@@ -166,7 +117,7 @@ export function createPromptWorkbench(owner, drawer, scope, { mode = 'docked', o
 
     const target = createPromptTarget(grid, { owner, drawer, scope, prefs, tools, place, onFrame: focusFrame, onSaveFrame: saveFrame,
         onSave: (content, role) => save(role === 'negative' ? '' : content, role === 'negative' ? content : '') });
-    const deck = createPromptMaterials(grid, { drawer, scope, target, prefs, savePrefs: () => savePrefs(prefs),
+    const deck = createPromptMaterials(grid, { drawer, scope, target, prefs, savePrefs: () => savePromptPrefs(prefs),
         onPick: card => reference.open(card),
         onAdd: card => void target.addCard(card) });
     const reference = createPromptReference(grid, { scope, prefs, target, onShow: (open) => { deck.element.hidden = open; } });

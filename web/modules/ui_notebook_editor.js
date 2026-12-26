@@ -1,249 +1,39 @@
 /**
- * ui_notebook_editor.js
- * A combo's (搭配) editor: its head (ui_combo_hero.js: picture, name with Rename, chips, Put on
- * canvas), its models (ui_combo_models.js: the chosen ones, Change / Add open a grid of the
- * compatible ones) and its prompt with the bilingual tag view. Every change saves itself.
- * A node-structure combo gets the same head over its own editor (ui_combo_structure.js).
+ * A combo's (搭配) editor under the page's bar, which has its name (ui_combo_head.js): its models as cards
+ * (ui_combo_models.js) and its prompt as tags beside them (ui_combo_prompts.js), one above the other where it is narrow.
+ * A node-structure combo has the same two columns with its own slots (ui_combo_structure.js). Every change saves itself.
  */
 
-import { translate as t } from './locales.js';
-import { translatePromptText } from './translation_service.js';
-import { escapeHtml } from './safe_dom.js';
 import { STRUCTURED } from './combo_slots.js';
-import { renderStructuredCombo } from './ui_combo_structure.js';
-import { scheduleComboSave } from './ui_notebooks.js';
-import { createComboHero } from './ui_combo_hero.js';
-import { copyPrompt } from './ui_combo_recipe.js';
+import { drawComboTitle } from './ui_combo_head.js';
 import { createComboModels } from './ui_combo_models.js';
+import { createComboPrompts } from './ui_combo_prompts.js';
+import { renderStructuredCombo } from './ui_combo_structure.js';
+import { createComboWords } from './ui_combo_words.js';
+import { createViewScope } from './ui_lifecycle.js';
+import { el } from './ui_dom.js';
 
-/**
- * Prompt composer section with bilingual dual pane and compact inline tools.
- */
-function createPromptSection(ctx, note) {
-    const data = note.data;
-    const card = document.createElement('div');
-    card.id = 'amb-nb-sec-prompt';
-    card.className = 'anomalous-nb-card anomalous-nb-prompt-card anomalous-nb-prompt-section';
-
-    const header = document.createElement('div');
-    header.className = 'anomalous-nb-card-header';
-
-    const title = document.createElement('span');
-    title.textContent = t('notebookPromptTitle');
-
-    const rawBtn = document.createElement('button');
-    rawBtn.type = 'button';
-    rawBtn.className = 'anomalous-btn-primary';
-    rawBtn.textContent = t('notebookDoneEditing');
-    header.append(title, copyPrompt(() => rawArea.value, title.textContent), rawBtn);
-
-    const rawArea = document.createElement('textarea');
-    rawArea.className = 'anomalous-nb-textarea';
-    rawArea.value = data.promptEn || '';
-    rawArea.placeholder = t('notebookPromptPlaceholder');
-
-    const dualPane = document.createElement('div');
-    dualPane.className = 'anomalous-nb-dual-pane';
-    dualPane.style.display = 'none';
-
-    if (!data.translations) data.translations = {};
-
-    let visualDebounceTimer = null;
-    // One save after a burst (typing, or every tag's translation arriving), not one per change.
-    const saveSoon = () => scheduleComboSave(ctx, note);
-    const updateVisualTags = () => {
-        const txt = rawArea.value;
-        if (!txt.trim()) {
-            dualPane.replaceChildren();
-            return;
-        }
-
-        const tags = txt.split(',').map(s => s.trim()).filter(Boolean);
-        const fragment = document.createDocumentFragment();
-        tags.forEach((tag, idx) => {
-            const tagRow = document.createElement('div');
-            tagRow.className = 'anomalous-nb-tag-row';
-
-            const tagL = document.createElement('div');
-            tagL.className = 'anomalous-nb-visual-tag';
-            tagL.style.flex = '1';
-            tagL.style.justifyContent = 'space-between';
-            const txtL = document.createElement('span');
-            txtL.innerText = tag;
-            const copyL = copyPrompt(() => tag, tag);
-            tagL.append(txtL, copyL);
-
-            const tagR = document.createElement('div');
-            tagR.className = 'anomalous-nb-visual-tag';
-            tagR.style.flex = '1';
-            tagR.style.justifyContent = 'space-between';
-            const transTxt = data.translations[tag] ? data.translations[tag] : '...';
-            const txtR = document.createElement('span');
-            txtR.innerText = transTxt;
-            const copyR = copyPrompt(() => txtR.innerText, tag);
-            tagR.append(txtR, copyR);
-
-            tagL.onmouseenter = () => { tagL.classList.add('hover'); tagR.classList.add('hover'); };
-            tagL.onmouseleave = () => { tagL.classList.remove('hover'); tagR.classList.remove('hover'); };
-            tagR.onmouseenter = () => { tagL.classList.add('hover'); tagR.classList.add('hover'); };
-            tagR.onmouseleave = () => { tagL.classList.remove('hover'); tagR.classList.remove('hover'); };
-
-            tagL.onclick = () => {
-                const inp = document.createElement('input');
-                inp.value = tag; inp.className = 'anomalous-nb-tag-edit';
-                tagL.innerHTML = ''; tagL.appendChild(inp); inp.focus();
-                const finish = () => {
-                    tags[idx] = inp.value.trim();
-                    rawArea.value = tags.filter(Boolean).join(', ');
-                    data.promptEn = rawArea.value; // a tag changed in the bilingual view is the prompt's too
-                    saveSoon();
-                    updateVisualTags();
-                };
-                inp.onblur = finish;
-                inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
-            };
-
-            tagR.onclick = () => {
-                const inp = document.createElement('input');
-                inp.value = data.translations[tag] || ''; inp.className = 'anomalous-nb-tag-edit';
-                tagR.innerHTML = ''; tagR.appendChild(inp); inp.focus();
-                const finish = () => {
-                    data.translations[tag] = inp.value.trim();
-                    ctx.saveCurrentNotebook();
-                    updateVisualTags();
-                };
-                inp.onblur = finish;
-                inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
-            };
-
-            tagRow.append(tagL, tagR);
-            fragment.appendChild(tagRow);
-
-            if (!data.translations[tag]) {
-                // By the provider chosen in Prompt Studio; a failure is not kept as the tag's meaning.
-                translatePromptText(tag, { targetLang: data.targetLang || 'zh-CN' }).then(d => {
-                    if (d.ok && d.translated && ctx.currentNotebook === note && card.isConnected) {
-                        data.translations[tag] = d.translated;
-                        txtR.innerText = d.translated;
-                        saveSoon();
-                    }
-                });
-            }
-        });
-        dualPane.replaceChildren(fragment);
-    };
-
-    rawBtn.onclick = () => {
-        if (rawArea.style.display === 'none') {
-            rawArea.style.display = 'block';
-            dualPane.style.display = 'none';
-            rawBtn.textContent = t('notebookDoneEditing');
-        } else {
-            rawArea.style.display = 'none';
-            dualPane.style.display = 'flex';
-            rawBtn.textContent = t('editRaw');
-            updateVisualTags();
-        }
-    };
-
-    rawArea.oninput = () => {
-        data.promptEn = rawArea.value;
-        saveSoon();
-
-        if (dualPane.style.display !== 'none') {
-            clearTimeout(visualDebounceTimer);
-            visualDebounceTimer = setTimeout(() => updateVisualTags(), 300);
-        }
-    };
-
-    const toolsBar = createPromptToolsBar(ctx, data, rawArea, updateVisualTags);
-    card.append(header, rawArea, dualPane, toolsBar);
-    return card;
-}
-
-/**
- * Compact, unfolded single-line toolbar for Find & Replace and Language selection.
- */
-function createPromptToolsBar(ctx, data, rawArea, onTagsUpdated) {
-    const bar = document.createElement('div');
-    bar.id = 'amb-nb-sec-tools';
-    bar.className = 'anomalous-nb-tools-bar';
-
-    const langSelect = document.createElement('select');
-    langSelect.className = 'anomalous-nb-select';
-    const langs = [
-        { v: 'zh-CN', l: '🇨🇳 中文 (zh-CN)' }, { v: 'en', l: '🇬🇧 English (en)' },
-        { v: 'ja', l: '🇯🇵 日本语 (ja)' }, { v: 'ko', l: '🇰🇷 한국어 (ko)' },
-        { v: 'fr', l: '🇫🇷 Français (fr)' }, { v: 'de', l: '🇩🇪 Deutsch (de)' },
-        { v: 'es', l: '🇪🇸 Español (es)' }, { v: 'ru', l: '🇷🇺 Русский (ru)' }
-    ];
-    langs.forEach(lg => {
-        const opt = document.createElement('option');
-        opt.value = lg.v; opt.text = lg.l;
-        if ((data.targetLang || 'zh-CN') === lg.v) opt.selected = true;
-        langSelect.appendChild(opt);
-    });
-    langSelect.onchange = () => {
-        data.targetLang = langSelect.value;
-        data.translations = {};
-        ctx.saveCurrentNotebook();
-        onTagsUpdated();
-    };
-
-    const findInput = document.createElement('input');
-    findInput.className = 'anomalous-nb-select';
-    findInput.placeholder = t('findPlaceholder');
-    findInput.style.flex = '1';
-
-    const replaceInput = document.createElement('input');
-    replaceInput.className = 'anomalous-nb-select';
-    replaceInput.placeholder = t('replacePlaceholder');
-    replaceInput.style.flex = '1';
-
-    const replaceBtn = document.createElement('button');
-    replaceBtn.type = 'button';
-    replaceBtn.className = 'anomalous-btn-primary';
-    replaceBtn.textContent = t('replaceAll');
-    replaceBtn.onclick = () => {
-        const findStr = findInput.value;
-        const repStr = replaceInput.value;
-        if (!findStr) return;
-        rawArea.value = rawArea.value.split(findStr).join(repStr);
-        data.promptEn = rawArea.value;
-        ctx.saveCurrentNotebook();
-        onTagsUpdated();
-    };
-
-    bar.append(langSelect, findInput, replaceInput, replaceBtn);
-    return bar;
-}
-
-/**
- * Primary notebook editor render entrypoint.
- */
+/** Draws `this.currentNotebook` (`this` is the browser). `this.comboPrompts` is its prompt side while it is open. */
 export function renderNotebookEditor() {
-    try {
-        this.nbEditor.replaceChildren();
-        this.nbEditor.placementValues = null;
-        if (!this.currentNotebook) return;
+    this.comboScope?.dispose();
+    this.comboPrompts = null;
+    this.nbEditor.placementValues = null;
+    this.nbEditor.replaceChildren();
+    const note = this.currentNotebook;
+    if (!note) return;
+    const scope = this.comboScope = createViewScope();
+    const data = note.data ||= {};
+    drawComboTitle(this, this.comboTitle, note);
 
-        const data = this.currentNotebook.data || (this.currentNotebook.data = {});
-        const hero = createComboHero(this, this.currentNotebook);
-        if (data.kind === STRUCTURED) return renderStructuredCombo(this, this.nbEditor, this.currentNotebook, hero);
-        const models = createComboModels(this, data);
-        const prompt = createPromptSection(this, this.currentNotebook);
-        if (!data.mainModel && !data.loras?.length && data.promptEn) {
-            const fold = document.createElement('details');
-            fold.className = 'amb-combo-disclosure';
-            const summary = document.createElement('summary');
-            summary.textContent = t('comboModelsTitle');
-            fold.append(summary, models);
-            this.nbEditor.replaceChildren(hero, prompt, fold);
-        } else this.nbEditor.replaceChildren(hero, models, prompt);
-    } catch (err) {
-        console.error('[AMB] Error rendering notebook editor:', err);
-        if (this.nbEditor) {
-            this.nbEditor.innerHTML = `<div style="padding:20px; color:#ef4444;">Render error: ${escapeHtml(err?.message || String(err))}</div>`;
-        }
+    const columns = el('div', 'amb-combo-columns');
+    this.nbEditor.append(columns);
+    const promptsOf = boxes => (boxes.length ? createComboPrompts(this, note, boxes, { scope, onText: () => words.mark() }) : null);
+    const words = createComboWords({ scope, positive: () => this.comboPrompts?.positive() ?? null, onPacks: packs => this.comboPrompts?.markPacks(packs) });
+    if (data.kind === STRUCTURED) {
+        renderStructuredCombo(this, columns, note, { words, promptsOf });
+        return;
     }
+    this.comboPrompts = promptsOf([{ role: 'positive', name: '', read: () => data.promptEn || '', write: (value) => { data.promptEn = value; } }]);
+    columns.append(this.comboPrompts.element);
+    columns.prepend(createComboModels(this, note, words));
 }

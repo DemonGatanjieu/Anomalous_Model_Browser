@@ -173,11 +173,15 @@ The main surfaces are:
   (`getNodeMenuItems`, browser_entry.js → `canvas_menu.js`) offers "Save as combo" for the picked nodes, or the
   right-clicked node when it is not among them, when any of them is not a subgraph.
   Nodes are kept in flow order (`chainOrder`, combo_slots.js) so slot numbers read along the
-  chain; the editor groups slots into models, LoRAs and prompts in that order, renumbers names
+  chain; the editor shows the model slots as cards in that order, renumbers names
   it made itself, and lists each model node's other saved values read-only (on a node with
   several models, by the number in the box name). Slot substitutions apply to the current placement
-  until explicitly saved. A disclosure lists nodes, fixed settings and open ports. Prompts get a read-only translation panel
-  (translation_service.js); empty optional slots start unticked in the save dialog.
+  until explicitly saved. A disclosure lists nodes, fixed settings and open ports; empty optional
+  slots start unticked in the save dialog.
+  Both kinds of combo share one editor layout: the name in the page's bar, model cards on the left, the prompt in
+  Prompt Studio's own boxes on the right (one above the other where it is narrow), one place that scrolls. A default
+  combo's `data.baseModel` is the picked main model's. Every change saves itself; words typed and not entered yet are taken
+  before leaving the editor and before Put on canvas (`owner.comboPrompts.settle()`).
 - Prompts: the rail entry opens Prompt Studio (below); there is no Material Library page.
   Saved node values are listed, applied and deleted in Current node.
 - `workflow_stages.js` orders sampling passes on the incoming image or latent path for both the workflow diagram and Current node, and holds what both read the same way: the model chain a node is fed (model and guider wires, reroutes, a ComfyUI Switch set to a known side; where the wire splits otherwise, the one loader above), a widget's value wired in from a Primitive node, and whether a split's step window is empty (not when it is wired in). `api/node_context.py` mirrors the chain and the stages. `node_context.js` reads the selected node's graph, resolves upstream models and prompt roles, and compares known facts with the saved context. Unknown facts stay unranked. Context and original type participate in parameter-set deduplication.
@@ -506,12 +510,14 @@ drawer the drag passes through to the boxes.
 | Module | Owned state and responsibilities |
 | --- | --- |
 | `ui_prompt_composer.js` | Active drawer, docking width/side, Esc, trigger visibility and reopening the browser |
-| `ui_prompt_workbench.js` | The line over the boxes: view and meanings switches (remembered), where the studio stands; saving a box as a card |
+| `ui_prompt_workbench.js` | The line over the boxes: the view switches, where the studio stands; saving a box as a card |
+| `ui_prompt_view.js` | How prompts are shown, remembered for every page with prompt boxes: tags or text, the meanings' language |
 | `ui_translation_source.js` | The translation source pill and its menu (Auto, DeepL, Google Translate (free), MyMemory (free)), the way to the DeepL key, the words for a failed translation |
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
 | `ui_prompt_materials.js` | The tabs of the words to add, which one shows (remembered); in the narrow row, the one thing open |
 | `ui_prompt_model_words.js` | "This model": the packs of the models, listed with what the box says of each, the LoRAs seen on this graph while the studio was open (for one taken off), its own look at the canvas twice a second |
+| `prompt_model_packs.js` | Models read for the boxes: name, cover and word packs of each (also for a combo's cards); no DOM |
 | `ui_prompt_model_covers.js` | A model's small cover (on its packs and on their frames in a box) and the row of covers with which of each model's packs are in |
 | `ui_prompt_pack_groups.js` | One box's packs: which its text has (those seen whole in it remembered while it is there), the frames around their tags, taking one out or filling it up |
 | `job_sheet_link.js` | The one job sheet frame Prompt Studio edits and its box worked on, whether a studio is open to edit it and whether it shows it (not turned away to a canvas node) |

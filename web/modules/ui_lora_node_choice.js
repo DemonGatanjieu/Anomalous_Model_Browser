@@ -1,36 +1,31 @@
 /**
- * The default combo's LoRA node (放到画布时 LoRA 用哪种节点), under its LoRA heading: ComfyUI's
- * own or an installed third-party one (lora_nodes.js), as a row of small buttons. A node this
- * ComfyUI lacks shows only while the combo still uses it, marked. Hidden when there is no choice.
+ * The default combo's LoRA node (放到画布时 LoRA 用哪种节点), beside its models' heading: ComfyUI's own or an installed
+ * third-party one (lora_nodes.js). A node this ComfyUI lacks is listed only while the combo still uses it, marked.
  */
 
 import { translate as t } from './locales.js';
 import { LORA_NODES, isInstalled, loraNodeKind } from './lora_nodes.js';
+import { el } from './ui_dom.js';
 
-/** `onChange()` saves the combo after `data.loraNode` changed. */
+/** `onChange()` saves the combo after `data.loraNode` changed. Null when there is no choice. */
 export function createLoraNodeChoice(data, onChange) {
     const current = loraNodeKind(data.loraNode);
     const kinds = LORA_NODES.filter(kind => isInstalled(kind) || kind === current);
-    const row = document.createElement('div');
-    row.className = 'anomalous-nb-lora-node';
-    row.hidden = kinds.length < 2;
-    const label = document.createElement('span');
-    label.textContent = t('comboLoraNodeLabel');
-    row.append(label);
-    for (const kind of kinds) {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'anomalous-nb-lora-node-option';
-        item.textContent = isInstalled(kind) ? t(kind.labelKey) : `${t(kind.labelKey)}${t('comboLoraNodeMissingMark')}`;
-        item.title = t(kind.hintKey);
-        item.setAttribute('aria-pressed', String(kind === current));
-        item.onclick = () => {
-            if (loraNodeKind(data.loraNode) === kind) return;
-            data.loraNode = kind.id;
-            row.querySelectorAll('.anomalous-nb-lora-node-option').forEach(other => other.setAttribute('aria-pressed', String(other === item)));
-            onChange();
-        };
-        row.append(item);
-    }
+    if (kinds.length < 2) return null;
+    const row = el('label', 'amb-combo-lora-node', t('comboLoraNodeLabel'));
+    const select = el('select', 'anomalous-ps-gloss');
+    select.append(...kinds.map((kind) => {
+        const option = el('option', '', isInstalled(kind) ? t(kind.labelKey) : `${t(kind.labelKey)}${t('comboLoraNodeMissingMark')}`);
+        option.value = kind.id;
+        return option;
+    }));
+    select.value = current.id;
+    select.title = t(current.hintKey);
+    select.onchange = () => {
+        data.loraNode = select.value;
+        select.title = t(loraNodeKind(select.value).hintKey);
+        onChange();
+    };
+    row.append(select);
     return row;
 }
