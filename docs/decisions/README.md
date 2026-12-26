@@ -512,3 +512,16 @@ is one element with two places and one rule: whoever opens a task, it opens wher
 workbench (tasks, conversation, the box to start from), full screen is gone (AMB's window can be made as big), and one
 button each way moves the same task between the page and the canvas. AD-029 stands: while an AI builds, the canvas is a
 press away and keeps its room.
+
+## AD-047 — The canvas is read by what its boxes hold, not by a list of node packs
+
+There is no end to node packs, and a reader that knows nodes by name is out of date with every new one. A box that chooses a
+LoRA says so itself: in ComfyUI and the packs looked at (Easy-Use, Impact Pack, KJNodes, Comfyroll, rgthree) every one had
+"lora" in its name, and its list is ComfyUI's own. So AMB reads the box, the list and the type of the link; ComfyUI's own nodes
+are supported in full, other packs' as far as that goes. Names are kept only for a few much used nodes that cannot be read so
+(rgthree, Easy-Use, Efficiency), and one is added on real reports, not in advance.
+
+What is read this way is sometimes incomplete, so it is worded for that. Prompt Studio once said that a LoRA was "taken off the
+canvas" when it had been on another workflow: wrong, and sure of itself. A LoRA not recognised costs the user a word typed by
+hand; a false statement costs their trust in the true ones. What cannot be told is left unsaid, and what is told changes
+nothing until the user presses (the words that go with a LoRA the user swaps, and Model Check, AD-037, are set apart).
