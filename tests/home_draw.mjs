@@ -166,6 +166,17 @@ assert.match(box.querySelector('.anomalous-draw-draft img').src, /draft%3Apark/)
 await press(box, 'go');
 assert.equal(queued.at(-1), kept, 'nothing is drawn without the draft it was asked to follow');
 assert.equal(of(box, 'say').textContent, t('drawFailed', { why: t('drawDraftNoPlace') }));
+// A pose of the library goes in as it was changed there, drawn on its figure; the AI is told what it cannot see yet.
+const wave = { id: 'wave', title: { zh: '挥手问候' }, aspect: 'portrait', use: { id: 'wave', width: 832, height: 1216, draft: { people: [] } } };
+drawBox.draft = wave;
+box = await visit();
+assert.equal(box.querySelector('.anomalous-draw-draft').getAttribute('aria-label'), `${t('draftPickAsk_pose')}: 挥手问候`);
+await press(box, 'go');
+assert.equal(queued.at(-1), kept);
+assert.equal(of(box, 'say').textContent, t('drawFailed', { why: t('drawDraftNoPlace_pose') }));
+await press(box, 'hand');
+const told = JSON.parse(server.writes('/anomalous/ai_tasks').at(-1).body);
+assert.ok(JSON.stringify(told).includes('（wave）') && JSON.stringify(told).includes(t('drawPoseUnsaved')), JSON.stringify(told));
 await press(box, 'draft-out');
 assert.equal(drawBox.draft, null);
 

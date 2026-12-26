@@ -12,33 +12,13 @@ import { moduleCount, rememberModule } from './pose_module.js';
 import { besideWorkflow, poseToSwap, rememberPicture, usePlan } from './pose_use.js';
 import { draftUse } from './ui_draft_use.js';
 import { poseModuleControl } from './ui_pose_module.js';
-import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, renderPose, selectedIds } from './pose_library.js';
+import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, problemText, renderPose, selectedIds } from './pose_library.js';
 
 /** Something over the library takes Esc first: a menu, the size panel, a drag, or a window opened over `root`'s. */
 export function escapeTakenAbove(root) {
     if (document.querySelector('.anomalous-action-menu, .anomalous-pose-module-menu, .anomalous-pose-size-panel, .anomalous-material-drag-hint, #anomalous-container[data-page="poses"].is-rail-peek')) return true;
     const top = [...document.querySelectorAll('.anomalous-ai-connect-overlay, .anomalous-dialog-overlay')].at(-1);
     return Boolean(top && !top.contains(root));
-}
-
-/** Plain words for a refused or failed pose: the server's reason code, else its status. */
-export function problemText(error, t = translate) {
-    const family = familyLabel(error.family);
-    if (['poseWrongTarget', 'poseStale', 'poseModuleInvalid'].some(key => t(key) === error.message)) return error.message;
-    if (error.reason === 'module_missing') return t('poseModuleMissing');
-    if (error.reason === 'module_family') return t('poseUseOtherFamily', { family });
-    if (error.reason === 'unknown_base') return t('poseNoBase');
-    if (error.reason === 'missing_model') return t('poseNoModel', { family });
-    if (error.reason === 'blocked') {
-        if (/not installed/i.test(error.message)) return t('poseNeedsPack');
-        if (/SetUnionControlNetType/.test(error.message)) return t('poseUpdateComfy');
-        if (/turned block/i.test(error.message)) return t('poseTurnedOff');
-        return t('poseBlocked');
-    }
-    if (error.status === 403) return /sandbox/i.test(`${error.reason} ${error.message}`) ? t('poseSandbox') : t('poseLocalOnly');
-    if (error.status === 404) return t('poseGone');
-    if (error.status === 409 && !error.reason) return t('poseConflict');
-    return t('poseFailed', { error: error.message });
 }
 
 const graph = () => app.canvas?.graph || app.graph;

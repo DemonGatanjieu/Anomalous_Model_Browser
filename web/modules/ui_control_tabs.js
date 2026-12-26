@@ -47,7 +47,7 @@ export function controlHead({ owner, kind, t, onKind, onPick, onScene }) {
         onKind(names[(names.indexOf(kind()) + step + names.length) % names.length]);
         tabs.querySelector(`[data-kind="${kind()}"]`).focus();
     };
-    const read = button('anomalous-control-read', 'image', t('extractButton'));
+    const read = button('anomalous-control-read', 'image', '');
     read.onclick = () => onPick();
     const ways = button('anomalous-control-ways', 'gear', t('extractWays'));
     ways.title = t('extractWaysHint');
@@ -69,6 +69,8 @@ export function controlHead({ owner, kind, t, onKind, onPick, onScene }) {
             }
             read.hidden = ways.hidden = kind() === 'draft';
             stage.hidden = !read.hidden;
+            if (read.hidden) return;
+            read.lastChild.textContent = read.ariaLabel = t('extractButton');
             read.title = t('extractButtonHint');
         },
     };

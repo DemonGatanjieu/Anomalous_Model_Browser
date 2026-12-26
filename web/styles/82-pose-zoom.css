@@ -104,37 +104,17 @@
 .anomalous-pose-editor-hide { padding: 3px 6px; border-radius: 9px; }
 .anomalous-pose-editor-hide .anomalous-pose-tool { height: 26px; padding: 0 8px; }
 
-/* In the editor the stage already shows the pose and the top bar names it: keep the footer a slim single row. */
-.anomalous-pose-use.is-editing {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: "about settings buttons";
-    gap: 4px 10px;
-    padding: 5px 8px 5px 6px;
-    border-radius: 10px;
-}
-.anomalous-pose-use.is-editing > .anomalous-pose-note { grid-area: auto; grid-column: 1 / -1; }
-.anomalous-pose-use.is-editing :is(.anomalous-pose-use-thumb, .anomalous-pose-use-name) { display: none; }
-.anomalous-pose-use.is-editing .anomalous-pose-use-about { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.anomalous-pose-use.is-editing .anomalous-pose-use-head { flex: none; min-height: 0; }
-.anomalous-pose-use.is-editing .anomalous-pose-use-status { flex: 1; align-items: center; gap: 6px; font-size: 12px; line-height: 1.3; }
-.anomalous-pose-use.is-editing .anomalous-pose-use-dot { margin-top: 0; }
-.anomalous-pose-use.is-editing .anomalous-pose-use-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-pose-use.is-editing :is(.anomalous-pose-size-chip, .anomalous-pose-module-chip) { height: 28px; font-size: 12px; }
-.anomalous-pose-use.is-editing .anomalous-pose-use-go { height: 32px; min-width: 128px; padding: 0 14px; border-radius: 8px; font-size: 13px; }
-@container pose-page (max-width: 900px) {
-    .anomalous-pose-use.is-editing {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "about buttons" "settings settings";
-        gap: 6px 10px;
-    }
-}
-@container pose-page (max-width: 520px) {
-    .anomalous-pose-use.is-editing {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "about" "settings" "buttons";
-    }
-    .anomalous-pose-use.is-editing .anomalous-pose-use-go { height: 36px; }
-}
+/* Under the editor, whose stage shows the pose and whose top row names it: size and control model, then the two ways, in one slim row. */
+.anomalous-pose-use.is-editing { flex: none; flex-flow: row wrap; align-items: center; gap: 6px 8px; padding: 5px 8px; border-radius: 10px; overflow: visible; }
+.anomalous-pose-use.is-editing :is(.anomalous-pose-use-thumb, .anomalous-pose-use-name, .anomalous-pose-use-desc, .anomalous-pose-use-where) { display: none; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-canvas { display: contents; }
+.anomalous-pose-use.is-editing .anomalous-pose-use-settings { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+.anomalous-pose-use.is-editing .anomalous-pose-way { min-height: 40px; max-width: min(420px, 100%); padding: 2px 13px; }
+.anomalous-pose-use.is-editing .anomalous-pose-way-words > strong { font-size: 13px; }
+.anomalous-pose-use.is-editing .anomalous-pose-way-words > small { overflow: hidden; font-size: 11.5px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+/* In the column's order: write a line, then the canvas. */
+.anomalous-pose-use.is-editing :is(.anomalous-pose-use-about, .anomalous-pose-use-settings) { order: -1; }
+.anomalous-pose-use.is-editing > .anomalous-pose-note { flex-basis: 100%; }
 
 /* Pose page rail fold: hide the 60px nav rail in docked/narrow windows and while editing; #anomalous-list-toggle peeks it. */
 #anomalous-container[data-page="poses"].anomalous-docked:not(.is-rail-peek) > #anomalous-rail,
@@ -149,17 +129,4 @@
 }
 #anomalous-container:is(.anomalous-docked, .anomalous-shell-narrow) #anomalous-pose-panel:not(:has(.anomalous-pose-picker.is-editing)) {
     padding: 10px 10px 10px;
-}
-/* Subtle scrollbar fallback for older WebKit engines; modern Chromium/Firefox use standard scrollbar-color in 81-pose-views.css. */
-@supports not (scrollbar-color: auto) {
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid::-webkit-scrollbar,
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use::-webkit-scrollbar { width: 5px; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid::-webkit-scrollbar-track,
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use::-webkit-scrollbar-track { background: var(--amb-pose-scroll-track, transparent); }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid::-webkit-scrollbar-thumb,
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--amb-pose-scroll-thumb, rgba(var(--amb-ink-rgb), 0.24)); }
-}
-@media (forced-colors: active) {
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid,
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use { scrollbar-color: auto; }
 }

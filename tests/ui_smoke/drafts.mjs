@@ -147,7 +147,7 @@ export async function exerciseDrafts(page, { shell, check }, origin) {
     assert.match(await card('公园和杯子').innerText(), /3D/);
     assert.match(await card('红伞').innerText(), /AI 画的/);
     await card('红伞').click();
-    await go.filter({ hasText: '用这张草稿' }).waitFor();
+    await go.filter({ hasText: '接到画布上' }).waitFor();
     await bar.filter({ hasText: '会当底稿接好' }).waitFor();
     assert.equal(await way('当底稿').count(), 0, 'one way: nothing to choose');
     assert.equal(await loc('.anomalous-pose-module-chip').isVisible(), false);

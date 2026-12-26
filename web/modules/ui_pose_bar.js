@@ -1,25 +1,21 @@
 /**
- * The pose library's action bar, under the grid and under the editor: the chosen pose with what acts on the pose
- * itself beside its name ("Edit pose", ⋯), one line saying what the button will do on this canvas
- * (ui_pose_actions.js decides), the output size and Control chips, and the one button, its words and icon naming
- * the result. With no pose chosen it says how to choose one.
+ * The control library's column for what is chosen: large, its name with "Edit pose" and ⋯, what it shows, and the two ways to
+ * use it. "Write a line and draw" takes it to Home's box, no canvas needed; under "On the canvas" are its size, the control
+ * model and the button, which says in a line what it will do on the canvas as it is (ui_pose_actions.js decides). Nothing
+ * chosen: what these pictures are for. Under the editor the same parts are one slim row.
  */
 import { translate } from './locales.js';
 import { icon } from './ui_ai_icons.js';
+import { button, el } from './ui_dom.js';
 import { familyLabel } from './pose_library.js';
 import { pictureTitle } from './pose_use.js';
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = String(text);
-    if (tag === 'button') node.type = 'button';
-    return node;
-}
+import { wayPictures } from './ui_way_pictures.js';
 
 /** The button's words and icon for each plan: what it ends with on the canvas. */
 const LABEL = { loading: 'poseUseGo', swap: 'poseUseSwapGo', wire: 'poseUseGo', module: 'poseUseModuleGo', image: 'poseUseImageGo' };
 const ICON = { loading: 'image', swap: 'swap', wire: 'plug', module: 'blocks', image: 'image', missing: 'blocks' };
+/** The way whose two drawings say what a kind is for (ui_way_pictures.js). */
+const SHOWS = { pose: 'control_pose_preset', depth: 'control_depth_preset', draft: 'draft_finish' };
 
 /** What the button will do, in one line, and its tone: ok, swap, warn or quiet. `t`: the words of the tab's kind. */
 export function planWords({ plan, swap, target, wireProblem, control, draft, way }, t = translate) {
@@ -32,7 +28,7 @@ export function planWords({ plan, swap, target, wireProblem, control, draft, way
     if (draft && wireProblem) return { text: wireProblem, tone: 'warn' };
     if (draft) return { text: t('draftWill_' + (plan === 'wire' ? way : target.problem === 'several' ? 'several' : 'image')), tone: plan === 'wire' ? 'ok' : 'quiet' };
     const family = familyLabel(control.family);
-    if (plan === 'wire') return { text: t('poseUseWire', { family }), tone: 'ok' };
+    if (plan === 'wire') return { text: t('poseUseWire'), tone: 'ok' };
     if (plan === 'module') {
         const why = wireProblem || (target.problem ? t('poseCanvas_' + target.problem)
             : t('poseUseOtherFamily', { family: familyLabel(control.choice.family) }));
@@ -46,101 +42,105 @@ export function planWords({ plan, swap, target, wireProblem, control, draft, way
     return { text: t('poseUseImageOnly'), tone: 'quiet' };
 }
 
-/** `actions`: ui_pose_actions. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control model), `onDraw()` (a draft
- *  taken to Home's box, whatever is on the canvas). `t`: the
- *  words of the tab's kind (locales_control.js kindWords). */
-export function poseBar({ actions, onEdit, onMore, onGet, onDraw, t = translate }) {
+/** A wide button: an icon, what it does, and a line saying how that goes. */
+function wide(className, iconName, onClick) {
+    const node = button('anomalous-pose-way ' + className, undefined, onClick);
+    const words = el('span', 'anomalous-pose-way-words'), title = el('strong'), line = el('small');
+    words.append(title, line);
+    node.append(icon(iconName, 18), words);
+    return { node, title, line };
+}
+
+/** `actions`: ui_pose_actions. `kind()`: the tab on show. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control
+ *  model), `onDraw()` (what is chosen goes to Home's box). `t`: the words of the tab's kind (locales_control.js kindWords). */
+export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, onDraw, t = translate }) {
     let state = null, chosen = false, fixed = false, editing = false, drawn = '';
     const root = el('footer', 'anomalous-pose-use');
-    // Nothing chosen, in the docked column: a quiet figure over the words (styles/83-pose-list.css).
-    const mark = el('span', 'anomalous-pose-use-mark');
-    mark.setAttribute('aria-hidden', 'true');
-    mark.append(icon('figure', 30));
-    const thumb = el('span', 'anomalous-pose-use-thumb');
+    const intro = el('div', 'anomalous-pose-use-intro');
+    const thumb = el('div', 'anomalous-pose-use-thumb');
     const name = el('strong', 'anomalous-pose-use-name');
-    const dot = el('span', 'anomalous-pose-use-dot');
-    const words = el('span', 'anomalous-pose-use-words');
-    const link = el('button', 'anomalous-pose-use-link');
-    const status = el('span', 'anomalous-pose-use-status');
-    status.setAttribute('role', 'status');
-    status.append(dot, words, link);
-    const head = el('div', 'anomalous-pose-use-head');
-    const about = el('div', 'anomalous-pose-use-about');
-    about.append(head, status);
-    const sizeSlot = el('span', 'anomalous-pose-use-size');
-    const settings = el('div', 'anomalous-pose-use-settings');
-    settings.append(sizeSlot, actions.chip, actions.ways);
-    // Edit and ⋯ act on the pose itself, so they sit by its name; the row under the chips is the one button alone.
-    const edit = el('button', 'anomalous-pose-quiet anomalous-pose-use-edit');
+    const desc = el('p', 'anomalous-pose-use-desc');
+    // Edit and ⋯ act on the pose itself: one outlined pair by its name.
+    const edit = button('anomalous-pose-quiet anomalous-pose-use-edit', undefined, () => onEdit());
     edit.append(icon('pencil', 15), el('span'));
-    edit.onclick = () => onEdit();
-    const more = el('button', 'anomalous-pose-icon-button anomalous-pose-use-more');
+    const more = button('anomalous-pose-icon-button anomalous-pose-use-more', undefined, () => onMore(more));
     more.append(icon('dots', 16));
     more.title = t('poseMore');
     more.setAttribute('aria-label', t('poseMore'));
     more.setAttribute('aria-haspopup', 'menu');
-    more.onclick = () => onMore(more);
-    // One outlined pair, so ⋯ reads as a button and as the pose's own, like Edit beside it.
     const tools = el('span', 'anomalous-pose-use-tools');
     tools.append(edit, more);
+    const head = el('div', 'anomalous-pose-use-head');
     head.append(name, tools);
-    const go = el('button', 'anomalous-pose-primary anomalous-pose-use-go');
-    go.append(icon('image', 16), el('span'));
-    go.onclick = () => actions.go();
-    const buttons = el('div', 'anomalous-pose-use-buttons');
-    const draw = el('button', 'anomalous-pose-secondary anomalous-pose-use-draw');
-    draw.append(icon('pencil', 15), el('span', '', t('draftDrawGo')));
-    draw.title = t('draftDrawHint');
-    draw.onclick = () => onDraw();
-    buttons.append(go, draw);
+    const about = el('div', 'anomalous-pose-use-about');
+    about.append(head, desc);
+    const draw = wide('anomalous-pose-use-draw', 'pencil', () => lacking() ? onGet(familyLabel(state.control.family)) : onDraw());
+    const sizeSlot = el('div', 'anomalous-pose-use-size');
+    const settings = el('div', 'anomalous-pose-use-settings');
+    settings.append(sizeSlot, actions.chip, actions.ways);
+    const go = wide('anomalous-pose-use-go', 'image', () => actions.go());
+    go.line.classList.add('anomalous-pose-use-status');
+    go.line.setAttribute('role', 'status');
+    const link = button('anomalous-pose-use-link');
+    const canvas = el('div', 'anomalous-pose-use-canvas');
+    canvas.append(el('span', 'anomalous-pose-use-where', t('poseUseCanvas')), settings, go.node, link);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'alert');
-    root.append(mark, thumb, about, settings, buttons, note);
+    root.append(intro, thumb, about, draw.node, canvas, note);
+
+    /** No control model here at all: neither way can follow the picture before one is brought in. */
+    const lacking = () => Boolean(state && !state.draft && state.control.mode !== 'loading' && !state.control.problem && !state.control.any);
+
+    /** What the pictures of this tab are for, with nothing chosen. */
+    function introduce() {
+        if (intro.dataset.kind === kind()) return;
+        intro.dataset.kind = kind();
+        intro.replaceChildren(el('strong', 'anomalous-pose-use-name', t('poseUseNone')),
+            wayPictures(SHOWS[kind()], [t('poseUseStepThis'), t('poseUseStepDrawn')], t('aiBlocksSketch')),
+            el('p', '', t('poseUseNoneWhat')), el('p', 'anomalous-pose-use-desc', t('poseUseNoneHint')));
+    }
 
     function paint() {
         root.classList.toggle('is-empty', !chosen);
         // A chosen pose takes Esc before AMB's window does: Esc lets go of it, a second Esc goes back as usual.
         root.toggleAttribute('data-anomalous-escape', chosen);
-        // Nothing chosen: only the words saying how to choose; size, Control and the buttons come with a pose.
-        for (const node of [thumb, settings, buttons, tools]) node.hidden = !chosen;
-        mark.hidden = chosen;
-        edit.hidden = !chosen || editing || fixed;
-        draw.hidden = !fixed;
-        if (!chosen) {
-            name.textContent = t('poseUseNone');
-            words.textContent = t('poseUseNoneHint');
-            dot.dataset.tone = 'quiet';
-            link.hidden = true;
-            return;
-        }
+        intro.hidden = chosen;
+        for (const node of [thumb, about, draw.node, canvas]) node.hidden = !chosen;
+        edit.hidden = editing || fixed;
+        if (!chosen) return introduce();
+        draw.title.textContent = t('draftDrawGo');
+        draw.line.textContent = draw.node.title = t(lacking() ? 'draftDrawNeeds' : 'draftDrawHint');
         if (!state) return;
         const said = planWords(state, t);
-        words.textContent = said.text;
-        words.title = said.text;
-        dot.dataset.tone = said.tone;
-        link.hidden = !said.link;
-        link.textContent = said.link ? t(said.link === 'get' ? 'poseModuleGet' : 'poseUsePickAgain') : '';
-        link.onclick = () => said.link === 'get' ? onGet(familyLabel(state.control.family)) : actions.openControl();
+        go.line.textContent = go.node.title = said.text;
+        go.node.dataset.tone = said.tone;
+        link.hidden = !said.link || lacking();
+        link.textContent = said.link ? t('poseModuleGet') : '';
+        link.onclick = () => onGet(familyLabel(state.control.family));
         const missing = !state.draft && state.plan !== 'swap' && state.control.mode === 'missing';
-        go.lastChild.textContent = t(missing ? 'poseUsePickAgain' : LABEL[state.plan]);
+        go.title.textContent = t(missing ? 'poseUsePickAgain' : LABEL[state.plan]);
         const look = missing ? 'missing' : state.plan;
-        if (look !== drawn) go.firstChild.replaceWith(icon(ICON[look] || 'image', 16));
+        if (look !== drawn) go.node.firstChild.replaceWith(icon(ICON[look] || 'image', 18));
         drawn = look;
-        go.setAttribute('aria-busy', String(state.plan === 'loading' || state.busy));
-        go.title = said.text;
+        go.node.setAttribute('aria-busy', String(state.plan === 'loading' || state.busy));
+        // The way that ends in a picture stands out: the canvas's once it is ready for one, else Home's.
+        const ready = ['swap', 'wire', 'loading'].includes(state.plan);
+        go.node.classList.toggle('is-main', ready);
+        draw.node.classList.toggle('is-main', !ready);
     }
 
     return {
         root,
-        /** The chosen pose: its name, a copy of its card picture, its size chip and whether it can be edited
+        /** The chosen pose: its name and line, a large picture, its size chip and whether it can be edited
          * (`fixed`: a draft, which is neither edited nor sized here). Null for none. */
         show(pose) {
             chosen = Boolean(pose);
             fixed = Boolean(pose?.fixed);
             sizeSlot.hidden = fixed;
             if (pose) {
-                name.textContent = pose.title;
-                name.title = pose.title;
+                name.textContent = name.title = pose.title;
+                desc.textContent = pose.desc || '';
+                desc.hidden = !pose.desc;
                 thumb.replaceChildren(pose.picture);
                 sizeSlot.replaceChildren(pose.sizeChip);
                 edit.lastChild.textContent = t(pose.editable ? 'poseEdit' : 'poseAdjustPicture');
@@ -152,8 +152,8 @@ export function poseBar({ actions, onEdit, onMore, onGet, onDraw, t = translate 
         picture(node) { thumb.replaceChildren(node); },
         /** ui_pose_actions' state after each look at the canvas. */
         update(next) { state = next; paint(); },
-        /** In the editor the stage shows the pose: no thumbnail and no way to open the editor again. */
-        editing(on) { editing = on; root.classList.toggle('is-editing', on); edit.hidden = !chosen || on || fixed; },
+        /** Under the editor, whose stage and top row already show and name the pose. */
+        editing(on) { editing = on; root.classList.toggle('is-editing', on); paint(); },
         say(text, tone = '') {
             note.textContent = text;
             note.className = 'anomalous-pose-note' + (tone ? ' is-' + tone : '');

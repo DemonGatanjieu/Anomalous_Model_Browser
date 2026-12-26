@@ -39,7 +39,7 @@ def availability(kind="pose"):
 def listing(kind="pose"):
     if kind not in pose_presets.PREFIXES:
         raise ValueError("Expected kind pose, depth or draft.")
-    return {**pose_presets.listing(kind), "control": {} if kind == "draft" else availability(kind)}
+    return {**pose_presets.listing(kind, figures=True), "control": {} if kind == "draft" else availability(kind)}
 
 
 async def handle(fn, *args, **kwargs):

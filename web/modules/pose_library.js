@@ -2,7 +2,7 @@
  * The pose library for the pose picker (ui_pose_picker.js): its requests (api/pose_routes.py) and what the
  * picker needs from the canvas, the one sampler's model and size. A checked pose block lands through
  * mcp_canvas_edit.js's add_nodes, wired to that sampler as one Ctrl+Z step; it is the user's own change,
- * so it is not logged as the AI's. No DOM.
+ * so it is not logged as the AI's; Home's box (draw_here.js) puts one into a graph off the canvas. No DOM.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -10,7 +10,9 @@ import { api } from '../../../scripts/api.js';
 import { findRoles, firstSampler, latentSize, positiveWords } from './canvas_roles.js';
 import { modelLineStart } from './graph_splice.js';
 import { canvasEditActions, groupOnto } from './mcp_canvas_edit.js';
-import { moduleLoader } from './pose_module.js';
+import { translate } from './locales.js';
+import { moduleLoader, preferredModule } from './pose_module.js';
+import { fitRatio } from './pose_size.js';
 import { poseCanvasSize, poseTarget } from './pose_wiring.js';
 import { poseToSwap } from './pose_use.js';
 import { json, post } from './http_json.js';
@@ -63,6 +65,26 @@ export function familyLabel(family) {
     return word;
 }
 
+/** Plain words for a refused or failed pose: the server's reason code, else its status. */
+export function problemText(error, t = translate) {
+    const family = familyLabel(error.family);
+    if (['poseWrongTarget', 'poseStale', 'poseModuleInvalid'].some(key => t(key) === error.message)) return error.message;
+    if (error.reason === 'module_missing') return t('poseModuleMissing');
+    if (error.reason === 'module_family') return t('poseUseOtherFamily', { family });
+    if (error.reason === 'unknown_base') return t('poseNoBase');
+    if (error.reason === 'missing_model') return t('poseNoModel', { family });
+    if (error.reason === 'blocked') {
+        if (/not installed/i.test(error.message)) return t('poseNeedsPack');
+        if (/SetUnionControlNetType/.test(error.message)) return t('poseUpdateComfy');
+        if (/turned block/i.test(error.message)) return t('poseTurnedOff');
+        return t('poseBlocked');
+    }
+    if (error.status === 403) return /sandbox/i.test(`${error.reason} ${error.message}`) ? t('poseSandbox') : t('poseLocalOnly');
+    if (error.status === 404) return t('poseGone');
+    if (error.status === 409 && !error.reason) return t('poseConflict');
+    return t('poseFailed', { error: error.message });
+}
+
 /** Which of POSE_FAMILIES a recommended model's base belongs to. */
 export function familyOfBase(base) {
     const word = String(base || '').toLowerCase();
@@ -93,6 +115,7 @@ export const canvasTarget = () => poseTarget(graph());
 export const selectedIds = () => new Set([...(app.canvas?.selectedItems || [])].map(item => String(item.id)));
 /** The size an asset follows: of the sampler the picture it would replace steers, else of the canvas's first pass. */
 export const canvasSize = (kind = 'pose') => poseCanvasSize(graph(), poseToSwap(graph(), selectedIds(), kind)?.node);
+export const canvasEmpty = () => !graph()?._nodes?.length;
 
 /**
  * The sampler a draft goes to with its model, prompt and size, or why there is none: {near, model, words, width, height} or
@@ -117,6 +140,30 @@ export async function draftOnto(own, id) {
     if (target.problem) throw Object.assign(new Error(target.problem), { code: 'no_place' });
     const block = await draftBlock({ id, model: target.model, words: target.words, canvas_width: target.width, canvas_height: target.height });
     await groupOnto(own, { nodes: block.nodes, roles: block.roles || {}, near: own.getNodeById(target.near), replace: true });
+}
+
+/**
+ * A pose or a depth map for `own`, a graph off the canvas: into the picture of its kind already in use there, else wired to its one plain
+ * sampler with the control model chosen for its base in the library, or the first that fits. `asset`: what to render ({id, width,
+ * height, …}); `fit`: the workflow's picture takes the asset's shape, not the other way round. Why not comes as an error the
+ * server's way (problemText), or with the code "no_place".
+ */
+export async function controlOnto(own, asset, fit = false) {
+    const kind = kindOf(asset.id), used = poseToSwap(own, undefined, kind);
+    if (used) {
+        const { image } = await renderPose({ ...asset, ...poseCanvasSize(own, used.node) });
+        used.node.widgets.find(widget => widget.name === 'image').value = image;
+        return;
+    }
+    const { problem, loader, model, sampler, width, height } = poseTarget(own);
+    if (problem) throw Object.assign(new Error(problem), { code: 'no_place' });
+    const { choices, family } = await poseModule({ list: true, kind, loader, model });
+    const choice = preferredModule(choices, family, undefined, kind).choice || choices.find(row => row.family === family);
+    const near = Math.abs(Math.log(asset.width * asset.height / (width * height))) < .15; // of about as many pixels: as it is
+    const [wide, high] = !fit ? [width, height] : near ? [asset.width, asset.height] : fitRatio(asset.width, asset.height, width * height);
+    const block = await poseBlock({ ...asset, width: wide, height: high, main_base: model, loader, ...(choice ? { key: choice.key } : {}) });
+    const size = wide === width && high === height ? {} : { size: { width: wide, height: high } };
+    await groupOnto(own, { nodes: block.nodes, roles: { ...block.roles, ...size }, near: sampler, replace: true });
 }
 
 /** Recheck the open page after edits, workflow switches, undo and changes made in the dock. */

@@ -94,7 +94,7 @@ export function openAiForm(owner, id) {
 
 /** The home page's short list (ui_ai_recent.js); a row opens its task. */
 export function renderRecentAiTasks(owner, container) {
-    drawRecentAiTasks(owner, container, {
+    return drawRecentAiTasks(owner, container, {
         fetchTasks: () => fetchTasks(RECENT_COUNT),
         open: summary => openAiTask(owner, summary.id),
     });

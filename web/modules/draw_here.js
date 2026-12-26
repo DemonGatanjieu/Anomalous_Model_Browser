@@ -1,5 +1,5 @@
 /**
- * Drawing from Home's box (ui_home_draw.js): the user's words, and a draft when they put one in, become a picture on a
+ * Drawing from Home's box (ui_home_draw.js): the user's words, and a draft or a pose when they put one in, become a picture on a
  * model or a workflow of theirs, with no AI app and no canvas to know. A model draws with AMB's one-pass example for its
  * family (api/draw_here.py); a saved workflow and the canvas in front draw as they are. Each run is made on a graph of its own
  * (detached_graph.js), so the open canvas and its seeds stay; the picture carries the whole workflow as any other does.
@@ -13,12 +13,13 @@ import { readDetached } from './detached_graph.js';
 import { json, jsonOrNull } from './http_json.js';
 import { outcomeOf, refusal } from './job_sheet_plan.js';
 import { translate as t } from './locales.js';
+import { kindWords } from './locales_control.js';
 import { fillPlan } from './mcp_fill.js';
 import { offered } from './media_veils.js';
 import { indexedModel, modelIndex, nameForValue } from './model_names.js';
 import { followRun, picturesOf, queueGraph, recordOf, takeBack } from './off_canvas_runs.js';
 import { pageWatchers } from './page_watchers.js';
-import { draftOnto } from './pose_library.js';
+import { controlOnto, draftOnto, kindOf, problemText } from './pose_library.js';
 import { languageProblem } from './prompt_language.js';
 import { withoutSaves } from './recipe_parser.js';
 import { applySeeds } from './snapshot_plan.js';
@@ -27,9 +28,10 @@ import { needsEnglish, translatePromptText } from './translation_service.js';
 const KEY = 'anomalous_draw_with';
 const KEEP = 12; // pictures of this visit kept in sight
 
-/** What the box holds: `words`; `draft`: the control library's draft to follow ({id, title, aspect}) or null; `way`: what draws, {kind: 'model', value} | {kind: 'recipe', file, name} | {kind: 'canvas'}. */
+/** What the box holds: `words`; `draft`: what of the control library to follow or null, a draft ({id, title, aspect}), or a pose or depth map with `use`, how it is rendered, and `pose`, how it is drawn; `way`: what draws, {kind: 'model', value} | {kind: 'recipe', file, name} | {kind: 'canvas'}. */
 export const drawBox = { words: '', draft: null, way: readWay() };
-/** The run going or last ended: {state: 'sending' | 'waiting' | 'drawing' | 'done' | 'failed' | 'stopped', share, sent, why, untranslated}. */
+/** The run going or last ended: {state: 'sending' | 'waiting' | 'drawing' | 'done' | 'failed' | 'stopped', share, sent, why, untranslated, lack};
+ * `lack`: the base family with no control model for the pose or depth map asked for. */
 let run = null;
 const pictures = []; // of this visit, the newest first: {filename, subfolder, folder}
 let last = null; // what the last run was asked, for another one
@@ -121,12 +123,17 @@ function fill(graph, prompt) {
     for (const { plan } of plans) for (const [widget, value] of plan) widget.value = value;
 }
 
-/** Wires `draft` in where the picture begins. */
-async function followed(graph, draft) {
+/** Wires `draft` in: a draft where the picture begins, a pose or a depth map as its control. A model's own example takes a pose's
+ * shape; a workflow of the user's keeps its size. */
+async function followed(graph, draft, way) {
+    const kind = kindOf(draft.id), say = kindWords(() => kind);
     try {
-        await draftOnto(graph, draft.id);
+        if (kind === 'draft') await draftOnto(graph, draft.id);
+        else await controlOnto(graph, draft.use, way.kind === 'model');
     } catch (error) {
-        throw new Error(t(error.status === 404 ? 'drawDraftGone' : 'drawDraftNoPlace'));
+        const lack = error.reason === 'missing_model' ? error.family : '';
+        throw Object.assign(new Error(error.status === 404 ? say('drawDraftGone') : lack ? say('drawNoControl', { family: lack })
+            : kind !== 'draft' && error.status ? problemText(error, say) : say('drawDraftNoPlace')), { lack });
     }
 }
 
@@ -135,7 +142,7 @@ async function send({ words, draft, way, asWritten }) {
     return readDetached(await workflowOf(way), async (graph) => {
         const sent = asWritten ? words : await wordsFor(graph, words, way);
         fill(graph, sent);
-        if (draft) await followed(graph, draft);
+        if (draft) await followed(graph, draft, way);
         applySeeds(graph);
         return { id: await queueGraph(graph), sent };
     });
@@ -154,7 +161,7 @@ export async function draw({ words, draft = null, way, asWritten = false }) {
         follow(mine);
     } catch (error) {
         if (mine.state === 'stopped') return;
-        Object.assign(mine, { state: 'failed', why: refusal(error), untranslated: Boolean(error.untranslated) });
+        Object.assign(mine, { state: 'failed', why: refusal(error), untranslated: Boolean(error.untranslated), lack: error.lack || '' });
     }
     tell();
 }

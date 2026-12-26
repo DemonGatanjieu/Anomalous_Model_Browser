@@ -1,9 +1,9 @@
 /**
  * The control library in the AMB shell, the dock or the AI block picker's window, poses, depth maps and drafts each on a tab
  * (ui_control_tabs.js; `state.kind`, whose words kindWords gives): a grid to search, filter
- * and drag from, an editor in its place while one pose is being changed, and one action bar under both
- * (ui_pose_bar.js) whose button puts the chosen pose on the canvas. Narrow (the dock), the poses are one list on
- * the left and the bar a column on the right with the chosen pose large (styles/81-pose-views.css). A pose being
+ * and drag from, beside it a column (ui_pose_bar.js) with the chosen one large and the ways to use it, and an editor in place
+ * of both while one pose is being changed, the column a row under it. Narrow (the dock), the cards are one list
+ * (styles/83-pose-list.css). Skeletons are drawn here with the body they stand for (ui_pose_drawing.js). A pose being
  * changed (`drafts`) lives as long as this window; the "draft" kind is a kept picture, neither edited nor sized here.
  */
 import { openActionMenu } from './action_menu.js';
@@ -28,11 +28,11 @@ import { poseModels } from './ui_pose_models.js';
 import { poseSizeChoice } from './ui_pose_size.js';
 import { holdFullWindow } from './ui_shell_frame.js';
 import { copyToClipboard } from './model_location.js';
-import { frameFigure } from './ui_pose_figure.js';
+import { listedPose, posePicture } from './ui_pose_drawing.js';
 import { readPoseModule } from './mcp_canvas_edit.js';
 import { saveSelectionAsCombo } from './ui_combo_structure.js';
 import {
-    POSE_CATEGORIES, canvasSize, deletePose, kindOf, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
+    POSE_CATEGORIES, canvasEmpty, canvasSize, deletePose, kindOf, listPoses, poseDetail, previewSize, previewUrl, renderPose, sizeForAspect, thumbSize, watchPoseCanvas,
 } from './pose_library.js';
 import { el } from './ui_dom.js';
 
@@ -49,7 +49,7 @@ export function openPosePicker(owner, host = null, kind = null) {
     if (wish) owner.controlWish = null;
     const state = { items: [], category: 'all', selected: null, mode: 'browse', kind: wish ? kindOf(wish.id) : kind || lastKind };
     const kindNow = () => state.kind, t = kindWords(kindNow);
-    const drafts = new Map(), details = new Map(), framing = new Map();
+    const drafts = new Map(wish?.kept ? [[wish.id, wish.kept]] : []), details = new Map(), framing = new Map();
     const body = el('div', 'anomalous-pose-picker');
     body.tabIndex = -1;
 
@@ -80,11 +80,16 @@ export function openPosePicker(owner, host = null, kind = null) {
         closeWindow();
         owner?.close?.();
     };
-    /** The chosen draft goes into Home's box (ui_home_draw.js), to be drawn after with no canvas. */
-    function toHome() {
-        drawBox.draft = state.selected;
+    /** What is chosen goes into Home's box (ui_home_draw.js), to be drawn after with no canvas; a pose as it was changed here, its
+     * changes with it, for when the box sends the user back to it. */
+    async function toHome() {
+        if (actions.busy) return;
+        const item = state.selected, kept = drafts.get(item.id), [width, height] = sizeOf(item.id);
+        drawBox.draft = state.kind === 'draft' ? item : { ...item, kept, pose: item.figure && (kept?.pose || listedPose(item)),
+            use: state.mode === 'edit' ? editor.params() : kept ? cardParams(item) : { id: item.id, width, height } };
         if (!host) closeWindow();
-        void owner.show({ page: 'home' });
+        await owner.show({ page: 'home' });
+        document.querySelector('.anomalous-draw-words')?.focus(); // what is left to do there
     }
     /** A pose's own framing: its saved size, a picture's pixels, else its aspect's default. */
     const sizeOf = id => {
@@ -100,7 +105,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         say: (text, tone) => useBar.say(text, tone),
         showLack: family => models.show(family),
     });
-    const useBar = poseBar({ t, actions, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family), onDraw: toHome });
+    const useBar = poseBar({ t, actions, kind: kindNow, onEdit: () => void edit(), onMore: button => more(button), onGet: family => models.show(family), onDraw: toHome });
     const editor = poseEditor(studio, {
         scope, drafts, size, sizeOf, actions, t,
         onSaved, onLeave: () => leaveEditor(), onDraft: id => {
@@ -149,23 +154,28 @@ export function openPosePicker(owner, host = null, kind = null) {
         if (host) owner?.syncRailToggle?.();
     });
     const cardOf = id => id ? grid.querySelector(`.anomalous-pose-pick[data-id="${CSS.escape(id)}"]`) : null;
-    /** The bar's picture, draft included, drawn sharper as the dock shows it large. Made from the pose itself, not
-     * its card: the chosen pose may be outside the family or search on show (it was blank after the editor then). */
-    function thumbOf(id) {
-        const item = state.items.find(entry => entry.id === id);
-        if (!item) return el('span');
-        const [w, h] = dimensions(item), k = 512 / Math.max(w, h);
-        const sharp = [Math.round(w * k), Math.round(h * k)];
+    /** `item` as it looks now, its draft included: drawn with its body when its joints are known, else its picture.
+     * `close`: a card's, around the people; else all of what it frames. */
+    function pictureOf(item, close) {
         const frame = el('span', 'anomalous-pose-frame');
         frame.classList.toggle('is-veiled', coverOf(item) === 'blur');
-        const img = el('img', 'anomalous-pose-thumb');
-        Object.assign(img, { alt: '', loading: 'eager', decoding: 'async', width: sharp[0], height: sharp[1],
-            src: previewUrl(id, ...sharp) + (item.revision ? '&rev=' + item.revision : '') });
-        img.draggable = false;
-        frame.append(img);
-        const preview = drafts.get(id)?.preview;
-        if (preview) frame.append(preview.cloneNode(true));
+        const kept = drafts.get(item.id);
+        if (kept?.preview) frame.append(kept.preview.cloneNode(true));
+        else if (item.figure) frame.append(posePicture(kept?.pose || listedPose(item), { close }));
+        else {
+            const own = dimensions(item), k = close ? 1 : 512 / Math.max(...own);
+            const [w, h] = own.map(side => Math.round(side * k));
+            const img = el('img', 'anomalous-pose-thumb');
+            Object.assign(img, { alt: '', loading: close ? 'lazy' : 'eager', decoding: 'async', width: w, height: h, draggable: false,
+                src: previewUrl(item.id, w, h) + (item.revision ? '&rev=' + item.revision : '') });
+            frame.append(img);
+        }
         return frame;
+    }
+    /** The column's picture. Made from the pose, not its card: that may be outside the family or search on show. */
+    function thumbOf(id) {
+        const item = state.items.find(entry => entry.id === id);
+        return item ? pictureOf(item, false) : el('span');
     }
     function press(id) {
         for (const node of grid.querySelectorAll('.anomalous-pose-pick')) node.setAttribute('aria-pressed', String(node.dataset.id === id));
@@ -185,7 +195,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         state.selected = item;
         press(item.id);
         const sizeChip = size.chip(() => sizeOf(item.id));
-        useBar.show({ title: words(item.title), picture: thumbOf(item.id), sizeChip, editable: item.editable, fixed: state.kind === 'draft' });
+        useBar.show({ title: words(item.title), desc: words(item.desc), picture: thumbOf(item.id), sizeChip, editable: item.editable, fixed: state.kind === 'draft' });
         void actions.refresh();
         void detail(item).then(() => { if (state.selected === item) size.repaint(); }).catch(() => {});
     }
@@ -257,12 +267,11 @@ export function openPosePicker(owner, host = null, kind = null) {
 
     function mark(pick) {
         if (!pick) return;
-        const preview = drafts.get(pick.dataset.id)?.preview;
-        const frame = pick.querySelector('.anomalous-pose-frame');
-        frame.querySelector('.anomalous-pose-draft')?.remove();
-        if (preview) frame.append(preview);
-        pick.classList.toggle('is-draft', Boolean(preview));
-        pick.querySelector('.anomalous-pose-badge.is-draft').hidden = !preview;
+        const item = state.items.find(entry => entry.id === pick.dataset.id);
+        const changed = Boolean(drafts.get(item?.id)?.dirty);
+        if (item && (changed || pick.classList.contains('is-draft'))) pick.querySelector('.anomalous-pose-frame').replaceWith(pictureOf(item, true));
+        pick.classList.toggle('is-draft', changed);
+        pick.querySelector('.anomalous-pose-badge.is-draft').hidden = !changed;
     }
 
     /** Export, a picture file and delete: for the chosen pose on the bar, and with Edit on a card's right click. */
@@ -305,18 +314,9 @@ export function openPosePicker(owner, host = null, kind = null) {
         pick.type = 'button';
         pick.dataset.id = item.id;
         pick.setAttribute('aria-pressed', String(state.selected?.id === item.id));
-        pick.onclick = () => state.selected?.id === item.id ? deselect() : select(item);
+        pick.onclick = () => { if (state.selected?.id !== item.id) select(item); };
         pick.ondblclick = () => void edit(item);
         pick.oncontextmenu = event => cardMenu(event, item);
-        const frame = el('span', 'anomalous-pose-frame');
-        frame.classList.toggle('is-veiled', coverOf(item) === 'blur');
-        const [w, h] = dimensions(item);
-        const img = el('img', 'anomalous-pose-thumb');
-        Object.assign(img, { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h,
-            src: previewUrl(item.id, w, h) + (item.revision ? '&rev=' + item.revision : '') });
-        img.draggable = false;
-        if (state.kind === 'pose') frameFigure(img);
-        frame.append(img);
         const label = el('span', 'anomalous-pose-card-words');
         label.append(el('span', 'anomalous-pose-card-title', words(item.title)));
         if (!item.editable && state.kind === 'pose') label.append(el('span', 'anomalous-pose-badge', 'PNG'));
@@ -324,10 +324,10 @@ export function openPosePicker(owner, host = null, kind = null) {
         const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
         badge.hidden = true;
         label.append(badge);
-        // Shown in the dock's list only (styles/83-pose-list.css): the grid's cards keep to their names.
+        // Shown in the dock's list only (styles/83-pose-list.css): beside the grid, the column says it.
         if (words(item.desc)) label.append(el('span', 'anomalous-pose-card-desc', words(item.desc).replace(/[。.]\s*$/, '')));
         pick.title = [words(item.desc) || words(item.title), t('poseCardHint')].join('\n');
-        pick.append(frame, label);
+        pick.append(pictureOf(item, true), label);
         bindPoseDrag(pick, owner, scope, () => cardParams(item), (wanted, node, position) => actions.place(wanted, node, position, words(item.title)));
         mark(pick);
         node.append(pick);
@@ -438,6 +438,22 @@ export function openPosePicker(owner, host = null, kind = null) {
         }
         if (event.key === 'Enter') grid.querySelector('.anomalous-pose-pick')?.click();
     };
+    // Arrows go from card to card, choosing as they go: to look through them, the column showing each large.
+    grid.onkeydown = event => {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[event.key];
+        const picks = [...grid.querySelectorAll('.anomalous-pose-pick')], at = picks.indexOf(event.target);
+        if (!step || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const a = picks[at].getBoundingClientRect();
+        const next = Math.abs(step) === 1 ? picks[at + step] // up or down: the nearest card of the next row that way
+            : (step > 0 ? picks.slice(at + 1) : picks.slice(0, at).reverse()).find(pick => {
+                const b = pick.getBoundingClientRect();
+                return Math.abs(b.top - a.top) > 8 && b.left < a.left + a.width / 2 && b.right > a.left + a.width / 2;
+            });
+        next?.focus();
+        next?.click();
+    };
     // Esc lets go of the chosen pose first (the editor, menus and the size panel take their own Esc before this).
     scope.listen(window, 'keydown', event => {
         if (event.key !== 'Escape' || state.mode !== 'browse' || !state.selected || event.isComposing || !body.contains(event.target) ||
@@ -482,7 +498,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         importButton.setAttribute('aria-label', t('poseImport'));
         head.draw();
         useBar.show(null);
-        size.setCanvas(canvasSize(next));
+        size.setCanvas(canvasSize(next), canvasEmpty());
         chips.hidden = next !== 'pose';
         grid.replaceChildren(el('p', 'anomalous-pose-empty', t('poseLoading')));
     }
@@ -504,9 +520,10 @@ export function openPosePicker(owner, host = null, kind = null) {
             state.items = data.items || [];
             skipped = data.skipped || 0;
             models.update(data.control);
+            const item = state.items.find(entry => entry.id === (selectId || state.selected?.id));
+            if (selectId && item?.category !== state.category) state.category = 'all'; // a built-in one, or none
             drawChips();
             drawGrid();
-            const item = state.items.find(entry => entry.id === (selectId || state.selected?.id));
             if (!item) {
                 if (state.selected) {
                     setMode('browse');
@@ -524,7 +541,7 @@ export function openPosePicker(owner, host = null, kind = null) {
         }
     }
     watchPoseCanvas(scope, () => {
-        size.setCanvas(canvasSize(state.kind));
+        size.setCanvas(canvasSize(state.kind), canvasEmpty());
         void actions.refresh();
     });
     // The shield's level changed: what is covered or left out follows it.

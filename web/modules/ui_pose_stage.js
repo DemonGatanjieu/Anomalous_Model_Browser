@@ -1,43 +1,11 @@
 /** Local, pointer-captured SVG editing. A gesture edits one snapshot, even across many pointer moves. With People on,
  * gestures take whole figures (pose_people.js); a joint moves as a body does (pose_body.js), or alone with Pull freely on. */
-import { clamp, frame, limbs, movePoint, ratio, swap, toggleHidden } from './pose_geometry.js';
+import { clamp, frame, movePoint, ratio, toggleHidden } from './pose_geometry.js';
 import { moveBody } from './pose_body.js';
 import { bounds, corners, dragPerson, movePerson, personAt } from './pose_people.js';
 import { previewUrl, previewSize } from './pose_library.js';
+import { drawBodies, drawPerson, steady, svg } from './ui_pose_drawing.js';
 import { translate as t } from './locales.js';
-
-const svg = (name, attrs = {}) => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    return node;
-};
-const color = (index, light = 50) => 'hsl(' + index * 20 + ' 100% ' + light + '%)';
-/** A thickness that stays its size on screen while the editor's view is zoomed (ui_pose_view.js). */
-const steady = (property, length) => property + ': calc(' + length + 'px / var(--amb-pose-zoom, 1))';
-
-function figure(layer, pose, person, box, active) {
-    const flip = pose.view.flip;
-    const points = pose.people[person].map(p => p && box.project(p));
-    const hidden = new Set(pose.hidden[person]);
-    const r = Math.max(1, Math.min(box.w, box.h) / 105);
-    limbs.forEach(([from, to], i) => {
-        const a = flip ? swap[from] : from, b = flip ? swap[to] : to;
-        if (!points[a] || !points[b] || hidden.has(a) || hidden.has(b)) return;
-        const [x, y] = points[a], [u, v] = points[b];
-        const angle = Math.atan2(v-y, u-x) * 180 / Math.PI;
-        layer.append(svg('ellipse', { rx: Math.hypot(u-x, v-y)/2, ry: r, style: steady('ry', r), fill: color(i, 30),
-            transform: 'translate(' + (x+u)/2 + ' ' + (y+v)/2 + ') rotate(' + angle + ')' }));
-    });
-    points.forEach((p, i) => {
-        if (!p) return;
-        const size = Math.max(r, pose.view.height / 110);
-        const dot = svg('circle', { cx:p[0], cy:p[1], r:size, style:steady('r', size),
-            'data-joint':i, 'data-person':person, fill:color(flip ? swap[i] : i),
-            stroke:active ? 'white' : '#888', 'stroke-width':0.9, 'vector-effect':'non-scaling-stroke',
-            opacity:hidden.has(i) ? .24 : 1 });
-        layer.append(dot);
-    });
-}
 
 /** The chosen person's box with its four corners, drawn over the figures. */
 function personBox(layer, pose, person, box) {
@@ -98,7 +66,8 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
         if (!stage.contains(layer)) stage.replaceChildren(layer);
         layer.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         layer.replaceChildren();
-        pose.people.forEach((_, i) => figure(layer, pose, i, box, i === active));
+        drawBodies(layer, pose, box);
+        pose.people.forEach((_, i) => drawPerson(layer, pose, i, box, i === active));
         if (people && pose.people[active]) personBox(layer, pose, active, box);
         highlight(selected);
         onDraw(pose);

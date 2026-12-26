@@ -2,7 +2,7 @@
    thumbnails, the lines of runs at the foot of the page (ui_control_extract.js), and the "How it reads" window
    (ui_extract_way.js) and the one about Anomalous Stage (ui_stage_connect.js). */
 
-.anomalous-control-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; }
+.anomalous-control-head { grid-area: kinds; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; }
 .anomalous-pose-picker.is-editing .anomalous-control-head { display: none; }
 .anomalous-control-tabs {
     display: flex;
@@ -215,6 +215,7 @@
 
 /* The drafts tab with no draft yet (ui_draft_empty.js): it has the page to itself, as there is nothing to search or use. */
 .anomalous-pose-picker.is-first-draft :is(.anomalous-pose-bar, .anomalous-pose-use) { display: none; }
+.anomalous-pose-picker.is-first-draft .anomalous-pose-layout { grid-template-areas: "kinds" "list"; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .anomalous-pose-picker.is-first-draft .anomalous-pose-grid { align-content: safe center; padding-bottom: 3px; }
 .anomalous-draft-empty { display: grid; grid-column: 1 / -1; justify-self: center; gap: 22px; width: 100%; max-width: 900px; color: var(--amb-text-soft); font-size: 13px; line-height: 1.65; }
 .anomalous-draft-empty :is(h3, p) { margin: 0; }
@@ -259,11 +260,6 @@
     :is(.anomalous-control-read, .anomalous-control-stage) { height: 32px; }
     .anomalous-control-ways { width: 34px; height: 32px; padding: 0; justify-content: center; }
     .anomalous-control-ways > .anomalous-control-word { display: none; }
-}
-@container pose-page (max-width: 660px) {
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "kinds kinds" "top top" "list side"; }
-    .anomalous-pose-picker.is-first-draft:not(.is-editing) .anomalous-pose-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "kinds" "list"; }
-    .anomalous-control-head { grid-area: kinds; }
 }
 @container pose-page (max-width: 520px) {
     .anomalous-draft-empty-intro { grid-template-columns: minmax(0, 1fr); gap: 12px; }

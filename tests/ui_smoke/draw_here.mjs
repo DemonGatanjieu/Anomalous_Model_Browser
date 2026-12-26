@@ -5,14 +5,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const example = name => JSON.parse(readFileSync(new URL(`../../api/examples/${name}.json`, import.meta.url), 'utf8')).workflow;
+/** `workflow` with `file` in its checkpoint loader, when a file is named. */
+const loading = (workflow, file) => {
+    if (file) workflow.nodes.find(node => node.type === 'CheckpointLoaderSimple').widgets_values[0] = file;
+    return workflow;
+};
 const MODEL = { value: 'smoke.safetensors', base: 'Illustrious', family: 'SDXL' };
 
 export async function exerciseDrawHere(page, { check }, origin) {
     const loc = selector => page.locator(selector);
     const go = loc('.anomalous-draw-go'), say = loc('.anomalous-draw-say');
-    let use = '', queued = null, history = {};
+    let use = '', queued = null, history = {}, checkpoint = '';
     await page.route('**/anomalous/draw_here*', route => route.fulfill({ json: new URL(route.request().url()).searchParams.has('model')
-        ? { name: use, workflow: example(use) } : { models: [MODEL] } }));
+        ? { name: use, workflow: loading(example(use), checkpoint) } : { models: [MODEL] } }));
     await page.route('**/api/prompt', (route) => {
         if (route.request().method() !== 'POST') return route.continue();
         queued = route.request().postDataJSON();
@@ -39,6 +44,7 @@ export async function exerciseDrawHere(page, { check }, origin) {
         await back.click();
         await home.waitFor();
         assert.equal(await back.isVisible(), false);
+        await loc('.anomalous-activity-list.is-compact > *').first().waitFor(); // what comes last
         assert.equal(await home.evaluate(node => node.scrollTop), at, kind);
     }
     await loc('#anomalous-rail [data-page="models"]').first().click();
@@ -86,8 +92,55 @@ export async function exerciseDrawHere(page, { check }, origin) {
     assert.equal(await loc('.anomalous-draw-next .anomalous-draw-small').count(), 3);
     await check('#anomalous-home-panel');
     await loc('.anomalous-draw-draft-out').click();
+    // A pose goes the same way, changes and all: wired with a control model of the model's base, the picture in its shape.
+    const pose = loc('.anomalous-pose-pick[data-id="wave"]'), library = () => page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'poses' }));
+    const panel = loc('#anomalous-pose-panel');
+    await library();
+    await loc('.anomalous-control-tabs [data-kind="pose"]').click();
+    await pose.click();
+    await panel.getByRole('button', { name: '改姿势', exact: true }).click();
+    await panel.getByRole('button', { name: '镜像', exact: true }).click();
+    await loc('.anomalous-pose-use-draw').click();
+    await loc('.anomalous-draw-draft .anomalous-pose-body').waitFor(); // the figure itself, as it was changed
+    await check('#anomalous-home-panel');
+    [use, checkpoint, queued] = ['text_to_picture', 'alpha.safetensors', null];
+    await go.click();
+    await page.waitForFunction(() => document.querySelector('.anomalous-draw-go.is-stop') && !/正在准备/.test(document.querySelector('.anomalous-draw-say').textContent));
+    assert.ok(queued, await say.innerText());
+    const made = type => Object.entries(queued.prompt).filter(([, node]) => node.class_type === type);
+    const [[steer, control]] = made('ControlNetApplyAdvanced'), [[drawnPose, load]] = made('LoadImage');
+    assert.match(load.inputs.image, /^amb_pose_/);
+    assert.equal(control.inputs.image[0], drawnPose);
+    assert.deepEqual(made('KSampler').map(([, node]) => [node.inputs.positive[0], node.inputs.negative[0], node.inputs.denoise]), [[steer, steer, 1]]);
+    const [[, { inputs: size }]] = made('EmptyLatentImage');
+    assert.ok(size.height > size.width * 1.2, 'as tall as the pose, not square');
+    await go.click(); // Stop
+    await page.waitForFunction(() => !document.querySelector('.anomalous-draw-go.is-stop'));
+    // With no control model for the base, Home says so and where to get one.
+    await page.evaluate(() => {
+        const ask = window.fetch;
+        window.fetch = function (route, ...rest) {
+            if (!String(route).includes('/poses/block')) return ask.call(this, route, ...rest);
+            window.fetch = ask; // refused once, on the page: a refusal over the wire is counted as a fault of the run
+            return Promise.resolve(new Response(JSON.stringify({ error: 'none', reason: 'missing_model', family: 'SDXL' }), { status: 409 }));
+        };
+    });
+    await go.click();
+    await say.filter({ hasText: '要先给 SDXL 装一个控制模型' }).waitFor();
+    await say.getByRole('button', { name: '获取控制模型' }).click();
+    await loc('.anomalous-ai-connect-dialog').filter({ hasText: '姿势控制模型' }).waitFor();
+    await page.keyboard.press('Escape');
+    // Its tile goes back to it in the library, still changed.
+    await loc('.anomalous-draw-draft').click();
+    await pose.locator('.anomalous-pose-badge.is-draft').waitFor();
+    assert.equal(await pose.getAttribute('aria-pressed'), 'true');
+    await panel.getByRole('button', { name: '改姿势', exact: true }).click();
+    await panel.getByRole('button', { name: '撤销', exact: true }).click();
+    await panel.getByRole('button', { name: '返回', exact: true }).click();
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'home' }));
+    await loc('.anomalous-draw-draft-out').click();
     // The library as the next route expects it: on its poses.
-    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'poses' }));
+    await library();
     await loc('.anomalous-control-tabs [data-kind="pose"]').click();
     await loc('#anomalous-home-btn').click();
     await loc('#anomalous-close').click();

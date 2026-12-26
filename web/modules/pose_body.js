@@ -32,7 +32,7 @@ const bone = (p, to) => p[to] && p[FROM[to]] ? distance(p[FROM[to]], p[to]) : 0;
 const hipsOf = p => p[8] && p[11] ? [(p[8][0] + p[11][0]) / 2, (p[8][1] + p[11][1]) / 2] : p[8] || p[11];
 
 /** The torso length most bones agree on, whatever one or two pulled ones say. */
-function torso(p) {
+export function torso(p) {
     const says = BONES.filter(([, to]) => to < 14 && bone(p, to)).map(([, to, , usual]) => bone(p, to) / usual);
     return says.length ? middle(says) : 0;
 }

@@ -11,7 +11,7 @@ import { taskTitle } from './ai_task_title.js';
 import { button, el } from './ui_dom.js';
 
 export function drawRecentAiTasks(owner, container, { fetchTasks, open }) {
-    fetchTasks().then((tasks) => {
+    return fetchTasks().then((tasks) => {
         if (!tasks.length || !container.isConnected) return;
         const section = el('section', 'anomalous-home-recent anomalous-ai-recent');
         const head = el('div', 'anomalous-home-recent-head');

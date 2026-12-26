@@ -193,7 +193,7 @@ export function renderRecentActivity(owner, container) {
     section.append(head, list);
     container.appendChild(section);
     owner.flushCanvasActivity?.();
-    fetchActivity({ limit: RECENT_COUNT, signal })
+    return fetchActivity({ limit: RECENT_COUNT, signal })
         .then((entries) => {
             if (signal.aborted) return;
             if (!entries.length) list.appendChild(el('div', 'anomalous-activity-empty', t('activityEmpty')));

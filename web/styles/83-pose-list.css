@@ -1,10 +1,8 @@
-/* The dock's pose list (81-pose-views.css lays out its two columns): easy to scan at a glance. The figure fills
-   its tile (ui_pose_figure.js finds it in the picture), each row says what the pose is in a line, rows sit on a
-   quiet plate with the chosen one marked at its edge, and "All" is grouped under each family's name. The page's
-   grid of cards keeps to pictures and names. */
+/* The dock's pose list: with the column beside it (81-pose-views.css) too little is left for a grid of cards, so they are
+   one list, easy to scan: a small picture close around the people, the name, a line saying what the pose is; the chosen
+   row marked at its edge, and "All" grouped under each family's name. The page's grid keeps to pictures and names. */
 .anomalous-pose-group,
-.anomalous-pose-card-desc,
-.anomalous-pose-use-mark { display: none; }
+.anomalous-pose-card-desc { display: none; }
 
 /* Chrome on Windows puts arrow buttons on a thin standard scrollbar: the list and the column get a thin pill of
    their own instead, no arrows (other browsers keep the thin standard one). */
@@ -21,8 +19,13 @@
 }
 
 @container pose-page (max-width: 660px) {
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout { grid-template-columns: clamp(132px, 33%, 176px) minmax(0, 1fr); }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid { gap: 3px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-layout {
+        grid-template-areas: "kinds kinds" "top top" "list side";
+        grid-template-columns: clamp(132px, 33%, 176px) minmax(0, 1fr);
+        gap: 8px 6px;
+    }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-grid { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 0 3px 12px 0; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use { gap: 10px; padding: 10px; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-group {
         position: sticky;
         top: 0;
@@ -39,32 +42,25 @@
     }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-group:first-child { margin-top: 0; }
     .anomalous-pose-group-count { color: var(--amb-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick {
+        flex-direction: row;
+        align-items: center;
         gap: 8px;
         padding: 4px 6px 4px 4px;
+        border-color: transparent;
+        border-radius: 9px;
         background: rgba(var(--amb-ink-rgb), 0.035);
     }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover { transform: none; border-color: transparent; box-shadow: none; background: var(--amb-bg-card-hover); }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick[aria-pressed="true"] {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--amb-link) 14%, transparent);
         box-shadow: inset 3px 0 0 var(--amb-link), inset 0 0 0 1px color-mix(in srgb, var(--amb-link) 45%, transparent);
     }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { width: 40px; height: 48px; aspect-ratio: auto; }
-    /* The figure's box centred and fitted to 84% of the tile, at most three tiles wide. */
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-thumb.is-framed {
-        --tile-w: 40px;
-        --tile-h: 48px;
-        --size: min(calc(var(--tile-w) * 0.84 / var(--amb-fig-w)), calc(var(--tile-h) * 0.84 * var(--amb-fig-ratio) / var(--amb-fig-h)), calc(var(--tile-w) * 3));
-        position: absolute;
-        top: calc(var(--tile-h) / 2 - (var(--amb-fig-y) + var(--amb-fig-h) / 2) * var(--size) / var(--amb-fig-ratio));
-        left: calc(var(--tile-w) / 2 - (var(--amb-fig-x) + var(--amb-fig-w) / 2) * var(--size));
-        width: var(--size);
-        height: calc(var(--size) / var(--amb-fig-ratio));
-        max-width: none;
-        max-height: none;
-        /* Lines a pixel thin at this size: brighter, so the figure reads. */
-        filter: brightness(1.8) saturate(1.25);
-    }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { font-size: 12.5px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick:hover :is(.anomalous-pose-thumb, .anomalous-pose-picture) { transform: none; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-pick .anomalous-pose-frame { flex: none; width: 40px; height: 48px; aspect-ratio: auto; border-radius: 6px; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-words { flex: 1; flex-wrap: wrap; gap: 2px 5px; padding: 0; }
+    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-title { flex-basis: 100%; font-size: 12.5px; }
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-card-desc {
         display: block;
         flex-basis: 100%;
@@ -76,18 +72,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    /* Nothing chosen: the column says so in its middle, centred under a quiet figure, the dot of a status left out. */
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty { align-items: center; gap: 14px; text-align: center; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-mark:not([hidden]) {
-        display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
-        background: rgba(var(--amb-ink-rgb), 0.05); color: var(--amb-text-muted);
-    }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-about { justify-items: center; max-width: 230px; gap: 6px; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-head { justify-content: center; min-height: 0; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-name { flex: none; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-dot { display: none; }
-    .anomalous-pose-picker:not(.is-editing) .anomalous-pose-use.is-empty .anomalous-pose-use-status { justify-content: center; color: var(--amb-text-muted); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
-    /* No pose found, or none of the user's own yet: said quietly in the middle of the list column. */
+    /* No pose found, or none of the user's own yet: said quietly in the middle of the list. */
     .anomalous-pose-picker:not(.is-editing) .anomalous-pose-empty { margin: 28px 8px; color: var(--amb-text-muted); font-size: 12.5px; text-align: center; text-wrap: balance; }
 }
-

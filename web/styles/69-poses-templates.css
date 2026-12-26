@@ -45,7 +45,16 @@
     font-size: 13px;
 }
 /* The page's one child, so its narrow layouts can ask the page's width (81-pose-views.css). */
-.anomalous-pose-layout { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.anomalous-pose-layout {
+    display: grid;
+    flex: 1;
+    grid-template-areas: "kinds kinds" "top side" "list side";
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 372px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 12px 14px;
+    min-width: 0;
+    min-height: 0;
+}
 .anomalous-pose-picker :is(button, input, select, [tabindex="0"]):focus-visible,
 .anomalous-pose-size-panel :is(button, input):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 .anomalous-pose-picker [hidden] { display: none; }
@@ -60,13 +69,14 @@
 }
 
 /* The search bar: search, the families of poses, import. */
-.anomalous-pose-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.anomalous-pose-bar { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .anomalous-pose-search-box {
     display: flex;
-    flex: 0 1 280px;
+    flex: 1 1 170px;
     align-items: center;
     gap: 7px;
-    min-width: 170px;
+    min-width: 0;
+    max-width: 280px;
     height: 34px;
     padding: 0 12px;
     box-sizing: border-box;
@@ -89,7 +99,7 @@
     font: inherit;
 }
 .anomalous-pose-picker .anomalous-pose-search:focus-visible { outline: none; }
-.anomalous-pose-chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.anomalous-pose-chips { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
 .anomalous-pose-chip {
     display: inline-flex;
     align-items: center;
@@ -125,8 +135,11 @@
 }
 .anomalous-pose-bar-button:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
 
+.anomalous-pose-import { margin-left: auto; }
+
 /* Browse: the grid, or the editor in its place. */
 .anomalous-pose-main {
+    grid-area: list;
     display: grid;
     flex: 1;
     grid-template-columns: minmax(0, 1fr);
@@ -204,9 +217,18 @@
     line-height: 1.6;
 }
 .anomalous-pose-badge.is-draft { background: color-mix(in srgb, var(--amb-link) 15%, transparent); color: var(--amb-link); }
-/* A card with a draft shows the draft, as a drag from it places the draft. */
-.anomalous-pose-pick.is-draft .anomalous-pose-frame { container-type: size; }
-.anomalous-pose-pick.is-draft .anomalous-pose-thumb { display: none; }
+/* A skeleton drawn with the body it stands for (ui_pose_drawing.js); a card's is close around the people. */
+.anomalous-pose-picture { display: block; width: 100%; height: 100%; transition: transform 0.3s var(--amb-ease-out); }
+.anomalous-pose-pick:hover .anomalous-pose-picture { transform: scale(1.035); }
+.anomalous-pose-edge { fill: none; stroke: rgba(255, 255, 255, 0.14); }
+.anomalous-pose-body { fill: #7d8699; stroke: #10131a; stroke-linejoin: round; paint-order: stroke; }
+.anomalous-pose-body > .is-join { stroke: none; }
+.anomalous-pose-body > .is-face { fill: #a9b2c4; stroke: none; }
+/* Under the editor's hands the body steps back, and out of the way of a photo traced over. */
+.anomalous-pose-stage .anomalous-pose-body { opacity: 0.5; }
+.anomalous-pose-trace ~ svg .anomalous-pose-body { display: none; }
+/* A picture moved about in the editor, as it lay on the stage. */
+.anomalous-pose-frame:has(> .anomalous-pose-draft) { container-type: size; }
 .anomalous-pose-draft {
     position: relative;
     overflow: hidden;

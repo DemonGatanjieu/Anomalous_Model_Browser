@@ -344,7 +344,11 @@ class PoseTests(unittest.TestCase):
                 self.assertEqual((await client.delete("/anomalous/poses/wave")).status,403)
                 with mock.patch.object(pose_routes, "availability", return_value={}):
                     listing = await client.get("/anomalous/poses")
-                    self.assertEqual(len((await listing.json())["items"]), 28)
+                    items = (await listing.json())["items"]
+                    self.assertEqual(len(items), 28)
+                    # Every card is drawn on the page from its joints: no picture asked for.
+                    wave = next(item for item in items if item["id"] == "wave")
+                    self.assertEqual(wave["figure"]["people"], poses.read("wave")["people"])
                 save = {"name": "my-wave", "people": poses.read("wave")["people"]}
                 created = await client.post("/anomalous/poses/save", json=save)
                 self.assertEqual((await created.json())["id"], "user:my-wave")

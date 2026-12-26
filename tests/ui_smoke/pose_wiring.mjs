@@ -177,8 +177,8 @@ export async function exerciseWiring(page, shell, origin) {
         await library(page, shell);
         // The model chosen in Control is the one wired, not the server's own pick.
         await choose(page, family);
-        await go.filter({hasText:'用这个姿势'}).waitFor();
-        assert.match(await page.locator('.anomalous-pose-use-status').textContent(),/会自动接好控制/);
+        await go.filter({hasText:'接到画布上'}).waitFor();
+        assert.match(await page.locator('.anomalous-pose-use-status').textContent(),/自动接好控制/);
         await go.click();
         await closed();
         await verify(page,family);
@@ -187,8 +187,8 @@ export async function exerciseWiring(page, shell, origin) {
         await library(page, shell, 'relaxed');
         await go.filter({hasText:'换成这个'}).waitFor();
         assert.match(await page.locator('.anomalous-pose-use-status').textContent(),/画布上正在用「挥手/);
-        // The Control chip agrees: the image alone changes, the wiring stays.
-        assert.match(await page.locator('.anomalous-pose-module-chip:visible').textContent(),/只换图.*连线不动/);
+        // The control model's row agrees: the canvas's own stays.
+        assert.match(await page.locator('.anomalous-pose-module-chip:visible').textContent(),/画布上的，不动/);
         const count = await page.evaluate(() => window.app.graph._nodes.length);
         await go.click();
         await closed();
@@ -222,7 +222,7 @@ export async function exerciseWiring(page, shell, origin) {
     await build(page,'xl');
     await library(page, shell);
     await choose(page,'xl');
-    await go.filter({hasText:'用这个姿势'}).waitFor();
+    await go.filter({hasText:'接到画布上'}).waitFor();
     await page.route('**/anomalous/poses/block', async route => {
         await page.evaluate(() => {
             const sampler = window.app.graph._nodes.find(n => n.type === 'KSampler');
@@ -324,8 +324,9 @@ export async function exerciseModules(page, shell, check) {
     // the one model in use with "Change (6)", AMB's picker.
     assert.match(await chip.textContent(),/union/);
     await go.filter({hasText:'放一组控制节点'}).waitFor();
-    // The row under the chips is the one button; Edit pose and ⋯ sit by the pose's name.
-    assert.equal(await page.locator('.anomalous-pose-use-buttons button:visible').count(),1);
+    // Two ways, a button each; this canvas cannot take the wiring, so Home's stands out. Edit pose and ⋯ sit by the name.
+    assert.equal(await page.locator('.anomalous-pose-way:visible').count(),2);
+    assert.match(await page.locator('.anomalous-pose-way.is-main:visible').getAttribute('class'),/anomalous-pose-use-draw/);
     assert.equal(await page.locator('.anomalous-pose-use-head:visible :is(.anomalous-pose-use-edit, .anomalous-pose-use-more)').count(),2);
     assert.match(await status.textContent(),/多个采样器.*会在工作流右边放一组控制节点/);
     await chip.click();
@@ -372,7 +373,7 @@ export async function exerciseModules(page, shell, check) {
     assert.ok(badgeBox && typeBox && badgeBox.x + badgeBox.width <= typeBox.x + 1, 'Selected badge stays clear of the type pill');
     await picker.locator('.anomalous-ai-pick-card').filter({hasText:/noobai_xl_openpose/}).first().click();
     await picker.waitFor({state:'detached'});
-    assert.match(await chip.textContent(),/自动接控制.*noobai_xl_openpose/);
+    assert.match(await chip.textContent(),/noobai_xl_openpose/);
     await chip.click();
     await menu.waitFor();
     assert.match(await menu.locator('.anomalous-pose-module-first').textContent(),/noobai_xl_openpose/);

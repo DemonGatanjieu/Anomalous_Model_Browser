@@ -11,8 +11,9 @@
 .anomalous-draw-slot { position: relative; flex: none; }
 .anomalous-draw-draft { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 74px; height: 74px; padding: 4px; overflow: hidden; color: var(--amb-text-soft); background: none; border: 1px dashed rgba(var(--amb-ink-rgb), 0.3); border-radius: 12px; font: inherit; font-size: 12px; }
 .anomalous-draw-draft:hover { color: var(--amb-text-main); border-color: var(--amb-link); }
-.anomalous-draw-draft:has(> img) { padding: 0; border-style: solid; border-color: var(--amb-border); }
+.anomalous-draw-draft:has(> :is(img, .anomalous-pose-picture)) { padding: 0; border-style: solid; border-color: var(--amb-border); }
 .anomalous-draw-draft > img { width: 100%; height: 100%; object-fit: cover; }
+.anomalous-draw-draft.is-veiled > * { filter: blur(7px); }
 .anomalous-draw-draft-out { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--amb-text-main); background: var(--amb-bg-panel); border: 1px solid var(--amb-border); border-radius: 50%; }
 .anomalous-draw-draft-out:hover { border-color: var(--amb-link); }
 .anomalous-draw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -50,8 +51,7 @@
 .anomalous-draw-other[aria-pressed="true"] { border-color: var(--amb-link); }
 .anomalous-draw-other > img { width: 100%; height: 100%; object-fit: cover; }
 .anomalous-draw-warn { margin: 0; padding: 0 6px; color: var(--amb-warn-text); font-size: 13px; line-height: 1.6; }
-.anomalous-draw :is(button, textarea):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
-.anomalous-draw-words:focus-visible { outline: 0; }
+.anomalous-draw button:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
 @container amb-draw (max-width: 520px) {
     .anomalous-draw-made { grid-template-columns: minmax(0, 1fr); }
     .anomalous-draw-next { max-width: none; }
@@ -63,6 +63,7 @@
 .anomalous-draft-pick { display: flex; flex-direction: column; gap: 14px; outline: 0; }
 .anomalous-draft-pick [hidden] { display: none; }
 .anomalous-draft-pick-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.anomalous-draft-pick:has(.anomalous-draft-empty) > .anomalous-draft-pick-more { order: 1; justify-content: center; }
 .anomalous-draft-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr)); gap: 12px; }
 .anomalous-draft-pick-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 5px; color: var(--amb-text-main); background: var(--amb-bg-card); border: 1px solid var(--amb-border); border-radius: 12px; font: inherit; font-size: 12.5px; text-align: start; }
 .anomalous-draft-pick-card:hover { border-color: var(--amb-link); }

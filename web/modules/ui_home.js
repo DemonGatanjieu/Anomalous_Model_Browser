@@ -37,7 +37,9 @@ export function renderHome(owner, panel) {
     const page = el('div', 'anomalous-home');
     page.append(el('h1', 'anomalous-home-title', t('homeTitle')), el('p', 'anomalous-home-lead', t('homeLead')),
         homeDraw(owner), firstSteps(owner), homeShelf(owner), homeFooter(owner));
+    // The lists at the bottom come a moment later. Until then the page is as tall as before, so coming back to Home from
+    // further down does not land higher up.
+    page.style.minHeight = `${panel.firstElementChild?.offsetHeight || 0}px`;
     panel.replaceChildren(page);
-    renderRecentActivity(owner, page);
-    renderRecentAiTasks(owner, page);
+    void Promise.all([renderRecentActivity(owner, page), renderRecentAiTasks(owner, page)]).then(() => { page.style.minHeight = ''; });
 }

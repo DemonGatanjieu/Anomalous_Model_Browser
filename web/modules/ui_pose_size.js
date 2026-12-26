@@ -10,7 +10,7 @@ import { button, el } from './ui_dom.js';
 /** `onChange()` runs after the size a pose resolves to may have changed (a pick, or a new canvas size). */
 export function poseSizeChoice(scope, onChange) {
     const choice = { mode: 'canvas', width: 1024, height: 1024, lock: true };
-    let canvas = null, closePanel = null;
+    let canvas = null, blank = true, closePanel = null;
     const chips = new Set();
     const resolve = original => resolveSize(choice, { canvas, original });
     const shownMode = () => choice.mode === 'canvas' && !canvas ? 'original' : choice.mode;
@@ -19,8 +19,8 @@ export function poseSizeChoice(scope, onChange) {
         const [w, h] = resolve(entry.original());
         entry.mode.textContent = t('poseSizeMode_' + shownMode());
         entry.dims.textContent = `${w} × ${h}`;
-        // Following a canvas whose size could not be read: say so, rather than look like a choice.
-        const unread = choice.mode === 'canvas' && !canvas;
+        // Following a canvas whose size could not be read: say so, rather than look like a choice. An empty one has none.
+        const unread = choice.mode === 'canvas' && !canvas && !blank;
         entry.node.classList.toggle('is-unread', unread);
         entry.node.title = t(unread ? 'poseSizeUnread' : 'poseSizeHint');
     }
@@ -37,10 +37,11 @@ export function poseSizeChoice(scope, onChange) {
         onChange();
     }
 
-    /** The canvas's latent size ({width, height}) or nothing. */
-    function setCanvas(size) {
+    /** The canvas's latent size ({width, height}) or nothing; `empty`: there is nothing on it to have one. */
+    function setCanvas(size, empty = false) {
         const next = size?.width && size?.height ? [size.width, size.height] : null;
-        if (String(next) === String(canvas)) return;
+        if (String(next) === String(canvas) && blank === empty) return;
+        blank = empty;
         canvas = next;
         if (choice.mode === 'canvas') changed();
         else paint();
@@ -161,7 +162,7 @@ export function poseSizeChoice(scope, onChange) {
         node.setAttribute('aria-haspopup', 'dialog');
         node.setAttribute('aria-expanded', 'false');
         const entry = { node, original, mode: el('span', 'anomalous-pose-size-mode-word'), dims: el('span', 'anomalous-pose-size-dims-word') };
-        node.append(icon('page', 14), entry.mode, entry.dims);
+        node.append(el('span', 'anomalous-pose-row-label', t('poseSizeRow')), entry.mode, entry.dims, icon('chevronDown', 14));
         chips.add(entry);
         paintChip(entry);
         return node;

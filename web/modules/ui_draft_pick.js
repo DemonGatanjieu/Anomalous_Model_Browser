@@ -1,6 +1,7 @@
 /**
  * Choosing a draft where one goes in (Home's box, ui_home_draw.js): the control library's drafts as a grid in a window, the
- * newest first, a press takes one. Two more ways in over them, a picture of the user's own or one the AI draws; with no
+ * newest first, a press takes one. More ways in over them, a picture of the user's own, one the AI draws, or a pose of the
+ * library instead; with no
  * draft yet, the same start as the library's drafts tab (ui_draft_empty.js). What comes in is kept in the library.
  */
 
@@ -20,8 +21,9 @@ const t = kindWords(() => 'draft');
 export const draftName = item => item.title?.[resolveLocale()] || item.title?.en || item.title?.zh || '';
 export const draftPicture = item => previewUrl(item.id, ...thumbSize(item.aspect)) + (item.revision ? `&rev=${item.revision}` : '');
 
-/** `onPick(draft)` with the one taken ({id, title, aspect, …}); `leave()`: what stands over an AI's task closes. */
-export function pickDraft(owner, { onPick, leave }) {
+/** `onPick(draft)` with the one taken ({id, title, aspect, …}); `onPose()`: a pose instead, from the library; `leave()`: what
+ * stands over an AI's task closes. */
+export function pickDraft(owner, { onPick, onPose, leave }) {
     const scope = createViewScope();
     const body = el('div', 'anomalous-draft-pick');
     body.tabIndex = -1;
@@ -29,9 +31,10 @@ export function pickDraft(owner, { onPick, leave }) {
     const importer = poseImport(body, scope, { kind: () => 'draft', t, saved: item => void load(item.id) });
     const away = () => { close(); leave?.(); };
     const more = el('div', 'anomalous-draft-pick-more');
-    for (const [name, iconName, run] of [['file', 'image', () => importer.open()], ['ai', 'sparkle', () => askDraft(owner, away)]]) {
+    for (const [name, iconName, run] of [['file', 'image', () => importer.open()], ['ai', 'sparkle', () => askDraft(owner, away)], ['pose', 'figure', () => { close(); onPose(); }]]) {
         const node = button('anomalous-draw-small', '', run);
         node.append(icon(iconName, 16), el('span', '', t(`draftStart_${name}`)));
+        node.dataset.start = name;
         more.append(node);
     }
     const grid = el('div', 'anomalous-draft-pick-grid');
@@ -54,7 +57,7 @@ export function pickDraft(owner, { onPick, leave }) {
         const brought = items.find(item => item.id === fresh);
         if (brought) return take(brought);
         const shown = items.filter(item => coverOf(item) !== 'hide');
-        more.hidden = !items.length;
+        for (const node of more.children) node.hidden = !items.length && node.dataset.start !== 'pose'; // the start below has the others
         if (!items.length) return grid.replaceChildren(draftEmpty({ owner, leave: away, onImport: () => importer.open(), onScene: () => void load(), then: t('draftPickThen') }));
         grid.replaceChildren(...shown.map((item) => {
             const card = button('anomalous-draft-pick-card', '', () => take(item));

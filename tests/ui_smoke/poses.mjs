@@ -30,17 +30,28 @@ export async function exercisePoses(page, { shell, check }) {
     await page.keyboard.press('Escape');
     await open();
     await check('.is-pose-picker');
-    // Browse: nothing chosen yet; the bar says how to choose and offers no button.
+    // Browse: nothing chosen yet; the column says what the pictures are for and offers no button.
     assert.equal(await loc('.anomalous-pose-pick[aria-pressed="true"]').count(), 0);
-    assert.match(await bar.textContent(), /还没选姿势/);
+    assert.match(await bar.innerText(), /挑一个姿势[\s\S]*骨架是给 AI 看的动作/);
+    assert.equal(await bar.locator('.anomalous-pose-use-intro svg[aria-hidden="true"]').count(), 2, 'A skeleton, and the picture drawn after it');
     assert.equal(await go.isVisible(), false);
+    // Every built-in pose is drawn on a person, so the card says how someone stands.
+    assert.equal(await loc('.anomalous-pose-pick .anomalous-pose-body').count() > 28, true);
     await choose('relaxed');
     assert.equal(await card('relaxed').getAttribute('aria-pressed'), 'true');
     assert.equal(await go.isVisible(), true);
     await check('#anomalous-pose-panel');
+    // Pressing the chosen card again keeps it (Esc lets go); the arrow keys move the choice.
+    await choose('relaxed');
+    assert.equal(await card('relaxed').getAttribute('aria-pressed'), 'true');
     await card('relaxed').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await card('relaxed').getAttribute('aria-pressed'), 'false');
+    assert.equal(await loc('.anomalous-pose-pick[aria-pressed="true"]').evaluate(node => node === document.activeElement), true);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await card('relaxed').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
-    await bar.filter({hasText:'还没选姿势'}).waitFor();
+    await bar.filter({hasText:'挑一个姿势'}).waitFor();
     assert.equal(await loc('#anomalous-container').isVisible(), true);
     // A narrow window shows the search as its magnifier: pressing it opens the field.
     const search = loc('.anomalous-pose-search'), searchBox = loc('.anomalous-pose-search-box');
@@ -48,7 +59,7 @@ export async function exercisePoses(page, { shell, check }) {
     await find('Wave');
     assert.equal(await loc('.anomalous-pose-pick').count(), 1);
     await search.press('Enter');
-    assert.match(await bar.locator('.anomalous-pose-use-name').textContent(), /挥手/);
+    assert.match(await bar.locator('.anomalous-pose-use-head .anomalous-pose-use-name').textContent(), /挥手/);
     await search.fill('挥手');
     assert.equal(await loc('.anomalous-pose-pick').getAttribute('data-id'), 'wave');
     await search.fill('no-match-123');
@@ -104,8 +115,8 @@ export async function exercisePoses(page, { shell, check }) {
     // Back keeps the draft: the card shows it and the bar's picture is the draft.
     await button('返回').click();
     await stage.waitFor({state:'detached'});
-    await card('relaxed').locator('.anomalous-pose-draft svg').waitFor();
-    await bar.locator('.anomalous-pose-use-thumb .anomalous-pose-draft').waitFor();
+    await card('relaxed').locator('.anomalous-pose-badge.is-draft').waitFor();
+    await bar.locator('.anomalous-pose-use-thumb svg').waitFor();
     await edit('companions');
     await button('隐藏关节').click();
     await loc('.anomalous-pose-editor-hide select').selectOption('1');
@@ -122,7 +133,7 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await joint.getAttribute('cx'),nudged);
     await button('撤销').click();
     await button('撤销').click();
-    assert.equal(await loc('.anomalous-pose-draft').count(),0);
+    assert.equal(await loc('.anomalous-pose-badge.is-draft:visible').count(),0);
     await button('重做').click();
     assert.equal(await joint.getAttribute('cx'),moved);
     await button('撤销').click();
@@ -158,15 +169,14 @@ export async function exercisePoses(page, { shell, check }) {
     // An empty canvas has no model: the button puts the picture alone on the canvas.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('graphChanged')));
     await go.filter({hasText:'放进画布'}).waitFor();
-    assert.match(await said(), /只放骨架图/);
+    assert.match(await said(), /只放一张骨架图/);
     assert.equal(await page.evaluate(() => window.app.graph._nodes.length),0);
     // The size chip sits on the bar under the editor too. Without a canvas size the output follows the pose's own
     // framing; a 16:9 pick reframes the stage.
     const sizeChip = bar.locator('.anomalous-pose-size-chip');
     const viewBox = async () => (await stage.locator('svg').getAttribute('viewBox')).split(' ').slice(2).map(Number);
-    // Following a canvas with no size reads as such (amber, its own words on hover), not as a choice made.
-    assert.match(await sizeChip.getAttribute('class'), /is-unread/);
-    assert.match(await sizeChip.getAttribute('title'), /没读到画布的尺寸/);
+    // An empty canvas has no size to read: nothing amber about it.
+    assert.doesNotMatch(await sizeChip.getAttribute('class'), /is-unread/);
     await sizeChip.click();
     await loc('.anomalous-pose-size-panel').waitFor();
     const checked = loc('.anomalous-pose-size-mode[aria-checked="true"]');
@@ -184,7 +194,6 @@ export async function exercisePoses(page, { shell, check }) {
     await loc('.anomalous-pose-size-mode').filter({hasText:'原始构图'}).click();
     await page.keyboard.press('Escape');
     assert.deepEqual(await viewBox(), own);
-    assert.doesNotMatch(await sizeChip.getAttribute('class'), /is-unread/, 'chosen now');
     const renders = [];
     const watchRender = req => { if (req.url().includes('/poses/render')) renders.push(req.url()); };
     page.on('request', watchRender);
@@ -252,6 +261,9 @@ export async function exercisePoses(page, { shell, check }) {
     await edit('wave');
     await go.filter({hasText:'换成这个'}).waitFor();
     assert.match(await said(), /画布上正在用「挥手/);
+    // Following a canvas whose size cannot be read says so (amber, its own words on hover), not as a choice made.
+    assert.match(await sizeChip.getAttribute('class'), /is-unread/);
+    assert.match(await sizeChip.getAttribute('title'), /没读到画布的尺寸/);
     await button('镜像').click();
     await go.click();
     await closed();
@@ -321,9 +333,7 @@ export async function exercisePoses(page, { shell, check }) {
     const titles = await loc('#anomalous-pose-panel .anomalous-pose-group').allInnerTexts();
     assert.ok(/我的/.test(titles[0]) && titles.some(title => /站姿/.test(title)), 'Family titles: ' + titles.join(' / '));
     assert.equal(await card('relaxed').locator('.anomalous-pose-card-desc').isVisible(), true);
-    await card('relaxed').locator('.anomalous-pose-thumb.is-framed').waitFor();
-    const tile = await card('relaxed').locator('.anomalous-pose-frame').boundingBox();
-    assert.ok((await card('relaxed').locator('.anomalous-pose-thumb').boundingBox()).height > tile.height, 'The figure fills its tile');
+    assert.ok(await card('relaxed').locator('.anomalous-pose-body').count(), 'A person in each tile');
     // Editing borrows the whole page, remembered nowhere; a use gives the dock back with the canvas in sight.
     const saved = () => page.evaluate(() => [localStorage.getItem('anomalous_docked'), localStorage.getItem('anomalous_maximized')].join('/'));
     await button('改姿势').click();
@@ -350,7 +360,7 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(docked.length,1);
     await stage.waitFor({state:'detached'});
     await loc('#anomalous-container.anomalous-docked:not(.anomalous-maximized)').waitFor();
-    await card('chair').locator('.anomalous-pose-draft svg').waitFor();
+    await card('chair').locator('.anomalous-pose-badge.is-draft').waitFor();
     await page.keyboard.press('Control+z');
     await page.waitForFunction(file => window.app.graph._nodes.some(n => n.type === 'LoadImage' &&
         n.widgets.find(w => w.name === 'image').value === file),original.file);
@@ -365,7 +375,7 @@ export async function exercisePoses(page, { shell, check }) {
     assert.equal(await saved(), 'true/false');
     await card('chair').focus();
     await page.keyboard.press('Escape');
-    await bar.filter({hasText:'还没选姿势'}).waitFor();
+    await bar.filter({hasText:'挑一个姿势'}).waitFor();
     await drop(card('chair'),995,145,true);
     await page.waitForFunction(() => window.app.graph._nodes.filter(n => n.type === 'LoadImage').length === 2);
     assert.equal((await nodes()).at(-1).file, docked[0].file);
@@ -420,7 +430,7 @@ export async function exerciseExchange(page, {shell, check}, origin) {
     const picker = page.locator('#anomalous-pose-panel');
     const file = picker.locator('input.anomalous-pose-file');
     const preview = page.locator('.is-pose-import');
-    const title = picker.locator('.anomalous-pose-use-name');
+    const title = picker.locator('.anomalous-pose-use-head .anomalous-pose-use-name');
     const list = async () => (await (await page.request.get(origin+'/anomalous/poses')).json()).items;
     const start = (await list()).length;
     const png = await page.request.get(origin+'/anomalous/poses/preview?id=wave&w=176&h=256');

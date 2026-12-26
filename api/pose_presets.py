@@ -209,11 +209,21 @@ def summary(pose):
             "preview": "/anomalous/poses/preview?id=" + pose["id"]}
 
 
-def listing(kind="pose"):
-    """The assets of one kind, the built-in poses first: {items, skipped}."""
+def figure(pose):
+    """What a page needs to draw a pose itself: its people, those joints not drawn and the framing."""
+    people = [[point and [round(n, 4) for n in point] for point in person] for person in pose["people"]]
+    return {"people": people, "hidden": pose.get("hidden") or [[] for _ in people], "view": pose.get("view") or {},
+            **({"ratio": pose["ratio"]} if "ratio" in pose else {})}
+
+
+def listing(kind="pose", figures=False):
+    """The assets of one kind, the built-in poses first: {items, skipped}. `figures`: with each skeleton to draw."""
+    def row(pose):
+        return {**summary(pose), **({"figure": figure(pose)} if figures and "people" in pose else {})}
+
     prefix = PREFIXES[kind]
     files = KINDS[prefix][2]
-    rows = [summary(pose) for pose in BUILTINS.values()] if kind == "pose" else []
+    rows = [row(pose) for pose in BUILTINS.values()] if kind == "pose" else []
     root = library(prefix)
     skipped = 0
     if root.is_dir():
@@ -228,7 +238,7 @@ def listing(kind="pose"):
                 skipped += 1
         for name in sorted(names, key=lambda key: (-names[key], key)):
             try:
-                rows.append(summary(read(f"{prefix}:{slug(name)}")))
+                rows.append(row(read(f"{prefix}:{slug(name)}")))
             except (ValueError, OSError, Image.DecompressionBombError):
                 skipped += 1
     return {"items": rows, "skipped": skipped}

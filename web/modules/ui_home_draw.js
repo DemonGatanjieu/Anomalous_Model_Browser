@@ -1,8 +1,8 @@
 /**
  * Home's box, 「想画什么？」: a sentence, 「直接画」 and the picture under it, with no AI app and no canvas to know
  * (draw_here.js does the drawing), or 「交给 AI」, which makes the same sentence a task beside the canvas. The box says
- * what it draws with and lets the user change it: another model, a workflow of theirs, or the canvas in front; a draft of
- * the control library can go in, and the picture follows it. With no model yet it offers to bring one in. Under it, what
+ * what it draws with and lets the user change it: another model, a workflow of theirs, or the canvas in front; a draft, a pose
+ * or a depth map of the control library can go in, and the picture follows it. With no model yet it offers to bring one in. Under it, what
  * this visit drew: the newest large, a press opens it with its settings and workflow; draw again, let the AI go on, or keep
  * it as a workflow to draw with next time.
  */
@@ -11,16 +11,21 @@ import { openActionMenu } from './action_menu.js';
 import { readStarters } from './ai_start_scenes.js';
 import { outputUrl, picturePreview, pictureShown } from './ai_task_view.js';
 import { draw, drawAgain, drawAsWritten, drawBox, drawing, drawnPictures, drawRun, drawWith, readWays, stopDrawing, watchDrawing, wayNow } from './draw_here.js';
-import { translate as t } from './locales_control.js';
+import { kindWords, translate as t } from './locales_control.js';
+import { familyLabel, kindOf, listPoses } from './pose_library.js';
 import { handPicturesToAi, startTask } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
 import { openPictures } from './ui_ai_images.js';
 import { modelThumb, openModelPicker } from './ui_ai_model_pick.js';
 import { openAiTask } from './ui_ai_workbench.js';
+import { coverOf } from './ui_control_tabs.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
 import { draftName, draftPicture, pickDraft } from './ui_draft_pick.js';
+import { createViewScope } from './ui_lifecycle.js';
 import { pickModelFiles } from './ui_model_import.js';
+import { posePicture } from './ui_pose_drawing.js';
+import { poseModels } from './ui_pose_models.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keepPictureWorkflow } from './ui_recipe_drop.js';
 import { openWorkflowPicker } from './ui_workflow_pick.js';
@@ -86,8 +91,17 @@ export function homeDraw(owner) {
     function toAi() {
         const words = drawBox.words.trim(), { draft } = drawBox;
         if (!words && !draft) return openAiTask(owner, null);
-        const note = draft ? t('drawDraftForAi', { draft: t('draftForAi', { name: draftName(draft), id: draft.id }) }) : '';
-        return startTask(owner, { title: words || t('drawDraftTask'), note, switches: { canvas: 'new' } });
+        const kind = draft && kindOf(draft.id), say = kindWords(() => kind);
+        const note = draft ? say('drawDraftForAi', { draft: say('draftForAi', { name: draftName(draft), id: draft.id }) }) + (draft.use?.draft ? t('drawPoseUnsaved') : '') : '';
+        return startTask(owner, { title: words || say('drawDraftTask'), note, switches: { canvas: 'new' } });
+    }
+
+    /** Where to get the control model the pose or depth map lacks. */
+    async function getControl(family) {
+        const kind = kindOf(drawBox.draft?.id), models = poseModels(owner, createViewScope(), () => kind, kindWords(() => kind));
+        const { control } = await listPoses(undefined, kind);
+        models.update(control);
+        models.show(family);
     }
 
     function choices() {
@@ -106,24 +120,26 @@ export function homeDraw(owner) {
         ].filter(Boolean);
     }
 
-    /** The draft to follow: a tile to put one in, or the one in, with an × to take it out. */
+    /** What to follow: a tile to put a draft in, or what is in, with an × to take it out. A pose is changed for another in the library. */
     function drawSlot() {
         const { draft } = drawBox;
-        const open = button('anomalous-draw-draft', '', () => pickDraft(owner, { onPick: put, leave: () => owner.close() }));
-        open.title = t('draftPickHint');
+        const kind = draft ? kindOf(draft.id) : 'draft', say = kindWords(() => kind);
+        const library = () => { owner.controlWish = drawBox.draft || { id: 'pose' }; owner.goTo('poses'); };
+        const open = button('anomalous-draw-draft', '', () => kind === 'draft' ? pickDraft(owner, { onPick: put, onPose: library, leave: () => owner.close() }) : library());
+        open.title = say('draftPickHint');
         if (!draft) {
             open.append(icon('image', 18), el('span', '', t('draftPickAsk')));
             return slot.replaceChildren(open);
         }
-        const img = el('img');
-        img.alt = '';
-        img.src = draftPicture(draft);
+        const img = draft.pose ? posePicture(draft.pose, { close: true }) : el('img');
+        if (!draft.pose) Object.assign(img, { alt: '', src: draftPicture(draft) });
         open.append(img);
-        open.setAttribute('aria-label', `${t('draftPickAsk')}: ${draftName(draft)}`);
+        open.classList.toggle('is-veiled', coverOf(draft) === 'blur');
+        open.setAttribute('aria-label', `${say('draftPickAsk')}: ${draftName(draft)}`);
         const out = button('anomalous-draw-draft-out', '', () => put(null));
         out.append(icon('close', 12));
-        out.title = t('draftPickDrop');
-        out.setAttribute('aria-label', t('draftPickDrop'));
+        out.title = say('draftPickDrop');
+        out.setAttribute('aria-label', say('draftPickDrop'));
         slot.replaceChildren(open, out);
     }
 
@@ -154,6 +170,7 @@ export function homeDraw(owner) {
         } else if (run?.state === 'failed') {
             parts.push(el('span', '', run.untranslated ? run.why : t('drawFailed', { why: plainWhy(run.why) })));
             if (run.untranslated) parts.push(button('anomalous-draw-small', t('drawAsWritten'), drawAsWritten));
+            if (run.lack && drawBox.draft?.use) parts.push(button('anomalous-draw-small', t('poseModuleGet'), () => getControl(familyLabel(run.lack))));
         } else if (drawing()) {
             const known = run.state === 'drawing' && run.share != null;
             const line = el('span', 'anomalous-draw-track');

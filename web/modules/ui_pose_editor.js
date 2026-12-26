@@ -191,9 +191,9 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         // A built-in pose has one way to keep a change; one of the user's own has two, "Save" first.
         saveAs.className = pose.revision ? 'anomalous-pose-quiet' : 'anomalous-pose-secondary';
         if (session.history.length || session.future.length) {
-            const preview = dirty ? stageCopy(stage, 'anomalous-pose-draft') : null;
-            preview?.querySelectorAll('circle[opacity="0.24"]').forEach(dot => dot.remove());
-            drafts.set(pose.id, { ...session, preview });
+            // The library draws a changed skeleton itself; a picture moved about is shown as it lies on the stage.
+            const preview = dirty && !pose.people ? stageCopy(stage, 'anomalous-pose-draft') : null;
+            drafts.set(pose.id, { ...session, dirty, preview });
         } else drafts.delete(pose.id);
         onDraft(pose.id);
     }

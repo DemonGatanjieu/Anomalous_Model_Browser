@@ -189,7 +189,7 @@ export async function exerciseControl(page, { shell, check }, origin) {
     await page.setViewportSize({ width: 1366, height: 790 });
 
     await open();
-    assert.match(await loc('#anomalous-pose-panel').innerText(), /从图片提取/);
+    assert.match(await loc('#anomalous-pose-panel').innerText(), /从照片提取姿势/);
     // Two steps the canvas could take back: no key pressed in the editor may take one.
     for (const title of ['one', 'two']) await page.evaluate(title => {
         const note = window.LiteGraph.createNode('Note');
@@ -217,7 +217,7 @@ export async function exerciseControl(page, { shell, check }, origin) {
     await tab('depth').click();
     await loc('.anomalous-pose-empty').filter({ hasText: '还没有深度图' }).waitFor();
     assert.equal(await loc('.anomalous-pose-chips').isVisible(), false);
-    assert.match(await loc('.anomalous-pose-use').innerText(), /还没选深度图/);
+    assert.match(await loc('.anomalous-pose-use').innerText(), /深度图有什么用/);
     await check('#anomalous-pose-panel');
     const bytes = [...await photo(page)];
     await loc('.anomalous-pose-grid').evaluate((grid, bytes) => {

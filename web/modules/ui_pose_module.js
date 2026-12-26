@@ -47,16 +47,14 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
     /** Wiring up pose control is chosen (its model may be gone). */
     const wiring = () => ['module', 'missing'].includes(mode());
 
-    /** The chip says what placing does, in words, then the model's short name; a swap changes the image alone. */
+    /** The chip names the model placing brings, or says none is; a swap changes the image alone. */
     function paint() {
         const now = loading ? 'loading' : swapping ? 'swap' : mode();
-        for (const {chip, name, kind} of chips) {
+        for (const {chip, name} of chips) {
             chip.disabled = loading;
             chip.classList.toggle('is-missing', now === 'missing');
-            name.textContent = {loading:t('poseChecking'), swap:t('poseModuleChipSwap'), missing:t('poseModuleGone'),
-                module:t('poseModuleChipAuto'), image:t('poseModuleImage')}[now];
-            kind.textContent = now === 'module' ? linesOf(choice)[0] : now === 'swap' ? t('poseModuleChipSwapHint') : '';
-            kind.hidden = !kind.textContent;
+            name.textContent = now === 'module' ? linesOf(choice)[0]
+                : t({loading:'poseUseChecking', swap:'poseModuleChipSwap', missing:'poseModuleGone', image:'poseModuleChipNone'}[now]);
             chip.title = now === 'module' ? [nameOf(choice), choice.family, choice.model].filter(Boolean).join('\n')
                 : now === 'swap' ? t('poseModuleSwapNote') : now === 'missing' ? t('poseModuleMissing') : t('poseModuleImageHint');
         }
@@ -262,9 +260,9 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
         node.setAttribute('aria-haspopup','dialog');
         node.setAttribute('aria-expanded','false');
         const name = el('strong','name');
-        const kind = el('small','kind');
-        node.append(icon('blocks',15), name, kind, icon('chevronDown',14));
-        const entry = {chip:node, name, kind};
+        const label = Object.assign(document.createElement('span'), {className:'anomalous-pose-row-label', textContent:t('poseModuleRow')});
+        node.append(label, name, icon('chevronDown',14));
+        const entry = {chip:node, name};
         chips.add(entry);
         node.onclick = () => menu(entry);
         paint();
@@ -286,6 +284,6 @@ export function poseModuleControl({scope, active, showLack, problemText, onChang
 
     scope.listen(window,'focus',() => void refresh(true));
     return {chip, mode, open, refresh, swapping: setSwapping,
-        state: () => ({mode: mode(), choice, family, problem, count: choices.filter(row => row.family === family).length,
+        state: () => ({mode: mode(), choice, family, problem, any: choices.length > 0, count: choices.filter(row => row.family === family).length,
             short: choice ? linesOf(choice)[0] : ''})};
 }

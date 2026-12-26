@@ -20,7 +20,7 @@ export async function askDraft(owner, leave) {
 
 /** `leave()`: closes a window that would stand over the AI's task; `onImport()`: choose a file; `onScene()`: a 3D scene came; `then`: what to
  * do once there is one. */
-export function draftEmpty({ owner, leave, onImport, onScene, then = t('draftEmptyThen', { go: t('poseUseGo_draft') }) }) {
+export function draftEmpty({ owner, leave, onImport, onScene, then = t('draftEmptyThen', { go: t('draftDrawGo') }) }) {
     const starts = el('div', 'anomalous-draft-starts');
     for (const [name, iconName, run] of [['ai', 'sparkle', () => askDraft(owner, leave)], ['file', 'image', onImport], ['stage', 'clapper', () => openStageConnect(onScene)]]) {
         const card = button('anomalous-draft-start', undefined, run);
