@@ -97,7 +97,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const stage = el('div', 'anomalous-pose-stage');
     const under = poseTrace(stage, { t, tool, say, onChange: () => { if (session) draw(); } });
     const act = () => { draw(); stage.focus({ preventScroll: true }); };
-    const editor = poseStage(stage, change, { onDraw: under.place, onChoose: () => { if (session) drawChosen(); } });
+    const editor = poseStage(stage, change, { onDraw: under.place, fixed: under.fits, onChoose: () => { if (session) drawChosen(); } });
     const crowd = peopleRow({ t, tool, stage: editor, change, act });
     const parts = partsColumn({ t, stage: editor, act });
     const hint = el('p', 'anomalous-pose-editor-hint');
@@ -143,7 +143,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     }
     /** Everybody's bones back in proportion; as opened is the measure while the people are the same ones. */
     function setRight() {
-        const { people } = session.pose, opened = session.original.people;
+        const { people } = session.pose, shape = ratio(session.original) / ratio(session.pose); // the frame may have become the picture's since
+        const opened = session.original.people.map(p => p.map(q => q && [q[0] * shape, q[1]]));
         const right = people.map((p, i) => evenOut(p, ratio(session.pose), opened.length === people.length ? opened[i] : null));
         const count = right.reduce((sum, { changed }) => sum + changed, 0);
         change(p => { p.people = right.map(({ person }) => person); });

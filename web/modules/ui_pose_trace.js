@@ -63,6 +63,8 @@ export function poseTrace(stage, { t, tool, onChange, say }) {
             id = next;
             entry = photoOf(id);
         },
+        /** Whether a picture lies here that fits the pose's own frame. */
+        fits: () => Boolean(entry && !entry.still),
         /** With every drawing of the stage, gestures included. */
         place(pose) {
             if (!entry || !shown || !pose.people) return photo.remove();

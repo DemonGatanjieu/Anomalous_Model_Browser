@@ -412,7 +412,7 @@
   server) finds what a pose or depth node on the canvas already gave, so keeping it runs nothing. `control_photos.js`
   remembers, in the page's memory only, the picture behind a pose; `ui_pose_trace.js` lays it (or one the user picks) under
   the figure in the editor, and `ui_pose_stage.js` stageCopy leaves it out of every copy. `pose_people.js` (no page) adds
-  and removes whole people, for the People row of `ui_pose_people.js`, and fits them into a picture of another shape. A skeleton
+  and removes whole people, for the People row of `ui_pose_people.js`, and fits them into a picture of another shape; an edit that reaches past the frame a smaller pose lies in makes the whole picture its frame (`inPicture`), except over the photo it was read from, which fits the old one. A skeleton
   on the canvas is taken back by `editPlaced` (`ui_control_extract.js`, the canvas menu) or the library's own button, through
   `placedPose` (`pose_library.js`) and `GET /anomalous/poses/placed`; the change is aimed at that node (`swapAt`, `pose_use.js`). Styles:
   `styles/86-control-library.css`. Drafts: `draft_svg.js` draws an SVG always through an `<img>` (for the server, which

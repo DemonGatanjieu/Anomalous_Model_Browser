@@ -79,6 +79,25 @@ const [stand, r] = figure('relaxed');
     near(span(out, 3, 4, r), span(stand, 6, 7, r), 1e-6, 'the forearm');
     near(span(moveBody(short, 4, by(short, 4, .01, 0, r), r), 3, 4, r), span(short, 3, 4, r), 1e-6, 'within reach it stays');
 }
+{   // A knee folded up on the chest with the foot out to the side: it comes down when pulled, the foot staying about where it is.
+    const joints = { 0: [330, 314], 1: [334, 367], 2: [290, 379], 5: [380, 372], 8: [323, 572], 9: [224, 671], 10: [271, 846], 11: [380, 572], 12: [389, 433], 13: [537, 351] };
+    const wide = 729 / 1065, folded = Array.from({ length: 18 }, (_, i) => joints[i] ? [joints[i][0] / 729, joints[i][1] / 1065] : null);
+    const at = (x, y) => [x / 729, y / 1065], down = moveBody(folded, 12, at(505, 508), wide);
+    lengthsKept(folded, down, wide, [[8, 9], [9, 10], [12, 13]]);
+    near(down[12][1] * 1065, 508, 2, 'the knee');
+    assert.ok(Math.hypot((down[13][0] - folded[13][0]) * 729, (down[13][1] - folded[13][1]) * 1065) < 15, 'the foot stays');
+    // Pulled by the foot, up high, the knee leaves the chest; below the hips it stays on its side of the leg.
+    const high = moveBody(folded, 13, at(600, 450), wide), low = moveBody(folded, 13, at(540, 800), wide);
+    lengthsKept(folded, high, wide, [[11, 12], [12, 13]]);
+    near(high[13][0] * 729, 600, 1e-6, 'the foot');
+    assert.ok(high[12][1] * 1065 > 540, 'out of the way of the body');
+    near(low[13][1] * 1065, 800, 1e-6, 'the foot');
+    assert.ok(low[12][0] * 729 > 480 && low[12][1] * 1065 > 572, 'the knee is below the hip');
+    // An elbow pulled out: the hand as near to where it was as the forearm lets it.
+    const elbow = moveBody(stand, 3, by(stand, 3, -.08, -.04, r), r);
+    lengthsKept(stand, elbow, r, [[3, 4], [5, 6], [6, 7]]);
+    near(span([elbow[4], stand[4]], 0, 1, r), Math.abs(span([elbow[3], stand[4]], 0, 1, r) - span(stand, 3, 4, r)), 1e-6, 'the hand');
+}
 {   // A foot in the air goes along with the body, a half figure moves as one.
     const [leap, wide] = figure('jump'), low = moveBody(leap, 8, by(leap, 8, 0, .05, wide), wide);
     const [air, ground] = leap[10][1] < leap[13][1] ? [10, 13] : [13, 10];

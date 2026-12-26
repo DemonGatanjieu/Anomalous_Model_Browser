@@ -2,7 +2,7 @@
  * The people of one pose, as whole figures: add, remove, move and scale (no page, no server). Points are the pose's own
  * normalized ones, so a figure never leaves its frame and the server takes whatever comes out.
  */
-import { clamp, ratio } from './pose_geometry.js';
+import { clamp, frame, ratio } from './pose_geometry.js';
 import { MAX_PEOPLE, aspectFor } from './pose_exchange.js';
 
 const SMALLEST = .08;  // of the frame's height
@@ -43,6 +43,29 @@ export function reframed(pose, width, height) {
     const from = ratio(pose), to = width / height, size = Math.min(1, to / from);
     const people = pose.people.map(person => person.map(p => p && [tidy(.5 + (p[0] - .5) * size * from / to), tidy(.5 + (p[1] - .5) * size)]));
     return { ...pose, people, ratio: to, aspect: aspectFor(to), view: { ...pose.view, width, height }, width, height };
+}
+
+/**
+ * `edit(pose)` with all of the picture to move in. A pose made smaller, or of another shape than its picture, lies in a frame of
+ * its own inside it that nobody sees: when the edit goes past that one, the picture becomes the frame, everybody looking as they did.
+ */
+export function inPicture(pose, edit) {
+    const { width, height, flip } = pose.view, box = frame(pose), framed = people => people.flat().every(p => !p || p.every(n => n >= -1e-9 && n <= 1 + 1e-9));
+    const wide = pose.people.map(person => person.map(p => {
+        const [x, y] = p ? box.project(p) : [];
+        return p && [flip ? 1 - x / width : x / width, y / height];
+    }));
+    const covered = box.x < 1 && box.y < 1 && box.x + box.w > width - 1 && box.y + box.h > height - 1, next = structuredClone(pose);
+    if (covered || !framed(wide)) {
+        edit(next);
+        return next;
+    }
+    Object.assign(next, { people: structuredClone(wide), ratio: width / height, aspect: aspectFor(width / height) });
+    Object.assign(next.view, { scale: 1, offset_x: 0, offset_y: 0 });
+    edit(next);
+    const back = next.people.map((person, n) => person.map((p, i) => p && (p.every((v, k) => v === wide[n][i][k]) ? pose.people[n][i]
+        : box.unproject([(flip ? 1 - p[0] : p[0]) * width, p[1] * height]))));
+    return framed(back) ? { ...structuredClone(pose), people: back.map(person => person.map(p => p && p.map(n => clamp(n, 0, 1)))) } : next;
 }
 
 /** One person always stays. */

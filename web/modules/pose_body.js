@@ -1,7 +1,8 @@
 /**
  * Dragging a joint the way a body moves (no page). Bones keep their length, what hangs on a joint comes along, and the
  * head and shoulders stop where a neck and a spine do. A limb pointing at the viewer looks short, so it may be pulled out
- * to the length of the other side's. A flat figure does not say which way it faces, so a knee may bend either way.
+ * to the length of the other side's. A flat figure does not say which way it faces, so a knee may bend either way, but
+ * a foot pulled up high never folds it past the chest.
  * One point alone, pulled anywhere, is pose_geometry.js movePoint. Points here are [x * aspect, y], equal units.
  *
  * Several joints together move, turn and grow as what they are part of: an arm about its shoulder, a leg about its hip, the
@@ -23,6 +24,7 @@ const LIMBS = [[2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]];
 /** The parts one takes hold of together. An arm or a leg is the figure's own here; partsOf says which side it shows on. */
 const PARTS = { body: Array.from({ length: 18 }, (_, i) => i), head: HEAD, upper: UPPER };
 const NECK_TILT = 45, SHOULDER_TILT = 35;  // degrees from straight
+const FOLDED = 50 * Math.PI / 180;  // a thigh closer than this to the way up to the neck lies on the chest
 
 const less = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -50,7 +52,7 @@ function full(p, to) {
     return Math.max(bone(p, to), Math.min(bone(p, other), usual * LONGEST * torso(p)));
 }
 
-/** Two bones of lengths `a` and `b` from `root` to as near `target` as they get, bent to the side they were. */
+/** Two bones of lengths `a` and `b` from `root` to as near `target` as they get, bent to the side they were (0 when straight: `side`). */
 function solve(root, joint, end, target, side, a, b) {
     if (Math.min(a, b) < 1e-6) return [joint, end];
     const away = distance(root, target);
@@ -73,6 +75,16 @@ function reach(p, end, to, side) {
         b += part * (full(p, end) - b);
     }
     return solve(root, p[end - 1], p[end], to, side, a, b);
+}
+
+/** The foot pulled up above the hips: a knee that would fold past the chest goes to the other side of the leg, out of the way. */
+function lift(p, foot, to, side) {
+    const bent = reach(p, foot, to, side), hip = p[foot - 2], hips = hipsOf(p), up = p[1] && hips && less(p[1], hips);
+    if (!up || distance(to, p[foot]) < 1e-9) return bent;
+    const [rise, across] = [less(bent[1], hip), less(bent[0], hip)], off = knee => Math.abs(angleOf(up, less(knee, hip)));
+    if (rise[0] * up[0] + rise[1] * up[1] <= 0 || off(bent[0]) >= FOLDED) return bent;
+    const turn = 2 * angleOf(across, rise), other = turned(bent[0], hip, turn);
+    return off(other) > off(bent[0]) ? [other, bent[1]] : bent;
 }
 
 /** The joints that go along by `by`. */
@@ -126,11 +138,14 @@ function bend(p, index, to) {
         const centre = p[0] || face.map(i => p[i]).reduce(plus).map(n => n / face.length);
         spin(HEAD, p[1], held(angleOf(up, less(centre, p[1])), angleOf(less(p[index], p[1]), less(to, p[1])), NECK_TILT));
     } else if (index === 2 || index === 5) return shoulders(p, index, to);
-    else if ([4, 7, 10, 13].includes(index) && p[index - 2]) [next[index - 1], next[index]] = reach(p, index, to, [4, 13].includes(index) ? 1 : -1);
+    else if ([4, 7, 10, 13].includes(index) && p[index - 2]) [next[index - 1], next[index]] = (index > 7 ? lift : reach)(p, index, to, [4, 13].includes(index) ? 1 : -1);
     else {
         const own = bone(p, index), away = distance(to, parent);
         next[index] = turned(p[index], parent, angleOf(less(p[index], parent), less(to, parent)), clamp(away, own, full(p, index)) / own);
-        carry(p, next, hanging(index), less(next[index], p[index]));
+        // The hand or foot stays where it is, as near as its bone lets it.
+        const [end] = hanging(index), left = p[end] ? distance(p[end], next[index]) : 0;
+        if (left > 1e-6) next[end] = plus(next[index], less(p[end], next[index]).map(n => n * bone(p, end) / left));
+        else carry(p, next, hanging(index), less(next[index], p[index]));
     }
     return next;
 }

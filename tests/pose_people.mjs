@@ -1,7 +1,7 @@
 /** People of one pose as whole figures (web/modules/pose_people.js), and the picture behind a pose (control_photos.js). */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addPerson, bounds, corners, movePerson, personAt, pulled, reframed, removePerson, scalePerson } from '../web/modules/pose_people.js';
+import { addPerson, bounds, corners, inPicture, movePerson, personAt, pulled, reframed, removePerson, scalePerson } from '../web/modules/pose_people.js';
 import { frame, ratio } from '../web/modules/pose_geometry.js';
 import { photoOf, rememberPhoto, sharePhoto } from '../web/modules/control_photos.js';
 
@@ -25,6 +25,23 @@ for (const id of ['wave', 'companions', 'crouch']) {
     while (pose.people.length < 8) addPerson(pose, 0);
     assert.equal(addPerson(pose, 3), 3, 'a ninth is not added');
     assert.deepEqual([pose.people.length, pose.hidden.length, inFrame(pose)], [8, 8, true]);
+}
+
+// Made smaller, a figure may still reach all over its picture. Within its own frame nothing else changes; past it the picture is the
+// frame, and everybody looks as they did.
+for (const flip of [false, true]) {
+    const pose = open('companions'), small = { ...pose, view: { ...pose.view, scale: .6, flip, offset_x: .1 } };
+    const shown = p => p.people.map(person => person.map(q => q && frame(p).project(q)));
+    const pull = to => inPicture(small, p => { p.people[0] = p.people[0].map((q, i) => i === 4 ? frame(p).unproject(to) : q); });
+    const before = JSON.stringify(small), [x, y] = shown(small)[0][4], little = pull([x + 3, y - 3]), far = pull([1200, 20]);
+    assert.equal(JSON.stringify(small), before, 'a copy');
+    assert.deepEqual([little.view, little.ratio, little.people[1]], [small.view, small.ratio, small.people[1]]);
+    assert.deepEqual([far.view.scale, far.view.offset_x, far.view.flip, inFrame(far)], [1, 0, flip, true]);
+    for (const [next, to] of [[little, [x + 3, y - 3]], [far, [1200, 20]]]) shown(next).forEach((person, n) => person.forEach((q, i) =>
+        q && q.forEach((v, k) => near(v, n === 0 && i === 4 ? to[k] : shown(small)[n][i][k], 1e-6))));
+    // Larger than the picture, or somebody outside it: the frame stays.
+    const large = { ...pose, view: { ...pose.view, scale: 1.4 } };
+    assert.deepEqual(inPicture(large, () => {}), large);
 }
 
 // The same people in a picture of another shape: as they stood, no wider or thinner, whole.

@@ -5,7 +5,7 @@
  */
 import { clamp, frame, ratio, toggleHidden } from './pose_geometry.js';
 import { moveJoints, partsOf, pivotOf, sizeJoints, turnJoints } from './pose_body.js';
-import { personAt, pulled } from './pose_people.js';
+import { inPicture, personAt, pulled } from './pose_people.js';
 import { previewUrl, previewSize } from './pose_library.js';
 import { drawBodies, drawPerson, svg } from './ui_pose_drawing.js';
 import { drawGroup, groupShape, handleAt, inShape, turnedShape } from './ui_pose_group.js';
@@ -27,8 +27,8 @@ export function stageCopy(stage, className) {
 }
 
 /** `readOnly`: a picture only (the preview), without focus, gestures or keys. `onDraw(pose)`: after every drawing.
- * `onChoose()`: other joints are chosen. */
-export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, onChoose = () => {} } = {}) {
+ * `onChoose()`: other joints are chosen. `fixed()`: the pose keeps its own frame, for the picture under it to fit. */
+export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, onChoose = () => {}, fixed = () => false } = {}) {
     const layer = svg('svg', {role:'img', 'aria-label':t('poseDragHint')});
     const image = document.createElement('img');
     image.className = 'anomalous-pose-stage-img';
@@ -108,15 +108,21 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, 
         return { view, at: box.unproject(view), near: point => off(box.project(point)), off };
     }
 
-    /** `joints` by (`dx`, `dy`) of the picture; without any, the framing moves instead. */
+    /** A copy of `pose` with `edit` made to it. */
+    function edited(pose, edit) {
+        if (!fixed()) return inPicture(pose, edit);
+        const next = structuredClone(pose);
+        edit(next);
+        return next;
+    }
+
+    /** `pose` with `joints` moved by (`dx`, `dy`) of the picture; without any, the framing moves instead. */
     function shift(pose, joints, dx, dy, joint = null) {
-        if (!joints.size) {
-            pose.view.offset_x = clamp(pose.view.offset_x + dx, -.5, .5);
-            pose.view.offset_y = clamp(pose.view.offset_y + dy, -.3, .3);
-            return;
-        }
-        const box = frame(pose), by = [(pose.view.flip ? -dx : dx) * pose.view.width / box.w, dy * pose.view.height / box.h];
-        pose.people[active] = moveJoints(pose.people[active], joints, by, ratio(pose), { held: joint, free });
+        if (!joints.size) return { ...pose, view: { ...pose.view, offset_x: clamp(pose.view.offset_x + dx, -.5, .5), offset_y: clamp(pose.view.offset_y + dy, -.3, .3) } };
+        return edited(pose, next => {
+            const box = frame(next), by = [(next.view.flip ? -dx : dx) * next.view.width / box.w, dy * next.view.height / box.h];
+            next.people[active] = moveJoints(next.people[active], joints, by, ratio(next), { held: joint, free });
+        });
     }
 
     const api = {
@@ -156,7 +162,7 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, 
         const at = spot(event), shape = shapeNow();
         const take = what => {
             stage.setPointerCapture(event.pointerId);
-            grab = {id:event.pointerId, x:event.clientX, y:event.clientY, at:at.at, from:at.view, pose:current, rect:stage.getBoundingClientRect(), shape, ...what};
+            grab = {id:event.pointerId, x:event.clientX, y:event.clientY, from:at.view, pose:current, rect:stage.getBoundingClientRect(), shape, ...what};
             draw(current);
         };
         if (!current.people) return take({ view:true });
@@ -197,18 +203,16 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, 
         layer.append(svg('rect', { class:'anomalous-pose-group-box is-band', x:left, y:top, width:right - left, height:bottom - top, 'vector-effect':'non-scaling-stroke' }));
     }
     function pull(event) {
-        const { pose, handle, shape, at, from, rect } = grab, next = structuredClone(pose);
-        if (handle === 'turn') {
-            const to = spot(event, grab).view, [x, y] = shape.pivot;
-            const angle = Math.atan2(to[1] - y, to[0] - x) - Math.atan2(from[1] - y, from[0] - x);
-            next.people[active] = turnJoints(pose.people[active], held(), pose.view.flip ? -angle : angle, ratio(pose), free);
-            return draw(next, turnedShape(shape, angle));
-        }
-        if (handle !== undefined) {
-            const anchor = frame(pose).unproject(shape.corners[(handle + 2) % 4]);
-            next.people[active] = sizeJoints(pose.people[active], held(), pulled(anchor, at, spot(event, grab).at, ratio(pose)), anchor, ratio(pose), free);
-        } else shift(next, grab.view ? new Set() : held(), (event.clientX - grab.x) / rect.width, (event.clientY - grab.y) / rect.height, grab.joint);
-        draw(next);
+        const { pose, handle, shape, from, rect } = grab, turning = handle === 'turn';
+        if (handle === undefined) return draw(shift(pose, grab.view ? new Set() : held(), (event.clientX - grab.x) / rect.width, (event.clientY - grab.y) / rect.height, grab.joint));
+        const to = spot(event, grab).view, [x, y] = shape.pivot, angle = Math.atan2(to[1] - y, to[0] - x) - Math.atan2(from[1] - y, from[0] - x);
+        const next = edited(pose, p => {
+            const own = p.people[active], aspect = ratio(p), box = frame(p);
+            if (turning) return void (p.people[active] = turnJoints(own, held(), p.view.flip ? -angle : angle, aspect, free));
+            const anchor = box.unproject(shape.corners[(handle + 2) % 4]);
+            p.people[active] = sizeJoints(own, held(), pulled(anchor, box.unproject(from), box.unproject(to), aspect), anchor, aspect, free);
+        });
+        draw(next, turning ? turnedShape(shape, angle) : null);
     }
     stage.onpointermove = event => {
         if (!grab) {
@@ -243,7 +247,8 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, 
         event.preventDefault();
         event.stopPropagation();
         const delta = event.shiftKey ? 10 : 1;
-        change(p => shift(p, held(), direction[0]*delta/current.view.width, direction[1]*delta/current.view.height));
+        const next = shift(current, held(), direction[0]*delta/current.view.width, direction[1]*delta/current.view.height);
+        change(p => Object.assign(p, next));
     };
     return api;
 }

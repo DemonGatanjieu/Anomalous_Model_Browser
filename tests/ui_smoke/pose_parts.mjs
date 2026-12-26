@@ -67,6 +67,28 @@ export async function exercisePoseParts(page, { shell, check }) {
     assert.ok(smaller[10][1] - smaller[0][1] < before[10][1] - before[0][1] - 20, 'a corner makes the whole figure smaller');
     await page.keyboard.press('Control+z');
     assert.deepEqual(await at(), before);
+    // Smaller, its foot still reaches past the frame it lies in, which nobody sees; a knee pulled up on the chest comes down again.
+    const size = panel.locator('.anomalous-pose-slider input[type=range]').first(), dot = i => stage.locator(`[data-joint="${i}"]`);
+    await page.keyboard.press('Escape');
+    await size.fill('0.6');
+    const little = await at(), unit = (await stage.boundingBox()).width / 832;
+    await drag(dot(13), 262 * unit, -270 * unit);
+    const wide = await at();
+    assert.ok(wide[13][0] > 832 * .8 + 30, 'the foot is at ' + wide[13]);
+    assert.deepEqual(moved(little, wide).filter(i => i < 12), []);
+    assert.equal(await size.inputValue(), '1', 'as it is now is its size');
+    await drag(dot(12), -130 * unit, -150 * unit);
+    const up = await at();
+    assert.ok(up[12][1] < up[11][1] - 60, 'the knee is up');
+    await check('#anomalous-pose-panel');
+    await drag(dot(12), 90 * unit, 250 * unit);
+    const down = await at();
+    assert.ok(down[12][1] > down[11][1] + 60, 'and down');
+    assert.ok(Math.hypot(down[13][0] - up[13][0], down[13][1] - up[13][1]) < Math.hypot(down[12][0] - up[12][0], down[12][1] - up[12][1]) * .7, 'the foot stays about where it was');
+    await check('#anomalous-pose-panel');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
+    assert.deepEqual(await at(), before);
+    await page.keyboard.press('Control+Shift+z');
     await button('返回').click();
     await card('blank').locator('.anomalous-pose-badge.is-draft').waitFor();
     // Named in place and saved with Ctrl+S; renamed after, it is the same pose.
