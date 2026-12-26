@@ -1,239 +1,53 @@
-/** The current-node panel (Node Assistant): the selected node's model actions (change it,
- * insert a LoRA), model cards with their history (a LoRA's with its word packs, ui_lora_words_card.js), its picture size and video length (ui_node_size.js),
- * its prompt boxes with translation (ui_node_prompts.js) and its parameters (ui_node_parameters.js). */
+/**
+ * The current-node panel (Node Assistant): what the selected node is, then what can be done with it: a LoRA beside it,
+ * the models it loads (ui_node_model_card.js), its picture size and video length (ui_node_size.js), its prompts
+ * (ui_node_prompts.js) and the values saved for its type (ui_node_parameters.js). It follows the canvas: the node
+ * selected, and another model put in the node.
+ */
 
+import { api } from "../../../scripts/api.js";
 import { app } from "../../../scripts/app.js";
 import { translate as t } from "./locales.js";
 import { loraInsertionCapabilities, planLoraInsertion } from "./graph_splice.js";
-import { MODEL_FILE_PATTERN, formatModelTypeLabel, inferPickerModelType } from "./model_picker.js";
+import { MODEL_FILE_PATTERN } from "./model_picker.js";
 import { findModelComboWidget, getNativeWidgetValues } from "./ui_node_model_picker.js";
+import { renderModelCard } from "./ui_node_model_card.js";
 import { renderNodeParameters } from "./ui_node_parameters.js";
 import { renderNodePrompts } from "./ui_node_prompts.js";
 import { renderNodeSize } from "./ui_node_size.js";
-import { modelName, followModelNames } from "./model_names.js";
-import { modelNameSwitch } from "./ui_model_name_switch.js";
 import { anomalousAlert } from "./ui_dialog.js";
-import { renderLoraWordsCard } from "./ui_lora_words_card.js";
 import { createCanvasHintReturnBar } from "./ui_canvas_node_hint.js";
-import { markModelVeil } from "./media_veils.js";
+import { button, el } from "./ui_dom.js";
 
-const WORD_PACK_TYPES = new Set(['loras', 'checkpoints', 'unet', 'diffusion_models', 'unet_gguf']);
+/** Follows the canvas's selection while the panel is shown (once for the page). */
+function hookSelection(owner) {
+    if (owner._assistantPanelHooked) return;
+    owner._assistantPanelHooked = true;
+    const shown = () => owner.assistantPanel && owner.assistantPanel.style.display !== 'none';
+    const { onNodeSelected, onNodeDeselected } = app.canvas;
+    app.canvas.onNodeSelected = function (node) {
+        onNodeSelected?.apply(this, arguments);
+        if (shown()) owner.diagnoseNode(node);
+    };
+    app.canvas.onNodeDeselected = function () {
+        onNodeDeselected?.apply(this, arguments);
+        if (shown()) owner.diagnoseNode(Object.values(app.canvas.selected_nodes || {})[0] || null);
+    };
+}
 
 export function initAssistantPanel() {
-        this.assistantPanelInitialized = true;
-        this.assistantPanel.innerHTML = '';
-        this.assistantPanel.style.padding = '0';
-        this.assistantPanel.style.overflow = 'hidden';
-
-if (!this._assistantPanelHooked) {
-            this._assistantPanelHooked = true;
-            const self = this;
-            const originalOnSelected = app.canvas.onNodeSelected;
-            app.canvas.onNodeSelected = function (node) {
-                if (originalOnSelected) originalOnSelected.apply(this, arguments);
-                if (self.assistantPanel && self.assistantPanel.style.display !== 'none') {
-                    self.diagnoseNode(node);
-                }
-            };
-            const originalOnDeselected = app.canvas.onNodeDeselected;
-            app.canvas.onNodeDeselected = function (node) {
-                if (originalOnDeselected) originalOnDeselected.apply(this, arguments);
-                if (self.assistantPanel && self.assistantPanel.style.display !== 'none') {
-                    const stillSelected = Object.values(app.canvas.selected_nodes || {});
-                    if (stillSelected.length > 0) self.diagnoseNode(stillSelected[0]);
-                    else self.diagnoseNode(null);
-                }
-            };
-        }
-
-        const placeholder = document.createElement('div');
-        placeholder.id = 'anomalous-assistant-placeholder';
-        placeholder.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;color:var(--amb-text-dim);font-size:15px;gap:12px;padding:40px;text-align:center;';
-        placeholder.innerHTML = `<div style="font-size:48px;">🤖</div><div>${t('assistantSelectNode')}</div>`;
-        this.assistantPanel.appendChild(placeholder);
-
-        const nodeContent = document.createElement('div');
-        nodeContent.id = 'anomalous-assistant-node-content';
-        nodeContent.style.cssText = 'display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden;';
-        this.assistantPanel.appendChild(nodeContent);
-    }
-
-export function renderAssistantModelCard(node, w, container) {
-        const val = w.value;
-        const filename = val.split(/[\\/]/).pop();
-        const pickerType = inferPickerModelType(node, w);
-
-        const wrapper = document.createElement('div');
-        wrapper.className = 'anomalous-node-model';
-
-        // Preview image
-        const previewBox = document.createElement('div');
-        previewBox.className = 'anomalous-node-model-cover';
-        previewBox.innerHTML = `<span style="color:var(--amb-lt-muted,#444);font-size:13px;">${t('doctorLoadingPreview')}</span>`;
-        wrapper.appendChild(previewBox);
-
-        // Name and path
-        const identityRow = document.createElement('div');
-        identityRow.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:0 3px;';
-        const identityCopy = document.createElement('div');
-        identityCopy.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;';
-        const nameEl = document.createElement('div');
-        nameEl.style.cssText = 'color:var(--amb-lt-text,#fff);font-weight:750;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        nameEl.title = val;
-        let shownMeta = null; // AMB's name and version once find_model answers; the file's own name until then
-        const paintName = () => { nameEl.textContent = modelName(shownMeta, filename); };
-        paintName();
-        followModelNames(nameEl, paintName);
-        const pathEl = document.createElement('div');
-        pathEl.style.cssText = 'color:var(--amb-text-dim);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        pathEl.title = val;
-        pathEl.innerText = val;
-        const modelTypeBadge = document.createElement('span');
-        modelTypeBadge.textContent = pickerType.label;
-        modelTypeBadge.style.cssText = 'padding:5px 8px;border-radius:999px;background:color-mix(in srgb, var(--amb-link) 10%, transparent);border:1px solid color-mix(in srgb, var(--amb-link) 22%, transparent);color:var(--amb-link);font-size:9px;font-weight:750;white-space:nowrap;';
-        identityCopy.append(nameEl, pathEl);
-        identityRow.append(identityCopy, modelTypeBadge);
-        wrapper.appendChild(identityRow);
-
-        // High-frequency model profile button sits right under the name, before word packs and works.
-        const actionRow = document.createElement('div');
-        actionRow.className = 'anomalous-node-model-actions';
-        const profileBtn = document.createElement('button');
-        profileBtn.type = 'button';
-        profileBtn.className = 'anomalous-node-model-profile';
-        profileBtn.textContent = t('doctorProfile');
-
-        actionRow.append(profileBtn, modelNameSwitch('anomalous-node-model-names'));
-        wrapper.appendChild(actionRow);
-
-        // Metadata zone (populated async)
-        const metaZone = document.createElement('div');
-        metaZone.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
-        wrapper.appendChild(metaZone);
-        container.appendChild(wrapper);
-
-        // Async: load preview + metadata
-        fetch(`/anomalous/find_model?search=${encodeURIComponent(val.replace(/\\/g, '/'))}&folder_types=${pickerType.folderTypes.join(',')}`)
-            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-            .then(d => {
-                // Preview
-                if (d.status === 'success' && d.model && d.model.preview_url) {
-                    previewBox.innerHTML = '';
-                    markModelVeil(previewBox, d.model); // set to 「不显示」 or hidden by hand: only its name shows
-                    const pu = d.model.preview_url;
-                    const isVid = /\.(mp4|webm)(?:$|\?|&|#)/i.test(pu);
-if (isVid) {
-                        const vid = document.createElement('video');
-                        vid.src = pu; vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
-                        vid.style.cssText = 'width:100%;height:100%;object-fit:contain;';
-                        previewBox.appendChild(vid);
-                    } else {
-                        const img = document.createElement('img');
-                        img.src = pu;
-                        img.style.cssText = 'width:100%;height:100%;object-fit:contain;';
-                        previewBox.appendChild(img);
-                    }
-                } else {
-                    previewBox.innerHTML = `<span style="color:var(--amb-lt-muted,#444);font-size:13px;">${t('doctorNoPreview')}</span>`;
-                }
-
-                // Profile button links to detail
-                if (d.status === 'success' && d.model) {
-                    profileBtn.onclick = () => {
-                        this.assistantPanel.style.display = 'none';
-                        this.currentType = d.type;
-                        this.currentPathIdx = d.path_idx;
-                        this.currentSubfolder = d.subfolder;
-                        this.historyStack = this.historyStack || [];
-                        this.historyStack.push({ type: 'assistant' });
-                        this.showDetail(d.model);
-                        if (this.foldersData) this.renderSidebar();
-                    };
-                }
-
-                // Metadata
-                if (d.status === 'success' && d.model && d.model.metadata) {
-                    const meta = d.model.metadata;
-                    shownMeta = meta;
-                    paintName();
-
-                    // Type + base model badges
-                    if (d.type) modelTypeBadge.textContent = formatModelTypeLabel(d.type, pickerType.label);
-                    if (meta.baseModel) {
-                        const badgeRow = document.createElement('div');
-                        badgeRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
-                        const b = document.createElement('span');
-                        b.style.cssText = 'background:rgba(0,255,204,0.08);border:1px solid rgba(0,255,204,0.15);color:var(--amb-lt-ok,#77e6cf);padding:4px 8px;border-radius:999px;font-size:10px;';
-                        b.textContent = `${t('doctorBase')} · ${meta.baseModel}`;
-                        badgeRow.appendChild(b);
-                        metaZone.appendChild(badgeRow);
-                    }
-
-                    // LoRAs and base models (Checkpoint / UNet / GGUF): word packs card; other models: trigger words.
-                    const place = { type: d.type, path_idx: d.path_idx ?? 0, subfolder: d.subfolder ?? '/', filename: d.model.filename };
-                    const wordsCard = WORD_PACK_TYPES.has(d.type) && renderLoraWordsCard(metaZone, {
-                        node, name: val, modelTitle: modelName(meta, filename), meta, place, allowWeight: d.type === 'loras',
-                        signal: this.assistantHistoryRequest?.signal || null,
-                    });
-                    const triggers = !wordsCard && (meta.trainedWords || meta.trigger_words || meta.trained_words);
-if (triggers && triggers.length > 0) {
-                        const trigSection = document.createElement('div');
-                        trigSection.style.cssText = 'background:rgba(var(--amb-ink-rgb), 0.04);border-radius:6px;padding:10px 12px;';
-                        const trigTitle = document.createElement('div');
-                        trigTitle.style.cssText = 'color:var(--amb-text-muted);font-size:11px;margin-bottom:8px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;';
-                        trigTitle.textContent = t('doctorTriggerWords');
-                        const tagList = document.createElement('div');
-                        tagList.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;';
-                        const words = Array.isArray(triggers) ? triggers : [triggers];
-                        words.forEach(word => {
-                            const tag = document.createElement('span');
-                            tag.style.cssText = 'background:rgba(255,193,7,0.12);color:var(--amb-lt-warn,#ffc107);padding:3px 8px;border-radius:4px;font-size:12px;cursor:pointer;';
-                            tag.innerText = word;
-                            tag.title = t('doctorClickCopy');
-                            tag.onclick = () => {
-                                navigator.clipboard.writeText(word).then(() => { const o = tag.innerText; tag.innerText = '✅'; setTimeout(() => tag.innerText = o, 1000); });
-                            };
-                            tagList.appendChild(tag);
-                        });
-                        const copyAll = document.createElement('button');
-                        copyAll.style.cssText = 'background:transparent;border:1px solid var(--amb-border-strong);color:var(--amb-text-muted);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;margin-top:4px;';
-                        copyAll.textContent = t('doctorCopyAll');
-                        copyAll.onclick = () => {
-                            navigator.clipboard.writeText(words.join(', ')).then(() => { copyAll.textContent = '✅'; setTimeout(() => copyAll.textContent = t('doctorCopyAll'), 1500); });
-                        };
-                        trigSection.appendChild(trigTitle);
-                        trigSection.appendChild(tagList);
-                        trigSection.appendChild(copyAll);
-                        metaZone.appendChild(trigSection);
-                    }
-
-                    // Custom notes (parchment)
-                    const textNotes = meta.custom_notes || meta.notes;
-if (textNotes) {
-                        const notesCard = document.createElement('div');
-                        notesCard.style.cssText = 'background:linear-gradient(135deg,var(--amb-bg-card-hover) 0%,var(--amb-bg-card) 100%);border:1px solid var(--amb-border-strong);border-left:4px solid var(--amb-note-accent);border-radius:4px 8px 8px 4px;padding:12px 14px;';
-                        const notesTitle = document.createElement('div');
-                        notesTitle.style.cssText = 'color:var(--amb-note-accent);font-size:11px;font-weight:bold;margin-bottom:6px;';
-                        notesTitle.textContent = t('doctorNotes');
-                        const notesText = document.createElement('div');
-                        notesText.style.cssText = 'color:var(--amb-note-text);font-size:13px;line-height:1.6;white-space:pre-wrap;';
-                        notesText.innerText = textNotes;
-                        notesCard.appendChild(notesTitle);
-                        notesCard.appendChild(notesText);
-                        metaZone.appendChild(notesCard);
-                    }
-                }
-
-                // History gallery — always load if we can resolve the filename
-                const resolvedFilename = (d.status === 'success' && d.model) ? (d.model.filename || filename) : filename;
-                this._loadAssistantHistory(resolvedFilename, metaZone, d.status === 'success' ? d.model : null);
-            }).catch(() => {
-                previewBox.innerHTML = `<span style="color:var(--amb-lt-muted,#444);font-size:13px;">${t('assistantPreviewFailed')}</span>`;
-
-                // Still try to load history gallery by filename
-                this._loadAssistantHistory(filename, metaZone, null);
-            });
-    }
+    this.assistantPanelInitialized = true;
+    this.assistantPanel.style.padding = '0';
+    this.assistantPanel.style.overflow = 'hidden';
+    hookSelection(this);
+    const none = el('div', 'anomalous-node-none');
+    none.id = 'anomalous-assistant-placeholder';
+    none.append(el('strong', '', t('assistantSelectNode')), el('p', '', t('assistantSelectNodeHint')));
+    const content = el('div', 'anomalous-node-content');
+    content.id = 'anomalous-assistant-node-content';
+    content.hidden = true;
+    this.assistantPanel.replaceChildren(none, content);
+}
 
 function getInsertionCapabilityMessage(capability) {
     const messages = {
@@ -283,146 +97,71 @@ export function openCurrentNode(owner) {
     owner.diagnoseNode(Object.values(app.canvas?.selected_nodes || {})[0] || null);
 }
 
+const modelWidgets = node => (node.widgets || []).filter(widget => widget.type === 'combo' && typeof widget.value === 'string' && MODEL_FILE_PATTERN.test(widget.value));
+
+/** The node's name, with its type's when the user named it, and (`identity`) its place in the workflow. */
+function nodeHead(node, identity) {
+    const head = el('header', 'anomalous-node-head');
+    const kind = node.constructor?.title || node.type || '';
+    const name = el('strong', 'anomalous-node-title', node.title || kind || 'Node');
+    name.title = [node.title, node.type].filter(Boolean).join('\n');
+    head.append(name);
+    if (kind && node.title && kind !== node.title) head.append(el('span', 'anomalous-node-kind', kind));
+    head.append(identity);
+    return head;
+}
+
+/** Buttons to put a LoRA before or after `node`; a way it never has is left out, one not wired yet says so. */
+function loraButtons(owner, node) {
+    const ways = Object.entries(loraInsertionCapabilities(app.graph, node))
+        .filter(([, way]) => way.supported || way.code === 'unconnected_chain_inputs');
+    if (!ways.some(([, way]) => way.supported)) return [];
+    return ways.map(([direction, way]) => {
+        const label = ways.length === 1 ? 'assistantAddLora' : direction === 'before' ? 'assistantInsertBefore' : 'assistantInsertAfter';
+        const add = button('anomalous-node-btn', t(label), () => owner.openLoraInsertionPicker(node, direction), way.supported ? '' : getInsertionCapabilityMessage(way));
+        add.disabled = !way.supported;
+        return add;
+    });
+}
+
 export function diagnoseNode(node) {
-        this.assistantHistoryRequest?.abort();
-        this.assistantHistoryRequest = new AbortController();
-        if (!this.assistantPanelInitialized) {
-            this.initAssistantPanel();
-        }
-        const placeholder = document.getElementById('anomalous-assistant-placeholder');
-        const nodeContent = document.getElementById('anomalous-assistant-node-content');
-        if (!placeholder || !nodeContent || !app.graph || !app.graph._nodes) return;
+    this.assistantHistoryRequest?.abort();
+    this.assistantHistoryRequest = new AbortController();
+    const { signal } = this.assistantHistoryRequest;
+    if (!this.assistantPanelInitialized) this.initAssistantPanel();
+    const none = document.getElementById('anomalous-assistant-placeholder');
+    const content = document.getElementById('anomalous-assistant-node-content');
+    if (!none || !content || !app.graph?._nodes) return;
+    none.hidden = Boolean(node);
+    content.hidden = !node;
+    content.replaceChildren();
+    if (!node) return;
 
-if (!node) {
-            placeholder.innerHTML = `<div style="font-size:48px;">🤖</div><div style="text-align:center;">${t('assistantSelectNode')}</div>`;
-            placeholder.style.display = 'flex';
-            nodeContent.style.display = 'none';
-            nodeContent.innerHTML = '';
-            return;
-        }
+    const backBar = createCanvasHintReturnBar(this, 'assistant');
+    const identity = el('small', 'anomalous-node-context');
+    identity.hidden = true;
+    const body = el('div', 'anomalous-node-body');
+    content.append(...(backBar ? [backBar] : []), nodeHead(node, identity), body);
 
-        const modelWidgets = [];
-if (node.widgets) {
-for (const w of node.widgets) {
-                if (w.type === 'combo' && typeof w.value === 'string') {
-                    if (MODEL_FILE_PATTERN.test(w.value)) modelWidgets.push(w);
-                }
-            }
-        }
-
-        const insertionCapabilities = loraInsertionCapabilities(app.graph, node);
-        const canInsert = insertionCapabilities.before.supported || insertionCapabilities.after.supported;
-
-        const hasModelOrInsertion = modelWidgets.length > 0 || canInsert;
-
-        placeholder.style.display = 'none';
-        nodeContent.style.display = 'flex';
-        nodeContent.innerHTML = '';
-
-        const backBar = createCanvasHintReturnBar(this, 'assistant');
-        if (backBar) nodeContent.appendChild(backBar);
-
-        const titleBar = document.createElement('div');
-        titleBar.style.cssText = 'margin:14px 16px 0;padding:16px;border:1px solid var(--amb-border);border-radius:12px;background:rgba(var(--amb-ink-rgb), 0.04);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:3px 10px;flex-shrink:0;box-shadow:0 8px 24px rgba(0,0,0,0.25);';
-        titleBar.innerHTML = `<span style="width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(var(--amb-ink-rgb), 0.08);border:1px solid var(--amb-border-strong);">🤖</span><span style="display:flex;flex-direction:column;min-width:0;gap:3px;"><span style="font-size:10px;letter-spacing:0.11em;text-transform:uppercase;color:var(--amb-text-muted);">${t('assistantSelectedNode')}</span><span class="ast-title" style="font-weight:700;color:var(--amb-text-main);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span></span><span class="ast-type" style="font-size:10px;color:var(--amb-text-soft);margin-left:auto;padding:4px 8px;border-radius:999px;border:1px solid var(--amb-border-strong);background:rgba(var(--amb-ink-rgb), 0.06);max-width:12ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>`;
-        titleBar.querySelector('.ast-title').textContent = node.title || node.type || 'Node';
-        const identity = document.createElement('small');
-        identity.className = 'anomalous-node-context';
-        identity.hidden = true;
-        identity.style.gridColumn = '2 / -1';
-        titleBar.querySelector('.ast-type').textContent = node.type || '';
-
-        const refreshBtn = document.createElement('button');
-        refreshBtn.title = t('refresh') || 'Refresh';
-        refreshBtn.innerHTML = '🔄';
-        refreshBtn.style.cssText = 'background:none; border:none; color:var(--amb-text-soft); cursor:pointer; font-size:14px; padding:4px; margin-left:4px; border-radius:4px; transition:background 0.2s, transform 0.3s; display:flex; align-items:center; justify-content:center;';
-        refreshBtn.onmouseover = () => refreshBtn.style.background = 'rgba(var(--amb-ink-rgb), 0.1)';
-        refreshBtn.onmouseout = () => refreshBtn.style.background = 'none';
-        refreshBtn.onclick = () => {
-            refreshBtn.style.transform = 'rotate(180deg)';
-            setTimeout(() => this.diagnoseNode(node), 150);
-        };
-        titleBar.append(refreshBtn, identity);
-
-        nodeContent.appendChild(titleBar);
-
-        const quickActions = document.createElement('div');
-        quickActions.className = 'anomalous-node-actions';
-        const actionsLabel = document.createElement('div');
-        actionsLabel.textContent = t('assistantQuickActions');
-        actionsLabel.style.cssText = 'grid-column:1/-1;color:var(--amb-text-muted);font-size:10px;font-weight:750;letter-spacing:0.1em;text-transform:uppercase;padding:0 2px 2px;';
-        quickActions.appendChild(actionsLabel);
-
-        const makeActionButton = ({ icon, label, hint, accent, onClick, capability = null, primary = false }) => {
-            const button = document.createElement('button');
-            const enabled = !capability || capability.supported;
-            button.disabled = !enabled;
-            button.type = 'button';
-            button.className = `anomalous-node-action${primary ? ' is-primary' : ''}`;
-            button.style.cssText = (enabled
-                ? `min-width:0;padding:${primary ? '13px 14px' : '11px 10px'};background:${accent};color:#fff;border:1px solid var(--amb-border-strong);border-radius:11px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:10px;transition:transform 0.15s,filter 0.15s,box-shadow 0.15s;box-shadow:0 8px 18px rgba(0,0,0,0.14);`
-                : 'min-width:0;padding:11px 10px;background:rgba(var(--amb-ink-rgb), 0.035);color:var(--amb-text-dim);border:1px solid var(--amb-border);border-radius:11px;cursor:not-allowed;text-align:left;display:flex;align-items:center;gap:9px;');
-            const iconEl = document.createElement('span');
-            iconEl.textContent = icon;
-            iconEl.style.cssText = `width:${primary ? '34px' : '28px'};height:${primary ? '34px' : '28px'};border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,${enabled ? '0.14' : '0.04'});font-size:${primary ? '17px' : '14px'};flex-shrink:0;`;
-            const copy = document.createElement('span');
-            copy.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:2px;';
-            const title = document.createElement('span');
-            title.textContent = label;
-            title.style.cssText = `font-weight:750;font-size:${primary ? '13px' : '11px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
-            const subtitle = document.createElement('span');
-            subtitle.textContent = enabled ? hint : getInsertionCapabilityMessage(capability);
-            subtitle.style.cssText = `font-size:9px;color:${enabled ? 'rgba(255, 255, 255, 0.68)' : 'var(--amb-lt-muted,#555b66)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
-            copy.append(title, subtitle);
-            button.append(iconEl, copy);
-            if (enabled) {
-                button.onmouseover = () => { button.style.filter = 'brightness(1.12)'; button.style.transform = 'translateY(-1px)'; };
-                button.onmouseout = () => { button.style.filter = 'brightness(1)'; button.style.transform = 'none'; };
-                button.onclick = onClick;
-            } else if (capability) {
-                button.title = getInsertionCapabilityMessage(capability);
-            }
-            quickActions.appendChild(button);
-        };
-
-        for (const widget of modelWidgets) {
-            const widgetLabel = modelWidgets.length > 1 && widget.name
-                ? t('assistantChangeWidget', { name: widget.name })
-                : t('assistantChangeCurrent');
-            const pickerType = inferPickerModelType(node, widget);
-            makeActionButton({
-                icon: '⇄',
-                label: widgetLabel,
-                hint: t('assistantVisualPicker', { type: pickerType.label }),
-                accent: 'linear-gradient(135deg,rgba(245,124,0,0.96),rgba(255,82,82,0.82))',
-                onClick: () => this._openGalleryReplacer(node, widget),
-                primary: true,
-            });
-        }
-        makeActionButton({
-            icon: '←',
-            label: t('assistantInsertBefore'),
-            hint: t('assistantConnectInputs'),
-            accent: 'linear-gradient(135deg,rgba(25,118,210,0.9),rgba(80,110,230,0.82))',
-            onClick: () => this.openLoraInsertionPicker(node, 'before'),
-            capability: insertionCapabilities.before,
-        });
-        makeActionButton({
-            icon: '→',
-            label: t('assistantInsertAfter'),
-            hint: t('assistantConnectOutputs'),
-            accent: 'linear-gradient(135deg,rgba(0,137,123,0.92),rgba(67,160,71,0.82))',
-            onClick: () => this.openLoraInsertionPicker(node, 'after'),
-            capability: insertionCapabilities.after,
-        });
-        const body = document.createElement('div');
-        body.className = 'anomalous-node-body';
-        nodeContent.appendChild(body);
-        if (hasModelOrInsertion) {
-            body.appendChild(quickActions);
-            for (const w of modelWidgets) this.renderAssistantModelCard(node, w, body);
-        }
-        renderNodeSize(app, node, body, this.assistantHistoryRequest.signal);
-        renderNodePrompts(this, node, body);
-        renderNodeParameters(node, body, this, identity);
+    const models = modelWidgets(node);
+    const loras = loraButtons(this, node);
+    if (models.length !== 1 && loras.length) {
+        const row = el('div', 'anomalous-node-model-acts is-alone');
+        row.append(...loras);
+        body.append(row);
     }
+    for (const widget of models) void renderModelCard(this, node, widget, body, models.length === 1 ? loras : []);
+    renderNodeSize(app, node, body, signal);
+    renderNodePrompts(this, node, body, signal);
+    renderNodeParameters(node, body, this, identity);
+
+    // Another model put in on the canvas: the card is that model's.
+    const held = () => modelWidgets(node).map(widget => widget.value).join('\n');
+    const drawn = held();
+    api.addEventListener('graphChanged', () => {
+        if (held() === drawn || !body.getClientRects().length) return;
+        const { scrollTop } = body;
+        this.diagnoseNode(node);
+        content.querySelector('.anomalous-node-body').scrollTop = scrollTop;
+    }, { signal });
+}

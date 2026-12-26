@@ -10,7 +10,7 @@ import { showGeneratedGallery, loadAssistantHistory, loadWorksStrip } from './ui
 import { sendNotebookToCanvas } from './notebook_canvas.js';
 import { closeRailMore } from './ui_rail_more.js';
 import { setAiFloatBrowserOpen } from './ui_ai_float.js';
-import { initAssistantPanel, renderAssistantModelCard, diagnoseNode, openCurrentNode, openLoraInsertionPicker } from './ui_node_assistant.js';
+import { initAssistantPanel, diagnoseNode, openCurrentNode, openLoraInsertionPicker } from './ui_node_assistant.js';
 import { _openGalleryReplacer, findModelComboWidget } from './ui_node_model_picker.js';
 import { promptBoxes } from './prompt_boxes.js';
 import { followsSelection, pageForNode } from './shell_open_rules.js';
@@ -363,7 +363,6 @@ AnomalousBrowser.prototype.showModelSources = function (scope) { return callLazy
 AnomalousBrowser.prototype.diagnoseNode = diagnoseNode;
 AnomalousBrowser.prototype.openCurrentNode = function () { openCurrentNode(this); };
 AnomalousBrowser.prototype.initAssistantPanel = initAssistantPanel;
-AnomalousBrowser.prototype.renderAssistantModelCard = renderAssistantModelCard;
 AnomalousBrowser.prototype._loadAssistantHistory = loadAssistantHistory;
 AnomalousBrowser.prototype.loadWorksStrip = function (filename, container, model) { return loadWorksStrip(this, filename, container, model); };
 AnomalousBrowser.prototype._openGalleryReplacer = _openGalleryReplacer;

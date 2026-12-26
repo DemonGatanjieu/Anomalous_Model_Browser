@@ -5,6 +5,7 @@ import { isModelFilePath } from './node_material_actions.js';
 import { valueLabel, versionChange } from './model_names.js';
 
 import { parameterLabel } from './node_parameter_sets.js';
+import { promptTagsOf, tagKey } from './prompt_tags.js';
 import { el } from './ui_dom.js';
 
 const ICONS = {
@@ -40,8 +41,23 @@ export function rowChangeText(models, row, from = 'from', to = 'to') {
 export const historyChangeText = (models, change, from, to) =>
     `${parameterLabel(change.label)} ${rowChangeText(models, change, from, to)}`;
 
-/** A model uses the whole row. Each name stays intact at sidebar widths. */
-export function parameterRow(row, models) {
+/** A saved prompt from its first words the node's text lacks on; those the text has as well are faint. `label`: its box, where there are several. */
+function promptRow({ from, to }, label) {
+    const now = new Set(promptTagsOf(from).map(tagKey));
+    const tags = promptTagsOf(to);
+    const first = Math.max(0, tags.findIndex(tag => !now.has(tagKey(tag))));
+    const line = el('p', 'anomalous-node-param-text');
+    if (label) line.append(el('span', 'anomalous-node-param-label', `${label} `));
+    if (first) line.append('… ');
+    tags.slice(first).forEach((tag, index, shownTags) => line.append(
+        el('span', now.has(tagKey(tag)) ? 'is-same' : '', index < shownTags.length - 1 ? `${tag}, ` : tag)));
+    line.title = String(to);
+    return line;
+}
+
+/** A model uses the whole row. Each name stays intact at sidebar widths. `texts`: the indexes of the prompt boxes. */
+export function parameterRow(row, models, texts = null) {
+    if (row.status === 'change' && texts?.has(row.index)) return promptRow(row, texts.size > 1 ? parameterLabel(row.label) : '');
     const line = el('div', `anomalous-node-param-row is-${row.status}`);
     line.title = `${row.label}: ${row.from} → ${row.to}`;
     if (row.status === 'model') {

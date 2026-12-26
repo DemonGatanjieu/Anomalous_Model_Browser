@@ -105,7 +105,7 @@ test('canvas_node_hint classifies every node family and ignores multi-selection'
     assert.equal(shouldShowCanvasNodeHint({ page: 'assistant' }, 'prompts'), true);
     assert.equal(shouldShowCanvasNodeHint({ page: 'assistant' }, 'assistant'), false);
     assert.equal(shouldShowCanvasNodeHint({ page: 'prompts' }, 'models'), true);
-    assert.equal(shouldShowCanvasNodeHint({ page: 'prompts' }, 'assistant'), true);
+    assert.equal(shouldShowCanvasNodeHint({ page: 'prompts' }, 'assistant'), false, 'Current node has its own button to the Prompts page');
     assert.equal(shouldShowCanvasNodeHint({ page: 'prompts' }, 'prompts'), false);
 });
 

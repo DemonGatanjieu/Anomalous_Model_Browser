@@ -73,7 +73,7 @@ export function describeCanvasNodeHint(node, kinds = null) {
     return { id: node.id ?? null, name, page, kind, actionKey };
 }
 
-/** Whether the non-intrusive hint should show while AMB is on `currentPage`. */
+/** Whether the non-intrusive hint should show while AMB is on `currentPage`. Current node has its own way to the Prompts page. */
 export function shouldShowCanvasNodeHint(hint, currentPage) {
-    return Boolean(hint && currentPage && currentPage !== hint.page);
+    return Boolean(hint && currentPage && currentPage !== hint.page && !(currentPage === 'assistant' && hint.page === 'prompts'));
 }

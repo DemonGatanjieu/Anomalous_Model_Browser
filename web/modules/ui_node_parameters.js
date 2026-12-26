@@ -1,11 +1,12 @@
 /** Current node's saved parameter sets, grouped by slot, shown as cards or side by side.
- * Both views use describeSet for conclusions and explicit undoable actions.
+ * Both views use describeSet for conclusions and explicit undoable actions. A node that is all prompt
+ * (`ctx.prose`) lists saved prompts instead, the Prompts page's too (node_prompt_cards.js): cards with
+ * their words, no conclusion and no table.
  */
 
 import { isVideoCover, mountCover } from './ui_model_cover.js';
 import { describeCurrentNode, describeEntryContext, evaluateContextFit, factualParamNote, readCanvasNodeContext } from './node_context.js';
 import { outputQuery, setMedia } from './node_parameter_media.js';
-import { isModelFilePath } from './node_material_actions.js';
 import { api } from "../../../scripts/api.js";
 import { app } from "../../../scripts/app.js";
 import { translate as t } from './locales.js';
@@ -20,16 +21,17 @@ import {
 } from './node_parameter_sets.js';
 import { modelIndex, onModelNamesChange, versionChange } from './model_names.js';
 import { icon, parameterRow, historyChangeText, shown } from './ui_node_param_rows.js';
-import { wiredRole } from './prompt_boxes.js';
+import { promptBoxes, wiredRole } from './prompt_boxes.js';
 import { workflowKey } from './canvas_undo.js';
 import { button, el } from './ui_dom.js';
 
 const SEARCH_FROM = 6; // entries before a search box is worth showing
+const PAGE = 20; // cards drawn at once
 const VIEW_KEY = 'anomalous_node_params_view'; // 'cards' | 'table', this browser's choice
 const ROLE_KEYS = { positive: 'recipePromptRolePositive', negative: 'recipePromptRoleNegative', both: 'recipePromptRoleBoth' };
 const ONLY_KEY = 'anomalous_node_params_only_v2'; // '1' when this browser shows only the values that differ
 const SHOWN_SINCE = 3; // changes named in the line on top; the rest are counted
-const CHANNELS = ['workflow', 'combo', 'picture', 'saved'];
+const CHANNELS = ['workflow', 'combo', 'picture', 'prompt', 'saved'];
 const ALT_KEYS = { recipe: 'currentNodeAltWorkflow', combo: 'currentNodeAltCombo', material: 'currentNodeAltSaved' };
 
 /** "10月3日" (with the year when it is not this one); '' without a time. */
@@ -64,6 +66,13 @@ function openSet(owner, source) {
     return opening;
 }
 
+/** Shows a saved prompt on the Prompts page. */
+async function openCard(owner, filename) {
+    const { showSavedPrompt } = await import('./ui_prompt_source_deck.js');
+    showSavedPrompt(filename);
+    void owner.openPromptStudio();
+}
+
 /**
  * Compares `node` with the entry's values, that node alone: a copy of it holding those values
  * and nothing wired, under the node's id so the two pair.
@@ -77,7 +86,7 @@ function compareWithCanvas(entry, node) {
 }
 
 /** The channel a source came by. */
-const channelOf = source => (source.kind === 'recipe' ? 'workflow' : source.kind === 'combo' ? 'combo' : source.image ? 'picture' : 'saved');
+const channelOf = source => (source.kind === 'recipe' ? 'workflow' : ['combo', 'prompt'].includes(source.kind) ? source.kind : source.image ? 'picture' : 'saved');
 
 /** A source for its chip's list ({label, title, run}: the name alone, the channel being known, in full, and where a press goes; no run for values saved here). */
 function sourceAction(source, pictures, owner) {
@@ -91,6 +100,9 @@ function sourceAction(source, pictures, owner) {
     if (source.kind === 'combo') {
         return { label: said(source.label), title: said(t('currentNodeFromCombo', { name: source.label })), run: () => owner.openComboByFilename(source.filename) };
     }
+    if (source.kind === 'prompt') {
+        return { label: said(source.label), title: said(t('currentNodeFromPrompt', { name: source.label })), run: () => openCard(owner, source.filename) };
+    }
     if (source.image) {
         const name = source.image.filename.replace(/\.[^.]+$/, '');
         return { label: said(name), title: said(t('currentNodeFromPicture', { name })), run: () => owner.showGalleryViewer?.(`/view?${outputQuery(source.image)}&type=output`) };
@@ -99,11 +111,11 @@ function sourceAction(source, pictures, owner) {
     return { label: name, title: name, run: null };
 }
 
-/** The sources of a channel as one chip: a press goes to the one there is, or lists them. */
-function sourceChip(channel, actions, count) {
+/** The sources of a channel as one chip: a press goes to the one there is, or lists them. `named`: the workflow's name, where the card does not say it. */
+function sourceChip(channel, actions, count, named) {
     const several = actions.length > 1;
     const goes = actions.some(action => action.run);
-    const label = t(`currentNodeChannel_${channel}${count > 1 ? 'Many' : ''}`, { count });
+    const label = named ? t('currentNodeOfWorkflow', { name: named }) : t(`currentNodeChannel_${channel}${count > 1 ? 'Many' : ''}`, { count });
     const chip = el(goes ? 'button' : 'span', 'anomalous-node-param-source');
     chip.append(el('span', '', label));
     const names = actions.map(action => action.title).join('\n');
@@ -117,7 +129,7 @@ function sourceChip(channel, actions, count) {
     return chip;
 }
 
-/** Where the entry's values came from: a chip per channel, then the day. */
+/** Where the entry's values came from: a chip per channel. */
 function sourceChips(entry, ctx) {
     const row = el('div', 'anomalous-node-param-sources');
     const seen = new Set();
@@ -130,10 +142,9 @@ function sourceChips(entry, ctx) {
         if (!group.length) continue;
         const actions = group.map(source => sourceAction(source, ctx.pictures, ctx.owner));
         const count = new Set(group.map(source => source.recipeFile || source.filename || source.label)).size;
-        row.append(sourceChip(channel, actions, count));
+        const named = channel === 'workflow' && count === 1 && !entry.name.startsWith(group[0].label) ? group[0].label : '';
+        row.append(sourceChip(channel, actions, count, named));
     }
-    const day = dayOf(entry.timestamp);
-    if (day) row.append(el('span', 'anomalous-node-param-day', day));
     return row;
 }
 
@@ -160,9 +171,9 @@ function applyChanges(node, made, receiptHost, redraw, entry = null, rows = []) 
 /** Use the same write plan in cards, alternatives and the table. */
 function actionButtons(node, entry, rows, plan, ctx, alternate = false) {
     return plan.actions.map((action, index) => {
-        const label = alternate && plan.actions.length === 1 && action.rows.length === plan.differences.length
-            ? t('currentNodeAltUse') : action.label;
-        const btn = button(index || alternate ? 'anomalous-node-param-secondary' : 'anomalous-node-param-apply', label,
+        const label = ctx.prose && action.rows.length ? t('currentNodeUsePrompt')
+            : alternate && plan.actions.length === 1 && action.rows.length === plan.differences.length ? t('currentNodeAltUse') : action.label;
+        const btn = button(`anomalous-node-btn${index || alternate ? '' : ' is-main'}`, label,
             () => applyChanges(node, action.rows, ctx.section, ctx.redraw, entry, rows));
         btn.disabled = !action.rows.length;
         return btn;
@@ -175,7 +186,9 @@ function contextPlan(node, entry, rows, ctx) {
     const original = describeEntryContext(ctx.current, entry.context, ctx.models, entry.sourceType, node.type);
     const note = factualParamNote(node, rows, ctx.current, entry.context);
     if (conflict) { plan.conclusion = conflict; plan.status = 'warning'; }
-    plan.contextLine = entry.sourceType !== node.type ? original : note || (conflict ? '' : original);
+    // Used with the model and stage the node has now, or a prompt, which its words tell: nothing to say.
+    const known = original === describeEntryContext(ctx.current, ctx.current, ctx.models, node.type, node.type);
+    plan.contextLine = ctx.prose ? '' : entry.sourceType && entry.sourceType !== node.type ? original : note || (conflict || known ? '' : original);
     return plan;
 }
 
@@ -188,25 +201,21 @@ function alternateList(node, alternates, ctx) {
         const rows = parameterRows(node, entry.values);
         const plan = contextPlan(node, entry, rows, ctx);
         const line = el('div', 'anomalous-node-param-alt');
-        line.append(el('strong', '', title || entry.name), ...(plan.contextLine ? [el('small', '', plan.contextLine)] : []), el('span', '', plan.conclusion),
-            ...plan.differences.map(row => parameterRow(row, ctx.models)), ...actionButtons(node, entry, rows, plan, ctx, true));
+        line.append(el('strong', '', title || entry.name), ...(plan.contextLine ? [el('small', '', plan.contextLine)] : []), ...(ctx.prose && plan.differences.length ? [] : [el('span', '', plan.conclusion)]),
+            ...plan.differences.map(row => parameterRow(row, ctx.models, ctx.texts)), ...actionButtons(node, entry, rows, plan, ctx, true));
         box.append(line);
     }
     return box;
 }
 
+/** The picture of a set, null for one without. */
 function entryThumb(entry, rows, ctx, className) {
     const media = setMedia(rows, entry, ctx.pictures, ctx.models);
-    const empty = () => {
-        const box = el('span', className + ' is-empty');
-        box.append(icon(rows.some(row => isModelFilePath(row.to)) ? 'model' : 'parameters'));
-        return box;
-    };
-    if (!media.length) return empty();
+    if (!media.length) return null;
     const thumb = button(className);
     function draw(index) {
         const item = media[index];
-        if (!item) { thumb.replaceWith(empty()); return; }
+        if (!item) { thumb.remove(); return; }
         thumb.title = t('currentNodeViewMedia', { name: item.title });
         thumb.onclick = () => ctx.owner.showGalleryViewer(item.full, isVideoCover(item.full));
         thumb.replaceChildren();
@@ -216,46 +225,51 @@ function entryThumb(entry, rows, ctx, className) {
     return thumb;
 }
 
+/** A set's name without the node's, which is the one selected. */
+function nameOf(entry, node) {
+    const end = [node.type, node.title, node.constructor?.title].find(name => name && entry.name.endsWith(` · ${name}`));
+    return end ? entry.name.slice(0, -end.length - 3) : entry.name;
+}
+
 function entryCard(node, entry, ctx, alternates = []) {
     const rows = parameterRows(node, entry.values);
     const plan = contextPlan(node, entry, rows, ctx);
-    const compact = !plan.differences.length && ctx.onlyDiff;
+    const compact = !plan.differences.length && (ctx.onlyDiff || ctx.prose);
     const card = el('div', `anomalous-node-param${compact ? ' is-compact' : ''}`);
-
-    const top = el('div', 'anomalous-node-param-top');
-    top.append(entryThumb(entry, rows, ctx, 'anomalous-node-param-thumb'));
+    const thumb = entryThumb(entry, rows, ctx, 'anomalous-node-param-thumb');
     const main = el('div', 'anomalous-node-param-main');
     const head = el('div', 'anomalous-node-param-head');
-    const name = el('strong', 'anomalous-node-param-name', entry.name.endsWith(` · ${node.type}`) ? entry.name.slice(0, -node.type.length - 3) : entry.name);
+    const name = el('strong', 'anomalous-node-param-name', nameOf(entry, node));
     name.title = entry.name;
     head.append(name);
-    if (ROLE_KEYS[entry.role]) head.append(el('span', `anomalous-node-param-role is-${entry.role}`, t(ROLE_KEYS[entry.role])));
+    if (ROLE_KEYS[entry.role] && entry.role !== ctx.place.role) head.append(el('span', `anomalous-node-param-role is-${entry.role}`, t(ROLE_KEYS[entry.role])));
     if (isAppliedEntry(entry, ctx.applied?.record)) head.append(el('span', 'anomalous-node-param-last', t('currentNodeLastBadge')));
-    const conclusion = el('strong', `anomalous-node-param-conclusion${plan.status === 'warning' ? ' is-warning' : ''}`);
-    if (plan.status) conclusion.append(icon(plan.status));
-    conclusion.append(el('span', '', plan.conclusion));
+    const day = dayOf(entry.timestamp);
+    if (day) head.append(el('span', 'anomalous-node-param-day', day));
     main.append(head, sourceChips(entry, ctx));
     if (plan.contextLine) main.append(el('small', 'anomalous-node-context', plan.contextLine));
-    main.append(conclusion);
-    top.append(main);
-    card.append(top);
-
-    const visible = ctx.onlyDiff ? plan.differences : rows;
+    // The rows below say it already when they are all there is: values put in.
+    const plain = plan.status !== 'warning' && plan.differences.length && plan.differences.every(row => row.status === 'change');
+    if (!plain || !(ctx.onlyDiff || ctx.prose)) {
+        const conclusion = el('strong', `anomalous-node-param-conclusion${plan.status === 'warning' ? ' is-warning' : ''}`);
+        if (plan.status) conclusion.append(icon(plan.status));
+        conclusion.append(el('span', '', plan.conclusion));
+        main.append(conclusion);
+    }
+    const visible = ctx.onlyDiff || ctx.prose ? plan.differences : rows;
     if (visible.length) {
         const list = el('div', 'anomalous-node-param-rows');
-        list.append(...visible.map(row => parameterRow(row, ctx.models)));
-        card.append(list);
+        list.append(...visible.map(row => parameterRow(row, ctx.models, ctx.texts)));
+        main.append(list);
     }
     const actions = el('div', 'anomalous-node-param-actions');
     actions.append(...actionButtons(node, entry, rows, plan, ctx));
-    const compare = button('anomalous-node-param-secondary', t('currentNodeCompare'), () => compareWithCanvas(entry, node));
-    compare.title = t('currentNodeCompareHint');
-    actions.append(compare);
+    if (plan.differences.length) actions.append(button('anomalous-node-btn', t('currentNodeCompare'), () => compareWithCanvas(entry, node), t('currentNodeCompareHint')));
     // Values saved here or kept from images can be deleted; a recipe's sets belong to the recipe.
     const saved = [...new Set(entry.sources.filter(source => source.kind === 'material' && source.filename).map(source => source.filename))];
-    if (saved.length) actions.append(button('anomalous-node-param-delete', t('currentNodeDelete'), () => ctx.remove(entry, saved)));
-    if (compact) top.append(actions);
-    else card.append(actions);
+    if (saved.length) actions.append(button('anomalous-node-btn is-delete', t('currentNodeDelete'), () => ctx.remove(entry, saved)));
+    if (actions.firstChild) main.append(actions);
+    card.append(...(thumb ? [thumb] : []), main);
     if (alternates.length) card.append(alternateList(node, alternates, ctx));
     return card;
 }
@@ -278,7 +292,7 @@ function entryTable(node, entries, ctx) {
     for (const { entry, values, plan } of sets) {
         const cell = el('th');
         const thumb = entryThumb(entry, values, ctx, 'anomalous-node-param-table-thumb');
-        cell.append(thumb, el('span', 'anomalous-node-param-table-name', entry.name));
+        cell.append(...(thumb ? [thumb] : []), el('span', 'anomalous-node-param-table-name', nameOf(entry, node)));
         if (isAppliedEntry(entry, ctx.applied?.record)) cell.append(el('span', 'anomalous-node-param-last', t('currentNodeLastBadge')));
         if (plan.contextLine) cell.append(el('small', 'anomalous-node-context', plan.contextLine));
         if (ctx.fits.get(entry)?.summary) cell.append(el('small', 'anomalous-node-context', plan.conclusion));
@@ -339,8 +353,8 @@ function historyLine(node, entries, ctx) {
     const { entry, changes, models } = near;
     const differences = [...changes, ...models];
     const text = differences.length
-        ? t('currentNodeClosest', { name: entry.name, changes: changesText(differences, 'from', 'to', ctx.models) })
-        : t('currentNodeMatches', { name: entry.name });
+        ? t('currentNodeClosest', { name: nameOf(entry, node), changes: changesText(differences, 'from', 'to', ctx.models) })
+        : t('currentNodeMatches', { name: nameOf(entry, node) });
     line.append(el('span', 'anomalous-node-param-history-main', text));
     return line;
 }
@@ -374,28 +388,38 @@ function pills(choices, on, pick) {
     return group;
 }
 
-/** Appends the parameters section for `node` to `container` and loads its entries. */
+/** The boxes of `node` that hold a prompt (`texts`, their indexes), and whether it has nothing else (`prose`). */
+function promptParts(node) {
+    const texts = new Set(promptBoxes(node).map(box => box.index));
+    return { texts, prose: texts.size > 0 && node.widgets.every((widget, index) => texts.has(index) || widget.type === 'button') };
+}
+
+/** Appends the section of the values saved for `node`'s type to `container` and loads them. */
 export function renderNodeParameters(node, container, owner, identity) {
     const section = el('section', 'anomalous-node-section anomalous-node-params');
     const head = el('div', 'anomalous-node-section-head');
     const views = el('div', 'anomalous-node-param-viewbox');
     const filter = el('div', 'anomalous-node-param-filterbox');
+    const find = el('div', 'anomalous-node-param-find');
     const search = el('input', 'anomalous-node-param-search');
     search.type = 'search';
     search.placeholder = t('currentNodeSearch');
     search.setAttribute('aria-label', search.placeholder);
     search.hidden = true;
+    find.append(filter, search);
     const list = el('div', 'anomalous-node-param-list');
     list.append(el('p', 'anomalous-node-muted', t('loading')));
-    section.append(head, filter, search, list);
+    section.append(head, find, list);
     container.append(section);
 
     let entries = [];
-    let view = readView();
+    let limit = PAGE;
+    const { texts, prose } = promptParts(node);
+    let view = prose ? 'cards' : readView();
     // Where the node sits, so sets saved from a node in its place come first (node_parameter_sets.js slotRank).
     const place = { type: node.type, title: node.title || '', id: node.id, role: wiredRole(node).role, workflow: workflowKey(app) };
     const ctx = {
-        owner, section, place, models: null, pictures: {}, onlyDiff: readOnly(), applied: null,
+        owner, section, place, texts, prose, models: null, pictures: {}, onlyDiff: readOnly(), applied: null,
         current: readCanvasNodeContext(node.graph || app.graph, node), fits: new Map(),
         redraw: () => refresh(), remove: (entry, files) => remove(entry, files),
     };
@@ -414,13 +438,13 @@ export function renderNodeParameters(node, container, owner, identity) {
     }, { signal });
     let otherOpen = false;
     const paintViews = () => {
-        views.hidden = entries.length < 2;
+        views.hidden = prose || entries.length < 2;
         views.replaceChildren(pills([['cards', 'currentNodeViewCards'], ['table', 'currentNodeViewTable']], view, name => {
             view = name;
             keepView(name);
             draw();
         }));
-        filter.hidden = !entries.length;
+        filter.hidden = prose || !entries.length;
         filter.replaceChildren(pills([[true, 'currentNodeFilterDiff'], [false, 'currentNodeFilterAll']], ctx.onlyDiff, only => {
             ctx.onlyDiff = only;
             keepOnly(only);
@@ -436,7 +460,7 @@ export function renderNodeParameters(node, container, owner, identity) {
             identity.hidden = !identity.textContent;
         }
         ctx.fits = new Map(entries.map(entry => [entry, evaluateContextFit(ctx.current, entry.context, ctx.models, node)]));
-        const ordered = bySlot(ctx.place, entries, ctx.fits);
+        const ordered = bySlot(ctx.place, entries, prose ? undefined : ctx.fits); // prompts suit any model: the newest first
         const fit = ordered.filter(entry => ctx.fits.get(entry).tier === 'fit');
         const others = ordered.filter(entry => ctx.fits.get(entry).tier === 'other');
         const matches = entry => !query || [entry.name, entry.sourceType, describeEntryContext(ctx.current, entry.context, ctx.models, entry.sourceType, node.type),
@@ -444,10 +468,16 @@ export function renderNodeParameters(node, container, owner, identity) {
         const primary = fit.filter(matches), other = others.filter(matches);
         search.hidden = entries.length < SEARCH_FROM && !others.length;
         paintViews();
+        find.hidden = filter.hidden && search.hidden;
         const history = historyLine(node, fit, ctx);
         const top = history ? [history] : [];
-        const render = sets => view === 'table' && entries.length >= 2 ? [entryTable(node, sets, ctx)]
-            : groupBySet(sets).map(({ entry, alternates }) => entryCard(node, entry, ctx, alternates));
+        const render = (sets) => {
+            if (view === 'table' && entries.length >= 2) return [entryTable(node, sets, ctx)];
+            const groups = groupBySet(sets);
+            const cards = groups.slice(0, limit).map(({ entry, alternates }) => entryCard(node, entry, ctx, alternates));
+            if (groups.length > limit) cards.push(button('anomalous-node-btn is-more', t('currentNodeMore', { count: groups.length - limit }), () => { limit += PAGE; draw(); }));
+            return cards;
+        };
         if (primary.length) top.push(...render(primary));
         if (other.length && fit.length) {
             const fold = el('details', 'anomalous-node-param-alts');
@@ -461,10 +491,10 @@ export function renderNodeParameters(node, container, owner, identity) {
             fold.ontoggle = () => { if (!query && fold.isConnected) otherOpen = fold.open; fill(); };
             top.push(fold);
         } else if (other.length) top.push(el('p', 'anomalous-node-muted', t('nodeCtxOtherOnly')), ...render(other));
-        if (!primary.length && !other.length) top.push(el('p', 'anomalous-node-muted', t(entries.length ? 'currentNodeNoMatch' : 'currentNodeNoSets')));
+        if (!primary.length && !other.length) top.push(el('p', 'anomalous-node-muted', t(entries.length ? 'currentNodeNoMatch' : prose ? 'currentNodeNoPrompts' : 'currentNodeNoSets')));
         list.replaceChildren(...top);
     };
-    search.oninput = draw;
+    search.oninput = () => { limit = PAGE; draw(); };
 
     const load = async () => {
         const run = (section._load = (section._load || 0) + 1);
@@ -473,8 +503,9 @@ export function renderNodeParameters(node, container, owner, identity) {
                 loadParameterSets(node.type, { signal, boxes: (node.widgets || []).map(widget => widget.name) }),
                 modelIndex().catch(() => null), // without it, model values show by their file names
             ]);
+            const all = prose ? await (await import('./node_prompt_cards.js')).withSavedPrompts(loaded, promptBoxes(node), signal) : loaded;
             if (run !== section._load || !section.isConnected) return;
-            entries = loaded;
+            entries = all;
             ctx.models = models;
             draw();
             // The pictures made with the sets' values come after: one pass over the recent outputs.
@@ -497,8 +528,26 @@ export function renderNodeParameters(node, container, owner, identity) {
         if (section.isConnected) load();
     };
 
-    const save = async () => {
-        const name = await anomalousPrompt(t('currentNodeSaveName'), node.title || node.type, t('currentNodeSave'));
+    const saveLabel = t(prose ? 'currentNodeSavePrompt' : 'currentNodeSaveNow');
+    /** A prompt is saved where the Prompts page keeps its own, to be found on both. */
+    const savePrompt = async () => {
+        const { promptPairOf, savePromptPair } = await import('./node_prompt_cards.js');
+        const pair = promptPairOf(promptBoxes(node));
+        if (!pair) { await saveValues(); return; }
+        if (!pair.title) { showWorkbenchToast(t('currentNodePromptNothing')); return; }
+        const asked = await anomalousPrompt(t('currentNodePromptSaveName'), pair.title, saveLabel);
+        if (asked === null) return;
+        const name = asked.trim() || pair.title;
+        try {
+            const result = await savePromptPair({ ...pair, name });
+            showWorkbenchToast(t(result.status === 'duplicate' ? 'promptStudioSavedBefore' : 'promptStudioSaved', { name: result.name || name }));
+            if (section.isConnected) load();
+        } catch {
+            showWorkbenchToast(t('promptStudioSaveFailed'));
+        }
+    };
+    const saveValues = async () => {
+        const name = await anomalousPrompt(t('currentNodeSaveName'), node.title || node.type, saveLabel);
         if (name === null) return;
         try {
             const result = await saveNodeParameters(node, name || node.title || node.type);
@@ -509,10 +558,10 @@ export function renderNodeParameters(node, container, owner, identity) {
         }
     };
     const tools = el('div', 'anomalous-node-param-tools');
-    tools.append(views, button('anomalous-node-section-btn', t('currentNodeSave'), save));
-    head.append(el('h3', '', t('currentNodeParams')), tools);
+    tools.append(views, button('anomalous-node-btn', saveLabel, prose ? savePrompt : saveValues));
+    head.append(el('h3', '', t(prose ? 'currentNodeSavedPrompts' : 'currentNodeParams')), tools);
     views.hidden = true;
-    filter.hidden = true;
+    find.hidden = true;
     if (identity) { identity.textContent = describeCurrentNode(ctx.current, null); identity.hidden = !identity.textContent; }
     load();
 }

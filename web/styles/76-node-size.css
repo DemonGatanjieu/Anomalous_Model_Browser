@@ -1,12 +1,12 @@
 /* The current-node panel's picture size and video length (ui_node_size.js): a quiet card under the
-   quick actions, its shape and length choices as small chips. */
+   models, its shape and length choices as small chips. */
 .anomalous-node-size {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
     gap: 8px;
     margin: 12px 16px 0;
-    padding: 12px 14px;
+    padding: 12px;
     border: 1px solid var(--amb-border);
     border-radius: 12px;
     background: rgba(var(--amb-ink-rgb), 0.03);
@@ -37,7 +37,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }
 
 .anomalous-node-size-row { flex-basis: 100%; } /* the fixes for frames off the step, then the lengths: a line each */
@@ -59,7 +59,7 @@
 }
 
 .anomalous-node-size-chip {
-    padding: 5px 10px;
+    padding: 5px 7px; /* swap and five shapes on one line of a narrow window */
     border: 1px solid var(--amb-border);
     border-radius: 8px;
     background: transparent;

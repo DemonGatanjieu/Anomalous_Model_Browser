@@ -20,7 +20,7 @@ const cards = await loadPromptSourceCards(signal);
 assert.deepEqual(requests, ['/anomalous/materials?category=prompts&prompt_texts=1&prompt_offset=0']);
 assert.equal(cards.length, 122);
 assert.deepEqual(cards[1], { id: 'mat_negative_frame-0.json', filename: 'frame-0.json',
-    title: 'Frame 0', content: 'Full negative prompt', role: 'negative', group: 'Comic' });
+    title: 'Frame 0', content: 'Full negative prompt', role: 'negative', group: 'Comic', timestamp: 0 });
 assert.equal(cards.at(-1).content, 'Full positive prompt 120');
 
 requests.length = 0;

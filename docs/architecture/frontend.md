@@ -199,7 +199,7 @@ The main surfaces are:
   file keeps the workflow's name. When a download ends, the model lists reload, nodes
   still naming that model get the file (one Ctrl+Z step each), and once nothing is
   downloading the new files are scanned in one targeted scan.
-  `ui_node_assistant.js` owns the current-node panel. `ui_model_history.js` owns its recent output thumbnails and the model detail history, with paged results and direct workbench navigation. While the panel is open, a decrease
+  `ui_node_assistant.js` owns the current-node panel, `ui_node_model_card.js` its model cards. `ui_model_history.js` owns its recent output thumbnails and the model detail history, with paged results and direct workbench navigation. While the panel is open, a decrease
   in ComfyUI's queue refreshes the top of the first page. Reading further down,
   focusing a card or filter, and opening the workbench keep the current view in place.
   Both the Works grid and the workbench use the displayed page’s boundary bookmarks when crossing pages.
@@ -521,7 +521,7 @@ drawer the drag passes through to the boxes.
 | `prompt_card_drag.js` | A card or box dragged onto the canvas: box fill or new prompt node, passing through the drawer |
 | `prompt_tags.js` | Pure tag split/join, weights, insert/remove/replace/move keeping separators |
 | `prompt_gloss.js` | Meaning languages, session cache and batched lookup of tags' meanings |
-| `prompt_material_source.js` | Saved prompts as cards (paginated list, text read once) and saving a card |
+| `prompt_material_source.js` | Saved prompts as cards (paginated list, text read once) and saving a card; Current node lists and saves the same ones (`node_prompt_cards.js`) |
 | `prompt_composition.js` | Starter cards (`PROMPT_PRESETS`, also the combo group's negative), composing a saved plan's text, prompt titles and categories; no DOM |
 | `ui_lifecycle.js` | View-scoped listeners, AbortSignal, cleanup callbacks and resizing |
 | `page_watchers.js` | Drawings that follow a shared state (the getting-started list, Home's drawing, the file-name switch) while their node is on the page; a page that was left is let go at the next visit, not at the next change |

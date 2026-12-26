@@ -445,8 +445,8 @@
   `video_length.js` says frames as seconds ("约 2.0 秒（49 帧 · 24fps）", a rate not found said, never guessed) for
   the panel and a workflow's details alike (there only for the frames the flow's video has), owns the frame and rate box names `recipe_flow.js` and `reading_view.js`
   read, and on the canvas finds the frame rate a node's frames reach downstream (`tests/node_size.mjs`).
-- `ui_node_prompts.js` is the current-node panel's prompt boxes: role and text, with
-  Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
+- `ui_node_prompts.js` is the current-node panel's prompt boxes: their text as the canvas has it (role and name where there
+  are several), with Edit in Prompt Studio. The studio uses `ui_lifecycle.js` for global listeners, request
   cancellation and resize cleanup. Translation requests go through `translation_service.js`.
 - The Combos grid requests `notebooks?summary=1`. Editing and placement read the selected filename before using any saved values.
 - `ui_dialog.js` owns the plugin's own alert / confirm / prompt dialogs
@@ -487,13 +487,17 @@
   are `download_places.js`, without imports so they are tested alone); `ui_model_download.js`
   is the page's Download buttons, progress and the dialog that shows and changes where
   each file goes. `file_size.js` says a file's size in KB/MB/GB, without imports: a module low
-  in the import graph (the gallery's viewer) takes it from there, not from a page module. `ui_node_assistant.js` owns the current-node panel (model actions, LoRA
-  insertion, model cards and history), `ui_node_model_picker.js` owns native combo
+  in the import graph (the gallery's viewer) takes it from there, not from a page module. `ui_node_assistant.js` owns the current-node panel (the node's name and
+  place, LoRA insertion, its sections), `ui_node_model_card.js` is the card of a model the node loads (cover, name, change it,
+  its page, the LoRA buttons when it is the node's only model, words, note and works; styles in `styles/92-node-model.css`), `ui_node_model_picker.js` owns native combo
   replacement (its cards are the models page's card face, `ui_grid.js` `modelCardFace`), `ui_node_parameters.js` renders the panel's parameters section (each saved
   set as a card or side-by-side column). Both views share the differences-only preference
   (`anomalous_node_params_only_v2`, on by default). Cards group by workflow, combo or material,
   putting the best matching slot first and folding other nodes under a disclosure.
-  `ui_node_param_rows.js` formats concise parameter and model transitions through `model_names.js`.
+  `ui_node_param_rows.js` formats concise parameter and model transitions through `model_names.js`, and a saved prompt as its
+  words from the first the node's text lacks on, the shared ones faint. A node that is all prompt (its boxes are prompt boxes) gets
+  saved prompts instead of values: no table, newest first, with the Prompts page's own among them; `node_prompt_cards.js` (no DOM)
+  merges those in and saves the node's prompt there (`tests/node_panel.mjs`).
   `node_parameter_sets.js` merges the sources and derives each conclusion and its actions from the
   same rows. Parameter actions skip models, seeds and missing choices. Explicit model actions write
   only models offered by the node. The applied record tracks the selected action. Closest matches

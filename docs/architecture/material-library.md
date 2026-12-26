@@ -107,7 +107,8 @@ Records declare `schema_version`, `kind`, and `capabilities`.
 - `recipe_parameter_selection`: nodes of a recipe or one of its parameter sets, saved
   before Current node listed recipe sets itself (no longer created). No image asset;
   only `apply_node_parameters`.
-- `node_parameter_selection`: one canvas node's values, saved from Current node.
+- `node_parameter_selection`: one canvas node's values, saved from Current node (a node that is all prompt is saved as a
+  prompt instead, on the Prompts page; with two boxes of one side, which a prompt has no room for, still as values).
 - `prompt_plan`: an image-free prompt with `compose_prompt` (below).
 - `prompt_text` / `prompt_note_bundle`: prompts copied from Prompt Notes before combos;
   read as prompt cards (`note.promptEn`).

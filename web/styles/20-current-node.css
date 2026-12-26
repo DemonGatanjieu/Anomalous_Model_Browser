@@ -1,5 +1,51 @@
-/* The current-node panel (Node Assistant): one scrolling body of sections; prompts; the parameters
-   (saved sets as cards with their picture and source, or side by side). */
+/* The current-node panel (Node Assistant): the node's name, then one scrolling body: the models it loads, its
+   prompts, and the values saved for its type (as cards with their picture and source, or side by side). */
+.anomalous-node-none,
+.anomalous-node-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.anomalous-node-none[hidden],
+.anomalous-node-content[hidden] { display: none; }
+
+.anomalous-node-none {
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 40px;
+    color: var(--amb-text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.anomalous-node-none > strong { color: var(--amb-text-main); font-size: 16px; }
+.anomalous-node-none > p { max-width: 32ch; margin: 0; text-wrap: balance; }
+
+.anomalous-node-head {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--amb-border);
+}
+
+.anomalous-node-title {
+    overflow: hidden;
+    color: var(--amb-text-main);
+    font-size: 16px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.anomalous-node-kind { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-node-head > .anomalous-node-context { flex-basis: 100%; font-size: 12px; }
+
 .anomalous-node-body {
     container: amb-node / inline-size;
     display: flex;
@@ -8,113 +54,44 @@
     min-height: 0;
     overflow-y: auto;
     clip-path: inset(0);
+    scrollbar-width: thin;
     padding-bottom: 16px;
 }
 
-/* Quick actions (change the model, a LoRA before or after) and the model the node loads. */
-.anomalous-node-actions {
-    display: grid;
-    flex-shrink: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-    padding: 14px 16px 4px;
-}
-
-.anomalous-node-action.is-primary { grid-column: 1 / -1; }
-
-.anomalous-node-model {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin: 12px 16px 16px;
-    padding: 10px;
-    border: 1px solid var(--amb-border);
-    border-radius: 14px;
-    background: var(--amb-lt-surface, linear-gradient(160deg, rgba(31, 33, 42, 0.96), rgba(20, 21, 27, 0.96)));
-    box-shadow: 0 16px 35px rgba(0, 0, 0, 0.2);
-}
-
-.anomalous-node-model-cover {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    aspect-ratio: 1.65;
-    max-height: 260px;
-    overflow: hidden;
-    border: 1px solid var(--amb-border);
-    border-radius: 10px;
-    background: radial-gradient(circle at 50% 20%, var(--amb-lt-card-hover, #252a3b), var(--amb-bg-page) 70%);
-}
-
-.anomalous-node-model-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-
-.anomalous-node-model-profile {
-    flex: 1;
-    padding: 7px 12px;
-    border: 1px solid color-mix(in srgb, var(--amb-link) 28%, transparent);
-    border-radius: 9px;
-    background: color-mix(in srgb, var(--amb-link) 10%, transparent);
-    color: var(--amb-link);
+/* Every button of the panel; the main one of its place is tinted. */
+.anomalous-node-btn {
+    padding: 5px 11px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--amb-text-soft);
     font: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.anomalous-node-model-profile:hover {
-    border-color: color-mix(in srgb, var(--amb-link) 55%, transparent);
-    background: color-mix(in srgb, var(--amb-link) 18%, transparent);
-}
-
-.anomalous-node-model-profile:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
-
-.anomalous-node-model-names {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--amb-text-muted);
     font-size: 12px;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-/* A wide window (full screen): buttons keep a button's width instead of stretching across it, and
-   the cover sits beside the model's name. */
-@container amb-node (min-width: 760px) {
-    .anomalous-node-actions { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-    .anomalous-node-action.is-primary { grid-column: auto; }
+.anomalous-node-btn:hover:not(:disabled) { background: rgba(var(--amb-ink-rgb), 0.08); color: var(--amb-text-main); }
+.anomalous-node-btn:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-node-btn:disabled { border-color: var(--amb-border); color: var(--amb-text-dim); cursor: default; }
 
-    .anomalous-node-model {
-        display: grid;
-        grid-template-columns: 220px minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
-        gap: 12px 18px;
-        max-width: 860px;
-    }
-
-    .anomalous-node-model-cover {
-        grid-row: 1 / -1;
-        aspect-ratio: 4 / 5;
-        max-height: none;
-    }
-
-    .anomalous-node-model > :not(.anomalous-node-model-cover) { grid-column: 2; }
-    .anomalous-node-model-actions { align-self: start; }
-    .anomalous-node-model-profile { flex: 0 0 auto; padding-inline: 16px; }
+.anomalous-node-btn.is-main:not(:disabled) {
+    border-color: color-mix(in srgb, var(--amb-link) 45%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 16%, transparent);
+    color: var(--amb-text-main);
+    font-weight: 600;
 }
+
+.anomalous-node-btn.is-main:hover:not(:disabled) { background: color-mix(in srgb, var(--amb-link) 26%, transparent); }
+.anomalous-node-btn.is-delete { margin-left: auto; border-color: transparent; color: var(--amb-text-muted); }
+.anomalous-node-btn.is-delete:hover { color: var(--amb-danger-text); }
+.anomalous-node-btn.is-more { grid-column: 1 / -1; justify-self: center; align-self: center; }
 
 .anomalous-node-section {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin: 14px 16px 0;
+    margin: 18px 16px 0;
 }
 
 .anomalous-node-section-head {
@@ -124,32 +101,23 @@
     gap: 8px;
 }
 
-.anomalous-node-section-head h3 {
+.anomalous-node-body h3 {
     margin: 0;
-    color: var(--amb-text-muted);
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
-.anomalous-node-section-btn {
-    padding: 4px 10px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--amb-text-soft);
-    font-size: 11.5px;
-    cursor: pointer;
-}
-
-.anomalous-node-section-btn:hover {
-    border-color: color-mix(in srgb, var(--amb-link) 45%, transparent);
     color: var(--amb-text-main);
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
 }
+
+/* Which values the cards show, and a name to look for, on one line. */
+.anomalous-node-param-find { display: flex; align-items: center; gap: 8px; }
+.anomalous-node-param-find[hidden] { display: none; }
 
 .anomalous-node-param-search {
-    padding: 7px 10px;
+    flex: 1;
+    min-width: 0;
+    max-width: 360px;
+    padding: 6px 10px;
     border: 1px solid var(--amb-border);
     border-radius: 8px;
     background: var(--amb-lt-sunken, rgba(0, 0, 0, 0.25));
@@ -165,7 +133,8 @@
 
 /* Cards or side by side. */
 .anomalous-node-param-views {
-    display: inline-flex;
+    display: flex;
+    flex-shrink: 0;
     padding: 2px;
     border: 1px solid var(--amb-border);
     border-radius: 999px;
@@ -180,7 +149,8 @@
     border-radius: 999px;
     background: transparent;
     color: var(--amb-text-muted);
-    font-size: 11px;
+    font-size: 12px;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -253,43 +223,26 @@
 
 .anomalous-node-param {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 12px;
     padding: 12px;
     border: 1px solid var(--amb-border);
     border-radius: 10px;
     background: rgba(var(--amb-ink-rgb), 0.035);
 }
 
-/* The picture made with the values, and where they came from. */
-.anomalous-node-param-top {
-    display: flex;
-    gap: 12px;
-    min-width: 0;
-}
-
+/* The picture made with the values, or their model's cover. */
 .anomalous-node-param-thumb {
-    display: grid;
     flex-shrink: 0;
-    place-items: center;
-    width: 42px;
-    height: 54px;
+    width: 68px;
+    height: 90px;
     padding: 0;
     border: 1px solid var(--amb-border);
     border-radius: 8px;
     background: rgba(var(--amb-ink-rgb), 0.05);
-    color: var(--amb-text-dim);
     overflow: hidden;
     cursor: zoom-in;
-}
-
-.anomalous-node-param-thumb.is-empty, .anomalous-node-param-table-thumb.is-empty {
-    display: grid;
-    place-items: center;
-    border: none;
-    background: transparent;
-    color: var(--amb-text-soft);
-    cursor: default;
 }
 
 .anomalous-node-param-thumb > img {
@@ -299,16 +252,11 @@
     object-fit: cover;
 }
 
-.anomalous-node-param-thumb > .anomalous-node-param-icon {
-    width: 20px;
-    height: 20px;
-}
-
 .anomalous-node-param-main {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
 }
 
@@ -364,8 +312,7 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    min-height: 20px;
-    padding: 0 3px;
+    padding: 0;
     border: 0;
     border-radius: 4px;
     background: transparent;
@@ -376,7 +323,7 @@
 button.anomalous-node-param-source { cursor: pointer; }
 button.anomalous-node-param-source:is(:hover, :focus-visible) { color: var(--amb-link); text-decoration: underline; }
 .anomalous-node-param-source-go { color: var(--amb-text-soft); }
-.anomalous-node-param-day { color: var(--amb-text-dim); font-size: 11px; }
+.anomalous-node-param-day { flex-shrink: 0; margin-left: auto; color: var(--amb-text-dim); font-size: 11px; }
 
 .anomalous-node-param-link {
     flex-shrink: 0;
@@ -394,20 +341,18 @@ button.anomalous-node-param-source:is(:hover, :focus-visible) { color: var(--amb
     background: rgba(var(--amb-ink-rgb), 0.14);
 }
 
-/* Give the summary and model names the available width, including in the narrow sidebar. */
-.anomalous-node-param-conclusion { display: flex; align-items: baseline; gap: 5px; color: var(--amb-link); font-size: 13px; }
+.anomalous-node-param-conclusion { display: flex; align-items: baseline; gap: 5px; color: var(--amb-link); font-size: 12.5px; }
 .anomalous-node-param-conclusion > .anomalous-node-param-icon { align-self: flex-start; margin-top: 2px; }
 .anomalous-node-param-conclusion.is-warning { color: var(--amb-warn-text); }
-.anomalous-node-param.is-compact { padding: 8px 10px; }
-.anomalous-node-param.is-compact .anomalous-node-param-conclusion { display: flex; align-items: baseline; gap: 5px; color: var(--amb-text-muted); font-weight: 400; }
-.anomalous-node-param.is-compact .anomalous-node-param-thumb { width: 36px; height: 44px; }
-.anomalous-node-param.is-compact .anomalous-node-param-actions { align-content: center; justify-content: end; }
+.anomalous-node-param.is-compact { padding: 10px 12px; }
+.anomalous-node-param.is-compact .anomalous-node-param-conclusion { color: var(--amb-text-muted); font-weight: 400; }
 
-.anomalous-node-param-rows { display: grid; gap: 4px; }
+/* Short values stand side by side; a model takes a line, and so does a prompt. */
+.anomalous-node-param-rows { display: flex; flex-wrap: wrap; gap: 3px 14px; }
 .anomalous-node-param-row {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
     color: var(--amb-text-main);
     font-size: 12px;
@@ -415,10 +360,23 @@ button.anomalous-node-param-source:is(:hover, :focus-visible) { color: var(--amb
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
-.anomalous-node-param-label { color: var(--amb-text-muted); }
+.anomalous-node-param-label { flex-shrink: 0; color: var(--amb-text-muted); }
+.anomalous-node-param-text {
+    display: -webkit-box;
+    flex-basis: 100%;
+    margin: 0;
+    overflow: hidden;
+    color: var(--amb-text-main);
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+.anomalous-node-param-text > .is-same { color: var(--amb-text-muted); }
 .anomalous-node-param-row.is-same,
 .anomalous-node-param-row.is-seed { color: var(--amb-text-muted); }
-.anomalous-node-param-row.is-model { display: block; }
+.anomalous-node-param-row.is-model { display: block; flex-basis: 100%; }
 .anomalous-node-param-model-name {
     display: inline-block;
     max-width: 100%;
@@ -433,7 +391,7 @@ button.anomalous-node-param-source:is(:hover, :focus-visible) { color: var(--amb
 .anomalous-node-param-model-to { display: block; }
 .anomalous-node-param-model-from { color: var(--amb-text-muted); }
 
-.anomalous-node-param-alts { border-top: 1px solid var(--amb-border); color: var(--amb-text-muted); font-size: 11.5px; }
+.anomalous-node-param-alts { flex-basis: 100%; border-top: 1px solid var(--amb-border); color: var(--amb-text-muted); font-size: 11.5px; }
 .anomalous-node-param-alts > summary { padding-top: 6px; cursor: pointer; }
 .anomalous-node-param-alt { display: grid; justify-items: start; gap: 4px; padding-top: 8px; }
 .anomalous-node-muted {
@@ -445,52 +403,13 @@ button.anomalous-node-param-source:is(:hover, :focus-visible) { color: var(--amb
 
 .anomalous-node-muted.is-error { color: var(--amb-danger-text); }
 
-/* Explicit writes first, then compare and delete. */
+/* Explicit writes first, then compare; delete stands apart. */
 .anomalous-node-param-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-}
-
-.anomalous-node-param-secondary,
-.anomalous-node-param-delete {
-    padding: 5px 10px;
-    border: 1px solid var(--amb-border);
-    border-radius: 7px;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font-size: 11.5px;
-    cursor: pointer;
-}
-
-.anomalous-node-param-secondary:hover {
-    border-color: color-mix(in srgb, var(--amb-link) 45%, transparent);
-    color: var(--amb-text-main);
-}
-
-.anomalous-node-param-delete:hover {
-    border-color: rgba(239, 68, 68, 0.5);
-    color: var(--amb-danger-text);
-}
-
-.anomalous-node-param-apply {
-    padding: 5px 12px;
-    border: 1px solid color-mix(in srgb, var(--amb-link) 45%, transparent);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--amb-link) 14%, transparent);
-    color: var(--amb-text-main);
-    font-size: 11.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.anomalous-node-param-apply:disabled {
-    border-color: var(--amb-border);
-    background: transparent;
-    color: var(--amb-text-dim);
-    cursor: default;
+    padding-top: 2px;
 }
 
 /* Side by side: a column for now and for each set, the values a set would put in marked. */
@@ -572,7 +491,7 @@ button.anomalous-node-param-table-thumb { cursor: zoom-in; }
 
 .anomalous-node-param-table-foot td { border-bottom: none; white-space: normal; }
 
-/* A prompt box of the node, with its translation. */
+/* A prompt box of the node: a press edits it on the Prompts page. */
 .anomalous-node-prompt {
     display: flex;
     flex-direction: column;
@@ -581,26 +500,24 @@ button.anomalous-node-param-table-thumb { cursor: zoom-in; }
     border: 1px solid var(--amb-border);
     border-radius: 10px;
     background: rgba(var(--amb-ink-rgb), 0.035);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
+.anomalous-node-prompt:is(:hover, :focus-visible) { border-color: color-mix(in srgb, var(--amb-link) 45%, transparent); }
 .anomalous-node-param-role.is-plain { color: var(--amb-text-soft); }
-
-.anomalous-node-prompt-name {
-    color: var(--amb-text-dim);
-    font-size: 10.5px;
-}
+.anomalous-node-prompt-name { color: var(--amb-text-dim); font-size: 11px; }
 
 .anomalous-node-prompt-text {
     display: -webkit-box;
-    margin: 0;
     overflow: hidden;
     color: var(--amb-text-main);
-    font-size: 12px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.55;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 6;
 }
 
 .anomalous-node-prompt-text.is-empty { color: var(--amb-text-dim); }
-

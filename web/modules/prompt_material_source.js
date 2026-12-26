@@ -8,7 +8,7 @@
 import { categorizePromptSnippet } from './prompt_composition.js';
 import { jsonResponse } from './ui_dom.js';
 
-/** Every saved prompt as cards { id, filename, title, content, role, group }, newest first. */
+/** Every saved prompt as cards { id, filename, title, content, role, group, timestamp }, newest first. */
 export async function loadPromptSourceCards(signal) {
     const cards = [];
     const seen = new Set();
@@ -25,7 +25,7 @@ export async function loadPromptSourceCards(signal) {
             seen.add(item.filename);
             for (const role of ['positive', 'negative']) {
                 const content = item[role]?.trim();
-                if (content) cards.push({ id: `mat_${role}_${item.filename}`, filename: item.filename, title: item.name || item.filename, content, role, group: String(item.tags?.[0] || '') });
+                if (content) cards.push({ id: `mat_${role}_${item.filename}`, filename: item.filename, title: item.name || item.filename, content, role, group: String(item.tags?.[0] || ''), timestamp: item.timestamp || 0 });
             }
         }
         offset = next;
