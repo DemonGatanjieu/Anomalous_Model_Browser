@@ -28,7 +28,9 @@ let nextEditorId = 1;
 
 const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
 
-// Translators capitalise the first word; prompt tags are lower case.
+// Prompt tags are lower case; translators write a short phrase as a title ("Golden Morning Light") or capitalise
+// its first word.
+const plainCase = text => text.split(',').map(part => (/^\s*[A-Z][a-z]*(\s+[A-Z][a-z]*)+\s*$/.test(part) ? part.toLowerCase() : part)).join(',');
 const asTag = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
 
 /**
@@ -54,6 +56,9 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
     const head = el('header', 'anomalous-ps-box-head');
     head.append(el('span', `anomalous-ps-role is-${role || 'plain'}`, t(ROLE_KEYS[role] || 'currentNodePromptPlain')));
     if (name) head.append(el('span', 'anomalous-ps-box-name', name));
+    const working = el('span', 'anomalous-ps-box-name');
+    working.setAttribute('role', 'status');
+    head.append(working);
     const actions = el('span', 'anomalous-ps-box-actions');
     const copy = button('anomalous-ps-mini', t('promptStudioCopy'), '', async () => {
         try {
@@ -158,11 +163,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
     function setBusy(on) {
         busy = on;
         addInput.disabled = on;
-        hintTyping();
-    }
-
-    function hintTyping() {
-        addInput.placeholder = t(busy ? 'promptStudioTranslating' : getValue().trim() ? 'promptStudioAddMore' : 'promptStudioAddPlaceholder');
+        working.textContent = on ? t('promptStudioTranslating') : '';
     }
 
     /** Selects tag `index`, or no longer (`on` false), with the keyboard on it. */
@@ -179,7 +180,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         setBusy(false);
         if (scope.signal.aborted || !element.isConnected) return null;
         if (!result.ok) { toast(translationFailedText(result)); return null; }
-        return result.translated;
+        return plainCase(result.translated);
     }
 
     /** Puts `text` (several tags may be in it) in before tag `index`, or at the end. */
@@ -218,7 +219,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         for (let position = targets.length - 1; position >= 0; position--) {
             const result = results[position];
             if (!result.ok || !result.translated) continue;
-            const english = withWeight(asTag(result.translated), targets[position].weight);
+            const english = withWeight(asTag(plainCase(result.translated)), targets[position].weight);
             if (have.has(wordsOf(english))) next = removeTag(next, targets[position].index);
             else {
                 have.add(wordsOf(english));
@@ -384,7 +385,7 @@ export function createPromptBoxEditor({ role, name, getValue, write, prefs, refu
         if (selected !== null && selected >= items.length) selected = null;
         for (const node of [...tagsEl.children]) if (node !== addInput) node.remove();
         addInput.before(...items.map(chipFor));
-        hintTyping();
+        addInput.placeholder = t(items.length ? 'promptStudioAddMore' : 'promptStudioAddPlaceholder');
         renderTools(items);
         wantGlosses(items.map(item => item.text));
     }

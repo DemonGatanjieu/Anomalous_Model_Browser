@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
 
 const META = { 'main.safetensors': { custom_name: '主', prompt_packs: [{ name: '夜景', words: 'night, neon glow' }] } };
+let answer = null; // the translation asked for, answered by hand
 const server = recordingFetch(call => {
+    if (call.url === '/anomalous/translate') return new Promise(resolve => { answer = resolve; });
     if (!call.url.startsWith('/anomalous/resolve_paths_to_previews')) return {};
     const { paths, folder_types: types } = JSON.parse(call.body);
     return { models: Object.fromEntries(paths.filter(name => META[name]).map(name => [name, { type: types[0], filename: name, metadata: META[name] }])) };
@@ -88,6 +90,16 @@ assert.equal(pos.widgets[0].value, 'girl, rain');
 assert.equal(document.activeElement, typing(first), 'and typing goes on');
 for (let left = 3; left; left--) fire(buttonNamed(host, t('promptStudioUndo')), 'click');
 assert.deepEqual([pos.widgets[0].value, neg.widgets[0].value], ['girl, rain', 'blurry'], 'one Undo for both boxes, newest first');
+
+// ---- typed in Chinese: said while it is translated, put in as tags are written ----
+typing(first).value = '金色晨光';
+fire(typing(first), 'keydown', { key: 'Enter' });
+await settle();
+assert.ok(first.querySelector('.anomalous-ps-box-head').textContent.includes(t('promptStudioTranslating')));
+answer({ status: 'success', translated: 'Golden Morning Light' });
+await settle(); await settle();
+assert.equal(pos.widgets[0].value, 'girl, rain, golden morning light');
+assert.ok(!first.querySelector('.anomalous-ps-box-head').textContent.includes(t('promptStudioTranslating')));
 
 // ---- the other one wired elsewhere, back, and taken off the canvas ----
 document.activeElement = document.body;

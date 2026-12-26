@@ -146,7 +146,7 @@ Select those nodes on the canvas, right-click → **AMB** → **Save as combo**,
 #### Edit long prompts as clickable tags — Prompt Studio
 Dock **Prompt Studio** beside the canvas, select a prompt node, and edit its positive and negative text live as tag pills: click `+` / `−` to adjust weights, double-click to edit, drag to reorder, type in Chinese, Japanese or other languages to insert English tags automatically, and drag saved prompt cards straight onto canvas prompt boxes. **Translate** over the boxes says which service translates (**Auto**, **DeepL**, **Google Translate (free)** or **MyMemory (free)**, in plain words) and can keep it to one; a DeepL key goes in Settings → Workflows & Tools → Translation.
 
-<p align="center"><img src="docs/images/en-prompt-studio.webp" width="820" alt="Prompt Studio docked beside the canvas: the selected prompt node as tags, Chinese typed in and added in English, Translate saying Auto · Google Translate (free)"></p>
+<p align="center"><img src="docs/images/en-prompt-studio.webp" width="820" alt="Prompt Studio docked beside the canvas: the positive and the negative prompt together as tags, Chinese typed in and added in English, and below them the word packs of the model and LoRA on the canvas, the pack in use in green"></p>
 
 <!-- guide:undo -->
 #### Every change logged and one-click undoable — Activity
@@ -372,7 +372,7 @@ Open the browser with **Shift + B** (press again to close), the cube button at t
 #### 提示词一长串逗号，改权重、调顺序眼都花了 —— 提示词工坊
 点 **停到画布旁** 把工坊挂在画布左侧，选中任意提示词节点，正负面文本立刻拆成可视化词块：点 `+` / `−` 调权重，双击改字，拖拽换顺序，直接敲中文回车自动译成英文词块加进去，常用词卡还能直接拖进画布的正向（绿框）/ 反向（红框）输入框里。框上面的 **翻译** 用纯文字写着现在用哪家（**自动**、**DeepL**、**谷歌翻译（免费）**、**MyMemory（免费）**），点开可以只用其中一家；DeepL 密钥填在 设置 → 工作流与工具 → 翻译。
 
-<p align="center"><img src="docs/images/prompt-studio.webp" width="820" alt="提示词工坊停在画布旁：选中的提示词节点拆成词块，打中文自动加成英文，「翻译」写着自动 · 谷歌翻译（免费）"></p>
+<p align="center"><img src="docs/images/prompt-studio.webp" width="820" alt="提示词工坊停在画布旁：正面、负面两个框一起拆成词块，打中文自动加成英文；下面是画布上主模型和 LoRA 的词包，用着的那套是绿色"></p>
 
 <!-- guide:undo -->
 #### 改错了也不怕 —— 操作记录与一键撤销
