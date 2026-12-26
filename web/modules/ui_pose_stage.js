@@ -1,6 +1,7 @@
 /** Local, pointer-captured SVG editing. A gesture edits one snapshot, even across many pointer moves. With People on,
- * gestures take whole figures (pose_people.js). */
-import { clamp, frame, limbs, moveJoint, ratio, swap, toggleHidden } from './pose_geometry.js';
+ * gestures take whole figures (pose_people.js); a joint moves as a body does (pose_body.js), or alone with Pull freely on. */
+import { clamp, frame, limbs, movePoint, ratio, swap, toggleHidden } from './pose_geometry.js';
+import { moveBody } from './pose_body.js';
 import { bounds, corners, dragPerson, movePerson, personAt } from './pose_people.js';
 import { previewUrl, previewSize } from './pose_library.js';
 import { translate as t } from './locales.js';
@@ -66,7 +67,7 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
     const image = document.createElement('img');
     image.className = 'anomalous-pose-stage-img';
     image.draggable = false;
-    let current, hiding = false, people = false, active = 0, grab = null;
+    let current, hiding = false, people = false, free = false, active = 0, grab = null;
 
     let selected = null;
     function highlight(hit) {
@@ -141,7 +142,7 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
         const person = pose.people[hit.person];
         const [u,v] = box.project(person[hit.index]);
         const target = box.unproject([u + dx * pose.view.width, v + dy * pose.view.height]);
-        pose.people[hit.person] = moveJoint(person, hit.index, target, ratio(pose));
+        pose.people[hit.person] = (free ? movePoint : moveBody)(person, hit.index, target, ratio(pose));
     }
 
     const api = {
@@ -153,6 +154,7 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
             people = on;
             stage.classList.toggle('is-people', people);
         },
+        freeMode(on) { free = on; },
         hideMode(on) {
             if (on !== hiding) selected = null;
             hiding = on;

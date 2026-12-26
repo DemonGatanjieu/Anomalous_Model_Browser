@@ -65,6 +65,7 @@ const PATHS = {
     pip: '<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><rect x="11.5" y="11.5" width="7" height="5.5" rx="1.2" fill="currentColor"/>',
     expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
     shrink: '<path d="M20 4l-6.5 6.5M14 5v5h5M4 20l6.5-6.5M10 19v-5H5"/>', // expand's mirror: a window one size smaller
+    stretch: '<path d="M3.5 6v12M20.5 6v12M7 12h10M9.5 9.5 7 12l2.5 2.5M14.5 9.5 17 12l-2.5 2.5"/>',
     swap: '<path d="M4 8h15M15.5 4.5 19 8l-3.5 3.5M20 16H5M8.5 12.5 5 16l3.5 3.5"/>',
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17.5 5-4.5 3.5 3 3-2.5 4.5 4"/>',
     blocks: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/>',

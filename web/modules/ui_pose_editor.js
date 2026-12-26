@@ -1,12 +1,13 @@
 /**
  * The focused pose editor: a large stage under one row of its scale, its tools (undo, mirror, hide joints, people, a
- * picture to pose after, reset)
+ * picture to pose after, pull freely, even out, reset)
  * and a view to zoom in on it (ui_pose_view.js), never the output;
  * and the ways to keep a change (save, save as). Opened from AMB's window it has the whole page (ui_pose_picker.js). The library's action bar under it sizes and places the pose. Drafts and their histories live in `drafts`, for the
  * lifetime of the library window; leaving keeps a draft, the cards show it.
  */
 import { portablePose } from './pose_exchange.js';
-import { toggleHidden } from './pose_geometry.js';
+import { ratio, toggleHidden } from './pose_geometry.js';
+import { evenOut } from './pose_body.js';
 import { resolveLocale, translate } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { keepFromCanvasUndo } from './canvas_history.js';
@@ -47,6 +48,7 @@ export const isDirty = session => JSON.stringify(session.pose) !== JSON.stringif
  */
 export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSaved, onLeave, onDraft, t = translate }) {
     let session = null, mode = '';  // the row open under the tools: '', 'hide', 'people' or 'trace'
+    let free = false;               // joints pulled alone, bones as long as that takes
     const turn = name => { mode = mode === name ? '' : name; draw(); };
     const root = el('div', 'anomalous-pose-editor');
     root.setAttribute('data-anomalous-escape', '');
@@ -70,10 +72,14 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     people.title = t('posePeopleTip');
     const trace = tool('anomalous-pose-tool', 'image', t('poseTrace'), () => turn('trace'));
     trace.title = t('poseTraceTip');
+    const loose = tool('anomalous-pose-tool', 'stretch', t('poseFree'), () => { free = !free; draw(); });
+    loose.title = t('poseFreeTip');
+    const even = tool('anomalous-pose-tool', 'figure', t('poseEven'), () => setRight());
+    even.title = t('poseEvenTip');
     const reset = tool('anomalous-pose-tool', 'reset', t('poseReset'), () => change(p => Object.assign(p, structuredClone(session.original))));
     reset.title = t('poseResetTip');
     const tools = el('div', 'anomalous-pose-editor-tools');
-    tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, people, trace, reset);
+    tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, people, trace, el('span', 'anomalous-pose-tool-gap'), loose, even, reset);
     const saveAs = tool('anomalous-pose-quiet', '', t('poseSaveMine'), () => saveCopy());
     const save = tool('anomalous-pose-secondary', 'check', t('poseSave'), () => actions.run(overwrite));
     const saves = el('div', 'anomalous-pose-editor-saves');
@@ -99,7 +105,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     const viewport = el('div', 'anomalous-pose-viewport');
     viewport.append(stage, hint, formSlot);
     const view = poseView(viewport, stage, scope, { onChange: () => { if (session) drawHint(); } });
-    const drawHint = () => { hint.textContent = t(view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : 'poseDragHint'); };
+    const drawHint = () => { hint.textContent = t(view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : free ? 'poseFreeHint' : 'poseDragHint'); };
 
     const scale = el('label', 'anomalous-pose-slider');
     const scaleInput = el('input');
@@ -135,6 +141,14 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         }
         draw();
     }
+    /** Everybody's bones back in proportion; as opened is the measure while the people are the same ones. */
+    function setRight() {
+        const { people } = session.pose, opened = session.original.people;
+        const right = people.map((p, i) => evenOut(p, ratio(session.pose), opened.length === people.length ? opened[i] : null));
+        const count = right.reduce((sum, { changed }) => sum + changed, 0);
+        change(p => { p.people = right.map(({ person }) => person); });
+        showWorkbenchToast(count ? t('poseEvened', { count }) : t('poseEvenAlready'));  // a line under the stage would shrink it
+    }
     /** The output size is a framing of every state, so undo never changes it and it never makes a draft. */
     function fit() {
         const [width, height] = size.resolve(sizeOf(session.original.id));
@@ -147,6 +161,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         if (count && editor.person() >= count) editor.select(count - 1);
         editor.hideMode(mode === 'hide');
         editor.peopleMode(mode === 'people');
+        editor.freeMode(free);
         editor.draw(pose);
         mirror.setAttribute('aria-pressed', String(pose.view.flip));
         for (const [button, row, name] of [[hide, groups, 'hide'], [people, crowd.row, 'people'], [trace, under.row, 'trace']]) {
@@ -154,6 +169,8 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
             button.setAttribute('aria-pressed', String(mode === name));
             row.hidden = mode !== name;
         }
+        loose.hidden = even.hidden = !pose.editable;
+        loose.setAttribute('aria-pressed', String(free));
         crowd.draw(pose);
         under.drawRow();
         drawHint();
@@ -189,6 +206,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         session = kept ? { pose, original: kept.original, history: kept.history, future: kept.future }
             : { pose, original: structuredClone(pose), history: [], future: [] };
         mode = '';
+        free = false;
         fit();
         under.open(pose, coverOf(pose) !== 'show');
         editor.reset();
