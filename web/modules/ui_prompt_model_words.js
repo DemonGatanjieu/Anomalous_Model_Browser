@@ -28,8 +28,8 @@ const seenByGraph = new WeakMap(); // graph → the LoRAs' names seen on it whil
 const setLabel = set => (set.index < 0 ? t('loraPackOfficial') : packLabel(set, set.index));
 
 /**
- * `target` is the prompt side: `positive()` its positive box ({ value(), edit(change) }, null without one) and
- * `node()` the canvas node of that box. `onWords(map)` hears the words of the packs that are in (tag → pack).
+ * `target` is the prompt side: `positive()` its positive box ({ value(), edit(change) }, null without one),
+ * `reveal(box)` shows it and `node()` the canvas node of that box. `onWords(map)` hears the words of the packs that are in (tag → pack).
  * Returns { element, any() } (whether the canvas has a model to list).
  */
 export function createModelWords(scope, { target, onWords }) {
@@ -53,7 +53,10 @@ export function createModelWords(scope, { target, onWords }) {
     function edit(change) {
         const box = target.positive();
         if (!box) showWorkbenchToast(t('promptStudioNoBoxFor', { card: t('promptStudioPositive') }));
-        else box.edit(change);
+        else {
+            target.reveal(box);
+            box.edit(change);
+        }
         mark();
     }
 

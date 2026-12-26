@@ -895,7 +895,7 @@
 
 /* Editing a job sheet frame (ui_prompt_workbench.js is-sheet-focus, job_sheet_link.js): the job sheet's colour in one
    place only, a stripe beside the head that names the frame (the sheet marks the box being edited the same way);
-   everything else as usual. The words to add fold away behind "Prompt library", the boxes taking all the room. */
+   everything else as usual. The words to add fold away behind "Words to add", the boxes taking all the room. */
 .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-deck,
 .anomalous-ps.is-sheet-focus:not(.is-library-open) .anomalous-ps-ref {
     display: none;

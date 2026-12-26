@@ -1,9 +1,10 @@
 /**
  * The prompt side of Prompt Studio: the prompt boxes of the prompt node last selected on the
- * canvas, edited in place (each change is a node write and a Ctrl+Z step; Undo here takes the
+ * canvas, with the box of the opposite role on the same sampler (positive first, each named by its node), edited in
+ * place (each change is a node write and a Ctrl+Z step; Undo here takes the
  * studio's own changes back one by one), or a positive and a negative draft when there is no
  * such node, kept while ComfyUI stays open. The node stays the target when the selection moves
- * to empty canvas or another kind of node; selecting another prompt node switches to it, and
+ * to empty canvas, another kind of node or the other node shown; selecting another prompt node switches to it, and
  * the ✕ beside the node's name switches to the draft. The boxes follow edits made on the canvas.
  * While the job sheet's editor shows, its frame linked (job_sheet_link.js) is the target and the draft never is:
  * a tab for each canvas box the sheet changes ("正向 #6"), the box worked on shown,
@@ -17,7 +18,7 @@ import { translate as t } from './locales.js';
 import { materialNodeHeading } from './material_inspector.js';
 import { applyNodeMaterialValues, selectedMaterialNode } from './node_material_actions.js';
 import { attachStudio, linkFrame, linkedBox, linkedFrame, onFrameLink, studioAway, studioOnFrame } from './job_sheet_link.js';
-import { promptBoxes } from './prompt_boxes.js';
+import { partnerBox, promptBoxes } from './prompt_boxes.js';
 import { button as domButton, el } from './ui_dom.js';
 import { createPromptBoxEditor } from './ui_prompt_box_editor.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -27,6 +28,18 @@ const MAX_UNDO = 50;
 const ROLE_NAMES = { positive: 'promptStudioPositive', negative: 'promptStudioNegative' };
 
 const button = (className, label, title, onClick) => domButton(className, label, onClick, title);
+
+/** [{ node, box }] to edit for `node`: its prompt boxes, and with boxes of one role the box of the other on the same
+ * sampler, the positive first. */
+function boxesWith(node) {
+    const own = node ? promptBoxes(node).map(box => ({ node, box })) : [];
+    const role = own[0]?.box.role;
+    const other = own.every(({ box }) => box.role === role) ? partnerBox(node, role) : null;
+    if (!other) return own;
+    return role === 'negative' ? [other, ...own] : [...own, other];
+}
+const keyOf = items => items.map(({ node, box }) => `${node.id}:${box.index}`).join();
+const nodeName = node => `${materialNodeHeading(node) || node.type} #${node.id}`;
 
 const inOpenGraph = node => Boolean(node?.graph && node.graph.getNodeById(node.id) === node
     && (node.graph === app.graph || node.graph === app.canvas?.graph));
@@ -45,8 +58,8 @@ function refusal(card, boxRole) {
  * `onSave(text, role)` keeps a box's text as a card, `onSaveFrame(keep)` a job sheet frame's boxes (the link's keep());
  * `onFrame(linked)` says whether a job sheet frame is edited now; `tools` (how the words are shown and translated) and
  * `place` (beside the canvas, back to the window, close) stand in the head with the node's name.
- * Returns { addCard(card, text), valueFor(card), render(), positive() (the positive box's editor, or null), node() (the
- * canvas node edited, or null), markWords(map) (the word packs' words, marked in the boxes) }.
+ * Returns { addCard(card, text), valueFor(card), render(), positive() (the positive box's editor, or null), reveal(editor), node() (the
+ * canvas node of that box, or null), markWords(map) (the word packs' words, marked in the boxes) }.
  */
 export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave, onSaveFrame, onFrame, tools, place }) {
     const draft = owner.promptStudioDraft ||= { positive: '', negative: '' };
@@ -76,7 +89,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
     panel.append(back, head, tabsEl, note, boxesEl);
     parent.append(panel);
 
-    let targetNode = null;
+    let targetNode = null; // the node picked on the canvas
+    let shown = []; // [{ node, box }] edited with it
     let frameLink = null; // the job sheet frame shown
     let sheetLink = null; // the frame linked in the job sheet: shown unless turned away to a canvas node
     let frameBoxes = ''; // the keys of its boxes, as drawn
@@ -108,7 +122,7 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         const role = box.role === 'negative' ? 'negative' : 'positive';
         return createPromptBoxEditor({
             role: box.role,
-            name: many || box.name !== 'text' ? box.name : '',
+            name: [many || box.name !== 'text' ? box.name : '', shown.some(item => item.node !== node) ? `#${node.id}` : ''].filter(Boolean).join(' '),
             getValue: () => String(box.widget.value ?? ''),
             write(value) {
                 try {
@@ -173,7 +187,8 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         targetNode = link ? null : node;
         frameLink = link;
         setHistory([]);
-        const boxes = targetNode ? promptBoxes(targetNode) : [];
+        shown = boxesWith(targetNode);
+        const nodes = [...new Set(shown.map(item => item.node))];
         panel.classList.toggle('is-draft', !targetNode && !link);
         panel.classList.toggle('is-frame', Boolean(link));
         keepFrame.hidden = !link;
@@ -183,13 +198,14 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
         drawSteps();
         note.hidden = Boolean(targetNode || link);
         labelText.textContent = link ? t('promptStudioEditingFrame', { number: link.number() })
-            : targetNode ? t('promptStudioEditing', { node: `${materialNodeHeading(targetNode) || targetNode.type} #${targetNode.id}` })
-                : t('promptStudioDraft');
+            : nodes.length > 1 ? t('promptStudioEditingTwo', { first: nodeName(nodes[0]), second: nodeName(nodes[1]) })
+                : targetNode ? t('promptStudioEditing', { node: nodeName(targetNode) }) : t('promptStudioDraft');
+        labelText.title = labelText.textContent;
         const frameBoxList = link ? link.boxes() : [];
         frameBoxes = link ? boxKeys(link) : '';
         frameKeys = frameBoxList.map(box => box.key);
         editors = link ? frameBoxList.map(box => frameEditor(link, box))
-            : targetNode ? boxes.map(box => nodeEditor(targetNode, box, boxes.length > 1)) : ['positive', 'negative'].map(draftEditor);
+            : targetNode ? shown.map(({ node: own, box }) => nodeEditor(own, box, shown.filter(item => item.node === own).length > 1)) : ['positive', 'negative'].map(draftEditor);
         boxesEl.replaceChildren(...editors.map(editor => editor.element));
         drawTabs();
         editors.forEach(editor => editor.render());
@@ -233,7 +249,11 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
             if (selected && promptBoxes(selected).length) {
                 const key = sheetKeyOf(selected);
                 if (key) return void linkFrame(sheetLink, key); // its box in the frame
-                if (selected !== targetNode) {
+                const at = shown.findIndex(item => item.node === selected);
+                if (at >= 0) { // it, or the other one of the two
+                    targetNode = selected;
+                    editors[at].element.scrollIntoView({ block: 'nearest' });
+                } else {
                     show(selected);
                     if (sheetLink) studioAway(true);
                     return;
@@ -241,10 +261,13 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
             }
         }
         if (targetNode && !inOpenGraph(targetNode)) {
+            const left = shown.map(item => item.node).find(inOpenGraph);
             if (sheetLink) linkFrame(sheetLink, linkedBox()); // back to the sheet, never the draft
-            else show(null);
+            else show(left || null);
             return;
         }
+        // The other box came, went or is on another sampler now; not under the hands of who is writing.
+        if (targetNode && !boxesEl.contains(document.activeElement) && keyOf(boxesWith(targetNode)) !== keyOf(shown)) return void show(targetNode);
         if (frameLink && boxKeys(frameLink) !== frameBoxes) { show(null, frameLink); return; } // a box taken in or let go
         if (frameLink) labelText.textContent = t('promptStudioEditingFrame', { number: frameLink.number() });
         drawBack();
@@ -299,9 +322,14 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
      * null when none does. */
     const editorFor = (card) => {
         const role = card.role === 'negative' ? 'negative' : 'positive';
-        const shown = frameLink ? editors.find(item => !item.element.hidden) : null;
-        if (shown && !refusal(card, shown.role)) return shown;
+        const worked = frameLink ? editors.find(item => !item.element.hidden) : null;
+        if (worked && !refusal(card, worked.role)) return worked;
         return editors.find(item => item.role === role) || editors.find(item => !refusal(card, item.role)) || null;
+    };
+
+    /** A frame's box about to be written is the one shown. */
+    const reveal = (editor) => {
+        if (frameLink && editor.element.hidden) linkFrame(frameLink, frameKeys[editors.indexOf(editor)]);
     };
 
     return {
@@ -313,14 +341,15 @@ export function createPromptTarget(parent, { owner, drawer, scope, prefs, onSave
                 showWorkbenchToast(t('promptStudioNoBoxFor', { card: t(ROLE_NAMES[card.role === 'negative' ? 'negative' : 'positive']) }));
                 return false;
             }
-            if (frameLink && editor.element.hidden) linkFrame(frameLink, frameKeys[editors.indexOf(editor)]);
+            reveal(editor);
             return editor.addText(text);
         },
         /** The text of the box the card goes into, null when there is none. */
         valueFor: card => editorFor(card)?.value() ?? null,
         render: () => editors.forEach(editor => editor.render()),
         positive: () => editorFor({ role: 'positive' }),
-        node: () => targetNode,
+        reveal,
+        node: () => shown.find(item => item.box.role === 'positive')?.node || targetNode,
         markWords(map) {
             prefs.packWords = map;
             editors.forEach(editor => editor.refresh(true));

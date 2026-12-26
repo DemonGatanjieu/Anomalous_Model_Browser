@@ -414,7 +414,7 @@
   choose Auto, DeepL, Google Translate (free) or MyMemory (free), with the way to the DeepL key in Settings;
   `translation_provider.js` remembers the choice in this browser and what the last answer said, and
   `translation_service.js` sends it with every translation (`tests/translation_source.mjs`). `ui_prompt_target.js` decides what is edited, the prompt boxes of
-  the prompt node last selected on the canvas, a job sheet frame linked to it (`job_sheet_link.js`: a tab for each
+  the prompt node last selected on the canvas (with the opposite one on the same sampler), a job sheet frame linked to it (`job_sheet_link.js`: a tab for each
   of its boxes, the draft never shown while the sheet is open, the way back pinned when turned away to a node) or a
   positive / negative draft, follows the selection and the boxes' text, and owns the studio's Undo; `ui_prompt_box_editor.js` is one
   box as tags (select, weight, edit, remove, reorder, drop, type, translate to English) or text.

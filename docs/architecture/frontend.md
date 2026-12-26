@@ -416,7 +416,10 @@ scrolls. Typing goes on right after the last tag: the textarea is the last thing
 they are redrawn, a press on empty room of the box puts the cursor in it, and words typed but not entered are added
 when the box is left (not when the window is switched), so nothing typed is missing from the run.
 
-The target (`ui_prompt_target.js`) is polled every 400 ms. Selecting another node with
+The target (`ui_prompt_target.js`) is polled every 400 ms. With a node whose boxes are of one role comes the one
+box of the opposite role on the same sampler (`partnerBox`), positive first, each named by its node's id; picking
+either of the two on the canvas keeps both, the Undo spans both, and the pair is worked out again when the wires or
+nodes change (not while a box has the focus). Selecting another node with
 prompt boxes switches to it; empty canvas or a node without boxes keeps the current
 one; the ✕ beside the node's name switches to the draft; a node that leaves the open graph drops back to the
 draft. While the job sheet's editor shows, its frame worked on is linked (`job_sheet_link.js`) and is the target:
@@ -432,7 +435,7 @@ closed or started lets the link go and the node edited before the frame (or the 
 shows the frame the sheet outlines it. A card added from the library goes into the box shown when it takes it, else
 into the box of its role, which is then shown. While a frame
 is edited the studio is in the job sheet's focus look (`ui_prompt_workbench.js` `is-sheet-focus`: the accent colour
-only as a stripe beside the head naming the frame, the words to add folded behind "Prompt library"), and Save to the library keeps every box of the frame with words under the workflow's name (the link's
+only as a stripe beside the head naming the frame, the words to add folded behind a button), and Save to the library keeps every box of the frame with words under the workflow's name (the link's
 `keep()`, `prompt_material_source.js` `savePromptFrame`: the first positive and negative as one prompt, each other
 box as one more, the workflow's name as their tag; the card list groups saved prompts by their first tag, each group
 folding). Each change is one `applyNodeMaterialValues` write (a Ctrl+Z step). The studio's
@@ -567,7 +570,8 @@ now redundant and can go as the rules they override are touched.
 ## Verification
 
 `tests/prompt_tags.mjs` covers splitting, joining, weights and tag edits keeping
-separators. The UI fixture simulates DOM and ComfyUI APIs and does not replace
+separators; `tests/prompt_studio_boxes.mjs` the two boxes together, typing and Undo in the studio as it runs, and
+`tests/prompt_model_words.mjs` its words to add. The UI fixture simulates DOM and ComfyUI APIs and does not replace
 checking the real host, layout, focus, drag gestures and theme rendering.
 
 ## Reusable AI Model Picker (`ui_ai_model_pick.js` + `ai_model_pick.js`)
