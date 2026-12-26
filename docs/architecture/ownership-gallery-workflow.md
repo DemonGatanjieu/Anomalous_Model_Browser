@@ -377,8 +377,12 @@
   only, delete), and its two uses: into Home's box, or on the canvas with its size, the control model and one line on what
   that button does there. `ui_pose_drawing.js` draws a pose for the cards, the column, the editor and Home: the skeleton, and
   under it the body it stands for (`pose_silhouette.js`, no page: one path per limb from the joints), which no render, save or
-  export ever has. `ui_pose_editor.js` owns the
-  focused editor: draft history, tools, JSON update and copy. `pose_use.js` decides what the button does (no page,
+  export ever has, and which a switch turns off everywhere at once (`bodySwitch`). `ui_pose_editor.js` owns the
+  focused editor: draft history and tools, and leaves the saving to its owner. Its top row, `ui_pose_keep.js`, is the name typed over in
+  place, whether it is saved, and the one save button; `pose_keep.js` (no page) is what a save does to which record, used by the
+  row and by the column's own Save. Several joints go as one: `ui_pose_parts.js` is the column that chooses a part of the body,
+  `ui_pose_group.js` the box round what is chosen (move, turn, size), and `pose_body.js` moves the joints. The changes of a page
+  live in the picker until the page is left, also while the library is closed. `pose_use.js` decides what the button does (no page,
   no server): swap the picture of a pose picture already in use, auto-wire, place a control group beside the
   workflow, or the picture alone beside it; it also finds the free spot right of the workflow. `ui_pose_actions.js`
   does it: it rechecks the canvas, asks the server first whether a wire would be refused, places, and says which
@@ -397,8 +401,8 @@
   `ui_pose_import.js` handles file drops, paste events inside the library and local previews. `pose_exchange.js` validates
   single-frame BODY-18/25 data, maps it to 18 joints and exports only portable AMB geometry and title. Styles: the window, search bar, grid, cards, stage and buttons in `styles/69-poses-templates.css`; the size panel, the column, the control model's menu, editor, narrow layouts and the smaller windows in `styles/81-pose-views.css`; the editor's zoom, map, size slider's note and compact editing chrome (slim header, toolbar and single-row footer) in `styles/82-pose-zoom.css`; the dock's list (family titles, a line of description) in `styles/83-pose-list.css`.
   `pose_geometry.js` owns projection, visibility and one point moved alone (Pull freely); `pose_body.js` (no page) is how a
-  body moves when a joint is dragged, with bone lengths kept, and sets pulled bones right (Even out). `ui_pose_save.js` names a new
-  JSON or PNG record. The library holds depth maps on a second tab and drafts on a third: `ui_control_tabs.js` draws the tabs, "From a picture"
+  body moves when a joint is dragged, with bone lengths kept, and sets pulled bones right (Even out). `ui_pose_save.js` names an
+  imported JSON or PNG record. The library holds depth maps on a second tab and drafts on a third: `ui_control_tabs.js` draws the tabs, "From a picture"
   and what the shield does to an asset read from a covered picture; every other piece takes the tab's `kind` and its words
   (`locales_control.js` kindWords). Reading a pose or a depth map out of a picture: `control_extract.js` asks the server
   (`api/control_extract.py`), compiles a workflow of the user's own off the canvas, polls, and saves the result with the
@@ -407,8 +411,10 @@
   `ui_extract_way.js` is the window choosing the built-in way or a saved workflow. `control_outputs.js` (no page, no
   server) finds what a pose or depth node on the canvas already gave, so keeping it runs nothing. `control_photos.js`
   remembers, in the page's memory only, the picture behind a pose; `ui_pose_trace.js` lays it (or one the user picks) under
-  the figure in the editor, and `ui_pose_stage.js` stageCopy leaves it out of every copy. `pose_people.js` (no page) adds,
-  removes, moves and scales whole people, for the People row of `ui_pose_people.js` and the stage's box. Styles:
+  the figure in the editor, and `ui_pose_stage.js` stageCopy leaves it out of every copy. `pose_people.js` (no page) adds
+  and removes whole people, for the People row of `ui_pose_people.js`, and fits them into a picture of another shape. A skeleton
+  on the canvas is taken back by `editPlaced` (`ui_control_extract.js`, the canvas menu) or the library's own button, through
+  `placedPose` (`pose_library.js`) and `GET /anomalous/poses/placed`; the change is aimed at that node (`swapAt`, `pose_use.js`). Styles:
   `styles/86-control-library.css`. Drafts: `draft_svg.js` draws an SVG always through an `<img>` (for the server, which
   asks over the bridge as `draw_svg`, with a box for each named part; and for an imported file, laid on white);
   `ui_draft_use.js` is the button on the drafts tab: which ways the canvas's model has, the small choice between them, and

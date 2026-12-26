@@ -58,6 +58,11 @@ export function poseTrace(stage, { t, tool, onChange, say }) {
             entry = photoOf(id);
             shown = !covered;
         },
+        /** The open pose goes by another id now that it is saved. */
+        renamed(next) {
+            id = next;
+            entry = photoOf(id);
+        },
         /** With every drawing of the stage, gestures included. */
         place(pose) {
             if (!entry || !shown || !pose.people) return photo.remove();

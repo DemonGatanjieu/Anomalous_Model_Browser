@@ -3,7 +3,7 @@
  * normalized ones, so a figure never leaves its frame and the server takes whatever comes out.
  */
 import { clamp, ratio } from './pose_geometry.js';
-import { MAX_PEOPLE } from './pose_exchange.js';
+import { MAX_PEOPLE, aspectFor } from './pose_exchange.js';
 
 const SMALLEST = .08;  // of the frame's height
 /** Someone standing, arms down: x from the middle and y from the head, in figure heights. */
@@ -38,6 +38,13 @@ export function addPerson(pose, beside = 0) {
     return pose.people.length - 1;
 }
 
+/** `pose` in a frame of the shape `width` × `height` instead: in the middle, as tall as it was or as wide as fits. */
+export function reframed(pose, width, height) {
+    const from = ratio(pose), to = width / height, size = Math.min(1, to / from);
+    const people = pose.people.map(person => person.map(p => p && [tidy(.5 + (p[0] - .5) * size * from / to), tidy(.5 + (p[1] - .5) * size)]));
+    return { ...pose, people, ratio: to, aspect: aspectFor(to), view: { ...pose.view, width, height }, width, height };
+}
+
 /** One person always stays. */
 export function removePerson(pose, index) {
     if (pose.people.length < 2 || !pose.people[index]) return;
@@ -68,33 +75,23 @@ export function scalePerson(person, factor, anchor) {
 /** The corners of a person's box in order: each one's opposite is two on. */
 export const corners = ([left, top, right, bottom]) => [[left, top], [right, top], [right, bottom], [left, bottom]];
 
-/**
- * A drag from `from` to `to` (points of the frame) on `part`: {person, corner}. A corner scales the person with the
- * opposite corner staying; no corner moves it.
- */
-export function dragPerson(pose, { person, corner }, from, to) {
-    const figure = pose.people[person];
-    if (corner === undefined) return movePerson(figure, to[0] - from[0], to[1] - from[1]);
-    const anchor = corners(bounds(figure))[(corner + 2) % 4], aspect = ratio(pose);
+/** How many times as large a corner pulled from `from` to `to` asks for, `anchor` staying (points of the frame). */
+export function pulled(anchor, from, to, aspect) {
     const metric = p => [(p[0] - anchor[0]) * aspect, p[1] - anchor[1]];
     const a = metric(from), b = metric(to), length = a[0] ** 2 + a[1] ** 2;
-    return length < 1e-9 ? figure : scalePerson(figure, (a[0] * b[0] + a[1] * b[1]) / length, anchor);
+    return length < 1e-9 ? 1 : (a[0] * b[0] + a[1] * b[1]) / length;
 }
 
 /**
- * What a press at `at` takes hold of; `near(point)` is how far a frame point is from it on screen, in pixels. The chosen
- * person's corners first, then the nearest joint's person, then a box it is inside; null outside all of them.
+ * Whose a press at `at` is; `near(point)` is how far a frame point is from it on screen, in pixels. The nearest joint's
+ * person, then a box it is inside; null outside all of them.
  */
 export function personAt(pose, active, at, near) {
-    const own = pose.people[active] && corners(bounds(pose.people[active])).map(near);
-    const corner = own ? own.indexOf(Math.min(...own)) : -1;
-    if (corner >= 0 && own[corner] < 14) return { person: active, corner };
     let best = 13, found = null;
     pose.people.forEach((person, i) => person.forEach(point => {
         const d = point ? near(point) : Infinity;
         if (d < best || (d === best && i === active)) { best = d; found = i; }
     }));
     const inside = i => { const [l, t, r, b] = bounds(pose.people[i]); return at[0] >= l && at[0] <= r && at[1] >= t && at[1] <= b; };
-    if (found === null) found = [active, ...pose.people.keys()].find(i => pose.people[i] && inside(i)) ?? null;
-    return found === null ? null : { person: found };
+    return found ?? [active, ...pose.people.keys()].find(i => pose.people[i] && inside(i)) ?? null;
 }

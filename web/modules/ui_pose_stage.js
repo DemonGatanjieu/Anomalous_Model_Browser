@@ -1,23 +1,20 @@
-/** Local, pointer-captured SVG editing. A gesture edits one snapshot, even across many pointer moves. With People on,
- * gestures take whole figures (pose_people.js); a joint moves as a body does (pose_body.js), or alone with Pull freely on. */
-import { clamp, frame, movePoint, ratio, toggleHidden } from './pose_geometry.js';
-import { moveBody } from './pose_body.js';
-import { bounds, corners, dragPerson, movePerson, personAt } from './pose_people.js';
+/**
+ * Local, pointer-captured SVG editing of a pose. A gesture edits one snapshot, even across many pointer moves. What is chosen is
+ * joints of one person: one, pulled as a body moves (pose_body.js); several, picked with Shift or as a part
+ * (ui_pose_parts.js), moved, turned and sized in their box (ui_pose_group.js); with People on always the whole figure.
+ */
+import { clamp, frame, ratio, toggleHidden } from './pose_geometry.js';
+import { moveJoints, partsOf, pivotOf, sizeJoints, turnJoints } from './pose_body.js';
+import { personAt, pulled } from './pose_people.js';
 import { previewUrl, previewSize } from './pose_library.js';
-import { drawBodies, drawPerson, steady, svg } from './ui_pose_drawing.js';
+import { drawBodies, drawPerson, svg } from './ui_pose_drawing.js';
+import { drawGroup, groupShape, handleAt, inShape, turnedShape } from './ui_pose_group.js';
 import { translate as t } from './locales.js';
 
-/** The chosen person's box with its four corners, drawn over the figures. */
-function personBox(layer, pose, person, box) {
-    const points = corners(bounds(pose.people[person])).map(box.project);
-    const group = svg('g', { class: 'anomalous-pose-person-box' });
-    group.append(svg('polygon', { points: points.map(p => p.join(',')).join(' '), 'vector-effect': 'non-scaling-stroke' }));
-    const size = pose.view.height / 85;
-    for (const [x, y] of points) group.append(svg('circle', { cx: x, cy: y, r: size, style: steady('r', size), 'vector-effect': 'non-scaling-stroke' }));
-    layer.append(group);
-}
+const EVERY = new Set(partsOf([]).body);
+const NEAR = 13, NEAR_TOUCH = 20, STILL = 3; // pixels: to a joint, to one by finger, and what is still a press, not a drag
 
-/** A still copy of the stage: the figure alone, at Fit, without the picture under it or the box around a person. */
+/** A still copy of the stage: the figure alone, at Fit, without the picture under it or the box around what is chosen. */
 export function stageCopy(stage, className) {
     const copy = stage.cloneNode(true);
     copy.className = className;
@@ -25,31 +22,32 @@ export function stageCopy(stage, className) {
     copy.style.removeProperty('transform');
     copy.style.setProperty('--amb-pose-zoom', '1');
     copy.setAttribute('aria-hidden', 'true');
-    copy.querySelectorAll('.anomalous-pose-trace, .anomalous-pose-person-box').forEach(node => node.remove());
+    copy.querySelectorAll('.anomalous-pose-trace, .anomalous-pose-group-box').forEach(node => node.remove());
     return copy;
 }
 
-/** `readOnly`: a picture only (the preview), without focus, gestures or keys. `onDraw(pose)`: after every drawing. */
-export function poseStage(stage, change, { readOnly = false, onDraw = () => {} } = {}) {
+/** `readOnly`: a picture only (the preview), without focus, gestures or keys. `onDraw(pose)`: after every drawing.
+ * `onChoose()`: other joints are chosen. */
+export function poseStage(stage, change, { readOnly = false, onDraw = () => {}, onChoose = () => {} } = {}) {
     const layer = svg('svg', {role:'img', 'aria-label':t('poseDragHint')});
     const image = document.createElement('img');
     image.className = 'anomalous-pose-stage-img';
     image.draggable = false;
     let current, hiding = false, people = false, free = false, active = 0, grab = null;
+    let chosen = new Set();
+    const held = () => people ? EVERY : chosen;
+    const pixel = () => current.view.height / (stage.offsetHeight || 600);
 
-    let selected = null;
-    function highlight(hit) {
-        const dot = hit && layer.querySelector('[data-person="' + hit.person + '"][data-joint="' + hit.index + '"]');
-        const previous = layer.querySelector('.is-target');
-        if (previous !== dot) {
-            previous?.classList.remove('is-target');
-            dot?.classList.add('is-target');
-        }
-        stage.classList.toggle('is-over-joint', Boolean(dot));
+    /** The dots that stand out: the one under the pointer or a part pointed at (`over`), else what is chosen. */
+    function mark(over = null) {
+        const on = over ? new Set(over.joints) : chosen, person = over ? over.person : active;
+        for (const dot of layer.querySelectorAll('[data-joint]'))
+            dot.classList.toggle('is-target', Number(dot.dataset.person) === person && on.has(Number(dot.dataset.joint)));
+        stage.classList.toggle('is-over-joint', Boolean(over?.at));
         stage.classList.toggle('is-grabbing', Boolean(grab));
     }
 
-    function draw(pose) {
+    function draw(pose, shape = null) {
         current = pose;
         const { width, height, flip } = pose.view;
         stage.style.setProperty('--amb-pose-ratio', String(width / height));
@@ -68,64 +66,79 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
         layer.replaceChildren();
         drawBodies(layer, pose, box);
         pose.people.forEach((_, i) => drawPerson(layer, pose, i, box, i === active));
-        if (people && pose.people[active]) personBox(layer, pose, active, box);
-        highlight(selected);
+        const round = shape || shapeNow();
+        if (round) drawGroup(layer, round, pixel());
+        mark();
         onDraw(pose);
     }
 
-    function closest(event) {
+    /** The box round what is chosen; none round a single joint. */
+    function shapeNow() {
+        const person = !hiding && current.people?.[active], own = held();
+        if (!person || own.size < 2) return null;
+        return groupShape(person, own, frame(current), current.view, pivotOf(person, own, ratio(current), free), pixel());
+    }
+
+    function choose(joints, person = active) {
+        active = person;
+        chosen = new Set([...joints].filter(i => current?.people?.[person]?.[i]));
+        onChoose();
+    }
+
+    /** The joint a press falls on, and how far off it is. */
+    function closest(event, at = spot(event)) {
         if (!current?.people) return null;
-        const rect = stage.getBoundingClientRect();
-        const box = frame(current);
-        let best = event.pointerType === 'touch' ? 20 : 13, result = null;
+        let best = event.pointerType === 'touch' ? NEAR_TOUCH : NEAR, result = null;
         current.people.forEach((person, n) => person.forEach((point, i) => {
-            if (!point) return;
-            const [x,y] = box.project(point);
-            const d = Math.hypot(event.clientX - rect.left - x * rect.width / current.view.width,
-                event.clientY - rect.top - y * rect.height / current.view.height);
+            const d = point ? at.near(point) : Infinity;
             if (d < best || (d === best && result && n === active)) {
                 best = d;
-                result = {index:i, person:n};
+                result = {index:i, person:n, far:d};
             }
         }));
         return result;
     }
 
-    /** Where an event is in the pose's frame, and how far a frame point is from it on screen. */
-    function spot(event, rect = stage.getBoundingClientRect()) {
-        const box = frame(current), { width, height } = current.view;
+    /** Where an event is: in the picture, in the pose's frame, and how far on screen from a point of either. */
+    function spot(event, { pose = current, rect = stage.getBoundingClientRect() } = {}) {
+        const box = frame(pose), { width, height } = pose.view;
         const x = (event.clientX - rect.left) / rect.width, y = (event.clientY - rect.top) / rect.height;
-        return { at: box.unproject([x * width, y * height]), near: point => {
-            const [a, b] = box.project(point);
-            return Math.hypot((a / width - x) * rect.width, (b / height - y) * rect.height);
-        } };
+        const off = ([a, b]) => Math.hypot((a / width - x) * rect.width, (b / height - y) * rect.height);
+        const view = [x * width, y * height];
+        return { view, at: box.unproject(view), near: point => off(box.project(point)), off };
     }
 
-    function shift(pose, hit, dx, dy) {
-        if (!hit) {
+    /** `joints` by (`dx`, `dy`) of the picture; without any, the framing moves instead. */
+    function shift(pose, joints, dx, dy, joint = null) {
+        if (!joints.size) {
             pose.view.offset_x = clamp(pose.view.offset_x + dx, -.5, .5);
             pose.view.offset_y = clamp(pose.view.offset_y + dy, -.3, .3);
             return;
         }
-        const box = frame(pose);
-        const person = pose.people[hit.person];
-        const [u,v] = box.project(person[hit.index]);
-        const target = box.unproject([u + dx * pose.view.width, v + dy * pose.view.height]);
-        pose.people[hit.person] = (free ? movePoint : moveBody)(person, hit.index, target, ratio(pose));
+        const box = frame(pose), by = [(pose.view.flip ? -dx : dx) * pose.view.width / box.w, dy * pose.view.height / box.h];
+        pose.people[active] = moveJoints(pose.people[active], joints, by, ratio(pose), { held: joint, free });
     }
 
     const api = {
-        draw, person: () => active,
-        select(n) { active = n; selected = null; },
-        reset() { active = 0; grab = null; selected = null; hiding = people = false; highlight(null); },
+        draw, person: () => active, chosen: () => chosen,
+        select(n) { choose([], n); },
+        /** The joints of a part, or (`more`) those as well, or no longer when they all are already. */
+        choose(joints, more = false) {
+            const own = joints.filter(i => current.people[active][i]), has = own.every(i => chosen.has(i));
+            choose(!more ? own : has ? [...chosen].filter(i => !own.includes(i)) : [...chosen, ...own]);
+            draw(current);
+        },
+        /** Show which joints a part is, without choosing them. */
+        point(joints) { mark(joints && { person: active, joints }); },
+        reset() { grab = null; hiding = people = false; choose([], 0); mark(); },
         peopleMode(on) {
-            if (on !== people) selected = null;
+            if (on !== people) choose([]);
             people = on;
             stage.classList.toggle('is-people', people);
         },
         freeMode(on) { free = on; },
         hideMode(on) {
-            if (on !== hiding) selected = null;
+            if (on !== hiding) choose([]);
             hiding = on;
             stage.classList.toggle('is-hiding', hiding);
         },
@@ -140,40 +153,81 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
         if (grab || event.button !== 0 || !current) return;
         event.preventDefault();
         stage.focus({preventScroll:true});
-        if (people && current.people) {
-            const { at, near } = spot(event);
-            const part = personAt(current, active, at, near);
-            if (part) active = part.person;
+        const at = spot(event), shape = shapeNow();
+        const take = what => {
             stage.setPointerCapture(event.pointerId);
-            grab = {id:event.pointerId, x:event.clientX, y:event.clientY, hit:null, part, at, pose:current, rect:stage.getBoundingClientRect()};
-            return draw(current);
+            grab = {id:event.pointerId, x:event.clientX, y:event.clientY, at:at.at, from:at.view, pose:current, rect:stage.getBoundingClientRect(), shape, ...what};
+            draw(current);
+        };
+        if (!current.people) return take({ view:true });
+        const hit = closest(event, at), handle = shape && handleAt(shape, at.off, hit ? hit.far : Infinity);
+        if (handle !== null) return take({ handle });
+        if (people) {
+            const person = personAt(current, active, at.at, at.near);
+            if (person === null) return take({ view:true });
+            choose([], person);
+            return take({});
         }
-        const hit = closest(event);
-        if (hit) active = hit.person;
-        selected = hit;
-        if (hit && (hiding || current.hidden[active].includes(hit.index))) {
-            selected = null;
+        if (hit && (hiding || current.hidden[hit.person].includes(hit.index))) {
+            choose([], hit.person);
             change(p => toggleHidden(p, active, [hit.index]));
             return;
         }
         if (hiding) return;
-        stage.setPointerCapture(event.pointerId);
-        grab = {id:event.pointerId, x:event.clientX, y:event.clientY, hit, pose:current, rect:stage.getBoundingClientRect()};
-        highlight(hit);
+        if (event.shiftKey) {
+            if (!hit) return take({ band:true, had:[...chosen] });
+            choose(hit.person !== active ? [hit.index] : chosen.has(hit.index) ? [...chosen].filter(i => i !== hit.index) : [...chosen, hit.index], hit.person);
+            return draw(current);
+        }
+        if (hit && !(hit.person === active && chosen.has(hit.index))) choose([hit.index], hit.person);
+        if (hit) return take({ joint:hit.index });
+        take(shape && inShape(shape, at.view) ? {} : { view:true });
     };
-    stage.onpointermove = event => {
-        if (!grab) return people ? undefined : highlight(closest(event));
-        if (grab.id !== event.pointerId) return;
-        const {pose, hit, rect, x, y} = grab;
-        const next = structuredClone(pose);
-        if (grab.part) next.people[grab.part.person] = dragPerson(pose, grab.part, grab.at, spot(event, rect).at);
-        else shift(next, hit, (event.clientX-x)/rect.width, (event.clientY-y)/rect.height);
+    /** Shift dragged over the picture: the joints of the person with most of them in the band, with those chosen before. */
+    function band(event) {
+        const { from, had, pose } = grab, to = spot(event, grab).view;
+        const [left, right] = [from[0], to[0]].sort((a, b) => a - b), [top, bottom] = [from[1], to[1]].sort((a, b) => a - b);
+        const box = frame(pose), caught = pose.people.map(person => person.flatMap((p, i) => {
+            const [x, y] = p ? box.project(p) : [NaN, NaN];
+            return x >= left && x <= right && y >= top && y <= bottom ? [i] : [];
+        }));
+        const most = caught.reduce((best, own, n) => own.length > caught[best].length ? n : best, active);
+        choose(most === active ? [...had, ...caught[most]] : caught[most], most);
+        draw(pose);
+        layer.append(svg('rect', { class:'anomalous-pose-group-box is-band', x:left, y:top, width:right - left, height:bottom - top, 'vector-effect':'non-scaling-stroke' }));
+    }
+    function pull(event) {
+        const { pose, handle, shape, at, from, rect } = grab, next = structuredClone(pose);
+        if (handle === 'turn') {
+            const to = spot(event, grab).view, [x, y] = shape.pivot;
+            const angle = Math.atan2(to[1] - y, to[0] - x) - Math.atan2(from[1] - y, from[0] - x);
+            next.people[active] = turnJoints(pose.people[active], held(), pose.view.flip ? -angle : angle, ratio(pose), free);
+            return draw(next, turnedShape(shape, angle));
+        }
+        if (handle !== undefined) {
+            const anchor = frame(pose).unproject(shape.corners[(handle + 2) % 4]);
+            next.people[active] = sizeJoints(pose.people[active], held(), pulled(anchor, at, spot(event, grab).at, ratio(pose)), anchor, ratio(pose), free);
+        } else shift(next, grab.view ? new Set() : held(), (event.clientX - grab.x) / rect.width, (event.clientY - grab.y) / rect.height, grab.joint);
         draw(next);
+    }
+    stage.onpointermove = event => {
+        if (!grab) {
+            const hit = people ? null : closest(event);
+            return mark(hit && { person: hit.person, joints: [hit.index], at: true });
+        }
+        if (grab.id !== event.pointerId) return;
+        grab.moved ||= Math.hypot(event.clientX - grab.x, event.clientY - grab.y) > STILL;
+        if (grab.moved) (grab.band ? band : pull)(event);
     };
-    stage.onpointerleave = () => { if (!grab) highlight(selected); };
+    stage.onpointerleave = () => { if (!grab) mark(); };
     stage.onpointerup = event => {
         if (grab?.id !== event.pointerId) return;
+        const { moved, view, band: picking, joint, pose } = grab;
         grab = null;
+        // A press that went nowhere: on nothing it lets go, on one of several it takes that one alone.
+        if (!moved && !picking && view) choose([]);
+        else if (!moved && joint !== undefined) choose([joint]);
+        if (!moved || picking) return draw(pose);
         change(p => Object.assign(p, current));
     };
     stage.onlostpointercapture = stage.onpointercancel = event => {
@@ -189,12 +243,7 @@ export function poseStage(stage, change, { readOnly = false, onDraw = () => {} }
         event.preventDefault();
         event.stopPropagation();
         const delta = event.shiftKey ? 10 : 1;
-        const x = direction[0]*delta/current.view.width, y = direction[1]*delta/current.view.height;
-        const box = frame(current);
-        change(p => {
-            if (people) p.people[active] = movePerson(p.people[active], (p.view.flip ? -x : x) * p.view.width / box.w, y * p.view.height / box.h);
-            else shift(p, selected, x, y);
-        });
+        change(p => shift(p, held(), direction[0]*delta/current.view.width, direction[1]*delta/current.view.height));
     };
     return api;
 }

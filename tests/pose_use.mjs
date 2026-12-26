@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { besideWorkflow, poseToSwap, posesInUse, usePlan } from '../web/modules/pose_use.js';
+import { besideWorkflow, posePlacedIn, poseToSwap, posesInUse, swapAt, usePlan } from '../web/modules/pose_use.js';
 
 const picture = n => `amb_pose_${String(n).repeat(32)}.png`;
 const load = (id, image, { fed = false, feeds = true, mode = 0 } = {}) => ({
@@ -18,6 +18,18 @@ assert.equal(poseToSwap(g, new Set(['1'])).picked, true);
 assert.equal(poseToSwap(g, new Set(['3'])).node.id, 2);
 assert.equal(poseToSwap(g).picture, picture(2));
 assert.equal(poseToSwap({ _nodes: [load(3, 'photo.png')] }), null);
+
+// A skeleton taken back from one node goes into that one, wired or not, as long as it still holds one.
+const holds = nodes => ({ _nodes: nodes, getNodeById: id => nodes.find(node => node.id === id) || null });
+const loose = load(7, picture(7), { feeds: false }), linked = load(8, picture(8), { fed: true }), photo = load(9, 'photo.png');
+const canvas = holds([loose, linked, photo]);
+assert.deepEqual([loose, linked, photo].map(posePlacedIn), [true, false, false]);
+assert.equal(swapAt(canvas, loose).node, loose);
+assert.equal(swapAt(canvas, loose).picture, picture(7));
+assert.equal(swapAt(canvas, linked), null);
+assert.equal(swapAt(canvas, photo), null);
+assert.equal(swapAt(holds([]), loose), null, 'deleted since');
+assert.equal(swapAt(holds([load(7, picture(7))]), loose), null, 'another canvas');
 
 const xl = { key: 'a', family: 'SDXL' };
 const control = (mode, choice = xl, family = 'SDXL') => ({ mode, choice, family });

@@ -25,6 +25,10 @@ const THUMBS = { portrait: [256, 384], landscape: [384, 256], square: [288, 288]
 const ASPECT_SIZE = { portrait: POSE_SIZES[0], square: POSE_SIZES[1], landscape: POSE_SIZES[2] };
 
 export const poseDetail = (id, signal) => json('/anomalous/poses/detail?' + new URLSearchParams({ id }), { signal });
+/** The figure a new skeleton starts from (api/pose_presets.py): in no list, never saved to. */
+export const BLANK = 'blank';
+/** The pose behind a skeleton AMB put on the canvas, by its picture's name (api/pose_render.py placed). */
+export const placedPose = image => json('/anomalous/poses/placed?' + new URLSearchParams({ image }));
 /** {items, skipped, control}: the assets of one kind, built-in poses first, and which control models each base family has here. */
 export const listPoses = (signal, kind = 'pose') => json('/anomalous/poses' + (kind === 'pose' ? '' : '?kind=' + kind), { signal });
 /** "pose", "depth" or "draft": what a library id is (api/pose_presets.py kind_of). */

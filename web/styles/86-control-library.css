@@ -36,8 +36,10 @@
 }
 .anomalous-control-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .anomalous-control-read,
+.anomalous-control-new,
 .anomalous-control-stage,
-.anomalous-control-ways {
+.anomalous-control-ways,
+.anomalous-control-body {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -52,11 +54,13 @@
     white-space: nowrap;
     cursor: pointer;
 }
-:is(.anomalous-control-read, .anomalous-control-stage)[hidden], .anomalous-control-ways[hidden] { display: none; }
+:is(.anomalous-control-read, .anomalous-control-new, .anomalous-control-stage, .anomalous-control-ways, .anomalous-control-body)[hidden] { display: none; }
 :is(.anomalous-control-read, .anomalous-control-stage) { border-color: color-mix(in srgb, var(--amb-link) 55%, transparent); background: color-mix(in srgb, var(--amb-link) 9%, transparent); font-weight: 600; }
 :is(.anomalous-control-read, .anomalous-control-stage):hover { border-color: var(--amb-link); background: color-mix(in srgb, var(--amb-link) 15%, transparent); }
-.anomalous-control-ways { border-color: transparent; color: var(--amb-text-soft); }
-.anomalous-control-ways:hover { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
+.anomalous-control-new:hover { border-color: var(--amb-link); }
+:is(.anomalous-control-ways, .anomalous-control-body) { border-color: transparent; color: var(--amb-text-soft); }
+.anomalous-control-body[aria-pressed="true"] { color: var(--amb-link); }
+:is(.anomalous-control-ways, .anomalous-control-body):hover { background: rgba(var(--amb-ink-rgb), 0.07); color: var(--amb-text-main); }
 /* On the depth and draft tabs no families stand between the search and Import. */
 .anomalous-pose-picker:is([data-kind="depth"], [data-kind="draft"]) .anomalous-pose-import { margin-left: auto; }
 
@@ -257,12 +261,17 @@
     .anomalous-draft-start { padding: 11px 13px; }
     .anomalous-control-head { flex-wrap: nowrap; }
     .anomalous-control-tab { height: 28px; padding: 0 12px; }
-    :is(.anomalous-control-read, .anomalous-control-stage) { height: 32px; }
-    .anomalous-control-ways { width: 34px; height: 32px; padding: 0; justify-content: center; }
-    .anomalous-control-ways > .anomalous-control-word { display: none; }
+    :is(.anomalous-control-read, .anomalous-control-new, .anomalous-control-stage) { height: 32px; }
+    :is(.anomalous-control-ways, .anomalous-control-body) { width: 34px; height: 32px; padding: 0; justify-content: center; }
+    :is(.anomalous-control-ways, .anomalous-control-body) > .anomalous-control-word { display: none; }
+    /* With a skeleton in use on the canvas, changing that one is what the row is for. */
+    .anomalous-control-placed:not([hidden]) ~ .anomalous-control-read { width: 34px; padding: 0; justify-content: center; }
+    .anomalous-control-placed:not([hidden]) ~ .anomalous-control-read > .anomalous-control-word { display: none; }
 }
 @container pose-page (max-width: 520px) {
     .anomalous-draft-empty-intro { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .anomalous-control-new { width: 34px; padding: 0; justify-content: center; }
+    .anomalous-control-new > .anomalous-control-word { display: none; }
 }
 @container pose-page (max-width: 400px) {
     .anomalous-control-tab { padding: 0 9px; }
@@ -270,12 +279,9 @@
     :is(.anomalous-control-read, .anomalous-control-stage) > .anomalous-control-word { display: none; }
 }
 
-/* The pose editor's People box and the picture under the figure (ui_pose_stage.js, ui_pose_trace.js). */
+/* The pose editor with People on, and the picture under the figure (ui_pose_stage.js, ui_pose_trace.js). */
 .anomalous-pose-trace { position: absolute; max-width: none; max-height: none; pointer-events: none; }
 .anomalous-pose-trace ~ svg { position: relative; }
 .anomalous-pose-people { display: flex; flex-wrap: wrap; gap: 4px; }
-.anomalous-pose-person-box polygon { fill: rgba(255, 255, 255, 0.05); stroke: #fff; stroke-width: 1.5; stroke-dasharray: 6 5; }
-.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-person-box circle { fill: #fff; stroke: #1b1b22; cursor: nwse-resize; }
-.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-person-box circle:nth-of-type(even) { cursor: nesw-resize; }
 .anomalous-pose-stage.is-people circle { cursor: move; }
 .anomalous-pose-editor-hide .anomalous-pose-slider > input { width: 120px; }

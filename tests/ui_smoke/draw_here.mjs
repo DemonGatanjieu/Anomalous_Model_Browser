@@ -99,6 +99,8 @@ export async function exerciseDrawHere(page, { check }, origin) {
     await loc('.anomalous-control-tabs [data-kind="pose"]').click();
     await pose.click();
     await panel.getByRole('button', { name: '改姿势', exact: true }).click();
+    // A change made to it by a route before this one is still there: from the original, then mirrored.
+    if (await panel.getByRole('button', { name: '复原', exact: true }).isEnabled()) await panel.getByRole('button', { name: '复原', exact: true }).click();
     await panel.getByRole('button', { name: '镜像', exact: true }).click();
     await loc('.anomalous-pose-use-draw').click();
     await loc('.anomalous-draw-draft .anomalous-pose-body').waitFor(); // the figure itself, as it was changed

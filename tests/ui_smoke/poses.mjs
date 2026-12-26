@@ -69,7 +69,7 @@ export async function exercisePoses(page, { shell, check }) {
     await page.setViewportSize({width:1366,height:790});
     await edit('relaxed');
     await check('#anomalous-pose-panel');
-    assert.match(await loc('.anomalous-pose-editor-title').textContent(), /自然站立/);
+    assert.match(await loc('.anomalous-pose-editor-name').inputValue(), /自然站立/);
     assert.equal(await bar.locator('.anomalous-pose-use-thumb').isVisible(), false);
     assert.ok((await bar.boundingBox()).height <= 54, 'Slim single-row editor footer');
     assert.ok((await stage.boundingBox()).height > 520, 'Stage fills most of the editor height');
@@ -142,19 +142,19 @@ export async function exercisePoses(page, { shell, check }) {
     await button('手腕').click();
     assert.ok(Number(await joint.getAttribute('opacity')) < .5);
     await button('镜像').click();
-    await button('存为我的姿势').click();
-    await loc('.anomalous-pose-save-name').press('Escape');
-    await loc('.anomalous-pose-save-name').waitFor({state:'detached'});
+    // The name is typed over in place; the first save makes it the user's own, the next go into that one.
+    await loc('.anomalous-pose-editor-name').fill('Smoke pose');
+    await page.keyboard.press('Escape');
     assert.equal(await stage.isVisible(), true);
-    await button('存为我的姿势').click();
-    assert.match(await loc('.anomalous-pose-save-name').inputValue(), /自然站立/);
-    await loc('.anomalous-pose-save-name').fill('Smoke pose');
-    await loc('.anomalous-pose-save button[type=submit]').click();
-    await button('另存为新姿势').waitFor();
+    await button('存到我的').click();
+    await button('另存一份').waitFor();
+    const kept = loc('.anomalous-pose-editor-heading .is-kept');
+    await kept.waitFor();
     assert.ok(Number(await joint.getAttribute('opacity')) < .5);
     await joint.click();
+    await kept.waitFor({state:'detached'});
     await button('保存').click();
-    await loc('.anomalous-pose-editor .anomalous-pose-note.is-ok').waitFor();
+    await kept.waitFor();
     assert.equal(await loc('.anomalous-pose-pick[data-id^="user:"]').count(),1);
     await page.evaluate(() => {
         const {graph, canvas} = window.app;

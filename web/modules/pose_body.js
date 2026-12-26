@@ -3,8 +3,12 @@
  * head and shoulders stop where a neck and a spine do. A limb pointing at the viewer looks short, so it may be pulled out
  * to the length of the other side's. A flat figure does not say which way it faces, so a knee may bend either way.
  * One point alone, pulled anywhere, is pose_geometry.js movePoint. Points here are [x * aspect, y], equal units.
+ *
+ * Several joints together move, turn and grow as what they are part of: an arm about its shoulder, a leg about its hip, the
+ * head about the neck, the upper body about the hips, and all of it freely.
  */
-import { clamp, distance } from './pose_geometry.js';
+import { clamp, distance, movePoint } from './pose_geometry.js';
+import { bounds, movePerson, scalePerson } from './pose_people.js';
 
 /** Bones from the neck outwards: from, to, the same bone on the other side, and its usual length in torso lengths. */
 const BONES = [[1, 8, 11, 1], [1, 11, 8, 1], [1, 2, 5, .25], [1, 5, 2, .25], [1, 0, 0, .27], [2, 3, 6, .46], [5, 6, 3, .46],
@@ -15,6 +19,9 @@ const FROM = Object.fromEntries(BONES.map(([from, to]) => [to, from]));
 const hanging = joint => BONES.filter(([from]) => from === joint).flatMap(([, to]) => [to, ...hanging(to)]);
 const LONGEST = 1.6;  // times the usual length; the built-in figures reach 1.5
 const HEAD = [0, 14, 15, 16, 17], UPPER = [1, 2, 3, 4, 5, 6, 7, ...HEAD];
+const LIMBS = [[2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]];
+/** The parts one takes hold of together. An arm or a leg is the figure's own here; partsOf says which side it shows on. */
+const PARTS = { body: Array.from({ length: 18 }, (_, i) => i), head: HEAD, upper: UPPER };
 const NECK_TILT = 45, SHOULDER_TILT = 35;  // degrees from straight
 
 const less = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -97,14 +104,16 @@ function shoulders(p, index, to) {
     return next;
 }
 
-/** The body goes with its hips; feet it stands on stay, so it crouches and gets up. */
-function hipsTo(p, index, to) {
-    const by = less(to, p[index]), next = p.map(q => q && plus(q, by));
+/** `next`, with the feet `p` stands on back where they were, knees following; `loose` ones go along. */
+function standing(p, next, loose = new Set()) {
     const ground = Math.max(...[10, 13].map(i => p[i]?.[1] ?? -Infinity)) - .25 * torso(p);
-    for (const foot of [10, 13]) if (p[foot] && p[foot - 1] && p[foot - 2] && p[foot][1] >= ground)
+    for (const foot of [10, 13]) if (!loose.has(foot) && p[foot] && p[foot - 1] && p[foot - 2] && p[foot][1] >= ground)
         [next[foot - 1], next[foot]] = reach(next, foot, p[foot], foot === 13 ? 1 : -1);
     return next;
 }
+
+/** The body goes with its hips; feet it stands on stay, so it crouches and gets up. */
+const hipsTo = (p, index, to) => standing(p, p.map(q => q && plus(q, less(to, p[index]))));
 
 function bend(p, index, to) {
     const next = p.slice(), hips = hipsOf(p), head = HEAD.includes(index), parent = p[head ? 1 : FROM[index]];
@@ -126,11 +135,8 @@ function bend(p, index, to) {
     return next;
 }
 
-/** The person with `index` pulled towards `point`, as far as the whole of it stays in the frame. */
-export function moveBody(person, index, point, aspect) {
-    const p = flat(person, aspect);
-    const from = p[index], to = [clamp(point[0], 0, 1) * aspect, clamp(point[1], 0, 1)];
-    const at = part => bend(p, index, [from[0] + part * (to[0] - from[0]), from[1] + part * (to[1] - from[1])]);
+/** `at(1)` framed, or as much of it as keeps the whole person in the frame. */
+function within(at, aspect) {
     const fits = next => next.every(q => !q || inside([q[0] / aspect, q[1]]));
     let next = at(1);
     if (!fits(next)) {
@@ -143,6 +149,108 @@ export function moveBody(person, index, point, aspect) {
         next = at(low);
     }
     return framed(next, aspect);
+}
+
+/** The person with `index` pulled towards `point`, as far as the whole of it stays in the frame. */
+export function moveBody(person, index, point, aspect) {
+    const p = flat(person, aspect);
+    const from = p[index], to = [clamp(point[0], 0, 1) * aspect, clamp(point[1], 0, 1)];
+    return within(part => bend(p, index, [from[0] + part * (to[0] - from[0]), from[1] + part * (to[1] - from[1])]), aspect);
+}
+
+/** The parts as they show: {leftArm: joints, …}. The left arm is the one on the left of the picture, whichever of the figure's it is. */
+export function partsOf(person, flip = false) {
+    const sides = (a, b) => person[a[0]] && person[b[0]] && person[a[0]][0] > person[b[0]][0] !== flip ? [b, a] : [a, b];
+    const [leftArm, rightArm] = sides(LIMBS[0], LIMBS[1]), [leftLeg, rightLeg] = sides(LIMBS[2], LIMBS[3]);
+    return { ...PARTS, leftArm, rightArm, leftLeg, rightLeg };
+}
+
+/**
+ * What the chosen joints are pieces of, each by itself: {joints that go along, `about` what they turn, `feet`: which of them may
+ * leave the ground, `lead`: the joint that stands for the piece, `pull`: bend() takes that one}.
+ */
+function pieces(p, chosen) {
+    const has = i => Boolean(p[i]) && chosen.has(i), hips = hipsOf(p);
+    const bare = ([root, ...rest]) => has(root) && !rest.some(has); // a shoulder or a hip without its limb
+    const trunk = has(1) || LIMBS.slice(0, 2).every(bare), waist = LIMBS.slice(2).every(bare);
+    const found = [];
+    if (trunk && (has(8) || has(11))) found.push({ joints: PARTS.body, about: hips, lead: 1, feet: chosen });
+    else if (trunk) found.push({ joints: UPPER, about: hips, lead: 1, pull: !hips });
+    else if (waist) found.push({ joints: PARTS.body.filter(i => !UPPER.includes(i)), about: hips, lead: 8, feet: new Set(), pull: true });
+    if (!trunk && HEAD.some(has)) found.push({ joints: HEAD, about: p[1], lead: HEAD.find(has), pull: true });
+    LIMBS.forEach(([root, middle, end], n) => {
+        const own = [root, middle, end].filter(has);
+        if (!own.length || (n < 2 && trunk) || (n > 1 && (waist || found[0]?.feet))) return;
+        const alone = own.length === 1, tip = alone && own[0] === end;
+        found.push({ joints: tip && p[middle] ? [end] : [middle, end], about: (tip && p[middle]) || p[root], lead: alone ? own[0] : has(end) ? end : middle, pull: alone });
+    });
+    return found;
+}
+
+const every = (person, chosen) => person.every((q, i) => !q || chosen.has(i));
+/** Between the chosen joints, the face counting as one: the same spot however they are turned. */
+const middleOf = (p, chosen) => {
+    const own = p.filter((q, i) => q && chosen.has(i) && i < 14), of = own.length ? own : p.filter((q, i) => q && chosen.has(i));
+    return of.reduce(plus).map(n => n / of.length);
+};
+/** Turned by `angle` and `size` times as large about `about`; what is missing stays missing. */
+const spun = (p, joints, about, angle, size = 1) => p.map((q, i) => q && joints.includes(i) ? turned(q, about, angle, size) : q);
+
+/** Where the chosen joints turn: their one piece's joint, else the middle of them. A point of the frame. */
+export function pivotOf(person, chosen, aspect, free = false) {
+    const p = flat(person, aspect), found = free || every(person, chosen) ? [] : pieces(p, chosen);
+    const [x, y] = found.length === 1 && found[0].about || middleOf(p, chosen);
+    return [x / aspect, y];
+}
+
+/**
+ * The person with the chosen joints moved by `by` (of the frame). `held`: the one under the pointer, which leads its piece.
+ * `free`: they alone go, whatever hangs on them. As far as the whole of it stays in the frame.
+ */
+export function moveJoints(person, chosen, by, aspect, { held = null, free = false } = {}) {
+    if (every(person, chosen)) return movePerson(person, ...by);
+    const [only] = chosen, to = i => plus(person[i], by);
+    if (chosen.size === 1) return person[only] ? (free ? movePoint : moveBody)(person, only, to(only), aspect) : person;
+    const p = flat(person, aspect), far = [by[0] * aspect, by[1]];
+    if (free) return within(part => p.map((q, i) => q && chosen.has(i) ? plus(q, far.map(n => n * part)) : q), aspect);
+    return within(part => pieces(p, chosen).reduce((next, { joints, about, lead, feet, pull }) => {
+        if (feet && !pull) return standing(next, next.map(q => q && plus(q, far.map(n => n * part))), feet);
+        const guide = joints.includes(held) && chosen.has(held) ? held : lead, wanted = plus(next[guide], far.map(n => n * part));
+        if (pull) return bend(next, guide, wanted);
+        if (!about) return next.map((q, i) => q && joints.includes(i) ? plus(q, less(wanted, next[guide])) : q);
+        return spun(next, joints, about, angleOf(less(next[guide], about), less(wanted, about)));
+    }, p), aspect);
+}
+
+/** The person with the chosen joints turned by `angle`, each piece about what it hangs on, the whole of it about its middle. */
+export function turnJoints(person, chosen, angle, aspect, free = false) {
+    const p = flat(person, aspect);
+    if (every(person, chosen)) return settled(spun(p, PARTS.body, middleOf(p, chosen), angle), aspect);
+    if (free) return within(part => spun(p, [...chosen], middleOf(p, chosen), angle * part), aspect);
+    return within(part => pieces(p, chosen).reduce((next, piece) => reshaped(next, piece, angle * part, 1), p), aspect);
+}
+
+/** The person with the chosen joints `factor` times as large: each piece about what it hangs on, the whole of it about `anchor`. */
+export function sizeJoints(person, chosen, factor, anchor, aspect, free = false) {
+    if (every(person, chosen)) return scalePerson(person, factor, anchor);
+    const p = flat(person, aspect), most = clamp(factor, .2, 3) - 1;
+    if (free) return within(part => spun(p, [...chosen], [anchor[0] * aspect, anchor[1]], 0, 1 + most * part), aspect);
+    return within(part => pieces(p, chosen).reduce((next, piece) => reshaped(next, piece, 0, 1 + most * part), p), aspect);
+}
+
+function reshaped(p, { joints, about, feet, lead }, angle, size) {
+    if (!about) return p;
+    if (joints === HEAD && angle) return bend(p, lead, turned(p[lead], about, angle)); // no further than a neck goes
+    const next = spun(p, joints, about, angle, size);
+    return feet ? standing(p, next, feet) : next;
+}
+
+/** A whole figure turned: moved back into the frame, and made smaller when it is longer than the frame that way. */
+function settled(p, aspect) {
+    const [left, top, right, bottom] = bounds(p), fit = Math.min(1, aspect / (right - left), 1 / (bottom - top));
+    const shift = [[left, right, aspect], [top, bottom, 1]].map(([low, high, most]) =>
+        clamp((low + high) / 2 * (1 - fit), -low * fit, most - high * fit));
+    return framed(p.map(q => q && [q[0] * fit + shift[0], q[1] * fit + shift[1]]), aspect);
 }
 
 /**

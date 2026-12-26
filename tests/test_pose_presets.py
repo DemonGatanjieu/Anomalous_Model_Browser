@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import io
 import json
+import math
 import sys
 import tempfile
 import threading
@@ -10,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PIL import Image
+from PIL import Image, PngImagePlugin
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
@@ -92,6 +93,92 @@ class PoseTests(unittest.TestCase):
                     {"view": {"maximum": 32000}}, {"hidden": [list(range(18))]}):
             with self.assertRaises(ValueError):
                 render.render("wave", draft={**args, **bad})
+
+    def test_a_placed_skeleton_gives_its_pose_back(self):
+        """What is on the canvas can be changed again: the same picture comes out of what is read back."""
+        def again(row):
+            pose = render.placed(row["image"])
+            data = {**pose, "id": None}
+            for key in ("width", "height"):
+                self.assertEqual(pose["view"][key], row[key])
+            return pose, data
+        draft = {**poses.detail("companions"), "hidden": [[4], []]}
+        view = dict(flip=True, scale=.8, offset_x=.1, offset_y=-.05)
+        row = render.render("companions", 640, 512, draft=draft, **view)
+        pose, _ = again(row)
+        self.assertEqual((pose["id"], pose["aspect"], pose["hidden"]), ("companions", "landscape", [[4], []]))
+        self.assertEqual({k: pose["view"][k] for k in view}, view)
+        self.assertEqual(render.render(pose["id"], draft=pose, **pose["view"])["image"], row["image"])
+        # The user's own pose, then gone from the library: the skeleton is still there, only its entry is not.
+        saved = poses.save(dict(name="mine", people=draft["people"], aspect="landscape", ratio=1.4))
+        mine = render.render("user:mine", 512, 512)
+        self.assertEqual(render.placed(mine["image"])["id"], "user:mine")
+        poses.locate(saved["id"]).unlink()
+        pose, _ = again(mine)
+        self.assertEqual((pose["id"], pose["ratio"], pose["people"]), (None, 1.4, saved["people"]))
+        # A picture of the library: only how it lies can be changed.
+        poses.save(dict(name="flat", image=mine["image"]))
+        flat = render.render("user:flat", 512, 640, scale=.7)
+        pose = render.placed(flat["image"])
+        self.assertEqual((sorted(pose), pose["view"]["scale"]), (["id", "view"], .7))
+        poses.locate("user:flat").unlink()
+        with self.assertRaises(FileNotFoundError):
+            render.placed(flat["image"])
+        for bad in (None, "../amb_pose_" + "0" * 32 + ".png", "photo.png", "amb_depth_" + "0" * 32 + ".png"):
+            with self.assertRaises(ValueError):
+                render.placed(bad)
+        with self.assertRaises(FileNotFoundError):
+            render.placed("amb_pose_" + "0" * 32 + ".png")
+
+    def test_a_skeleton_placed_before_is_read_by_its_colors(self):
+        def plain(pose_id, name, **view):
+            pic = render.draw(poses.read(pose_id), 832, 1216, **view)
+            pic.save(self.root / "input" / f"amb_pose_{name * 32}.png")
+            return render.placed(f"amb_pose_{name * 32}.png")
+        pose = plain("wave", "a", scale=.9)
+        self.assertIsNone(pose["id"])
+        [person] = pose["people"]
+        box = render.frame(2 / 3, 832, 1216, .9, 0)
+        for joint, (found, known) in enumerate(zip(person, poses.BUILTINS["wave"]["people"][0])):
+            self.assertEqual(found is None, known is None)
+            if found:
+                self.assertLess(math.hypot(found[0] * 832 - box[2] - known[0] * box[0], found[1] * 1216 - box[3] - known[1] * box[1]), 9, joint)
+        with self.assertRaises(ValueError):
+            plain("companions", "b")
+        Image.new("RGB", (64, 64)).save(self.root / "input" / ("amb_pose_" + "c" * 32 + ".png"))
+        with self.assertRaises(ValueError):
+            render.placed("amb_pose_" + "c" * 32 + ".png")
+
+    def test_a_pose_read_back_is_checked_like_any_other(self):
+        def crafted(value):
+            info = PngImagePlugin.PngInfo()
+            info.add_text(render.PLACED, value if isinstance(value, str) else json.dumps(value))
+            Image.new("RGB", (64, 64)).save(self.root / "input" / ("amb_pose_" + "d" * 32 + ".png"), pnginfo=info)
+            return render.placed("amb_pose_" + "d" * 32 + ".png")
+        people = poses.detail("wave")["people"]
+        self.assertIsNone(crafted({"id": "../../x", "people": people, "aspect": "portrait"})["id"])
+        self.assertIsNone(crafted({"id": "depth:x", "people": people})["id"])
+        for bad in ("[1]", "{", {"id": "wave", "people": [[1]]}, {"id": "wave", "people": people, "aspect": "wide"},
+                    {"id": "wave", "people": people, "view": {"path": "x"}}):
+            with self.assertRaises(ValueError):
+                crafted(bad)
+
+    def test_a_new_skeleton_starts_from_a_figure_in_no_list(self):
+        blank = poses.detail("blank")
+        self.assertTrue(blank["editable"])
+        self.assertNotIn("blank", [row["id"] for row in poses.listing()["items"]])
+        poses.validate_people(blank["people"])
+        row = render.render("blank", 1024, 512, draft=dict(people=blank["people"], ratio=2, aspect="landscape"))
+        self.assertEqual(render.placed(row["image"])["ratio"], 2)
+        with self.assertRaises(PermissionError):
+            poses.delete("blank")
+
+    def test_an_own_pose_is_renamed_with_its_change(self):
+        saved = poses.save(dict(name="named", people=poses.detail("wave")["people"], title={"zh": "一", "en": "One"}))
+        renamed = poses.save(dict(name="named", revision=saved["revision"], people=saved["people"], title={"zh": "二", "en": "Two"}))
+        self.assertEqual(renamed["title"], {"zh": "二", "en": "Two"})
+        kept = poses.save(dict(name="named", revision=renamed["revision"], people=saved["people"]))
+        self.assertEqual(kept["title"]["en"], "Two")
 
     def test_a_joint_at_the_edge_is_kept_and_one_far_outside_is_refused(self):
         people = [list(map(list, person)) for person in poses.detail("wave")["people"]]

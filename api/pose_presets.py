@@ -15,6 +15,10 @@ from .path_utils import file_creation, atomic_write_json, rename_new, resolve_wi
 
 ASPECTS = {"portrait": 2 / 3, "square": 1, "landscape": 1.5}
 BUILTINS = {p["id"]: p for p in json.loads((Path(__file__).parent / "data/pose_presets.json").read_bytes())}
+# What a new skeleton starts from: someone standing, arms a little out. In no list; a page sends it back changed.
+BLANK = {"id": "blank", "category": "standing", "aspect": "portrait", "title": {"zh": "新姿势", "en": "New pose"}, "desc": {"zh": "", "en": ""},
+         "people": [[[.5, .15], [.5, .228], [.401, .24], [.341, .357], [.296, .468], [.599, .24], [.659, .357], [.704, .468], [.437, .53],
+                     [.426, .714], [.413, .9], [.563, .53], [.574, .714], [.587, .9], [.478, .134], [.522, .134], [.449, .146], [.551, .146]]]}
 MAX_PIXELS = 4096 ** 2
 # What an id's prefix says: the kind of asset, its folder under user/anomalous and the files it may be kept in.
 KINDS = {"user": ("pose", "poses", (".json", ".png")), "depth": ("depth", "depths", (".png",)), "draft": ("draft", "drafts", (".png",))}
@@ -74,6 +78,17 @@ def validate_people(value):
     return [[point and [min(1, max(0, n)) for n in point] for point in person] for person in value]
 
 
+def framing(data):
+    """The checked view of a pose: how it lies in its picture, and that picture's size."""
+    view = data.get("view", {})
+    if not isinstance(view, dict) or view.keys() - {"width", "height", "flip", "scale", "offset_x", "offset_y"}:
+        raise ValueError("Invalid framing.")
+    if view:
+        from .pose_render import options
+        options(**{"width": 832, "height": 1216, **view})
+    return view
+
+
 def skeleton(data):
     """Keep hidden points available for later edits. Null means the source never supplied that joint."""
     people = validate_people(data.get("people"))
@@ -85,13 +100,7 @@ def skeleton(data):
                 any(type(i) is not int or not 0 <= i < 18 for i in indices)
                 or not any(p and i not in indices for i, p in enumerate(person))):
             raise ValueError("Invalid hidden joints or empty figure.")
-    view = data.get("view", {})
-    if not isinstance(view, dict) or view.keys() - {"width", "height", "flip", "scale", "offset_x", "offset_y"}:
-        raise ValueError("Invalid framing.")
-    if view:
-        from .pose_render import options
-        options(**{"width": 832, "height": 1216, **view})
-    geometry = {"people": people, "hidden": hidden, "view": view}
+    geometry = {"people": people, "hidden": hidden, "view": framing(data)}
     if "ratio" in data:  # original coordinate space, independent of later output-size changes
         ratio = data["ratio"]
         if type(ratio) not in (float, int) or not 1 / 16 <= ratio <= 16:
@@ -136,13 +145,13 @@ def locate(pose_id):
             path = _file(name, ext, prefix)
             if path.is_file():
                 return path
-    elif name in BUILTINS:
+    elif name in BUILTINS or name == BLANK["id"]:
         return None
     raise FileNotFoundError("Unknown pose.")
 
 
-def _closest_aspect(pic):
-    return min(ASPECTS, key=lambda key: abs(math.log(ASPECTS[key] * pic.height / pic.width)))
+def closest_aspect(ratio):
+    return min(ASPECTS, key=lambda key: abs(math.log(ASPECTS[key] / ratio)))
 
 
 def check_png(pic):
@@ -166,7 +175,7 @@ def rgb(pic):
 def read(pose_id):
     path = locate(pose_id)
     if path is None:
-        return BUILTINS[pose_id]
+        return BUILTINS.get(pose_id, BLANK)
     if path.stat().st_size > (32 << 20 if path.suffix == ".png" else 64 << 10):
         raise ValueError("Pose file is too large.")
     if path.suffix == ".png":
@@ -175,7 +184,7 @@ def read(pose_id):
             raw = json.loads(pic.info.get("amb_pose", "{}"))  # every kind keeps its words in this PNG text
             if not isinstance(raw, dict):
                 raise ValueError("Invalid PNG pose metadata.")
-            raw.setdefault("aspect", _closest_aspect(pic))
+            raw.setdefault("aspect", closest_aspect(pic.width / pic.height))
             prefix, _name = split(pose_id)
             return {**metadata(path.stem, raw, prefix), "png": path, "ratio": pic.width / pic.height,
                     "pixels": [pic.width, pic.height],
@@ -301,7 +310,8 @@ def save(data, *, ai_copy=False):
             current = read("user:" + name)
             if current.get("revision") != data["revision"]:
                 raise FileExistsError("Pose has changed. Save a copy or reopen it.")
-            updated = {**metadata(name, current), **skeleton(data)}
+            named = {"title": data["title"]} if "title" in data else {}
+            updated = {**metadata(name, {**current, **named}), **skeleton(data)}
             atomic_write_json(_file(name, ".json"), updated, max_bytes=64 << 10)
             return _detail(read(updated["id"]))
         if any(_file(name, ext, prefix).exists() for ext in KINDS[prefix][2]):
@@ -313,7 +323,7 @@ def save(data, *, ai_copy=False):
             with Image.open(_source(data)) as pic:
                 check_png(pic)
                 if "aspect" not in data:
-                    meta["aspect"] = _closest_aspect(pic)
+                    meta["aspect"] = closest_aspect(pic.width / pic.height)
                 _write_png(pic, meta, _file(name, ".png", prefix))
     return summary(meta)
 
@@ -333,7 +343,7 @@ def _write_png(pic, meta, target):
 def keep(kind, name, title, pic, notes=None, veil=None):
     """A picture AMB itself was handed (drawn by an AI, sent by Anomalous Stage) as a new asset: its summary. Never over another."""
     prefix = PREFIXES[kind]
-    data = {"title": {"zh": title, "en": title}, "aspect": _closest_aspect(pic), **({"veil": veil} if veil else {})}
+    data = {"title": {"zh": title, "en": title}, "aspect": closest_aspect(pic.width / pic.height), **({"veil": veil} if veil else {})}
     meta = {**metadata(slug(name), data, prefix), **({"draft": draft_notes.check(notes or {})} if kind == "draft" else {})}
     with sandbox.store_switch_lock, LOCK:
         file_creation.ensure_directory(library(prefix))

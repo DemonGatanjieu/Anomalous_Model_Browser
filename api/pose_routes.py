@@ -70,6 +70,10 @@ async def api_detail(request):
     return await handle(pose_presets.detail, request.query.get("id"))
 
 
+async def api_placed(request):
+    return await handle(pose_render.placed, request.query.get("image"))
+
+
 async def api_preview(request):
     q = request.query
     def read():
@@ -199,6 +203,7 @@ def register_routes(app):
     root = "/anomalous/poses"
     app.router.add_get(root, api_list)
     app.router.add_get(root + "/detail", api_detail)
+    app.router.add_get(root + "/placed", api_placed)
     app.router.add_get(root + "/preview", api_preview)
     app.router.add_post(root + "/render", api_render)
     app.router.add_post(root + "/block", api_block)

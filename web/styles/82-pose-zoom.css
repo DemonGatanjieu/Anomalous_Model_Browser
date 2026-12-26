@@ -1,7 +1,7 @@
 /* The pose editor's view (ui_pose_view.js). Zoomed, the stage grows past its box and the viewport clips it; the
    corner holds the zoom, the map shows where the view is, and dots and lines keep their size on screen. */
 .anomalous-pose-editor .anomalous-pose-viewport { overflow: clip; }
-.anomalous-pose-editor .anomalous-pose-stage circle { stroke-width: calc(0.9px / var(--amb-pose-zoom, 1)); }
+.anomalous-pose-editor .anomalous-pose-stage circle[data-joint] { stroke-width: calc(0.9px / var(--amb-pose-zoom, 1)); }
 .anomalous-pose-editor .anomalous-pose-stage circle.is-target {
     stroke-width: calc(2px / var(--amb-pose-zoom, 1));
     filter: drop-shadow(0 0 calc(3px / var(--amb-pose-zoom, 1)) white);
@@ -45,6 +45,9 @@
 .anomalous-pose-zoom button:hover:not(:disabled) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
 .anomalous-pose-zoom button:disabled { opacity: 0.38; cursor: default; }
 .anomalous-pose-zoom-fit { margin-left: 3px; box-shadow: -4px 0 0 -3px var(--amb-border-strong); }
+.anomalous-pose-zoom .anomalous-pose-zoom-body { display: flex; align-items: center; gap: 5px; margin-right: 3px; box-shadow: 4px 0 0 -3px var(--amb-border-strong); }
+.anomalous-pose-zoom .anomalous-pose-zoom-body[hidden] { display: none; }
+.anomalous-pose-zoom .anomalous-pose-zoom-body[aria-pressed="true"] { color: var(--amb-link); }
 .anomalous-pose-zoom-value {
     min-width: 3.4em;
     color: var(--amb-text-main);
@@ -77,8 +80,6 @@
     background: color-mix(in srgb, var(--amb-link) 16%, transparent);
     pointer-events: none;
 }
-/* The save form takes that corner. */
-.anomalous-pose-form-slot:not(:empty) ~ :is(.anomalous-pose-map, .anomalous-pose-zoom) { display: none; }
 
 .anomalous-pose-slider-note {
     padding: 1px 7px;
@@ -89,20 +90,89 @@
     white-space: nowrap;
 }
 
+/* The parts of the body beside the figure (ui_pose_parts.js). */
+.anomalous-pose-parts {
+    position: absolute;
+    top: 50%;
+    left: max(10px, calc(50% - (50cqh - 8px) * var(--amb-pose-ratio, 0.684) - 122px));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 3px;
+    border: 1px solid var(--amb-border);
+    border-radius: 11px;
+    background: var(--amb-bg-card);
+    box-shadow: 0 8px 20px -12px rgba(var(--amb-shadow-rgb), 0.6);
+    translate: 0 -50%;
+}
+.anomalous-pose-parts[hidden] { display: none; }
+.anomalous-pose-viewport.is-zoomed .anomalous-pose-parts { left: 10px; }
+.anomalous-pose-part {
+    height: 28px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--amb-text-soft);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-pose-part:hover:not(:disabled) { background: var(--amb-bg-card-hover); color: var(--amb-text-main); }
+.anomalous-pose-part:not(:disabled)[aria-pressed="true"] { background: color-mix(in srgb, var(--amb-link) 16%, transparent); color: var(--amb-link); font-weight: 650; }
+.anomalous-pose-part:disabled { opacity: 0.38; cursor: default; }
+/* The box round what is chosen together (ui_pose_group.js); its lines keep their width at any zoom. */
+.anomalous-pose-group-box { --line: calc(1.5px / var(--amb-pose-zoom, 1)); --thin: calc(1px / var(--amb-pose-zoom, 1)); }
+.anomalous-pose-group-box polygon, .anomalous-pose-group-box.is-band { fill: rgba(255, 255, 255, 0.05); stroke: #fff; stroke-width: var(--line); stroke-dasharray: calc(6px / var(--amb-pose-zoom, 1)) calc(5px / var(--amb-pose-zoom, 1)); }
+.anomalous-pose-group-box polygon { cursor: move; }
+.anomalous-pose-group-box line { stroke: #fff; stroke-width: var(--line); }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-group-box circle { fill: #fff; stroke: #1b1b22; stroke-width: var(--thin); }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-group-box .is-corner { cursor: nwse-resize; }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-group-box .is-corner:nth-of-type(odd) { cursor: nesw-resize; }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-group-box .is-knob { cursor: grab; }
+.anomalous-pose-editor .anomalous-pose-stage .anomalous-pose-group-box .is-pivot { fill: none; stroke: #fff; pointer-events: none; }
+.anomalous-pose-group-box .is-arrow { fill: none; stroke: #1b1b22; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; scale: calc(1 / var(--amb-pose-zoom, 1)); }
+.anomalous-pose-editor-name {
+    field-sizing: content;
+    min-width: 4em;
+    max-width: 20em;
+    margin: 0;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+}
+.anomalous-pose-editor-name:hover { border-color: var(--amb-border-strong); }
+.anomalous-pose-editor-name:focus { border-color: var(--amb-link); background: var(--amb-bg-input); outline: none; }
+
 /* Editing chrome: tighten the shell header, top toolbar and bottom bar so the skeleton stage gets maximum height. */
 #anomalous-container:has(.anomalous-pose-picker.is-editing) #anomalous-header { height: 36px !important; }
 #anomalous-pose-panel:has(.anomalous-pose-picker.is-editing) { padding: 6px 12px; }
 .anomalous-pose-picker.is-editing .anomalous-pose-layout { gap: 6px; }
 .anomalous-pose-picker.is-editing .anomalous-pose-editor { gap: 6px; }
 .anomalous-pose-editor-top { gap: 4px 8px; }
-.anomalous-pose-editor-title { font-size: 14px; }
 .anomalous-pose-editor-tools { padding: 2px; border-radius: 9px; }
 .anomalous-pose-editor-top :is(.anomalous-pose-tool, .anomalous-pose-quiet) { height: 28px; padding: 0 8px; }
-.anomalous-pose-editor-top .anomalous-pose-secondary { min-height: 30px; height: 30px; padding: 0 11px; font-size: 12.5px; }
+.anomalous-pose-editor-top :is(.anomalous-pose-primary, .anomalous-pose-secondary) { min-height: 30px; height: 30px; padding: 0 11px; font-size: 12.5px; }
 .anomalous-pose-editor-top .anomalous-pose-slider { gap: 6px; }
 .anomalous-pose-editor-top .anomalous-pose-slider > input { width: 108px; }
 .anomalous-pose-editor-hide { padding: 3px 6px; border-radius: 9px; }
 .anomalous-pose-editor-hide .anomalous-pose-tool { height: 26px; padding: 0 8px; }
+
+/* The top row stays one row on a smaller screen. */
+@container pose-page (max-width: 1320px) {
+    .anomalous-pose-editor-top .anomalous-pose-slider-note { display: none; }
+    .anomalous-pose-editor-top .anomalous-pose-slider > input { width: 76px; }
+    .anomalous-pose-editor-top :is(.anomalous-pose-tool, .anomalous-pose-quiet) { padding: 0 6px; }
+}
 
 /* Under the editor, whose stage shows the pose and whose top row names it: size and control model, then the two ways, in one slim row. */
 .anomalous-pose-use.is-editing { flex: none; flex-flow: row wrap; align-items: center; gap: 6px 8px; padding: 5px 8px; border-radius: 10px; overflow: visible; }

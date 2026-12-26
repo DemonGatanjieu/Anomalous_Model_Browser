@@ -91,7 +91,7 @@ async function editorTools(page, check, item, origin) {
     // Drag the new person by its middle, then by a corner; the first one stays as it is.
     const figure = n => stage.locator('svg circle[data-person="' + n + '"]').evaluateAll(dots => dots.map(dot => [+dot.getAttribute('cx'), +dot.getAttribute('cy')]));
     const spot = async n => {
-        const box = await stage.locator('.anomalous-pose-person-box polygon').boundingBox();
+        const box = await stage.locator('.anomalous-pose-group-box polygon').boundingBox();
         return [box.x + box.width * n[0], box.y + box.height * n[1]];
     };
     const drag = async (from, dx, dy) => {
@@ -114,14 +114,14 @@ async function editorTools(page, check, item, origin) {
     assert.deepEqual(await figure(1), start);
     // Nothing of the picture or the box goes into the map or the card's draft; saving keeps both people and no picture.
     await panel.getByRole('button', { name: '放大视图', exact: true }).click();
-    assert.equal(await panel.locator('.anomalous-pose-map :is(.anomalous-pose-trace, .anomalous-pose-person-box)').count(), 0);
+    assert.equal(await panel.locator('.anomalous-pose-map :is(.anomalous-pose-trace, .anomalous-pose-group-box)').count(), 0);
     await panel.getByRole('button', { name: '适合', exact: true }).click();
     const saved = page.waitForRequest(request => request.url().endsWith('/poses/save'));
     await tool('保存').click();
     assert.ok(!/blob:|\/view\?|data:image/.test((await saved).postData()));
-    await page.waitForFunction(() => document.querySelector('.anomalous-pose-editor .anomalous-pose-badge.is-draft')?.hidden !== false);
+    await panel.locator('.anomalous-pose-editor-heading .is-kept').waitFor();
     assert.equal((await item()).count, 2);
-    await tool('人物').click();
+    // The save left the editor as it was, on the People row.
     await tool('删除人物').click();
     assert.equal(await joints(), 18);
     await page.keyboard.press('Control+z');
@@ -203,7 +203,7 @@ export async function exerciseControl(page, { shell, check }, origin) {
     const stage = loc('#anomalous-pose-panel .anomalous-pose-editor .anomalous-pose-stage');
     await stage.locator('svg circle').first().waitFor({ timeout: 20000 });
     assert.equal(await stage.locator('svg circle').count(), 18);
-    assert.match(await loc('.anomalous-pose-editor-title').innerText(), /street photo/);
+    assert.match(await loc('.anomalous-pose-editor-name').inputValue(), /street photo/);
     assert.equal(await mine(), poses + 1);
     assert.equal(await graph(), before, 'the canvas is as it was');
     await loc('.anomalous-extract-jobs').waitFor({ state: 'detached' });
@@ -247,6 +247,18 @@ export async function exerciseControl(page, { shell, check }, origin) {
     await preview.locator('button[type=submit]').click();
     await card.filter({ hasText: 'ready' }).waitFor();
     assert.equal((await list('depth')).length, depths + 2);
+    // Moved about and saved, it is one more, open and clean from then on; saved again with nothing moved, it is no third.
+    const depthPanel = loc('#anomalous-pose-panel'), named = depthPanel.locator('.anomalous-pose-editor-name');
+    await depthPanel.getByRole('button', { name: '调整图片', exact: true }).click();
+    await named.waitFor();
+    await page.keyboard.press('Shift+ArrowDown');
+    await depthPanel.locator('.anomalous-pose-editor-heading .is-draft').waitFor();
+    await page.keyboard.press('Control+s');
+    await page.waitForFunction(() => document.querySelector('.anomalous-pose-editor-name')?.value === 'ready 2');
+    assert.equal(await depthPanel.locator('.anomalous-pose-editor-heading .anomalous-pose-badge').isVisible(), false);
+    await page.keyboard.press('Control+s');
+    await depthPanel.getByRole('button', { name: '返回', exact: true }).click();
+    assert.equal((await list('depth')).length, depths + 3);
 
     // "How it reads": both kinds, the built-in way chosen.
     await loc('.anomalous-control-ways').click();
@@ -313,7 +325,7 @@ export async function exerciseControl(page, { shell, check }, origin) {
     await toast.filter({ hasText: '深度图已存进控制素材库' }).waitFor();
     assert.deepEqual(asked, [], 'nothing ran again');
     page.off('request', watch);
-    assert.equal((await list('depth')).length, depths + 4);
+    assert.equal((await list('depth')).length, depths + 5);
     assert.equal((await list('depth'))[0].title.zh, '深度', 'no fingerprint for a name');
     await pick('source', '提取为可编辑姿势');
     await toast.filter({ hasText: '姿势已存进控制素材库' }).waitFor({ timeout: 20000 });

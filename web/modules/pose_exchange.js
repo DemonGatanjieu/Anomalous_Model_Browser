@@ -11,7 +11,7 @@ const near = p => Array.isArray(p) && p.length === 2 && p.every(n => range(n,-ED
 const onEdge = p => p.map(n => Math.min(1, Math.max(0, n)));
 /** The most people one pose holds. */
 export const MAX_PEOPLE = 8;
-const aspectFor = r => Object.keys(ASPECT).sort((a,b) =>
+export const aspectFor = r => Object.keys(ASPECT).sort((a,b) =>
     Math.abs(Math.log(ASPECT[a]/r)) - Math.abs(Math.log(ASPECT[b]/r)))[0];
 
 /** Build a new draft, never copying identifiers, file paths, revision tokens, or arbitrary fields. */

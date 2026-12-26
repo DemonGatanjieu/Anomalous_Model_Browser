@@ -145,7 +145,9 @@
 .anomalous-pose-use-tools > button { height: 28px; border-radius: 0; }
 /* The pair clips what spills out of it: the focus ring goes inside each half. */
 .anomalous-pose-picker .anomalous-pose-use-tools > button:focus-visible { outline-offset: -2px; }
-.anomalous-pose-use-tools > .anomalous-pose-use-edit { padding: 0 10px; color: var(--amb-text-main); }
+.anomalous-pose-use-tools > :is(.anomalous-pose-use-edit, .anomalous-pose-use-keep) { padding: 0 10px; color: var(--amb-text-main); }
+.anomalous-pose-use-tools > .anomalous-pose-use-keep { color: var(--amb-link); font-weight: 650; }
+.anomalous-pose-use-tools > .anomalous-pose-use-keep:not([hidden]) + .anomalous-pose-use-edit { box-shadow: inset 1px 0 var(--amb-border-strong); }
 .anomalous-pose-use-tools > .anomalous-pose-use-edit:not([hidden]) + .anomalous-pose-use-more { box-shadow: inset 1px 0 var(--amb-border-strong); }
 .anomalous-pose-use-tools > .anomalous-pose-use-more { width: 32px; color: var(--amb-text-soft); }
 
@@ -188,7 +190,6 @@
 .anomalous-pose-use-intro { display: grid; gap: 14px; margin: auto 0; padding: 4px; color: var(--amb-text-main); font-size: 13.5px; line-height: 1.7; }
 .anomalous-pose-use-intro > p { margin: 0; }
 .anomalous-pose-use-intro .anomalous-way-strip { --between: 26px; }
-.anomalous-pose-editor-title { margin: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The Control panel: two cards, wire up pose control or the pose image only, and under the first the one model it
    uses now. It lists no models, so it never grows with them; changing one is AMB's model picker. */
@@ -364,23 +365,6 @@
     white-space: nowrap;
     pointer-events: none;
 }
-.anomalous-pose-form-slot {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: min(320px, calc(100% - 24px));
-    box-sizing: border-box;
-    padding: 12px;
-    border: 1px solid var(--amb-border-strong);
-    border-radius: 12px;
-    background: var(--amb-bg-card);
-    box-shadow: 0 16px 36px -14px rgba(var(--amb-shadow-rgb), 0.55);
-}
-.anomalous-pose-form-slot:empty { display: none; }
 .anomalous-pose-form-head { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .anomalous-pose-slider { display: flex; align-items: center; gap: 8px; color: var(--amb-text-soft); font-size: 12.5px; }
 .anomalous-pose-slider > input { width: 120px; margin: 0; accent-color: var(--amb-link); }

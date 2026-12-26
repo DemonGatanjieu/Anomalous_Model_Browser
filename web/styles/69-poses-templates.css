@@ -217,6 +217,7 @@
     line-height: 1.6;
 }
 .anomalous-pose-badge.is-draft { background: color-mix(in srgb, var(--amb-link) 15%, transparent); color: var(--amb-link); }
+.anomalous-pose-badge.is-kept { background: none; }
 /* A skeleton drawn with the body it stands for (ui_pose_drawing.js); a card's is close around the people. */
 .anomalous-pose-picture { display: block; width: 100%; height: 100%; transition: transform 0.3s var(--amb-ease-out); }
 .anomalous-pose-pick:hover .anomalous-pose-picture { transform: scale(1.035); }

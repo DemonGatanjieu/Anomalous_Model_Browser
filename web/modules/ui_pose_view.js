@@ -1,12 +1,13 @@
 /**
  * The pose editor's view: zoom and move it to work close, never the pose or the output. The wheel zooms around
- * the pointer, Space or the middle button drags the view, and a corner holds −, the zoom, + and Fit, with a map of
- * the whole pose while zoomed. The stage keeps its size and is only transformed, so its hit tests and drags read its
+ * the pointer, Space or the middle button drags the view, and a corner holds the switch for the figure's body, −, the zoom, +
+ * and Fit, with a map of the whole pose while zoomed. The stage keeps its size and is only transformed, so its hit tests and drags read its
  * box on screen (ui_pose_stage.js); its dots and limbs keep their size on screen through --amb-pose-zoom.
  */
 import { translate as t } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { el } from './ui_dom.js';
+import { bodySwitch } from './ui_pose_drawing.js';
 import { stageCopy } from './ui_pose_stage.js';
 
 const STEPS = [1, 1.5, 2, 3, 4, 6, 8];
@@ -34,7 +35,8 @@ export function poseView(viewport, stage, scope, { onChange = () => {} } = {}) {
     const into = button('anomalous-pose-zoom-step', t('poseZoomIn'), icon('plus', 15), () => step(1));
     const fit = button('anomalous-pose-zoom-fit', t('poseZoomFitTip'), t('poseZoomFit'), () => reset());
     const controls = el('div', 'anomalous-pose-zoom');
-    controls.append(out, value, into, fit);
+    const body = bodySwitch('anomalous-pose-zoom-body', t('poseBody'), t('poseBodyTip'));
+    controls.append(body.node, out, value, into, fit);
     const map = el('div', 'anomalous-pose-map');
     map.title = t('poseMapTip');
     map.setAttribute('aria-hidden', 'true');
@@ -101,7 +103,7 @@ export function poseView(viewport, stage, scope, { onChange = () => {} } = {}) {
 
     const off = () => stage.inert || !viewport.isConnected;
     scope.listen(viewport, 'wheel', event => {
-        if (off() || event.target.closest('.anomalous-pose-form-slot')) return;
+        if (off()) return;
         event.preventDefault();
         zoomAt(zoom * Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0015)), event.clientX, event.clientY);
     }, { passive: false });
@@ -110,7 +112,7 @@ export function poseView(viewport, stage, scope, { onChange = () => {} } = {}) {
         if (off() || drag) return;
         const onMap = event.button === 0 && map.contains(event.target);
         if (!onMap && !(event.button === 1 || (event.button === 0 && space))) return;
-        if (!onMap && event.target.closest('.anomalous-pose-zoom, .anomalous-pose-form-slot')) return;
+        if (!onMap && event.target.closest('.anomalous-pose-zoom, .anomalous-pose-parts')) return;
         event.preventDefault();
         event.stopPropagation();
         viewport.setPointerCapture(event.pointerId);
@@ -160,7 +162,12 @@ export function poseView(viewport, stage, scope, { onChange = () => {} } = {}) {
         /** Back to the whole pose: a pose opened, or the output reshaped. */
         reset() { stale = true; reset(); },
         /** The pose was drawn again: the map follows. */
-        drawn() { stale = true; if (zoom > 1) drawMap(); },
+        drawn() {
+            stale = true;
+            body.node.hidden = !stage.querySelector('svg');
+            body.paint();
+            if (zoom > 1) drawMap();
+        },
         zoomed: () => zoom > 1,
     };
 }

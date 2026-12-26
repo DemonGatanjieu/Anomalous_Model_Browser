@@ -13,12 +13,17 @@
 export const POSE_PICTURE = /^amb_pose_[a-f0-9]{32}\.png$/;
 const PICTURES = { pose: POSE_PICTURE, depth: /^amb_depth_[a-f0-9]{32}\.png$/, draft: /^amb_draft_[a-f0-9]{32}\.png$/ };
 
-const pictureOf = node => String(node.widgets?.find(w => w.name === 'image')?.value || '').replace(/ \[input\]$/, '');
+const fed = node => node.inputs?.some(input => input.name === 'image' && input.link != null);
+/** The picture a Load Image has picked. */
+export const pictureOf = node => String(node.widgets?.find(w => w.name === 'image')?.value || '').replace(/ \[input\]$/, '');
+
+/** Whether `node` is a Load Image with a skeleton picture of AMB's typed in, no link feeding it. */
+export const posePlacedIn = node => node.type === 'LoadImage' && !fed(node) && POSE_PICTURE.test(pictureOf(node));
 
 /** Pictures of `kind` ("pose", "depth" or "draft") in use, newest first: typed into a Load Image (no link feeds it) that feeds another node. */
 export function posesInUse(g, kind = 'pose') {
     return (g?._nodes || []).filter(node => node.type === 'LoadImage' && ![2, 4].includes(node.mode)
-        && !node.inputs?.some(input => input.name === 'image' && input.link != null)
+        && !fed(node)
         && PICTURES[kind].test(pictureOf(node))
         && node.outputs?.some(output => output.links?.length))
         .sort((a, b) => Number(b.id) - Number(a.id));
@@ -29,6 +34,13 @@ export function poseToSwap(g, picked = new Set(), kind = 'pose') {
     const all = posesInUse(g, kind);
     const node = all.find(item => picked.has(String(item.id))) || all[0] || null;
     return node && { node, count: all.length, picked: picked.has(String(node.id)), picture: pictureOf(node) };
+}
+
+/** The same for one certain `node`, wired to something or not, while it is still in `g` with a picture of `kind` in it. */
+export function swapAt(g, node, kind = 'pose') {
+    if (!node || g?.getNodeById?.(node.id) !== node || fed(node)) return null;
+    const picture = pictureOf(node);
+    return PICTURES[kind].test(picture) ? { node, count: 1, picked: true, picture } : null;
 }
 
 /**

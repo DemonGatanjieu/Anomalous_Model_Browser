@@ -1,29 +1,28 @@
 /**
- * The focused pose editor: a large stage under one row of its scale, its tools (undo, mirror, hide joints, people, a
- * picture to pose after, pull freely, even out, reset)
- * and a view to zoom in on it (ui_pose_view.js), never the output;
- * and the ways to keep a change (save, save as). Opened from AMB's window it has the whole page (ui_pose_picker.js). The library's action bar under it sizes and places the pose. Drafts and their histories live in `drafts`, for the
- * lifetime of the library window; leaving keeps a draft, the cards show it.
+ * The focused pose editor: a large stage under one row with the pose's name and whether it is saved (ui_pose_keep.js), its
+ * scale and its tools (undo, mirror, hide joints, people, a picture to pose after, pull freely, even out, reset); the
+ * parts of the body beside the figure (ui_pose_parts.js) and a view to zoom in on it (ui_pose_view.js), never the output.
+ * Opened from AMB's window it has the whole page (ui_pose_picker.js). The library's action bar under it sizes and places the
+ * pose. Changes not yet saved and their histories live in `drafts`, the library's; leaving keeps one, the cards show it.
  */
 import { portablePose } from './pose_exchange.js';
 import { ratio, toggleHidden } from './pose_geometry.js';
 import { evenOut } from './pose_body.js';
-import { resolveLocale, translate } from './locales.js';
+import { translate } from './locales.js';
 import { icon } from './ui_ai_icons.js';
 import { keepFromCanvasUndo } from './canvas_history.js';
 import { escapeTakenAbove } from './ui_pose_actions.js';
 import { poseStage, stageCopy } from './ui_pose_stage.js';
 import { peopleRow } from './ui_pose_people.js';
 import { poseTrace } from './ui_pose_trace.js';
-import { sharePhoto } from './control_photos.js';
 import { coverOf } from './ui_control_tabs.js';
 import { poseView } from './ui_pose_view.js';
-import { poseSaveForm } from './ui_pose_save.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
-import { kindOf, renderPose, savePose } from './pose_library.js';
+import { BLANK } from './pose_library.js';
+import { isOwn, words } from './pose_keep.js';
+import { keepRow } from './ui_pose_keep.js';
+import { partsColumn } from './ui_pose_parts.js';
 import { el } from './ui_dom.js';
-
-const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
 
 /** A toolbar button; `keys` (a shortcut) goes into its tooltip only. Icon-only ones are named by `label`. */
 function tool(className, iconName, label, onClick, { iconOnly = false, keys = '' } = {}) {
@@ -38,25 +37,25 @@ function tool(className, iconName, label, onClick, { iconOnly = false, keys = ''
     return node;
 }
 
-/** The view is a draft when its joints or framing differ from what was opened; the output size never counts. */
-export const isDirty = session => JSON.stringify(session.pose) !== JSON.stringify(session.original);
+/** There is something to save when the joints, the framing or the name differ from what was opened (the output size never
+ * counts), or what was opened came off the canvas with no pose of the library behind it. */
+const isDirty = session => session.fresh || session.name.trim() !== session.named || JSON.stringify(session.pose) !== JSON.stringify(session.original);
+/** A pose with all of its framing said, always in the same order. */
+const framed = pose => ({ ...pose, view: { scale: 1, flip: false, offset_x: 0, offset_y: 0, ...pose.view } });
 
 /**
  * `size`: ui_pose_size's choice. `actions`: ui_pose_actions for this window. `sizeOf(id)`: the pose's own
- * framing. `onSaved(saved, updated)`, `onLeave()` back to the grid, `onDraft(id)` after a change. `t`: the words of the
- * tab's kind.
+ * framing. `onSave(kept, copy)` saves and gives the library's entry; `onSaved(saved, open)` once the editor goes on with it
+ * (`open`: it has to be opened anew). `onLeave()` back to the grid, `onDraft(id)` after a change. `t`: the words of the tab's kind.
  */
-export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSaved, onLeave, onDraft, t = translate }) {
+export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSave, onSaved, onLeave, onDraft, t = translate }) {
     let session = null, mode = '';  // the row open under the tools: '', 'hide', 'people' or 'trace'
     let free = false;               // joints pulled alone, bones as long as that takes
     const turn = name => { mode = mode === name ? '' : name; draw(); };
     const root = el('div', 'anomalous-pose-editor');
     root.setAttribute('data-anomalous-escape', '');
     const back = tool('anomalous-pose-quiet anomalous-pose-editor-back', 'arrowLeft', t('poseBack'), () => leave());
-    const title = el('h3', 'anomalous-pose-editor-title');
-    const badge = el('span', 'anomalous-pose-badge is-draft', t('poseDraft'));
-    const heading = el('div', 'anomalous-pose-editor-heading');
-    heading.append(title, badge);
+    const keep = keepRow({ t, onName: name => { session.name = name; draw(); }, onSave: copy => void store(copy), done: () => stage.focus({ preventScroll: true }) });
     const step = (from, to) => {
         if (!session || !from.length || actions.busy) return;
         to.push(session.pose);
@@ -76,14 +75,13 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
     loose.title = t('poseFreeTip');
     const even = tool('anomalous-pose-tool', 'figure', t('poseEven'), () => setRight());
     even.title = t('poseEvenTip');
-    const reset = tool('anomalous-pose-tool', 'reset', t('poseReset'), () => change(p => Object.assign(p, structuredClone(session.original))));
+    const reset = tool('anomalous-pose-tool', 'reset', t('poseReset'), () => {
+        session.name = session.named;
+        change(p => Object.assign(p, structuredClone(session.original)));
+    });
     reset.title = t('poseResetTip');
     const tools = el('div', 'anomalous-pose-editor-tools');
     tools.append(undo, redo, el('span', 'anomalous-pose-tool-gap'), mirror, hide, people, trace, el('span', 'anomalous-pose-tool-gap'), loose, even, reset);
-    const saveAs = tool('anomalous-pose-quiet', '', t('poseSaveMine'), () => saveCopy());
-    const save = tool('anomalous-pose-secondary', 'check', t('poseSave'), () => actions.run(overwrite));
-    const saves = el('div', 'anomalous-pose-editor-saves');
-    saves.append(saveAs, save);
     const top = el('div', 'anomalous-pose-editor-top');
 
     const person = el('select', 'anomalous-pose-select');
@@ -98,14 +96,16 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
 
     const stage = el('div', 'anomalous-pose-stage');
     const under = poseTrace(stage, { t, tool, say, onChange: () => { if (session) draw(); } });
-    const editor = poseStage(stage, change, { onDraw: under.place });
-    const crowd = peopleRow({ t, tool, stage: editor, change, act: () => { draw(); stage.focus({ preventScroll: true }); } });
+    const act = () => { draw(); stage.focus({ preventScroll: true }); };
+    const editor = poseStage(stage, change, { onDraw: under.place, onChoose: () => { if (session) drawChosen(); } });
+    const crowd = peopleRow({ t, tool, stage: editor, change, act });
+    const parts = partsColumn({ t, stage: editor, act });
     const hint = el('p', 'anomalous-pose-editor-hint');
-    const formSlot = el('div', 'anomalous-pose-form-slot');
     const viewport = el('div', 'anomalous-pose-viewport');
-    viewport.append(stage, hint, formSlot);
+    viewport.append(stage, parts.root, hint);
     const view = poseView(viewport, stage, scope, { onChange: () => { if (session) drawHint(); } });
-    const drawHint = () => { hint.textContent = t(view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : free ? 'poseFreeHint' : 'poseDragHint'); };
+    const drawHint = () => { hint.textContent = t(editor.chosen().size > 1 ? 'poseGroupHint' : view?.zoomed() ? 'poseViewHint' : !session.pose.editable ? 'poseRaster' : free ? 'poseFreeHint' : 'poseDragHint'); };
+    const drawChosen = () => { parts.draw(session.pose); drawHint(); };
 
     const scale = el('label', 'anomalous-pose-slider');
     const scaleInput = el('input');
@@ -118,7 +118,7 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         editor.draw({ ...session.pose, view: { ...session.pose.view, scale: Number(scaleInput.value) } });
     };
     scaleInput.onchange = () => change(p => { p.view.scale = Number(scaleInput.value); });
-    top.append(back, heading, scale, tools, saves);
+    top.append(back, keep.heading, scale, tools, keep.saves);
     const note = el('p', 'anomalous-pose-note');
     note.setAttribute('role', 'status');
     root.append(top, groups, crowd.row, under.row, viewport, note);
@@ -172,8 +172,9 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         loose.hidden = even.hidden = !pose.editable;
         loose.setAttribute('aria-pressed', String(free));
         crowd.draw(pose);
+        parts.root.hidden = !pose.editable || mode === 'hide' || mode === 'people';
         under.drawRow();
-        drawHint();
+        drawChosen();
         view.drawn();
         hint.hidden = mode === 'hide' || mode === 'people';
         person.hidden = count < 2;
@@ -181,16 +182,12 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         person.value = String(editor.person());
         undo.disabled = !session.history.length;
         redo.disabled = !session.future.length;
-        const dirty = isDirty(session);
+        const dirty = isDirty(session), changed = Boolean(session.history.length || session.future.length || session.fresh || dirty);
         reset.disabled = !dirty;
-        badge.hidden = !dirty;
+        keep.draw({ title: session.name, desc: words(pose.desc), own: isOwn(pose), picture: !pose.people, changed: dirty });
         scaleInput.value = String(pose.view.scale);
         scaleValue.textContent = Math.round(pose.view.scale * 100) + '%';
-        save.hidden = !pose.revision;
-        saveAs.querySelector('span').textContent = t(pose.revision ? 'poseSaveCopy' : 'poseSaveMine');
-        // A built-in pose has one way to keep a change; one of the user's own has two, "Save" first.
-        saveAs.className = pose.revision ? 'anomalous-pose-quiet' : 'anomalous-pose-secondary';
-        if (session.history.length || session.future.length) {
+        if (changed) {
             // The library draws a changed skeleton itself; a picture moved about is shown as it lies on the stage.
             const preview = dirty && !pose.people ? stageCopy(stage, 'anomalous-pose-draft') : null;
             drafts.set(pose.id, { ...session, dirty, preview });
@@ -198,23 +195,30 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         onDraft(pose.id);
     }
 
-    /** Open `data` (a pose detail), or its draft when this window has one. */
-    function open(data) {
-        const kept = drafts.get(data.id);
-        const pose = kept?.pose || structuredClone(data);
-        pose.view = { scale: 1, flip: false, offset_x: 0, offset_y: 0, ...pose.view };
-        session = kept ? { pose, original: kept.original, history: kept.history, future: kept.future }
-            : { pose, original: structuredClone(pose), history: [], future: [] };
+    /** `placed`, a pose as it lies on the canvas (pose_render.py placed), goes on from the one it came from, so an undo goes back to that. */
+    function fromCanvas(placed, kept) {
+        const base = session.original, pose = structuredClone(framed({ ...base, ...placed, id: base.id }));
+        if (placed.people && !placed.ratio) delete pose.ratio;
+        const { width, height } = session.pose.view;
+        Object.assign(pose.view, { width, height });
+        if (base.id === BLANK) Object.assign(session, { original: structuredClone(pose), fresh: true, name: t('posePlacedName'), named: t('posePlacedName') });
+        if (JSON.stringify(pose) === JSON.stringify(session.pose)) return;
+        if (kept || !session.fresh) session.history.push(session.pose);
+        session.future.length = 0;
+        session.pose = pose;
+    }
+    /** Open `data` (a pose detail), or the change kept of it; `placed`: as it lies on the canvas. */
+    function open(data, placed = null) {
+        const kept = drafts.get(data.id), pose = framed(kept?.pose || structuredClone(data)), named = words(data.title);
+        session = kept ? { ...kept, pose } : { pose, original: structuredClone(pose), history: [], future: [], fresh: false, name: named, named };
+        fit();
+        if (placed) fromCanvas(placed, kept);
         mode = '';
         free = false;
-        fit();
-        under.open(pose, coverOf(pose) !== 'show');
+        under.open(session.pose, coverOf(session.pose) !== 'show');
         editor.reset();
         scaleWord.textContent = t('poseScale');
         scale.title = t('poseScaleTip');
-        title.textContent = words(pose.title);
-        title.title = [words(pose.title), words(pose.desc)].filter(Boolean).join('\n');
-        closeForm();
         say('');
         holder.replaceChildren(root);
         draw();
@@ -223,66 +227,57 @@ export function poseEditor(holder, { scope, drafts, size, sizeOf, actions, onSav
         void actions.refresh();
     }
     function leave() {
-        if (actions.busy) return;
-        closeForm();
-        onLeave();
+        if (!actions.busy) onLeave();
     }
 
-    async function overwrite() {
-        const { pose } = session;
-        if (!pose.revision || !pose.id.startsWith('user:')) return;
-        const saved = await savePose({ ...portablePose(pose), name: pose.id.slice(5), revision: pose.revision });
-        if (scope.signal.aborted) return;
-        drafts.delete(pose.id);
-        await onSaved(saved, true);
-    }
-    function closeForm() {
-        formSlot.replaceChildren();
-        formSlot.removeAttribute('data-anomalous-escape');
-        top.inert = stage.inert = false;
-    }
-    function saveCopy() {
-        if (!session || actions.busy) return;
-        const wanted = structuredClone(params());
-        const { pose } = session;
-        formSlot.replaceChildren(el('div', 'anomalous-pose-form-head', t('poseSaveMineHead')), poseSaveForm({
-            title: (words(pose.title) + (pose.revision ? '' : t('poseMineSuffix'))).slice(0, 60),
-            source: async () => ({ ...(wanted.draft || { type: 'input', image: (await renderPose(wanted)).image, kind: kindOf(wanted.id) }),
-                ...(pose.veil ? { from: { id: pose.id } } : {}) }),
-            onSaved: saved => {
-                if (scope.signal.aborted) return;
-                sharePhoto(wanted.id, saved.id);
-                if (drafts.get(wanted.id)?.pose === session?.pose) drafts.delete(wanted.id);
-                closeForm();
-                onSaved(saved, false);
-            },
-            onCancel: () => { closeForm(); saveAs.focus(); },
-        }));
-        formSlot.setAttribute('data-anomalous-escape', '');
-        top.inert = stage.inert = true;
-        const input = formSlot.querySelector('input');
-        input?.focus();
-        input?.select();
+    /** Save what is on the stage, or a `copy` of it. The editor goes on with the saved one, its undo steps too. */
+    async function store(copy = false) {
+        if (!session || (!copy && isOwn(session.pose) && !isDirty(session))) return;
+        let picture = null;
+        await actions.run(async () => {
+            const { pose, name } = session, saved = await onSave({ pose, name }, copy);
+            if (scope.signal.aborted) return;
+            if (!pose.people) return void (picture = saved);
+            const { id, category, title, desc, revision } = saved;
+            for (const p of [session.pose, ...session.history, ...session.future]) Object.assign(p, { id, category, title, desc, revision });
+            Object.assign(session, { original: structuredClone(session.pose), fresh: false, name: words(title), named: words(title) });
+            under.renamed(id);
+            draw();
+            await onSaved(saved);
+        });
+        // A picture was drawn anew as it lay here: that one is opened, once the save is over.
+        if (picture) await onSaved(picture, true);
+        if (root.isConnected) stage.focus({ preventScroll: true });
     }
     function params(p = session?.pose) {
         if (!p) return null;
         return { id: p.id, ...p.view, ...(p.editable ? { draft: portablePose(p) } : {}) };
     }
 
+    scope.listen(document, 'amb-pose-body', () => { if (session && root.isConnected) draw(); });
     scope.listen(window, 'keydown', event => {
-        if (!session || !root.isConnected || actions.busy || !root.contains(event.target) || event.isComposing) return;
+        if (!session || !root.isConnected || event.isComposing) return;
+        const key = event.key?.toLowerCase(), command = (event.ctrlKey || event.metaKey) && !event.altKey;
+        // Anywhere on the page while a pose is being changed: ComfyUI would save its workflow.
+        if (key === 's' && command && !event.shiftKey) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            // A picture's save is always one more: pressed again with nothing moved, it makes none.
+            return void (session.pose.people || isDirty(session) ? store() : null);
+        }
+        if (actions.busy || !(root.contains(event.target) || event.target === document.body)) return;
+        const typing = event.target.matches?.('input[type=text],textarea');
         if (event.key === 'Escape') {
             if (escapeTakenAbove(root)) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (formSlot.childElementCount) { closeForm(); saveAs.focus(); }
+            if (typing) stage.focus({ preventScroll: true });
             else if (mode) { const was = { hide, people, trace }[mode]; turn(mode); was.focus(); }
+            else if (editor.chosen().size > 1) editor.choose([]);
             else leave();
             return;
         }
-        const key = event.key?.toLowerCase();
-        if (formSlot.childElementCount || !['y', 'z'].includes(key) || !(event.ctrlKey || event.metaKey) ||
-            event.altKey || event.target.matches?.('input[type=text],textarea')) return;
+        if (!['y', 'z'].includes(key) || !command || typing) return;
         event.preventDefault();
         event.stopPropagation();
         keepFromCanvasUndo(event);

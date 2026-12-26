@@ -9,7 +9,7 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { beginPoseWiring, poseDestination, putPoseImage, putPoseModule } from './mcp_canvas_edit.js';
 import { placeImage } from './pose_drop.js';
 import { moduleCount, rememberModule } from './pose_module.js';
-import { besideWorkflow, poseToSwap, rememberPicture, usePlan } from './pose_use.js';
+import { besideWorkflow, poseToSwap, rememberPicture, swapAt, usePlan } from './pose_use.js';
 import { draftUse } from './ui_draft_use.js';
 import { poseModuleControl } from './ui_pose_module.js';
 import { canvasTarget, familyLabel, placePoseBlock, poseBlock, poseModule, problemText, renderPose, selectedIds } from './pose_library.js';
@@ -46,6 +46,7 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
     const drafts = draftUse({ scope, t, onChange: () => void refresh() });
     const chip = control.chip();
     let way = null; // how the canvas takes the chosen draft
+    let aimed = null; // the node the chosen pose was taken from the canvas out of, {id, node}: it goes back there
 
     const state = () => ({ plan, swap, target, wireProblem, busy, way, draft: kind() === 'draft', control: control.state() });
 
@@ -89,7 +90,7 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
         drafts.root.hidden = true;
         way = null;
         void control.refresh();
-        swap = poseToSwap(graph(), selectedIds(), kind());
+        swap = (aimed && aimed.id === params()?.id && swapAt(graph(), aimed.node, kind())) || poseToSwap(graph(), selectedIds(), kind());
         control.swapping(Boolean(swap));
         target = canvasTarget();
         const now = control.state(), wanted = params();
@@ -201,6 +202,9 @@ export function poseCanvasActions({ scope, root, finish, params, title, onState,
     }
 
     return {
+        /** Pose `id` came out of `node` on the canvas; `renamed`: it goes by another id once it is saved. */
+        aim(id, node) { aimed = { id, node }; },
+        renamed(id, next) { if (aimed?.id === id) aimed.id = next; },
         run, place, go, refresh, state, keep, canKeep: () => kind() !== 'draft' && control.state().mode === 'module',
         chip, ways: drafts.root, openControl: control.open,
         get busy() { return busy; },

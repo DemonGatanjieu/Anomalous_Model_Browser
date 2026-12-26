@@ -121,7 +121,7 @@ def take_scene(data):
     if depth:
         out["depth"] = pose_presets.keep("depth", new_name("scene"), title, depth)["id"]
     if figure:
-        aspect = pose_presets._closest_aspect(shaded)
+        aspect = pose_presets.closest_aspect(shaded.width / shaded.height)
         out["pose"] = pose_presets.save({**figure, "name": new_name("scene"), "title": names, "aspect": aspect})["id"]
     return {**out, "boxes": len(notes.get("items", [])), "masks": sorted(notes["masks"])}
 

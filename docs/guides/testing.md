@@ -1,6 +1,6 @@
 # 测试怎么跑
 
-姿势测试见 `tests/test_pose_presets.py`、`tests/test_pose_actions.py`、`tests/pose_geometry.mjs`、`tests/pose_body.mjs`（拖关节时骨头长短不变、理顺比例）、`tests/pose_silhouette.mjs`（骨架底下的小人）。隔离浏览器门禁还会运行 `tests/ui_smoke/poses.mjs`，检查关节拖动、可编辑保存、侧栏停靠、鼠标跟随与取消、放入与换图撤销、无采样器及多采样器拒绝接线、MCP 保存确认和节点更新。`tests/ui_smoke/pose_wiring.mjs` 在临时副本中用合成文件和 Anima 接口替身验证三种接线、LoRA 保留、撤销和防重复，不加载实际权重。测试使用临时模型、用户、输入和输出目录，并验证画布接收的子目录图片路径可由 ComfyUI 解析。
+姿势测试见 `tests/test_pose_presets.py`、`tests/test_pose_actions.py`、`tests/pose_geometry.mjs`、`tests/pose_body.mjs`（拖关节时骨头长短不变、理顺比例）、`tests/pose_group.mjs`（几个关节一起动）、`tests/pose_keep.mjs`（保存到哪、叫什么）、`tests/pose_silhouette.mjs`（骨架底下的小人）。隔离浏览器门禁还会运行 `tests/ui_smoke/poses.mjs`，检查关节拖动、可编辑保存、侧栏停靠、鼠标跟随与取消、放入与换图撤销、无采样器及多采样器拒绝接线、MCP 保存确认和节点更新；`tests/ui_smoke/pose_parts.mjs` 走按部位调、新建、改名保存、关掉人形和从画布拿回来改。`tests/ui_smoke/pose_wiring.mjs` 在临时副本中用合成文件和 Anima 接口替身验证三种接线、LoRA 保留、撤销和防重复，不加载实际权重。测试使用临时模型、用户、输入和输出目录，并验证画布接收的子目录图片路径可由 ComfyUI 解析。
 
 `tests/` 里是插件自己的测试：Python 测试检查后端（扫描、文件读写、回收站、模型下载、MCP 等），`.mjs` 测试检查前端里不依赖浏览器的规则（提示词词块、搭配的空位、往画布插 LoRA、撤销等）。改代码或提 PR 之前跑一遍，就知道有没有弄坏别的地方。
 

@@ -68,7 +68,7 @@
 @import url("./styles/66-copilot.css?v=20261225-go-on");
 @import url("./styles/67-sandbox.css?v=20261201-sandbox");
 @import url("./styles/68-translation-source.css?v=20261226-room");
-@import url("./styles/69-poses-templates.css?v=20261226-figure");
+@import url("./styles/69-poses-templates.css?v=20261226-parts");
 @import url("./styles/70-ai-compare-board.css?v=20261208-board");
 @import url("./styles/71-reading-view.css?v=20261226-combo");
 @import url("./styles/72-reading-composer.css?v=20261209-compose");
@@ -81,15 +81,15 @@
 @import url("./styles/78-lora-words.css?v=20261226-packs");
 @import url("./styles/79-reading-ai.css?v=20261210-reading-ai");
 @import url("./styles/80-ai-voice.css?v=20261224-slim");
-@import url("./styles/81-pose-views.css?v=20261226-column");
-@import url("./styles/82-pose-zoom.css?v=20261226-column");
+@import url("./styles/81-pose-views.css?v=20261226-parts");
+@import url("./styles/82-pose-zoom.css?v=20261226-parts");
 @import url("./styles/83-pose-list.css?v=20261226-column");
 @import url("./styles/81-gallery-visibility.css?v=20261226-back");
 @import url("./styles/82-content-rules.css?v=20261217-nowide");
 @import url("./styles/83-shield-gone.css?v=20261220-row4");
 @import url("./styles/84-model-filter.css?v=20261219-filter");
 @import url("./styles/85-ai-start.css?v=20261224-slim");
-@import url("./styles/86-control-library.css?v=20261226-column");
+@import url("./styles/86-control-library.css?v=20261226-parts");
 @import url("./styles/87-pack-reader.css?v=20261224-reader");
 @import url("./styles/88-first-steps.css?v=20261224-slim");
 @import url("./styles/89-home-draw.css?v=20261226-pose");

@@ -1,9 +1,10 @@
 /**
- * The top of the control library: its tabs, poses, depth maps and drafts, and reading a pose or depth out of a picture with the
- * way it is done (a draft is imported as it is, so its tab has neither, and the way to Anomalous Stage in their place). Also what the shield does to an asset read from a picture the user covers.
+ * The top of the control library: its tabs, poses, depth maps and drafts, the switch for the figures' bodies, a new skeleton or the one on
+ * the canvas to change, and reading a pose or depth out of a picture with the way it is done (a draft is imported as it is, so its tab has neither, and the way to Anomalous Stage in their place). Also what the shield does to an asset read from a picture the user covers.
  */
 import { initialCustom, initialMode, policy } from './media_visibility.js';
 import { icon } from './ui_ai_icons.js';
+import { bodySwitch } from './ui_pose_drawing.js';
 import { openExtractWays } from './ui_extract_way.js';
 import { openStageConnect } from './ui_stage_connect.js';
 
@@ -24,9 +25,9 @@ function button(className, iconName, word) {
     return node;
 }
 
-/** `kind()`: the tab on show; `t`: its words. `onKind(kind)`: another tab pressed; `onPick()`: choose a picture to read;
- * `onScene()`: a 3D scene came while the window about Anomalous Stage was open. */
-export function controlHead({ owner, kind, t, onKind, onPick, onScene }) {
+/** `kind()`: the tab on show; `t`: its words. `onKind(kind)`: another tab pressed; `onPick()`: choose a picture to read; `onNew()`: a new
+ * skeleton; `onPlaced(node)`: change the one in this node on the canvas; `onScene()`: a 3D scene came while the window about Anomalous Stage was open. */
+export function controlHead({ owner, kind, t, onKind, onPick, onNew, onPlaced, onScene }) {
     const root = document.createElement('div');
     root.className = 'anomalous-control-head';
     const tabs = document.createElement('div');
@@ -55,18 +56,34 @@ export function controlHead({ owner, kind, t, onKind, onPick, onScene }) {
     const stage = button('anomalous-control-stage', 'clapper', t('stageButton'));
     stage.title = t('stageButtonHint');
     stage.onclick = () => openStageConnect(onScene);
+    const body = bodySwitch('anomalous-control-body', t('poseBody'), t('poseBodyTip'));
+    let used = null; // the node on the canvas with a skeleton in it
+    const placed = button('anomalous-control-new anomalous-control-placed', 'pencil', t('posePlacedEdit'));
+    placed.title = t('posePlacedEditTip');
+    placed.onclick = () => onPlaced(used);
+    const fresh = button('anomalous-control-new', 'plus', t('poseNew'));
+    fresh.title = t('poseNewTip');
+    fresh.onclick = () => onNew();
     const tools = document.createElement('div');
     tools.className = 'anomalous-control-tools';
-    tools.append(read, ways, stage);
+    tools.append(body.node, placed, fresh, read, ways, stage);
     root.append(tabs, tools);
     return {
         root,
+        /** What the canvas has in use now: ui_pose_actions' swap. */
+        canvas(swap) {
+            used = kind() === 'pose' && swap?.node || null;
+            placed.hidden = !used;
+        },
         draw() {
             for (const tab of tabs.children) {
                 const on = tab.dataset.kind === kind();
                 tab.setAttribute('aria-selected', String(on));
                 tab.tabIndex = on ? 0 : -1;
             }
+            body.paint();
+            body.node.hidden = fresh.hidden = kind() !== 'pose';
+            placed.hidden = kind() !== 'pose' || !used;
             read.hidden = ways.hidden = kind() === 'draft';
             stage.hidden = !read.hidden;
             if (read.hidden) return;

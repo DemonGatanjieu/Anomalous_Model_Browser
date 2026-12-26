@@ -13,6 +13,8 @@ import { anomalousConfirm } from './ui_dialog.js';
 import { el } from './ui_dom.js';
 import { openExtractWays } from './ui_extract_way.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
+import { BLANK, placedPose } from './pose_library.js';
+import { pictureOf } from './pose_use.js';
 
 const SLOW_MS = 20000;
 const MAX_BYTES = 32 * 1024 * 1024;
@@ -64,12 +66,24 @@ function progressLine(kind, name, onCancel) {
     };
 }
 
-/** Asset `id` in the control library, chosen or (`then === 'edit'`) in its editor; the library opens for it when it is closed. */
-function showAsset(owner, id, then) {
+/** Asset `id` in the control library, chosen or (`then === 'edit'`) in its editor; the library opens for it when it is closed.
+ * `placed` ({pose, node}): in its editor as it lies on the canvas. */
+function showAsset(owner, id, then, placed = null) {
     if (!owner) return;
-    if (owner.showControlAsset) return owner.showControlAsset(id, then);
-    owner.controlWish = { id, then };
+    if (owner.showControlAsset) return owner.showControlAsset(id, then, placed);
+    owner.controlWish = { id, then, placed };
     owner.show({ page: 'poses' });
+}
+
+/** The skeleton AMB put into Load Image `node`, back in the editor to be changed: its picture says which pose it is. The library's
+ * button then puts it back into the same node. `show`: the library that asks, when it is no page of `owner`. */
+export async function editPlaced(owner, node, show = (...wish) => showAsset(owner, ...wish)) {
+    try {
+        const pose = await placedPose(pictureOf(node));
+        await show(pose.id || BLANK, 'edit', { pose, node });
+    } catch (error) {
+        showWorkbenchToast(error.status === 404 ? t('posePlacedGone') : error.status === 400 ? t('posePlacedUnread') : t('poseFailed', { error: error.message }));
+    }
 }
 
 /** The asset saved: the library takes it when it asked (`onSaved`), else a message with a way to it. */

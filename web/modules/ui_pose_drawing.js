@@ -1,16 +1,41 @@
 /**
  * Drawing a pose: its skeleton as ControlNet reads it, and under it the body that skeleton stands for (pose_silhouette.js), so
- * a card or the editor shows a person and not only sticks. The body is for the eye alone, never in what is rendered or saved.
+ * a card or the editor shows a person and not only sticks. The body is for the eye alone, never in what is rendered or saved,
+ * and the user can switch it off.
  */
 import { frame, limbs, swap } from './pose_geometry.js';
 import { bodyShapes } from './pose_silhouette.js';
 import { sizeForAspect } from './pose_library.js';
+import { icon } from './ui_ai_icons.js';
 
 export const svg = (name, attrs = {}) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', name);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
     return node;
 };
+const SHOWN = 'anomalous_pose_body';
+let body = globalThis.localStorage?.getItem(SHOWN) !== '0';
+
+/** The switch for the body under every skeleton, one choice for this computer. A press says "amb-pose-body" on the document: whoever shows skeletons draws them again. */
+export function bodySwitch(className, label, tip) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = className;
+    node.title = tip;
+    node.setAttribute('aria-label', label);
+    const word = document.createElement('span');
+    word.className = 'anomalous-control-word';
+    word.textContent = label;
+    node.append(icon('body', 15), word);
+    const paint = () => node.setAttribute('aria-pressed', String(body));
+    node.onclick = () => {
+        body = !body;
+        localStorage.setItem(SHOWN, body ? '1' : '0');
+        document.dispatchEvent(new CustomEvent('amb-pose-body'));
+    };
+    paint();
+    return { node, paint };
+}
 const color = (index, light = 50) => 'hsl(' + index * 20 + ' 100% ' + light + '%)';
 /** A thickness that stays its size on screen while the editor's view is zoomed (ui_pose_view.js). */
 export const steady = (property, length) => property + ': calc(' + length + 'px / var(--amb-pose-zoom, 1))';
@@ -40,8 +65,9 @@ export function drawPerson(layer, pose, person, box, active) {
     });
 }
 
-/** Everybody's body, each whole over the one before. */
+/** Everybody's body, each whole over the one before; none with the switch off. */
 export function drawBodies(layer, pose, box) {
+    if (!body) return;
     pose.people.forEach((person, n) => {
         const group = svg('g', { class: 'anomalous-pose-body', 'stroke-width': box.h / 130 });
         for (const { part, d } of bodyShapes(person.map(p => p && box.project(p)), pose.hidden[n])) group.append(svg('path', { class: 'is-' + part, d }));

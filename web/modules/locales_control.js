@@ -10,7 +10,7 @@ Object.assign(i18n.zh, {
     extractWays: '提取方式', extractWaysHint: '用自带的方式，或换成你自己的工作流',
 
     posePeople: '人物', posePeopleTip: '加人、删人，或者把其中一个人整个移动、缩放', poseAddPerson: '添加人物', poseDeletePerson: '删除人物',
-    posePeopleHint: '拖方框里面移动这个人，拖角缩放，点另一个人换着改', posePeopleFull: '最多 8 个人',
+    posePeopleHint: '拖方框里面移动这个人，拖角缩放，拖圆钮转，点另一个人换着改', posePeopleFull: '最多 8 个人',
     poseTrace: '垫图', poseTraceTip: '在骨架下面垫一张半透明的图，照着摆', poseTraceShow: '显示原图', poseTraceStrength: '原图浓淡',
     poseTracePick: '选一张图', poseTraceChange: '换一张图', poseTraceHint: '只在编辑时看得到，不会存进姿势，也不会画进骨架图',
     poseBrowse_depth: '挑选深度图', poseBrowseHint_depth: '挑一张深度图接到当前画布，也可以从图片里提取', poseSearch_depth: '搜索深度图', poseImport_depth: '导入深度图', poseImportHint_depth: '选择现成的深度图（PNG）直接收进来',
@@ -33,7 +33,7 @@ Object.assign(i18n.zh, {
     poseLackNone_depth: '暂时没有推荐的现成下载。可以在 C 站或 Hugging Face 找一个 Depth ControlNet，放进 models/controlnet 文件夹。',
     poseDeleteTitle_depth: '删除深度图', poseRaster_depth: '深度图 · 可整体移动、缩放和镜像', poseScale_depth: '画面大小',
     poseScaleTip_depth: '深度图在出图里的大小。只想凑近看细节，用画面右下角的放大缩小，那个不改出图',
-    poseSaveMine_depth: '存为新深度图', poseSaveMineHead_depth: '存为新深度图', poseComboSaved_depth: '已存为搭配「{name}」，在搭配页的「控制」里',
+    poseSaveMineTip_depth: '存成新的一张，原来的不变（Ctrl+S）', poseSaveTip_depth: '把调整存进这张深度图（Ctrl+S）', poseComboSaved_depth: '已存为搭配「{name}」，在搭配页的「控制」里',
 
     extractRun_pose: '正在提取姿势', extractRun_depth: '正在提取深度图', extractQueued: '排队中，前面还有 {n} 个任务',
     extractSlow: '还在算。第一次用会先下载模型，请多等一会儿', extractCancelled: '已取消提取',
@@ -110,7 +110,7 @@ Object.assign(i18n.zh, {
     extractWays: 'How it reads', extractWaysHint: 'The built-in way, or a workflow of your own',
 
     posePeople: 'People', posePeopleTip: 'Add or delete people, or move and scale one of them as a whole', poseAddPerson: 'Add person', poseDeletePerson: 'Delete person',
-    posePeopleHint: 'Drag inside the box to move this person, a corner to scale; press another person to switch', posePeopleFull: 'Up to 8 people',
+    posePeopleHint: 'Drag inside the box to move this person, a corner to scale, the knob to turn; press another person to switch', posePeopleFull: 'Up to 8 people',
     poseTrace: 'Trace', poseTraceTip: 'Lay a see-through picture under the figure to pose after', poseTraceShow: 'Show picture', poseTraceStrength: 'Picture strength',
     poseTracePick: 'Choose a picture', poseTraceChange: 'Change picture', poseTraceHint: 'Only seen while editing: never saved in the pose or drawn into the skeleton',
     poseBrowse_depth: 'Browse depth maps', poseBrowseHint_depth: 'Pick a depth map and wire it to the open canvas, or read one from a picture', poseSearch_depth: 'Search depth maps', poseImport_depth: 'Import depth map', poseImportHint_depth: 'Choose a ready-made depth map (PNG) to keep as it is',
@@ -133,7 +133,7 @@ Object.assign(i18n.zh, {
     poseLackNone_depth: 'No recommended download yet. Find a Depth ControlNet on Civitai or Hugging Face and put it in models/controlnet.',
     poseDeleteTitle_depth: 'Delete depth map', poseRaster_depth: 'Depth map · Move, scale and mirror the picture', poseScale_depth: 'Picture size',
     poseScaleTip_depth: "The depth map's size in the image. To look closer, zoom the view at the bottom right instead: that leaves the image alone",
-    poseSaveMine_depth: 'Save as a new depth map', poseSaveMineHead_depth: 'Save as a new depth map', poseComboSaved_depth: 'Saved as the combo “{name}”, under Control on the Combos page',
+    poseSaveMineTip_depth: 'Save as a new one; the original stays (Ctrl+S)', poseSaveTip_depth: 'Save the change into this depth map (Ctrl+S)', poseComboSaved_depth: 'Saved as the combo “{name}”, under Control on the Combos page',
 
     extractRun_pose: 'Reading the pose', extractRun_depth: 'Reading the depth', extractQueued: 'Waiting, {n} {n|run|runs} ahead',
     extractSlow: 'Still working. The first use downloads its models, so give it a while', extractCancelled: 'Cancelled',

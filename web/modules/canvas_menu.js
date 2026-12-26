@@ -3,7 +3,7 @@
  * getCanvasMenuItems hooks, browser_entry.js), as Settings -> Look & Interaction sets them
  * (canvas_menu_settings.js). A node's menu offers what Current node does for it — open it in
  * AMB, say whether its prompt is positive or negative (prompt_boxes.js markPrompt), change its model by picture, insert a LoRA before / after, its saved values, the
- * model's pictures and details, a pose or depth map read from its picture (or kept, when it is the node that read one:
+ * model's pictures and details, the skeleton AMB put in it back to the editor, a pose or depth map read from its picture (or kept, when it is the node that read one:
  * ui_control_extract.js), save its values or the picked nodes as a combo — each only
  * where it applies; the empty canvas's menu opens the quick search and AMB's pages (one "Open AMB"
  * submenu, so the menu stays short wherever AMB's entries sit). Both keep a save of the
@@ -18,7 +18,8 @@ import { recordCanvasStep } from './canvas_history.js';
 import { PROMPT_MARKS, markPrompt, promptBoxes } from './prompt_boxes.js';
 import { collectPose } from './ui_pose_save.js';
 import { loadedPicture, readerKind } from './control_outputs.js';
-import { extractFromNode, keepNodeResult } from './ui_control_extract.js';
+import { editPlaced, extractFromNode, keepNodeResult } from './ui_control_extract.js';
+import { posePlacedIn } from './pose_use.js';
 import { menuSettings } from './canvas_menu_settings.js';
 import { loraInsertionCapabilities } from './graph_splice.js';
 import { inferPickerModelType } from './model_picker.js';
@@ -89,6 +90,8 @@ const NODE_ITEMS = {
         const model = await findModel(node, widget);
         if (model) browser()?.openModelDetail(model);
     })),
+    editPose: (node, browser) => posePlacedIn(node)
+        ? [item(t('canvasMenuEntry_editPose'), () => editPlaced(browser(), node))] : [],
     savePose: node => {
         const image = node.type === 'LoadImage' && node.widgets?.find(w => w.name === 'image')?.value;
         return typeof image === 'string' && /\.png( \[(input|output|temp)\])?$/i.test(image)

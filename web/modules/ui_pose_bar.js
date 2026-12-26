@@ -52,9 +52,9 @@ function wide(className, iconName, onClick) {
 }
 
 /** `actions`: ui_pose_actions. `kind()`: the tab on show. `onEdit()`, `onMore(button)`, `onGet(family)` (where to get a control
- *  model), `onDraw()` (what is chosen goes to Home's box). `t`: the words of the tab's kind (locales_control.js kindWords). */
-export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, onDraw, t = translate }) {
-    let state = null, chosen = false, fixed = false, editing = false, drawn = '';
+ *  model), `onDraw()` (what is chosen goes to Home's box), `onKeep()` (save its change). `t`: the words of the tab's kind (locales_control.js kindWords). */
+export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, onDraw, onKeep, t = translate }) {
+    let state = null, chosen = false, fixed = false, editing = false, unsaved = false, drawn = '';
     const root = el('footer', 'anomalous-pose-use');
     const intro = el('div', 'anomalous-pose-use-intro');
     const thumb = el('div', 'anomalous-pose-use-thumb');
@@ -63,13 +63,15 @@ export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, o
     // Edit and ⋯ act on the pose itself: one outlined pair by its name.
     const edit = button('anomalous-pose-quiet anomalous-pose-use-edit', undefined, () => onEdit());
     edit.append(icon('pencil', 15), el('span'));
+    const keep = button('anomalous-pose-quiet anomalous-pose-use-keep', undefined, () => onKeep(), t('poseKeepTip'));
+    keep.append(icon('check', 15), el('span', '', t('poseSave')));
     const more = button('anomalous-pose-icon-button anomalous-pose-use-more', undefined, () => onMore(more));
     more.append(icon('dots', 16));
     more.title = t('poseMore');
     more.setAttribute('aria-label', t('poseMore'));
     more.setAttribute('aria-haspopup', 'menu');
     const tools = el('span', 'anomalous-pose-use-tools');
-    tools.append(edit, more);
+    tools.append(keep, edit, more);
     const head = el('div', 'anomalous-pose-use-head');
     head.append(name, tools);
     const about = el('div', 'anomalous-pose-use-about');
@@ -107,6 +109,7 @@ export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, o
         intro.hidden = chosen;
         for (const node of [thumb, about, draw.node, canvas]) node.hidden = !chosen;
         edit.hidden = editing || fixed;
+        keep.hidden = editing || !unsaved;
         if (!chosen) return introduce();
         draw.title.textContent = t('draftDrawGo');
         draw.line.textContent = draw.node.title = t(lacking() ? 'draftDrawNeeds' : 'draftDrawHint');
@@ -132,10 +135,11 @@ export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, o
     return {
         root,
         /** The chosen pose: its name and line, a large picture, its size chip and whether it can be edited
-         * (`fixed`: a draft, which is neither edited nor sized here). Null for none. */
+         * (`fixed`: a draft, which is neither edited nor sized here; `unsaved`: it was changed). Null for none. */
         show(pose) {
             chosen = Boolean(pose);
             fixed = Boolean(pose?.fixed);
+            unsaved = Boolean(pose?.unsaved);
             sizeSlot.hidden = fixed;
             if (pose) {
                 name.textContent = name.title = pose.title;
@@ -148,8 +152,12 @@ export function poseBar({ actions, kind = () => 'pose', onEdit, onMore, onGet, o
             note.textContent = '';
             paint();
         },
-        /** The chosen pose's picture changed (a draft made or undone). */
-        picture(node) { thumb.replaceChildren(node); },
+        /** The chosen pose was changed, or the change undone or saved: its picture now, and whether it is `changed`. */
+        picture(node, changed) {
+            thumb.replaceChildren(node);
+            unsaved = changed;
+            paint();
+        },
         /** ui_pose_actions' state after each look at the canvas. */
         update(next) { state = next; paint(); },
         /** Under the editor, whose stage and top row already show and name the pose. */

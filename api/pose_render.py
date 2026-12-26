@@ -4,11 +4,12 @@ import io
 import json
 import math
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
 import folder_paths
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, PngImagePlugin
 
 from . import draft_notes, pose_presets as presets, sandbox
 from .path_utils import file_creation, resolve_within
@@ -23,6 +24,8 @@ SIZES = {"portrait": (832, 1216), "square": (1024, 1024), "landscape": (1216, 83
 # A rendered picture in ComfyUI's input folder: amb_pose_<hash>.png for a skeleton, amb_depth_<hash>.png for a depth map,
 # amb_draft_<hash>.png for a draft.
 PREFIXES = {"pose": "amb_pose_", "depth": "amb_depth_", "draft": "amb_draft_"}
+# A skeleton's picture carries, as this PNG text, the pose it was drawn from: placed() gives it back to be changed again.
+PLACED = "amb_placed_pose"
 SWAP = (0, 1, 5, 6, 7, 2, 3, 4, 11, 12, 13, 8, 9, 10, 15, 14, 17, 16)
 STICKS = tuple(tuple(int(v * .6) for v in color) for color in COLORS)
 
@@ -118,7 +121,7 @@ def draw(pose, width, height, flip=False, scale=1., offset_y=0., offset_x=0.):
 def _version(pose_id):
     path = presets.locate(pose_id)
     if path is None:
-        return presets.BUILTINS[pose_id]["people"]
+        return presets.read(pose_id)["people"]
     stat = path.stat()
     return str(path), stat.st_mtime_ns, stat.st_size
 
@@ -155,7 +158,7 @@ def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=
     fields = dict(flip=flip, scale=scale, offset_x=offset_x, offset_y=offset_y)
     view = {**pose.get("view", {}), **{k: v for k, v in fields.items() if v is not ...}}
     args = options(**{**view, "width": width, "height": height})
-    key = json.dumps(["body18-v2", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden"), pose.get("ratio")])
+    key = json.dumps(["body18-v3", pose_id, _version(pose_id), args, pose.get("people"), pose.get("hidden"), pose.get("ratio")])
     # The top of the input folder, where LoadImage lists its pictures: ComfyUI's page marked one in a
     # subfolder (the first amb_poses/) as missing media after a reload, and an AI told the user so.
     filename = PREFIXES[presets.kind_of(pose_id)] + hashlib.sha256(key.encode()).hexdigest()[:32] + ".png"
@@ -164,14 +167,72 @@ def _render(pose_id, width, height, flip=..., scale=..., offset_y=..., offset_x=
     target = Path(resolve_within(root, filename))
     if not target.is_file():
         image = draw(pose, *args)
+        info = PngImagePlugin.PngInfo()
+        if presets.kind_of(pose_id) == "pose":
+            kept = ("id", "aspect", "people", "hidden", "ratio") if "people" in pose else ("id",)
+            view = dict(zip(("width", "height", "flip", "scale", "offset_y", "offset_x"), args))
+            info.add_text(PLACED, json.dumps({**{key: pose[key] for key in kept if key in pose}, "view": view}))
         fd, temp = file_creation.mkstemp(dir=root, suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as out:
-                image.save(out, "PNG")
+                image.save(out, "PNG", pnginfo=info)
             os.replace(temp, target)
         finally:
             Path(temp).unlink(missing_ok=True)
     return {"id": pose_id, "image": filename, "width": width, "height": height}
+
+
+def _found(pic):
+    """The one person of a skeleton drawn before its picture carried the pose, by the joints' colors. None: nobody, or several."""
+    pic = presets.rgb(pic)
+    bands, person = pic.split(), []
+    for color in COLORS:
+        masks = [band.point([255 if v == channel else 0 for v in range(256)]) for band, channel in zip(bands, color)]
+        mask = ImageChops.darker(masks[0], ImageChops.darker(masks[1], masks[2]))
+        box = mask.getbbox()
+        if box is None:
+            person.append(None)
+            continue
+        left, top, right, bottom = box
+        # One dot is round and small; two of a color are two people.
+        if max(right - left, bottom - top) > max(pic.size) / 25:
+            return None
+        person.append([(left + right) / 2 / pic.width, (top + bottom) / 2 / pic.height])
+    return person if sum(p is not None for p in person) > 2 else None
+
+
+def placed(image):
+    """The pose behind a skeleton picture AMB put into ComfyUI's input folder: {id, view, aspect} and, unless it is a picture itself, its
+    {people, hidden, ratio}. `id` is None once that library entry is gone."""
+    if not isinstance(image, str) or not re.fullmatch(PREFIXES["pose"] + r"[a-f0-9]{32}\.png", image):
+        raise ValueError("Expected a skeleton picture AMB placed.")
+    path = Path(resolve_within(folder_paths.get_input_directory(), image))
+    if path.stat().st_size > 32 << 20:
+        raise ValueError("PNG exceeds 32 MiB.")
+    with Image.open(path) as pic:
+        presets.check_png(pic)
+        raw = json.loads(pic.info.get(PLACED, "null"))
+        if raw is None:
+            person = _found(pic)
+            if person is None:
+                raise ValueError("No pose can be read back from this picture.")
+            raw = {"people": [person], "ratio": pic.width / pic.height, "view": {"width": pic.width, "height": pic.height}}
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid pose in the picture.")
+    pose_id = raw.get("id")
+    try:
+        known = pose_id is not None and presets.kind_of(pose_id) == "pose" and ("people" in presets.read(pose_id)) == ("people" in raw)
+    except (OSError, ValueError):
+        known = False
+    if "people" not in raw:
+        if not known:
+            raise FileNotFoundError("That pose is gone.")
+        return {"id": pose_id, "view": presets.framing(raw)}
+    pose = presets.skeleton(raw)
+    aspect = raw.get("aspect") or presets.closest_aspect(pose.get("ratio", 1))
+    if not isinstance(aspect, str) or aspect not in presets.ASPECTS:
+        raise ValueError("Unknown aspect.")
+    return {"id": pose_id if known else None, "aspect": aspect, **pose}
 
 
 def render_for_canvas(pose_id, line, overrides):

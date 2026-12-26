@@ -1,7 +1,7 @@
 /** People of one pose as whole figures (web/modules/pose_people.js), and the picture behind a pose (control_photos.js). */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addPerson, bounds, corners, dragPerson, movePerson, personAt, removePerson, scalePerson } from '../web/modules/pose_people.js';
+import { addPerson, bounds, corners, movePerson, personAt, pulled, reframed, removePerson, scalePerson } from '../web/modules/pose_people.js';
 import { frame, ratio } from '../web/modules/pose_geometry.js';
 import { photoOf, rememberPhoto, sharePhoto } from '../web/modules/control_photos.js';
 
@@ -25,6 +25,15 @@ for (const id of ['wave', 'companions', 'crouch']) {
     while (pose.people.length < 8) addPerson(pose, 0);
     assert.equal(addPerson(pose, 3), 3, 'a ninth is not added');
     assert.deepEqual([pose.people.length, pose.hidden.length, inFrame(pose)], [8, 8, true]);
+}
+
+// The same people in a picture of another shape: as they stood, no wider or thinner, whole.
+for (const [width, height] of [[1216, 832], [512, 1536], [832, 1216]]) {
+    const wave = { ...structuredClone(presets.find(item => item.id === 'wave')), view: {} }, next = reframed(wave, width, height);
+    const shape = (person, by) => { const [l, t, r, b] = bounds(person); return (r - l) * by / (b - t); };
+    near(shape(next.people[0], width / height), shape(wave.people[0], ratio(wave)), .01);
+    assert.ok(inFrame(next));
+    assert.deepEqual([next.ratio, next.view.width, next.view.height], [width / height, width, height]);
 }
 
 const pose = open('companions');
@@ -51,21 +60,21 @@ assert.ok(size(scalePerson(figure, 0, anchor))[1] >= .079, 'never to nothing');
 const gap = scalePerson([...figure.slice(0, 17), null], .5, anchor);
 assert.equal(gap[17], null);
 
-// Drags: inside moves by the pointer, a corner follows it.
+// A corner follows the pointer, the opposite one staying.
 const two = open('companions');
 const [l, t, r, b] = bounds(two.people[1]);
-near(bounds(dragPerson(two, { person: 1 }, [.6, .5], [.65, .45]))[0], l + .05);
-const pulled = bounds(dragPerson(two, { person: 1, corner: 0 }, [l, t], [l + (r - l) * .25, t + (b - t) * .25]));
-near(pulled[0], l + (r - l) * .25);
-near(pulled[3], b);
-assert.equal(dragPerson(two, { person: 1, corner: 2 }, [l, t], [r, b]), two.people[1], 'grabbed at its own anchor');
+const factor = pulled([r, b], [l, t], [l + (r - l) * .25, t + (b - t) * .25], ratio(two));
+near(factor, .75);
+const smaller = bounds(scalePerson(two.people[1], factor, [r, b]));
+near(smaller[0], l + (r - l) * .25);
+near(smaller[3], b);
+assert.equal(pulled([l, t], [l, t], [r, b], 1), 1, 'grabbed at its own anchor');
 
-// What a press takes: the chosen one's corner, then the nearest joint's person, then the box it is in.
+// Whose a press is: the nearest joint's, then the box it is in.
 const at = spot => [spot, point => Math.hypot((point[0] - spot[0]) * 900, (point[1] - spot[1]) * 600)];
-assert.deepEqual(personAt(two, 1, ...at([r, b])), { person: 1, corner: 2 });
-assert.deepEqual(personAt(two, 0, ...at(two.people[1][1])), { person: 1 });
-assert.deepEqual(personAt(two, 0, ...at([.65, .37])), { person: 1 });
-assert.equal(personAt(two, 0, ...at([.02, .02])), null);
+assert.equal(personAt(two, 0, ...at(two.people[1][1])), 1);
+assert.equal(personAt(two, 0, ...at([.65, .37])), 1);
+assert.equal(personAt(two, 1, ...at([.02, .02])), null);
 
 // Mirrored, a drag to the right on screen is to the left in the pose.
 const flipped = { ...two, view: { ...two.view, flip: true } };
