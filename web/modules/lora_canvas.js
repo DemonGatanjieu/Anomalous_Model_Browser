@@ -1,13 +1,15 @@
 /**
- * The LoRAs on a canvas and the positive prompt their words belong in. LoRAs: every LoRA loader's
- * chosen file (a node with a lora_name drop-down) and each row of rgthree's Power Lora Loader, with
- * whether it is on, muted, bypassed or a row switched off. A LoRA's prompt is found by the links, never
- * by title or place: its model line followed down to the samplers it reaches, then the positive
- * prompt boxes wired into those samplers (prompt_boxes.js). Current node remembers the chosen widget
- * per loader; a disconnected widget is never a target.
+ * The LoRAs on a canvas and the positive prompt their words belong in. LoRAs: every box that names one, in
+ * whatever node pack's node (told by the box, not by the node: its name, or its list being ComfyUI's LoRA
+ * list), a stack's rows each, and rgthree's Power Lora Loader's, with whether it is on, muted, bypassed or
+ * a row switched off. A LoRA's prompt is found by the links, never by title or place: its model line (or
+ * LoRA stack, or pipe) followed down to the samplers it reaches, then the positive prompt boxes wired into
+ * those samplers (prompt_boxes.js). Where the links end in a node that cannot be read, the LoRA counts as
+ * going with the prompt: nothing is said to be missing that may be there. Current node remembers the chosen
+ * widget per loader; a disconnected widget is never a target.
  */
 
-import { POWER_LORA, powerLoraRows } from './lora_nodes.js';
+import { loraList, POWER_LORA, powerLoraRows } from './lora_nodes.js';
 import { MODEL_FILE_PATTERN } from './model_picker.js';
 import { promptBoxes, wiredRole } from './prompt_boxes.js';
 
@@ -16,34 +18,72 @@ const OFF = { 2: 'muted', 4: 'bypassed' };
 const PLACEHOLDER = /^(none|null|undefined)?$/i;
 
 const loraWidget = node => (node?.widgets || []).find(widget => widget.name === 'lora_name' && typeof widget.value === 'string');
-const modelFileWidget = node => (node?.widgets || []).find(widget => typeof widget?.value === 'string' && MODEL_FILE_PATTERN.test(widget.value));
+const modelFileWidget = node => (node?.widgets || []).find(widget => typeof widget?.value === 'string' && MODEL_FILE_PATTERN.test(widget.value) && !isLoraBox(widget));
+// What carries a LoRA on: the model, a stack of LoRAs, a loader's pipe.
+const CARRIES_MODEL = /^\*$|MODEL|LORA|PIPE/i;
+
+/** Whether a box holds a LoRA's file: by its name, or, whatever it is called, by its list being ComfyUI's LoRA list. */
+function isLoraBox({ name, value, options }) {
+    if (typeof value !== 'string') return false;
+    if (/lora/i.test(name || '')) return name === 'lora_name' || PLACEHOLDER.test(value) || MODEL_FILE_PATTERN.test(value);
+    const [values, all] = [options?.values, loraList()];
+    return Array.isArray(values) && all.length > 0 && values.length >= all.length && values.at(-1) === all.at(-1);
+}
+
+/**
+ * The LoRAs chosen in `node`: [{ name, row, on }], `row` null in a node with one box. A stack's rows go by the
+ * number in their name: past the count the node shows (num_loras, lora_count) there is none, and one is off by its
+ * own switch (switch_1) or the node's (toggle).
+ */
+function loraRows(node) {
+    if (node.type === POWER_LORA) return powerLoraRows(node).map((row, index) => ({ name: row.lora || '', row: index, on: row.on })).filter(row => !PLACEHOLDER.test(row.name));
+    const said = name => (node.widgets || []).find(widget => widget.name === name)?.value;
+    const boxes = (node.widgets || []).filter(isLoraBox);
+    const count = said('num_loras') ?? said('lora_count');
+    return boxes.flatMap((box, index) => {
+        const nth = Number(/\d+/.exec(box.name)?.[0]);
+        if (PLACEHOLDER.test(box.value) || nth > count) return [];
+        const off = said('toggle') === false || [false, 'Off'].includes(said(`switch_${nth}`));
+        return [{ name: box.value, row: boxes.length > 1 ? index : null, on: !off }];
+    });
+}
 
 /** Whether the node is a LoRA loader of ComfyUI's kind (one file in its lora_name box). */
 export function isLoraLoader(node) {
     return Boolean(loraWidget(node)) && /lora/i.test(String(node?.type || ''));
 }
 
-/** Whether the node is a main-model loader (Checkpoint / UNet / Diffusion / GGUF) outputting MODEL. */
+/** Whether the node is a main-model loader (Checkpoint / UNet / Diffusion / GGUF) outputting MODEL, not one changing the model it is given (a LoRA stack, a control). */
 export function isBaseModelLoader(node) {
     if (!node || node.type === POWER_LORA || isLoraLoader(node)) return false;
+    if ((node.inputs || []).some(input => input?.name === 'model' && String(input.type || 'MODEL').toUpperCase() === 'MODEL')) return false;
     return (node.outputs || []).some(output => String(output?.type || '').toUpperCase() === 'MODEL');
 }
 
-/** [{ node, name, row, state }]: row is the Power Lora row's index (null for a loader); state 'on' | 'muted' | 'bypassed' | 'off'. */
+/** [{ node, name, row, state }]: row is a stack's row (null in a node with one LoRA); state 'on' | 'muted' | 'bypassed' | 'off'. */
 export function canvasLoras(graph) {
-    const found = [];
-    for (const node of graph?._nodes || []) {
-        const nodeState = OFF[node.mode] || 'on';
-        if (node.type === POWER_LORA) {
-            powerLoraRows(node).forEach((row, index) => {
-                if (row.lora && !PLACEHOLDER.test(row.lora)) found.push({ node, name: row.lora, row: index, state: row.on ? nodeState : 'off' });
-            });
-        } else if (isLoraLoader(node)) {
-            const name = loraWidget(node).value;
-            if (!PLACEHOLDER.test(name)) found.push({ node, name, row: null, state: nodeState });
-        }
-    }
-    return found;
+    return (graph?._nodes || []).flatMap(node => loraRows(node).map(({ name, row, on }) => ({ node, name, row, state: on ? OFF[node.mode] || 'on' : 'off' })));
+}
+
+/** The canvas of the workflow `graph` is in, and its subgraphs. */
+function levelsOf(graph) {
+    const root = graph?.rootGraph || graph;
+    return [root, ...(root?.subgraphs?.values?.() || [])].filter(Boolean);
+}
+
+/** The names of the LoRAs anywhere in the workflow `graph` is in. */
+export const workflowLoras = graph => levelsOf(graph).flatMap(canvasLoras).map(entry => entry.name);
+
+const slashed = path => path.replace(/\\/g, '/').toLowerCase();
+
+/** Whether a node anywhere in the workflow names the LoRA file `name` in a box not read as a LoRA's, or as <lora:name:1> in a text. */
+export function isLoraNamed(graph, name) {
+    const wanted = slashed(name);
+    const stem = wanted.replace(MODEL_FILE_PATTERN, '');
+    const written = text => [...text.matchAll(/<lora:([^:>]+)/gi)].map(match => slashed(match[1].trim()).replace(MODEL_FILE_PATTERN, ''));
+    const says = text => slashed(text) === wanted || written(text).some(item => item === stem || item === stem.split('/').pop());
+    return levelsOf(graph).some(level => (level._nodes || []).some(node => (node.widgets || []).some(({ value }) => (
+        [value, ...(value && typeof value === 'object' ? Object.values(value) : [])].some(item => typeof item === 'string' && says(item))))));
 }
 
 /** [{ node, name, row: null, state }] of main-model loaders on `graph` holding a model file. */
@@ -61,53 +101,56 @@ function linkOf(graph, id) {
     return graph.getLink?.(id) ?? graph.links?.[id] ?? null;
 }
 
-/** The ids of the samplers `node`'s model output reaches, through LoRAs, patches and reroutes. */
-export function samplersOf(graph, node) {
+/**
+ * Where `node`'s model goes, through LoRAs, stacks, patches and reroutes: { samplers (their ids), lost }, `lost` when
+ * a way ends in a node that is no sampler to be seen (a pack's own sampler on a pipe, a Set node, a subgraph's output).
+ */
+function modelWay(graph, node) {
     const samplers = new Set();
+    let lost = false;
     const seen = new Set([node.id]);
     let frontier = [node];
     for (let hop = 0; hop < MAX_HOPS && frontier.length; hop++) {
         const next = [];
         for (const current of frontier) {
-            for (const output of current.outputs || []) {
-                const type = String(output.type || '').toUpperCase();
-                if (type !== 'MODEL' && type !== '*') continue;
-                for (const id of output.links || []) {
-                    const link = linkOf(graph, id);
-                    const target = link && graph.getNodeById(link.target_id);
-                    if (!target || target.mode === 2 || seen.has(target.id)) continue;
-                    seen.add(target.id);
-                    const inputs = (target.inputs || []).map(input => String(input.name || '').toLowerCase());
-                    if (inputs.includes('positive') || /guider/i.test(target.type)) samplers.add(target.id);
-                    else next.push(target);
-                }
+            const links = (current.outputs || []).filter(output => CARRIES_MODEL.test(output.type || '')).flatMap(output => output.links || []);
+            if (!links.length && current !== node) lost = true;
+            for (const id of links) {
+                const link = linkOf(graph, id);
+                const target = link && graph.getNodeById(link.target_id);
+                if (link && !target) lost = true;
+                if (!target || target.mode === 2 || seen.has(target.id)) continue;
+                seen.add(target.id);
+                const inputs = (target.inputs || []).map(input => String(input.name || '').toLowerCase());
+                if (inputs.includes('positive') || /guider/i.test(target.type)) samplers.add(target.id);
+                else next.push(target);
             }
         }
         frontier = next;
     }
-    return samplers;
+    return { samplers, lost };
 }
 
 /**
  * The models a prompt node's words go with, main models first: those feeding a sampler `node`'s positive output
- * reaches, or all of them when none does (no node, nothing wired). A graph with no model of its own (a
- * subgraph) gives those of the whole workflow. [{ node, name, row, state, main }].
+ * reaches and those whose way cannot be followed to one, or all of them when none does (no node, nothing wired). A
+ * graph with no model of its own (a subgraph) gives those of the whole workflow. [{ node, name, row, state, main }].
  */
 export function modelsFor(graph, node = null) {
     const on = level => [...canvasMainModels(level).map(entry => ({ ...entry, main: true })), ...canvasLoras(level).map(entry => ({ ...entry, main: false }))];
     const own = on(graph);
-    if (!own.length) {
-        const root = graph?.rootGraph || graph;
-        return [root, ...(root?.subgraphs?.values?.() || [])].filter(level => level && level !== graph).flatMap(on);
-    }
+    if (!own.length) return levelsOf(graph).filter(level => level !== graph).flatMap(on);
     const samplers = node ? wiredRole(node, graph, 'positive').samplers : new Set();
-    const near = samplers.size ? own.filter(entry => [...samplersOf(graph, entry.node)].some(id => samplers.has(id))) : [];
+    const near = samplers.size ? own.filter(entry => {
+        const way = modelWay(graph, entry.node);
+        return way.samplers.size ? [...way.samplers].some(id => samplers.has(id)) : way.lost;
+    }) : [];
     return near.length ? near : own;
 }
 
 /** The positive prompt boxes [{ node, box }] for `node`'s LoRAs: those wired into the samplers its model reaches. */
 export function promptTargets(graph, node) {
-    const samplers = samplersOf(graph, node);
+    const { samplers } = modelWay(graph, node);
     if (!samplers.size) return [];
     const found = [];
     for (const other of graph._nodes || []) {

@@ -3,7 +3,8 @@
 // next, leaving a word another pack still in has, and the studio's Undo; only the models feeding the prompt edited
 // listed, one line for a model without packs and a pack made from it; a LoRA bypassed whose words are left cleaned up;
 // a pack's words framed in the box under its name, taken out together, put back when one is gone, never in the
-// negative box; the row of covers of a narrow studio: whose words are in said unopened, one thing open.
+// negative box; the row of covers of a narrow studio: whose words are in said unopened, one thing open; a LoRA taken off
+// the canvas said to be, not one of the workflow opened before, nor one moved into another pack's node.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
 
@@ -12,6 +13,8 @@ const META = {
     'ink.safetensors': { custom_name: '水墨', prompt_packs: [{ name: '默认', words: '@ink, thick outline' }, { name: '线稿', words: '@ink, lineart' }] },
     'bare.safetensors': { custom_name: '没有词' },
     'far.safetensors': { custom_name: '别处的', prompt_words: 'far away' },
+    'gloss.safetensors': { custom_name: '画质', trainedWords: ['masterpiece'] },
+    'moon.safetensors': { custom_name: '月亮', prompt_words: '@moon, best quality' },
 };
 const server = recordingFetch(call => {
     if (call.url.startsWith('/anomalous/resolve_paths_to_previews')) {
@@ -241,6 +244,54 @@ assert.equal(host.querySelectorAll('.anomalous-ps-card').length, 3);
 assert.ok(host.querySelector('.anomalous-ps-deck-top').hidden, 'nothing to search among three');
 assert.equal(JSON.parse(localStorage.getItem('anomalous_prompt_studio_prefs')).tab, 'presets');
 assert.equal(JSON.parse(localStorage.getItem('anomalous_prompt_studio_prefs')).wordPacks, undefined);
+
+// ---- taken off the canvas, or not ----
+// ComfyUI opens each workflow on the one graph object: `openWorkflow` does as it does, another tab and other nodes on it.
+const tabs = { workflow: {} };
+app.extensionManager = tabs;
+const openWorkflow = (tabNow, id, lora, words) => {
+    nodes.length = 0;
+    links.clear();
+    graph.id = id;
+    const [model, prompt, ksNow] = [base(1, 'main.safetensors'), text(2, words), sampler(3)];
+    const loras = lora ? [loader(4, lora)] : [];
+    [model, ...loras].forEach((node, index, all) => connect(node, all[index + 1] || ksNow, 'model'));
+    connect(prompt, ksNow, 'positive');
+    tabs.workflow.activeWorkflow = tabNow;
+    app.canvas.selected_nodes = { 2: prompt };
+    return { prompt, lora: loras[0] };
+};
+const lookTwice = async () => { await look(); await look(); };
+const stale = () => host.querySelectorAll('.anomalous-ps-model.is-stale').map(node => node.querySelector('.anomalous-ps-model-name').textContent);
+const [tabA, tabB] = [{}, {}];
+openWorkflow(tabA, 'a', 'moon.safetensors', 'girl, @moon');
+await lookTwice();
+assert.deepEqual(stale(), []);
+openWorkflow(tabB, 'b', 'ink.safetensors', 'girl, @moon, @ink');
+await lookTwice();
+assert.deepEqual(stale(), [], 'the LoRA of the workflow opened before was never on this one');
+assert.ok(!states().some(line => line.startsWith('月亮')));
+
+const first = openWorkflow(tabA, 'a', '', 'girl, @moon, best quality');
+await lookTwice();
+assert.deepEqual(stale(), ['月亮'], 'taken off this one');
+assert.equal(host.querySelector('.anomalous-ps-model.is-stale .anomalous-ps-pack-words').textContent, '@moon', 'a quality word is anyone\'s');
+add(9, 'Lora Loader Stack (rgthree)', ['model'], ['MODEL'], [{ name: 'lora_01', value: 'moon.safetensors' }]);
+await lookTwice();
+assert.deepEqual(stale(), [], 'back, in another pack\'s node');
+nodes.at(-1).widgets[0] = { name: 'text', value: '<lora:moon:1>' };
+await lookTwice();
+assert.deepEqual(stale(), [], 'or in a text');
+nodes.pop();
+await lookTwice();
+fire(buttonNamed(host, t('loraDeckClean')), 'click');
+assert.equal(first.prompt.widgets[0].value, 'girl, best quality');
+
+const { lora: gloss } = openWorkflow(tabB, 'b', 'gloss.safetensors', 'girl, masterpiece');
+await lookTwice();
+gloss.widgets[0].value = 'ink.safetensors';
+await lookTwice();
+assert.deepEqual(stale(), [], 'nothing left but a quality word: nothing to clean up');
 scope.dispose();
 console.log('prompt_model_words: ok');
 process.exit(0);

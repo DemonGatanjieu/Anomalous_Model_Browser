@@ -35,8 +35,8 @@ export function installedLoraNodes() {
     return LORA_NODES.filter(isInstalled);
 }
 
-// ComfyUI's LoRA files, as its own LoRA loader lists them.
-const loraList = () => {
+/** ComfyUI's LoRA files, as its own LoRA loader lists them. */
+export const loraList = () => {
     const list = registered().LoraLoader?.nodeData?.input?.required?.lora_name?.[0];
     return Array.isArray(list) ? list.filter(value => typeof value === 'string') : [];
 };

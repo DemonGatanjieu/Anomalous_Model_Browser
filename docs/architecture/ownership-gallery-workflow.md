@@ -70,9 +70,12 @@
 - A LoRA's words (LoRA 词包): `lora_words.js` is its word pack (the user's own words, else a "触发词：" line
   in their note for the AI, else Civitai's trigger words) and recommended strength, its several packs (the
   first the default, `api/lora_packs.py`), which pack a prompt holds, and the plain text edits of a prompt with them (add the missing words after a comma, take out
-  only whole comma-parted entries, no word twice); `lora_canvas.js` lists the canvas's LoRAs (loaders and
-  Power Lora rows, on / muted / bypassed / off) and finds the positive prompt boxes reachable from each LoRA
-  (its model line to the samplers, their positive inputs back to the prompt nodes). The loader remembers a chosen widget while it remains connected;
+  only whole comma-parted entries, no word twice); `lora_canvas.js` lists the canvas's LoRAs (every box that
+  names one, in any node pack's node, told by the box's name or its list being ComfyUI's LoRA list; stack rows and
+  Power Lora rows each, on / muted / bypassed / off) and finds the positive prompt boxes reachable from each LoRA
+  (its model, stack or pipe line to the samplers, their positive inputs back to the prompt nodes; a line that cannot be
+  followed counts as going with the prompt). Taken off the canvas is said only of a LoRA no node of the workflow,
+  subgraphs included, names any more (`tests/lora_any_node.mjs`). The loader remembers a chosen widget while it remains connected;
   `lora_sync.js` writes words and strengths through `node_material_actions.js`, one Ctrl+Z step with an undo,
   keeping the words of LoRAs still on; `lora_words_data.js` reads packs from the metadata through
   `resolve_paths_to_previews` (kept for the visit, forgotten when the editor saves). On screen:
@@ -87,7 +90,7 @@
   `prompt_model_packs.js` (models read once for any prompt box: name, cover, word packs),
   `ui_prompt_model_words.js` (Prompt Studio's "This model": the packs of the main model and the LoRAs feeding the
   prompt edited, `lora_canvas.js` `modelsFor`, each a button that puts its words in or takes them out, a pack made
-  for a model without one, the words left of a LoRA switched off; `ui_prompt_model_covers.js` draws the models' small
+  for a model without one, the words left of a LoRA switched off or taken out of this workflow, quality words aside; `ui_prompt_model_covers.js` draws the models' small
   covers, on the packs, and as the row that stands for the packs where it is narrow; `ui_prompt_pack_groups.js` finds
   the packs in a box's text and frames their tags under the pack's and the model's name;
   `prompt_model_words.js` is its word logic without DOM; `tests/prompt_model_words.mjs`; styles in `styles/91-prompt-model-words.css`); styles in `styles/78-lora-words.css`.

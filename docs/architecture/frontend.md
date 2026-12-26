@@ -517,7 +517,7 @@ drawer the drag passes through to the boxes.
 | `translation_provider.js` | The provider chosen (remembered in this browser), the last answer (which provider, a fall back, why it failed) and who listens; no DOM |
 | `ui_prompt_target.js` | Which node, job sheet frame or draft is edited, the poll, the writes and the studio's Undo |
 | `ui_prompt_materials.js` | The tabs of the words to add, which one shows (remembered); in the narrow row, the one thing open |
-| `ui_prompt_model_words.js` | "This model": the packs of the models, listed with what the box says of each, the LoRAs seen on this graph while the studio was open (for one taken off), its own look at the canvas twice a second |
+| `ui_prompt_model_words.js` | "This model": the packs of the models, listed with what the box says of each, the LoRAs seen on this workflow (its tab and canvas id: ComfyUI opens all on one graph object) while the studio was open (for one taken off), its own look at the canvas twice a second |
 | `prompt_model_packs.js` | Models read for the boxes: name, cover and word packs of each (also for a combo's cards); no DOM |
 | `ui_prompt_model_covers.js` | A model's small cover (on its packs and on their frames in a box) and the row of covers with which of each model's packs are in |
 | `ui_prompt_pack_groups.js` | One box's packs: which its text has (those seen whole in it remembered while it is there), the frames around their tags, taking one out or filling it up |

@@ -53,6 +53,9 @@ const STYLE_KEYWORDS = [
 // Quality words most prompts start with: they say nothing about the picture.
 const QUALITY_TAG = /^(?:masterpiece|best quality|high quality|highest quality|amazing quality|very aesthetic|aesthetic|newest|highres|absurdres|ultra[- ]?detailed|highly detailed|extremely detailed|detailed|8k|4k|hdr|uhd|score_\d+(?:_up)?|source_\w+|rating_\w+)$/i;
 
+/** Whether `tag` is a quality word: anyone's, no model's own. */
+export const isQualityTag = tag => QUALITY_TAG.test(String(tag).trim());
+
 /**
  * A short name from a prompt: its first `count` tags that are not quality words, nor ones
  * `skip` matches ("" when none).

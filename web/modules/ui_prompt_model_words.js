@@ -3,19 +3,20 @@
  * that go with the positive prompt being edited (lora_canvas.js modelsFor), under each model's cover and name, each
  * pack one button: a press puts its words in the box shown, or those it misses, another takes them out (a word a pack
  * still in also has stays). A model with no pack yet is one line, where one can be made (the same dialog as in Current
- * node). A LoRA switched off, or taken off the canvas while the studio was open, whose words are still in the box gets
- * a line and "Clean up". The box itself says which packs are in and frames them (`onPacks`, ui_prompt_pack_groups.js).
+ * node). A LoRA switched off, or taken out of this workflow while the studio was open, whose own words (not quality
+ * words, which are anyone's) are still in the box gets a line and "Clean up". The box itself says which packs are in and frames them (`onPacks`, ui_prompt_pack_groups.js).
  * The row of covers (ui_prompt_model_covers.js) stands for it all where the studio is narrow, one model shown at a
  * time. Looks at the canvas twice a second while the studio is open.
  */
 
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
-import { modelsFor } from './lora_canvas.js';
+import { isLoraNamed, modelsFor, workflowLoras } from './lora_canvas.js';
 import { officialWords, wordPacks } from './lora_words.js';
 import { PACKS_MAX, packsVersion, savePacks } from './lora_words_data.js';
 import { packsOf, readModels } from './prompt_model_packs.js';
 import { isWhole, putSet, takeSet, wordSets, wordsIn } from './prompt_model_words.js';
+import { isQualityTag } from './prompt_composition.js';
 import { tagKey } from './prompt_tags.js';
 import { button, el } from './ui_dom.js';
 import { openLoraPackDialog } from './ui_lora_pack_form.js';
@@ -24,7 +25,17 @@ import { showWorkbenchToast } from './ui_prompt_toast.js';
 
 const POLL_MS = 500;
 const STATE_KEYS = { muted: 'loraDeckMuted', bypassed: 'loraDeckBypassed', off: 'loraDeckOff', gone: 'loraDeckGone' };
-const seenByGraph = new WeakMap(); // graph → the LoRAs' names seen on it while the studio was open
+const seenByTab = new WeakMap(); // workflow tab → Map: its canvas's id → the LoRAs' names seen on it while the studio was open
+
+/** The LoRAs seen on the workflow `graph` is in. ComfyUI opens every workflow on the one graph object, so that does not tell them apart. */
+function seenOn(graph) {
+    const root = graph.rootGraph || graph;
+    const tab = app.extensionManager?.workflow?.activeWorkflow || root;
+    const byCanvas = seenByTab.get(tab) || new Map();
+    seenByTab.set(tab, byCanvas);
+    if (!byCanvas.has(root.id)) byCanvas.set(root.id, new Set());
+    return byCanvas.get(root.id);
+}
 
 /**
  * `target` is the prompt side: `positive()` its positive box (ui_prompt_box_editor.js, null without one), `reveal(box)`
@@ -147,7 +158,7 @@ export function createModelWords(scope, { target, onPacks, onPick }) {
         for (const [key, packs] of inKey) if (packs.length) states.set(key, packs.some(isWhole) ? 'in' : 'short');
         const kept = new Set(usedElsewhere().map(tagKey));
         left.replaceChildren(...models.filter(model => model.state !== 'on').flatMap(model => {
-            const words = wordsIn(text, wordsOf(model)).filter(word => !kept.has(tagKey(word)));
+            const words = wordsIn(text, wordsOf(model)).filter(word => !kept.has(tagKey(word)) && !isQualityTag(word));
             if (words.length) states.set(model.key, 'left');
             return words.length ? [leftover(model, words)] : [];
         }));
@@ -177,11 +188,11 @@ export function createModelWords(scope, { target, onPacks, onPick }) {
             const key = `${entry.main ? 'main' : 'lora'}\0${entry.name}`;
             if (!found.has(key) || entry.state === 'on') found.set(key, entry);
         }
-        const seen = seenByGraph.get(graph) || new Set();
-        seenByGraph.set(graph, seen);
-        const here = modelsFor(graph).filter(entry => !entry.main).map(entry => entry.name);
+        const seen = seenOn(graph);
+        const here = workflowLoras(graph);
         for (const name of here) seen.add(name);
-        const entries = [...found.values(), ...[...seen].filter(name => !here.includes(name)).map(name => ({ name, main: false, state: 'gone' }))]
+        const gone = [...seen].filter(name => !here.includes(name) && !isLoraNamed(graph, name));
+        const entries = [...found.values(), ...gone.map(name => ({ name, main: false, state: 'gone' }))]
             .map(({ name, main, state }) => ({ name, main, state }));
         const key = JSON.stringify([entries, packsVersion()]);
         if (key === drawn) { mark(); return; }
