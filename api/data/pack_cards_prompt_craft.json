@@ -499,7 +499,7 @@
    "G65": ["frame", "人物默认不要居中"],
    "默认不写任何文字（m04470 用户定，2026-11-06）": ["poster", "默认不写任何文字"],
    "第 4.5 步：交付前过十四道自检（lint）": ["fix", "出图前十四条自检"],
-   "明度头模板（放在 summary.caption 最前面，60–80 词）": ["light", "开头那段明暗怎么写，有模板", "照抄开头的 range of the grey scale，画面可能变成黑白。换成 in full colour, of middle brightness（要暗要亮就写 low / high），再写明天空、海、地面这些大块的颜色。AMB 试过一次颜色就回来了：只有一个种子，两处是一起改的。"],
+   "明度头模板（放在 summary.caption 最前面，60–80 词）": ["light", "开头那段明暗怎么写，有模板", "照抄开头的 range of the grey scale，若后文没写明天空、海、地面等大块颜色，画面可能变成黑白；只要大块颜色写全，单写它并不会变黑白（MOSS 1.1 同种子单变量实测）。稳妥起见，可换成 in full colour, of middle brightness（要暗要亮写 low / high）并写全大块颜色。"],
    "出图后的数值目标（scripts/probe.py 出数，scripts/verify.py 判）": ["fix", "出图后各项数字该是多少"],
    "第 5 步：出图之后要验（不只是写的时候用）": ["fix", "出图后怎么验收"],
    "MOSS 实测规则全集（G1–G106）": ["about", ""],
