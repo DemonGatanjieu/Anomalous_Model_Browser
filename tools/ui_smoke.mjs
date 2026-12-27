@@ -21,6 +21,7 @@ import { exerciseDrawHere } from '../tests/ui_smoke/draw_here.mjs';
 import { exerciseJobSheet } from '../tests/ui_smoke/job_sheet.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { exerciseTagsFill } from '../tests/ui_smoke/model_tags_fill.mjs';
+import { exerciseSettingsPage, openFold } from '../tests/ui_smoke/settings_page.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
@@ -418,6 +419,7 @@ async function exercise(page, origin, plugin, state) {
             assert.equal(await radio.getAttribute('aria-checked'),'true');
             assert.equal(await loc('html').evaluate(el => el.classList.contains('amb-theme-light')), theme === 'light');
             await check('#anomalous-settings-panel');
+            await openFold(page, '图库');
             await exerciseContentRules(page, check, theme);
         });
         await step('gallery/visibility/' + theme, async () => {
@@ -444,6 +446,7 @@ async function exercise(page, origin, plugin, state) {
             }
         });
     }
+    await step('settings/page', async () => { await settings('外观与交互'); await exerciseSettingsPage(page, check); });
     await step('settings/first-steps', async () => {
         await settings('备份与帮助');
         await button(row('起步清单'),'打开').click();

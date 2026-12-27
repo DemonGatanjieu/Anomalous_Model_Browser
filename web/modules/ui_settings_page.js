@@ -1,17 +1,13 @@
 /**
  * The settings page (the rail's gear), in four tabs (settings_tabs.js; `owner.settingsTab`, kept while
- * the page is away): Look & Interaction (how the browser looks, model cards and what they cost in memory
- * with the card image cache, how a video plays in a model's details, detail_video_prefs.js, the gallery's
- * formats, how the browser opens, the canvas's right-click menu, ui_canvas_menu_settings.js), Models & Network (model folders — a view of its own,
- * ui_folder_manager.js, `owner.settingsView === 'folders'` —, the network: the proxy the plugin's
- * own requests use and a Civitai connection test, where downloads and imported models go, and where
- * the files only this plugin uses sit beside each model, sidecar_layout.js), Workflows & Tools
- * (checks when a workflow opens, translation with a DeepL key, ui_settings_translation.js, node packs
- * not used lately, ui_pack_usage.js) and Backup & Help (ui_backup.js). A link may name a card
- * (`section`): `owner.settingsSection` holds it until the page is drawn, which scrolls to it and
- * clears it. A tool page like the scan page, with a way back to the page you came from. Display
- * preferences go through `owner.displayPrefs` (ui_settings_hub.js); language, theme and opening
- * mode are ComfyUI settings.
+ * the page is away): Look & Interaction, Models & Network, Workflows & Tools and Backup & Help. A tab shows the
+ * card people change most; its other cards are one line each, opened in place (`owner.settingsOpened` keeps
+ * which; ui_settings_rows.js builds rows and cards). The box on top searches every tab's settings at once
+ * (ui_settings_search.js; `owner.settingsQuery`, empty again on the next visit). Model folders is a view of its
+ * own (ui_folder_manager.js, `owner.settingsView === 'folders'`). A link may name a card (`section`):
+ * `owner.settingsSection` holds it until the page is drawn, which opens it, scrolls to it and clears it.
+ * A tool page like the scan page, with a way back to the page you came from. Display preferences go through
+ * `owner.displayPrefs` (ui_settings_hub.js); language, theme and opening mode are ComfyUI settings.
  */
 
 import { app } from "../../../scripts/app.js";
@@ -45,7 +41,9 @@ import { translationGroup } from './ui_settings_translation.js';
 import { engineGroup } from './ui_settings_engine.js';
 import { sandboxGroup } from './sandbox_mode.js';
 import { button, el } from './ui_dom.js';
-import { modelDisplaySettingsGroup } from './ui_model_display.js';
+import { modelDisplayRows } from './ui_model_display.js';
+import { fold, group, leap, row, segment, setHelp, slider, smallButton, toggleSwitch } from './ui_settings_rows.js';
+import { searchBox, searchResults } from './ui_settings_search.js';
 
 // The full written guide: the README, at its Chinese half for Chinese.
 const README_URL = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser#readme';
@@ -66,64 +64,14 @@ async function setComfySetting(id, value) {
     }
 }
 
-/** A row: name and what it does on the left, its control on the right. */
-function row(titleKey, helpKey, control, { help = null } = {}) {
-    const line = el('div', 'anomalous-scan-setting');
-    const copy = el('span', 'anomalous-scan-setting-copy');
-    copy.append(el('span', 'anomalous-scan-setting-title', t(titleKey)));
-    const helpText = help ?? (helpKey ? t(helpKey) : '');
-    if (helpText) copy.append(el('small', 'anomalous-scan-setting-help', helpText));
-    line.append(copy, control);
-    return line;
-}
-
-/** Choices side by side; `onPick(value)` when one is clicked. */
-function segment(choices, current, onPick) {
-    const box = el('div', 'anomalous-scan-segment');
-    box.setAttribute('role', 'radiogroup');
-    for (const [value, labelKey] of choices) {
-        const choice = button('anomalous-scan-segment-btn', t(labelKey), () => onPick(value));
-        choice.setAttribute('role', 'radio');
-        choice.setAttribute('aria-checked', String(value === current));
-        box.append(choice);
-    }
-    return box;
-}
-
-function toggleSwitch(checked, onChange) {
-    const input = el('input', 'anomalous-scan-switch');
-    input.type = 'checkbox';
-    input.checked = checked;
-    input.onchange = () => onChange(input.checked);
-    return input;
-}
-
-/** A slider with its value shown as a percentage. */
-function slider(value, { min, max, step }, onCommit) {
-    const box = el('label', 'anomalous-settings-slider');
-    const input = el('input');
-    input.type = 'range';
-    Object.assign(input, { min: String(min), max: String(max), step: String(step), value: String(value) });
-    const shown = el('span', 'anomalous-settings-slider-value', `${Math.round(value * 100)}%`);
-    input.oninput = () => { shown.textContent = `${Math.round(Number(input.value) * 100)}%`; onCommit(Number(input.value)); };
-    box.append(input, shown);
-    return box;
-}
-
-function group(titleKey, ...rows) {
-    const box = el('section', 'anomalous-scan-card anomalous-scan-group');
-    box.append(el('h3', 'anomalous-scan-group-title', t(titleKey)), ...rows);
-    return box;
-}
-
 function formatBytes(bytes) {
     if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 /** The card image cache: how much it holds, and a way to empty it. */
-function cacheRow(owner) {
-    const clear = button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsCacheClear'), async () => {
+function cacheRow() {
+    const clear = smallButton(t('settingsCacheClear'), async () => {
         clear.disabled = true;
         try {
             await fetch('/anomalous/card_cache/clear', { method: 'POST' });
@@ -133,14 +81,13 @@ function cacheRow(owner) {
         }
     });
     const line = row('settingsCacheTitle', null, clear, { help: t('settingsCacheLoading') });
-    const help = line.querySelector('.anomalous-scan-setting-help');
     const refresh = async () => {
         try {
             const data = await (await fetch('/anomalous/card_cache')).json();
-            help.textContent = t('settingsCacheHelp', { count: data.count, size: formatBytes(data.bytes), limit: formatBytes(data.limit) });
+            setHelp(line, t('settingsCacheHelp', { count: data.count, size: formatBytes(data.bytes), limit: formatBytes(data.limit) }));
             clear.disabled = !data.count;
         } catch (_) {
-            help.textContent = t('settingsCacheUnknown');
+            setHelp(line, t('settingsCacheUnknown'));
         }
     };
     refresh();
@@ -194,7 +141,8 @@ function cardsGroup(owner, redraw) {
             })),
         row('settingsDetailVideoAutoplay', 'settingsDetailVideoAutoplayHelp', toggleSwitch(detailVideoAutoplay(), setDetailVideoAutoplay)),
         row('settingsDetailVideoAudio', 'settingsDetailVideoAudioHelp', toggleSwitch(detailVideoAudio(), setDetailVideoAudio)),
-        cacheRow(owner),
+        ...modelDisplayRows(owner, { row, segment, toggleSwitch, redraw }),
+        cacheRow(),
     );
 }
 
@@ -203,21 +151,20 @@ function galleryGroup(owner) {
     levelChooser(levels); // the shield's levels, saying what the chosen one does
     return group('settingsGallery',
         row('visTitle', 'visHelp', levels),
-        row('rulesTitle', 'rulesHelp', button('anomalous-scan-secondary anomalous-scan-small-btn', t('manageRatings'), () => manageRules())),
+        row('rulesTitle', 'rulesHelp', smallButton(t('manageRatings'), () => manageRules())),
         // The gallery lists again when it is next shown.
         row('galleryFormatsTitle', 'galleryFormatsHelp', createGalleryFormatSettings(() => { owner.galleryLoaded = false; })),
     );
 }
 
-function foldersGroup(owner) {
-    return group('settingsFolders',
-        row('sidebarManageFolders', 'settingsFoldersHelp',
-            button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsOpen'), () => {
-                owner.settingsView = 'folders';
-                owner.settingsViewDirect = false;
-                render(owner);
-            })));
+function openFolders(owner) {
+    owner.settingsView = 'folders';
+    owner.settingsViewDirect = false;
+    render(owner);
 }
+
+const foldersGroup = owner => group('settingsFolders',
+    row('sidebarManageFolders', 'settingsFoldersHelp', smallButton(t('settingsOpen'), () => openFolders(owner))));
 
 function workflowGroup(owner) {
     return group('settingsWorkflows',
@@ -280,7 +227,6 @@ function networkGroup() {
     input.spellcheck = false;
     input.placeholder = t('settingsProxyPlaceholder');
     const proxyRow = row('settingsProxy', 'settingsProxyHelp', input);
-    const proxyHelp = proxyRow.querySelector('.anomalous-scan-setting-help');
     fetch('/anomalous/config').then(res => res.json()).then(config => { input.value = config.proxy || ''; })
         .catch(error => console.warn('[AMB] Settings: proxy unavailable.', error));
     input.onchange = async () => {
@@ -289,27 +235,26 @@ function networkGroup() {
         input.classList.toggle('is-bad', !saved);
         // Opened from another device, the server refuses the save (local_guard.py): not the address's fault.
         const why = { socks: 'settingsProxySocks', local_only: 'settingsProxyLocalOnly' }[code] || 'settingsProxyBad';
-        proxyHelp.textContent = saved ? t('settingsProxyHelp') : t(why);
+        setHelp(proxyRow, t(saved ? 'settingsProxyHelp' : why));
         if (saved) input.value = (await fetch('/anomalous/config').then(res => res.json()).catch(() => ({}))).proxy ?? input.value;
     };
 
-    const test = button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsNetworkTest'), async () => {
+    const test = smallButton(t('settingsNetworkTest'), async () => {
         test.disabled = true;
-        testHelp.textContent = t('settingsNetworkTesting');
+        setHelp(testRow, t('settingsNetworkTesting'));
         try {
             const data = await (await fetch('/anomalous/civitai_check')).json();
-            testHelp.textContent = data.code === 'local_only' ? t('settingsNetworkLocalOnly')
+            setHelp(testRow, data.code === 'local_only' ? t('settingsNetworkLocalOnly')
                 : !data.reachable ? t('settingsNetworkFail', { why: failureWords(data.failure) })
                 : data.key === 'refused' ? t('settingsNetworkKeyRefused')
-                : t(data.host === 'civitai.red' ? 'settingsNetworkOkRed' : 'settingsNetworkOk', { ms: data.ms });
+                : t(data.host === 'civitai.red' ? 'settingsNetworkOkRed' : 'settingsNetworkOk', { ms: data.ms }));
         } catch (error) {
-            testHelp.textContent = t('settingsNetworkFail', { why: String(error.message || error) });
+            setHelp(testRow, t('settingsNetworkFail', { why: String(error.message || error) }));
         } finally {
             test.disabled = false;
         }
     });
     const testRow = row('settingsNetworkTest', 'settingsNetworkTestHelp', test);
-    const testHelp = testRow.querySelector('.anomalous-scan-setting-help');
     return group('settingsNetwork', proxyRow, testRow);
 }
 
@@ -351,7 +296,7 @@ function sidecarGroup() {
             [['beside', 'settingsSidecarsBeside'], ['hidden', 'settingsSidecarsHidden']], current,
             layout => { if (layout !== current) run(layout); }));
         const tidy = row('settingsSidecarsTidy', 'settingsSidecarsTidyHelp',
-            button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsSidecarsTidyButton'), () => run(current)));
+            smallButton(t('settingsSidecarsTidyButton'), () => run(current)));
         box.replaceChildren(box.firstChild, where, tidy, status);
     };
     draw();
@@ -373,8 +318,7 @@ function downloadGroup(owner, redraw) {
             row('settingsDownloadFolder', 'settingsDownloadFolderHelp', folderChoice(settings.folder)),
             row('settingsHfMirror', 'settingsHfMirrorHelp', toggleSwitch(hfMirrorOn(settings),
                 on => saveDownloadSettings({ hf_mirror: on }).catch(() => redraw()))),
-            row('settingsDownloadKey', 'settingsDownloadKeyHelp', button('anomalous-scan-secondary anomalous-scan-small-btn',
-                t('settingsDownloadKeySet'), () => saveApiKey())),
+            row('settingsDownloadKey', 'settingsDownloadKeyHelp', smallButton(t('settingsDownloadKeySet'), () => saveApiKey())),
         );
     }).catch(error => console.warn('[AMB] Settings: download settings unavailable.', error));
     return box;
@@ -382,10 +326,9 @@ function downloadGroup(owner, redraw) {
 
 /** One .zip of the user's data to keep anywhere, and putting one back (ui_backup.js). */
 function backupGroup(owner) {
-    const small = (label, onClick) => button('anomalous-scan-secondary anomalous-scan-small-btn', label, onClick);
     return group('settingsBackup',
-        row('settingsBackupExport', 'settingsBackupExportHelp', small(t('settingsBackupExportButton'), () => exportBackup())),
-        row('settingsBackupImport', 'settingsBackupImportHelp', small(t('settingsBackupImportButton'), () => importBackup(owner))));
+        row('settingsBackupExport', 'settingsBackupExportHelp', smallButton(t('settingsBackupExportButton'), () => exportBackup())),
+        row('settingsBackupImport', 'settingsBackupImportHelp', smallButton(t('settingsBackupImportButton'), () => importBackup(owner))));
 }
 
 function openingGroup(owner, redraw) {
@@ -403,7 +346,7 @@ function openingGroup(owner, redraw) {
 
 /** "Reset" for the window layout: asks in AMB's own dialog first (once, however fast the clicks). */
 function layoutResetButton(owner, redraw) {
-    const reset = button('anomalous-scan-secondary anomalous-scan-small-btn', t('settingsReset'), async () => {
+    const reset = smallButton(t('settingsReset'), async () => {
         reset.disabled = true;
         const yes = await anomalousConfirm(t('sidebarResetConfirm'), t('sidebarResetTitle'),
             { okLabel: t('settingsReset'), okClass: 'anomalous-btn-primary' });
@@ -416,23 +359,22 @@ function layoutResetButton(owner, redraw) {
 }
 
 function helpGroup(owner) {
-    const small = (label, onClick) => button('anomalous-scan-secondary anomalous-scan-small-btn', label, onClick);
+    const copy = smallButton(t('feedbackCopy'), async () => {
+        copy.textContent = t(await copyDiagnostics(owner) ? 'feedbackCopied' : 'feedbackCopyFailed');
+        setTimeout(() => { copy.textContent = t('feedbackCopy'); }, 1600);
+    });
+    copy.title = t('feedbackCopyHint');
+    const feedback = el('div', 'anomalous-settings-buttons');
+    feedback.append(smallButton(t('feedbackReport'), () => openFeedbackDialog(owner, 'bug')),
+        smallButton(t('feedbackSuggest'), () => openFeedbackDialog(owner, 'idea')), copy);
     return group('settingsHelp',
-        row('firstStepsTitle', 'settingsFirstStepsHelp', small(t('settingsOpen'), () => void showFirstSteps(owner))),
-        row('updateGuideReplay', 'settingsNewsHelp', small(t('settingsOpen'), () => showUpdateGuide(owner, { force: true }))),
-        row('settingsGuide', 'settingsGuideHelp', small(t('settingsOpenGuide'), () => {
+        row('firstStepsTitle', 'settingsFirstStepsHelp', smallButton(t('settingsOpen'), () => void showFirstSteps(owner))),
+        row('updateGuideReplay', 'settingsNewsHelp', smallButton(t('settingsOpen'), () => showUpdateGuide(owner, { force: true }))),
+        row('settingsGuide', 'settingsGuideHelp', smallButton(t('settingsOpenGuide'), () => {
             window.open(window.anomalous_browser_lang === 'zh' ? README_ZH_URL : README_URL, '_blank', 'noopener');
         })),
-        row('feedbackReport', 'settingsReportHelp', small(t('feedbackWrite'), () => openFeedbackDialog(owner, 'bug'))),
-        row('feedbackSuggest', 'settingsSuggestHelp', small(t('feedbackWrite'), () => openFeedbackDialog(owner, 'idea'))),
-        row('feedbackCopy', 'feedbackCopyHint', (() => {
-            const copy = small(t('feedbackCopy'), async () => {
-                copy.textContent = t(await copyDiagnostics(owner) ? 'feedbackCopied' : 'feedbackCopyFailed');
-                setTimeout(() => { copy.textContent = t('feedbackCopy'); }, 1600);
-            });
-            return copy;
-        })()),
-        row('settingsStar', 'settingsStarHelp', small(t('settingsStarOpen'), openRepoPage)),
+        row('settingsFeedback', 'settingsReportHelp', feedback),
+        row('settingsStar', 'settingsStarHelp', smallButton(t('settingsStarOpen'), openRepoPage)),
     );
 }
 
@@ -442,18 +384,42 @@ function named(card, name) {
     return card;
 }
 
-// Tab -> its cards, in order.
+// Tab -> its cards, in order: the ones changed most open, the rest behind a line each. For the search `put` gives every card whole.
 const CARDS = {
-    look: (owner, redraw) => [appearanceGroup(owner, redraw), cardsGroup(owner, redraw),
-        named(modelDisplaySettingsGroup(owner, { group, row, segment, toggleSwitch, redraw }), 'model-display'),
-        galleryGroup(owner, redraw), openingGroup(owner, redraw),
-        named(group('canvasMenuGroup', ...canvasMenuRows({ row, redraw })), 'canvas')],
-    models: (owner, redraw) => [foldersGroup(owner), named(networkGroup(), 'network'), named(engineGroup({ group, row }), 'engine'),
-        named(downloadGroup(owner, redraw), 'downloads'), sidecarGroup()],
-    tools: (owner, redraw) => [named(workflowGroup(owner), 'workflows'), named(translationGroup({ group, row }), 'prompts'),
-        named(renderPackUsage(owner, redraw), 'packs')],
-    help: owner => [named(backupGroup(owner), 'backup'), named(sandboxGroup({ group, row, button }), 'sandbox'), helpGroup(owner)],
+    look: (owner, redraw, put) => [appearanceGroup(owner, redraw),
+        put.fold(cardsGroup(owner, redraw), 'cards'), put.fold(galleryGroup(owner), 'gallery'), put.fold(openingGroup(owner, redraw), 'opening'),
+        put.fold(group('canvasMenuGroup', ...canvasMenuRows({ row, redraw })), 'canvas', t('canvasMenuFold'))],
+    models: (owner, redraw, put) => [named(downloadGroup(owner, redraw), 'downloads'),
+        put.fold(networkGroup(), 'network'), put.leap(() => foldersGroup(owner), 'settingsFolders', t('settingsFoldersHelp'), () => openFolders(owner)),
+        put.fold(sidecarGroup(), 'sidecars'), put.fold(engineGroup({ group, row }), 'engine', t('settingsEngineFold'))],
+    tools: (owner, redraw, put) => [named(workflowGroup(owner), 'workflows'),
+        put.fold(translationGroup({ group, row }), 'prompts'), put.fold(renderPackUsage(owner, redraw), 'packs', t('settingsPacksFold'))],
+    help: (owner, redraw, put) => [named(backupGroup(owner), 'backup'), put.fold(sandboxGroup({ group, row, button }), 'sandbox'),
+        named(helpGroup(owner), 'help')],
 };
+const WHOLE = { fold: card => card, leap: card => card() };
+
+/** What is set on another page: only the search shows it, with the way there. */
+const elsewhereGroup = owner => group('settingsElse',
+    row('settingsElseScan', 'settingsElseScanHelp', smallButton(t('settingsOpen'), () => owner.openScanPage())),
+    row('settingsElseAi', 'settingsElseAiHelp', smallButton(t('settingsOpen'), () => owner.goTo('ai'))));
+
+/** The tab's cards, the folded ones that follow each other as lines of one card. */
+function drawTab(owner, tab, redraw) {
+    const opened = owner.settingsOpened ??= new Set();
+    if (owner.settingsSection) opened.add(owner.settingsSection);
+    const lines = new Set();
+    const line = node => { lines.add(node); return node; };
+    const put = { fold: (card, name, hint) => line(fold(card, name, opened, hint)), leap: (_card, ...rest) => line(leap(...rest)) };
+    const shown = [];
+    let shelf = null;
+    for (const card of CARDS[tab](owner, redraw, put)) {
+        if (!lines.has(card)) { shown.push(card); shelf = null; continue; }
+        if (!shelf) shown.push(shelf = el('div', 'anomalous-scan-card anomalous-settings-folds'));
+        shelf.append(card);
+    }
+    return shown;
+}
 
 function tabBar(owner, current) {
     const bar = el('div', 'anomalous-settings-tabs');
@@ -471,8 +437,26 @@ function tabBar(owner, current) {
     return bar;
 }
 
+/** Scrolls to the card `name` and stays with it while cards over it still fill in, until the user does something. */
+function bringCard(panel, page, name, focus) {
+    const card = page.querySelector(`[data-settings-section="${CSS.escape(name)}"]`);
+    if (!card) return;
+    const bring = () => {
+        // The cards below may still be filling in too: room for this one to reach the top meanwhile.
+        page.style.minHeight = `${card.getBoundingClientRect().top - page.getBoundingClientRect().top + panel.clientHeight}px`;
+        // Below the tabs (its scroll-margin-top). A frame later: Chrome scrolls no further than the room there was before.
+        requestAnimationFrame(() => card.scrollIntoView({ block: 'start' }));
+    };
+    const watch = new ResizeObserver(() => { if (page.isConnected) bring(); else watch.disconnect(); });
+    watch.observe(card.closest('.anomalous-settings-body'));
+    for (const doing of ['wheel', 'pointerdown', 'keydown']) page.addEventListener(doing, () => watch.disconnect(), { once: true, passive: true });
+    if (focus) card.querySelector(`[data-settings-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+
 function render(owner) {
     const panel = owner.settingsPanel;
+    panel._settingsResults?.stop();
+    panel._settingsResults = null;
     const tab = resolveSettingsTarget(owner.settingsTab).tab;
     owner.settingsTab = tab;
     const view = `${owner.settingsView || ''}|${tab}`;
@@ -498,12 +482,28 @@ function render(owner) {
         });
         return;
     }
-    page.append(
-        // No title of its own: the header over the page already says Settings.
-        button('anomalous-scan-back', t('settingsBack'), () => leaveSettingsPage(owner)),
-        tabBar(owner, tab),
-        ...CARDS[tab](owner, redraw),
-    );
+    const body = el('div', 'anomalous-settings-body');
+    const drawBody = () => {
+        const words = owner.settingsQuery || '';
+        page.classList.toggle('is-searching', Boolean(words.trim()));
+        if (words.trim()) {
+            panel._settingsResults ??= searchResults(body, [
+                ...SETTINGS_TABS.map(({ id, labelKey }) => ({ label: t(labelKey), cards: CARDS[id](owner, redraw, WHOLE) })),
+                { label: '', cards: [elsewhereGroup(owner)] },
+            ]);
+            panel._settingsResults.show(words);
+            return;
+        }
+        panel._settingsResults?.stop();
+        panel._settingsResults = null;
+        body.replaceChildren(...drawTab(owner, tab, redraw));
+    };
+    // No title of its own: the header over the page already says Settings.
+    const head = el('div', 'anomalous-settings-top');
+    head.append(button('anomalous-scan-back', t('settingsBack'), () => leaveSettingsPage(owner)),
+        searchBox(owner.settingsQuery || '', words => { owner.settingsQuery = words; drawBody(); }));
+    page.append(head, tabBar(owner, tab), body);
+    drawBody();
     panel.replaceChildren(page);
     panel.scrollTop = top;
     const target = owner.settingsSection;
@@ -511,21 +511,14 @@ function render(owner) {
     if (!target) return;
     owner.settingsSection = '';
     owner.settingsFocus = '';
-    requestAnimationFrame(() => {
-        const card = page.querySelector(`[data-settings-section="${CSS.escape(target)}"]`);
-        if (!card) return;
-        // The cards below may still be filling in: room for this one to reach the top meanwhile.
-        page.style.minHeight = `${card.getBoundingClientRect().top - page.getBoundingClientRect().top + panel.clientHeight}px`;
-        card.scrollIntoView({ block: 'start', behavior: 'smooth' }); // below the tabs (the card's scroll-margin-top)
-        if (focus) card.querySelector(`[data-settings-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
-    });
+    requestAnimationFrame(() => bringCard(panel, page, target, focus));
 }
 
 export function isSettingsPageOpen(owner) {
     return Boolean(owner.settingsPanel && owner.settingsPanel.style.display !== 'none');
 }
 
-/** Opens the page (at `tab`, an old tab's name too, scrolled to its card `section`, there `focus` given
+/** Opens the page (at `tab`, an old tab's name too, scrolled to its card `section`, opened, there `focus` given
  * focus: the box marked data-settings-focus; else the tab seen last); `keepReturn`: drawn again in place
  * (language change), Back still goes where it went. `view: 'folders'`: straight to Model folders, whose
  * Back then leaves the settings. */
@@ -534,6 +527,7 @@ export function openSettingsPage(owner, { keepReturn = false, tab = '', section 
         owner.settingsReturn = owner.currentShellPage?.() || 'home';
         owner.settingsView = '';
         owner.settingsViewDirect = false;
+        owner.settingsQuery = '';
     }
     if (view === 'folders') {
         owner.settingsView = 'folders';
@@ -545,6 +539,7 @@ export function openSettingsPage(owner, { keepReturn = false, tab = '', section 
         owner.settingsSection = target.section;
         owner.settingsFocus = focus;
         owner.settingsView = '';
+        owner.settingsQuery = '';
     }
     owner.enterToolPage?.('settings');
     owner.hideAllPanels();

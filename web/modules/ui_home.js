@@ -19,7 +19,7 @@ function homeFooter(owner) {
     const footer = el('footer', 'anomalous-home-footer');
     const star = button('anomalous-home-footer-link', t('starButton'), openRepoPage);
     star.title = t('starHint');
-    const help = button('anomalous-home-footer-link', t('settingsHelp'), () => openSettingsPage(owner, { tab: 'help' }));
+    const help = button('anomalous-home-footer-link', t('settingsHelp'), () => openSettingsPage(owner, { tab: 'help', section: 'help' }));
     help.title = t('homeHelpHint');
     [button('anomalous-home-footer-link', t('firstStepsTitle'), () => void showFirstSteps(owner)), help, star].forEach((node, index) => {
         if (index) {

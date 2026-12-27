@@ -68,6 +68,7 @@ async function run(owner, redraw) {
 export function usageSection(owner, { titleKey, leadKey, aside = null, redraw, body }) {
     const view = usageState(owner);
     const section = el('div', 'anomalous-usage');
+    section.dataset.setting = titleKey; // what the settings search finds it by
     const head = el('div', 'anomalous-tidy-step');
     head.append(el('h3', '', t(titleKey)));
     section.append(head, el('p', 'anomalous-tidy-why', t(leadKey)));

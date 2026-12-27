@@ -11,6 +11,7 @@ import { translate as t } from './locales.js';
 import { inSandbox } from './sandbox_mode.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { el } from './ui_dom.js';
+import { setHelp } from './ui_settings_rows.js';
 
 // Why the worker is not used (evolution_engine.py `reason`).
 const REASONS = { protocol_mismatch: 'engineOld', probe_failed: 'engineBroken', not_executable: 'engineBroken' };
@@ -44,7 +45,6 @@ export function engineGroup({ group, row }) {
     install.hidden = true;
     const line = row('settingsEngineRow', null, install, { help: t('engineChecking') });
     line.querySelector('.anomalous-scan-setting-title').append(tag);
-    const help = line.querySelector('.anomalous-scan-setting-help');
     const said = el('small', 'anomalous-scan-said');
     said.setAttribute('role', 'status');
     said.hidden = true;
@@ -60,7 +60,7 @@ export function engineGroup({ group, row }) {
         tag.hidden = false;
         tag.className = `anomalous-scan-tag ${health.available ? 'is-on' : 'is-off'}`;
         tag.textContent = t(health.available ? 'engineTagOn' : 'engineTagPython');
-        help.textContent = engineSays(health);
+        setHelp(line, engineSays(health));
         install.hidden = health.available || !health.platform;
         install.disabled = inSandbox();
         install.title = inSandbox() ? t('engineErrSandbox') : '';
@@ -91,6 +91,6 @@ export function engineGroup({ group, row }) {
         }
     };
     fetch('/anomalous/evolution/health').then(res => res.json()).then(draw)
-        .catch(() => { help.textContent = t('engineUnknown'); });
+        .catch(() => { setHelp(line, t('engineUnknown')); });
     return box;
 }

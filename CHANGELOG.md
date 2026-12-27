@@ -16,6 +16,7 @@
 - **图跑完了，AI 知不知道，写明白了**：AI 没等到的那次，以前跑完还写着「AI 在想下一步」，两分钟后才能复制提醒。现在直接写「图跑完了，AI 还不知道」，旁边就是「复制一句提醒」。跑半个多小时的图也会一直跟到跑完，以前三十分钟就不跟了。
 - **刷新页面后第一次打开任务单，提示词页也会自己出来了**：以前要再点一次「打开提示词栏」。点「宽屏看图」时，AMB 窗口会让开，不再把图挡住。
 - **「补标签」不再把“模型没了”说成“连不上”**：C 站上已经删掉或下架的模型，现在直接说“在 C 站上已经没有了”，也不再算进「补标签」的数字。真连不上时才说连不上；C 站的一个地址没反应，会再试另一个。
+- **设置页一屏就看完，还能搜**：以前「外观与交互」一个标签就要翻六屏。现在每个标签先摆常改的，其余收成一行行，写着里面有什么，点开就地展开。最上面多了搜索框，打「代理」「梯子」「主题」「备份」直接找到，当场就能改。说明只写一句，想细看点「?」。功能一个没少。
 - **新手只看一张「起步清单」**：以前新手引导有六套，各说各的，现在只剩主页最上面这一张：看看电脑、认一遍模型、打开一个能跑的工作流、给 AI 配上经验卡、出第一张图。每一步看实际发生了什么自动打勾，可以一项项点，也可以点「让 AI 帮我做完」，AI 照着走，要你拿主意才停下来问一句；没连过 AI 的话，画布旁会先教你怎么连。办完就没有了，想再看，主页最下面一行和设置「备份与帮助」里能打开。用过 AMB 的人不会突然看到它。
 - **主页写一句就能画**：主页最上面多了「想画什么？」。写一句，中文也行，点「直接画」，图就出在下面，不用连 AI，也不用懂画布。用哪个模型能换，也能用自己存过的工作流。满意了点「存起来下次用」。想让 AI 来，同一句话点「交给 AI」。
 - **草稿到出图，一条路走到底**：「想画什么？」的框里能放一张草稿，写一句，图就照着它的构图画出来，不用自己接线，画布空着也行。草稿可以是你自己的图，也可以让 AI 先画一张。在控制素材库里选中草稿，点「写一句，照它画」也会到这里。
@@ -82,6 +83,7 @@
 - **AI 更会控 MOSS 的构图**：多了一种不用下载控制 LoRA 的做法，拿干净的灰模 3D 图或草图当参考就行。还记住了几个常见的坑：手脚先靠构图避险，热茶的烟要写在杯口。
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 
+- **Settings fit on one screen, and can be searched**: Look & Interaction alone used to be six screens long. Each tab now shows what you change most; the rest is one line each, says what is in it, and opens in place. The search box on top finds a setting on any tab by its name or by what you would call it (proxy, dark, font, backup), ready to change right there. Help texts are one sentence, with the rest behind “?”. Nothing was removed.
 - **One list for someone new: Getting started**: There were six different guides, each with its own story. Now one list on Home does it: look at this computer, get to know your models, open a workflow that runs, give the AI its experience cards, draw the first picture. Each step is ticked by what really happened. Press them one by one, or press "Let an AI finish it" and the AI goes through them, stopping only for a decision that is yours; if you never connected an AI, the box beside the canvas shows how first. Done, it is gone; Home's last line and Settings → Backup & Help bring it back. If you already used AMB, it does not pop up.
 - **One sentence on Home makes a picture**: "What shall we draw?" is now at the top of Home. Write a sentence in any language, press "Draw it", and the picture comes out below, with no AI app and no canvas to know. Change the model, or use a workflow you saved. Press "Keep for next time" when you like it. For an AI, the same sentence goes with "Hand to AI".
 - **From a draft to the picture, all the way**: Put a draft into the box on Home, write a sentence, and the picture follows its layout: nothing to wire, even with an empty canvas. The draft is a picture of your own, or one the AI draws first. In the Control Library, "Write a line and draw" on a draft leads there too.

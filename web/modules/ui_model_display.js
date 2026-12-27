@@ -8,7 +8,7 @@
  *     4. Card filename subtitle (`true` / `false`)
  *     5. Card badges (`always` / `hover` / `hide`)
  * - Card badges apply immediately via `data-amb-card-badges` on `#anomalous-grid`.
- * - 3 to 5 also mount in Settings -> Look & Interaction via `modelDisplaySettingsGroup`.
+ * - 3 to 5 also mount in Settings -> Look & Interaction -> Model cards via `modelDisplayRows`.
  */
 
 import { translate as t } from './locales_gallery.js';
@@ -206,9 +206,9 @@ export function modelDisplayButton(owner) {
 }
 
 /** Synchronized Settings card under Look & Interaction (`ui_settings_page.js`). */
-export function modelDisplaySettingsGroup(owner, { group, row, segment, toggleSwitch, redraw }) {
+export function modelDisplayRows(owner, { row, segment, toggleSwitch, redraw }) {
     const prefs = modelDisplayPrefs();
-    return group('modelDisplaySettingsTitle',
+    return [
         row('modelDisplayBaseLabel', 'modelDisplayBaseHelp', toggleSwitch(prefs.baseBar, checked => {
             if (!checked) owner.modelBase = null;
             setModelDisplayPrefs({ baseBar: checked });
@@ -226,5 +226,5 @@ export function modelDisplaySettingsGroup(owner, { group, row, segment, toggleSw
                 redraw();
             },
         )),
-    );
+    ];
 }

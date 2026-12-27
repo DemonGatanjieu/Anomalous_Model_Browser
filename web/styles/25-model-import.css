@@ -75,47 +75,6 @@
 
 .anomalous-import-include[hidden] { display: none; }
 
-/* Settings tabs */
-.anomalous-settings-tabs {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    padding: 3px;
-    border: 1px solid var(--amb-border);
-    border-radius: 10px;
-    background: var(--amb-bg-panel, #24252b);
-}
-
-.anomalous-settings-tab {
-    flex: 1 1 auto;
-    padding: 7px 12px;
-    border: none;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font: inherit;
-    font-size: 13px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.anomalous-settings-tab:hover { color: var(--amb-text-main); }
-
-.anomalous-settings-tab[aria-selected="true"] {
-    background: color-mix(in srgb, var(--amb-link) 18%, transparent);
-    color: var(--amb-text-main);
-    font-weight: 600;
-}
-
-/* A card a link scrolls to (ui_settings_page.js) stops below the tabs, which stay at the top. */
-.anomalous-scan-card[data-settings-section],
-.anomalous-usage[data-settings-section] {
-    scroll-margin-top: 56px;
-}
-
 .anomalous-download-folder-choice {
     display: flex;
     flex-direction: column;

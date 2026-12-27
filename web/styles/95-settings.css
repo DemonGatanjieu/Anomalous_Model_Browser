@@ -1,0 +1,156 @@
+/* The settings page (ui_settings_page.js, ui_settings_rows.js, ui_settings_search.js): what the scan page's rules
+   (18-scan-page.css) do not have. Back and the search on top, the tabs, open cards, the others as lines of one card. */
+.anomalous-settings-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.anomalous-settings-top > .anomalous-scan-back { margin: 0 0 0 -10px; }
+.anomalous-settings-search { flex: 0 1 300px; font-size: 13px; }
+
+/* Settings tabs */
+.anomalous-settings-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--amb-border);
+    border-radius: 10px;
+    background: var(--amb-bg-panel, #24252b);
+}
+
+.anomalous-settings-tab {
+    flex: 1 1 auto;
+    padding: 7px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.anomalous-settings-tab:hover { color: var(--amb-text-main); }
+
+.anomalous-settings-tab[aria-selected="true"] {
+    background: color-mix(in srgb, var(--amb-link) 18%, transparent);
+    color: var(--amb-text-main);
+    font-weight: 600;
+}
+
+/* A card a link scrolls to (ui_settings_page.js) stops below the tabs, which stay at the top. */
+.anomalous-scan-card[data-settings-section],
+.anomalous-settings-fold {
+    scroll-margin-top: 56px;
+}
+
+/* A card on one line: its name, what is in it, and the arrow. It opens in place. */
+.anomalous-settings-body { display: flex; flex-direction: column; gap: 12px; }
+.anomalous-settings-body .anomalous-scan-group { gap: 0; padding-bottom: 6px; }
+.anomalous-settings-body .anomalous-scan-group-title { margin-bottom: 4px; }
+.anomalous-settings-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.anomalous-settings-folds { gap: 0; padding: 4px 16px; }
+
+.anomalous-settings-fold-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 0;
+    border: 0;
+    background: none;
+    color: var(--amb-text-main);
+    font: inherit;
+    text-align: start;
+    list-style: none;
+    cursor: pointer;
+}
+
+.anomalous-settings-folds > * + * { border-top: 1px solid var(--amb-border); }
+
+.anomalous-settings-fold-head::-webkit-details-marker { display: none; }
+.anomalous-settings-fold-head::after { content: '›'; margin-inline-start: auto; color: var(--amb-text-muted); font-size: 16px; line-height: 1; transition: transform 0.15s ease; }
+.anomalous-settings-fold[open] > .anomalous-settings-fold-head::after { transform: rotate(90deg); }
+.anomalous-settings-fold-head:hover .anomalous-settings-fold-title { color: var(--amb-link); }
+.anomalous-settings-fold-head:focus-visible { outline: 2px solid color-mix(in srgb, var(--amb-link) 60%, transparent); outline-offset: 2px; border-radius: 6px; }
+.anomalous-settings-fold-title { flex: none; font-size: 13.5px; font-weight: 600; }
+.anomalous-settings-fold-hint { min-width: 0; overflow: hidden; color: var(--amb-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Opened: the card's rows, without its box and title, which the line has already. */
+.anomalous-settings-fold > .anomalous-scan-group,
+.anomalous-settings-fold > .anomalous-usage { margin: 0; padding: 0 0 12px; border: 0; background: none; }
+.anomalous-settings-fold > .anomalous-scan-group > .anomalous-scan-group-title,
+.anomalous-settings-fold > .anomalous-usage > .anomalous-tidy-step { display: none; }
+
+/* "?" by a name: the rest of what the row does. */
+.anomalous-settings-ask {
+    display: inline-grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 50%;
+    background: none;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.anomalous-settings-ask:hover,
+.anomalous-settings-ask[aria-expanded="true"] { border-color: var(--amb-link); color: var(--amb-link); }
+
+/* Searching: the tabs step aside, every tab's findings stand under its name. */
+.is-searching > .anomalous-settings-tabs { display: none; }
+.anomalous-settings-from { margin: 4px 0 -6px; color: var(--amb-text-soft); font-size: 13px; font-weight: 600; }
+.anomalous-settings-none { margin: 24px 0; color: var(--amb-text-muted); font-size: 13px; text-align: center; }
+.anomalous-settings-body [hidden] { display: none; }
+.is-narrowed > .anomalous-menu-entries-title,
+.is-narrowed > .anomalous-menu-places,
+.is-narrowed > .anomalous-menu-preview,
+.is-narrowed > .anomalous-menu-entries:not(:has(> :not([hidden]))) { display: none; }
+
+/* The settings page's sliders (scale, atmosphere) with their value. */
+.anomalous-settings-slider {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 10px;
+    width: min(220px, 45%);
+}
+
+.anomalous-settings-slider input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--amb-link);
+}
+
+.anomalous-settings-slider-value {
+    width: 40px;
+    color: var(--amb-text-main);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+#anomalous-settings-panel > .anomalous-scan-page { gap: 12px; padding-block: 18px 24px; }
+
+/* Settings rows: the control drops under the text when the page is too narrow for both. */
+#anomalous-settings-panel .anomalous-scan-setting {
+    flex-wrap: wrap;
+}
+
+#anomalous-settings-panel .anomalous-scan-setting-copy {
+    flex: 1 1 240px;
+}

@@ -253,13 +253,18 @@
   DOM; `MODEL_LOADERS` there is also the loader node `applyModelToCanvas` uses for each type.
   `ui_settings_hub.js` owns the display preferences (view mode, scale, atmosphere, window
   layout) and their application, the gear and language redraws; `ui_settings_page.js`
-  is the settings page the gear opens (a tool page with Back), in four tabs: Look & Interaction (look and
-  language, model cards and memory with the card image cache, the gallery's formats, opening mode and window, the
-  right-click menus through `ui_canvas_menu_settings.js`), Models & Network (folders, the proxy and Civitai test,
-  where downloads and imports go, where the side files go through `sidecar_layout.js`, the optional fast engine
+  is the settings page the gear opens (a tool page with Back and a search box), in four tabs, the card changed most open
+  and the others one line each, opened in place (`owner.settingsOpened`): Look & Interaction (look and
+  language, model cards and the Models page's display with the card image cache, the gallery's formats, opening mode and window, the
+  right-click menus through `ui_canvas_menu_settings.js`), Models & Network (where downloads and imports go,
+  the proxy and Civitai test, folders, where the side files go through `sidecar_layout.js`, the optional fast engine
   through `ui_settings_engine.js`: whether it is used and why not, Download and install only when pressed), Workflows & Tools
   (checks and fingerprints, translation through `ui_settings_translation.js`, the node packs not used lately
-  through `ui_pack_usage.js`) and Backup & Help (`ui_backup.js`, help and feedback). `settings_tabs.js` is, without
+  through `ui_pack_usage.js`) and Backup & Help (`ui_backup.js`, the sandbox, help and feedback). `ui_settings_rows.js` is what those cards are built from,
+  here and in the modules that draw one: rows, controls, a card, a card folded to a line, and the help text cut after its first
+  sentence with the rest behind 「?」 (`setHelp`). `ui_settings_search.js` is the search: every tab's cards at once, cut down to
+  the rows that hold the words, `WORDS` being what people call a setting without knowing its name
+  (`tests/settings_search.mjs`, `tests/ui_smoke/settings_page.mjs`); styles in `styles/95-settings.css`. `settings_tabs.js` is, without
   DOM, the four tabs and where a link to a tab of before 1.64.2 lands (`resolveSettingsTarget`: its tab now, scrolled
   to its card, `data-settings-section`; `tests/settings_tabs.mjs`); `ui_feedback_dialog.js` is the feedback window (Home and the
   settings page open it): one text box, then `feedback.js` opens a GitHub issue with it in

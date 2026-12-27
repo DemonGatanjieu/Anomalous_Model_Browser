@@ -1,6 +1,6 @@
 /* Scan page: the scan card (pictures, button, online or offline), the models' state, what needs a
    look, the settings tiles, the last scan, and the list pages behind them. The settings page (ui_settings_page.js) is built from the
-   same page, card, row, choice and switch rules. */
+   same page, card, row, choice and switch rules; what only it has is in 95-settings.css. */
 
 #anomalous-scan-panel,
 #anomalous-settings-panel {
@@ -748,38 +748,6 @@ label.anomalous-scan-setting {
     padding: 7px 14px;
     font-size: 13px;
     white-space: nowrap;
-}
-
-/* The settings page's sliders (scale, atmosphere) with their value. */
-.anomalous-settings-slider {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 10px;
-    width: min(220px, 45%);
-}
-
-.anomalous-settings-slider input {
-    flex: 1;
-    min-width: 0;
-    accent-color: var(--amb-link);
-}
-
-.anomalous-settings-slider-value {
-    width: 40px;
-    color: var(--amb-text-main);
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-
-/* Settings rows: the control drops under the text when the page is too narrow for both. */
-#anomalous-settings-panel .anomalous-scan-setting {
-    flex-wrap: wrap;
-}
-
-#anomalous-settings-panel .anomalous-scan-setting-copy {
-    flex: 1 1 240px;
 }
 
 /* Model folders (ui_folder_manager.js): order buttons and the switch on the right. */
