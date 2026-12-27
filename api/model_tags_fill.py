@@ -1,23 +1,24 @@
 """Fills in the Civitai tags of models scanned before AMB kept them (scans before 2026-12-16 saved none, and
 later scans skip a model already scanned). Only when you press 「补标签」 on the Models page, a few model
 pages a call so the page can show what is left: one request per Civitai model page (versions of one model
-share it), no new hash. The tags go into the model's scan record beside the rest; a page with no tags is
-noted as such, so it is not asked again."""
+share it), no new hash. The tags go into the model's scan record beside the rest; a page with no tags, or
+one Civitai says it no longer has, is noted as having none, so it is not asked again."""
 import asyncio
 import os
 
 from aiohttp import web
 
 try:
-    from ..civitai_client import fetch_model_page
+    from ..civitai_client import CivitaiUnreachable, ask_model_page
     from ..model_identity import civitai_tags, civitai_tags_unasked, read_json, scan_info_path
 except ImportError:
-    from civitai_client import fetch_model_page
+    from civitai_client import CivitaiUnreachable, ask_model_page
     from model_identity import civitai_tags, civitai_tags_unasked, read_json, scan_info_path
 from .model_catalog import _allowed_folder_types, _iter_search_models
 from .path_utils import atomic_write_json
 
 BATCH = 6  # model pages a call
+SILENT = 2  # pages in a row without any answer: Civitai is not reachable now, the rest would only wait
 
 
 def waiting(folder_type):
@@ -36,16 +37,26 @@ def waiting(folder_type):
 
 
 def fill(folder_type, skip=()):
-    """Asks up to BATCH model pages not in `skip`; {filled: models, failed: page ids, left: models}."""
+    """Asks up to BATCH model pages not in `skip`; {filled: models, gone: models whose page Civitai no longer
+    has, failed: page ids that gave no answer, why: the last one's reason (net_proxy.failure), left: models}."""
     pages = {page: paths for page, paths in waiting(folder_type).items() if page not in skip}
     order = sorted(pages, key=int)
-    filled, failed = 0, []
+    filled, gone, failed, why, asked, silent = 0, 0, [], "", 0, 0
     for page in order[:BATCH]:
-        answer = fetch_model_page(page)
-        if not isinstance(answer.get("tags"), list):
-            failed.append(page)  # not reached, or no such page: asked again next time
+        if silent == SILENT:
+            break
+        asked += 1
+        try:
+            answer = ask_model_page(page)
+            if answer is not None and not isinstance(answer.get("tags"), list):
+                raise CivitaiUnreachable("other")
+        except CivitaiUnreachable as e:
+            failed.append(page)  # asked again next time
+            why = str(e.args[0])
+            silent = 0 if why.startswith("http:") else silent + 1
             continue
-        tags = civitai_tags({"tags": answer["tags"]})
+        silent = 0
+        tags = civitai_tags(answer or {})
         for path in pages[page]:
             record = read_json(path)
             if not civitai_tags_unasked(record):
@@ -53,8 +64,12 @@ def fill(folder_type, skip=()):
             about = record.get("model") if isinstance(record.get("model"), dict) else {}
             record["model"] = {**about, "tags": tags}
             atomic_write_json(path, record)
-            filled += 1
-    return {"filled": filled, "failed": failed, "left": sum(len(pages[page]) for page in order[BATCH:])}
+            if answer is None:
+                gone += 1
+            else:
+                filled += 1
+    left = sum(len(pages[page]) for page in order[asked:])
+    return {"filled": filled, "gone": gone, "failed": failed, "why": why, "left": left}
 
 
 async def api_fill_tags(request):

@@ -19,6 +19,7 @@ import { controlFixtures, exerciseControl } from '../tests/ui_smoke/control.mjs'
 import { exerciseDrafts } from '../tests/ui_smoke/drafts.mjs';
 import { exerciseDrawHere } from '../tests/ui_smoke/draw_here.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
+import { exerciseTagsFill } from '../tests/ui_smoke/model_tags_fill.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
 import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
@@ -315,6 +316,7 @@ async function exercise(page, origin, plugin, state) {
             await check(target);
         });
         if (name === 'models') await step('models/visibility', () => exerciseModelCover(page, check));
+        if (name === 'models') await step('models/tags-fill', () => exerciseTagsFill(page, check));
         if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
     }
 

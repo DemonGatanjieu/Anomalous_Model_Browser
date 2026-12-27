@@ -112,16 +112,43 @@ def fetch_civitai_info(file_hash: str, max_retries: int = 3) -> Optional[Dict]:
     raise CivitaiUnreachable(why)
 
 
-def fetch_model_page(model_id) -> dict:
-    """One request for the page-level facts missing from the by-hash record."""
+def _no_such_model(error) -> bool:
+    """Whether a 404 is Civitai's own answer ({"error": "No model with id …"}), not a page of something on the way."""
     try:
-        request = _api_request(f"https://{api_hosts()[0]}/api/v1/models/{model_id}")
-        with urlopen(request, timeout=10) as response:
-            page = json.loads(response.read().decode('utf-8'))
-            if not isinstance(page, dict) or str(page.get("id", model_id)) != str(model_id):
-                return {}
-            return {key: page[key] for key in ("description", "tags") if key in page}
-    except Exception as e:
+        return "error" in json.loads(error.read(4096))
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def ask_model_page(model_id) -> Optional[dict]:
+    """The page-level facts missing from the by-hash record; None when Civitai says it has no such model
+    page (deleted, taken down or hidden). Raises CivitaiUnreachable when it gave no usable answer; the
+    other address is asked too when the first does not answer at all."""
+    why = "other"
+    for host in api_hosts():
+        try:
+            with urlopen(_api_request(f"https://{host}/api/v1/models/{model_id}"), timeout=10) as response:
+                page = json.loads(response.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and _no_such_model(e):
+                answered(host)
+                return None
+            raise CivitaiUnreachable(failure(e)) from e
+        except Exception as e:
+            why = failure(e)
+            continue
+        answered(host)
+        if not isinstance(page, dict) or str(page.get("id", model_id)) != str(model_id):
+            break
+        return {key: page[key] for key in ("description", "tags") if key in page}
+    raise CivitaiUnreachable(why)
+
+
+def fetch_model_page(model_id) -> dict:
+    """The same for a scan, which goes on without them: {} when there is nothing to take."""
+    try:
+        return ask_model_page(model_id) or {}
+    except CivitaiUnreachable as e:
         print(f"[-] 获取模型主页信息失败: {e}")
         return {}
 

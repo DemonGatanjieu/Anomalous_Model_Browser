@@ -2,7 +2,8 @@
  * 「补标签」 on the models page's tag row. Models scanned before AMB kept Civitai tags have none, and a scan
  * skips models already scanned. Pressed, it asks Civitai's model pages for this category a few at a time
  * (api/model_tags_fill.py), shows on the button what is left (the row is drawn again meanwhile, the
- * button follows), then draws the list again and says how it went. Never on its own.
+ * button follows), then draws the list again and says how it went: filled, no longer on Civitai (not asked
+ * again), or not reached. Never on its own.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
@@ -26,6 +27,7 @@ async function round(owner, type) {
     paint();
     const skip = [];
     let filled = 0;
+    let gone = 0;
     let reason = '';
     try {
         for (;;) {
@@ -38,12 +40,13 @@ async function round(owner, type) {
             }
             const result = await response.json();
             filled += result.filled;
+            gone += result.gone;
             skip.push(...result.failed);
             running.left = result.left;
             paint();
-            // A whole batch with no answer: Civitai is not reachable now; stop rather than wait on each.
-            if (!result.filled && result.failed.length) {
-                reason = 'modelTagsFillOffline';
+            // Nothing but failures: Civitai cannot be reached or has trouble now; stop rather than wait on each.
+            if (!result.filled && !result.gone && result.failed.length) {
+                reason = result.why.startsWith('http:') ? 'modelTagsFillTrouble' : 'modelTagsFillOffline';
                 break;
             }
             if (!result.left) break;
@@ -53,10 +56,12 @@ async function round(owner, type) {
     }
     running = null;
     paint();
-    const missed = skip.length;
-    showWorkbenchToast(reason && !filled ? t(reason)
-        : missed ? t('modelTagsFillMissed', { n: filled, m: missed }) : t('modelTagsFilled', { n: filled }));
-    if (filled) void owner.loadModels();
+    const said = Object.entries({ modelTagsFilled: filled, modelTagsFillGone: gone, modelTagsFillMissed: skip.length })
+        .filter(([, n]) => n).map(([key, n]) => t(key, { n }));
+    // With a button it stays long enough to read what will not get tags.
+    showWorkbenchToast(reason && !filled && !gone ? t(reason) : said.join(' · ') || t('modelTagsFilled', { n: 0 }),
+        gone ? { label: t('modelTagsFillSeen'), run() {} } : null);
+    if (filled || gone) void owner.loadModels();
 }
 
 /** The button at the end of the tag row; `count`: models of this category that never got their tags. */

@@ -88,6 +88,31 @@ class CivitaiHostsTests(unittest.TestCase):
             self.assertEqual(asked, ["civitai.com"])
             self.assertEqual(civitai_client.fetch_model_page(8), {})
 
+    def test_a_page_civitai_no_longer_has_is_told_from_one_not_reached(self):
+        def answer(code, body):
+            return lambda request, timeout: (_ for _ in ()).throw(
+                urllib.error.HTTPError(request.full_url, code, "x", {}, io.BytesIO(body)))
+        with mock.patch.object(civitai_client, "urlopen", side_effect=answer(404, b'{"error":"No model with id 7"}')):
+            self.assertIsNone(civitai_client.ask_model_page(7))
+            self.assertEqual(civitai_client.fetch_model_page(7), {})  # a scan goes on without it
+        # A 404 page of something on the way, or Civitai's own trouble, says nothing about the model.
+        for code, body in ((404, b"<html>Not found</html>"), (503, b'{"error":"busy"}')):
+            with mock.patch.object(civitai_client, "urlopen", side_effect=answer(code, body)):
+                with self.assertRaises(civitai_client.CivitaiUnreachable) as caught:
+                    civitai_client.ask_model_page(7)
+                self.assertEqual(caught.exception.args[0], f"http:{code}")
+
+    def test_the_page_is_asked_at_the_other_address_when_the_first_is_silent(self):
+        asked = []
+        page = b'{"id":7,"tags":["style"]}'
+        with mock.patch.object(civitai_client, "urlopen", side_effect=_network(asked, ("civitai.com",), page)):
+            self.assertEqual(civitai_client.ask_model_page(7), {"tags": ["style"]})
+        self.assertEqual(asked, ["civitai.com", "civitai.red"])
+        with mock.patch.object(civitai_client, "urlopen", side_effect=_network(asked, ("civitai.com", "civitai.red"))):
+            with self.assertRaises(civitai_client.CivitaiUnreachable) as caught:
+                civitai_client.ask_model_page(7)
+        self.assertEqual(caught.exception.args[0], "timeout")
+
     def test_the_scan_asks_civitai_red_when_civitai_com_does_not_answer(self):
         asked = []
         with mock.patch.object(civitai_client, "urlopen", side_effect=_network(asked)):

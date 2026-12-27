@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from api import metadata, model_tags_fill as fill
+from civitai_client import CivitaiUnreachable
 from model_identity import civitai_tags_unasked
 
 
@@ -46,10 +47,10 @@ class FillTests(unittest.TestCase):
 
     def test_fill_asks_each_page_once_and_keeps_the_record(self):
         pages = {"7": {"tags": ["Style", "anime", "Style"]}, "10": {}}
-        with patch.object(fill, "fetch_model_page", side_effect=lambda page: pages[page]) as fetch:
+        with patch.object(fill, "ask_model_page", side_effect=lambda page: pages[page]) as fetch:
             result = fill.fill("loras")
         self.assertEqual(sorted(call.args[0] for call in fetch.call_args_list), ["10", "7"])
-        self.assertEqual(result, {"filled": 2, "failed": ["10"], "left": 0})
+        self.assertEqual(result, {"filled": 2, "gone": 0, "failed": ["10"], "why": "other", "left": 0})
         for name in "ab":
             self.assertEqual(self.record(name)["model"], {"name": "Ink", "tags": ["Style", "anime"]})
         self.assertEqual(self.record("c")["model"]["tags"], ["kept"])
@@ -57,13 +58,33 @@ class FillTests(unittest.TestCase):
         self.assertFalse(civitai_tags_unasked(self.record("a")))
         # The page that failed is asked again later, unless this round skips it.
         self.assertEqual(list(fill.waiting("loras")), ["10"])
-        with patch.object(fill, "fetch_model_page", side_effect=AssertionError("asked")):
-            self.assertEqual(fill.fill("loras", skip={"10"}), {"filled": 0, "failed": [], "left": 0})
+        with patch.object(fill, "ask_model_page", side_effect=AssertionError("asked")):
+            self.assertEqual(fill.fill("loras", skip={"10"}), {"filled": 0, "gone": 0, "failed": [], "why": "", "left": 0})
         # A page with no tags is noted as asked.
-        with patch.object(fill, "fetch_model_page", return_value={"tags": []}):
+        with patch.object(fill, "ask_model_page", return_value={"tags": []}):
             fill.fill("loras")
         self.assertEqual(self.record("e")["model"], {"tags": []})
         self.assertEqual(fill.waiting("loras"), {})
+
+    def test_a_page_civitai_no_longer_has_is_counted_apart_and_not_asked_again(self):
+        def answer(page):
+            if page == "10":
+                raise CivitaiUnreachable("http:503")
+            return None
+        with patch.object(fill, "ask_model_page", side_effect=answer):
+            result = fill.fill("loras")
+        self.assertEqual(result, {"filled": 0, "gone": 2, "failed": ["10"], "why": "http:503", "left": 0})
+        self.assertEqual(self.record("a")["model"], {"name": "Ink", "tags": []})  # the rest of the record stays
+        self.assertEqual(list(fill.waiting("loras")), ["10"])  # Civitai's trouble: asked again
+
+    def test_without_an_answer_the_rest_is_not_waited_for(self):
+        pages = {str(page): [str(self.root / "a.info")] for page in range(1, 6)}
+        with patch.object(fill, "waiting", return_value=pages), \
+                patch.object(fill, "ask_model_page", side_effect=CivitaiUnreachable("timeout")) as ask:
+            result = fill.fill("loras")
+        self.assertEqual(ask.call_count, fill.SILENT)
+        self.assertEqual(result, {"filled": 0, "gone": 0, "failed": ["1", "2"], "why": "timeout", "left": 3})
+        self.assertNotIn("tags", self.record("a")["model"])
 
     def test_metadata_says_what_the_tag_row_needs(self):
         found = metadata.get_metadata(str(self.root / "a.safetensors"))
