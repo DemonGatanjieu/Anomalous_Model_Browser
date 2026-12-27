@@ -279,6 +279,8 @@
   what the AI may use (on the AI page of AMB's window), in two tabs: the ready-made ways
   (GET /anomalous/ai_blocks, `reference_blocks.status`), and the advice (`ai_skills.status`) with the user's own cards and
   packs and those that can be added (`ui_ai_cards.js`, words in `locales_cards.js`; a pack is downloaded only after a yes).
+  `ui_card_edit.js` is the window that writes one of the user's cards again and what is said of a changed one, for that list and for
+  a card read (`ui_card_seen.js`); `card_change.js` sends any change to the cards and packs and puts its outcome in words.
   `ui_pack_reader.js` is a pack opened for a person: the cards the server cuts from it by group, one opened in their place, search,
   a sentence copied, a card handed to the AI. `ui_card_seen.js` names the cards an AI read in its conversation and under what it drew
   (`copilot_events.js` cardsRead): a preview on hover (`ui_hover_preview.js`, one floating box for each kind of preview, also the

@@ -377,7 +377,9 @@
   data (`api/skill_cards/*.md`, `api/data/recommended_packs.json`), the one place a pack is named. `api/skill_pack_cards.py`
   cuts a pack into cards, groups them by AMB's data for it (`api/data/pack_cards_*.json`) and finds the few some words are
   about, for the AI (`pack:<folder>:<words>`) and the user alike. `api/skill_pack_reading.py` (`GET /anomalous/skill_packs/read`)
-  is the user's own look into them, and (`/seen`) at what a step says the AI read. `tests/test_skill_packs.py`, `tests/test_skill_pack_cards.py`.
+  is the user's own look into them, and (`/seen`) at what a step says the AI read. `api/skill_card_edit.py` writes one of the user's cards again and takes AMB's own text
+  back (the user's to the Recycle Bin), and tells a changed card from an older one of AMB's.
+  `tests/test_skill_packs.py`, `tests/test_skill_pack_cards.py`, `tests/test_skill_card_edit.py`.
   `web/modules/mcp_canvas_brief.js` is the canvas in brief for an AI (pure): bounded path chains and node lines,
   the inputs a run needs that nothing feeds yet with the outputs that fit them, ComfyUI's
   errors; every canvas change answers with what is still unwired. `api/mcp_situation.py` is

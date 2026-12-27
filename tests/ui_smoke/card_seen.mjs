@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 /** An AI takes the task that waits, reads a card of the user's and one of a pack: both are named, a name rested on shows how
- *  the card begins, pressed it is the whole text with its switch, and one written again since says so. */
+ *  the card begins, pressed it is the whole text with its switch, and one written again since says so and can be written again there. */
 export async function exerciseCardSeen(page, { rail, check }, plugin, origin) {
     const loc = selector => page.locator(selector);
     const folder = path.join(plugin, '../../user/anomalous/skill_packs'), file = path.join(folder, 'lamp.md');
@@ -55,6 +55,16 @@ export async function exerciseCardSeen(page, { rail, check }, plugin, origin) {
     await window_.getByText('改过的写法。').waitFor();
     assert.ok(await window_.getByText('这张卡改过', { exact: false }).isVisible(), 'not what the AI read then');
     assert.equal(await window_.getByRole('switch').isChecked(), false);
+    await window_.getByRole('button', { name: '改一改', exact: true }).click();
+    const editor = loc('.anomalous-ai-connect-dialog:has(.anomalous-card-edit)');
+    await page.waitForFunction(() => document.querySelector('.anomalous-card-edit textarea')?.disabled === false);
+    await editor.locator('textarea').fill('# 灯光\n在这里又改了一次。');
+    await editor.getByRole('button', { name: '保存', exact: true }).click();
+    await editor.waitFor({ state: 'detached' });
+    await window_.getByText('在这里又改了一次。').waitFor();
+    assert.ok(await window_.getByText('存好了', { exact: false }).isVisible());
+    assert.equal(await window_.getByRole('button', { name: '恢复原样', exact: true }).count(), 0, 'none of AMB\'s to go back to');
+    await check('.anomalous-ai-connect-dialog');
     await page.keyboard.press('Escape');
     await window_.waitFor({ state: 'detached' });
 

@@ -525,7 +525,13 @@ first lines, else the list's `chapter_models`, else a family's mark in its name 
 before anything is written, Markdown and the licence kept, scripts never unpacked. It is written to a `.new-…` folder and
 renamed into place; `.amb-pack.json` records the source, the commit and each file's SHA-256, by which an untouched
 pack (deleted on removal) is told from one the user changed (Recycle Bin). `POST /anomalous/skill_packs
-{do: add|update|remove|open, name}` is local only and refused in the sandbox.
+{do: add|update|remove|restore|save|open, name}` is local only and refused in the sandbox.
+A card can be written again on the page (`api/skill_card_edit.py`; packs and AMB's own advice cannot). `save` takes the text the
+AI reads, keeps the lines between the two `---` (a JSON card its other keys), and needs the stamp of the text the page showed: a
+file changed since is refused, not overwritten. For a card copied from `api/skill_cards`, `.amb-cards.json` beside it holds the
+stamp of the text it was copied from, written when it is added or first changed. That tells an untouched older copy (`newer`)
+from one the user changed (`yours`, with `news` when AMB's moved on); a copy older than this record only `differs`. AMB's newer
+text never goes in by itself: `restore` puts it there, the user's going to the Recycle Bin first.
 `api/skill_pack_cards.py` cuts a pack into cards at every look (0.1 s for 39 chapters; nothing is written): a section that
 fits one answer is a card, a longer one is cut at its headings, a numbered one ("G46 …") is always one; its id is
 `<chapter>@<n>`. An offered pack's `cards` in the list names a data file of AMB's own words: the groups, and by chapter and

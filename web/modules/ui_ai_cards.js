@@ -3,19 +3,21 @@
  * ui_ai_blocks.js): those in the user's folder (api/skill_packs.py; no group while there are none), those that can be
  * added (api/skill_pack_install.py offers: AMB's tried cards, and packs by others, downloaded only after the user
  * confirms), AMB's own, and last how to write one, so a newcomer meets a card to add first and not a file to write.
- * A card's own words can be unfolded, as the AI gets them; a pack opens in a window to read (ui_pack_reader.js). One added keeps its place on the right side, now with its switch. POST /anomalous/skill_packs {do, name} answers
- * with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
+ * A card's own words can be unfolded, as the AI gets them, and one the user has can be written again (ui_card_edit.js); a
+ * pack opens in a window to read (ui_pack_reader.js). One added keeps its place on the right side, now with its switch.
+ * A change (card_change.js) answers with both lists, handed to `apply`. What is under way and the last outcome outlive a redraw.
  */
 
+import { changeCards, outcomeWords } from './card_change.js';
 import { translate as t } from './locales_cards.js';
 import { resolveLocale } from './locales.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { formatSize } from './file_size.js';
 import { button, el } from './ui_dom.js';
-import { failureWords } from './net_failure.js';
 import { detailHead, facts, namedSwitch } from './ui_ai_split.js';
 import { art } from './ui_ai_art.js';
 import { icon } from './ui_ai_icons.js';
+import { openCardEditor, standing } from './ui_card_edit.js';
 import { openPackReader } from './ui_pack_reader.js';
 
 let working = null; // { name, words } while a change is under way
@@ -23,36 +25,15 @@ let outcome = null; // { name, text, bad } of the last change; `name`: the card 
 
 const words = value => (resolveLocale() === 'zh' ? value?.zh : value?.en) || value?.en || value?.zh || '';
 
-/** The outcome of a change in words: the server's result, or why it failed. */
-export function outcomeWords(data, name, id) {
-    const count = data.result === 'installed' && data.skills?.find(item => item.name === id)?.cards; // a pack's
-    if (count) return { text: t('cardsDone_split', { name, count }), bad: false };
-    if (!data.error) return { text: t(`cardsDone_${data.result}`, { name }), bad: false };
-    const key = `cardsError_${data.error}`;
-    const detail = data.error === 'network' ? networkWords(data.detail) : String(data.detail || data.message || data.error);
-    const text = t(key, { detail });
-    return { text: text === key ? data.message || t('cardsError_other', { detail }) : text, bad: true };
-}
-
-// net_failure.js names Civitai where a server is meant: here the server is GitHub, so its code is enough.
-const networkWords = code => (/^(http:|dns)/.test(String(code)) ? String(code).toUpperCase() : failureWords(code));
-
 async function change(what, item, busy, tools) {
     if (working) return;
     working = { name: item.name, words: busy };
     outcome = null;
     tools.redraw();
     const name = words(item.title);
-    try {
-        const answer = await fetch('/anomalous/skill_packs', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, name: item.name }),
-        });
-        const data = await answer.json().catch(() => ({ error: answer.statusText || String(answer.status) }));
-        outcome = what === 'open' && !data.error ? null : { ...outcomeWords(data, name, item.name), name: item.name };
-        if (data.skills) tools.apply({ skills: data.skills, offers: data.offers });
-    } catch (error) {
-        outcome = { ...outcomeWords({ error: 'other', detail: error.message }, name), name: item.name };
-    }
+    const data = await changeCards(what, item.name);
+    outcome = what === 'open' && !data.error ? null : { ...outcomeWords(data, name, item.name), name: item.name };
+    if (data.skills) tools.apply({ skills: data.skills, offers: data.offers });
     working = null;
     tools.redraw();
 }
@@ -66,7 +47,7 @@ function act(label, item, run, main = false) {
 
 const primary = label => ({ okLabel: label, okClass: 'anomalous-btn-primary' });
 
-/** What can be done with `item`: put in one that is offered, or update and remove one that is there. */
+/** What can be done with `item`: put in one that is offered, or write again, update and remove one that is there. */
 function actions(item, tools) {
     const pack = item.kind === 'pack';
     const name = words(item.title);
@@ -82,6 +63,14 @@ function actions(item, tools) {
             const open = button('anomalous-btn anomalous-btn-primary', t('packOpen'), () => openPackReader({ owner: tools.owner, pack: item.name, title: name, on: item.on }));
             open.disabled = Boolean(working);
             box.append(open);
+        } else if (!item.problem) {
+            const stands = standing(item, name);
+            box.append(act(t('cardsEdit'), item, () => openCardEditor(item.name, name, (data) => {
+                outcome = { ...outcomeWords(data, name, item.name), name: item.name };
+                tools.apply({ skills: data.skills, offers: data.offers });
+                tools.redraw();
+            }), true));
+            if (stands) box.append(act(stands.label, item, async () => { if (await stands.sure()) await change('restore', item, t('cardsWorking'), tools); }));
         }
         if (item.can_update) box.append(act(t('cardsUpdate'), item, async () => {
             if (await anomalousConfirm(t('cardsAskUpdate', { name }), undefined, primary(t('cardsUpdate')))) await change('update', item, t('cardsDownloading'), tools);
@@ -129,6 +118,7 @@ function detail(item, tools) {
         facts([[t('cardsModels'), (item.models || []).join(' / ')], [t('cardsInside'), item.cards && t('cardsPack', { count: item.cards })],
             [t('cardsFrom'), from && source], [t('cardsVersion'), item.version]]),
         !item.kind && item.on && el('p', 'anomalous-ai-card-said', t('cardsBuiltinNote')),
+        own && item.state && el('p', 'anomalous-ai-card-said', standing(item, words(item.title)).said),
         item.kind && actions(item, tools), said(item.name, tools), wording(item),
     ].filter(Boolean);
 }
@@ -162,7 +152,7 @@ export function cardGroups(skills, offers, given) {
     const row = item => ({
         key: item.name, name: words(item.title), off: !item.offered && !item.on, faint: Boolean(item.problem),
         icon: icon(cardIcon(item), 15, 'anomalous-ai-split-row-icon'),
-        note: item.offered ? kindNote(item) : !item.on && !tools.managing ? t('cardsOff') : otherModels(item),
+        note: item.offered ? kindNote(item) : !item.on && !tools.managing ? t('cardsOff') : item.state ? t(`cardsState_${item.state}`) : otherModels(item),
         toggle: tools.managing && !item.offered && !item.problem && switchOf(item, tools), detail: () => detail(item, tools),
     });
     return [

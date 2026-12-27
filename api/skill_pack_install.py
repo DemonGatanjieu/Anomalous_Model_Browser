@@ -29,7 +29,7 @@ from urllib.request import HTTPRedirectHandler, Request
 
 from aiohttp import web
 
-from . import ai_skills, local_guard, sandbox, skill_packs
+from . import ai_skills, local_guard, sandbox, skill_card_edit, skill_packs
 from .path_utils import atomic_write_json
 from .trash import move_to_trash
 
@@ -39,7 +39,6 @@ except ImportError:  # loaded outside the package (tests)
     from net_proxy import failure, urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CARDS = os.path.join(HERE, "skill_cards")
 LIST = os.path.join(HERE, "data", "recommended_packs.json")
 HOST = "codeload.github.com"
 MAX_ARCHIVE, MAX_UNPACKED, MAX_FILES, MAX_RATIO = 20 * 1024 * 1024, 40 * 1024 * 1024, 3000, 100
@@ -79,10 +78,10 @@ def _page(entry):
 def offers():
     """What the page can add: AMB's try-out cards and recommended packs that are not there yet."""
     there, found = {**skill_packs.cards(), **skill_packs.packs()}, []
-    for name in sorted(os.listdir(CARDS)) if os.path.isdir(CARDS) else []:
+    for name in sorted(os.listdir(skill_card_edit.CARDS)):
         stem, suffix = os.path.splitext(name)
         if suffix == ".md" and skill_packs.CARD + stem not in there:
-            card = skill_packs._card(os.path.join(CARDS, name), stem)
+            card = skill_packs._card(os.path.join(skill_card_edit.CARDS, name), stem)
             found.append({"name": skill_packs.CARD + stem, "kind": "card", "title": card["title"], "about": card["about"],
                           "models": skill_packs.model_labels(card["models"]), "text": card["text"]})
     for entry in _listed():
@@ -310,8 +309,9 @@ def add(name):
             return _install(offered(name[len(skill_packs.PACK):]), False)
         file, base = name[len(skill_packs.CARD):] + ".md", skill_packs.root()
         os.makedirs(base, exist_ok=True)
-        with open(os.path.join(CARDS, file), "rb") as source, open(os.path.join(base, file), "xb") as target:
+        with open(os.path.join(skill_card_edit.CARDS, file), "rb") as source, open(os.path.join(base, file), "xb") as target:
             shutil.copyfileobj(source, target)
+        skill_card_edit.note(file, skill_packs.stamp(skill_card_edit.shipped(file).decode("utf-8")))
         return "installed"
     except FileExistsError as error:
         raise InstallError("exists") from error
@@ -351,6 +351,7 @@ def remove(name):
             move_to_trash(path)
             if os.path.lexists(path):
                 raise InstallError("in_use")
+            skill_card_edit.note(card["file"], None)
             result = "trashed"
         elif pack:
             result = _discard(base, os.path.join(base, name[len(skill_packs.PACK):]))
@@ -365,6 +366,21 @@ def remove(name):
     return result
 
 
+def _rewrite(work):
+    """skill_card_edit.py's `work` in its turn, its codes as this file's."""
+    if sandbox.is_on():
+        raise InstallError("sandbox")
+    lock = _busy()
+    try:
+        return work()
+    except skill_packs.PackError as error:
+        raise InstallError(str(error)) from error
+    except OSError as error:
+        raise InstallError("write", str(error)) from error
+    finally:
+        lock.release()
+
+
 def open_folder():
     """Opens the folder in this computer's file manager, making it first."""
     from .model_folder import _open_folder
@@ -375,7 +391,8 @@ def open_folder():
 
 
 async def api_change(request):
-    """POST /anomalous/skill_packs {do: add | update | remove | open, name}: {result, skills, offers}, or {error: code, detail}.
+    """POST /anomalous/skill_packs {do: add | update | remove | restore | open, name} or {do: save, name, text, was}: {result, skills, offers},
+    or {error: code, detail}.
     This computer only (local_guard.py), and refused in the sandbox (sandbox.py)."""
     try:
         body = await request.json()
@@ -383,7 +400,8 @@ async def api_change(request):
         body = None
     body = body if isinstance(body, dict) else {}
     name, do = body.get("name"), body.get("do")
-    work = {"add": add, "update": update, "remove": remove}.get(do)
+    work = {"add": add, "update": update, "remove": remove, "restore": lambda card: _rewrite(lambda: skill_card_edit.restore(card)),
+            "save": lambda card: _rewrite(lambda: skill_card_edit.save(card, body.get("text"), body.get("was")))}.get(do)
     if do == "open":
         if not local_guard.is_local(request):  # the window would open on the server
             return local_guard.refusal()

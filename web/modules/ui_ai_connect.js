@@ -127,8 +127,8 @@ function appWays(apps, url) {
     apps.append(el('div', 'anomalous-ai-connect-app', 'Cherry Studio'), el('div', 'anomalous-ai-connect-note', t('aiConnectCherry', { url })));
 }
 
-/** A window over the page with `title` and `body` (Esc, ×, or the backdrop closes it); returns close. */
-export function aiWindow(title, body, onClose = null) {
+/** A window over the page with `title` and `body` (Esc, ×, or the backdrop closes it, unless `mayClose()` says no); returns close. */
+export function aiWindow(title, body, onClose = null, mayClose = null) {
     const overlay = el('div', 'anomalous-ai-connect-overlay');
     const dialog = el('div', 'anomalous-ai-connect-dialog');
     dialog.setAttribute('role', 'dialog');
@@ -142,6 +142,7 @@ export function aiWindow(title, body, onClose = null) {
         window.removeEventListener('keydown', onKey, true);
         onClose?.();
     };
+    const leave = async () => { if (!mayClose || await mayClose()) close(); };
     const untrack = trackRehearsalDialog(close);
     const onKey = (event) => {
         if (event.key !== 'Escape') return;
@@ -149,13 +150,13 @@ export function aiWindow(title, body, onClose = null) {
         if ([...document.querySelectorAll('.anomalous-ai-connect-overlay, .anomalous-dialog-overlay')].at(-1) !== overlay) return;
         if ([...dialog.querySelectorAll('[data-anomalous-escape]')].some(node => node.getClientRects().length)) return;
         event.stopPropagation();
-        close();
+        leave();
     };
     const head = el('div', 'anomalous-ai-connect-head');
-    head.append(el('div', 'anomalous-ai-connect-title', title), button('anomalous-ai-connect-close', '×', close, t('close')));
+    head.append(el('div', 'anomalous-ai-connect-title', title), button('anomalous-ai-connect-close', '×', leave, t('close')));
     dialog.append(head, body);
     overlay.append(dialog);
-    overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) leave(); });
     window.addEventListener('keydown', onKey, true);
     document.body.append(overlay);
     return close;

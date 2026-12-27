@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 
 /** One thing shown at a time, the groups and their folds, the control library from its group, switches, a tried card met
- *  first, put in and off, how to write one, a pack downloaded only after a yes, narrow.
+ *  first, put in, written again and off, how to write one, a pack downloaded only after a yes, narrow.
  *  Nothing is removed (that is the real Recycle Bin). */
 export async function exerciseCards(page, { rail, check }) {
     const loc = selector => page.locator(selector);
@@ -56,6 +56,7 @@ export async function exerciseCards(page, { rail, check }) {
     assert.equal(await toggle.isChecked(), true, 'the same card stays on show, now with its switch');
     assert.equal(await title(), 'Anima 补光润色与 3D 联动');
     assert.equal(await loc('.anomalous-ai-split-list h3').first().textContent(), '已启用');
+    await writeAgain(page, { side, row, check });
     const answer = saved();
     await toggle.click();
     await answer;
@@ -89,4 +90,44 @@ export async function exerciseCards(page, { rail, check }) {
     } finally { await page.setViewportSize(before); }
     await loc('.anomalous-ai-archive.is-ways .anomalous-copilot-back').click(); // the page as the next step expects it
     await loc('#anomalous-ai-panel .anomalous-copilot-rail').waitFor();
+}
+
+/** A card of AMB's written again: unsaved words are asked about, a saved one says it is the user's own and can be taken
+ *  back (only asked for here: a yes fills the real Recycle Bin), and written as it was it is AMB's again. */
+async function writeAgain(page, { side, row, check }) {
+    const dialog = page.locator('.anomalous-ai-connect-dialog:has(.anomalous-card-edit)'), box = dialog.locator('textarea');
+    const ask = page.locator('.anomalous-dialog-overlay'), restore = side.getByRole('button', { name: '恢复原样', exact: true });
+    const press = (place, name) => place.getByRole('button', { name, exact: true }).click();
+    const opened = async () => {
+        await press(side, '改一改');
+        await page.waitForFunction(() => document.querySelector('.anomalous-card-edit textarea')?.disabled === false);
+    };
+    assert.equal(await restore.count(), 0, 'nothing to take back yet');
+    await opened();
+    const shipped = await box.inputValue();
+    assert.match(shipped, /## 怎么写/);
+    assert.doesNotMatch(shipped, /^---/, 'only what the AI reads');
+    await check('.anomalous-ai-connect-dialog');
+    assert.ok(await dialog.evaluate(node => node.scrollHeight <= node.clientHeight + 1), 'only the box scrolls, so the buttons never hide the line being written');
+    await box.fill(`${shipped}\n我自己加的一句。`);
+    await page.keyboard.press('Escape');
+    await ask.getByText('还没保存', { exact: false }).waitFor();
+    await check('.anomalous-dialog-overlay');
+    await press(ask, '接着改');
+    assert.match(await box.inputValue(), /我自己加的一句/);
+    await press(dialog, '保存');
+    await dialog.waitFor({ state: 'detached' });
+    await side.getByText('存好了', { exact: false }).waitFor();
+    assert.ok(await side.getByText('你改过这张卡', { exact: false }).isVisible());
+    assert.equal(await row('card:anima-light-3d').locator('small').textContent(), '你改过');
+    await check('.anomalous-ai-blocks');
+    await restore.click();
+    await ask.getByText('放进回收站', { exact: false }).waitFor();
+    await press(ask, '取消');
+    await opened();
+    assert.match(await box.inputValue(), /我自己加的一句/);
+    await box.fill(shipped);
+    await page.keyboard.press('Control+s');
+    await dialog.waitFor({ state: 'detached' });
+    await restore.waitFor({ state: 'detached' });
 }

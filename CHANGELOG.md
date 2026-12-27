@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **经验卡写得不对，自己就能改**：选中一张卡，点「改一改」，改完保存，AI 下次看就是新的；从对话里「看过的卡」点开也能改。AMB 自带的卡改过会写着「你改过」，「恢复原样」一键变回来，你改的那版在回收站。AMB 以后更新了卡只提醒你，不会盖掉你写的。
 - **左边只剩七个地方**：主页、模型、图库、工作流、提示词、姿势、AI 工作台，谁的电脑上都一样，不用再挑哪个钉在左边。「更多」没有了，功能一个没少，都放到用得着它的那一页：「搭配」和「存档」是工作流页顶上的标签，「模型检查」是工作流页上面的按钮，「扫描模型」在模型页最上面，「当前节点」选中节点就出来，记录在主页最下面。装了 Anomalous_TTS 的，最后多一个「角色语音」。数字键 1–7 按新的顺序走。以前钉在左边的不再起作用。
 - **模型页腾出地方给模型**：卡片上面原来有四排按钮，现在是两排，一屏能完整看到的模型从 7 个变成 14 个。「整理」和「来源」成了页面顶上的标签；VAE、CLIP、放大这些不常逛的类型收进「其他」；那一排 C 站标签（anime、style 这些）不摆在外面了，要用时在「筛选」里，「补标签」也在那里；「展开全部版本」和「显示文件名」在「显示」里。
 - **模型名字看得全了**：卡片上的名字占两行。开头的“[Anima]”如果只是把左上角的底模又说一遍，就不显示，也按后面的名字排序；鼠标停在名字上，能看到完整的名字和文件名。只是显示，文件和你起的名字都没动。
@@ -85,6 +86,7 @@
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 - **说明变短了，细节另放一本手册**：README 现在只讲 AMB 是什么、怎么装、帮你做什么，图也全换成新界面。每个页面怎么用，写在[使用手册](docs/guides/handbook.md)里；接上的 AI 读的也是这本。
 
+- **A card that is wrong can be put right by you**: choose it, press "Edit", save, and the AI gets the new text the next time it reads it. A card opened from "Cards read" in a conversation can be edited too. One of AMB's you changed says "Edited"; "Restore" brings AMB's text back, with yours in the Recycle Bin. When AMB updates a card you are told; what you wrote is never replaced by itself.
 - **Settings fit on one screen, and can be searched**: Look & Interaction alone used to be six screens long. Each tab now shows what you change most; the rest is one line each, says what is in it, and opens in place. The search box on top finds a setting on any tab by its name or by what you would call it (proxy, dark, font, backup), ready to change right there. Help texts are one sentence, with the rest behind “?”. Nothing was removed.
 - **One list for someone new: Getting started**: There were six different guides, each with its own story. Now one list on Home does it: look at this computer, get to know your models, open a workflow that runs, give the AI its experience cards, draw the first picture. Each step is ticked by what really happened. Press them one by one, or press "Let an AI finish it" and the AI goes through them, stopping only for a decision that is yours; if you never connected an AI, the box beside the canvas shows how first. Done, it is gone; Home's last line and Settings → Backup & Help bring it back. If you already used AMB, it does not pop up.
 - **One sentence on Home makes a picture**: "What shall we draw?" is now at the top of Home. Write a sentence in any language, press "Draw it", and the picture comes out below, with no AI app and no canvas to know. Change the model, or use a workflow you saved. Press "Keep for next time" when you like it. For an AI, the same sentence goes with "Hand to AI".

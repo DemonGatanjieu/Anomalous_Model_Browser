@@ -19,7 +19,7 @@ import time
 import folder_paths
 from aiohttp import web
 
-from . import activity_log, ai_callers, ai_run_watch, ai_starters, ai_tasks, example_workflows, scan_summary, skill_pack_install, skill_packs
+from . import activity_log, ai_callers, ai_run_watch, ai_starters, ai_tasks, example_workflows, scan_summary, skill_card_edit, skill_pack_install, skill_packs
 from .path_utils import atomic_write_json
 from .scan_report import last_scan_path
 
@@ -112,7 +112,7 @@ def _lacking_cards():
     if not offers:
         return []
     bases = {model["base"] for model in main_models() if model["base"]}
-    made_for = {offer["name"]: skill_packs._card(os.path.join(skill_pack_install.CARDS, offer["name"][len(skill_packs.CARD):] + ".md"), "")["models"]
+    made_for = {offer["name"]: skill_packs._card(os.path.join(skill_card_edit.CARDS, offer["name"][len(skill_packs.CARD):] + ".md"), "")["models"]
                 for offer in offers}
     return [offer for offer in offers if made_for[offer["name"]] and any(skill_packs.suits(made_for[offer["name"]], base) for base in bases)]
 

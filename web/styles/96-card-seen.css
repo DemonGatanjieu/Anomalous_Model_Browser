@@ -42,3 +42,23 @@
 .anomalous-card-seen-page > p { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
 .anomalous-card-seen-page > p.anomalous-card-seen-changed { color: var(--amb-warn-text); }
 .anomalous-card-seen-text { padding-top: 10px; border-top: 1px solid var(--amb-border); line-height: 1.7; overflow-wrap: anywhere; }
+/* A card being written again (ui_card_edit.js): the box grows with its text, and once the window is full only the box scrolls. */
+.anomalous-card-edit { min-height: 0; gap: 10px; }
+.anomalous-card-edit-text {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 140px;
+    padding: 12px 14px;
+    overflow-y: auto; /* scroll-clip: none */
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 12px;
+    background: var(--amb-bg-input);
+    color: var(--amb-text-main);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.7;
+    resize: none;
+    field-sizing: content;
+}
+.anomalous-card-edit-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.anomalous-card-edit-foot > p { flex: 1 1 240px; }

@@ -11,8 +11,9 @@ other skills'; private tasks are refused in ai_skills.get before this is asked.
 
 A Markdown file may start with a few lines between two "---": title, title_en, about, about_en, models
 (families, "anima, moss"). Without them the first heading is the title and the first line the description.
-skill_pack_install.py adds, updates and removes them."""
+skill_pack_install.py adds, updates and removes them; skill_card_edit.py writes a card again."""
 
+import hashlib
 import json
 import os
 import re
@@ -79,7 +80,12 @@ def read_text(path, most):
     raise PackError("unreadable")
 
 
-def _front(text):
+def stamp(text):
+    """The fingerprint of a card's whole file as text, whatever its line ends: two of one stamp say the same."""
+    return hashlib.sha256(text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n").strip().encode("utf-8")).hexdigest()
+
+
+def front(text):
     """(what the lines between the two "---" at the top say, the text after them)."""
     lines = text.split("\n")
     end = next((at for at, line in enumerate(lines[1:60], 1) if line.strip() == "---"), 0) if lines[0].strip() == "---" else 0
@@ -124,14 +130,15 @@ def _both(zh, en):
     return {"zh": zh or en, "en": en or zh}
 
 
-def _words(front, title, about):
-    return {"title": _both(_cut(front.get("title") or title, 80), _cut(front.get("title_en"), 80)),
-            "about": _both(_cut(front.get("about") or front.get("description") or about, 300), _cut(front.get("about_en"), 300))}
+def _words(said, title, about):
+    return {"title": _both(_cut(said.get("title") or title, 80), _cut(said.get("title_en"), 80)),
+            "about": _both(_cut(said.get("about") or said.get("description") or about, 300), _cut(said.get("about_en"), 300))}
 
 
 def _card(path, stem):
-    """One card's {title, about, models, text}; PackError when it cannot be read."""
+    """One card's {title, about, models, text, stamp}; PackError when it cannot be read."""
     text = read_text(path, CARD_BYTES)
+    marked = stamp(text)
     if path.lower().endswith(".json"):
         try:
             data = json.loads(text)
@@ -141,16 +148,16 @@ def _card(path, stem):
         body = "\n".join(line for line in body if isinstance(line, str)) if isinstance(body, list) else body
         if not isinstance(body, str):
             raise PackError("unreadable")
-        front = {key: value for key, value in data.items() if isinstance(value, str)}
+        said = {key: value for key, value in data.items() if isinstance(value, str)}
         for key in ("title", "about"):
             if isinstance(data.get(key), dict):
-                front.update({key: str(data[key].get("zh") or ""), f"{key}_en": str(data[key].get("en") or "")})
-        front["models"] = data.get("models")
+                said.update({key: str(data[key].get("zh") or ""), f"{key}_en": str(data[key].get("en") or "")})
+        said["models"] = data.get("models")
     else:
-        front, body = _front(text)
+        said, body = front(text)
     if not body.strip():
         raise PackError("empty")
-    return {**_words(front, _heading(body) or stem, _first_line(body)), "models": _models(front.get("models")), "text": body.strip()}
+    return {**_words(said, _heading(body) or stem, _first_line(body)), "models": _models(said.get("models")), "text": body.strip(), "stamp": marked}
 
 
 def cards():
@@ -222,10 +229,10 @@ def packs():
         entry = offered(name) or kept or {}  # the list as it is now, for one unpacked by hand too; one no longer offered as it was
         main = next((file for file in files if os.path.basename(file).lower() == "skill.md"), files[0])
         try:
-            front, body = _front(read_text(os.path.join(folder, *main.split("/")), CHAPTER_BYTES))
+            said, body = front(read_text(os.path.join(folder, *main.split("/")), CHAPTER_BYTES))
         except (PackError, OSError):
-            front, body = {}, ""
-        words = _words(front, front.get("name") or _heading(body) or name, _first_line(body))
+            said, body = {}, ""
+        words = _words(said, said.get("name") or _heading(body) or name, _first_line(body))
         if isinstance(entry.get("title"), dict) and isinstance(entry.get("about"), dict):
             words = {part: _both(*(_cut(entry[part].get(lang), 300) for lang in ("zh", "en"))) for part in ("title", "about")}
         found[PACK + name] = {**words, "folder": folder, "files": files, "record": kept, "main": main,
@@ -370,11 +377,11 @@ def _names(pack):
 def _chapter(pack, name, file):
     """{title, text, models} of one chapter, or None when it cannot be read."""
     try:
-        front, body = _front(read_text(os.path.join(pack["folder"], *file.split("/")), CHAPTER_BYTES))
+        said, body = front(read_text(os.path.join(pack["folder"], *file.split("/")), CHAPTER_BYTES))
     except (PackError, OSError):
         return None
-    title = front.get("title") or _heading(body) or name
-    models = _models(front.get("models")) or _models(pack["chapter_models"].get(name)) or (
+    title = said.get("title") or _heading(body) or name
+    models = _models(said.get("models")) or _models(pack["chapter_models"].get(name)) or (
         [] if file == pack["main"] else _named_families(f"{name} {title}"))
     return {"title": _cut(title, 80), "text": body.strip(), "models": models}
 
@@ -486,12 +493,12 @@ def read_of(answer):
 
 def status(off):
     """Each card and pack for the user's panel, as ai_skills.status gives the built-in ones."""
-    from . import skill_pack_cards
+    from . import skill_card_edit, skill_pack_cards
 
     found = []
     for key, item in cards().items():
         found.append({"name": key, "kind": "card", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,
-                      "models": model_labels(item["models"]), "file": item["file"], "problem": item.get("problem", ""), "text": item.get("text", "")})
+                      "models": model_labels(item["models"]), "file": item["file"], "problem": item.get("problem", ""), "text": item.get("text", ""), **skill_card_edit.standing(item)})
     for key, item in packs().items():
         kept = item["record"]
         found.append({"name": key, "kind": "pack", "title": item["title"], "about": item["about"], "on": key not in off, "private_only": False,

@@ -8,7 +8,7 @@ import os
 
 from aiohttp import web
 
-from . import ai_skills, skill_pack_cards, skill_packs
+from . import ai_skills, skill_card_edit, skill_pack_cards, skill_packs
 
 LISTED = ("id", "chapter", "number", "title", "over", "tried", "group", "when")
 
@@ -51,7 +51,8 @@ def seen(name, told=None):
     if name.startswith(skill_packs.CARD):
         card = skill_packs.cards().get(name)
         return card and {"kind": "card", "title": card["title"], "about": card["about"], "models": skill_packs.model_labels(card["models"]),
-                         "text": card.get("text", ""), "changed": _written(skill_packs.root(), card["file"]), "switch": name, "on": name not in off}
+                         "text": card.get("text", ""), "changed": _written(skill_packs.root(), card["file"]), "switch": name, "on": name not in off,
+                         "problem": card.get("problem", ""), **skill_card_edit.standing(card)}
     whole, _, part = name.partition("/")
     key = skill_packs.PACK + whole.removeprefix(skill_packs.PACK).partition(":")[0]
     pack = skill_packs.packs().get(key)

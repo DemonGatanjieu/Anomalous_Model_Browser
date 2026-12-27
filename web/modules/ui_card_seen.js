@@ -1,15 +1,18 @@
 /**
  * The cards an AI read, named where it read them and beside what it drew after (ui_copilot_stream.js), so a wrong one can
  * be found. Resting on a name shows what the card is about and how it begins (ui_hover_preview.js); pressing it opens the
- * whole text with the switch that keeps it from the AI, a pack looked through opens as a pack (ui_pack_reader.js). AMB knows
+ * whole text with the switch that keeps it from the AI, and one of the user's own can be written again there
+ * (ui_card_edit.js); a pack looked through opens as a pack (ui_pack_reader.js). AMB knows
  * that a card was read, not that it was followed, and says no more than that. The text is the card's as it stands now
  * (GET /anomalous/skill_packs/seen), asked for when a name is rested on or pressed and kept a short while.
  */
+import { changeCards, outcomeWords } from './card_change.js';
 import { resolveLocale } from './locales.js';
 import { translate as t } from './locales_cards.js';
 import { markdownView } from './markdown_view.js';
 import { aiWindow } from './ui_ai_connect.js';
 import { facts, namedSwitch } from './ui_ai_split.js';
+import { openCardEditor, standing } from './ui_card_edit.js';
 import { button, el } from './ui_dom.js';
 import { hoverPreview } from './ui_hover_preview.js';
 import { openPackReader } from './ui_pack_reader.js';
@@ -84,24 +87,51 @@ function switchOf(card, said) {
     return namedSwitch(toggle);
 }
 
-async function open(step, owner) {
-    let card = null;
-    let failed = '';
+/** What can be done with a card of the user's own: write it again, or take AMB's text back; null for the others. */
+function actions(card, step, said, redraw) {
+    if (card.kind !== 'card' || card.problem) return null;
+    const name = nameOf(step), stands = standing(card, name);
+    const box = el('div', 'anomalous-ai-card-actions');
+    const done = data => redraw(outcomeWords(data, name, step.skill).text);
+    box.append(button('anomalous-ai-block-use', t('cardsEdit'), () => openCardEditor(step.skill, name, done)));
+    if (stands) box.append(button('anomalous-ai-block-use', stands.label, async (event) => {
+        const pressed = event.currentTarget;
+        if (!await stands.sure()) return;
+        pressed.disabled = true;
+        const data = await changeCards('restore', step.skill);
+        if (!data.error) return done(data);
+        pressed.disabled = false;
+        said.textContent = outcomeWords(data, name, step.skill).text;
+    }));
+    return box;
+}
+
+/** Fills `root` with the card of `step` as it stands now, `news` in place of the usual note. A pack has a window of its own: it is answered, and nothing drawn. */
+async function draw(root, step, news = '') {
+    let card = null, failed = '';
     try {
         card = await look(step);
     } catch (error) {
         failed = t('seenFailed', { detail: error.message });
     }
-    if (card?.kind === 'pack') return openPackReader({ owner, pack: card.switch, title: words(card.title), on: card.on });
-    const root = el('div', 'anomalous-ai-connect anomalous-card-seen-page');
-    if (!card) root.append(el('p', '', failed || t('seenGone')));
+    if (card?.kind === 'pack') return card;
+    if (!card) root.replaceChildren(el('p', '', failed || t('seenGone')));
     else {
-        const said = el('p', 'anomalous-card-seen-note', t(card.kind === 'part' ? 'seenNotePack' : 'seenNote'));
+        const said = el('p', 'anomalous-card-seen-note', news || t(card.kind === 'part' ? 'seenNotePack' : 'seenNote'));
         said.setAttribute('role', 'status');
         const text = el('div', 'anomalous-card-seen-text');
         text.append(body(card));
-        root.append(...[facts([[t('cardsFrom'), kindOf(card)]]), switchOf(card, said), said, changed(card, step), text].filter(Boolean));
+        const redraw = (words_) => { kept.clear(); return draw(root, step, words_); };
+        root.replaceChildren(...[facts([[t('cardsFrom'), kindOf(card)]]), switchOf(card, said), said, changed(card, step),
+            card.state && el('p', '', standing(card, nameOf(step)).said), actions(card, step, said, redraw), text].filter(Boolean));
     }
+    return null;
+}
+
+async function open(step, owner) {
+    const root = el('div', 'anomalous-ai-connect anomalous-card-seen-page');
+    const pack = await draw(root, step);
+    if (pack) return openPackReader({ owner, pack: pack.switch, title: words(pack.title), on: pack.on });
     return aiWindow(nameOf(step), root);
 }
 
