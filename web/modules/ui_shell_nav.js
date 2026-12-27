@@ -1,9 +1,10 @@
 /**
  * Page navigation for the shell: `owner.goTo(page)` for the rail, the home cards and the
  * domain switch; which page shows its list column (and whether that list is open); the
- * page title in the header, and before it the way back to Home for a page opened from Home;
- * the page reopened next time; the number keys 1-9 to the pages shown on the rail while the
- * browser is open (shell_open_rules.js).
+ * page title in the header (the three tabs of Workflows in its place, ui_workflow_tabs.js), and
+ * before it the way back: to the page a rail-less one belongs to, or to Home when opened there;
+ * the page reopened next time; the number keys 1-9 to the rail's pages while the browser is open
+ * (shell_open_rules.js).
  *
  * Pages: home, activity, ai (the AI workbench), models, gallery, poses, prompts (Prompt Studio, which can also move beside the
  * canvas), voices, script, audio-gallery (base pages); recipes, combos (workspaces over the base
@@ -22,7 +23,7 @@ import { openPosePicker } from './ui_pose_picker.js';
 import { leaveCoverChoosing } from './ui_gallery_card.js';
 import { showPromptPage } from './ui_prompt_composer.js';
 import { railPageForKey } from './shell_open_rules.js';
-import { visibleRailTools } from './ui_rail_tools.js';
+import { WORKFLOW_PAGES, createWorkflowTabs } from './ui_workflow_tabs.js';
 import { captureReturnState, restoreReturnState } from './ui_canvas_node_hint.js';
 
 const LAST_PAGE_KEY = 'anomalous_last_page';
@@ -30,8 +31,10 @@ const REMEMBERED = new Set(['home', 'activity', 'ai', 'models', 'gallery', 'prom
 const AUDIO_PAGES = new Set(['voices', 'script', 'audio-gallery']);
 // The audio tab (browser.switchAudioTab) of each audio page.
 const AUDIO_TABS = { voices: 'presets', script: 'script', 'audio-gallery': 'gallery' };
-// Voice-over and Audio are views of the Voices page: same rail entry, same list column.
-const RAIL_OF = { script: 'voices', 'audio-gallery': 'voices' };
+// Pages without a rail entry light the one they belong to, and lead back there by the header's button...
+const PARENTS = { doctor: 'recipes', scan: 'models', activity: 'home' };
+// ...or need no way back: Voice-over and Audio are views of Voices (same list column), Combos and Saves tabs of Workflows.
+const RAIL_OF = { ...PARENTS, script: 'voices', 'audio-gallery': 'voices', combos: 'recipes', saves: 'recipes' };
 const railOf = page => RAIL_OF[page] || page;
 // Pages with a list column, and where each remembers whether you closed it.
 const LIST_KEYS = {
@@ -63,7 +66,7 @@ export function startPage() {
 
 /**
  * Wires navigation onto `owner`. `rail`: from createShellRail; `back` and `listToggle`: the
- * header's back and list buttons; `title`: the header's page title element.
+ * header's back and list buttons; `title`: the header's page title element, the tabs go before it.
  */
 export function installShellNavigation(owner, { container, rail, back, listToggle, title }) {
     let current = null;
@@ -74,7 +77,12 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
     document.addEventListener('click', (e) => { pressedHome = owner.homePanel.contains(e.target); }, true);
     const narrow = () => container.clientWidth > 0 && container.clientWidth < NARROW_PX;
 
+    const tabs = createWorkflowTabs(owner);
+    title.before(tabs.root);
+
     const setTitle = (page) => {
+        tabs.show(page);
+        title.hidden = WORKFLOW_PAGES.includes(page);
         title.textContent = page ? t(TITLE_KEYS[page]) : '';
         container.dataset.page = page || ''; // what the header shows per page (the models search)
     };
@@ -91,20 +99,22 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
     };
 
     // The way back, by the name of the page it goes to: Home, when one of Home's own buttons opened this page (settings
-    // has its own); and the page before the poses where those fold the rail away. An open pose has a Back of its own.
+    // has its own), else the page this one belongs to; and the page before the poses where those fold the rail away.
+    // An open pose has a Back of its own.
+    let backTo = 'home';
     const syncBack = () => {
         const page = container.dataset.page;
         const folded = page === 'poses' && poseCompact();
-        const target = folded && poseReturnState?.page || 'home';
-        back.hidden = page === 'home' || page === 'settings' || !(folded || fromHome) || (page === 'poses' && poseEditing());
+        const target = backTo = folded && poseReturnState?.page || (!fromHome && PARENTS[page]) || 'home';
+        back.hidden = page === 'home' || page === 'settings' || !(folded || fromHome || PARENTS[page]) || (page === 'poses' && poseEditing());
         back.lastElementChild.textContent = owner.pageDisplayName(target);
         const label = t('pageBackTo', { page: owner.pageDisplayName(target) });
         back.setAttribute('aria-label', label);
         back.dataset.ambTooltip = label;
     };
-    back.onclick = () => (container.dataset.page === 'poses' ? returnFromPoses() : owner.goTo('home'));
+    back.onclick = () => (container.dataset.page === 'poses' ? returnFromPoses() : owner.goTo(backTo));
 
-    const syncRailToggle = (page = current) => {
+    const syncRailToggle = (page = container.dataset.page) => { // the page shown, also a workspace over `current`
         const key = LIST_KEYS[page];
         const railMode = page === 'poses' && poseEditing();
         if (!railMode && page === 'poses') container.classList.remove('is-rail-peek');
@@ -160,20 +170,16 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
         }
     });
 
-    // 1-9: the pinned pages and tools shown on the rail from the top (entries under More have no key),
-    // while the browser is open and no dialog is over it. ComfyUI binds no plain digits; a number typed into a box stays in the box.
+    // 1-9: the rail's pages from the top, while the browser is open and no dialog is over it. ComfyUI binds no plain digits; a number typed into a box stays in the box.
     const dialogOpen = () => [...document.querySelectorAll('dialog[open], [aria-modal="true"], [role="dialog"]')]
         .some(node => node.getClientRects().length > 0);
     window.addEventListener('keydown', (e) => {
         if (!owner.modal?.classList.contains('visible')) return;
-        const tools = visibleRailTools(rail);
-        const page = railPageForKey(e, [...rail.visiblePages(), ...tools]);
+        const page = railPageForKey(e, rail.visiblePages());
         if (!page || dialogOpen()) return;
         e.preventDefault();
         pressedHome = false;
-        const tool = tools.find(item => item.page === page);
-        if (tool) tool.open(owner);
-        else owner.goTo(page === 'voices' ? lastVoiceView : page);
+        owner.goTo(page === 'voices' ? lastVoiceView : page);
     });
 
     const toggleList = () => {
@@ -294,7 +300,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
             if (AUDIO_PAGES.has(current)) owner.goTo('models');
             owner.clearCanvasHintReturn?.();
             container.classList.remove('is-rail-peek');
-            rail.setActive(page);
+            rail.setActive(railOf(page));
             setTitle(page);
             syncRailToggle(page);
             if (page === 'recipes' || page === 'saves') openRecipes({ saves: page === 'saves' });
@@ -337,7 +343,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
         }
     };
 
-    /** Scan, doctor and assistant: image-side pages without a rail entry, opened from the tools. */
+    /** Scan, doctor, assistant and settings: image-side pages without a rail entry. */
     owner.enterToolPage = (page) => {
         owner.clearCanvasHintReturn?.();
         if (page !== current) fromHome = pressedHome;
@@ -345,7 +351,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
         useDomain('visual');
         current = page;
         container.classList.remove('is-rail-peek');
-        rail.setActive(page); // its tool button shows as the current entry
+        rail.setActive(railOf(page));
         setTitle(page);
         applyList(page);
         if (page === 'assistant') container.classList.add('anomalous-sidebar-closed');
@@ -355,7 +361,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
     // A workspace opened another way (a combo from elsewhere) marks the rail and title.
     owner.markWorkspace = (page) => {
         owner.clearCanvasHintReturn?.();
-        rail.setActive(page);
+        rail.setActive(railOf(page));
         setTitle(page);
         syncBack();
         owner.refreshCanvasNodeHint?.();
@@ -369,7 +375,7 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
     const closeWorkspace = owner.closeWorkspace;
     owner.closeWorkspace = function (...args) {
         const result = closeWorkspace.apply(this, args);
-        rail.setActive(railOf(current)); // a tool's page lights its tool again
+        rail.setActive(railOf(current));
         setTitle(current);
         syncRailToggle(current);
         if (['prompts', 'poses', 'ai'].includes(current) && !args[0]?.returnToModel) owner.goTo(current);
@@ -378,25 +384,21 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
 
     owner.refreshShellLanguage = () => {
         rail.refreshLanguage();
-        setTitle(current);
-        syncRailToggle(current);
+        setTitle(container.dataset.page);
+        syncRailToggle();
         owner.onActivityRecorded();
         owner.refreshCanvasNodeHint?.();
         if (current === 'ai' && owner.aiPanel?.style.display !== 'none') renderAiWorkbench(owner, owner.aiPanel);
     };
 
-    // Home drawn again where it is open (the rail found Anomalous_TTS: its voice card).
-    owner.refreshHome = () => {
-        if (current === 'home' && owner.homePanel.style.display !== 'none') renderHome(owner, owner.homePanel);
-    };
-
     // A new entry shows at once on the pages that list entries.
     owner.onActivityRecorded = () => {
-        owner.refreshHome();
+        if (current === 'home' && owner.homePanel.style.display !== 'none') renderHome(owner, owner.homePanel);
         if (current === 'activity' && owner.activityPanel.style.display !== 'none') renderActivityPage(owner, owner.activityPanel);
     };
 
     owner.currentShellPage = () => current;
+    owner.shownShellPage = () => container.dataset.page || null; // also a workspace over it
     owner.pageDisplayName = (page) => (page && TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : '');
     // Beside the job sheet (54-job-sheet.css) or on narrow/editing poses (82-pose-zoom.css) the rail folds away; this shows it until closed or a page is picked.
     owner.peekRail = (on = !container.classList.contains('is-rail-peek')) => {

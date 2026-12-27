@@ -96,8 +96,7 @@ icon rail (`ui_shell_rail.js`), page navigation and the list column's open state
 (`ui_shell_nav.js`), the home page (`ui_home.js`) and the window frame
 (`ui_shell_frame.js`) are their own modules. Every page change goes through
 `owner.goTo(page)`. `ui_settings_hub.js` owns the display preferences behind
-`owner.displayPrefs`, which the settings page (`ui_settings_page.js`) changes,
-while `ui_rail_tools.js` owns the rail's tool buttons (current node, doctor, saves and scan).
+`owner.displayPrefs`, which the settings page (`ui_settings_page.js`) changes.
 The Prompt Studio shortcut (its command and setting ids still say "materials") is a
 native ComfyUI command/keybinding; a deferred window-key fallback invokes the same
 command path only when the host did not open the studio, so handled shortcuts are not executed twice.
@@ -231,7 +230,7 @@ command remains available as a recovery path in every mode.
 
 A native command owns the default `Shift + B` browser binding (Ctrl + Shift + M before v1.58.2: Chrome and Edge
 take it for switching profiles). Prompt Studio has
-no shortcut of its own (removed 2026-10-07): it opens from the rail, the 7 key, or by opening
+no shortcut of its own (removed 2026-10-07): it opens from the rail, the 5 key, or by opening
 the browser with a text node selected. Shortcut customization delegates
 to ComfyUI's command/keybinding panel and recorder; the plugin does not install
 a parallel global keyboard listener or maintain a second shortcut preference.
@@ -243,10 +242,10 @@ with prompt boxes and no model drop-down opens Prompt Studio, which targets that
 other node opens Current node; nothing selected reopens the page used last. Other callers
 (Prompt Studio closing, the doctor banner, MCP actions) open the browser as it was.
 
-While the browser is visible, the plain keys 1–9 go to the rail's currently pinned pages and tools from the top
-(`ui_shell_nav.js`, `ui_rail_tools.js`; ComfyUI binds no plain digits, and entries under More get no key). They are ignored in text fields, while
+While the browser is visible, the plain keys 1–9 go to the rail's pages from the top
+(`ui_shell_nav.js`; ComfyUI binds no plain digits). They are ignored in text fields, while
 an input method is composing, and while a dialog is open; the rail's tooltips show each
-number and renumber automatically whenever pins change. This is in-page navigation, not a second shortcut for opening anything.
+number. This is in-page navigation, not a second shortcut for opening anything.
 
 Language changes replace the registered Interface setting descriptors with
 freshly translated copies. ComfyUI's reactive settings tree therefore updates
@@ -404,7 +403,7 @@ browsing, editing, or already stored data.
 The studio edits prompts where they are: the prompt boxes of the prompt node last
 selected on the canvas, or, with no such node, a positive and a negative draft
 (`owner.promptStudioDraft`, kept while the page stays open). It is the browser's Prompts
-page (`owner.promptPanel`, `ui_prompt_composer.js`): the rail's Prompts entry, the 7 key,
+page (`owner.promptPanel`, `ui_prompt_composer.js`): the rail's Prompts entry, the 5 key,
 opening the browser with a text node selected, Current node's "Edit in Prompt Studio" and
 a kept prompt all go there. "Beside the canvas" moves it into a drawer docked by the canvas
 (side and width remembered) with the browser folded away; "Back to the window" returns it to

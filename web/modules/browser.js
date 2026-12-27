@@ -8,7 +8,6 @@ import { closeWorkspace, hideAllPanels, registerPanelCleanup, runPanelCleanup } 
 import { loadGalleryImages, refreshGalleryImages, showGallerySelectMode } from './ui_gallery.js';
 import { showGeneratedGallery, loadAssistantHistory, loadWorksStrip } from './ui_model_history.js';
 import { sendNotebookToCanvas } from './notebook_canvas.js';
-import { closeRailMore } from './ui_rail_more.js';
 import { setAiFloatBrowserOpen } from './ui_ai_float.js';
 import { initAssistantPanel, diagnoseNode, openCurrentNode, openLoraInsertionPicker } from './ui_node_assistant.js';
 import { _openGalleryReplacer, findModelComboWidget } from './ui_node_model_picker.js';
@@ -324,7 +323,6 @@ export class AnomalousBrowser {
         else if (document.querySelector('dialog.anomalous-update-guide[open]')) {
             void loadUpdateGuide().then(m => m.closeUpdateGuide(this));
         }
-        closeRailMore();
         runPanelCleanup(this, 'scanPage'); // a running scan's progress floats over the canvas
         this.modal.classList.remove('visible');
         this.modal.hidden = true;

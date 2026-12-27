@@ -3,7 +3,7 @@
  * canvas): selecting a single node never steals focus or switches pages away from Models, AI
  * Workbench, Gallery, or Settings. Instead, a compact pill appears in AMB's header naming the
  * node and what Current node / Prompt Studio can do with it, paired with a calm accent dot on
- * the matching rail icon. Clicking the pill jumps straight there and remembers the previous
+ * the rail's Prompts for a node that page edits. Clicking the pill jumps straight there and remembers the previous
  * page for a one-click return bar.
  */
 
@@ -18,20 +18,8 @@ const NODE_KINDS = {
     hasModel: node => Boolean(findModelComboWidget(node)),
 };
 
-const RAIL_TARGETS = Object.freeze([
-    ['assistant', 'anomalous-assistant-btn'],
-    ['prompts', 'anomalous-prompts-btn'],
-]);
-
-function activePageOf(owner) {
-    if (owner.nbPanel?.style.display === 'flex') {
-        return owner.rail?.activePage?.() || owner.currentShellPage?.() || null;
-    }
-    return owner.currentShellPage?.() || null;
-}
-
 export function captureReturnState(owner) {
-    const page = activePageOf(owner);
+    const page = owner.shownShellPage();
     if (!page) return null;
     const detailModel = page === 'models' && owner.detailPanel?.style.display !== 'none' && owner.currentDetailModel
         ? owner.currentDetailModel
@@ -94,22 +82,19 @@ export function installCanvasNodeHint(owner, { rightGroup, before = null } = {})
     let lastKey = '';
     let rafId = null;
 
-    const syncRail = (hint = currentHint, visible = currentVisible) => {
-        for (const [targetPage, btnId] of RAIL_TARGETS) {
-            const btn = document.getElementById(btnId);
-            if (!btn) continue;
-            const active = Boolean(visible && hint && hint.page === targetPage);
-            btn.classList.toggle('has-canvas-node', active);
-            if (active) {
-                if (!btn.dataset.ambBaseTooltip && btn.dataset.ambTooltip) {
-                    btn.dataset.ambBaseTooltip = btn.dataset.ambTooltip;
-                }
-                const action = t(hint.actionKey);
-                btn.dataset.ambTooltip = t('canvasHintRailTooltip', { name: hint.name, action });
-            } else if (btn.dataset.ambBaseTooltip) {
-                btn.dataset.ambTooltip = btn.dataset.ambBaseTooltip;
-                delete btn.dataset.ambBaseTooltip;
+    const syncRail = (hint, visible) => {
+        const btn = document.getElementById('anomalous-prompts-btn');
+        if (!btn) return;
+        const active = Boolean(visible && hint?.page === 'prompts');
+        btn.classList.toggle('has-canvas-node', active);
+        if (active) {
+            if (!btn.dataset.ambBaseTooltip && btn.dataset.ambTooltip) {
+                btn.dataset.ambBaseTooltip = btn.dataset.ambTooltip;
             }
+            btn.dataset.ambTooltip = t('canvasHintRailTooltip', { name: hint.name, action: t(hint.actionKey) });
+        } else if (btn.dataset.ambBaseTooltip) {
+            btn.dataset.ambTooltip = btn.dataset.ambBaseTooltip;
+            delete btn.dataset.ambBaseTooltip;
         }
     };
 
@@ -135,7 +120,7 @@ export function installCanvasNodeHint(owner, { rightGroup, before = null } = {})
         rafId = null;
         ensureCanvasHooks();
         const modalOpen = Boolean(owner.modal?.classList.contains('visible'));
-        const page = activePageOf(owner);
+        const page = owner.shownShellPage();
         const node = modalOpen ? selectedSingleNode(app.canvas) : null;
         const hint = node ? describeCanvasNodeHint(node, NODE_KINDS) : null;
         const visible = modalOpen && shouldShowCanvasNodeHint(hint, page);
@@ -198,7 +183,6 @@ export function installCanvasNodeHint(owner, { rightGroup, before = null } = {})
     window.addEventListener('keyup', onPassiveInteraction, { passive: true });
 
     owner.refreshCanvasNodeHint = refresh;
-    owner.syncCanvasNodeRailHint = () => syncRail(currentHint, currentVisible);
     owner.clearCanvasHintReturn = () => {
         if (!owner._canvasHintJumping) owner._canvasHintReturn = null;
     };

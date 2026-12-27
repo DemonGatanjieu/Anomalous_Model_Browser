@@ -6,8 +6,7 @@
  *
  * What it shows lives in this page's memory. The AI's canvas card rehearses review_scenarios.js tasks through
  * its own drawing (ui_ai_float.js setAiFloatPreview): a press on the card comes here and moves the task on
- * (applyPreviewAction), the server hears nothing. The rail shows another user's pins without keeping them
- * (ui_shell_rail.js previewPins); the Workflows page its drop veil by a class. The newcomer mode, first in the
+ * (applyPreviewAction), the server hears nothing. The Workflows page shows its drop veil by a class. The newcomer mode, first in the
  * panel (the blank sandbox, review_sandbox.js), is AMB as a whole for a new user, with a pretend library, server and AI
  * app in memory: the pages work for real against it, and a shared workflow opens in a tab of its own. With the co-pilot
  * beside the canvas the console stands at the other side, unless it was dragged somewhere. Theme and language are the
@@ -18,7 +17,7 @@
 import { resolveLocale, translate as t } from './locales.js';
 import { setLanguagePreview, setThemePreview, themePreference } from './interface_settings.js';
 import { clearAiFloatPreview, isAiFloatPreviewing, setAiFloatPreview } from './ui_ai_float.js';
-import { REVIEW_SCENARIOS, applyPreviewAction, buildPreviewTask, railPreset } from './review_scenarios.js';
+import { REVIEW_SCENARIOS, applyPreviewAction, buildPreviewTask } from './review_scenarios.js';
 import { openConnectGuide } from './ui_ai_connect.js';
 import { openShareDialog } from './ui_share.js';
 import { openVersionPanel } from './ui_version_manager.js';
@@ -35,7 +34,6 @@ import { button, el } from './ui_dom.js';
 
 const THEMES = ['auto', 'dark', 'light', 'abyssal'];
 const LANGUAGES = [['zh', 'mainLanguageChinese'], ['en', 'mainLanguageEnglish']];
-const PERSONAS = ['real', 'fresh', 'upgraded', 'full'];
 const GROUPS = ['live', 'action', 'other'];
 const MARGIN = 8;
 const ASIDE_LEFT = 148; // clear of ComfyUI's own sidebar and AMB's round button
@@ -48,7 +46,6 @@ const state = {
     percent: 60,
     receipt: '',       // what was last pressed on the card
     closed: false,     // the card's × was pressed in this rehearsal
-    persona: 'real',
     dropping: false,
     collapsed: false,
     pos: null,         // where it was dragged to (this visit only)
@@ -199,21 +196,7 @@ function workbenchSection() {
     return box;
 }
 
-// ---------------------------------------------------------------- look, user, shortcuts
-
-function showRail(mode) {
-    state.getBrowser()?.rail?.previewPins(mode === 'real' ? null : railPreset(mode));
-    state.persona = mode;
-}
-
-/** The rail as another user has it, kept nowhere; AMB's window opens to show it. */
-function persona(mode) {
-    const browser = state.getBrowser();
-    if (!browser?.rail) return;
-    showRail(mode);
-    if (!browserOpen()) browser.show();
-    render();
-}
+// ---------------------------------------------------------------- look, shortcuts
 
 function setDrop(on) {
     state.dropping = on;
@@ -242,7 +225,6 @@ function lookSection() {
             render();
         }))),
         row('reviewLanguage', ...LANGUAGES.map(([value, key]) => pill(t(key), resolveLocale() === value, () => setLanguagePreview(value)))),
-        row('reviewRail', ...PERSONAS.map(mode => pill(t(`reviewPersona_${mode}`), state.persona === mode, () => persona(mode)))),
         el('div', 'anomalous-review-note', t('reviewLookNote')));
     return box;
 }
@@ -265,14 +247,16 @@ function shortcutSection() {
 
 // ---------------------------------------------------------------- the blank sandbox
 
-/** In: a new user's AMB and rail, the pretend library; out: everything as it was. */
+function leaveSandbox() {
+    state.getBrowser()?.rail.withholdVoices(false);
+    return exitSandbox();
+}
+
+/** In: a new user's AMB (no voice plugin on its rail), the pretend library; out: everything as it was. */
 async function toggleSandbox() {
-    if (sandboxState().on) {
-        if (state.persona === 'fresh') showRail('real');
-        return exitSandbox();
-    }
+    if (sandboxState().on) return leaveSandbox();
     exitWorkbenchRehearsal();
-    if (await enterSandbox(state.getBrowser, render)) showRail('fresh');
+    if (await enterSandbox(state.getBrowser, render)) state.getBrowser().rail.withholdVoices(true);
     render();
 }
 
@@ -309,13 +293,12 @@ function sandboxSection() {
 
 // ---------------------------------------------------------------- the panel
 
-/** Everything back as it was when the console opened: no rehearsal, no sandbox, the real rail, no veil, the theme
+/** Everything back as it was when the console opened: no rehearsal, no sandbox, no veil, the theme
  * and language. */
 function resetAll(unloading = false) {
     endRehearsal();
-    void exitSandbox();
+    void leaveSandbox();
     exitWorkbenchRehearsal({ unloading });
-    if (state.persona !== 'real') showRail('real');
     if (state.dropping) setDrop(false);
     setThemePreview(null);
     setLanguagePreview(null, !unloading);

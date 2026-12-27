@@ -273,44 +273,7 @@ html.theme-abyssal-scarlet dialog.anomalous-gallery-viewer {
     box-shadow: 0 25px 80px rgba(0, 0, 0, 0.95), inset 0 0 0 1px rgba(220, 20, 60, 0.3) !important;
 }
 
-/* 9. Model Scanner Radar Button & Spin Animation */
-#anomalous-scan-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 6px !important;
-    box-sizing: border-box !important;
-    vertical-align: middle !important;
-}
-
-#anomalous-scan-btn svg {
-    transition: transform 0.2s ease, filter 0.2s ease;
-    transform-origin: center center;
-}
-
-#anomalous-scan-btn:hover svg {
-    filter: none;
-}
-
-#anomalous-scan-btn.anomalous-radar-spinning {
-    color: #10b981 !important;
-    background: rgba(16, 185, 129, 0.12) !important;
-    border: 1px solid rgba(16, 185, 129, 0.35) !important;
-}
-
-/* The radar turns inside the icon: the rail's pill behind it stays still. */
-#anomalous-scan-btn.anomalous-radar-spinning .anomalous-radar-sweep {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-    animation: anomalous-radar-spin 1.4s linear infinite;
-}
-
-#anomalous-scan-btn.anomalous-radar-spinning svg {
-    filter: none !important;
-}
-
+/* 9. The scan's radar (26-model-tidy.css, 15-shell-rail.css, scan_runner.js) */
 @keyframes anomalous-radar-spin {
     from {
         transform: rotate(0deg);
@@ -318,36 +281,6 @@ html.theme-abyssal-scarlet dialog.anomalous-gallery-viewer {
     to {
         transform: rotate(360deg);
     }
-}
-
-.theme-abyssal-scarlet #anomalous-scan-btn:hover svg {
-    filter: none;
-}
-
-.theme-abyssal-scarlet #anomalous-scan-btn.anomalous-radar-spinning {
-    color: #ff4d6d !important;
-    background: rgba(45, 10, 20, 0.85) !important;
-    border: 1px solid #dc143c !important;
-    box-shadow: none !important;
-}
-
-.theme-abyssal-scarlet #anomalous-scan-btn.anomalous-radar-spinning svg {
-    filter: none !important;
-}
-
-/* Abyssal Scarlet Mode overrides for Task 8 icon buttons (Sharp Borders & Inner Shadow) */
-.theme-abyssal-scarlet #anomalous-doctor-btn:hover {
-    color: #f43f5e !important;
-    background: rgba(55, 12, 22, 0.85) !important;
-    border: 1px solid #f43f5e !important;
-    box-shadow: none !important;
-}
-
-.theme-abyssal-scarlet #anomalous-assistant-btn:hover {
-    color: #a855f7 !important;
-    background: rgba(36, 12, 45, 0.85) !important;
-    border: 1px solid #a855f7 !important;
-    box-shadow: none !important;
 }
 
 .theme-abyssal-scarlet #anomalous-global-settings-btn:hover {

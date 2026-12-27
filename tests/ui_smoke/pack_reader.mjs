@@ -38,7 +38,7 @@ async function putPack(plugin) {
 export async function exercisePackReader(page, { rail, check }, plugin, origin) {
     const loc = selector => page.locator(selector);
     const id = await putPack(plugin);
-    await rail('#anomalous-ai-btn', 'ai');
+    await rail('#anomalous-ai-btn');
     await page.getByRole('button', { name: 'AI 能力与经验', exact: true }).first().click();
     await page.getByRole('tab', { name: '写词与经验', exact: true }).click();
     await loc(`.anomalous-ai-split-name[data-key="pack:${id}"]`).click();

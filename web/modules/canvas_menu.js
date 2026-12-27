@@ -32,7 +32,6 @@ import { handCanvasToAi } from './ui_ai_handoff.js';
 import { anomalousPrompt } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { openSettingsPage } from './ui_settings_page.js';
-import { RAIL_PAGES } from './ui_shell_rail.js';
 import { openQuickSearch } from './ui_quick_search.js';
 
 const item = (content, run) => ({ content, callback: () => void run() });
@@ -129,7 +128,7 @@ const NODE_ITEMS = {
 const CANVAS_ITEMS = {
     quickSearch: browser => [item(t('canvasMenuQuickSearch'), () => openQuickSearch(browser))],
     openPage: (browser) => {
-        const pages = RAIL_PAGES.map(({ page, labelKey }) => item(t(labelKey), () => browser()?.show({ page })));
+        const pages = (browser()?.rail.visiblePages() || []).map(({ page, labelKey }) => item(t(labelKey), () => browser()?.show({ page })));
         return [{ content: t('canvasMenuOpenPage'), has_submenu: true, submenu: { options: pages } }];
     },
     snapshotMark,

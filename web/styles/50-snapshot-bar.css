@@ -96,7 +96,7 @@
 
 .anomalous-snapshot-run { color: #1a1205; background: var(--amb-accent); font-weight: 600; white-space: nowrap; }
 
-.anomalous-recipe-body.is-saves .anomalous-wf-bar > :not(.anomalous-wf-saves-toggle, .anomalous-saves-title),
+.anomalous-recipe-body.is-saves .anomalous-wf-bar > :not(.anomalous-saves-title),
 .anomalous-recipe-body.is-saves .anomalous-recipe-move-strip,
 .anomalous-recipe-body.is-saves .anomalous-wf-list:not(.anomalous-saves-list),
 .anomalous-recipe-body:not(.is-saves) .anomalous-saves-list,

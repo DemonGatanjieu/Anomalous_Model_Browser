@@ -157,7 +157,7 @@ for (const [method, route] of [['POST', '/anomalous/delete_model'], ['POST', '/a
 for (const route of ['/anomalous/clear_cache', '/anomalous/activity']) assert.equal(post(sandbox, route, {}).body.status, 'ok', 'asked on its own by other pages: answered quietly');
 assert.deepEqual(get(sandbox, '/anomalous/gallery_images?page=1&limit=8').images, []);
 for (const route of ['/anomalous/ai_starters', '/anomalous/kept_images', '/anomalous/saves', '/anomalous/notebooks', '/anomalous/materials', '/anomalous/parameters',
-    '/anomalous/activity', '/anomalous/ai_tasks', '/anomalous/ai_callers', '/anomalous/rail_hints', '/anomalous/placement/check', '/anomalous/quick_index']) {
+    '/anomalous/activity', '/anomalous/ai_tasks', '/anomalous/ai_callers', '/anomalous/placement/check', '/anomalous/quick_index']) {
     const body = get(sandbox, route);
     assert.ok(body && typeof body === 'object' && !Array.isArray(body), route);
 }

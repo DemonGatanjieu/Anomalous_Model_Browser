@@ -43,8 +43,7 @@
     flex-shrink: 0;
 }
 #anomalous-header #anomalous-page-back:hover { background: rgba(var(--amb-ink-rgb), 0.13) !important; }
-#anomalous-header #anomalous-page-back[hidden],
-#anomalous-page-back:not([hidden]) ~ #anomalous-list-toggle:disabled { display: none !important; }
+#anomalous-header #anomalous-page-back[hidden] { display: none !important; }
 /* Docked, the models' search leaves no room for the title; the rail beside it names the page. */
 #anomalous-container.anomalous-docked[data-page="models"] #anomalous-page-back:not([hidden]) ~ .anomalous-page-title { display: none; }
 @media (pointer: coarse) {

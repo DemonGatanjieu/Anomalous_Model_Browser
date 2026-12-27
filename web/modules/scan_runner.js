@@ -17,23 +17,15 @@ import { updateDoctorBanner } from './ui_doctor_banner.js';
 import { onlineOrAsk } from './scan_connection.js';
 
 const POLL_MS = 2000;
-// The scan's radar: the rail's scan button, and its row in the rail's More (ui_rail_tools.js).
-export const SCAN_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><g class="anomalous-radar-sweep"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5" stroke-opacity="0.45"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></g></svg>`;
+// The scan's radar, on the models page's Scan button (ui_model_types.js).
+export const SCAN_ICON = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="anomalous-radar-sweep"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5" stroke-opacity="0.45"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></g></svg>`;
 
 let running = false;
 
-export function setScanButtonState(btn, isScanning) {
-    if (!btn) return;
-    const label = btn.querySelector('.anomalous-rail-label'); // the rail's word under the icon stays
-    btn.innerHTML = SCAN_ICON;
-    if (label) btn.append(label);
-    btn.classList.toggle('anomalous-radar-spinning', Boolean(isScanning));
-    btn.style.opacity = isScanning ? '0.85' : '1';
-    btn.style.animation = '';
-}
-
-function setActiveScanButtonState(isScanning) {
-    setScanButtonState(document.getElementById('anomalous-scan-btn'), isScanning);
+/** Shows a running scan: the radar on the models page's Scan button turns, the rail's Models wears a ring. */
+export function showScanRunning(on) {
+    document.getElementById('anomalous-scan-btn')?.classList.toggle('is-scanning', on);
+    document.getElementById('anomalous-models-btn')?.classList.toggle('is-scanning', on);
 }
 
 /** Whether a scan started here is still running (the page disables its buttons). */
@@ -143,7 +135,7 @@ export function showScanResult(owner, result) {
 export async function startScan(owner, options) {
     if (running) return null;
     running = true;
-    setActiveScanButtonState(true);
+    showScanRunning(true);
     try {
         const how = options.offline ? 'offline' : await onlineOrAsk(owner);
         if (!how) return null;
@@ -162,7 +154,7 @@ export async function startScan(owner, options) {
         return null;
     } finally {
         running = false;
-        setActiveScanButtonState(false);
+        showScanRunning(false);
     }
 }
 
@@ -185,11 +177,11 @@ export async function triggerDirectModelScan(model, triggerBtn = null, browserIn
         triggerBtn.style.pointerEvents = 'none';
         triggerBtn.style.opacity = '0.7';
     }
-    setActiveScanButtonState(true);
+    showScanRunning(true);
     updateScanProgress({ scanning: true, phase: 'preparing', total: 1, current: 0, filename: model.filename }, titleText);
 
     const resetBtn = () => {
-        setActiveScanButtonState(false);
+        showScanRunning(false);
         if (triggerBtn) {
             triggerBtn.classList.remove('anomalous-radar-spinning');
             if (triggerBtn.firstElementChild) {

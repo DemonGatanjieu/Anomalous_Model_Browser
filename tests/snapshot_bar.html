@@ -12,7 +12,7 @@ import { api } from '/scripts/api.js';
 import { translate as t } from '../web/modules/locales.js';
 import { MAX_RUNS } from '../web/modules/snapshot_plan.js';
 import { refreshGroup } from '../web/modules/snapshot_store.js';
-import { savesToggle } from '../web/modules/ui_saves_list.js';
+import { installSaves, refreshSaves, setSavesView } from '../web/modules/ui_saves_list.js';
 import { watchSaves } from '../web/modules/ui_snapshot_bar.js';
 
 // The real bar and Saves page. The browser sends no click to an element that left the page during the press,
@@ -122,9 +122,10 @@ try {
     const picture = filename => ({ filename, subfolder: '', type: 'output' });
     group.saves[0].pictures = [picture('one.png')];
     const owner = { recipeView: one('#page'), close() {}, show() {}, refreshRecipes() {} };
-    savesToggle(owner);
+    installSaves(owner);
     owner.savesOpen.add('k');
-    owner.savesToggle.click();
+    setSavesView(owner, true);
+    void refreshSaves(owner);
     await answered();
     const pageControls = all('.anomalous-saves-part button, .anomalous-saves-part input');
     const pageStayed = () => pageControls.every(node => node.isConnected);

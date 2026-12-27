@@ -1,18 +1,17 @@
 /**
  * Follows scans started anywhere (the scan page, a single model, another tab): shows their
- * progress and result, has the rail show the scan (its scan button turns into a spinner, or More
- * marks it while scan is under More: ui_rail_tools.js), and reloads the models when done. One
- * request every 3 s (GET /anomalous/scan_status: the folder at hand's scan with the whole-library
+ * progress and result, marks it on the rail's Models and on that page's Scan button
+ * (scan_runner.js showScanRunning), and reloads the models when done. One request every 3 s (GET /anomalous/scan_status: the folder at hand's scan with the whole-library
  * one in it), and none while the browser is closed with no scan running.
  */
 
 import { translate as t } from './locales.js';
 import { updateScanProgress, failScanProgress } from './scan_progress.js';
-import { fetchLastScan, isScanRunning, showScanResult } from './scan_runner.js';
+import { fetchLastScan, isScanRunning, showScanResult, showScanRunning } from './scan_runner.js';
 
 const POLL_MS = 3000;
 
-/** Starts polling; returns `isScanning()` for the rail: a scan seen running, or one this page is starting. */
+/** Starts polling; returns `isScanning()`: a scan seen running, or one this page is starting. */
 export function watchScans(owner) {
     let scanning = false;
     setInterval(async () => {
@@ -31,10 +30,10 @@ export function watchScans(owner) {
             if (active) updateScanProgress(active);
             if (active && !scanning) {
                 scanning = true;
-                owner.renderRailTools?.();
+                showScanRunning(true);
             } else if (!active && scanning) {
                 scanning = false;
-                owner.renderRailTools?.();
+                showScanRunning(false);
                 showScanResult(owner, await fetchLastScan());
                 owner.loadModels();
                 owner.onScanFinished?.();

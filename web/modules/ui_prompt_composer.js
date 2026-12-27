@@ -1,6 +1,6 @@
 /**
  * Where Prompt Studio is shown. Normally it is the browser's Prompts page (`owner.promptPanel`),
- * like any other page: the rail's Prompts entry, the 7 key, opening the browser with a text node
+ * like any other page: the rail's Prompts entry, the 5 key, opening the browser with a text node
  * selected and the other ways in all lead there. "Beside the canvas" moves it into a drawer
  * docked left or right of the canvas (remembered), resizable by its edge (double-click resets),
  * with the browser folded away; "Back to the window" returns it to the page, and Close or Esc

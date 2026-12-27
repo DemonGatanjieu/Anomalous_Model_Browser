@@ -321,7 +321,7 @@ back as they were when it opened, on Reset and on close.
 
 ## AD-032 — A first visit meets one button; the rest waits where it is looked for
 
-(The first-run card and the tour are gone since AD-041; the rest stands.)
+(The first-run card and the tour are gone since AD-041, the rail's "More" since AD-048; the rest stands.)
 
 Four places made a first visit heavy. The first-run card listed four numbered steps (the network, a Civitai
 key, the scan, the tour) before anything was pressed; it is one line and one button now, "Scan my models",
@@ -466,7 +466,7 @@ user's decision (which model to download, how much) says so, and the AI asks the
 
 The list never blocks a page, never opens by itself for someone who already used AMB, and is gone once done; it can be
 called back. Page tips and tours are not replaced: what a page needs explained belongs in the page's own words.
-Home shows the list, one box to draw from or hand to an AI (AD-044) and what the user has gathered (AD-045). The other tools have one place, "More" on the rail.
+Home shows the list, one box to draw from or hand to an AI (AD-044) and what the user has gathered (AD-045). The other tools are on the pages they belong to (AD-048).
 
 ## AD-042 — Handing something to the AI is always one box (where it opens: AD-046)
 
@@ -506,8 +506,8 @@ result worth keeping becomes an ordinary workflow card.
 Home's four large cards named four pages the rail names already, each with a sentence about its features. What AMB is for,
 keeping things and using them again, was said nowhere, and drafts, prompts and combos were behind "More", where only someone
 who knew of them looked. The cards are now six tiles of the user's own things, with how many and the latest few. An empty one
-says in a sentence how the first comes in, so it teaches exactly while it is needed. Model Check left Home: it is on the rail
-and shows itself when a workflow lacks a model. Prompts, combos and the library stay under "More" on the rail (AD-032).
+says in a sentence how the first comes in, so it teaches exactly while it is needed. Model Check left Home: it
+shows itself when a workflow lacks a model. Where the rest is: AD-048.
 
 ## AD-046 — The AI workbench is where the person is: in the window while it is open, beside the canvas when it is not
 
@@ -535,3 +535,19 @@ nothing until the user presses (the words that go with a LoRA the user swaps, an
 Where the wires say nothing or mislead (a wireless bus, a pack's own pipe), the user says it: a text box is marked positive,
 negative or to be left alone from the node's right-click menu, and the mark, kept in the workflow, goes before what AMB makes of
 it. That one door stands for the many readers of special nodes that are not written.
+
+## AD-048 — The rail is the places to go, always the same; everything else is on the page it belongs to
+
+Fourteen functions stood side by side on one level. Putting nine of them under "More", with pins, hid them without sorting
+them: a user had to know a name to look for it, and to manage which icons to keep. Two people's rails differed, so
+no guide or number key could say where something is.
+
+The rail now answers one question, where do I want to go: Home, Models, Gallery, Workflows, Prompts, Poses, the AI workbench.
+What one does, instead of goes to, is a button where it is needed: the scan on Models, Model Check on Workflows (and by itself
+over a canvas that lacks a model). Workflows, combos and saves are three ways to keep something for the canvas and were taken
+for one another, so they are three tabs of one page, each with half a sentence on what it keeps. Current node is empty without
+a node, so it opens from the node. The activity is on Home. Voices is the one entry that comes and goes, with the node pack it
+needs, and stands last so that no other place or key moves.
+
+There is nothing to arrange: no pins, no "More", no layout to choose. A new function gets a rail entry only when it is a place
+of its own that people go to on purpose; otherwise it goes on one of these pages. The pins kept in a browser are not read any more.

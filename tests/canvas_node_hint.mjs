@@ -109,17 +109,17 @@ test('canvas_node_hint classifies every node family and ignores multi-selection'
     assert.equal(shouldShowCanvasNodeHint({ page: 'prompts' }, 'prompts'), false);
 });
 
-test('header pill offers non-intrusive jump, lights rail dot, and returns cleanly to previous page + detail', async () => {
+test('header pill offers non-intrusive jump, lights the dot on Prompts, and returns cleanly to previous page + detail', async () => {
     const modal = document.createElement('div');
     modal.classList.add('visible');
     const rightGroup = document.createElement('div');
     const headerTools = document.createElement('div');
     rightGroup.appendChild(headerTools);
 
-    const assistantBtn = document.createElement('button');
-    assistantBtn.id = 'anomalous-assistant-btn';
-    assistantBtn.dataset.ambTooltip = '当前节点';
-    document.body.append(modal, rightGroup, assistantBtn);
+    const promptsBtn = document.createElement('button');
+    promptsBtn.id = 'anomalous-prompts-btn';
+    promptsBtn.dataset.ambTooltip = '提示词';
+    document.body.append(modal, rightGroup, promptsBtn);
 
     let currentPage = 'models';
     const detailModel = { filename: 'demo.safetensors', name: 'Demo' };
@@ -129,7 +129,7 @@ test('header pill offers non-intrusive jump, lights rail dot, and returns cleanl
         detailPanel: { style: { display: 'flex' } },
         currentDetailModel: detailModel,
         modelView: '',
-        currentShellPage: () => currentPage,
+        shownShellPage: () => currentPage,
         pageDisplayName: page => ({ models: '模型库', prompts: '提示词', assistant: '当前节点' }[page] || page),
         goTo(page) {
             owner.clearCanvasHintReturn?.();
@@ -152,7 +152,7 @@ test('header pill offers non-intrusive jump, lights rail dot, and returns cleanl
     assert.equal(pill.hidden, true);
     assert.equal(rightGroup.firstChild, pill);
 
-    // Selecting a LoRA node on the canvas shows the pill and lights the rail dot without changing pages.
+    // Selecting a LoRA node on the canvas shows the pill without changing pages; Prompts is not its page.
     const lora = makeLoraNode();
     fakeCanvas.selected_nodes = { [lora.id]: lora };
     fakeCanvas.onNodeSelected(lora);
@@ -162,15 +162,12 @@ test('header pill offers non-intrusive jump, lights rail dot, and returns cleanl
     assert.equal(pill.hidden, false);
     assert.equal(pill.querySelector('.anomalous-canvas-node-name').textContent, 'LoRA加载器');
     assert.equal(pill.querySelector('.anomalous-canvas-node-action').textContent, '词包 / 换模型');
-    assert.equal(assistantBtn.classList.contains('has-canvas-node'), true);
-    assert.match(assistantBtn.dataset.ambTooltip, /LoRA加载器/);
+    assert.equal(promptsBtn.classList.contains('has-canvas-node'), false);
 
-    // Clicking the pill jumps to Current node, hides the pill, clears the rail dot, and offers one-click return.
+    // Clicking the pill jumps to Current node, hides the pill, and offers one-click return.
     pill.onclick({ stopPropagation() {} });
     assert.equal(currentPage, 'assistant');
     assert.equal(pill.hidden, true);
-    assert.equal(assistantBtn.classList.contains('has-canvas-node'), false);
-    assert.equal(assistantBtn.dataset.ambTooltip, '当前节点');
 
     const returnBar = createCanvasHintReturnBar(owner, 'assistant');
     assert.ok(returnBar, 'return bar appears when entered via the canvas node pill');
@@ -193,10 +190,14 @@ test('header pill offers non-intrusive jump, lights rail dot, and returns cleanl
     await settle();
     assert.equal(pill.hidden, false);
     assert.equal(pill.querySelector('.anomalous-canvas-node-action').textContent, '去提示词工坊');
+    assert.equal(promptsBtn.classList.contains('has-canvas-node'), true);
+    assert.match(promptsBtn.dataset.ambTooltip, new RegExp(promptNode.title || promptNode.type));
 
-    // Box-selecting two nodes hides the pill cleanly.
+    // Box-selecting two nodes hides the pill cleanly, and the dot with it.
     fakeCanvas.selected_nodes = { [promptNode.id]: promptNode, [lora.id]: lora };
     fakeCanvas.onNodeSelected(lora);
     await settle();
+    assert.equal(promptsBtn.classList.contains('has-canvas-node'), false);
+    assert.equal(promptsBtn.dataset.ambTooltip, '提示词');
     assert.equal(pill.hidden, true);
 });

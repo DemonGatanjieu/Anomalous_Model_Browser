@@ -163,43 +163,15 @@
     filter: none;
 }
 
-#anomalous-scan-btn,
-#anomalous-doctor-btn,
-#anomalous-assistant-btn,
 #anomalous-global-settings-btn {
     color: var(--amb-text-muted) !important;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-#anomalous-scan-btn:hover,
-#anomalous-doctor-btn:hover,
-#anomalous-assistant-btn:hover,
 #anomalous-global-settings-btn:hover {
     color: var(--amb-text-main) !important;
     filter: none !important;
     background: rgba(var(--amb-ink-rgb), 0.08) !important;
-}
-
-.theme-abyssal-scarlet #anomalous-scan-btn:hover {
-    color: #ff4d6d !important;
-    filter: none !important;
-    background: rgba(220, 20, 60, 0.12) !important;
-}
-
-.theme-abyssal-scarlet #anomalous-doctor-btn {
-    color: var(--amb-c-crimson, #dc143c) !important;
-}
-
-.theme-abyssal-scarlet #anomalous-doctor-btn:hover {
-    filter: none !important;
-}
-
-.theme-abyssal-scarlet #anomalous-assistant-btn {
-    color: var(--amb-c-purple, #8b5cf6) !important;
-}
-
-.theme-abyssal-scarlet #anomalous-assistant-btn:hover {
-    filter: none !important;
 }
 
 .theme-abyssal-scarlet #anomalous-global-settings-btn {

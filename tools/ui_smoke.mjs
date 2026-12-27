@@ -267,13 +267,9 @@ async function exercise(page, origin, plugin, state) {
         if (!await page.evaluate(() => window.anomalousBrowserInstance.modal.classList.contains('visible'))) await loc('#anomalous-trigger-btn').click();
         await loc('#anomalous-container').waitFor();
     }
-    async function rail(id, pageId) {
+    async function rail(id) {
         await shell();
-        if (await loc(id).isVisible()) await loc(id).click();
-        else {
-            await loc('#anomalous-more-btn').click();
-            await loc('[data-rail-more="go:' + pageId + '"]').click();
-        }
+        await loc(id).click();
     }
     async function settings(name) {
         await shell();
@@ -312,15 +308,35 @@ async function exercise(page, origin, plugin, state) {
     for (const [name,id,target] of [
         ['home','home','#anomalous-home-panel'], ['models','models','#anomalous-grid'],
         ['gallery','gallery','#anomalous-gallery-panel'], ['workflows','notebook','.anomalous-nb-modal'],
-        ['model-check','doctor','#anomalous-doctor-panel'], ['ai','ai','#anomalous-ai-panel .anomalous-copilot-rail'],
+        ['prompts','prompts','#anomalous-prompt-panel'], ['ai','ai','#anomalous-ai-panel .anomalous-copilot-rail'],
     ]) {
         await step(name, async () => {
-            await rail('#anomalous-' + id + '-btn', name);
+            await rail('#anomalous-' + id + '-btn');
             await check(target);
         });
         if (name === 'models') await step('models/visibility', () => exerciseModelCover(page, check));
         if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
     }
+
+    // One rail entry for all that goes back on the canvas: its tabs, Model Check and the way back from it.
+    await step('workflows/tabs', async () => {
+        const lit = () => loc('#anomalous-rail [aria-current="page"]').evaluateAll(items => items.map(el => el.dataset.page).join());
+        await rail('#anomalous-notebook-btn');
+        for (const [name, target] of [['搭配','.anomalous-nb-container'],['存档','.anomalous-saves-list'],['工作流','.anomalous-wf-list.is-grid']]) {
+            await loc('.anomalous-page-tabs').getByRole('tab', {name, exact:true}).click();
+            await loc(target).filter({visible:true}).first().waitFor();
+            assert.equal(await loc('.anomalous-page-tabs [aria-selected="true"]').textContent(), name);
+            assert.equal(await lit(), 'recipes');
+            await check('.anomalous-nb-modal');
+        }
+        await loc('[data-workflows-check]').click();
+        await check('#anomalous-doctor-panel');
+        assert.equal(await lit(), 'recipes');
+        assert.equal(await loc('#anomalous-page-back').textContent(), '工作流');
+        await loc('#anomalous-page-back').click();
+        await loc('[data-workflows-check]').waitFor();
+        assert.equal(await loc('#anomalous-page-back').isVisible(), false);
+    });
 
     await step('ai/cards', () => exerciseCards(page, { rail, check }));
     await step('copilot/ask-first', async () => {
@@ -397,11 +413,11 @@ async function exercise(page, origin, plugin, state) {
             await exerciseContentRules(page, check, theme);
         });
         await step('gallery/visibility/' + theme, async () => {
-            await rail('#anomalous-gallery-btn', 'gallery');
+            await rail('#anomalous-gallery-btn');
             await exerciseGallery(page, check, theme);
             if (theme === 'dark') await exerciseGalleryVeils(page, check);
             if (theme === 'light') {
-                await rail('#anomalous-models-btn', 'models');
+                await rail('#anomalous-models-btn');
                 const before = page.viewportSize();
                 try {
                     await page.setViewportSize({ width: 390, height: 700 });
@@ -438,7 +454,8 @@ async function exercise(page, origin, plugin, state) {
         await page.reload({waitUntil:'domcontentloaded'});
         await ready();
         await shell();
-        await rail('#anomalous-scan-btn','scan');
+        await rail('#anomalous-models-btn');
+        await loc('#anomalous-scan-btn').click();
         await loc('#anomalous-scan-panel').getByText(present ? '已设置：要登录才能看的模型也能查。' : '没设置：部分模型要登录 Civitai 才能看。',{exact:true}).waitFor();
         await check('#anomalous-scan-panel');
     }
@@ -448,7 +465,7 @@ async function exercise(page, origin, plugin, state) {
     await step('settings/key/cleared-after-reload', () => afterReload(false));
     await step('narrow/home', async () => {
         await page.setViewportSize({width:640,height:820});
-        await rail('#anomalous-home-btn','home');
+        await rail('#anomalous-home-btn');
         await check('#anomalous-home-panel');
     });
     await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));

@@ -2,8 +2,8 @@
  * The models page's bars, first in the grid. The tab bar: All models (the cards), Tidy (with how
  * many things it found; models in the wrong folder and identical copies, `owner.modelView ===
  * 'tidy'`, ui_model_tidy.js) and Sources (where each model is downloaded, `'sources'`,
- * ui_model_sources.js), with the page-level Import button (ui_model_import.js) aligned at its
- * right end outside the tablist. Under All models, the type bar: one chip per models folder
+ * ui_model_sources.js), with the page-level Scan (ui_scan_page.js) and Import (ui_model_import.js)
+ * buttons aligned at its right end outside the tablist. Under All models, the type bar: one chip per models folder
  * (Checkpoint, LoRA, …) with its model count — a chip lists that whole folder, subfolders
  * included; a folder picked in the list narrows the grid to that folder alone, shown as a
  * crumb whose ✕ leads back to the whole type. What the bar's caller adds (ui_model_type_tools.js:
@@ -18,6 +18,7 @@
 
 import { translate as t } from './locales.js';
 import { scanIcon } from './scan_icons.js';
+import { SCAN_ICON } from './scan_runner.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { showModelTidy } from './ui_model_tidy.js';
 import { tidyCount } from './model_placement.js';
@@ -167,7 +168,7 @@ export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
     return bar;
 }
 
-/** The page's tabs (All models, Tidy with its count, Sources) plus the right-aligned Import action. */
+/** The page's tabs (All models, Tidy with its count, Sources) plus the right-aligned Scan and Import. */
 export function renderModelTabs(owner) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-model-tabs';
@@ -202,13 +203,22 @@ export function renderModelTabs(owner) {
         }
         list.appendChild(tab);
     }
+    const scan = document.createElement('button');
+    scan.type = 'button';
+    scan.id = 'anomalous-scan-btn';
+    scan.className = 'anomalous-model-type-chip anomalous-model-tabs-scan';
+    scan.classList.toggle('is-scanning', owner.isScanning());
+    scan.innerHTML = SCAN_ICON; // static markup only
+    scan.append(Object.assign(document.createElement('span'), { textContent: t('sidebarScan') }));
+    scan.title = t('modelsScanTip');
+    scan.onclick = () => owner.openScanPage();
     const importer = document.createElement('button');
     importer.type = 'button';
     importer.className = 'anomalous-model-type-chip anomalous-model-tabs-import';
     importer.textContent = t('importChip');
     importer.title = t('importChipTitle');
     importer.onclick = () => pickModelFiles(owner);
-    bar.append(list, importer);
+    bar.append(list, scan, importer);
     return bar;
 }
 

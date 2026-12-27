@@ -11,7 +11,7 @@ export async function exerciseCards(page, { rail, check }) {
     const title = () => side.locator('h3').textContent();
     const tab = name => page.getByRole('tab', { name, exact: true }).click();
     const saved = () => page.waitForResponse(answer => answer.url().endsWith('/anomalous/ai_blocks') && answer.request().method() === 'POST');
-    await rail('#anomalous-ai-btn', 'ai');
+    await rail('#anomalous-ai-btn');
     await page.getByRole('button', { name: 'AI 能力与经验', exact: true }).first().click();
     await row('picture').waitFor();
     assert.equal(await title(), '出图', 'the first way shows by itself');

@@ -642,17 +642,17 @@
     .anomalous-wfs-choices { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
 }
 
-.anomalous-wf-share {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
+.anomalous-wf-share { display: inline-flex; align-items: center; gap: 6px; }
 .anomalous-wf-share svg { flex: none; }
 
-@container (max-width: 540px) {
+/* Beside the canvas: the search has its own row, the buttons theirs (words alone, then signs alone). */
+@container (max-width: 700px) {
     .anomalous-wf-bar { flex-wrap: wrap; }
     .anomalous-wf-search { flex-basis: 100%; }
+    .anomalous-wf-count, .anomalous-wf-share svg { display: none; }
+}
+@container (max-width: 540px) {
+    .anomalous-wf-share svg { display: block; }
     .anomalous-wf-share { width: 32px; padding: 0; justify-content: center; }
     .anomalous-wf-share span { display: none; }
 }

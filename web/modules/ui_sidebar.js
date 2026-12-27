@@ -9,7 +9,6 @@ import { translate as t } from './locales.js';
 import { showUpdateGuide } from './ui_update_guide.js';
 import { AUDIO_USAGE_GUIDE, CURRENT_UPDATE_GUIDE } from './update_guide_data.js';
 import { createSettingsHub } from './ui_settings_hub.js';
-import { renderRailTools } from './ui_rail_tools.js';
 import { getActiveDomain } from './ui_domain_switcher.js';
 import { renderAudioSidebar } from './ui_audio_sidebar.js';
 import { createGallerySearchBar } from './ui_gallery.js';
@@ -105,9 +104,6 @@ export function createDOM() {
         const savedViewMode = localStorage.getItem('anomalous_view_mode') || 'compact';
         container.classList.add(`view-mode-${savedViewMode}`);
 
-        // Rail: pages, tools, settings. ui_rail_tools.js fills its tool slots below. Made before anything
-        // here writes keys of its own (bindShellMaximize, installShellNavigation's page reopened next time):
-        // it tells a browser new to Anomalous from an earlier version's by those keys (rail_pins.js).
         const rail = createShellRail(this);
         this.rail = rail;
         const brand = rail.root.querySelector('.anomalous-rail-brand');
@@ -115,7 +111,6 @@ export function createDOM() {
         this.modelsBtn = rail.items.get('models');
         this.galleryBtn = rail.items.get('gallery');
         this.nbBtn = rail.items.get('recipes');
-        this.sidebarActions = this.railTools; // tools used to sit under the list
 
         // List column: the model folders, or the characters on the audio pages.
         this.sidebarWrapper = panel('anomalous-sidebar-wrapper', '');
@@ -275,9 +270,7 @@ export function createDOM() {
             updateNoticeBtn,
             icons: SIDEBAR_ICONS,
         });
-        this.renderRailTools = () => renderRailTools(this, { settingsButton: settingsHubControl.button });
-        this.renderRailTools();
-        void rail.hydrate(); // Anomalous_TTS and, once, what an earlier version used
+        rail.foot.append(settingsHubControl.button);
 
         bindShellResize(container);
         bindDockResize(container);

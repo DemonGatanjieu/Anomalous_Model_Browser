@@ -1,4 +1,4 @@
-/** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view), the list, loading. Cards: ui_recipe_cards.js. */
+/** The Workflows page (Workflow Recipe catalog): its bar (search, filter, view, Model Check), the list, loading. Cards: ui_recipe_cards.js. */
 
 import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
@@ -9,11 +9,14 @@ import { openPopupMenu } from './ui_popup_menu.js';
 import { moveWorkflowMaterials, workflowMaterialCount } from './recipe_save.js';
 import { openShareDialog } from './ui_share.js';
 import { fetchParameterSetSignatures, showParameterSetCount } from './ui_param_set_keys.js';
-import { refreshSaves, savesToggle, setSavesView } from './ui_saves_list.js';
+import { installSaves, refreshSaves, setSavesView } from './ui_saves_list.js';
 import { attachRecipeDrop } from './ui_recipe_drop.js';
 
 // Share and import: a tray with an arrow out and an arrow in.
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V3M5 6l3-3 3 3M16 3v8M13 8l3 3 3-3"/><path d="M4 14v6h16v-6"/></svg>';
+
+// Model Check of the open canvas (ui_doctor.js): a stethoscope.
+const CHECK_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h-1a1 1 0 0 0-1 1v4.2a4.8 4.8 0 0 0 9.6 0V4.5a1 1 0 0 0-1-1h-1"/><path d="M9.3 13.5v1.3a4.7 4.7 0 0 0 9.4 0v-2.3"/><circle cx="18.7" cy="10.2" r="2.2"/></svg>';
 
 /**
  * A strip offering to move the whole workflows kept as materials (before stars made recipes)
@@ -76,7 +79,7 @@ function openFilterMenu(owner, anchor) {
     openPopupMenu(anchor, items);
 }
 
-/** The one row over the list: search, filter, count, view, share and import, save the canvas. */
+/** The one row over the list: search, filter, count, view, Model Check, share and import, save the canvas. */
 function buildWorkflowBar(owner) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-wf-bar';
@@ -119,7 +122,15 @@ function buildWorkflowBar(owner) {
     };
     showViewButton();
 
-    bar.append(savesToggle(owner), owner.savesTitle);
+    bar.append(installSaves(owner));
+
+    const check = appendText(bar, 'button', '', 'anomalous-wf-filter anomalous-wf-share');
+    check.type = 'button';
+    check.innerHTML = CHECK_ICON; // static markup only
+    const checkLabel = appendText(check, 'span', t('sidebarDoctor'));
+    check.title = t('workflowsCheckTip');
+    check.dataset.workflowsCheck = 'true';
+    check.onclick = () => owner.openDoctorPage();
 
     // Share and import (ui_share.js): share codes, workflow files, images, backups. Said in words (only its
     // icon in a narrow window, the words then its name), not ⇅.
@@ -143,7 +154,8 @@ function buildWorkflowBar(owner) {
         shareLabel.textContent = t('toolWorkflowTransferTitle');
         share.setAttribute('aria-label', shareLabel.textContent);
         save.textContent = `+ ${t('recipeSaveCurrent')}`;
-        if (owner.savesToggle) owner.savesToggle.textContent = t(owner.savesListOn ? 'savesListBack' : 'savesListToggle');
+        checkLabel.textContent = t('sidebarDoctor');
+        check.title = t('workflowsCheckTip');
         updateRecipeFilterControls(owner);
         if (owner.nbPanel?.style.display === 'flex' && !owner.recipeDetailView) {
             void (owner.savesListOn ? refreshSaves(owner) : owner.refreshRecipes());

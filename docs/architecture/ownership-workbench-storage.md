@@ -207,8 +207,7 @@
   `ui_review_console.js` is the author's hidden review console (Ctrl+Shift+Alt+G, five quick clicks on the version
   number, or `#amb-review` / `?amb_review=1`; loaded only then, styles `styles/64-review-console.css`): it rehearses
   the card on made-up tasks through the card's own drawing (`setAiFloatPreview`: a press on the card goes to the
-  console, nothing to the server, nothing kept in the browser), shows the rail of another kind of user
-  (`previewPins`, never kept), previews theme and language in `interface_settings.js`, and opens a few
+  console, nothing to the server, nothing kept in the browser), previews theme and language in `interface_settings.js`, and opens a few
   windows. `review_workbench.js` runs the six AI workbench scenes through
   the normal task, timeline, composer and Stage views. It owns scene selection, live progress, locale refresh and
   teardown. The preset's view scope closes its pending AI windows, menus and confirmations through

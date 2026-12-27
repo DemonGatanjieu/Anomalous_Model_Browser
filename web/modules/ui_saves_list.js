@@ -332,7 +332,6 @@ export function setSavesView(owner, on) {
     }
     if (on) closeSaveGallery(owner);
     owner.savesListOn = on;
-    owner.savesToggle.textContent = t(on ? 'savesListBack' : 'savesListToggle');
     owner.recipeView.classList.toggle('is-saves', on);
     if (on && shownKey()) owner.savesOpen.add(shownKey());
     if (on && owner.savesWanted) owner.savesOpen.add(owner.savesWanted);
@@ -422,27 +421,17 @@ function groupChanged(owner, key, group) {
     void refreshGuide(owner);
 }
 
-/** The Saves view opened for `key` (or the current canvas's saves): highlights Saves in the rail. */
+/** The Saves tab of Workflows, opened for `key` (or the current canvas's saves). */
 export function showSaves(key = '') {
     this.savesWanted = key || shownKey() || '';
     this.show({ page: 'saves' });
 }
 
-/** The bar's button between the workflow cards and the saves. */
-export function savesToggle(owner) {
+/** Once, with the page's bar: what the saves are kept in, and the line that counts them, which it returns. */
+export function installSaves(owner) {
     owner.savesOpen = new Set();
     owner.savesParts = new Map();
     owner.savesHeld = null;
-    owner.savesToggle = document.createElement('button');
-    owner.savesToggle.type = 'button';
-    owner.savesToggle.className = 'anomalous-wf-filter anomalous-wf-saves-toggle';
-    owner.savesToggle.textContent = t('savesListToggle');
-    owner.savesToggle.onclick = () => {
-        setSavesView(owner, !owner.savesListOn);
-        owner.markWorkspace?.(owner.savesListOn ? 'saves' : 'recipes');
-        // Back on the cards: one kept here may be new to them.
-        void (owner.savesListOn ? refreshSaves(owner) : owner.refreshRecipes());
-    };
     owner.savesTitle = document.createElement('span');
     owner.savesTitle.className = 'anomalous-saves-title';
     onSavesChange((key, group) => groupChanged(owner, key, group));
@@ -451,5 +440,5 @@ export function savesToggle(owner) {
             if (owner.savesOpen.has(part.item.key)) void openPart(owner, part);
         }
     });
-    return owner.savesToggle;
+    return owner.savesTitle;
 }

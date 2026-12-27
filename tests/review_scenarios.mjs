@@ -5,8 +5,7 @@ import assert from 'node:assert/strict';
 import {
     attentionKeys, dismissFloat, floatOutcome, floatState, liftDismissal, pickFloatAsk, shouldShowFloat,
 } from '../web/modules/ai_float_state.js';
-import { loadRailPins } from '../web/modules/rail_pins.js';
-import { REVIEW_SCENARIOS, applyPreviewAction, buildPreviewTask, railPreset } from '../web/modules/review_scenarios.js';
+import { REVIEW_SCENARIOS, applyPreviewAction, buildPreviewTask } from '../web/modules/review_scenarios.js';
 
 const NOW = 50_000;
 const KINDS = {
@@ -97,15 +96,4 @@ const reopened = act(buildPreviewTask('done', { now: NOW }), { type: 'inject_gat
 assert.equal(reopened.ended, null);
 assert.equal(floatState(reopened, NOW + 1).kind, 'gate');
 
-// The rail pins of a user, as rail_pins.js keeps them (read back unchanged), never kept here.
-const read = preset => loadRailPins({ getItem: key => (key === 'anomalous_rail_pins' ? JSON.stringify(preset) : null) });
-for (const mode of ['fresh', 'upgraded', 'full']) assert.deepEqual(read(railPreset(mode)), railPreset(mode), mode);
-assert.deepEqual(railPreset('fresh').pinned, ['home', 'models', 'gallery', 'recipes', 'doctor']);
-assert.deepEqual(railPreset('upgraded').pinned.slice(5), ['combos', 'prompts', 'ai', 'saves', 'scan']);
-assert.equal(railPreset('upgraded').seeded, 'upgraded');
-assert.equal(railPreset('full').pinned.length, 14);
-assert.ok(railPreset('full').pinned.includes('poses'));
-assert.ok(!railPreset('fresh').pinned.includes('poses'));
-assert.equal(railPreset('full').customized, true);
-
-console.log('review_scenarios: every rehearsal, the presses on the card and the rail users passed');
+console.log('review_scenarios: every rehearsal and the presses on the card passed');

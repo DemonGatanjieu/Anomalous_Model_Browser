@@ -25,9 +25,6 @@ export async function exercisePoses(page, { shell, check }) {
         await button('改姿势').click();
         await stage.locator('svg').waitFor();
     };
-    await loc('#anomalous-more-btn').click();
-    await loc('[data-rail-more="pin:poses"]').click();
-    await page.keyboard.press('Escape');
     await open();
     await check('.is-pose-picker');
     // Browse: nothing chosen yet; the column says what the pictures are for and offers no button.

@@ -35,7 +35,6 @@
 }
 
 .anomalous-rail-nav,
-.anomalous-rail-tools,
 .anomalous-rail-foot {
     display: flex;
     flex-direction: column;
@@ -83,7 +82,6 @@
 }
 
 .anomalous-rail-item,
-.anomalous-rail-tools button,
 .anomalous-rail-foot button {
     display: flex;
     flex-direction: column;
@@ -104,12 +102,6 @@
     padding: 7px 0 5px;
 }
 
-.anomalous-rail-tools button {
-    width: 52px;
-    gap: 3px;
-    padding: 7px 0 5px;
-}
-
 .anomalous-rail-foot button {
     width: 40px;
     height: 36px;
@@ -117,8 +109,7 @@
 }
 
 /* An entry's icon sits in a pill-sized box: the hover tint and the current page's pill take its shape. */
-.anomalous-rail-item > svg,
-.anomalous-rail-tools button > svg {
+.anomalous-rail-item > svg {
     position: relative;
     box-sizing: content-box;
     padding: 4px 13px;
@@ -126,13 +117,11 @@
     transition: background 0.15s ease;
 }
 
-.anomalous-rail-item:hover > svg,
-.anomalous-rail-tools button:hover > svg {
+.anomalous-rail-item:hover > svg {
     background: rgba(var(--amb-ink-rgb), 0.08);
 }
 
-.anomalous-rail-item:hover,
-.anomalous-rail-tools button:hover {
+.anomalous-rail-item:hover {
     color: var(--amb-text-main);
 }
 
@@ -150,19 +139,6 @@
 }
 
 .anomalous-rail-item.active .anomalous-rail-label {
-    font-weight: 600;
-}
-
-/* A tool whose page is open wears the same pill (older id rules set the tools' colours with !important). */
-#anomalous-rail .anomalous-rail-tools button.active {
-    color: var(--amb-current-text) !important;
-}
-
-.anomalous-rail-tools button.active > svg {
-    background: var(--amb-current-bg);
-}
-
-.anomalous-rail-tools button.active .anomalous-rail-label {
     font-weight: 600;
 }
 
@@ -187,14 +163,12 @@
     padding: 6px 0;
 }
 
-#anomalous-rail.is-tight .anomalous-rail-item,
-#anomalous-rail.is-tight .anomalous-rail-tools button {
+#anomalous-rail.is-tight .anomalous-rail-item {
     gap: 1px;
     padding: 2px 0 1px;
 }
 
-#anomalous-rail.is-tight .anomalous-rail-item > svg,
-#anomalous-rail.is-tight .anomalous-rail-tools button > svg {
+#anomalous-rail.is-tight .anomalous-rail-item > svg {
     padding-block: 2px;
 }
 
@@ -210,33 +184,14 @@
     padding: 2px 0;
 }
 
-/* Older id rules style these as bottom-bar buttons (with !important); the rail's look wins. */
-#anomalous-rail #anomalous-scan-btn {
-    width: 52px !important;
-    height: auto !important;
-    border-radius: 9px !important;
-}
-
-/* Their hover tinted and framed the whole button; in the rail only the icon's pill is tinted. */
-#anomalous-rail .anomalous-rail-tools button:hover {
-    border: none !important;
-    background: transparent !important;
-}
-
-/* An entry not pinned (rail_pins.js) stays in the rail, hidden; it is listed under More. */
-.anomalous-rail-item[hidden] {
+/* Voices without Anomalous_TTS. */
+.anomalous-rail-item[hidden],
+.anomalous-rail-sep[hidden] {
     display: none;
 }
 
-/* More (ui_rail_tools.js) wears the pill while the open page is under it (the tools' .active above). */
-#anomalous-more-btn {
-    position: relative;
-}
-
-/* A dot: something new on that page (the AI workbench while the AI works elsewhere), on its entry or on
-   More while the entry is under it. */
-.anomalous-rail-item.has-news::after,
-#anomalous-more-btn.has-news::after {
+/* A dot: something new on that page (the AI workbench while the AI works elsewhere). */
+.anomalous-rail-item.has-news::after {
     content: '';
     position: absolute;
     top: 6px;
@@ -248,13 +203,8 @@
     box-shadow: 0 0 0 2px var(--amb-bg-panel, #16161a);
 }
 
-/* Calm accent dot on Current node / Prompts when a single canvas node is selected while viewing another page. */
-#anomalous-rail .anomalous-rail-tools button {
-    position: relative;
-}
-
-.anomalous-rail-item.has-canvas-node::after,
-#anomalous-rail .anomalous-rail-tools button.has-canvas-node::after {
+/* Calm accent dot on Prompts while the node selected on the canvas is one that page edits. */
+.anomalous-rail-item.has-canvas-node::after {
     content: '';
     position: absolute;
     top: 6px;
@@ -266,8 +216,8 @@
     box-shadow: 0 0 0 2px var(--amb-bg-panel, #16161a);
 }
 
-/* A scan runs while scan is under More: a small turning ring at the icon's other corner. */
-#anomalous-more-btn.is-scanning::before {
+/* A scan runs: a small turning ring at the other corner of Models. */
+.anomalous-rail-item.is-scanning::before {
     content: '';
     position: absolute;
     top: 5px;
@@ -281,129 +231,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #anomalous-more-btn.is-scanning::before { animation: none; }
-}
-
-/* More's menu (ui_rail_more.js): the popup menu's panel (28-workflows.css, loaded after this file: hence both
-   classes) beside the rail, as tall as the window allows; each row a page or tool, the pin at its right. */
-.anomalous-popup-menu.anomalous-rail-more-menu {
-    width: 340px;
-    max-width: calc(100vw - 16px);
-    max-height: calc(100vh - 16px);
-}
-
-.anomalous-rail-more-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-}
-
-.anomalous-rail-more-go {
-    flex: 1;
-    min-width: 0;
-    gap: 10px;
-}
-
-.anomalous-rail-more-go.is-current {
-    background: var(--amb-current-bg);
-}
-
-.anomalous-rail-more-icon {
-    display: flex;
-    flex-shrink: 0;
-    color: var(--amb-text-muted);
-}
-
-.anomalous-rail-more-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.anomalous-rail-more-go.is-current .anomalous-rail-more-icon {
-    color: var(--amb-current-text);
-}
-
-.anomalous-rail-more-go.is-scanning .anomalous-radar-sweep {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-    animation: anomalous-radar-spin 1.4s linear infinite;
-}
-
-.anomalous-rail-more-go.is-scanning .anomalous-popup-menu-note {
-    color: var(--amb-ok);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .anomalous-rail-more-go.is-scanning .anomalous-radar-sweep { animation: none; }
-}
-
-.anomalous-rail-more-dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-left: 6px;
-    border-radius: 50%;
-    background: var(--amb-ok);
-    vertical-align: middle;
-}
-
-.anomalous-rail-more-pin {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: none;
-    border-radius: var(--amb-radius-control);
-    background: transparent;
-    color: var(--amb-text-dim);
-    cursor: pointer;
-}
-
-.anomalous-rail-more-pin:hover {
-    background: var(--amb-bg-card-hover);
-    color: var(--amb-text-main);
-}
-
-/* Pinned: the pin filled, in the current entry's colour. */
-.anomalous-rail-more-pin[aria-checked="true"] {
-    color: var(--amb-current-text);
-}
-
-.anomalous-rail-more-pin[aria-checked="true"] svg {
-    fill: currentColor;
-}
-
-.anomalous-rail-more-foot {
-    margin-top: 4px;
-    padding-top: 4px;
-    border-top: 1px solid var(--amb-border);
-}
-
-.anomalous-rail-more-reset {
-    width: 100%;
-    padding: 7px 10px;
-    border: none;
-    border-radius: var(--amb-radius-control);
-    background: transparent;
-    color: var(--amb-text-muted);
-    font-size: 12.5px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.anomalous-rail-more-reset:hover {
-    background: var(--amb-bg-card-hover);
-    color: var(--amb-text-main);
-}
-
-.anomalous-rail-more-go:focus-visible,
-.anomalous-rail-more-pin:focus-visible,
-.anomalous-rail-more-reset:focus-visible {
-    outline: 2px solid var(--amb-link);
-    outline-offset: -2px;
+    .anomalous-rail-item.is-scanning::before { animation: none; }
 }
 
 /* List column: beside the page, or gone when closed. It also steps aside while a workspace
@@ -484,11 +312,8 @@
     min-width: 0;
 }
 
-/* Looks like the other header buttons; greyed out on pages without a list. */
-#anomalous-header #anomalous-list-toggle:disabled {
-    opacity: 0.3;
-    cursor: default;
-}
+/* Gone on pages without a list (the header's skin sets its buttons' display with !important). */
+#anomalous-header #anomalous-list-toggle:disabled { display: none !important; }
 
 .anomalous-page-title {
     overflow: hidden;
@@ -497,6 +322,31 @@
     font-weight: 600;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* Workflows, Combos, Saves in place of the title (ui_workflow_tabs.js); the open one wears the rail's pill. The
+   header's skin sets its buttons with !important (08-theme-gallery-overrides.css), so these do too. */
+.anomalous-page-tabs {
+    display: flex;
+    gap: 2px;
+}
+
+.anomalous-page-tabs[hidden] { display: none; }
+
+#anomalous-header .anomalous-page-tabs button {
+    padding: 0 12px !important;
+    border-color: transparent !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    font-size: 13px !important;
+}
+
+#anomalous-header .anomalous-page-tabs button:hover { background: rgba(var(--amb-ink-rgb), 0.08) !important; }
+
+#anomalous-header .anomalous-page-tabs button[aria-selected="true"] {
+    background: var(--amb-current-bg) !important;
+    color: var(--amb-current-text) !important;
+    font-weight: 600;
 }
 
 /* A narrow window: the page title gives way (…) before any button does, so × stays in reach. Below 560px
@@ -600,6 +450,17 @@
     #anomalous-header button.anomalous-canvas-node-pill {
         max-width: 148px;
     }
+}
+
+/* Beside the canvas: three tabs and the pill do not fit next to each other; the other pages keep the pill. */
+@container (max-width: 660px) {
+    #anomalous-header .anomalous-page-tabs button { padding: 0 7px !important; }
+    :is([data-page="recipes"], [data-page="combos"], [data-page="saves"]) #anomalous-header button.anomalous-canvas-node-pill { display: none !important; }
+}
+
+@container (max-width: 500px) {
+    #anomalous-header .anomalous-page-tabs { gap: 0; }
+    #anomalous-header .anomalous-page-tabs button { padding: 0 5px !important; font-size: 12px !important; }
 }
 
 @container (max-width: 560px) {

@@ -155,7 +155,6 @@ async function createHarness() {
         './ui_gallery.js': { loadGalleryImages: noop, refreshGalleryImages: noop, showGallerySelectMode: noop },
         './ui_model_history.js': { showGeneratedGallery: noop, loadAssistantHistory: noop, loadWorksStrip: noop },
         './notebook_canvas.js': { sendNotebookToCanvas: () => calls.push('sendNotebookToCanvas') },
-        './ui_rail_more.js': { closeRailMore: noop },
         './ui_ai_float.js': { setAiFloatBrowserOpen: noop },
         './ui_node_assistant.js': { initAssistantPanel: noop, diagnoseNode: noop, openCurrentNode: noop, openLoraInsertionPicker: noop },
         './ui_node_model_picker.js': { _openGalleryReplacer: noop, findModelComboWidget: () => null },

@@ -82,7 +82,6 @@ export function createSettingsHub(owner, {
 
     const refreshLanguageUi = () => {
         updateLangClass();
-        owner.renderRailTools?.();
         settingsBtn.setAttribute('aria-label', t('sidebarSettings'));
         settingsBtn.setAttribute('data-amb-tooltip', t('sidebarSettings'));
         owner.refreshShellLanguage?.();

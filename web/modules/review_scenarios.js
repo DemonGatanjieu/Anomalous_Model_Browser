@@ -1,14 +1,12 @@
 /**
  * What the review console (ui_review_console.js) rehearses, without DOM. AI tasks shaped as
  * api/ai_tasks.py keeps them, one for each state of the canvas card, shown through the card's own rules
- * and drawing (ai_float_state.js, ui_ai_float.js); what a press on the card does to such a task, so the
- * rehearsal goes on with no server; and the rail pins of a new, an upgraded or a full user (rail_pins.js),
- * shown and never kept. A task's words stand for an AI's own (its name, its question and options), so they
+ * and drawing (ai_float_state.js, ui_ai_float.js); and what a press on the card does to such a task, so the
+ * rehearsal goes on with no server. A task's words stand for an AI's own (its name, its question and options), so they
  * are here in both languages, beside the task they belong to.
  */
 
 import { gateOf } from './ai_float_state.js';
-import { CORE_RAIL_ENTRIES, OPTIONAL_RAIL_ENTRIES } from './rail_pins.js';
 
 /** The rehearsals, in the console's order: `group` live (the AI at work), action (waits on the user), other. */
 export const REVIEW_SCENARIOS = Object.freeze([
@@ -17,7 +15,6 @@ export const REVIEW_SCENARIOS = Object.freeze([
     ['paused', 'other'], ['done', 'other'], ['error', 'other'], ['chat_only_quiet', 'other'], ['chat_only_gate', 'other'],
 ].map(([id, group]) => Object.freeze({ id, group, labelKey: `reviewScene_${id}` })));
 
-const UPGRADED_PINS = ['combos', 'prompts', 'ai', 'saves', 'scan']; // what an earlier version's user had used
 const RUN_STEPS = 20;
 
 const WORDS = {
@@ -162,13 +159,4 @@ export function applyPreviewAction(task, action, { locale = 'zh', now = Date.now
     default:
         return said(null);
     }
-}
-
-/** The rail pins of a user: 'fresh' (core only), 'upgraded' (what an earlier version's user used), 'full' (every entry). */
-export function railPreset(mode) {
-    const extra = mode === 'full' ? OPTIONAL_RAIL_ENTRIES : mode === 'upgraded' ? UPGRADED_PINS : [];
-    return {
-        version: 1, pinned: [...CORE_RAIL_ENTRIES, ...OPTIONAL_RAIL_ENTRIES.filter(id => extra.includes(id))],
-        seeded: mode === 'upgraded' ? 'upgraded' : 'fresh', hintsApplied: true, customized: mode === 'full', ttsAutoPinned: false,
-    };
 }

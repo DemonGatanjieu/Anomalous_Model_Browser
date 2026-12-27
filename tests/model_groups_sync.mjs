@@ -43,6 +43,7 @@ test('model_type_labels unifies naming, multi-root matching, and counting', () =
         hideAllPanels() {},
         renderSidebar() {},
         loadModels() {},
+        isScanning: () => true,
     };
     assert.equal(modelListUrl(owner), '/anomalous/type_models?group=text_encoders');
     const tabsBar = renderModelTabs(owner);
@@ -51,6 +52,8 @@ test('model_type_labels unifies naming, multi-root matching, and counting', () =
     assert.equal(tablist.querySelectorAll('[role="tab"]').length, 3);
     const importBtn = tabsBar.querySelector('.anomalous-model-tabs-import');
     assert.ok(importBtn && !tablist.contains(importBtn), 'Import action sits in the tab bar outside role="tablist"');
+    const scanBtn = tabsBar.querySelector('.anomalous-model-tabs-scan');
+    assert.ok(scanBtn && !tablist.contains(scanBtn) && scanBtn.classList.contains('is-scanning'), 'Scan sits beside Import and shows a running scan');
 
     const bar = renderTypeBar(owner, 5);
     assert.equal(bar.querySelectorAll('.anomalous-model-type-chip').length, 1);

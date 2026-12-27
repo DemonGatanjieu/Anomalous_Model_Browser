@@ -82,7 +82,6 @@
     min-width: 0;
     padding: 18px 18px 24px;
     scrollbar-width: thin;
-    background: var(--amb-rv-paper);
     overflow-y: auto;
     clip-path: inset(0);
 }

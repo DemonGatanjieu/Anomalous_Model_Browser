@@ -16,11 +16,26 @@
     min-width: 0;
 }
 
+.anomalous-model-tabs-scan,
 .anomalous-model-tabs-import {
-    margin-inline-start: auto;
     align-self: center;
     flex-shrink: 0;
     height: 26px;
+}
+
+.anomalous-model-tabs-scan { margin-inline-start: auto; }
+
+/* A scan runs: its radar turns inside the icon. */
+.anomalous-model-tabs-scan.is-scanning { color: var(--amb-ok); }
+
+.anomalous-model-tabs-scan.is-scanning .anomalous-radar-sweep {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: anomalous-radar-spin 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .anomalous-model-tabs-scan.is-scanning .anomalous-radar-sweep { animation: none; }
 }
 
 .anomalous-model-tab {
@@ -40,9 +55,10 @@
     cursor: pointer;
 }
 
-/* A narrow window: the three tabs and Import stay on one line, a little tighter. */
+/* A narrow window: the three tabs, Scan and Import stay on one line, a little tighter. */
 @container (max-width: 560px) {
     .anomalous-model-tab { padding-inline: 9px; }
+    .anomalous-model-tabs-scan,
     .anomalous-model-tabs-import { padding-inline: 9px; font-size: 12px; }
 }
 

@@ -403,7 +403,6 @@ const EMPTY = {
     '/anomalous/materials': { status: 'success', materials: [], total: 0, page: 1, pages: 1, tags: [] },
     '/anomalous/materials/by_node_type': { status: 'success', materials: [] },
     '/anomalous/activity': { entries: [] },
-    '/anomalous/rail_hints': { combos: false, prompts: false, ai: false, saves: false, assistant: false, scan: false },
     '/anomalous/lora_info': { text_encoder: true },
     '/anomalous/model_covers': { custom: false, civitai: '' },
     '/anomalous/recipe_history': { status: 'success', versions: [] },

@@ -1,8 +1,7 @@
 /**
  * The home page: the box to draw from, or to hand to an AI (ui_home_draw.js); while it is not done, the getting-started
  * list (ui_first_steps.js); the shelf of what the user has gathered (ui_home_shelf.js); one quiet footer line (that list
- * again, help and feedback: the settings page's Help tab, star); and the latest activity. Every other page is in the
- * rail's More. Rendered again on each visit so text follows the language.
+ * again, help and feedback: the settings page's Help tab, star); and the latest activity. Rendered again on each visit so text follows the language.
  */
 
 import { openRepoPage } from './feedback.js';

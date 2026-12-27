@@ -113,7 +113,7 @@
   each and sharing the list column: Characters (shell page `voices`), Voice-over (shell
   page `script`) and Audio (shell page `audio-gallery`, `ui_audio_gallery.js`).
   `ui_shell_nav.js` keeps the rail on Voices and reopens the view used last, from the
-  rail and from the 9 key; the rail stays within the nine number keys.
+  rail and from the 8 key; the rail stays within the nine number keys.
   `ui_audio_studio.js` owns the Characters view: the character cards (laid out like a profile: cover, name big,
   version under it, one line of facts, plain buttons, voices as thin-line rows), preview playback,
   tag copying, dragging a card header onto a node through the shared `bindMaterialDrag`
@@ -202,26 +202,23 @@
   `headerTools` is a page's own slot in the header, shown on that page: the AI page's side switch)
   and puts the model folder column in the list column (`ui_folder_list.js`: the folders of the
   type the chips show, counts with subfolders, 📂 to open one in Explorer). `ui_shell_rail.js` owns the left icon rail: one
-  entry per page, the tool slots and the settings slot; the current page, or the tool whose page is open,
-  wears an accent pill. It also owns which entries show: `rail_pins.js` is that state without DOM (localStorage
-  `anomalous_rail_pins`): Home, Models, Gallery, Workflows and Model Check always; the other pages and tools only
-  when pinned, else listed under More (`ui_rail_more.js`, a menu beside the rail with a pin per row). A browser new
-  to Anomalous starts with the core only; one that ran an earlier version (its localStorage keys, read before the
-  window writes its own) keeps what it used, also from disk once (`api/rail_hints.py`, `GET /anomalous/rail_hints`:
-  one file of each kind, read only, no folder created); Voices comes on when Anomalous_TTS is installed. Once the
-  user pins or unpins, nothing decides for them again. The number keys and Home's voice card follow what shows;
-  an open page under More lights More instead. `ui_shell_nav.js` owns page
+  entry for each place to go, always the same seven (docs/decisions AD-048), Voices after them only while
+  Anomalous_TTS is installed, and the settings slot; the current page wears an accent pill, and a page without an entry
+  (Combos, Saves, Model Check, the scan, the activity) lights the one it belongs to (`RAIL_OF`, `ui_shell_nav.js`).
+  `ui_workflow_tabs.js` is the three tabs (Workflows, Combos, Saves) the header shows in place of the title on those
+  pages. `ui_shell_nav.js` owns page
   navigation (`goTo`): the domain each page needs, which pages have a list and whether
   it is open (remembered per page; closed and overlaying below 760 px), the header's
-  page title, the way back before it (to Home from a page one of Home's own buttons opened; to the page before from the
+  page title, the way back before it (to Home from a page one of Home's own buttons opened; to the page Model Check, the
+  scan or the activity belongs to; to the page before from the
   poses where they fold the rail away), and the page reopened next time. `canvas_node_hint.js` (pure node capability
   classification, ignoring multi-selection) and `ui_canvas_node_hint.js` (header discovery
-  pill, calm accent dot on the matching rail icon, and one-click return strip inside Current
+  pill, calm accent dot on the rail's Prompts for a node it edits, and one-click return strip inside Current
   node / Prompt Studio) let users notice and jump to a selected canvas node while AMB stays
   open on another page without stealing focus. `ui_home.js` owns the home page (the box to draw from, the getting-started list while it lasts, the shelf,
   and one quiet footer line: the list again, help and feedback (the settings page's Help tab), star; model files dropped on Home are imported, bound once on its panel in `ui_sidebar.js`). `ui_home_draw.js` draws that box (「想画什么？」, styles `89-home-draw.css`): the words, what draws them, the run and its pictures; `draw_here.js` does it with no DOM: the user's words on a graph of its own (never the open canvas), translated when the model reads English only, queued, followed, and its pictures read from ComfyUI's history; it keeps what draws in this browser and the rest for the page's life. `api/draw_here.py` lists the main models one of AMB's one-pass examples suits and gives that example on one of them (`tests/home_draw.mjs`, `tests/test_draw_here.py`). `ui_home_shelf.js` is the shelf 「我攒下的」 (styles `90-home-shelf.css`): six tiles with a count and the latest few of what the user gathered, read in one go from `api/shelf.py`, which asks each store for its newest and reads only those files (`tests/test_shelf.py`, `tests/home_shelf.mjs`). `ui_shell_frame.js` owns dragging, resizing and keeping the
-  floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too), a page borrowing the full window for a while (`holdFullWindow`, the pose editor: put back as it was, remembered nowhere) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the rail's scan
-  button, the progress panel and the model reload afterwards: one GET /anomalous/scan_status every 3 s (the folder at hand's
+  floating window on screen, the docked window's width (dragged at its right edge; the limits are in the CSS), the full-window button (double-click on the header too), a page borrowing the full window for a while (`holdFullWindow`, the pose editor: put back as it was, remembered nowhere) and the move between the three (`morphFrame`: laid out once, only the picture moves; the window and pages coming and going are `styles/51-shell-motion.css`); `ui_scan_watch.js` polls scan status for the mark on the rail's Models
+  and the Scan button of that page, the progress panel and the model reload afterwards: one GET /anomalous/scan_status every 3 s (the folder at hand's
   scan with the whole-library one under "global"; without a folder, the whole-library scan alone), none while the
   browser is closed and no scan runs.
   The activity log (docs/decisions AD-018): `api/activity_log.py` keeps the entries
@@ -269,7 +266,6 @@
   the browser's language, the environment folded at the end when attached (versions and
   hardware only, never a path or ComfyUI's command line), or copies the environment, and
   `openRepoPage()` opens the project page for a Star (on a press only; nothing is fetched);
-  `ui_rail_tools.js` owns the rail's tool buttons (doctor, then saves, current node and scan when pinned, then More; drawn again on each change of the rail);
   `ui_browser_navigation.js` owns shared panel hiding/cleanup and workspace return,
   including Esc on the workspace panel (`nbPanel`, below the header and right of the
   rail; the list column steps aside while it is open); `ui_key_guard.js` keeps Ctrl+Enter typed

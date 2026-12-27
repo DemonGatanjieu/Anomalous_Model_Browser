@@ -2,11 +2,12 @@
 
 ## Unreleased
 
+- **左边只剩七个地方**：主页、模型、图库、工作流、提示词、姿势、AI 工作台，谁的电脑上都一样，不用再挑哪个钉在左边。「更多」没有了，功能一个没少，都放到用得着它的那一页：「搭配」和「存档」是工作流页顶上的标签，「模型检查」是工作流页上面的按钮，「扫描模型」在模型页最上面，「当前节点」选中节点就出来，记录在主页最下面。装了 Anomalous_TTS 的，最后多一个「角色语音」。数字键 1–7 按新的顺序走。以前钉在左边的不再起作用。
 - **新手只看一张「起步清单」**：以前新手引导有六套，各说各的，现在只剩主页最上面这一张：看看电脑、认一遍模型、打开一个能跑的工作流、给 AI 配上经验卡、出第一张图。每一步看实际发生了什么自动打勾，可以一项项点，也可以点「让 AI 帮我做完」，AI 照着走，要你拿主意才停下来问一句；没连过 AI 的话，画布旁会先教你怎么连。办完就没有了，想再看，主页最下面一行和设置「备份与帮助」里能打开。用过 AMB 的人不会突然看到它。
 - **主页写一句就能画**：主页最上面多了「想画什么？」。写一句，中文也行，点「直接画」，图就出在下面，不用连 AI，也不用懂画布。用哪个模型能换，也能用自己存过的工作流。满意了点「存起来下次用」。想让 AI 来，同一句话点「交给 AI」。
 - **草稿到出图，一条路走到底**：「想画什么？」的框里能放一张草稿，写一句，图就照着它的构图画出来，不用自己接线，画布空着也行。草稿可以是你自己的图，也可以让 AI 先画一张。在控制素材库里选中草稿，点「写一句，照它画」也会到这里。
 - **主页看得到自己攒了什么**：四张介绍功能的大卡换成「我攒下的」六格：草稿和姿势、提示词、模型、搭配、工作流、出过的图。每格有数量和最近几张小图，点开就能再用；还没有的那格，写着第一件怎么来。点进去以后，标题左边有「← 主页」，一点就回来，还停在刚才的地方。
-- **主页清爽了**：别的工具都在左边图标栏的「更多」里，不再重复列一遍；「跑我存的预设」搬到了工作流页。
+- **主页清爽了**：别的工具都在自己那一页里，主页不再重复列一遍；「跑我存的预设」搬到了工作流页。
 - **AI 工作台现在能直接在里面干活**：左边是任务，右边是对话，像聊天软件一样。点一个任务，就在窗口里打开，不再关掉窗口跳到画布旁。想看着画布，点「到画布旁」，同一个任务在画布右边接着看；点变大又回到窗口里。任务按今天、昨天、更早分好，带小图，多了还能搜名字。单独的全屏模式拿掉了，这一页就是它。
 - **开新任务，不用先想好写什么**：原来只有一个空框，AI 能做什么全藏着。现在框下面八张小卡片直接写明：照我说的出图、改一张图、放大变清楚、再出几张同款、用我的工作流跑一批、问问我的模型、发剧本配音、隐私出图。点一张，话就替你写好了，能改。最近出的图排成一行，点一张就带上。框里多了「我的模型和工作流」：开头就能指定用你自己的哪个模型、LoRA、搭配或工作流。
 - **挑东西给 AI，点一下就行**：「给 AI 的素材」窗口里，点一张卡片就带上，再点一下放下，不用再找小圆圈。右边一栏列着「这次带上的」，每样下面写一句让 AI 用它做什么。想看清楚点「详情」。模型都写名字，不再摆文件名；工作流和工作流页是同一张封面。
@@ -72,7 +73,8 @@
 - **One sentence on Home makes a picture**: "What shall we draw?" is now at the top of Home. Write a sentence in any language, press "Draw it", and the picture comes out below, with no AI app and no canvas to know. Change the model, or use a workflow you saved. Press "Keep for next time" when you like it. For an AI, the same sentence goes with "Hand to AI".
 - **From a draft to the picture, all the way**: Put a draft into the box on Home, write a sentence, and the picture follows its layout: nothing to wire, even with an empty canvas. The draft is a picture of your own, or one the AI draws first. In the Control Library, "Write a line and draw" on a draft leads there too.
 - **Home shows what you have gathered**: The four cards about features are now six tiles of your own things: drafts and poses, prompts, models, combos, workflows, pictures made. Each has a count and the latest few, one press from being used again; an empty one says how the first comes in. The page it opens has "← Home" before its title, back to where you were.
-- **A calmer Home**: The other tools are under "More" on the rail and no longer listed twice; "Run my preset" moved to the Workflows page.
+- **Seven places on the left**: Home, Models, Gallery, Workflows, Prompts, Poses and the AI workbench, the same for everybody, with nothing to pin any more. "More" is gone and no function with it; each is on the page where you need it: Combos and Saves are tabs at the top of Workflows, Model Check is a button there, Scan models is at the top of Models, Current node comes with the node you select, and the activity is at the foot of Home. With Anomalous_TTS installed, Voices comes last. The keys 1–7 follow the new order. What you had pinned no longer applies.
+- **A calmer Home**: The other tools are on their own pages and no longer listed twice; "Run my preset" moved to the Workflows page.
 - **The AI workbench is a place to work now**: Your tasks at the left, the conversation at the right, as in a chat app. Press a task and it opens right there; AMB's window no longer closes and jumps to the canvas. To watch the canvas, press "Beside the canvas" and the same task goes on there; the bigger button brings it back. Tasks are sorted by day, each with a small picture, and can be found by name. The separate full screen is gone: this page does its job.
 - **Start a task without knowing what to write**: There was one empty box, and what an AI can do was hidden. Now eight small cards under it say so: draw what I describe, change a picture, enlarge and sharpen, more like this one, run a batch of my workflows, ask about my models, voice a script, draw privately. Press one and the sentence is written for you to change. Your newest pictures stand in a row, one press to bring along. "My models and workflows" in the box says from the start which model, LoRA, combo or workflow of yours to use.
 - **One press to give the AI something**: In "Materials for the AI" a press on a card takes it along and another puts it back: no small circle to find. The column at the right lists what is going, each with a line for what the AI should do with it; "Details" shows a thing in full. Models go by name, not by file, and a workflow has the cover it has on the Workflows page.
