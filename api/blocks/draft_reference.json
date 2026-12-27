@@ -4,8 +4,8 @@
   "rank": 2,
   "short": "MOSS looks at a draft",
   "title": {
-    "zh": "拿草稿当参考（MOSS）",
-    "en": "A draft as reference (MOSS)"
+    "zh": "拿草稿当参考（MOSS，Beta）",
+    "en": "A draft as reference (MOSS, beta)"
   },
   "about": {
     "zh": "MOSS 看着草稿画：姿势、位置和道具照着来，画面从头画。草稿带坐标框时一起写进提示词。",
@@ -14,7 +14,7 @@
   "guide": {
     "zh": {
       "what": "让 MOSS 参考草稿的构图，自己重新画。",
-      "fits": "异常片场的灰色人物、上了颜色的道具，想要更自然的成图。",
+      "fits": "词写全、加了坐标框，姿势还是说不清的时候。",
       "canvas": "把正向提示词换成能看图的节点，接上草稿；出图尺寸跟着草稿的比例走。",
       "needs": "MOSS-Image 模型，和带 MOSS 节点的新版 ComfyUI。",
       "steps": ["灰色人偶、彩色道具", "照着摆法重新画"],
@@ -22,7 +22,7 @@
     },
     "en": {
       "what": "Lets MOSS follow the draft's layout and paint it anew.",
-      "fits": "Grey figures from Anomalous Stage, props in their colours, a more natural picture.",
+      "fits": "Full words and boxes are there, and the pose still cannot be said.",
       "canvas": "The positive prompt becomes a node that sees the draft; the size takes the draft's shape.",
       "needs": "A MOSS-Image model and a ComfyUI new enough to have its nodes.",
       "steps": ["Grey figure, coloured prop", "Painted anew, same layout"],

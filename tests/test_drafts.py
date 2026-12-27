@@ -171,6 +171,14 @@ class DraftTests(unittest.TestCase):
         with mock.patch.object(reference_blocks, "turned_off", return_value={"draft_finish"}), self.assertRaisesRegex(reference_blocks.BlockError, "turned this way"):
             draft_canvas.build(draft, MOSS, line, "base")
 
+    def test_moss_looks_at_a_draft_without_boxes_too(self):
+        Image.new("RGB", (832, 1216), "teal").save(self.root / "temp" / "b.png")
+        poses.save({"name": "own", "kind": "draft", "image": "b.png", "type": "temp", "title": {"zh": "草稿", "en": "Draft"}})
+        line = {"model": "moss.safetensors", "width": 832, "height": 1216, "words": "a rainy evening"}
+        self.assertEqual(draft_canvas.build("draft:own", MOSS, line)["use"], "reference", "painted over, its pictures come out flat")
+        with mock.patch.object(reference_blocks, "turned_off", return_value={"draft_reference"}):
+            self.assertEqual(draft_canvas.build("draft:own", MOSS, line)["use"], "base", "the way the user left on")
+
     def test_the_page_asks_which_ways_a_canvas_has(self):
         draft = drafts.draw(UMBRELLA, self.page)[0]["id"]
         with mock.patch.object(draft_routes, "node_types", return_value=MOSS):

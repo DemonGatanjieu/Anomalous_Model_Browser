@@ -25,6 +25,16 @@ function button(className, iconName, word) {
     return node;
 }
 
+/** Marks `node` as still being tried out; `hint` says what it is good for meanwhile. */
+function beta(node, t, hint) {
+    const tag = document.createElement('span');
+    tag.className = 'anomalous-control-beta';
+    tag.textContent = t('controlBeta');
+    node.append(tag);
+    node.title = t(hint);
+    node.setAttribute('aria-label', `${node.getAttribute('aria-label')} (${t('controlBeta')})`);
+}
+
 /** `kind()`: the tab on show; `t`: its words. `onKind(kind)`: another tab pressed; `onPick()`: choose a picture to read; `onNew()`: a new
  * skeleton; `onPlaced(node)`: change the one in this node on the canvas; `onScene()`: a 3D scene came while the window about Anomalous Stage was open. */
 export function controlHead({ owner, kind, t, onKind, onPick, onNew, onPlaced, onScene }) {
@@ -38,6 +48,7 @@ export function controlHead({ owner, kind, t, onKind, onPick, onNew, onPlaced, o
         const tab = button('anomalous-control-tab', iconName, t('controlTab_' + name));
         tab.setAttribute('role', 'tab');
         tab.dataset.kind = name;
+        if (name === 'draft') beta(tab, t, 'controlBetaHint_draft');
         tab.onclick = () => onKind(name);
         tabs.append(tab);
     }
@@ -54,7 +65,7 @@ export function controlHead({ owner, kind, t, onKind, onPick, onNew, onPlaced, o
     ways.title = t('extractWaysHint');
     ways.onclick = () => openExtractWays(owner, kind());
     const stage = button('anomalous-control-stage', 'clapper', t('stageButton'));
-    stage.title = t('stageButtonHint');
+    beta(stage, t, 'controlBetaHint_stage');
     stage.onclick = () => openStageConnect(onScene);
     const body = bodySwitch('anomalous-control-body', t('poseBody'), t('poseBodyTip'));
     let used = null; // the node on the canvas with a skeleton in it

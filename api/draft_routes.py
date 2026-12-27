@@ -17,8 +17,9 @@ def block(data):
         raise ValueError("Expected the canvas's prompt as text.")
     info = node_types()
     if data.get("check") is True:
+        pose_presets.read(data.get("id"))  # a draft that is gone is said now, not when the button is pressed
         ways = draft_canvas.uses(info, line["model"])
-        return {"uses": ways, "use": draft_canvas.default_use(ways, pose_presets.read(data.get("id"))["draft"])}
+        return {"uses": ways, "use": draft_canvas.default_use(ways)}
     try:
         return draft_canvas.build(data.get("id"), info, line, data.get("use"), width=data.get("width"), height=data.get("height"))
     except reference_blocks.BlockError as error:

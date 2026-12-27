@@ -3,8 +3,8 @@
   "rank": 1,
   "short": "finish a draft",
   "title": {
-    "zh": "照草稿画完",
-    "en": "Finish a draft"
+    "zh": "照草稿画完（Beta）",
+    "en": "Finish a draft (beta)"
   },
   "about": {
     "zh": "把草稿当底稿，按提示词画成成品，位置和大小跟着草稿。",
@@ -70,7 +70,7 @@
           "denoise": 0.75
         }
       },
-      "after": "The sampler now paints over the draft at denoise 0.75 (MOSS: under 0.7 looks like stickers, from 0.92 it drifts). Small figures and dim light in the draft stay so. The prompt must still name everything, with places. Run it only if the user asked for a picture."
+      "after": "The sampler now paints over the draft at denoise 0.75, but on MOSS such pictures tend to come out flat: full words with colours plus boxes are the first choice there. Small figures and dim light in the draft stay so. The prompt must still name everything, with places. Run it only if the user asked for a picture."
     }
   },
   "models": [],

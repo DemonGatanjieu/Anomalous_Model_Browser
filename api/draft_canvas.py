@@ -18,9 +18,9 @@ def uses(info, model, off=None):
     return [way for way in ways if BLOCK_OF[way] not in off]
 
 
-def default_use(ways, notes):
-    """A draft that knows where things are is told to MOSS; any other is painted over."""
-    return "reference" if "reference" in ways and (notes["items"] or "base" not in ways) else next(iter(ways), None)
+def default_use(ways):
+    """MOSS looks at a draft (painted over it, its pictures come out flat); any other model paints over it."""
+    return "reference" if "reference" in ways else next(iter(ways), None)
 
 
 def build(draft_id, info, line, use=None, caption="", width=None, height=None):
@@ -29,7 +29,7 @@ def build(draft_id, info, line, use=None, caption="", width=None, height=None):
     draft = pose_presets.read(draft_id)
     notes, model = draft["draft"], line.get("model") or ""
     ways = uses(info, model)
-    use = use or default_use(ways, notes)
+    use = use or default_use(ways)
     if use not in ways:
         raise reference_blocks.BlockError(
             "As a reference a draft needs a MOSS-Image model on the canvas and a ComfyUI with TextEncodeMOSSImageEdit; use='base' works on any."

@@ -18,6 +18,8 @@ FORM = {"to", "node_id"}
 SHOWN_SIDE = 768
 
 GUIDE = {
+    "when": "Beta helpers. On MOSS-Image first name everything with its place and colour and add boxes; a draft or 3D scene is mainly for "
+            "the boxes measured from it, or for a pose words cannot say.",
     "draw": 'add_nodes(pose_id="draft:new", pose_options={"svg":"<svg viewBox=\'0 0 832 1216\'>…</svg>","title":"…","ask":"…"}). '
             "Flat shapes in the final colours, back to front, no outlines needed; people simple but whole. You get the picture back: look, "
             "fix what is off, then ask. The user need not draw: they say what to change and you draw a new draft.",
@@ -26,7 +28,7 @@ GUIDE = {
     "over": 'over="draft:<id>" draws on an earlier draft, same viewBox size as it. On a 3D scene of Anomalous Stage leave the grey people and '
             'draw only the props in real colours; data-behind="<mask>" hides a part behind that person. To change props, draw again over the 3D draft itself.',
     "ask": "A question in the user's language: they see the draft in the workbench and accept it or write what to change. Before a long run, ask.",
-    "use": 'add_nodes(pose_id="draft:<id>", pose_options={"use":"base"}): the sampler paints over it (any model). "reference": MOSS-Image looks at it, '
+    "use": 'add_nodes(pose_id="draft:<id>", pose_options={"use":"base"}): the sampler paints over it (not on MOSS: flat pictures). "reference": MOSS-Image looks at it, '
            "boxes written into the prompt for you; \"caption\" then says the whole picture (place, light, style, how many people, skin, hair, "
            "clothes); without it the canvas's prompt does. Left out: whichever suits the canvas. to=\"image\" only loads the picture.",
     "size": "width/height optional; else the canvas's number of pixels in the draft's shape.",

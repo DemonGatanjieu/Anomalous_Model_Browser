@@ -437,7 +437,7 @@ model it was written for, and leaves the rest to a try-out.
 
 An AI can fix a composition far better with a picture than with words, and there are several ways to that picture: a
 flat colour drawing, a grey 3D scene, boxes, or a drawing the user made elsewhere. None won in our trials; they are
-techniques to pick from and to combine. AMB therefore keeps one thing, a draft: a picture in the control library with
+techniques to pick from and to combine (on MOSS-Image one way did since: AD-049). AMB therefore keeps one thing, a draft: a picture in the control library with
 what is known about it (boxes, words, masks) in the same file. Anything that can make a PNG or an SVG can feed it.
 
 The user does not draw in AMB. They look, say what is wrong in their own words, and the AI draws a new draft; those who
@@ -557,3 +557,18 @@ needs, and stands last so that no other place or key moves.
 
 There is nothing to arrange: no pins, no "More", no layout to choose. A new function gets a rail entry only when it is a place
 of its own that people go to on purpose; otherwise it goes on one of these pages. The pins kept in a browser are not read any more.
+
+## AD-049 — On MOSS-Image one way to compose comes first; 3D scenes and drafts are beta helpers
+
+Several rounds of trials with grey 3D scenes, SVG drafts, skeletons, boxes and words, checked by a second AI, came to one steady
+answer for MOSS-Image: name every person and thing with its place and its colour, then give each a box. The card and the
+model profile start there and say so in the same words. Listing five techniques side by side, as before, left an AI to pick a
+slow one first.
+
+The 3D film set and drafts stay as they are and carry the word Beta: they are there for the boxes measured from them, and
+for a pose words cannot say. MOSS looks at a draft by default; it no longer paints over one unless the user picks that, since
+those pictures came out flat. Skeletons and control LoRAs for MOSS are not mentioned to the AI at all: slow, easy to
+get wrong, and nothing in the trials showed them better than words plus boxes. Other models keep their pose and depth ways.
+
+The trials are closed. They open again for a new model, or for a real picture that this way cannot make. Samples were small
+(two or three seeds each), and the card says so.
