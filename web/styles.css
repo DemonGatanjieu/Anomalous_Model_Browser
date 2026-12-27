@@ -16,7 +16,7 @@
 @import url("./styles/15-shell-rail.css?v=20261226-back");
 @import url("./styles/16-activity.css?v=20261024-feel");
 @import url("./styles/17-model-types.css?v=20261217-nowide");
-@import url("./styles/18-scan-page.css?v=20261202-seal");
+@import url("./styles/18-scan-page.css?v=20261227-band");
 @import url("./styles/19-model-doctor.css?v=20261124-layout-polish");
 @import url("./styles/20-current-node.css?v=20261226-node");
 @import url("./styles/21-prompt-studio.css?v=20261226-fed");
@@ -97,3 +97,4 @@
 @import url("./styles/91-prompt-model-words.css?v=20261226-frames");
 @import url("./styles/92-node-model.css?v=20261226-back");
 @import url("./styles/93-cover-play.css?v=20261226-back");
+@import url("./styles/94-scan-band.css?v=20261227-band");

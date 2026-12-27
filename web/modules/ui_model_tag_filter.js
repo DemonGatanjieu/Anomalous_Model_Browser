@@ -1,13 +1,14 @@
 /**
  * The 「C 站标签」 part of the models page's filter panel (ui_model_filter.js): the Civitai tags of the
- * models listed, the telling ones first (model_tag_rank.js), all of them behind 「全部」 or the search.
+ * models listed, the telling ones first (model_tag_rank.js), the rest behind 「全部」. Those that only repeat
+ * the type or the base model ("lora", "moss image") have their chips on the page already: only the search finds them.
  * Picks are `state.tags` (model_filter.js). Models scanned before AMB kept tags show 「补标签」 here.
  */
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { tagVeilMenu } from './ui_veil_menu.js';
 import { fillButton, filling, unaskedCount } from './ui_model_tags_fill.js';
-import { countModelTags, orderAllModelTags, selectFeaturedModelTags } from './model_tag_rank.js';
+import { browsableModelTags, countModelTags, selectFeaturedModelTags } from './model_tag_rank.js';
 
 const FIRST = 10;
 const MOST = 200;
@@ -47,23 +48,24 @@ export function modelTagSection(pop, owner, state, { changed, close }) {
     };
     const draw = () => {
         const counts = countModelTags(models);
+        const browsable = browsableModelTags(counts);
         const unasked = unaskedCount(owner.models || []);
         const query = input.value.trim().toLowerCase();
-        section.hidden = !counts.length && !state.tags.size && !unasked;
+        section.hidden = !browsable.length && !state.tags.size && !unasked;
         input.hidden = counts.length <= FIRST;
         fill.replaceChildren();
         if (unasked || filling(owner.currentType)) fillButton(owner, fill, owner.currentType, unasked);
         const { featured } = selectFeaturedModelTags(models, { counts, limit: FIRST });
         const shown = query ? counts.filter(item => item.key.includes(query))
-            : whole ? orderAllModelTags(counts) : featured.length ? featured : counts.slice(0, FIRST);
+            : whole ? browsable : featured.length ? featured : browsable.slice(0, FIRST);
         // A tag picked from the search or before stays in sight, also when the other filters leave it none.
         const picked = query ? [] : [...state.tags].filter(key => !shown.some(item => item.key === key))
             .map(key => counts.find(item => item.key === key) || { key, name: key, count: 0 });
         list.replaceChildren();
         for (const item of [...picked, ...shown.slice(0, MOST)]) chip(item);
         if (!list.childElementCount) text(list, 'small', t(query ? 'tagsNone' : 'modelTagsNone'), 'amb-tags-empty');
-        if (query || whole || shown.length >= counts.length) return;
-        const more = text(list, 'button', t('modelTagsAll', { n: counts.length }), 'amb-mfilter-chip amb-mtag-more');
+        if (query || whole || shown.length >= browsable.length) return;
+        const more = text(list, 'button', t('modelTagsAll', { n: browsable.length }), 'amb-mfilter-chip amb-mtag-more');
         more.type = 'button';
         more.onclick = () => {
             whole = true;

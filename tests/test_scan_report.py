@@ -218,7 +218,7 @@ class ScanReportTests(unittest.TestCase):
         loras, vae = self.dir / "loras", self.dir / "vae"
         top, now = self.dir, time.time()
         for folder, name, info, age, cover in (
-                (loras, "old", {"id": 3}, 300, True), (loras, "fresh", {"id": 4}, 100, True),
+                (loras, "old", {"id": 3}, 300, True), (loras, "fresh", {"id": 4, "model": {"tags": ["Ink wash"]}}, 100, True),
                 (loras, "gone", {"id": -1, "anomalous_unmatched_reason": "not_found"}, 200, True),
                 (loras, "bare", {"id": 5}, 50, False), (loras, "new", None, 10, True), (vae, "part", {"id": 6}, 5, True)):
             folder.mkdir(exist_ok=True)
@@ -237,11 +237,13 @@ class ScanReportTests(unittest.TestCase):
         # Scanned ones with a cover, found or not; not the new one, the one without a cover or the component.
         self.assertEqual([cover["name"] for cover in summary["covers"]], ["fresh", "gone", "old"])
         self.assertIn("filename=fresh.preview.png", summary["covers"][0]["preview_url"])
+        self.assertEqual({key: summary["covers"][0][key] for key in ("type", "path_idx", "rel", "tags")},
+                         {"type": "loras", "path_idx": 0, "rel": "fresh.safetensors", "tags": ["Ink wash"]})
         self.assertEqual([cover["name"] for cover in capped["covers"]], ["fresh"])
 
     def test_picker_lists_every_model_a_scan_reads_with_its_badge_fields(self):
         self.model("new")
-        self.model("found", {**FOUND, "description": "<p>long text</p>"})
+        self.model("found", {**FOUND, "description": "<p>long text</p>", "model": {"tags": ["Ink wash"]}})
         (self.dir / "found.preview.png").write_bytes(b"png")
         self.model("skipped")
         (self.dir / "skipped.anomalous.json").write_text(json.dumps({"format": 1, "scan": "skip"}), encoding="utf-8")
@@ -265,6 +267,7 @@ class ScanReportTests(unittest.TestCase):
         self.assertEqual(found["size"], (self.dir / "found.safetensors").stat().st_size)
         self.assertEqual(set(found["metadata"]), set(scan_summary.PICKER_FIELDS))  # no description
         self.assertEqual((found["metadata"]["info_source"], found["metadata"]["baseModel"]), ("civitai", "SDXL 1.0"))
+        self.assertEqual(found["metadata"]["civitai_tags"], ["Ink wash"])  # a tag may hide the cover
         self.assertEqual(models["skipped.safetensors"]["metadata"]["scan_choice"], "skip")
         self.assertEqual(models["sub/deep.safetensors"]["metadata"]["unmatched_reason"], "damaged")
         self.assertEqual(models["new.safetensors"]["metadata"]["info_source"], "")

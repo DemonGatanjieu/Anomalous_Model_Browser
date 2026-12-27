@@ -1,0 +1,55 @@
+/* The pictures on top of the scan card (ui_scan_page.js coverBand). */
+/* Two rows of tiles running to the card's right edge, fading out there. */
+.anomalous-scan-band {
+    --amb-band-tile: 52px;
+    display: grid;
+    grid-auto-columns: var(--amb-band-tile);
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+    gap: 6px;
+    margin-right: -24px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, #000 62%, transparent);
+    mask-image: linear-gradient(to right, #000 62%, transparent);
+}
+
+.anomalous-scan-band-tile {
+    display: block;
+    height: var(--amb-band-tile);
+    box-sizing: border-box;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(var(--amb-ink-rgb), 0.06);
+}
+
+.anomalous-scan-band-tile > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* One the shield covers says nothing here: the next picture takes its place. */
+.anomalous-scan-band-tile:has(> .amb-mask-control) { display: none; }
+
+/* A model not scanned yet: an empty frame waiting for its cover. */
+.anomalous-scan-band-tile.is-empty {
+    border: 1.5px dashed color-mix(in srgb, var(--amb-link) 55%, transparent);
+    background: color-mix(in srgb, var(--amb-link) 7%, transparent);
+}
+
+.anomalous-scan-band.is-busy .anomalous-scan-band-tile.is-empty {
+    animation: anomalous-scan-band-wait 1.4s ease-in-out infinite;
+}
+
+@keyframes anomalous-scan-band-wait {
+    50% { background: color-mix(in srgb, var(--amb-link) 22%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .anomalous-scan-band.is-busy .anomalous-scan-band-tile.is-empty { animation: none; }
+}
+
+@container scanpage (max-width: 560px) {
+    .anomalous-scan-band { --amb-band-tile: 44px; gap: 5px; margin-right: -18px; }
+}

@@ -89,48 +89,6 @@
     background: color-mix(in srgb, var(--amb-link) 5%, transparent);
 }
 
-/* Two rows of tiles running to the card's right edge, fading out there. */
-.anomalous-scan-band {
-    --amb-band-tile: 52px;
-    display: grid;
-    grid-auto-columns: var(--amb-band-tile);
-    grid-auto-flow: column;
-    grid-template-rows: repeat(2, var(--amb-band-tile));
-    gap: 6px;
-    margin-right: -24px;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, #000 62%, transparent);
-    mask-image: linear-gradient(to right, #000 62%, transparent);
-}
-
-.anomalous-scan-band-tile {
-    display: block;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    border-radius: 10px;
-    background: rgba(var(--amb-ink-rgb), 0.06);
-    object-fit: cover;
-}
-
-/* A model not scanned yet: an empty frame waiting for its cover. */
-.anomalous-scan-band-tile.is-empty {
-    border: 1.5px dashed color-mix(in srgb, var(--amb-link) 55%, transparent);
-    background: color-mix(in srgb, var(--amb-link) 7%, transparent);
-}
-
-.anomalous-scan-band.is-busy .anomalous-scan-band-tile.is-empty {
-    animation: anomalous-scan-band-wait 1.4s ease-in-out infinite;
-}
-
-@keyframes anomalous-scan-band-wait {
-    50% { background: color-mix(in srgb, var(--amb-link) 22%, transparent); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .anomalous-scan-band.is-busy .anomalous-scan-band-tile.is-empty { animation: none; }
-}
-
 /* The counts on their way (many models, or a network drive). */
 .anomalous-scan-counting {
     display: flex;
@@ -455,7 +413,6 @@ label.anomalous-scan-tile:hover { border-color: color-mix(in srgb, var(--amb-lin
 /* Narrow (a phone, or docked in the sidebar): smaller pictures, the switches under the buttons. */
 @container scanpage (max-width: 560px) {
     .anomalous-scan-card.anomalous-scan-hero { padding: 16px 18px 18px; }
-    .anomalous-scan-band { --amb-band-tile: 44px; gap: 5px; margin-right: -18px; }
     .anomalous-scan-mode { margin-left: 0; }
     .anomalous-scan-state-chip.anomalous-scan-parts-chip { margin-left: 0; }
 }

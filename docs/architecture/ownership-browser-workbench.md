@@ -275,7 +275,7 @@
   bubble on <body> (`styles/58-tooltips.css`), flipped and kept on screen, so no clipping box
   cuts it; `styles/57-long-lists.css` lets off-screen model and gallery cards skip layout.
   `ui_scan_page.js` is the scan page (a tool page like the doctor), quieter the further
-  down: the scan card (a band of covers with an empty frame per model not scanned yet, what is left, the scan button with "pick
+  down: the scan card (a band of covers, `styles/94-scan-band.css`, those the shield covers left out, with an empty frame per model not scanned yet, what is left, the scan button with "pick
   models to scan" beside it, online or offline, what the scan will do in one sentence), the
   models' state as a bar and chips (the components on a chip of their own), what needs a look,
   the settings (`ui_scan_settings.js`: the scan options as tiles, the two that change files

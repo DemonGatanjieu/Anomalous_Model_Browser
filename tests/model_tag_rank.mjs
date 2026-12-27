@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {
+    browsableModelTags,
     countModelTags,
     discriminatingScore,
     isStructuralModelTag,
-    orderAllModelTags,
     selectFeaturedModelTags,
 } from '../web/modules/model_tag_rank.js';
 import {
@@ -32,6 +32,9 @@ assert.equal(isStructuralModelTag('lora'), true);
 assert.equal(isStructuralModelTag('anime'), false);
 assert.equal(isStructuralModelTag('character'), false);
 assert.equal(isStructuralModelTag('realistic'), false);
+for (const word of ['anima', 'krea 2', 'krea2', 'moss', 'moss image', 'flux1.d']) assert.equal(isStructuralModelTag(word), true, word);
+// A word that says more than the chips stays, a base model's name in it or not; so does Kontext, whose chip is "Flux".
+for (const word of ['moss image editing', 'anima style', 'kontext', 'flux kontext', 'controlnet', 'upscale']) assert.equal(isStructuralModelTag(word), false, word);
 
 // 2. Realistic Checkpoint-20 scenario: 20 models, 18 tagged.
 // base model (18) & model (3) -> structural; anime (16/18 = 88.9%) -> >=80% too broad; rare (1) -> singleton.
@@ -65,11 +68,11 @@ assert.equal(ckptKeys.includes('rare_one'), false, 'singleton dropped on >=6 tag
 assert.deepEqual(ckptKeys.slice(0, 2), ['2d', 'girls'], 'most discriminating tags lead the strip');
 assert.ok(ckptKeys.includes('illustration') && ckptKeys.includes('realistic') && ckptKeys.includes('female'));
 
-// Searchable All popup keeps every raw tag, pushing structural meta-tags to the end.
-const orderedAll = orderAllModelTags(rawCounts);
-assert.equal(orderedAll.length, rawCounts.length);
-assert.equal(orderedAll[0].key, 'anime');
-assert.ok(orderedAll.slice(-2).every(item => isStructuralModelTag(item.key)));
+// 「全部」 lists every tag but those the type and base model chips say, most first; the raw counts (the search) keep them.
+const listed = browsableModelTags(rawCounts).map(item => item.key);
+assert.equal(listed[0], 'anime');
+assert.ok(listed.includes('rare_one'));
+assert.deepEqual(rawCounts.map(item => item.key).filter(key => !listed.includes(key)), ['base model', 'model']);
 
 // Few are shown first; the rest is behind 「全部」.
 assert.deepEqual(selectFeaturedModelTags(ckpts, { limit: 1 }).featured.map(t => t.key), ['2d']);

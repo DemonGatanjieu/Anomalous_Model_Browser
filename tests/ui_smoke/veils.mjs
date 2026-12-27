@@ -146,6 +146,58 @@ export async function exerciseModelVeils(page, check) {
     await img.waitFor();
 }
 
+/** The pictures on top of the scan page: one the shield covers leaves the wall, and one whose cover you hid. */
+export async function exerciseScanWall(page, check) {
+    const url = '**/anomalous/scan_summary*';
+    const cover = name => ({ name, type: 'loras', path_idx: 0, rel: name + '.sft', tags: [],
+        preview_url: `/anomalous/image?type=loras&path_idx=0&subfolder=/&filename=${name}.preview.png` });
+    await page.route(url, async route => {
+        const response = await route.fetch();
+        const plain = { ...cover('plain'), preview_url: '/extensions/Anomalous_Model_Browser/assets/bg_concept.webp?wall=1' }; // no rating: always shown
+        await route.fulfill({ response, json: { ...await response.json(), covers: ['smoke', 'older', 'older-v2'].map(cover).concat(plain) } });
+    });
+    const wall = page.locator('.anomalous-scan-band');
+    const shows = names => page.waitForFunction(want => [...document.querySelectorAll('.anomalous-scan-band-tile:not(.is-empty)')]
+        .filter(node => node.getClientRects().length && getComputedStyle(node.firstChild).visibility === 'visible')
+        .map(node => node.firstChild.title).join() === want, names);
+    const veil = value => page.evaluate(async change => {
+        await fetch('/anomalous/media_veils', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ change }) });
+        await (await import('/extensions/Anomalous_Model_Browser/modules/media_veils.js')).loadVeils(true);
+    }, { items: { 'loras:0:smoke.sft': value } });
+    const open = () => page.locator('#anomalous-scan-btn').click();
+    await open();
+    await shows('smoke,older,older-v2,plain');
+    await shield(page, 'hide'); // the three are sensitive
+    await shows('plain');
+    assert.equal(await wall.locator('.amb-mask-control:visible, .amb-mask-veil:visible').count(), 0, 'no eye and no frost on the wall');
+    await check('#anomalous-scan-panel');
+    await shield(page, 'all');
+    await shows('smoke,older,older-v2,plain');
+    // Its cover hidden by hand: gone too, where only hand-set ones are covered.
+    const custom = value => page.evaluate(async choice => (await import('/extensions/Anomalous_Model_Browser/modules/ui_visibility.js')).setCustom(choice), value);
+    await veil('cover');
+    await custom({ sensitive: 'show', adult: 'show', unknown: 'show', manual: 'hide' });
+    await shield(page, 'custom');
+    await page.locator('#anomalous-models-btn').click();
+    await open();
+    await shows('older,older-v2,plain');
+    // Nor in the list for picking models to scan (it lists no .sft, so two are given).
+    const list = '**/anomalous/scan_pickable*';
+    await page.route(list, route => route.fulfill({ json: { total: 2, roots: [{ type: 'loras', path_idx: 0, name: 'loras', parent: 'models' }],
+        models: ['smoke', 'older'].map(name => ({ ...cover(name), filename: name + '.sft', size: 1, metadata: {} })) } }));
+    await page.getByRole('button', { name: '挑选模型扫描…' }).click();
+    // By path: older, smoke.
+    await page.waitForFunction(() => [...document.querySelectorAll('.anomalous-pick-row .anomalous-pick-cover img')]
+        .map(node => getComputedStyle(node).visibility).join() === 'visible,hidden');
+    await page.keyboard.press('Escape');
+    await page.unroute(list);
+    await veil(null);
+    await custom({ sensitive: 'blur', adult: 'hide', unknown: 'show', manual: 'hide' });
+    await shield(page, 'all');
+    await page.unroute(url);
+    await page.locator('#anomalous-models-btn').click();
+}
+
 /** In the Gallery, using Custom (adult: blur, manual: apply rules) so the adult fixture stays visible. */
 export async function exerciseGalleryVeils(page, check) {
     await page.locator('.amb-vis-shield').click();

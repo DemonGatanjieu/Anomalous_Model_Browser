@@ -29,6 +29,7 @@ import { openScanPicker, pickKey, picksLine } from './ui_scan_picker.js';
 import { renderScanSettings, scanOptions as options } from './ui_scan_settings.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
+import { markModelVeil } from './media_veils.js';
 import { jsonOrNull as fetchJson } from './http_json.js';
 
 const SHOWN_PICKS = 12; // picked models named on the page; the rest are counted
@@ -55,7 +56,8 @@ function mainCounts(summary) {
 /**
  * The band on top of the scan card, what a scan is for in a picture: an empty frame for each
  * model not scanned yet (`waiting`), then the covers scans brought, the newest models first.
- * The frames breathe while a scan runs. Null when there is neither.
+ * The frames breathe while a scan runs. Each cover has a box of its own, as the shield covers a
+ * picture's box; one it covers leaves the band (94-scan-band.css). Null when there is neither.
  */
 function coverBand(covers, waiting, busy) {
     const frames = Math.min(waiting, BAND_TILES);
@@ -68,13 +70,16 @@ function coverBand(covers, waiting, busy) {
         band.append(frame);
     }
     for (const cover of covers.slice(0, BAND_TILES - frames)) {
-        const img = el('img', 'anomalous-scan-band-tile');
+        const tile = el('span', 'anomalous-scan-band-tile');
+        markModelVeil(tile, { type: cover.type, path_idx: cover.path_idx, filename: cover.rel, metadata: { civitai_tags: cover.tags } });
+        const img = el('img');
         img.alt = '';
         img.loading = 'lazy';
         img.title = cover.name;
         img.src = `${cover.preview_url}&variant=${/\.(mp4|webm|mov)(?:&|$)/i.test(cover.preview_url) ? 'poster' : 'card'}`;
-        img.onerror = () => img.remove();
-        band.append(img);
+        img.onerror = () => tile.remove();
+        tile.append(img);
+        band.append(tile);
     }
     return band;
 }

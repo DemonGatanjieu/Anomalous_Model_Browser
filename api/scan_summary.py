@@ -42,7 +42,7 @@ OTHER_MODEL_EXTENSIONS = (".ckpt", ".pt", ".pth", ".bin", ".gguf", ".onnx", ".sf
 # Folders of the parts a drawing model loads: many are not on Civitai, and that is no fault.
 COMPONENT_TYPES = ("vae", "clip", "text_encoders", "clip_vision", "upscale_models")
 # What the picker needs of a model's metadata: its card badge (model_source.js) and its name.
-PICKER_FIELDS = ("info_source", "unmatched_reason", "scan_choice", "not_drawing", "baseModel", "base_guess", "custom_name")
+PICKER_FIELDS = ("info_source", "unmatched_reason", "scan_choice", "not_drawing", "baseModel", "base_guess", "custom_name", "civitai_tags")
 # New models' headers are read this many at a time: on a network drive (a NAS, a cloud server's
 # model disk) each read waits on the network, and a thousand one after another take minutes.
 # They are read through get_metadata, whose cache keeps them until the file changes (the page
@@ -162,12 +162,17 @@ def _modified(entry):
 
 def _covers(scanned):
     """Up to COVER_SAMPLE covers of the scanned models (components left out, they seldom have
-    one), the newest model files first, as {name, preview_url}: the scan card's band of pictures."""
+    one), the newest model files first: the scan card's band of pictures. As {name, preview_url},
+    with where the model is and its Civitai tags, for the page to leave out what the user hid."""
     covers = []
     for located, base_dir, path in sorted(scanned, key=_modified, reverse=True):
         url = _preview_url_for_model(located[0], located[1], base_dir, path)
         if url:
-            covers.append({"name": os.path.splitext(os.path.basename(path))[0], "preview_url": url})
+            covers.append({
+                "name": os.path.splitext(os.path.basename(path))[0], "preview_url": url,
+                "type": located[0], "path_idx": located[1], "rel": os.path.relpath(path, base_dir).replace(os.sep, "/"),
+                "tags": get_metadata(path).get("civitai_tags") or [],
+            })
             if len(covers) >= COVER_SAMPLE:
                 break
     return covers

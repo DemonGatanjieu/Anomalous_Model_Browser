@@ -14,6 +14,7 @@ import { createViewScope } from './ui_lifecycle.js';
 import { typeLabel } from './ui_model_types.js';
 import { formatSize } from './file_size.js';
 import { button, el } from './ui_dom.js';
+import { markModelVeil } from './media_veils.js';
 
 const STATES = ['new', 'unmatched', 'damaged', 'matched', 'skip'];
 const STATE_KEYS = {
@@ -292,6 +293,7 @@ export function openScanPicker(picked, onConfirm) {
         node.setAttribute('role', 'checkbox');
         node.setAttribute('aria-checked', String(picks.has(model.key)));
         const cover = el('span', 'anomalous-pick-cover');
+        markModelVeil(cover, { ...model, filename: model.rel });
         if (model.preview_url) {
             const img = el('img');
             img.loading = 'lazy';

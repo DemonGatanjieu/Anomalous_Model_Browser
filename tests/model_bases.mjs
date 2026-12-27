@@ -1,6 +1,6 @@
 // The models page's base model filter (web/modules/model_bases.js).
 import assert from 'node:assert/strict';
-import { baseFamily, countBases, inFamily, namesBase, splitBaseHead } from '../web/modules/model_bases.js';
+import { baseFamily, countBases, inFamily, namesBase, saysOnlyBase, splitBaseHead } from '../web/modules/model_bases.js';
 
 const model = (baseModel, base_guess = '') => ({ metadata: { baseModel, base_guess } });
 
@@ -30,7 +30,9 @@ assert.equal(rest('[Game Art Style] Memorial Lobby', 'Illustrious'), '[Game Art 
 assert.equal(rest('[Anima] Style', ''), '[Anima] Style');
 assert.equal(rest('[Anima]', 'Anima'), '[Anima]');
 
-for (const word of ['anima', 'Anima 2.9b', 'moss image', 'krea2', 'flux1.d', 'kontext', 'sd 1.5', 'SDXL 1.0', 'pony diffusion', 'noobai xl', 'IL']) assert.equal(namesBase(word), true, word);
-for (const word of ['anime', 'animal', 'animation', 'ponytail', 'illustration', 'mossy', 'want', 'chromatic', 'style']) assert.equal(namesBase(word), false, word);
+for (const word of ['anima', 'Anima 2.9b', 'moss image', 'krea2', 'flux1.d', 'kontext', 'sd 1.5', 'SDXL 1.0', 'pony diffusion', 'pony diffusion v6 xl', 'noobai xl', 'IL', 'MOSSH3 image', 'krea 2', 'wan 2.2 i2v', 'z image turbo']) assert.deepEqual([namesBase(word), saysOnlyBase(word)], [true, true], word);
+for (const word of ['anime', 'animal', 'animation', 'ponytail', 'illustration', 'mossy', 'want', 'chromatic', 'style']) assert.deepEqual([namesBase(word), saysOnlyBase(word)], [false, false], word);
+// A tag that goes on to say something is a tag of its own.
+for (const word of ['moss image editing', 'anima style', 'flux lora pack', 'qwen edition', 'MossKrea2']) assert.deepEqual([namesBase(word), saysOnlyBase(word)], [true, false], word);
 
 console.log('model_bases: ok');

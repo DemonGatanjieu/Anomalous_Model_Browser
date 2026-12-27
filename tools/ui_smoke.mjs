@@ -26,7 +26,7 @@ import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
 import { exerciseWorkflowCompare } from '../tests/ui_smoke/workflow_compare.mjs';
 import { exerciseWorkflowPage } from '../tests/ui_smoke/workflow_page.mjs';
-import { exerciseGalleryVeils, exerciseModelVeils } from '../tests/ui_smoke/veils.mjs';
+import { exerciseGalleryVeils, exerciseModelVeils, exerciseScanWall } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = '127.0.0.1';
@@ -219,6 +219,9 @@ export function layoutIssues(surface) {
     }
     const r = surface.getBoundingClientRect();
     if (r.right > innerWidth + 1 || r.left < -1) issues.push('outside viewport ' + label(surface));
+    // The shield covers a picture's box: pictures sharing one would lie under each other's covers.
+    const shared = [...document.querySelectorAll('.amb-mask-control ~ .amb-mask-control')][0];
+    if (shared) issues.push('several covers in one box ' + label(shared.parentElement));
     const scrolls = [document.scrollingElement,...chain,...surface.querySelectorAll('div,section,main,article')].filter(n => {
         if (!n || !n.clientHeight || n.scrollHeight <= n.clientHeight + 1) return false;
         if (n.clientWidth < r.width * .72 || n.clientHeight < Math.min(r.height, innerHeight) * .55) return false;
@@ -319,6 +322,7 @@ async function exercise(page, origin, plugin, state) {
         if (name === 'models') await step('models/visibility', () => exerciseModelCover(page, check));
         if (name === 'models') await step('models/tags-fill', () => exerciseTagsFill(page, check));
         if (name === 'models') await step('models/veils', () => exerciseModelVeils(page, check));
+        if (name === 'models') await step('models/scan-wall', () => exerciseScanWall(page, check));
     }
 
     // One rail entry for all that goes back on the canvas: its tabs, Model Check and the way back from it.

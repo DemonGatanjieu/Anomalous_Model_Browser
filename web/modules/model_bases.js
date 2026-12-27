@@ -24,11 +24,20 @@ export function countBases(models) {
 }
 
 // Base models as authors write them at the head of a name or as a tag ("SDXL", "Krea2", "MOSSH3 image").
-const BASE_WORD = /^(sd ?[\d.]+|sdxl|xl(?![a-z])|il(?![a-z])|pony(?!tail)|illustrious|noob ?ai|flux|kontext|krea(?![a-z])|anima(?![a-z])|moss(?!y)|qwen|wan(?![a-z])|hunyuan|hidream|chroma(?![a-z])|z-?image)/i;
+const BASE_WORD = /^(sd ?[\d.]+|sdxl|xl(?![a-z])|il(?![a-z])|pony(?!tail)|illustrious|noob ?ai|flux|kontext|krea(?![a-z])|anima(?![a-z])|moss(?!y)|qwen|wan(?![a-z])|hunyuan|hidream|chroma(?![a-z])|z[ -]?image)/i;
+// What may follow and still say no more: a version, a size, a build ("Anima 2.9b", "moss image").
+const BASE_REST = /^(?:[\s._-]|\d[\d.]*(?![\d.])[a-z]?(?![a-z])|h\d+(?!\d)|(?:v|d|s|ai|xl|image|video|diffusion|model|turbo|hyper|lightning|dev|pro|schnell|klein|base|raw|edit|kontext|[it]2[iv])(?![a-z]))*$/i;
 const squash = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Whether a word or tag only names a base model, which the base chips and the badge say already. */
+/** Whether the head of a name starts with a base model, which the badge says already. */
 export const namesBase = word => BASE_WORD.test(String(word || '').trim());
+
+/** Whether it says nothing else at all: "moss image" does, "moss image editing" and "anima style" do not. */
+export function saysOnlyBase(word) {
+    const text = String(word || '').trim();
+    const base = text.match(BASE_WORD)?.[0];
+    return !!base && BASE_REST.test(text.slice(base.length));
+}
 
 /**
  * A model's name as [head, rest]: a bracket at its start that lists base models, the model's own among
