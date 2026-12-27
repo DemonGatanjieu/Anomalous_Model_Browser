@@ -1,4 +1,4 @@
-"""read_guide (api/mcp_guide.py): Anomalous's manual for the AI, taken from the README's marked parts
+"""read_guide (api/mcp_guide.py): Anomalous's manual for the AI, taken from the handbook's marked parts
 in both languages, Model Check's rules and the panel blocks' fields, a topic at a time and in parts
 that fit an answer; show_panel's own description only names the blocks."""
 import json
@@ -18,9 +18,8 @@ BLOCKS = ("heading", "text", "images", "slider", "picks", "diagram", "models", "
 
 
 class GuideTests(unittest.TestCase):
-    def test_both_languages_mark_the_same_parts_of_the_readme(self):
-        readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
-        english, chinese = readme.split('<h2 id="中文">', 1)
+    def test_both_languages_mark_the_same_parts_of_the_handbook(self):
+        english, chinese = ((PLUGIN / "docs" / "guides" / name).read_text(encoding="utf-8") for name in ("handbook.en.md", "handbook.md"))
         marks = lambda text: re.findall(r"<!-- guide:([a-z_]+) -->", text)
         self.assertEqual(marks(english), marks(chinese), "the same names, in the same order")
         self.assertEqual(len(set(marks(english))), len(marks(english)), "each name once a language")

@@ -83,6 +83,7 @@
 - **AI 看过哪张经验卡，看得见了**：副驾驶里写着卡名，出好的图下面也有一行「画之前看过的卡」。鼠标停上去能预览，点一下看全文；觉得它写错了，当场就能关掉。以前只写「看了出图方法」，不知道是哪张。
 - **AI 更会控 MOSS 的构图**：先把词写全、每样东西带上颜色，再给每样东西一个坐标框，试下来这样最稳。小错用同一个模型局部重绘就好，多出来的东西和发平的图直接重画。3D 片场和 SVG 草稿都留着，标上了 Beta：主要拿来自动量坐标框，或者姿势说不清时参考。草稿放给 MOSS 时默认当参考，不再当底稿。
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
+- **说明变短了，细节另放一本手册**：README 现在只讲 AMB 是什么、怎么装、帮你做什么，图也全换成新界面。每个页面怎么用，写在[使用手册](docs/guides/handbook.md)里；接上的 AI 读的也是这本。
 
 - **Settings fit on one screen, and can be searched**: Look & Interaction alone used to be six screens long. Each tab now shows what you change most; the rest is one line each, says what is in it, and opens in place. The search box on top finds a setting on any tab by its name or by what you would call it (proxy, dark, font, backup), ready to change right there. Help texts are one sentence, with the rest behind “?”. Nothing was removed.
 - **One list for someone new: Getting started**: There were six different guides, each with its own story. Now one list on Home does it: look at this computer, get to know your models, open a workflow that runs, give the AI its experience cards, draw the first picture. Each step is ticked by what really happened. Press them one by one, or press "Let an AI finish it" and the AI goes through them, stopping only for a decision that is yours; if you never connected an AI, the box beside the canvas shows how first. Done, it is gone; Home's last line and Settings → Backup & Help bring it back. If you already used AMB, it does not pop up.
@@ -156,6 +157,7 @@
 - **You can see which cards the AI read**: The co-pilot names them, and under each picture there is a line with the cards read before it was drawn. Rest on a name for a preview, press it for the whole text, and turn a wrong one off right there. Before, it only said that the AI had looked at ways to make pictures.
 - **The AI is better at composing with MOSS**: It writes full words first, every thing with its colour, then gives each a box: the steadiest way we found. A small fault is repainted locally with the same model; a thing too many or a flat picture is drawn again. 3D scenes and SVG drafts stay, marked Beta: mainly for the boxes measured from them, or for a pose words cannot say. A draft given to MOSS is now its reference by default, not its base.
 - **A new tried card, composing with MOSS**: Boxes, a grey 3D reference, props drawn in their real colours and a colour draft as the base: what each one controls, how to wire it and how to combine them. The Anima card now also says how to compose from a draft. Add it under **AI ways & notes → Prompt notes**; if you added the Anima or MOSS poster card before, remove it and add it again for the new text.
+- **A shorter README, and a handbook**: The README now says what AMB is, how to install it and what it does for you, with new pictures. Every page in detail is in the [handbook](docs/guides/handbook.en.md), which a connected AI reads too.
 
 ## v1.70.0 (Control Library, Prompt Notes & MOSS Support) — 2026-12-21
 

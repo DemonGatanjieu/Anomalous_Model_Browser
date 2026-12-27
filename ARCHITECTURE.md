@@ -28,8 +28,8 @@ and Current node lists the saved values. See the material contract below.
 | The MCP tools AI apps get: adding one, its description or arguments | [`docs/architecture/tool-exam.md`](docs/architecture/tool-exam.md) (the tool budget, `tests/test_tool_budget.py`; the exam tasks and their scorecard, `node tools/tool_exam.mjs`) |
 | Recurring implementation mistakes and post-mortems | [`docs/architecture/lessons.md`](docs/architecture/lessons.md) |
 
-`README.md` is user-facing documentation and `CHANGELOG.md` is user-facing
-release history. Neither is the source of truth for internal architecture.
+`README.md` (the front page) and `docs/guides/handbook*.md` (every page and feature; read_guide
+reads it) are user-facing documentation and `CHANGELOG.md` is user-facing release history. None is the source of truth for internal architecture.
 
 ## Official template catalog
 

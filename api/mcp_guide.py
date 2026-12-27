@@ -1,7 +1,7 @@
 """read_guide: Anomalous's own manual for the AI, a topic at a time, so the tool list carries the
 names and the details come when they are needed. The topics are what is kept for people already,
-in English or Chinese, so the two never drift apart: the README between `<!-- guide:name -->`
-marks (both languages carry the same names), Model Check's rules (docs/guides/model-check-rules*.md,
+in English or Chinese, so the two never drift apart: the handbook (docs/guides/handbook*.md) between
+`<!-- guide:name -->` marks (both languages carry the same names), Model Check's rules (docs/guides/model-check-rules*.md,
 its sections), the panel blocks' fields for show_panel and update_panel, and how to write a saved workflow's
 reading page (reading_view_material.py; with workflow=its name, that workflow's material). A topic longer than
 one answer (mcp_fit.BUDGET) comes in parts, cut between paragraphs. Read from disk at each call:
@@ -14,14 +14,13 @@ from . import mcp_fit, reading_view_ai, reading_view_material
 from .mcp_tools import ToolError, _tool
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-README = os.path.join(PLUGIN, "README.md")
-RULES = {"en": os.path.join(PLUGIN, "docs", "guides", "model-check-rules.en.md"),
-         "zh": os.path.join(PLUGIN, "docs", "guides", "model-check-rules.md")}
-HALVES = {"en": ('<h2 id="english">', '<h2 id="中文">'), "zh": ('<h2 id="中文">', "### 🧪")}
+GUIDES = os.path.join(PLUGIN, "docs", "guides")
+HANDBOOK = {"en": os.path.join(GUIDES, "handbook.en.md"), "zh": os.path.join(GUIDES, "handbook.md")}
+RULES = {"en": os.path.join(GUIDES, "model-check-rules.en.md"), "zh": os.path.join(GUIDES, "model-check-rules.md")}
 MARK = re.compile(r"^<!-- guide:([a-z_]+) -->$")
-ENDS = ("### ", "<h2", "<details", "</details>")  # a marked part of the README ends there, or at the next mark
+CHAPTER = "## "  # a marked part of the handbook ends at the next chapter, or at the next mark
 PART_BYTES = mcp_fit.BUDGET - 600  # room for the answer's other fields
-TITLES = {  # the list's words for each topic; a README mark without one is listed by its first line
+TITLES = {  # the list's words for each topic; a handbook mark without one is listed by its first line
     "idea": "What Anomalous is for", "import_models": "Importing model files by drag and drop",
     "ai_workbench": "The AI workbench: how it works with you",
     "names": "Scanning: real names, covers and trigger words", "model_check": "Model Check: missing models put back",
@@ -61,7 +60,7 @@ def _read(path):
 
 
 def _plain(lines):
-    """Text people read, without the README's pictures and badges, blank runs folded."""
+    """Text people read, without the handbook's pictures, blank runs folded."""
     kept = [line.rstrip() for line in lines if not line.lstrip().startswith(("<p align", "<br", "<img"))]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
@@ -71,15 +70,12 @@ def _title(text):
     return re.sub(r"[*#`|]", "", first).strip()[:90]
 
 
-def _readme(lang):
-    """{name: text} of the README's marked parts in that language."""
-    start, end = HALVES[lang]
-    text = _read(README)
-    half = text.split(start, 1)[-1].split(end, 1)[0] if start in text else ""
+def _handbook(lang):
+    """{name: text} of the handbook's marked parts in that language."""
     parts, name, lines = {}, None, []
-    for line in half.splitlines():
+    for line in _read(HANDBOOK[lang]).splitlines():
         mark = MARK.match(line.strip())
-        if mark or (name and line.startswith(ENDS)):
+        if mark or (name and line.startswith(CHAPTER)):
             if name:
                 parts[name] = _plain(lines)
             name, lines = (mark.group(1), []) if mark else (None, [])
@@ -125,8 +121,8 @@ def _parts(text):
 
 
 def topics(lang):
-    """{name: text} of every topic in that language, the README's in its order first."""
-    found = _readme(lang)
+    """{name: text} of every topic in that language, the handbook's in its order first."""
+    found = _handbook(lang)
     found["model_check_rules"] = _rules(lang)
     found["panel"] = PANEL
     found["reading_view"] = reading_view_material.GUIDE
@@ -151,7 +147,7 @@ def read_guide(topic="", lang="en", part=1, workflow=""):
         topic = "reading_view"
     if not topic:
         return {"topics": [{"topic": name, "title": TITLES.get(name) or _title(text)} for name, text in found.items()],
-                "note": "read_guide(topic=...) gives one. With lang='zh' the README's parts are in Chinese, with the "
+                "note": "read_guide(topic=...) gives one. With lang='zh' the handbook's parts are in Chinese, with the "
                         "words the Chinese window shows: use them when you guide a user who writes Chinese."}
     if topic not in found:
         tool = " It is a tool: its description and its parameters' say how." if _is_tool(topic) else ""

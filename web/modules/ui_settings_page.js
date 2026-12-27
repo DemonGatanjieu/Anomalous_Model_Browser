@@ -47,7 +47,7 @@ import { searchBox, searchResults } from './ui_settings_search.js';
 
 // The full written guide: the README, at its Chinese half for Chinese.
 const README_URL = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser#readme';
-const README_ZH_URL = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser#-视频演示与教程';
+const README_ZH_URL = 'https://github.com/DemonGatanjieu/Anomalous_Model_Browser#中文';
 
 function comfySetting(id) {
     try { return app.extensionManager?.setting?.get(id); } catch (_) { return undefined; }

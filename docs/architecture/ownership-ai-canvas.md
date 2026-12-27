@@ -173,8 +173,8 @@
   `api/picture_mask.py` is what LoadImage gets from an input or preview picture (size, MASK area)
   for get_image_info.
   `api/mcp_guide.py` is read_guide, Anomalous's manual for the AI a topic at a time, so the tool list
-  keeps names and the details come when needed: the README's parts between `<!-- guide:name -->`
-  marks (both languages carry the same names; keep them when editing the README), Model Check's
+  keeps names and the details come when needed: the handbook's parts (`docs/guides/handbook*.md`) between `<!-- guide:name -->`
+  marks (both languages carry the same names; keep them when editing it), Model Check's
   rules by section, and the fields of show_panel's blocks (show_panel itself only names them).
   Longer topics come in parts that fit an answer (`tests/test_mcp_guide.py`). run_status with
   `downloads=true` tells the model downloads (the former download_status).
