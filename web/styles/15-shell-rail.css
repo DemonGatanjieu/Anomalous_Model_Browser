@@ -324,7 +324,7 @@
     text-overflow: ellipsis;
 }
 
-/* Workflows, Combos, Saves in place of the title (ui_workflow_tabs.js); the open one wears the rail's pill. The
+/* A page's tabs in place of its title (ui_workflow_tabs.js, ui_model_tabs.js); the open one wears the rail's pill. The
    header's skin sets its buttons with !important (08-theme-gallery-overrides.css), so these do too. */
 .anomalous-page-tabs {
     display: flex;
@@ -350,7 +350,7 @@
 }
 
 /* A narrow window: the page title gives way (…) before any button does, so × stays in reach. Below 560px
-   Guide is its book alone, and the models search takes a row of its own under the title. */
+   Guide is its book alone. (The models search: 17-model-types.css.) */
 .anomalous-header-left { flex: 0 1 auto; }
 .anomalous-header-right { flex: none; }
 
@@ -452,10 +452,10 @@
     }
 }
 
-/* Beside the canvas: three tabs and the pill do not fit next to each other; the other pages keep the pill. */
+/* Beside the canvas: three tabs and the pill do not fit next to each other; pages without tabs keep the pill. */
 @container (max-width: 660px) {
     #anomalous-header .anomalous-page-tabs button { padding: 0 7px !important; }
-    :is([data-page="recipes"], [data-page="combos"], [data-page="saves"]) #anomalous-header button.anomalous-canvas-node-pill { display: none !important; }
+    :is([data-page="models"], [data-page="recipes"], [data-page="combos"], [data-page="saves"]) #anomalous-header button.anomalous-canvas-node-pill { display: none !important; }
 }
 
 @container (max-width: 500px) {
@@ -474,16 +474,6 @@
     }
     #anomalous-header .anomalous-update-notice-label { display: none; }
     #anomalous-header button.anomalous-update-notice-btn { justify-content: center; padding: 0 !important; }
-    [data-page="models"] #anomalous-header {
-        flex-wrap: wrap;
-        row-gap: 6px;
-        height: auto !important;
-        min-height: 48px;
-        padding-block: 8px !important;
-    }
-    [data-page="models"] #anomalous-header .anomalous-header-left { flex: 1 1 0; }
-    [data-page="models"] #anomalous-header .anomalous-header-center { order: 3; flex: 1 0 100% !important; }
-    [data-page="models"] .anomalous-model-search { width: 100%; }
 }
 
 /* Home page */

@@ -1,6 +1,6 @@
 /**
  * Isolated 「不显示」 view state & cross-type chips for the Models page (ui_grid.js).
- * Snapshots normal search/tag/base/filter state on entry and restores it cleanly on exit.
+ * Snapshots normal search/base/filter state on entry and restores it cleanly on exit.
  */
 import { translate as t } from './locales_gallery.js';
 import { typeLabel } from './model_type_labels.js';
@@ -16,6 +16,7 @@ function cloneFilter(state) {
         statuses: new Set(state.statuses || []),
         formats: new Set(state.formats || []),
         ratings: new Set(state.ratings || []),
+        tags: new Set(state.tags || []),
     };
 }
 
@@ -25,6 +26,7 @@ function restoreFilter(target, saved) {
     target.statuses = new Set(saved.statuses || []);
     target.formats = new Set(saved.formats || []);
     target.ratings = new Set(saved.ratings || []);
+    target.tags = new Set(saved.tags || []);
 }
 
 export function setModelGone(owner, on) {
@@ -34,7 +36,6 @@ export function setModelGone(owner, on) {
         owner._savedNormalModelsState = {
             modelQuery: owner.modelQuery || '',
             modelBase: owner.modelBase ?? null,
-            modelTagSelection: new Set(owner.modelTagSelection || []),
             modelFilter: cloneFilter(owner.modelFilter),
         };
         owner.modelGone = true;
@@ -42,7 +43,6 @@ export function setModelGone(owner, on) {
         owner.modelQuery = '';
         if (owner.modelSearchInput) owner.modelSearchInput.value = '';
         owner.modelBase = null;
-        owner.modelTagSelection = new Set();
         clearModelFilters(owner.modelFilter);
     } else {
         owner.modelGone = false;
@@ -53,7 +53,6 @@ export function setModelGone(owner, on) {
             owner.modelQuery = saved.modelQuery;
             if (owner.modelSearchInput) owner.modelSearchInput.value = saved.modelQuery;
             owner.modelBase = saved.modelBase;
-            owner.modelTagSelection = saved.modelTagSelection;
             restoreFilter(owner.modelFilter, saved.modelFilter);
         }
     }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {
     SORT_STORAGE_KEY, activeFilterCount, clearModelFilters, countModelFormats, countModelStatuses,
-    createModelFilterState, filterModels, hasNonDefaultControls, loadModelSort, modelFormat,
+    createModelFilterState, filterModels, hasNonDefaultControls, loadModelSort, modelFormat, scopeFilterTags,
     modelStatuses, ratingOfModel, resetModelFilter, saveModelSort, sortModelEntries,
 } from '../web/modules/model_filter.js';
 import { groupByPage } from '../web/modules/model_versions.js';
@@ -137,5 +137,26 @@ assert.equal(largest[1].model.filename, 'wan-Q4_K_M.gguf');
 const smallest = sortModelEntries(entries, 'smallest');
 assert.equal(smallest[0].model.filename, 'local_guess.safetensors', '800 bytes is smallest positive');
 assert.equal(smallest[smallest.length - 1].model.filename, 'corrupt.safetensors', 'zero-byte size sorts last');
+
+// Civitai tags: any of the picked ones, in any case, together with the other conditions; one category's own.
+{
+    const state = createModelFilterState(null);
+    const ink = { filename: 'a.safetensors', metadata: { civitai_tags: ['Ink Wash', 'style'] } };
+    const girl = { filename: 'b.gguf', metadata: { civitai_tags: ['girls'] } };
+    const bare = { filename: 'c.gguf', metadata: {} };
+    scopeFilterTags(state, 'loras');
+    state.tags.add('ink wash').add('girls');
+    assert.deepEqual(filterModels([ink, girl, bare], state), [ink, girl]);
+    assert.equal(activeFilterCount(state), 2);
+    state.formats.add('gguf');
+    assert.deepEqual(filterModels([ink, girl, bare], state), [girl]);
+    scopeFilterTags(state, 'loras');
+    assert.equal(state.tags.size, 2, 'the same category keeps them');
+    scopeFilterTags(state, 'checkpoints');
+    assert.deepEqual([state.tags.size, state.formats.size], [0, 1], 'another category drops the tags alone');
+    // Sorted as the card shows it, without the "[Anima]" the badge repeats.
+    const named = (name, baseModel) => ({ model: { filename: name, metadata: { name, baseModel } }, versions: [] });
+    assert.deepEqual(sortModelEntries([named('[Anima] Zebra', 'Anima'), named('Moon', 'Anima')]).map(entry => entry.model.filename), ['Moon', '[Anima] Zebra']);
+}
 
 console.log('model_filter ok');

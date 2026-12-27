@@ -1,19 +1,16 @@
 /**
  * Browser-local display preferences for the Models page (pure state & storage, no DOM required):
- * - `tagBar`: 'auto' (default) | 'show' | 'hide'
  * - `baseBar`: true (default) | false
- * - `cardFilename`: true (default) | false (secondary physical filename line below model name)
+ * - `cardFilename`: false (default) | true (the file name in a line under the model's name)
  * - `cardBadges`: 'always' (default) | 'hover' | 'hide' (top-left base/source badge & version pill)
  */
 
 export const MODEL_DISPLAY_KEY = 'anomalous.modelDisplay';
-export const TAG_BAR_MODES = ['auto', 'show', 'hide'];
 export const CARD_BADGE_MODES = ['always', 'hover', 'hide'];
 
 export const DEFAULT_MODEL_DISPLAY = Object.freeze({
-    tagBar: 'auto',
     baseBar: true,
-    cardFilename: true,
+    cardFilename: false,
     cardBadges: 'always',
 });
 
@@ -22,7 +19,6 @@ const listeners = new Set();
 export function normalizeModelDisplay(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     return {
-        tagBar: TAG_BAR_MODES.includes(src.tagBar) ? src.tagBar : DEFAULT_MODEL_DISPLAY.tagBar,
         baseBar: typeof src.baseBar === 'boolean' ? src.baseBar : DEFAULT_MODEL_DISPLAY.baseBar,
         cardFilename: typeof src.cardFilename === 'boolean' ? src.cardFilename : DEFAULT_MODEL_DISPLAY.cardFilename,
         cardBadges: CARD_BADGE_MODES.includes(src.cardBadges) ? src.cardBadges : DEFAULT_MODEL_DISPLAY.cardBadges,
@@ -53,8 +49,7 @@ export function modelDisplayPrefs(storage) {
 
 /** Whether any preference differs from the default. */
 export function hasCustomModelDisplay(prefs = modelDisplayPrefs()) {
-    return prefs.tagBar !== DEFAULT_MODEL_DISPLAY.tagBar
-        || prefs.baseBar !== DEFAULT_MODEL_DISPLAY.baseBar
+    return prefs.baseBar !== DEFAULT_MODEL_DISPLAY.baseBar
         || prefs.cardFilename !== DEFAULT_MODEL_DISPLAY.cardFilename
         || prefs.cardBadges !== DEFAULT_MODEL_DISPLAY.cardBadges;
 }
@@ -63,8 +58,7 @@ export function hasCustomModelDisplay(prefs = modelDisplayPrefs()) {
 export function setModelDisplayPrefs(patch, storage) {
     const prev = readStored(storage);
     const next = normalizeModelDisplay({ ...prev, ...(patch || {}) });
-    const changed = next.tagBar !== prev.tagBar
-        || next.baseBar !== prev.baseBar
+    const changed = next.baseBar !== prev.baseBar
         || next.cardFilename !== prev.cardFilename
         || next.cardBadges !== prev.cardBadges;
     writeStored(next, storage);

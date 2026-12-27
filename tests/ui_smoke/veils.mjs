@@ -51,8 +51,10 @@ export async function exerciseModelVeils(page, check) {
     await pick(page, card, '恢复正常');
     await page.waitForFunction(() => !document.querySelector('#anomalous-grid .anomalous-card img[data-amb-mask="hide"]'));
     // 「不显示」 by a Civitai tag: the model leaves the list; the toast leads to where it comes back.
-    const tag = page.locator('.amb-mtag-row').getByRole('button', { name: 'Painting', exact: true });
+    await page.locator('.anomalous-model-filter-btn').click();
+    const tag = page.locator('.amb-mfilter-pop .amb-mtag').filter({ hasText: /^Painting/ });
     await pick(page, tag, '不显示带「Painting」的');
+    await page.locator('.amb-mfilter-pop').waitFor({ state: 'detached' });
     await card.waitFor({ state: 'detached' });
     await page.locator('.anomalous-mixer-toast').getByText('去哪找回', { exact: true }).click();
     const dialog = page.locator('.amb-rules');

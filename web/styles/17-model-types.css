@@ -9,7 +9,7 @@
     min-width: 0;
 }
 
-/* Compact line-icon buttons on the bars (⚙ types, all versions, file names); view switches carry a short label on wider screens. */
+/* Compact line-icon buttons at the end of the base model bar (Filter, Display), with a short label on wider screens. */
 .anomalous-model-icon-btn {
     display: inline-flex;
     align-items: center;
@@ -44,8 +44,21 @@
     .anomalous-model-icon-btn.has-label { padding: 0 5px; }
     .anomalous-model-btn-label { display: none; }
 }
-.anomalous-model-types-manage { margin-left: auto; }
-/* The icon heading a row of chips (tags, base models) in place of a word. */
+/* 「其他」: the types without a chip, in a menu. */
+.anomalous-model-types-more .anomalous-scan-icon { width: 13px; height: 13px; flex: none; opacity: 0.7; }
+/* At a bar's end, apart from its chips and wrapping together: Scan and Import; Filter and Display. */
+.anomalous-model-actions { display: flex; gap: 6px; margin-inline-start: auto; }
+/* A scan runs: its radar turns inside the icon. */
+.anomalous-model-scan.is-scanning { color: var(--amb-ok); }
+.anomalous-model-scan.is-scanning .anomalous-radar-sweep {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: anomalous-radar-spin 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .anomalous-model-scan.is-scanning .anomalous-radar-sweep { animation: none; }
+}
+/* The icon heading the row of base models in place of a word. */
 .anomalous-model-bar-lead.anomalous-scan-icon { flex: none; width: 15px; height: 15px; margin-inline-end: 2px; color: var(--amb-text-muted); }
 
 .anomalous-model-types:empty {
@@ -201,4 +214,35 @@
     color: var(--amb-text-main);
     font: inherit;
     font-size: 13px;
+}
+
+/* No room beside the tabs: the search takes a row of its own under them (with !important, as the header's
+   skin sets its sizes so). Sooner while the folder list is open, which takes its width from the header. */
+@container (max-width: 960px) {
+    [data-page="models"]:not(.anomalous-sidebar-closed) #anomalous-header {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        height: auto !important;
+        padding-block: 8px !important;
+    }
+    [data-page="models"]:not(.anomalous-sidebar-closed) .anomalous-header-left { flex: 1 1 0; }
+    [data-page="models"]:not(.anomalous-sidebar-closed) .anomalous-header-center { order: 3; flex: 1 0 100% !important; }
+    [data-page="models"]:not(.anomalous-sidebar-closed) .anomalous-model-search { width: 100%; }
+    [data-page="models"]:not(.anomalous-sidebar-closed) #anomalous-header .anomalous-page-tabs button { padding: 0 8px !important; }
+}
+@container (max-width: 760px) {
+    [data-page="models"] #anomalous-header {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        height: auto !important;
+        padding-block: 8px !important;
+    }
+    [data-page="models"] #anomalous-header .anomalous-header-left { flex: 1 1 0; }
+    [data-page="models"] #anomalous-header .anomalous-header-center { order: 3; flex: 1 0 100% !important; }
+    [data-page="models"] .anomalous-model-search { width: 100%; }
+}
+/* Narrower still, the tabs have a row to themselves too, between the window's buttons and the search. */
+@container (max-width: 600px) {
+    [data-page="models"] #anomalous-header .anomalous-header-right { order: 1; flex: 1 0 100%; justify-content: flex-end; }
+    [data-page="models"] #anomalous-header .anomalous-header-left { order: 2; flex: 1 0 100%; }
 }

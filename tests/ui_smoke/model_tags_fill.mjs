@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 
 export async function exerciseTagsFill(page, check) {
     await page.locator('.anomalous-model-types .anomalous-model-type-chip', { hasText: /^LoRA/ }).first().click();
-    const button = page.locator('.amb-mtag-fill'), toast = page.locator('.anomalous-mixer-toast.is-show');
+    const open = () => page.locator('.anomalous-model-filter-btn').click(); // the tags are in the filter panel
+    const button = page.locator('.amb-mfilter-pop .amb-mtag-fill'), toast = page.locator('.anomalous-mixer-toast.is-show');
     const url = '**/anomalous/model_tags/fill';
     const press = async (answers, said) => {
         const asked = [];
@@ -17,7 +18,8 @@ export async function exerciseTagsFill(page, check) {
         await page.unroute(url);
         return asked;
     };
-    await button.waitFor();
+    await open();
+    assert.equal(await button.innerText(), '补标签 · 1', 'models scanned before tags were kept');
     await press([{ failed: ['7'], why: 'timeout', left: 3 }], '连不上 C 站，稍后再试');
     await press([{ failed: ['7'], why: 'http:503', left: 3 }], '连上了 C 站，但它那边出了错，稍后再试');
     // Gone is an answer: the round goes on to the rest, and the list is drawn again without it.
@@ -29,4 +31,5 @@ export async function exerciseTagsFill(page, check) {
     await read;
     await toast.getByRole('button', { name: '知道了' }).click();
     await toast.waitFor({ state: 'detached' });
+    if (await button.count()) await page.keyboard.press('Escape');
 }

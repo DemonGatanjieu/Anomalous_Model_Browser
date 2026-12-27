@@ -53,7 +53,7 @@ globalThis.document = {
     createElement: makeElement,
 };
 
-const { el, button, text, fitChips, jsonResponse, settle } = await import('../web/modules/ui_dom.js');
+const { el, button, text, jsonResponse, settle } = await import('../web/modules/ui_dom.js');
 
 // el(): tag, className, null/undefined vs 0/""/string
 const empty = el('div');
@@ -117,8 +117,6 @@ assert.equal(parent.children[0], child);
 
 const childZero = text(parent, 'span', 0);
 assert.equal(childZero.textContent, '0');
-
-assert.equal(typeof fitChips, 'function');
 
 const okPayload = await jsonResponse({ ok: true, json: async () => ({ ok: true }) }, 'fallback');
 assert.deepEqual(okPayload, { ok: true });

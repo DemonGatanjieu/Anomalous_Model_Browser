@@ -5,9 +5,9 @@
 - `ui_content_rules.js` opens the Models or Gallery editor with separate switches, drafts, words and Manual rules lists per source. `ui_veil_page.js` owns the scoped manual tag editor (3 pools for Models: blur/cover/hide; 2 pools for Gallery: blur/hide, normalizing legacy gallery `cover` entries to `hide`) and single-item list, loading each scope's tag suggestions on first visit. 模型与图库分开编辑规则，「手动遮挡」页也按模型（三池）与图库（两池）各自独立。
 - `ui_rule_state.js` queues edits by scope against one revision and owns the rating menu. 写入成功才通知其他界面。
 - `ui_tag_browser.js` renders Gallery prompt and personal tags for filtering, and offers source-specific terms in the rules window. 模型侧按本地 C 站标签挑词，图库侧按图片统计正向词。
-- `model_tag_rank.js` holds pure Civitai tag ranking and noise suppression for the Models page (built-in structural meta-tag stop list redundant with Type/Base bars, high-coverage >=80% and singleton filtering, discriminating-power sorting, and small-pool auto visibility rules; raw `countModelTags` stays intact for search and the 「全部」 list). `ui_model_tag_filter.js` draws the models page's tag row under the type chips and the floating list of every tag; picks apply at once. `ui_model_tags_fill.js` is the row's 「补标签」 for models scanned before tags were kept: pressed, it fetches this category's tags a few model pages at a time and shows what is left. 模型库按当前分类智能筛选并多选 C 站标签。
-- `model_display_prefs.js` stores browser-local Models page display preferences (`anomalous.modelDisplay`: `tagBar` `auto`/`show`/`hide`, `baseBar`, `cardFilename`, `cardBadges` `always`/`hover`/`hide`) with live subscriber notifications. `ui_model_display.js` renders the 「显示」 button & floating popover at the end of `.anomalous-model-bases`, applies instant `data-amb-card-*` CSS attributes on `#anomalous-grid`, and mounts the synchronized `model-display` settings card in Settings -> Look & Interaction. 模型页栏目与卡片显示自定义。
-- `model_filter.js` owns pure Models page filtering (metadata status, file format, cover rating; OR within a group, AND across groups), counts and post-grouping entry sorting (`name`, `newest` via backend `mtime`, `largest`, `smallest`), persisting the sort choice in `localStorage`. `ui_model_filter.js` renders the 「筛选」 button at the end of the base-model bar, its floating 「筛选与排序」 panel (`ui_float_pop.js`), lazy chunked cover-rating lookup (`POST /anomalous/media_marks/read`, only when rating filters are selected, invalidated on `amb-marks-reload`), and the removable active-filter strip. 模型页轻量筛选与排序浮层。
+- `model_tag_rank.js` holds pure Civitai tag ranking and noise suppression for the Models page (built-in structural meta-tag stop list redundant with Type/Base bars, high-coverage >=80% and singleton filtering, discriminating-power sorting; raw `countModelTags` stays intact for search and the 「全部」 list). `ui_model_tag_filter.js` draws the last part of the models page's filter panel: ten tags, a search, every tag in place; the picks are `model_filter.js` state and end with the category. `ui_model_tags_fill.js` is its 「补标签」 for models scanned before tags were kept: pressed, it fetches this category's tags a few model pages at a time and shows what is left. 模型库按当前分类智能筛选并多选 C 站标签。
+- `model_display_prefs.js` stores browser-local Models page display preferences (`anomalous.modelDisplay`: `baseBar`, `cardFilename`, `cardBadges` `always`/`hover`/`hide`) with live subscriber notifications. `ui_model_display.js` renders the 「显示」 button & floating popover at the end of `.anomalous-model-bases`, applies instant `data-amb-card-*` CSS attributes on `#anomalous-grid`, and mounts the synchronized `model-display` settings card in Settings -> Look & Interaction. 模型页栏目与卡片显示自定义。
+- `model_filter.js` owns pure Models page filtering (metadata status, file format, cover rating, Civitai tags; OR within a group, AND across groups), counts and post-grouping entry sorting (`name`, `newest` via backend `mtime`, `largest`, `smallest`), persisting the sort choice in `localStorage`. `ui_model_filter.js` renders the 「筛选」 button at the end of the base-model bar, its floating 「筛选与排序」 panel (`ui_float_pop.js`), lazy chunked cover-rating lookup (`POST /anomalous/media_marks/read`, only when rating filters are selected, invalidated on `amb-marks-reload`), and the removable active-filter strip. 模型页轻量筛选与排序浮层。
 
 - `ui_gallery_models.js` adapts the local model index for the shared card picker and keeps draft selections in the Gallery dialog. 图库复用模型卡片、多选与搜索，选择结果在筛选窗口中暂存。
 - `ui_search_suggestions.js` owns the themed list and keyboard navigation for model tags and Gallery fields. 模型搜索和图库输入共用跟随主题的候选列表。
@@ -135,12 +135,14 @@
   group key/order extraction (`modelGroupKey`, `modelGroupOrder`), shared by `ui_model_types.js`,
   `ui_folder_list.js`, `ui_folder_manager.js`, `ai_toolbox_data.js`, `ui_ai_toolbox_sources.js`,
   and `ai_model_pick.js`.
-- `ui_model_types.js` owns the models page's type chips (one per unified model group from
-  `api.folder_types`, with its total count across merged paths) and
+- `ui_model_tabs.js` is the Models page's three tabs (library, Tidy with its count, Sources), which the header shows
+  in place of the title, as `ui_workflow_tabs.js` does for Workflows.
+- `ui_model_types.js` owns the models page's type bar (a chip per unified model group from
+  `api.folder_types`, with its total count across merged paths; the types seldom browsed, `isBrowsedType` in
+  `model_type_labels.js`, under one menu button; Scan and Import at the end) and
   `owner.modelScope`, what the grid lists: a whole group (`/anomalous/type_models?group=`), one
-  root inside a multi-root group, or one subfolder shown as a crumb. The chips wrap; nothing on these
-  bars slides sideways (the tag row shows as many tags as fit, `ui_dom.js` `fitChips`). `ui_model_type_tools.js` adds ⚙ at the row's end
-  (Model folders straight away, `openSettingsPage(owner, { view: 'folders' })`, whose Back returns to
+  root inside a multi-root group, or one subfolder shown as a crumb. The bars wrap; nothing on them
+  slides sideways. `ui_model_type_tools.js` gives that menu its last entry (Model folders, `openSettingsPage(owner, { view: 'folders' })`, whose Back returns to
   the Models page) and a chip's right-click: fold that type away (`ui_folder_manager.js`
   `setFolderShown`, with undo) or open the same page. The bars' small icons come from `scan_icons.js`. The
   grid's cards set `currentType/PathIdx/Subfolder` to their own model's folder (`focusModel`),

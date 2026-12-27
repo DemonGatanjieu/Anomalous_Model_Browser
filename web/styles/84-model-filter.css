@@ -1,12 +1,6 @@
 /* Models page: lightweight "Filter & sort" button, anchored floating popover, and active-filter strip. */
 
-.anomalous-model-filter-btn {
-    margin-left: auto;
-    position: relative;
-}
-.anomalous-model-filter-btn ~ :is(.anomalous-versions-all, .anomalous-model-names-chip, .anomalous-model-display-btn) {
-    margin-left: 0;
-}
+.anomalous-model-filter-btn { position: relative; }
 .anomalous-model-filter-btn[data-sorted="true"]::after,
 .anomalous-model-display-btn[data-custom="true"]::after {
     content: "";
@@ -36,7 +30,7 @@
 .amb-float.amb-mfilter-pop[popover] {
     width: min(352px, calc(100vw - 16px));
     max-width: none;
-    max-height: min(520px, calc(100vh - 16px));
+    max-height: min(576px, calc(100vh - 16px));
     padding: 12px 14px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -199,12 +193,17 @@
     color: var(--amb-danger-text);
 }
 
+/* How many match, in sight however long the tags above it are. */
 .amb-mfilter-foot {
+    position: sticky;
+    bottom: -12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-top: 9px;
+    margin-bottom: -12px;
+    padding: 9px 0 12px;
+    background: inherit;
     border-top: 1px solid var(--amb-border);
 }
 .amb-mfilter-count {
@@ -371,9 +370,6 @@
 }
 
 /* Card-level display toggles scoped to the Models grid. */
-#anomalous-grid[data-amb-card-filename="hide"] .anomalous-card-filename {
-    display: none;
-}
 #anomalous-grid[data-amb-card-badges="hide"] :is(.anomalous-card-badge, .anomalous-card-version) {
     display: none;
 }
@@ -392,3 +388,17 @@
         transition: none;
     }
 }
+/* "[Anima] " at a name's head: the badge says it, so it shows only where the badges are off. */
+.anomalous-card-title-base { display: none; }
+#anomalous-grid[data-amb-card-badges="hide"] .anomalous-card-title-base { display: inline; }
+
+/* Civitai tags in the filter panel (ui_model_tag_filter.js). */
+.amb-mfilter-tags { padding-top: 10px; border-top: 1px solid var(--amb-border); }
+.amb-mfilter-tags-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.amb-mfilter-tags .amb-tag-search[hidden] { display: none; }
+.amb-mtag { max-width: 100%; }
+.amb-mtag > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-mfilter-chip.amb-mtag-more { border-style: dashed; background: transparent; color: var(--amb-text-muted); }
+/* 「补标签」: models scanned before tags were kept; it says what is left while it runs. */
+.amb-mfilter-chip.amb-mtag-fill { border: 1px dashed color-mix(in srgb, var(--amb-link) 55%, transparent); background: transparent; color: var(--amb-link); }
+.amb-mfilter-chip.amb-mtag-fill:disabled { opacity: 0.75; cursor: progress; }

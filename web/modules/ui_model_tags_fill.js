@@ -1,8 +1,8 @@
 /**
- * 「补标签」 on the models page's tag row. Models scanned before AMB kept Civitai tags have none, and a scan
+ * 「补标签」 beside the tags in the models page's filter panel. Models scanned before AMB kept Civitai tags have none, and a scan
  * skips models already scanned. Pressed, it asks Civitai's model pages for this category a few at a time
- * (api/model_tags_fill.py), shows on the button what is left (the row is drawn again meanwhile, the
- * button follows), then draws the list again and says how it went: filled, no longer on Civitai (not asked
+ * (api/model_tags_fill.py), shows on the button what is left (the panel is drawn again
+ * meanwhile, the button follows), then draws the list again and says how it went: filled, no longer on Civitai (not asked
  * again), or not reached. Never on its own.
  */
 import { translate as t } from './locales_gallery.js';
@@ -64,9 +64,9 @@ async function round(owner, type) {
     if (filled || gone) void owner.loadModels();
 }
 
-/** The button at the end of the tag row; `count`: models of this category that never got their tags. */
+/** The button; `count`: models of this category that never got their tags. */
 export function fillButton(owner, parent, type, count) {
-    const button = text(parent, 'button', '', 'anomalous-model-base-chip amb-mtag-fill');
+    const button = text(parent, 'button', '', 'amb-mfilter-chip amb-mtag-fill');
     button.type = 'button';
     button.dataset.count = String(count);
     button.title = t('modelTagsFillTip', { n: count });

@@ -1,15 +1,11 @@
 /**
- * The models page's bars, first in the grid. The tab bar: All models (the cards), Tidy (with how
- * many things it found; models in the wrong folder and identical copies, `owner.modelView ===
- * 'tidy'`, ui_model_tidy.js) and Sources (where each model is downloaded, `'sources'`,
- * ui_model_sources.js), with the page-level Scan (ui_scan_page.js) and Import (ui_model_import.js)
- * buttons aligned at its right end outside the tablist. Under All models, the type bar: one chip per models folder
- * (Checkpoint, LoRA, …) with its model count — a chip lists that whole folder, subfolders
- * included; a folder picked in the list narrows the grid to that folder alone, shown as a
- * crumb whose ✕ leads back to the whole type. What the bar's caller adds (ui_model_type_tools.js:
- * ⚙ and a right-click menu) sits at its end; types seldom used fold away there. Then the base
- * model bar, one chip per base model family the listed models have (`owner.modelBase`, null =
- * all; model_bases.js), shown when there are two or more.
+ * The models page's two bars, first in the grid (its views are tabs in the header, ui_model_tabs.js).
+ * The type bar: one chip per models folder people browse (Checkpoint, LoRA, …) with its model count,
+ * the seldom browsed ones (VAE, CLIP, …) under one 「其他」 button; a chip lists that whole folder,
+ * subfolders included. A folder picked in the list narrows the grid to that folder alone, shown as a
+ * crumb whose ✕ leads back to the whole type. Scan (ui_scan_page.js) and Import (ui_model_import.js)
+ * sit at its end. Then the base model bar, one chip per base model family the listed models have
+ * (`owner.modelBase`, null = all; model_bases.js), shown when there are two or more.
  *
  * `owner.modelScope` is what the grid lists: `{type, path_idx}` for a chip, plus
  * `subfolder` for a list folder. `currentType/PathIdx/Subfolder` stay "where the model at
@@ -20,12 +16,11 @@ import { translate as t } from './locales.js';
 import { scanIcon } from './scan_icons.js';
 import { SCAN_ICON } from './scan_runner.js';
 import { pickModelFiles } from './ui_model_import.js';
-import { showModelTidy } from './ui_model_tidy.js';
-import { tidyCount } from './model_placement.js';
+import { openActionMenu } from './action_menu.js';
 import {
-    DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isCommonModelType, sameGroup, typeLabel, typeOrderRank,
+    DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isBrowsedType, isCommonModelType, sameGroup, typeLabel, typeOrderRank,
 } from './model_type_labels.js';
-import { hiddenAdjustedCount, setModelGone } from './ui_model_gone.js';
+import { hiddenAdjustedCount } from './ui_model_gone.js';
 
 export { DEFAULT_TYPE_ORDER, findModelGroup, groupModelCount, isCommonModelType, sameGroup, typeLabel, typeOrderRank };
 
@@ -114,34 +109,93 @@ function crumbText(scope) {
     return scope.rootLabel ? `${scope.rootLabel} / ${leaf}` : leaf;
 }
 
+function typeChip(label, count, active) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'anomalous-model-type-chip';
+    chip.classList.toggle('is-active', active);
+    const name = document.createElement('span');
+    name.textContent = label;
+    const number = document.createElement('span');
+    number.className = 'anomalous-model-type-count';
+    number.textContent = String(count);
+    chip.append(name, number);
+    return chip;
+}
+
 /**
- * The chip bar, the grid's first child (it spans the whole row). `listed`: models the grid just got.
- * `menu(event, group)`: a chip's right-click; `tail`: elements put after the chips.
+ * 「其他 n ▾」: the types without a chip, and what `more` adds. Wearing the name of the one listed now.
+ * A single such type is a chip like the rest, so without two of them only `more` is behind it.
  */
-export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
+function othersButton(owner, others, more) {
+    const shown = others.find(item => item.active);
+    const total = others.reduce((sum, item) => sum + item.count, 0);
+    const button = shown ? typeChip(typeLabel(shown.group), shown.count, true)
+        : typeChip(t('modelTypesOther'), total || '', false);
+    button.classList.add('anomalous-model-types-more');
+    button.title = t('modelTypesOtherTip');
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', 'false');
+    button.append(scanIcon('down'));
+    button.onclick = () => {
+        button.setAttribute('aria-expanded', 'true');
+        openActionMenu(button, [
+            ...others.map(({ group, count, active }) => ({
+                icon: String(count), label: typeLabel(group) + (active ? ' ✓' : ''), run: () => openType(owner, group),
+            })),
+            ...(others.length ? [{ type: 'separator' }] : []),
+            ...more,
+        ], { onClose: () => button.setAttribute('aria-expanded', 'false') });
+    };
+    return button;
+}
+
+/** Scan and Import, at the end of the type bar. */
+function pageActions(owner) {
+    const scan = document.createElement('button');
+    scan.type = 'button';
+    scan.id = 'anomalous-scan-btn';
+    scan.className = 'anomalous-model-type-chip anomalous-model-scan';
+    scan.classList.toggle('is-scanning', owner.isScanning());
+    scan.innerHTML = SCAN_ICON; // static markup only
+    scan.append(Object.assign(document.createElement('span'), { textContent: t('sidebarScan') }));
+    scan.title = t('modelsScanTip');
+    scan.onclick = () => owner.openScanPage();
+    const importer = document.createElement('button');
+    importer.type = 'button';
+    importer.className = 'anomalous-model-type-chip anomalous-model-import';
+    importer.textContent = t('importChip');
+    importer.title = t('importChipTitle');
+    importer.onclick = () => pickModelFiles(owner);
+    const actions = document.createElement('div');
+    actions.className = 'anomalous-model-actions';
+    actions.append(scan, importer);
+    return actions;
+}
+
+/**
+ * The type bar, the grid's first child (it spans the whole row). `listed`: models the grid just got.
+ * `menu(event, group)`: a chip's right-click; `more`: menu entries under 「其他」 after its types.
+ */
+export function renderTypeBar(owner, listed, { menu = null, more = [] } = {}) {
     const bar = document.createElement('div');
     bar.className = 'anomalous-model-types';
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', t('modelTypesLabel'));
     const scope = owner.modelScope;
     const groups = owner.foldersData || [];
-    for (const group of groups) {
+    const types = groups.map(group => {
         const active = sameGroup(group, scope);
         const whole = active && !scope.subfolder && !scope.rootOnly;
         // The folder counts date from the last folder load; the listed type counts what it shows.
         const count = whole ? listed : hiddenAdjustedCount(groupModelCount(group), group.hidden_count || 0);
-        if (!count && !active) continue;
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'anomalous-model-type-chip';
-        chip.classList.toggle('is-active', active);
+        return { group, active, whole, count };
+    }).filter(item => item.count || item.active);
+    const seldom = types.filter(item => !isBrowsedType(item.group));
+    const others = seldom.length > 1 ? seldom : [];
+    for (const { group, active, whole, count } of types.filter(item => !others.includes(item))) {
+        const chip = typeChip(typeLabel(group), count, active);
         chip.setAttribute('aria-pressed', String(whole));
-        const name = document.createElement('span');
-        name.textContent = typeLabel(group);
-        const number = document.createElement('span');
-        number.className = 'anomalous-model-type-count';
-        number.textContent = String(count);
-        chip.append(name, number);
         chip.onclick = () => { if (!whole) openType(owner, group); };
         if (menu) chip.oncontextmenu = (event) => {
             event.preventDefault();
@@ -149,6 +203,7 @@ export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
         };
         bar.appendChild(chip);
     }
+    if (others.length || more.length) bar.appendChild(othersButton(owner, others, more));
     const group = (scope?.subfolder || scope?.rootOnly) && groups.find(item => sameGroup(item, scope));
     if (group) {
         const crumb = document.createElement('button');
@@ -164,61 +219,7 @@ export function renderTypeBar(owner, listed, { menu = null, tail = [] } = {}) {
         crumb.onclick = () => openType(owner, group);
         bar.appendChild(crumb);
     }
-    bar.append(...tail);
-    return bar;
-}
-
-/** The page's tabs (All models, Tidy with its count, Sources) plus the right-aligned Scan and Import. */
-export function renderModelTabs(owner) {
-    const bar = document.createElement('div');
-    bar.className = 'anomalous-model-tabs';
-    const list = document.createElement('div');
-    list.className = 'anomalous-model-tabs-list';
-    list.setAttribute('role', 'tablist');
-    const current = ['tidy', 'sources'].includes(owner.modelView) ? owner.modelView : '';
-    const tabs = [
-        ['', 'modelTabAll', () => { owner.modelView = ''; setModelGone(owner, false); owner.loadModels(); }],
-        ['tidy', 'tidyChip', () => showModelTidy(owner)],
-        ['sources', 'toolModelSourcesShort', () => owner.showModelSources('library')],
-    ];
-    for (const [view, labelKey, open] of tabs) {
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.className = 'anomalous-model-tab';
-        tab.setAttribute('role', 'tab');
-        tab.setAttribute('aria-selected', String(view === current));
-        const name = document.createElement('span');
-        name.textContent = t(labelKey);
-        tab.append(name);
-        tab.onclick = () => { if (view !== current || (view === '' && owner.modelGone)) open(); };
-        if (view === 'tidy') {
-            tab.title = t('tidyChipTitle');
-            tidyCount().then(count => {
-                if (!count || !tab.isConnected) return;
-                const number = document.createElement('span');
-                number.className = 'anomalous-model-tab-count';
-                number.textContent = String(count);
-                tab.append(number);
-            });
-        }
-        list.appendChild(tab);
-    }
-    const scan = document.createElement('button');
-    scan.type = 'button';
-    scan.id = 'anomalous-scan-btn';
-    scan.className = 'anomalous-model-type-chip anomalous-model-tabs-scan';
-    scan.classList.toggle('is-scanning', owner.isScanning());
-    scan.innerHTML = SCAN_ICON; // static markup only
-    scan.append(Object.assign(document.createElement('span'), { textContent: t('sidebarScan') }));
-    scan.title = t('modelsScanTip');
-    scan.onclick = () => owner.openScanPage();
-    const importer = document.createElement('button');
-    importer.type = 'button';
-    importer.className = 'anomalous-model-type-chip anomalous-model-tabs-import';
-    importer.textContent = t('importChip');
-    importer.title = t('importChipTitle');
-    importer.onclick = () => pickModelFiles(owner);
-    bar.append(list, scan, importer);
+    bar.append(pageActions(owner));
     return bar;
 }
 

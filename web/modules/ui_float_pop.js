@@ -7,8 +7,8 @@
  */
 let current = null;
 
-function place(pop, anchor, align = 'start') {
-    const a = anchor.getBoundingClientRect();
+/** `a`: where the button is, or was before its page drew it anew. */
+function place(pop, a, align = 'start') {
     const { width, height } = pop.getBoundingClientRect();
     let x = align === 'end' ? a.right - width : a.left;
     let y = a.bottom + 6;
@@ -35,6 +35,8 @@ export function openFloat(anchor, build, { className = '', role = 'dialog', labe
     pop.setAttribute('role', role);
     if (label) pop.setAttribute('aria-label', label);
     const host = anchor.closest('dialog[open]') || document.body;
+    let spot = anchor.getBoundingClientRect();
+    const where = () => (anchor.isConnected ? (spot = anchor.getBoundingClientRect()) : spot);
     const listeners = new AbortController();
     const { signal } = listeners;
     const close = (refocus = false) => {
@@ -50,7 +52,7 @@ export function openFloat(anchor, build, { className = '', role = 'dialog', labe
     build(pop, close);
     host.append(pop);
     pop.showPopover();
-    place(pop, anchor, align);
+    place(pop, where(), align);
     anchor.setAttribute('aria-expanded', 'true');
     window.addEventListener('pointerdown', e => {
         if (!pop.contains(e.target) && !anchor.contains(e.target)) close();
@@ -75,11 +77,11 @@ export function openFloat(anchor, build, { className = '', role = 'dialog', labe
         if (pop.contains(e.target)) return;
         const a = anchor.getBoundingClientRect();
         if (!anchor.isConnected || a.bottom < 0 || a.top > innerHeight || !a.width) close();
-        else place(pop, anchor, align);
+        else place(pop, a, align);
     }, { capture: true, signal });
     window.addEventListener('resize', () => close(), { signal });
     // Content that arrives later (a word list read from disk) may push it past the window's edge.
-    const grow = new ResizeObserver(() => place(pop, anchor, align));
+    const grow = new ResizeObserver(() => place(pop, where(), align));
     grow.observe(pop);
     signal.addEventListener('abort', () => grow.disconnect(), { once: true });
     const first = pop.querySelector('input, [aria-checked="true"], button:not(:disabled)');

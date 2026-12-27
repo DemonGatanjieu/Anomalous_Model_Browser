@@ -1,11 +1,10 @@
 /**
- * The "Show file names" switch (model_names.js) and the names it switches: the switch as a tick or a
- * chip, and `paintModelName`, which names a model value in place on any page (its AMB name and version
+ * The "Show file names" switch (model_names.js) and the names it switches: the switch as a
+ * tick, and `paintModelName`, which names a model value in place on any page (its AMB name and version
  * once the model index is read, again on every switch), so a page drawn at once needs no waiting.
  */
 
 import { translate as t } from './locales.js';
-import { scanIcon } from './scan_icons.js';
 import { followModelNames, modelIndex, modelInFolder, modelName, nameForValue, onModelNamesChange, setShowsFileNames, showsFileNames } from './model_names.js';
 
 /** The tick, with `className` on its label; it follows a switch made elsewhere. */
@@ -20,24 +19,6 @@ export function modelNameSwitch(className) {
     followModelNames(label, () => { box.checked = showsFileNames(); });
     label.append(box, document.createTextNode(t('modelNamesShowFiles')));
     return label;
-}
-
-/** The same switch as a compact labeled button (pressed while file names show), for the models page's bar. */
-export function modelNameChip(className) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = `${className} has-label`;
-    chip.title = `${t('modelNamesShowFiles')} · ${t('modelNamesShowFilesHint')}`;
-    chip.setAttribute('aria-label', t('modelNamesShowFiles'));
-    const label = document.createElement('span');
-    label.className = 'anomalous-model-btn-label';
-    label.textContent = t('modelNamesShowFilesShort');
-    chip.append(scanIcon('fileName'), label);
-    const paint = () => chip.setAttribute('aria-pressed', String(showsFileNames()));
-    paint();
-    chip.onclick = () => setShowsFileNames(!showsFileNames());
-    followModelNames(chip, paint);
-    return chip;
 }
 
 const PAINTED = 'ambModelValue'; // dataset key: the model value an element names

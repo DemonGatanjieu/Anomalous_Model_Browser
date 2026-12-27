@@ -1,7 +1,7 @@
 /**
  * Page navigation for the shell: `owner.goTo(page)` for the rail, the home cards and the
  * domain switch; which page shows its list column (and whether that list is open); the
- * page title in the header (the three tabs of Workflows in its place, ui_workflow_tabs.js), and
+ * page title in the header (in its place the tabs of Workflows, ui_workflow_tabs.js, and of Models, ui_model_tabs.js), and
  * before it the way back: to the page a rail-less one belongs to, or to Home when opened there;
  * the page reopened next time; the number keys 1-9 to the rail's pages while the browser is open
  * (shell_open_rules.js).
@@ -24,6 +24,7 @@ import { leaveCoverChoosing } from './ui_gallery_card.js';
 import { showPromptPage } from './ui_prompt_composer.js';
 import { railPageForKey } from './shell_open_rules.js';
 import { WORKFLOW_PAGES, createWorkflowTabs } from './ui_workflow_tabs.js';
+import { createModelTabs } from './ui_model_tabs.js';
 import { captureReturnState, restoreReturnState } from './ui_canvas_node_hint.js';
 
 const LAST_PAGE_KEY = 'anomalous_last_page';
@@ -77,12 +78,12 @@ export function installShellNavigation(owner, { container, rail, back, listToggl
     document.addEventListener('click', (e) => { pressedHome = owner.homePanel.contains(e.target); }, true);
     const narrow = () => container.clientWidth > 0 && container.clientWidth < NARROW_PX;
 
-    const tabs = createWorkflowTabs(owner);
-    title.before(tabs.root);
+    const tabs = [createWorkflowTabs(owner), createModelTabs(owner)];
+    title.before(...tabs.map(item => item.root));
 
     const setTitle = (page) => {
-        tabs.show(page);
-        title.hidden = WORKFLOW_PAGES.includes(page);
+        tabs.forEach(item => item.show(page));
+        title.hidden = page === 'models' || WORKFLOW_PAGES.includes(page);
         title.textContent = page ? t(TITLE_KEYS[page]) : '';
         container.dataset.page = page || ''; // what the header shows per page (the models search)
     };

@@ -1,6 +1,6 @@
 // The models page's base model filter (web/modules/model_bases.js).
 import assert from 'node:assert/strict';
-import { baseFamily, countBases, inFamily } from '../web/modules/model_bases.js';
+import { baseFamily, countBases, inFamily, namesBase, splitBaseHead } from '../web/modules/model_bases.js';
 
 const model = (baseModel, base_guess = '') => ({ metadata: { baseModel, base_guess } });
 
@@ -17,5 +17,20 @@ assert.deepEqual(countBases(list), [['Pony', 2], ['SDXL', 2], ['Illustrious', 1]
 assert.equal(list.filter(item => inFamily(item, 'SDXL')).length, 2);
 assert.equal(list.filter(item => inFamily(item, '')).length, 1);
 assert.equal(list.filter(item => inFamily(item, null)).length, 6);
+
+// A bracket that only says the model's own base goes from the card, as the badge says it.
+const rest = (name, base) => splitBaseHead(name, model(base))[1];
+assert.deepEqual(splitBaseHead('[Anima] Artist Style', model('Anima')), ['[Anima] ', 'Artist Style']);
+assert.equal(rest('[MOSS & Krea2 & Anima & IL] MeioN', 'MOSS Image'), 'MeioN');
+assert.equal(rest('[MOSSH3 image] onineko style', 'MOSS Image'), 'onineko style');
+assert.equal(rest('【Illustrious】触手', 'Illustrious'), '触手');
+// It stays when it says something else: another base than the badge, a kind, or it is the whole name.
+assert.equal(rest('[NoobAI-XL 1.0] Furau Style', 'Illustrious'), '[NoobAI-XL 1.0] Furau Style');
+assert.equal(rest('[Game Art Style] Memorial Lobby', 'Illustrious'), '[Game Art Style] Memorial Lobby');
+assert.equal(rest('[Anima] Style', ''), '[Anima] Style');
+assert.equal(rest('[Anima]', 'Anima'), '[Anima]');
+
+for (const word of ['anima', 'Anima 2.9b', 'moss image', 'krea2', 'flux1.d', 'kontext', 'sd 1.5', 'SDXL 1.0', 'pony diffusion', 'noobai xl', 'IL']) assert.equal(namesBase(word), true, word);
+for (const word of ['anime', 'animal', 'animation', 'ponytail', 'illustration', 'mossy', 'want', 'chromatic', 'style']) assert.equal(namesBase(word), false, word);
 
 console.log('model_bases: ok');

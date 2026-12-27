@@ -549,41 +549,6 @@ html.amb-theme-light .amb-float { color-scheme: light; }
 .amb-rule-badge:is(:hover, :focus-visible) { opacity: 1; background: rgba(10, 12, 18, 0.78); outline: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .is-cover-selecting .amb-rule-badge { display: none; }
 
-/* Models page: Civitai tags under the type chips, as many as fit on one line (ui_dom.js fitChips). */
-.amb-mtag-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.amb-mtag-strip {
-    display: flex;
-    gap: 6px;
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-}
-.amb-mtag-strip > * { flex: none; }
-.anomalous-model-base-chip.amb-mtag[aria-pressed="true"] { cursor: pointer; }
-.amb-mtag > span:first-child { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-.anomalous-model-base-chip:is(.amb-mtag-more, .amb-mtag-clear, .amb-mtag-fill) { flex: none; }
-.amb-mtag-none { color: var(--amb-text-muted); font-size: 12px; }
-/* 「补标签」: models scanned before tags were kept; it says what is left while it runs. */
-.anomalous-model-base-chip.amb-mtag-fill { border: 1px dashed color-mix(in srgb, var(--amb-link) 55%, transparent); background: transparent; color: var(--amb-link); }
-.anomalous-model-base-chip.amb-mtag-fill:disabled { opacity: 0.75; cursor: progress; }
-.anomalous-model-base-chip.amb-mtag-more { border: 1px dashed var(--amb-border); background: transparent; }
-.anomalous-model-base-chip.amb-mtag-more[hidden] { display: none; }
-.anomalous-model-base-chip.amb-mtag-clear { color: var(--amb-link); }
-.amb-float.amb-mtag-pop { width: min(380px, calc(100vw - 16px)); max-width: none; padding: 10px; }
-.amb-mtag-pop:popover-open { display: grid; gap: 9px; }
-.amb-mtag-all {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: start;
-    gap: 6px;
-    max-height: min(320px, 52vh);
-    padding: 2px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    clip-path: inset(0);
-}
-
 @media (max-width: 620px) {
     .amb-gf-dialog.amb-rules { padding: 13px; }
     .amb-gf-btn.amb-rule-tab { flex-direction: column; justify-content: center; gap: 2px; padding: 7px 3px; font-size: 12px; }

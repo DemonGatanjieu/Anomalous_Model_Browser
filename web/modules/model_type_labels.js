@@ -24,6 +24,12 @@ export function typeOrderRank(type) {
     return at >= 0 ? at : DEFAULT_TYPE_ORDER.length;
 }
 
+// The types people browse by picture; the others (VAE, CLIP, upscalers...) are parts other models need.
+const BROWSED_TYPES = new Set(['checkpoints', 'diffusion_models', 'unet', 'loras', 'controlnet', 'embeddings']);
+
+/** Whether the models page gives this type a chip of its own rather than a line under 「其他」. */
+export const isBrowsedType = group => BROWSED_TYPES.has(String(group?.type || ''));
+
 export function typeLabel(group) {
     const raw = group?.label || group?.group_id || group?.type || '';
     const [, base, suffix = ''] = String(raw).match(/^(.*?)( \(\d+\))?$/);

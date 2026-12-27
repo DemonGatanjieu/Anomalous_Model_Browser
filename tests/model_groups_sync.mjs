@@ -8,7 +8,7 @@ const { adaptPickerModel, filterPickerModels, modelTypes } = await import('../we
 const { catalogItems, invalidateCatalog, keptCatalog, loadCatalog } = await import('../web/modules/ai_toolbox_data.js');
 const { findModelGroup, groupModelCount, modelGroupKey, modelGroupOrder, sameGroup, typeLabel } = await import('../web/modules/model_type_labels.js');
 const { facetOf, facets } = await import('../web/modules/ui_ai_toolbox_sources.js');
-const { modelListUrl, renderModelTabs, renderTypeBar } = await import('../web/modules/ui_model_types.js');
+const { modelListUrl, renderTypeBar } = await import('../web/modules/ui_model_types.js');
 const { renderFolderColumn } = await import('../web/modules/ui_folder_list.js');
 
 test('model_type_labels unifies naming, multi-root matching, and counting', () => {
@@ -46,19 +46,21 @@ test('model_type_labels unifies naming, multi-root matching, and counting', () =
         isScanning: () => true,
     };
     assert.equal(modelListUrl(owner), '/anomalous/type_models?group=text_encoders');
-    const tabsBar = renderModelTabs(owner);
-    const tablist = tabsBar.querySelector('[role="tablist"]');
-    assert.ok(tablist, 'model tabs wrap role="tab" items inside role="tablist"');
-    assert.equal(tablist.querySelectorAll('[role="tab"]').length, 3);
-    const importBtn = tabsBar.querySelector('.anomalous-model-tabs-import');
-    assert.ok(importBtn && !tablist.contains(importBtn), 'Import action sits in the tab bar outside role="tablist"');
-    const scanBtn = tabsBar.querySelector('.anomalous-model-tabs-scan');
-    assert.ok(scanBtn && !tablist.contains(scanBtn) && scanBtn.classList.contains('is-scanning'), 'Scan sits beside Import and shows a running scan');
-
     const bar = renderTypeBar(owner, 5);
-    assert.equal(bar.querySelectorAll('.anomalous-model-type-chip').length, 1);
-    const chip = bar.querySelector('.anomalous-model-type-chip');
-    assert.equal(chip.textContent, 'Text Encoder5');
+    const actions = bar.querySelector('.anomalous-model-actions');
+    assert.ok(actions.querySelector('.anomalous-model-import'), 'Import ends the type bar');
+    assert.ok(actions.querySelector('.anomalous-model-scan').classList.contains('is-scanning'), 'Scan sits beside Import and shows a running scan');
+    const chips = () => [...renderTypeBar(owner, 5).querySelectorAll('.anomalous-model-type-chip')]
+        .filter(chip => !chip.closest('.anomalous-model-actions')).map(chip => chip.textContent);
+    assert.deepEqual(chips(), ['Text Encoder5'], 'one seldom browsed type is a chip like the rest');
+    // Two or more of them wait under one button, which wears the name of the one listed.
+    const lora = { group_id: 'loras', type: 'loras', path_idx: 0, model_count: 7 };
+    owner.foldersData = [lora, mergedGroup, { group_id: 'vae', type: 'vae', path_idx: 0, model_count: 2 }];
+    assert.deepEqual(chips(), ['LoRA7', 'Text Encoder5']);
+    owner.modelScope = { group_id: 'loras', type: 'loras', path_idx: 0 };
+    assert.deepEqual(chips(), ['LoRA5', '其他7']);
+    owner.foldersData = [mergedGroup];
+    owner.modelScope = { group_id: 'text_encoders', type: 'text_encoders', path_idx: 0 };
 
     const col = renderFolderColumn(owner);
     const rootRows = col.querySelectorAll('.anomalous-folder-item.is-root-group');
@@ -73,6 +75,29 @@ test('model_type_labels unifies naming, multi-root matching, and counting', () =
     assert.equal(modelListUrl(owner), '/anomalous/type_models?type=text_encoders&path_idx=1');
     const scopedBar = renderTypeBar(owner, 3);
     assert.equal(scopedBar.querySelector('.anomalous-model-type-crumb').textContent, 'clip✕');
+});
+
+test('the folder column keeps folders with nothing in them behind one line', () => {
+    const owner = {
+        foldersData: [{ group_id: 'loras', type: 'loras', path_idx: 0, model_count: 3, folders: {
+            '/': { name: '[Root]', model_count: 1 }, '/Anima': { name: 'Anima', model_count: 0 }, '/Anima/old': { name: 'old', model_count: 2 },
+            '/icon': { name: 'icon', model_count: 0 }, '/icon/3d': { name: '3d', model_count: 0 } } }],
+        modelScope: { group_id: 'loras', type: 'loras', path_idx: 0 },
+        collapsedFolders: new Set(),
+        renderSidebar() {},
+    };
+    const names = () => [...renderFolderColumn(owner).querySelectorAll('.anomalous-folder-name')].map(node => node.textContent);
+    const used = names();
+    assert.deepEqual(used.slice(1, 3), ['Anima', 'old'], 'a folder whose subfolder has models stays');
+    assert.equal(used.includes('icon'), false);
+    const line = renderFolderColumn(owner).querySelector('.anomalous-folder-empties');
+    assert.match(line.textContent, /2/);
+    line.onclick();
+    assert.equal(names().includes('icon') && names().includes('3d'), true, 'one press shows them');
+    // The folder listed now stays in sight though it is empty.
+    owner.showsEmptyFolders = false;
+    owner.modelScope = { group_id: 'loras', type: 'loras', path_idx: 0, subfolder: '/icon' };
+    assert.deepEqual(names().filter(name => ['icon', '3d'].includes(name)), ['icon']);
 });
 
 test('AI Workbench model facets follow unified control-hub order and physical/abstract grouping', () => {

@@ -4,7 +4,9 @@
  * and ui_grid.js runs them in its render pipeline (filter before version grouping, sort entries after).
  */
 
+import { splitBaseHead } from './model_bases.js';
 import { nameAndVersion } from './model_names.js';
+import { modelTagsOf } from './model_tag_rank.js';
 import { ratings } from './media_visibility.js';
 
 export const MODEL_SORTS = ['name', 'newest', 'largest', 'smallest'];
@@ -39,12 +41,20 @@ export function createModelFilterState(storage = globalThis.localStorage) {
         statuses: new Set(),
         formats: new Set(),
         ratings: new Set(),
+        tags: new Set(), // Civitai tags, lower case
+        tagScope: '', // the category they were picked in
     };
+}
+
+/** Tags belong to one category: listing another (`scope`) drops the ones picked. */
+export function scopeFilterTags(state, scope) {
+    if (state.tagScope !== scope) state.tags.clear();
+    state.tagScope = scope;
 }
 
 export function activeFilterCount(state) {
     if (!state) return 0;
-    return (state.statuses?.size || 0) + (state.formats?.size || 0) + (state.ratings?.size || 0);
+    return (state.statuses?.size || 0) + (state.formats?.size || 0) + (state.ratings?.size || 0) + (state.tags?.size || 0);
 }
 
 export function hasNonDefaultControls(state) {
@@ -56,6 +66,7 @@ export function clearModelFilters(state) {
     state.statuses?.clear();
     state.formats?.clear();
     state.ratings?.clear();
+    state.tags?.clear();
 }
 
 export function resetModelFilter(state, storage = globalThis.localStorage) {
@@ -123,7 +134,7 @@ export function ratingOfModel(model, ratingMap) {
     return ratingMap?.get(model.preview_url) || 'unknown';
 }
 
-/** Filters models: OR within each group (statuses, formats, ratings), AND across groups. */
+/** Filters models: OR within each group (statuses, formats, ratings, tags), AND across groups. */
 export function filterModels(models, state, ratingMap = null) {
     const list = models || [];
     if (!activeFilterCount(state)) return list;
@@ -131,13 +142,14 @@ export function filterModels(models, state, ratingMap = null) {
         if (state.statuses?.size && !modelStatuses(model).some(key => state.statuses.has(key))) return false;
         if (state.formats?.size && !state.formats.has(modelFormat(model))) return false;
         if (state.ratings?.size && !state.ratings.has(ratingOfModel(model, ratingMap))) return false;
+        if (state.tags?.size && !modelTagsOf(model).some(tag => state.tags.has(tag.toLowerCase()))) return false;
         return true;
     });
 }
 
 function displayName(model, fileNames) {
     const filename = String(model?.filename || '');
-    return fileNames ? filename : (nameAndVersion(model?.metadata || {}, filename)[0] || filename);
+    return fileNames ? filename : (splitBaseHead(nameAndVersion(model?.metadata || {}, filename)[0], model)[1] || filename);
 }
 
 function compareText(a, b) {

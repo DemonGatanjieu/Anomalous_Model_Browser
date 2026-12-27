@@ -5,7 +5,6 @@ import {
     isStructuralModelTag,
     orderAllModelTags,
     selectFeaturedModelTags,
-    shouldShowTagRow,
 } from '../web/modules/model_tag_rank.js';
 import {
     DEFAULT_MODEL_DISPLAY,
@@ -72,9 +71,8 @@ assert.equal(orderedAll.length, rawCounts.length);
 assert.equal(orderedAll[0].key, 'anime');
 assert.ok(orderedAll.slice(-2).every(item => isStructuralModelTag(item.key)));
 
-// Explicitly selected structural/broad tags stay visible at the front while active.
-const withPicked = selectFeaturedModelTags(ckpts, { selected: new Set(['base model', 'anime']) });
-assert.deepEqual(withPicked.featured.slice(0, 2).map(t => t.key), ['base model', 'anime']);
+// Few are shown first; the rest is behind 「全部」.
+assert.deepEqual(selectFeaturedModelTags(ckpts, { limit: 1 }).featured.map(t => t.key), ['2d']);
 
 // 3. Discriminating power on LoRA-60: 30%–45% tags outrank broad 70% tags.
 assert.ok(discriminatingScore(24, 60) > discriminatingScore(42, 60), '40% beats 70%');
@@ -106,16 +104,7 @@ const fourKeys = selectFeaturedModelTags(fourAllSame).featured.map(t => t.key);
 assert.equal(fourKeys.includes('shared_everywhere'), false, '100% coverage tag dropped at 4+ tagged models');
 assert.deepEqual(fourKeys, ['cat', 'dog']);
 
-// 5. shouldShowTagRow rules for auto / show / hide.
-assert.equal(shouldShowTagRow({ mode: 'hide', totalModels: 50, usefulCount: 10, totalTags: 20, unasked: 3 }), false);
-assert.equal(shouldShowTagRow({ mode: 'auto', totalModels: 5, usefulCount: 4, totalTags: 5 }), false, 'small pool (<6) auto-hides');
-assert.equal(shouldShowTagRow({ mode: 'auto', totalModels: 3, usefulCount: 2, totalTags: 14, unasked: 1 }), true, 'pending fetch tags keeps row');
-assert.equal(shouldShowTagRow({ mode: 'auto', totalModels: 12, usefulCount: 1, totalTags: 4 }), false, 'fewer than 2 useful tags auto-hides');
-assert.equal(shouldShowTagRow({ mode: 'auto', totalModels: 12, usefulCount: 2, totalTags: 4 }), true, 'enough models & useful tags shows');
-assert.equal(shouldShowTagRow({ mode: 'show', totalModels: 3, usefulCount: 0, totalTags: 2 }), true, 'show mode displays when any tags exist');
-assert.equal(shouldShowTagRow({ mode: 'show', totalModels: 3, usefulCount: 0, totalTags: 0 }), false, 'empty tags stay hidden even in show mode');
-
-// 6. Display preferences normalization, storage, reset & subscriptions.
+// 5. Display preferences normalization, storage, reset & subscriptions.
 const mem = new Map();
 const fakeStorage = {
     getItem: key => (mem.has(key) ? mem.get(key) : null),
@@ -123,10 +112,10 @@ const fakeStorage = {
 };
 assert.deepEqual(modelDisplayPrefs(fakeStorage), DEFAULT_MODEL_DISPLAY);
 assert.equal(hasCustomModelDisplay(modelDisplayPrefs(fakeStorage)), false);
-assert.deepEqual(normalizeModelDisplay({ tagBar: 'bogus', baseBar: 'yes', cardFilename: 0, cardBadges: 'none' }), DEFAULT_MODEL_DISPLAY);
+assert.deepEqual(normalizeModelDisplay({ tagBar: 'hide', baseBar: 'yes', cardFilename: 0, cardBadges: 'none' }), DEFAULT_MODEL_DISPLAY);
 
-const updated = setModelDisplayPrefs({ tagBar: 'hide', cardFilename: false, cardBadges: 'hover' }, fakeStorage);
-assert.deepEqual(updated, { tagBar: 'hide', baseBar: true, cardFilename: false, cardBadges: 'hover' });
+const updated = setModelDisplayPrefs({ cardFilename: true, cardBadges: 'hover' }, fakeStorage);
+assert.deepEqual(updated, { baseBar: true, cardFilename: true, cardBadges: 'hover' });
 assert.equal(hasCustomModelDisplay(updated), true);
 assert.deepEqual(modelDisplayPrefs(fakeStorage), updated);
 
@@ -147,7 +136,7 @@ try {
     setModelDisplayPrefs({ baseBar: false });
     setModelDisplayPrefs({ baseBar: false }); // no-op does not emit duplicate event
     off();
-    setModelDisplayPrefs({ tagBar: 'show' });
+    setModelDisplayPrefs({ cardFilename: true });
     assert.equal(events.length, 1);
     assert.equal(events[0].prev.baseBar, true);
     assert.equal(events[0].next.baseBar, false);

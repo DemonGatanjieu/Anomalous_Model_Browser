@@ -28,39 +28,6 @@ export function text(parent, tag, value, className = '') {
     return element;
 }
 
-/**
- * A one-line row of chips that shows as many as fit, never sliding or wrapping (the rest are reached
- * another way). Whenever `watch` (the row, whose width does not follow the chips) changes width, the
- * chips go back and the last ones come off until the rest fit; `before()` runs first (show what takes
- * room beside them), `after(shown, all)` after. Returns `strip`.
- */
-export function fitChips(strip, watch, { before = () => {}, after = () => {} } = {}) {
-    const items = [...strip.children];
-    let width = -1;
-    const fit = () => {
-        if (!strip.isConnected) return;
-        before();
-        strip.replaceChildren(...items);
-        let shown = items.length;
-        while (shown > 1 && strip.scrollWidth > strip.clientWidth + 1) {
-            strip.lastElementChild.remove();
-            shown--;
-        }
-        after(shown, items.length);
-    };
-    requestAnimationFrame(fit);
-    if (typeof ResizeObserver === 'function') {
-        new ResizeObserver(([entry]) => {
-            const now = Math.round(entry.contentRect.width);
-            if (now !== width) {
-                width = now;
-                fit();
-            }
-        }).observe(watch);
-    }
-    return strip;
-}
-
 export async function jsonResponse(response, fallbackMessage) {
     let payload = {};
     try { payload = await response.json(); } catch { /* A server error may not be JSON. */ }

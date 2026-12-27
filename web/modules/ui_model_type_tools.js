@@ -1,11 +1,10 @@
 /**
- * What the Models page's type bar has besides its chips: ⚙ at its end opens Model folders straight away
- * (which types show and in what order; its Back comes here), and a chip's right-click folds that type
- * away as its switch there would (with 撤销 in the note) or opens the same page.
+ * What the Models page's type bar has besides its types: 「管理分类」 at the end of 「其他」 opens Model
+ * folders straight away (which types show and in what order; its Back comes here), and a chip's
+ * right-click folds that type away as its switch there would (with 撤销 in the note) or opens the same page.
  */
 import { translate as t } from './locales_gallery.js';
 import { openActionMenu } from './action_menu.js';
-import { scanIcon } from './scan_icons.js';
 import { setFolderShown } from './ui_folder_manager.js';
 import { openSettingsPage } from './ui_settings_page.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
@@ -27,18 +26,12 @@ async function fold(owner, group) {
     }
 }
 
-/** The options for renderTypeBar: the chips' menu and ⚙ after them. */
+/** The options for renderTypeBar: the chips' menu, and the way to Model folders under 「其他」. */
 export function typeBarTools(owner) {
-    const gear = document.createElement('button');
-    gear.type = 'button';
-    gear.className = 'anomalous-model-icon-btn anomalous-model-types-manage';
-    gear.title = t('modelTypesManageTip');
-    gear.setAttribute('aria-label', t('modelTypesManage'));
-    gear.append(scanIcon('tune'));
-    gear.onclick = () => manage(owner);
+    const folders = { icon: '⚙', label: t('modelTypesManage'), run: () => manage(owner) };
     const menu = (event, group) => openActionMenu(event, [
         { icon: '⌄', label: t('modelTypeFold'), run: () => fold(owner, group) },
-        { icon: '⚙', label: t('modelTypesManage'), run: () => manage(owner) },
+        folders,
     ]);
-    return { menu, tail: [gear] };
+    return { menu, more: [folders] };
 }

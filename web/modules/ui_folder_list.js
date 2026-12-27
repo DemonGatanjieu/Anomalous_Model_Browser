@@ -1,8 +1,8 @@
 /**
  * The models page's folder column: the folders of the type the chips show, not every type. Its
  * heading names the type with 📂 Open (Explorer opens the type's folder); then All (the whole
- * type), the subfolders as a tree whose numbers count their subfolders too (empty ones dimmed,
- * ▸ folds one away for this session), and "In the top folder" for models lying directly in the
+ * type), the subfolders as a tree whose numbers count their subfolders too (▸ folds one away for
+ * this session; the ones with nothing in them wait behind a line at the end), and "In the top folder" for models lying directly in the
  * type's folder when it has subfolders. The listed folder is highlighted; a subfolder's 📂
  * shows on hover.
  */
@@ -134,10 +134,14 @@ export function renderFolderColumn(owner) {
         onPick: () => openType(owner, group),
     }));
 
+    let empty = 0;
     activeRoots.forEach((root, rootIndex) => {
         const folders = root.folders || {};
         const paths = Object.keys(folders);
-        const subfolders = paths.filter(path => path !== '/').sort((a, b) => a.localeCompare(b));
+        const all = paths.filter(path => path !== '/').sort((a, b) => a.localeCompare(b));
+        const used = all.filter(path => treeCount(folders, path) || (sameRoot(root) && scope?.subfolder === path));
+        empty += all.length - used.length;
+        const subfolders = owner.showsEmptyFolders ? all : used;
         const rootLabel = labels[rootIndex];
         const rootKey = `${group.group_id || group.type}:${root.type}:${root.path_idx}`;
         const where = subfolder => ({ type: root.type, path_idx: root.path_idx, subfolder });
@@ -184,5 +188,14 @@ export function renderFolderColumn(owner) {
             }));
         }
     });
+    if (empty) {
+        const toggle = el('button', 'anomalous-folder-empties', t(owner.showsEmptyFolders ? 'folderEmptyHide' : 'folderEmptyShow', { n: empty }));
+        toggle.type = 'button';
+        toggle.onclick = () => {
+            owner.showsEmptyFolders = !owner.showsEmptyFolders;
+            owner.renderSidebar();
+        };
+        box.append(toggle);
+    }
     return box;
 }

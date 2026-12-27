@@ -1,87 +1,20 @@
-/* Models page: its tabs and base model chips (ui_model_types.js), and the Tidy tab's cards
-   (ui_model_tidy.js). */
+/* Models page: its base model chips (ui_model_types.js), and the Tidy tab's cards (ui_model_tidy.js). */
 
-.anomalous-model-tabs {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-    border-bottom: 1px solid var(--amb-border);
-}
-
-.anomalous-model-tabs-list {
-    display: flex;
-    align-items: stretch;
-    gap: 2px;
-    min-width: 0;
-}
-
-.anomalous-model-tabs-scan,
-.anomalous-model-tabs-import {
-    align-self: center;
-    flex-shrink: 0;
-    height: 26px;
-}
-
-.anomalous-model-tabs-scan { margin-inline-start: auto; }
-
-/* A scan runs: its radar turns inside the icon. */
-.anomalous-model-tabs-scan.is-scanning { color: var(--amb-ok); }
-
-.anomalous-model-tabs-scan.is-scanning .anomalous-radar-sweep {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-    animation: anomalous-radar-spin 1.4s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .anomalous-model-tabs-scan.is-scanning .anomalous-radar-sweep { animation: none; }
-}
-
-.anomalous-model-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: -1px;
-    padding: 8px 14px;
-    border: none;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    background: transparent;
-    color: var(--amb-text-muted);
-    font: inherit;
-    font-size: 13.5px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-/* A narrow window: the three tabs, Scan and Import stay on one line, a little tighter. */
-@container (max-width: 560px) {
-    .anomalous-model-tab { padding-inline: 9px; }
-    .anomalous-model-tabs-scan,
-    .anomalous-model-tabs-import { padding-inline: 9px; font-size: 12px; }
-}
-
-.anomalous-model-tab:hover { border-bottom-color: color-mix(in srgb, var(--amb-link) 45%, transparent); color: var(--amb-text-main); }
-
-.anomalous-model-tab[aria-selected="true"] {
-    border-bottom-color: var(--amb-link);
-    color: var(--amb-text-main);
-    font-weight: 600;
-    cursor: default;
-}
-
-.anomalous-model-tab-count {
+/* On the Tidy tab in the header: how many things it found (ui_model_tabs.js). */
+.anomalous-page-tab-count {
+    display: inline-block;
     min-width: 18px;
-    padding: 0 6px;
+    margin-inline-start: 6px;
+    padding: 0 5px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--amb-warn-text) 28%, transparent);
     color: var(--amb-text-main);
-    font-size: 11.5px;
-    line-height: 18px;
+    font-size: 11px;
+    line-height: 17px;
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
+.anomalous-page-tab-count[hidden] { display: none; }
 
 .anomalous-model-bases {
     grid-column: 1 / -1;

@@ -1,38 +1,42 @@
 /**
  * Models page display customization (state in model_display_prefs.js):
  * - A compact 「显示」 / Display button at the right end of `.anomalous-model-bases` opening an
- *   anchored floating popover (`ui_float_pop.js`) with 4 live controls:
- *     1. Top tag bar (`auto` / `show` / `hide`)
- *     2. Base model bar (`true` / `false`)
- *     3. Card filename subtitle (`true` / `false`)
- *     4. Card badges (`always` / `hover` / `hide`)
- * - Card display toggles apply immediately via `data-amb-card-*` attributes on `#anomalous-grid`.
- * - The exact same 4 controls also mount in Settings -> Look & Interaction via `modelDisplaySettingsGroup`.
+ *   anchored floating popover (`ui_float_pop.js`) with 5 live controls:
+ *     1. Show file names (the switch every page shares, model_names.js)
+ *     2. Open all versions (ui_model_versions.js)
+ *     3. Base model bar (`true` / `false`)
+ *     4. Card filename subtitle (`true` / `false`)
+ *     5. Card badges (`always` / `hover` / `hide`)
+ * - Card badges apply immediately via `data-amb-card-badges` on `#anomalous-grid`.
+ * - 3 to 5 also mount in Settings -> Look & Interaction via `modelDisplaySettingsGroup`.
  */
 
 import { translate as t } from './locales_gallery.js';
 import { text } from './ui_dom.js';
 import { scanIcon } from './scan_icons.js';
 import { openFloat } from './ui_float_pop.js';
+import { setShowsFileNames, showsFileNames } from './model_names.js';
+import { allOpen, setAllOpen } from './ui_model_versions.js';
 import {
-    CARD_BADGE_MODES, TAG_BAR_MODES,
+    CARD_BADGE_MODES,
     hasCustomModelDisplay, modelDisplayPrefs, resetModelDisplayPrefs, setModelDisplayPrefs,
 } from './model_display_prefs.js';
 
-/** Applies card-level display preferences to `#anomalous-grid` without rebuilding cards. */
+/** Applies the badge preference to `#anomalous-grid` without rebuilding cards. */
 export function applyModelDisplayAttrs(grid, prefs = modelDisplayPrefs()) {
     if (!grid) return;
-    if (prefs.cardFilename) delete grid.dataset.ambCardFilename;
-    else grid.dataset.ambCardFilename = 'hide';
     if (prefs.cardBadges === 'always') delete grid.dataset.ambCardBadges;
     else grid.dataset.ambCardBadges = prefs.cardBadges;
 }
+
+/** Whether anything in the panel differs from its default. */
+const customised = prefs => hasCustomModelDisplay(prefs) || showsFileNames() || allOpen();
 
 /** Updates the live 「显示」 button's pressed/custom state in place. */
 export function syncModelDisplayButton(grid, prefs = modelDisplayPrefs()) {
     const btn = grid?.querySelector?.('.anomalous-model-display-btn');
     if (!btn) return;
-    const custom = hasCustomModelDisplay(prefs);
+    const custom = customised(prefs);
     btn.setAttribute('aria-pressed', String(custom));
     if (custom) btn.dataset.custom = 'true';
     else delete btn.dataset.custom;
@@ -67,28 +71,25 @@ function openModelDisplayPop(anchor, owner) {
         const head = text(pop, 'div', '', 'amb-mfilter-head');
         text(head, 'b', t('modelDisplayTitle'));
 
-        // 1. Top tag bar (auto / show / hide)
-        const tagSec = text(pop, 'section', '', 'amb-mfilter-sec');
-        text(tagSec, 'span', t('modelDisplayTagLabel'), 'amb-mfilter-label');
-        const tagSeg = text(tagSec, 'div', '', 'amb-mdisplay-seg');
-        tagSeg.setAttribute('role', 'radiogroup');
-        tagSeg.setAttribute('aria-label', t('modelDisplayTagLabel'));
-        const tagBtns = new Map();
-        for (const mode of TAG_BAR_MODES) {
-            const btn = text(tagSeg, 'button', t('modelDisplayTag_' + mode), 'amb-mfilter-seg-btn');
-            btn.type = 'button';
-            btn.dataset.tagMode = mode;
-            btn.setAttribute('role', 'radio');
-            btn.onclick = () => {
-                if (mode === 'hide') owner.modelTagSelection?.clear();
-                setModelDisplayPrefs({ tagBar: mode });
+        const nameInput = buildToggleRow(pop, {
+            labelKey: 'modelNamesShowFiles',
+            helpKey: 'modelNamesShowFilesHint',
+            onChange: checked => {
+                setShowsFileNames(checked);
                 sync();
-            };
-            tagBtns.set(mode, btn);
-        }
-        const tagHint = text(tagSec, 'small', '', 'amb-mdisplay-hint');
+                syncModelDisplayButton(owner.grid);
+            },
+        });
+        nameInput.dataset.displayPref = 'fileNames';
 
-        // 2. Base model bar (show / hide)
+        const openAll = checked => {
+            setAllOpen(checked);
+            sync();
+            void owner.loadModels();
+        };
+        const versionsInput = buildToggleRow(pop, { labelKey: 'modelVersionsAll', helpKey: 'modelVersionsAllHint', onChange: openAll });
+        versionsInput.dataset.displayPref = 'allVersions';
+
         const baseInput = buildToggleRow(pop, {
             labelKey: 'modelDisplayBaseLabel',
             helpKey: 'modelDisplayBaseHelp',
@@ -100,7 +101,6 @@ function openModelDisplayPop(anchor, owner) {
         });
         baseInput.dataset.displayPref = 'baseBar';
 
-        // 3. Card filename subtitle (show / hide)
         const fileInput = buildToggleRow(pop, {
             labelKey: 'modelDisplayFilenameLabel',
             helpKey: 'modelDisplayFilenameHelp',
@@ -111,7 +111,6 @@ function openModelDisplayPop(anchor, owner) {
         });
         fileInput.dataset.displayPref = 'cardFilename';
 
-        // 4. Card badges (always / hover / hide)
         const badgeSec = text(pop, 'section', '', 'amb-mfilter-sec');
         text(badgeSec, 'span', t('modelDisplayBadgesLabel'), 'amb-mfilter-label');
         const badgeSeg = text(badgeSec, 'div', '', 'amb-mdisplay-seg');
@@ -138,21 +137,22 @@ function openModelDisplayPop(anchor, owner) {
         resetBtn.type = 'button';
         resetBtn.onclick = () => {
             resetModelDisplayPrefs();
+            if (showsFileNames()) setShowsFileNames(false);
+            if (allOpen()) openAll(false);
             sync();
+            syncModelDisplayButton(owner.grid);
         };
 
         function sync() {
             const prefs = modelDisplayPrefs();
-            for (const [mode, btn] of tagBtns) {
-                btn.setAttribute('aria-checked', String(prefs.tagBar === mode));
-            }
-            tagHint.textContent = t('modelDisplayTagHint_' + prefs.tagBar);
+            nameInput.checked = showsFileNames();
+            versionsInput.checked = allOpen();
             baseInput.checked = prefs.baseBar;
             fileInput.checked = prefs.cardFilename;
             for (const [mode, btn] of badgeBtns) {
                 btn.setAttribute('aria-checked', String(prefs.cardBadges === mode));
             }
-            resetBtn.disabled = !hasCustomModelDisplay(prefs);
+            resetBtn.disabled = !customised(prefs);
         }
 
         owner._modelDisplayPop = { sync, close };
@@ -176,10 +176,9 @@ function openModelDisplayPop(anchor, owner) {
     return closeHandle;
 }
 
-/** Trigger button at the right end of `.anomalous-model-bases` (after File names). */
+/** Trigger button at the right end of `.anomalous-model-bases` (after Filter). */
 export function modelDisplayButton(owner) {
-    const prefs = modelDisplayPrefs();
-    const custom = hasCustomModelDisplay(prefs);
+    const custom = customised(modelDisplayPrefs());
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'anomalous-model-icon-btn anomalous-model-display-btn has-label';
@@ -210,15 +209,6 @@ export function modelDisplayButton(owner) {
 export function modelDisplaySettingsGroup(owner, { group, row, segment, toggleSwitch, redraw }) {
     const prefs = modelDisplayPrefs();
     return group('modelDisplaySettingsTitle',
-        row('modelDisplayTagLabel', 'modelDisplayTagSettingsHelp', segment(
-            TAG_BAR_MODES.map(mode => [mode, 'modelDisplayTag_' + mode]),
-            prefs.tagBar,
-            mode => {
-                if (mode === 'hide') owner.modelTagSelection?.clear();
-                setModelDisplayPrefs({ tagBar: mode });
-                redraw();
-            },
-        ), { help: t('modelDisplayTagHint_' + prefs.tagBar) }),
         row('modelDisplayBaseLabel', 'modelDisplayBaseHelp', toggleSwitch(prefs.baseBar, checked => {
             if (!checked) owner.modelBase = null;
             setModelDisplayPrefs({ baseBar: checked });

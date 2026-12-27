@@ -1,9 +1,9 @@
 /**
  * Models page lightweight "Filter & sort" controls (logic in model_filter.js):
- * - A compact button at the right end of the base-model bar beside All versions / File names.
+ * - A compact button at the right end of the base-model bar beside Display.
  * - An anchored floating panel (ui_float_pop.js) with immediate Sort, Metadata status, Format
- *   (only when multiple extensions exist), and Content rating filters.
- * - A slim removable active-filter strip under the bar whenever status/format/rating filters are on.
+ *   (only when multiple extensions exist), Content rating and Civitai tag filters (ui_model_tag_filter.js).
+ * - A slim removable active-filter strip under the bar whenever any of these filters is on.
  * Cover ratings are fetched lazily in bounded chunks (<= 128) only when rating filtering is used.
  */
 
@@ -12,6 +12,7 @@ import { text } from './ui_dom.js';
 import { scanIcon } from './scan_icons.js';
 import { openFloat } from './ui_float_pop.js';
 import { markRequest, mediaRef } from './media_visibility.js';
+import { modelTagSection } from './ui_model_tag_filter.js';
 import {
     CORE_STATUSES, EXTRA_STATUSES, MODEL_RATINGS, MODEL_SORTS,
     activeFilterCount, clearModelFilters, countModelFormats, countModelStatuses,
@@ -169,6 +170,15 @@ function openModelFilterPop(anchor, owner, initialContext) {
         const note = text(pop, 'div', '', 'amb-mfilter-note');
         note.setAttribute('role', 'status');
 
+        // 5. Civitai tags (multi-select), last: the one part whose length changes
+        const syncTags = modelTagSection(pop, owner, state, {
+            close,
+            changed: () => {
+                sync(currentContext);
+                void owner.loadModels();
+            },
+        });
+
         // Footer: live match count + reset
         const foot = text(pop, 'div', '', 'amb-mfilter-foot');
         const countEl = text(foot, 'span', '', 'amb-mfilter-count');
@@ -233,6 +243,7 @@ function openModelFilterPop(anchor, owner, initialContext) {
                 note.textContent = '';
                 note.className = 'amb-mfilter-note';
             }
+            syncTags(currentContext.pool);
             countEl.textContent = formatCountText(currentContext.matched);
             resetBtn.disabled = !hasNonDefaultControls(state);
         }
@@ -258,7 +269,7 @@ function openModelFilterPop(anchor, owner, initialContext) {
     return closeHandle;
 }
 
-/** Trigger button for the right end of `.anomalous-model-bases` (before All versions / File names). */
+/** Trigger button for the right end of `.anomalous-model-bases` (before Display). */
 export function modelFilterButton(owner, context) {
     const state = ensureModelFilterState(owner);
     const count = activeFilterCount(state);
@@ -319,6 +330,9 @@ export function renderModelFilterChips(owner) {
     }
     for (const level of state.ratings) {
         addPill(t('rate_' + level), () => state.ratings.delete(level), { level });
+    }
+    for (const tag of state.tags) {
+        addPill('#' + tag, () => state.tags.delete(tag));
     }
     const clear = text(strip, 'button', t('modelFilterClearAll'), 'amb-mfilter-clear');
     clear.type = 'button';

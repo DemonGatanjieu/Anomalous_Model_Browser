@@ -4,7 +4,7 @@ import { reasonText } from '../web/modules/ui_mask_reason.js';
 import { modelVeil, offered } from '../web/modules/media_veils.js';
 import { i18n } from '../web/modules/locales.js';
 import '../web/modules/locales_gallery.js';
-import { countModelTags, matchesModelTags } from '../web/modules/ui_model_tag_filter.js';
+import { countModelTags } from '../web/modules/model_tag_rank.js';
 import { matchesModelQuery } from '../web/modules/ui_model_search.js';
 import { pickerCatalog } from '../web/modules/ui_gallery_models.js';
 
@@ -39,9 +39,6 @@ assert.equal(screenRating({ ...automatic, stamp: '' }), null);
 assert.deepEqual(['all', 'blur', 'hide', 'sfw'].map(m => policy(m, screenRating(automatic))), ['show', 'blur', 'hide', 'hide']);
 const other = { metadata: { civitai_tags: ['INK WASH', 'Ink wash', 'Character'] } };
 assert.deepEqual(countModelTags([tagged, other, {}])[0], { name: 'Ink wash', key: 'ink wash', count: 2 });
-assert.ok(matchesModelTags(other, new Set(['style', 'character'])));
-assert.ok(!matchesModelTags(other, new Set(['style'])));
-assert.ok(matchesModelTags(tagged, new Set()));
 for (const [mode, actions] of Object.entries({
     all: ['show', 'show', 'show', 'show'], blur: ['show', 'show', 'blur', 'blur'],
     hide: ['show', 'show', 'blur', 'hide'], sfw: ['show', 'hide', 'hide', 'hide'],

@@ -325,9 +325,10 @@ async function exercise(page, origin, plugin, state) {
         const lit = () => loc('#anomalous-rail [aria-current="page"]').evaluateAll(items => items.map(el => el.dataset.page).join());
         await rail('#anomalous-notebook-btn');
         for (const [name, target] of [['搭配','.anomalous-nb-container'],['存档','.anomalous-saves-list'],['工作流','.anomalous-wf-list.is-grid']]) {
-            await loc('.anomalous-page-tabs').getByRole('tab', {name, exact:true}).click();
+            const tabs = loc('.anomalous-page-tabs').filter({visible:true});
+            await tabs.getByRole('tab', {name, exact:true}).click();
             await loc(target).filter({visible:true}).first().waitFor();
-            assert.equal(await loc('.anomalous-page-tabs [aria-selected="true"]').textContent(), name);
+            assert.equal(await tabs.locator('[aria-selected="true"]').textContent(), name);
             assert.equal(await lit(), 'recipes');
             await check('.anomalous-nb-modal');
         }
@@ -423,9 +424,17 @@ async function exercise(page, origin, plugin, state) {
                 const before = page.viewportSize();
                 try {
                     await page.setViewportSize({ width: 390, height: 700 });
-                    await check('.amb-mtag-row');
-                    // Narrow: the tag strip slides sideways, it never widens the page.
-                    assert.ok(await loc('.amb-mtag-row').evaluate(row => row.scrollWidth <= row.clientWidth + 1), 'tag row fits');
+                    await check('.anomalous-model-types');
+                    // Narrow: the page's tabs and the header's buttons stay apart, and the bars wrap instead of widening the page.
+                    const under = await loc('#anomalous-header').evaluate(header => {
+                        const right = header.querySelector('.anomalous-header-right').getBoundingClientRect();
+                        return [...header.querySelectorAll('.anomalous-page-tabs:not([hidden]) button')].filter(tab => {
+                            const box = tab.getBoundingClientRect();
+                            return box.right > right.left && box.bottom > right.top && box.top < right.bottom;
+                        }).map(tab => tab.textContent);
+                    });
+                    assert.deepEqual(under, [], "tabs under the header's buttons");
+                    assert.ok(await loc('#anomalous-grid').evaluate(grid => grid.scrollWidth <= grid.clientWidth), 'the bars fit');
                 } finally { await page.setViewportSize(before); }
             }
         });

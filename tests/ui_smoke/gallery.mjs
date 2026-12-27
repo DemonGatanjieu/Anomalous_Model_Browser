@@ -150,11 +150,6 @@ export async function exerciseModelCover(page, check) {
     const card = page.locator('#anomalous-grid .anomalous-card', { hasText: 'smoke' }).first();
     const img = card.locator('img').first();
     await img.waitFor();
-    // Tags sit in a row under the type chips; a pick applies at once and the row is drawn again.
-    const tagRow = page.locator('.amb-mtag-row');
-    await tagRow.waitFor();
-    assert.equal(await tagRow.locator('.amb-mtag-fill').innerText(), '补标签 · 1', 'models scanned before tags were kept');
-    await check('.amb-mtag-row');
     // Nothing on the page is wider than the grid, so it never slides sideways under a touchpad.
     const sideways = await page.locator('#anomalous-grid').evaluate(grid => {
         const edge = grid.getBoundingClientRect().right - parseFloat(getComputedStyle(grid).paddingRight);
@@ -163,11 +158,11 @@ export async function exerciseModelCover(page, check) {
         return { over: grid.scrollWidth - grid.clientWidth, wide };
     });
     assert.ok(sideways.over <= 0, `the models grid scrolls sideways by ${sideways.over}px: ${sideways.wide.join(', ')}`);
-    // Two versions of one page: the bar ends with Filter, All versions and File names.
-    await page.locator('.anomalous-model-filter-btn').waitFor();
-    await page.locator('.anomalous-versions-all').waitFor();
-    assert.equal(await page.locator('.anomalous-model-names-chip').getAttribute('aria-label'), '显示文件名');
     await card.waitFor();
+    // Two bars above the cards, no row of tags; the base says itself on the badge, the file name in the tooltip.
+    assert.equal(await page.locator('#anomalous-grid > :not(.anomalous-card)').count(), 2, 'types and base models, then the cards');
+    assert.equal(await card.locator('.anomalous-card-filename').count(), 0);
+    assert.match(await card.locator('.anomalous-card-title').getAttribute('title'), /smoke\.sft/);
     // Filter & sort popover: opens beside the button, sorts & filters live, shows active chips, and resets cleanly.
     await page.locator('.anomalous-model-filter-btn').click();
     const filterPop = page.locator('.amb-mfilter-pop');
@@ -182,57 +177,67 @@ export async function exerciseModelCover(page, check) {
     await page.locator('.amb-mfilter-active').waitFor({ state: 'detached' });
     await page.keyboard.press('Escape');
     await filterPop.waitFor({ state: 'detached' });
-    // Display popover: customizes tag bar, base bar, card filename & badges live, then restores defaults.
+    // Display popover: file names, versions, base bar, the file name line & badges live, then restores defaults.
     await page.locator('.anomalous-model-display-btn').click();
     const displayPop = page.locator('.amb-mdisplay-pop');
     await displayPop.waitFor();
     await check('.amb-mdisplay-pop');
-    await displayPop.locator('[data-tag-mode="hide"]').click();
-    await tagRow.waitFor({ state: 'detached' });
-    await displayPop.locator('[data-display-pref="baseBar"]').click();
+    const pref = name => displayPop.locator(`[data-display-pref="${name}"]`);
+    await pref('fileNames').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('#anomalous-grid .anomalous-card-title')].some(title => title.textContent === 'smoke.sft'));
+    await pref('fileNames').click();
+    const cards = () => page.locator('#anomalous-grid .anomalous-card').count();
+    const folded = await cards();
+    await pref('allVersions').click();
+    await page.waitForFunction(count => document.querySelectorAll('#anomalous-grid .anomalous-card').length > count, folded);
+    await pref('baseBar').click();
     await page.waitForFunction(() => document.querySelectorAll('.anomalous-model-bases .anomalous-model-base-chip').length === 0);
-    await displayPop.locator('[data-display-pref="cardFilename"]').click();
-    await page.waitForFunction(() => document.querySelector('#anomalous-grid')?.dataset.ambCardFilename === 'hide');
+    await pref('cardFilename').click();
+    await card.locator('.anomalous-card-filename').waitFor();
     await displayPop.locator('[data-badge-mode="hover"]').click();
     await page.waitForFunction(() => document.querySelector('#anomalous-grid')?.dataset.ambCardBadges === 'hover');
     await page.waitForFunction(() => document.querySelector('.anomalous-model-display-btn')?.dataset.custom === 'true');
     await displayPop.locator('.amb-mfilter-reset').click();
-    await tagRow.waitFor();
-    await page.waitForFunction(() => !document.querySelector('#anomalous-grid')?.dataset.ambCardFilename && !document.querySelector('#anomalous-grid')?.dataset.ambCardBadges);
+    await page.waitForFunction(count => !document.querySelector('#anomalous-grid .anomalous-card-filename') && !document.querySelector('#anomalous-grid')?.dataset.ambCardBadges
+        && document.querySelectorAll('#anomalous-grid .anomalous-card').length === count, folded);
     await page.keyboard.press('Escape');
     await displayPop.waitFor({ state: 'detached' });
     await card.waitFor();
-    // ⚙ at the type row's end opens Model folders; its Back comes straight back here.
+    // 「其他」 holds the types seldom browsed, and 「管理分类」: Model folders, whose Back comes straight back here.
     await check('.anomalous-model-types');
-    await page.locator('.anomalous-model-types-manage').click();
+    await page.locator('.anomalous-model-types-more').click();
+    await check('.anomalous-action-menu');
+    await page.getByRole('menuitem', { name: '管理分类' }).click();
     await page.getByRole('heading', { name: '文件夹管理' }).waitFor();
     await page.locator('.anomalous-scan-back').first().click();
-    await tagRow.waitFor();
+    await card.waitFor();
     // A chip's right-click offers to fold its type away (not picked here: it would write the config).
     await loraChip.click({ button: 'right' });
     await page.getByRole('menuitem', { name: '收起这个分类' }).waitFor();
     await page.keyboard.press('Escape');
     await page.getByRole('menuitem', { name: '收起这个分类' }).waitFor({ state: 'detached' });
-    await tagRow.getByRole('button', { name: 'Ink wash', exact: true }).click();
-    await tagRow.getByText('清除 · 1', { exact: true }).waitFor();
-    await tagRow.getByRole('button', { name: 'Painting', exact: true }).click();
-    await tagRow.getByText('清除 · 2', { exact: true }).waitFor();
-    assert.equal(await tagRow.locator('.amb-mtag[aria-pressed=true]').count(), 2, 'model tags persist in this category');
-    await img.waitFor();
-    await tagRow.locator('.amb-mtag-clear').click();
-    await tagRow.locator('.amb-mtag-clear').waitFor({ state: 'detached' });
-    // The rest float in a searchable list beside 「全部」; it stays open while the grid follows.
-    await tagRow.getByText('全部 14', { exact: true }).click();
-    const all = page.locator('.amb-mtag-pop');
-    await check('.amb-mtag-pop');
-    await all.locator('.amb-tag-search').fill('12');
-    await all.getByRole('button', { name: 'Style 12', exact: true }).click();
-    await tagRow.getByText('清除 · 1', { exact: true }).waitFor();
-    assert.equal(await all.isVisible(), true, 'the list stays while picking');
+    // Civitai tags are the filter panel's last part: a pick filters at once and shows as a condition above the cards.
+    await page.locator('.anomalous-model-filter-btn').click();
+    const tags = filterPop.locator('.amb-mfilter-tags');
+    const spot = await filterPop.boundingBox();
+    const picked = page.locator('.amb-mfilter-active .amb-mfilter-pill');
+    await tags.getByRole('button', { name: 'Ink wash 1', exact: true }).click();
+    await picked.filter({ hasText: '#ink wash' }).waitFor();
+    await tags.getByRole('button', { name: 'Painting 1', exact: true }).click();
+    await picked.filter({ hasText: '#painting' }).waitFor();
+    assert.equal(await tags.locator('.amb-mtag[aria-pressed=true]').count(), 2, 'both stay picked');
+    await tags.locator('.amb-mtag-more').click();
+    assert.equal(await tags.locator('.amb-mtag').count(), 14, 'every tag');
+    await check('.amb-mfilter-pop');
+    await tags.locator('.amb-tag-search').fill('12');
+    await tags.getByRole('button', { name: 'Style 12 1', exact: true }).click();
+    await picked.filter({ hasText: '#style 12' }).waitFor();
+    const now = await filterPop.boundingBox();
+    assert.ok(Math.abs(now.x + now.width - spot.x - spot.width) < 2, 'the panel stays at its button while the page draws that anew');
     await page.keyboard.press('Escape');
-    await all.waitFor({ state: 'detached' });
-    await tagRow.locator('.amb-mtag-clear').click();
-    await tagRow.locator('.amb-mtag-clear').waitFor({ state: 'detached' });
+    await filterPop.waitFor({ state: 'detached' });
+    await page.locator('.amb-mfilter-active .amb-mfilter-clear').click();
+    await page.locator('.amb-mfilter-active').waitFor({ state: 'detached' });
     await img.waitFor();
     await versionEyes(page, card);
     await page.locator('#anomalous-dock-btn').click();

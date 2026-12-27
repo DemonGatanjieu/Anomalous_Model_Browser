@@ -9,9 +9,8 @@ import { translate as t } from './locales.js';
 import { setProtectedSource, customChoice, visibility } from './ui_visibility.js';
 import { showsHiddenItems } from './media_visibility.js';
 import { refreshFolderHiddenCounts, renderGoneTypeChips, setModelGone } from './ui_model_gone.js';
-import { focusModel, modelListUrl, renderBaseBar, renderModelTabs, renderTypeBar } from './ui_model_types.js';
-import { countBases, inFamily } from './model_bases.js';
-import { modelTagFilter, matchesModelTags } from './ui_model_tag_filter.js';
+import { focusModel, modelListUrl, renderBaseBar, renderTypeBar } from './ui_model_types.js';
+import { countBases, inFamily, splitBaseHead } from './model_bases.js';
 import { typeBarTools } from './ui_model_type_tools.js';
 import { hasHiddenModels, loadVeils, markModelVeil, modelId, modelVeil, onVeils } from './media_veils.js';
 import { veilItems } from './ui_veil_menu.js';
@@ -24,11 +23,10 @@ import { renderModelTidyView } from './ui_model_tidy.js';
 import { recordCanvasStep } from './canvas_history.js';
 import { MODEL_LOADERS } from './quick_search_data.js';
 import { groupByPage, pageId } from './model_versions.js';
-import { chosenVersion, isOpen, moveCards, openAllSwitch, setOpen, versionLabel, versionPin, versionsTab } from './ui_model_versions.js';
+import { chosenVersion, isOpen, moveCards, setOpen, versionLabel, versionPin, versionsTab } from './ui_model_versions.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { modelName, nameAndVersion, onModelNamesChange, showsFileNames } from './model_names.js';
-import { modelNameChip } from './ui_model_name_switch.js';
-import { activeFilterCount, clearModelFilters, filterModels, hasNonDefaultControls, sortModelEntries } from './model_filter.js';
+import { activeFilterCount, clearModelFilters, filterModels, hasNonDefaultControls, scopeFilterTags, sortModelEntries } from './model_filter.js';
 import { ensureModelFilterState, ensureModelRatings, modelFilterButton, renderModelFilterChips } from './ui_model_filter.js';
 import { hasCustomModelDisplay, modelDisplayPrefs, onModelDisplayChange } from './model_display_prefs.js';
 import { applyModelDisplayAttrs, modelDisplayButton, syncModelDisplayButton } from './ui_model_display.js';
@@ -47,22 +45,34 @@ export function cardPosterUrl(previewUrl) {
 const EAGER_CARDS = 12;
 
 /**
- * The card's name (model_names.js): the model's own, Civitai's or one you gave it, without the version the
- * pill above shows; the file name under it when that says more. With file names shown, the file name alone.
+ * The card's name (model_names.js) in up to two lines: the model's own, Civitai's or one you gave it, without
+ * the version the pill above shows, nor (CSS) a "[Anima]" at its head that the badge says too. The file name
+ * is in its tooltip, and under it when Display says so. With file names shown, the file name alone.
  */
 function paintCardName(labels, model) {
     labels.querySelectorAll('.anomalous-card-title, .anomalous-card-filename').forEach(old => old.remove());
     const filename = String(model?.filename || '');
+    const [name] = nameAndVersion(model?.metadata || {}, filename);
+    const [head, rest] = showsFileNames() ? ['', filename] : splitBaseHead(name, model);
     const title = document.createElement('div');
     title.className = 'anomalous-card-title';
-    title.textContent = showsFileNames() ? filename : nameAndVersion(model?.metadata || {}, filename)[0];
-    title.title = [model?.root_label, filename].filter(Boolean).join(' · ');
+    if (head) title.append(Object.assign(document.createElement('span'), { className: 'anomalous-card-title-base', textContent: head }));
+    title.append(rest);
+    title.title = [name, [model?.root_label, filename].filter(Boolean).join(' · ')].join('\n');
     labels.appendChild(title);
-    if (title.textContent === filename || title.textContent === filename.replace(/\.safetensors$/i, '')) return;
+    if (!modelDisplayPrefs().cardFilename || rest === filename || rest === filename.replace(/\.safetensors$/i, '')) return;
     const physicalName = document.createElement('div');
     physicalName.className = 'anomalous-card-filename';
     physicalName.textContent = filename;
     labels.appendChild(physicalName);
+}
+
+/** The names of the cards on `grid` again, after a switch of what they show. */
+function repaintCardNames(grid) {
+    grid?.querySelectorAll('.anomalous-card').forEach(card => {
+        const labels = card.querySelector('.anomalous-card-labels');
+        if (labels && cardModels.has(card)) paintCardName(labels, cardModels.get(card));
+    });
 }
 
 // The model each card shows, so that moving cards can tell one across a redraw.
@@ -265,21 +275,22 @@ export async function loadModels() {
             if (this._modelLoadController) this._modelLoadController.abort();
             this.modelSources?.controller?.abort();
             this.modelTidy?.controller?.abort();
+            this.syncModelTabs?.();
             // Cards of an earlier load still being drawn in chunks stop here.
             this._modelRenderGeneration = (this._modelRenderGeneration || 0) + 1;
-            if (this.modelView === 'tidy') { // the tabs, then what is in the wrong folder or twice
+            if (this.modelView === 'tidy') { // what is in the wrong folder or twice
                 this._modelFilterPop?.close();
                 this._modelDisplayPop?.close();
                 stopMediaInContainer(this.grid);
-                this.grid.replaceChildren(renderModelTabs(this));
+                this.grid.replaceChildren();
                 renderModelTidyView(this, this.grid);
                 return;
             }
-            if (this.modelView === 'sources') { // the tabs, then where each model is downloaded
+            if (this.modelView === 'sources') { // where each model is downloaded
                 this._modelFilterPop?.close();
                 this._modelDisplayPop?.close();
                 stopMediaInContainer(this.grid);
-                this.grid.replaceChildren(renderModelTabs(this));
+                this.grid.replaceChildren();
                 renderModelSourcesView(this, this.grid);
                 return;
             }
@@ -330,10 +341,9 @@ export async function loadModels() {
                 applyModelDisplayAttrs(this.grid, next);
                 syncModelDisplayButton(this.grid, next);
                 this._modelDisplayPop?.sync();
-                if (next.tagBar === 'hide') this.modelTagSelection?.clear();
                 if (!next.baseBar) this.modelBase = null;
-                const barsChanged = next.tagBar !== prev.tagBar || next.baseBar !== prev.baseBar;
-                if (barsChanged && this.grid && this.modelView !== 'tidy' && this.modelView !== 'sources') {
+                if (next.cardFilename !== prev.cardFilename) repaintCardNames(this.grid);
+                if (next.baseBar !== prev.baseBar && this.grid && this.modelView !== 'tidy' && this.modelView !== 'sources') {
                     void this.loadModels();
                 }
             });
@@ -350,18 +360,13 @@ export async function loadModels() {
             stopMediaInContainer(this.grid);
             const displayPrefs = modelDisplayPrefs();
             applyModelDisplayAttrs(this.grid, displayPrefs);
-            let types = null;
             if (this.modelGone) {
                 const banner = renderGoneBanner({ scope: 'models', count: goneTotal, onBack: () => { setModelGone(this, false); void this.loadModels(); } });
                 const goneChips = renderGoneTypeChips(this, goneTotal, goneByGroup);
-                this.grid.replaceChildren(renderModelTabs(this), banner, ...(goneChips ? [goneChips] : []));
+                this.grid.replaceChildren(banner, ...(goneChips ? [goneChips] : []));
             } else {
-                types = renderTypeBar(this, this.models.length, typeBarTools(this));
-                this.grid.replaceChildren(renderModelTabs(this), types);
+                this.grid.replaceChildren(renderTypeBar(this, this.models.length, typeBarTools(this)));
             }
-            const selected = types ? modelTagFilter(this, types, modelListUrl(this)) : new Set();
-            if (selected.size) data.models = this.models.filter(model => matchesModelTags(model, selected));
-
             const query = this.modelQuery || '';
             if (data.models?.length && query) data.models = data.models.filter(model => matchesModelQuery(model, query));
             if (!displayPrefs.baseBar) this.modelBase = null;
@@ -371,6 +376,7 @@ export async function loadModels() {
                 data.models = data.models.filter(model => inFamily(model, this.modelBase));
             }
             const filterState = ensureModelFilterState(this);
+            if (!this.modelGone) scopeFilterTags(filterState, modelListUrl(this));
             const poolBeforeFilter = data.models || [];
             let ratingMap = null;
             let ratingError = false;
@@ -387,10 +393,8 @@ export async function loadModels() {
             const filterCtx = { pool: poolBeforeFilter, matched: data.models.length, ratingLoading: false, ratingError };
             if (this.models.length || hasNonDefaultControls(filterState) || hasCustomModelDisplay(displayPrefs)) {
                 const bar = bases || this.grid.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-bases' }));
-                bar.appendChild(modelFilterButton(this, filterCtx));
-                if (entries.some(entry => entry.versions.length > 1)) bar.appendChild(openAllSwitch(() => this.loadModels()));
-                bar.appendChild(modelNameChip('anomalous-model-icon-btn anomalous-model-names-chip'));
-                bar.appendChild(modelDisplayButton(this));
+                const tools = bar.appendChild(Object.assign(document.createElement('div'), { className: 'anomalous-model-actions' }));
+                tools.append(modelFilterButton(this, filterCtx), modelDisplayButton(this));
                 const activeStrip = renderModelFilterChips(this);
                 if (activeStrip) this.grid.appendChild(activeStrip);
             }
@@ -399,7 +403,7 @@ export async function loadModels() {
             if (!data.models || data.models.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'anomalous-grid-empty';
-                if ((activeFilterCount(filterState) || query || selected.size || this.modelBase) && this.models.length) {
+                if ((activeFilterCount(filterState) || query || this.modelBase) && this.models.length) {
                     const msg = document.createElement('span');
                     msg.textContent = query ? t('modelSearchNone', { query }) : t('modelFilterNone');
                     const clear = document.createElement('button');
@@ -410,7 +414,6 @@ export async function loadModels() {
                         this.modelQuery = '';
                         if (this.modelSearchInput) this.modelSearchInput.value = '';
                         this.modelBase = null;
-                        this.modelTagSelection?.clear();
                         clearModelFilters(filterState);
                         void this.loadModels();
                     };
@@ -422,10 +425,10 @@ export async function loadModels() {
                 return;
             }
             // The names on the cards follow "Show file names", wherever it is switched.
-            this._stopModelNames ||= onModelNamesChange(() => this.grid?.querySelectorAll('.anomalous-card').forEach(card => {
-                const labels = card.querySelector('.anomalous-card-labels');
-                if (labels && cardModels.has(card)) paintCardName(labels, cardModels.get(card));
-            }));
+            this._stopModelNames ||= onModelNamesChange(() => {
+                repaintCardNames(this.grid);
+                syncModelDisplayButton(this.grid);
+            });
             let renderIndex = 0;
             let cardIndex = 0;
             const renderChunk = () => {
