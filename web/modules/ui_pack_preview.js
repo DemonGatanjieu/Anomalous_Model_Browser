@@ -1,106 +1,26 @@
 /**
- * Hover/focus preview popover for word packs (WCAG 1.4.13: delayed show, hoverable, Escape-dismissible,
- * viewport-clamped on document.body at --amb-z-top) and the compact pack chooser in the model picker's
+ * Hover/focus preview of word packs (ui_hover_preview.js) and the compact pack chooser in the model picker's
  * footer when a selected model has several word packs.
  */
 
 import { translate as t } from './locales_model_sources.js';
 import { wordIn, wordPacks } from './lora_words.js';
 import { el } from './ui_dom.js';
+import { hoverPreview } from './ui_hover_preview.js';
 
-const SHOW_DELAY_MS = 180;
-const HIDE_DELAY_MS = 120;
 const MAX_WORDS = 8;
-const POPOVER_ID = 'anomalous-pack-popover';
+const preview = hoverPreview({ id: 'anomalous-pack-popover', className: 'anomalous-pack-popover' });
 
-let popover = null;
-let activeTrigger = null;
-let prevDescribedBy = null;
-let showTimer = 0;
-let hideTimer = 0;
-let globalBound = false;
+/** Closes the floating pack preview immediately. */
+export const hidePackPreview = preview.hide;
 
 /** What a pack is called: its name, else its place. */
 export const packLabel = (pack, index) => pack.name || (index === 0 ? t('loraPackDefault') : t('loraPackNth', { n: index + 1 }));
 
-function clearTimers() {
-    if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
-}
-
-function restoreAria() {
-    if (!activeTrigger) return;
-    if (prevDescribedBy) activeTrigger.setAttribute('aria-describedby', prevDescribedBy);
-    else activeTrigger.removeAttribute('aria-describedby');
-    activeTrigger = null;
-    prevDescribedBy = null;
-}
-
-/** Closes the floating pack preview immediately. */
-export function hidePackPreview() {
-    clearTimers();
-    restoreAria();
-    if (popover) {
-        popover.hidden = true;
-        popover.replaceChildren();
-    }
-}
-
-function ensurePopover() {
-    if (popover?.isConnected) return popover;
-    popover = el('div', 'anomalous-pack-popover');
-    popover.id = POPOVER_ID;
-    popover.setAttribute('role', 'tooltip');
-    popover.hidden = true;
-    popover.addEventListener('mouseenter', clearTimers);
-    popover.addEventListener('mouseleave', () => scheduleHide());
-    document.body.append(popover);
-    if (!globalBound) {
-        globalBound = true;
-        window.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !popover || popover.hidden) return;
-            event.stopPropagation();
-            hidePackPreview();
-        }, true);
-        window.addEventListener('scroll', hidePackPreview, true);
-        window.addEventListener('resize', hidePackPreview);
-    }
-    return popover;
-}
-
-function scheduleHide() {
-    clearTimers();
-    hideTimer = setTimeout(hidePackPreview, HIDE_DELAY_MS);
-}
-
-function placePopover(box, anchor) {
-    if (typeof anchor.getBoundingClientRect !== 'function') return;
-    const rect = anchor.getBoundingClientRect();
-    const width = box.offsetWidth || 240;
-    const height = box.offsetHeight || 80;
-    const vw = window.innerWidth || 1280;
-    const vh = window.innerHeight || 720;
-    const gap = 8;
-    const above = rect.top - height - gap;
-    const below = rect.bottom + gap;
-    const top = above >= 8 ? above : (below + height <= vh - 8 ? below : Math.max(8, vh - height - 8));
-    const left = Math.min(Math.max(8, rect.left), Math.max(8, vw - width - 8));
-    box.style.left = `${Math.round(left)}px`;
-    box.style.top = `${Math.round(top)}px`;
-    box.dataset.side = above >= 8 ? 'top' : 'bottom';
-}
-
-function openPreview(trigger, spec) {
-    if (!trigger?.isConnected || !spec) return;
-    const words = spec.words || [];
-    if (!words.length && spec.weight === null) return;
-    const box = ensurePopover();
-    restoreAria();
-    activeTrigger = trigger;
-    prevDescribedBy = trigger.getAttribute('aria-describedby');
-    trigger.setAttribute('aria-describedby', POPOVER_ID);
-
-    box.replaceChildren();
+/** Puts a pack's name, weight and first words into `box`; false when there is nothing to show. */
+function fill(box, spec) {
+    const words = spec?.words || [];
+    if (!spec || !words.length && spec.weight === null) return false;
     const head = el('div', 'anomalous-pack-popover-head');
     head.append(el('strong', 'anomalous-pack-popover-name', spec.name || t('loraPackDefault')));
     if (spec.showWeight && typeof spec.weight === 'number') {
@@ -125,26 +45,11 @@ function openPreview(trigger, spec) {
         }
         box.append(list);
     }
-    box.hidden = false;
-    placePopover(box, trigger);
+    return true;
 }
 
 /** Attaches a delayed hover / focus preview of a word pack to `trigger`. */
-export function bindPackPreview(trigger, getSpec) {
-    let pressed = false;
-    const start = (delay) => {
-        clearTimers();
-        if (delay <= 0) { openPreview(trigger, getSpec()); return; }
-        showTimer = setTimeout(() => openPreview(trigger, getSpec()), delay);
-    };
-    trigger.addEventListener('pointerdown', () => { pressed = true; hidePackPreview(); });
-    trigger.addEventListener('pointerup', () => { pressed = false; });
-    trigger.addEventListener('mouseenter', () => start(SHOW_DELAY_MS));
-    trigger.addEventListener('mouseleave', () => { pressed = false; scheduleHide(); });
-    trigger.addEventListener('focus', () => { if (!pressed) start(0); });
-    trigger.addEventListener('blur', () => { pressed = false; scheduleHide(); });
-    trigger.addEventListener('click', hidePackPreview);
-}
+export const bindPackPreview = (trigger, getSpec) => preview.bind(trigger, box => fill(box, getSpec()));
 
 /**
  * Compact footer pack chooser for the model picker (ui_node_model_picker.js). Shows only when at least

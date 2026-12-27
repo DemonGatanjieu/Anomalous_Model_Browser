@@ -465,11 +465,21 @@ def get(name, off, base=lambda: ""):
     return _paged(key, item["text"], page, head)
 
 
-def title_of(answer):
-    """The words a task's step shows for a card, pack or chapter fetched."""
-    key = answer["skill"].partition("#")[0]
-    found = cards().get(key) if key.startswith(CARD) else None
-    return found["title"] if found else {"zh": answer["title"], "en": answer["title"]}
+def read_of(answer):
+    """(name, title) a task's step keeps for what `answer` gave: a card, pack or chapter; after a search, the card whose text came with it."""
+    key = answer["skill"].partition("#")[0]  # the pages of one chapter are one step
+    if key.startswith(CARD):
+        found = cards().get(key)
+        return key, found["title"] if found else {"zh": answer["title"], "en": answer["title"]}
+    title = answer["title"]
+    if answer.get("first"):
+        from . import skill_pack_cards
+
+        whole = PACK + key[len(PACK):].partition(":")[0]
+        card = skill_pack_cards.one(whole, answer["first"])
+        if card:
+            key, title = f"{whole}/{answer['first']}", f"{packs()[whole]['title']['en']}: {card['title']}"
+    return key, {"zh": title, "en": title}
 
 
 # What the page shows ---------------------------------------------------------------------------------

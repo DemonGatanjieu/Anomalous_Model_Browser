@@ -126,6 +126,16 @@ def _model_name(model):
     return os.path.splitext(os.path.basename(str((model or {}).get("name") or "").replace("\\", "/")))[0]
 
 
+def lines(name, told=None):
+    """Skill `name`'s advice, a line each; `told`: the model it goes by, as a step keeps it ({form, model, billions})."""
+    skill = SKILLS[name]
+    found = list(skill["text"])
+    if told:
+        size = f"{told['billions']:.1f} billion" if told["billions"] is not None else ""
+        found[1:1] = [line.format(model=told["model"] or "The model", size=size) for line in skill["by_model"][told["form"]]]
+    return found
+
+
 def get(name, model=None, private=False, info=None):
     """The advice of skill `name`, for get_toolbox; `model`: the canvas's main model {name, params},
     for a skill whose advice depends on it; `private`: the task is private (only its skills); `info`:
@@ -148,14 +158,11 @@ def get(name, model=None, private=False, info=None):
     if not private and SKILLS[name].get("private_only"):
         raise SkillError(f"The skill {name!r} is for private tasks; this one is not.")
     skill = SKILLS[name]
-    lines = list(skill["text"])
-    answer = {"skill": name, "advice": lines}
-    forms = skill.get("by_model")
+    forms, told = skill.get("by_model"), None
     if forms:
         form = _form(forms, model)
-        size = f"{model['params'] / 1e9:.1f} billion" if form != "unknown" else ""
-        lines[1:1] = [line.format(model=_model_name(model) or "The model", size=size) for line in forms[form]]
-        answer["for_model"] = {"form": form, "model": _model_name(model), "billions": round(model["params"] / 1e9, 1) if size else None}
+        told = {"form": form, "model": _model_name(model), "billions": round(model["params"] / 1e9, 1) if form != "unknown" else None}
+    answer = {"skill": name, "advice": lines(name, told), **({"for_model": told} if told else {})}
     if skill.get("ways"):
         from . import reference_blocks
 
@@ -179,8 +186,8 @@ def note_use(client, answer, session="", task_id=None, now=None):
     by the model, the form it came in. The same skill in the same form again before a run adds nothing."""
     from . import ai_tasks
 
-    name = answer["skill"].partition("#")[0]  # the pages of one chapter are one step
-    title = SKILLS[name]["title"] if name in SKILLS else skill_packs.title_of(answer)
+    name = answer["skill"]
+    name, title = (name, SKILLS[name]["title"]) if name in SKILLS else skill_packs.read_of(answer)
     now = time.time() if now is None else now
     step = {"id": uuid.uuid4().hex[:10], "at": now, "ms": 0, "tool": "use_skill", "kind": "skill", "ok": True, "state": "done",
             "summary": "use_skill", "skill": name, "title": title, "for_model": answer.get("for_model"), "results": []}

@@ -62,6 +62,21 @@ assert.equal(early[0].added[0].name, 'ImageScaleBy');
 // Only looking is a quieter line of its own.
 assert.equal(taskEvents(task([step('l1')]))[0].type, 'looked');
 
+// The cards the AI read: each once, a pack only looked through unless one of its cards was read, and before a run all read so far.
+const card = (id, skill) => step(id, { kind: 'skill', tool: 'use_skill', skill, title: { zh: skill, en: skill } });
+const read = event => event.read.map(item => `${item.id} ${item.skill}`);
+const carded = taskEvents(task([
+    card('s1', 'card:light'), card('s2', 'pack:notes'), card('s3', 'pack:notes:hands'), card('s4', 'cards'), step('old', { kind: 'skill', tool: 'use_skill' }),
+    step('r1', { kind: 'run', tool: 'run_workflow', state: 'done', results: [{ type: 'image', filename: 'a.png' }] }),
+    card('s5', 'pack:notes/G10'), card('s6', 'card:light'),
+    step('r2', { kind: 'run', tool: 'run_workflow', state: 'done', results: [{ type: 'image', filename: 'b.png' }] }),
+]));
+assert.deepEqual(carded.map(event => event.type), ['looked', 'run', 'looked', 'run']);
+assert.deepEqual([carded[0].looks, read(carded[0])], [[], ['s1 card:light', 's3 pack:notes:hands']]);
+assert.deepEqual(read(carded[1]), read(carded[0]));
+assert.deepEqual(read(carded[2]), ['s5 pack:notes/G10', 's6 card:light']);
+assert.deepEqual(read(carded[3]), ['s6 card:light', 's5 pack:notes/G10']);
+
 // A failure later made good is not one.
 assert.deepEqual([...unresolvedIds([step('a', { tool: 'set_prompt', ok: false, state: 'error' }), step('b', { tool: 'set_prompt' })])], []);
 

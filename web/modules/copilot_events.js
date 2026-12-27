@@ -2,7 +2,7 @@
  * The AI co-pilot's rules without DOM (ui_copilot*.js draw them): a task's record (api/ai_tasks.py) told
  * as a conversation a person follows, not as the AI's calls. What the user said, what the AI said, one
  * line for a stretch of work on the canvas (the nodes it added, the settings it changed, what it looked
- * at on the way), the pictures a run made, a question or an approval it waits for, and quiet lines for
+ * at and which cards it read on the way), the pictures a run made, a question or an approval it waits for, and quiet lines for
  * the rest. Also what the user owes now (the turn), what the AI is doing now (the beat), and every
  * picture the task made, round by round. Words are locale keys with their values: the page says them.
  */
@@ -39,6 +39,14 @@ export function unresolvedIds(steps) {
     return ids;
 }
 
+/** The cards and advice the AI read in `steps` (api/ai_skills.py note_use), a step each, the latest reading of it. A pack only looked through counts when none of its cards was read. */
+export function cardsRead(steps) {
+    const found = new Map();
+    for (const step of steps) if (step.kind === 'skill' && step.skill && step.skill !== 'cards') found.set(step.skill.replace(/^(pack:[^/:]+):.*$/s, '$1'), step);
+    const parts = [...found.keys()].filter(name => name.startsWith('pack:') && name.includes('/'));
+    return [...found].filter(([name]) => !parts.some(part => part.startsWith(`${name}/`))).map(([, step]) => step);
+}
+
 /** One stretch of work: what changed on the canvas (from the activity entries, else the steps' own words) and what was looked at. */
 function workEvent(steps, entries, failed) {
     const added = [];
@@ -49,8 +57,8 @@ function workEvent(steps, entries, failed) {
     const looks = [];
     for (const step of steps) {
         if (step.kind !== 'canvas') {
-            const stage = step.kind === 'skill' ? 'skill' : step.stage || 'situation';
-            if (!looks.includes(stage)) looks.push(stage);
+            const stage = step.stage || 'situation';
+            if (step.kind !== 'skill' && !looks.includes(stage)) looks.push(stage);
             continue;
         }
         if (!step.ok) continue;
@@ -74,7 +82,7 @@ function workEvent(steps, entries, failed) {
     }
     const canvas = steps.some(step => step.kind === 'canvas' && step.ok);
     const templates = [...new Map(steps.filter(step => step.ok).map(templateOf).filter(Boolean).map(item => [item.name, item])).values()];
-    return { type: canvas ? 'work' : 'looked', key: `work:${steps[0].id}`, at: steps[0].at, steps, looks, added, changed, removed, wired,
+    return { type: canvas ? 'work' : 'looked', key: `work:${steps[0].id}`, at: steps[0].at, steps, looks, read: cardsRead(steps), added, changed, removed, wired,
         nodes: [...nodes], templates, failed: steps.filter(step => failed.has(step.id)) };
 }
 
@@ -110,7 +118,7 @@ export function taskEvents(task, entries = new Map()) {
             if (step.tool === 'report') events.push({ ...base, type: 'ai', text: String(step.text || ''), images: imagesOf(step) });
             else events.push({ ...base, type: 'mark', text: String(step.text || '') });
         } else if (step.kind === 'run') {
-            events.push({ ...base, type: 'run', state: step.state || (step.ok ? 'done' : 'error'), images: imagesOf(step), failed: failed.has(step.id) });
+            events.push({ ...base, type: 'run', state: step.state || (step.ok ? 'done' : 'error'), images: imagesOf(step), read: cardsRead(steps.slice(0, steps.indexOf(step))), failed: failed.has(step.id) });
         } else if (step.kind === 'panel') {
             const panel = panelOf(step);
             if (!panel) continue;

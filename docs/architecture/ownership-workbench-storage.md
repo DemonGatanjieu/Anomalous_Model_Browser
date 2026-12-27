@@ -280,7 +280,9 @@
   (GET /anomalous/ai_blocks, `reference_blocks.status`), and the advice (`ai_skills.status`) with the user's own cards and
   packs and those that can be added (`ui_ai_cards.js`, words in `locales_cards.js`; a pack is downloaded only after a yes).
   `ui_pack_reader.js` is a pack opened for a person: the cards the server cuts from it by group, one opened in their place, search,
-  a sentence copied, a card handed to the AI. `markdown_view.js` shows
+  a sentence copied, a card handed to the AI. `ui_card_seen.js` names the cards an AI read in its conversation and under what it drew
+  (`copilot_events.js` cardsRead): a preview on hover (`ui_hover_preview.js`, one floating box for each kind of preview, also the
+  word packs'), the whole text and the card's switch in a window. `markdown_view.js` shows
   Markdown by others as page elements, always as text, and leaves to its caller what a word of code stands for. `tests/pack_reader.mjs`.
   The ways' four groups (`WAY_GROUPS`) are this list's own; a block's `job` stays what the AI and the materials window go by.
   A way's side shows what it does in small drawings, `ui_way_pictures.js` (`WAYS`, by the block's file name; one figure and one

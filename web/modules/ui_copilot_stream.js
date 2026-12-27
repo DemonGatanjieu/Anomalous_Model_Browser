@@ -1,7 +1,7 @@
 /**
  * The AI co-pilot's conversation (ui_copilot.js): the events of copilot_events.js drawn one under the
  * other, as a chat. The user's words on the right; the AI's words on the left, with the pictures it
- * showed; one line for a stretch of work on the canvas, with what it added and "Show on canvas"; a
+ * showed; one line for a stretch of work on the canvas, with what it added, the cards it read and "Show on canvas"; a
  * run with its pictures (or where it stands while it goes, and Stop); a question with what it asks: a
  * pick among pictures is answered here by pressing a picture (the turn bar under the conversation
  * says what is picked and sends it, ui_copilot_turn.js), other questions are answered in the turn bar;
@@ -21,6 +21,7 @@ import { recipeOfRun } from './ai_run_recipe.js';
 import { undoableCount } from './ui_ai_chain.js';
 import { firstHint } from './ui_ai_hint.js';
 import { audioResults } from './ui_ai_audio_results.js';
+import { cardsSeen } from './ui_card_seen.js';
 import { el } from './ui_dom.js';
 
 const ASKING = new Set(['choices', 'input', 'picks', 'prompts', 'plan']); // the rest of a panel is drawn by the panel's own card
@@ -148,6 +149,8 @@ function work(event, ctx) {
     if (event.removed) lines.push(t('copilotRemoved', { count: event.removed }));
     words.append(el('div', 'anomalous-copilot-work-what', lines.join(t('copilotSentenceJoin')) || t(event.templates.length ? 'copilotTemplateOpened' : 'copilotTouched')));
     if (event.looks.length) words.append(el('div', 'anomalous-copilot-work-looks', t('copilotAlsoLooked', { what: lookWords(event.looks) })));
+    const cards = cardsSeen(event.read, t('seenRead'), ctx.owner);
+    if (cards) words.append(cards);
     head.append(words);
     const tools = el('div', 'anomalous-copilot-work-tools');
     if (event.nodes.length) tools.append(button('anomalous-copilot-chip', t('copilotShowOnCanvas'), () => ctx.showNodes(event.nodes)));
@@ -186,8 +189,12 @@ function templateRow(template, ctx) {
     return row;
 }
 
-function looked(event) {
-    return el('div', 'anomalous-copilot-quiet', t('copilotLooked', { what: lookWords(event.looks) }));
+function looked(event, ctx) {
+    const line = el('div', 'anomalous-copilot-quiet', event.looks.length ? t('copilotLooked', { what: lookWords(event.looks) }) : '');
+    const cards = cardsSeen(event.read, t('seenReadAi'), ctx.owner);
+    if (cards) line.append(cards);
+    line.hidden = !line.hasChildNodes();
+    return line;
 }
 
 function run(event, ctx) {
@@ -211,7 +218,7 @@ function run(event, ctx) {
             ? aiRow('is-run', failedLines([step]))
             : el('div', 'anomalous-copilot-quiet', [t('copilotRanNothing'), templateWords(step)].filter(Boolean).join(' · '));
     }
-    return aiRow('is-run', el('div', 'anomalous-copilot-made', t('copilotMade', { count: event.images.length })), pictures(event.images, ctx), usedLine(event, ctx));
+    return aiRow('is-run', el('div', 'anomalous-copilot-made', t('copilotMade', { count: event.images.length })), pictures(event.images, ctx), usedLine(event, ctx), cardsSeen(event.read, t('seenBefore'), ctx.owner));
 }
 
 /** The ComfyUI template a run ran, named; '' for any other run. */

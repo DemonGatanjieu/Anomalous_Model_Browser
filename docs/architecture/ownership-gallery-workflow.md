@@ -84,7 +84,7 @@
   apply/active badges, visible edit/default/delete, live inserted-state badges and toggle chips),
   `ui_lora_card_menus.js` (anchored floating auto-sync popover and interactive canvas target picker with live
   prompt snippets & hover glow), `ui_lora_pack_form.js` (centered modal dialog for creating/editing a pack),
-  `ui_pack_preview.js` (delayed hover/focus pack preview popover and the model picker's footer pack chooser),
+  `ui_pack_preview.js` (a word pack's preview, on `ui_hover_preview.js`, and the model picker's footer pack chooser),
   `ui_lora_auto_sync.js` (what goes with Insert LoRA or a LoRA/base model swapped in the picker, done
   with it in its Ctrl+Z step as the remembered ticks and chosen pack say, with an Undo toast),
   `prompt_model_packs.js` (models read once for any prompt box: name, cover, word packs),

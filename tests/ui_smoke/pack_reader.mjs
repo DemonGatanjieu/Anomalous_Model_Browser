@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { exerciseCardSeen } from './card_seen.mjs';
 
 const SAID = 'the top of her head sits a little below the top edge of the lockers';
 const RECORDS = `# 规则实录
@@ -34,7 +35,7 @@ async function putPack(plugin) {
 }
 
 /** Opened from its side; a group's cards, one of them, the way along and back; search, a copied sentence, a chapter and
- *  back by a number, a card handed to the AI, where one was; low, narrow, English and light. Last of all the steps: it leaves a task. */
+ *  back by a number, a card handed to the AI, where one was; low, narrow, English and light; then an AI that reads it (card_seen.mjs). Last of all the steps: it leaves a task. */
 export async function exercisePackReader(page, { rail, check }, plugin, origin) {
     const loc = selector => page.locator(selector);
     const id = await putPack(plugin);
@@ -158,4 +159,5 @@ export async function exercisePackReader(page, { rail, check }, plugin, origin) 
     const [task] = (await (await page.request.get(origin + '/anomalous/ai_tasks?limit=1')).json()).tasks;
     const told = JSON.stringify(await (await page.request.get(origin + '/anomalous/ai_tasks/' + task.id)).json());
     for (const part of ['我想画：走廊里的女孩', `pack:${id}/casebook@1`, '写给 MOSS-Image']) assert.ok(told.includes(part), part);
+    await exerciseCardSeen(page, { rail, check }, plugin, origin);
 }

@@ -538,6 +538,9 @@ cards, `pack:<folder>/<card>` one; each without the cards for another model, say
 `GET /anomalous/skill_packs/read?pack=pack:<folder>` (`api/skill_pack_reading.py`) gives the user's page the groups and the
 cards without their text; `&card=<id>` one card's text, `&find=<words>` the ids the same search finds. Ids are looked up among
 the cards cut, never used as a path.
+`GET /anomalous/skill_packs/seen?name=<a step's skill>` gives the card, pack card, chapter or built-in advice a step of a task names
+(`ai_skills.note_use`; a pack searched keeps the card whose text came with the answer): its whole text as it stands now, when its
+file was last written, and whose switch keeps it from the AI. A step says that it was read, never that it was followed.
 
 Tool sets (`api/mcp_tool_sets.py`): an AI app keeps the whole tool list in the AI's context, so the
 address may name a shorter one. `?tools=core` is a fixed set for drawing in the AI app's own chat (no

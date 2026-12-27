@@ -80,6 +80,7 @@
 - **一键放上画布**：一般的底模拿草稿当底稿，在上面画；MOSS 还能选「给 MOSS 参考」，它看着草稿从头画，每样东西的位置自动写进提示词。接好的都是普通节点，Ctrl+Z 一步退回。
 - **接上异常片场，让 AI 用 3D 搭镜头（选装）**：[异常片场（Anomalous Stage）](https://github.com/DemonGatanjieu/Anomalous_Stage) 是另一个免费的开源项目，AI 用灰色人偶和方块搭好镜头，灰色人物图、位置框、遮罩、深度图、骨架一次送进 AMB。AI 可以在上面直接画道具，还能让道具躲到人身后。草稿页右上角点「异常片场」，把里面那段话发给你的 AI，它会自己装好、接上；第一个场景送到，窗口里就变绿。不装，其他功能照常用。
 - **AI 拿图来问你，画布上的小挂牌直接显示图**：以前收成小挂牌时只看得到问题，要展开才看得到图。现在图就在问题下面，点一下看大图，还能直接写哪里要改。
+- **AI 看过哪张经验卡，看得见了**：副驾驶里写着卡名，出好的图下面也有一行「画之前看过的卡」。鼠标停上去能预览，点一下看全文；觉得它写错了，当场就能关掉。以前只写「看了出图方法」，不知道是哪张。
 - **AI 更会控 MOSS 的构图**：先把词写全、每样东西带上颜色，再给每样东西一个坐标框，试下来这样最稳。小错用同一个模型局部重绘就好，多出来的东西和发平的图直接重画。3D 片场和 SVG 草稿都留着，标上了 Beta：主要拿来自动量坐标框，或者姿势说不清时参考。草稿放给 MOSS 时默认当参考，不再当底稿。
 - **新的实测卡「MOSS 构图技巧」**：坐标框、灰色 3D 参考图、画好颜色的道具、彩色草稿打底，各管什么、怎么接、怎么叠加，写成一张卡。Anima 那张也补了怎么用草稿定构图。在「AI 能力与经验 → 写词与经验」的推荐添加里点一下就能用；以前加过 Anima 或 MOSS 海报卡的，先移除再加一次才是新版。
 
@@ -152,6 +153,7 @@
 - **One press onto the canvas**: Most models paint over the draft. MOSS can also be shown it as a reference: it paints afresh with the draft in view, and the place of each thing is written into the prompt for you. It is all ordinary nodes, and one Ctrl+Z takes it back.
 - **Anomalous Stage: the AI builds the shot in 3D (optional)**: [Anomalous Stage](https://github.com/DemonGatanjieu/Anomalous_Stage) is a free, open-source program of its own. The AI builds a shot from grey figures and blocks, and the grey view, its boxes and masks, the depth map and the skeleton arrive in AMB together. The AI can draw props right on it, even behind a person. Press **Anomalous Stage** at the top right of the Drafts tab and send your AI the sentence there: it installs and connects it, and the window turns green with the first scene. Without it everything else works as before.
 - **When the AI asks about a picture, the small card on the canvas shows it**: Folded, it used to show only the question. Now the picture is under it, opens large on a press, and you can write right there what to change.
+- **You can see which cards the AI read**: The co-pilot names them, and under each picture there is a line with the cards read before it was drawn. Rest on a name for a preview, press it for the whole text, and turn a wrong one off right there. Before, it only said that the AI had looked at ways to make pictures.
 - **The AI is better at composing with MOSS**: It writes full words first, every thing with its colour, then gives each a box: the steadiest way we found. A small fault is repainted locally with the same model; a thing too many or a flat picture is drawn again. 3D scenes and SVG drafts stay, marked Beta: mainly for the boxes measured from them, or for a pose words cannot say. A draft given to MOSS is now its reference by default, not its base.
 - **A new tried card, composing with MOSS**: Boxes, a grey 3D reference, props drawn in their real colours and a colour draft as the base: what each one controls, how to wire it and how to combine them. The Anima card now also says how to compose from a draft. Add it under **AI ways & notes → Prompt notes**; if you added the Anima or MOSS poster card before, remove it and add it again for the new text.
 

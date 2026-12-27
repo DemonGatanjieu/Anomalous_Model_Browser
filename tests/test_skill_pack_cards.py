@@ -152,6 +152,38 @@ class CardsTests(Base):
         self.assertEqual(self.ask(pack=key, find="手画坏了")[1]["found"][0], "fix@1")
         self.assertEqual(self.ask(pack=key, find="zzzz"), (200, {"found": []}))
 
+    def seen(self, **query):
+        answer = asyncio.run(reading.api_seen(mock.Mock(query=query)))
+        return answer.status, json.loads(answer.text)
+
+    def test_what_a_step_says_was_read_is_shown_to_the_user(self):
+        key = self.pack()
+        self.put("light.md", "---\ntitle: 光\nabout: 一盏灯\nmodels: moss\n---\nOne light.")
+        status, card = self.seen(name="card:light")
+        self.assertEqual((status, card["kind"], card["title"]["zh"], card["models"], card["text"], card["switch"], card["on"]),
+                         (200, "card", "光", ["MOSS-Image"], "One light.", "card:light", True))
+        self.assertAlmostEqual(card["changed"], os.path.getmtime(os.path.join(self.root, "light.md")))
+        ai_skills.set_on("card:light", False)
+        self.assertEqual((self.seen(name="card:light")[1]["on"], self.seen(name="card:light")[1]["text"]), (False, "One light."), "one turned off can still be looked at")
+        part = self.seen(name=f"{key}/G10")[1]
+        self.assertEqual((part["kind"], part["switch"], part["text"]), ("part", key, cards.one(key, "G10")["text"]))
+        self.assertIn("手画坏了", self.seen(name=f"{key}/fix")[1]["text"])
+        self.assertEqual([(found["kind"], found["text"]) for found in (self.seen(name=key)[1], self.seen(name=f"{key}:手 坏")[1])], [("pack", "")] * 2)
+        advice = self.seen(name="prompt_pose", form="small", model="K", billions="2.1")[1]
+        self.assertEqual(advice["text"].split("\n\n"), ai_skills.get("prompt_pose", {"name": "Anima/K.safetensors", "params": 2_100_000_000})["advice"])
+        for name in ("", "card:none", "pack:none", f"{key}/none", "card:../ai_skills", f"{key}/../light", "../x", "prompt_pose/x"):
+            with self.subTest(name=name):
+                self.assertEqual(self.seen(name=name), (404, {"error": "gone"}))
+
+    def test_a_search_is_a_step_with_the_card_whose_text_came_with_it(self):
+        key = self.pack()
+        answer = ai_skills.get(f"{key}:手 坏")
+        name, title = packs.read_of(answer)
+        self.assertEqual(name, f"{key}/{answer['first']}")
+        self.assertTrue(title["zh"].endswith("手画坏了"), title)
+        self.assertEqual(reading.seen(name)["text"], answer["text"])
+        self.assertEqual(packs.read_of(ai_skills.get(key))[0], key)
+
     def test_nothing_but_a_packs_own_cards_is_read(self):
         key = self.pack()
         self.put("secret.md", "# A card, not a pack")

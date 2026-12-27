@@ -1,0 +1,44 @@
+/* The cards the AI read, by name (ui_card_seen.js): a quiet line; the preview floats over everything, the whole text is a window of its own. */
+.anomalous-card-seen-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--amb-text-dim); font-size: 13px; }
+.anomalous-card-seen-link {
+    max-width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--cp-link-text, var(--amb-link));
+    font: inherit;
+    text-align: left;
+    text-decoration: underline dotted;
+    text-overflow: ellipsis;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-card-seen-link:hover { text-decoration-style: solid; }
+.anomalous-card-seen {
+    position: fixed;
+    z-index: var(--amb-z-top);
+    box-sizing: border-box;
+    width: min(380px, calc(100vw - 16px));
+    padding: 12px 14px;
+    border: 1px solid var(--amb-border-strong);
+    border-radius: 12px;
+    background: var(--amb-bg-card);
+    box-shadow: 0 12px 32px rgba(var(--amb-shadow-rgb), 0.4);
+    color: var(--amb-text-main);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.anomalous-card-seen[hidden] { display: none; }
+.anomalous-card-seen-name { display: block; font-size: 14px; }
+.anomalous-card-seen-inside { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.anomalous-card-seen-inside p { margin: 0; }
+.anomalous-card-seen-kind, .anomalous-card-seen-more { color: var(--amb-text-dim); font-size: 12px; }
+/* How it begins: the rest fades out, it is not a place to scroll in. */
+.anomalous-card-seen-begin { max-height: 150px; overflow: hidden; color: var(--amb-text-soft); -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.anomalous-card-seen-begin > :first-child { margin-top: 0; }
+.anomalous-card-seen-changed { color: var(--amb-warn-text); }
+.anomalous-card-seen-page > p { margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.6; }
+.anomalous-card-seen-page > p.anomalous-card-seen-changed { color: var(--amb-warn-text); }
+.anomalous-card-seen-text { padding-top: 10px; border-top: 1px solid var(--amb-border); line-height: 1.7; overflow-wrap: anywhere; }
