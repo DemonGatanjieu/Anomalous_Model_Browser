@@ -148,13 +148,6 @@ export async function drawAgain(row, count = 1) {
     if (run) await own();
 }
 
-/** Takes away a sheet that is not going. */
-export async function clearSheet() {
-    if (!sheet) return;
-    await post('/clear', { id: sheet.id });
-    setSheet(null);
-}
-
 /** This page runs the sheet: its workflow from the server when the page has none, then the loop. */
 async function own() {
     if (!flow) flow = (await (await fetch('/anomalous/job_sheet/workflow')).json()).workflow;

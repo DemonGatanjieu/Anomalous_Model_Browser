@@ -4,7 +4,8 @@
  * another page that holds nothing being edited (not Settings, a workspace or a dialog), temporarily docking the window
  * on the left so the canvas stays visible between Prompt Studio and the sheet; AMB opened again while the editor
  * shows, with no page asked for, opens on Prompts (browser.js show()); and while Prompt Studio is not open a bar at
- * the editor's top says where the words are edited, with a button back there. The rail folding away beside the sheet
+ * the editor's top says where the words are edited, with a button back there. Wide view closes AMB's window, which
+ * would cover the sheet; back at the side the editor brings it again. The rail folding away beside the sheet
  * is CSS (54-job-sheet.css), shown again with owner.peekRail (ui_shell_nav.js).
  */
 
@@ -78,6 +79,11 @@ export function openStudioBeside(owner, force) {
     if (!force && (!roomBeside() || (owner.modal?.classList.contains('visible') && busy(owner)))) return;
     if (!document.body.classList.contains('anomalous-prompt-studio-open')) applySheetDock(owner);
     if (!studioOpen()) owner.openPromptStudio();
+}
+
+/** AMB's window closed for the sheet spread over the canvas (Wide view), which it would cover; not while something is edited in it. */
+export function closeForWide(owner) {
+    if (owner?.modal?.classList.contains('visible') && !busy(owner)) owner.close();
 }
 
 /** The bar at the editor's top, shown while Prompt Studio is not open: { node, dispose() }. */

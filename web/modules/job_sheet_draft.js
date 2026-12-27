@@ -10,7 +10,7 @@
  * changed. The one draft all canvases shared before (in localStorage) is dropped. No DOM.
  */
 
-import { defaultBoxes, firstFrame } from './job_sheet_frames.js';
+import { defaultBoxes, firstFrame, sheetRowsOf } from './job_sheet_frames.js';
 import { MAX_COUNT, MAX_PAUSE, MAX_ROWS, bounded } from './job_sheet_plan.js';
 
 export const DRAFT_KEY = 'anomalous_job_sheet';
@@ -105,6 +105,15 @@ export function draftFromSheet(graph, canvas, sheet, tracker) {
     };
     boxes.sort((a, b) => order(a) - order(b));
     keepDraft(graph, mend({ boxes, frames, at: 0, count, pause: sheet.pause, same: sheet.same_seeds }, canvas), tracker);
+}
+
+/** Whether `graph` holds frames that `sheet` did not run (written since, or another sheet's): taking its frames back would lose them. */
+export function hasOtherFrames(graph, canvas, sheet) {
+    const draft = graph?.extra?.[DRAFT_KEY];
+    if (!Array.isArray(draft?.frames)) return false;
+    const { rows } = sheetRowsOf(draft.frames, { count: draft.count, boxes: canvas.boxes.filter(box => (draft.boxes || []).includes(box.key)) });
+    const said = list => JSON.stringify(list.map(row => [rowValues(row, canvas), row.count]));
+    return rows.some(row => row.values) && said(rows) !== said(sheet.rows);
 }
 
 /** The draft gone from `graph` and from the workflow's history (the sheet not wanted). */

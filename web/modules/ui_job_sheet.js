@@ -12,24 +12,27 @@
  * closed (× or Esc), a changed sheet is asked about: saved with the workflow, or not wanted. Folded, it is a small
  * card in the canvas's corner with the progress, the newest pictures and the same buttons, and a press opens the
  * sidebar again; a sheet the AI gives (run_workflow(sheet=…)) shows
- * there. A sheet whose page is gone can go on from here. Ended, it can be changed and run again, or a new one
- * begun. The server's words are api/job_sheets.py; the run is job_sheet_run.js.
+ * there. A sheet whose page is gone can go on from here. Ended, how it went is one line in the head, its pictures fill
+ * the sidebar and at its foot it can be changed and run again, or a new one begun; opened later the sidebar is the
+ * editor again, with a button by Start back to the last sheet's pictures. The server's words are api/job_sheets.py;
+ * the run is job_sheet_run.js.
  */
 
 import { api } from '../../../scripts/api.js';
 import { app } from '../../../scripts/app.js';
 import { jobOf } from './job_sheet_plan.js';
-import { draftFromSheet } from './job_sheet_draft.js';
+import { draftFromSheet, hasOtherFrames } from './job_sheet_draft.js';
+import { rowName, short } from './job_sheet_names.js';
 import { sheetTargets } from './job_sheet_targets.js';
-import { askSheet, clearSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
+import { askSheet, jobSheet, onJobSheet, watchJobSheet } from './job_sheet_run.js';
 import { createEditor } from './ui_job_sheet_editor.js';
-import { drawResults } from './ui_job_sheet_results.js';
+import { drawResults, endedLine } from './ui_job_sheet_results.js';
 import { translate as t } from './locales.js';
 import { PAGE } from './mcp_bridge.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { inSandbox } from './sandbox_mode.js';
 import { button, el, settle } from './ui_dom.js';
-import { openStudioBeside, restoreSheetDock, setSheetEditing, studioBar } from './ui_sheet_beside.js';
+import { closeForWide, openStudioBeside, restoreSheetDock, setSheetEditing, studioBar } from './ui_sheet_beside.js';
 
 const SHOWN_PICTURES = 4;
 const WHAT_CHARS = 60;
@@ -86,15 +89,6 @@ function mountPanel() {
     return panel;
 }
 
-/** What one row says, short: its own words, its prompt, else its settings. */
-function rowWords(row) {
-    const words = row.label || row.prompt;
-    if (words) return words.length > WHAT_CHARS ? `${words.slice(0, WHAT_CHARS)}…` : words;
-    const flat = Object.entries(row.values || {}).flatMap(([key, value]) => (value && typeof value === 'object'
-        ? Object.entries(value).map(([name, item]) => `#${key} ${name} ${item}`) : [`${key} ${value}`]));
-    return flat.join(' · ') || t('jobSheetAsIs');
-}
-
 /** Where a going sheet stands, in one line. */
 function nowLine(sheet, mine, resting) {
     if (sheet.stale && !mine) return t('jobSheetStale', { done: sheet.done, total: sheet.total });
@@ -107,7 +101,7 @@ function nowLine(sheet, mine, resting) {
     if (!job) return '';
     const row = sheet.rows[job.row];
     if (sheet.rows.length === 1 && !row.prompt && !row.values) return t('jobSheetNowPlain', { round: job.round + 1, count: row.count });
-    return t('jobSheetNow', { row: job.row + 1, rows: sheet.rows.length, round: job.round + 1, count: row.count, what: rowWords(row) });
+    return t('jobSheetNow', { row: job.row + 1, rows: sheet.rows.length, round: job.round + 1, count: row.count, what: short(rowName(row), WHAT_CHARS) });
 }
 
 function newest(sheet) {
@@ -118,59 +112,70 @@ function newest(sheet) {
         picture.src = api.apiURL(`/view?${query}`);
         picture.alt = item.filename;
         picture.loading = 'lazy';
+        picture.onerror = () => picture.remove(); // moved or deleted since
         strip.append(picture);
     }
     return strip;
 }
 
-/** The progress and the buttons of a going or ended sheet (the panel's and the card's). */
-function standing(sheet, mine, resting, compact) {
-    const live = going(sheet);
-    const bar = el('div', 'anomalous-job-sheet-progress');
+/** How far a going sheet is: the bar, the counts, what runs now (the panel's and the card's). */
+function progress(sheet, mine, resting) {
+    const track = el('div', 'anomalous-job-sheet-progress');
     const fill = el('span');
     fill.style.width = `${Math.round((sheet.done / Math.max(1, sheet.total)) * 100)}%`;
-    bar.append(fill);
+    track.append(fill);
     const counts = [t('jobSheetDone', { done: sheet.done, total: sheet.total }), t('jobSheetPictures', { count: sheet.pictures })];
     if (sheet.failed) counts.push(t('jobSheetFailed', { count: sheet.failed }));
-    const line = el('div', 'anomalous-job-sheet-now', live ? nowLine(sheet, mine, resting) : (sheet.state === 'done' ? t('jobSheetFinished') : t('jobSheetStopped')));
-    line.classList.toggle('is-bad', live && sheet.state === 'paused' && Boolean(sheet.note));
+    const line = el('div', 'anomalous-job-sheet-now', nowLine(sheet, mine, resting));
+    line.classList.toggle('is-bad', sheet.state === 'paused' && Boolean(sheet.note));
+    return [track, el('div', 'anomalous-job-sheet-counts', counts.join(' · ')), line];
+}
+
+function goingActions(sheet, mine) {
+    const stop = button('anomalous-job-sheet-button', t('jobSheetStop'), () => void askSheet('stop'), t('jobSheetStopHint'));
+    if (sheet.stale && !mine) return [button('anomalous-job-sheet-start', t('jobSheetTakeOver'), () => void askSheet('go')), stop];
+    if (sheet.state === 'paused') return [button('anomalous-job-sheet-start', t('jobSheetGo'), () => void askSheet('go')), stop];
+    return [button('anomalous-job-sheet-button', t('jobSheetPause'), () => void askSheet('pause'), t('jobSheetPauseHint')), stop];
+}
+
+const endedActions = sheet => [button('anomalous-job-sheet-start', t('jobSheetAgain'), () => void again(sheet)),
+    button('anomalous-job-sheet-button', t('jobSheetNew'), begin)];
+
+/** A going sheet at the panel's top: how far it is, pause / go on / stop. */
+function standing(sheet, mine, resting) {
     const actions = el('div', 'anomalous-job-sheet-actions');
-    if (live && sheet.stale && !mine) actions.append(button('anomalous-job-sheet-start', t('jobSheetTakeOver'), () => void askSheet('go')));
-    else if (live && sheet.state === 'paused') actions.append(button('anomalous-job-sheet-start', t('jobSheetGo'), () => void askSheet('go')));
-    else if (live) actions.append(button('anomalous-job-sheet-button', t('jobSheetPause'), () => void askSheet('pause'), t('jobSheetPauseHint')));
-    if (live) actions.append(button('anomalous-job-sheet-button', t('jobSheetStop'), () => void askSheet('stop'), t('jobSheetStopHint')));
-    else {
-        actions.append(button('anomalous-job-sheet-start', t('jobSheetAgain'), () => again(sheet)),
-            button('anomalous-job-sheet-button', t('jobSheetNew'), () => begin(sheet)));
-    }
-    if (compact) actions.append(button('anomalous-job-sheet-button', t('jobSheetUnfold'), () => openPanel()));
-    const parts = [bar, el('div', 'anomalous-job-sheet-counts', counts.join(' · ')), line];
-    if (compact) parts.push(newest(sheet));
-    parts.push(actions);
-    return parts;
+    actions.append(...goingActions(sheet, mine));
+    return [...progress(sheet, mine, resting), actions];
 }
 
 function panelHead(sheet) {
     const row = el('div', 'anomalous-job-sheet-head');
     const who = sheet ? [sheet.by === 'ai' ? t('jobSheetByAi') : '', sheet.title].filter(Boolean).join(' · ') : '';
-    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), el('span', 'anomalous-job-sheet-who', who),
+    const said = el('span', 'anomalous-job-sheet-who', sheet && !going(sheet) ? endedLine(sheet) : who);
+    said.title = who;
+    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), said,
         ...(editor && !sheet ? editor.tools : []),
         button('anomalous-job-sheet-button is-wide-toggle', t(wide ? 'jobSheetNarrow' : 'jobSheetWide'), () => {
             wide = !wide;
             try { globalThis.localStorage?.setItem(WIDE_KEY, wide ? '1' : '0'); } catch { /* this page only */ }
             panel?.replaceChildren();
             draw();
+            if (wide) closeForWide(browser());
+            else if (editor) openStudio(false);
         }, t(wide ? 'jobSheetNarrowHint' : 'jobSheetWideHint')));
     if (sheet && going(sheet)) row.append(button('anomalous-job-sheet-button', t('jobSheetFoldToCard'), () => fold(), t('jobSheetFold')));
     row.append(button('anomalous-job-sheet-icon', '×', () => void close(), t('jobSheetClose')));
     return row;
 }
 
-/** The ended sheet's frames back on the canvas shown, to change and run again. */
-function again(sheet) {
+/** The ended sheet's frames back on the canvas shown, to change and run again; other frames written there are asked about. */
+async function again(sheet) {
     const graph = app.rootGraph || app.graph;
+    if (hasOtherFrames(graph, sheetTargets(graph), sheet)
+        && !await anomalousConfirm(t('jobSheetAgainAsk'), t('jobSheetAgain'), { okLabel: t('jobSheetAgainReplace') })) return;
+    if ((app.rootGraph || app.graph) !== graph) return; // another canvas came while asked
     draftFromSheet(graph, sheetTargets(graph), sheet, app.extensionManager?.workflow?.activeWorkflow?.changeTracker);
-    begin(sheet);
+    begin();
 }
 
 /** AMB's Prompts page beside the sidebar: asked for (`force`), or by itself (ui_sheet_beside.js). */
@@ -190,7 +195,7 @@ function dropEditor() {
 /** The editor of the canvas shown; another canvas shown later brings its own (the studio, open, follows). */
 function newEditor() {
     dropEditor();
-    editor = createEditor({ onStarted, openStudio });
+    editor = createEditor({ onStarted, openStudio, showLast });
     bar = studioBar(openStudio);
     setSheetEditing(true);
     canvasWatch = setInterval(() => {
@@ -202,17 +207,21 @@ function newEditor() {
     }, CANVAS_CHECK_MS);
 }
 
-/** The editor for a new sheet; an ended one is cleared (its pictures stay in the gallery). */
-function begin(sheet) {
-    const open = () => {
-        newEditor();
-        view = 'panel';
-        draw();
-        editor.linkCurrent();
-        openStudio(false);
-    };
-    if (sheet && !going(sheet)) void clearSheet().catch(() => {}).then(open);
-    else open();
+/** The editor for a new sheet; the last one's pictures stay in reach from it until this one starts. */
+function begin() {
+    newEditor();
+    view = 'panel';
+    draw();
+    editor.linkCurrent();
+    openStudio(false);
+}
+
+/** From the editor to what the last sheet made; frames written stay on their canvas. */
+function showLast() {
+    const leaving = editor;
+    dropEditor();
+    leaving?.left();
+    openPanel();
 }
 
 function onStarted() {
@@ -290,6 +299,7 @@ function drawNow() {
     if (view === 'panel') {
         const box = mountPanel();
         if (editor) {
+            editor.offerLast(Boolean(sheet) && !going(sheet));
             if (!box.contains(editor.node)) box.replaceChildren(panelHead(null), bar.node, editor.node);
             return;
         }
@@ -297,12 +307,13 @@ function drawNow() {
         if (!body) {
             body = el('div', 'anomalous-job-sheet-body');
             body.append(el('div', 'anomalous-job-sheet-standing'), el('div', 'anomalous-js-results'));
-            box.replaceChildren(panelHead(sheet), body);
+            box.replaceChildren(panelHead(sheet), body, el('div', 'anomalous-js-foot'));
         } else {
             box.firstChild.replaceWith(panelHead(sheet));
         }
-        settle(body.firstChild, standing(sheet, mine, resting, false));
-        drawResults(body.lastChild, sheet, browser());
+        settle(body.firstChild, going(sheet) ? standing(sheet, mine, resting) : []);
+        settle(box.lastChild, going(sheet) ? [] : endedActions(sheet));
+        drawResults(body.lastChild, sheet, { owner: browser(), wide, onRead: draw });
         return;
     }
     if (view === 'card' && sheet) {
@@ -311,19 +322,17 @@ function drawNow() {
         head.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')),
             el('span', 'anomalous-job-sheet-who', sheet.by === 'ai' ? t('jobSheetByAi') : sheet.title || ''));
         if (!going(sheet)) head.append(button('anomalous-job-sheet-icon', '×', () => { view = null; draw(); }, t('jobSheetClose')));
-        settle(box, [head, ...standing(sheet, mine, resting, true)]);
+        const actions = el('div', 'anomalous-job-sheet-actions');
+        actions.append(...(going(sheet) ? goingActions(sheet, mine) : endedActions(sheet)), button('anomalous-job-sheet-button', t('jobSheetUnfold'), openPanel));
+        settle(box, [head, ...(going(sheet) ? progress(sheet, mine, resting) : [el('div', 'anomalous-job-sheet-now', endedLine(sheet))]), newest(sheet), actions]);
     }
 }
 
-/** Opens the job sheet: the panel with the sheet there is, else the editor. */
+/** Opens the job sheet: a going one, else the editor. */
 export function openJobSheet() {
-    const { sheet } = jobSheet();
-    if (sheet) {
-        dropEditor();
-        view = 'panel';
-        return void draw();
-    }
-    begin(null);
+    if (!going(jobSheet().sheet)) return begin();
+    dropEditor();
+    openPanel();
 }
 
 /** Follows the sheet on this page; `getBrowser` gives AMB's window (for its image workbench). */

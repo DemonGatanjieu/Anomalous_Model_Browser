@@ -294,20 +294,23 @@
   `web/modules/job_sheet_frames.js` turns frames into rows, each frame's words for each box the sheet changes whole
   into that box (pure, `tests/job_sheet_frames.mjs`) and
   `web/modules/job_sheet_targets.js` lists the canvas's prompt boxes; `web/modules/ui_job_sheet_results.js` shows what it
-  made by frame, chosen only or all, a star choosing a frame's picture (its prompts kept as a saved prompt through
-  `ui_keep_menu.js` keepPictureAs), a press opening the gallery's image workbench,
+  made by frame, picked only or (Wide view) all, a star picking a frame's picture (its prompts kept as a saved prompt through
+  `ui_keep_menu.js` keepPictureAs), a press opening the gallery's image workbench, each frame called by
+  `web/modules/job_sheet_names.js` what it has unlike the others, words or settings (`tests/job_sheet_names.mjs`); an
+  ended sheet stays readable from the editor (Last results) until the next one starts; the whole way beside the
+  Prompts page is walked by `tests/ui_smoke/job_sheet.mjs`;
   `web/modules/job_sheet_run.js` runs it on the page as saves run, from detached copies of the workflow kept at the start
   (the canvas stays as it is), the row filled in by `mcp_fill.js` fillPlan; with a rest the next run goes in once the one
   before has left ComfyUI's queue, with none one waits behind the one going. `web/modules/job_sheet_plan.js` holds the
   rules (`tests/job_sheet_plan.mjs`). `api/job_sheets.py` keeps the one sheet and where it stands, hears the page's
   reports, passes pause / stop / go on to it (from any page, the workbench's stop or the AI's stop_run; with its page
   gone another page takes it over) and writes a sheet the AI gave with `run_workflow(sheet=…)` on that call's run step,
-  so run_status and the workbench follow it like a run (`tests/test_job_sheets.py`). Clearing or replacing a stale
+  so run_status and the workbench follow it like a run (`tests/test_job_sheets.py`). Replacing a stale
   sheet stops its registered pending runs; a stop wins over a late pause report, and a queued run reported after
   stopping is cancelled. Attaching the AI step carries over the sheet's recent pictures once. Interrupted and
   removed runs count as unsuccessful (`tests/test_job_sheet_edges.py`). Every run's pictures are kept by frame (row)
-  and round (`made`, capped per run and per sheet, read apart by `GET /anomalous/job_sheet/results` so the
-  `anomalous.job_sheet` word stays small); `runs` lists each run's frame and round so `POST job_sheet/more` can add
+  and round (`made`, capped per run and per sheet, read apart by `GET /anomalous/job_sheet/results`, which leaves
+  out and counts those no longer in the output folder, so the `anomalous.job_sheet` word stays small); `runs` lists each run's frame and round so `POST job_sheet/more` can add
   rounds of one frame at the end (an ended sheet goes again on the asking page, off the AI's ended step), and
   `POST job_sheet/final` keeps the picture chosen for a frame; a row may carry `label`, the frame's own words
   (`tests/test_job_sheet_frames.py`).

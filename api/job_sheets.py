@@ -28,7 +28,7 @@ import uuid
 from aiohttp import web
 
 from . import ai_tasks
-from .path_utils import atomic_write_json
+from .path_utils import atomic_write_json, resolve_within
 
 MAX_ROWS = 200
 MAX_COUNT = 50  # runs of one row
@@ -311,16 +311,37 @@ def _keep(sheet, prompt_id, outcome, made):
     kept.append(entry)
 
 
+def _still_there():
+    """Whether a kept picture's file is still in the output folder: (picture) -> bool, each folder resolved once."""
+    root, folders = ai_tasks.folder_paths.get_output_directory(), {}
+
+    def there(picture):
+        name, sub = picture["filename"], picture.get("subfolder") or ""
+        if sub not in folders:
+            try:
+                folders[sub] = resolve_within(root, sub)
+            except (OSError, ValueError):
+                folders[sub] = None
+        return bool(folders[sub]) and os.path.basename(name) == name and os.path.isfile(os.path.join(folders[sub], name))
+    return there
+
+
 def results(sheet_id):
     """Every frame's rounds with their pictures: {id, frames: [{row, label, rounds: [{round, run, outcome, pictures,
-    cut?}]}], finals}; a frame not run yet has no rounds."""
+    gone?, cut?}]}], finals}; a frame not run yet has no rounds. `gone`: how many of a round's pictures the user has
+    moved or deleted since, left out of `pictures`."""
     sheet = _load()
     if not sheet or sheet["id"] != sheet_id:
         raise SheetError("This sheet is gone.")
     frames = [{"row": at, "label": row.get("label") or row.get("prompt") or "", "rounds": []} for at, row in enumerate(sheet["rows"])]
+    there = _still_there()
     for entry in sorted(sheet.get("made") or [], key=lambda item: (item["row"], item["round"], item["run"])):
         if 0 <= entry["row"] < len(frames):
-            frames[entry["row"]]["rounds"].append({key: entry[key] for key in ("round", "run", "outcome", "pictures", "cut") if key in entry})
+            shown = {key: entry[key] for key in ("round", "run", "outcome", "cut") if key in entry}
+            shown["pictures"] = [picture for picture in entry["pictures"] if there(picture)]
+            if len(shown["pictures"]) < len(entry["pictures"]):
+                shown["gone"] = len(entry["pictures"]) - len(shown["pictures"])
+            frames[entry["row"]]["rounds"].append(shown)
     return {"id": sheet["id"], "frames": frames, "finals": sheet.get("finals") or {}}
 
 
@@ -424,23 +445,6 @@ def ask(sheet_id, want, page=None):
     return {"sheet": public(sheet), "run": run}
 
 
-def clear(sheet_id):
-    """Takes away a sheet that is not going (the card's close)."""
-    with _lock:
-        sheet = _load()
-        if not sheet or sheet["id"] != sheet_id:
-            return
-        if sheet["state"] not in ENDED and not _stale(sheet):
-            raise SheetError("This sheet is going: stop it first.")
-        _end_old(sheet)
-        for name in (SHEET, WORKFLOW):
-            try:
-                os.remove(_path(name))
-            except OSError:
-                pass
-    _tell(None)
-
-
 def attach(sheet_id, step_id):
     """The AI's call that started sheet `sheet_id` became run step `step_id` (mcp_server.py)."""
     with ai_tasks._lock:
@@ -527,7 +531,6 @@ api_workflow = _answer(lambda body: {"workflow": workflow()})
 api_start = _answer(lambda body: {"sheet": start(body)})
 api_report = _answer(lambda body: {"sheet": report(body)})
 api_ask = _answer(lambda body: ask(body.get("id"), body.get("want"), body.get("page")))
-api_clear = _answer(lambda body: clear(body.get("id")) or {"sheet": None})
 api_final = _answer(lambda body: {"sheet": choose(body.get("id"), body.get("row"), body.get("picture"))})
 api_more = _answer(lambda body: more(body.get("id"), body.get("row"), body.get("count", 1), body.get("page")))
 

@@ -65,7 +65,6 @@ def setup_routes(app):
     app.router.add_post('/anomalous/job_sheet/start', job_sheets.api_start)
     app.router.add_post('/anomalous/job_sheet/report', job_sheets.api_report)
     app.router.add_post('/anomalous/job_sheet/ask', job_sheets.api_ask)
-    app.router.add_post('/anomalous/job_sheet/clear', job_sheets.api_clear)
     app.router.add_get('/anomalous/job_sheet/results', job_sheets.api_results)
     app.router.add_post('/anomalous/job_sheet/final', job_sheets.api_final)
     app.router.add_post('/anomalous/job_sheet/more', job_sheets.api_more)

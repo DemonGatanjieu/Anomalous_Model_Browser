@@ -120,8 +120,6 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(self.queue.interrupted, ["p1", "p2"], "its runs leave the queue at once")
         with self.assertRaisesRegex(job_sheets.SheetError, "ended"):
             job_sheets.ask(sheet["id"], "go", OTHER)
-        job_sheets.clear(sheet["id"])
-        self.assertIsNone(job_sheets.current())
 
     def test_a_sheet_the_ai_gave_is_its_run_step(self):
         task = ai_tasks.start_task("many prompts")["id"]

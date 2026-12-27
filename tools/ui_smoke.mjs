@@ -18,6 +18,7 @@ import { exercisePoseBuild } from '../tests/ui_smoke/pose_build.mjs';
 import { controlFixtures, exerciseControl } from '../tests/ui_smoke/control.mjs';
 import { exerciseDrafts } from '../tests/ui_smoke/drafts.mjs';
 import { exerciseDrawHere } from '../tests/ui_smoke/draw_here.mjs';
+import { exerciseJobSheet } from '../tests/ui_smoke/job_sheet.mjs';
 import { comfyPython, comfyRoot } from './comfy_paths.mjs';
 import { exerciseTagsFill } from '../tests/ui_smoke/model_tags_fill.mjs';
 import { galleryFixture, exerciseGallery, exerciseModelCover, exerciseContentRules } from '../tests/ui_smoke/gallery.mjs';
@@ -244,7 +245,7 @@ async function exercise(page, origin, plugin, state) {
         report.routes.push(name);
         try { await run(); }
         catch (err) {
-            const source = err.stack?.match(/(?:poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here)\.mjs:\d+:\d+/)?.[0];
+            const source = err.stack?.match(/(?:poses|pose_parts|pose_build|pose_wiring|cards|pack_reader|control|drafts|draw_here|job_sheet)\.mjs:\d+:\d+/)?.[0];
             record(name, 'route', [source, await describeFailure(page, err)].filter(Boolean).join(' '));
             if (page.isClosed()) throw err;
             await page.reload({waitUntil:'domcontentloaded'});
@@ -474,6 +475,8 @@ async function exercise(page, origin, plugin, state) {
     await step('settings/key/reload', () => afterReload(true));
     await step('settings/key/clear', () => setKey(''));
     await step('settings/key/cleared-after-reload', () => afterReload(false));
+    // Before the narrow window (Prompts comes beside it by itself) and the steps that change the canvas (it loads the page anew).
+    await step('canvas/job-sheet', async () => { await page.reload({waitUntil:'domcontentloaded'}); await ready(); await exerciseJobSheet(page, { check }); });
     await step('narrow/home', async () => {
         await page.setViewportSize({width:640,height:820});
         await rail('#anomalous-home-btn');

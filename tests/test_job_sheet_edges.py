@@ -30,22 +30,14 @@ class SheetEdgeTests(unittest.TestCase):
         result = {"structuredContent": {}, "content": [{"type": "text", "text": "ok"}]}
         return ai_tasks.finish_step("AI", "run_workflow", {"sheet": {}}, result, time.time(), task_id=task)
 
-    def test_clearing_a_stale_sheet_stops_its_pending_runs(self):
-        sheet = self.start()
-        self.report(sheet, queued=[["old-run", 0]], at=1)
-        with mock.patch.object(job_sheets.time, "time", return_value=time.time() + job_sheets.STALE + 1):
-            job_sheets.clear(sheet["id"])
-        self.assertEqual(self.queue.interrupted, ["old-run"])
-        self.assertTrue(self.queue.deleted[0]((0, "old-run")))
-        self.assertFalse(self.queue.deleted[0]((0, "someone-else")))
-        self.assertIsNone(job_sheets.current())
-
     def test_replacing_a_stale_sheet_stops_only_its_runs(self):
         sheet = self.start()
         self.report(sheet, queued=[["old-run", 0]], at=1)
         with mock.patch.object(job_sheets.time, "time", return_value=time.time() + job_sheets.STALE + 1):
             new = self.start(page=OTHER)
         self.assertEqual(self.queue.interrupted, ["old-run"])
+        self.assertTrue(self.queue.deleted[0]((0, "old-run")))
+        self.assertFalse(self.queue.deleted[0]((0, "someone-else")))
         self.assertEqual(job_sheets.current()["id"], new["id"])
         self.assertNotEqual(new["id"], sheet["id"])
 

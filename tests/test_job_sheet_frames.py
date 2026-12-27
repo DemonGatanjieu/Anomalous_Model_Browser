@@ -3,6 +3,7 @@ word sent on each change, capped; one picture chosen per frame; a frame drawn ag
 the asking page and no longer on the AI's step; a row's own words (label). ComfyUI's queue and history are
 stand-ins; kept in a temporary folder."""
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -52,6 +53,12 @@ class FrameTests(unittest.TestCase):
         patch = mock.patch("api.ai_task_runs._queue", return_value=self.queue)
         patch.start()
         self.addCleanup(patch.stop)
+        self.output = os.path.join(TMP, "output")
+        shutil.rmtree(self.output, ignore_errors=True)
+        os.makedirs(os.path.join(self.output, "sheet"))
+        folder = mock.patch.object(ai_tasks.folder_paths, "get_output_directory", return_value=self.output)
+        folder.start()
+        self.addCleanup(folder.stop)
         self.sheet = job_sheets.start({"rows": [{"prompt": "hero, rooftop", "label": "rooftop", "count": 2}, "hero, alley"],
                                        "count": 1, "workflow": FLOW, "page": PAGE})
 
@@ -62,6 +69,8 @@ class FrameTests(unittest.TestCase):
             pid = f"p{index}-{time.time()}"
             job_sheets.report({"id": sheet, "page": PAGE, "queued": [[pid, index]], "at": index + 1})
             self.queue.history[pid] = made(*names)
+            for name in names:
+                Path(self.output, "sheet", name).write_bytes(b"picture")
             job_sheets.report({"id": sheet, "page": PAGE, "finished": [[pid, "ok"]]})
 
     def test_runs_and_labels(self):
@@ -90,6 +99,22 @@ class FrameTests(unittest.TestCase):
         self.assertEqual(len(shown["last"]), 4, "the card's newest pictures and the AI step go on as before")
         with self.assertRaisesRegex(job_sheets.SheetError, "gone"):
             job_sheets.results("nope")
+
+    def test_pictures_gone_since_are_counted_not_listed(self):
+        self.run_all([["a1.png", "a2.png"], ["b1.png"], ["c1.png"]])
+        os.remove(os.path.join(self.output, "sheet", "a1.png"))
+        os.remove(os.path.join(self.output, "sheet", "c1.png"))
+        frames = job_sheets.results(self.sheet["id"])["frames"]
+        self.assertEqual([([p["filename"] for p in item["pictures"]], item.get("gone")) for frame in frames for item in frame["rounds"]],
+                         [(["a2.png"], 1), (["b1.png"], None), ([], 1)])
+        shutil.rmtree(self.output)
+        self.assertEqual([item["gone"] for frame in job_sheets.results(self.sheet["id"])["frames"] for item in frame["rounds"]], [2, 1, 1])
+
+    def test_a_picture_outside_the_output_folder_is_not_there(self):
+        Path(TMP, "outside.png").write_bytes(b"picture")
+        there = job_sheets._still_there()
+        self.assertFalse(there({"filename": "outside.png", "subfolder": ".."}))
+        self.assertFalse(there({"filename": "../outside.png", "subfolder": ""}))
 
     def test_caps(self):
         with mock.patch.object(job_sheets, "PER_RUN", 2), mock.patch.object(job_sheets, "KEPT", 3):

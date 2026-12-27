@@ -430,7 +430,12 @@ AnomalousBrowser.prototype.handleSaveRecipe = async function (...args) {
     const mod = await loadRecipes();
     return mod.handleSaveRecipe.call(this, ...args);
 };
-AnomalousBrowser.prototype.openPromptStudio = function (...args) { return callLazyView(this, 'promptComposer', loadPromptComposer, m => m.openPromptStudio.call(this, ...args)); };
+/** It opens AMB's window itself, so the first time too with the window closed (callLazyView drops a page then). */
+AnomalousBrowser.prototype.openPromptStudio = async function (...args) {
+    const req = nextSeq(this, '_viewSeq');
+    const mod = await loadPromptComposer();
+    if (req === this._viewSeq) return mod.openPromptStudio.call(this, ...args);
+};
 
 AnomalousBrowser.prototype.loadGalleryImages = loadGalleryImages;
 AnomalousBrowser.prototype.refreshGalleryImages = refreshGalleryImages;

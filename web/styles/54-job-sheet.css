@@ -142,6 +142,9 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 .anomalous-js-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .anomalous-js-editor-scroll { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 12px 14px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
 .anomalous-js-foot { display: flex; flex: none; align-items: center; gap: 10px; padding: 10px 14px 12px; border-top: 1px solid var(--amb-border); }
+.anomalous-js-foot:empty,
+.anomalous-job-sheet-standing:empty { display: none; }
+.anomalous-job-sheet-panel:not(.is-wide) .anomalous-job-sheet-body + .anomalous-js-foot > .anomalous-job-sheet-start { flex: 1; }
 .anomalous-js-section { display: flex; flex-direction: column; gap: 8px; }
 .anomalous-js-hint { margin: 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.55; }
 .anomalous-js-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -285,24 +288,38 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
 .anomalous-js-field input { width: 72px; text-align: center; }
 .anomalous-js-check { display: inline-flex; align-items: center; gap: 6px; color: var(--amb-text-soft); cursor: pointer; }
 
-/* What the sheet made (ui_job_sheet_results.js): the gallery's cards (amb-history-*), a star for the chosen one. */
-.anomalous-js-results { display: flex; flex-direction: column; gap: 12px; }
+/* What the sheet made (ui_job_sheet_results.js): the gallery's cards (amb-history-*), two in a row at the side, a star
+   for the picked one. A frame: its number, its name and its tools in a line, then its pictures; a sheet of one picture
+   a frame (is-single) has two frames in a row; a frame without pictures is a line. */
+.anomalous-js-results { display: flex; flex-direction: column; gap: 14px; }
 .anomalous-js-result-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .anomalous-js-modes { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 3px; padding: 3px; background: rgba(var(--amb-ink-rgb), 0.06); border-radius: 10px; }
 .anomalous-js-mode { min-height: 30px; padding: 0 12px; color: var(--amb-text-soft); background: none; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13.5px; }
 .anomalous-js-mode.is-on { color: var(--amb-text-main); background: var(--amb-bg-card); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); font-weight: 650; }
 .anomalous-js-result-count { color: var(--amb-text-muted); font-size: 13px; white-space: nowrap; }
-.anomalous-js-result-frame { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--amb-border); }
-.anomalous-js-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
-.anomalous-js-result-words { flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anomalous-js-result-strip { display: grid; grid-auto-columns: 140px; grid-auto-flow: column; gap: 10px; padding-bottom: 4px; overflow-x: auto; clip-path: inset(0); }
-.anomalous-job-sheet-panel.is-wide .anomalous-js-result-strip { grid-auto-columns: 170px; }
-.anomalous-js-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.anomalous-js-result-finals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-.anomalous-js-result-final { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.anomalous-js-result-final figcaption { overflow: hidden; color: var(--amb-text-soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-js-result-list { display: flex; flex-direction: column; gap: 16px; }
+.anomalous-js-result-frame { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; min-width: 0; }
+.anomalous-js-result-frame > :is(.anomalous-js-result-grid, .anomalous-js-result-empty) { grid-column: 1 / -1; }
+.anomalous-js-result-number { min-width: 1em; color: var(--amb-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.anomalous-js-result-words { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.anomalous-js-result-tools { display: flex; align-items: center; min-height: 30px; }
+.anomalous-js-results .anomalous-js-button { padding: 0 8px; color: var(--amb-text-soft); background: transparent; border-color: transparent; }
+.anomalous-js-results .anomalous-js-button:hover { color: var(--amb-text-main); background: var(--amb-bg-card-hover); }
+.anomalous-js-result-frame.is-bare { display: flex; padding-bottom: 12px; border-bottom: 1px solid var(--amb-border); }
+.anomalous-js-result-frame.is-bare > .anomalous-js-result-words { flex: 1; font-weight: 400; }
+.anomalous-js-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-result-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.anomalous-js-result-list.is-single { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px 10px; }
+.anomalous-job-sheet-panel.is-wide .anomalous-js-result-list.is-single { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.anomalous-js-result-list.is-single > :is(.is-bare, .is-many) { grid-column: 1 / -1; }
+.is-single > .anomalous-js-result-frame:not(.is-bare, .is-many) > .anomalous-js-result-words { grid-column: 2 / -1; }
+.is-single > .anomalous-js-result-frame:not(.is-bare, .is-many) > .anomalous-js-result-tools { grid-column: 1 / -1; margin-left: -8px; }
+.anomalous-js-results .is-single > .anomalous-js-result-frame:not(.is-many) > .anomalous-js-result-grid { grid-template-columns: minmax(0, 1fr); }
+.anomalous-js-picture .amb-history-picture img { aspect-ratio: 1; object-position: 50% 25%; } /* a tall picture: the face rather than the middle */
+.anomalous-js-result-final { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.anomalous-js-result-final figcaption { display: flex; gap: 8px; min-width: 0; font-size: 13.5px; }
 .anomalous-js-result-final > .anomalous-js-button { align-self: flex-start; }
-.anomalous-js-result-missing { display: grid; place-items: center; aspect-ratio: 4 / 3; color: var(--amb-text-muted); border: 1px dashed var(--amb-border-strong); border-radius: var(--amb-radius-panel); font-size: 13px; }
+.anomalous-js-result-missing { display: grid; place-items: center; aspect-ratio: 1; color: var(--amb-text-muted); border: 1px dashed var(--amb-border-strong); border-radius: var(--amb-radius-panel); font-size: 13px; }
 .anomalous-js-result-empty { margin: 0; color: var(--amb-text-muted); font-size: 13px; }
 .anomalous-js-picture.is-final { border-color: #e7b416; box-shadow: 0 0 0 2px color-mix(in srgb, #e7b416 55%, transparent); }
 .anomalous-js-star {
@@ -405,5 +422,4 @@ body:not(.anomalous-sheet-room) .anomalous-js-studio-bar { display: none; }
     .anomalous-job-sheet-button.is-wide-toggle { display: none; } /* across the canvas already */
     .anomalous-job-sheet-body,
     .anomalous-js-editor-scroll { padding: 12px; }
-    .anomalous-js-result-strip { grid-auto-columns: 120px; }
 }

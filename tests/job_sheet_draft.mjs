@@ -3,7 +3,7 @@
 // and values, mended when damaged, an ended sheet back as frames, whether it changed, dropped when not wanted, and the
 // sheet's copies of the canvas without it.
 import assert from 'node:assert/strict';
-import { DRAFT_KEY, draftFromSheet, draftOf, draftWords, dropDraft, keepDraft, withoutDraft } from '../web/modules/job_sheet_draft.js';
+import { DRAFT_KEY, draftFromSheet, draftOf, draftWords, dropDraft, hasOtherFrames, keepDraft, withoutDraft } from '../web/modules/job_sheet_draft.js';
 
 const stored = new Map([['anomalous_job_sheet_draft', '{"frames":[{"text":"shared by every canvas"}]}']]);
 globalThis.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) };
@@ -66,6 +66,22 @@ assert.deepEqual(again.boxes, ['6:text', '7:text', '12:text_g']);
 assert.deepEqual(again.frames, [{ values: { '12:text_g': 'hires, jumps', '6:text': 'comic, jumps' }, count: 2 },
     { values: { '6:text': 'comic, lands', '7:text': 'blur' } }, { values: { '6:text': 'comic, falls' } }], 'runs of their own only where they differ');
 assert.deepEqual([again.count, again.pause, again.same], [1, 5, true]);
+
+// Whether the canvas has frames the ended sheet did not run: its own, taken back or as they were run, are not.
+{
+    const rows = [{ label: 'comic, runs', values: { 6: { text: 'comic, runs' } }, count: 1 }, { label: 'comic, lands', values: { 6: { text: 'comic, lands' } }, count: 1 }];
+    const sheet = { rows, pause: 0, same_seeds: false };
+    const on = frames => ({ extra: { [DRAFT_KEY]: { boxes: ['6:text'], frames, count: 1 } } });
+    const ran = [{ values: { '6:text': 'comic, runs' } }, { values: { '6:text': 'comic, lands ' } }];
+    assert.equal(hasOtherFrames({ extra: {} }, canvas, sheet), false, 'no draft, nothing to lose');
+    assert.equal(hasOtherFrames(on(ran), canvas, sheet), false, 'the frames it ran');
+    assert.equal(hasOtherFrames(on([...ran, { values: { '6:text': 'comic, waves' } }]), canvas, sheet), true, 'one written since');
+    assert.equal(hasOtherFrames(on([ran[0], { values: { '6:text': 'comic, jumps' } }]), canvas, sheet), true, 'words changed since');
+    assert.equal(hasOtherFrames(on([{ values: { '6:text': '' } }]), canvas, sheet), false, 'frames without words');
+    const back = { extra: {} };
+    draftFromSheet(back, canvas, sheet, null);
+    assert.equal(hasOtherFrames(back, canvas, sheet), false, 'taken back, they are the same');
+}
 
 // Whether a draft changed: the frame shown is no change, words are.
 const words = draftWords(again);

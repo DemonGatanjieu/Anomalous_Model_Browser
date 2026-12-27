@@ -24,6 +24,7 @@ import { createFrameCards } from './ui_job_sheet_frame_cards.js';
 import { translate as t } from './locales.js';
 import { button, el } from './ui_dom.js';
 
+const unasked = new WeakSet(); // drafts changed in an editor left for the last sheet's pictures
 const canvasGraph = () => app.rootGraph || app.graph;
 const history = () => app.extensionManager?.workflow?.activeWorkflow?.changeTracker;
 const sheetName = () => String(app.extensionManager?.workflow?.activeWorkflow?.filename || '').trim();
@@ -34,8 +35,9 @@ export function boxName(box) {
 }
 
 /** The editor of the canvas shown: {node, tools (for the sidebar's head), current(), closing(), drop(), linkCurrent(),
- * dispose()}. `onStarted()` once the sheet runs; `openStudio(force)` AMB's Prompts page. */
-export function createEditor({ onStarted, openStudio }) {
+ * left(), offerLast(on), dispose()}. `onStarted()` once the sheet runs; `openStudio(force)` AMB's Prompts page; `showLast()` what
+ * the last sheet made, by a button beside Start while offerLast says there is one. */
+export function createEditor({ onStarted, openStudio, showLast }) {
     const graph = canvasGraph();
     let canvas = sheetTargets(graph);
     const fresh = !graph?.extra?.[DRAFT_KEY];
@@ -131,7 +133,9 @@ export function createEditor({ onStarted, openStudio }) {
     const sum = el('div', 'anomalous-job-sheet-sum');
     const said = el('div', 'anomalous-job-sheet-problems');
     const start = button('anomalous-job-sheet-start', t('jobSheetStart'), () => void begin());
-    foot.append(sum, start);
+    const last = button('anomalous-job-sheet-button', t('jobSheetSeeLast'), showLast, t('jobSheetSeeLastHint'));
+    last.hidden = true;
+    foot.append(sum, last, start);
     function drawSum() {
         const { rows } = sheetRowsOf(draft.frames, plan());
         const total = totalOf(rows);
@@ -180,10 +184,19 @@ export function createEditor({ onStarted, openStudio }) {
         /** Whether the canvas shown is still this draft's (another tab, or a workflow loaded, is not). */
         current: () => canvasGraph() === graph && graph.extra?.[DRAFT_KEY] === draft,
         /** What closing it asks: 'drop' (a new sheet as it came: nothing to keep), 'keep' (as it was opened), 'ask'. */
-        closing: () => (draftWords(draft) !== opened ? 'ask' : fresh ? 'drop' : 'keep'),
+        closing: () => (draftWords(draft) !== opened || unasked.has(draft) ? 'ask' : fresh ? 'drop' : 'keep'),
+        /** Gone (disposed of) to the last sheet's pictures: a new sheet as it came is dropped, a changed one asked about when closed later. */
+        left() {
+            if (draftWords(draft) !== opened) unasked.add(draft);
+            else if (fresh) dropDraft(graph, history());
+        },
         /** The sheet not wanted: gone from its canvas. */
         drop: () => dropDraft(graph, history()),
         linkCurrent: () => frames.linkCurrent(),
-        dispose: () => frames.dispose(),
+        offerLast: (on) => { last.hidden = !on; },
+        dispose() {
+            unasked.delete(draft);
+            frames.dispose();
+        },
     };
 }

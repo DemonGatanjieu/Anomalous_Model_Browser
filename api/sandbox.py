@@ -62,7 +62,7 @@ ALLOWED = frozenset({
     # saved workflows (workflow_saves.py) and the job sheet (job_sheets.py)
     "/anomalous/saves/add", "/anomalous/saves/ran", "/anomalous/saves/remove", "/anomalous/saves/remove_group",
     "/anomalous/saves/update",
-    "/anomalous/job_sheet/ask", "/anomalous/job_sheet/clear", "/anomalous/job_sheet/final", "/anomalous/job_sheet/more",
+    "/anomalous/job_sheet/ask", "/anomalous/job_sheet/final", "/anomalous/job_sheet/more",
     "/anomalous/job_sheet/report", "/anomalous/job_sheet/start",
     # the activity log and what opened workflows hold (activity_log.py, usage_ledger.py)
     "/anomalous/activity", "/anomalous/activity/clear", "/anomalous/usage/opened",
