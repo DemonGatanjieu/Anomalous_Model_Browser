@@ -9,7 +9,7 @@ import json
 
 from aiohttp import web
 
-from . import activity_log, ai_callers, ai_darkroom, ai_gates, ai_marks, ai_model_choice, ai_pictures, ai_privacy, ai_sealed_adjust, ai_sealed_notes, ai_sent, ai_run_control, ai_task_canvas, ai_task_changes, ai_task_links, ai_tasks, ai_toolbox
+from . import activity_log, ai_callers, ai_darkroom, ai_gates, ai_marks, ai_model_choice, ai_pictures, ai_privacy, ai_sealed_adjust, ai_sealed_notes, ai_sent, ai_run_control, ai_run_wake, ai_task_canvas, ai_task_changes, ai_task_links, ai_tasks, ai_toolbox
 
 
 async def api_list(request):
@@ -236,7 +236,7 @@ async def api_gates(request):
     POST {canvas_tab: new | current} whether new tasks work in a tab of their own (ai_task_canvas.py),
     POST {privacy: bool} whether new tasks are private, POST {privacy_models: bool} whether a private task
     keeps its models' names too (ai_privacy.py),
-    POST {runs: call | wait}
+    POST {runs: call | wake | wait}
     how the AI waits for a run (ai_gates.run_wait), POST {answer_wait: 60 | 180 | 600} for the user's answer,
     POST {no_answer: stop | recommended} what happens when that time runs out,
     POST {nodes: any | ways} which custom nodes the AI adds itself (ai_gates.node_rule),
@@ -563,5 +563,6 @@ def register_routes(app):
     app.router.add_post("/anomalous/ai_blocks", api_blocks)
     app.router.add_get("/anomalous/ai_darkroom", api_darkroom)
     app.router.add_post("/anomalous/ai_darkroom", api_darkroom)
+    app.router.add_get(ai_run_wake.ROUTE, ai_run_wake.api_wait)
     app.router.add_get("/anomalous/ai_gates", api_gates)
     app.router.add_post("/anomalous/ai_gates", api_gates)

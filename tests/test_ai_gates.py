@@ -89,6 +89,7 @@ class GateTests(unittest.TestCase):
         ai_gates.set_answer_wait(600)
         self.assertEqual(ai_gates.set_run_wait("wait"), "wait")
         self.assertEqual((ai_gates.run_wait(), ai_gates.answer_wait()), ("wait", 600), "one setting keeps the other")
+        self.assertEqual((ai_gates.set_run_wait("wake"), ai_gates.run_wait()), ("wake", "wake"))
         with open(ai_gates._tools_path(), "w", encoding="utf-8") as target:
             target.write("[1]")
         self.assertEqual(ai_gates.run_wait(), "call", "a broken file: the defaults")

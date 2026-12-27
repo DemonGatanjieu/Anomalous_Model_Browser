@@ -46,7 +46,7 @@ class SituationTests(unittest.TestCase):
 
     def test_next_follows_the_run_and_the_errors(self):
         nothing = {"asks": 0}
-        self.assertIn("run_status", mcp_situation._next(nothing, {"state": "running"}, BRIEF))
+        self.assertIn("run_status", mcp_situation._next(nothing, {"state": "running", "summary": "Your run is still going: call run_status."}, BRIEF))
         self.assertIn("canvas.errors", mcp_situation._next(nothing, {"state": "error"}, {"errors": [{"node": 3}]}))
         missing = {"errors": [{"node": 66, "error": "Value not in list: unet_name: 'z.safetensors' not in []"}]}
         self.assertIn("check_workflow_models(brief=true)", mcp_situation._next(nothing, {"state": "error"}, missing))

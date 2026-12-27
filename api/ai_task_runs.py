@@ -1,8 +1,8 @@
 """What a workflow run an AI started made: after run_workflow (mcp_server.py), the prompts
 ComfyUI queued for it are watched in its history until they end, and the pictures and videos
 they saved become the step's results (ai_tasks.py keeps the step). A thread per run, polling
-every RUN_POLL_SECONDS, for at most ai_tasks.RUN_WATCH_SECONDS; nothing runs when no AI ran
-anything. While it runs, where it stands (queued and how many are ahead, the node running and
+every RUN_POLL_SECONDS until ai_tasks.RUN_WATCH_SECONDS after ComfyUI's queue last had it;
+nothing runs when no AI ran anything. While it runs, where it stands (queued and how many are ahead, the node running and
 its steps, nodes done; read from ComfyUI's queue and its progress registry, never changed) is
 the step's "progress", sent to the page with each change, and status() answers the AI's
 run_status with it, waiting for the end when asked. tell() puts the same news in the AI's
@@ -16,7 +16,7 @@ import re
 import threading
 import time
 
-from . import ai_bases, ai_gates, ai_run_map, ai_run_watch, ai_tasks
+from . import ai_bases, ai_gates, ai_run_map, ai_run_wake, ai_run_watch, ai_tasks
 from .mcp_tools import ToolError, _image_content, _resolve_image, retext, tool_text
 
 RUN_POLL_SECONDS = 2.0
@@ -129,7 +129,7 @@ def _show_progress(task_id, step_id, progress):
             progress = {**progress, "stopping": step["stop"]}
         if not step or step.get("progress") == progress or step.get("state") != "running":
             return
-        step["progress"] = progress
+        step["progress"], step["seen"] = progress, time.time()
     ai_tasks._notify(task_id, {"progress": {"step": step_id, **progress}})
 
 
@@ -190,8 +190,7 @@ def _finish_run(task_id, step_id, prompts, history, queued=None):
         if done >= len(prompts):
             step.pop("progress", None)
             step["ms"] = int((time.time() - step["at"]) * 1000)
-            if step["state"] in ("done", "error") and not step.get("told") and ai_gates.run_wait() == "call":
-                step["call_ai"] = True  # the workbench offers the user a line to paste to the AI
+            ai_run_wake.ended(task_id, step)  # its app brings the AI back, or the user is to tell it
             task["updated"] = max(task["updated"], time.time())
         ai_tasks._save(task)
     # "ran": it is the user's to tell the AI; the page may say so while they are elsewhere (ui_ai_notify.js)
@@ -242,9 +241,9 @@ def watch(step_id, receipt):
         ai_tasks._save(task)
 
     def follow():
-        start = time.monotonic()
+        there = time.monotonic()  # when ComfyUI's queue last had it: a long run is followed to its end
         pace, estimated = ai_run_watch.Pace(), False
-        while time.monotonic() - start < ai_tasks.RUN_WATCH_SECONDS:
+        while time.monotonic() - there < ai_tasks.RUN_WATCH_SECONDS:
             try:
                 history = {pid: _queue().get_history(prompt_id=pid).get(pid) for pid in prompts}
             except Exception:  # noqa: BLE001 - stop the receipt, not the actual ComfyUI run
@@ -253,6 +252,7 @@ def watch(step_id, receipt):
             try:
                 running, pending = _queue().get_current_queue()
                 queued = {item[1]: item for item in [*running, *pending]}
+                there = time.monotonic() if any(pid in queued for pid in prompts) else there
             except Exception:  # noqa: BLE001 - the queue only helps (estimate, a stopped run); history decides
                 queued = None
             if not estimated:  # from the queue, or from the history of a run that was quicker than this look
@@ -330,8 +330,8 @@ def _failure_hint(failure):
     return ""
 
 
-def summary(run):
-    """One sentence for the AI on where run step `run` stands."""
+def summary(run, client=None):
+    """One sentence for AI app `client` on where run step `run` stands."""
     state, progress = run.get("state"), run.get("progress") or {}
     warned = " ".join(ai_run_watch.warning_words(item) for item in (run.get("estimate") or {}).get("warnings", []))
     warning = (f" Warning: {warned} Tell the user (report) and ask_user whether to stop it (stop_run)." if warned and state == "running" else "")
@@ -353,7 +353,7 @@ def summary(run):
         parts.append(f"{round(time.time() - run['at'])} s so far")
         if progress.get("note"):
             parts.append(f"console says: {progress['note']}")
-        return (f"Your run is still going ({', '.join(parts)}). It has not finished: {waiting_words()}; "
+        return (f"Your run is still going ({', '.join(parts)}). It has not finished: {waiting_words(run, client, short=True)}; "
                 "do not look in the output folder or guess." + warning)
     if state == "cancelled":
         return ("The user stopped your run in Anomalous; do not start it again unless they ask." if run.get("stop") == "user"
@@ -380,22 +380,32 @@ def news(task_id):
         run = next((step for step in reversed((task or {}).get("steps", [])) if step.get("tool") == "run_workflow"), None)
         if not run or not run.get("prompt_ids") or run.get("told"):
             return None
-        answer = {"state": run.get("state"), "summary": summary(run)}
+        answer = {"state": run.get("state"), "summary": summary(run, task.get("client")), **_command(run, task.get("client"))}
         if run.get("state") == "running" and run.get("progress"):
             answer["progress"] = run["progress"]
         if run.get("state") not in ("running", "asking", "allowed"):
             run["told"], run["shown"] = True, False  # show_pictures attaches them to this answer
             run.pop("call_ai", None)
             ai_tasks._save(task)
+            ai_tasks._notify(task_id)  # the page need not say that the AI does not know
         return answer
 
 
-def waiting_words():
-    """How the AI is to wait for a run still going, as the user chose (ai_gates.run_wait)."""
-    if ai_gates.run_wait() == "call":
+def waiting_words(run, client, short=False):
+    """How AI app `client` is to wait for its `run` still going, as the user chose (ai_gates.run_wait)."""
+    if ai_run_wake.applies(client):
+        return ai_run_wake.words(run, short)
+    if ai_gates.run_wait() != "wait":
         return ("the user tells you when it is done (Anomalous gives them a line to paste to you): say it is running "
                 "and end your turn; do not wait with run_status")
     return "call run_status with wait_seconds to wait for it"
+
+
+def _command(run, client):
+    """The command that ends when `run` does, while no such command of `client`'s waits yet."""
+    if run.get("state") != "running" or run.get("listening") or not ai_run_wake.applies(client):
+        return {}
+    return {"wait_command": ai_run_wake.command(run["id"])}
 
 
 def show_pictures(result, task_id):
@@ -443,24 +453,38 @@ def tell(result, task_id):
     return result
 
 
+def _latest(task_id, step_id=None):
+    """The newest run of the task (or its run `step_id`), as it stands now, or None."""
+    steps = (ai_tasks.get_task(task_id) or {}).get("steps", []) if task_id else []
+    return next((step for step in reversed(steps) if step.get("tool") == "run_workflow" and (not step_id or step["id"] == step_id)), None)
+
+
+def _wait(task_id, step_id, seconds):
+    """Until run `step_id` is over, `seconds` at most; meanwhile the AI is known to wait for it."""
+    deadline = time.monotonic() + seconds
+    ai_run_wake.listen(step_id, 1)
+    try:
+        while (_latest(task_id, step_id) or {}).get("state") in ai_run_wake.GOING and time.monotonic() < deadline:
+            time.sleep(1)
+    finally:
+        ai_run_wake.listen(step_id, -1)
+
+
 def status(client, session="", task_id=None, wait_seconds=0, step_id=None):
     """The AI's run_status: its task's latest run, where it stands, and what it made; with
     `wait_seconds`, waits (up to MAX_STATUS_WAIT) until the run ends. No run yet is an answer, not
     an error (an AI asks before it runs, and the task would show a failed step)."""
     task_id = ai_tasks.active_task_id(client, session, task_id)
-    deadline = time.monotonic() + max(0.0, min(float(wait_seconds or 0), MAX_STATUS_WAIT))
-    while True:
-        task = ai_tasks.get_task(task_id) if task_id else None
-        run = next((step for step in reversed((task or {}).get("steps", []))
-                    if step.get("tool") == "run_workflow" and (not step_id or step["id"] == step_id)), None)
-        if not run:
-            return {"state": "none", "summary": "No run in this task yet.",
-                    "next": "run_workflow starts one (workflow: a saved one, with the prompt, seed or size to change)."}
-        if run.get("state") not in ("running", "asking", "allowed") or time.monotonic() >= deadline:
-            break
-        time.sleep(1)
+    run = _latest(task_id, step_id)
+    if not run:
+        return {"state": "none", "summary": "No run in this task yet.",
+                "next": "run_workflow starts one (workflow: a saved one, with the prompt, seed or size to change)."}
+    seconds = max(0.0, min(float(wait_seconds or 0), MAX_STATUS_WAIT))
+    if seconds and run.get("state") in ai_run_wake.GOING:
+        _wait(task_id, run["id"], seconds)
+        run = _latest(task_id, run["id"]) or run
     answer = {"state": run.get("state"), "seconds": round(run.get("ms", 0) / 1000) if run.get("state") != "running"
-              else round(time.time() - run["at"]), "summary": summary(run)}
+              else round(time.time() - run["at"]), "summary": summary(run, client), **_command(run, client)}
     if run.get("state") not in ("running", "asking", "allowed") and not run.get("told"):
         with ai_tasks._lock:  # told here: the next answers need not repeat it
             task = ai_tasks._load().get(task_id)
@@ -469,6 +493,7 @@ def status(client, session="", task_id=None, wait_seconds=0, step_id=None):
                 step["told"], step["shown"] = True, False  # show_pictures attaches them to this answer
                 step.pop("call_ai", None)
                 ai_tasks._save(task)
+        ai_tasks._notify(task_id)  # the page need not say that the AI does not know
     if run.get("progress"):
         answer["progress"] = run["progress"]
     if (run.get("estimate") or {}).get("samplers"):
@@ -491,8 +516,8 @@ def status(client, session="", task_id=None, wait_seconds=0, step_id=None):
         answer["error"] = run["error"]
     # What to do now, in one line a small model can follow (get_situation and the canvas tools say theirs too).
     answer["next"] = {
-        "running": (f"It is still running: {waiting_words()}. Do not guess it is done or run it again."
-                    if ai_gates.run_wait() == "call" else
+        "running": (f"It is still running: {waiting_words(run, client)}. Do not guess it is done or run it again."
+                    if ai_gates.run_wait() != "wait" else
                     "run_status(wait_seconds=55): it is still running; do not guess it is done or run it again."),
         "allowed": "run_status(wait_seconds=55): it is about to run.",
         "done": "get_answers(wait_seconds=55): the user picks a base on Anomalous's panel." if run.get("bases") else

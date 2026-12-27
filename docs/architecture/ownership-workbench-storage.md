@@ -289,8 +289,9 @@
   Each tab is `ui_ai_split.js`: a list of names beside the one chosen, which alone shows its words, its switch
   (POST, `user/anomalous/ai_blocks.json` and `ai_skills.json`) and, folded, its technical part; narrow, it opens under its
   name. "Switches" puts every switch in the list; the ways lacking a pack or a model are folded at its end and say what they
-  lack. A private task's own skill is not listed (`tests/ui_smoke/cards.mjs`). For a run the AI did not wait
-  for (`ai_gates.run_wait` "call") the server marks the ended run `call_ai` until the AI is told.
+  lack. A private task's own skill is not listed (`tests/ui_smoke/cards.mjs`). `api/ai_run_wake.py` settles how an AI
+  hears of the end of a run it did not wait for: the command its app keeps waiting (`ai_gates.run_wait` "wake"), else the ended run is
+  marked `call_ai` until the AI is told, and the beat (`copilot_events.js` `unheard`) says so with the line to copy. `tests/test_ai_run_wake.py`.
   `web/modules/ai_task_cache.js` fetches/posts tasks (`fetchTasks`, `postTask`, `readTask`) and caches/fetches activity entries (`keptEntries`, `missingEntries`): a task picked shows at
   once from there (read ahead while the pointer rests on its row) and again, what changed, when the
   server answers. Rehearsal boundaries clear this cache, and a late read cannot refill it. The stage's pictures, like the

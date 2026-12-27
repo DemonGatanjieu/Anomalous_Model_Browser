@@ -468,7 +468,7 @@ def _sync_step(sheet, pictures=()):
     and its end as a run's (done, cancelled, error; the line to paste to the AI as ai_task_runs.py gives it)."""
     if not sheet.get("task") or not sheet.get("step"):
         return
-    from . import ai_gates
+    from . import ai_run_wake
 
     with ai_tasks._lock:
         task = ai_tasks._load().get(sheet["task"])
@@ -482,7 +482,7 @@ def _sync_step(sheet, pictures=()):
             shown = [item for item in step["results"] if item["type"] == "image"]
             step["results"] = kept + (shown + [item for item in pictures if item not in shown])[-ai_tasks.MAX_RESULTS:]
         if sheet["state"] not in ENDED:
-            step["state"] = "running"
+            step["state"], step["seen"] = "running", time.time()
             paused = " · 暂停 / paused" if sheet["state"] == "paused" else ""
             step["progress"] = {"state": "running", "prompts": sheet["total"], "prompt": min(sheet["done"] + 1, sheet["total"]),
                                 "note": _words(sheet) + paused + (f" · {sheet['note']}" if sheet["note"] else "")}
@@ -495,8 +495,7 @@ def _sync_step(sheet, pictures=()):
                 step["error"] = f"{sheet['failed']} of {sheet['done']} runs failed. {sheet['note']}".strip()
                 step["ok"] = not failed
             step["ms"] = int((time.time() - step["at"]) * 1000)
-            if step["state"] in ("done", "error") and not step.get("told") and ai_gates.run_wait() == "call":
-                step["call_ai"] = True
+            ai_run_wake.ended(sheet["task"], step)
         task["updated"] = max(task["updated"], time.time())
         ai_tasks._save(task)
     ai_tasks._notify(sheet["task"])

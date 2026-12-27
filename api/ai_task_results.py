@@ -35,6 +35,7 @@ def _stop_running(task):
             stopped = True
         if step.get("state") == "running":
             step.update(state="stopped", ok=False, error="ComfyUI 重启时这一步还没结束 / ComfyUI restarted before this step ended")
+            step.pop("listening", None)  # nor waits (ai_run_wake.py)
             stopped = True
     return stopped
 

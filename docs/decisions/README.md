@@ -485,8 +485,14 @@ user presses Send: what an AI is told, and what it may cost, stays their act. On
 a guessed one would fail without a word (DeepSeek Harness has a link that only shows its window: copied, as for any other
 app). OpenCode's link must name a folder, where its AI may change files unasked: it gets an empty one outside ComfyUI, never
 the models or workflows. A page is never told whether an app came up, so the line is always copied on the same press and
-the page says what to do if nothing did. Starting an AI in the background, or waking one whose turn has ended, is not done:
+the page says what to do if nothing did. AMB does not start an AI in the background, nor wake one whose turn has ended:
 it would spend the user's allowance without a press.
+
+One wait is the exception, and only once the user turns it on ("Waiting for runs": "AI comes back"; the default is still that
+they tell the AI). A run takes minutes, and an AI that polls for it spends more than one that sleeps. Many AI apps keep a
+command going in the background and call their AI again when it ends; so the AI leaves a command that ends when the run does.
+The app does the waking, AMB only answers a request on this computer. Nobody can promise that an app wakes its AI, so AMB
+looks whether it came, and gives the user the line to copy when it did not.
 
 ## AD-044 — Home is one box: say what to draw; an AI is one of two ways, not the entrance
 

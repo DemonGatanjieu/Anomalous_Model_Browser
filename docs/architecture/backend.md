@@ -558,8 +558,14 @@ one recorded run. Retrying an identical batch returns that run, not the task's n
 External callers must supply their own returned IDs; no queue-difference attribution is used.
 `run_workflow` waits up to `wait_seconds` (default 15, max 55) after starting its watcher,
 outside the submission semaphore. Text and structured responses include actual state,
-results/error and next action. Long runs still require `run_status(wait_seconds=55)`;
-the stateless MCP transport cannot wake an idle AI on its own. Task `live` reflects an
+results/error and next action. How a longer run is waited for is the user's (`ai_gates.run_wait`): the AI ends its
+turn and they tell it (`call`), it polls `run_status(wait_seconds=55)` (`wait`), or its own app brings it back (`wake`,
+`api/ai_run_wake.py`), since the stateless MCP transport cannot wake an idle AI. With `wake`, answers about a run
+still going carry `wait_command` to an app known to run commands (`ai_callers.reads_disk`; others are told as with `call`):
+`curl` on `GET /anomalous/ai_run_wait?step=ID` at the address the app itself came by. That request is held (a look every
+2 s, no thread) until the run is done, failed, stopped or gone, then answers one ASCII line saying to call `run_status`. While it is
+held, or a `run_status` / `run_workflow` call of the AI's waits, the step has `listening`; when the run ends it is `woken`, and if the AI has made no call 90 s later the step
+gets `call_ai` and the page is told, as for a run nobody waited for. A run is watched as long as ComfyUI's queue has it. Task `live` reflects an
 in-flight recorded step, not recency of contact.
 
 AI gate decisions are single-use: `ai_gates.check` consumes an immediate approval before
@@ -689,7 +695,7 @@ go of its tab: the page closes a copy Anomalous made (`ai_task_canvas.remember` 
 and a later change copies the open workflow anew. The summary's `halted`
 (`ai_task_handoff.halted`) holds while only the AI's reads and refused calls came after the halt;
 a message of the user's, or the AI acting again on their word in its chat, ends it.
-When a run ends that the AI did not wait for (`call_ai`), `ai_task_runs._finish_run` adds
+When a run ends that the AI did not wait for (`call_ai`, set by `ai_run_wake.ended`), `ai_task_runs._finish_run` adds
 `ran: done | error` to that "anomalous.ai_task" event; a panel that asks and a gate already send
 `asks`. The page turns those three into a desktop notification while the user is in another
 window (`web/modules/ui_ai_notify.js`); the server keeps nothing about it.

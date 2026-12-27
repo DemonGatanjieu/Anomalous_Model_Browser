@@ -46,6 +46,7 @@ LOCAL_GETS = frozenset({
     "/anomalous/usage/check",  # reads every output and saved workflow
     "/anomalous/gone_models",  # what you set to 「不显示」 is listed only on this computer
     "/anomalous/ai_apps",  # which AI apps you have, and an empty folder made for one
+    "/anomalous/ai_run_wait",  # held open until an AI's run ends, for that AI's app on this computer
 })
 # Routes that answer other devices themselves (MCP replies in JSON-RPC).
 OWN_CHECK = frozenset({"/anomalous/mcp"})

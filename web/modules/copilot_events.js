@@ -8,7 +8,7 @@
  */
 
 import { QUESTIONS, pictureKey, templateOf, uniquePictures } from './ai_task_view.js';
-import { floatState, gateOf } from './ai_float_state.js';
+import { ACTIVE_SECONDS, floatState, gateOf } from './ai_float_state.js';
 import { haltOf } from './ai_task_status.js';
 
 const ASKS = [...QUESTIONS, 'plan']; // a plan card waits for the user's nod too
@@ -200,13 +200,28 @@ export function turnOf(task) {
     return null;
 }
 
+const TOLD_WITHIN = 3; // a run that ends while a call of its AI waits for it: the AI hears of it in this time
+
+/** The last run is over and its AI has not heard of it: 'waking' while its app brings it back (the command it left
+ * waiting ended; api/ai_run_wake.py takes `woken` away when it does not come), 'ran' when it is the user's to tell it;
+ * else null. */
+function unheard(task, kind, at) {
+    if (!['thinking', 'idle'].includes(kind)) return null;
+    const run = list(task.steps).findLast(step => step.tool === 'run_workflow');
+    if (!run || run.told || at - run.at - (run.ms || 0) / 1000 < TOLD_WITHIN) return null;
+    if (run.woken && at - run.woken < ACTIVE_SECONDS) return 'waking';
+    return run.call_ai ? 'ran' : null;
+}
+
 /**
  * What the AI is doing now, for the beat over the conversation: `kind` (ai_float_state.js floatState:
- * waiting, gate, run, tool, ask, thinking, idle, halt, done, error), the step it is on, the seconds since
+ * waiting, gate, run, tool, ask, thinking, idle, halt, done, error; or waking and ran, unheard), the step it is on, the seconds since
  * a run started, and whether it is busy (the beat moves).
  */
 export function beatOf(task, at = Date.now() / 1000) {
     const state = floatState(task, at);
+    const news = unheard(task, state.kind, at);
+    if (news) return { kind: news, step: null, seconds: 0, busy: news === 'waking', progress: null };
     const busy = ['run', 'tool', 'thinking'].includes(state.kind);
     return { kind: state.kind, step: state.step, seconds: state.status?.seconds ?? 0, busy, progress: state.kind === 'run' ? state.step?.progress || null : null };
 }
@@ -214,6 +229,7 @@ export function beatOf(task, at = Date.now() / 1000) {
 /** Whether the user has to bring an AI to `task`: none is on it yet (or again), or its AI has been quiet for ten minutes. */
 export function needsAi(task, at = Date.now() / 1000) {
     const { kind, status } = floatState(task, at);
+    if (unheard(task, kind, at) === 'waking') return false;
     return kind === 'waiting' || (kind === 'idle' && status.age > GONE_SECONDS);
 }
 

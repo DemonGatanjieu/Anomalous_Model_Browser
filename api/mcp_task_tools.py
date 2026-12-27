@@ -421,7 +421,7 @@ TASK_TOOLS = dict([
     _task_tool("track_run", "Track an externally submitted run",
                "Only right after YOU queued a prompt another way (/prompt, a script): attaches the prompt_ids it "
                "returned to your task, so the workbench shows its progress and pictures. Runs nothing; only your own "
-               "ids, never guessed; repeating them is safe. Waits up to wait_seconds, then run_status(wait_seconds=55).",
+               "ids, never guessed; repeating them is safe. Waits up to wait_seconds, then its next says how to go on.",
                ai_run_tracking.track_run, {"prompt_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 8},
                    "task": _TASK_PROP, "wait_seconds": {"type": "number", "minimum": 0, "maximum": 55, "default": 15}}, ["prompt_ids"]),
     _task_tool("begin_task", "Begin a task",

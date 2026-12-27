@@ -1,8 +1,8 @@
 /**
  * The beat of the AI co-pilot (ui_copilot.js): one line always saying what the AI does now (copilot_events.js
  * beatOf): waiting for an AI, waiting for the user's answer or OK, making pictures (where the run stands, a bar,
- * the time and Stop), busy with a tool, thinking (Pause), done, stopped by a failure, paused, or quiet for a
- * while: then for how long, and "Copy a nudge", a line for the user to give the AI to come back (quiet for long, the
+ * the time and Stop, whether the AI comes back by itself after it), being called back, a run over that the AI has not heard of, busy with a tool, thinking (Pause), done, stopped by a failure, paused, or quiet for a
+ * while: then for how long, and (as after such a run) "Copy a nudge", a line for the user to give the AI to come back (quiet for long, the
  * hand-off card under the conversation has it: needsAi).
  */
 
@@ -23,7 +23,7 @@ export function drawBeat(box, task, refresh) {
     let extra = null;
     if (beat.kind === 'run') {
         const { words: where, share } = progressWords(beat.progress || { state: 'submitting' });
-        words.textContent = t('copilotBeat_run', { where });
+        words.textContent = t(beat.step.listening ? 'copilotBeat_runBack' : 'copilotBeat_run', { where });
         extra = el('span', 'anomalous-copilot-beat-bar');
         const fill = el('i');
         if (share === null) extra.classList.add('is-unknown');
@@ -49,7 +49,7 @@ export function drawBeat(box, task, refresh) {
         pause.type = 'button';
         pause.onclick = () => pauseTask(task, refresh);
         parts.push(pause);
-    } else if (beat.kind === 'idle' && !needsAi(task)) parts.push(nudgeButton(task));
+    } else if (['idle', 'ran'].includes(beat.kind) && !needsAi(task)) parts.push(nudgeButton(task));
     box.replaceChildren(...parts);
 }
 

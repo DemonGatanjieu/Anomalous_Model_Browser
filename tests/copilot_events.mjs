@@ -129,6 +129,16 @@ assert.ok(needsAi(task([step('a')], { waiting: true, client: 'Claude' }), NOW));
 assert.deepEqual([needsAi(task([step('a', { at: NOW - 300 })]), NOW), needsAi(task([step('a', { at: NOW - 900 })], { started: NOW - 1000 }), NOW)], [false, true]);
 assert.equal(needsAi(task([step('a', { at: NOW - 900 })], { ended: NOW - 900 }), NOW), false);
 
+// The run over and the AI called back by its app: said so, nobody to bring, until it is there or its time is up.
+const over = extra => task([step('r', { kind: 'run', tool: 'run_workflow', state: 'done', at: NOW - 1200, ms: 1195000, woken: NOW - 5, ...extra })], { started: NOW - 1300 });
+assert.deepEqual([beatOf(over(), NOW).kind, needsAi(over(), NOW)], ['waking', false]);
+assert.deepEqual([beatOf(over({ told: true }), NOW).kind, beatOf(over({ woken: undefined }), NOW).kind, beatOf(over({ woken: NOW - 600 }), NOW).kind], ['idle', 'idle', 'idle']);
+assert.equal(beatOf(task([step('r', { kind: 'run', tool: 'run_workflow', state: 'running', at: NOW - 40, listening: 1 })]), NOW).kind, 'run');
+// Nobody brings it back: the user is to tell it, at once and not after two minutes of "thinking"; not while its call still hears of it.
+const unheard = extra => over({ woken: undefined, call_ai: true, at: NOW - 100, ms: 90000, ...extra });
+assert.deepEqual([beatOf(unheard(), NOW).kind, needsAi(unheard(), NOW), beatOf(unheard({ ms: 98000 }), NOW).kind], ['ran', false, 'thinking']);
+assert.deepEqual([beatOf(unheard({ at: NOW - 3000 }), NOW).kind, needsAi(unheard({ at: NOW - 3000 }), NOW)], ['ran', true]);
+
 // Every picture, newest round first.
 const rounds = pictureRounds(task([
     step('run1', { kind: 'run', tool: 'run_workflow', at: 1, results: [image('a.png'), image('b.png')] }),

@@ -42,7 +42,7 @@ def _next(summary, run, canvas, record=None):
     if summary["asks"]:
         return f"{summary['asks']} question(s) or gate(s) wait for the user: get_answers waits for their answer."
     if run.get("state") in GOING:
-        return "A run is going: run_status(wait_seconds=55) waits for it; do not run again."
+        return f"{run['summary']} Do not run again."
     if any("not in list" in str(item.get("error")) for item in canvas.get("errors") or ()):
         return ("Use check_workflow_models(brief=true) for missing models and open inputs. Use fix_workflow_models "
                 "for certain matches; the user confirms candidates in Model Check.")
@@ -79,7 +79,7 @@ def get_situation(ctx, task=None):
         if privacy_updates:
             answer["task"]["privacy_updates"] = privacy_updates
         status = ai_task_runs.status(client, session, task_id)
-        run = {key: status[key] for key in ("state", "summary", "pictures") if status.get(key)}
+        run = {key: status[key] for key in ("state", "summary", "pictures", "wait_command") if status.get(key)}
         listed = first_steps.for_ai(record["id"])  # its own task: the step that is next
         if listed:
             answer["first_steps"] = listed

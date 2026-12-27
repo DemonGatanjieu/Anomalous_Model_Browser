@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import ai_bases, ai_darkroom, ai_gates, ai_plans, job_sheets, mcp_fill, model_advice, model_guide, run_refusal
+from . import ai_bases, ai_darkroom, ai_gates, ai_plans, ai_run_wake, job_sheets, mcp_fill, model_advice, model_guide, run_refusal
 from .lora_info import trains_text_encoder
 from .mcp_bridge import PageRefused, PageUnavailable, ask_page
 from .mcp_tools import MAX_LIMIT, ToolError, _resolve_model, _schema
@@ -294,9 +294,10 @@ def run_workflow(ctx, batch=1, wait_seconds=55, workflow=None, prompts=None, bas
             break
     requested = batch * len(prompts or [None])
     answer = {"prompt_ids": ids, "queued": len(ids), "requested": requested,
-              "note": ("If this answer does not say it is done, the user tells you when it is: say it is running and end "
-                       "your turn; run_status then brings its pictures." if ai_gates.run_wait() == "call" else
-                       "Follow these runs with run_status (wait_seconds up to 55).")
+              "note": ("Follow these runs with run_status (wait_seconds up to 55)." if ai_gates.run_wait() == "wait" else
+                       "If this answer does not say it is done, do as its next says." if ai_run_wake.applies(ctx.get("client")) else
+                       "If this answer does not say it is done, the user tells you when it is: say it is running and end "
+                       "your turn; run_status then brings its pictures.")
               + " Do not repeat the batch; accepted prompts are already queued."}
     _base_words(answer, page, base_only, hold)
     if base_only and ids:

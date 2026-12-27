@@ -104,7 +104,9 @@
 .anomalous-ai-gates-level .anomalous-ai-gates-tools.is-custom { color: var(--amb-text-soft); }
 /* The single settings, folded under the level: two lines of each one's words until pressed. */
 .anomalous-ai-gates-each { padding-top: 10px; border-top: 1px solid var(--amb-border); }
-.anomalous-ai-gates-each[open] { display: flex; flex-direction: column; gap: 12px; }
+.anomalous-ai-gates-group { margin-top: 26px; }
+.anomalous-ai-gates-each > summary + .anomalous-ai-gates-group { margin-top: 16px; }
+.anomalous-ai-gates-group > h3 { margin: 0 0 8px; color: var(--amb-text-main); font-size: 15px; font-weight: 700; }
 .anomalous-ai-gates-each .anomalous-ai-gates-tools { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: pointer; }
 .anomalous-ai-gates-each .anomalous-ai-gates-tools.is-open { display: block; }
 .anomalous-ai-gates-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding-top: 10px; border-top: 1px solid var(--amb-border); }

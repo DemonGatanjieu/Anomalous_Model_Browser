@@ -6,8 +6,9 @@
  * or never (changing the canvas, using the GPU, downloading, going online, moving model files), safety levels
  * (careful, balanced, free) that set them together with node/route rules, blueprint auto-build and timeout behavior,
  * whether a new task works in a canvas tab of its own (api/ai_task_canvas.py), how long the AI waits for the
- * user's answer and what happens when nobody answers, and whether the AI waits for a run or the user tells it when the run is done.
- * The window shows the level first; the single settings are folded under it (open while the level is
+ * user's answer and what happens when nobody answers, and whether the AI waits for a run, its app brings it back, or
+ * the user tells it when the run is done. The window shows the level first; the single settings are folded under it in
+ * three groups (what to ask first, how the AI waits, the canvas and privacy; open while the level is
  * custom, or as the user left the fold in this browser), each with two lines of its words until pressed. "Restore every
  * default" sets the window back to a new install's.
  */
@@ -136,22 +137,25 @@ function levelRow(current, apply) {
     };
 }
 
-/** A row of the Gates window: a setting, its words and its choices; `save(choice)` posts it and gives what is kept. */
-function choiceRow(key, choices, current, labelOf, save) {
+/** A row of the Gates window: a setting, its words (`whyOf`: those of the choice kept, shown in full once chosen) and its
+ * choices; `save(choice)` posts it and gives what is kept. */
+function choiceRow(key, choices, current, labelOf, save, whyOf = null) {
     const row = el('div', 'anomalous-ai-gates-row');
     const words = el('div', 'anomalous-ai-gates-words');
-    const why = el('div', 'anomalous-ai-gates-tools', t(`aiGateWhy_${key}`));
-    why.title = why.textContent; // two lines show; a press shows all of it
+    const why = el('div', 'anomalous-ai-gates-tools');
     why.onclick = () => why.classList.toggle('is-open');
     words.append(el('div', 'anomalous-ai-gates-name', t(`aiGate_${key}`)), why);
     const choice = el('div', 'anomalous-ai-gates-choice');
     choice.setAttribute('role', 'radiogroup');
     let kept = current;
-    const draw = () => choice.querySelectorAll('button').forEach((item, at) => {
-        const on = choices[at] === kept;
-        item.classList.toggle('is-on', on);
-        item.setAttribute('aria-checked', String(on));
-    });
+    const draw = () => {
+        choice.querySelectorAll('button').forEach((item, at) => {
+            const on = choices[at] === kept;
+            item.classList.toggle('is-on', on);
+            item.setAttribute('aria-checked', String(on));
+        });
+        why.title = why.textContent = whyOf ? whyOf(kept) : t(`aiGateWhy_${key}`); // two lines show; a press shows all of it
+    };
     for (const value of choices) {
         const option = button('anomalous-ai-gates-option', labelOf(value), async () => {
             try {
@@ -161,6 +165,7 @@ function choiceRow(key, choices, current, labelOf, save) {
                 return;
             }
             draw();
+            if (whyOf) why.classList.add('is-open');
         });
         option.setAttribute('role', 'radio');
         choice.append(option);
@@ -212,38 +217,45 @@ export async function openGates() {
             if (hadFocus) rows.querySelector(`[data-level="${value}"]`)?.focus();
         };
         top = levelRow(data.level, applyLevel);
-        const list = [];
-        for (const gate of GATES) {
-            list.push(choiceRow(gate, POLICIES, data.policies?.[gate], policy => t(`aiPolicy_${policy}`),
-                async policy => (await save({ gate, policy })).policies[gate]));
-        }
-        list.push(
-            choiceRow('canvasTab', ['new', 'current'], data.canvas_tab || 'new', mode => t(`aiCanvasTab_${mode}`),
-                async mode => (await save({ canvas_tab: mode })).canvas_tab),
-            choiceRow('privacy', [false, true], data.privacy === true, on => t(`aiPrivacyDefault_${on}`),
-                async on => (await save({ privacy: on })).privacy),
-            choiceRow('privacyModels', [true, false], data.privacy_models !== false, on => t(`aiPrivacyModels_${on}`),
-                async on => (await save({ privacy_models: on })).privacy_models),
-            choiceRow('answerWait', [60, 180, 600], data.answer_wait || 180, seconds => t(`aiAnswerWait_${seconds}`),
-                async seconds => (await save({ answer_wait: seconds })).answer_wait),
-            choiceRow('noAnswer', ['stop', 'recommended'], data.no_answer || 'stop', mode => t(`aiNoAnswer_${mode}`),
-                async mode => (await save({ no_answer: mode })).no_answer),
-            choiceRow('runs', ['call', 'wait'], data.runs || 'call', mode => t(`aiRunWait_${mode}`),
-                async mode => (await save({ runs: mode })).runs),
-            choiceRow('nodes', ['any', 'ways'], data.nodes || 'any', mode => t(`aiNodeRule_${mode}`),
-                async mode => (await save({ nodes: mode })).nodes),
-            choiceRow('route', ['allow', 'ask'], data.routes || 'allow', mode => t(`aiRouteRule_${mode}`),
-                async mode => (await save({ routes: mode })).routes),
-        );
+        const groups = {
+            ask: [
+                ...GATES.map(gate => choiceRow(gate, POLICIES, data.policies?.[gate], policy => t(`aiPolicy_${policy}`),
+                    async policy => (await save({ gate, policy })).policies[gate])),
+                choiceRow('route', ['allow', 'ask'], data.routes || 'allow', mode => t(`aiRouteRule_${mode}`),
+                    async mode => (await save({ routes: mode })).routes),
+            ],
+            wait: [
+                choiceRow('runs', ['call', 'wake', 'wait'], data.runs || 'call', mode => t(`aiRunWait_${mode}`),
+                    async mode => (await save({ runs: mode })).runs, mode => t(`aiRunWaitWhy_${mode}`)),
+                choiceRow('answerWait', [60, 180, 600], data.answer_wait || 180, seconds => t(`aiAnswerWait_${seconds}`),
+                    async seconds => (await save({ answer_wait: seconds })).answer_wait),
+                choiceRow('noAnswer', ['stop', 'recommended'], data.no_answer || 'stop', mode => t(`aiNoAnswer_${mode}`),
+                    async mode => (await save({ no_answer: mode })).no_answer),
+            ],
+            own: [
+                choiceRow('canvasTab', ['new', 'current'], data.canvas_tab || 'new', mode => t(`aiCanvasTab_${mode}`),
+                    async mode => (await save({ canvas_tab: mode })).canvas_tab),
+                choiceRow('nodes', ['any', 'ways'], data.nodes || 'any', mode => t(`aiNodeRule_${mode}`),
+                    async mode => (await save({ nodes: mode })).nodes),
+                choiceRow('privacy', [false, true], data.privacy === true, on => t(`aiPrivacyDefault_${on}`),
+                    async on => (await save({ privacy: on })).privacy),
+                choiceRow('privacyModels', [true, false], data.privacy_models !== false, on => t(`aiPrivacyModels_${on}`),
+                    async on => (await save({ privacy_models: on })).privacy_models),
+            ],
+        };
         const each = el('details', 'anomalous-ai-gates-each');
-        const head = el('summary', '', t('aiGatesEach', { count: list.length }));
+        const head = el('summary', '', t('aiGatesEach', { count: Object.values(groups).flat().length }));
         head.onclick = () => { // before it folds or unfolds
             try { localStorage.setItem(EACH_KEY, each.open ? '0' : '1'); } catch (_) { /* this viewer's convenience */ }
         };
         let left = false;
         try { left = localStorage.getItem(EACH_KEY) === '1'; } catch (_) { /* folded */ }
         each.open = data.level === 'custom' || left;
-        each.append(head, ...list);
+        each.append(head, ...Object.entries(groups).map(([key, list]) => {
+            const group = el('section', 'anomalous-ai-gates-group');
+            group.append(el('h3', '', t(`aiGatesGroup_${key}`)), ...list);
+            return group;
+        }));
         rows.replaceChildren(top.row, each);
     };
     drawRows(known);

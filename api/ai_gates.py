@@ -9,9 +9,10 @@ the AI is told to wait (get_answers) and call the same tool again; the user's la
 reaches it as a message (ai_panels._collect), and an allowed call made again with the same
 arguments goes ahead without asking twice. Policies are kept in the ComfyUI user folder
 (anomalous/ai_gates.json); changing one is a write (local_guard.py keeps it to this computer).
-The same window sets (anomalous/ai_tools.json) how an AI waits for a run (run_wait): "call", it ends its turn and the user tells it when the run is done (the AI
-workbench gives them a line to paste), or "wait", it waits with run_status; how long in all an
-AI waits for the user's answer to its question (answer_wait, ai_answer_wait.py), and what happens
+The same window sets (anomalous/ai_tools.json) how an AI waits for a run (run_wait): "call", it
+ends its turn and the user tells it when the run is done (the AI workbench gives them a line to
+paste), "wake", its own app brings it back then (ai_run_wake.py), or "wait", it waits with
+run_status; how long in all an AI waits for the user's answer to its question (answer_wait, ai_answer_wait.py), and what happens
 when that time runs out (no_answer): "stop", the AI ends its turn and waits for the user, or
 "recommended", a choice the AI marked a recommended option for takes it (never a gate's question);
 which custom nodes the AI may add itself (node_rule): any, or only those of the ready-made ways;
@@ -33,7 +34,7 @@ from . import action_catalog, ai_plans, ai_tasks
 from .path_utils import atomic_write_json
 
 POLICIES = ("auto", "ask", "never")
-RUN_WAITS = ("call", "wait")
+RUN_WAITS = ("call", "wake", "wait")
 NODE_RULES = ("any", "ways")
 ROUTE_RULES = ("allow", "ask")
 NEW_ROUTE_NOTE = ("AI 在自己搭一条新路线：现成的卡、做法里没有，还没验证过。跑完看看效果，好的话存成卡，以后日常用；也可以让它用最接近的现成路线。 / "
@@ -117,14 +118,14 @@ def _set_tool_setting(key, value):
 
 
 def run_wait():
-    """How an AI waits for its run: "call" (the user tells it when it is done) or "wait" (run_status)."""
+    """How an AI waits for its run: "call" (the user tells it when it is done), "wake" (its app does) or "wait" (run_status)."""
     chosen = _tool_settings().get("runs")
     return chosen if chosen in RUN_WAITS else "call"
 
 
 def set_run_wait(mode):
     if mode not in RUN_WAITS:
-        raise ValueError("runs is call or wait")
+        raise ValueError("runs is call, wake or wait")
     return _set_tool_setting("runs", mode)
 
 
