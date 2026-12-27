@@ -10,6 +10,7 @@ export async function exerciseJobSheet(page, { check }) {
     const press = name => panel.getByRole('button', { name, exact: true }).click();
     const names = () => panel.locator('.anomalous-js-result-words').allTextContents();
     const cards = panel.locator('.anomalous-js-picture');
+    const lines = () => panel.locator('.anomalous-js-frame-own').allTextContents();
     let sheet = null;
     let there = true;
     const made = frame => sheet.runs.filter(([row]) => row === frame).map(([, round]) => ({ round, run: round, outcome: 'ok',
@@ -45,18 +46,42 @@ export async function exerciseJobSheet(page, { check }) {
     await beside(1);
     assert.equal(await panel.getByRole('button', { name: '看上次的结果', exact: true }).count(), 0, 'no last sheet, no way to it');
     for (const thing of ['red umbrella', 'blue hat']) {
-        await panel.locator('.anomalous-js-strip-add').click();
+        await panel.locator('.anomalous-js-frame-add').click();
         await page.locator('#anomalous-container').getByPlaceholder('接着写，回车加上').first().fill(thing);
         await page.keyboard.press('Enter');
-        await panel.locator('.anomalous-js-frame').getByText(thing).waitFor();
+        await panel.locator('.anomalous-js-frame-text mark').getByText(thing).waitFor();
     }
     await beside(3);
+    assert.deepEqual(await lines(), ['照画布原样', 'red umbrella', 'blue hat, red umbrella'], 'a line a frame: what it changes');
+    assert.equal(await panel.locator('.anomalous-js-field-box.is-negative').innerText().then(said => said.includes('和第 1 格一样')), true);
+    assert.equal(await panel.getByRole('button', { name: '宽屏看图', exact: true }).count(), 0, 'nothing to look at yet');
     await check('#anomalous-job-sheet-panel');
-    // Spread wide while writing, AMB's window makes way; back at the side, Prompts is there again on the same frame.
-    await press('宽屏看图');
-    await page.locator('#anomalous-container').waitFor({ state: 'hidden' });
-    await press('收回侧栏');
+
+    // A line pressed takes the left along, ⋯ moves the frame and gives it runs, the foot's settings let a box go and take it back.
+    await panel.locator('.anomalous-js-frame-line').nth(1).click();
+    await beside(2);
+    const more = async (name) => {
+        await panel.locator('.anomalous-js-frame-head .anomalous-js-icon').click();
+        await page.locator('.anomalous-popup-menu').getByText(name, { exact: true }).click();
+    };
+    await more('往后挪一格');
     await beside(3);
+    await more('往前挪一格');
+    await beside(2);
+    for (const [typed, total] of [['4', 6], ['1', 3]]) {
+        await more('只改这一格跑几次');
+        await page.keyboard.type(typed);
+        await page.keyboard.press('Enter');
+        await panel.getByText(`共 ${total} 张`, { exact: true }).waitFor();
+    }
+    await panel.locator('.anomalous-js-settings-line').click();
+    const negative = panel.locator('.anomalous-js-box-pick').filter({ hasText: '反向' });
+    await negative.click();
+    assert.equal(await panel.locator('.anomalous-js-field-box').count(), 1);
+    await check('#anomalous-job-sheet-panel');
+    await negative.click();
+    assert.equal(await panel.locator('.anomalous-js-field-box').count(), 2);
+    await panel.locator('.anomalous-js-settings-line').click();
     await press('开始');
     await panel.getByRole('button', { name: '暂停', exact: true }).waitFor();
     assert.equal(sheet.rows.length, 3);
@@ -66,7 +91,7 @@ export async function exerciseJobSheet(page, { check }) {
     await word();
     await cards.nth(2).waitFor();
     assert.equal(await panel.locator('.anomalous-job-sheet-who').innerText(), '跑完了 · 出图 3 张');
-    assert.deepEqual((await names()).slice(1), ['red umbrella', 'red umbrella, blue hat'], 'the third was copied from the second');
+    assert.deepEqual((await names()).slice(1), ['red umbrella', 'blue hat, red umbrella'], 'the third was copied from the second, its own word first');
     assert.equal(await panel.locator('.anomalous-job-sheet-progress').count(), 0);
     assert.equal(await panel.getByText('只看选中的', { exact: true }).count(), 0, 'nothing picked, no switch');
     await check('#anomalous-job-sheet-panel');
@@ -78,6 +103,7 @@ export async function exerciseJobSheet(page, { check }) {
     await check('#anomalous-job-sheet-panel');
     await panel.getByRole('radio', { name: '按格看', exact: true }).click();
     await press('收回侧栏');
+    await panel.getByRole('button', { name: '宽屏看图', exact: true }).waitFor();
 
     // Picked: its words can be kept, the picked ones seen alone; unpicked, all of it again.
     await cards.nth(1).locator('.anomalous-js-star').click();
@@ -93,7 +119,7 @@ export async function exerciseJobSheet(page, { check }) {
     await panel.waitFor({ state: 'detached' });
     there = false;
     await open();
-    await beside(3);
+    await beside(2);
     await press('看上次的结果');
     await panel.getByText('跑完了 · 图已不在', { exact: true }).waitFor();
     assert.equal(await panel.getByText('1 张图已不在', { exact: true }).count(), 3);
@@ -103,7 +129,7 @@ export async function exerciseJobSheet(page, { check }) {
     // Changed and run again: its own frames come back unasked; frames written since are asked about, and kept on no.
     await press('改一改再跑');
     await beside(1);
-    await panel.locator('.anomalous-js-strip-add').click();
+    await panel.locator('.anomalous-js-frame-add').click();
     await press('看上次的结果');
     await press('改一改再跑');
     const ask = page.locator('.anomalous-ask-box').filter({ hasText: '有上一单没跑过的词' });

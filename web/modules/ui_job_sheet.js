@@ -53,6 +53,8 @@ let wide = (() => {
     try { return globalThis.localStorage?.getItem(WIDE_KEY) === '1'; } catch { return false; }
 })();
 
+/** Wide view is for pictures: the editor stays at the side, beside the Prompts page. */
+const spread = () => wide && !editor;
 const going = sheet => sheet && !['done', 'stopped'].includes(sheet.state);
 const home = () => document.querySelector('.graph-canvas-panel') || document.body;
 
@@ -83,7 +85,7 @@ function mountPanel() {
         panel.setAttribute('role', 'complementary');
         keepKeys(panel);
     }
-    panel.classList.toggle('is-wide', wide);
+    panel.classList.toggle('is-wide', spread());
     panel.setAttribute('aria-label', t('jobSheetTitle'));
     if (panel.parentElement !== home()) home().append(panel);
     return panel;
@@ -153,16 +155,14 @@ function panelHead(sheet) {
     const who = sheet ? [sheet.by === 'ai' ? t('jobSheetByAi') : '', sheet.title].filter(Boolean).join(' · ') : '';
     const said = el('span', 'anomalous-job-sheet-who', sheet && !going(sheet) ? endedLine(sheet) : who);
     said.title = who;
-    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), said,
-        ...(editor && !sheet ? editor.tools : []),
+    row.append(el('span', 'anomalous-job-sheet-title', t('jobSheetTitle')), ...(sheet ? [said,
         button('anomalous-job-sheet-button is-wide-toggle', t(wide ? 'jobSheetNarrow' : 'jobSheetWide'), () => {
             wide = !wide;
             try { globalThis.localStorage?.setItem(WIDE_KEY, wide ? '1' : '0'); } catch { /* this page only */ }
             panel?.replaceChildren();
             draw();
             if (wide) closeForWide(browser());
-            else if (editor) openStudio(false);
-        }, t(wide ? 'jobSheetNarrowHint' : 'jobSheetWideHint')));
+        }, t(wide ? 'jobSheetNarrowHint' : 'jobSheetWideHint'))] : [editor.count, ...editor.tools]));
     if (sheet && going(sheet)) row.append(button('anomalous-job-sheet-button', t('jobSheetFoldToCard'), () => fold(), t('jobSheetFold')));
     row.append(button('anomalous-job-sheet-icon', '×', () => void close(), t('jobSheetClose')));
     return row;
@@ -226,9 +226,8 @@ function showLast() {
 
 function onStarted() {
     dropEditor();
-    view = 'panel';
     panel?.replaceChildren();
-    draw();
+    openPanel();
 }
 
 function fold() {
@@ -259,17 +258,21 @@ async function close() {
     draw();
 }
 
+/** The sidebar with the sheet there is, going or ended. */
 function openPanel() {
     view = 'panel';
     draw();
+    if (wide) closeForWide(browser());
 }
 
 /** While the sidebar stands at the canvas's right (not wide), AMB's window keeps to its left: the room it leaves. */
 function layoutRoom() {
-    const rect = view === 'panel' && !wide && panel?.isConnected ? panel.getBoundingClientRect() : null;
+    const rect = view === 'panel' && !spread() && panel?.isConnected ? panel.getBoundingClientRect() : null;
     const room = rect ? Math.ceil(window.innerWidth - rect.left + 8) : 0;
     const fits = Boolean(rect?.width) && window.innerWidth - room >= MIN_BESIDE;
+    const had = document.body.classList.contains('anomalous-sheet-room');
     document.body.classList.toggle('anomalous-sheet-room', fits);
+    if (had !== fits) editor?.redraw();
     if (fits) {
         document.documentElement.style.setProperty('--amb-sheet-room', `${room}px`);
     } else {

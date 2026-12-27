@@ -1,6 +1,6 @@
 /**
  * The job sheet frame Prompt Studio edits (任务单 ↔ 提示词栏 ↔ 画布), and which of its boxes. While the job sheet's
- * editor shows, its frame worked on is always linked (ui_job_sheet_frame_cards.js); a box of it pressed in the
+ * editor shows, its frame worked on is always linked (ui_job_sheet_frame_list.js); a box of it pressed in the
  * sheet, a tab of Prompt Studio's, or the canvas node of that box picked makes it the box worked on, and the
  * studio (ui_prompt_target.js) shows that box while the sheet marks it. A prompt node outside the sheet picked on
  * the canvas turns the studio away to that node (`studioAway(true)`), the frame staying linked; any of the ways

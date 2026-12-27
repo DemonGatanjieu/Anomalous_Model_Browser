@@ -279,12 +279,13 @@
   when the sheet closes or widens without changing `localStorage`, unless the user clicks dock/maximize; reopened there by
   `browser.js` `show()` with no page asked for; a bar at the editor's top leads back while Prompt Studio is not open;
   the rail folds away beside the sheet in CSS, `owner.peekRail` shows it); `web/modules/ui_job_sheet_editor.js` its editor, what you see is what runs
-  (the boxes the sheet changes among every prompt box of the canvas; the run settings folded to one line);
-  `web/modules/ui_job_sheet_frame_cards.js` its frames as cards, a field for each box showing its words, pressed to
-  edit them in Prompt Studio (typed in place only with no room for the studio; the frame worked on also
-  has the canvas's other boxes to take in, a × to let one go, and its foot: Prompt Studio, a quiet ×n for its own
-  runs, move, remove), one at a time under the numbered tabs of `web/modules/ui_job_sheet_frame_strip.js`
-  (+ copies the last frame) or as a list, or pasted; `web/modules/job_sheet_draft.js` keeps the draft on its canvas
+  (one line at the foot for the whole sheet's settings, opened over it: runs, rest, seeds, the boxes every frame
+  changes among the canvas's prompt boxes);
+  `web/modules/ui_job_sheet_frame_list.js` its frames, a line each saying what the frame changes
+  (`web/modules/job_sheet_changes.js`: the first against the canvas, the others against the first; pure,
+  `tests/job_sheet_changes.mjs`), the frame worked on open under its line with its own words marked box by box,
+  pressed to edit them in Prompt Studio (typed in place only with no room for the studio), a menu to move it, give it
+  runs of its own or remove it, + copies the last frame, or many pasted at once; `web/modules/job_sheet_draft.js` keeps the draft on its canvas
   (the root graph's `extra.anomalous_job_sheet`, written into the workflow history without a change; a canvas
   without one starts from its own words; dropped when not wanted; the sheet's run copies go without it;
   `tests/job_sheet_draft.mjs`); `web/modules/job_sheet_link.js` the one frame Prompt Studio edits while the editor

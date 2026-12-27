@@ -1,10 +1,11 @@
 /**
  * What each frame of a job sheet is called in words (ui_job_sheet.js, ui_job_sheet_results.js): what it has unlike
- * the others. Of its words the parts (between commas and lines) that not every frame has, then its settings by
+ * the others. Of its words the parts (job_sheet_changes.js) that not every frame has, then its settings by
  * their plain names (widget_labels.js), a model as AMB calls it (model_names.js). A frame like all the others has
  * no name of its own (''), one that changes nothing while others do is the canvas as it is. No DOM.
  */
 
+import { ownFirst, partCounts, partsOf } from './job_sheet_changes.js';
 import { modelIndex, valueLabel } from './model_names.js';
 import { shownValue } from './param_compare.js';
 import { widgetLabel } from './widget_labels.js';
@@ -31,19 +32,10 @@ function fieldsOf(row) {
     return fields;
 }
 
-const partsOf = text => text.split(/[,，;；。\n]+/).map(part => part.trim()).filter(Boolean);
-
-/** The parts every one of `all` (fieldsOf) has in the words at `place`. */
-function sharedParts(all, place) {
-    const [first, ...others] = all.map(fields => new Set(partsOf(String(fields.get(place)?.value || ''))));
-    return new Set([...first].filter(part => others.every(parts => parts.has(part))));
-}
-
-/** `fields` in words; `shared(place)`: the parts of the words there that are not this frame's own. */
-function named(fields, shared) {
+/** `fields` in words; `own(parts, place)`: which parts of the words there are this frame's own. */
+function named(fields, own) {
     const [place, said] = [...fields].find(([, field]) => field.words) || []; // the label, else the prompt, else the first box's words
-    const others = said && shared(place);
-    const words = said ? partsOf(said.value).filter(part => !others.has(part)).join(', ') || said.value : '';
+    const words = said ? own(partsOf(said.value), place).join(', ') || said.value : '';
     const settings = [...fields.values()].filter(field => !field.words);
     const twice = field => settings.some(other => other !== field && other.name === field.name);
     return [words, ...settings.map((field) => {
@@ -54,7 +46,7 @@ function named(fields, shared) {
 
 /** Everything `row` sets, in words; the canvas as it is when it sets nothing. */
 export function rowName(row) {
-    return named(fieldsOf(row), () => new Set()) || t('jobSheetAsIs');
+    return named(fieldsOf(row), parts => parts) || t('jobSheetAsIs');
 }
 
 /** The name of each of `rows`: what it has unlike the others ('' when all are alike). */
@@ -64,12 +56,13 @@ export function frameNames(rows) {
     const alike = new Set([...all[0]].filter(([place, { value }]) => all.every(fields => fields.get(place)?.value === value)).map(([place]) => place));
     const own = all.map(fields => new Map([...fields].filter(([place]) => !alike.has(place))));
     if (!own.some(fields => fields.size)) return rows.map(() => '');
-    const known = new Map();
-    const shared = (place) => {
-        if (!known.has(place)) known.set(place, sharedParts(all, place));
-        return known.get(place);
+    const known = new Map(); // place -> how many rows have each part of the words there
+    const ownParts = (parts, place) => {
+        if (!known.has(place)) known.set(place, partCounts(all.map(fields => String(fields.get(place)?.value || ''))));
+        const often = known.get(place);
+        return ownFirst(parts.filter(part => often.get(part) < all.length), often);
     };
-    return own.map(fields => named(fields, shared) || t('jobSheetAsIs'));
+    return own.map(fields => named(fields, ownParts) || t('jobSheetAsIs'));
 }
 
 /** Reads what AMB calls the models `rows` set, when they set any; `then` once known (till then, their file names). */
