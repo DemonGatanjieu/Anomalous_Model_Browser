@@ -116,9 +116,9 @@ Right-click the canvas → **Save this state** snapshots the whole workflow onto
 <!-- guide:tab -->
 ### Tab adds the next node
 
-A workflow short of a node or two needs no searching and wiring: click its last node and press **Tab**. What usually comes next is drawn dashed on the canvas; press **Tab** again to put it on, already wired. Keep pressing and you reach the saved picture.
+A workflow short of a node or two needs no searching and wiring: click its last node and press **Tab**. What usually comes next shows half clear on the canvas, in a dashed frame; press **Tab** again to put it on, already wired. Keep pressing and you reach the saved picture.
 
-- **↑ ↓** changes the choice, **Esc** leaves, **Ctrl+Z** undoes. While it is dashed the canvas has not changed.
+- **↑ ↓** changes the choice, **Esc** leaves, **Ctrl+Z** undoes. While the frame is dashed the canvas has not changed.
 - What comes next is counted from the workflows you saved and ComfyUI's own templates, so it grows closer to your habits. Nothing goes online, no AI is used.
 - Beside the next node there are ready pieces: a LoRA, an upscale, a picture whose pose or depth to follow. When a pack or a model is missing, it says which.
 - With a lone sampler, Tab adds the model, the prompts and the empty picture together. Where several wires are possible it does not guess and leaves the input to you.

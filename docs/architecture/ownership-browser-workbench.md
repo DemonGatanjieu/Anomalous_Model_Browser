@@ -247,8 +247,10 @@
 - `tab_complete.js` is Tab on the canvas (`watchTabComplete`, browser_entry.js; AD-050): the keys, the list of choices for the one
   picked node, and putting the chosen one on (`putPlan`) as one undo step, logged like any change AMB makes; its switch is in
   localStorage. `tab_plan.js` (no DOM, tested on its own) works out each choice as a plan: new nodes still off the canvas, their
-  places and the wires, the graph untouched. `tab_ghost.js` draws the plan dashed over the canvas and the list under the node,
-  and moves the view only as far as that takes; style `97-tab-complete.css`. `api/next_nodes.py` (`GET /anomalous/next_nodes`)
+  places and the wires, the graph untouched. `tab_ghost.js` shows the plan over the canvas, half clear in dashed frames,
+  and the list by the node; `tab_paint.js` has ComfyUI draw the nodes (`LGraphCanvas.drawNode`) on a sheet of AMB's before they are
+  on the graph; `tab_view.js` says where the view goes (it stays while what is chosen is in sight, and never needs to go back) and
+  glides there; style `97-tab-complete.css`. `api/next_nodes.py` (`GET /anomalous/next_nodes`)
   counts what usually follows a node, says what feeds a missing input, how the user last had a loader, and which ready pieces
   (`reference_blocks.py`) can run on the canvas's model or what they lack.
 - `ui_quick_search.js` is the canvas's quick search (Alt+B, the command

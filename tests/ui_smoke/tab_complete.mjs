@@ -35,6 +35,15 @@ export async function exerciseTab(page, { check }, plugin) {
     });
     const rows = page.locator('.anomalous-tab-row'), chosen = page.locator('.anomalous-tab-row[aria-selected="true"] strong');
     const ghosts = page.locator('.anomalous-tab-node');
+    const drawn = () => ghosts.evaluateAll(boxes => boxes.map(box => box.dataset.type));
+    /** ComfyUI's drawing of the first new node is there: its middle is not empty. */
+    const inked = () => page.evaluate(() => {
+        const sheet = document.querySelector('.anomalous-tab-layer canvas'), box = document.querySelector('.anomalous-tab-node');
+        const ratio = sheet.width / sheet.clientWidth, at = name => Math.round(box[name] * ratio);
+        return sheet.getContext('2d').getImageData(at('offsetLeft') + 8, at('offsetTop') + 8, at('offsetWidth') - 16, at('offsetHeight') - 16).data.some(Boolean);
+    });
+    const view = () => page.evaluate(() => { const { scale, offset } = window.app.canvas.ds; return [scale, ...offset].map(value => Math.round(value * 1000)).join(); });
+    const settled = async () => { await page.waitForTimeout(260); return view(); }; // a glide takes 180 ms
     const graph = () => page.evaluate(() => JSON.stringify(window.app.graph._nodes.map(node => [node.type, [...node.pos], (node.inputs || []).map(input => input.link)])));
     const kinds = () => page.evaluate(() => window.app.graph._nodes.map(node => node.type));
     const picked = () => page.evaluate(() => Object.values(window.app.canvas.selected_nodes).map(node => node.type));
@@ -58,11 +67,12 @@ export async function exerciseTab(page, { check }, plugin) {
     await open();
     assert.deepEqual([await rows.locator('strong').first().textContent(), await rows.locator('small').first().textContent()], ['预览图片', '你常这样接']);
     assert.ok(!/视频/.test(await rows.locator('strong').nth(1).textContent()));
-    assert.deepEqual(await ghosts.allTextContents(), ['预览图片']);
+    assert.deepEqual(await drawn(), ['PreviewImage']);
+    assert.ok(await inked());
     await check('.anomalous-tab-list');
     assert.equal(await graph(), before);
     await page.keyboard.press('ArrowDown');
-    await page.waitForFunction(() => document.querySelector('.anomalous-tab-node')?.textContent === '保存图片');
+    await page.waitForFunction(() => document.querySelector('.anomalous-tab-node')?.dataset.type === 'SaveImage');
     await page.keyboard.press('Escape');
     await rows.first().waitFor({ state: 'detached' });
     assert.equal(await graph(), before);
@@ -76,12 +86,34 @@ export async function exerciseTab(page, { check }, plugin) {
     await page.keyboard.press('Control+z');
     await page.waitForFunction(() => !window.app.graph._nodes.some(node => node.type === 'PreviewImage'));
 
+    // Through the whole list and round again: the view moves outwards at most, the second time not at all; Esc brings it back,
+    // a press on the canvas leaves it under the pointer.
+    await pick('KSampler');
+    const at = await view();
+    await open();
+    const seen = [];
+    for (let left = 2 * await rows.count(); left; left -= 1) { seen.push(await settled()); await page.keyboard.press('ArrowDown'); }
+    assert.deepEqual([...new Set(seen.slice(seen.length / 2 - 1))], [seen.at(-1)]);
+    const scales = seen.map(item => Number(item.split(',')[0]));
+    assert.ok(scales.every((scale, index) => !index || scale <= scales[index - 1]) && scales.at(-1) < scales[0]);
+    await page.keyboard.press('Escape');
+    assert.equal(await settled(), at);
+    await open();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    const out = await settled();
+    assert.notEqual(out, at);
+    await page.mouse.click(1100, 640);
+    await rows.first().waitFor({ state: 'detached' });
+    assert.equal(await settled(), out);
+
     // A ControlNet on the sampler: before it, its picture node picked; the prompts go through it.
     await pick('KSampler');
     await open();
     await page.keyboard.press('ArrowDown');
     while (!/姿势/.test(await chosen.textContent())) await page.keyboard.press('ArrowDown');
     await page.waitForFunction(() => document.querySelectorAll('.anomalous-tab-node').length > 3);
+    await page.waitForTimeout(600); // the picture is loaded meanwhile: it must stay with the node that loads it
     await page.keyboard.press('Tab');
     await page.waitForFunction(() => window.app.graph._nodes.some(node => node.type === 'ControlNetApplyAdvanced'));
     assert.deepEqual(await picked(), ['LoadImage']);

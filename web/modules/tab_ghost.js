@@ -1,19 +1,20 @@
 /**
- * What Tab shows (tab_complete.js): the chosen plan (tab_plan.js) as dashed boxes and wires over the canvas,
- * and the short list to choose from under the node. A layer that follows the canvas as it moves and zooms;
- * the graph itself is not touched. When the dashed nodes would lie out of sight the view moves just enough to
- * show them, and back when nothing is put. Runs only while the list is open.
+ * What Tab shows (tab_complete.js): the chosen plan (tab_plan.js) over the canvas, its nodes as ComfyUI draws
+ * them (tab_paint.js), half clear and in a dashed frame, its wires dashed, and the short list to choose from by
+ * the node. A layer that follows the canvas as it moves and zooms; the graph itself is not touched. Going
+ * through the list the view stays, unless what is chosen lies out of sight (tab_view.js); it goes back when
+ * nothing is put. Runs only while the list is open.
  */
 
 import { app } from '../../../scripts/app.js';
 import { translate as t } from './locales.js';
 import { nodeLabel } from './node_labels.js';
+import { paintNode } from './tab_paint.js';
+import { alike, clearest, glide, stopGlide, viewGoal, viewOf } from './tab_view.js';
 import { el } from './ui_dom.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SLOT = 20;       // LiteGraph's height of a socket row
-const MARGIN = 40;     // px kept free around what is shown
-const LEAST_SCALE = 0.35;
 const head = () => globalThis.LiteGraph?.NODE_TITLE_HEIGHT || 30;
 
 /** What a node is called: AMB's plain name for the common ones, else ComfyUI's. */
@@ -45,29 +46,51 @@ const wireColour = (type) => {
 
 /**
  * The ghost and the list for `anchor`. `onPick(index)` when a row is pressed, `onPoint(index)` when the pointer
- * moves to one. {choices(rows), show(index, plan), moved(): the canvas left this graph, close(kept)}.
+ * moves to one. {list, choices(rows), show(index, plan), close({kept, still})}.
  */
 export function openGhost(anchor, { onPick, onPoint }) {
     const view = app.canvas;
     const home = document.querySelector('.graph-canvas-panel') || document.body;
-    const before = { offset: [...view.ds.offset], scale: view.ds.scale };
+    const before = viewGoal(view);
     const layer = el('div', 'anomalous-tab-layer');
     layer.setAttribute('aria-hidden', 'true');
-    const wires = document.createElementNS(SVG, 'svg');
-    layer.append(wires);
+    const wires = document.createElementNS(SVG, 'svg'), sheet = el('canvas');
+    layer.append(wires, sheet);
     home.prepend(layer);
     const list = el('div', 'anomalous-tab-list');
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', t('tabTitle'));
     list.append(el('div', 'anomalous-tab-wait', t('tabLooking')));
     document.body.append(list);
-    let plan = null, frame = 0, drawn = '', moved = null;
+    let plan = null, frame = 0, drawn = '', goal = before, placed = false;
+    const shown = new Map(); // the boxes of the choices shown so far
     /** What is seen of the canvas: ComfyUI's side bar lies over the rest. */
     const seen = () => (home === document.body ? view.canvas : home).getBoundingClientRect();
+    const boxes = () => Object.values(plan?.nodes || {}).map(node => boxOf(node.pos, node.size));
+
+    /** The view from `from` with the node and what is chosen in sight. */
+    function showing(from, earlier = []) {
+        if (!boxes().length) return from;
+        const area = seen(), canvas = view.canvas.getBoundingClientRect();
+        return viewOf(from, [boxOf(anchor.pos, anchor.size), ...boxes()],
+            [area.left - canvas.left, area.top - canvas.top, area.right - canvas.left, area.bottom - canvas.top], earlier);
+    }
+
+    /** The plan's nodes on the sheet: for each, whether its name is there to read. Zoomed far out ComfyUI draws no words. */
+    function paint(ratio, x, y, scale) {
+        const { clientWidth: width, clientHeight: height } = layer;
+        const [wide, high] = [Math.round(width * ratio), Math.round(height * ratio)];
+        if (sheet.width !== wide || sheet.height !== high) Object.assign(sheet, { width: wide, height: high });
+        const ctx = sheet.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, wide, high);
+        ctx.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * x, ratio * y);
+        return Object.values(plan?.nodes || {}).map(node => paintNode(view, ctx, node) && !view.low_quality);
+    }
 
     function put() {
         const area = view.canvas.getBoundingClientRect();
-        const base = seen();
+        const base = layer.getBoundingClientRect();
         const { offset, scale } = view.ds;
         const state = [area.left, area.top, area.width, area.height, scale, ...offset, ...anchor.pos, ...anchor.size, list.offsetHeight].join();
         frame = requestAnimationFrame(put);
@@ -81,46 +104,29 @@ export function openGhost(anchor, { onPick, onPoint }) {
             path.setAttribute('stroke', wireColour(from.outputs[slot].type));
             return path;
         }));
-        layer.replaceChildren(wires, ...Object.values(plan?.nodes || {}).map((node) => {
+        const painted = paint(window.devicePixelRatio || 1, ...inLayer([0, 0]), scale);
+        layer.replaceChildren(wires, sheet, ...Object.values(plan?.nodes || {}).map((node, at) => {
             const [left, top] = inLayer([node.pos[0], node.pos[1] - head()]);
             const box = el('div', 'anomalous-tab-node');
+            box.dataset.type = node.type;
             Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${node.size[0] * scale}px`, height: `${(node.size[1] + head()) * scale}px`,
                 fontSize: `${Math.min(15, Math.max(11, 14 * scale))}px` });
-            box.append(el('span', '', calledNode(node)));
+            if (!painted[at]) box.append(el('span', '', calledNode(node)));
             return box;
         }));
-        // Under the node, on the side the new nodes are not on; kept in the canvas.
-        const { offsetWidth: width, offsetHeight: height } = list;
-        const after = Object.values(plan?.nodes || {}).some(node => node.pos[0] > anchor.pos[0]);
-        const left = after ? x(anchor.pos[0] + anchor.size[0]) - width : x(anchor.pos[0]);
-        list.style.left = `${Math.max(base.left + 8, Math.min(left, base.right - width - 8))}px`;
-        list.style.top = `${Math.max(base.top + 8, Math.min(y(anchor.pos[1] + anchor.size[1]) + 10, base.bottom - height - 8))}px`;
+        if (!placed || !list.matches(':hover')) placeList(x, y); // under the pointer it stays, or the pointer would be on another row
     }
 
-    /** Brings the node and the plan's new ones into sight: moved as little as that takes, smaller only when they do not fit. */
-    function bring() {
-        view.ds.scale = before.scale;
-        [view.ds.offset[0], view.ds.offset[1]] = before.offset;
-        const nodes = Object.values(plan?.nodes || {});
-        if (nodes.length) {
-            const boxes = [boxOf(anchor.pos, anchor.size), ...nodes.map(node => boxOf(node.pos, node.size))];
-            const [left, top] = [0, 1].map(at => Math.min(...boxes.map(box => box[at])));
-            const [right, bottom] = [2, 3].map(at => Math.max(...boxes.map(box => box[at])));
-            const area = seen(), canvas = view.canvas.getBoundingClientRect();
-            const edge = [area.left - canvas.left, area.top - canvas.top];
-            const fits = Math.min((area.width - 2 * MARGIN) / (right - left), (area.height - 2 * MARGIN) / (bottom - top));
-            view.ds.scale = Math.min(before.scale, Math.max(LEAST_SCALE, fits));
-            const into = (at, low, high, room) => {
-                const [from, to] = [(low + view.ds.offset[at]) * view.ds.scale, (high + view.ds.offset[at]) * view.ds.scale];
-                const least = edge[at] + MARGIN, most = edge[at] + room - MARGIN;
-                const shift = from < least ? least - from : to > most ? Math.max(most - to, least - from) : 0;
-                view.ds.offset[at] += shift / view.ds.scale;
-            };
-            into(0, left, right, area.width);
-            into(1, top, bottom, area.height);
-        }
-        moved = `${view.ds.scale},${view.ds.offset.join()}`;
-        view.setDirty?.(true, true);
+    /** The list by the node, where it hides least of the choices shown so far; kept in the canvas. */
+    function placeList(x, y) {
+        const area = seen(), { offsetWidth: width, offsetHeight: height } = list;
+        const [left, top, right, bottom] = boxOf(anchor.pos, anchor.size).map((value, at) => (at % 2 ? y(value) : x(value)));
+        const under = bottom + 10, over = top - 10 - height;
+        const spots = [[left, under], [right - width, under], [left, over], [right - width, over], [left - 10 - width, top], [right + 10, top]]
+            .map(([x, y]) => [Math.max(area.left + 8, Math.min(x, area.right - width - 8)), Math.max(area.top + 8, Math.min(y, area.bottom - height - 8))]);
+        const others = [[left, top, right, bottom], ...[...shown.values()].flat().map(box => box.map((value, at) => (at % 2 ? y(value) : x(value))))];
+        [list.style.left, list.style.top] = clearest(spots, [width, height], others).map(value => `${value}px`);
+        placed = true;
     }
 
     frame = requestAnimationFrame(put);
@@ -143,22 +149,24 @@ export function openGhost(anchor, { onPick, onPoint }) {
         /** Draws `next` (null: nothing to draw) as the choice `index`; `hint`: what stays for the user to do; `can`: whether Tab puts it. */
         show(index, next, hint = '', can = true) {
             plan = next;
-            for (const [key, node] of Object.entries(plan?.nodes || {})) node.pos = plan.spots[key];
+            for (const [key, node] of Object.entries(plan?.nodes || {})) {
+                node.pos = plan.spots[key];
+                for (const [widget, value] of plan.values?.[key] || []) widget.value = value; // seen as they will be put on
+            }
             [...list.querySelectorAll('.anomalous-tab-row')].forEach((item, at) => item.setAttribute('aria-selected', String(at === index)));
             const foot = list.querySelector('.anomalous-tab-foot');
             foot.replaceChildren(...(hint ? [el('span', '', hint)] : []), t(can ? 'tabFoot' : 'tabFootLacks'));
-            bring();
+            glide(view, goal = showing(viewGoal(view), [...shown.values()].flat()));
+            shown.set(index, boxes());
             drawn = '';
         },
-        /** `kept`: something was put; else the view goes back where it was, unless the user has moved it since. */
-        close(kept) {
+        /** The view goes back where it was, `kept` (the choice was put): with that in sight. `still`, or once the user has moved it, it stays. */
+        close({ kept = false, still = false } = {}) {
             cancelAnimationFrame(frame);
             layer.remove();
             list.remove();
-            if (kept || moved !== `${view.ds.scale},${view.ds.offset.join()}`) return;
-            view.ds.scale = before.scale;
-            [view.ds.offset[0], view.ds.offset[1]] = before.offset;
-            view.setDirty?.(true, true);
+            if (still) stopGlide();
+            else if (alike(viewGoal(view), goal)) glide(view, kept ? showing(before) : before);
         },
     };
 }

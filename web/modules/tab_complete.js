@@ -1,6 +1,6 @@
 /**
  * Tab on the canvas: with one node picked, Tab offers what usually comes next (a VAE decode after a sampler),
- * its missing inputs, and ready pieces (a LoRA, an upscale, a ControlNet), drawn dashed beside it
+ * its missing inputs, and ready pieces (a LoRA, an upscale, a ControlNet), drawn beside it as they will stand
  * (tab_ghost.js); Tab again puts the chosen one on, wired, as one Ctrl+Z step, and picks the new node, so the
  * next Tab goes on from there. ↑↓ change the choice, Esc or any other key leaves. Nothing on the canvas changes
  * before that second Tab, and the values of the nodes there never do. What follows what is counted by the server
@@ -40,10 +40,10 @@ const make = (type) => {
     }
 };
 
-function close(kept = false) {
+function close(view) {
     if (!session) return;
     session.abort.abort();
-    session.ghost.close(kept);
+    session.ghost.close(view);
     session = null;
 }
 
@@ -75,6 +75,13 @@ function piecesFor(g, node) {
 function loraWay(g, node) {
     const way = planLoraInsertion(g, node, isSampler(node) ? 'before' : 'after');
     return way.supported && (way.direction === 'before' || !(node.outputs || []).some(output => output.type === 'LATENT')) ? way : null;
+}
+
+/** Where that LoRA goes; its name is picked once it is put, so none stands in its box yet. */
+function planLoraHere(g, node, way) {
+    const plan = planLora(g, node, way, make);
+    const name = plan?.nodes.lora.widgets?.find(widget => widget.name === 'lora_name');
+    return name ? { ...plan, values: { lora: [[name, t('tabPickLora')]] } } : plan;
 }
 
 /** The medium a node type names, when it is no still picture (the types' names are never translated, their categories are). */
@@ -115,7 +122,7 @@ function choicesFor(g, node, data, sampler, browser) {
     ].filter(Boolean);
     const follow = next.filter(row => !way || !/^LoraLoader/.test(row.type)).slice(0, FOLLOW).map(row => ({ busy: row.busy, name: nameOf(row.type), note: t(row.own ? 'tabNoteOwn' : 'tabNoteOfficial'), plan: row.plan }));
     const pieces = [
-        way && { name: t('tabLora'), note: t('tabNoteLora'), plan: () => planLora(g, node, way, make), run: () => browser()?.openLoraInsertionPicker(node, way.direction) },
+        way && { name: t('tabLora'), note: t('tabNoteLora'), plan: () => planLoraHere(g, node, way), run: () => browser()?.openLoraInsertionPicker(node, way.direction) },
         ...(data.pieces || []).filter(piece => !piece.lacks).map(piece => ({ name: piece.title[language], note: t('tabNotePiece'), checked: true, ...planPiece(g, piece, sampler) })),
     ].filter(Boolean);
     const lacking = (data.pieces || []).filter(piece => piece.lacks).map(piece => ({ name: piece.title[language], note: t('tabNoteLacks'),
@@ -207,7 +214,7 @@ function put() {
         showWorkbenchToast(t('tabFailed'));
         return;
     }
-    close(true);
+    close({ kept: true });
     own.g.setDirtyCanvas?.(true, true);
     recordCanvasStep(app);
     owner?.flushCanvasActivity?.();
@@ -253,6 +260,6 @@ export function watchTabComplete(browser) {
     window.addEventListener('pointerdown', (event) => {
         if (session?.ghost.list.contains(event.target)) return;
         onCanvas = inCanvas(event.target);
-        close();
+        close({ still: true }); // what is pressed stays under the pointer
     }, true);
 }

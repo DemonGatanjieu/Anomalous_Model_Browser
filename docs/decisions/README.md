@@ -584,6 +584,10 @@ A guess never changes the canvas. The first Tab only draws; the second puts it o
 the input stays open and is named: one wrong wire costs more than one left to the user. No value of a node there changes. A piece
 that cannot run is shown with what it lacks, but a ControlNet is not mentioned when the base model is not known for certain.
 
+What Tab offers looks as it will when it is put on: ComfyUI draws the nodes itself, with the values they will have, on a sheet over
+the canvas. ComfyUI's own way to show a node before it stands (its ghost placement) adds it to the graph first, which this must not.
+The view stays while the user goes through the list; each choice having its own best view made the canvas jump at every step.
+
 Looking at the rest of the canvas to weigh the count was tried on 656 templates and left out: three points in a hundred better for
 the first three, no better for the first. One plain rule stands instead: nodes for a video, a sound or a 3D model come last unless
 the canvas has one. The pieces are three; more come only when people miss them.
