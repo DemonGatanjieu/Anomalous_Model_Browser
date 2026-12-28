@@ -2,6 +2,7 @@
 from pathlib import Path
 from typing import NamedTuple
 
+from .card_items import item_models
 from .engine_model_scan import ascii_lower
 
 _ALIASES = {"unet": "diffusion_models", "clip": "text_encoders"}
@@ -96,9 +97,10 @@ def _references(note):
     if note.get("kind") == "nodes":
         if note.get("structure") is not None:
             yield from _structured_refs(note, note["structure"])
-        return
-    for record, default in [(note.get("mainModel"), "checkpoints"),
-                            *((layer, "loras") for layer in note.get("loras", []))]:
+        own = []
+    else:
+        own = [(note.get("mainModel"), "checkpoints"), *((layer, "loras") for layer in note.get("loras", []))]
+    for record, default in [*own, *item_models(note)]:
         if record is None:
             continue
         name = record.get("filename", "")

@@ -1,21 +1,23 @@
 /**
  * An opened card of the Characters page: who it is, not what is loaded. The picture large on the left with the reference
- * pictures under it; on the right the name, what they are known by (ui_cast_traits.js), then a row of pictures each for outfits,
+ * pictures under it; on the right the name, what they are known by (ui_cast_traits.js), a note and, folded away, the models, then a row of pictures each for outfits,
  * poses, styles and scenes, one of a row chosen, and the pictures made; at the foot a line to write in and the button that draws
- * them (ui_cast_draw.js). A style and a scene open the same way, asking whom to draw. The words, models and strengths are
- * behind ⋯, in the combo's editor. Every change saves itself; what is chosen lasts as long as the page.
+ * them (ui_cast_draw.js). A style and a scene open the same way, asking whom to draw. All words and strengths
+ * are behind ⋯, in the combo's editor. Every change saves itself; what is chosen lasts as long as the page.
  */
 
 import { outputPicture, uniquePictures } from './ai_task_view.js';
-import { isCast, itemWords, itemsOf } from './cast_cards.js';
+import { addTraits, isCast, itemWords, itemsOf, traitsOf } from './cast_cards.js';
 import { keepPicture } from './cast_from_picture.js';
-import { PARTS } from './combo_cards.js';
+import { PARTS, partsOf } from './combo_cards.js';
+import { STRUCTURED } from './combo_slots.js';
 import { getCombo, readCombos } from './image_keep.js';
 import { translate as t } from './locales.js';
 import { castDraw } from './ui_cast_draw.js';
 import { makeCard, makeItem, wordsShown } from './ui_cast_make.js';
 import { castRow, castTile, plusTile, stillIn } from './ui_cast_tiles.js';
 import { castTraits } from './ui_cast_traits.js';
+import { castModels } from './ui_cast_models.js';
 import { pictureTile } from './ui_ai_gallery_pick.js';
 import { openPictures, showPicture } from './ui_ai_images.js';
 import { keptPictureUrl, outputPictureOf, paintComboCover, pickComboCover, pickedPicture, picturesWith } from './ui_combo_cover.js';
@@ -38,9 +40,9 @@ const firstPicks = data => ({ outfits: itemsOf(data, 'outfits')[0]?.id || '', st
 
 /**
  * Draws card `note` in `host`. `index`: modelIndex's or null; `scope`: this view's. Returns { place(), pickCover() }: puts what is
- * chosen on the canvas, opens the window for another cover.
+ * chosen on the canvas, opens the window for another cover. `inside()` opens the combo's editor.
  */
-export function renderCastSheet(owner, host, note, { index, scope }) {
+export function renderCastSheet(owner, host, note, { index, scope, inside }) {
     const { data, filename } = note;
     const { about } = data;
     if (!picks.has(filename)) picks.set(filename, firstPicks(data));
@@ -139,12 +141,29 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
     const right = el('div', 'amb-cast-right');
     const title = el('div', 'amb-cast-title');
     drawComboTitle(owner, title, note, () => bar.paint());
-    const traits = castTraits(data, { signal: scope.signal, changed() {
+    const traits = el('div');
+    const paintTraits = () => traits.replaceChildren(castTraits(data, { signal: scope.signal, changed() {
+        keep();
+        bar.paint();
+        models?.look();
+    } }));
+    // Its models: a node group's are nodes, so those are looked at in its editor.
+    const models = data.kind === STRUCTURED ? null : castModels(data, { main: true, folded: true, words: { text: () => traitsOf(data).join(', '), add(text) {
+        addTraits(data, text);
+        keep();
+        paintTraits();
+        bar.paint();
+    } }, changed(typing) {
+        if (typing) return scheduleComboSave(owner, note);
         keep();
         bar.paint();
     } });
+    const { main: mainInside, loras: lorasInside } = partsOf(data), countInside = lorasInside.length + Number(Boolean(mainInside));
+    const extras = el('div', 'amb-cast-extras');
     const remark = el('div', 'amb-cast-remark');
+    extras.append(remark, ...(models ? [models.element] : countInside ? [button('amb-cast-add is-there', t('castModelsCount', { count: countInside }), inside, t('castInsideHint'))] : []));
     function paintRemark(writing = false) {
+        remark.classList.toggle('is-open', Boolean(data.note || writing));
         if (!data.note && !writing) return void remark.replaceChildren(button('amb-cast-add', `＋ ${t('deckNote')}`, () => paintRemark(true)));
         const words = el('textarea', 'amb-cast-note'); /* scroll-clip: none */
         words.rows = 1;
@@ -163,7 +182,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
     }
     const rows = el('div', 'amb-cast-rows');
     const shelf = el('div');
-    right.append(title, traits, remark, rows, shelf);
+    right.append(title, traits, extras, rows, shelf);
 
     // ---- what to draw them in ----
     function choose(row, value) {
@@ -173,7 +192,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
         void readChosen();
     }
     function addItem(kind, start = null) {
-        makeItem({ kind, picture: start, made(item) {
+        makeItem({ kind, picture: start, base: () => data.baseModel, made(item) {
             data[kind] = [...itemsOf(data, kind), item];
             pick[kind] = item.id;
             keep();
@@ -188,7 +207,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
             paintRows();
             bar.paint();
         };
-        makeItem({ kind, item, made: changed => put(itemsOf(data, kind).map(other => (other.id === item.id ? changed : other))), removed() {
+        makeItem({ kind, item, base: () => data.baseModel, made: changed => put(itemsOf(data, kind).map(other => (other.id === item.id ? changed : other))), removed() {
             if ([item.id, OWN + item.id].includes(pick[row])) pick[row] = '';
             put(itemsOf(data, kind).filter(other => other.id !== item.id));
         } });
@@ -231,11 +250,12 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
         for (const part of PARTS.filter(other => other !== about)) {
             const value = pick[part] || '';
             const own = value.startsWith(OWN) && itemsOf(data, 'styles').find(({ id }) => OWN + id === value);
-            const card = own ? { name: own.name, data: { promptEn: own.words || '', loras: own.loras || [], promptNegative: own.negative || '' } } : others.get(value);
+            const card = own ? { name: own.name, data: { promptEn: own.words || '', loras: own.loras || [], mainModel: own.mainModel || null, promptNegative: own.negative || '' } } : others.get(value);
             if (!card) continue;
             chosen.push({ about: part, name: card.name, data: card.data });
             names.push(card.name);
         }
+        for (const item of [outfit, pose]) if (item?.loras?.length) chosen.push({ about: '', name: item.name, data: { loras: item.loras } });
         return { cards: chosen, extra: [itemWords(outfit), itemWords(pose)].filter(Boolean), names: names.filter(Boolean) };
     }
 
@@ -283,6 +303,7 @@ export function renderCastSheet(owner, host, note, { index, scope }) {
     host.replaceChildren(sheet, bar.element);
     paintPicture();
     paintRefs();
+    paintTraits();
     paintRemark();
     paintRows();
     paintMade();

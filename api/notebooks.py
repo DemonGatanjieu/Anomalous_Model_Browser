@@ -12,7 +12,7 @@ import threading
 from aiohttp import web
 from .node_context import combo_node_contexts, compatible_node_types, extract_named_values
 import folder_paths
-from . import card_pictures, sandbox
+from . import card_items, card_pictures, sandbox
 from .store_changes import StoreChanges
 from .mcp_combo_view import ComboIndex
 from .engine_combo_lookup import fixed_model_refs, model_combos
@@ -243,7 +243,7 @@ def _card(note):
     data = note["data"]
     structure = data.get("structure")
     info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image", "cover_pic", "cover_image", "cover_data") if data.get(key)}
-    info.update({kind: len(items) for kind in card_pictures.ITEMS if (items := card_pictures.items_of(data, kind))})
+    info.update({kind: len(items) for kind in card_items.ITEMS if (items := card_items.items_of(data, kind))})
     info["about"] = data["about"] if data.get("about") in ABOUTS else ""
     if isinstance(data.get("note"), str) and data["note"].strip():
         info["note"] = data["note"].strip().splitlines()[0][:NOTE_SHOWN]
@@ -279,18 +279,14 @@ def _card(note):
                                  and isinstance(v := values.get(s.get("id")), str) and v.strip()), ""))
     else:
         model = data.get("mainModel")
-        def ref(item, folder):
-            if not isinstance(item, dict):
-                return (folder, str(item or ""))
-            path = "/".join(part for part in (str(item.get("subfolder") or "").strip("/\\"), item.get("filename")) if part)
-            return (item.get("type") or folder, path)
-        main = ref(model, "")
-        refs = [main, *(ref(item, "loras") for item in data.get("loras") or [])]
+        main = card_items.model_ref(model, "")
+        refs = [main, *(card_items.model_ref(item, "loras") for item in data.get("loras") or [])]
         metadata = (model.get("metadata") or {}) if isinstance(model, dict) else {}
         info.update(main_path=main[1], model_refs=[pair for pair in refs if pair[1]],
                     main_meta={k: metadata[k] for k in ("name", "custom_name", "version_name") if metadata.get(k)})
         info.update(model=model_label(model), cover=model.get("preview_url", "") if isinstance(model, dict) else "",
                     lora_count=len(data.get("loras") or []), prompt=str(data.get("promptEn") or ""))
+    info["model_refs"] += [card_items.model_ref(model, folder) for model, folder in card_items.item_models(data)]
     return {"filename": note["filename"], "name": note["name"], "card": info}
 
 

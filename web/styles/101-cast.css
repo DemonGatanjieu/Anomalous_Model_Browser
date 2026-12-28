@@ -57,6 +57,23 @@
 .amb-cast-note { width: 100%; max-width: 640px; min-height: 0; padding: 8px 14px; border: 1px solid transparent; border-radius: 12px; background: rgba(var(--amb-ink-rgb), .04); color: var(--amb-text-soft); font: inherit; font-size: 13.5px; line-height: 1.7; resize: none; field-sizing: content; }
 .amb-cast-note:focus { border-color: var(--amb-link); outline: 0; }
 
+/* The note, and the models that go with it (ui_cast_models.js), also in the window that makes an outfit. */
+.amb-cast-extras { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.amb-cast-extras > .is-open { flex: 1 0 100%; }
+.amb-cast-add.is-there { border-style: solid; border-color: transparent; background: rgba(var(--amb-ink-rgb), .05); }
+.amb-cast-models { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; min-width: 0; }
+.amb-cast-model { display: flex; align-items: flex-start; gap: 10px; min-width: 0; width: min(100%, 330px); padding: 8px 8px 8px 9px; border-radius: 13px; background: rgba(var(--amb-ink-rgb), .05); }
+.amb-cast-model-cover { flex: none; display: grid; place-items: center; width: 40px; height: 52px; overflow: hidden; border-radius: 8px; background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-muted); font-size: 10.5px; }
+.amb-cast-model-cover :is(img, video), .amb-cast-model-cover .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
+.amb-cast-model-cover > .anomalous-cover-play { display: none; }
+.amb-cast-model-cover > .amb-combo-placeholder { margin: 0; font-size: 10.5px; }
+.amb-cast-model-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.amb-cast-model-name { overflow: hidden; color: var(--amb-text-main); font-size: 13.5px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.amb-cast-model-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-cast-model-facts > label { display: flex; align-items: center; gap: 6px; }
+.amb-cast-model-facts input { width: 62px; padding: 2px 6px; border: 1px solid var(--amb-border-strong); border-radius: 7px; background: transparent; color: var(--amb-text-main); font: inherit; }
+.amb-cast-offered:empty { display: none; }
+
 /* The rows of small pictures. */
 .amb-cast-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 20px 30px; }
 .amb-cast-row { display: grid; gap: 9px; min-width: 0; }
@@ -106,7 +123,7 @@
 .amb-cast-make-words { min-height: 44px; max-height: 30vh; padding-block: 10px; font-size: 13.5px; line-height: 1.7; resize: none; field-sizing: content; }
 .amb-cast-make-name:focus, .amb-cast-make-words:focus { border-color: var(--amb-link); outline: 0; }
 .amb-cast-make-label { margin-bottom: -6px; color: var(--amb-text-soft); font-size: 13px; }
-.amb-cast-make-said, .amb-cast-make-loras { margin: 0; color: var(--amb-text-muted); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.amb-cast-make-said { margin: 0; color: var(--amb-text-muted); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 .amb-cast-make-said:empty { display: none; }
 .amb-cast-make-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: auto; }
 .amb-cast-make-foot > .is-danger { margin-inline-end: auto; color: var(--amb-danger-text); }

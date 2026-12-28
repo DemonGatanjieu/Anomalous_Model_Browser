@@ -47,6 +47,31 @@ export function modelCard({ label, value, folder, meta, cover, lines = [], ...re
     return card;
 }
 
+/** What a card keeps of a model picked from a list (not where its file lies on this disk). */
+export const keptModel = ({ type, path_idx, subfolder, filename, size_mb, size_bytes, preview_url, metadata }) =>
+    ({ type, path_idx, subfolder, filename, size_mb, size_bytes, preview_url, metadata });
+
+/** How strong LoRA `lora` goes in, as fields to change it, `changed()` after each; its clip has one only where it was kept with another number. */
+export function strengthFields(lora, changed) {
+    const field = (label, key) => {
+        const input = el('input');
+        input.type = 'number';
+        input.step = '0.05';
+        input.value = String(lora[key] ?? 1);
+        input.oninput = () => {
+            if (!Number.isFinite(input.valueAsNumber)) return;
+            if (key === 'strength' && lora.clip === lora.strength) delete lora.clip;
+            lora[key] = input.valueAsNumber;
+            changed();
+        };
+        const box = el('label', '', label);
+        box.append(input);
+        return box;
+    };
+    const both = typeof lora.clip === 'number' && lora.clip !== (lora.strength ?? 1);
+    return [field(t('comboFixedStrength'), 'strength'), ...(both ? [field(t('comboFixedClipStrength'), 'clip')] : [])];
+}
+
 /** The place of a model not chosen yet. */
 export function addCard(label, onPress, hint = '') {
     return button('amb-combo-add', `＋ ${label}`, onPress, hint);

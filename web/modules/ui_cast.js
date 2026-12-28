@@ -131,7 +131,7 @@ async function renderList(owner, host, scope) {
 }
 
 /** Fills the page's bar over the opened card `note`: back, and ⋯ with what is not for looking at them. */
-function sheetHead(owner, note, sheet) {
+function sheetHead(owner, note, sheet, inside) {
     const head = el('div', 'amb-cast-head');
     const back = button('anomalous-wfd-back anomalous-nb-back', t('castBack'), async () => {
         back.disabled = true;
@@ -141,7 +141,7 @@ function sheetHead(owner, note, sheet) {
     });
     const canvasNow = app.graph;
     const more = namedButton('anomalous-wf-icon-btn', '⋯', () => openPopupMenu(more, [
-        { label: t('castInside'), title: t('castInsideHint'), run: async () => { if (await finishComboSave(owner, note)) void owner.openCombo(note, { cast: true }); } },
+        { label: t('castInside'), title: t('castInsideHint'), run: inside },
         { label: t('comboUse'), title: t('deckPlaceHint'), run: () => { if (app.graph === canvasNow) void sheet().place(); } },
         { label: t('coverChange'), run: () => sheet().pickCover() },
         { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handComboToAi(note) },
@@ -175,6 +175,7 @@ export async function showCast({ file = '' } = {}) {
     this.castKind = note.data.about;
     const view = el('div', 'amb-cast-view');
     let sheet = null;
-    this.castSheet.replaceChildren(sheetHead(this, note, () => sheet), view);
-    sheet = renderCastSheet(this, view, note, { index, scope });
+    const inside = async () => { if (await finishComboSave(this, note)) void this.openCombo(note, { cast: true }); };
+    this.castSheet.replaceChildren(sheetHead(this, note, () => sheet, inside), view);
+    sheet = renderCastSheet(this, view, note, { index, scope, inside });
 }

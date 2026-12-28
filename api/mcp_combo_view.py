@@ -3,7 +3,7 @@
 import os
 import re
 
-from .card_pictures import items_of
+from .card_items import item_models, items_of
 
 
 def _excerpt(text, limit):
@@ -51,7 +51,7 @@ def _search_text(note):
     data = note["data"]
     # All node model slot paths (including their basenames) are already in values.
     fields = [note["name"], data.get("note"), data.get("promptEn"), data.get("traits"), *(data.get("values") or {}).values(),
-              *(item.get(key) for kind in SHEET.values() for item in items_of(data, kind) for key in ("name", "words"))]
+              *(item.get(key) for kind in SHEET.values() for item in items_of(data, kind) for key in ("name", "words")), *(_model_name(model) for model, _ in item_models(data))]
     if data.get("kind") != "nodes":
         fields.extend([_model_name(data.get("mainModel")), *map(_model_name, data.get("loras") or [])])
     return " ".join(str(value or "") for value in fields).lower()
@@ -80,9 +80,10 @@ class ComboIndex:
 
 def _filed(data):
     """What the user made it a card of (a character, a style, a scene) and wrote down about it; a character's outfits, poses and
-    styles, each a name and the words that go into the prompt for it."""
+    styles, each a name, the words that go into the prompt for it and the models that go with it."""
     about = data.get("about")
-    sheet = {word: [{"name": item.get("name") or "", "words": _excerpt(item.get("words") or ("" if kind == "styles" else item.get("name")), 200)}
+    sheet = {word: [{"name": item.get("name") or "", "words": _excerpt(item.get("words") or ("" if kind == "styles" else item.get("name")), 200),
+                     **({"models": models} if (models := [_model_name(model) for model, _ in item_models({kind: [item]})]) else {})}
                     for item in items_of(data, kind)[:SHEET_SHOWN]] for word, kind in SHEET.items()} if about == "character" else {}
     return {**({"card_of": about} if about in ("character", "style", "scene") else {}), **({"note": _excerpt(data["note"], 400)} if data.get("note") else {}),
             **({"traits": _excerpt(data["traits"], 400)} if data.get("traits") else {}), **{word: items for word, items in sheet.items() if items}}

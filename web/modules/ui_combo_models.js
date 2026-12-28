@@ -7,7 +7,7 @@
 import { translate as t } from './locales.js';
 import { baseFamily } from './model_bases.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
-import { addCard, comboPart, modelCard } from './ui_combo_card.js';
+import { addCard, comboPart, keptModel, modelCard, strengthFields } from './ui_combo_card.js';
 import { pickComboModel } from './ui_combo_dialog.js';
 import { modelPath, samePath } from './ui_combo_recipe.js';
 import { modelName } from './model_names.js';
@@ -18,9 +18,6 @@ import { el } from './ui_dom.js';
 
 const MAIN_FOLDERS = ['checkpoints', 'diffusion_models'];
 
-/** What a combo keeps of a model picked from a list (not where its file lies on this disk). */
-const kept = ({ type, path_idx, subfolder, filename, size_mb, size_bytes, preview_url, metadata }) =>
-    ({ type, path_idx, subfolder, filename, size_mb, size_bytes, preview_url, metadata });
 const same = (one, two) => one?.type === two?.type && samePath(modelPath(one), modelPath(two));
 
 /** The models part for `note`; `words` (ui_combo_words.js) puts each model's packs on its card. */
@@ -40,7 +37,7 @@ export function createComboModels(ctx, note, words) {
         const model = await pickComboModel({ title: t('comboPickTitle', { slot: t('mainModel') }), folders: MAIN_FOLDERS,
             current: data.mainModel ? modelPath(data.mainModel) : '', base: base() });
         if (!model || !grid.isConnected) return;
-        data.mainModel = kept(model);
+        data.mainModel = keptModel(model);
         data.baseModel = String(model.metadata?.baseModel || '').trim() || UNLABELED_BASE_MODEL;
         changed();
     }
@@ -49,7 +46,7 @@ export function createComboModels(ctx, note, words) {
         const model = await pickComboModel({ title: t('comboPickTitle', { slot: 'LoRA' }), folders: ['loras'], current: modelPath(lora), base: base() });
         const at = data.loras.indexOf(lora);
         if (!model || at < 0 || !grid.isConnected || data.loras.some(other => same(other, model))) return;
-        data.loras[at] = kept(model);
+        data.loras[at] = keptModel(model);
         changed();
     }
 
@@ -59,7 +56,7 @@ export function createComboModels(ctx, note, words) {
             has: model => data.loras.some(lora => same(lora, model)),
             toggle(model) {
                 const at = data.loras.findIndex(lora => same(lora, model));
-                if (at < 0) data.loras.push(kept(model));
+                if (at < 0) data.loras.push(keptModel(model));
                 else data.loras.splice(at, 1);
                 changed();
             },
@@ -87,26 +84,9 @@ export function createComboModels(ctx, note, words) {
         return line;
     }
 
-    /** How strong LoRA `lora` goes in; its clip has a number of its own only where it was kept with another one. */
     function strengthLine(lora) {
         const line = el('span', 'amb-combo-strength');
-        const field = (label, key) => {
-            const input = el('input');
-            input.type = 'number';
-            input.step = '0.05';
-            input.value = String(lora[key] ?? 1);
-            input.oninput = () => {
-                if (!Number.isFinite(input.valueAsNumber)) return;
-                if (key === 'strength' && lora.clip === lora.strength) delete lora.clip;
-                lora[key] = input.valueAsNumber;
-                scheduleComboSave(ctx, note);
-            };
-            const box = el('label', '', label);
-            box.append(input);
-            line.append(box);
-        };
-        field(t('comboFixedStrength'), 'strength');
-        if (typeof lora.clip === 'number' && lora.clip !== (lora.strength ?? 1)) field(t('comboFixedClipStrength'), 'clip');
+        line.append(...strengthFields(lora, () => scheduleComboSave(ctx, note)));
         return line;
     }
 

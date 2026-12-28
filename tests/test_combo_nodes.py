@@ -7,6 +7,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 
+from api.engine_combo_lookup import _references  # noqa: E402
 from api.mcp_combo_view import combo_view  # noqa: E402
 from api.notebooks import _card, _combo_nodes, _filed  # noqa: E402
 
@@ -61,6 +62,16 @@ class ComboNodesTests(unittest.TestCase):
         view, _ = combo_view({"name": "a", "data": {"about": "scene", "note": "At night.", "promptEn": "street"}})
         self.assertEqual((view["card_of"], view["note"]), ("scene", "At night."))
         self.assertNotIn("card_of", combo_view({"name": "a", "data": {"promptEn": "street"}})[0])
+
+    def test_the_models_of_an_outfit_and_a_style_count_as_the_cards(self):
+        coat = {"type": "loras", "subfolder": "wear", "filename": "coat.safetensors"}
+        data = {"about": "character", "promptEn": "1girl", "loras": [], "outfits": [{"id": "1", "name": "coat", "loras": [coat, "x", {}]}, "x"],
+                "styles": [{"id": "2", "name": "oil", "loras": "x", "mainModel": {"type": "checkpoints", "filename": "paint.safetensors"}}]}
+        card = _card({"name": "a", "filename": "a.json", "data": data})["card"]
+        self.assertEqual(card["model_refs"], [("loras", "wear/coat.safetensors"), ("checkpoints", "paint.safetensors")])
+        self.assertEqual([(ref.folder, ref.rel) for ref in _references(data)], card["model_refs"])
+        view, _ = combo_view({"name": "a", "data": data})
+        self.assertEqual((view["outfits"][0]["models"], view["looks"][0]["models"]), (["coat.safetensors"], ["paint.safetensors"]))
 
     def test_card_shows_the_pose_picture_it_loads(self):
         def kind(nodes, slots=(), values=None):

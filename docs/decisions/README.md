@@ -633,6 +633,10 @@ A picture and a name make one. Everything else is added when it is wanted, by a 
 fill in. The picture's prompt is sorted by AMB, not by the user: only what is surely about looks, clothes, pose, style or place goes
 there, and what could be two things is offered, never put in. An outfit or a pose may be a name alone, and the name is what is drawn.
 
+Models came back on the page the same evening, asked for by the user, as something that is added like everything else: a LoRA goes with the one
+outfit, pose or style it was made for and is used only while that is chosen; a card's own stand folded behind how many there are. The words
+a LoRA knows are offered, never written in by themselves.
+
 Reference pictures are for the user's eyes, and the page says so beside them. Few of the models people use here read a reference; a
 picture that seems to steer the drawing and does not is worse than none.
 

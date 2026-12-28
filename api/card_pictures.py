@@ -12,6 +12,7 @@ import re
 import folder_paths
 from PIL import Image, ImageOps
 
+from .card_items import ITEMS, items_of
 from .trash import TrashUnavailable, move_to_trash
 from .utils import resolve_within
 
@@ -20,7 +21,6 @@ EDGE = 1600
 MAX_BYTES = 40 * 1024 * 1024
 MAX_PIXELS = 100_000_000
 NAME = re.compile(r"[0-9a-f]{24}\.webp")
-ITEMS = ("outfits", "poses", "styles")  # what a character has several of (web/modules/cast_cards.js)
 
 
 class PictureError(ValueError):
@@ -33,11 +33,6 @@ def path_of(directory, name):
         return ""
     path = resolve_within(directory, FOLDER, name)
     return path if os.path.isfile(path) else ""
-
-
-def items_of(data, kind):
-    """Card `data`'s outfits, poses or styles; what is none of them in a file changed by hand is passed over."""
-    return [item for item in data[kind] if isinstance(item, dict)] if isinstance(data.get(kind), list) else []
 
 
 def names_in(data):

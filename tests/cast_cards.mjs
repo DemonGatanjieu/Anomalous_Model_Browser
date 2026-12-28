@@ -7,7 +7,7 @@ import { installPage } from './fake_page/dom.mjs';
 installPage({});
 const { STRUCTURED } = await import('../web/modules/combo_slots.js');
 const { addTraits, dropTrait, isCast, itemWords, itemsOf, leftOver, sortPrompt, traitsOf } = await import('../web/modules/cast_cards.js');
-const { cardData } = await import('../web/modules/cast_from_picture.js');
+const { cardData, lorasOf } = await import('../web/modules/cast_from_picture.js');
 const { partsOf, putTogether, wordsOf } = await import('../web/modules/combo_cards.js');
 
 assert.deepEqual([{ about: 'character' }, { about: 'other' }, {}, null].map(isCast), [true, false, false, false]);
@@ -82,6 +82,16 @@ const extra = [itemWords({ name: '水手服' }), itemWords(her.poses[0]), 'on a 
 assert.deepEqual(wordsOf(cards, extra), ['1girl, red hair', '水手服', 'sitting, smile', 'on a swing', 'rainy street', 'ink wash']);
 const all = putTogether(cards, extra);
 assert.deepEqual([all.mainModel.filename, partsOf(all).loras.map(lora => lora.path)], ['castle.safetensors', ['girl.safetensors', 'some.safetensors', 'ink.safetensors']]);
+
+// An outfit with a LoRA of its own brings it, as strong as it was set, and no word twice; what a picture's LoRA is for is in its tags.
+const coat = { ...model('loras', 'coat.safetensors', ['clothing']), strength: 0.7 };
+const worn = putTogether([...cards, { about: '', data: { loras: [coat, { ...her.styles[0].loras[0], strength: 1 }] } }], extra);
+assert.deepEqual(partsOf(worn).loras.map(lora => [lora.path, lora.strength]).slice(-2), [['ink.safetensors', 0.6], ['coat.safetensors', 0.7]], 'one that is in already stays as it was');
+assert.equal(worn.promptEn, all.promptEn);
+const dressed = { loras: [...read.loras, { model: model('loras', 'coat.safetensors', ['clothing']), lora: { strength_model: 0.7, strength_clip: 0.7 } }] };
+assert.deepEqual(['outfits', 'poses', 'styles'].map(kind => lorasOf(dressed, kind).map(lora => lora.filename)), [['coat.safetensors'], [], ['ink.safetensors']]);
+const own = putTogether([{ about: 'character', data: her }, { about: 'style', data: { mainModel: model('checkpoints', 'paint.safetensors') } }]);
+assert.equal(own.mainModel.filename, 'paint.safetensors', 'a style with a main model of its own is drawn with that');
 
 console.log('cast cards: ok');
 process.exit(0);

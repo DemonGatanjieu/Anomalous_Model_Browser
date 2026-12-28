@@ -138,6 +138,7 @@ The second tab of **Workflows**. Pick a picture, give a name, and they are there
 
 - Open one to see them large, with **outfits**, **poses** and **styles** beside. Choose one of each, add a few words at the foot, and press **Draw**: the picture appears on the left.
 - Add outfits and poses as you think of them: press **+**; a name alone will do and is what is drawn. Pick a picture and its words about it are filled in.
+- **Models**: when an outfit, a pose or a style has a LoRA made for it, add it in its own window; it is used only while that one is chosen. Those of the character are under **Models** below the name. The words a LoRA knows are listed, one press adds them.
 - **References** are for you to look at; drawing goes by the traits. For a face that stays the same you still need that character's own LoRA.
 - **Styles** and **scenes** are kept the same way. Open a scene and choose **Who is here?** to draw it.
 - Covers and references are copies of their own, so clearing the gallery does not lose them. With a picture you like, **Keep it** makes it the cover, an outfit or a pose.

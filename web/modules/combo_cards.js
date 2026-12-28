@@ -76,11 +76,15 @@ export function wordsOf(cards, extra = '') {
     return [...words('character'), ...[].concat(extra), ...words('scene'), ...words('style')].map(text => text.trim()).filter(Boolean);
 }
 
-/** `cards` as one combo: the main model is the style's, else the character's, else the scene's; a LoRA two of them have goes in once. */
+/**
+ * `cards` as one combo: the main model is the style's, else the character's, else the scene's; a LoRA two of them have goes in once.
+ * What is `about` nothing of PARTS (an outfit or a pose with LoRAs of its own) brings only those.
+ */
 export function putTogether(cards, extra = '') {
     const inOrder = kinds => kinds.flatMap(kind => cards.filter(card => card.about === kind)).map(({ data }) => partsOf(data));
     const byStyle = inOrder(['style', 'character', 'scene']);
-    const loras = inOrder(PARTS).flatMap(parts => parts.loras);
+    const rest = cards.filter(card => !PARTS.includes(card.about)).map(({ data }) => partsOf(data));
+    const loras = [...inOrder(PARTS), ...rest].flatMap(parts => parts.loras);
     return {
         mainModel: byStyle.map(parts => parts.main).find(Boolean) || null,
         loras: loras.filter((lora, at) => loras.findIndex(other => other.path === lora.path) === at)

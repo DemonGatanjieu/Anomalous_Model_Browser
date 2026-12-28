@@ -48,7 +48,7 @@
   always in the same place, and ⋯ (hand to AI, edit, export, delete); neither lets its press open the details.
 - `ui_cast.js` is the Characters page (设定集): characters, styles and scenes as cards (combos with `about` in their file), a new one,
   ⋯ on each, and an opened card with its bar. `ui_cast_sheet.js` is the opened card: picture, references, name, rows to choose from,
-  what was drawn; `ui_cast_traits.js` its traits, `ui_cast_tiles.js` the rows and tiles, `ui_cast_draw.js` the bar that draws what is
+  what was drawn; `ui_cast_traits.js` its traits, `ui_cast_models.js` the models that go with it, or in that window with one outfit, pose or style, `ui_cast_tiles.js` the rows and tiles, `ui_cast_draw.js` the bar that draws what is
   chosen through `draw_here.js` (`wayOn`: with the cards' main model) or places it through `placeCombo`; `ui_cast_make.js` the one window
   that makes a card, an outfit, a pose or a style. Without DOM: `cast_cards.js` says what such a card holds beside a combo's words and
   models and which part of a prompt is about what; `cast_from_picture.js` makes a card's data out of a picture and keeps copies of

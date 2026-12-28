@@ -470,7 +470,7 @@
   gives Current node a combo's nodes of a type, read only. `save_notebook` with an `action` changes one thing of a file without
   sending the rest: `rename`, `file` (`about`: character, style, scene or other; `cover_pic`, a kept picture), `new` (never over a
   file there is), `keep` (from a picture). `api/card_pictures.py` keeps a card's own copies of its pictures (cover, references, outfits,
-  poses, styles) in `anomalous_notebooks/pictures` as WebP named by content, `GET`/`POST /anomalous/card_picture`; one no card has any
+  poses, styles; `api/card_items.py` reads those three and the models each has) in `anomalous_notebooks/pictures` as WebP named by content, `GET`/`POST /anomalous/card_picture`; one no card has any
   more goes to the Recycle Bin when a card is saved or deleted (`tests/test_card_pictures.py`).
 - `api/material_schema.py`, `api/material_assets.py`, and `api/material_store.py`
   own curated material shaping, private assets, persistence/cache, search and

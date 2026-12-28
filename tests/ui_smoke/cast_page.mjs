@@ -59,11 +59,17 @@ export async function exerciseCast(page, { check }) {
     const made = await saved(HER);
     assert.deepEqual([made.about, made.promptEn, made.outfits.map(item => item.words), made.cover_image.filename], ['character', 'red hair', ['white dress'], 'amb-smoke.png']);
     assert.match(made.cover_pic, /^[0-9a-f]{24}\.webp$/, 'a copy of its own, so the gallery can be cleared');
-    assert.equal(await loc('.amb-cast-sheet').getByText(/LoRA|放到画布/).count(), 0, 'nothing of models on her page');
+    assert.equal(await loc('.amb-cast-sheet').getByText(/LoRA|放到画布/).count(), 0, 'no more of models on her page than how many');
 
     // An outfit is a name; a trait is typed, or taken from what the picture said; a reference picture is only to look at.
     await row('服装').locator('.is-plus button').click();
     await make.locator('.amb-cast-make-name').fill('sailor uniform');
+    await make.locator('.amb-cast-models > .amb-cast-add').click(); // a LoRA of its own
+    await loc('.is-picker .anomalous-structure-model').first().click();
+    await loc('.is-picker .anomalous-structure-model.is-current').waitFor();
+    await page.keyboard.press('Escape');
+    await make.locator('.amb-cast-model input').fill('0.7');
+    await check('.is-cast-make');
     await make.locator('.anomalous-draw-go').click();
     await row('服装').locator('.is-picked').filter({ hasText: 'sailor uniform' }).waitFor();
     await loc('.amb-cast-trait-line .amb-cast-add').click();
@@ -76,6 +82,7 @@ export async function exerciseCast(page, { check }) {
     await loc('.is-cover-pick .anomalous-ai-pics-tile[data-id="amb-smoke.png"]').click();
     await loc('.is-cover-pick').getByText('收下了 1 张').waitFor();
     await page.keyboard.press('Escape');
+    await until(data => data.outfits?.[1]?.loras?.[0]?.strength === 0.7, 'the outfit keeps its LoRA');
     await until(data => data.refs?.length === 1 && data.promptEn === 'red hair, freckles, test tag' && data.outfits.length === 2, 'every change saves itself');
     await check('.amb-cast-opened');
 
@@ -103,7 +110,8 @@ export async function exerciseCast(page, { check }) {
     assert.ok(queued, await loc('.amb-cast-draw').innerText());
     const of = type => Object.values(queued.prompt).filter(node => node.class_type === type).map(node => node.inputs);
     assert.ok(of('CLIPTextEncode').some(({ text }) => text === 'red hair, freckles, test tag, sailor uniform, running, ink wash'), JSON.stringify(of('CLIPTextEncode')));
-    assert.deepEqual(of('LoraLoader').map(node => [node.lora_name, node.strength_model, node.strength_clip]), [['style.safetensors', 0.65, 0.4]]);
+    const worn = (await saved(HER)).outfits[1].loras[0].filename;
+    assert.deepEqual(of('LoraLoader').map(node => [node.lora_name, node.strength_model, node.strength_clip]), [['style.safetensors', 0.65, 0.4], ...(worn === 'style.safetensors' ? [] : [[worn, 0.7, 0.7]])]);
     history = { 'smoke-cards': { status: { status_str: 'success' }, outputs: { 9: { images: [{ filename: 'amb-smoke.png', subfolder: '', type: 'output' }] } } } };
     await page.evaluate(() => window.app.api.dispatchCustomEvent('execution_success', { prompt_id: 'smoke-cards' }));
     await loc('.amb-cast-fresh').getByRole('button', { name: '存下来…' }).click();

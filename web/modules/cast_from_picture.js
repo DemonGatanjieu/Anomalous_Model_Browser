@@ -14,6 +14,8 @@ import { joinWords } from './prompt_composition.js';
 const SAID = 6000; // characters kept of the picture's prompt
 const LORA_TAGS = { character: /^(?:character|clothing|celebrity)$/i, style: /^style$/i, scene: /^(?:background|buildings?|vehicle|objects?)$/i };
 
+const ITEM_TAGS = { outfits: /^clothing$/i, poses: /^poses?$/i, styles: /^style$/i };
+
 const post = body => fetch('/anomalous/card_picture', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Keeps a copy of a picture for a card, one of output ({ image }) or a data URL ({ data }), and gives its name (card_pictures.py). */
@@ -41,18 +43,21 @@ export async function readPicture(image) {
         loras: names.filter(name => found[name]).map(name => ({ model: found[name], lora: read.loras.find(lora => lora.name === name) })) };
 }
 
+/** The LoRAs of a picture readPicture() read that are for its `kind` of item, by their tags, as strong as there. */
+export const lorasOf = (read, kind) => read.loras.filter(({ model }) => (model.metadata?.civitai_tags || []).some(tag => ITEM_TAGS[kind].test(tag))).map(({ model, lora }) => withStrength(model, lora));
+
 /** A new card's data. `read`: readPicture's, or null; `pic`: the name of its picture's copy; `image`: the picture of output it is from. */
 export function cardData(about, { read = null, pic = '', image = null } = {}) {
     const empty = { about, baseModel: '', mainModel: null, loras: [], promptEn: '', promptZh: '',
         ...(pic && { cover_pic: pic, cover_image: image && { type: 'output', filename: image.filename, subfolder: image.subfolder || '' } }) };
     if (!read) return empty;
     const { sorted, main, loras, negative, said } = read;
-    const lorasOf = (...parts) => loras.filter(({ model }) => parts.includes(partOfLora(model, about))).map(({ model, lora }) => withStrength(model, lora));
+    const lorasFor = (...parts) => loras.filter(({ model }) => parts.includes(partOfLora(model, about))).map(({ model, lora }) => withStrength(model, lora));
     const mainModel = about === 'scene' ? null : main; // a place is drawn with whatever draws the rest
     const data = { ...empty, said, mainModel, baseModel: mainModel ? String(mainModel.metadata?.baseModel || '').trim() || UNLABELED_BASE_MODEL : '',
-        loras: lorasOf(about), promptEn: joinWords(sorted[about === 'character' ? 'traits' : about]), ...(negative && about !== 'scene' && { promptNegative: negative }) };
+        loras: lorasFor(about), promptEn: joinWords(sorted[about === 'character' ? 'traits' : about]), ...(negative && about !== 'scene' && { promptNegative: negative }) };
     if (about !== 'character') return data;
-    const first = { outfits: { words: joinWords(sorted.outfits) }, poses: { words: joinWords(sorted.poses) }, styles: { words: joinWords(sorted.style), loras: lorasOf('style', 'scene') } };
+    const first = { outfits: { words: joinWords(sorted.outfits) }, poses: { words: joinWords(sorted.poses) }, styles: { words: joinWords(sorted.style), loras: lorasFor('style', 'scene') } };
     for (const kind of ITEMS) {
         const { words, loras: own = [] } = first[kind];
         if (words || own.length) data[kind] = [newItem({ name: t(`castFirst_${kind}`), words, pic, ...(own.length && { loras: own }) })];
