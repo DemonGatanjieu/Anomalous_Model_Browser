@@ -122,10 +122,12 @@
     color: var(--amb-text-main); background: var(--amb-rv-card); font-size: 13px;
 }
 .anomalous-combo-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr)); gap: 16px;
 }
-.anomalous-combo-empty { grid-column: 1 / -1; margin: 0; color: var(--amb-text-muted); font-size: 13px; }
-/* Categories, like the pose library's chips: what a combo holds decides where it is filed. */
+.anomalous-combo-empty { grid-column: 1 / -1; margin: 0; color: var(--amb-text-muted); font-size: 13.5px; line-height: 1.7; }
+.anomalous-combo-empty > p { max-width: 62ch; margin: 0 0 12px; }
+.anomalous-combo-empty > .anomalous-combo-secondary { margin-inline-end: 8px; }
+/* What a card is of, as the user filed it. */
 .anomalous-combo-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
 .anomalous-combo-kinds[hidden] { display: none; }
 .anomalous-combo-kind-chip {
@@ -137,10 +139,13 @@
 .anomalous-combo-kind-chip:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
 .anomalous-combo-kind-count { font-size: 11.5px; font-variant-numeric: tabular-nums; opacity: .55; }
 .anomalous-combo-kind {
-    position: absolute; top: 16px; left: 16px; padding: 2px 9px; border-radius: 999px; background: rgb(0 0 0 / .62);
-    color: #fff; font-size: 11.5px; font-weight: 600; line-height: 18px; pointer-events: none;
+    position: absolute; top: 16px; left: 16px; padding: 2px 10px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .62);
+    color: #fff; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 20px; cursor: pointer;
     box-shadow: 0 0 0 1px rgb(255 255 255 / .16); /* still a tag on a skeleton's black picture */
 }
+.anomalous-combo-kind:hover { background: rgb(0 0 0 / .86); }
+.anomalous-combo-kind:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-combo-kind.is-ask { background: rgb(0 0 0 / .42); font-weight: 500; }
 .anomalous-combo-cover.is-pose { background: #000; }
 .anomalous-combo-card {
     position: relative; display: flex; flex-direction: column; min-width: 0; padding: 8px; border-radius: 17px;
@@ -148,29 +153,31 @@
 }
 .anomalous-combo-card:hover { background: color-mix(in srgb, var(--amb-rv-card) 94%, var(--amb-note-accent)); }
 .anomalous-combo-card:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.anomalous-combo-card.is-picked { box-shadow: 0 0 0 2px var(--amb-link); }
 .anomalous-combo-cover {
-    display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 11px;
+    display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 11px;
     background: var(--amb-rv-well, var(--amb-bg-page));
 }
 .anomalous-combo-cover :is(img, video), .anomalous-combo-cover .anomalous-cover-clip {
-    display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain;
+    display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; /* a face is mostly up there */
 }
-/* The covers of a card side by side: the main model's, then its LoRAs', each filling its part. */
-.amb-combo-pictures { display: flex; gap: 4px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 11px; }
-.amb-combo-pictures > .anomalous-combo-cover { flex: 1 1 0; min-width: 0; aspect-ratio: auto; border-radius: 0; }
-.amb-combo-pictures > .anomalous-combo-cover:not(:only-child) :is(img, video) { object-fit: cover; object-position: center 20%; }
+.anomalous-combo-cover.is-pose img { object-fit: contain; }
 .amb-combo-placeholder {
     display: -webkit-box; overflow: hidden; max-width: 26ch; margin-inline: 16px;
     color: var(--amb-text-soft); font-size: 14px; line-height: 1.6;
     -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere;
 }
 .anomalous-combo-body { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; padding: 13px 9px 6px; }
-.anomalous-combo-name { color: var(--amb-text-main); font-size: 17px; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.anomalous-combo-meta { color: var(--amb-text-soft); font-size: 13px; overflow-wrap: anywhere; }
+.anomalous-combo-name { color: var(--amb-text-main); font-size: 16px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.anomalous-combo-line {
+    display: -webkit-box; overflow: hidden; color: var(--amb-text-soft); font-size: 13px; line-height: 1.55;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+}
 .anomalous-combo-hint { color: var(--amb-warn-text); font-size: 12px; }
 .anomalous-combo-facts { color: var(--amb-text-muted); font-size: 12px; line-height: 1.5; }
 .anomalous-combo-body .anomalous-asset-foot { margin-top: auto; padding-top: 12px; border: 0; }
 .anomalous-combo-body .anomalous-asset-use { background: var(--amb-rv-well); border: 0; }
+.anomalous-combo-body .anomalous-asset-use[aria-pressed="true"] { background: var(--amb-current-bg); color: var(--amb-current-text); }
 
 .anomalous-nb-editor {
     flex: 1;

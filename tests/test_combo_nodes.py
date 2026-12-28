@@ -7,7 +7,8 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1])]
 
-from api.notebooks import _card, _combo_nodes  # noqa: E402
+from api.mcp_combo_view import combo_view  # noqa: E402
+from api.notebooks import _card, _combo_nodes, _filed  # noqa: E402
 
 STRUCTURED = {"kind": "nodes", "values": {"s1": "a lake", "s2": "blurry", "s3": "m.safetensors"}, "structure": {
     "nodes": [{"key": "n1", "type": "CLIPTextEncode", "title": "", "widgets": [["text", "old words"]]},
@@ -43,26 +44,35 @@ class ComboNodesTests(unittest.TestCase):
         self.assertEqual(card["model_refs"], [("checkpoints", "base")])
         self.assertEqual(card["lora_count"], 0)
 
-    def test_card_files_a_combo_by_what_it_holds(self):
+    def test_a_card_says_what_it_is_of_and_its_note(self):
+        card = lambda data: _card({"name": "a", "filename": "a.json", "data": data})["card"]
+        kept = card({"about": "character", "note": "\nThe umbrella is red.\nMore", "cover_image": {"filename": "a.png"}})
+        self.assertEqual((kept["about"], kept["note"], kept["cover_image"]), ("character", "The umbrella is red.", {"filename": "a.png"}))
+        older = card({"mainModel": {"filename": "m.safetensors"}, "about": "nonsense", "note": 3})
+        self.assertEqual((older["about"], "note" in older, "cover_image" in older), ("", False, False))
+
+    def test_what_the_page_changes_on_a_card_is_checked(self):
+        self.assertEqual(_filed({"about": "style", "name": "x"}), {"about": "style"})
+        self.assertEqual(_filed({"cover_data": "data:image/webp;base64,AAAA"}), {"cover_data": "data:image/webp;base64,AAAA", "cover_image": None})
+        for wrong in ({}, {"about": "pose"}, {"cover_image": None}, {"cover_data": "https://x/a.png"}, {"cover_data": "data:text/html;base64,AAAA"}):
+            with self.assertRaises(ValueError):
+                _filed(wrong)
+
+    def test_an_ai_reads_what_a_card_is_of(self):
+        view, _ = combo_view({"name": "a", "data": {"about": "scene", "note": "At night.", "promptEn": "street"}})
+        self.assertEqual((view["card_of"], view["note"]), ("scene", "At night."))
+        self.assertNotIn("card_of", combo_view({"name": "a", "data": {"promptEn": "street"}})[0])
+
+    def test_card_shows_the_pose_picture_it_loads(self):
         def kind(nodes, slots=(), values=None):
             data = {"kind": "nodes", "structure": {"nodes": nodes, "slots": list(slots)}, "values": values or {}}
             return _card({"name": "a", "filename": "a.json", "data": data})["card"]
         pose = kind([{"key": "n1", "type": "LoadImage", "widgets": [["image", "amb_pose_1a2b.png"]]},
                      {"key": "n2", "type": "ControlNetLoader", "widgets": [["control_net_name", "c.safetensors"]]}])
-        self.assertEqual((pose["combo_kind"], pose["pose_image"]), ("pose", "amb_pose_1a2b.png"))
+        self.assertEqual(pose["pose_image"], "amb_pose_1a2b.png")
         depth = kind([{"key": "n1", "type": "LoadImage", "widgets": [["image", "amb_depth_1a2b.png"]]}])
-        self.assertEqual((depth["combo_kind"], depth["pose_image"]), ("control", "amb_depth_1a2b.png"))
-        picture = [{"key": "n1", "type": "LoadImage", "widgets": [["image", "photo.png"]]}]
-        self.assertEqual(kind(picture + [{"key": "n2", "type": "ControlNetApplyAdvanced"}])["combo_kind"], "control")
-        self.assertEqual(kind(picture)["combo_kind"], "other")
-        main = [{"key": "n1", "type": "CheckpointLoaderSimple", "widgets": [["ckpt_name", "base"]]}]
-        self.assertEqual(kind(main)["combo_kind"], "main")
-        loras = kind([{"key": "n1", "type": "LoraLoader"}], [{"id": "s1", "kind": "model", "folder": "loras"}], {"s1": "x"})
-        self.assertEqual((loras["combo_kind"], loras["pose_image"]), ("lora", ""))
-        plain = lambda data: _card({"name": "p", "filename": "p.json", "data": data})["card"]["combo_kind"]
-        self.assertEqual(plain({"mainModel": {"filename": "m.safetensors"}, "loras": [{"filename": "l"}]}), "main")
-        self.assertEqual(plain({"mainModel": None, "loras": [{"filename": "l"}]}), "lora")
-        self.assertEqual(plain({"promptEn": "a lake"}), "other")
+        self.assertEqual(depth["pose_image"], "amb_depth_1a2b.png")
+        self.assertEqual(kind([{"key": "n1", "type": "LoadImage", "widgets": [["image", "photo.png"]]}])["pose_image"], "")
 
     def test_a_structure_gives_its_nodes_with_what_the_slots_hold_now(self):
         self.assertEqual(original_fields(STRUCTURED, "CLIPTextEncode"), [

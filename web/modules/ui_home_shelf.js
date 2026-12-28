@@ -6,7 +6,7 @@
  */
 
 import { translate as t } from './locales.js';
-import { fillCover } from './ui_combo_recipe.js';
+import { paintComboCover } from './ui_combo_cover.js';
 import { button, el } from './ui_dom.js';
 import { draftName, draftPicture } from './ui_draft_pick.js';
 import { mountCover } from './ui_model_cover.js';
@@ -25,7 +25,7 @@ const KINDS = Object.freeze([
         open: (owner, items) => { if (items[0]) owner.controlWish = items[0]; owner.goTo('poses'); } },
     { kind: 'words', page: 'prompts' },
     { kind: 'models', page: 'models', cover: (box, item) => mountCover(box, item.preview_url, { hoverTarget: null, fallback: () => box.replaceChildren() }) },
-    { kind: 'combos', page: 'combos', cover: (box, { name, card }) => fillCover(box, card.cover, card.source_image, name) },
+    { kind: 'combos', page: 'combos', cover: (box, { name, card }) => paintComboCover(box, card, { words: name }) },
     { kind: 'workflows', page: 'recipes', cover: (box, item) => picture(box, recipeCoverUrl(item), item.data.name) },
     { kind: 'pictures', page: 'gallery', cover: (box, item) => picture(box, outputThumbnail(item)) },
 ]);

@@ -43,7 +43,7 @@ def _controls(node, slot, linked):
 def _search_text(note):
     data = note["data"]
     # All node model slot paths (including their basenames) are already in values.
-    fields = [note["name"], data.get("promptEn"), *(data.get("values") or {}).values()]
+    fields = [note["name"], data.get("note"), data.get("promptEn"), *(data.get("values") or {}).values()]
     if data.get("kind") != "nodes":
         fields.extend([_model_name(data.get("mainModel")), *map(_model_name, data.get("loras") or [])])
     return " ".join(str(value or "") for value in fields).lower()
@@ -70,6 +70,12 @@ class ComboIndex:
         return [note for note, text in zip(self.notes, self.texts) if all(term in text for term in terms)], False
 
 
+def _filed(data):
+    """What the user made it a card of (a character, a style, a scene) and wrote down about it."""
+    about = data.get("about")
+    return {**({"card_of": about} if about in ("character", "style", "scene") else {}), **({"note": _excerpt(data["note"], 400)} if data.get("note") else {})}
+
+
 def combo_view(note, *, controls=True):
     """Return a readable card and the LoRA filenames used by the materials picker."""
     data = note.get("data") or {}
@@ -92,10 +98,10 @@ def combo_view(note, *, controls=True):
         main = next((m["file"] for m in models if m["folder"] in ("checkpoints", "diffusion_models", "unet")), "")
         return {"name": note["name"], "kind": "node structure", "models": models, "texts": texts,
                 "nodes": [n.get("name") or n.get("type") for n in nodes], "main_model": main,
-                "prompt": texts[0]["text"] if texts else ""}, [m["file"] for m in models if m["folder"] == "loras"]
+                "prompt": texts[0]["text"] if texts else "", **_filed(data)}, [m["file"] for m in models if m["folder"] == "loras"]
     loras = [_model_name(lora) for lora in data.get("loras") or []]
     return {"name": note.get("name"), "base_model": data.get("baseModel") or "", "main_model": _model_name(data.get("mainModel")),
-            "loras": loras, "prompt": _excerpt(data.get("promptEn"), 800)}, loras
+            "loras": loras, "prompt": _excerpt(data.get("promptEn"), 800), **_filed(data)}, loras
 
 
 def candidate(card):
@@ -106,6 +112,6 @@ def candidate(card):
         # Keep complete clauses so the preview never cuts through a model name or trigger phrase.
         boundary = max((m.start() for m in re.finditer(r"[,，;；。\n]", prompt[:96])), default=0)
         prompt = prompt[:boundary] + "…" if boundary else ""
-    return {key: value for key, value in (("name", card["name"]), ("kind", card.get("kind")),
+    return {key: value for key, value in (("name", card["name"]), ("kind", card.get("kind")), ("card_of", card.get("card_of")),
             ("main_model", card["main_model"]), ("base_model", card.get("base_model")),
             ("loras", card.get("loras", files)), ("prompt_preview", prompt)) if value}

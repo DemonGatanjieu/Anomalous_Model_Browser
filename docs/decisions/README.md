@@ -614,3 +614,18 @@ stands beside AMB's: a name alone proves nothing.
 
 ComfyUI's files are read through a route of ours that only reads, and written through ComfyUI's own (`/userdata`), which refuses a
 name in use by itself. The sandbox does not write there: it could not take the file back when it is left.
+
+## AD-052 — A combo card is of one thing, and the user says of what
+
+Combos were filed by what they are made of (skeleton, control, main model, LoRA). That is the software's view. Someone looking for a
+card thinks "that girl", "that ink look", "the rainy street", so those are the kinds now, with Other for the rest. The server
+cannot tell them from the file: which LoRA is loaded can be read, who the words are about cannot. It therefore asks, on the card, in
+one press, and never guesses there; an unsorted card says so and stands under Other with everything it had. (In the window that makes
+a card from a picture a guess is only a tick to take away.)
+
+The kinds are three because those are what goes into one picture together: at most one of each, in a fixed order, the words of every
+card exactly as saved. Putting cards together makes a new thing and changes none of the cards (AD-021 stands). What cannot be carried
+over, or will hardly work, is said before drawing; it is never left out in silence, and never a reason to refuse.
+
+A note is one free text, not fields for hair, age or place: what is worth remembering differs from card to card, and empty fields
+look like homework. Notes and pictures stay on this computer.

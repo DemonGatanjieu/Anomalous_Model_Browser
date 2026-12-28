@@ -134,7 +134,11 @@ In text boxes Tab stays as it is. To turn it off: **Settings → Look & Interact
 <!-- guide:combos -->
 ### Combos
 
-Select those nodes on the canvas, right-click → **AMB** → **Save as combo**, and keep them as a card beside the canvas. Press **Put on canvas** (or drag the card) to lay out the wired node group wherever you click without altering existing nodes. Need several LoRAs on an existing loader? **Current node → Add a LoRA** lets you click multiple LoRA cards in `1 · 2 · 3` order and wires the whole chain (or an rgthree / Easy-Use LoRA stack) in one `Ctrl+Z` step.
+Select those nodes on the canvas, right-click → **AMB** → **Save as combo**, and keep them as a card beside the canvas. Press **Put on canvas** (or drag the card) to lay out the wired node group wherever you click without altering existing nodes.
+
+Easier still is to keep cards of a **character**, a **style** and a **scene**: on the Combos page press **Card from a picture**, pick a picture you like, tick the words of that character and save them. With a few cards gathered, **Pick** one of each, add what they are doing, and press **Draw**. The combos you had are under **Other**; press **Sort** on a cover to say what it is.
+
+Need several LoRAs on an existing loader? **Current node → Add a LoRA** lets you click multiple LoRA cards in `1 · 2 · 3` order and wires the whole chain (or an rgthree / Easy-Use LoRA stack) in one `Ctrl+Z` step.
 
 ## Undoing
 
@@ -214,7 +218,7 @@ Every task at the left (the ones waiting for you first), at the right the conver
 
 #### Combos
 
-Keep a main model, several LoRAs (with exact strengths) and prompts together as one card. **Put on canvas** (or dragging the card) places them as a newly wired node group without touching existing canvas nodes. Cards and details work like the workflows'; a combo's name is changed in place.
+One card keeps one thing: a **character**, a **style**, a **scene** or something **else**, with its prompt, main model, LoRAs and their strengths. **Pick** one of each of the first three and they line up at the bottom as one picture: add a few words, change what draws, then **Draw** or **Put on canvas** (a newly wired node group; existing nodes are never touched). It says beforehand when a LoRA is for another base than the model, or a model is missing. **Card from a picture** makes one from the words and LoRAs you tick in a picture you made. An opened card has its cover and the pictures made with it on the left, your note, the prompt and the models on the right; changes save themselves, and the name is changed in place.
 
 #### Prompts
 

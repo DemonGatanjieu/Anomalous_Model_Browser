@@ -16,7 +16,7 @@ import {
 } from './quick_search_data.js';
 import { listCombos } from './image_keep.js';
 import { loadPromptSourceCards } from './prompt_material_source.js';
-import { outputThumbnail } from './ui_kept_toast.js';
+import { comboThumb } from './ui_combo_cover.js';
 import { structuredComboMeta } from './ui_combo_structure.js';
 import { STRUCTURED } from './combo_slots.js';
 import { addPromptNode } from './prompt_card_drag.js';
@@ -32,14 +32,11 @@ function comboSearchItem(note) {
     const data = note.data || {};
     if (data.kind === STRUCTURED) {
         const meta = structuredComboMeta(data);
-        const thumb = data.source_image?.filename ? outputThumbnail(data.source_image) : meta.cover;
-        return comboItem(note, { detail: meta.meta, thumb, text: meta.prompt });
+        return comboItem(note, { detail: meta.meta, thumb: comboThumb(data), text: [meta.prompt, data.note].join(' ') });
     }
     const loras = (data.loras || []).length;
     const detail = [modelName(data.mainModel), loras ? t('comboLoraCount', { count: loras }) : ''].filter(Boolean).join(' · ');
-    const thumb = data.source_image?.filename ? outputThumbnail(data.source_image)
-        : data.mainModel?.preview_url || '';
-    return comboItem(note, { detail, thumb, text: [data.promptEn, ...(data.loras || []).map(modelName)].join(' ') });
+    return comboItem(note, { detail, thumb: comboThumb(data), text: [data.promptEn, data.note, ...(data.loras || []).map(modelName)].join(' ') });
 }
 
 /** Reads the three lists (each on its own, so one that fails leaves the others). */

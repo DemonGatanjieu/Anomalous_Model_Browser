@@ -40,7 +40,7 @@ def _combos():
         out.append({"name": combo["name"], "model": combo["main_model"], "loras": loras[:12], "base": combo.get("base_model") or "",
                     "prompt": combo["prompt"], "structure": data.get("kind") == "nodes",
                     "cover": (data.get("mainModel") or {}).get("preview_url") or "" if isinstance(data.get("mainModel"), dict) else "",
-                    "image": data.get("source_image") if isinstance(data.get("source_image"), dict) else None})
+                    "image": next((image for image in (data.get("cover_image"), data.get("source_image")) if isinstance(image, dict)), None)})
     return out
 
 

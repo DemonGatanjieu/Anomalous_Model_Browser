@@ -87,7 +87,7 @@ export function pickComboModel({ title, folders, current = '', base = '', has = 
                 });
                 if (has) item.setAttribute('aria-pressed', String(picked));
                 const thumb = el('div', 'amb-combo-thumb');
-                fillCover(thumb, model.preview_url, null, shortType(model.type));
+                fillCover(thumb, model.preview_url, shortType(model.type));
                 item.append(thumb, ingredientName(modelPath(model), model.type, model.metadata, 'anomalous-structure-model-name'));
                 if (has && picked) item.append(el('span', 'anomalous-structure-model-in', t('comboPickIn')));
                 // Base model and folder: two files of one name in different folders are told apart.

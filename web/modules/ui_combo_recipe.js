@@ -3,7 +3,6 @@ import { translate as t } from './locales.js';
 import { mountCover } from './ui_model_cover.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { valueLabel } from './model_names.js';
-import { outputThumbnail } from './ui_kept_toast.js';
 import { el } from './ui_dom.js';
 
 export const modelPath = model => [String(model?.subfolder || '').replace(/^[/\\]+|[/\\]+$/g, ''), model?.filename].filter(Boolean).join('/');
@@ -19,10 +18,9 @@ export function ingredientName(value, folder, meta, className) {
     return paintModelName(el('span', className, plain), value, plain, { folder, meta });
 }
 
-/** A still or a hover-playable model preview. Output images use the gallery's thumbnail route. */
-export function fillCover(box, url, image, fallback = '') {
-    const src = image?.filename ? outputThumbnail(image) : url;
-    mountCover(box, src, { imageUrl: image?.filename ? src : undefined, fallback: () => {
+/** A still or a hover-playable model preview. */
+export function fillCover(box, url, fallback = '') {
+    mountCover(box, url, { fallback: () => {
         box.replaceChildren();
         if (fallback) box.append(el('span', 'amb-combo-placeholder', fallback));
     } });

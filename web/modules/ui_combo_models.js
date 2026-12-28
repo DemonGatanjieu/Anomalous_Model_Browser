@@ -1,7 +1,7 @@
 /**
- * The models of a default combo in its editor (ui_notebook_editor.js): a card each for the picture it was kept from, the
- * main model and the LoRAs (ui_combo_card.js), and one to add another; Change and Add open the picker (ui_combo_dialog.js)
- * at the main model's base. A choice saves at once; a LoRA taken out can be put back from the toast.
+ * The models of a default combo in its editor (ui_notebook_editor.js): a card each for the main model and the LoRAs with
+ * their strengths (ui_combo_card.js), and one to add another; Change and Add open the picker (ui_combo_dialog.js) at the
+ * main model's base. A choice saves at once; a LoRA taken out can be put back from the toast.
  */
 
 import { translate as t } from './locales.js';
@@ -9,10 +9,10 @@ import { baseFamily } from './model_bases.js';
 import { UNLABELED_BASE_MODEL } from './notebook_canvas.js';
 import { addCard, comboPart, modelCard } from './ui_combo_card.js';
 import { pickComboModel } from './ui_combo_dialog.js';
-import { sourceCard } from './ui_combo_head.js';
 import { modelPath, samePath } from './ui_combo_recipe.js';
 import { modelName } from './model_names.js';
 import { createLoraNodeChoice } from './ui_lora_node_choice.js';
+import { scheduleComboSave } from './ui_notebooks.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { el } from './ui_dom.js';
 
@@ -87,20 +87,41 @@ export function createComboModels(ctx, note, words) {
         return line;
     }
 
+    /** How strong LoRA `lora` goes in; its clip has a number of its own only where it was kept with another one. */
+    function strengthLine(lora) {
+        const line = el('span', 'amb-combo-strength');
+        const field = (label, key) => {
+            const input = el('input');
+            input.type = 'number';
+            input.step = '0.05';
+            input.value = String(lora[key] ?? 1);
+            input.oninput = () => {
+                if (!Number.isFinite(input.valueAsNumber)) return;
+                if (key === 'strength' && lora.clip === lora.strength) delete lora.clip;
+                lora[key] = input.valueAsNumber;
+                scheduleComboSave(ctx, note);
+            };
+            const box = el('label', '', label);
+            box.append(input);
+            line.append(box);
+        };
+        field(t('comboFixedStrength'), 'strength');
+        if (typeof lora.clip === 'number' && lora.clip !== (lora.strength ?? 1)) field(t('comboFixedClipStrength'), 'clip');
+        return line;
+    }
+
     const cardOf = (model, label, ...actions) => modelCard({ label, value: modelPath(model), folder: model.type, meta: model.metadata, cover: model.preview_url,
-        lines: [baseLine(model), words.line(modelPath(model), model === data.mainModel)], actions });
+        lines: [baseLine(model), ...(model === data.mainModel ? [] : [strengthLine(model)]), words.line(modelPath(model), model === data.mainModel)], actions });
 
     function draw() {
         const { mainModel, loras } = data;
-        const source = sourceCard(ctx, data);
-        grid.replaceChildren(...[
-            source,
+        grid.replaceChildren(
             mainModel ? cardOf(mainModel, t('mainModel'), { label: t('comboChange'), run: () => void pickMain() }) : addCard(t('comboChooseMain'), () => void pickMain()),
             ...loras.map((lora, index) => cardOf(lora, loras.length > 1 ? `LoRA ${index + 1}` : 'LoRA',
                 { label: t('comboChange'), run: () => void changeLora(lora) },
                 { label: t('comboRemove'), title: t('comboRemoveLora'), run: () => takeOut(lora) })),
             addCard(t('comboAddLora'), addLoras),
-        ].filter(Boolean));
+        );
         const node = loras.length ? createLoraNodeChoice(data, () => void ctx.saveCurrentNotebook(note)) : null;
         part.replaceChildren(comboPart('is-models', t('comboGroupModels'), loras.length + Number(Boolean(mainModel)), node ? [node] : [], grid));
         void words.look();

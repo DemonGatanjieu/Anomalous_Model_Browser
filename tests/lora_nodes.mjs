@@ -49,7 +49,7 @@ function fakeGraph() {
     };
     return { links, made, add, source: node('CheckpointLoaderSimple') };
 }
-const options = (graph, loras, clipSlot = 1) => ({ add: graph.add, source: graph.source, clipSlot, loras, relX: 350, step: 350,
+const options = (graph, loras, clipSlot = 1) => ({ add: graph.add, source: graph.source, clipSlot, loras: loras.map(lora => (typeof lora === 'string' ? { path: lora } : lora)), relX: 350, step: 350,
     setPath: (node, path) => node.widgets.push({ name: 'lora_name', value: path }) });
 
 // ComfyUI's own: a chain, each LoRA's MODEL and CLIP into the next.
@@ -95,6 +95,24 @@ assert.deepEqual(graph.links, [
     ['CheckpointLoaderSimple', 1, 'easy loraStackApply', 'optional_clip'],
 ]);
 assert.equal(result.last.type, 'easy loraStackApply');
+
+// The strengths a LoRA was kept with: one for both, one each, or the node's own when none was kept.
+const strong = [{ path: 'a.safetensors', strength: 0.8, clip: null }, { path: 'b.safetensors', strength: 0.6, clip: 0 }, { path: 'c.safetensors', strength: null, clip: null }];
+const boxed = (type, fill) => { const made = fakeGraph(); const add = made.add; made.add = (kind, ...place) => { const item = add(kind, ...place); if (kind === type) fill(item); return item; }; return made; };
+graph = boxed('LoraLoader', (item) => { item.widgets = [{ name: 'strength_model', value: 1 }, { name: 'strength_clip', value: 1 }]; });
+chainLoras(loraNodeKind('core'), options(graph, strong));
+assert.deepEqual(graph.made.map(item => item.node.widgets.slice(0, 2).map(widget => widget.value)), [[0.8, 0.8], [0.6, 0], [1, 1]]);
+graph = fakeGraph();
+result = chainLoras(loraNodeKind('rgthree'), options(graph, strong));
+assert.deepEqual(result.last.widgets.map(({ value }) => [value.strength, value.strengthTwo]), [[0.8, null], [0.6, 0], [1, null]]);
+const easyRows = (item) => { item.widgets.push(...[1, 2, 3].flatMap(row => ['strength', 'model_strength', 'clip_strength'].map(name => ({ name: `lora_${row}_${name}`, value: 1 })))); };
+graph = boxed('easy loraStack', easyRows);
+chainLoras(loraNodeKind('easy'), options(graph, strong));
+const easyValue = name => graph.made[0].node.widgets.find(widget => widget.name === name).value;
+assert.deepEqual(['mode', 'lora_1_model_strength', 'lora_1_clip_strength', 'lora_2_clip_strength', 'lora_3_model_strength'].map(easyValue), ['advanced', 0.8, 0.8, 0, 1]);
+graph = boxed('easy loraStack', easyRows);
+chainLoras(loraNodeKind('easy'), options(graph, [strong[0]]));
+assert.deepEqual(['mode', 'lora_1_strength'].map(easyValue), ['simple', 0.8]);
 
 // A Power Lora Loader's rows read in order (a row with no LoRA kept as null) and made again.
 const saved = { type: POWER_LORA, widgets: [

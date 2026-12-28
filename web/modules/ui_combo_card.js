@@ -1,7 +1,7 @@
 /**
  * One ingredient of a combo in its editor, as a card: its cover large, what it is for, its name, what there is to say of
- * it and what can be done; a press anywhere but on a button does the first action. The models of both kinds of combo
- * (ui_combo_models.js, ui_combo_structure.js) and the picture a combo was kept from (ui_combo_head.js).
+ * it and what can be done; a press anywhere but on a button or a number does the first action. The models of both kinds of
+ * combo (ui_combo_models.js, ui_combo_structure.js).
  */
 
 import { translate as t } from './locales.js';
@@ -21,7 +21,7 @@ export function comboCard({ label, name, cover, lines = [], actions = [], onPres
     if (actions.length) copy.append(row);
     if (onPress) {
         card.classList.add('is-pickable');
-        card.onclick = (event) => { if (!event.target.closest('button')) onPress(); };
+        card.onclick = (event) => { if (!event.target.closest('button, label')) onPress(); };
     }
     card.append(thumb, copy);
     return card;
@@ -35,14 +35,14 @@ export function modelCard({ label, value, folder, meta, cover, lines = [], ...re
     const missing = el('span', 'amb-combo-item-missing', t('readingModelMissing'));
     missing.hidden = true;
     const card = comboCard({ ...rest, label, name: ingredientName(value, folder, meta, 'amb-combo-item-name'), lines: [missing, ...lines],
-        cover: thumb => fillCover(thumb, cover, null, shortType(folder)) });
+        cover: thumb => fillCover(thumb, cover, shortType(folder)) });
     modelIndex().then((index) => {
         const here = modelInFolder(index, value, folder);
         missing.hidden = Boolean(here);
         if (cover || !here?.preview_url || !card.isConnected) return;
         const thumb = card.querySelector('.amb-combo-thumb');
         thumb.replaceChildren();
-        fillCover(thumb, here.preview_url, null, shortType(folder));
+        fillCover(thumb, here.preview_url, shortType(folder));
     }, () => {});
     return card;
 }

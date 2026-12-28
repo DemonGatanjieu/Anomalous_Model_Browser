@@ -1,0 +1,70 @@
+/* Cards put together at the bottom of the Combos page (ui_combo_tray.js), and the window that makes one from a picture
+   (ui_card_from_picture.js). What draws, the run's line and the large buttons are Home's (89-home-draw.css). */
+.amb-combo-tray {
+    position: sticky; bottom: -12px; display: grid; gap: 10px; margin-top: auto; padding: 12px 14px; border: 1px solid var(--amb-border-strong);
+    border-radius: 18px; background: var(--amb-bg-panel);
+    box-shadow: 0 0 0 12px var(--amb-bg-page); /* no slivers of cards around it */
+}
+.amb-combo-tray[hidden], .amb-combo-tray > :is(:empty, [hidden]) { display: none; }
+.amb-combo-tray > * { grid-column: 2; min-width: 0; }
+.amb-combo-tray { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
+.amb-combo-tray:not(:has(> .amb-combo-tray-picture:not([hidden]))) { column-gap: 0; }
+.amb-combo-tray-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+.amb-combo-tray-card { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; }
+.amb-combo-tray-card + .amb-combo-tray-card::before { content: "+"; position: absolute; left: -18px; color: var(--amb-text-muted); font-size: 16px; }
+.amb-combo-tray-cover { flex: none; display: grid; place-items: center; width: 40px; height: 48px; overflow: hidden; border-radius: 9px; background: rgba(var(--amb-ink-rgb), .07); }
+.amb-combo-tray-cover :is(img, video), .amb-combo-tray-cover .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
+.amb-combo-tray-cover > .anomalous-cover-play { display: none; }
+.amb-combo-tray-copy { display: grid; min-width: 0; line-height: 1.4; }
+.amb-combo-tray-copy > strong { overflow: hidden; color: var(--amb-text-main); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.amb-combo-tray-kind { color: var(--amb-text-muted); font-size: 11.5px; }
+.amb-combo-tray-out { display: grid; flex: none; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--amb-text-muted); cursor: pointer; }
+.amb-combo-tray-out:hover { background: rgba(var(--amb-ink-rgb), .1); color: var(--amb-text-main); }
+.amb-combo-tray-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.amb-combo-tray-words { flex: 1 1 240px; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--amb-border); border-radius: 12px; background: rgba(var(--amb-ink-rgb), .05); color: var(--amb-text-main); font: inherit; font-size: 14px; }
+.amb-combo-tray-words:focus { border-color: var(--amb-link); outline: 0; }
+.amb-combo-tray-notes { display: grid; gap: 2px; color: var(--amb-warn-text); font-size: 12.5px; line-height: 1.6; }
+.amb-combo-tray-notes > p { margin: 0; }
+/* The newest picture, on the left over the height of the rest; a press opens it, with those before it. */
+.amb-combo-tray > .amb-combo-tray-picture { position: relative; grid-column: 1; grid-row: 1 / span 5; align-self: start; width: 116px; height: 146px; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: rgba(var(--amb-ink-rgb), .06); line-height: 0; cursor: zoom-in; }
+.amb-combo-tray-picture > img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.amb-combo-tray-count { position: absolute; right: 7px; bottom: 7px; padding: 0 8px; border-radius: 999px; background: rgb(10 12 18 / .72); color: #fff; font-size: 11.5px; line-height: 20px; }
+:is(.amb-combo-tray-out, .amb-combo-tray-picture):focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+
+/* A card from a picture: the picture, and what of it to keep; only the words and models scroll. */
+.anomalous-ai-connect-dialog.is-card-make { width: min(1040px, 94vw); height: min(760px, 90vh); max-height: none; overflow: hidden; background: var(--amb-bg-panel); }
+.amb-card-make { display: grid; flex: 1; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 22px; min-height: 0; }
+.amb-card-make-picture { justify-self: center; align-self: start; max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
+.amb-card-make-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.amb-card-make-form { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding-inline-end: 8px; overflow-y: auto; clip-path: inset(0); scrollbar-width: thin; }
+.amb-card-make-form > * { flex: none; }
+.amb-card-name { height: 42px; padding: 0 14px; border: 1px solid var(--amb-border-strong); border-radius: 12px; background: rgba(var(--amb-ink-rgb), .05); color: var(--amb-text-main); font: inherit; font-size: 15px; }
+.amb-card-name:focus { border-color: var(--amb-link); outline: 0; }
+.amb-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.amb-card-head > .amb-combo-part-title { margin-inline-end: 0; }
+.amb-card-head > [hidden] { display: none; }
+.amb-card-hint { margin-inline-end: auto; color: var(--amb-text-muted); font-size: 12.5px; }
+.amb-card-words { display: flex; flex-wrap: wrap; gap: 7px; }
+.amb-card-word { display: grid; gap: 1px; max-width: 100%; padding: 6px 12px; border: 1px solid var(--amb-border-strong); border-radius: 11px; background: transparent; color: var(--amb-text-soft); font: inherit; font-size: 13.5px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.amb-card-word.is-sentence { width: 100%; line-height: 1.6; }
+.amb-card-word > small { color: var(--amb-text-muted); font-size: 11.5px; }
+.amb-card-word > small:empty { display: none; }
+.amb-card-word:hover { border-color: var(--amb-link); }
+.amb-card-word[aria-pressed="true"] { border-color: transparent; background: var(--amb-current-bg); color: var(--amb-current-text); }
+.amb-card-word:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.amb-card-against { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--amb-text-soft); font-size: 13px; cursor: pointer; }
+.amb-card-against > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-card-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.amb-card-model { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: rgba(var(--amb-ink-rgb), .05); cursor: pointer; }
+.amb-card-model.is-missing { opacity: .6; cursor: default; }
+.amb-card-model-cover { display: grid; flex: none; place-items: center; width: 38px; height: 46px; overflow: hidden; border-radius: 8px; background: rgba(var(--amb-ink-rgb), .08); }
+.amb-card-model-cover :is(img, video), .amb-card-model-cover .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 20%; }
+.amb-card-model-cover > .amb-combo-placeholder { margin: 0; font-size: 11px; }
+.amb-card-model-copy { display: grid; min-width: 0; }
+.amb-card-model-name { overflow: hidden; color: var(--amb-text-main); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.amb-card-model-fact { color: var(--amb-text-muted); font-size: 12px; }
+.amb-card-make-foot { display: flex; align-items: center; gap: 12px; }
+@media (width < 760px) {
+    .amb-card-make { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+    .amb-card-make-picture { max-height: 22vh; }
+}

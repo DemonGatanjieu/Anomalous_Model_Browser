@@ -61,9 +61,19 @@ function fitHeight(node) {
     if (computed && Array.isArray(node.size)) node.size[1] = Math.max(node.size[1], computed[1]);
 }
 
-/** One row per LoRA (on, strength 1). */
+/** Fills ComfyUI's own LoRA loader with `lora`; `setPath(node, path)` fills in the file. */
+export function fillLoraLoader(node, { path, strength = null, clip = null }, setPath) {
+    setPath(node, path);
+    if (strength !== null) setWidget(node, 'strength_model', strength);
+    if ((clip ?? strength) !== null) setWidget(node, 'strength_clip', clip ?? strength);
+}
+
+/** One row per LoRA (on). */
 function fillPowerLora(node, loras) {
-    for (const path of loras) node.addNewLoraWidget?.(nativeLora(path));
+    for (const { path, strength = null, clip = null } of loras) {
+        const row = node.addNewLoraWidget?.(nativeLora(path));
+        if (row && (strength ?? clip) !== null) row.value = { ...row.value, ...(strength === null ? {} : { strength }), ...(clip === null || clip === strength ? {} : { strengthTwo: clip }) };
+    }
     fitHeight(node);
 }
 
@@ -84,9 +94,16 @@ function easyStacks({ add, loras, relX }) {
     const stacks = chunks.map((chunk) => {
         const stack = add(EASY_STACK, relX, y);
         setWidget(stack, 'toggle', true);
-        setWidget(stack, 'mode', 'simple');
+        // The simple rows have one strength for the model and the CLIP.
+        const apart = chunk.some(({ strength = null, clip = null }) => clip !== null && clip !== strength);
+        setWidget(stack, 'mode', apart ? 'advanced' : 'simple');
         setWidget(stack, 'num_loras', chunk.length);
-        chunk.forEach((path, row) => setWidget(stack, `lora_${row + 1}_name`, nativeLora(path)));
+        chunk.forEach(({ path, strength = null, clip = null }, row) => {
+            const name = `lora_${row + 1}_`;
+            setWidget(stack, name + 'name', nativeLora(path));
+            if (strength !== null) setWidget(stack, name + (apart ? 'model_strength' : 'strength'), strength);
+            if (apart && (clip ?? strength) !== null) setWidget(stack, name + 'clip_strength', clip ?? strength);
+        });
         fitHeight(stack);
         y += (stack.size?.[1] || 400) + 60;
         return stack;
@@ -106,7 +123,8 @@ function easyStack({ add, source, clipSlot, loras, relX, step }) {
 }
 
 /**
- * Puts `loras` (paths in the loras folder) after `source`, a loader giving MODEL first and, unless
+ * Puts `loras` ([{ path, strength, clip }]: a path in the loras folder and the strengths it was saved with; without one the
+ * node's own stays, without a `clip` it is as strong as the model's) after `source`, a loader giving MODEL first and, unless
  * `clipSlot` is null (a UNet), CLIP at `clipSlot`, as `kind`'s nodes made by `add(type, relX,
  * relY)` from `relX` on, `step` apart. `setPath(node, path)` fills a ComfyUI LoRA loader.
  * Returns { last, clipSlot, relX }: the node (and its CLIP output) the prompts take, and the
@@ -118,10 +136,10 @@ export function chainLoras(kind, { add, source, clipSlot, loras, relX, step, set
     if (kind.id === 'easy') return easyStack({ add, source, clipSlot, loras, relX, step });
     let last = source;
     let x = relX - step;
-    for (const path of loras) {
+    for (const lora of loras) {
         x += step;
         const node = add(clipSlot === null ? 'LoraLoaderModelOnly' : 'LoraLoader', x, 0);
-        setPath(node, path);
+        fillLoraLoader(node, lora, setPath);
         last.connect(0, node, 0);
         if (clipSlot !== null) last.connect(clipSlot, node, 1); // a checkpoint loader and a LoraLoader both give CLIP second
         last = node;

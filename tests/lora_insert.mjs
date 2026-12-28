@@ -89,7 +89,7 @@ const insert = (flow, options) => insertLoras({ graph: flow.graph, anchorNode: f
 
 // ComfyUI's own, after the loader: a chain in the order picked; the sampler and both prompts now hang off its end.
 let flow = workflow();
-let made = insert(flow, { loras: ['a', 'b', 'c'] });
+let made = insert(flow, { loras: ['a', 'b', 'c'].map(path => ({ path })) });
 assert.deepEqual(made.map(item => [item.type, item.lora]), [['LoraLoader', 'a'], ['LoraLoader', 'b'], ['LoraLoader', 'c']]);
 assert.equal(from(flow.graph, made[0], 0), flow.model);
 assert.equal(from(flow.graph, made[0], 1), flow.model);
@@ -106,14 +106,14 @@ assert.ok(made[1].pos[1] + made[1].size[1] < made[2].pos[1]);
 
 // No file trains the text encoder: model-only loaders, the prompts stay on the checkpoint.
 flow = workflow();
-made = insert(flow, { loras: ['a', 'b'], textEncoder: false });
+made = insert(flow, { loras: ['a', 'b'].map(path => ({ path })), textEncoder: false });
 assert.deepEqual(made.map(item => item.type), ['LoraLoaderModelOnly', 'LoraLoaderModelOnly']);
 assert.equal(from(flow.graph, flow.sampler, 0), made[1]);
 assert.equal(from(flow.graph, flow.positive, 0), flow.model);
 
 // Before the sampler: still in the order picked, with the sampler at the end.
 flow = workflow();
-made = insertLoras({ graph: flow.graph, anchorNode: flow.sampler, direction: 'before', kind: loraNodeKind('core'), textEncoder: true, setPath, loras: ['a', 'b'] });
+made = insertLoras({ graph: flow.graph, anchorNode: flow.sampler, direction: 'before', kind: loraNodeKind('core'), textEncoder: true, setPath, loras: ['a', 'b'].map(path => ({ path })) });
 assert.equal(from(flow.graph, made[0], 0), flow.model);
 assert.equal(from(flow.graph, made[1], 0), made[0]);
 assert.equal(from(flow.graph, flow.sampler, 0), made[1]);
@@ -123,7 +123,7 @@ assert.equal(from(flow.graph, flow.negative, 0), made[1]);
 
 // Power Lora Loader: one node, a row each.
 flow = workflow();
-made = insert(flow, { kind: loraNodeKind('rgthree'), loras: ['a', 'b', 'c'] });
+made = insert(flow, { kind: loraNodeKind('rgthree'), loras: ['a', 'b', 'c'].map(path => ({ path })) });
 assert.deepEqual(made.map(item => item.type), [POWER_LORA]);
 assert.deepEqual(made[0].widgets.map(widget => widget.value.lora), ['a', 'b', 'c']);
 assert.equal(from(flow.graph, flow.sampler, 0), made[0]);
@@ -131,14 +131,14 @@ assert.equal(from(flow.graph, flow.positive, 0), made[0]);
 
 // A UNet with no CLIP on the canvas: the model goes through, the CLIP input stays empty.
 flow = workflow('UNETLoader');
-made = insert(flow, { kind: loraNodeKind('rgthree'), loras: ['a'] });
+made = insert(flow, { kind: loraNodeKind('rgthree'), loras: ['a'].map(path => ({ path })) });
 assert.equal(from(flow.graph, flow.sampler, 0), made[0]);
 assert.equal(made[0].inputs[1].link, null);
 
 // Easy-Use: twelve LoRAs fill two stacks; the stacks stand above Apply LoraStack, which the model goes through.
 flow = workflow();
 const twelve = Array.from({ length: 12 }, (_, index) => `lora${index + 1}`);
-made = insert(flow, { kind: loraNodeKind('easy'), loras: twelve });
+made = insert(flow, { kind: loraNodeKind('easy'), loras: twelve.map(path => ({ path })) });
 assert.deepEqual(made.map(item => item.type), ['easy loraStack', 'easy loraStack', 'easy loraStackApply']);
 const row = (item, name) => item.widgets.find(widget => widget.name === name).value;
 assert.equal(row(made[0], 'num_loras'), 10);
@@ -157,14 +157,14 @@ const shape = graph => JSON.stringify([graph._nodes.map(item => item.id), Object
 flow = workflow();
 const before = shape(flow.graph);
 let calls = 0;
-assert.throws(() => insert(flow, { loras: ['a', 'b', 'c'], setPath: () => { if (++calls === 3) throw new Error('no such file'); } }), /no such file/);
+assert.throws(() => insert(flow, { loras: ['a', 'b', 'c'].map(path => ({ path })), setPath: () => { if (++calls === 3) throw new Error('no such file'); } }), /no such file/);
 assert.equal(shape(flow.graph), before);
 assert.equal(from(flow.graph, flow.sampler, 0), flow.model);
 
 flow = workflow();
 const untouched = shape(flow.graph);
 failOn = 'easy loraStack';
-assert.throws(() => insert(flow, { kind: loraNodeKind('easy'), loras: ['a'] }), /cannot make easy loraStack/);
+assert.throws(() => insert(flow, { kind: loraNodeKind('easy'), loras: ['a'].map(path => ({ path })) }), /cannot make easy loraStack/);
 failOn = null;
 assert.equal(shape(flow.graph), untouched);
 

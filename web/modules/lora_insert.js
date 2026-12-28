@@ -5,7 +5,7 @@
  */
 
 import { placeNodes, planLoraInsertion, removeSpliced, spliceLora } from './graph_splice.js';
-import { fillLoraHead } from './lora_nodes.js';
+import { fillLoraHead, fillLoraLoader } from './lora_nodes.js';
 
 function make(type) {
     const node = globalThis.LiteGraph.createNode(type);
@@ -14,7 +14,7 @@ function make(type) {
 }
 
 /**
- * Puts `loras` (paths in order) before or after `anchorNode` and returns the new nodes.
+ * Puts `loras` ([{ path, strength, clip }] in order, as chainLoras in lora_nodes.js takes them) before or after `anchorNode` and returns the new nodes.
  * `textEncoder`: whether any of them trains it. It holds for them all, so the CLIP line runs
  * unbroken through a chain. `setPath(node, path)` fills a ComfyUI LoRA loader on the canvas.
  */
@@ -40,9 +40,9 @@ export function insertLoras({ graph, anchorNode, direction, kind, loras, textEnc
             fillLoraHead(kind, splice(anchorNode, kind.head), loras, add);
         } else {
             let anchor = anchorNode;
-            for (const path of loras) {
+            for (const lora of loras) {
                 const node = splice(anchor);
-                setPath(node, path);
+                fillLoraLoader(node, lora, setPath);
                 if (direction === 'after') anchor = node; // before: the next goes between this one and the anchor
             }
         }

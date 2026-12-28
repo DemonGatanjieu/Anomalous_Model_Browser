@@ -2,7 +2,8 @@
  * The keep menu of an output image (the star on gallery cards, Keep in the image
  * workbench): its whole workflow (Workflows page), its combo (Combos page) or its prompts
  * (saved prompts, in Prompt Studio), each row saying where it goes; one kept already shows ✓ and
- * opens it, and its Remove moves what was kept to the Recycle Bin after a confirmation.
+ * opens it, and its Remove moves what was kept to the Recycle Bin after a confirmation. The last row makes a
+ * character, style or scene card of a part of it, as many as the user likes (ui_card_from_picture.js).
  * Keeping runs recipe_save.js / image_keep.js and says what happened in a toast with Open
  * (also without the menu, keepPictureAs: a job sheet frame's chosen picture).
  */
@@ -15,6 +16,7 @@ import { showKeptComboToast } from './ui_kept_toast.js';
 import { keepImageAsRecipe } from './recipe_save.js';
 import { keepImageAsCombo, keepImagePrompts, keptKey, loadKeptImages } from './image_keep.js';
 import { showSavedPrompt } from './ui_prompt_source_deck.js';
+import { openCardFromPicture } from './ui_card_from_picture.js';
 
 const NO_WORKFLOW = 'Image has no reusable UI workflow'; // the inspect route's message
 
@@ -25,6 +27,8 @@ const KINDS = Object.freeze([
     { kind: 'combo', icon: svg('<path d="M8 1.75 14.25 5 8 8.25 1.75 5Z"/><path d="m1.75 8 6.25 3.25L14.25 8M1.75 11 8 14.25 14.25 11"/>'), keep: keepImageAsCombo, open: (owner, item) => owner.openComboByFilename(item.filename), remove: '/anomalous/delete_notebook' },
     { kind: 'prompt', icon: svg('<path d="M2.5 4h11M2.5 8h11M2.5 12h6.5"/>'), keep: keepImagePrompts, open: (owner, item) => { showSavedPrompt(item?.filename); return owner.openPromptStudio(); }, remove: '/anomalous/delete_material' },
 ]);
+
+const CARD_ICON = svg('<rect x="2.25" y="1.75" width="11.5" height="12.5" rx="1.5"/><circle cx="8" cy="6" r="1.75"/><path d="M4.75 11.75c.4-1.6 1.6-2.5 3.25-2.5s2.85.9 3.25 2.5"/>');
 
 let closeOpenMenu = null;
 
@@ -254,6 +258,18 @@ export async function openKeepMenu(owner, anchor, sourceImage, options = {}) {
         line.append(row, remove);
         menu.append(line);
     }
+    const card = el('button', 'anomalous-keep-row');
+    card.type = 'button';
+    const copy = el('span', 'anomalous-keep-row-copy');
+    copy.append(el('strong', '', t('keepAs_card')), el('span', '', t('keepAs_cardHint')));
+    const icon = el('span', 'anomalous-keep-row-icon');
+    icon.innerHTML = CARD_ICON; // static markup only
+    card.append(icon, copy, el('span', 'anomalous-keep-row-mark'));
+    card.onclick = () => {
+        close();
+        void openCardFromPicture(owner, sourceImage);
+    };
+    menu.append(card);
     place(menu, anchor);
     menu.querySelector('.anomalous-keep-row')?.focus({ preventScroll: true });
 }

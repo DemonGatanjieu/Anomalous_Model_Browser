@@ -10,25 +10,24 @@
 import { openActionMenu } from './action_menu.js';
 import { readStarters } from './ai_start_scenes.js';
 import { outputUrl, picturePreview, pictureShown } from './ai_task_view.js';
-import { draw, drawAgain, drawAsWritten, drawBox, drawing, drawnPictures, drawRun, drawWith, readWays, stopDrawing, watchDrawing, wayNow } from './draw_here.js';
+import { draw, drawAgain, drawBox, drawing, drawnPictures, drawRun, drawWith, readWays, stopDrawing, watchDrawing, wayNow } from './draw_here.js';
 import { kindWords, translate as t } from './locales_control.js';
 import { familyLabel, kindOf, listPoses } from './pose_library.js';
 import { handPicturesToAi, startTask } from './ui_ai_handoff.js';
 import { icon } from './ui_ai_icons.js';
 import { openPictures } from './ui_ai_images.js';
-import { modelThumb, openModelPicker } from './ui_ai_model_pick.js';
 import { openAiTask } from './ui_ai_workbench.js';
 import { coverOf } from './ui_control_tabs.js';
 import { anomalousAlert } from './ui_dialog.js';
 import { button, el } from './ui_dom.js';
 import { draftName, draftPicture, pickDraft } from './ui_draft_pick.js';
+import { paintWay, runLine, wayMenu } from './ui_draw_parts.js';
 import { createViewScope } from './ui_lifecycle.js';
 import { pickModelFiles } from './ui_model_import.js';
 import { posePicture } from './ui_pose_drawing.js';
 import { poseModels } from './ui_pose_models.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { keepPictureWorkflow } from './ui_recipe_drop.js';
-import { openWorkflowPicker } from './ui_workflow_pick.js';
 
 const NAME_CHARS = 30; // of the words, for a kept workflow
 
@@ -36,14 +35,6 @@ const withIcon = (node, name, label) => {
     node.append(icon(name, 16), el('span', '', label));
     return node;
 };
-
-/** Why a run came to nothing, in the user's words where they are known. */
-function plainWhy(why) {
-    if (/not in list|Value not in/i.test(why)) return t('drawMissingModel');
-    if (/Could not detect model type|HeaderTooLarge|InvalidHeader|MetadataIncompleteBuffer|deserializing header/i.test(why)) return t('drawBadModel');
-    if (/out of memory|OutOfMemory|allocat/i.test(why)) return t('drawNoMemory');
-    return why;
-}
 
 export function homeDraw(owner) {
     const root = el('section', 'anomalous-draw');
@@ -63,7 +54,7 @@ export function homeDraw(owner) {
         if (!go.disabled && !drawing()) go.click();
     };
 
-    const way = button('anomalous-draw-way', '', () => openActionMenu(way, choices()));
+    const way = button('anomalous-draw-way', '', () => openActionMenu(way, wayMenu(ways, wayNow(ways), way, drawWith)));
     const hand = withIcon(button('anomalous-draw-hand', '', () => toAi()), 'sparkle', t('aiHand'));
     hand.title = t('drawHandHint');
     const go = button('anomalous-draw-go', '', () => (drawing() ? stopDrawing() : start()));
@@ -104,22 +95,6 @@ export function homeDraw(owner) {
         models.show(family);
     }
 
-    function choices() {
-        const now = wayNow(ways);
-        return [
-            ways.models.length && { svg: icon('box', 16).outerHTML, label: t('drawPickModel'), run: () => openModelPicker({
-                title: t('drawPickModelTitle'), max: 1, min: 1, pickCloses: true, from: way, picked: now?.kind === 'model' ? [now.value] : [],
-                models: ways.models.map(item => ({ ...item.model, model_id: item.value, name: item.name, filename: item.value.split(/[\\/]/).pop(), base: item.base })),
-                onDone: ([value]) => value && drawWith({ kind: 'model', value }),
-            }) },
-            ways.workflows.length && { svg: icon('workflows', 16).outerHTML, label: t('drawPickWorkflow'), run: () => openWorkflowPicker({
-                title: t('drawPickWorkflowTitle'), workflows: ways.workflows, picked: now?.file || '', from: way,
-                onDone: ({ file, name }) => drawWith({ kind: 'recipe', file, name }),
-            }) },
-            ways.canvas && { svg: icon('nodes', 16).outerHTML, label: t('drawPickCanvas'), run: () => drawWith({ kind: 'canvas' }) },
-        ].filter(Boolean);
-    }
-
     /** What to follow: a tile to put a draft in, or what is in, with an × to take it out. A pose is changed for another in the library. */
     function drawSlot() {
         const { draft } = drawBox;
@@ -153,11 +128,7 @@ export function homeDraw(owner) {
         const now = ways && wayNow(ways);
         way.hidden = !now;
         go.disabled = !now && !drawing();
-        if (!now) return;
-        const cover = now.model?.model?.preview_url ? modelThumb(now.model.model, 'anomalous-draw-cover') : icon({ model: 'box', recipe: 'workflows' }[now.kind] || 'nodes', 18);
-        const name = now.kind === 'model' ? now.model.name : now.kind === 'recipe' ? t('drawWithRecipe', { name: now.name }) : t('drawWithCanvas');
-        way.replaceChildren(cover, el('span', 'anomalous-draw-with', name), el('span', 'anomalous-draw-change', t('drawChange')));
-        way.title = now.kind === 'model' ? now.value : name;
+        if (now) paintWay(way, now);
     }
 
     /** What the line under the box says: nothing to draw with, how the run goes, or why it stopped. */
@@ -167,18 +138,10 @@ export function homeDraw(owner) {
         if (ways && !wayNow(ways)) {
             parts.push(el('span', '', t(ways.any ? 'drawNoFit' : 'drawNoModels')));
             if (!ways.any) parts.push(button('anomalous-draw-small', t('homeImportModels'), () => pickModelFiles(owner)));
-        } else if (run?.state === 'failed') {
-            parts.push(el('span', '', run.untranslated ? run.why : t('drawFailed', { why: plainWhy(run.why) })));
-            if (run.untranslated) parts.push(button('anomalous-draw-small', t('drawAsWritten'), drawAsWritten));
-            if (run.lack && drawBox.draft?.use) parts.push(button('anomalous-draw-small', t('poseModuleGet'), () => getControl(familyLabel(run.lack))));
-        } else if (drawing()) {
-            const known = run.state === 'drawing' && run.share != null;
-            const line = el('span', 'anomalous-draw-track');
-            if (known) line.style.setProperty('--share', String(run.share));
-            line.classList.toggle('is-known', known);
-            parts.push(el('span', '', known ? t('drawState_share', { percent: Math.round(run.share * 100) }) : t(`drawState_${run.state}`)), line);
-        } else if (run?.state === 'stopped') parts.push(el('span', '', t('drawState_stopped')));
-        else if (run?.state === 'done' && !drawnPictures().length) parts.push(el('span', '', t('drawNoPicture')));
+        } else {
+            parts.push(...runLine(run));
+            if (run?.state === 'failed' && run.lack && drawBox.draft?.use) parts.push(button('anomalous-draw-small', t('poseModuleGet'), () => getControl(familyLabel(run.lack))));
+        }
         say.setAttribute('aria-live', drawing() ? 'off' : 'polite'); // not every percent read out
         say.classList.toggle('is-bad', run?.state === 'failed');
         say.hidden = !parts.length;

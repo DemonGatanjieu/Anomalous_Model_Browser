@@ -1,8 +1,8 @@
 /**
- * Puts the active combo (搭配) on the canvas as a new group of nodes: its main model loader,
+ * Puts a combo (搭配) on the canvas as a new group of nodes: its main model loader,
  * its LoRAs in the LoRA node it chose (lora_nodes.js: ComfyUI's own chain, or rgthree's / Easy-Use's
- * when installed; else ComfyUI's own, and it says so) and a positive and a negative prompt node (the positive holds the combo's
- * prompt, the negative the common negative starter card), wired together. From a button the
+ * when installed; else ComfyUI's own, and it says so) at the strengths it keeps and a positive and a negative prompt node (the
+ * positive holds the combo's prompt, the negative its own or the common negative starter card), wired together. From a button the
  * group follows the pointer until a click, and Esc takes it off again; a card dropped on the
  * canvas builds it where it was dropped. Nothing already on the canvas changes, except that a
  * UNet combo's prompt nodes take the canvas's CLIP loader when there is exactly one. A combo with
@@ -14,6 +14,7 @@ import { translate as t } from './locales.js';
 import { recordCanvasStep } from './canvas_history.js';
 import { PROMPT_PRESETS } from './prompt_composition.js';
 import { anomalousAlert } from './ui_dialog.js';
+import { partsOf } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
 import { buildStructure } from './combo_structure.js';
 import { chainLoras, isInstalled, loraNodeKind } from './lora_nodes.js';
@@ -134,17 +135,22 @@ function placeStructure(owner, data, position) {
     placed();
 }
 
-/** Builds the combo as a new group of nodes: at `position` (canvas coordinates), or following the pointer. */
+/** Puts the combo open in the editor down; `slotValues`: what its slots hold for this once. */
 export function sendNotebookToCanvas(position = null, slotValues = null) {
     if (!this.currentNotebook) return;
     const data = this.currentNotebook.data || {};
+    placeCombo(this, slotValues ? { ...data, values: slotValues } : data, position);
+}
+
+/** Builds combo `data` as a new group of nodes: at `position` (canvas coordinates), or following the pointer. `owner` is the browser. */
+export function placeCombo(owner, data, position = null) {
     if (data.kind === STRUCTURED) {
-        placeStructure(this, slotValues ? { ...data, values: slotValues } : data, position);
+        placeStructure(owner, data, position);
         return;
     }
     if (!data.mainModel && data.promptEn && !data.loras?.length) {
         const type = 'CLIPTextEncode';
-        placeStructure(this, {
+        placeStructure(owner, {
             structure: { nodes: [{ key: 'prompt', type, pos: [0, 0], widgets: [['text', data.promptEn]] }],
                 links: [], slots: [] }, values: {},
         }, position);
@@ -165,12 +171,12 @@ export function sendNotebookToCanvas(position = null, slotValues = null) {
     const isUnet = isUnetModel(data.mainModel);
 
     const loader = add(isUnet ? 'UNETLoader' : 'CheckpointLoaderSimple', 0, 0);
-    this.setWidgetValuePath(loader, modelPath(data.mainModel));
+    owner.setWidgetValuePath(loader, modelPath(data.mainModel));
     const wanted = loraNodeKind(data.loraNode);
     const kind = isInstalled(wanted) ? wanted : loraNodeKind('core');
     const chained = chainLoras(kind, {
-        add, source: loader, clipSlot: isUnet ? null : 1, loras: (data.loras || []).map(modelPath), relX: STEP_X, step: STEP_X,
-        setPath: (node, path) => this.setWidgetValuePath(node, path),
+        add, source: loader, clipSlot: isUnet ? null : 1, loras: partsOf(data).loras, relX: STEP_X, step: STEP_X,
+        setPath: (node, path) => owner.setWidgetValuePath(node, path),
     });
     const { last, clipSlot } = chained;
     const relX = chained.relX + Math.max(STEP_X, (last.size?.[0] || 0) + 50); // a Power Lora Loader is wider than the step
@@ -184,7 +190,7 @@ export function sendNotebookToCanvas(position = null, slotValues = null) {
     };
     const prompts = [
         promptNode('CLIP Text Encode (Positive)', String(data.promptEn || ''), 0),
-        promptNode('CLIP Text Encode (Negative)', NEGATIVE_PROMPT, 250),
+        promptNode('CLIP Text Encode (Negative)', data.promptNegative || NEGATIVE_PROMPT, 250),
     ];
     let clip = clipSlot === null ? null : { node: last, slot: clipSlot };
     if (!clip) {
@@ -199,11 +205,11 @@ export function sendNotebookToCanvas(position = null, slotValues = null) {
         if (notes.some(Boolean)) void anomalousAlert(notes.filter(Boolean).join('\n\n'));
     };
     if (!position) {
-        followPointer(this, groupNodes, placed); // first, so closing does not log the group yet
-        this.close();
+        followPointer(owner, groupNodes, placed); // first, so closing does not log the group yet
+        owner.close();
         return;
     }
-    this.close();
+    owner.close();
     groupNodes.forEach(item => { item.node.pos = [position[0] + item.relX, position[1] + item.relY]; });
     app.graph.setDirtyCanvas?.(true, true);
     placed();

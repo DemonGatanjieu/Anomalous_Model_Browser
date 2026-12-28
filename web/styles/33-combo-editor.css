@@ -1,5 +1,5 @@
-/* A combo's editor (ui_notebook_editor.js) under the page's bar: the models as cards and the prompt beside them, one
-   above the other where it is narrow. One place scrolls, the editor itself. */
+/* A combo's editor (ui_notebook_editor.js) under the page's bar: its picture on the left; what it is of, the note, the prompt
+   and the models as cards on the right, one above the other where it is narrow. One place scrolls, the editor itself. */
 .anomalous-combo-container > .anomalous-nb-header { flex-wrap: wrap; }
 
 .amb-combo-title { display: flex; flex: 1 1 220px; align-items: center; gap: 8px; min-width: 0; }
@@ -16,10 +16,53 @@
 
 .anomalous-nb-editor { container: anomalous-combo / inline-size; scrollbar-width: thin; }
 .anomalous-nb-editor > [role="alert"] { margin: 0 0 10px; color: var(--amb-danger-text); font-size: 13px; }
-.amb-combo-columns { display: grid; gap: 22px 26px; min-width: 0; }
-.amb-combo-column { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.amb-combo-columns { display: grid; gap: 22px 28px; min-width: 0; }
+.amb-combo-column { display: grid; align-content: start; gap: 22px; min-width: 0; }
+@container anomalous-combo (width >= 460px) {
+    .amb-combo-columns { grid-template-columns: minmax(150px, 30%) minmax(0, 1fr); align-items: start; }
+}
 @container anomalous-combo (width >= 780px) {
-    .amb-combo-columns:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .amb-combo-columns { grid-template-columns: minmax(240px, 27%) minmax(0, 1fr); align-items: start; }
+}
+
+/* Its picture, and the pictures made with it (ui_combo_side.js). */
+.amb-combo-side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
+.amb-combo-side-cover { position: relative; width: 100%; max-width: 420px; }
+@container anomalous-combo (width < 460px) { .amb-combo-side-cover { max-width: 220px; } }
+.amb-combo-side-picture {
+    display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; border: 0; border-radius: 16px;
+    background: var(--amb-rv-card); color: inherit; font: inherit; cursor: zoom-in;
+}
+.amb-combo-side-picture:disabled { cursor: default; }
+.amb-combo-side-picture:focus-visible, .amb-combo-side-change:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 2px; }
+.amb-combo-side-picture :is(img, video), .amb-combo-side-picture .anomalous-cover-clip { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 18%; }
+.amb-combo-side-picture.is-pose { background: #000; }
+.amb-combo-side-picture.is-pose img { object-fit: contain; }
+.amb-combo-side-change {
+    position: absolute; right: 10px; bottom: 10px; padding: 6px 14px; border: 0; border-radius: 999px; background: rgb(10 12 18 / .72);
+    color: #fff; font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.amb-combo-side-change:hover { background: rgb(10 12 18 / .92); }
+.amb-combo-side-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-width: 420px; }
+.amb-combo-side-grid > .anomalous-ai-pics-tile { aspect-ratio: 4 / 5; border: 0; border-radius: 9px; }
+
+/* What it is of, and the note. */
+.amb-combo-about { display: grid; gap: 10px; min-width: 0; }
+.amb-combo-about-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.amb-combo-about-label { margin-inline-end: 6px; color: var(--amb-text-muted); font-size: 13px; }
+.amb-combo-about-kind {
+    height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--amb-text-soft);
+    font: inherit; font-size: 13px; cursor: pointer;
+}
+.amb-combo-about-kind:hover { background: rgba(var(--amb-ink-rgb), .07); color: var(--amb-text-main); }
+.amb-combo-about-kind[aria-checked="true"] { background: var(--amb-current-bg); color: var(--amb-current-text); font-weight: 600; }
+.amb-combo-about-kind:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-nb-textarea.amb-combo-note { field-sizing: content; box-sizing: border-box; width: 100%; min-height: 58px; max-height: none; resize: none; overflow: hidden; } /* scroll-clip: none */
+.amb-combo-strength { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.amb-combo-strength > label { display: flex; align-items: center; gap: 6px; color: var(--amb-text-soft); font-size: 12.5px; }
+.amb-combo-strength input {
+    width: 66px; padding: 4px 6px; border: 1px solid var(--amb-border-strong); border-radius: 7px; background: var(--amb-bg-input, transparent);
+    color: var(--amb-text-main); font: inherit; font-variant-numeric: tabular-nums;
 }
 
 .amb-combo-part { display: grid; align-content: start; gap: 10px; min-width: 0; }
@@ -41,7 +84,6 @@
 }
 .amb-combo-item.is-pickable { cursor: pointer; }
 .amb-combo-item.is-pickable:hover { background: color-mix(in srgb, var(--amb-rv-card) 96%, var(--amb-text-main)); }
-.amb-combo-item.is-source.is-pickable { cursor: zoom-in; }
 .amb-combo-thumb {
     display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 9px;
     background: rgba(var(--amb-ink-rgb), .06);
@@ -83,7 +125,7 @@
 /* The prompt side: the Prompts page's boxes (21-prompt-studio.css), as tall as their words. */
 .amb-combo-boxes { display: grid; gap: 10px; min-width: 0; }
 .amb-combo-boxes > .anomalous-ps-box { min-width: 0; }
-.amb-combo-boxes > .anomalous-ps-box.is-positive { min-height: 190px; }
+.amb-combo-boxes > .anomalous-ps-box.is-positive { min-height: 120px; }
 
 /* What a node group needs and is made of. */
 .amb-combo-wire { margin: 0; color: var(--amb-warn-text); font-size: 13px; }

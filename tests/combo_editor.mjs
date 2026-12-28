@@ -1,6 +1,7 @@
 // A combo's editor as it runs (ui_notebook_editor.js and what it is made of): a word pack put in from a model's card and
 // taken out, a LoRA taken out and put back, several added in one go, a main model of another base, a missing model, the
-// prompt's Undo, words typed and not entered kept, a node group's model changed for this placing only.
+// prompt's Undo, words typed and not entered kept, a node group's model changed for this placing only; what the card is of,
+// its note and a LoRA's strength.
 import assert from 'node:assert/strict';
 import { buttonNamed, fire, installPage, recordingFetch, settle } from './fake_page/dom.mjs';
 
@@ -61,6 +62,23 @@ assert.deepEqual(labels(), [t('mainModel'), 'LoRA 1', 'LoRA 2']);
 const missing = name => !card(name).querySelector('.amb-combo-item-missing').hidden;
 assert.ok(missing('gone'), 'a model this computer lacks says so');
 assert.ok(!missing('城堡') && !missing('墨线'), 'one it has says nothing');
+
+// What it is of, said in one press; the note and the strength go into the file as they are written.
+const kinds = () => owner.nbEditor.querySelectorAll('.amb-combo-about-kind').map(kind => kind.getAttribute('aria-checked'));
+assert.deepEqual(kinds(), ['false', 'false', 'false', 'false'], 'one never sorted has none marked');
+await press(owner.nbEditor.querySelector('.amb-combo-about-kinds'), t('comboKind_scene'));
+assert.deepEqual([data.about, ...kinds()], ['scene', 'false', 'false', 'true', 'false']);
+const note = owner.nbEditor.querySelector('.amb-combo-note');
+note.value = '下雨的山村';
+fire(note, 'input');
+assert.equal(data.note, '下雨的山村');
+const strength = card('墨线').querySelector('input');
+assert.equal(strength.value, '1');
+Object.assign(strength, { value: '0.65', valueAsNumber: 0.65 }); // the fake page has no numbers of its own
+fire(strength, 'input'); await wait();
+assert.equal(data.loras[0].strength, 0.65);
+assert.equal(data.loras[1].strength, undefined, 'the other as it was');
+assert.equal(data.promptEn, 'a village, rain');
 
 // A word pack from the card: into the prompt, then out again.
 assert.equal(packs('墨线')[0].getAttribute('aria-pressed'), 'false');

@@ -467,7 +467,9 @@
   this computer only; it keeps nothing, the page saves the recipe (`tests/test_workflow_import.py`).
 - `api/parameters.py` owns Parameter Notebook persistence and lookup.
 - `api/notebooks.py` owns combo (搭配, formerly Prompt Note) persistence and recoverable legacy copying, and
-  gives Current node a combo's nodes of a type, read only.
+  gives Current node a combo's nodes of a type, read only. `save_notebook` with an `action` changes one thing of a file without
+  sending the rest: `rename`, `file` (`about`: character, style, scene or other; `cover_image`, an output picture, or `cover_data`,
+  a small picture of the user's), `new` (never over a file there is), `keep` (from a picture).
 - `api/material_schema.py`, `api/material_assets.py`, and `api/material_store.py`
   own curated material shaping, private assets, persistence/cache, search and
   lifecycle; `api/materials.py` owns HTTP mapping and compatibility entry points.

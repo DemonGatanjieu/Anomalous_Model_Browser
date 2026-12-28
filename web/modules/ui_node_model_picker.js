@@ -467,7 +467,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
                         anchorNode,
                         direction,
                         kind,
-                        loras: chosen,
+                        loras: chosen.map(path => ({ path })),
                         textEncoder: trained.some(Boolean),
                         setPath: (item, path) => {
                             const loraWidget = findModelComboWidget(item);

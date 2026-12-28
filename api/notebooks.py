@@ -220,7 +220,10 @@ def _note_filename(value):
     return filename
 
 
-_CONTROL_TYPE = re.compile(r"controlnet|t2iadapter|lllite", re.IGNORECASE)
+# What a combo is a card of, as the user filed it (web/modules/combo_cards.js); one never filed says nothing.
+ABOUTS = ("character", "style", "scene", "other")
+NOTE_SHOWN = 160
+_OWN_COVER = re.compile(r"data:image/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]{1,600000}")  # a picture of the user's, made small by the page
 _POSE_PICTURE = ("amb_pose_", "amb_depth_")  # what the control library rendered into the input folder (pose_render.py)
 
 
@@ -236,26 +239,13 @@ def _pose_picture(structure):
     return ""
 
 
-def _combo_kind(structure, refs, main, lora_count):
-    """What the Combos page files a combo under, from what it holds, the first that fits: a skeleton from the
-    control library, a depth map of it or other control nodes, a main model, LoRAs alone, else other (a prompt)."""
-    if structure is not None:
-        picture = _pose_picture(structure).replace("\\", "/").rsplit("/", 1)[-1]
-        if picture:
-            return "control" if picture.startswith("amb_depth_") else "pose"
-        types = [node.get("type") for node in structure.get("nodes") or [] if isinstance(node, dict)]
-        if any(isinstance(kind, str) and _CONTROL_TYPE.search(kind) for kind in types) \
-                or any(folder in ("controlnet", "model_patches") for folder, _ in refs):
-            return "control"
-    if main:
-        return "main"
-    return "lora" if lora_count else "other"
-
-
 def _card(note):
     data = note["data"]
     structure = data.get("structure")
-    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image") if key in data}
+    info = {key: data[key] for key in ("kind", "timestamp", "tags", "source_image", "cover_image", "cover_data") if data.get(key)}
+    info["about"] = data["about"] if data.get("about") in ABOUTS else ""
+    if isinstance(data.get("note"), str) and data["note"].strip():
+        info["note"] = data["note"].strip().splitlines()[0][:NOTE_SHOWN]
     def model_label(model):
         if not isinstance(model, dict):
             return str(model or "")
@@ -280,7 +270,7 @@ def _card(note):
                     name = node.get("title") or node.get("name") or node.get("type")
                     if isinstance(name, str):
                         nodes[name] = nodes.get(name, 0) + 1
-        info.update(combo_kind=_combo_kind(structure, refs, main, info["lora_count"]), pose_image=_pose_picture(structure))
+        info["pose_image"] = _pose_picture(structure)
         info.update(models=models[:3], more_models=len(models) > 3, nodes=list(nodes.items()),
                     open_inputs=len(structure.get("open") or []),
                     cover=main_cover or next((v for v in covers.values() if v), ""),
@@ -300,7 +290,6 @@ def _card(note):
                     main_meta={k: metadata[k] for k in ("name", "custom_name", "version_name") if metadata.get(k)})
         info.update(model=model_label(model), cover=model.get("preview_url", "") if isinstance(model, dict) else "",
                     lora_count=len(data.get("loras") or []), prompt=str(data.get("promptEn") or ""))
-        info.update(combo_kind=_combo_kind(None, info["model_refs"], main[1], info["lora_count"]))
     return {"filename": note["filename"], "name": note["name"], "card": info}
 
 
@@ -410,7 +399,7 @@ def _combos_of_type(node_type, compat=False):
     for note in _list_notebooks():
         nodes = _combo_nodes(note["data"], node_type, compat)
         if nodes:
-            found.append({"name": note["name"], "filename": note["filename"], "image": note["data"].get("source_image"), "nodes": nodes,
+            found.append({"name": note["name"], "filename": note["filename"], "image": note["data"].get("cover_image") or note["data"].get("source_image"), "nodes": nodes,
                           "timestamp": os.path.getmtime(resolve_within(directory, note["filename"]))})
     return found
 
@@ -435,25 +424,18 @@ def _save_notebook(filename, data):
         _forget_entry(filename)
 
 
-def _keep_combo(data, name, selections=()):
-    source = _normalise_source_image(data.get("source_image"))
-    if not source:
-        raise ValueError("Missing source image")
+def _new_combo(data, name):
+    """Writes `data` as a combo of its own, under a name none has yet."""
     stem = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", name).strip(" .") or "Combo"
     if re.fullmatch(r"(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\..*)?", stem, re.I):
         stem = "_" + stem
     with _notebooks_lock:
-        existing = combo_for_image(source)
-        if existing:
-            return {**existing, "existed": True}
-        if selections:
-            apply_combo_selections(data, source, selections)
         directory = get_notebooks_dir()
         for n in count(1):
             title = stem if n == 1 else f"{stem} {n}"
             filename = title + ".json"
             try:
-                atomic_write_json(os.path.join(directory, filename), {**data, "source_image": source, "name": title},
+                atomic_write_json(os.path.join(directory, filename), {**data, "name": title},
                                   MAX_NOTEBOOK_BYTES, create_only=True)
             except FileExistsError:
                 continue
@@ -461,27 +443,75 @@ def _keep_combo(data, name, selections=()):
             return {"name": title, "filename": filename, "existed": False}
 
 
-def _rename_combo(filename, name):
+def _keep_combo(data, name, selections=()):
+    source = _normalise_source_image(data.get("source_image"))
+    if not source:
+        raise ValueError("Missing source image")
+    with _notebooks_lock:
+        existing = combo_for_image(source)
+        if existing:
+            return {**existing, "existed": True}
+        if selections:
+            apply_combo_selections(data, source, selections)
+        return _new_combo({**data, "source_image": source}, name)
+
+
+def _change_combo(filename, **changes):
     with _notebooks_lock:
         note = _get_note(filename)
-        _save_notebook(filename, {**note["data"], "name": name})
+        _save_notebook(filename, {**note["data"], **changes})
+
+
+def _combo_name(payload):
+    name = payload.get("name")
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100:
+        raise ValueError("Invalid combo name")
+    return name.strip()
+
+
+def _filed(payload):
+    """What the Combos page changes on a card without opening it: what it is a card of, its cover (a picture of output, or one of
+    the user's own as a data URL)."""
+    changes = {}
+    if "about" in payload:
+        if payload["about"] not in ABOUTS:
+            raise ValueError("Invalid combo kind")
+        changes["about"] = payload["about"]
+    if "cover_image" in payload:
+        changes["cover_image"] = _normalise_source_image(payload["cover_image"])
+        if not changes["cover_image"]:
+            raise ValueError("Invalid cover")
+        changes["cover_data"] = ""
+    elif "cover_data" in payload:
+        if not isinstance(payload["cover_data"], str) or not _OWN_COVER.fullmatch(payload["cover_data"]):
+            raise ValueError("Invalid cover")
+        changes.update(cover_data=payload["cover_data"], cover_image=None)
+    if not changes:
+        raise ValueError("Nothing to change")
+    return changes
 
 
 async def api_save_notebook(request):
     try:
         payload = await request.json()
         action = payload.get("action")
-        if action in ("keep", "rename"):
-            name = payload.get("name")
-            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100:
-                raise ValueError("Invalid combo name")
-            if action == "rename":
-                await asyncio.to_thread(_rename_combo, _note_filename(payload.get("filename")), name.strip())
-                return web.json_response({"status": "success", "name": name.strip()})
+        if action == "rename":
+            name = _combo_name(payload)
+            await asyncio.to_thread(_change_combo, _note_filename(payload.get("filename")), name=name)
+            return web.json_response({"status": "success", "name": name})
+        if action == "file":
+            await asyncio.to_thread(_change_combo, _note_filename(payload.get("filename")), **_filed(payload))
+            return web.json_response({"status": "success"})
+        if action == "new":
+            if not isinstance(payload.get("data"), dict):
+                raise ValueError("Invalid notebook")
+            result = await asyncio.to_thread(_new_combo, payload["data"], _combo_name(payload))
+            return web.json_response({"status": "success", **result})
+        if action == "keep":
             selections = payload.get("output_selections", [])
             if not isinstance(selections, list):
                 raise ValueError("Invalid selections")
-            result = await asyncio.to_thread(_keep_combo, payload.get("data"), name.strip(), selections)
+            result = await asyncio.to_thread(_keep_combo, payload.get("data"), _combo_name(payload), selections)
             return web.json_response({"status": "success", **result})
         if action is not None:
             raise ValueError("Unknown notebook action")

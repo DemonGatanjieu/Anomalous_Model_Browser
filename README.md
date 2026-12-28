@@ -77,7 +77,7 @@ Prompts become tags: press to weigh them, drag to reorder, type in your own lang
 
 #### What works is kept, and easy to find again
 - **Workflows**: keep one with its pictures and settings. **Compare** draws from the same seed, so you see which change did what.
-- **Combos**: a model, its LoRAs and a prompt as one card; put it on any canvas, already wired.
+- **Combos**: a character, a style or a scene as one card, with its words, LoRAs and strengths; pick one of each and draw, or put them on the canvas already wired.
 - **Saves**: keep the canvas as it is now, try something else, jump back with one press.
 
 <p align="center"><img src="docs/images/en-workflows.webp" width="820" alt="Saved workflows as cards with their pictures"></p>
@@ -175,7 +175,7 @@ git clone https://github.com/DemonGatanjieu/Anomalous_Model_Browser.git
 
 #### 调好的东西留得住，找得到
 - **工作流**：连图带参数一起存。**比一比** 用同一个种子画，看得出是哪处改动起了作用。
-- **搭配**：模型、LoRA、提示词存成一张卡，放到哪张画布上都是接好线的。
+- **搭配**：角色、画风、场景各存成一张卡（词、LoRA 和强度都在里面），各挑一张，按一下就画，或者接好线放到画布上。
 - **存档**：先把现在的画布存一下，放心去试别的，点一下就回来。
 
 <p align="center"><img src="docs/images/workflows.webp" width="820" alt="存下的工作流，一张张带图的卡片"></p>

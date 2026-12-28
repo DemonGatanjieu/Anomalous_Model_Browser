@@ -28,7 +28,7 @@ import { exerciseCards } from '../tests/ui_smoke/cards.mjs';
 import { exercisePackReader } from '../tests/ui_smoke/pack_reader.mjs';
 import { exerciseWorkflowCompare } from '../tests/ui_smoke/workflow_compare.mjs';
 import { exerciseComfyWorkflows } from '../tests/ui_smoke/comfy_workflows.mjs';
-import { exerciseWorkflowPage } from '../tests/ui_smoke/workflow_page.mjs';
+import { exerciseWorkflowPage, exerciseComboCards } from '../tests/ui_smoke/workflow_page.mjs';
 import { exerciseGalleryVeils, exerciseModelVeils, exerciseScanWall } from '../tests/ui_smoke/veils.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -484,8 +484,7 @@ async function exercise(page, origin, plugin, state) {
     await step('settings/key/reload', () => afterReload(true));
     await step('settings/key/clear', () => setKey(''));
     await step('settings/key/cleared-after-reload', () => afterReload(false));
-    // Before the narrow window (Prompts comes beside it by itself) and the steps that change the canvas (it loads the page anew).
-    await step('canvas/job-sheet', async () => { await page.reload({waitUntil:'domcontentloaded'}); await ready(); await exerciseJobSheet(page, { check }); });
+    await step('canvas/job-sheet', async () => { await page.reload({waitUntil:'domcontentloaded'}); await ready(); await exerciseJobSheet(page, { check }); }); // before the narrow window (Prompts comes beside it) and the steps that change the canvas
     await step('narrow/home', async () => { await page.setViewportSize({width:640,height:820}); await rail('#anomalous-home-btn'); await check('#anomalous-home-panel'); });
     await step('poses/edit-save-drop-undo', () => exercisePoses(page, { shell, check }));
     await step('poses/parts-new-from-canvas', () => exercisePoseParts(page, { shell, check }));
@@ -499,6 +498,7 @@ async function exercise(page, origin, plugin, state) {
     await step('poses/verified-auto-wire', () => exerciseWiring(page, shell, origin));
     await step('canvas/tab', () => exerciseTab(page, { check }, plugin));
     await step('ai/pack-reader', () => exercisePackReader(page, { rail, check }, plugin, origin));
+    await step('workflows/combos', () => exerciseComboCards(page, { check }));
     await step('workflows/page', () => exerciseWorkflowPage(page, { shell, check })); // these three last: they leave canvases a reload would ask about
     await step('workflows/comfy', () => exerciseComfyWorkflows(page, { rail, check }, plugin));
     await step('workflows/compare', () => exerciseWorkflowCompare(page, { shell, check }));

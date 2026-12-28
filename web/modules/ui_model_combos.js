@@ -8,7 +8,7 @@ import { translate as t } from './locales.js';
 import { text } from './ui_dom.js';
 import { modelPlace } from './model_location.js';
 import { getCombo } from './image_keep.js';
-import { comboCover } from './ui_combos.js';
+import { comboCover } from './ui_combo_cover.js';
 import { paintModelName } from './ui_model_name_switch.js';
 
 function button(parent, label, action) {

@@ -15,11 +15,11 @@ import { categorizePromptSnippet, promptTitle } from './prompt_composition.js';
 import { jsonResponse } from './ui_dom.js';
 import { readDetached } from './detached_graph.js';
 
-const MAIN_TYPES = ['checkpoints', 'unet', 'diffusion_models'];
+export const MAIN_TYPES = ['checkpoints', 'unet', 'diffusion_models'];
 // Tags nearly every picture has: a combo's name skips them so two combos read apart.
 const COMMON_TAG = /^(?:\d+\s*(?:girls?|boys?|others?)|solo|solo focus|looking at viewer|simple background|white background|smile|blush|open mouth|upper body|full body|cowboy shot)$/i;
 // The combo editor lists models without a base model under this value (notebook_canvas.js).
-const UNLABELED_BASE_MODEL = '__unlabeled__';
+export const UNLABELED_BASE_MODEL = '__unlabeled__';
 
 const post = (url, body) => fetch(url, {
     method: 'POST',
@@ -41,7 +41,7 @@ export async function loadKeptImages(signal, image, kind) {
 const fileStem = name => String(name || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
 
 /** What the image's workflow uses (extractRecipeMetadata) and a name: its prompt's first tags, else the file's. */
-async function readImage(sourceImage) {
+export async function readImage(sourceImage) {
     const info = await jsonResponse(await post('/anomalous/inspect_image_material', { source_image: sourceImage }), 'read image workflow');
     const metadata = readDetached(info.workflow, graph => extractRecipeMetadata(graph, info.resolved_prompt_texts));
     const name = promptTitle(metadata.promptPositive[0]) || fileStem(sourceImage?.filename);
@@ -62,7 +62,7 @@ export function comboTitle({ prompt = '', mainModel = null, loras = [], fallback
 }
 
 /** { path → this computer's model } for the paths found among `types`. */
-async function localModels(paths, types) {
+export async function localModels(paths, types) {
     if (!paths.length) return {};
     const response = await post('/anomalous/resolve_paths_to_previews', { paths, folder_types: types });
     const { models = {} } = await jsonResponse(response, 'look up models');
@@ -130,6 +130,12 @@ export async function keepImageAsCombo(sourceImage, { name = '', outputSelection
     return keepSimpleCombo(sourceImage, image, prompt, name);
 }
 
+/** `model` as a combo keeps it, as strong as the picture had it (`lora`: an entry of extractRecipeMetadata's). */
+export function withStrength(model, { strength_model: strength, strength_clip: clip }) {
+    const numbers = Object.entries({ strength, clip }).filter(([, value]) => typeof value === 'number' && Number.isFinite(value));
+    return { ...model, ...Object.fromEntries(numbers) };
+}
+
 /** The older kind of combo: the image's main model, LoRAs and positive prompt. */
 async function keepSimpleCombo(sourceImage, image, prompt, name) {
     const main = image.metadata.baseModel || '';
@@ -139,7 +145,7 @@ async function keepSimpleCombo(sourceImage, image, prompt, name) {
         localModels(loraPaths, ['loras']),
     ]);
     const mainModel = mains[main] || null;
-    const localLoras = loraPaths.filter(path => loras[path]).map(path => loras[path]);
+    const localLoras = loraPaths.filter(path => loras[path]).map(path => withStrength(loras[path], image.metadata.loras.find(lora => lora.name === path)));
     const saved = await saveCombo({
         baseModel: mainModel ? String(mainModel.metadata?.baseModel || '').trim() || UNLABELED_BASE_MODEL : '',
         mainModel,
@@ -150,6 +156,16 @@ async function keepSimpleCombo(sourceImage, image, prompt, name) {
     }, name || comboTitle({ prompt, mainModel, loras: localLoras, fallback: image.name }));
     const missing = [...(main && !mainModel ? [main] : []), ...loraPaths.filter(path => !loras[path])];
     return { ...saved, missing };
+}
+
+/** Files the combo in `filename` without opening it: `about`, what it is a card of, or its cover (notebooks.py _filed). */
+export async function fileCombo(filename, change) {
+    await jsonResponse(await post('/anomalous/save_notebook', { action: 'file', filename, ...change }), 'file combo');
+}
+
+/** Saves `data` as a new combo named `name`, or the nearest free one. Returns { filename, name }. */
+export async function saveNewCombo(name, data) {
+    return jsonResponse(await post('/anomalous/save_notebook', { action: 'new', name, data }), 'save combo');
 }
 
 /** Gives the combo kept in `filename` the name `name` (its file keeps its name). Returns the name. */

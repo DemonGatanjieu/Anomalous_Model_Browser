@@ -17,7 +17,6 @@ import { anomalousAlert, anomalousPrompt } from './ui_dialog.js';
 import { typeLabel } from './ui_model_types.js';
 import { comboCard, comboPart, modelCard } from './ui_combo_card.js';
 import { overlay, pickComboModel } from './ui_combo_dialog.js';
-import { sourceCard } from './ui_combo_head.js';
 import { fillCover, ingredientName, inputRole, modelPath, samePath, shortType } from './ui_combo_recipe.js';
 import { WORD_PACK_FOLDERS } from './lora_words_data.js';
 import { modelIndex, modelInFolder, valueLabel } from './model_names.js';
@@ -210,11 +209,11 @@ export async function saveSelectionAsCombo(owner, nodes = null, { name: wanted =
 }
 
 /**
- * The editor of a combo with a structure, in `columns`: its models in the order they flow and what the structure needs,
- * its prompts beside them. `words` (ui_combo_words.js) puts a model's packs on its card, `promptsOf(boxes)` makes the
+ * The editor of a combo with a structure, at the end of `host`: what the structure needs, its
+ * prompts, its models in the order they flow. `words` (ui_combo_words.js) puts a model's packs on its card, `promptsOf(boxes)` makes the
  * prompt side (ui_combo_prompts.js). A model changed here is for this placing only until it is saved.
  */
-export function renderStructuredCombo(owner, columns, note, { words, promptsOf }) {
+export function renderStructuredCombo(owner, host, note, { words, promptsOf }) {
     const data = note.data;
     data.values ||= {};
     data.covers ||= {};
@@ -282,7 +281,7 @@ export function renderStructuredCombo(owner, columns, note, { words, promptsOf }
             swap && keep,
         ].filter(Boolean);
         const card = isNone(value)
-            ? comboCard({ label, name: el('span', 'amb-combo-item-name', t('comboSlotEmpty')), lines, actions, cover: thumb => fillCover(thumb, '', null, shortType(slot.folder)) })
+            ? comboCard({ label, name: el('span', 'amb-combo-item-name', t('comboSlotEmpty')), lines, actions, cover: thumb => fillCover(thumb, '', shortType(slot.folder)) })
             : modelCard({ label, value, folder: slot.folder, cover: swap ? swap.cover : data.covers[slot.id], lines, actions });
         card.dataset.slot = slot.id;
         return card;
@@ -320,19 +319,15 @@ export function renderStructuredCombo(owner, columns, note, { words, promptsOf }
     const packs = [...new Set(structure.nodes.map(item => item.pack).filter(Boolean))];
     if (packs.length) about.append(el('p', 'anomalous-structure-note is-muted', t('comboStructurePacks', { packs: packs.join(t('listSeparator')) })));
 
-    const left = el('div', 'amb-combo-column');
-    const cards = [sourceCard(owner, data), ...models.map(drawModel)].filter(Boolean);
-    left.append(...notes);
-    if (cards.length) {
-        const grid = el('div', 'amb-combo-items');
-        grid.append(...cards);
-        left.append(comboPart('is-models', t('comboGroupModels'), models.length, [], grid));
-    }
-    left.append(about);
-    columns.append(left);
     owner.comboPrompts = promptsOf(texts.map(slot => ({ role: slot.role || '', name: isDefaultLabel(slot) ? '' : slot.label,
         read: () => String(data.values[slot.id] ?? ''), write: (value) => { data.values[slot.id] = value; } })));
-    if (owner.comboPrompts) columns.append(owner.comboPrompts.element);
+    host.append(...notes, ...(owner.comboPrompts ? [owner.comboPrompts.element] : []));
+    if (models.length) {
+        const grid = el('div', 'amb-combo-items');
+        grid.append(...models.map(drawModel));
+        host.append(comboPart('is-models', t('comboGroupModels'), models.length, [], grid));
+    }
+    host.append(about);
     void words.look();
 }
 
@@ -383,14 +378,10 @@ export async function chooseNewCombo(owner, newDefault) {
 export function structuredComboMeta(data) {
     const slots = data.structure?.slots || [];
     const models = slots.filter(slot => slot.kind === 'model' && !isNone(data.values?.[slot.id]));
-    const main = models.find(slot => ['checkpoints', 'diffusion_models', 'unet'].includes(slot.folder));
     const text = slots.find(slot => slot.kind === 'text' && String(data.values?.[slot.id] || '').trim());
-    const open = (data.structure?.open || []).length;
     return {
-        cover: data.covers?.[main?.id] || Object.values(data.covers || {}).find(Boolean) || '',
         // Without models the card names its nodes.
         meta: models.length ? models.slice(0, 3).map(slot => valueLabel(null, data.values[slot.id])).join(' · ') + (models.length > 3 ? ' …' : '') : structureSummary(data.structure) || t('comboNoModel'),
         prompt: text ? String(data.values[text.id]).trim() : '',
-        hint: open ? t('comboOpenInputsCount', { count: open }) : '',
     };
 }

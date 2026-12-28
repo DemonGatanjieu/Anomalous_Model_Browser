@@ -61,7 +61,7 @@ class KeptImagesTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((self.notebooks / "Cloud.json").read_bytes(), b'{"name":"Original"}')
             filename = saves[0]["filename"]
             notebooks._save_notebook(filename, {**data, "values": [False, 0, -1]})
-            notebooks._rename_combo(filename, "New")
+            notebooks._change_combo(filename, name="New")
             self.assertEqual(notebooks._get_note(filename)["data"]["values"], [False, 0, -1])
             self.assertEqual(notebooks.combo_for_image(IMAGE)["name"], "New")
         response = await notebooks.api_get_notebooks(SimpleNamespace(query={"filename": "../x.json"}))
