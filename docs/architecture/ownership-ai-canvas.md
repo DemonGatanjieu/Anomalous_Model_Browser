@@ -319,7 +319,8 @@
   into the window's language: `web/modules/detail_intro.js` (`tests/detail_intro.mjs`) keeps the fold and picks the
   language, `api/description_translation.py` translates it paragraph by paragraph through
   `translation_routes.translate_chain` (DeepL with a key, Google, MyMemory; long pieces cut smaller) and keeps the
-  answer in user/anomalous/translations by the text's hash, never beside the models (`tests/test_description_translation.py`).
+  answer in user/anomalous/translations by the text's hash (the newest 2,000), never beside the models
+  (`tests/test_description_translation.py`). A workflow's prompts go the same way, by the provider chosen on the Prompts page.
 - A video cover in a model's details starts by itself and with sound unless turned off in Settings → Look & Interaction:
   `web/modules/detail_video_prefs.js` (`tests/detail_video_prefs.mjs`) keeps the two switches in localStorage, on by
   default, and sets up the details' player from them; it rests while it cannot be seen (`ui_video_rest.js`).

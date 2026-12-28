@@ -96,6 +96,12 @@ def _used_nodes(workflow):
     return nodes
 
 
+def own_id(workflow):
+    """The id ComfyUI gave a workflow and keeps through its saves, or ""; what grew out of it has the same."""
+    value = workflow.get("id") if isinstance(workflow, dict) else None
+    return value if isinstance(value, str) and len(value) <= 64 else ""
+
+
 def _parameter_signature(workflow):
     """Hash node types and parameter values, a subgraph's too, for UI workflows or API prompts."""
     if not isinstance(workflow, dict):

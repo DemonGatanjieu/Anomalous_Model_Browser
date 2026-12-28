@@ -9,3 +9,28 @@
 .anomalous-cover-pick .anomalous-ai-pics-grid { max-height: min(420px, 45vh); overflow-y: auto; clip-path: inset(0); }
 .anomalous-cover-pick-said { color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-cover-pick-said:empty { display: none; }
+/* 换封面 where the cover is: in its card's corner while one points at the cover, and on the cover in the window for its name and cover. */
+.anomalous-wf-recover {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(10, 12, 18, 0.78);
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity .12s;
+}
+.anomalous-wf-cover:hover .anomalous-wf-recover, .anomalous-wf-recover:focus-visible { opacity: 1; }
+.anomalous-wf-recover:hover { background: rgba(10, 12, 18, 0.95); }
+.anomalous-wf-recover:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-wf-list.is-list .anomalous-wf-recover { right: 4px; bottom: 4px; padding: 2px 7px; font-size: 11px; }
+@media (hover: none) { .anomalous-wf-recover { opacity: 1; } }
+.anomalous-wfs-cover.is-press { width: 100%; padding: 0; font: inherit; cursor: pointer; }
+.anomalous-wfs-cover.is-press:is(:hover, :focus-visible) { border-color: var(--amb-link); }
+.anomalous-wfs-cover-change { position: absolute; inset: auto 0 0; padding: 7px 10px; background: rgba(10, 12, 18, 0.72); color: #fff; font-size: 12.5px; text-align: center; }
+.anomalous-wfs-cover.is-press:hover .anomalous-wfs-cover-change { background: rgba(10, 12, 18, 0.9); }
+.anomalous-wfs-cover-side > [hidden] { display: none; }

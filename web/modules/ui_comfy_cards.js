@@ -2,13 +2,15 @@
  * ComfyUI's own workflows among AMB's cards on the Workflows page: cards of the same make marked ComfyUI, each with the
  * newest picture made with its values or a sketch of its nodes, since a name like "Unsaved Workflow (3)" says little. A
  * press shows its details straight from the file (comfy_card.js), the foot opens the very file. One AMB has a card of,
- * of the same name and with the values the card has or had before AMB changed it, is listed once under 全部, and under
- * ComfyUI it opens that card's details. And the switch over the list, 全部 / AMB / ComfyUI, there once ComfyUI has any.
+ * (comfy_twins.js) is listed once under 全部, as that card, which says when ComfyUI's was changed since; under ComfyUI it
+ * opens that card's details, unless it was. And the switch over the list, 全部 / AMB / ComfyUI, there once ComfyUI has any.
  */
 
 import { translate as t } from './locales.js';
 import { assetCardFoot } from './asset_card_foot.js';
 import { cardName, keepAsCard, readComfyPage } from './comfy_card.js';
+import { readCard } from './save_back.js';
+import { pairing } from './comfy_twins.js';
 import { jsonOrNull } from './http_json.js';
 import { modelFileStem } from './model_picker.js';
 import { handWorkflowToAi } from './ui_ai_handoff.js';
@@ -18,8 +20,9 @@ import { button, el } from './ui_dom.js';
 import { paintModelName } from './ui_model_name_switch.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { recipeCoverUrl } from './ui_recipe_cards.js';
-import { changeRecipeCover, ownPictures } from './ui_recipe_cover.js';
+import { coverCorner, ownPictures } from './ui_recipe_cover.js';
 import { showRecipeDetail } from './ui_recipe_detail.js';
+import { editCard } from './ui_recipe_edit.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { appendRecipeCover } from './ui_recipe_media.js';
 
@@ -46,31 +49,18 @@ export function placeSwitch(owner) {
     return group;
 }
 
-/** A workflow's name to compare: without the number of a copy (as api/comfy_workflows.py _bare). */
-const bare = name => cardName(name).replace(/\s*\(\d+\)$/, '').toLowerCase();
-const sameKey = (name, signature) => `${bare(name)}\n${signature}`;
-
-/** AMB's cards by the workflows of ComfyUI's they are: those with its values now before those that had them (`earlier_signatures`), newer before older. */
-function cardsByFile(records) {
-    const cards = new Map();
-    const note = (card, signature) => { if (signature && !cards.has(sameKey(card.data.name, signature))) cards.set(sameKey(card.data.name, signature), card); };
-    for (const card of records) note(card, card.data?.parameter_signature?.value);
-    for (const card of records) card.data?.earlier_signatures?.forEach(signature => note(card, signature));
-    return cards;
-}
-
-/** ComfyUI's workflows that go with the page's search, [{ row, card: AMB's of the same, if any }]; tags and 功能模块 are AMB's own. */
+/** ComfyUI's workflows that go with the page's search, [{ row, card: AMB's of the same, if any, state: how they are one }]; tags and 功能模块 are AMB's own. */
 function found(owner) {
     if (owner.recipeSelectedTags?.size || owner.recipeScopeFilter === 'partial') return [];
     const terms = String(owner.recipeSearchQuery || '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const cards = cardsByFile(owner.recipeRecords || []);
+    const pair = pairing(owner.recipeRecords || []);
     return (owner.comfyFlows || []).filter((row) => {
         const text = `${row.path} ${row.model || ''}`.toLocaleLowerCase();
         return terms.every(term => text.includes(term));
-    }).map(row => ({ row, card: row.signature && cards.get(sameKey(row.name, row.signature)) }));
+    }).map(row => ({ row, ...pair(row) }));
 }
 
-/** What the switch leaves of the page as it is searched now, `cards` AMB's: { place, cards, flows: ComfyUI's, twins: AMB's card → ComfyUI's row of the same }; the switch says how many each has. */
+/** What the switch leaves of the page as it is searched now, `cards` AMB's: { place, cards, flows: ComfyUI's, twins: AMB's card → { row: ComfyUI's of the same, apart: whether one was changed there } }; the switch says how many each has. */
 export function comfyPlaces(owner, cards) {
     const flows = found(owner);
     const others = flows.filter(({ card }) => !cards.includes(card));
@@ -86,7 +76,11 @@ export function comfyPlaces(owner, cards) {
         press.children[1].textContent = count;
         press.setAttribute('aria-pressed', String(press.dataset.place === place));
     }
-    const twins = new Map(flows.filter(({ card }) => card).map(({ row, card }) => [card, row]));
+    const twins = new Map();
+    for (const { row, card, state } of flows) {
+        const known = card && twins.get(card);
+        if (card) twins.set(card, { row: state !== 'apart' || !known ? row : known.row, apart: state === 'apart' || Boolean(known?.apart) });
+    }
     return { place, cards: place === 'comfy' ? [] : cards, flows: place === 'amb' ? [] : place === 'all' ? others : flows, twins };
 }
 
@@ -120,9 +114,10 @@ const pictureOf = (owner, signature) => owner.comfyPictures?.found[signature]?.n
 
 /**
  * What AMB's card `box` of `recipe` does not say itself: a cover, for which stands the newest picture made with its values, as
- * on ComfyUI's; and, when it is ComfyUI's `row` too, the sketch of its nodes, or its settings when they are inside a subgraph.
+ * on ComfyUI's; and, when it is ComfyUI's `row` too (comfyPlaces' twins), the sketch of its nodes, or its settings when they are
+ * inside a subgraph, and that it was changed there since.
  */
-export function fillCard(owner, box, recipe, row = null) {
+export function fillCard(owner, box, recipe, { row = null, apart = false } = {}) {
     let cover = box.querySelector('.anomalous-recipe-thumbnail.is-default-placeholder');
     const put = (node) => { cover.replaceWith(node); cover = node; };
     if (cover) {
@@ -140,14 +135,19 @@ export function fillCard(owner, box, recipe, row = null) {
         box.paintCover();
     }
     if (!row) return;
+    if (apart && !box.querySelector('.anomalous-wf-kind')) {
+        const mark = el('span', 'anomalous-wf-kind is-apart', t('comfyTwinMark'));
+        mark.title = t('comfyTwinMarkTip');
+        box.querySelector('.anomalous-wf-cover').append(mark);
+    }
     const meta = box.querySelector('.anomalous-wf-meta');
     if (!meta.textContent) meta.textContent = metaOf(row);
     const model = box.querySelector('.anomalous-wf-model');
     if (!model.textContent && row.model) paintModelName(model, row.model);
 }
 
-/** The cover of ComfyUI's `row`: { cover, paint }; `paint` puts there the picture known by now, if it is another. */
-function coverOf(owner, { row, card }) {
+/** The cover of ComfyUI's `row`, `corner` in its corner: { cover, paint }; `paint` puts there the picture known by now, if it is another. */
+function coverOf(owner, { row, card }, corner) {
     const cover = el('div', 'anomalous-wf-cover');
     let shown = null;
     const paint = () => {
@@ -158,6 +158,7 @@ function coverOf(owner, { row, card }) {
         cover.replaceChildren(el('span', 'anomalous-wf-kind', 'ComfyUI'));
         if (url || !row.sketch) appendRecipeCover(cover, url, '', row.path);
         else cover.append(sketchOf(row.sketch));
+        cover.append(corner);
     };
     paint();
     return { cover, paint };
@@ -177,11 +178,12 @@ async function run(press, failed, action) {
     }
 }
 
-export function comfyCard(owner, { row, card }, services) {
+export function comfyCard(owner, { row, card: twin, state }, services) {
     const box = el('article', 'anomalous-wf-card is-comfy');
-    const changed = card && card.data.parameter_signature?.value !== row.signature;
-    box.title = row.path + (changed ? `\n${t('comfyFlowChanged', { open: t('recipeOpenCanvas') })}` : '');
-    const { cover, paint } = coverOf(owner, { row, card });
+    const card = state === 'apart' ? null : twin; // changed here since, it is no longer what the card's details show
+    box.title = row.path + (state === 'before' ? `\n${t('comfyFlowChanged', { open: t('recipeOpenCanvas') })}` : '');
+    const own = () => (card ? ownPictures({ filename: card.filename }) : readComfyPage(row.path, row.name).then(({ recipe }) => ownPictures({ fingerprint: recipe.node_signature })));
+    const { cover, paint } = coverOf(owner, { row, card }, coverCorner(owner, { name: row.name, own, card: () => kept(), fresh: !card }));
     box.paintCover = paint;
     box.pictureSignatures = row.signature ? [row.signature] : [];
     const info = el('div', 'anomalous-wf-info');
@@ -198,14 +200,22 @@ export function comfyCard(owner, { row, card }, services) {
         showWorkbenchToast(t('comfyCardKept'));
         return filename;
     };
+    // its name and cover, with a card only once they are saved
+    const editLoose = async () => {
+        const { recipe } = await readComfyPage(row.path, row.name);
+        let filename = null; // Save pressed again after it failed goes on with the card made then
+        await editCard(owner, { recipe, fresh: true, own: ownPictures({ fingerprint: recipe.node_signature }), card: async () => {
+            filename ||= await kept();
+            Object.assign(recipe, await readCard(filename));
+            return filename;
+        } });
+    };
     const foot = assetCardFoot({
         label: t('recipeOpenCanvas'), title: t('comfyFlowOpenTip'),
         onUse: use => run(use, 'comfyFlowOpenError', () => openFromComfy(owner, row.path)),
         menu: () => [
             { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => run(more, 'recipeSaveError', async () => { await kept(); await handWorkflowToAi(cardName(row.name)); }) },
-            { label: t('recipeEdit'), run: () => run(more, 'recipeSaveError', async () => services.editRecipe(owner, await kept())) },
-            { label: t('coverChange'), run: () => changeRecipeCover(owner, { name: row.name, fresh: !card, card: kept,
-                own: card ? ownPictures({ filename: card.filename }) : readComfyPage(row.path, row.name).then(({ recipe }) => ownPictures({ fingerprint: recipe.node_signature })) }) },
+            { label: t('recipeEdit'), title: t('recipeEditTip'), run: () => run(more, 'comfyFlowReadError', async () => (card ? services.editRecipe(owner, card.filename) : editLoose())) },
             ...(card ? [] : [{ label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => run(more, 'recipeSaveError', kept) }]),
         ],
     });
@@ -220,8 +230,7 @@ export function comfyCard(owner, { row, card }, services) {
     };
     box.onclick = () => run(box, 'comfyFlowReadError', async () => {
         const bundle = card && await services.fetchRecipeBundle(card.filename);
-        const result = await showRecipeDetail(owner, card ? { recipe: bundle.data, filename: card.filename, history: bundle.history } : await readComfyPage(row.path, row.name));
-        if (result?.mode === 'edit') await services.editRecipe(owner, result.filename);
+        await showRecipeDetail(owner, card ? { recipe: bundle.data, filename: card.filename, history: bundle.history } : await readComfyPage(row.path, row.name));
     });
     return box;
 }

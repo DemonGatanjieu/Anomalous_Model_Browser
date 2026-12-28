@@ -7,6 +7,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chunk } from './gallery.mjs';
 import { exerciseMissingModel } from './missing_model.mjs';
+import { exerciseCardChanges } from './workflow_edit.mjs';
 
 const NAME = '冒烟 · 两套参数'; // the card of workflow_page.mjs
 
@@ -48,7 +49,7 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     await openPage();
     await cards.click(); // first from its own page
     await detail.locator('.anomalous-wf-icon-btn').filter({ hasText: '⋯' }).click();
-    await loc('.anomalous-popup-menu').getByText('存一份到 ComfyUI').click();
+    await loc('.anomalous-popup-menu').getByText('ComfyUI 里也存一份').click();
     await toast(`ComfyUI 的工作流列表里有了：${NAME}`);
     await back();
     await place('comfy');
@@ -59,7 +60,7 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     await check('.anomalous-nb-modal');
     await place('all');
     same([await flows.count(), await names(cards)], [0, [NAME]], 'the very same one is there once');
-    await menu(cards, '存一份到 ComfyUI');
+    await menu(cards, 'ComfyUI 里也存一份');
     await toast(`ComfyUI 里已经有一模一样的：${NAME}`);
 
     // changed in ComfyUI since: that one stays, the next copy gets a number, and is the card's own again
@@ -73,7 +74,7 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
         return text(NAME);
     };
     const changed = await saveInComfy(31);
-    await menu(cards, '存一份到 ComfyUI');
+    await menu(cards, 'ComfyUI 里也存一份');
     await toast(`${NAME} (2)`);
     await flows.waitFor();
     assert.equal(await text(NAME), changed, 'never written over');
@@ -160,10 +161,14 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     await mine.waitFor({ state: 'detached' });
     assert.equal(await kept(), had + 3);
 
-    // 换封面 from a card's ⋯: its own pictures first; and one from the computer, which makes ComfyUI's a card
+    // 换封面 in the corner of a card's cover: its own pictures first; and one from the computer, which makes ComfyUI's a card
     const window = loc('.anomalous-cover-pick');
     const newest = () => page.evaluate(async () => (await fetch('/anomalous/recipes', { cache: 'no-store' }).then(response => response.json())).recipes[0].data);
-    await menu(cards.first(), '换封面');
+    const corner = async (card) => {
+        await card.locator('.anomalous-wf-cover').hover();
+        await card.getByRole('button', { name: '换封面' }).click();
+    };
+    await corner(cards.first());
     await window.getByText('它出过的图').waitFor();
     await check('.anomalous-ai-connect-dialog');
     await window.locator('.anomalous-cover-pick-own .anomalous-ai-pics-tile').first().click();
@@ -172,13 +177,14 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     const { source_image: from, presentation } = await newest();
     same([from.filename, /^cover-/.test(presentation.cover_asset_id)], ['comfy_page.png', true]);
     await again(35);
-    await menu(mine, '换封面');
+    await corner(mine);
     await window.locator('input[type=file]').setInputFiles(path.join(output, 'comfy_page.png'));
     await window.waitFor({ state: 'detached' });
     await toast('已设为封面 · AMB 另存了一份，ComfyUI 里的没动');
     await mine.waitFor({ state: 'detached' });
     const made = await newest();
     same([made.name, made.source_image, /^cover-/.test(made.presentation.cover_asset_id), await kept()], [NAME, null, true, had + 4]);
+    await exerciseCardChanges(page, { mine, cards, detail, menu, back, again, search, toast, check, openPage, same }, output);
     await search('');
     await exerciseMissingModel(page, { openPage, check, toast, back }, plugin);
 }

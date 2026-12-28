@@ -20,6 +20,7 @@ class Element {
     remove() {}
     setAttribute() {}
     removeAttribute(name) { if (name === 'title') this.title = ''; }
+    get firstElementChild() { return this.children[0] || null; }
     get lastElementChild() { return this.children[this.children.length - 1] || null; }
     get childElementCount() { return this.children.length; }
     all() { return [this, ...this.children.flatMap(child => child.all())]; }
@@ -187,6 +188,7 @@ delete globalThis.anomalous_browser_lang;
     const shown = cells('randomize');
     assert.equal(shown[0][0].tagName, 'select', 'the role of a prompt is set on its name');
     assert.equal(shown[0][0].children[0].textContent, '正面提示词 · 自动识别');
+    assert.ok(made.some(item => item.className === 'anomalous-pm-press'), 'its meaning may be asked for');
     assert.deepEqual(shown.slice(1).map(([name, text]) => [name.textContent, name.title, text]),
         [['种子', 'seed', '每次随机换'], ['步数', 'steps', '30'], ['odd_value', '', '4.5']], 'what follows a run is said with the seed');
     assert.equal(cells('fixed')[1][1], '固定 77');

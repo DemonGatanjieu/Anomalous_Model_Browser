@@ -607,8 +607,10 @@ cover, a tag or a preset has no place in ComfyUI's file, so the first of them sa
 card for merely looking would fill AMB with copies nobody asked for; asking first would be a question about something that harms
 nothing. The two count as the same workflow with the same name and the same values, or when the values are those AMB's card had
 before it was changed there: the page then shows AMB's, the later one. (First both were shown as soon as either changed; a user who
-put a missing model in with one press found the workflow there twice.) One changed in ComfyUI holds something AMB has not, so it
-stands beside AMB's.
+put a missing model in with one press found the workflow there twice.) One changed in ComfyUI holds something AMB has not. When its
+name and the workflow's own id say it is still that workflow, there is one card all the same, which says it was changed there; the
+card's versions show what is different and take it over with a press, what was there before staying a version. Without an id it
+stands beside AMB's: a name alone proves nothing.
 
 ComfyUI's files are read through a route of ours that only reads, and written through ComfyUI's own (`/userdata`), which refuses a
 name in use by itself. The sandbox does not write there: it could not take the file back when it is left.

@@ -1,0 +1,23 @@
+/* A prompt's meaning under it on a workflow's page, and the button for it (ui_prompt_meaning.js). */
+.anomalous-pm-press {
+    flex: none;
+    padding: 2px 9px;
+    border: 1px solid var(--amb-border);
+    border-radius: 999px;
+    background: none;
+    color: var(--amb-text-muted);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.anomalous-pm-press:hover { border-color: var(--amb-border-hover); color: var(--amb-text-main); }
+.anomalous-pm-press[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--amb-link) 16%, transparent); color: var(--amb-link); }
+.anomalous-pm-press:disabled { cursor: progress; }
+.anomalous-pm-press:focus-visible, .anomalous-pm-again:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 1px; }
+.anomalous-wfd-value-name > .anomalous-pm-press { margin-left: 8px; padding: 0 8px; }
+.anomalous-pm-meaning { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--amb-border); }
+.anomalous-pm-meaning > p { flex: 1; min-width: 0; margin: 0; color: var(--amb-text-soft); font-size: 13px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.anomalous-pm-again { flex: none; padding: 0 4px; border: 0; background: none; color: var(--amb-text-dim); font: inherit; font-size: 14px; line-height: 1.6; cursor: pointer; }
+.anomalous-pm-again:hover { color: var(--amb-text-main); }

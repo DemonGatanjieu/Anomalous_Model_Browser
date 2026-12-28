@@ -6,7 +6,9 @@ import {
     refreshRecipes as refreshRecipeCatalog,
     renderRecipeList as renderRecipeCatalog,
 } from './ui_recipe_catalog.js';
-import { formatRecipeText, showRecipeEditDialog } from './ui_recipe_dialogs.js';
+import { formatRecipeText } from './ui_recipe_dialogs.js';
+import { editCard } from './ui_recipe_edit.js';
+import { ownPictures } from './ui_recipe_cover.js';
 import { showRecipeSaveDialog } from './ui_recipe_save_dialog.js';
 import { translate as t } from './locales.js';
 import { anomalousAlert } from './ui_dialog.js';
@@ -102,27 +104,8 @@ async function fetchRecipeData(filename) {
     return JSON.parse(JSON.stringify(payload.data));
 }
 
-async function editRecipe(owner, filename) {
-    try {
-        const editable = await fetchRecipeData(filename);
-        const result = await showRecipeEditDialog(owner, editable);
-        if (!result) return;
-        editable.name = result.name;
-        editable.tags = result.tags;
-        editable.notes = result.notes;
-        const response = await fetch('/anomalous/update_recipe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename, ...editable }),
-        });
-        const updatedPayload = await response.json();
-        if (!response.ok || updatedPayload.status !== 'success') throw new Error('recipe update failed');
-        await owner.refreshRecipes();
-    } catch (error) {
-        console.error('Could not edit Workflow Recipe:', error);
-        await anomalousAlert(t('recipeUpdateError'));
-    }
-}
+/** Opens the window for the name and cover of card `filename`. */
+const editRecipe = async (owner, filename) => editCard(owner, { recipe: await fetchRecipeData(filename), filename, card: () => filename, own: ownPictures({ filename }) });
 
 /** Saves the canvas as a workflow of its own; the canvas is that one's from then on, so the next change offers to save it back. */
 export async function handleSaveRecipe() {
@@ -184,8 +167,7 @@ export async function openRecipeByFilename(filename) {
     this.goTo?.('recipes');
     try {
         const bundle = await fetchRecipeBundle(filename);
-        const result = await showRecipeDetail(this, { recipe: bundle.data, filename, history: bundle.history });
-        if (result?.mode === 'edit') await editRecipe(this, filename);
+        await showRecipeDetail(this, { recipe: bundle.data, filename, history: bundle.history });
     } catch (error) {
         console.error('Could not open Workflow Recipe:', error);
         await anomalousAlert(t('recipeLoadError'));

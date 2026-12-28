@@ -19,6 +19,7 @@ import { isModelFile } from "./workflow_stages.js";
 import { nodeLabel } from "./node_labels.js";
 import { UPLOAD_BUTTON, widgetLabel } from "./widget_labels.js";
 import { paintModelName } from "./ui_model_name_switch.js";
+import { addPromptMeaning } from "./ui_prompt_meaning.js";
 import { FRAME_WIDGETS, framesIn } from "./video_length.js";
 
 const PAGE_SIZE = 15;
@@ -232,6 +233,7 @@ function nodeRow({ summary: node, workflowNode }, { star, own, link, video, prom
         const edit = editing && workflowNode && ((box, shown, model) => editing(box, shown, model, { node: workflowNode, index, name: names[index] || widget.name || '', label, value }));
         const field = valueField(values, name, comfy, value, { quiet, video, link, edit });
         if (quiet) return;
+        if (typeof name !== 'string') addPromptMeaning(field.firstElementChild, field, value);
         const mark = star && widget.name && id !== undefined ? star({ id, type }, widget.name) : null;
         if (mark) field.firstElementChild.append(mark);
         const before = own?.get(String(id))?.widgets_values;

@@ -9,6 +9,7 @@ await import('./load_order/page.mjs');
 const { cardName, comfyPath, pageToCard, readComfyPage } = await import('../web/modules/comfy_card.js');
 const { editsOf, putEdits } = await import('../web/modules/page_edits.js');
 const { comfyPlaces } = await import('../web/modules/ui_comfy_cards.js');
+const { twinsOf } = await import('../web/modules/comfy_twins.js');
 const { cardFile } = await import('../web/modules/ui_recipe_metadata.js');
 
 const workflow = { nodes: [{ id: 3, type: 'KSampler', widgets_values: [7, 'fixed', 20, 5] }], links: [] };
@@ -67,17 +68,31 @@ assert.equal(await cardFile({ recipeDetailFilename: null, recipeDetailCard: asyn
     const all = comfyPlaces(owner, records);
     assert.deepEqual([all.place, all.cards.length, all.flows.map(({ row: { name } }) => name)], ['all', 3, ['改过', '只在 ComfyUI', '读不出']]);
     assert.deepEqual(counts(), [6, 3, 4]);
-    assert.equal(all.twins.get(records[0]).name, '同一个');
+    assert.deepEqual([all.twins.get(records[0]).row.name, all.twins.get(records[0]).apart], ['同一个', false]);
     records[1].data.earlier_signatures = ['s0', 's9']; // changed in AMB since it was ComfyUI's
     const once = comfyPlaces(owner, records);
-    assert.deepEqual([once.flows.map(({ row: { name } }) => name), once.twins.get(records[1]).name, counts()], [['只在 ComfyUI', '读不出'], '改过', [5, 3, 4]]);
+    assert.deepEqual([once.flows.map(({ row: { name } }) => name), once.twins.get(records[1]).row.name, counts()], [['只在 ComfyUI', '读不出'], '改过', [5, 3, 4]]);
     owner.comfyFlows[0].name = '同一个 (2)'; // the copy's number
     records.push(amb('同一个', 's0'));
     records[3].data.earlier_signatures = ['s1'];
-    assert.equal(comfyPlaces(owner, records).twins.get(records[0]).name, '同一个 (2)', 'the card with its values now, not one that had them');
+    assert.equal(comfyPlaces(owner, records).twins.get(records[0]).row.name, '同一个 (2)', 'the card with its values now, not one that had them');
     records.pop();
     owner.comfyFlows[0].name = '同一个';
     delete records[1].data.earlier_signatures;
+    // changed in ComfyUI, and by its name and its own id still that workflow: there once, and said to be changed
+    owner.comfyFlows[1].id = records[1].data.workflow_id = 'w1';
+    records[2].data.workflow_id = 'w1'; // made from it, of another name
+    const apart = comfyPlaces(owner, records);
+    assert.deepEqual([apart.flows.map(({ row: { name } }) => name), apart.twins.get(records[1])], [['只在 ComfyUI', '读不出'], { row: owner.comfyFlows[1], apart: true }]);
+    assert.deepEqual(twinsOf(records, owner.comfyFlows, 'b.json'), [], 'which card is asked by its file');
+    records[1].filename = 'b.json';
+    assert.deepEqual(twinsOf(records, owner.comfyFlows, 'b.json').map(({ row: { path }, state }) => [path, state]), [['改过.json', 'apart']]);
+    assert.deepEqual(twinsOf(records, null, 'b.json'), [], 'ComfyUI\'s list not read yet');
+    owner.comfyFlows.push({ ...row('改过', 's2'), path: '夹/改过.json', id: 'w1' }); // and one of another folder as the card is
+    const both = comfyPlaces(owner, records).twins.get(records[1]);
+    assert.deepEqual([both.row.path, both.apart], ['夹/改过.json', true]);
+    owner.comfyFlows.pop();
+    delete records[1].data.workflow_id;
     owner.recipePlace = 'comfy';
     const own = comfyPlaces(owner, records);
     assert.deepEqual([own.cards.length, own.flows.map(({ card }) => card?.data.name)], [0, ['同一个', undefined, undefined, undefined]], 'ComfyUI\'s own list has them all, the same one with its card');

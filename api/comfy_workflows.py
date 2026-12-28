@@ -16,10 +16,10 @@ from aiohttp import web
 
 from .next_nodes import read_workflow
 from .path_utils import resolve_within
-from .recipe_store import _kept_signatures
+from .recipe_store import _kept_signatures, _workflow_id
 from .workflow_flow import read_flow
 from .workflow_route import widget_names
-from .workflow_schema import _parameter_signature, _workflow_node_signature
+from .workflow_schema import _parameter_signature, _workflow_node_signature, own_id
 
 MAX_LISTED = 2000
 MAX_READ = 300      # the newest, looked into
@@ -85,7 +85,7 @@ def facts(workflow, names=widget_names):
     nodes = _nodes(workflow)
     if not nodes:
         return {}
-    found = {"nodes": len(nodes), "sketch": sketch(nodes), "signature": _parameter_signature(workflow)["value"]}
+    found = {"nodes": len(nodes), "sketch": sketch(nodes), "signature": _parameter_signature(workflow)["value"], "id": own_id(workflow)}
     try:
         flow = read_flow(workflow, names)
     except Exception as error:  # noqa: BLE001 - one odd file must not empty the list
@@ -121,13 +121,14 @@ def listing(folder, names=widget_names):
 
 
 def _bare(name):
-    """A workflow's name to compare: without the number of a copy (as ui_comfy_cards.js bare)."""
+    """A workflow's name to compare: without the number of a copy (as comfy_twins.js bare)."""
     return re.sub(r"\s*\(\d+\)$", "", str(name or "").strip()[:120].strip()).lower()
 
 
 def note_copies(folder, recipes_dir, recipes):
-    """Gives AMB's cards named like a workflow in `folder` what they were before AMB changed them (`earlier_signatures`), so
-    the page knows ComfyUI's file, as it was, for the same workflow."""
+    """Gives AMB's cards named like a workflow in `folder` what they were before AMB changed them (`earlier_signatures`) and
+    their workflow's own id (`workflow_id`), so the page knows ComfyUI's file, as it was or changed there, for the same workflow
+    (web/modules/comfy_twins.js)."""
     if not folder or not os.path.isdir(folder):
         return recipes
     names = {_bare(path.rpartition("/")[2][:-5].removesuffix(".app")) for _when, _size, path in _files(folder)}
@@ -136,6 +137,9 @@ def note_copies(folder, recipes_dir, recipes):
             earlier = _kept_signatures(recipes_dir, recipe["filename"])
             if earlier:
                 recipe["data"]["earlier_signatures"] = earlier
+            own = _workflow_id(recipes_dir, recipe["filename"])
+            if own:
+                recipe["data"]["workflow_id"] = own
     return recipes
 
 

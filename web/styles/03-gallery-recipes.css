@@ -986,10 +986,6 @@ dialog.anomalous-gallery-viewer[open] {
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
 }
 
-.anomalous-recipe-edit-dialog {
-    width: min(760px, 100%);
-}
-
 .anomalous-recipe-dialog h3,
 .anomalous-recipe-dialog label {
     display: flex;

@@ -154,6 +154,13 @@ class ComfyWorkflows(unittest.TestCase):
                 broken.write("[1")
             self.assertEqual(noted(), found, "one that cannot be read is passed over")
             self.assertNotIn("earlier_signatures", recipe_store._list_recipes(cards)[0]["data"], "never written to a card")
+
+            own = {**picture(28), "id": "0a1b"}
+            recipe_store._write_recipe(cards, "never.json", {"name": "两遍", "workflow": own, "timestamp": 1})
+            ids = {recipe["filename"]: recipe["data"].get("workflow_id")
+                   for recipe in comfy_workflows.note_copies(self.folder, cards, recipe_store._list_recipes(cards))}
+            self.assertEqual(ids, {"changed.json": None, "never.json": "0a1b", "other.json": None})
+            self.assertEqual([comfy_workflows.facts(flow)["id"] for flow in (own, {**own, "id": 7}, picture(28))], ["0a1b", "", ""])
             self.assertEqual(comfy_workflows.note_copies(None, cards, []), [])
 
     def test_the_first_version_of_a_card_is_never_dropped(self):

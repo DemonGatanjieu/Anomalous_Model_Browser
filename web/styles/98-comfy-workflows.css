@@ -49,3 +49,9 @@
 .anomalous-wfd-strip .anomalous-wfd-image-btn.is-cover { top: 4px; right: auto; bottom: auto; left: 4px; height: 20px; padding: 0 6px; font-size: 10.5px; white-space: nowrap; }
 .anomalous-wfd-kind[hidden] { display: none; }
 .anomalous-wfd-kind.is-place { background: color-mix(in srgb, var(--amb-link) 16%, transparent); color: var(--amb-link); }
+/* On the 版本 page, that ComfyUI has the workflow too (ui_comfy_twin.js): quiet, unless it was changed there; and the mark for that on its card. */
+.anomalous-ver-twin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 12px; border-radius: 12px; background: rgba(var(--amb-ink-rgb), 0.05); color: var(--amb-text-soft); font-size: 12.5px; }
+.anomalous-ver-twin > span { flex: 1 1 220px; overflow-wrap: anywhere; }
+.anomalous-ver-twin > .anomalous-wfd-changes { flex-basis: 100%; margin: 0; }
+.anomalous-ver-twin.is-apart { background: color-mix(in srgb, var(--amb-warn) 12%, transparent); color: var(--amb-text-main); }
+.anomalous-wf-kind.is-apart { color: #fdba74; }

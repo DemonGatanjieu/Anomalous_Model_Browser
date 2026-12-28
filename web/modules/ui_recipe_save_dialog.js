@@ -1,6 +1,6 @@
 /**
- * Saving the canvas as a workflow: the cover on the left (the canvas, a recent picture or none,
- * picked under it), the name, tags and notes on the right, Cancel and Save always in view. Resolves the details, or null.
+ * Saving the canvas as a workflow, in the window of its card (ui_recipe_dialogs.js): the cover is the canvas, a recent
+ * picture or none, picked under it. Resolves the details, or null.
  */
 
 import { app } from '../../../scripts/app.js';
@@ -8,7 +8,7 @@ import { translate as t } from './locales.js';
 import { appendText } from './ui_recipe_detail_dom.js';
 import { outputImageUrl, safeThumbnail } from './ui_recipe_media.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
-import { formatRecipeText } from './ui_recipe_dialogs.js';
+import { cardWindow, formatRecipeText } from './ui_recipe_dialogs.js';
 
 const RECENT_PICTURES = 9;
 
@@ -17,23 +17,6 @@ function canvasWorkflowName() {
     const workflow = app.extensionManager?.workflow?.activeWorkflow;
     if (!workflow || workflow.isTemporary) return '';
     return String(workflow.filename || '').trim();
-}
-
-function field(parent, label, control) {
-    const box = appendText(parent, 'label', '', 'anomalous-wfs-field');
-    appendText(box, 'span', label, 'anomalous-wfs-label');
-    box.appendChild(control);
-    return box;
-}
-
-function textInput(className, value, maxLength, placeholder = '') {
-    const input = document.createElement(className === 'anomalous-nb-textarea' ? 'textarea' : 'input');
-    if (input.tagName === 'INPUT') input.type = 'text';
-    input.className = className;
-    input.maxLength = maxLength;
-    input.placeholder = placeholder;
-    input.value = value;
-    return input;
 }
 
 /** The models without a saved fingerprint, and whether to work them out while saving. */
@@ -126,88 +109,20 @@ function coverSide(parent, selection, canvasThumbnail) {
         });
 }
 
-export function showRecipeSaveDialog(owner, { canvasThumbnail, workflowScope, modelAudit }) {
-    return new Promise((resolve) => {
-        const selection = {
-            thumbnail: safeThumbnail(canvasThumbnail),
-            sourceImage: null,
-            // A saved snapshot is what makes the cover portable in an export. Keep an explicit
-            // opt-out.
-            saveModelPreviewSnapshots: true,
-        };
-
-        const overlay = document.createElement('div');
-        overlay.className = 'anomalous-recipe-dialog-overlay';
-        overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-modal', 'true');
-        const dialog = appendText(overlay, 'div', '', 'anomalous-recipe-dialog anomalous-wfs-dialog');
-
-        const head = appendText(dialog, 'div', '', 'anomalous-wfs-head');
-        const titles = appendText(head, 'div', '', 'anomalous-wfs-titles');
-        appendText(titles, 'h3', t('recipeSaveTitle'));
-        appendText(titles, 'p', t(workflowScope === 'partial' ? 'recipeScopePartialSaveHint' : 'recipeScopeCompleteSaveHint'), 'anomalous-wfs-hint');
-        const shut = appendText(head, 'button', '×', 'anomalous-wfs-close');
-        shut.type = 'button';
-        shut.setAttribute('aria-label', t('recipeCancel'));
-
-        const body = appendText(dialog, 'div', '', 'anomalous-wfs-body');
-        coverSide(body, selection, canvasThumbnail);
-        const fields = appendText(body, 'div', '', 'anomalous-wfs-fields');
-        const nameInput = textInput('anomalous-nb-select', canvasWorkflowName() || t('recipeDefaultName'), 120);
-        field(fields, t('recipeName'), nameInput);
-        const tagsInput = textInput('anomalous-nb-select', '', 300, t('recipeTagsHint'));
-        field(fields, t('recipeTags'), tagsInput);
-        const notesInput = textInput('anomalous-nb-textarea', '', 3000, t('recipeNotesHint'));
-        field(fields, t('recipeNotes'), notesInput);
-        const verifyInput = verificationBox(fields, modelAudit?.verifiableMissing || []);
-
-        const foot = appendText(dialog, 'div', '', 'anomalous-wfs-foot');
-        const error = appendText(foot, 'div', '', 'anomalous-recipe-dialog-error');
-        const cancel = appendText(foot, 'button', t('recipeCancel'), 'anomalous-wfs-cancel');
-        const save = appendText(foot, 'button', t('recipeSave'), 'anomalous-btn-primary');
-        cancel.type = 'button';
-        save.type = 'button';
-
-        const close = (value) => {
-            overlay.remove();
-            resolve(value);
-        };
-        const submit = () => {
-            const name = nameInput.value.trim();
-            if (!name) {
-                error.textContent = t('recipeNameRequired');
-                nameInput.focus();
-                return;
-            }
-            close({
-                name,
-                tags: [...new Set(tagsInput.value.split(',').map((tag) => tag.trim()).filter(Boolean))].slice(0, 20),
-                notes: notesInput.value.trim(),
-                thumbnail: selection.thumbnail,
-                sourceImage: selection.sourceImage,
-                saveModelPreviewSnapshots: selection.saveModelPreviewSnapshots,
-                verifyModelIdentities: Boolean(verifyInput?.checked),
-            });
-        };
-        shut.onclick = () => close(null);
-        cancel.onclick = () => close(null);
-        save.onclick = submit;
-        overlay.onclick = (event) => {
-            if (event.target === overlay) close(null);
-        };
-        overlay.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                close(null);
-            } else if (event.key === 'Enter' && event.target === nameInput) {
-                submit();
-            }
-        });
-        // on the Workflows page over it, from the bar under the canvas over the canvas
-        const page = owner.nbPanel?.offsetParent ? owner.nbPanel : document.body;
-        overlay.classList.toggle('is-over-canvas', page === document.body);
-        page.appendChild(overlay);
-        nameInput.focus();
-        nameInput.select();
+export async function showRecipeSaveDialog(owner, { canvasThumbnail, workflowScope, modelAudit }) {
+    const selection = { thumbnail: safeThumbnail(canvasThumbnail), sourceImage: null };
+    let verify = null;
+    const details = await cardWindow(owner, {
+        title: t('recipeSaveTitle'),
+        hint: t(workflowScope === 'partial' ? 'recipeScopePartialSaveHint' : 'recipeScopeCompleteSaveHint'),
+        ok: t('recipeSave'),
+        values: { name: canvasWorkflowName() || t('recipeDefaultName') },
+        cover: body => coverSide(body, selection, canvasThumbnail),
+        more: (fields) => { verify = verificationBox(fields, modelAudit?.verifiableMissing || []); },
     });
+    return details && {
+        ...details, ...selection,
+        saveModelPreviewSnapshots: true, // what makes the cover portable in an export
+        verifyModelIdentities: Boolean(verify?.checked),
+    };
 }

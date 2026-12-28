@@ -19,7 +19,7 @@ from .recipe_constants import MAX_HISTORY_VERSIONS
 from .recipe_images import _recipe_assets_dir
 from .trash import move_to_trash
 from .utils import require_filename, resolve_within
-from .workflow_schema import _parameter_signature, _with_current_signature, _workflow_fingerprint
+from .workflow_schema import _parameter_signature, _with_current_signature, _workflow_fingerprint, own_id
 
 _MAX_INDEXED_RECIPE_BYTES = 32 * 1024 * 1024
 
@@ -278,6 +278,21 @@ def _list_recipe_history(recipes_dir, filename):
 def _version_signature(path, _stamp):
     workflow = _read_recipe(path).get("workflow")
     return _parameter_signature(workflow)["value"] if isinstance(workflow, dict) else ""
+
+
+@lru_cache(maxsize=1024)
+def _file_workflow_id(path, _stamp):
+    return own_id(_read_recipe(path).get("workflow"))
+
+
+def _workflow_id(recipes_dir, filename):
+    """The id the card's workflow has of its own, each file read once until it changes; "" when it has none."""
+    try:
+        path = resolve_within(recipes_dir, filename)
+        stat = os.stat(path)
+        return _file_workflow_id(path, (stat.st_mtime_ns, stat.st_size))
+    except (AttributeError, OSError, ValueError):
+        return ""
 
 
 def _kept_signatures(recipes_dir, filename):

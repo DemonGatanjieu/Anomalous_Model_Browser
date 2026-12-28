@@ -16,6 +16,7 @@ import { promptValues } from './ui_recipe_parameters.js';
 import { promptRoleLabel } from './ui_recipe_parameter_utils.js';
 import { FRAME_WIDGETS, framesIn } from './video_length.js';
 import { nodeValues } from './recipe_flow.js';
+import { addPromptMeaning } from './ui_prompt_meaning.js';
 import { editableValue, modelTools } from './ui_value_edit.js';
 
 function heading(section, text) {
@@ -106,7 +107,7 @@ function promptBox(flow, id, text) {
     return index < 0 ? null : { node, index, name: nodeValues(node)[index].name };
 }
 
-/** The prompts of the values shown, to read and copy; one a preset changed says so in orange. */
+/** The prompts of the values shown, to read, copy and have in the reader's language; one a preset changed says so in orange. */
 function promptsBlock(parent, ctx, shown) {
     const { recipe, notebook } = ctx;
     const { positive, negative, entries } = promptValues(notebook?.data?.workflow ? notebook.data : recipe, recipe);
@@ -119,8 +120,9 @@ function promptsBlock(parent, ctx, shown) {
         const box = appendText(section, 'div', '', `anomalous-rv-prompt is-${role}${own && !own[role].includes(text) ? ' is-changed' : ''}`);
         const head = appendText(box, 'div', '', 'anomalous-rv-prompt-head');
         appendText(head, 'span', promptRoleLabel(role), 'anomalous-rv-prompt-role');
-        appendCopyButton(head, text);
         const words = appendText(box, 'p', text, 'anomalous-rv-prompt-text');
+        addPromptMeaning(head, box, text);
+        appendCopyButton(head, text);
         const held = promptBox(shown.flow, entries.find(entry => entry.text === text)?.id, text);
         if (held) editableValue(ctx, words, { ...held, label: promptRoleLabel(role), value: text });
     }

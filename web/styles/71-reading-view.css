@@ -213,10 +213,10 @@ button.anomalous-rv-model-state:hover { text-decoration-style: solid; }
 .anomalous-rv-param.is-editing .anomalous-rv-param-value { justify-content: flex-start; font-size: 18px; }
 
 .is-prompts > .anomalous-rv-prompt { min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--amb-rv-paper); }
-.anomalous-rv-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.anomalous-rv-prompt-head { display: flex; align-items: center; gap: 8px; }
 .anomalous-rv-prompt-head .anomalous-recipe-detail-copy { border: 0; background: none; color: var(--amb-text-muted); }
 .anomalous-rv-prompt-head .anomalous-recipe-detail-copy:hover { color: var(--amb-text-main); }
-.anomalous-rv-prompt-role { color: var(--amb-text-muted); font-size: 12px; }
+.anomalous-rv-prompt-role { margin-right: auto; color: var(--amb-text-muted); font-size: 12px; }
 .anomalous-rv-prompt.is-changed .anomalous-rv-prompt-role { color: var(--wfd-orange); }
 .anomalous-rv-prompt-text { margin: 2px 0 0; color: var(--amb-text-soft); font-size: 13.5px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 

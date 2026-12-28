@@ -122,11 +122,13 @@
   `workflow_file_import.js` is, without DOM, what kind a file is, the workflow a .json holds (ComfyUI's, or a recipe
   AMB keeps), the recipe's name and the drop's toast (`tests/workflow_file_import.mjs`).
 - `ui_comfy_cards.js` puts ComfyUI's own workflows among AMB's cards, with the switch 全部 / AMB / ComfyUI (style
-  `98-comfy-workflows.css`). One is AMB's as well when a card has its name (a copy's number aside) and its parameter signature,
-  now or in one of the versions it kept: listed once under 全部. `/anomalous/recipes` names those earlier signatures
-  (`earlier_signatures`, `api/comfy_workflows.py` note_copies, never written to a card) for the cards named like a ComfyUI file;
-  a card's first version is never dropped (`_archive_recipe`), so it stays known for the file it began as. A card without a cover
-  shows the newest picture made with its values, else ComfyUI's sketch.
+  `98-comfy-workflows.css`). `comfy_twins.js` (no DOM) says which one is a card as well, listed once under 全部: it has the
+  card's name (a copy's number aside) and its parameter signature, now or in one of the versions it kept; or, changed in ComfyUI
+  since, the very name and the workflow's own id. `/anomalous/recipes` names those earlier signatures and the id
+  (`earlier_signatures`, `workflow_id`, `api/comfy_workflows.py` note_copies, never written to a card) for the cards named like a
+  ComfyUI file; a card's first version is never dropped (`_archive_recipe`), so it stays known for the file it began as.
+  `ui_comfy_twin.js` says on the versions page that ComfyUI has it too and what was changed there, and puts that in the card. A
+  card without a cover shows the newest picture made with its values, else ComfyUI's sketch.
   `ui_comfy_workflows.js` reads their list, opens one, and offers a card's copy to ComfyUI. `comfy_workflows.js` (no DOM) is the
   way to ComfyUI's page: opening a file through its workflow store, so its own save goes back there, and writing a copy through
   `/userdata` with `overwrite=false` (`tests/comfy_workflows.mjs`).
@@ -345,7 +347,9 @@
   what was changed then; the chosen one says what putting it back changes) and restore, `recipe_versions.js` works the states and
   changes out without DOM (`tests/recipe_versions.mjs`),
   `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
-  `ui_recipe_cover.js` changes the cover: 换封面 in the ⋯ of a card and of its details, 设为封面 on a picture; the one route
+  `ui_prompt_meaning.js` (style `100-prompt-meaning.css`) puts a prompt's meaning in the page's language under it, in 阅读 and
+  参数: asked for by a press, kept by `api/description_translation.py`, shown by itself the next time (`tests/prompt_meaning.mjs`),
+  `ui_recipe_cover.js` changes the cover: 换封面 in the corner of a card's cover, 设为封面 on a picture; the one route
   `/anomalous/set_recipe_gallery_cover` takes a picture of output or the bytes of one of the user's (`tests/test_recipe_cover.py`),
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
   note, download page; the missing ones first and marked, each with what was found here and its fix) and the recipe cover; `workflow_model_fix.js`
@@ -453,12 +457,13 @@
   the count, grid or list, share and import, save the canvas), the list, the empty page's three-step
   guide (`renderRecipeEmptyGuide`) and the catalog-wide model readiness check
   (`resolveCatalogRecipeReadiness`). `ui_recipe_cards.js` exports `createRecipeCardFace` (the reusable cover with readiness state (`getRecipeReadiness`: a dot, or words when some are missing), 功能模块 for partial workflows, name, steps/sampler/LoRAs/size meta line, and model row; also reused by `web/modules/ui_workflow_pick.js`'s visual workflow card selector in AI starter/preset flows) and `createRecipeCard` adding the shared foot (`asset_card_foot.js`: Open in new canvas, or Append for a partial
-  one; ⋯ hand to AI, edit, export, delete); a press anywhere else or Enter opens the details, a drag opens it on
+  one; ⋯ hand to AI, name and cover, a copy to ComfyUI, export, delete); a press anywhere else or Enter opens the details, a drag opens it on
   the canvas. Opening a workflow on the canvas hides the browser and leaves the Workflows list in place. Its styles are
   `styles/28-workflows.css`. `ui_popup_menu.js` is the small menu under a button they share,
   `ui_recipe_save_dialog.js` is saving the canvas as a workflow (the cover chosen on the left from the canvas,
   the current cover or recent pictures as thumbnails; name, tags, notes and the fingerprint choice on the right;
-  the name defaults to the canvas's saved workflow name), `ui_recipe_dialogs.js` the edit dialog, and `ui_recipe_media.js` owns shared cover helpers. Detail sessions synchronize detected model availability back to `owner.recipeRecords` via `syncRecipeReferencesToCatalog`.
+  the name defaults to the canvas's saved workflow name), `ui_recipe_dialogs.js` the window it stands in, which
+  `ui_recipe_edit.js` uses too for changing a card's name, cover, tags and notes (nothing kept before Save), and `ui_recipe_media.js` owns shared cover helpers. Detail sessions synchronize detected model availability back to `owner.recipeRecords` via `syncRecipeReferencesToCatalog`.
 - `ui_prompt_composer.js` owns the standalone Prompt Studio drawer (dock side, width, Esc);
   `ui_prompt_workbench.js` fills it: the line over the boxes (`ui_prompt_view.js`: tags or text view, the meanings' language; the
   translation source pill, where the studio stands) and saving a box as a card. `ui_translation_source.js` is that

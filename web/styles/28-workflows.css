@@ -493,7 +493,7 @@
 
 .anomalous-recipe-empty-action-btn:hover { background: var(--amb-btn-primary-hover); }
 
-/* Saving the canvas as a workflow (ui_recipe_save_dialog.js): cover on the left, fields on the right. */
+/* A workflow card's window, saving one or changing its name and cover (ui_recipe_dialogs.js): cover on the left, fields on the right. */
 .anomalous-recipe-dialog.anomalous-wfs-dialog {
     container: wfs / inline-size;
     width: min(760px, 100%);

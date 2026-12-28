@@ -27,7 +27,8 @@ import { renderVersions, shownVersion } from './ui_recipe_versions.js';
 import { signatureOf } from './ui_preset_cards.js';
 import { modelIndex } from './model_names.js';
 import { comfyPath, pageToCard } from './comfy_card.js';
-import { changeRecipeCover, ownPictures } from './ui_recipe_cover.js';
+import { ownPictures } from './ui_recipe_cover.js';
+import { editCard } from './ui_recipe_edit.js';
 import { renderRecipeGallery } from './ui_recipe_gallery.js';
 import { isAppended, recipeCanvasActionLabel, renderInlineTitle, renderReadiness } from './ui_recipe_info.js';
 import { listedSets } from './ui_recipe_sets.js';
@@ -173,7 +174,7 @@ function paintKind(kind, recipe, page) {
     kind.title = hint && t(hint);
 }
 
-/** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (edit, change the cover, export). */
+/** The bar over the details: Back, the name, the models' state, Open (with the preset `shownPreset()`), ⋯ (name and cover, a copy to ComfyUI, export). */
 /** `shown()`: { preset } or { version }, what the page shows ({ name, data }) instead of the workflow's own values, if anything. `page`: whose it is ({ filename, loose, kept, cardFile }). */
 function detailBar(owner, recipe, references, finish, shown, page) {
     const bar = document.createElement('div');
@@ -208,24 +209,21 @@ function detailBar(owner, recipe, references, finish, shown, page) {
     };
     const more = button(bar, '⋯', 'anomalous-wf-icon-btn');
     more.title = t('notebookMore');
-    const withCard = async (then) => {
-        try {
-            await page.cardFile();
-            then?.();
-        } catch (error) {
-            console.error('Could not keep ComfyUI\'s workflow as a card:', error);
-            await anomalousAlert(t('recipeSaveError'));
-        }
-    };
-    const edit = { label: t('recipeEdit'), run: () => void withCard(() => finish('edit')) };
-    const cover = { label: t('coverChange'), run: () => changeRecipeCover(owner, { name: recipe.name || t('recipeUntitled'), recipe, card: page.cardFile, fresh: page.loose,
-        own: ownPictures(page.loose ? { fingerprint: recipe.node_signature } : { filename: page.filename }) }) };
-    more.onclick = () => openPopupMenu(more, page.loose ? [edit, cover, { label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => void withCard() }] : [
-        edit,
-        cover,
-        { label: t('recipeExport'), run: () => exportRecipePackage({ filename: page.filename, data: recipe }) },
+    const keep = () => page.cardFile().catch((error) => {
+        console.error('Could not keep ComfyUI\'s workflow as a card:', error);
+        return anomalousAlert(t('recipeSaveError'));
+    });
+    const edit = { label: t('recipeEdit'), title: t('recipeEditTip'), run: async () => {
+        const saved = await editCard(owner, { recipe, filename: page.loose ? null : page.filename, card: page.cardFile, fresh: page.loose,
+            own: ownPictures(page.loose ? { fingerprint: recipe.node_signature } : { filename: page.filename }) });
+        if (!saved) return;
+        renderInlineTitle(title, owner, recipe);
+        page.redraw();
+    } };
+    more.onclick = () => openPopupMenu(more, [edit, ...(page.loose ? [{ label: t('comfyFlowKeep'), title: t('comfyFlowKeepTip'), run: () => void keep() }] : [
         ...(isAppended(recipe) ? [] : [{ label: t('comfyCopy'), title: t('comfyCopyTip'), run: () => void offerToComfy(owner, recipe.name, recipe.workflow) }]),
-    ]);
+        { label: t('recipeExport'), title: t('recipeExportTip'), run: () => exportRecipePackage({ filename: page.filename, data: recipe }) },
+    ])]);
     bar.insertBefore(title, open);
     bar.insertBefore(kind, open);
     bar.insertBefore(status, open);
@@ -299,7 +297,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         await making;
         return filename;
     };
-    const page = { get filename() { return filename; }, get loose() { return ctx.loose; }, get kept() { return owner.recipeDetailKept === filename; }, cardFile };
+    const page = { get filename() { return filename; }, get loose() { return ctx.loose; }, get kept() { return owner.recipeDetailKept === filename; }, cardFile, redraw: () => ctx.rerender() };
     // a partial workflow is appended as it was saved: a preset's values fill a whole one
     const { bar, status, nameOpen, nameKind } = detailBar(owner, recipe, references, finish, () => (viewState.kind === 'versions' ? { version: ctx.shown } : { preset: recipe.workflow_scope === 'partial' ? null : ctx?.notebook }), page);
     const body = document.createElement('div');

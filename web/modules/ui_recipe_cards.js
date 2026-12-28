@@ -3,8 +3,8 @@
  * here, words when some are missing; 功能模块 marks a partial workflow), its name, a line of
  * its steps, sampler, LoRAs and size, and its model. Its foot is the one every saved-asset card has
  * (asset_card_foot.js): Open in new canvas (Append to canvas, for a partial one) and ⋯ (hand to AI,
- * edit, export, delete); a press anywhere else, or Enter, opens its details, and the card drags onto
- * the canvas. The page lays cards as a grid or a list (styles/28-workflows.css).
+ * its name and cover, a copy to ComfyUI, export, delete); its cover is changed in its corner (ui_recipe_cover.js); a press
+ * anywhere else, or Enter, opens its details, and the card drags onto the canvas. The page lays cards as a grid or a list (styles/28-workflows.css).
  */
 
 import { app } from "../../../scripts/app.js";
@@ -20,7 +20,7 @@ import { handWorkflowToAi } from "./ui_ai_handoff.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { modelFileStem } from "./model_picker.js";
 import { offerToComfy } from "./ui_comfy_workflows.js";
-import { changeRecipeCover, ownPictures } from "./ui_recipe_cover.js";
+import { coverCorner, ownPictures } from "./ui_recipe_cover.js";
 
 
 async function runRecipeCardAction(actionButton, action, errorKey) {
@@ -113,7 +113,7 @@ async function deleteRecipe(owner, recipe) {
     await owner.refreshRecipes();
 }
 
-/** The card's foot: Open (Append, for a partial one) and ⋯ (hand to AI, edit, change the cover, export, delete). */
+/** The card's foot: Open (Append, for a partial one) and ⋯ (hand to AI, its name and cover, a copy to ComfyUI, export, delete). */
 function cardFoot(owner, recipe, services, isPartial) {
     const name = recipe?.data?.name || t('recipeUntitled');
     const foot = assetCardFoot({
@@ -127,11 +127,10 @@ function cardFoot(owner, recipe, services, isPartial) {
         }, isPartial ? 'recipeAppendError' : 'recipeOpenError'),
         menu: () => [
             { label: `✦ ${t('aiHand')}`, title: t('aiHandHint'), run: () => void handWorkflowToAi(name) },
-            { label: t('recipeEdit'), run: () => runRecipeCardAction(more, () => services.editRecipe(owner, recipe.filename), 'recipeUpdateError') },
-            { label: t('coverChange'), run: () => changeRecipeCover(owner, { name, own: ownPictures({ filename: recipe.filename }), card: () => recipe.filename }) },
-            { label: t('recipeExport'), run: () => exportRecipePackage(recipe) },
+            { label: t('recipeEdit'), title: t('recipeEditTip'), run: () => runRecipeCardAction(more, () => services.editRecipe(owner, recipe.filename), 'recipeLoadError') },
             ...(isPartial ? [] : [{ label: t('comfyCopy'), title: t('comfyCopyTip'), run: () => runRecipeCardAction(more,
                 async () => offerToComfy(owner, name, (await services.fetchRecipeData(recipe.filename)).workflow), 'comfyCopyError') }]),
+            { label: t('recipeExport'), title: t('recipeExportTip'), run: () => exportRecipePackage(recipe) },
             { label: t('recipeDelete'), danger: true, run: () => runRecipeCardAction(more, () => deleteRecipe(owner, recipe), 'recipeDeleteError') },
         ],
     });
@@ -196,7 +195,8 @@ export function createRecipeCardFace(recipe, { coverExtra = null, infoExtra = nu
 
 export function createRecipeCard(owner, recipe, services) {
     const data = recipe?.data || {};
-    const { card, info, isPartial } = createRecipeCardFace(recipe, { dragHint: true });
+    const { card, cover, info, isPartial } = createRecipeCardFace(recipe, { dragHint: true });
+    cover.append(coverCorner(owner, { name: data.name || t('recipeUntitled'), own: () => ownPictures({ filename: recipe.filename }), card: () => recipe.filename }));
     info.append(cardFoot(owner, recipe, services, isPartial));
     card.tabIndex = 0;
     card.onkeydown = (event) => {
@@ -208,12 +208,7 @@ export function createRecipeCard(owner, recipe, services) {
 
     card.onclick = () => runRecipeCardAction(card, async () => {
         const bundle = await services.fetchRecipeBundle(recipe.filename);
-        const result = await showRecipeDetail(owner, {
-            recipe: bundle.data,
-            filename: recipe.filename,
-            history: bundle.history,
-        });
-        if (result?.mode === 'edit') await services.editRecipe(owner, recipe.filename);
+        await showRecipeDetail(owner, { recipe: bundle.data, filename: recipe.filename, history: bundle.history });
     }, 'recipeLoadError');
 
     // Dragged onto the canvas, the card opens its workflow like a dropped ComfyUI picture.

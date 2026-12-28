@@ -3,6 +3,7 @@
  * (translation_provider.js: Auto is DeepL when a key is set, then Google, then MyMemory) with an
  * in-memory cache, and which text needs translating to English before it goes into a prompt.
  * Each answer from the server is noted for the translation source pill (ui_translation_source.js).
+ * And whole prompts whose translation the server keeps (translateKept).
  */
 
 import { noteTranslation, translationProvider } from './translation_provider.js';
@@ -90,5 +91,28 @@ export async function translatePromptText(text, options = {}) {
             targetLang,
             error: err.message || 'Translation request failed',
         };
+    }
+}
+
+/**
+ * The meaning of `lines`, a prompt's, in `target` ('zh-CN' or 'en'), which the server keeps for the next time
+ * (api/description_translation.py): { ok, lines }, or { ok: false, engine, code }. `keptOnly`: only when it is kept already,
+ * nothing is sent anywhere; `fresh`: translated once more in place of the kept one.
+ */
+export async function translateKept(lines, target, { keptOnly = false, fresh = false } = {}) {
+    const provider = translationProvider();
+    try {
+        const response = await fetch('/anomalous/translate_description', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paragraphs: lines, target, provider, kept_only: keptOnly, fresh }),
+        });
+        const data = await response.json();
+        const ok = response.ok && data.paragraphs?.length === lines.length;
+        if (!keptOnly && !data.kept) noteTranslation({ provider, engine: data.engine, ok, code: data.code || 'failed' });
+        return ok ? { ok, lines: data.paragraphs } : { ok, engine: data.engine || null, code: data.code || 'failed' };
+    } catch (error) {
+        console.warn('[Anomalous Translation] A prompt could not be translated:', error);
+        return { ok: false, engine: null, code: 'failed' };
     }
 }

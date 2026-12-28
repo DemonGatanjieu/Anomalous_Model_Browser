@@ -1,7 +1,7 @@
 @import url("./styles/00-foundation-models.css?v=20261224-slim");
 @import url("./styles/01-shell-tools.css?v=20261224-slim");
 @import url("./styles/02-notebooks.css?v=20261226-combo");
-@import url("./styles/03-gallery-recipes.css?v=20261228-missing");
+@import url("./styles/03-gallery-recipes.css?v=20261228-card-window");
 @import url("./styles/04-dialogs-materials.css?v=20261224-slim");
 @import url("./styles/05-recipe-studio-overrides.css?v=20261224-slim");
 @import url("./styles/06-material-workbench.css?v=20261226-combo");
@@ -26,7 +26,7 @@
 @import url("./styles/25-model-import.css?v=20261227-settings");
 @import url("./styles/26-model-tidy.css?v=20261217-bars");
 @import url("./styles/27-param-compare.css?v=20261224-slim");
-@import url("./styles/28-workflows.css?v=20261124-layout-polish");
+@import url("./styles/28-workflows.css?v=20261228-card-window");
 @import url("./styles/29-workflow-detail.css?v=20261228-older");
 @import url("./styles/73-workflow-parameters.css?v=20261210-length");
 @import url("./styles/30-scan-picker.css?v=20261116-layers");
@@ -70,7 +70,7 @@
 @import url("./styles/68-translation-source.css?v=20261226-room");
 @import url("./styles/69-poses-templates.css?v=20261226-parts");
 @import url("./styles/70-ai-compare-board.css?v=20261208-board");
-@import url("./styles/71-reading-view.css?v=20261228-missing");
+@import url("./styles/71-reading-view.css?v=20261228-meaning");
 @import url("./styles/72-reading-composer.css?v=20261209-compose");
 @import url("./styles/74-model-fix.css?v=20261210-modelfix3");
 @import url("./styles/75-workflow-versions.css?v=20261209-tidy");
@@ -101,5 +101,6 @@
 @import url("./styles/95-settings.css?v=20261227-settings");
 @import url("./styles/96-card-seen.css?v=20261227-cards-read");
 @import url("./styles/97-tab-complete.css?v=20261228-native");
-@import url("./styles/98-comfy-workflows.css?v=20261228-places");
-@import url("./styles/99-cover-pick.css?v=20261228-cover");
+@import url("./styles/98-comfy-workflows.css?v=20261228-twins");
+@import url("./styles/99-cover-pick.css?v=20261228-corner");
+@import url("./styles/100-prompt-meaning.css?v=20261228-meaning");

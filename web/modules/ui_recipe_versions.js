@@ -5,13 +5,14 @@
  * the page by it: its pictures, what putting it back would change and the button that does; the bar's Open
  * opens it on a new canvas. Every version is read whole once, when the page first shows (ctx.versions, let go with the details). Putting one
  * back keeps the present state first (and puts back the presets a model fix changed, server side), then
- * `ctx.onRestored(result)` draws the details again.
+ * `ctx.onRestored(result)` draws the details again. Over them, whether ComfyUI has the workflow too (ui_comfy_twin.js).
  */
 
 import { translate as t } from './locales.js';
 import { anomalousAlert, anomalousConfirm } from './ui_dialog.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { appendChanges, filesOf, lookUpPictures, signatureOf } from './ui_preset_cards.js';
+import { renderTwins } from './ui_comfy_twin.js';
 import { outputThumbnailUrl } from './ui_recipe_gallery.js';
 import { wholeParams } from './ui_param_set_keys.js';
 import { backNotes, versionChanges, versionStates } from './recipe_versions.js';
@@ -181,6 +182,7 @@ export function renderVersions(content, ctx) {
     const states = versionStates(ctx.recipe, ctx.history, ctx.versions.data);
     const bare = withoutPictures(ctx);
     if (states.length > 1) appendText(section, 'p', t(bare ? 'versionLeadBare' : 'versionLead'), 'anomalous-ver-words');
+    renderTwins(section, ctx, data => changesOf(ctx, ctx.recipe, data));
     const found = ctx.versions.ready ? lookUpPictures(ctx, states.map(state => state.data)) : {};
     const list = appendText(section, 'ol', '', 'anomalous-ver-list');
     for (const state of states) versionCard(list, ctx, state, found[signatureOf(state.data)]?.newest, bare);
