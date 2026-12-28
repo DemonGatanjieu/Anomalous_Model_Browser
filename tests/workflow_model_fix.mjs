@@ -81,7 +81,7 @@ const workflow = () => {
 
     // the bar, the reading card and the model list read the same state from the same objects
     references.forEach((reference, at) => { reference.currentAvailability = at === 1 ? 'missing' : 'available'; });
-    assert.deepEqual(missingCounts(references), { missing: 1, found: 0 }, 'the bar is not green while the patch model is missing');
+    assert.deepEqual(missingCounts(references), { missing: 1, found: 0, files: [references[1]] }, 'the bar is not green while the patch model is missing');
     assert.equal(referenceFor(references, items.find(item => item.value === 'animaTileRepair_v20.safetensors')).currentAvailability, 'missing');
 }
 
@@ -117,8 +117,9 @@ const workflow = () => {
     assert.equal(references[3].candidate, undefined);
     assert.equal(references[3].candidateConflict, true);
     assert.equal(references[4].candidate, undefined, 'nothing recorded: only the list to pick from');
-    assert.deepEqual(missingCounts(references), { missing: 5, found: 3 });
-    assert.deepEqual(missingCounts([...references, { ...references.find(reference => reference.candidate) }]), { missing: 5, found: 3 }, 'one file two nodes load is one missing model');
+    assert.deepEqual(missingCounts(references), { missing: 5, found: 3, files: references.slice(0, 5) }, 'which ones, for the title of the list');
+    const twice = missingCounts([...references, { ...references.find(reference => reference.candidate) }]);
+    assert.deepEqual([twice.missing, twice.found, twice.files.length], [5, 3, 5], 'one file two nodes load is one missing model');
     assert.ok(sameName('sub\\Same.safetensors', 'other/same.safetensors') && !sameName('a.safetensors', 'b.safetensors'));
 }
 

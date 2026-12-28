@@ -18,7 +18,7 @@ import { translate as t } from './locales.js';
 import { deriveRecipeModelReferences } from './recipe_identity.js';
 import { flattenWorkflow } from './workflow_graph.js';
 import { findCandidates } from './workflow_model_fix.js';
-import { openModelFix } from './ui_model_fix_panel.js';
+import { openModelFix, useFoundModel } from './ui_model_fix_panel.js';
 import { cardSaved, markedWithCard } from './canvas_source.js';
 import { canvasHolds, readPresets } from './save_back.js';
 import { appendRecipeToCanvas, applyRecipeParametersToCanvas } from './recipe_actions.js';
@@ -306,7 +306,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
 
     const openModel = (reference) => openRecipeModel(owner, reference, finish);
     // a missing model: what was saved, a file here in its place; a fix saved draws the details again where they were
-    const fixModel = (reference) => openModelFix({
+    const fixModel = (reference, atOnce = false) => (atOnce ? useFoundModel : openModelFix)({
         card: cardFile, reference,
         onFixed: (fixed) => {
             showWorkbenchToast(t(fixed?.presets ? 'mfixDonePresets' : 'mfixDone', { count: fixed?.presets || 0 }));
@@ -380,7 +380,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         nameOpen();
         const version = viewState.kind === 'versions' ? ctx.shown?.data : null;
         status.replaceChildren();
-        renderReadiness(status, version || recipe, version ? modelsOf(version) : references, { version: Boolean(version) });
+        renderReadiness(status, version || recipe, version ? modelsOf(version) : references, { version: Boolean(version), show: version ? null : showMissing });
         try {
             renderDetailTabs(main, ctx);
             if (ctx.reading.mode === 'read') renderReading(main, ctx);
@@ -459,6 +459,23 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
         shownPage = now;
     };
     let shownPage = `${ctx.reading.mode} ${viewState.kind}`;
+    /** To a missing model: on this page when it shows one, else in the list under the workflow's own values. */
+    const showMissing = () => {
+        const marked = () => main.querySelector('.anomalous-rv-model.is-fixable, .anomalous-recipe-model-reference.is-fixable');
+        if (!marked()) {
+            if (ctx.reading.edit) return; // what is being written stays
+            ctx.reading.mode = 'params';
+            select('set', null);
+        }
+        const model = marked();
+        if (!model) return;
+        const fold = model.closest('details');
+        if (fold) fold.open = true;
+        model.scrollIntoView({ block: 'center' });
+        model.classList.remove('is-pointed');
+        void model.offsetWidth; // once more from the start
+        model.classList.add('is-pointed');
+    };
 
     view.append(bar, body, saveBar.bar);
     nameKind();
@@ -476,7 +493,7 @@ export function showRecipeDetail(owner, { recipe, filename, history = [] }) {
             if (ctx.reading.mode === 'read' ? !ctx.reading.edit : viewState.kind === 'set' && !viewState.filename) return render();
             if (viewState.kind === 'versions' && ctx.shown) return;
             status.replaceChildren();
-            renderReadiness(status, recipe, references);
+            renderReadiness(status, recipe, references, { show: showMissing });
         });
     if (returnState?.scrollTop) requestAnimationFrame(() => { main.scrollTop = returnState.scrollTop; });
     return result;

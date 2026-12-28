@@ -1176,7 +1176,6 @@ dialog.anomalous-gallery-viewer[open] {
     }
 }
 
-.anomalous-recipe-model-reference,
 .anomalous-recipe-model-reference {
     display: flex;
     min-width: 0;
@@ -1257,10 +1256,11 @@ dialog.anomalous-gallery-viewer[open] {
 }
 
 .anomalous-recipe-model-reference-top,
-.anomalous-recipe-model-reference-meta,
-.anomalous-recipe-model-reference-top {
-    width: 100%;
+.anomalous-recipe-model-reference-meta {
+    display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
 }
 .anomalous-recipe-model-reference-top strong {
     min-width: 0;
@@ -1335,12 +1335,7 @@ dialog.anomalous-gallery-viewer[open] {
     color: var(--amb-link);
 }
 
-.anomalous-recipe-model-reference.is-unresolved {
-    border-color: rgba(255, 212, 147, 0.28);
-}
-
 .anomalous-recipe-model-reference-meta {
-    flex-wrap: wrap;
     color: var(--amb-text-muted);
     font-size: 0.8rem;
 }

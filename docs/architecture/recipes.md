@@ -361,13 +361,14 @@ from these same objects, so they cannot disagree; presence is asked 16 at a time
 
 For a missing one, `workflow_model_fix.js findCandidates` asks the hash route as Model Check does: the
 file with the recorded hash (`via: 'hash'`, the same file), else the one file of the recorded size
-(`'size'`, `'name-size'`), a contradiction left out. Clicking a missing model's cover or state, in the
+(`'size'`, `'name-size'`), a contradiction left out. In the model list the very same file (`'hash'`) goes in
+with one press (`useFoundModel`), the same request as the window's. Clicking a missing model's cover or state, in the
 reading view or the model list, opens `ui_model_fix_panel.js`: the saved value, node, size and hash
 recorded, the download page, the candidate with "Use it and save to the workflow", and a list of the
 files ComfyUI lists in its folders (its own `/models/{folder}` route), the same name first, to pick by
 hand. `POST /anomalous/recipe_model_fix` `{ filename, fixes: [{ from, to, folders }] }`
 (`api/recipe_model_fix.py`, this computer only, allowed in the sandbox) takes only a `to` ComfyUI lists
-in one of `folders` (every folder when empty), keeps the card in its version history first, then swaps
+in one of `folders` (every folder when empty; an old name such as `unet` is the folder ComfyUI keeps it under), keeps the card in its version history first, then swaps
 the value in every node (subgraphs, Power Lora Loader rows), the saved values except focus notes, the
 hash records (re-keyed; replaced by the new file's hash and size unless it is the same file), the
 reading view's models and the references (each keeps its note). It refuses a `from` ComfyUI lists:

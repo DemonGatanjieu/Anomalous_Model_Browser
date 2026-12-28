@@ -342,7 +342,7 @@
   changes out without DOM (`tests/recipe_versions.mjs`),
   `ui_recipe_gallery.js` owns the picture grid (a thumbnail opens the workbench, ⇄ to compare) and the all-pictures view,
   `ui_recipe_models.js` owns the overview's model list (preview, presence under the saved name,
-  note, download page; a missing one opens its fix) and the recipe cover; `workflow_model_fix.js`
+  note, download page; the missing ones first and marked, each with what was found here and its fix) and the recipe cover; `workflow_model_fix.js`
   finds a missing model's candidate and asks the backend to put a file in (`api/recipe_model_fix.py`),
   `ui_model_fix_panel.js` is the window doing it (docs/architecture/recipes.md, A missing model);
   `api/preset_model_sync.py` keeps the card's presets in step with a fix and a restore, on the slots

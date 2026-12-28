@@ -8,7 +8,7 @@ import { translate as t } from './locales.js';
 import { applyRecipeParametersToCanvas } from './recipe_actions.js';
 import { appendText, button, dateText } from './ui_recipe_detail_dom.js';
 import { renderRecipeInfo } from './ui_recipe_info.js';
-import { renderRecipeModels } from './ui_recipe_models.js';
+import { renderRecipeModels, savedModelName } from './ui_recipe_models.js';
 import { missingCounts } from './workflow_model_fix.js';
 import { deleteSet, renameSet } from './ui_recipe_sets.js';
 import { openParamCompare } from './ui_param_compare.js';
@@ -64,11 +64,15 @@ function foldedSection(parent, { title, name, note = null, open = false }, draw)
     drawOnce();
 }
 
-/** The models' state after the title: how many are missing, or that all are here (once checked). */
+const NAMED = 3; // missing models named after the title
+
+/** The models' state after the title: which are missing, or that all are here (once checked). */
 function modelsNote(references) {
     if (!references.some(ref => ref.currentAvailability)) return null;
-    const { missing, found } = missingCounts(references);
-    return missing ? { text: t(found ? 'recipeStatusMissingFound' : 'recipeStatusMissing', { count: missing, found }), warn: true } : { text: t('recipeStatusReady') };
+    const { missing, files } = missingCounts(references);
+    if (!missing) return { text: t('recipeStatusReady') };
+    const names = files.slice(0, NAMED).map(savedModelName).join(t('listSeparator')) + (missing > NAMED ? '…' : '');
+    return { text: t('recipeStatusMissingNames', { count: missing, names }), warn: true };
 }
 
 /** Writes `source`'s values onto the canvas's matching nodes and says how it went. */

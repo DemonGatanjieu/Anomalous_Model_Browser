@@ -177,6 +177,11 @@ span.amb-mask-control.has-why { pointer-events: auto; cursor: help; }
     opacity: 0.78;
 }
 .amb-mask-control[aria-pressed="true"] svg { width: 19px; height: 19px; }
+/* On a small picture (ui_visibility.js SMALL) a small one; looked at, it goes to the corner. */
+.amb-mask-control.is-small { width: 26px; height: 26px; }
+.amb-mask-control.is-small svg { width: 15px; height: 15px; }
+.amb-mask-control.is-small[aria-pressed="true"] { inset: 3px 3px auto auto; translate: none; width: 20px; height: 20px; }
+.amb-mask-control.is-small[aria-pressed="true"] svg { width: 12px; height: 12px; }
 /* A model card's top right holds its buttons on hover: the closed eye goes top left instead,
    under the source label when there is one. */
 .anomalous-card > .amb-mask-control[aria-pressed="true"] { inset: 8px auto auto 8px; translate: none; }

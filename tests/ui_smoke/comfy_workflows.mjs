@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chunk } from './gallery.mjs';
+import { exerciseMissingModel } from './missing_model.mjs';
 
 const NAME = '冒烟 · 两套参数'; // the card of workflow_page.mjs
 
@@ -138,4 +139,5 @@ export async function exerciseComfyWorkflows(page, { rail, check }, plugin) {
     await flows.waitFor({ state: 'detached' });
     assert.equal(await kept(), had + 3);
     await search('');
+    await exerciseMissingModel(page, { openPage, check, toast, back }, plugin);
 }

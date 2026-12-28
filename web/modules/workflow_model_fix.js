@@ -96,8 +96,8 @@ export async function cardsUsing(values) {
     return (await posted('/anomalous/recipe_model_users', { values })).cards || [];
 }
 
-/** How many model files of `references` are missing here (one used by two nodes is one), and how many of those have a file here found in their place. */
+/** How many model files of `references` are missing here (one used by two nodes is one), how many of those have a file here found in their place, and one reference for each. */
 export function missingCounts(references) {
     const files = new Map(references.filter(reference => reference.currentAvailability === 'missing').map(reference => [slashes(reference.saved_value), reference]));
-    return { missing: files.size, found: [...files.values()].filter(reference => reference.candidate).length };
+    return { missing: files.size, found: [...files.values()].filter(reference => reference.candidate).length, files: [...files.values()] };
 }

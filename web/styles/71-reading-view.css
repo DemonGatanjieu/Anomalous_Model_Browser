@@ -167,8 +167,7 @@ button.anomalous-rv-model-cover { cursor: pointer; }
 .anomalous-rv-model-body { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
 .anomalous-rv-model-name { color: var(--amb-text-main); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .anomalous-rv-model-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--amb-text-muted); font-size: 12px; }
-.anomalous-rv-model-state.is-missing { color: var(--amb-warn-text); }
-.anomalous-rv-model-state.is-candidate { color: var(--amb-link); }
+.anomalous-rv-model-state:is(.is-missing, .is-candidate) { color: var(--amb-warn-text); }
 /* the preset shown puts another file in this model's place */
 .anomalous-rv-model.is-changed { box-shadow: inset 3px 0 0 var(--wfd-orange); }
 .anomalous-rv-model-preset { color: var(--wfd-orange); font-size: 12px; }

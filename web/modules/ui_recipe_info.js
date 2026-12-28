@@ -134,14 +134,15 @@ function renderInlineTags(parent, owner, recipe) {
     );
 }
 
-/** What the workflow lacks here, models and nodes, after a dot; what to do about it in the tooltip. `version`: it is a kept version, and it says so. */
-export function renderReadiness(parent, recipe, references, { version = false } = {}) {
+/** What the workflow lacks here, models and nodes, after a dot; what to do about it in the tooltip. `version`: it is a kept version, and it says so; `show`: a press shows the missing models. */
+export function renderReadiness(parent, recipe, references, { version = false, show = null } = {}) {
     const checked = references.some((ref) => ref.currentAvailability);
     const { missing, found } = missingCounts(references);
     const missingNodes = missingNodeTypes(recipe.workflow);
     const state = !references.length ? 'ready' : !checked ? 'checking' : missing ? 'missing' : 'ready';
     const key = !references.length ? 'recipeStatusNoModels' : { checking: 'recipeStatusChecking', missing: 'recipeStatusMissing', ready: 'recipeStatusReady' }[state];
-    const line = document.createElement('span');
+    const line = document.createElement(show && missing ? 'button' : 'span');
+    if (show && missing) Object.assign(line, { type: 'button', onclick: show });
     line.className = `anomalous-wfd-status is-${missingNodes.length ? 'missing' : state}`;
     appendText(line, 'span', '', 'anomalous-wfd-status-dot');
     const nodes = missingNodes.length ? t('recipeMissingNodes', { count: missingNodes.length, names: missingNodes.join(t('listSeparator')) }) : '';

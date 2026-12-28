@@ -177,6 +177,15 @@ class RecipeModelFixTests(unittest.TestCase):
         self.assertEqual((self.recipes / "tile.json").read_bytes(), before)
         self.assertEqual(self._history(), [], "nothing kept when nothing changed")
 
+    def test_a_folder_by_its_old_name(self):
+        # what the hash lookup answers for a diffusion model: "unet", which ComfyUI lists as diffusion_models
+        fp = recipe_model_fix.folder_paths
+        with mock.patch.object(fp, "folder_names_and_paths", {"diffusion_models": ([], set())}), \
+                mock.patch.object(fp, "get_filename_list", side_effect=lambda folder: {"diffusion_models": ["here.safetensors"]}[folder]):
+            self.assertEqual(recipe_model_fix._listed_value(["unet"], "here.safetensors"), ("diffusion_models", "here.safetensors"))
+            with self.assertRaises(ValueError):
+                recipe_model_fix._listed_value(["nowhere"], "here.safetensors")
+
     def test_no_folder_known_looks_in_every_listed_one(self):
         status, body = self._fix(to="dedup/animaTileRepair_v20 (2).safetensors", folders=[])
         self.assertEqual(status, 200, body)

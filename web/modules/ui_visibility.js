@@ -19,6 +19,7 @@ const records = new WeakMap();
 const waiting = new Set();
 const revealed = new Set();
 const query = 'img,video';
+const SMALL = 140; // px of width a picture needs for the full eye and the words why it is covered
 // Open eye to take a look; a closed one, lashes down, to cover it again (and on a hidden picture).
 const icon = path => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"'
     + ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -151,8 +152,14 @@ function present(media, info, carryWorkbench = true) {
         control.setAttribute('aria-label', t('visBlocked'));
     }
     parent.append(control);
+    const small = parent.clientWidth && parent.clientWidth < SMALL;
+    control.classList.toggle('is-small', Boolean(small));
     // Say why, and let the rating be changed there; a demo (green) says nothing and changes nothing.
     if (mode === 'sfw') return;
+    if (small) { // no room for the words on it: they are the eye's tooltip, and the large picture has the rest
+        control.title = reasonText(info.rating, info.why, info.byHand);
+        return;
+    }
     control.classList.add('has-why');
     const edit = info.ref && !info.byHand ? button => rateCover(button, info.src) : null;
     info.dropWhy = attachReason(control, parent, reasonText(info.rating, info.why, info.byHand), edit);

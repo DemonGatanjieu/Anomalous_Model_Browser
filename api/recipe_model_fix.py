@@ -34,6 +34,7 @@ import folder_paths
 import nodes
 from aiohttp import web
 
+from .folder_types import LEGACY_TYPE_ALIASES
 from .local_guard import may_change
 from .metadata import get_metadata
 from .model_slots import _hash_record, _nodes, _record_keys, _rekey_hashes, _slashes, _swap
@@ -51,10 +52,13 @@ MAX_USERS = 200
 
 def _listed_value(folders, wanted):
     """(folder, value) for `wanted` as ComfyUI lists it in one of `folders` (every folder when none is given), slashes
-    either way; ValueError when none lists it."""
+    either way; ValueError when none lists it. A folder's old name ("unet") is the one ComfyUI keeps it under."""
     known = getattr(folder_paths, "folder_names_and_paths", {})
     for folder in folders or list(known):
-        if not isinstance(folder, str) or folder not in known:
+        if not isinstance(folder, str):
+            continue
+        folder = folder if folder in known else LEGACY_TYPE_ALIASES.get(folder)
+        if folder not in known:
             continue
         for value in folder_paths.get_filename_list(folder):
             if _slashes(value) == _slashes(wanted):

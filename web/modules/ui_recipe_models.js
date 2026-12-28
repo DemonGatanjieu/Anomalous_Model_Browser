@@ -1,8 +1,8 @@
 /**
  * The models a recipe uses, on its overview: each one's preview, name, whether this
- * computer has it under the saved name, its size, note and download page. Finding a model
- * that is missing or renamed is Model Check's job once the workflow is open
- * (model_check.js), so nothing here matches or replaces. Also the recipe cover.
+ * computer has it under the saved name, its size, note and download page. The missing ones
+ * come first and are marked, each with the file found here in its place
+ * (workflow_model_fix.js) and the button that puts it in. Also the recipe cover.
  */
 
 import { translate as t } from "./locales.js";
@@ -14,7 +14,6 @@ import { outputImageUrl } from "./ui_recipe_gallery.js";
 import { updateRecipeMetadata } from "./ui_recipe_metadata.js";
 import { paintModelName } from "./ui_model_name_switch.js";
 import { previewIsVideo } from "./ui_recipe_media.js";
-
 
 export function modelDisplayName(value) {
     const path = String(value || '').replace(/\\/g, '/');
@@ -183,14 +182,42 @@ async function updateRecipeModelNote(owner, recipe, reference, note) {
 
 const isBaseReference = (reference) => ['checkpoint', 'unet'].includes(String(reference?.category || '').toLowerCase());
 
-const AVAILABILITY = { available: 'recipeDetailAvailable', missing: 'recipeDetailMissing', candidate: 'recipeDetailCandidate' };
+/** The name a workflow's model goes by where this computer has no name of its own for it. */
+export const savedModelName = reference => reference.origin?.model_name || modelDisplayName(reference.saved_value);
+
+/** Under a missing model: the file found here in its place and why, if any, and the button to put it in (the very same file, at once) or to choose one. */
+function appendFix(details, reference, fixModel) {
+    const { candidate } = reference;
+    const same = candidate?.via === 'hash';
+    const line = document.createElement('div');
+    line.className = 'anomalous-recipe-model-fix';
+    appendText(line, 'span', t(candidate ? 'mfixFound' : 'recipeDetailMissing'));
+    if (candidate) {
+        paintModelName(appendText(line, 'strong', modelDisplayName(candidate.to)), candidate.to);
+        appendText(line, 'span', t(`mfixVia_${candidate.via}`), `anomalous-mfix-via is-${candidate.via}`);
+    }
+    const fix = button(line, t(same ? 'recipeModelUseFound' : 'valueModelChange'), 'anomalous-wf-filter');
+    fix.title = t('mfixOpenHint');
+    fix.onclick = async () => {
+        if (!same) return fixModel(reference);
+        fix.disabled = true;
+        try {
+            await fixModel(reference, true);
+        } catch (error) {
+            console.error('Could not put the found model into the workflow:', error);
+            fix.disabled = false;
+            await anomalousAlert(t('mfixFailed', { message: error.message }));
+        }
+    };
+    details.appendChild(line);
+}
 
 /** A model's row; a missing one opens what was saved and how to fix it (`fixModel`, ui_model_fix_panel.js). */
 function modelRow(owner, recipe, reference, { openModel, fixModel }, rerender) {
     const local = Boolean(reference.localModel);
-    const fixes = !local && reference.currentAvailability === 'missing' && fixModel;
+    const fixes = !local && reference.currentAvailability === 'missing';
     const card = document.createElement('article');
-    card.className = `anomalous-recipe-model-reference ${local ? 'is-local' : 'is-unresolved'}`;
+    card.className = `anomalous-recipe-model-reference ${local ? 'is-local' : 'is-unresolved'}${fixes ? ' is-fixable' : ''}`;
     const body = document.createElement('div');
     body.className = 'anomalous-recipe-model-reference-body';
     const open = local ? () => openModel(reference) : fixes ? () => fixModel(reference) : null;
@@ -201,7 +228,8 @@ function modelRow(owner, recipe, reference, { openModel, fixModel }, rerender) {
     details.className = 'anomalous-recipe-model-reference-details';
     const top = document.createElement('div');
     top.className = 'anomalous-recipe-model-reference-top';
-    const name = reference.origin?.model_name || modelDisplayName(reference.saved_value);
+    if (fixes) appendText(top, 'span', t('recipeModelLacks'), 'anomalous-recipe-model-lacks');
+    const name = savedModelName(reference);
     // A model here goes by its AMB name and version (model_names.js), like everywhere else.
     if (local) paintModelName(button(top, name, 'anomalous-recipe-model-name is-resolved'), reference.saved_value).onclick = open;
     else if (fixes) Object.assign(button(top, name, 'anomalous-recipe-model-name is-unresolved is-fixable'), { onclick: open, title: t('mfixOpenHint') });
@@ -209,11 +237,11 @@ function modelRow(owner, recipe, reference, { openModel, fixModel }, rerender) {
     appendText(top, 'span', reference.node_title || reference.node_type || t('recipeDetailModel'), 'anomalous-recipe-detail-muted');
     details.appendChild(top);
     appendText(details, 'small', reference.saved_value || '', 'anomalous-recipe-model-subtitle').title = reference.saved_value || '';
+    if (fixes) appendFix(details, reference, fixModel);
 
     const meta = document.createElement('div');
     meta.className = 'anomalous-recipe-model-reference-meta';
-    const state = reference.currentAvailability === 'missing' && reference.candidate ? 'candidate' : reference.currentAvailability;
-    appendText(meta, 'span', t(AVAILABILITY[state] || 'recipeDetailAvailabilityNotChecked'), `anomalous-recipe-model-state is-${state || 'unknown'}`);
+    if (!fixes) appendText(meta, 'span', t(reference.currentAvailability === 'available' ? 'recipeDetailAvailable' : 'recipeDetailAvailabilityNotChecked'));
     const size = formatIdentitySize(normaliseIdentity(reference.identity).size);
     if (size) appendText(meta, 'span', size);
     const url = usableSourceUrl(reference.origin?.model_url);
@@ -249,8 +277,8 @@ function modelRow(owner, recipe, reference, { openModel, fixModel }, rerender) {
     return card;
 }
 
-/** The model list, base models first; `openModel(reference)` opens a model this computer has, `fixModel(reference)` a missing one's fix. */
-export function renderRecipeModels(container, owner, recipe, references, openModel, fixModel = null) {
+/** The model list, the missing first, then base models; `openModel(reference)` opens a model this computer has, `fixModel(reference)` a missing one's fix, with true after it puts the found one in at once. */
+export function renderRecipeModels(container, owner, recipe, references, openModel, fixModel) {
     container.replaceChildren();
     if (!references.length) {
         appendText(container, 'p', t('recipeDetailNoModelReferences'), 'anomalous-recipe-detail-muted');
@@ -259,7 +287,8 @@ export function renderRecipeModels(container, owner, recipe, references, openMod
     const rerender = () => renderRecipeModels(container, owner, recipe, references, openModel, fixModel);
     const list = document.createElement('div');
     list.className = 'anomalous-recipe-model-reference-list';
-    const ordered = [...references].sort((a, b) => isBaseReference(b) - isBaseReference(a));
+    const place = reference => (reference.currentAvailability === 'missing' ? 0 : isBaseReference(reference) ? 1 : 2);
+    const ordered = [...references].sort((a, b) => place(a) - place(b));
     for (const reference of ordered) list.appendChild(modelRow(owner, recipe, reference, { openModel, fixModel }, rerender));
     container.appendChild(list);
 }

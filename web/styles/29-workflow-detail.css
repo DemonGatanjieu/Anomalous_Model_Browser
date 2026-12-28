@@ -400,3 +400,27 @@ html.amb-theme-light .anomalous-recipe-detail-view { --wfd-orange: #ea580c; }
 .anomalous-example-about { margin: 3px 0 4px; color: var(--amb-text-soft); font-size: 12.5px; line-height: 1.6; }
 .anomalous-example-open { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--amb-link); color: var(--amb-on-link); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .anomalous-example-open:hover { filter: brightness(1.15); }
+
+/* A model this computer lacks, in the list of a workflow's models (ui_recipe_models.js): first, marked, with its way out;
+   the bar's status leads to it (ui_recipe_detail.js showMissing). */
+button.anomalous-wfd-status { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+button.anomalous-wfd-status:hover .anomalous-wfd-status-text { text-decoration: underline; text-underline-offset: 3px; }
+button.anomalous-wfd-status:focus-visible { outline: 2px solid var(--amb-link); outline-offset: 3px; border-radius: 4px; }
+.anomalous-recipe-model-reference.is-fixable {
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, var(--amb-warn) 45%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--amb-warn) 8%, transparent);
+}
+.is-fixable .anomalous-recipe-model-preview { border: 1px dashed color-mix(in srgb, var(--amb-warn) 55%, transparent); color: var(--amb-warn-text); }
+.is-fixable .anomalous-recipe-model-name.is-unresolved { border-color: transparent; padding-inline: 0; background: none; color: var(--amb-text-main); cursor: pointer; }
+.is-fixable .anomalous-recipe-model-name.is-unresolved:hover { text-decoration: underline; text-underline-offset: 3px; }
+.anomalous-recipe-model-lacks { flex: none; padding: 1px 7px; border-radius: 6px; background: var(--amb-warn); color: #1d1a10; font-size: 12px; font-weight: 700; }
+.anomalous-recipe-model-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; color: var(--amb-text-soft); font-size: 12.5px; overflow-wrap: anywhere; }
+:is(.anomalous-recipe-model-reference, .anomalous-rv-model).is-pointed { animation: anomalous-model-pointed 1.6s ease-out; }
+@keyframes anomalous-model-pointed {
+    0%, 60% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--amb-warn) 60%, transparent); }
+    100% { box-shadow: 0 0 0 3px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .is-pointed:is(.anomalous-recipe-model-reference, .anomalous-rv-model) { animation-timing-function: step-end; } }

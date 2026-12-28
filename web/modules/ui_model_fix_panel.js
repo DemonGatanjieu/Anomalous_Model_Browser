@@ -73,6 +73,12 @@ function facts(parent, reference) {
     });
 }
 
+/** Puts in the file this computer has in place of `reference`'s, without the window: for the very same file (candidate.via 'hash'), where nothing is left to choose. */
+export async function useFoundModel({ card, reference, onFixed }) {
+    const { to, folder } = reference.candidate;
+    onFixed?.(await fixCard(await card(), [{ from: reference.saved_value, to, folders: [folder] }]));
+}
+
 /**
  * Opens the window for `reference`, a model this computer lacks, of the card whose file `card()` gives once a fix is saved.
  * `onFixed(result)` runs after the card was saved with a file put in its place.

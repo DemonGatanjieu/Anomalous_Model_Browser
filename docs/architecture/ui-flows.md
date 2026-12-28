@@ -408,7 +408,7 @@ AI 想用几块现成的出图方法一步步画一张图时，先在面板里�
 
 ## 内容可见度 / Content visibility
 
-模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认安全等级「关闭」。「绿色」隐藏未分级图片，也不能临时查看。糊住的图只剩一团带磨砂颗粒的颜色。点中央的眼睛临时看，再点小闭眼重新遮住。模型卡的图片和视频共用卡片左上角的位置，有底模标签就放在标签下方。图库的小闭眼仍在顶部居中。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
+模型库与图库标题栏的盾牌、设置页共用同一个浏览器选项。默认安全等级「关闭」。「绿色」隐藏未分级图片，也不能临时查看。糊住的图只剩一团带磨砂颗粒的颜色。点中央的眼睛临时看，再点小闭眼重新遮住。很小的图（宽不到 140 像素，比如工作流里模型的小封面）只放一只小眼睛，为什么遮住写在它的悬停提示里，不在图上摆字。模型卡的图片和视频共用卡片左上角的位置，有底模标签就放在标签下方。图库的小闭眼仍在顶部居中。眼睛只解锁当前画面，切页、切换模式、关闭详情或窗口失焦后重置。编辑模型时可单独给当前封面分级。
 
 图库搜索框右边一排按钮长得一样（小图标加短字），分两组，中间一条细线：挑图的「已收藏」「筛选」（有条件时右边一个数字），干活的「对比最新」（画布和最新出图对比）「多选」。
 The shield and Settings use one browser preference: five safety levels (Off, Light, Standard, Green, Custom). The shield's icon shows the level as steps: no bar, one, two, a full green shield, or sliders for Custom. Every level shows the same four rows (sensitive, R18+, unrated: show, blur or hide; Manual rules: Show all, Blur all or Apply rules, each with its own hint); changing a cell makes it Custom. Hovering a covered picture's eye tells why it is covered (Civitai's rating, the matching word, your own mark) with Change rating; Green tells nothing. A blurred picture becomes a fog of its own colours with a fine frosted grain, no shape left. Click the eye to peek and the small closed eye to cover it again. On model cards the closed eye sits at the top left below any base badge for both stills and videos. In the Gallery it stays at the top centre. The Gallery bar groups picking (Kept, Filter with a count) and acting (compare with newest, Select). Presentation mode has no reveal action. The switch affects only AMB previews.
@@ -594,9 +594,11 @@ AI 可以指定双人图中的某一人，默认第一人。AI 也能按名字�
 
 ## 工作流卡片里缺的模型：就地换上（`ui_model_fix_panel.js`、`workflow_model_fix.js`）
 
-工作流详情的顶栏、阅读视图的模型卡、参数页的模型列表用的是同一份模型清单，三处说法一致：控制类、补丁类模型（比如经 ModelPatchLoader 加载的 Anima LLLite 修复模型）也在里面，各按自己的文件夹查，不再猜。缺的模型如果本机有记录的指纹或大小对得上的文件，写「本机有候选」，顶栏写「缺 {count} 个模型 · {found} 个本机有候选」；几个节点用同一个缺的文件只算 1 个。还缺节点的接着写「缺 {count} 种节点：{names}」，名字直接写出来。
+工作流详情的顶栏、阅读视图的模型卡、参数页的模型列表用的是同一份模型清单，三处说法一致：控制类、补丁类模型（比如经 ModelPatchLoader 加载的 Anima LLLite 修复模型）也在里面，各按自己的文件夹查，不再猜。缺的模型如果本机有记录的指纹或大小对得上的文件，阅读视图写「缺 · 本机有可换的」，顶栏写「缺 {count} 个模型 · 本机找到 {found} 个可换的」；几个节点用同一个缺的文件只算 1 个。点顶栏这句，页面滚到缺的那个，黄框闪一下。还缺节点的接着写「缺 {count} 种节点：{names}」，名字直接写出来。
 
-缺的模型的封面和状态字可以点（本机有的照旧打开模型详情），弹出一个小窗：「存的文件」「所在节点」「记录的大小」「记录的指纹」「下载页」；「本机找到」下面是候选，标着依据「指纹一致 · 同一个文件」「大小一致 · 请自己确认」或「名字和大小都一致」，按钮「换上并保存到工作流」。下面「或者从本机挑别的」列出同一类文件夹里的模型（同名的排前面，标「同名」），「按名字找…」，选中后「换上选中的并保存」。小窗底部写「换之前会先存一个版本…」；换好后右上角提示「已换上并存进工作流。已保留旧版本…」，详情原地重画，停在原来的标签和位置。只认 ComfyUI 自己列出的文件，不收路径；本机已有的模型不能在这里换。这个工作流的预设里，同一个节点、同一个位置也还是这个缺的文件的，跟着一起换（不会多出一张指向死文件的预设卡片）；那个位置存的是别的模型的预设不动，搭配也不动。换好的提示会说一起改了几个预设。
+参数页「用到的模型」标题后面直接写缺的是谁（「缺 {count} 个：{names}」，最多写 3 个名字）；列表里缺的排最前，黄底黄框，名字前一块「缺」。下面一行：没找到的写「本机没找到」，按钮「换一个」；找到的写名字和依据，指纹一致的按钮是「换上它」，一按就换好存进工作流，只是大小一致的仍是「换一个」，打开小窗自己确认。
+
+缺的模型的封面和名字、状态字可以点（本机有的照旧打开模型详情），弹出一个小窗：「存的文件」「所在节点」「记录的大小」「记录的指纹」「下载页」；「本机找到」下面是候选，标着依据「指纹一致 · 同一个文件」「大小一致 · 请自己确认」或「名字和大小都一致」，按钮「换上并保存到工作流」。下面「或者从本机挑别的」列出同一类文件夹里的模型（同名的排前面，标「同名」），「按名字找…」，选中后「换上选中的并保存」。小窗底部写「换之前会先存一个版本…」；换好后右上角提示「已换上并存进工作流。已保留旧版本…」，详情原地重画，停在原来的标签和位置。只认 ComfyUI 自己列出的文件，不收路径；本机已有的模型不能在这里换。这个工作流的预设里，同一个节点、同一个位置也还是这个缺的文件的，跟着一起换（不会多出一张指向死文件的预设卡片）；那个位置存的是别的模型的预设不动，搭配也不动。换好的提示会说一起改了几个预设。
 
 以前修过、但预设还停在旧文件上的工作流，打开详情时预设卡片下面多一条：「有 {count} 个预设还停在修好前的旧文件上：{names}。」，按钮「一起改好」，按了才改。
 
