@@ -13,6 +13,7 @@ const KEY = 'anomalous_canvas_menu';
 // Each list in its default order, with whether an entry is on at first.
 export const NODE_ENTRIES = Object.freeze([
     { id: 'open', on: true },
+    { id: 'nextNode', on: true },
     { id: 'promptRole', on: true },
     { id: 'replaceModel', on: true },
     { id: 'loraBefore', on: true },

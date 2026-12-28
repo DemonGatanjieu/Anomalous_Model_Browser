@@ -44,16 +44,18 @@ function shape(g, node) {
 
 // Reserve the host's image preview (220px plus widget spacing) before the undo snapshot.
 // A later automatic resize must not become another Ctrl+Z step. Never resize an existing user's node.
-function reservePosePreview(node) {
+function reservePreview(node) {
     if (node.type !== 'LoadImage' || node.widgets?.some(w => w.name === '$$canvas-image-preview')) return;
     const height = node.computeSize?.()?.[1];
     if (Number.isFinite(height) && node.size[1] < height + 240) node.setSize([node.size[0], height + 240]);
 }
 
-function newNode(type) {
+/** A new node of `type`, as every node AMB puts on is made. */
+export function newNode(type) {
     if (!LiteGraph.registered_node_types?.[type]) throw new Error(`ComfyUI has no node type ${type}; find_nodes looks them up.`);
     const node = LiteGraph.createNode(type);
     if (!node) throw new Error(`ComfyUI could not make a ${type} node.`);
+    reservePreview(node);
     return node;
 }
 
@@ -118,10 +120,7 @@ function prepare(nodes, pose = false) {
         if (spec?._meta?.title) node.title = String(spec._meta.title).slice(0, 120);
         const values = Object.fromEntries(Object.entries(spec?.inputs || {}).filter(([, value]) => !Array.isArray(value)));
         try {
-            if (pose && key === 'reference') {
-                reservePosePreview(node);
-                renderedPoseWidget(node, values.image);
-            }
+            if (pose && key === 'reference') renderedPoseWidget(node, values.image);
             plans[key] = valuePlan(node, values);
         } catch (error) {
             throw new Error(`Node ${key}: ${error.message}`);
@@ -249,7 +248,6 @@ export async function readPoseModule(nodes, choice, read, kind = 'pose') {
 export async function putPoseImage(image, node, position, destination) {
     const g = destination();
     const target = node || newNode('LoadImage');
-    if (!node) reservePosePreview(target);
     const widget = renderedPoseWidget(target, image);
     if (!widget) throw new Error(t('poseWrongTarget'));
     if (node && widget.value === image) return { node_id:node.id, unchanged:true };
@@ -298,11 +296,11 @@ function claimPoseWiring(g, request, nearId, roles, nodes) {
 }
 
 /**
- * A group of new nodes (addNodes) onto graph `g`, the canvas or one off it: checked, made, wired among themselves, to the nodes
- * there and to a block's `roles`; nothing changes when any of it does not fit. `still()` throws when the graph changed while
- * the nodes were made. {made, connections, gone (nodes replaced)}.
+ * A group of new nodes (addNodes) for graph `g`, the canvas or one off it: checked, made, its wires among themselves, to the nodes
+ * there and to a block's `roles`, and where each stands; nothing is changed (putPlan does). `still()` throws when the graph changed
+ * while the nodes were made. {nodes, wires, spots, values, settings, gone (nodes replaced), audit}.
  */
-export async function groupOnto(g, { nodes: asked, near = null, saveId = null, replace = false, roles = {}, guard = null, pose = null, still = () => {} }) {
+export async function planGroup(g, { nodes: asked, near = null, saveId = null, replace = false, roles = {}, guard = null, pose = null, still = () => {} }) {
     const nearId = near?.id ?? null;
     const nodes = placeRoles(g, asked, nearId, saveId);
     // A block's settings on the canvas nodes it goes with (the sampler's denoise), in the same Ctrl+Z step.
@@ -319,15 +317,25 @@ export async function groupOnto(g, { nodes: asked, near = null, saveId = null, r
     const spots = placedBlock(made, inside, g._nodes || [], near);
     const gone = Object.entries(nodes).filter(([, spec]) => spec.replaces != null).map(([name, spec]) => [name, g.getNodeById(spec.replaces)]);
     for (const [name, old] of gone) spots[name] = [...old.pos];
-    let connections;
+    return { nodes: made, wires, spots, values: built.plans, settings, gone: gone.map(([, old]) => old), audit };
+}
+
+/** A plan (planGroup, tab_plan.js) put on its graph as one step, all of it or nothing: its connections. */
+export function putPlan(g, { nodes, wires, spots, values, settings = [], gone = [], audit = null }) {
     g.beforeChange?.();
     try {
-        for (const [name, node] of Object.entries(made)) node.pos = spots[name];
-        connections = applyWires(g, wires, Object.values(made), () => Object.entries(made).forEach(([name, node]) => apply(node, built.plans[name])), audit);
+        for (const [name, node] of Object.entries(nodes)) node.pos = spots[name];
+        const connections = applyWires(g, wires, Object.values(nodes), () => Object.entries(nodes).forEach(([name, node]) => apply(node, values[name] || [])), audit);
         settings.forEach(([node, plan]) => apply(node, plan));
-        for (const [, old] of gone) g.remove(old);
+        for (const old of gone) g.remove(old);
+        return connections;
     } finally { g.afterChange?.(); }
-    return { made, connections, gone: gone.map(([, old]) => old) };
+}
+
+/** planGroup put on at once: {made, connections, gone}. */
+export async function groupOnto(g, options) {
+    const plan = await planGroup(g, options);
+    return { made: plan.nodes, connections: putPlan(g, plan), gone: plan.gone };
 }
 
 /** The canvas-building actions, given mcp_bridge.js's own helpers. */

@@ -235,7 +235,7 @@
   removed nodes or rewired existing ones are never offered).
 - `canvas_menu.js` is AMB's part of the canvas's right-click menus (the extension's `getNodeMenuItems`
   and `getCanvasMenuItems`, browser_entry.js): for a node, Open in AMB (`showForNode`: the page
-  opening with it selected shows; its saved values on Current node), mark a text box as positive, negative or to be left
+  opening with it selected shows; its saved values on Current node), the next node (`startTabComplete`), mark a text box as positive, negative or to be left
   alone (`prompt_boxes.js`), change its model by picture
   (`_openGalleryReplacer`), insert a LoRA before / after, the model's pictures and details
   (`/anomalous/find_model`, `openModelDetail`), save its values or the picked nodes as a combo, each
@@ -244,7 +244,14 @@
   and whether they sit in one "AMB" submenu or right in the menu (localStorage, no DOM; `enableAllMenuEntries`);
   `ui_canvas_menu_settings.js` is its card in Settings -> Look & Interaction (two placement cards drawing a small
   menu each, a preview line per list, Enable all and Reset).
-  `ui_quick_search.js` is the canvas's quick search (Alt+B, the command
+- `tab_complete.js` is Tab on the canvas (`watchTabComplete`, browser_entry.js; AD-050): the keys, the list of choices for the one
+  picked node, and putting the chosen one on (`putPlan`) as one undo step, logged like any change AMB makes; its switch is in
+  localStorage. `tab_plan.js` (no DOM, tested on its own) works out each choice as a plan: new nodes still off the canvas, their
+  places and the wires, the graph untouched. `tab_ghost.js` draws the plan dashed over the canvas and the list under the node,
+  and moves the view only as far as that takes; style `97-tab-complete.css`. `api/next_nodes.py` (`GET /anomalous/next_nodes`)
+  counts what usually follows a node, says what feeds a missing input, how the user last had a loader, and which ready pieces
+  (`reference_blocks.py`) can run on the canvas's model or what they lack.
+- `ui_quick_search.js` is the canvas's quick search (Alt+B, the command
   `Anomalous.ModelBrowser.QuickSearch`, or the empty canvas's menu): a bar that finds combos,
   models and saved prompts as you type and puts the chosen one where the pointer was (a combo
   through `sendNotebookToCanvas`, a model through `applyModelToCanvas`, both following the

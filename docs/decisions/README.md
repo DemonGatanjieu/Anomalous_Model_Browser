@@ -572,3 +572,18 @@ get wrong, and nothing in the trials showed them better than words plus boxes. O
 
 The trials are closed. They open again for a new model, or for a real picture that this way cannot make. Samples were small
 (two or three seeds each), and the card says so.
+
+## AD-050 — Tab on the canvas draws first and puts on second; what comes next is counted, not reasoned
+
+Many workflows are a node or two short, and finding and wiring those takes longer than knowing what one wants. Tab offers them.
+What follows a node is counted from the user's saved workflows and ComfyUI's templates on this computer. An AI would need an
+account, seconds and tokens for something that a count gets right in the first three about nine times in ten (a small sample: ten
+workflows of one user), and a trained table would have to be shipped and grow old.
+
+A guess never changes the canvas. The first Tab only draws; the second puts it on as one undo step. Where several wires would do,
+the input stays open and is named: one wrong wire costs more than one left to the user. No value of a node there changes. A piece
+that cannot run is shown with what it lacks, but a ControlNet is not mentioned when the base model is not known for certain.
+
+Looking at the rest of the canvas to weigh the count was tried on 656 templates and left out: three points in a hundred better for
+the first three, no better for the first. One plain rule stands instead: nodes for a video, a sound or a 3D model come last unless
+the canvas has one. The pieces are three; more come only when people miss them.

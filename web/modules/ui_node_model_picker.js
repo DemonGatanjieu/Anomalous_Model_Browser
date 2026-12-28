@@ -243,7 +243,7 @@ export function _openGalleryReplacer(node, w, options = {}) {
         const packBar = createPickerPackBar();
         const loraNode = { loraNode: localStorage.getItem(LORA_NODE_KEY) };
         if (!isInstalled(loraNodeKind(loraNode.loraNode))) loraNode.loraNode = 'core';
-        footer.append(selectionText, ...(mode === 'insert' ? [createLoraNodeChoice(loraNode, () => localStorage.setItem(LORA_NODE_KEY, loraNode.loraNode))] : []));
+        footer.append(selectionText, ...[mode === 'insert' && createLoraNodeChoice(loraNode, () => localStorage.setItem(LORA_NODE_KEY, loraNode.loraNode))].filter(Boolean));
         if (supportsPacks) footer.append(packBar.element, loraSyncTicks({ showWeight: pickerType.isLora }));
         footer.append(cancelBtn, confirmBtn);
         modal.appendChild(footer);

@@ -35,7 +35,7 @@ export function fedBy(g, node, id, seen = new Set()) {
 }
 
 /** Whether a run needs input `input` of `node` fed (ComfyUI's required inputs; a node it has no data on: no). */
-function needed(node, input) {
+export function needed(node, input) {
     const required = node.constructor?.nodeData?.input?.required;
     return Boolean(required && Object.prototype.hasOwnProperty.call(required, input.name));
 }

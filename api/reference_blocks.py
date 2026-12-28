@@ -228,6 +228,12 @@ class BlockError(ValueError):
     pass
 
 
+class MissingPack(BlockError):
+    def __init__(self, message, packs):
+        super().__init__(message)
+        self.packs = packs
+
+
 class MissingModel(BlockError):
     """A model the block needs is not in ComfyUI's lists (perhaps just downloaded: the lists are read again once)."""
 
@@ -515,7 +521,7 @@ def build(name, info, image=None, main_base=lambda: "", base_of=lambda name: "",
         if missing:
             instead = f" Use block {block['instead']} instead, or ask the user to install it with ComfyUI-Manager." if block.get("instead") else \
                 " Ask the user to install it with ComfyUI-Manager."
-            raise BlockError(f"Block {name} needs {', '.join(missing)}, not installed here.{instead}")
+            raise MissingPack(f"Block {name} needs {', '.join(missing)}, not installed here.{instead}", missing)
     follows = pose_wiring.PRESETS.get(name)  # a ready control picture from the library: "pose" or "depth"
     if follows and not pose_wiring.family(main()):
         raise BlockError(f"{follows.capitalize()} control needs a confirmed base model family. Select a known checkpoint first.")

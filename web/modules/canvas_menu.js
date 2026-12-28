@@ -2,7 +2,7 @@
  * AMB's entries in the canvas's right-click menus (the extension's getNodeMenuItems and
  * getCanvasMenuItems hooks, browser_entry.js), as Settings -> Look & Interaction sets them
  * (canvas_menu_settings.js). A node's menu offers what Current node does for it — open it in
- * AMB, say whether its prompt is positive or negative (prompt_boxes.js markPrompt), change its model by picture, insert a LoRA before / after, its saved values, the
+ * AMB, offer what comes next to it (tab_complete.js, as Tab does), say whether its prompt is positive or negative (prompt_boxes.js markPrompt), change its model by picture, insert a LoRA before / after, its saved values, the
  * model's pictures and details, the skeleton AMB put in it back to the editor, a pose or depth map read from its picture (or kept, when it is the node that read one:
  * ui_control_extract.js), save its values or the picked nodes as a combo — each only
  * where it applies; the empty canvas's menu opens the quick search and AMB's pages (one "Open AMB"
@@ -33,6 +33,7 @@ import { anomalousPrompt } from './ui_dialog.js';
 import { showWorkbenchToast } from './ui_prompt_toast.js';
 import { openSettingsPage } from './ui_settings_page.js';
 import { openQuickSearch } from './ui_quick_search.js';
+import { startTabComplete } from './tab_complete.js';
 
 const item = (content, run) => ({ content, callback: () => void run() });
 const snapshotMark = () => [item(t('canvasMenuEntry_snapshotMark'), addMark)];
@@ -69,6 +70,7 @@ const promptRoles = node => promptBoxes(node, { fed: true, ignored: true }).filt
 // Entry id -> (node, browser) => its menu items ([] where it does not apply).
 const NODE_ITEMS = {
     open: (node, browser) => [item(t('canvasMenuOpen'), () => browser()?.showForNode(node))],
+    nextNode: (node, browser) => [item(t('canvasMenuEntry_nextNode'), () => startTabComplete(node, browser))],
     promptRole: promptRoles,
     replaceModel: (node, browser) => perModel(modelComboWidgets(node), 'canvasMenuReplace')
         .map(([widget, label]) => item(label, () => browser()?._openGalleryReplacer(node, widget))),

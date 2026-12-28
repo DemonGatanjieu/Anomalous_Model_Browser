@@ -4,7 +4,8 @@
 // file already over it grew since the last commit (AGENTS.md section 2), or a web file
 // does not parse as the ES module the browser loads, a CSS :has() matches the style
 // attribute, a scroll box does not clip clicks, the UI map's hand-written part (docs/architecture/ui-flows.md) names words,
-// files or routes the code no longer has (tools/ui_map.mjs), or an architecture doc cites a missing file.
+// files or routes the code no longer has (tools/ui_map.mjs), an architecture doc cites a missing file, or
+// two words on screen share a name.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -141,6 +142,15 @@ for (const doc of docFiles) {
         }
     });
 }
+
+// 9. A word on screen has a name of its own: a second one with the same name in a language replaces the first without a sound.
+let words = new Map();
+read('web/modules/locales.js').split(/\r?\n/).forEach((text, at) => {
+    if (/^ {4}(?:zh|en): \{/.test(text)) words = new Map();
+    const key = /^ {8}(\w+):/.exec(text)?.[1];
+    if (key && words.has(key)) failures.push(`web/modules/locales.js:${at + 1}: ${key} is there already, at line ${words.get(key)}; the later one replaces it`);
+    if (key) words.set(key, at + 1);
+});
 
 if (failures.length) {
     console.error(`\nStructure check failed:\n  ${failures.join('\n  ')}`);

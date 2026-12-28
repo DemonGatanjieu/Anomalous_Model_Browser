@@ -113,6 +113,18 @@ Many prompts on one canvas instead, like the frames of a comic? Right-click the 
 
 Right-click the canvas → **Save this state** snapshots the whole workflow onto a compact bar under the canvas (or open the **Saves** tab of **Workflows**, which walks through a live 3-step guide: save version 1 → edit settings, models, or nodes on the canvas & save another → run all & compare side by side); tweak anything and press `+` to save again. Run every save in batch with **Random** or **Locked** seeds for a fair side-by-side test. **Saves** lists what each save changed beside the pictures it made; click `1`, `2` or `3` on the bottom bar to jump back on the same tab—bringing that save's output node previews back too (`Ctrl+Z` returns; **Keep as a workflow** turns a favorite into a workflow card).
 
+<!-- guide:tab -->
+### Tab adds the next node
+
+A workflow short of a node or two needs no searching and wiring: click its last node and press **Tab**. What usually comes next is drawn dashed on the canvas; press **Tab** again to put it on, already wired. Keep pressing and you reach the saved picture.
+
+- **↑ ↓** changes the choice, **Esc** leaves, **Ctrl+Z** undoes. While it is dashed the canvas has not changed.
+- What comes next is counted from the workflows you saved and ComfyUI's own templates, so it grows closer to your habits. Nothing goes online, no AI is used.
+- Beside the next node there are ready pieces: a LoRA, an upscale, a picture whose pose or depth to follow. When a pack or a model is missing, it says which.
+- With a lone sampler, Tab adds the model, the prompts and the empty picture together. Where several wires are possible it does not guess and leaves the input to you.
+
+In text boxes Tab stays as it is. To turn it off: **Settings → Look & Interaction → Canvas: Tab and right-click menu**, first line.
+
 <!-- guide:combos -->
 ### Combos
 

@@ -6,6 +6,7 @@ import { watchSaves } from './ui_snapshot_bar.js';
 import { watchCanvasSource } from './canvas_source.js';
 import { watchJobSheetCard } from './ui_job_sheet.js';
 import { watchAiFloat } from './ui_ai_float.js';
+import { watchTabComplete } from './tab_complete.js';
 import { watchCopilot } from './ui_copilot.js';
 import { watchRunErrors } from './ui_ai_handoff.js';
 import { beforeWorkflowConfigure, onWorkflowOpened } from './model_check_open.js';
@@ -227,6 +228,7 @@ export function createBrowserEntry({ translate, getCurrentLanguage }) {
         watchJobSheetCard(ensureBrowser);
         watchAiFloat(ensureBrowser);
         watchCopilot(ensureBrowser);
+        watchTabComplete(ensureBrowser);
         watchRunErrors();
         // The review console (ui_review_console.js), for checking what needs an AI or a first-time user: no
         // button anywhere, loaded only when Ctrl+Shift+Alt+G is pressed or the address ends in #amb-review.

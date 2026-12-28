@@ -18,9 +18,9 @@ assert.deepEqual(settings.canvas, CANVAS_ENTRIES.map(entry => ({ ...entry })));
 
 // Only the everyday entries are on at first; the entries and their order are those of before 1.65.
 const switchedOn = list => list.filter(entry => entry.on).map(entry => entry.id);
-assert.deepEqual(switchedOn(settings.node), ['open', 'promptRole', 'replaceModel', 'loraBefore', 'loraAfter', 'editPose', 'savePose', 'extractPose', 'extractDepth', 'keepControl', 'saveCombo']);
+assert.deepEqual(switchedOn(settings.node), ['open', 'nextNode', 'promptRole', 'replaceModel', 'loraBefore', 'loraAfter', 'editPose', 'savePose', 'extractPose', 'extractDepth', 'keepControl', 'saveCombo']);
 assert.deepEqual(switchedOn(settings.canvas), ['quickSearch', 'openPage', 'snapshotMark', 'handToAi']);
-assert.deepEqual(NODE_ENTRIES.map(entry => entry.id), ['open', 'promptRole', 'replaceModel', 'loraBefore', 'loraAfter', 'parameters', 'modelOutputs',
+assert.deepEqual(NODE_ENTRIES.map(entry => entry.id), ['open', 'nextNode', 'promptRole', 'replaceModel', 'loraBefore', 'loraAfter', 'parameters', 'modelOutputs',
     'modelDetails', 'saveParameters', 'editPose', 'savePose', 'extractPose', 'extractDepth', 'keepControl', 'saveCombo', 'snapshotMark', 'jobSheet', 'handToAi']);
 assert.deepEqual(CANVAS_ENTRIES.map(entry => entry.id), ['quickSearch', 'openPage', 'snapshotMark', 'jobSheet', 'handToAi']);
 
@@ -66,7 +66,7 @@ store.setItem('anomalous_canvas_menu', JSON.stringify({ placement: 'odd', node: 
 settings = menuSettings(store);
 assert.equal(settings.placement, 'submenu');
 assert.equal(settings.node.length, NODE_ENTRIES.length);
-assert.deepEqual(settings.node.slice(0, 6).map(entry => entry.id), ['saveCombo', 'snapshotMark', 'jobSheet', 'handToAi', 'open', 'promptRole'],
+assert.deepEqual(settings.node.slice(0, 6).map(entry => entry.id), ['saveCombo', 'snapshotMark', 'jobSheet', 'handToAi', 'open', 'nextNode'],
     'a new entry right after the one it follows by default');
 assert.equal(settings.node[4].on, false);
 

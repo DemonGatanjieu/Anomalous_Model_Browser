@@ -371,6 +371,12 @@ skips volatile values, and calls the host's widget hooks with the current
 four-argument contract. Serialized workflow records are never treated as live
 widget objects.
 
+Tab on the canvas (`tab_complete.js`) reads and plans first, and writes only on the second Tab. A plan (`tab_plan.js`, or
+`mcp_canvas_edit.js` `planGroup` for a ready piece) holds nodes that are not on the graph; `putPlan` puts it on all or nothing. It is
+dropped when the graph changed since (nodes or links counted) or anything else is pressed. A missing input is fed from the same input
+nearby, else the one line end of that type, else a new node; where several fit it stays open and is named. New loaders take the values of
+the user's newest workflow with the canvas's model, only when each file is still in the list. No value of a node there changes.
+
 MCP canvas construction uses `canvas_wiring.js` to plan all connections against live sockets
 before mutation. Automatic pairs require a unique concrete type on both sides, or same-type
 sockets of the same name; wildcard, union and other ambiguous sockets require explicit selection.

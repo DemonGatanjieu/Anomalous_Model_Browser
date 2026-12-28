@@ -36,6 +36,7 @@ import { saveSettings, tellKeptAside } from './settings_save.js';
 import { anomalousConfirm } from './ui_dialog.js';
 import { renderPackUsage } from './ui_pack_usage.js';
 import { canvasMenuRows } from './ui_canvas_menu_settings.js';
+import { setTabComplete, tabCompleteOn } from './tab_complete.js';
 import { SETTINGS_TABS, resolveSettingsTarget } from './settings_tabs.js';
 import { translationGroup } from './ui_settings_translation.js';
 import { engineGroup } from './ui_settings_engine.js';
@@ -388,7 +389,7 @@ function named(card, name) {
 const CARDS = {
     look: (owner, redraw, put) => [appearanceGroup(owner, redraw),
         put.fold(cardsGroup(owner, redraw), 'cards'), put.fold(galleryGroup(owner), 'gallery'), put.fold(openingGroup(owner, redraw), 'opening'),
-        put.fold(group('canvasMenuGroup', ...canvasMenuRows({ row, redraw })), 'canvas', t('canvasMenuFold'))],
+        put.fold(group('canvasMenuGroup', row('canvasTab', 'canvasTabHelp', toggleSwitch(tabCompleteOn(), setTabComplete)), ...canvasMenuRows({ row, redraw })), 'canvas', t('canvasMenuFold'))],
     models: (owner, redraw, put) => [named(downloadGroup(owner, redraw), 'downloads'),
         put.fold(networkGroup(), 'network'), put.leap(() => foldersGroup(owner), 'settingsFolders', t('settingsFoldersHelp'), () => openFolders(owner)),
         put.fold(sidecarGroup(), 'sidecars'), put.fold(engineGroup({ group, row }), 'engine', t('settingsEngineFold'))],

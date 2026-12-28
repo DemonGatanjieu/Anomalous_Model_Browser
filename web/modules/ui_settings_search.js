@@ -21,6 +21,7 @@ export const WORDS = Object.freeze({
     visTitle: '安全盾 盾牌 nsfw r18 打码 遮挡 隐私 shield blur censor',
     mainEntryModeSetting: '按钮 图标 悬浮 立方体 快捷键 cube icon shortcut hotkey',
     settingsLayout: '找不到窗口 窗口跑了 移动 window lost move',
+    canvasTab: '补全 自动连线 按键 键盘 complete autocomplete wire key',
     canvasMenuGroup: '右键 鼠标 context mouse',
     settingsProxy: '梯子 vpn 科学上网 翻墙 连不上 clash v2ray cannot connect',
     settingsNetworkTest: 'c站 连不上 网络不好 cannot connect ping',

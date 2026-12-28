@@ -30,7 +30,7 @@ const insideAnomalous = (target) => {
     return Boolean(hit) && hit !== document.documentElement && hit !== document.body;
 };
 
-/** Starts watching; sets `owner.flushCanvasActivity()` (log what is pending now). */
+/** Starts watching; sets `owner.startCanvasActivity()` (a change made by key: from here on it is ours) and `owner.flushCanvasActivity()` (log what is pending now). */
 export function watchCanvasChanges(owner) {
     let baseline = null;
 
@@ -68,5 +68,6 @@ export function watchCanvasChanges(owner) {
         if (!insideAnomalous(e.target)) flush();
     }, true);
 
+    owner.startCanvasActivity = start;
     owner.flushCanvasActivity = flush;
 }
