@@ -658,7 +658,8 @@ Rules that hold it together:
 
 - The new fields are additions to the combo's file: `bio` (a card without one shows its `note`), `note` on a model or a style, `control_ref` on a pose,
   `ecosystem` on the card. Nothing else is rewritten, and no strength, word or number changes by reading or by a note (AD-021).
-- The base model on a card is a reminder. It never changes what draws; "all of one base model" is said only when every LoRA is known to be.
+- The base model on a card says which model draws when the card has no main model and the user has not chosen one there: MOSS LoRAs on whatever
+  drew last do nothing. A main model or a choice of the user's is never replaced; "all of one base model" is said only when every LoRA is known to be.
 - A pose is bound to a skeleton, a depth map or a draft of the library by its id and drawn from the library as it is then. A
   skeleton shows the pose, so the pose's name stays out of the prompt unless words are written.
 - An AI gets the card in words the user can read first. What it answers is offered on the card and goes in with a press, only where

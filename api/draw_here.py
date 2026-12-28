@@ -9,7 +9,8 @@ from aiohttp import web
 
 from . import example_workflows, model_advice, reference_blocks, usage_ledger
 
-WAYS = (("CheckpointLoaderSimple", "ckpt_name", "sd", "text_to_picture"), ("UNETLoader", "unet_name", "anima", "text_to_picture_anima"))
+WAYS = (("CheckpointLoaderSimple", "ckpt_name", "sd", "text_to_picture"), ("UNETLoader", "unet_name", "anima", "text_to_picture_anima"),
+        ("UNETLoader", "unet_name", "moss", "text_to_picture_moss"))
 LOOK_AT = 300  # files of a loader looked at
 SMALL = {"SD 1.x": (512, 768)}  # a family that draws two of everything at the examples' 832x1216
 MOST_STEPS = 40  # an author's patience is not the user's

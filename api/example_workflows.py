@@ -19,10 +19,10 @@ from . import lllite_fit, model_guide, workflow_route
 
 FOLDER = os.path.join(os.path.dirname(__file__), "examples")
 PREFIX = "example:"
-ORDER = ("text_to_picture", "text_to_picture_anima", "two_pass", "two_pass_anima", "two_pass_anima_tile", "two_pass_anima_character", "picture_to_picture", "repaint")
+ORDER = ("text_to_picture", "text_to_picture_anima", "text_to_picture_moss", "two_pass", "two_pass_anima", "two_pass_anima_tile", "two_pass_anima_character", "picture_to_picture", "repaint")
 LOADERS = ("CheckpointLoaderSimple", "UNETLoader", "CLIPLoader", "VAELoader", "AnimaLLLiteApply_sdscripts")
-FAMILIES = {"sd": ("SDXL", "SD 1.x"), "anima": ("anima",)}  # what the examples' settings suit
-FOR_MODELS = {"sd": "SDXL, SD 1.5", "anima": "Anima"}
+FAMILIES = {"sd": ("SDXL", "SD 1.x"), "anima": ("anima",), "moss": ("moss image",)}  # what the examples' settings suit
+FOR_MODELS = {"sd": "SDXL, SD 1.5", "anima": "Anima", "moss": "MOSS-Image"}
 PROFILES = {"anima": "Anima"}  # the model_profiles.json family whose notes hold for every example of a family
 LOOK_AT = 40  # files looked at for a model of a family
 MAX_WITH_SETTINGS = 3  # saved workflows listed in full for an AI: an AI app files a long answer away, unread
@@ -67,8 +67,21 @@ def _picture():
     return "example.png" if "example.png" in names else names[0] if names else ""
 
 
+def _moss_files(info):
+    """MOSS-Image's own model, text encoder and VAE, those ComfyUI's MOSS templates name first; "" for what is not here, and for
+    the encoder on a ComfyUI that does not know MOSS yet."""
+    from . import reference_blocks
+
+    def first(kind, field, *names):
+        return next((found for name in names if (found := reference_blocks._file_like(info, kind, field, (name,)))), "")
+
+    knows = "moss_image" in reference_blocks._choices(info, "CLIPLoader", "type")
+    return {"UNETLoader": _model(info, "UNETLoader", "unet_name", "moss"), "VAELoader": first("VAELoader", "vae_name", "flux2-vae_small", "flux2-vae"),
+            "CLIPLoader": first("CLIPLoader", "clip_name", "qwen3.5_9b_w4a8_gptq", "qwen3.5_9b") if knows else ""}
+
+
 def _fills(info):
-    """{node type: the file it takes here} for the examples' loaders, "" for what is not here."""
+    """{node type: the file it takes here} for the examples' loaders, "" for what is not here; "moss": those of MOSS's own."""
     from . import reference_blocks
 
     checkpoints = reference_blocks._choices(info, "CheckpointLoaderSimple", "ckpt_name")
@@ -80,13 +93,19 @@ def _fills(info):
         fills["AnimaLLLiteApply_sdscripts"] = reference_blocks._lllite(info, "tile")
     except reference_blocks.MissingModel:
         fills["AnimaLLLiteApply_sdscripts"] = ""
-    return fills
+    return {**fills, "moss": _moss_files(info)}
+
+
+def _files(example, fills):
+    """`fills` for the loaders of `example`: those of its own family where it has some."""
+    return {**fills, **fills.get(example["family"], {})}
 
 
 def _lacks(example, info, fills):
     """What `example` needs and this ComfyUI lacks: [{pack}] or [{model: the loader's type}]."""
     packs = [{"pack": pack} for pack in dict.fromkeys(pack for kind, pack in (example.get("packs") or {}).items() if kind not in info)]
     kinds = {node["type"] for node in example["workflow"]["nodes"]}
+    fills = _files(example, fills)
     return packs + [{"model": kind} for kind in LOADERS if kind in kinds and kind in info and not fills.get(kind)]
 
 
@@ -97,7 +116,7 @@ def read(example_id, model=""):
     if not example:
         return None
     info = _here()
-    fills = dict(_fills(info))
+    fills = _files(example, _fills(info))
     tile = fills.get("AnimaLLLiteApply_sdscripts")
     if tile and any(node["type"] == "AnimaLLLiteApply_sdscripts" for node in example["workflow"]["nodes"]):
         # a Tile made for the 2B models stops the run on a larger one: open on one it fits, when there is one

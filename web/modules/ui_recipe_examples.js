@@ -21,6 +21,7 @@ import { templatesPanel } from './ui_official_templates.js';
 
 const words = value => value?.[resolveLocale()] || value?.en || value?.zh || '';
 const FAMILY_NOTES = { anima: 'recipeExampleNote_anima' };
+const FAMILY_NAMES = { anima: 'Anima', moss: 'MOSS' };
 const TAB_KEY = 'anomalous_examples_tab';
 
 /** Puts `example` ({id, title, version}) on a tab of its own. */
@@ -38,7 +39,7 @@ function lacksLine(owner, example) {
     line.className = 'anomalous-ai-block-lacks';
     for (const lack of example.lacks) {
         if (lack.model) {
-            appendText(line, 'span', t(`recipeExampleLacks_${lack.model}`), 'anomalous-ai-block-lack');
+            appendText(line, 'span', t(`recipeExampleLacks_${lack.model}`, { family: FAMILY_NAMES[example.family] }), 'anomalous-ai-block-lack');
             continue;
         }
         const pack = appendText(line, 'button', t('aiBlocksNeedsPack', { name: lack.pack }), 'anomalous-ai-block-lack is-pack');

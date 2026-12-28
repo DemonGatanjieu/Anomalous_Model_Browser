@@ -6,10 +6,10 @@
  */
 
 import { openActionMenu } from './action_menu.js';
-import { chosenFamily } from './cast_cards.js';
+import { chosenFamily, familyOfRefs } from './cast_cards.js';
 import { clashes, modelAt, modelRefs, partsOf, putTogether, wordsOf } from './combo_cards.js';
 import { STRUCTURED } from './combo_slots.js';
-import { draw, drawRun, drawing, readWays, stopDrawing, watchDrawing, wayNow, wayOn } from './draw_here.js';
+import { draw, drawRun, drawing, readWays, stopDrawing, watchDrawing, wayFor, wayNow, wayOn } from './draw_here.js';
 import { translate as t } from './locales.js';
 import { entryFamily } from './model_bases.js';
 import { indexedModel, modelInFolder, nameForValue } from './model_names.js';
@@ -69,12 +69,18 @@ export function castDraw(owner, note, { index, now, drawn, toAi }) {
     const together = () => putTogether(now().cards, extra());
     const mainPath = () => { const { mainModel } = together(); return mainModel ? modelPath(mainModel) : ''; };
 
-    /** What draws it: the user's choice, else its own main model, else what Home draws with; null: nothing here can. */
+    /** The base model what is chosen is for: the card's own, else the one its LoRAs or those beside it agree on. */
+    function familyHere() {
+        const of = data => familyOfRefs(modelRefs(data), (folder, path) => entryFamily(modelInFolder(index, path, folder)));
+        return chosenFamily(card) || (index ? [card, ...now().cards.map(({ data }) => data)].map(of).find(Boolean) || '' : '');
+    }
+
+    /** What draws it: the user's choice, else its own main model, else one of the base model it is for, else what Home draws with; null: nothing here can. */
     function wayHere() {
         if (!ways) return null;
         const main = mainPath(), said = chosen.get(file);
         if (said && samePath(said.main, main)) return wayNow(ways, said.way);
-        return main ? wayOn(ways, main, recipes) : wayNow(ways);
+        return main ? wayOn(ways, main, recipes) : wayFor(ways, familyHere(), way => entryFamily(drawnOn(way)));
     }
 
     /** AMB's entry of the main model `way` draws with, when it is known. */

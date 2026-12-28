@@ -52,7 +52,7 @@
   chosen, a few references, the light behind the page), `ui_cast_traits.js` the core prompt by word or as text, `ui_cast_models.js` the models with
   strengths and the user's notes, also in the window of one outfit, pose or style, `ui_cast_stage.js` the stage (a kind at a time, a tile
   each, what is chosen under them), `ui_cast_board.js` the other tab (references, drawn pictures), `ui_cast_draw.js` the bar that draws what is
-  chosen through `draw_here.js` (`wayOn`: with the cards' main model; `control_draft.js`: after a pose's skeleton) or places it through
+  chosen through `draw_here.js` (`wayOn`: with the cards' main model; `wayFor`: without one, with a model of the base they are for; `control_draft.js`: after a pose's skeleton) or places it through
   `placeCombo`, `ui_cast_ai.js` the card handed to the user's AI and its answer offered back, `ui_cast_tiles.js` what they are built of (cards, tabs,
   tiles, notes, tags); `ui_cast_make.js` the one window that makes a card, an outfit, a pose or a style. Without DOM: `cast_cards.js` says
   what such a card holds beside a combo's words and models (`bio`, a model's `note`, a pose's `control_ref`, `ecosystem`; a card without

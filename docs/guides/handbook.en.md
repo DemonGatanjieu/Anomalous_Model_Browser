@@ -150,7 +150,7 @@ The bar at the foot says what is chosen. Add a few words and press **Draw**: the
 - **Let AI look at the picture**: your AI writes down traits, outfit and pose from the cover; they go in only when you press **Fill it in**, and come out again with Undo.
 - **References and pictures**: references and everything drawn with the card. Point at a picture to make it the cover, a reference, an outfit or a pose. References are for you and your AI; most models that draw do not read them. For a face that stays the same you still need that character's own LoRA.
 
-The base model beside the name says what the card is for. It is only a reminder: you are told when a LoRA is for another one, nothing is changed for you. **Styles** and **scenes** are kept the same way; open a scene and choose **Who is here?** to draw it. Covers and references are copies of their own, so clearing the gallery does not lose them.
+The base model beside the name says what the card is for: with no main model on the card, one of that base draws. You are told when a LoRA is for another one; nothing is changed for you. **Styles** and **scenes** are kept the same way; open a scene and choose **Who is here?** to draw it. Covers and references are copies of their own, so clearing the gallery does not lose them.
 
 **⋯** at the top right has **Open the combo editor** and **Export the card as JSON**. A combo that is really a character comes over from its card's **⋯**, nothing in it changed.
 

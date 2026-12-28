@@ -27,7 +27,8 @@ class DrawHereTests(unittest.TestCase):
     def setUp(self):
         self.info, self.records, self.drawn = here(), {}, {}
         self.fills = {"CheckpointLoaderSimple": "xl.safetensors", "UNETLoader": "anima.safetensors", "LoadImage": "",
-                      "CLIPLoader": "qwen.safetensors", "VAELoader": "vae.safetensors", "AnimaLLLiteApply_sdscripts": ""}
+                      "CLIPLoader": "qwen.safetensors", "VAELoader": "vae.safetensors", "AnimaLLLiteApply_sdscripts": "",
+                      "moss": {"UNETLoader": "moss.safetensors", "CLIPLoader": "qwen9b.safetensors", "VAELoader": "flux2.safetensors"}}
         for patch in (mock.patch.object(examples, "_here", lambda: self.info), mock.patch.object(examples, "_fills", lambda info: self.fills),
                       mock.patch.object(model_advice, "_main_base", lambda value: BASES[value]),
                       mock.patch.object(model_advice, "main_path", lambda value: value),
@@ -39,12 +40,12 @@ class DrawHereTests(unittest.TestCase):
     def test_the_models_an_example_suits_are_offered_the_known_ones_first(self):
         self.assertEqual([(item["value"], item["example"]) for item in draw_here.models()], [
             ("xl.safetensors", "text_to_picture"), ("old.safetensors", "text_to_picture"),
-            ("anima.safetensors", "text_to_picture_anima"), ("who.safetensors", "text_to_picture")],
-            "a film model and one no example is for stay out")
+            ("anima.safetensors", "text_to_picture_anima"), ("moss.safetensors", "text_to_picture_moss"), ("who.safetensors", "text_to_picture")],
+            "a film model stays out")
 
     def test_the_one_drawn_with_last_comes_first(self):
         self.drawn = {"old.safetensors": [100, 9], "anima.safetensors": [200, 1]}
-        self.assertEqual([item["value"] for item in draw_here.models()], ["anima.safetensors", "old.safetensors", "xl.safetensors", "who.safetensors"])
+        self.assertEqual([item["value"] for item in draw_here.models()], ["anima.safetensors", "old.safetensors", "xl.safetensors", "moss.safetensors", "who.safetensors"])
 
     def test_it_runs_the_way_its_author_did(self):
         def run():
@@ -61,6 +62,9 @@ class DrawHereTests(unittest.TestCase):
         self.fills["CLIPLoader"] = ""
         self.assertNotIn("anima.safetensors", [item["value"] for item in draw_here.models()])
         self.assertIsNone(draw_here.workflow("anima.safetensors"))
+        self.assertIsNotNone(draw_here.workflow("moss.safetensors"), "it has files of its own")
+        self.fills["moss"]["VAELoader"] = ""
+        self.assertNotIn("moss.safetensors", [item["value"] for item in draw_here.models()])
 
     def test_the_example_opens_on_the_chosen_model_at_its_familys_size(self):
         def of(made, kind):
@@ -71,6 +75,9 @@ class DrawHereTests(unittest.TestCase):
         self.assertEqual(of(draw_here.workflow("xl.safetensors"), "EmptyLatentImage"), [832, 1216, 1])
         anima = draw_here.workflow("anima.safetensors")
         self.assertEqual((of(anima, "UNETLoader")[0], of(anima, "CLIPLoader")[0]), ("anima.safetensors", "qwen.safetensors"))
+        moss = draw_here.workflow("moss.safetensors")
+        self.assertEqual([of(moss, kind)[0] for kind in ("UNETLoader", "CLIPLoader", "VAELoader")], ["moss.safetensors", "qwen9b.safetensors", "flux2.safetensors"])
+        self.assertEqual((of(moss, "CLIPLoader")[1], of(moss, "EmptyFlux2LatentImage"), of(moss, "KSampler")[2:]), ("moss_image", [832, 1216, 1], [28, 4, "euler", "simple", 1]))
         self.assertEqual(len([node for node in anima["workflow"]["nodes"] if node["type"] == "KSampler"]), 1, "one pass: nothing to wait for twice")
         self.assertIsNone(draw_here.workflow("film.safetensors"))
         self.assertIsNone(draw_here.workflow(os.path.join("..", "xl.safetensors")), "only what the loader lists")

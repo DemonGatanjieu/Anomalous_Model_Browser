@@ -13,7 +13,7 @@ sys.path[:0] = [str(PLUGIN), str(PLUGIN.parents[1]), str(PLUGIN / "tests")]
 
 from api import example_workflows as examples, lllite_fit, mcp_fill, mcp_tools, model_guide, reference_blocks  # noqa: E402
 
-OWN_NODES = {"CheckpointLoaderSimple", "UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "EmptyLatentImage", "KSampler", "VAEDecode",
+OWN_NODES = {"CheckpointLoaderSimple", "UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "EmptyLatentImage", "EmptyFlux2LatentImage", "KSampler", "VAEDecode",
              "VAEEncode", "VAEEncodeTiled", "VAEDecodeTiled", "SaveImage", "LoadImage", "LatentUpscaleBy", "SetLatentNoiseMask",
              "ImageScaleBy", "ThresholdMask", "GrowMask", "MaskToImage", "ImageBlur", "ImageToMask", "DifferentialDiffusion", "PreviewImage"}
 FILES = ("CheckpointLoaderSimple", "UNETLoader", "CLIPLoader", "VAELoader", "AnimaLLLiteApply_sdscripts", "LoadImage")
@@ -125,6 +125,21 @@ class ExampleTests(unittest.TestCase):
             self.assertEqual(examples._model(info, "CheckpointLoaderSimple", "ckpt_name", "sd"), "xl.safetensors")
             self.assertEqual(examples._model(info, "CheckpointLoaderSimple", "ckpt_name", "anima"), "")
 
+    def test_moss_gets_files_of_its_own(self):
+        from api import model_advice
+        def info(types=("stable_diffusion", "moss_image"), vaes=("qwen_image_vae.safetensors", "flux2-vae.safetensors", "M/flux2-vae_small.safetensors")):
+            one = lambda **fields: {"input": {"required": {field: [list(names)] for field, names in fields.items()}}}  # noqa: E731
+            return {"UNETLoader": one(unet_name=["anima.safetensors", "M/moss.safetensors"]), "VAELoader": one(vae_name=vaes),
+                    "CLIPLoader": one(clip_name=["qwen_3_06b.safetensors", "M/qwen3.5_9b_int8.safetensors", "M/qwen3.5_9b_w4a8_gptq.safetensors"], type=types)}
+        with mock.patch.object(model_advice, "_main_base", side_effect=lambda name: "MOSS Image" if "moss" in name else "Anima"):
+            self.assertEqual(examples._moss_files(info()), {"UNETLoader": "M/moss.safetensors", "VAELoader": "M/flux2-vae_small.safetensors", "CLIPLoader": "M/qwen3.5_9b_w4a8_gptq.safetensors"})
+            self.assertEqual(examples._moss_files(info(vaes=("flux2-vae.safetensors",)))["VAELoader"], "flux2-vae.safetensors")
+            self.assertEqual(examples._moss_files(info(vaes=("qwen_image_vae.safetensors",)))["VAELoader"], "", "never another family's")
+            old = examples._fills(info(types=("stable_diffusion",)))
+        self.assertEqual((old["CLIPLoader"], old["UNETLoader"]), ("qwen_3_06b.safetensors", "anima.safetensors"))
+        self.assertEqual(examples._lacks(examples.EXAMPLES["text_to_picture_moss"], info(), old), [{"model": "CLIPLoader"}], "a ComfyUI from before MOSS")
+        self.assertEqual(examples._lacks(examples.EXAMPLES["text_to_picture_anima"], info(), old), [])
+
     def test_what_a_version_lacks_is_said(self):
         tile = examples.EXAMPLES["two_pass_anima_tile"]
         self.assertEqual(examples._lacks(tile, ALL_HERE, EVERYTHING), [])
@@ -166,7 +181,7 @@ class ExampleTests(unittest.TestCase):
 
     def test_they_are_found_in_the_words_people_use(self):
         for query, *names in (("图生图", "Example: picture to picture"), ("img2img", "Example: picture to picture"),
-                              ("文生图", "Example: text to picture", "Example: text to picture on Anima")):
+                              ("文生图", "Example: text to picture", "Example: text to picture on Anima", "Example: text to picture on MOSS-Image")):
             with self.subTest(query=query):
                 listed = self.listed(query)
                 self.assertEqual([item["name"] for item in listed["workflows"]], names)

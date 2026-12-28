@@ -101,6 +101,15 @@ export function wayNow(ways, way = drawBox.way) {
     return card ? { kind: 'recipe', file: card.file, name: card.name } : null;
 }
 
+/** What draws the LoRAs and words of base family `family` when no main model comes with them: what draws now when it is of it, else the first model,
+ * else the newest workflow that is, else what draws now all the same. `familyOf(way)`: the base family `way` draws with, '' when unknown. */
+export function wayFor(ways, family, familyOf) {
+    const now = wayNow(ways);
+    if (!family || familyOf(now) === family) return now;
+    return [...ways.models.map(model => ({ kind: 'model', value: model.value, model })), ...ways.workflows.map(({ file, name }) => ({ kind: 'recipe', file, name }))]
+        .find(way => familyOf(way) === family) || now;
+}
+
 const pathKey = path => String(path || '').replace(/\\/g, '/').toLowerCase();
 
 /** What draws on the main model at `path`: AMB's example when one suits it, else the newest of the user's workflows with that model

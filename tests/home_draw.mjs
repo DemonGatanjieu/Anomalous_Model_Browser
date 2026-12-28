@@ -56,7 +56,7 @@ const drew = (...images) => ({ status: { status_str: 'success' }, outputs: Objec
 const picture = (filename, type = 'output') => ({ filename, subfolder: 'a', type });
 
 const { translate: t } = await import('../web/modules/locales.js');
-const { drawBox, wayNow } = await import('../web/modules/draw_here.js');
+const { drawBox, wayFor, wayNow } = await import('../web/modules/draw_here.js');
 const { picturesOf } = await import('../web/modules/off_canvas_runs.js');
 const { homeDraw } = await import('../web/modules/ui_home_draw.js');
 
@@ -149,6 +149,12 @@ assert.deepEqual(wayNow(ways), { kind: 'recipe', file: 'cat.json', name: '画猫
 assert.equal(wayNow({ ...ways, workflows: [] }).kind, 'model', 'one that is gone: the first there is');
 assert.equal(wayNow({ models: [], workflows: saved, canvas: true }).kind, 'recipe');
 assert.equal(wayNow({ models: [], workflows: [], canvas: false }), null);
+// For LoRAs of one base family: what draws now when it is of it, else the first that is, else what draws now all the same.
+const familyOf = way => ({ model: way?.model?.family, recipe: 'MOSS' }[way?.kind] || '');
+const two = { models: [{ value: 'a', family: 'Anima' }, { value: 'x', family: 'SDXL' }], workflows: [], canvas: true };
+const at = family => wayFor(two, family, familyOf);
+assert.deepEqual([at('SDXL').value, at('Anima').value, at('').value, at('MOSS').value], ['x', 'a', 'a', 'a']);
+assert.equal(wayFor({ ...two, workflows: saved }, 'MOSS', familyOf).file, 'cat.json');
 box = await visit();
 assert.match(of(box, 'way').textContent, /画猫的/);
 write(box, 'a white cat');

@@ -1,16 +1,17 @@
 /** The Characters page as a person uses it (ui_cast.js): a character made out of a gallery picture with nothing but a name, who she
  * is written down, traits by word and as text, an outfit with a LoRA and a note, a pose bound to a skeleton of the library, a
  * reference; a combo of before brought over as a style; what an AI gets and what it answers; all of it drawn as one picture and
- * what was drawn kept. No model runs: the queue answers here. */
+ * what was drawn kept; and a card for MOSS with no main model, drawn by a MOSS model. No model runs: the queue answers here. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const example = JSON.parse(readFileSync(new URL('../../api/examples/text_to_picture.json', import.meta.url), 'utf8')).workflow;
 example.nodes.find(node => node.type === 'CheckpointLoaderSimple').widgets_values[0] = 'alpha.safetensors';
+const moss = JSON.parse(readFileSync(new URL('../../api/examples/text_to_picture_moss.json', import.meta.url), 'utf8')).workflow;
 const picture = structuredClone(example); // what the gallery's picture says it was made by
 const sampler = picture.nodes.find(node => node.type === 'KSampler'), [, encoder] = picture.links.find(([id]) => id === sampler.inputs.find(input => input.name === 'positive').link);
 picture.nodes.find(node => node.id === encoder).widgets_values[0] = 'test tag, rainy street, red hair, white dress';
-const OLD = '走查 旧搭配', HER = '走查 红伞女孩';
+const OLD = '走查 旧搭配', HER = '走查 红伞女孩', MOSSY = '走查 MOSS 女孩';
 
 export async function exerciseCast(page, { check }) {
     const loc = selector => page.locator(selector);
@@ -34,7 +35,7 @@ export async function exerciseCast(page, { check }) {
     let queued = null, history = {};
     const mocks = {
         '**/anomalous/draw_here*': route => route.fulfill({ json: new URL(route.request().url()).searchParams.has('model')
-            ? { name: 'text_to_picture', workflow: example } : { models: [{ value: 'alpha.safetensors', base: 'Illustrious', family: 'SDXL' }] } }),
+            ? { name: 'text_to_picture', workflow: /moss/.test(route.request().url()) ? moss : example } : { models: [{ value: 'alpha.safetensors', base: 'Illustrious', family: 'SDXL' }, { value: 'moss.safetensors', base: 'MOSS Image', family: 'moss image' }] } }),
         '**/api/prompt': (route) => {
             if (route.request().method() !== 'POST') return route.continue();
             queued = route.request().postDataJSON();
@@ -177,9 +178,28 @@ export async function exerciseCast(page, { check }) {
     await tile('sailor uniform').waitFor({ state: 'detached' });
     await until(data => data.outfits.length === 1, 'gone from her card');
 
+    // One for MOSS that brings LoRAs and no main model: a MOSS model draws it, not whatever drew last.
+    await post('/anomalous/save_notebook', { filename: `${MOSSY}.json`, name: MOSSY, data: { name: MOSSY, about: 'character', ecosystem: 'MOSS', mainModel: null, baseModel: '', promptEn: 'silver hair', loras: [lora] } });
+    queued = null;
     await loc('.amb-cast-head .anomalous-wfd-back').click();
     await card(HER).waitFor();
-    for (const name of [HER, OLD]) await post('/anomalous/delete_notebook', { filename: `${name}.json` });
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'home' }));
+    await page.evaluate(() => window.anomalousBrowserInstance.show({ page: 'cast' }));
+    await card(MOSSY).click();
+    await loc('.amb-cast-draw .anomalous-draw-way').filter({ hasText: 'moss' }).waitFor();
+    await loc('.amb-cast-draw .anomalous-draw-go').click();
+    await page.waitForFunction(() => /^(?!正在准备)./.test(document.querySelector('.amb-cast-draw .anomalous-draw-say').textContent));
+    assert.ok(queued, (await loc('.amb-cast-draw').innerText()).replace(/\s+/g, ' '));
+    assert.deepEqual(of('EmptyFlux2LatentImage').map(node => [node.width, node.height]), [[832, 1216]]);
+    assert.equal(of('CLIPLoader')[0].type, 'moss_image');
+    assert.deepEqual(of('LoraLoader').map(node => [node.lora_name, node.strength_model]), [['style.safetensors', 0.65]]);
+    assert.deepEqual(of('CLIPTextEncode').map(node => node.text).sort(), ['', 'silver hair']);
+    await page.evaluate(() => window.app.api.dispatchCustomEvent('execution_success', { prompt_id: 'smoke-cards' }));
+    await loc('.amb-cast-fresh').getByRole('button', { name: '进参考板' }).waitFor();
+
+    await loc('.amb-cast-head .anomalous-wfd-back').click();
+    await card(HER).waitFor();
+    for (const name of [HER, OLD, MOSSY]) await post('/anomalous/delete_notebook', { filename: `${name}.json` });
     for (const [route, answer] of Object.entries(mocks)) await page.unroute(route, answer);
     await loc('#anomalous-close').click();
 }
